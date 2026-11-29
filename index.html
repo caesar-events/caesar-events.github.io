@@ -1055,9 +1055,13 @@ async function pickFile(inp){
   const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
   let blob=null,fit=100;
   try{ // centre-crop to the square the app shows, so what Claude analyses is exactly what the customer sees
-    const bmp=await decodePhoto(f),m=Math.min(bmp.width,bmp.height),n=Math.min(1200,m),c=document.createElement('canvas');
+    const bmp=await decodePhoto(f),c=document.createElement('canvas');
+    if(LIVE){ // the picture engine gets the whole photo in its own shape (only extreme panoramas are trimmed to 16:9 / 9:16), so no floor is lost
+      const r=Math.min(16/9,Math.max(9/16,bmp.width/bmp.height)),w=Math.min(bmp.width,bmp.height*r),h=w/r,k=Math.min(1,1600/Math.max(w,h));
+      c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(bmp.src,(bmp.width-w)/2,(bmp.height-h)/2,w,h,0,0,c.width,c.height);bmp.done();
+    }else{const m=Math.min(bmp.width,bmp.height),n=Math.min(1200,m);
     c.width=c.height=n;c.getContext('2d').drawImage(bmp.src,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,n,n);bmp.done();
-    fit=Math.round(Math.min(110,Math.max(50,(100-floorTop(c))/53*100)));
+    fit=Math.round(Math.min(110,Math.max(50,(100-floorTop(c))/53*100)));}
     blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   }catch(e){}
   if(!blob){toast('לא הצלחנו לפתוח את הקובץ. נסו תמונת JPG או PNG.');return}
