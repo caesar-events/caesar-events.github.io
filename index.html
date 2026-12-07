@@ -479,6 +479,13 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .layc{background:var(--paper);border-radius:20px;padding:14px 16px;margin:14px 0 4px;box-shadow:0 1px 0 var(--line)}.layc b{font-size:16px}.layc p{margin:4px 0 10px;color:var(--mute);font-size:14.5px;line-height:1.45}
 .f .err{margin:6px 2px 0;font-size:14px;font-weight:600}.f .err:empty{display:none}.f input[type=date]{text-align:start}.f input[type=date]::-webkit-date-and-time-value{text-align:start}
 .full .styc{gap:8px;margin:10px 0 12px}.full .styc .chipb{min-height:44px;padding:0 16px;font-size:14.5px;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--accent)}.full .styc .chipb:active{background:var(--accent);color:var(--on-accent)}
+.beta{font-size:11px;font-weight:700;background:var(--accent);color:var(--on-accent);border-radius:99px;padding:2px 8px;margin-inline-start:6px}
+#pano{position:fixed;inset:0;z-index:99;background:#0b0b0b;display:flex;flex-direction:column;justify-content:center;direction:rtl}
+#pano .ps{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;direction:ltr;display:flex;align-items:center}
+#pano .ps img{height:100%;max-height:100%;width:auto;max-width:none;display:block}
+#pano .pn{color:#cfc8bc;font-size:13px;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#pano .pw{color:#fff;text-align:center;display:flex;flex-direction:column;gap:6px}#pano .pw small{color:#cfc8bc}
+#pano .px{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;z-index:2;width:44px;height:44px;border:0;border-radius:99px;background:rgba(255,255,255,.92);color:#111;font-size:18px}
 </style>
 </head>
 <body>
@@ -854,6 +861,24 @@ async function vizBody(job){
     let sketch;if(S.photo&&S.plan){try{sketch=pasteUp()}catch(e){}}
     return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',composite:sketch||undefined,mime:'image/jpeg',refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
 }
+// ---- Panorama (beta): a wide picture of the event as seen from the middle of it. Made on request from the event
+// picture, opened full screen, and dragged sideways to look around. What the photo did not show is an estimate.
+const PANO='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/pano',PN={id:'',img:'',busy:false};
+function panoClose(){const o=$('pano');if(o)o.remove()}
+async function pano(){
+  if(PN.busy||!VZ.id)return;panoClose();
+  const o=document.createElement('div');o.id='pano';o.setAttribute('role','dialog');o.setAttribute('aria-label','מבט פנורמי על האירוע');
+  o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="pw"><b>מכינים מבט פנורמי</b><small>כחצי דקה. גרסת בטא.</small></div>';document.body.appendChild(o);
+  const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="ps"><img src="'+PN.img+'" alt="מבט פנורמי על האירוע"></div><p class="pn">גררו לצדדים כדי להביט סביב · גרסת בטא: מה שלא נראה בצילום המקורי הוא הערכה</p>';
+    const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
+  if(PN.id===VZ.id&&PN.img)return show();
+  PN.busy=true;
+  try{const r=await fetch(PANO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,source:VZ.id})}),d=await r.json();
+    if(r.ok&&d.image){PN.id=VZ.id;PN.img=`data:${d.mime};base64,${d.image}`;show()}
+    else{panoClose();toast(r.status===429?'הגענו למכסת ההדמיות להיום.':'המבט הפנורמי לא נוצר. נסו שוב.')}
+  }catch(e){panoClose();toast('אין חיבור. נסו שוב.')}
+  PN.busy=false;
+}
 // ---- Engine test lab (address ends with ?lab=<set>): runs a fixed list of events through the real picture
 // engine, exactly as the app would send them, and shows the results side by side. For testing only.
 const LAB=new URLSearchParams(location.search).get('lab');
@@ -932,7 +957,7 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
     const cur=vizShown(),has=!!VZ.img;
     const wait=VZ.busy?`<div class="vwait" role="status"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><small>בדרך כלל עד חצי דקה, באירוע גדול קצת יותר</small></div>`:'';
     const act=VZ.busy?'<div class="vact"><button class="vb vzb" disabled>עוד רגע…</button></div>':has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור תמונה</button><button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>הדמיה נוספת</button></div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?'לעדכן את ההדמיה':'צור הדמיה לאירוע'}</button></div>`;
-    return has?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">${cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${act}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לצילום המקום</button></div>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot">${baseImg()}${wait}${!VZ.busy&&VZ.err?`<div class="vwait" role="alert"><b>ההדמיה לא נוצרה</b><small>${VZ.err}</small></div>`:''}</div>${VZ.err&&!VZ.busy?'<div class="vact"><button class="vb vzb go" onclick="realistic()">לנסות שוב</button></div>':act}`;
+    return has?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">${cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${act}${cur&&VZ.id&&!VZ.busy?'<div class="vact"><button class="vb alt" onclick="pano()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c6 3 12 3 18 0v10c-6-3-12-3-18 0z"/></svg>מבט פנורמי 360<span class="beta">בטא</span></button></div>':''}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לצילום המקום</button></div>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot">${baseImg()}${wait}${!VZ.busy&&VZ.err?`<div class="vwait" role="alert"><b>ההדמיה לא נוצרה</b><small>${VZ.err}</small></div>`:''}</div>${VZ.err&&!VZ.busy?'<div class="vact"><button class="vb vzb go" onclick="realistic()">לנסות שוב</button></div>':act}`;
   }
   if(mode==='toggle'&&vizShown())return `<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">הדמיה להמחשה</span><button class="ba vzb" onclick="realistic()">חזרה לעריכה</button></div>`;
   const layer=mode==='empty'?'':`<div class="layer${S.anim?' in':''}${S.move&&mode==='toggle'?' mv':''}" id="layer" style="${fitCss()}${mode==='toggle'&&S.before?'opacity:0':''}">${(()=>{try{return sprites()}catch(e){return''}})()}</div>`;
