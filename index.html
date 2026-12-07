@@ -559,7 +559,7 @@ const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body})}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
 var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read before the first screen is drawn and overwrites it
-var KEEP=['guests','area','addr','date','pick','add','col','style','note','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk'];
+var KEEP=['guests','area','addr','date','pick','add','col','style','note','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
   try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':S.scr==='guests'?'guests':'',sample:!S.photo};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
 }
@@ -931,7 +931,7 @@ async function realistic(again){ // again: the customer asked for another take o
     else if(r.status===401)VZ.err='צריך להירשם כדי ליצור הדמיה. חזרו להתחלה והירשמו.';
     else if(r.status===422)VZ.err='המנוע לא מעבד את הצילום הזה. אם יש בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.';
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='משהו השתבש בדרך. נסו שוב.';
-    else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vid=VZ.id;S.vidKey=key}
+    else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key}
     stash();
   }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
   VZ.busy=false;if(VZ.err)toast(VZ.err);if(S.scr==='result')keep();
@@ -942,7 +942,7 @@ async function recover(id,key,tries){
   if(VZ.busy||!id||!LIVE)return;VZ.busy=true;VZ.err='';if(!VZ.t0||tries===1)VZ.t0=Date.now();if(S.scr==='result')keep();let got=false;
   for(let i=0;i<tries&&!got;i++){
     try{const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,fetch:id})}),d=await r.json();
-      if(r.ok&&d.image){VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=id;S.vid=id;S.vidKey=key;got=true}else if(r.status!==404)break}catch(e){}
+      if(r.ok&&d.image){VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true}else if(r.status!==404)break}catch(e){}
     if(!got&&i<tries-1)await new Promise(r=>setTimeout(r,4000));
   }
   S.job='';if(!got){S.vid='';if(tries>1)VZ.err='ההדמיה לא הגיעה. נסו שוב.'}stash();VZ.busy=false;if(S.scr==='result')keep();
