@@ -844,18 +844,62 @@ function startClear(){
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
     if(r.ok&&S.clr===id){S.clrOk=true;stash()}}catch(e){}})();
 }
-async function realistic(again){ // again: the customer asked for another take of the same choices
-  if(VZ.busy||(vizShown()&&!again))return;
-  const key=vizKey(),pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';VZ.t0=Date.now();keep();let sent=false;
-  try{
+// Everything the picture engine gets for the event as it is chosen right now.
+async function vizBody(job){
+  const pl=plan()||{},c=pictured(),p=S.pick;
     const {place,aspect}=await placeOf(),cl=S.add.cloth&&P[p.table].q!=='round';
     const bar=S.layout==='bar',want=[...(bar?[['hibar',P.hibar.q]]:[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')],[p.chair,P[p.chair].q]]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
     const refs=(await Promise.all(want.map(async([id,k])=>{try{return{name:nameOf(id),desc:(P[id].d||'').slice(0,120),qty:c[id]||1,mime:'image/jpeg',data:await jpegOf(P[id].img||src(k),800,1)}}catch(e){return null}}))).filter(Boolean);
     const items=[...(bar?[]:[`${c[p.table]} × ${P[p.table].n}${S.add.cloth?' ('+(cl?'עם מפה ':'')+'בצבע '+COLORS[S.col.cloth][0]+')':''}`,`${c[p.chair]} × ${P[p.chair].n}`]),...EXTRAS.filter(k=>c[k]).map(k=>c[k]+' × '+nameOf(k)),S.add.dish?`עריכת שולחן מלאה ל-${S.guests} סועדים`:''].filter(Boolean).join('; ');
     let sketch;if(S.photo&&S.plan){try{sketch=pasteUp()}catch(e){}}
+    return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',composite:sketch||undefined,mime:'image/jpeg',refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
+}
+// ---- Engine test lab (address ends with ?lab=<set>): runs a fixed list of events through the real picture
+// engine, exactly as the app would send them, and shows the results side by side. For testing only.
+const LAB=new URLSearchParams(location.search).get('lab');
+const LABS={
+  sea:[ {n:'ים 30 אלון+ביירון',place:'t-9f3k2q.jpg',g:30,t:'tb-oak',c:'ch-byron',x:['sofa','bar','hibar']},
+        {n:'ים 50 שולחן ארוך אבירים',place:'t-9f3k2q.jpg',g:50,t:'tb-knight',c:'ch-byron',x:['bar','sofam'],lay:'long',note:'שולחן אחד ארוך לכולם'},
+        {n:'ים 60 עגול+נפוליאון',place:'t-9f3k2q.jpg',g:60,t:'tb-round',c:'ch-nap',x:['sofa','bar','hibar']},
+        {n:'ים 60 אלון+ביירון',place:'t-9f3k2q.jpg',g:60,t:'tb-oak',c:'ch-byron',x:['sofa','bar']} ],
+  sea2:[{n:'ים 80 איקס+לואי',place:'t-9f3k2q.jpg',g:80,t:'tb-x',c:'ch-louis',x:['bar','hibar']},
+        {n:'ים 40 אובלי+נפוליאון+מפה',place:'t-9f3k2q.jpg',g:40,t:'tb-oval',c:'ch-nap',x:['bar','umb'],cloth:1},
+        {n:'ים 40 בר עמידה',place:'t-9f3k2q.jpg',g:40,t:'tb-oak',c:'ch-byron',x:['bar','sofa'],lay:'bar'},
+        {n:'ים 20 קטן',place:'t-9f3k2q.jpg',g:20,t:'tb-knight',c:'ch-rio',x:['sofam','arm','coffee']} ],
+  lawn:[{n:'מדשאה 30 ברירת מחדל',place:'',g:30,t:'tb-oak',c:'ch-byron',x:['sofa','bar','hibar']},
+        {n:'מדשאה 60 עגול',place:'',g:60,t:'tb-round',c:'ch-nap',x:['sofa','bar']},
+        {n:'מרוהט: תוצאה 1 כצילום, 30 איקס+נפוליאון',place:'#0',g:30,t:'tb-x',c:'ch-nap',x:['bar','umb']} ]};
+async function lab(){
+  document.body.innerHTML='<div id="lab" style="font:14px Arial;direction:rtl;padding:8px;background:#fff;color:#000"><b id="labs">מתחיל…</b><div id="labg" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>';
+  const say=t=>{document.getElementById('labs').textContent=t},grid=document.getElementById('labg'),list=LABS[LAB]||[],out=[],post=b=>fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  if(!TICKET){say('אין חשבון בדפדפן הזה: צריך להירשם קודם בדף הרגיל');return}
+  const cleared={};
+  for(let i=0;i<list.length;i++){const q=list[i];
+    try{
+      S.photo=q.place===''?null:q.place[0]==='#'?out[+q.place.slice(1)]:q.place;S.plan=null;S.guests=q.g;S.pick={chair:q.c,table:q.t,x:Object.fromEntries(q.x.map(k=>[k,true]))};
+      S.add={cloth:!!q.cloth,dish:false,crew:false};S.layout=q.lay||'';S.note=q.note||'';S.style='';S.clr='';S.clrOk=false;
+      const key=q.place||'sample';let tc=0;
+      if(S.photo){ // the emptying step, once per venue photo
+        if(!cleared[key]){say(`${i+1}/${list.length} ${q.n}: מרוקן את המקום…`);const id=uuid(),t0=Date.now(),{place,aspect}=await placeOf(),r=await post({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg',show:true}),d=await r.json();tc=Date.now()-t0;
+          if(r.ok){cleared[key]=id;const w=document.createElement('div');w.style.cssText='width:300px';w.innerHTML=`<img style="width:100%" src="data:${d.mime};base64,${d.image}"><div>ריקון: ${key} · ${(tc/1000).toFixed(1)} שנ׳</div>`;grid.appendChild(w)}}
+        if(cleared[key]){S.clr=cleared[key];S.clrOk=true}}
+      say(`${i+1}/${list.length} ${q.n}: יוצר הדמיה…`);const t0=Date.now(),body=await vizBody(uuid()),r=await post(body),d=await r.json(),ms=Date.now()-t0;
+      const w=document.createElement('div');w.style.cssText='width:300px';
+      if(r.ok&&d.image){out[i]=`data:${d.mime};base64,${d.image}`;w.innerHTML=`<img style="width:100%" src="${out[i]}"><div><b>${i}. ${q.n}</b><br>${body.refs.map(x=>x.qty+'×'+x.name).join(', ')}<br>${(ms/1000).toFixed(1)} שנ׳ · ניסיונות ${d.tries||1} · ${d.on_emptied?'על צילום מרוקן':'על המקור'}</div>`}
+      else w.innerHTML=`<div style="color:#b00"><b>${i}. ${q.n}</b><br>נכשל: ${r.status} ${d.error||''}</div>`;
+      grid.appendChild(w);
+    }catch(e){const w=document.createElement('div');w.style.cssText='width:300px;color:#b00';w.textContent=i+'. '+q.n+' שגיאה: '+e;grid.appendChild(w)}
+  }
+  say('סיום: '+list.length+' הדמיות');
+}
+async function realistic(again){ // again: the customer asked for another take of the same choices
+  if(VZ.busy||(vizShown()&&!again))return;
+  const key=vizKey(),pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';VZ.t0=Date.now();keep();let sent=false;
+  try{
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little
+    const body=await vizBody(job);
     S.job=job;S.jobKey=key;stash();sent=true;
-    const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',composite:sketch||undefined,mime:'image/jpeg',refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}})}),d=await r.json();
+    const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();
     S.job='';
     if(r.status===429)VZ.err='הגענו למכסת ההדמיות להיום. נסו שוב מחר.';
     else if(r.status===401)VZ.err='צריך להירשם כדי ליצור הדמיה. חזרו להתחלה והירשמו.';
@@ -1184,6 +1228,7 @@ async function placeOrder(){
 render();
 // warm the cache so swapping a chair or a table is instant
 const warm=[];setTimeout(()=>{for(const u of[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'before.jpg']){const im=new Image();im.src=u;warm.push(im)}},300); // kept in memory so a swap never flashes
+if(LAB)setTimeout(lab,800);
 </script>
 </body>
 </html>
