@@ -974,14 +974,19 @@ function choose(id){ // one tap on the plus: chairs and tables are a single choi
   else setAdd(id);
 }
 // 3D and "see it in your place": Google's model-viewer, loaded only when someone asks for it.
-const M3={'tb-x':'xt','tb-oak':'oak','tb-knight':'oak',hibar:'milano','tb-round':'round',umb:'umb'},M3U={};let m3ready=null;
-function load3d(){return m3ready||(m3ready=Promise.all([new Promise((ok,no)=>{const t=document.createElement('script');t.src='models.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)}),import('./model-viewer.min.js')]).catch(e=>{m3ready=null;throw e}))}
+const M3={'tb-x':'xt','tb-oak':'oak','tb-knight':'oak',hibar:'milano','tb-round':'round',umb:'umb'};let m3ready=null;
+function load3d(){return m3ready||(m3ready=import('./model-viewer.min.js').catch(e=>{m3ready=null;throw e}))}
+// The models are real files on the site (m-<name>.glb, and m-<name>.usdz for iPhone): the phone's AR viewer is a
+// separate app that fetches the model by its address, so an in-page "blob" address cannot work there.
 async function open3d(id){
   const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id])return;btn.disabled=true;btn.textContent='טוען…';
-  try{await load3d();const k=M3[id];M3U[k]=M3U[k]||URL.createObjectURL(new Blob([Uint8Array.from(atob(MODELS[k]),c=>c.charCodeAt(0))],{type:'model/gltf-binary'}));
+  try{await load3d();const k=M3[id],base=new URL('m-'+k,location.href).href;
     if(!document.querySelector('#sheetBody .big'))return;
-    box.classList.add('m3');box.innerHTML=`<model-viewer src="${M3U[k]}" ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">ראה אצלך במקום</button></model-viewer>`;
-    btn.outerHTML='<p class="m3n">דגם להמחשה בגודל אמיתי. סובבו באצבע. בטלפון שתומך, הכפתור מניח אותו על הרצפה דרך המצלמה.</p>';
+    box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">ראה אצלך במקום</button></model-viewer>`;
+    const mv=box.querySelector('model-viewer'),note=document.createElement('p');note.className='m3n';note.textContent='דגם להמחשה בגודל אמיתי. סובבו באצבע.';btn.replaceWith(note);
+    const say=()=>{note.textContent=mv.canActivateAR?'דגם להמחשה בגודל אמיתי. סובבו באצבע, או לחצו על הכפתור כדי להניח אותו על הרצפה דרך המצלמה.':'דגם להמחשה בגודל אמיתי. סובבו באצבע. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.'};
+    mv.addEventListener('load',say);setTimeout(say,2500);
+    mv.addEventListener('ar-status',e=>{if(e.detail&&e.detail.status==='failed')toast('המצלמה לא נפתחה. נסו שוב, או פתחו את הדף בספארי או בכרום.')});
   }catch(e){btn.disabled=false;btn.textContent='לראות בתלת־ממד';toast('התלת־ממד לא נטען. נסו שוב')}
 }
 function openItem(id){
@@ -1089,9 +1094,13 @@ document.addEventListener('pointerdown',e=>{const bt=e.target.closest&&e.target.
 document.addEventListener('pointerup',stopHold);document.addEventListener('pointercancel',stopHold);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 function keep(){const el=$('scr'),y=el.scrollTop;el.classList.remove('enter');render();el.scrollTop=y} // an in-place update: no entrance animation
-function setPick(k,v){const b=totals().total;if(k==='x')S.pick.x[v]=!S.pick.x[v];else S.pick[k]=v;S.delta=totals().total-b;S.before=false;keep()}
+// Once the customer changes the furniture by hand, the sentence the chat wrote no longer describes the event,
+// so it is replaced by a plain line built from what is chosen now.
+function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.layout==="bar"&&e==="hibar")).map(e=>P[e].n);
+  return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${S.guests} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+x.join(', '):'')+'.'}catch(e){return''}}
+function setPick(k,v){const b=totals().total;if(k==='x')S.pick.x[v]=!S.pick.x[v];else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 function setAdd(k){const b=totals().total;S.add[k]=!S.add[k];S.delta=totals().total-b;S.before=false;keep()}
-function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);for(const k in S.mv)if(k[0]==='t')delete S.mv[k];S.delta=totals().total-b;S.before=false;keep()}
+function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;stashPhoto();S.blob=null;S.plan=null;S.fit=100;go('guests')}
 async function decodePhoto(f){ // an <img> honours the way the phone was held, on every browser; createImageBitmap is the fallback
   const u=URL.createObjectURL(f);
