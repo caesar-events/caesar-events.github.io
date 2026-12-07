@@ -1098,14 +1098,25 @@ async function decodePhoto(f){ // an <img> honours the way the phone was held, o
   try{const im=new Image();im.src=u;await new Promise((ok,no)=>{im.onload=ok;im.onerror=no});if(im.naturalWidth)return{src:im,width:im.naturalWidth,height:im.naturalHeight,done:()=>URL.revokeObjectURL(u)}}catch(e){}
   URL.revokeObjectURL(u);const b=await createImageBitmap(f);return{src:b,width:b.width,height:b.height,done(){}};
 }
+// Finds solid black bars around a photo (screenshots, saved stories) and returns the picture area inside them.
+function trimBars(src,W,H){
+  try{const n=160,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,W,H,0,0,n,n);
+    const d=x.getImageData(0,0,n,n).data,dark=(i)=>d[i]<14&&d[i+1]<14&&d[i+2]<14;
+    const row=(y)=>{let k=0;for(let i=0;i<n;i++)if(dark((y*n+i)*4))k++;return k>n*.97},col=(q)=>{let k=0;for(let i=0;i<n;i++)if(dark((i*n+q)*4))k++;return k>n*.97};
+    let t=0,b=n-1,l=0,r=n-1;while(t<n*.4&&row(t))t++;while(b>n*.6&&row(b))b--;while(l<n*.4&&col(l))l++;while(r>n*.6&&col(r))r--;
+    if(t<3)t=0;if(b>n-4)b=n-1;if(l<3)l=0;if(r>n-4)r=n-1; // thin dark edges are part of the photo
+    const X=Math.ceil(l/n*W)+(l?2:0),Y=Math.ceil(t/n*H)+(t?2:0),X2=Math.floor((r+1)/n*W)-(r<n-1?2:0),Y2=Math.floor((b+1)/n*H)-(b<n-1?2:0);
+    if(X2-X>W*.3&&Y2-Y>H*.3)return{x:X,y:Y,w:X2-X,h:Y2-Y}}catch(e){}
+  return{x:0,y:0,w:W,h:H}}
 async function pickFile(inp){
   const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
   let blob=null,fit=100;
   try{ // centre-crop to the square the app shows, so what Claude analyses is exactly what the customer sees
     const bmp=await decodePhoto(f),c=document.createElement('canvas');
     if(LIVE){ // the picture engine gets the whole photo in its own shape (only extreme panoramas are trimmed to 16:9 / 9:16), so no floor is lost
-      const r=Math.min(16/9,Math.max(9/16,bmp.width/bmp.height)),w=Math.min(bmp.width,bmp.height*r),h=w/r,k=Math.min(1,1600/Math.max(w,h));
-      c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(bmp.src,(bmp.width-w)/2,(bmp.height-h)/2,w,h,0,0,c.width,c.height);bmp.done();
+      const B=trimBars(bmp.src,bmp.width,bmp.height); // black bars of a screenshot or a saved story are not part of the place
+      const r=Math.min(16/9,Math.max(9/16,B.w/B.h)),w=Math.min(B.w,B.h*r),h=w/r,k=Math.min(1,1600/Math.max(w,h));
+      c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(bmp.src,B.x+(B.w-w)/2,B.y+(B.h-h)/2,w,h,0,0,c.width,c.height);bmp.done();
     }else{const m=Math.min(bmp.width,bmp.height),n=Math.min(1200,m);
     c.width=c.height=n;c.getContext('2d').drawImage(bmp.src,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,n,n);bmp.done();
     fit=Math.round(Math.min(110,Math.max(50,(100-floorTop(c))/53*100)));}
