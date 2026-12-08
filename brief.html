@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>קיסר סטודיו · שאלון אפיון</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--stage:#F4F1EC;--paper:#fff;--ink:#1B1A18;--mute:#75706A;--line:#E6E0D7;--tan:#A9865B;--tan-soft:#F3EADD;--ok:#2E7D5B;--warn:#B4432B}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--stage);color:var(--ink);font-family:"Rubik",Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
+[hidden]{display:none!important}
+.bar{position:sticky;top:0;z-index:5;background:rgba(244,241,236,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:720px;margin:0 auto;padding:10px 18px 0}
+.bar-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.brand{font-weight:800;font-size:16px}.brand i{font-style:normal;color:var(--tan)}
+.stat{font-size:13px;color:var(--mute);white-space:nowrap}.stat.bad{color:var(--warn);font-weight:600}
+.track{height:4px;background:var(--line);border-radius:4px;margin:8px 0 0;overflow:hidden}
+.track b{display:block;height:100%;width:0;background:var(--tan);transition:width .3s}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;font-size:13px;font-weight:500;text-decoration:none;color:var(--mute);background:var(--paper);border:1px solid var(--line);padding:5px 12px;border-radius:99px}
+.nav a.full{color:var(--ok);border-color:#BFDCCF}
+main{max-width:720px;margin:0 auto;padding:22px 18px 120px}
+.intro h1{font-weight:800;font-size:clamp(30px,7vw,44px);line-height:1.08;letter-spacing:-.02em;margin:10px 0 12px;text-wrap:balance}
+.intro p{margin:0 0 10px;max-width:56ch;color:#3d3a36}
+.intro ul{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;color:var(--mute)}
+.intro li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--tan);margin-inline-end:10px;vertical-align:middle}
+section{background:var(--paper);border-radius:22px;padding:22px 20px 8px;margin-top:22px}
+section h2{font-weight:800;font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 4px}
+section .why{color:var(--mute);font-size:14.5px;margin:0 0 6px;max-width:58ch}
+.part{font-size:13px;color:var(--tan);font-weight:600;margin:0 0 2px}
+.q{padding:18px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.q label.t,.q .t{display:block;font-weight:600;font-size:16.5px;margin:0 0 4px}
+.q .h{color:var(--mute);font-size:14px;margin:0 0 10px;max-width:58ch}
+input[type=text],input[type=number],textarea{width:100%;background:#FBF9F6;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:16px}
+textarea{min-height:92px;resize:vertical;line-height:1.45}
+input:focus,textarea:focus{outline:0;border-color:var(--tan);background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:#FBF9F6;border:1.5px solid var(--line);border-radius:99px;padding:8px 15px;font-size:15px;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.ratio{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px}
+.ratio input{width:92px;text-align:center;font-weight:600}
+.grid{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center}
+.row.wide{grid-template-columns:1fr}
+.row span{font-size:15px}
+.row .ratio input{width:100%}
+.row .unit{position:relative}
+.row .unit i{position:absolute;inset-inline-end:11px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);font-size:14px;pointer-events:none}
+.more{margin-top:10px}
+.file{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.file .pick{background:var(--tan-soft);border:0;border-radius:12px;padding:11px 16px;font-weight:600}
+.file ul{list-style:none;margin:8px 0 0;padding:0;width:100%;font-size:14.5px;color:var(--ok)}
+.file .msg{font-size:14px;color:var(--mute)}.file .msg.bad{color:var(--warn)}
+.end{margin-top:26px;text-align:center}
+.send{background:var(--ink);color:#fff;border:0;border-radius:99px;padding:15px 30px;font-size:17px;font-weight:700}
+.end p{color:var(--mute);font-size:14.5px;margin:12px auto 0;max-width:46ch}
+.thanks{background:#E7F3EC;color:#1E5B41;border-radius:16px;padding:16px 18px;font-weight:500;margin-top:18px}
+.gate{max-width:520px;margin:18vh auto;padding:0 22px;text-align:center}
+.gate h1{font-size:28px;font-weight:800;margin:0 0 10px}
+@media (max-width:480px){section{padding:20px 16px 6px;border-radius:18px}.row{grid-template-columns:minmax(0,1fr) 104px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.track b{transition:none}}
+</style>
+</head>
+<body>
+<div id="gate" class="gate" hidden><h1>הקישור לא שלם</h1><p>השאלון נפתח רק מהקישור המלא שנשלח אליכם. בקשו מנועם לשלוח אותו שוב.</p></div>
+<div id="app" hidden>
+<div class="bar"><div class="bar-in">
+  <div class="bar-top"><div class="brand">קיסר <i>סטודיו</i> · אפיון</div><div class="stat" id="stat" role="status">טוען…</div></div>
+  <div class="track"><b id="prog"></b></div>
+  <nav class="nav" id="nav" aria-label="חלקי השאלון"></nav>
+</div></div>
+<main>
+  <div class="intro">
+    <h1>איך קיסר מרהטת אירוע, בחוקים שלכם.</h1>
+    <p>ההדמיה תהיה מדויקת רק אם המערכת תדע את מה שאתם יודעים בעל פה: כמה מקומות ישיבה, כמה ספות, מתי מפה, מתי פריסה. התשובות כאן הופכות לחוקים שהמנוע עובד לפיהם.</p>
+    <ul>
+      <li>כ‑25 דקות. רוב השאלות הן מספר או לחיצה.</li>
+      <li>נשמר לבד. אפשר לעצור ולהמשיך מאותו קישור, גם ממכשיר אחר.</li>
+      <li>מה שלא רלוונטי משאירים ריק. "תלוי" היא תשובה טובה, רק כתבו במה.</li>
+    </ul>
+  </div>
+  <div id="secs"></div>
+  <div class="end">
+    <button class="send" id="send">סיימתי, לשלוח לנועם</button>
+    <p id="endnote">אפשר לחזור ולתקן גם אחרי השליחה.</p>
+    <div class="thanks" id="thanks" hidden>התשובות נשלחו. תודה, מכאן יוצאים לדרך. אם נזכרתם במשהו, פשוט תקנו כאן והשינוי יישמר.</div>
+  </div>
+</main>
+</div>
+<script>
+const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/brief';
+const K=(location.hash.match(/k=([\w-]{20,80})/)||[])[1]||'';
+const YN=['כן','לא','תלוי'];
+// t: one | many | num | ratio | text | long | file | rows (each row: num or text) | pick (each row: one of o)
+const S=[
+{id:'a',n:'סוגי אירועים',h:'אילו אירועים אתם מרהטים',why:'כדי שהמערכת תשאל את הלקוח את השאלה הנכונה ותציע חבילה שמתאימה לסוג האירוע.',q:[
+ {id:'types',t:'many',q:'אילו אירועים אתם מרהטים?',o:['חתונה','בר / בת מצווה','ברית / בריתה','חינה','אירוע חברה','יום הולדת','אירוע בבית פרטי','כנס / השקה','שבת חתן / קידוש'],more:'סוגים נוספים'},
+ {id:'top3',t:'long',q:'שלושת סוגי האירועים הנפוצים ביותר אצלכם',h:'לכל אחד: כמה אורחים בדרך כלל, ואיפה (גן, בית, אולם, חוף).'},
+ {id:'kit',t:'rows',kind:'long',q:'מה חייב להיות באירוע? כתבו רשימת ציוד כמו שהייתם מכינים ללקוח',h:'פריטים וכמויות. אלה יהיו חבילות הבסיס שהמערכת מציעה.',r:['בר / בת מצווה ל‑20 איש','אירוע בבית ל‑50 איש','אירוע חברה ל‑100 איש','חתונה ל‑200 איש']},
+ {id:'ask',t:'long',q:'מה אתם שואלים לקוח בטלפון לפני שאתם מציעים ציוד?',h:'השאלות האלה ייכנסו לשיחה באפליקציה.'},
+]},
+{id:'b',n:'מקומות ישיבה',h:'כמה מקומות ישיבה לוקחים בחשבון',why:'זה החוק הכי חשוב להדמיה: מספר האורחים הופך למספר שולחנות וכיסאות.',q:[
+ {id:'seatpct',t:'rows',u:'%',q:'לאיזה אחוז מהאורחים מתכננים מקום ישיבה ליד שולחן?',h:'100 = כיסא לכל אורח.',r:['ארוחה בישיבה מלאה','בר / בת מצווה','אירוע חברה / קוקטייל','קבלת פנים','אירוע בבית']},
+ {id:'spare',t:'one',q:'מוסיפים רזרבה מעל מספר האורחים?',o:['לא','כן, כ‑5%','כן, כ‑10%','שולחן רזרבי אחד'],more:'אחר / פירוט'},
+ {id:'pertable',t:'rows',kind:'text',ph:'למשל 8 / 10',q:'כמה סועדים בכל שולחן? רגיל / מקסימום',r:['עגול 160','עגול אחר (כתבו קוטר)','שולחן אלון / אבירים 2.2 מ׳','אובלי מתקפל','מלבני פלטה']},
+ {id:'long',t:'long',q:'שולחנות ארוכים בשורה (אבירים)',h:'מחברים שולחנות לשורה אחת? עד כמה שולחנות? יושבים גם בראשי השולחן?'},
+ {id:'gap',t:'ratio',pre:'לפחות',post:'מטר בין שולחן לשולחן',q:'מרווח בין שולחנות'},
+ {id:'special',t:'many',q:'שולחנות מיוחדים שמתכננים מראש',o:['שולחן כבוד / חתן‑כלה','שולחן ילדים','שולחן צוות / ספקים'],more:'פירוט'},
+ {id:'dance',t:'text',q:'רחבת ריקודים',h:'משאירים מקום? כמה, ביחס למספר האורחים?'},
+]},
+{id:'c',n:'ספות ובר',h:'ספות, שולחנות בר ובר משקאות',why:'היחסים האלה קובעים כמה פינות ישיבה ושולחנות בר יופיעו בהדמיה.',q:[
+ {id:'sofaco',t:'ratio',pre:'פינת ישיבה אחת לכל',post:'אורחים',q:'פינות ישיבה באירוע חברה / קוקטייל'},
+ {id:'sofaseat',t:'ratio',pre:'פינת ישיבה אחת לכל',post:'אורחים',q:'פינות ישיבה באירוע בישיבה מלאה'},
+ {id:'corner',t:'long',q:'מה זו "פינת ישיבה" אחת אצלכם?',h:'למשל: ספה תלת, שתי כורסאות, שולחן סלוני, שני הדומים.'},
+ {id:'hibar',t:'ratio',pre:'שולחן בר אחד לכל',post:'אורחים',q:'שולחנות בר גבוהים'},
+ {id:'stools',t:'one',q:'כיסאות בר לכל שולחן בר',o:['בלי כיסאות','2','3','4'],more:'תלוי במה?'},
+ {id:'bar',t:'ratio',pre:'בר משקאות אחד לכל',post:'אורחים',q:'בר משקאות'},
+ {id:'shade',t:'text',q:'שמשיות והצללה',h:'מתי מוסיפים, וכמה ביחס לשולחנות או לאורחים?'},
+]},
+{id:'d',n:'מזנונים ופחים',h:'מזנונים, פחים ועמדות',why:'פריטים שהלקוח שוכח, והמערכת צריכה להוסיף לבד.',q:[
+ {id:'buf',t:'ratio',pre:'מזנון אחד לכל',post:'אורחים',q:'כמה מזנונים?'},
+ {id:'bufwhat',t:'text',q:'ממה בנוי מזנון אחד?',h:'אילו שולחנות או קאונטרים, ובאיזה אורך.'},
+ {id:'binbuf',t:'ratio',pre:'',post:'פחים צמודים לכל מזנון',q:'פחים ליד מזנון'},
+ {id:'bin',t:'ratio',pre:'פח אחד לכל',post:'אורחים',q:'פחים נוספים ברחבי האירוע'},
+ {id:'stations',t:'many',q:'עמדות שאתם מוסיפים כמעט תמיד',o:['שולחן קבלה / הושבה','עמדת קפה','שולחן קינוחים','שולחן מתנות','עמדת DJ','עמדת ברכות'],more:'נוספות, וממה כל עמדה בנויה'},
+ {id:'dishes',t:'one',q:'כלי אוכל (צלחות, סכו״ם, כוסות)',o:['מספקים','לא מספקים','רק חלק'],more:'כמה סטים ביחס לאורחים, ומה כלול בסט'},
+]},
+{id:'e',n:'מפות',h:'מפות וטקסטיל',why:'כדי שההדמיה תראה את השולחן כמו שהוא באמת יוצא מהמחסן.',q:[
+ {id:'cloth',t:'pick',o:['חובה מפה','מומלץ','בלי מפה'],q:'לאילו שולחנות אתם מחייבים מפה?',r:['עגול פלטה','מלבני פלטה','אובלי מתקפל','אלון / אבירים','שולחן בר גבוה','מזנון']},
+ {id:'clothcol',t:'text',q:'אילו צבעי מפות יש?',h:'ואיזה צבע הוא ברירת המחדל.'},
+ {id:'textile',t:'many',q:'מה עוד אתם מספקים?',o:['ראנרים','מפיות בד','כריות לכיסאות','כיסויי כיסא','שטיחים'],more:'פירוט'},
+]},
+{id:'f',n:'מה אסור',h:'חוקים שהמערכת חייבת לשמור',why:'כל מה שנציג ותיק יודע שלא עושים. בלי זה המערכת תציע דברים שתצטרכו לתקן בטלפון.',q:[
+ {id:'nocombo',t:'long',q:'שילובים שלא עושים',h:'כיסא מסוים שלא הולך עם שולחן מסוים, צבעים שלא משלבים.'},
+ {id:'together',t:'long',q:'פריטים שיוצאים רק יחד',h:'למשל: שולחן פלטה תמיד עם מפה, שמשיה תמיד עם בסיס.'},
+ {id:'ground',t:'long',q:'פריטים שלא מתאימים למקום',h:'דשא, חול, ליד בריכה, חוץ בחורף, קומות בלי מעלית.'},
+ {id:'stock',t:'long',q:'כמה יש במלאי מהפריטים המרכזיים?',h:'כדי שהמערכת לא תציע 300 כיסאות מדגם שיש ממנו 120. אפשר לצרף קובץ במקום לכתוב.'},
+ {id:'stockfile',t:'file',q:'קטלוג או רשימת מלאי',h:'PDF, וורד או תמונה, עד 8MB לקובץ. אקסל: שלחו לנועם.'},
+]},
+{id:'g',n:'פריסה ומינימום',h:'פריסה, הובלה ומינימום הזמנה',why:'כדי שהמערכת תוסיף צוות הצבה כשצריך, ולא תקבל בקשות שלא תיקחו.',q:[
+ {id:'min',t:'one',q:'יש מינימום להזמנה?',o:['אין','סכום מינימום','כמות פריטים','תלוי באזור'],more:'כמה, ובאילו תנאים'},
+ {id:'crew',t:'long',q:'מאיזו כמות ריהוט אתם מחייבים פריסה והצבה שלכם?',h:'כמות, סוג פריטים או סוג אירוע. ומה קורה מתחת לזה.'},
+ {id:'pickup',t:'one',q:'לקוח יכול לאסוף ולהחזיר לבד?',o:YN,more:'באילו תנאים'},
+ {id:'areas',t:'many',q:'לאילו אזורים אתם מגיעים?',o:['צפון','חיפה והקריות','שרון','מרכז','ירושלים','שפלה','דרום','אילת'],more:'אזורים עם תוספת או מינימום אחר'},
+ {id:'lead',t:'text',q:'כמה זמן מראש צריך להזמין?',h:'ומה עושים עם בקשה לעוד יומיים.'},
+ {id:'site',t:'long',q:'מה אתם חייבים לדעת על המקום לפני שמאשרים?',h:'קומה, מעלית, גישה למשאית, מרחק נשיאה, שעות כניסה.'},
+ {id:'collect',t:'text',q:'מתי מפרקים ואוספים?'},
+]},
+{id:'h',n:'חוזה',h:'חוזה ותנאים',why:'הנוסח שהלקוח מאשר באפליקציה צריך להיות הנוסח שלכם, לא ניחוש שלנו.',q:[
+ {id:'contract',t:'file',q:'חוזה או טופס הזמנה לדוגמה',h:'הנוסח שעליו אתם מחתימים לקוחות היום. PDF, וורד או צילום.'},
+ {id:'deposit',t:'text',q:'מקדמה',h:'כמה, ומתי.'},
+ {id:'cancel',t:'long',q:'תנאי ביטול ושינוי'},
+ {id:'damage',t:'long',q:'נזק, אובדן וניקיון',h:'מה באחריות הלקוח.'},
+ {id:'confirm',t:'long',q:'מה הלקוח חייב לאשר לפני שהבקשה נשלחת אליכם?',h:'המשפטים שיופיעו ליד כפתור השליחה.'},
+ {id:'prices',t:'one',q:'להציג מחירים באפליקציה?',o:['לא, רק הצעה מנציג','הערכה כללית','מחירון מלא'],more:'הערות'},
+]},
+{id:'i',n:'ההדמיה',h:'מה ההדמיה חייבת להראות',why:'"מדויק" אומר דברים שונים לאנשים שונים. כאן מגדירים מה זה אומר אצלכם.',q:[
+ {id:'exact',t:'one',q:'כמה מדויקת צריכה להיות הכמות בתמונה?',o:['כל שולחן וכיסא, בדיוק','סטייה קטנה מותרת','מספיקה התרשמות, הרשימה קובעת']},
+ {id:'prio',t:'one',q:'כשאי אפשר גם וגם, מה קודם?',o:['כמויות נכונות','המקום נראה כמו בצילום','תמונה יפה שמוכרת']},
+ {id:'ontable',t:'many',q:'מה להראות על השולחנות?',o:['שולחן נקי','מפה','כלים','פרחים / מרכזי שולחן','נרות']},
+ {id:'people',t:'one',q:'אנשים בתמונה?',o:['בלי אנשים','עם אורחים']},
+ {id:'time',t:'one',q:'שעת היום בהדמיה',o:['כמו בצילום של הלקוח','תמיד אור יום','אפשרות לערב עם תאורה']},
+ {id:'reject',t:'long',q:'מה פוסל הדמיה בעיניכם?',h:'הדברים שאם תראו אותם, לא תרצו שלקוח יראה.'},
+ {id:'good',t:'file',q:'3 עד 5 תמונות של אירועים שלכם שנראים בדיוק כמו שצריך',h:'אלה יהיו נקודת הייחוס של המנוע.'},
+ {id:'disc',t:'long',q:'נוסח ההסתייגות מתחת להדמיה',h:'היום כתוב: "ההדמיה להמחשה. עיצוב השולחנות אינו כלול בציוד, והרשימה שבחרתם היא שקובעת."'},
+]},
+{id:'j',n:'אחרי השליחה',h:'מה קורה אחרי שהלקוח שולח',why:'כדי שהבקשה תגיע לאדם הנכון עם כל מה שהוא צריך, בלי טלפון השלמות.',q:[
+ {id:'who',t:'text',q:'מי מקבל את הבקשות, ואיך?',h:'שם ותפקיד. מייל, וואטסאפ או מערכת קיימת (איזו).'},
+ {id:'fields',t:'many',q:'אילו פרטים הנציג חייב לקבל עם הבקשה?',o:['תאריך האירוע','כתובת','שעות האירוע','סוג האירוע','קומה וגישה','איש קשר במקום','תקציב'],more:'פרטים נוספים'},
+ {id:'sla',t:'text',q:'תוך כמה זמן חוזרים ללקוח?'},
+ {id:'check',t:'long',q:'מה הנציג בודק לפני שהוא שולח הצעת מחיר?'},
+]},
+{id:'k',n:'קטלוג והצלחה',h:'קטלוג, השקה והצלחה',why:'כדי שנדע מה נכנס לגרסה הראשונה, ואיך תמדדו אותה.',q:[
+ {id:'cat',t:'text',q:'כמה פריטים יש בקטלוג, ומי יעדכן אותו במערכת?'},
+ {id:'top10',t:'long',q:'עשרת הפריטים המוזמנים ביותר'},
+ {id:'must',t:'long',q:'שלושה דברים שחייבים לעבוד ביום ההשקה'},
+ {id:'win',t:'long',q:'איך תדעו בעוד שלושה חודשים שזה הצליח?'},
+ {id:'contact',t:'text',q:'למי פונים עם שאלות המשך?',h:'שם וטלפון.'},
+ {id:'else',t:'long',q:'משהו חשוב שלא שאלנו'},
+]},
+];
+let A={},FILES=[],timer=0,saving=false,dirty=false;
+const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function stat(t,bad){$('stat').textContent=t;$('stat').className='stat'+(bad?' bad':'')}
+async function call(body){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:K,...body})});if(!r.ok)throw new Error(r.status);return r.json()}
+function touch(){dirty=true;try{localStorage.setItem('brief',JSON.stringify(A))}catch(e){}progress();clearTimeout(timer);timer=setTimeout(save,1200);stat('שומר…')}
+async function save(extra){if(saving){timer=setTimeout(()=>save(extra),600);return}saving=true;dirty=false;
+  try{await call({answers:A,...(extra||{})});if(!dirty){const d=new Date();stat('נשמר '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))}saving=false;return true}
+  catch(e){dirty=true;saving=false;stat('לא נשמר. בודקים שוב בעוד רגע',true);clearTimeout(timer);timer=setTimeout(save,5000);return false}}
+const has=v=>v!=null&&(Array.isArray(v)?v.length>0:typeof v==='object'?Object.values(v).some(has):String(v).trim()!=='');
+const answered=q=>q.t==='file'?FILES.some(f=>f.q===q.key):has(A[q.key])||has(A[q.key+'_more']);
+function progress(){let n=0,t=0;for(const s of S){let sn=0;for(const q of s.q){t++;if(answered(q)){n++;sn++}}const a=$('nav-'+s.id);if(a)a.classList.toggle('full',sn===s.q.length)}
+  $('prog').style.width=Math.round(100*n/t)+'%'}
+function field(q){
+  const w=el('div','q'),id='f-'+q.key;
+  const many=q.t==='many',lab=el(q.t==='text'||q.t==='long'?'label':'div','t',esc(q.q));if(lab.tagName==='LABEL')lab.htmlFor=id;w.append(lab);
+  if(q.h)w.append(el('p','h',esc(q.h)));
+  const inp=(key,kind,ph)=>{const i=kind==='long'?el('textarea'):el('input');if(kind!=='long')i.type=kind==='num'?'number':'text';if(kind==='num'){i.inputMode='decimal';i.min=0;i.step='any'}
+    if(ph)i.placeholder=ph;const get=()=>key.includes('.')?(A[key.split('.')[0]]||{})[key.split('.')[1]]:A[key];i.value=get()??'';
+    i.addEventListener('input',()=>{if(key.includes('.')){const[a,b]=key.split('.');A[a]={...(A[a]||{}),[b]:i.value}}else A[key]=i.value;touch()});return i};
+  const chips=(key,opts,multi)=>{const c=el('div','chips');c.setAttribute('role','group');c.setAttribute('aria-label',q.q);
+    const get=()=>key.includes('.')?(A[key.split('.')[0]]||{})[key.split('.')[1]]:A[key];
+    const set=v=>{if(key.includes('.')){const[a,b]=key.split('.');A[a]={...(A[a]||{}),[b]:v}}else A[key]=v};
+    for(const o of opts){const b=el('button','',esc(o));b.type='button';const on=()=>multi?(get()||[]).includes(o):get()===o;b.setAttribute('aria-pressed',on());
+      b.onclick=()=>{if(multi){const cur=get()||[];set(cur.includes(o)?cur.filter(x=>x!==o):[...cur,o])}else set(get()===o?'':o);
+        for(const x of c.children)x.setAttribute('aria-pressed',multi?(get()||[]).includes(x.textContent):get()===x.textContent);touch()};c.append(b)}return c};
+  if(q.t==='text'||q.t==='long'){const i=inp(q.key,q.t,q.ph);i.id=id;w.append(i)}
+  else if(q.t==='one'||q.t==='many')w.append(chips(q.key,q.o,many));
+  else if(q.t==='ratio'){const r=el('div','ratio');if(q.pre)r.append(el('span','',esc(q.pre)));const i=inp(q.key,'num');i.setAttribute('aria-label',q.q);r.append(i);r.append(el('span','',esc(q.post)));w.append(r);
+    const m=inp(q.key+'_more','text','תלוי במה? (לא חובה)');m.className='more';m.setAttribute('aria-label',q.q+', הערה');w.append(m)}
+  else if(q.t==='rows'){const g=el('div','grid');q.r.forEach((r,n)=>{const kind=q.kind||'num',row=el('div','row'+(kind==='long'?' wide':''));const s=el('span','',esc(r));row.append(s);
+      const i=inp(q.key+'.'+n,kind,q.ph);i.setAttribute('aria-label',r);if(q.u){const u=el('div','unit');u.append(i,el('i','',q.u));row.append(u)}else row.append(i);g.append(row)});w.append(g)}
+  else if(q.t==='pick'){const g=el('div','grid');q.r.forEach((r,n)=>{const row=el('div','row wide');row.append(el('span','',esc(r)),chips(q.key+'.'+n,q.o,false));g.append(row)});w.append(g)}
+  else if(q.t==='file'){const f=el('div','file'),b=el('button','pick','לצרף קובץ'),i=el('input'),msg=el('span','msg'),ul=el('ul');b.type='button';i.type='file';i.hidden=true;i.multiple=true;
+    i.accept='.pdf,.doc,.docx,image/jpeg,image/png,image/webp';
+    const list=()=>{ul.innerHTML=FILES.filter(x=>x.q===q.key).map(x=>'<li>✓ '+esc(x.name)+'</li>').join('')};list();
+    b.onclick=()=>i.click();
+    i.onchange=async()=>{for(const file of i.files){if(file.size>8e6){msg.textContent=file.name+': גדול מ‑8MB. שלחו אותו לנועם.';msg.className='msg bad';continue}
+        msg.textContent='מעלה את '+file.name+'…';msg.className='msg';
+        try{const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(file)});
+          const ext=(file.name.split('.').pop()||'').toLowerCase(),type=file.type||({pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext]||'');
+          const d=await call({file:{name:file.name,type,b64,q:q.key}});FILES=d.files;list();msg.textContent='';progress()}
+        catch(e){msg.textContent=file.name+' לא עלה. נסו שוב, או שלחו אותו לנועם.';msg.className='msg bad'}}i.value=''};
+    f.append(b,msg,i,ul);w.append(f)}
+  if(q.more){const m=inp(q.key+'_more','text',q.more);m.className='more';m.setAttribute('aria-label',q.q+': '+q.more);w.append(m)}
+  return w}
+function render(){const secs=$('secs'),nav=$('nav');S.forEach((s,i)=>{for(const q of s.q)q.key=s.id+'_'+q.id;
+    const sec=el('section');sec.id='s-'+s.id;sec.append(el('p','part','חלק '+(i+1)+' מתוך '+S.length),el('h2','',esc(s.h)),el('p','why',esc(s.why)));for(const q of s.q)sec.append(field(q));secs.append(sec);
+    const a=el('a','',esc(s.n));a.href='#s-'+s.id;a.id='nav-'+s.id;nav.append(a)});progress()}
+async function start(){
+  if(!K){$('gate').hidden=false;return}
+  try{const d=await call({});A=d.answers||{};FILES=d.files||[];
+    try{const l=JSON.parse(localStorage.getItem('brief')||'null');if(l&&!Object.keys(A).length)A=l}catch(e){}
+    $('app').hidden=false;render();stat(Object.keys(A).length?'ממשיכים מאיפה שעצרתם':'נשמר לבד');if(d.done){$('thanks').hidden=false}}
+  catch(e){if(String(e.message)==='403'){$('gate').hidden=false;return}
+    try{A=JSON.parse(localStorage.getItem('brief')||'{}')||{}}catch(x){A={}}$('app').hidden=false;render();stat('אין חיבור כרגע. התשובות נשמרות במכשיר הזה',true);timer=setTimeout(save,5000)}}
+$('send').onclick=async()=>{clearTimeout(timer);$('send').disabled=true;stat('שולח…');const ok=await save({done:true});$('send').disabled=false;
+  if(ok){$('thanks').hidden=false;$('thanks').scrollIntoView({block:'center'})}else $('endnote').textContent='השליחה לא הצליחה. בדקו את החיבור ולחצו שוב.'};
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+start();
+</script>
+</body>
+</html>
