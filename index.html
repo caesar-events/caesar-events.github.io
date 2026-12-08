@@ -733,7 +733,7 @@ async function askPlan(){
   try{return makePlan(await Promise.race([s.json(ASK,{images:[S.blob],cache:true}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),40000))]))}catch(e){return null}
 }
 // The sample place, measured by hand from its photo: eye level, the lawn and path in front of the building, and their real width.
-const SAMPLE=makePlan({usable:true,horizon:56,floor:{farLeft:[33,64],farRight:[100,64],nearRight:[100,100],nearLeft:[8,100]},farWidthM:22,brightness:1,shadow:'right',place:'מדשאה מול וילה'});
+const SAMPLE=makePlan({usable:true,horizon:55,floor:{farLeft:[0,60],farRight:[78,60],nearRight:[100,100],nearLeft:[0,100]},farWidthM:20,brightness:1,shadow:'right',place:'רחבה מרוצפת מול הים'});
 function slots(nT){ // [cx, y, width, squash] for each table, front to back
   const out=[];
   const pl=plan();if(pl){
@@ -815,7 +815,7 @@ const endSw=()=>{if(!sw)return;const v=sw;sw=null;v.k.style.transition='';
 document.addEventListener('pointerup',endSw);document.addEventListener('pointercancel',endSw);
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 function resetMoves(){S.mv={};keep();toast('חזרנו לסידור המקורי')}
-const baseImg=()=>S.photo?`<img src="${S.photo}" alt="התמונה שלכם">`:'<img src="before.jpg" alt="מדשאה ושביל מרוצף מול מבנה אבן">';
+const baseImg=()=>S.photo?`<img src="${S.photo}" alt="התמונה שלכם">`:'<img src="venue.jpg" alt="רחבה מרוצפת עם פרגולה לבנה מול הים">';
 const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.shadow][0]}deg;--shy:${SHADOW[pl.shadow][1]};`:'';return sh+(!S.photo?'':S.plan?`filter:brightness(${S.plan.bright});`:`transform-origin:50% 100%;transform:scale(${S.fit/100});`)};
 // ---- the realistic picture: our own paste-up goes to /visualize, which returns a photographic version of the same scene.
 // The button exists only when the server says a real image engine is connected, so without one nothing changes.
@@ -838,7 +838,7 @@ const jpegOf=async(u,max,bg)=>{const im=new Image();if(/^https?:/.test(u))im.cro
 // of pieces with quantities, and photographs the place set up for the event. Our own paste-up goes along as a
 // layout sketch only when it rests on a real reading of the photo.
 // The venue photo as the engine gets it: black bars cut, at most 1600 px, and the nearest shape the engine supports.
-async function placeOf(){const im0=new Image();im0.src=S.photo||'before.jpg';await im0.decode();const B0=trimBars(im0,im0.naturalWidth,im0.naturalHeight),ar0=B0.w/B0.h,aspect=[['1:1',1],['4:3',4/3],['3:4',.75],['3:2',1.5],['2:3',2/3],['16:9',16/9],['9:16',9/16],['5:4',1.25],['4:5',.8]].sort((a,b)=>Math.abs(Math.log(a[1]/ar0))-Math.abs(Math.log(b[1]/ar0)))[0][0];
+async function placeOf(){const im0=new Image();im0.src=S.photo||'venue.jpg';await im0.decode();const B0=trimBars(im0,im0.naturalWidth,im0.naturalHeight),ar0=B0.w/B0.h,aspect=[['1:1',1],['4:3',4/3],['3:4',.75],['3:2',1.5],['2:3',2/3],['16:9',16/9],['9:16',9/16],['5:4',1.25],['4:5',.8]].sort((a,b)=>Math.abs(Math.log(a[1]/ar0))-Math.abs(Math.log(b[1]/ar0)))[0][0];
   const k=Math.min(1,1600/Math.max(B0.w,B0.h)),c=document.createElement('canvas');c.width=Math.round(B0.w*k);c.height=Math.round(B0.h*k);c.getContext('2d').drawImage(im0,B0.x,B0.y,B0.w,B0.h,0,0,c.width,c.height);return{place:c.toDataURL('image/jpeg',.9).split(',')[1],aspect}}
 // Step one of every event picture, done once per photo while the customer answers the chat: the server empties the
 // place (takes out the furniture and people that are in the photo) and keeps the emptied photo under S.clr.
@@ -1253,7 +1253,7 @@ async function placeOrder(){
 }
 render();
 // warm the cache so swapping a chair or a table is instant
-const warm=[];setTimeout(()=>{for(const u of[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'before.jpg']){const im=new Image();im.src=u;warm.push(im)}},300); // kept in memory so a swap never flashes
+const warm=[];setTimeout(()=>{for(const u of[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'venue.jpg']){const im=new Image();im.src=u;warm.push(im)}},300); // kept in memory so a swap never flashes
 if(LAB)setTimeout(lab,800);
 </script>
 </body>
