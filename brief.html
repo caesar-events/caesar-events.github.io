@@ -170,8 +170,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function stat(t,bad){$('stat').textContent=t;$('stat').className='stat'+(bad?' bad':'')}
 async function call(body){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:K,...body})});if(!r.ok)throw new Error(r.status);return r.json()}
 function touch(){dirty=true;try{localStorage.setItem('brief',JSON.stringify(A))}catch(e){}progress();clearTimeout(timer);timer=setTimeout(save,1200);stat('שומר…')}
+let SENT={};// what the server already holds, per question, so only real changes are sent
+function changes(){const p={};for(const k of Object.keys(A)){const v=JSON.stringify(A[k]);if(SENT[k]!==v)p[k]=A[k]}return p}
 async function save(extra){if(saving){timer=setTimeout(()=>save(extra),600);return}saving=true;dirty=false;
-  try{await call({answers:A,...(extra||{})});if(!dirty){const d=new Date();stat('נשמר '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))}saving=false;return true}
+  try{const p=changes();await call({patch:p,...(extra||{})});for(const k of Object.keys(p))SENT[k]=JSON.stringify(p[k]);if(!dirty){const d=new Date();stat('נשמר '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))}saving=false;return true}
   catch(e){dirty=true;saving=false;stat('לא נשמר. בודקים שוב בעוד רגע',true);clearTimeout(timer);timer=setTimeout(save,5000);return false}}
 const has=v=>v!=null&&(Array.isArray(v)?v.length>0:typeof v==='object'?Object.values(v).some(has):String(v).trim()!=='');
 const answered=q=>q.t==='file'?FILES.some(f=>f.q===q.key):has(A[q.key])||has(A[q.key+'_more']);
@@ -215,8 +217,9 @@ function render(){const secs=$('secs'),nav=$('nav');S.forEach((s,i)=>{for(const 
     const a=el('a','',esc(s.n));a.href='#s-'+s.id;a.id='nav-'+s.id;nav.append(a)});progress()}
 async function start(){
   if(!K){$('gate').hidden=false;return}
-  try{const d=await call({});A=d.answers||{};FILES=d.files||[];
-    try{const l=JSON.parse(localStorage.getItem('brief')||'null');if(l&&!Object.keys(A).length)A=l}catch(e){}
+  try{const d=await call({});A=d.answers||{};FILES=d.files||[];for(const k of Object.keys(A))SENT[k]=JSON.stringify(A[k]);
+    try{const l=JSON.parse(localStorage.getItem('brief')||'null');if(l)for(const k of Object.keys(l))if(!(k in A)&&has(l[k]))A[k]=l[k]}catch(e){}
+    if(Object.keys(changes()).length)timer=setTimeout(save,1500);
     $('app').hidden=false;render();stat(Object.keys(A).length?'ממשיכים מאיפה שעצרתם':'נשמר לבד');if(d.done){$('thanks').hidden=false}}
   catch(e){if(String(e.message)==='403'){$('gate').hidden=false;return}
     try{A=JSON.parse(localStorage.getItem('brief')||'{}')||{}}catch(x){A={}}$('app').hidden=false;render();stat('אין חיבור כרגע. התשובות נשמרות במכשיר הזה',true);timer=setTimeout(save,5000)}}
