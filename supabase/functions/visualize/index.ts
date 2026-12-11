@@ -60,7 +60,7 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const MAX_BODY = 14_000_000, MAX_PIC = 6_000_000, MAX_REF = 900_000, MAX_REFS = 12;
 const MAX_FETCHED = 4_000_000; // NEXT: bytes of one product photo fetched from Caesar's site
 const PHOTO_HOSTS = new Set(["caesarevents.com", "www.caesarevents.com"]); // NEXT: the only site photos are fetched from
-const PER_PERSON_PER_DAY = 120; // every picture made counts: emptying, the event, a second try
+const PER_PERSON_PER_DAY = 30; // NEXT (was 120): every picture made counts: emptying, the event, a second try (one picture is 2-3 slots)
 const ALL_PER_DAY = 500;
 const BIG_FROM = 40; // seats (the largest quantity in the order) from which the event counts as large
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "5:4", "4:5"];

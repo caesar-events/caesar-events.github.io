@@ -19,7 +19,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const PER_PERSON_PER_DAY = 120, ALL_PER_DAY = 500;
+const PER_PERSON_PER_DAY = 30, ALL_PER_DAY = 500; // NEXT: per person was 120
 
 async function whoIs(t: unknown) {
   if (typeof t !== "string") return null;
