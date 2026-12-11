@@ -17,8 +17,8 @@ const QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.style,Q.wish]; // the fixed s
 const AIQ=[Q.kind,Q.when,Q.place,Q.food,Q.style]; // the AI-led chat opens with these (guests come from the guests screen), asks about the place, and ends with Q.wish
 const MAX_AI=2; // the AI's own questions, at most
 // When the customer's own photo plainly shows whether the place is outdoors or indoors, the chat does not ask it:
-// it answers the question itself and tells the customer what it saw. Without a photo (the sample place) it still asks.
-const SEEN={outdoor:['בחוץ (לפי התמונה)','ראיתי בתמונה שהאירוע בחוץ.'],indoor:['בפנים (לפי התמונה)','ראיתי בתמונה שהאירוע בפנים.'],both:['גם וגם (לפי התמונה)','ראיתי בתמונה שיש גם חלק פנימי וגם חלק בחוץ.']};
+// it answers the question itself and tells the customer what it saw. The sample place is outdoors (a paved square by the sea), so it is not asked either.
+const SEEN={outdoor:['בחוץ (לפי התמונה)','ראיתי בתמונה שהאירוע בחוץ.'],indoor:['בפנים (לפי התמונה)','ראיתי בתמונה שהאירוע בפנים.'],both:['גם וגם (לפי התמונה)','ראיתי בתמונה שיש גם חלק פנימי וגם חלק בחוץ.'],sample:['בחוץ (המקום לדוגמה)','המקום לדוגמה נמצא בחוץ, מול הים.']};
 // The same for a question that an earlier answer already answered ("ארוחת ערב של חנוכה בחצר" answers when and where):
 // the chat fills it in and says what it understood, so the customer is not asked twice.
 const SAID={place:{outdoor:['בחוץ','הבנתי שהאירוע בחוץ.'],indoor:['בפנים','הבנתי שהאירוע בפנים.'],both:['גם וגם','הבנתי שיש גם חלק בפנים וגם חלק בחוץ.']},

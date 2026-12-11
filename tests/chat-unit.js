@@ -104,10 +104,18 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(plain(f.ctx.S.event).setting,want,seen+': setting');
   assert.equal(f.calls.filter(x=>x.u).length,3,'one photo reading, one failed chat turn, one fallback pick');
  }
- // and with no photo of their own (the sample place) the chat still asks
+ // with no photo and no sample place the chat still asks
  const g=run('?live=1',b=>({ok:true,seated:80,setting:'outdoor'}));g.ctx.S.photo=null;g.ctx.openChat();await idle(g);
  await g.ctx.answer('חגיגה');await idle(g);await g.ctx.answer('קיץ, ביום');await idle(g);
  assert.equal(g.ctx.CH.qs[g.ctx.CH.a.length][2],'place','no photo: the place question is asked');
+ // the sample place is outdoors: the chat does not ask, in script mode and in AI mode, and says so
+ for(const q of ['?chat=script','?live=1&chatfn=advise-next']){
+  const k=run(q,b=>b.size?{ok:true,seated:80,setting:'indoor'}:stub(b));k.ctx.TICKET='t';k.ctx.S.photo=null;k.ctx.S.sample=true;k.ctx.openChat();await idle(k);
+  await k.ctx.answer('חגיגה');await idle(k);await k.ctx.answer('קיץ, ביום');await idle(k);
+  assert.notEqual((k.ctx.CH.qs[k.ctx.CH.a.length]||[])[2],'place',q+': sample place not asked');
+  assert.ok(Object.values(plain(k.ctx.CH.auto)).includes('המקום לדוגמה נמצא בחוץ, מול הים.'),q+': says the sample place is outdoors');
+  assert.ok(k.ctx.CH.a.includes('בחוץ (המקום לדוגמה)'),q+': answer recorded');
+ }
  ok('place read from the photo');
  // 6b. Words the chat reads for time, season, place and food (no false hits such as 'בבוקר' read as cold, or 'קלאסי' as light food)
  {const h=run('',()=>({}));const f=n=>vm.runInContext(n,h.ctx);

@@ -611,7 +611,7 @@ if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // af
   try{const m=JSON.parse(localStorage.getItem('ks_me')||'null');if(m&&m.t&&m.u){TICKET=m.t;S.user=m.u;S.phone=m.p||'';S.name=m.n||''}}catch(e){}
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
     if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
-      for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;
+      for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;S.sample=!!o.sample;
       go(o.scr==='result'&&S.made?'result':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1)}}}catch(e){}
 },0)}
 // Names, prices and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app.
@@ -957,7 +957,7 @@ function placeOf(small){const u=S.photo||'assets/venue.jpg';if(PLACE.u!==u){PLAC
 // The event is then set up on the emptied photo, so old furniture cannot stay in the picture or be mistaken for the order.
 const CLR={p:null},CHAIN=/[?&]chain=1/.test(location.search);
 // Test aid (address ends with ?chain=1): the picture just made becomes the venue photo, so the next event is set up in a place that already has furniture.
-async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.blob=b;S.plan=null;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו צילום המקום');keep()}
+async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו צילום המקום');keep()}
 function startClear(){
   if(!LIVE||!S.photo||!TICKET)return;const id=uuid();S.clr=id;S.clrOk=false;
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
@@ -1261,7 +1261,7 @@ function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.
 function setPick(k,v){const b=totals().total;if(k==='x'){S.pick.x[v]=!S.pick.x[v];(S.xMine=S.xMine||{})[v]=true}else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 function setAdd(k){const b=totals().total;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
-function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.fit=100;go('guests')}
+function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.sample=true;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.fit=100;go('guests')}
 async function decodePhoto(f){ // an <img> honours the way the phone was held, on every browser; createImageBitmap is the fallback
   const u=URL.createObjectURL(f);
   try{const im=new Image();im.src=u;await new Promise((ok,no)=>{im.onload=ok;im.onerror=no});if(im.naturalWidth)return{src:im,width:im.naturalWidth,height:im.naturalHeight,done:()=>URL.revokeObjectURL(u)}}catch(e){}
@@ -1292,7 +1292,7 @@ async function pickFile(inp){
     blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   }catch(e){}
   if(!blob){toast('לא הצלחנו לפתוח את הקובץ. נסו תמונת JPG או PNG.');return}
-  if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
+  if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
 }
 async function analyze(){
   if(S.busy)return;S.busy=true;VZ.img='';VZ.id='';go('scan');
