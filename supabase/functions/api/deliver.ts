@@ -20,7 +20,7 @@ export type Spec = {
   orderId: string; no: string; createdAt?: string;
   guests: number; date: string; address: string; area: string; areaName: string;
   style: string | null; layout: string; note: string; lines: Line[]; viz: string;
-  customer: { email: string; phone: string; verified?: boolean }; // verified: the customer proved the address is theirs
+  customer: { email: string; phone: string; verified?: boolean; name?: string }; // verified: the customer proved the address is theirs; name: optional, as typed at sign-up
   userId?: string;                                      // the customer's id: pictures are kept in viz/<userId>/
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
@@ -108,7 +108,7 @@ export function crmPayload(s: Spec) {
   return {
     schema: "caesar-spec/1", source: "caesar-events-app",
     order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
-    customer: { email: s.customer.email, phone: s.customer.phone },
+    customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone },
     event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, style: s.style, layout: s.layout || "rows", note: s.note,
       details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null } },
     lines: s.lines.map((l) => ({
@@ -163,10 +163,10 @@ export function repEmail(s: Spec, picture: string) {
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
   const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;padding-right:10px">קיסר אירועים · מפרט מהאפליקציה</span></p>
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ללקוח: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b><br>${esc([s.eventType, `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ${s.customer.name ? "ל" + esc(s.customer.name) : "ללקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b><br>${esc([s.eventType, `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
-<p style="margin:0 0 18px">מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
+<p style="margin:0 0 18px">${s.customer.name ? "שם: " + esc(s.customer.name) + "<br>" : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
 <p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.eventType ? "<br>סוג האירוע: " + esc(s.eventType) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
 <h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>

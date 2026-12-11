@@ -163,4 +163,12 @@ await t('rep email: call-back line on top, type and area in the subject, the cha
   assert.ok(!repEmail({...spec,note:''},'').html.includes('הלקוח ביקש'));
 });
 
+await t('customer name: optional, on top of the rep email and in the crm', async()=>{
+  const s3={...spec,customer:{...spec.customer,name:'דנה <b>'}};
+  const m=repEmail(s3,'');
+  assert.ok(m.html.includes('לחזור לדנה &lt;b&gt;:') && m.html.includes('שם: דנה &lt;b&gt;'));
+  assert.equal(crmPayload(s3).customer.name,'דנה <b>'); assert.equal(crmPayload(spec).customer.name,null);
+  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:') && !repEmail(spec,'').html.includes('שם: '));
+});
+
 console.log(`deliver: ${n} tests passed`);
