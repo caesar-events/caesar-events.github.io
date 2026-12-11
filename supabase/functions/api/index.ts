@@ -250,6 +250,9 @@ async function order(b: Record<string, unknown>, source: string) {
   }
   const ev = (o.event && typeof o.event === "object" ? o.event : {}) as Record<string, unknown>;
   const eventType = text(ev.kind_name, 40);
+  // what the chat learned, for the rep: only the app's known codes pass
+  const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : undefined);
+  const details = { season: pick(ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]) };
   const pay = o.pay_method === "visa" ? "visa" : "apple";
   const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
   // no prices: the money columns stay at zero until a rep writes a quote
@@ -264,7 +267,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified }, userId: uid, eventType, removed, assumptions, overMax, plan: plan || undefined,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified }, userId: uid, eventType, removed, assumptions, overMax, details, plan: plan || undefined,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database

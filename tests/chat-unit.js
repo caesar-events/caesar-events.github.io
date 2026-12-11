@@ -62,11 +62,19 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  // 3. Fixed script (?chat=script): seating question, no AI turns
  const e=run('?live=1&chat=script',b=>({chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'s',profile:{}}));
  e.ctx.S.guests=40;e.ctx.openChat();await idle(e);
- for(const a of ['מימונה','חורף, בערב','בפנים','הגשה לשולחנות','חלק יושבים וחלק עומדים','קלאסי',vm.runInContext('NOSKIP',e.ctx)]){await e.ctx.answer(a);await idle(e)}
+ for(const a of ['מימונה','חורף, בערב','בפנים','מזנון','חלק יושבים וחלק עומדים','קלאסי',vm.runInContext('NOSKIP',e.ctx)]){await e.ctx.answer(a);await idle(e)}
  const se=plain(e.ctx.S.event);
- assert.deepEqual({kind:se.kind,guests:se.guests,season:se.season,time:se.time,setting:se.setting,food:se.food,seating:se.seating},{kind:'mimouna',guests:40,season:'winter',time:'evening',setting:'indoor',food:'served',seating:'mixed'});
+ assert.deepEqual({kind:se.kind,guests:se.guests,season:se.season,time:se.time,setting:se.setting,food:se.food,seating:se.seating},{kind:'mimouna',guests:40,season:'winter',time:'evening',setting:'indoor',food:'buffet',seating:'mixed'});
  assert.deepEqual(e.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',6]]);
  ok('fixed script');
+ // 3b. Food served at the tables: everyone sits, so the script skips the seating question; the style the customer tapped wins over "בחצר"
+ const f=run('?live=1&chat=script',b=>null);
+ f.ctx.S.guests=30;f.ctx.openChat();await idle(f);
+ for(const a of ['חג','אביב או סתיו, בערב','בחוץ, בחצר או בגינה','הגשה לשולחנות','קלאסי',vm.runInContext('NOSKIP',f.ctx)]){await f.ctx.answer(a);await idle(f)}
+ assert.ok(!f.ctx.CH.qs.some(q=>q[2]==='seating'),'no seating question after served food');
+ assert.equal(plain(f.ctx.S.event).seating,'full');
+ assert.equal(f.ctx.S.style,'קלאסי');
+ ok('served food skips seating; tapped style wins');
  // 4. Seating words: only the customer's own words, mixed before standing
  const so=vm.runInContext('seatingOf',c.ctx);
  for(const [t,want] of [['שילוב ישיבה ועמידה','mixed'],['חלק יושבים וחלק עומדים','mixed'],['כולם סביב שולחנות','full'],['קוקטייל, רובם עומדים','standing'],['שולחן ארוך אחד','']])assert.equal(so(t),want,'seatingOf('+t+')');

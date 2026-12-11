@@ -137,5 +137,16 @@ await t('seating diagram goes to the rep as a file, with a line saying so; the c
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.ok(!calls.at(-1).b.html.includes('תרשים הושבה'));
 });
+await t('rep email: call-back line on top, type and area in the subject, the chat details in mail and crm', async()=>{
+  const s2={...spec,eventType:'בר / בת מצווה',note:'שולחן אבירים',details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
+  const m=repEmail(s2,'');
+  assert.equal(m.subject,'מפרט חדש K-111111 · בר / בת מצווה · 30 אורחים · '+m.subject.split(' · ')[3]+' · השרון');
+  const top=m.html.indexOf('לחזור ללקוח'), list=m.html.indexOf('<h2 style="font-size:17px;margin:0 0 6px">הציוד');
+  assert.ok(top>0 && top<list && m.html.indexOf('קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים')<list);
+  assert.ok(m.html.indexOf('הלקוח ביקש:</b> שולחן אבירים')<list && !m.html.includes('בקשה מיוחדת של הלקוח'));
+  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'});
+  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null});
+  assert.ok(!repEmail({...spec,note:''},'').html.includes('הלקוח ביקש'));
+});
 
 console.log(`deliver: ${n} tests passed`);
