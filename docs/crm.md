@@ -20,19 +20,26 @@
 {
   "schema": "caesar-spec/1",
   "source": "caesar-events-app",
+  "test": false,
   "order_no": "K-3F9A21",
   "order_id": "3f9a21c4-....",
   "created_at": "2026-12-11T14:02:11Z",
   "status": "new",
-  "customer": { "name": "דנה כהן", "email": "customer@example.com", "phone": "0501234567" },
+  "customer": {
+    "name": "דנה כהן", "email": "customer@example.com", "phone": "0501234567", "whatsapp": "https://wa.me/972501234567",
+    "repeat": { "previous_specs": 1, "last_order_no": "K-1B2C3D", "last_sent_at": "2026-12-09T08:00:00Z", "last_event_date": "2026-12-24" }
+  },
   "event": {
     "date": "2026-12-24",
+    "weekday": "יום ה'",
+    "days_until": 13,
     "address": "הרצל 1, חדרה",
     "area": "sharon",
     "area_name": "השרון וקיסריה",
     "guests": 30,
     "over_max": false,
     "type": "ברית / בריתה",
+    "holiday_name": null,
     "style": "יווני",
     "layout": "rows",
     "note": "שולחן אבירים ארוך במרכז",
@@ -44,15 +51,23 @@
   ],
   "removed": [{ "id": "umb", "name": "שמשייה", "reason": "הלקוח הוריד" }],
   "assumptions": ["כמות המאווררים לפי הנחה, עוד אין תשובה של קיסר"],
+  "downloads": { "count": 1, "last_at": "2026-12-10T08:00:00Z" },
   "visualization": { "id": "..." }
 }
 ```
 
 - `customer.name`: השם שהלקוח כתב בשליחה. לא חובה, ולכן יכול להיות `null`. המייל והטלפון תמיד קיימים, והמייל אומת בקוד.
+- `customer.whatsapp`: קישור וואטסאפ לטלפון של הלקוח (מספר ישראלי 05X הופך ל-9725X). `null` כשאי אפשר לקרוא את המספר.
+- `customer.repeat`: הלקוח שלח מפרטים קודמים מאותו מייל או מאותו טלפון. `previous_specs` כמה, ושאר השדות על האחרון מביניהם. `null` ללקוח חדש. מפרט חוזר בתוך כמה ימים, לאותו תאריך, הוא בדרך כלל תיקון של הקודם.
+- `event.weekday` ו-`event.days_until`: היום בשבוע וכמה ימים נשארו עד האירוע, לפי שעון ישראל ברגע השליחה (0 הוא היום). במייל לנציג אירוע בתוך 14 יום מסומן.
+- `event.type` ו-`event.holiday_name`: סוג האירוע מהשיחה, ואיזה חג כשזו ארוחת חג. שניהם יכולים להיות `null`.
+- `downloads`: כמה פעמים הלקוח הוריד את המפרט באפליקציה, ומתי לאחרונה.
+- `test`: `true` רק במפרט שנשלח משרת הבדיקה. כדאי לא לפתוח עליו ליד.
 - `layout`: `rows` (שולחנות רגילים), `long` (שולחן אחד ארוך) או `bar` (אירוע קליל עם שולחנות בר).
 - `origin`: `picked` הלקוח בחר, `auto` המערכת הוסיפה לפי כללי הכמויות.
 - `group`: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfort`, `service`, `textile` או `tableware`.
 - `optional`: `true` הוא פריט מוצע שהנציג מאשר עם הלקוח (למשל כלי אוכל). `rule` אומר איזה כלל קבע את הכמות.
+- `customer.name`: השם שהלקוח כתב בהרשמה. זה שדה לא חובה, ויכול להיות `null`.
 - `details`: מה שהלקוח ענה בשיחה, וכל שדה יכול להיות `null`. `season`: `summer` קיץ, `mid` אביב או סתיו, `winter` חורף. `time`: `morning`, `day`, `evening`. `setting`: `outdoor` בחוץ, `indoor` בפנים, `both` גם וגם. `food`: `buffet` מזנון, `served` הגשה לשולחנות, `light` כיבוד קל, `none` בלי אוכל. `seating`: `full` כולם יושבים, `mixed` חלק יושבים וחלק עומדים, `standing` רובם עומדים.
 - `over_max`: `true` כשיש יותר מ-100 אורחים. הכמויות אז הן הערכה, ונציג בונה את ההצעה יחד עם הלקוח.
 - `removed`: מה שהכללים הציעו והלקוח הוריד. `assumptions`: הערות לנציג במקומות שבהם עוד אין כלל של קיסר.

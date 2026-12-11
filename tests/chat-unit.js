@@ -75,6 +75,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  assert.equal(plain(f.ctx.S.event).seating,'full');
  assert.equal(f.ctx.S.style,'קלאסי');
  ok('served food skips seating; tapped style wins');
+ // 3c. Served food said up front fills the food question by itself, and the seating question is still skipped
+ const f2=run('?live=1&chat=script',b=>null);
+ f2.ctx.S.guests=30;f2.ctx.openChat();await idle(f2);
+ for(const a of ['ארוחת חג פסח, הגשה לשולחנות','אביב או סתיו, בערב','בחוץ, בחצר או בגינה','קלאסי',vm.runInContext('NOSKIP',f2.ctx)]){if(f2.ctx.CH.a.length>=f2.ctx.CH.qs.length)break;await f2.ctx.answer(a);await idle(f2)}
+ assert.ok(!f2.ctx.CH.qs.slice(f2.ctx.CH.a.length).some(q=>q[2]==='seating')&&!f2.ctx.CH.qs.some((q,i)=>q[2]==='seating'&&i<f2.ctx.CH.a.length),'no seating question when served food was said up front');
+ assert.equal(plain(f2.ctx.S.event).food,'served');
+ ok('served food said up front also skips seating');
  // 4. Seating words: only the customer's own words, mixed before standing
  const so=vm.runInContext('seatingOf',c.ctx);
  for(const [t,want] of [['שילוב ישיבה ועמידה','mixed'],['חלק יושבים וחלק עומדים','mixed'],['כולם סביב שולחנות','full'],['קוקטייל, רובם עומדים','standing'],['שולחן ארוך אחד','']])assert.equal(so(t),want,'seatingOf('+t+')');
