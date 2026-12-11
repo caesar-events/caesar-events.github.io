@@ -221,8 +221,10 @@ async function call(action,body){
 const EI={doc:'<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z"/><path d="M14 3.5V8h4M9.5 12.5h5M9.5 16h5"/>',chart:'<path d="M4 20h16M7 16.5V11M12 16.5V7M17 16.5v-3.5"/>'};
 const empty=(t,b,ic,inCard)=>`<div class="empty${inCard?' in':''}" role="status"><span aria-hidden="true"><svg viewBox="0 0 24 24">${EI[ic]}</svg></span><b>${esc(t)}</b>${b?`<p>${esc(b)}</p>`:''}</div>`;
 const why=e=>e.status===401?'הקוד שגוי.':e.status===429?'יותר מדי ניסיונות. נסו שוב בעוד שעה.':e.status===503?'הניהול עוד לא הופעל: חסר קוד ניהול בשרת.':e.status?'השרת לא הצליח. נסו שוב.':'אין חיבור. נסו שוב.';
+// The rep's email links here with the spec's number (admin.html#K-1A2B3C): after the code, open that spec
+const HASH=(/^#(K-[0-9A-F]{6})$/.exec(location.hash)||[])[1]||'';
 async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').textContent='בודקים…';
-  try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;drawStats(d.stats)}
+  try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;drawStats(d.stats);if(HASH)show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
   catch(e){CODE='';$('gmsg').textContent=why(e);$('gmsg').className='msg bad'}}
 function show(id,btn){for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
@@ -239,7 +241,7 @@ const DAYS=["יום א'","יום ב'","יום ג'","יום ד'","יום ה'","י
 const ST={new:'חדש, מחכה להצעה',confirmed:'נשלחה הצעת מחיר',paid:'נסגר',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
 async function loadOrders(){const{orders}=await call('orders');
   const when=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),day=d=>{const[y,m,x]=String(d||'').split('-'),w=x?new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay():-1;return x?`${w>=0?DAYS[w]+' ':''}${+x}.${+m}.${y}`:''},wa=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
-  $('orders').innerHTML=orders.length?`<p><small>${orders.filter(o=>o.status==='new').length} מפרטים מחכים להצעת מחיר.</small></p>`+orders.map(o=>`<article class="card ord${o.status==='new'?' new':''}">
+  $('orders').innerHTML=orders.length?`<p><small>${orders.filter(o=>o.status==='new').length} מפרטים מחכים להצעת מחיר.</small></p>`+orders.map(o=>`<article id="o-${esc(o.no)}" class="card ord${o.status==='new'?' new':''}">
    <header><div><b>${esc(o.no)}${o.name?' · '+esc(o.name):''}</b><small>התקבל ${when(o.created_at)}</small></div><select aria-label="מצב מפרט ${esc(o.no)}" onchange="setStatus('${o.id}',this);this.closest('.ord').classList.toggle('new',this.value==='new')">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${o.status===k?'selected':''}>${n}</option>`).join('')}</select></header>
    <div class="og">${o.picture?`<a class="oi" href="${esc(o.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה שהלקוח ראה, בגודל מלא"><img src="${esc(o.picture)}" alt="" loading="lazy"></a>`:''}
    <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:''}<b>${esc(day(o.event_date))}</b> · ${o.guests} אורחים${o.style?' · '+esc(o.style):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}</small></p>
@@ -249,7 +251,8 @@ async function loadOrders(){const{orders}=await call('orders');
    <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">הצעה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
    <p class="dv" id="dv-${o.id}"><small>בודק אם המפרט הגיע לנציג…</small></p>
    <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}</span></footer></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc');
-  if(orders.length)loadDeliveries(orders.map(o=>o.id))}
+  if(orders.length)loadDeliveries(orders.map(o=>o.id));
+  const hit=HASH&&$('o-'+HASH);if(hit){hit.scrollIntoView({block:'start'});hit.querySelector('select').focus({preventScroll:true})}}
 // Where each spec got to: the rep's inbox, the customer's inbox, the CRM. Kept by the app's own server (api).
 const APP_API=API.replace(/\/admin$/,'/'+(/^api(-next)?$/.test(new URLSearchParams(location.search).get('api')||'')?new URLSearchParams(location.search).get('api'):'api'));
 const CH={rep_mail:'נציג',customer_mail:'לקוח',crm:'CRM'};
