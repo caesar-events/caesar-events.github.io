@@ -217,4 +217,25 @@ t('no food (a toast): only cups and napkins, no plates or cutlery', () => {
   const b = E.compute({ guests: 40, event: { kind: 'company', food: 'buffet' }, tableware: 'yes' });
   assert.ok(qty(b, 'plate') > 0 && qty(b, 'knife') > 0, 'a meal keeps the full set');
 });
+t('finding E: an extra from the customer\'s own wish says so, not "the style"', () => {
+  const ev = { kind: 'family', style: 'קלאסי', food: 'buffet', layout: 'rows' };
+  const r = (o, id) => o.lines.find(l => l.id === id).reason;
+  const w = E.compute({ guests: 40, event: ev, want: ['pouf', 'bed'], mine: [], asked: ['pouf'] });
+  assert.equal(r(w, 'pouf'), 'לפי מה שביקשתם');
+  assert.equal(r(w, 'bed'), 'לפי הסגנון שבחרתם', 'not in asked: still the style');
+  assert.equal(r(E.compute({ guests: 40, event: ev, want: ['pouf'], mine: ['pouf'], asked: ['pouf'] }), 'pouf'), 'בחרתם', 'a tap of their own wins');
+  assert.equal(r(E.compute({ guests: 40, event: ev, want: ['pouf'], mine: [] }), 'pouf'), 'לפי הסגנון שבחרתם', 'no asked (older callers): as before');
+  assert.ok(!E.compute({ guests: 40, event: ev, want: [], asked: ['pouf'] }).lines.some(l => l.id === 'pouf'), 'asked alone adds nothing: it only names the reason');
+  const night = { kind: 'family', style: 'קלאסי', food: 'buffet', layout: 'rows', time: 'evening', setting: 'outdoor', season: 'summer' };
+  assert.ok(!E.compute({ guests: 40, event: night, want: ['umb'], mine: [] }).lines.some(l => l.id === 'umb'), 'a style umbrella stays out at night');
+  assert.equal(r(E.compute({ guests: 40, event: night, want: ['umb'], mine: [], asked: ['umb'] }), 'umb'), 'לפי מה שביקשתם', 'an umbrella they asked for in words stays, like a tap');
+  const lw = E.compute({ guests: 40, event: ev, want: ['sofa'], mine: [], asked: ['sofa'] });
+  const ln = E.compute({ guests: 40, event: ev, want: ['sofa'], mine: [] });
+  for (const id of ['sofa', 'arm', 'coffee']) {
+    const a = lw.lines.find(l => l.id === id), b = ln.lines.find(l => l.id === id);
+    assert.ok(a && b && a.qty === b.qty, id + ': the count still follows the lounge rule');
+    assert.ok(a.reason.startsWith('לפי מה שביקשתם') && a.reason.includes('פינת ישיבה'), id + ': a lounge they asked for in words says so');
+    assert.ok(!b.reason.includes('ביקשתם'), id + ': without asked, the rule\'s own reason');
+  }
+});
 console.log(n, 'tests passed');

@@ -37,6 +37,9 @@
     // what the customer chose: the table and chair on screen, and the extras they tapped themselves (input.mine).
     // Extras the style or the AI turned on are shown on screen too, but count as added by us, not as the customer's pick.
     const mine = Array.isArray(input.mine) ? new Set(input.mine) : null;
+    // the extras the customer's own words asked for in the chat's wish answer (input.asked, from the chat's S.xWish): the reason says so,
+    // and like a tap of their own, a comfort piece they asked for in words stays even when its rule's time or place doesn't fit
+    const asked = new Set(Array.isArray(input.asked) ? input.asked : []);
     const ownPick = id => !mine || mine.has(id);
     const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(ownPick)));
 
@@ -99,7 +102,8 @@
       const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(isCorner);
       const items = {};   // a wanted model of the same piece replaces the corner's default (e.g. sofa instead of sofam)
       for (const [id, q] of Object.entries(lc.items)) items[(sw[id] || []).find(a => want.includes(a)) || id] = q;
-      for (const [id, q] of Object.entries(low ? R.lounge_low.items : items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
+      const wishCorner = [...asked].some(isCorner);   // the customer's own words asked for a lounge: the count still follows the rule, the reason says they asked (UX finding E)
+      for (const [id, q] of Object.entries(low ? R.lounge_low.items : items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `${wishCorner ? 'לפי מה שביקשתם: ' : ''}פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
       const n = up(alt / bt.per);
       add(bt.table, n, `שולחן בר לכל ${bt.per} אורחים שלא ליד שולחן (${alt})`, 'bar_table');
       const extra = up(n * bt.per / bt.stools_per) - n * bt.stools_included;
@@ -134,8 +138,8 @@
     // an extra the style or the AI turned on says so, and shows under what we added
     // a comfort piece the style brings (umbrella, heater, fan) keeps its own rule's when: no umbrella at an evening or indoor event (UX round 7)
     const comfortRule = id => ['umb', 'heater', 'fan'].includes(id.split('-')[0]) ? rt[id.split('-')[0]] : null;
-    const fitsEvent = id => ownPick(id) || !comfortRule(id) || matches(comfortRule(id).when, ev);
-    for (const id of want) if (!lines.some(l => l.id === id) && fitsEvent(id)) add(id, 1, ownPick(id) ? 'בחרתם' : 'לפי הסגנון שבחרתם', 'want');
+    const fitsEvent = id => ownPick(id) || asked.has(id) || !comfortRule(id) || matches(comfortRule(id).when, ev);
+    for (const id of want) if (!lines.some(l => l.id === id) && fitsEvent(id)) add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי הסגנון שבחרתם', 'want');
 
     // 5. tablecloths
     if (tables > 0) {
