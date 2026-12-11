@@ -146,7 +146,7 @@
     const base = typeof location !== 'undefined' && /^https?:/.test(location.href) ? location.href : null;
     if (!base) return '';
     return FONT_FILES.map(([f, range]) =>
-      `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(${new URL('assets/fonts/' + f + '.woff2', base).href}) format('woff2');unicode-range:${range}}`).join('\n');
+      `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url("${new URL('assets/fonts/' + f + '.woff2', base).href}") format('woff2');unicode-range:${range}}`).join('\n');
   }
 
   function documentHTML(spec) {
