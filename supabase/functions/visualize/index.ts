@@ -304,9 +304,24 @@ function pick(): VisualizationProvider {
   return gkey && (Deno.env.get("VISUALIZE_PROVIDER") || "gemini").toLowerCase() === "gemini" ? gemini(gkey) : mock;
 }
 
+// PREVIEW for the phone (NEXT): the picture comes back from the engine at full size (about 1.2 MB on average, 1.6 MB as
+// text), which takes about 9 s to download on a slow phone network. The phone asks for {preview: true}: the full picture
+// is stored first (the rep, the spec and the panorama keep using it) and the reply carries no picture. The phone then asks
+// {fetch: id, size: "preview"} and gets a copy of at most 1024 px at JPEG quality 80, made here and kept as <id>.p.jpg.
+// That is its own request on purpose: if making the copy fails or runs out of time, only the copy is lost and the phone
+// fetches the full picture as before.
+const PREVIEW_PX = 1024, PREVIEW_Q = 80;
+async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
+  const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts"); // loaded only for a preview
+  const im = await Image.decode(bytes);
+  const k = Math.min(1, PREVIEW_PX / Math.max(im.width, im.height));
+  if (k < 1) im.resize(Math.round(im.width * k), Math.round(im.height * k));
+  return await im.encodeJPEG(PREVIEW_Q);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") return json({ provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: PER_PERSON_PER_DAY, tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: PER_PERSON_PER_DAY, tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -335,6 +350,20 @@ Deno.serve(async (req: Request) => {
   // Pick up a picture that was made earlier (or is still being made) under the name the phone gave it.
   if (typeof b.fetch === "string") {
     if (!UUID.test(b.fetch)) return json({ error: "id" }, 400);
+    if (b.size === "preview") {
+      const id = b.fetch, small = uid + "/" + id + ".p.jpg";
+      const kept = await db.storage.from("viz").download(small);
+      if (!kept.error && kept.data) return json({ image: b64(new Uint8Array(await kept.data.arrayBuffer())), mime: "image/jpeg", id, provider: "stored", preview: true });
+      const full = await db.storage.from("viz").download(own(id));
+      if (full.error || !full.data) return json({ error: "not ready" }, 404);
+      try {
+        const t0 = Date.now(), raw = new Uint8Array(await full.data.arrayBuffer()), out = await shrink(raw);
+        console.log("preview made", raw.length, "->", out.length, "bytes", Date.now() - t0, "ms");
+        const up = await db.storage.from("viz").upload(small, out, { contentType: "image/jpeg", upsert: true });
+        if (up.error) console.error("preview store failed", up.error.message);
+        return json({ image: b64(out), mime: "image/jpeg", id, provider: "stored", preview: true });
+      } catch (e) { console.error("preview failed", String(e)); return json({ error: "preview failed" }, 500); }
+    }
     const f = await stored(b.fetch);
     if (!f) return json({ error: "not ready" }, 404);
     return json({ image: f.data, mime: f.mime, id: b.fetch, provider: "stored" });
@@ -451,18 +480,27 @@ Deno.serve(async (req: Request) => {
     const ms = Date.now() - t;
     // The picture goes back to the phone right away. Storing it (for the mail with the spec, and so the
     // phone can pick it up after a dropped connection) and the usage log finish in the background.
+    let storedOk = false;
     const after = (async () => {
       try {
         const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
         const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
-        if (up.error) console.error("store failed", up.error.message);
+        if (up.error) console.error("store failed", up.error.message); else storedOk = true;
       } catch (e) { console.error("store failed", String(e)); }
       await settle(slot.id, input.prev ? "update" : "styled", ms, true);
       console.log("visualize stored", Date.now() - t, "ms");
     })();
     // deno-lint-ignore no-explicit-any
     const rt = (globalThis as any).EdgeRuntime;
-    if (rt?.waitUntil) rt.waitUntil(after); else await after;
+    if (b.preview === true) {
+      // the phone shows a small copy first: the full picture must be stored before the phone asks for the copy
+      await after;
+      if (storedOk) {
+        console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
+      }
+      console.error("preview: full picture not stored, sending it in the reply");
+    } else if (rt?.waitUntil) rt.waitUntil(after); else await after;
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
     return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
   } catch (e) {
