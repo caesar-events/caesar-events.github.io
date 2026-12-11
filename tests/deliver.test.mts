@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, weekday, daysUntil, untilText, waNumber } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -222,6 +222,36 @@ await t('test server: subjects and the rep email say it is a test, the CRM paylo
   const sent=calls.slice(before);
   assert.equal(sent.length,1); assert.deepEqual(sent[0].b.to,['rep@example.com']);
   assert.equal(out.customer_mail,false);
+});
+
+await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and downloads, in the email and the CRM payload', async()=>{
+  const now=Date.parse('2026-12-11T10:00:00Z'); // Friday 11.12 in Israel
+  assert.equal(weekday('2026-12-24'),"יום ה'"); assert.equal(weekday('2026-12-26'),'שבת');
+  assert.equal(daysUntil('2026-12-24',now),13); assert.equal(daysUntil('2026-12-11',now),0);
+  assert.equal(daysUntil('2026-12-12',Date.parse('2026-12-11T22:30:00Z')),0); // 00:30 on the 12th in Israel
+  assert.equal(untilText(0),'היום'); assert.equal(untilText(1),'מחר'); assert.equal(untilText(13),'בעוד 13 ימים'); assert.equal(untilText(-2),'');
+  assert.equal(waNumber('0501234567'),'972501234567'); assert.equal(waNumber('+972 50-123-4567'),'972501234567');
+  assert.equal(waNumber('+14155550100'),'14155550100'); assert.equal(waNumber('abc'),'');
+  const s={...spec,repeat:{count:2,no:'K-AAAAAA',at:'2026-12-09T08:00:00Z',eventDate:'2026-12-24'},downloads:{count:1,at:'2026-12-10T08:00:00Z'}};
+  const m=repEmail(s,'',now);
+  assert.ok(m.subject.includes("יום ה' 24.12.2026") && m.subject.endsWith('לקוח חוזר'));
+  assert.ok(m.html.includes('href="https://wa.me/972501234567"'));
+  assert.ok(m.html.includes('בעוד 13 ימים') && m.html.includes('color:#8a3b12">בעוד 13 ימים'));
+  assert.ok(m.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA נשלח ב-9.12.2026, לאירוע ב-24.12.2026 (2 מפרטים קודמים)'));
+  assert.ok(m.html.includes('הלקוח הוריד את המפרט פעם אחת'));
+  const far=repEmail({...spec,date:'2027-04-01'},'',now);
+  assert.ok(far.html.includes('בעוד 111 ימים') && !far.html.includes('color:#8a3b12">בעוד') && !far.html.includes('לקוח חוזר') && !far.html.includes('הוריד'));
+  const c=crmPayload(s,now);
+  assert.equal(c.event.weekday,"יום ה'"); assert.equal(c.event.days_until,13);
+  assert.equal(c.customer.whatsapp,'https://wa.me/972501234567');
+  assert.deepEqual(c.customer.repeat,{previous_specs:2,last_order_no:'K-AAAAAA',last_sent_at:'2026-12-09T08:00:00Z',last_event_date:'2026-12-24'});
+  assert.deepEqual(c.downloads,{count:1,last_at:'2026-12-10T08:00:00Z'});
+  const c0=crmPayload(spec,now); assert.equal(c0.customer.repeat,null); assert.deepEqual(c0.downloads,{count:0,last_at:null});
+  // deliver uses the clock it is given for the email and the spec.json
+  const d=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok); (d as any).now=()=>now;
+  await deliver(d,s,['rep_mail']);
+  const sentJson=JSON.parse(Buffer.from(calls[0].b.attachments.at(-1).content,'base64').toString());
+  assert.equal(sentJson.event.days_until,13);
 });
 
 console.log(`deliver: ${n} tests passed`);

@@ -11,7 +11,7 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { type Channel, checkPlanPng, type Deps, deliver, repList, type Spec } from "./deliver.ts";
+import { type Channel, checkPlanPng, type Deps, deliver, type Repeat, repList, type Spec } from "./deliver.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { canResend, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, type CodeStore, MAX_TRIES, newCode, same, tryCode } from "./verify.ts";
 
@@ -112,6 +112,20 @@ async function keepName(uid: string, name: string) {
   if (r.error) console.error("keep name", r.error.message);
 }
 
+// What the rep should know about the customer's past: specs sent before this one from the same email (one account per
+// email) or the same phone, and how often they downloaded their spec. Test orders don't count on the live site.
+async function historyOf(uid: string, phone: string, before: string, orderId: string): Promise<{ repeat?: Repeat; downloads?: { count: number; at: string } }> {
+  const ids = new Set([uid]);
+  if (phone) { const p = await db.from("profiles").select("id").eq("phone", phone).limit(20); for (const x of p.data || []) ids.add(x.id); }
+  const o = await db.from("orders").select("id,created_at,event_date,note").in("user_id", [...ids]).lt("created_at", before).neq("id", orderId).order("created_at", { ascending: false }).limit(50);
+  const prev = (o.data || []).filter((x) => isNext || !String(x.note || "").startsWith(TEST_NOTE));
+  const d = await db.from("events").select("at").eq("name", "spec_download").eq("user_id", uid).order("at", { ascending: false }).limit(50);
+  return {
+    repeat: prev.length ? { count: prev.length, no: orderNo(prev[0].id), at: String(prev[0].created_at), eventDate: String(prev[0].event_date) } : undefined,
+    downloads: d.data?.length ? { count: d.data.length, at: String(d.data[0].at) } : undefined,
+  };
+}
+
 // Rebuilds the delivery spec from a saved order (for sending again).
 async function specOf(orderId: string): Promise<Spec | null> {
   const o = await db.from("orders").select("id,created_at,user_id,guests,area,address,event_date,style,note,lines,visualization_url").eq("id", orderId).limit(1);
@@ -122,7 +136,9 @@ async function specOf(orderId: string): Promise<Spec | null> {
   // the chat's answers, kept on the order's own event row (orders has no column for them)
   const evr = await db.from("events").select("props").eq("name", "order").eq("props->>order_id", r.id).limit(1);
   const pr = (evr.data?.[0]?.props || {}) as Record<string, unknown>;
+  const past = await historyOf(r.user_id, who.data?.[0]?.phone || "", r.created_at, r.id).catch(() => ({}));
   return {
+    ...past,
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: String(r.note || "").replace(TEST_NOTE, "").trim(),
@@ -319,9 +335,10 @@ async function order(b: Record<string, unknown>, source: string) {
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
   if (name) await keepName(uid, name).catch((e) => console.error("keep name", String(e)));
   const customerName = name || (await nameOf(uid).catch(() => ""));
+  const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", String(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, ...past,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database

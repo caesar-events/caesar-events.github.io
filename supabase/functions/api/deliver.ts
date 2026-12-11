@@ -30,7 +30,10 @@ export type Spec = {
   details?: Details;                                    // what the chat learned: when, where, how the food is served, how guests sit
   plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
   test?: boolean;                                       // sent from the test server: marked in every subject, the rep email and the CRM payload
+  repeat?: Repeat;                                      // this customer (same email or phone) sent specs before: the newest one before this
+  downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
 };
+export type Repeat = { count: number; no: string; at: string; eventDate: string };
 export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string };
 // The chat's answers in the rep's words (codes from the app's eventProfile; anything else is dropped by the api)
 const DETAIL_NAMES: Record<keyof Details, Record<string, string>> = {
@@ -56,6 +59,7 @@ export interface Deps {
   setCrmRef: (orderId: string, ref: string) => Promise<void>;
   sleep?: (ms: number) => Promise<void>;
   allow?: (email: string) => boolean;                   // the test server mails only addresses on its own list; others are logged, not sent
+  now?: () => number;                                   // the clock for "in N days" (tests pass a fixed one)
 }
 
 const COLOR_NAMES: Record<string, string> = { sand: "חול", sage: "ירוק מרווה", blue: "כחול", pink: "ורוד עתיק", black: "שחור" };
@@ -63,6 +67,26 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&
 const isMail = (s: string) => /^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(s);
 export const repList = (raw: string | undefined) => (raw || "").split(",").map((s) => s.trim()).filter(isMail).slice(0, 5);
 const dateText = (iso: string) => { const [y, m, d] = iso.split("-"); return `${+d}.${+m}.${y}`; };
+// "יום ה' 24.12.2026": the weekday helps the rep plan the call and the truck (the date alone does not show it)
+const DAYS = ["יום א'", "יום ב'", "יום ג'", "יום ד'", "יום ה'", "יום ו'", "שבת"];
+export const weekday = (iso: string) => { const d = new Date(iso + "T12:00:00Z"); return isNaN(+d) ? "" : DAYS[d.getUTCDay()]; };
+export const dayText = (iso: string) => [weekday(iso), dateText(iso)].filter(Boolean).join(" ");
+// Whole days from today in Israel to the event date (0 = today), or null when the date can't be read.
+export function daysUntil(iso: string, now = Date.now()) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(now));
+  const a = Date.parse(today + "T00:00:00Z"), b = Date.parse(iso + "T00:00:00Z");
+  return isNaN(a) || isNaN(b) ? null : Math.round((b - a) / 86400000);
+}
+export const SOON_DAYS = 14; // an event this close is marked for the rep
+export const untilText = (n: number | null) => n === null || n < 0 ? "" : n === 0 ? "היום" : n === 1 ? "מחר" : n === 2 ? "מחרתיים" : `בעוד ${n} ימים`;
+// The customer's phone for a WhatsApp link: an Israeli 05X number becomes 9725X; one typed with + keeps its country code.
+export function waNumber(phone: string) {
+  const d = (phone || "").replace(/\D/g, "");
+  if (!d) return "";
+  const n = (phone || "").trim().startsWith("+") || d.startsWith("972") ? d : d.startsWith("0") ? "972" + d.slice(1) : d;
+  return /^\d{9,15}$/.test(n) ? n : "";
+}
+const waLink = (phone: string) => { const n = waNumber(phone); return n ? "https://wa.me/" + n : ""; };
 const qtyText = (l: Line) => (l.id === "crew" ? "כלול" : "× " + l.q + (l.unit ? " " + l.unit : ""));
 // The event kind as the rep reads it: "חג פסח" when the chat named the holiday, else the kind alone.
 export const kindText = (s: Pick<Spec, "eventType" | "holiday">) => {
@@ -96,12 +120,14 @@ export function checkPlanPng(raw: unknown): string {
 }
 
 // What the CRM receives. Kept stable and versioned: Caesar's programmer builds against it (docs/crm.md).
-export function crmPayload(s: Spec) {
+export function crmPayload(s: Spec, now = Date.now()) {
+  const wa = waLink(s.customer.phone);
   return {
     schema: "caesar-spec/1", source: "caesar-events-app",
     test: !!s.test, order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
-    customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone },
-    event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
+    customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone, whatsapp: wa || null,
+      repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate } : null },
+    event: { date: s.date, weekday: weekday(s.date) || null, days_until: daysUntil(s.date, now), address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
       details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null } },
     lines: s.lines.map((l) => ({
       id: l.id, name: l.name, qty: l.q, unit: l.unit || null, group: l.group || null, color: l.color || null, reason: l.reason || null,
@@ -109,6 +135,7 @@ export function crmPayload(s: Spec) {
     })),
     removed: s.removed || [],
     assumptions: s.assumptions || [],
+    downloads: { count: s.downloads?.count || 0, last_at: s.downloads?.at || null },
     visualization: s.viz ? { id: s.viz } : null,
   };
 }
@@ -148,20 +175,28 @@ function removedHtml(s: Spec, title: string) {
   return r.length ? `<h2 style="font-size:17px;margin:0 0 6px">${esc(title)}</h2><p style="margin:0 0 18px">${r.map((x) => esc(x.name)).join(", ")}</p>` : "";
 }
 
-export function repEmail(s: Spec, picture: string) {
+function repeatText(r: Repeat) {
+  const more = r.count > 1 ? ` (${r.count} מפרטים קודמים)` : "";
+  return `לקוח חוזר: מפרט קודם ${r.no} נשלח ב-${dateText(r.at.slice(0, 10))}, לאירוע ב-${dateText(r.eventDate)}${more}`;
+}
+
+export function repEmail(s: Spec, picture: string, now = Date.now()) {
+  const days = daysUntil(s.date, now), soon = days !== null && days >= 0 && days <= SOON_DAYS, until = untilText(days);
+  const wa = waLink(s.customer.phone);
+  const waA = wa ? ` · <a href="${esc(wa)}">וואטסאפ</a>` : "";
   const auto = s.lines.filter((l) => l.origin === "auto").length;
-  const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · ");
+  const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area, s.repeat ? "לקוח חוזר" : ""].filter(Boolean).join(" · ");
   const dt = detailsText(s.details);
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
   const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;padding-right:10px">קיסר אירועים · מפרט מהאפליקציה</span></p>
 ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b><br>${esc([kindText(s), `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
-<p style="margin:0 0 18px">${s.customer.name ? `שם: <b>${esc(s.customer.name)}</b><br>` : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
+<p style="margin:0 0 18px">${s.customer.name ? `שם: <b>${esc(s.customer.name)}</b><br>` : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}<br>${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}<span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
-<p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${kindText(s) ? "<br>סוג האירוע: " + esc(kindText(s)) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
+<p style="margin:0 0 18px">תאריך: ${esc(dayText(s.date))}${until ? ` (${esc(until)})` : ""}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${kindText(s) ? "<br>סוג האירוע: " + esc(kindText(s)) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
 <h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
@@ -213,14 +248,14 @@ async function sendMail(d: Deps, msg: Record<string, unknown>): Promise<{ ok: bo
   return { ok: false, detail: "failed" };
 }
 
-async function toCrm(d: Deps, s: Spec): Promise<{ ok: boolean; detail: string }> {
+async function toCrm(d: Deps, s: Spec, now = Date.now()): Promise<{ ok: boolean; detail: string }> {
   const url = d.env("CRM_WEBHOOK_URL") || "";
   if (!url.startsWith("https://")) return { ok: false, detail: "not configured: CRM_WEBHOOK_URL" };
   // Idempotency-Key: the same spec can arrive twice (a retry, or a resend from admin), so the CRM can match on it.
   const headers: Record<string, string> = { "Content-Type": "application/json", "Idempotency-Key": s.orderId };
   const key = d.env("CRM_WEBHOOK_KEY");
   if (key) headers["Authorization"] = "Bearer " + key;
-  const body = JSON.stringify(crmPayload(s));
+  const body = JSON.stringify(crmPayload(s, now));
   try {
     let r: Response | null = null, err = "";
     for (let i = 0; i < 2 && !r?.ok; i++) { // one more try when their server is busy or down for a moment; a 4xx is final
@@ -240,6 +275,7 @@ async function toCrm(d: Deps, s: Spec): Promise<{ ok: boolean; detail: string }>
 // Sends the spec on every channel asked for (all three by default) and logs each result. Never throws.
 export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Record<Channel, boolean>> {
   const want = (c: Channel) => !only || only.includes(c);
+  const now = (d.now || Date.now)();
   let attachments: Record<string, string>[] = [], picture = "";
   if (s.viz && (want("rep_mail") || want("customer_mail"))) {
     try {
@@ -254,8 +290,8 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
   const jobs: Promise<Result>[] = [];
   if (want("rep_mail")) jobs.push((async () => {
     if (!reps.length) return { channel: "rep_mail" as Channel, ok: false, detail: "not configured: REP_EMAIL" };
-    const m = repEmail(s, picture);
-    const spec = { filename: `spec-${s.no}.json`, content: b64(new TextEncoder().encode(JSON.stringify(crmPayload(s), null, 2))) };
+    const m = repEmail(s, picture, now);
+    const spec = { filename: `spec-${s.no}.json`, content: b64(new TextEncoder().encode(JSON.stringify(crmPayload(s, now), null, 2))) };
     const plan = s.plan ? [{ filename: `seating-plan-${s.no}.png`, content: s.plan }] : [];
     const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, attachments: [...attachments, ...plan, spec] });
     return { channel: "rep_mail" as Channel, ...r };
@@ -267,7 +303,7 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
     const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, attachments: attachments.length ? attachments : undefined });
     return { channel: "customer_mail" as Channel, ...r };
   })());
-  if (want("crm")) jobs.push(toCrm(d, s).then((r) => ({ channel: "crm" as Channel, ...r })));
+  if (want("crm")) jobs.push(toCrm(d, s, now).then((r) => ({ channel: "crm" as Channel, ...r })));
   const results = await Promise.all(jobs);
   const out = { rep_mail: false, customer_mail: false, crm: false } as Record<Channel, boolean>;
   for (const r of results) {
