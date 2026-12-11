@@ -104,22 +104,24 @@
     }
 
     // 4. ratio items
-    const q = (r) => r.per_event ? r.per_event : up(guests / r.per);
+    // a ratio may carry a gentler rate for small events: { small: { max_guests, per } }
+    const rate = (r) => r.small && guests <= r.small.max_guests ? r.small.per : r.per;
+    const q = (r) => r.per_event ? r.per_event : up(guests / rate(r));
     const rt = R.ratios;
-    if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
+    if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rate(rt.buffet)} אורחים`, 'ratios.buffet');
     else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
     // a bar on screen is one of the bars the ratio asks for, in the model the screen shows, whether the customer or the style put it there
     const wantBar = want.find(id => /^bar(-|$)/.test(id));
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(wantBar || byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים` + (wantBar ? (ownPick(wantBar) ? ', בדגם שבחרתם' : ', בדגם שבתמונה') : ''), 'ratios.bar');
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(wantBar || byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rate(rt.bar)} אורחים` + (wantBar ? (ownPick(wantBar) ? ', בדגם שבחרתם' : ', בדגם שבתמונה') : ''), 'ratios.bar');
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
     // the reason names only the stations that are really in the list (UX round 6)
     const at = [lines.some(l => l.group === 'buffet') && 'מזנון', lines.some(l => /^bar(-|$)/.test(l.id)) && 'בר משקאות'].filter(Boolean).join(' ו');
-    add('bin', bins, bins > q(rt.bin) ? `פח עץ ליד כל ${at}` : at ? `פח לכל ${rt.bin.per} אורחים: ליד כל ${at}, ועוד ברחבי האירוע` : `פח לכל ${rt.bin.per} אורחים, ברחבי האירוע`, 'ratios.bin');
-    if (matches(rt.umb.when, ev)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb');
-    if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `חורף בחוץ: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
-    if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `קיץ: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
+    add('bin', bins, bins > q(rt.bin) ? `פח עץ ליד כל ${at}` : at ? `פח לכל ${rate(rt.bin)} אורחים: ליד כל ${at}, ועוד ברחבי האירוע` : `פח לכל ${rate(rt.bin)} אורחים, ברחבי האירוע`, 'ratios.bin');
+    if (matches(rt.umb.when, ev)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rate(rt.umb)} אורחים`, 'ratios.umb');
+    if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `חורף בחוץ: פטריית חימום לכל ${rate(rt.heater)} אורחים`, 'ratios.heater');
+    if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `קיץ: מאוורר לכל ${rate(rt.fan)} אורחים`, 'ratios.fan');
     if (!ev.season) assumptions.push('לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.');
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
 

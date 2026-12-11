@@ -2,7 +2,10 @@
 const assert = require('assert');
 const path = require('path');
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
-E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+// these tests pin the CEO's own rates, so the optional small-event rates (ratios.*.small) are left out here;
+// tests/small-events.test.js covers them
+const R = JSON.parse(JSON.stringify(require('../engine/rules.json'))); for (const r of Object.values(R.ratios)) if (r && typeof r === 'object') delete r.small;
+E.use(R, require('../engine/catalog.json'));
 const qty = (o, id) => (o.lines.find(l => l.id === id) || { qty: 0 }).qty;
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 
