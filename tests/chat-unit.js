@@ -99,6 +99,39 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const [fn,t,e] of [['seasonOf','אביב, בבוקר','mid'],['seasonOf','קיץ, בערב','summer'],['seasonOf','חורף, ביום','winter'],['seasonOf','יהיה קר','winter'],['seasonOf','לחם ויין',''],['timeOf','אביב, בבוקר','morning'],['timeOf','בערב','evening'],['settingOf','גם וגם','both'],['settingOf','בחצר','outdoor'],['settingOf','באולם','indoor'],['foodOf','כיבוד קל','light'],['foodOf','סגנון קלאסי',''],['foodOf','בלי אוכל','none'],['foodOf','עמדות שף','buffet'],['foodOf','מלצרים מגישים','served'],['foodOf','מזנון','buffet']])
    assert.equal(f(fn)(t),e,fn+'('+t+')');
   ok('time, season, place and food words');}
+ // 6c. A holiday: one question about which holiday (only when the answer did not name it), and it reaches the engine and the spec
+ {const R=path.join(__dirname,'..'),hasEng=fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'));
+  const E=hasEng&&require(path.join(R,'engine.js')),SP=hasEng&&require(path.join(R,'spec.js'));if(hasEng)E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));
+  const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  for(const [kind,pick,when,id,name,season,asked] of [
+   ['חג','חנוכה','בערב','hanukkah','חנוכה','winter',true],
+   ['ארוחת חג עם המשפחה','סוכות','קיץ, בערב','sukkot','סוכות','summer',true],
+   ['חג','שבועות','ביום','shavuot','שבועות','summer',true],
+   ['חג','ראש השנה','בערב','rosh','ראש השנה','mid',true],
+   ['חג','פורים','ביום','purim','פורים','mid',true],
+   ['חג','חג אחר','חורף, ביום','other','','winter',true],
+   ['ליל הסדר של פסח','','בערב','pesach','פסח','mid',false],
+   ['יום העצמאות על הגג','','ביום','independence','יום העצמאות','mid',false],
+  ]){
+   const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(kind);await idle(h);
+   const q=h.ctx.CH.qs[h.ctx.CH.a.length];
+   assert.equal(q[2]==='holiday',asked,kind+': which-holiday question '+(asked?'asked':'not asked'));
+   if(asked){assert.deepEqual([...q[1]],['ראש השנה','סוכות','חנוכה','פורים','פסח','שבועות','חג אחר'],'holiday buttons');await h.ctx.answer(pick);await idle(h)}
+   assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when',kind+': then the time question');
+   for(const a of [when,'בחוץ, בחצר או בגינה','מזנון','כפרי']){await h.ctx.answer(a);await idle(h)}
+   assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'ai',kind+': the AI asks after the fixed questions');
+   await h.ctx.answer('שולחנות רגילים');await idle(h);await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
+   const ev=plain(h.ctx.S.event);
+   assert.deepEqual([ev.kind,ev.holiday,ev.holiday_name,ev.kind_name,ev.season],['holiday',id,name,name?'חג ('+name+')':'חג',season],'S.event for '+kind+' / '+pick);
+   const turns=h.calls.filter(x=>x.u==='advise-next');assert.ok(turns.every(x=>!x.by.split(',').slice(0,asked?6:5).includes('ai')),'the holiday question goes to the server as the app\'s');
+   if(hasEng){const S=h.ctx.S,o=E.compute({guests:S.guests,event:Object.assign({},S.event,{layout:'rows',style:S.style}),table:S.pick.table,chair:S.pick.chair,cloth:false,tableware:'ask',off:[],want:[]});
+    assert.equal(o.event_type,'holiday','engine reads the holiday as a holiday');
+    assert.ok(!o.assumptions.some(a=>/לא ידוע/.test(a)),'engine guesses for '+kind+': '+o.assumptions.join(' | '));
+    const doc=SP.documentHTML({guests:S.guests,...SP.fromEngine(o,{guests:S.guests,seats:8,picked:[S.pick.table,S.pick.chair]}),eventType:ev.kind_name,...plain(vm.runInContext('eventFacts',h.ctx)(S.event))});
+    assert.ok(doc.includes('<span>סוג האירוע</span><b>'+ev.kind_name+'</b>'),'spec names the holiday for '+kind);}
+  }
+  ok('which holiday');}
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){
