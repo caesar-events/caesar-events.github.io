@@ -27,6 +27,7 @@ export type Spec = {
   holiday?: string;                                     // which holiday, when the event is a holiday meal (e.g. "פסח"), from the chat
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
+  unchecked?: boolean;                                  // the list came from an older phone and was not recomputed on the server (lines.ts)
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
   details?: Details;                                    // what the chat learned: when, where, how the food is served, how guests sit
   plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
@@ -99,6 +100,9 @@ export const kindText = (s: Pick<Spec, "eventType" | "holiday">) => {
 };
 const nameText = (l: Line) => l.name + (l.color && COLOR_NAMES[l.color] ? " · " + COLOR_NAMES[l.color] : "");
 
+// Above anything the customer typed, so a rep never reads it as the system's words.
+export const CUSTOMER_WORDS = "מה שהלקוח כתב, במילים שלו (לא נבדק על ידי המערכת):";
+
 export const TEST_TAG = "[בדיקה] ";
 const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "בחרתם" }; // the engine writes for the rep; the customer copy says it to them
 
@@ -156,6 +160,8 @@ export function crmPayload(s: Spec, now = Date.now()) {
     })),
     removed: s.removed || [],
     assumptions: s.assumptions || [],
+    // lines_checked: the server recomputed the list with the quantity engine. customer_typed: the fields that are the customer's own words.
+    lines_checked: !s.unchecked, customer_typed: ["customer.name", "event.address", "event.note"],
     downloads: { count: s.downloads?.count || 0, last_at: s.downloads?.at || null },
     visualization: s.viz ? { id: s.viz } : null,
   };
@@ -216,12 +222,14 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;margin-right:10px;padding-right:10px;border-right:1px solid #D3CEC5">קיסר אירועים · מפרט מהאפליקציה</span></p>
 ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${dt ? "<br>" + esc(dt) : ""}</p>
+${s.note ? `<div style="margin:0 0 18px;padding:10px 14px;border-inline-start:4px solid #B18E66;background:#fff;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(s.note)}</div></div>` : ""}
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
 <p style="margin:0 0 18px">${s.customer.name ? "שם: " + esc(s.customer.name) + "<br>" : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}<br>${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}<span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
 <p style="margin:0 0 18px">תאריך: ${esc(dayText(s.date))}${until ? ` (${esc(until)})` : ""}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${kindText(s) ? "<br>סוג האירוע: " + esc(kindText(s)) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
+${s.unchecked ? `<p style="margin:0 0 12px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>הרשימה לא נבדקה מול כללי הכמויות.</b> היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח. כדאי לבדוק אותן לפני ההצעה.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}

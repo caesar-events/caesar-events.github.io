@@ -1,0 +1,787 @@
+{
+ "version": "2026-12-11",
+ "note": "Images and links from caesarevents.com, as Noam allowed. Prices are not here: the rep quotes.",
+ "items": {
+  "tb-oak": {
+   "id": "tb-oak",
+   "group": "tables",
+   "name": "שולחן עץ אלון ענק",
+   "img": "assets/products/f-oak-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "tb-x": {
+   "id": "tb-x",
+   "group": "tables",
+   "name": "שולחן אלון רגלי איקס שחור",
+   "img": "assets/products/f-xt-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "tb-knight": {
+   "id": "tb-knight",
+   "group": "tables",
+   "name": "שולחן אלון פראי רגלי אבירים",
+   "img": "assets/products/f-knight-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "tb-oval": {
+   "id": "tb-oval",
+   "group": "tables",
+   "name": "שולחן עץ אובלי מתקפל",
+   "img": "assets/products/f-oval-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "tb-round": {
+   "id": "tb-round",
+   "group": "tables",
+   "name": "שולחן עגול 1.6 מ' עם מפה",
+   "img": "assets/products/f-round-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "ch-byron": {
+   "id": "ch-byron",
+   "group": "seating",
+   "name": "כיסא ביירון מושב שמנת",
+   "img": "assets/products/f-byron-q-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "ch-zigi": {
+   "id": "ch-zigi",
+   "group": "seating",
+   "name": "כיסא מתקפל זיגי",
+   "img": "assets/products/f-zigi-q-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "ch-rio": {
+   "id": "ch-rio",
+   "group": "seating",
+   "name": "כיסא ריו",
+   "img": "assets/products/f-rio-q-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "ch-louis": {
+   "id": "ch-louis",
+   "group": "seating",
+   "name": "כיסא לואי פשתן שמנת",
+   "img": "assets/products/f-louis-q-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "ch-nap": {
+   "id": "ch-nap",
+   "group": "seating",
+   "name": "כיסא נפוליאון לבן",
+   "img": "assets/products/f-nap-q-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "ch-napgold": {
+   "id": "ch-napgold",
+   "group": "seating",
+   "name": "כיסא נפוליאון זהב",
+   "img": "assets/products/f-napgold-q-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "ch-napwal": {
+   "id": "ch-napwal",
+   "group": "seating",
+   "name": "כיסא נפוליאון עץ אגוז",
+   "img": "assets/products/f-napwal-q-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "ch-napblk": {
+   "id": "ch-napblk",
+   "group": "seating",
+   "name": "כיסא נפוליאון שחור",
+   "img": "assets/products/f-napblk-q-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "sofa": {
+   "id": "sofa",
+   "group": "lounge",
+   "name": "ספה מודולרית מייזי שמנת",
+   "img": "assets/products/f-sofa-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "sofam": {
+   "id": "sofam",
+   "group": "lounge",
+   "name": "ספת מיס M תלת בוקלה שמנת",
+   "img": "assets/products/f-sofam-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "arm": {
+   "id": "arm",
+   "group": "lounge",
+   "name": "זוג כורסאות מיס M בוקלה חום",
+   "img": "assets/products/f-arm-sun.webp",
+   "in_app": true,
+   "pictured": true,
+   "unit": "זוגות"
+  },
+  "coffee": {
+   "id": "coffee",
+   "group": "lounge",
+   "name": "זוג שולחנות סלוני טיק",
+   "img": "assets/products/f-coffee-sun.webp",
+   "in_app": true,
+   "pictured": true,
+   "unit": "זוגות"
+  },
+  "pouf": {
+   "id": "pouf",
+   "group": "lounge",
+   "name": "זוג הדומים קטיפה אפור",
+   "img": "assets/products/f-pouf-sun.webp",
+   "in_app": true,
+   "pictured": true,
+   "unit": "זוגות"
+  },
+  "hibar": {
+   "id": "hibar",
+   "group": "bar",
+   "name": "שולחן בר מילאנו עם 2 כיסאות בר",
+   "img": "assets/products/f-hibar-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "bar": {
+   "id": "bar",
+   "group": "bar",
+   "name": "בר משקאות כפרי",
+   "img": "assets/products/f-bar-sun.webp",
+   "in_app": true,
+   "pictured": true,
+   "source_url": "https://caesarevents.com/product/%d7%91%d7%a8-%d7%9e%d7%a9%d7%a7%d7%90%d7%95%d7%aa-%d7%9b%d7%a4%d7%a8%d7%99/"
+  },
+  "counter": {
+   "id": "counter",
+   "group": "service",
+   "name": "קאונטר עץ אינדונזי",
+   "img": "assets/products/f-counter-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "umb": {
+   "id": "umb",
+   "group": "comfort",
+   "name": "שמשיה שמנת עם פרנזים",
+   "img": "assets/products/f-umb-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "bed": {
+   "id": "bed",
+   "group": "lounge",
+   "name": "מיטת בריכה לבנה לונה",
+   "img": "assets/products/f-bed-sun.webp",
+   "in_app": true,
+   "pictured": true
+  },
+  "tb-louis-160": {
+   "id": "tb-louis-160",
+   "group": "tables",
+   "name": "שולחן לואי עגול 1.6 מ'",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6867-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a9%d7%95%d7%9c%d7%97%d7%9f-%d7%90%d7%9c%d7%95%d7%9f-%d7%9c%d7%95%d7%90%d7%99-%d7%a2%d7%92%d7%95%d7%9c-1-6%d7%9e/",
+   "in_app": false,
+   "pictured": true,
+   "diameter_m": 1.6,
+   "height_m": 0.75,
+   "seats_text": "8-10",
+   "kind": "table"
+  },
+  "tb-louis-120": {
+   "id": "tb-louis-120",
+   "group": "tables",
+   "name": "שולחן לואי עגול 1.2 מ'",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6986-1-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a9%d7%95%d7%9c%d7%97%d7%9f-%d7%90%d7%9c%d7%95%d7%9f-%d7%9c%d7%95%d7%90%d7%99-%d7%a2%d7%92%d7%95%d7%9c-1-2%d7%9e/",
+   "in_app": false,
+   "pictured": true,
+   "diameter_m": 1.2,
+   "height_m": 0.75,
+   "seats_text": "5-7",
+   "kind": "table"
+  },
+  "ch-caesar": {
+   "id": "ch-caesar",
+   "group": "seating",
+   "name": "כיסא קיסר",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/2024-04-13CEASAREVENTS-18-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%a7%d7%99%d7%a1%d7%a8/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 0.47,
+   "kind": "chair"
+  },
+  "ch-caesar-white": {
+   "id": "ch-caesar-white",
+   "group": "seating",
+   "name": "כיסא קיסר לבן",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/2024-04-13CEASAREVENTS-22-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%a7%d7%99%d7%a1%d7%a8-%d7%9c%d7%91%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 0.47,
+   "kind": "chair"
+  },
+  "ch-gaston": {
+   "id": "ch-gaston",
+   "group": "seating",
+   "name": "כיסא גסטון",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/2024-04-13CEASAREVENTS-51-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%92%d7%a1%d7%98%d7%95%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 0.47,
+   "kind": "chair"
+  },
+  "ch-cross-natural": {
+   "id": "ch-cross-natural",
+   "group": "seating",
+   "name": "כיסא איקס מעץ טבעי",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Natural-cross-back-chair-chair_1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%a2%d7%a5-%d7%90%d7%99%d7%a7%d7%a1-%d7%a7%d7%a8%d7%95%d7%a1-%d7%95%d7%95%d7%90%d7%a9-%d7%98%d7%91%d7%a2%d7%99/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 0.46,
+   "kind": "chair"
+  },
+  "ch-cross-white": {
+   "id": "ch-cross-white",
+   "group": "seating",
+   "name": "כיסא איקס לבן",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/White-cross-back-chair-ceasar-4094-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%90%d7%99%d7%a7%d7%a1-%d7%a7%d7%a8%d7%95%d7%a1-%d7%9c%d7%91%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 0.46,
+   "kind": "chair"
+  },
+  "barstool-cross": {
+   "id": "barstool-cross",
+   "group": "bar",
+   "name": "כיסא בר איקס מעץ טבעי",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Rattan-cross-back-bar-stool-chair-chair_1-3-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%90%d7%99%d7%a7%d7%a1-%d7%a7%d7%a8%d7%95%d7%a1-%d7%91%d7%a8-%d7%95%d7%95%d7%90%d7%a9-%d7%a2%d7%a5-%d7%98%d7%91%d7%a2%d7%99/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 0.45
+  },
+  "barstool-cross-white": {
+   "id": "barstool-cross-white",
+   "group": "bar",
+   "name": "כיסא בר איקס לבן",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Rattan-cross-back-white-bar-stool-chair-chair_1-4-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%90%d7%99%d7%a7%d7%a1-%d7%a7%d7%a8%d7%95%d7%a1-%d7%91%d7%a8-%d7%9c%d7%91%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 0.45
+  },
+  "barstool-caesar": {
+   "id": "barstool-caesar",
+   "group": "bar",
+   "name": "כיסא בר קיסר",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6830-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%91%d7%a8-%d7%a7%d7%99%d7%a1%d7%a8/",
+   "in_app": false,
+   "pictured": true
+  },
+  "barstool-caesar-white": {
+   "id": "barstool-caesar-white",
+   "group": "bar",
+   "name": "כיסא בר קיסר לבן",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/2024-04-13CEASAREVENTS-75-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%91%d7%a8-%d7%a7%d7%99%d7%a1%d7%a8-%d7%9c%d7%91%d7%9f/",
+   "in_app": false,
+   "pictured": true
+  },
+  "barstool-gaston": {
+   "id": "barstool-gaston",
+   "group": "bar",
+   "name": "כיסא בר גסטון",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/D821792-2.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%99%d7%a1%d7%90-%d7%91%d7%a8-%d7%92%d7%a1%d7%98%d7%95%d7%9f/",
+   "in_app": false,
+   "pictured": true
+  },
+  "bartable-louis-black": {
+   "id": "bartable-louis-black",
+   "group": "bar",
+   "name": "שולחן בר לואי עגול שחור",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6836-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a9%d7%95%d7%9c%d7%97%d7%9f-%d7%9c%d7%95%d7%90%d7%99-%d7%a2%d7%92%d7%95%d7%9c-%d7%a9%d7%97%d7%95%d7%a8-%d7%91%d7%a8-%d7%91%d7%99%d7%aa-%d7%a7%d7%a4%d7%94-%d7%a7%d7%95%d7%98%d7%a8-75%d7%a1%d7%9e/",
+   "in_app": false,
+   "pictured": true,
+   "diameter_m": 0.75,
+   "height_m": 1.1
+  },
+  "bartable-milano": {
+   "id": "bartable-milano",
+   "group": "bar",
+   "name": "שולחן מילאנו בר אלון כהה",
+   "img": "https://caesarevents.com/wp-content/uploads/2026/07/D858102.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a9%d7%95%d7%9c%d7%97%d7%9f-%d7%9e%d7%99%d7%9c%d7%90%d7%a0%d7%95-%d7%91%d7%a8-%d7%90%d7%9c%d7%95%d7%9f-%d7%9b%d7%94%d7%94/",
+   "in_app": false,
+   "pictured": true,
+   "diameter_m": 0.75,
+   "height_m": 1.1
+  },
+  "bartable-aviv-white": {
+   "id": "bartable-aviv-white",
+   "group": "bar",
+   "name": "שולחן בר אביב לבן",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/D821824-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a9%d7%95%d7%9c%d7%97%d7%9f-%d7%91%d7%a8-%d7%90%d7%91%d7%99%d7%91-%d7%9c%d7%91%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "diameter_m": 0.75
+  },
+  "bartable-cone-oak": {
+   "id": "bartable-cone-oak",
+   "group": "bar",
+   "name": "שולחן בר חרוט מאלון",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/D821823-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a9%d7%95%d7%9c%d7%97%d7%9f-%d7%97%d7%a8%d7%95%d7%98-%d7%91%d7%a8-%d7%98%d7%95%d7%a4-%d7%90%d7%9c%d7%95%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "diameter_m": 0.75,
+   "height_m": 1.1
+  },
+  "bar-greek": {
+   "id": "bar-greek",
+   "group": "bar",
+   "name": "בר משקאות יווני",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/untitled-6_2-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%91%d7%a8-%d7%9e%d7%a9%d7%a7%d7%90%d7%95%d7%aa-%d7%99%d7%95%d7%95%d7%a0%d7%99/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2.04,
+   "depth_m": 0.64,
+   "height_m": 1.1
+  },
+  "bar-rustic-steel": {
+   "id": "bar-rustic-steel",
+   "group": "bar",
+   "name": "בר משקאות כפרי עם משטח נירוסטה",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Stainless-steel-buffet-with-wooden-base-buffet_1-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%91%d7%a8-%d7%9e%d7%a9%d7%a7%d7%90%d7%95%d7%aa-%d7%9b%d7%a4%d7%a8%d7%99-%d7%98%d7%95%d7%a4-%d7%a0%d7%99%d7%a8%d7%95%d7%a1%d7%98%d7%94/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2.04,
+   "depth_m": 0.64,
+   "height_m": 1.1
+  },
+  "bar-white": {
+   "id": "bar-white",
+   "group": "bar",
+   "name": "בר משקאות לבן",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/White-wooden-bar-counter-counter_1-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%91%d7%a8-%d7%9e%d7%a9%d7%a7%d7%90%d7%95%d7%aa-%d7%9c%d7%91%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2.04,
+   "depth_m": 0.64,
+   "height_m": 1.1
+  },
+  "bar-black": {
+   "id": "bar-black",
+   "group": "bar",
+   "name": "בר משקאות שחור",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Black-wooden-buffet-wood_1-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%91%d7%a8-%d7%9e%d7%a9%d7%a7%d7%90%d7%95%d7%aa-%d7%a9%d7%97%d7%95%d7%a8/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2.04,
+   "depth_m": 0.64,
+   "height_m": 1.1
+  },
+  "reception": {
+   "id": "reception",
+   "group": "service",
+   "name": "עמדת קבלה",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/2024-04-13CEASAREVENTS-191-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a2%d7%9e%d7%93%d7%aa-%d7%9e%d7%90%d7%a8%d7%97%d7%aa-%d7%93%d7%9c%d7%a4%d7%a7-%d7%91%d7%a8-%d7%a7%d7%91%d7%9c%d7%94-%d7%aa%d7%a2%d7%a8%d7%95%d7%9b%d7%95%d7%aa/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 1.2,
+   "depth_m": 0.6,
+   "height_m": 1.1
+  },
+  "counter-wood-iron": {
+   "id": "counter-wood-iron",
+   "group": "service",
+   "name": "דלפק עץ וברזל",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/%D7%93%D7%9C%D7%A4%D7%A7-COUNTER-%D7%A2%D7%A5-4-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%93%d7%9c%d7%a4%d7%a7-%d7%a2%d7%a5-%d7%95%d7%91%d7%a8%d7%96%d7%9c-counter/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.4,
+   "height_m": 1
+  },
+  "bin": {
+   "id": "bin",
+   "group": "service",
+   "name": "פח אשפה דקורטיבי מעץ",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/%D7%A7%D7%99%D7%A1%D7%A8-2022-6964-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a4%d7%97-%d7%90%d7%a9%d7%a4%d7%94-%d7%93%d7%a7%d7%95%d7%a8%d7%98%d7%99%d7%91%d7%99-%d7%9e%d7%a2%d7%a5/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 0.4,
+   "depth_m": 0.4,
+   "height_m": 0.5
+  },
+  "bin-plastic-black": {
+   "id": "bin-plastic-black",
+   "group": "service",
+   "name": "פח אשפה פלסטיק שחור",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/%D7%A4%D7%97-%D7%96%D7%91%D7%9C-%D7%A4%D7%9C%D7%A1%D7%98%D7%99%D7%A7-%D7%A9%D7%97%D7%95%D7%A8-1-scaled-1.jpeg",
+   "source_url": "https://caesarevents.com/product/%d7%a4%d7%97-%d7%90%d7%a9%d7%a4%d7%94-%d7%a4%d7%9c%d7%a1%d7%98%d7%99%d7%a7-%d7%a9%d7%97%d7%95%d7%a8/",
+   "in_app": false,
+   "pictured": true
+  },
+  "fan": {
+   "id": "fan",
+   "group": "comfort",
+   "name": "מאוורר",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/%D7%9E%D7%90%D7%95%D7%95%D7%A8%D7%A8.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%90%d7%95%d7%95%d7%a8%d7%a8/",
+   "in_app": false,
+   "pictured": true,
+   "diameter_m": 0.6
+  },
+  "fan-cooler": {
+   "id": "fan-cooler",
+   "group": "comfort",
+   "name": "מצנן אוויר",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/%D7%9E%D7%A6%D7%A0%D7%9F-2.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%a6%d7%a0%d7%9f-%d7%90%d7%95%d7%95%d7%99%d7%a8/",
+   "in_app": false,
+   "pictured": true
+  },
+  "fan-retro": {
+   "id": "fan-retro",
+   "group": "comfort",
+   "name": "מאוורר רטרו",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/D821948-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%90%d7%95%d7%95%d7%a8%d7%a8-%d7%a8%d7%98%d7%a8%d7%95-%d7%95%d7%99%d7%a0%d7%98%d7%90%d7%92/",
+   "in_app": false,
+   "pictured": true
+  },
+  "heater": {
+   "id": "heater",
+   "group": "comfort",
+   "name": "פטריית חימום",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/%D7%A4%D7%98%D7%A8%D7%99%D7%99%D7%AA-%D7%97%D7%99%D7%9E%D7%95%D7%9D-%D7%92%D7%96.png",
+   "source_url": "https://caesarevents.com/product/%d7%a4%d7%98%d7%a8%d7%99%d7%99%d7%aa-%d7%97%d7%99%d7%9e%d7%95%d7%9d/",
+   "in_app": false,
+   "pictured": true
+  },
+  "heater-flame": {
+   "id": "heater-flame",
+   "group": "comfort",
+   "name": "פטריית חימום להבה",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/D852925.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a4%d7%98%d7%a8%d7%99%d7%99%d7%aa-%d7%97%d7%99%d7%9e%d7%95%d7%9d-%d7%9e%d7%94%d7%95%d7%93%d7%a8%d7%aa/",
+   "in_app": false,
+   "pictured": true
+  },
+  "heater-lamp": {
+   "id": "heater-lamp",
+   "group": "comfort",
+   "name": "מנורת חימום",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/%D7%9E%D7%A0%D7%95%D7%A8%D7%AA-%D7%97%D7%99%D7%9E%D7%95%D7%9D.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%a0%d7%95%d7%a8%d7%aa-%d7%97%d7%99%d7%9e%d7%95%d7%9d/",
+   "in_app": false,
+   "pictured": true
+  },
+  "tablecloth": {
+   "id": "tablecloth",
+   "group": "textile",
+   "name": "מפת כותנה",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/DSC_7593-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%a4%d7%95%d7%aa-%d7%9e%d7%a4%d7%99%d7%95%d7%aa-%d7%9b%d7%95%d7%aa%d7%a0%d7%94/",
+   "in_app": false,
+   "pictured": false
+  },
+  "tablecloth-linen": {
+   "id": "tablecloth-linen",
+   "group": "textile",
+   "name": "מפת פשתן",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/%D7%A4%D7%99%D7%A9%D7%AA%D7%9F-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%a4%d7%94-%d7%9e%d7%a4%d7%95%d7%aa-%d7%9e%d7%a4%d7%99%d7%95%d7%aa-%d7%a4%d7%99%d7%a9%d7%aa%d7%9f/",
+   "in_app": false,
+   "pictured": false
+  },
+  "plate": {
+   "id": "plate",
+   "group": "tableware",
+   "name": "צלחת לבנה",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/D852695.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a1%d7%98-%d7%a6%d7%9c%d7%97%d7%95%d7%aa-%d7%93%d7%92%d7%9d-serra-%d7%a6%d7%91%d7%a2-%d7%9c%d7%91%d7%9f/",
+   "in_app": false,
+   "pictured": false,
+   "diameter_m": 0.26
+  },
+  "cutlery-set": {
+   "id": "cutlery-set",
+   "group": "tableware",
+   "name": "סט סכו״ם",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/D852827.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a1%d7%98-%d7%a1%d7%9b%d7%95%d7%9e-%d7%99%d7%94%d7%91/",
+   "in_app": false,
+   "pictured": false
+  },
+  "cup": {
+   "id": "cup",
+   "group": "tableware",
+   "name": "כוס יין",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/D852556-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%95%d7%a1-%d7%99%d7%99%d7%9f-%d7%a1%d7%93%d7%a8%d7%aa-%d7%98%d7%95%d7%9c%d7%99%d7%a4/",
+   "in_app": false,
+   "pictured": false
+  },
+  "cup-soft": {
+   "id": "cup-soft",
+   "group": "tableware",
+   "name": "כוס לשתייה קלה",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/D852599-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9b%d7%95%d7%a1-%d7%a9%d7%aa%d7%99%d7%99%d7%94-%d7%a7%d7%9c%d7%94-%d7%9e%d7%94%d7%95%d7%93%d7%a8%d7%aa/",
+   "in_app": false,
+   "pictured": false
+  },
+  "buffet-wash-white": {
+   "id": "buffet-wash-white",
+   "group": "buffet",
+   "name": "מזנון וואש לבן",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/2024-04-13CEASAREVENTS-187-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%95%d7%95%d7%90%d7%a9-%d7%9c%d7%91%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-rustic-market": {
+   "id": "buffet-rustic-market",
+   "group": "buffet",
+   "name": "מזנון עץ שוק כפרי",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Wooden-country-buffet-buffet_1-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a2%d7%a5-%d7%a9%d7%95%d7%a7-%d7%9b%d7%a4%d7%a8%d7%99/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-classic-white": {
+   "id": "buffet-classic-white",
+   "group": "buffet",
+   "name": "מזנון קלאסי לבן",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%9C%D7%91%D7%9F-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a7%d7%9c%d7%90%d7%a1%d7%99-%d7%9c%d7%91%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-black-wood": {
+   "id": "buffet-black-wood",
+   "group": "buffet",
+   "name": "מזנון עץ שחור",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%A9%D7%97%D7%95%D7%A8-2-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a2%d7%a5-%d7%a9%d7%97%d7%95%d7%a8/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-slats": {
+   "id": "buffet-slats",
+   "group": "buffet",
+   "name": "מזנון עץ מלא שלבים",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Natural-wooden-buffet-buffet_1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a2%d7%a5-%d7%9e%d7%9c%d7%90-%d7%a9%d7%9c%d7%91%d7%99%d7%9d/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.9,
+   "height_m": 0.9
+  },
+  "buffet-forest": {
+   "id": "buffet-forest",
+   "group": "buffet",
+   "name": "מזנון פורסט",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Forrest-buffet-buffet_1.jpg",
+   "source_url": "https://caesarevents.com/product/forest-%d7%9e%d7%96%d7%a0%d7%95%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.9,
+   "height_m": 0.9
+  },
+  "buffet-greek": {
+   "id": "buffet-greek",
+   "group": "buffet",
+   "name": "מזנון יווני",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Greek-style-buffet-buffet_1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%99%d7%95%d7%95%d7%a0%d7%99-%d7%99%d7%9d-%d7%aa%d7%99%d7%9b%d7%95%d7%a0%d7%99/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-brick": {
+   "id": "buffet-brick",
+   "group": "buffet",
+   "name": "מזנון בריקים",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%91%D7%A8%D7%99%D7%A7%D7%99%D7%9D-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%91%d7%a8%d7%99%d7%a7%d7%99%d7%9d/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-tin-rusty": {
+   "id": "buffet-tin-rusty",
+   "group": "buffet",
+   "name": "מזנון פח גלי חלוד",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Antique-style-tin-buffet-tin_1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a4%d7%97-%d7%92%d7%9c%d7%99-%d7%90%d7%95%d7%a8%d7%91%d7%a0%d7%99-%d7%97%d7%9c%d7%95%d7%93/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-colorful-wood": {
+   "id": "buffet-colorful-wood",
+   "group": "buffet",
+   "name": "מזנון עץ טבעי צבעוני",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Color-washed-wooden-chest-buffet_1-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a2%d7%a5-%d7%98%d7%91%d7%a2%d7%99-%d7%a6%d7%91%d7%a2%d7%95%d7%a0%d7%99/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.9,
+   "height_m": 0.9
+  },
+  "buffet-classic-white-canopy": {
+   "id": "buffet-classic-white-canopy",
+   "group": "buffet",
+   "name": "מזנון קלאסי לבן עם גגון",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/White-wooden-buffet-with-attachable-striped-canopy-ceasar-4856-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a7%d7%9c%d7%90%d7%a1%d7%99-%d7%9c%d7%91%d7%9f-%d7%a2%d7%9d-%d7%92%d7%92%d7%95%d7%9f-%d7%93%d7%95%d7%9b%d7%9f-%d7%99%d7%a8%d7%99%d7%93/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-rustic-market-canopy": {
+   "id": "buffet-rustic-market-canopy",
+   "group": "buffet",
+   "name": "מזנון שוק כפרי עם גגון",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%9B%D7%A4%D7%A8%D7%99-%D7%A2%D7%9D-%D7%92%D7%92%D7%95%D7%9F-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a9%d7%95%d7%a7-%d7%9b%d7%a4%d7%a8%d7%99-%d7%a2%d7%9d-%d7%92%d7%92%d7%95%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-slats-shelves": {
+   "id": "buffet-slats-shelves",
+   "group": "buffet",
+   "name": "מזנון עץ מלא עם מדפים",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Wooden-buffet-with-attachable-shelves-buffet_1-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a2%d7%a5-%d7%9e%d7%9c%d7%90-%d7%a9%d7%9c%d7%91%d7%99%d7%9d-%d7%a2%d7%9d-%d7%a7%d7%95%d7%a0%d7%a1%d7%98%d7%a8%d7%95%d7%a7%d7%a6%d7%99%d7%99%d7%aa-%d7%9e%d7%93%d7%a4/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.9,
+   "height_m": 0.9
+  },
+  "buffet-colorful-shelves": {
+   "id": "buffet-colorful-shelves",
+   "group": "buffet",
+   "name": "מזנון עץ צבעוני עם מדפים",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Color-washed-buffet-with-attachable-shelves-buffet_1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a2%d7%a5-%d7%a6%d7%91%d7%a2%d7%95%d7%a0%d7%99-%d7%a2%d7%9d-%d7%a7%d7%95%d7%a0%d7%a1%d7%98%d7%a8%d7%95%d7%a7%d7%a6%d7%99%d7%99%d7%aa-%d7%91%d7%a8%d7%96%d7%9c-%d7%95/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.9,
+   "height_m": 0.9
+  },
+  "buffet-tin-canopy": {
+   "id": "buffet-tin-canopy",
+   "group": "buffet",
+   "name": "מזנון פח גלי עם גגון",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Antique-style-tin-buffet-with-attachable-tin-awning-tin-roof_1-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%a4%d7%97-%d7%92%d7%9c%d7%99-%d7%a2%d7%9d-%d7%92%d7%92%d7%95%d7%9f/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "buffet-greek-shelves": {
+   "id": "buffet-greek-shelves",
+   "group": "buffet",
+   "name": "מזנון יווני עם מדפים",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/08/Greek-style-buffet-with-attachable-shelves-buffet_1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%96%d7%a0%d7%95%d7%9f-%d7%99%d7%95%d7%95%d7%a0%d7%99-%d7%a2%d7%9d-%d7%a7%d7%95%d7%a0%d7%a1%d7%98%d7%a8%d7%95%d7%a7%d7%a6%d7%99%d7%aa-%d7%9e%d7%93%d7%a4%d7%99%d7%9d/",
+   "in_app": false,
+   "pictured": true,
+   "width_m": 2,
+   "depth_m": 0.8,
+   "height_m": 0.9
+  },
+  "fork": {
+   "id": "fork",
+   "group": "tableware",
+   "name": "מזלג",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/D852827.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a1%d7%98-%d7%a1%d7%9b%d7%95%d7%9e-%d7%99%d7%94%d7%91/",
+   "in_app": false,
+   "pictured": false
+  },
+  "knife": {
+   "id": "knife",
+   "group": "tableware",
+   "name": "סכין",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/D852827.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%a1%d7%98-%d7%a1%d7%9b%d7%95%d7%9e-%d7%99%d7%94%d7%91/",
+   "in_app": false,
+   "pictured": false
+  },
+  "napkin": {
+   "id": "napkin",
+   "group": "tableware",
+   "name": "מפית כותנה",
+   "img": "https://caesarevents.com/wp-content/uploads/2025/09/DSC_7593-scaled-1.jpg",
+   "source_url": "https://caesarevents.com/product/%d7%9e%d7%a4%d7%95%d7%aa-%d7%9e%d7%a4%d7%99%d7%95%d7%aa-%d7%9b%d7%95%d7%aa%d7%a0%d7%94/",
+   "in_app": false,
+   "pictured": false
+  }
+ }
+}

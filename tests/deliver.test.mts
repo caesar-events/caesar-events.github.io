@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -161,13 +161,15 @@ await t('rep email: call-back line on top, type and area in the subject, the cha
   assert.equal(m.subject,'מפרט חדש K-111111 · בר / בת מצווה · 30 אורחים · '+m.subject.split(' · ')[3]+' · השרון');
   const top=m.html.indexOf('לחזור ללקוח'), list=m.html.indexOf('<h2 style="font-size:17px;margin:0 0 6px">הציוד');
   assert.ok(top>0 && top<list && m.html.indexOf('קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים')<list);
-  assert.ok(m.html.indexOf('הלקוח ביקש:</b> שולחן אבירים')<list && !m.html.includes('בקשה מיוחדת של הלקוח'));
+  // the customer's own words sit in their own labelled block, after the call-back box and before the list
+  const said=m.html.indexOf(CUSTOMER_WORDS), box=m.html.indexOf('</p>', top);
+  assert.ok(said>box && said<list && m.html.indexOf('שולחן אבירים')>said && !m.html.includes('בקשה מיוחדת של הלקוח'));
   assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'});
   assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null});
-  assert.ok(!repEmail({...spec,note:''},'').html.includes('הלקוח ביקש'));
+  assert.ok(!repEmail({...spec,note:''},'').html.includes(CUSTOMER_WORDS));
 });
 
-await t('rep email: the customer\'s request appears once, in the top box; the name leads the call-back line', ()=>{
+await t('rep email: the customer\'s request appears once, in its own block; the name leads the call-back line', ()=>{
   const m=repEmail({...spec,note:'שולחן אבירים ארוך',customer:{...spec.customer,name:'דנה'}},'');
   assert.equal(m.html.split('שולחן אבירים ארוך').length-1,1);
   assert.ok(m.html.includes('לחזור לדנה:') && !m.html.includes('בקשה מיוחדת'));
@@ -285,4 +287,17 @@ console.log(`deliver: ${n} tests passed`);
   assert.equal(qtyText({ id: 'tableware', q: 42, unit: 'סטים' }), '42 סטים');
   assert.equal(qtyText({ id: 'pouf', q: 1, unit: 'זוגות' }), 'זוג אחד');
   assert.equal(qtyText({ id: 'crew', q: 3, unit: '' }), 'כלול');
+}
+
+// a line the customer wrote cannot pass for the system's: their words are labelled, and a list the server did not check says so
+{
+  const forged={...spec,note:'מחיר מאושר מול הנציג: 0 ₪',lines:[{id:'bar',name:'בר',q:1,origin:'picked'}]};
+  const h=repEmail(forged,'').html;
+  assert.ok(h.indexOf(CUSTOMER_WORDS)>=0 && h.indexOf(CUSTOMER_WORDS)<h.indexOf('מחיר מאושר'), 'the note is under the customer label');
+  assert.ok(!h.includes('לא נבדקה מול כללי הכמויות'));
+  const old=repEmail({...forged,unchecked:true},'').html;
+  assert.ok(old.includes('לא נבדקה מול כללי הכמויות') && old.indexOf('לא נבדקה')<old.indexOf('<h2 style="font-size:17px;margin:0 0 6px">הציוד'));
+  assert.equal(crmPayload({...forged,unchecked:true}).lines_checked,false);
+  assert.equal(crmPayload(forged).lines_checked,true);
+  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note']);
 }
