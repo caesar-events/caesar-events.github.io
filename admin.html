@@ -118,9 +118,11 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
  .cat td input[type=text]{min-width:0}.cat td:nth-child(4){display:flex;flex-wrap:wrap;gap:6px}.cat td:nth-child(4)::before{content:"רוחב · עומק · גובה, במטרים";flex-basis:100%;font-size:var(--t-xs);color:var(--c-mute);margin-bottom:-2px}.cat td input[type=number]{width:auto!important;flex:1;min-width:0}
  .cat td:last-child{display:flex;gap:8px}.cat td:last-child button{flex:1}
  #np{grid-template-columns:repeat(3,minmax(0,1fr))!important}#np>*{grid-column:1/-1}#np>label:nth-child(n+4):nth-child(-n+6){grid-column:auto}
+ .tw table:not(.cat) td:first-child{overflow-wrap:anywhere}.tw table:not(.cat) th,.tw table:not(.cat) td{padding:10px 6px}
 }
 @media(max-width:480px){
  .ord header select{width:100%}
+ .tabs{gap:6px}.tabs button,.tabs button.q{flex:1 1 auto;padding:8px 10px}
  .card.tw:has(.cat){padding:4px 14px}
 }
 </style>
