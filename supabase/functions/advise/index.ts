@@ -33,7 +33,13 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
 // What the customer reads: Hebrew, Latin, digits and punctuation only (a model once put Greek letters inside a Hebrew word).
-const says = (v: unknown, max: number) => text(v, max * 2).replace(/[\u0370-\u052f\u0600-\u06ff\u0900-\u0dff\u0e00-\u0fff\u1100-\u11ff\u3040-\u9fff\uac00-\ud7af]+/g, "").replace(/ {2,}/g, " ").trim().slice(0, max);
+const says = (v: unknown, max: number) => {
+  const t = text(v, max * 3).replace(/[\u0370-\u052f\u0600-\u06ff\u0900-\u0dff\u0e00-\u0fff\u1100-\u11ff\u3040-\u9fff\uac00-\ud7af]+/g, "").replace(/ {2,}/g, " ").trim();
+  if (t.length <= max) return t;
+  // too long: end at the last whole sentence, or else at the last whole word, never in the middle of a word
+  const cut = t.slice(0, max), dot = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "));
+  return dot > max * 0.5 ? cut.slice(0, dot + 1) : cut.slice(0, cut.lastIndexOf(" ")).replace(/[,\s]+$/, "") + ".";
+};
 const COLORS = ["white", "sand", "sage", "blue", "pink", "black"];
 const PER_DAY = 30, TURNS_PER_DAY = 200;
 const okPic = (p: unknown): p is string => typeof p === "string" && p.length >= 500 && p.length <= 1_500_000 && /^[A-Za-z0-9+/=]+$/.test(p.slice(0, 2000));
@@ -140,10 +146,10 @@ Deno.serve(async (req: Request) => {
   const list = cat.data.map((p) => `${p.id} | ${p.kind} | ${p.name} | ${p.description || ""}`).join("\n");
   // Checks a finished choice against the catalog; null when the model picked something that does not exist.
   // words: everything the customer said, so an item they asked for is never dropped.
-  const choice = (o: Record<string, unknown>, words: string) => {
+  const choice = (o: Record<string, unknown>, words: string, wish: string) => {
     const chair = ids("chair").includes(o.chair as string) ? o.chair : null, table = ids("table").includes(o.table as string) ? o.table : null;
     if (!chair || !table) return null;
-    const p = profileOf(o.profile), w = words + " " + text(o.wish, 300);
+    const p = profileOf(o.profile), w = words + " " + wish;
     // Items that make no sense for this event unless the customer asked: shade in the evening, in winter or indoors; a pool bed.
     const off = (x: string) =>
       (x === "umb" && (p.time === "evening" || p.season === "winter" || p.setting === "indoor" || (!p.time && /ערב|לילה/.test(words))) && !/צל|שמש/.test(w)) ||
@@ -156,7 +162,7 @@ Deno.serve(async (req: Request) => {
     if (dropped.some((x) => STEM[x]?.test(reason)) || !reason) {
       const name = (id: unknown) => cat.data!.find((q) => q.id === id)?.name || "";
       const more = extras.map(name).filter(Boolean);
-      reason = `בחרנו עבורכם ${name(table)} עם ${name(chair)}${more.length ? `, ולצדם ${more.slice(0, -1).join(", ")}${more.length > 1 ? " ו" : ""}${more[more.length - 1]}` : ""}, שמתאימים לאירוע ולסגנון שבחרתם.${text(o.wish, 300) ? " את הבקשה שלכם יראה גם הנציג." : ""}`;
+      reason = `בחרנו עבורכם ${name(table)} עם ${name(chair)}${more.length ? `, ולצדם ${more.slice(0, -1).join(", ")}${more.length > 1 ? " ו" : ""}${more[more.length - 1]}` : ""}, שמתאימים לאירוע ולסגנון שבחרתם.${wish ? " את הבקשה שלכם יראה גם הנציג." : ""}`;
     }
     return { ok: true, chair, table, extras, cloth: o.cloth === true, cloth_color: COLORS.includes(o.cloth_color as string) ? o.cloth_color : "white", reason };
   };
@@ -211,13 +217,15 @@ Deno.serve(async (req: Request) => {
     const o = got.o || {};
     await db.from("events").insert({ session, user_id: uid, name: "chat_turn", source, props: { model: got.model, n: turns.length, own, ms: got.ms, photo: hasPhoto, guests, forced } });
     if (o.done === true) {
-      const c = choice(o, turns.map((x) => x.a).join(" "));
+      // the customer's own requests exist only after the app asked for them, and it then sends finish
+      const wish = b.finish === true ? text(o.wish, 300) : "";
+      const c = choice(o, turns.map((x) => x.a).join(" "), wish);
       if (!c) { console.error("bad pick", got.model, got.raw.slice(0, 200)); return json({ error: "bad pick" }, 502); }
       const layout = o.layout === "bar" || o.layout === "long" ? o.layout : "rows";
       const profile = profileOf(o.profile);
       await db.from("events").insert({ session, user_id: uid, name: "advise", source, props: { model: got.model, chat: turns.length, layout, kind: profile.kind } });
       console.log("chat done", got.model, "turns", turns.length, "layout", layout, got.ms, "ms");
-      return json({ ...c, done: true, layout, style: text(o.style, 30), wish: text(o.wish, 300), profile });
+      return json({ ...c, done: true, layout, style: text(o.style, 30), wish, profile });
     }
     const question = says(o.ask, 220);
     if (!question || forced) { console.error("no question / would not finish", got.model, got.raw.slice(0, 200)); return json({ error: "provider failed" }, 502); }
@@ -249,7 +257,7 @@ Deno.serve(async (req: Request) => {
   for (const model of FAST()) {
     const got = await ask(key, [model], [{ text: prompt }], 0.6, 12000);
     if (!got) continue;
-    const c = choice(got.o || {}, answers.map((x) => x.a).join(" ") + " " + note);
+    const c = choice(got.o || {}, answers.map((x) => x.a).join(" ") + " " + note, note);
     if (!c) { console.error("bad pick", got.model, got.raw.slice(0, 200)); continue; }
     await db.from("events").insert({ session, user_id: uid, name: "advise", source, props: { model: got.model, note: !!note } });
     console.log("advise ok", got.model, got.ms, "ms");
