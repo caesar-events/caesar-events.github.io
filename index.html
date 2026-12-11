@@ -673,6 +673,7 @@ function caesarList(){ // the full list for this event: lines with qty, reason a
 window.caesarList=caesarList;
 const engOut=()=>{try{return caesarList()}catch(e){return null}};
 const engTw=()=>{const o=engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==='tableware'&&!l.optional))}; // the engine put tableware in the spec (a served meal)
+const dishQ=()=>{const o=engOut();return o&&o.diners||Math.ceil(S.guests*1.05)}; // one set per guest plus the 5% spare, the same number the spec shows
 const engQ=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return l?l.qty:0}; // the engine's count for one item, 0 when it has none
 const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.tables:Math.ceil(S.guests/SEATS)},nBar=()=>Math.ceil(S.guests/4);
 // guests screen line: when only part of the guests sit (the CEO's ratios), say so, so 7 tables for 100 doesn't read as a mistake
@@ -693,7 +694,7 @@ function pictured(){
 function lines(){ // first what is in the picture, then the add-ons that are not drawn
   if(!S.made)return[];
   const out=Object.entries(pictured()).map(([id,q])=>({id,q}));
-  if(S.add.dish||engTw())out.push({id:'dish',q:S.guests}); // tableware the engine already lists (a served meal) is priced once, as this add-on
+  if(S.add.dish||engTw())out.push({id:'dish',q:dishQ()}); // tableware the engine already lists (a served meal) is priced once, as this add-on
   if(S.add.crew)out.push({id:'crew',q:1});
   return out;
 }
@@ -1120,7 +1121,7 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
 const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','bed','cloth','dish','crew'];
 const ITEM_PRICES=false; // prices per product are hidden; the order still shows its totals
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
-const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?S.guests:TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
+const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?dishQ():TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
 const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]:id==='dish'?!!S.add.dish||engTw():!!S.add[id];
 const thumb=id=>P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="" loading="lazy" decoding="async">`:`<span class="gl">${GLYPH[id]}</span>`;
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off

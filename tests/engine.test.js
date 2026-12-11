@@ -128,4 +128,8 @@ t('UX round 3: cloths the style brings are not called the customer\'s request', 
   const mine = E.compute({ guests: 40, event: { kind: 'family' }, cloth: true }).lines.find(l => l.id === 'tablecloth');
   assert.ok(mine.reason.includes('לבקשת הלקוח'));
 });
+t('diners: one tableware set per guest plus 5%, the same count the tableware lines use', () => {
+  const o = E.compute({ guests: 30, event: { kind: 'company', food: 'light' } });
+  assert.equal(o.diners, 32); assert.equal(qty(o, 'napkin'), 32);
+});
 console.log(n, 'tests passed');
