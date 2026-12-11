@@ -587,7 +587,7 @@ const STYLES={
  rustic:{n:'כפרי',k:['כפרי','טבע','חצר','rustic'],chair:'ch-rio',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true}},
  classic:{n:'קלאסי',k:['קלאסי','אלגנט','חגיגי','classic'],chair:'ch-louis',table:'tb-knight',cloth:true,x:{sofa:false,bar:true,hibar:false,sofam:true,arm:true}},
  business:{n:'עסקי נקי',k:['עסקי','נקי','רשמי','business','clean','formal'],chair:'ch-napblk',table:'tb-round',cloth:true,x:{sofa:false,bar:true,hibar:true}}, // company events: round tables with a white cloth, bar tables for mingling
- modern:{n:'מודרני',k:['מודרני','מינימל','עכשווי','modern','minimal'],chair:'ch-napblk',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true,sofam:true,arm:true,coffee:true}} // black and oak, a lounge corner
+ modern:{n:'מודרני',k:['מודרני','מינימל','עכשווי','modern','minimal'],chair:'ch-napblk',table:'tb-x',pic:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true,sofam:true,arm:true,coffee:true}} // black and oak, a lounge corner
 };
 const styleOf=()=>styleKeyOf(S.style);
 function markStyle(){const k=styleOf();document.querySelectorAll('.styc .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
@@ -847,7 +847,7 @@ function sprites(){
 }
 // ---- dragging a table, the bar or the sofa. Moving it deeper into the picture makes it smaller, as it would really look.
 let drag=null;
-function toggleMove(){S.move=!S.move;keep();if(S.move)toast('גררו שולחן, ספה או בר למקום חדש')}
+function toggleMove(){S.move=!S.move;S.hintOn=false;keep();if(S.move)toast('גררו שולחן, ספה או בר למקום חדש')}
 document.addEventListener('pointerdown',e=>{
   if(S.before||S.scr!=='result'||!e.target.closest)return;
   let g=null;
@@ -1077,7 +1077,7 @@ scan:()=>`<h2>רגע, מסדרים.</h2>
 result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  const row=id=>{const x=P[id],q=qtyOf(id),sel=isOn(id),no=EXTRAS.includes(id)&&!fits(id);
   return `<div class="it${sel?' on':''}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">הכי משתלם</em>':''}${thumb(id)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(x.d)}</small><span class="pr">${no?'<bdi>לא נכנס במקום שצילמתם</bdi>':!ITEM_PRICES?(q>1?`<i><bdi>${q}</bdi> יחידות</i>`:''):`<bdi>${nis(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${nis(priceOf(id))}</bdi></i>`:'')}</span></span></button><button class="pk" aria-label="${esc(x.n)}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">${sel?'✓':'+'}</button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
- return `<div class="stick">${shot('toggle')}</div>
+ return `<div class="stick">${shot('toggle')}</div>${S.hintOn&&!S.move?'<p class="vnote">רוצים סידור אחר? לחצו על ״להזיז״ בתמונה</p>':''}
  <div class="head"><h2>האירוע שלכם</h2>${VZ.on?(S.advice?`<p>${esc(S.advice)}</p>`:''):pl&&pl.place?`<p>${esc(pl.place)} · מקום ל־${cap()} אורחים${styleOf()?' · סגנון '+STYLES[styleOf()].n:''}</p>`:''}</div>
  <div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b> אורחים · ${S.layout==='bar'?nBar()+' שולחנות בר':nt+' שולחנות'}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">לסידור המקורי</button>':''}<button class="chipb ghost" onclick="resetAll()">מהתחלה</button></div>
  ${S.layout==='bar'?`<div class="layc"><b>אירוע קליל</b><p>${nBar()} שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.</p><button class="chipb" onclick="setLayout('')">לעבור לשולחנות רגילים</button></div>`:`${S.layout==='long'?`<div class="layc"><b>שולחן אחד ארוך</b><p>נחבר את ${nt} השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.</p><button class="chipb" onclick="setLayout('')">לחזור לשורות רגילות</button></div>`:''}
@@ -1277,7 +1277,7 @@ function openChat(){CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=n
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
 }
-const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w))),c=k&&P[STYLES[k].chair];return c&&c.q?`<img src="${src(c.q)}" alt="" loading="lazy" decoding="async">`:''}; // a style chip shows the chair that style picks
+const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w))),c=k&&P[STYLES[k].pic||STYLES[k].chair];return c&&c.q?`<img src="${src(c.q)}" alt="" loading="lazy" decoding="async">`:''}; // a style chip shows the chair that style picks (pic: another piece of that style, where two styles share a chair)
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
   const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
@@ -1450,11 +1450,12 @@ async function analyze(){
   S.busy=false;S.before=false;S.anim=true;go('result');S.anim=false;
   S.mv={};if(VZ.on)realistic(); // the event picture is made straight away
   if(S.guests<asked)toast(`במקום הזה נכנסים עד ${S.guests} אורחים`);
-  else if(!S.hinted&&!VZ.on){S.hinted=true;toast('רוצים סידור אחר? לחצו על ״להזיז״ בתמונה')}
+  else if(!S.hinted&&!VZ.on){S.hinted=true;S.hintOn=true;render()} // shown as a line under the picture, so it hides no cards
 }
 function resetAll(){if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
-function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr)track('screen_'+s);S.scr=s;S.delta=0;S.move=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
-function render(){stash();$('scr').innerHTML=V[S.scr]();document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
+function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr)track('screen_'+s);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+function render(){stash();$('scr').innerHTML=V[S.scr]();if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
+  document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
 const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
 function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is
   b.setAttribute('aria-valuenow',n);b.setAttribute('aria-label','שלב '+n+' מתוך 5');[...b.children].forEach((e,i)=>e.classList.toggle('on',i<n))}
