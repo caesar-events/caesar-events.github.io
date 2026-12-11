@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/verify.test.mts  — rules of the email code (supabase/functions/api/verify.ts).
 import assert from 'node:assert/strict';
-import { newCode, same, canResend, check, codeEmail, tryCode, codeCapOk, CODE_MINUTES, MAX_TRIES, RESEND_SECONDS, CODES_PER_EMAIL_HOUR, CODES_PER_DAY, CODES_PER_CALLER_HOUR, CODES_ALL_DAY } from '../supabase/functions/api/verify.ts';
+import { newCode, same, canResend, check, codeEmail, tryCode, codeCapOk, CODE_MINUTES, MAX_TRIES, RESEND_SECONDS, CODES_PER_EMAIL_HOUR, CODES_PER_DAY, CODES_PER_CALLER_HOUR, CODES_ALL_DAY, phoneAfterCode, mailbox } from '../supabase/functions/api/verify.ts';
 let n = 0; const t = async (name: string, f: () => void | Promise<void>) => { await f(); n++; console.log('ok', name); };
 const now = Date.parse('2026-12-11T15:00:00Z');
 const row = (o: any = {}) => ({ email: 'a@b.co', code_hash: 'h1', phone: '0501234567', sent_at: new Date(now - 60000).toISOString(), tries: 0, ...o });
@@ -71,5 +71,20 @@ await t('code-send caps: 3 an hour and 6 a day per address, 10 an hour per calle
   assert.equal(codeCapOk({ ...ok, emailDay: 6 }), false);
   assert.equal(codeCapOk({ ...ok, callerHour: 10 }), false);
   assert.equal(codeCapOk({ ...ok, allDay: 400 }), false);
+});
+t('the phone after a right code: the one sent with the code, else the profile keeps its own (review item 5)', () => {
+  assert.equal(phoneAfterCode('054-111 2222', '0529999999', '0503333333'), '0541112222');
+  assert.equal(phoneAfterCode(undefined, '0529999999', '0503333333'), '0529999999', 'someone else asked for the code with their number');
+  assert.equal(phoneAfterCode('', null, '0503333333'), '0503333333', 'a new profile takes the phone typed with the request');
+  assert.equal(phoneAfterCode('12', '0529999999', ''), '0529999999');
+  assert.equal(phoneAfterCode(undefined, undefined, undefined), '');
+});
+t('the per-address caps count one mailbox however it is written (review item 8)', () => {
+  assert.equal(mailbox('Dana+1@Example.com'), 'dana@example.com');
+  assert.equal(mailbox('dana+2@example.com'), 'dana@example.com');
+  assert.equal(mailbox('d.a.n.a+x@gmail.com'), 'dana@gmail.com');
+  assert.equal(mailbox('d.ana@googlemail.com'), 'dana@gmail.com');
+  assert.equal(mailbox('d.ana@walla.co.il'), 'd.ana@walla.co.il', 'dots count outside Gmail');
+  assert.equal(mailbox('+x@example.com'), '+x@example.com');
 });
 console.log(n + ' tests passed');

@@ -114,6 +114,8 @@ function b64(u: Uint8Array) {
 
 // The seating diagram the app draws from the list (seatplan.js) and sends as a PNG: kept only when it really is a PNG
 // of a sensible size, so nothing else can ride to the rep in its place. Returns the base64 text, or "" to send without it.
+// The picture is drawn on the customer's phone and the server only checks that it is a PNG, so the rep is told it was not checked (review item 6)
+export const PLAN_WORDS = "התרשים צויר בטלפון של הלקוח ולא נבדק מול הרשימה, ולכן הרשימה שלמעלה היא הקובעת.";
 export function checkPlanPng(raw: unknown): string {
   if (typeof raw !== "string" || raw.length < 100 || raw.length > 480000 || raw.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return "";
   let all: string;
@@ -235,7 +237,7 @@ ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
 ${s.assumptions && s.assumptions.length ? `<h2 style="font-size:17px;margin:0 0 6px">הנחות של המערכת שכדאי לבדוק</h2><ul style="margin:0 0 18px;padding-inline-start:20px">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 ${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד. התמונה מצורפת גם כקובץ.</p>` : ""}
-${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה.</p>` : ""}
+${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
 <p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`);
   return { subject, html };
 }
