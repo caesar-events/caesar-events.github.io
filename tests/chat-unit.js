@@ -437,6 +437,25 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   h=await go('אירוח משפחתי',{when:'קיץ, ביום',place:'בחוץ, בחצר או בגינה',wish:'בעצם בחורף ובפנים'});
   assert.deepEqual([h.ctx.S.event.season,h.ctx.S.event.setting],['winter','indoor']);assert.ok(plain(h.ctx.CH.done).every(x=>/עדכנתי/.test(x)),'both parts of one correction say updated: '+plain(h.ctx.CH.done).join(' | '));}
  ok('messy customers: typos, corrections, both places, a date in words, a typed guest count, English');
+ // 6p. UX round 8: a correction of the place in a later answer is taken and said back; a delivery question or any other question at a question goes to the representative, and the question is asked again
+ {const go=async(first,ans,guests)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=guests||40;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(first);await idle(h);const used={};
+   for(let i=0;i<14&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):ans[t]&&!used[t]?ans[t]:next()[1][0]);used[t]=1;await idle(h)}
+   return h};
+  let h=await go('יום הולדת 6 לבן שלי',{when:'חורף, ביום',place:'בחוץ, בחצר או בגינה',food:'בעצם זה בפנים, בסלון. ויהיה רק כיבוד קל ועוגה'});
+  assert.deepEqual([h.ctx.S.event.setting,h.ctx.S.event.food],['indoor','light'],'a later "בעצם בפנים" wins over the place answer');
+  assert.ok(h.els.chat.innerHTML.includes('הבנתי שהאירוע בפנים, ועדכנתי את זה.'),'and the chat says it back');
+  h=await go('חינה',{place:'בפנים',food:'בעצם מזנון, בפנים'});assert.equal(h.ctx.S.event.setting,'indoor');assert.ok(!h.els.chat.innerHTML.includes('הבנתי שהאירוע'),'a place said again unchanged is not said back');
+  h=await go('חינה',{food:'אתם יכולים להביא את הציוד יום לפני?'});
+  assert.ok(h.els.chat.innerHTML.includes('את מועד ההובלה ואת הזמינות יאשר לכם נציג'),'a delivery question without "מתי" is answered');
+  assert.ok(h.ctx.S.event.food,'the food question is asked again and answered');
+  assert.ok(/^שאלה מהשיחה: אתם יכולים להביא את הציוד יום לפני\?/.test(h.ctx.S.note),'the representative sees it marked as a question from the chat: '+h.ctx.S.note);
+  assert.ok(plain(h.ctx.CH.done).some(x=>x==='אתם יכולים להביא את הציוד יום לפני?: העברתי לנציג, והוא יאשר לכם את מועד ההובלה.'),'the customer sees it without the mark: '+plain(h.ctx.CH.done).join(' | '));
+  h=await go('חינה',{style:'אפשר לראות תמונות של הכיסאות?'});
+  assert.ok(h.els.chat.innerHTML.includes('השאלה שלכם תגיע לנציג עם המפרט'),'any other question is passed on');assert.ok(h.ctx.S.style,'and the style question is asked again');
+  assert.ok(h.ctx.S.note.includes('שאלה מהשיחה: אפשר לראות תמונות של הכיסאות?'));
+  h=await go('חינה',{food:'מזנון?'});assert.equal(h.ctx.S.event.food,'buffet','a question mark on a real answer is still the answer');assert.ok(!h.ctx.S.note,'and nothing goes to the representative');}
+ ok('UX round 8: a later place correction is said back, delivery and other questions go to the representative');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
