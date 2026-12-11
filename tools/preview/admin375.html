@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>מסך הניהול ברוחב 375, עם נתונים מדומים</title>
+<style>body{font-family:Heebo,Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block}p{font-size:13px;margin:0 0 6px}</style></head>
+<body>
+<p>מסך הניהול ברוחב 375 עם נתונים מדומים. שום בקשה לא יוצאת לשרת. כל קוד נכנס.</p>
+<iframe id="f" width="375" height="812" title="מסך הניהול"></iframe>
+<script>
+// Test helper only: loads admin.html into the frame with fetch() answered by made-up data, so the layout can be checked without the real admin code.
+const MOCK=`<script>(()=>{const lines=[{name:'שולחן עגול 1.6 מ׳ עם מפה',q:4,origin:'picked'},{name:'פטריית חימום',q:9,origin:'auto',reason:'חורף בחוץ: פטריית חימום לכל 5 אורחים'},{name:'ספה מודולרית מייזי שמנת',q:1,color:'sand',origin:'auto',reason:'פינת ישיבה לכל 20 אורחים שלא יושבים ליד שולחן'}];
+const orders=[1,2,3].map(i=>({id:'o'+i,no:'C-10'+i,status:i==1?'new':'confirmed',created_at:'2026-12-11T10:0'+i+':00Z',event_date:'2027-01-20',guests:44+i,style:'עסקי נקי',address:'רחוב הדוגמה 12, קיסריה',area:'sharon',note:i==1?'במה קטנה לנאום של המנכ"ל, תנורי חימום ועמדת די ג׳יי':'',picture:i==2?'venue.jpg':'',email:'a.very.long.customer.address'+i+'@example-company-domain.co.il',phone:'050-0000000',lines}));
+const products=[{id:'nap',name:'כיסא נפוליאון לבן',kind:'chair',description:'לבן קלאסי עם כרית מושב',width_m:0.42,depth_m:0.45,height_m:0.9,active:true,sprite_key:'nap'},{id:'round',name:'שולחן עגול 1.6 מ׳ עם מפה',kind:'table',description:'קוטר 1.6 מ׳, 8 סועדים',width_m:1.6,depth_m:1.6,height_m:0.76,active:true,sprite_key:'round'},{id:'c-x1',name:'מוצר חדש עם שם ארוך לבדיקה',kind:'extra',description:'תיאור',width_m:null,depth_m:null,height_m:null,active:false}];
+const D={stats:{stats:{days:30,sessions:120,joins:40,orders:11,realistic:30,funnel:{screen_join:120,screen_photo:80,screen_guests:70,screen_result:60,screen_checkout:30,screen_done:11},top:[{id:'nap',n:8},{id:'round',n:5}],by_day:[{d:'2026-12-10',n:4},{d:'2026-12-11',n:7}]}},products:{products},orders:{orders},
+ costs:{costs:{days:30,image_ils:0.41,chat_ils:0.03,total_ils:14.2,images:30,chats:60,customers:12,specs:11,by_day:[{d:'2026-12-11',ils:9.1,images:20,chats:30}],by_customer:[{who:'a.very.long.customer.address1@example-company-domain.co.il',images:5,chats:4,ils:2.17}]}},
+ admin_deliveries:{setup:{mail:true,rep:false,crm:false},deliveries:{o1:{rep_mail:{ok:false,detail:'x'},customer_mail:{ok:true}},o2:{rep_mail:{ok:true},customer_mail:{ok:true},crm:{ok:false}}}}};
+const real=window.fetch.bind(window);window.fetch=(u,o)=>{if(/supabase\\.co\\/functions/.test(String(u))){const a=JSON.parse((o&&o.body)||'{}').action;return Promise.resolve(new Response(JSON.stringify(D[a]||{ok:true}),{status:200,headers:{'Content-Type':'application/json'}}))}return real(u,o)}})()<\/script>`;
+const root=new URL('../../',location.href).href;
+fetch(root+'admin.html').then(r=>r.text()).then(t=>{document.getElementById('f').srcdoc=t.replace('<head>','<head><base href="'+root+'">'+MOCK)});
+</script>
+</body></html>
