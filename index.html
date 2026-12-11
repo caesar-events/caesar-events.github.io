@@ -842,7 +842,7 @@ const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.sh
 const VIZ='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]vizfn=visualize-next(&|$)/.test(location.search)?'visualize-next':'visualize'),VZ={on:false,busy:false,img:'',key:''};
 const vizKey=()=>JSON.stringify([S.photo?S.photo.length:0,S.guests,S.pick,S.add,S.col,S.mv,S.layout||'']);
 const vizShown=()=>VZ.img&&VZ.key===vizKey();
-fetch(VIZ).then(r=>r.json()).then(d=>{VZ.on=!!d&&d.provider&&d.provider!=='mock';if(VZ.on&&S.scr==='result')keep()}).catch(()=>{});
+if(LIVE)fetch(VIZ).then(r=>r.json()).then(d=>{VZ.on=!!d&&d.provider&&d.provider!=='mock';if(VZ.on&&S.scr==='result')keep()}).catch(()=>{});
 function pasteUp(){ // draw the picture on screen (photo + furniture, in the same order) into one image
   const sh=document.querySelector('.stick .shot')||document.querySelector('.shot'),ly=$('layer');if(!sh||!ly)return null;
   const n=1280,b=sh.getBoundingClientRect(),k=n/b.width,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),base=sh.querySelector('img');
