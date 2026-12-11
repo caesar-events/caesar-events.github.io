@@ -1133,7 +1133,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy">עכשיו כמה שאלות קצרות על האירוע: מה חוגגים, מתי, איפה ואיך מגישים. לפי התשובות נבנה רשימת ציוד מדויקת.</p>
- <div class="stack"><button class="btn" onclick="needJoin('chat')||openChat()">${CH.a.length&&!CH.fin&&!CH.done?'להמשיך בשיחה':'להמשיך לשאלות על האירוע'}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
+ <div class="stack"><button class="btn" onclick="needJoin('chat')||openChat()">${typeof CH==='object'&&CH.a.length&&!CH.fin&&!CH.done?'להמשיך בשיחה':'להמשיך לשאלות על האירוע'}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
 scan:()=>`<h2>רגע, מסדרים.</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
  <ul class="prog" id="prog"><li>${VZ.on?'קוראים את הצילום':'מזהים את הרצפה'}</li><li>${VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות'}</li><li>מכינים רשימת ציוד</li></ul>`,
@@ -1262,7 +1262,7 @@ function openPrivacy(){
    <p class="prv-tip">עדיף לצלם את המקום בלי אנשים.</p></div>
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
-function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition=''}
+function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar()}
 // The sheet is a dialog. While it is open the page behind it is inert, focus moves into it, and it is named after its own heading
 // (an h4, or an element marked data-dlg-name). When it closes, focus goes back to what opened it, and the closed sheet is hidden from screen readers.
 const SHEET={open:false,from:null},sheetBack=()=>['.top','#stepbar','#scr','.pitch'].map(q=>document.querySelector(q)).filter(Boolean);
@@ -1350,7 +1350,7 @@ function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr){track('sc
 function render(){stash();$('scr').innerHTML=V[S.scr]();{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
 const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
-function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is
+function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:S.scr==='guests'&&(S.advised||(typeof chatOpen==='function'&&chatOpen()))?3:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is. The questions are step 3, like sign-up before them, so the bar never goes back
   b.setAttribute('aria-valuenow',n);b.setAttribute('aria-label','שלב '+n+' מתוך 5');[...b.children].forEach((e,i)=>e.classList.toggle('on',i<n))}
 const GLYPH={dish:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>',crew:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14 14c3.5-1 7 1 7 5"/></svg>'};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};

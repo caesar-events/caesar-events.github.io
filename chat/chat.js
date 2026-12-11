@@ -67,12 +67,12 @@ function resumeChat(){
     while(CH.a.length&&CH.auto[CH.a.length-1]){delete CH.auto[CH.a.length-1];CH.a.pop()}
     CH.a.pop();if(CH.reply)delete CH.reply[CH.a.length];if(!CH.a.length)return false}
   CH.run=Date.now();CH.typing=false; // a new run: the frame is drawn again with every earlier bubble, and a reply still on its way to the closed chat is dropped
-  $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');
+  $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button');if(f&&typeof f.focus==='function'){CH.kb='btn';f.focus({preventScroll:true})}},90); // after the dialog takes focus: on the first answer of the current question
   return true;
 }
 function openChat(){if(resumeChat())return;CH.fin=false;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
-  $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');
+  $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
 }
@@ -125,7 +125,7 @@ function eventProfile(m){
 // The chat never guesses: it says a representative will answer, keeps the question for the representative (it goes with the order's note),
 // and asks its own question again when the message did not answer it. An empty or emoji-only message, or "לא יודע", is asked again too.
 const ASKS=[[/כמה (?:זה |זה בערך |בערך )?(?:עולה|עולים|יעלה|יעלו|יוצא)|מחיר|עלות|הנחה|תשלום|כמה כסף|הצעת מחיר|\bprices?\b|\bcost|how much|discount|quote/i,'את המחיר תקבלו מנציג בהצעת מחיר, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא ייתן לכם הצעת מחיר.'],
- [/מתי (?:אתם |אפשר |תוכלו |יכולים )*(?:להביא|לספק|לקבל|להגיע|להוביל)|(?:להביא|להוביל|לספק|לפרוק|להרכיב|לאסוף)\s+(?:את\s+)?(?:כל\s+)?(?:ה)?(?:ציוד|כיסאות|כסאות|שולחנות|הכל|הכול)|יום (?:לפני|קודם)|ערב לפני|מתי (?:אתם )?(?:תגיעו|מגיעים|מגיע)|אספקה|משלוח|הובלה|זמינ|deliver|availab|day before|set ?up/i,'את מועד ההובלה ואת הזמינות יאשר לכם נציג, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא יאשר לכם את מועד ההובלה.'],
+ [/מתי (?:אתם |אפשר |תוכלו |יכולים )*(?:להביא|לספק|לקבל|להגיע|להוביל)|(?:להביא|להוביל|לספק|לפרוק|להרכיב|לאסוף)\s+(?:את\s+)?(?:כל\s+)?(?:ה)?(?:ציוד|כיסאות|כסאות|שולחנות|הכל|הכול)|(?:^|[^ב])יום (?:לפני|קודם)|(?:^|[^ב])ערב לפני|מתי (?:אתם )?(?:תגיעו|מגיעים|מגיע)|אספקה|משלוח|הובלה|זמינ|deliver|availab|day before|set ?up/i,'את מועד ההובלה ואת הזמינות יאשר לכם נציג, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא יאשר לכם את מועד ההובלה.'],
  [/נציג|בן אדם|אדם אמיתי|לדבר עם|תתקשרו|תחזרו אלי|מספר טלפון|\bhuman\b|\bperson\b|\bagent\b|representative|call me|talk to/i,'נציג יחזור אליכם אחרי שתשלחו לו את המפרט בסוף. עוד כמה שאלות קצרות ונגיע לשם.','העברתי לנציג, והוא יחזור אליכם.']];
 const askOf=t=>ASKS.find(([r])=>r.test(String(t||'')))||null;
 const OTHERQ=[0,'השאלה שלכם תגיע לנציג עם המפרט, והוא יענה עליה. בינתיים בחרו את מה שהכי קרוב.']; // any other question (a message ending in "?" that answers nothing)
