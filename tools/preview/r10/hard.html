@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="he" dir="ltr"><head><meta charset="utf-8"><title>טלפונים קשים</title>
 <style>body{margin:0;background:#ddd;font:12px monospace;display:flex;gap:12px;align-items:flex-start;padding:8px}iframe{border:0;display:block;background:#fff;flex:none}pre{margin:0;white-space:pre-wrap;max-width:420px}</style></head><body>
-<iframe id="f" title="האפליקציה"></iframe><pre id="r">loading…</pre>
+<iframe id="f" title="האפליקציה" aria-hidden="true"></iframe><pre id="r">loading…</pre>
 <script>
 // Preview only, nothing is sent and no server is called. Puts one screen into a hard phone setup and lists controls that are cut off.
 // ?ref=<commit>&w=320&h=568&scr=home|join|photo|guests|chat|result|checkout|done|admin&big=1 (text 200%)&kb=1 (focus the chat box)&pano=1&cmp=1&scroll=<px>&photo=<abs url>
@@ -15,7 +15,7 @@ function bump(D){ // stand-in for the phone's own text size at 200%: doubles eve
   for(const [e,fs,inh] of todo){e.dataset.bz=1;if(!inh&&!(e.parentElement&&e.parentElement.dataset.bz&&e.style.fontSize))e.style.setProperty('font-size',(fs*2)+'px','important')}}
 function report(D){const W=D.defaultView,vw=W.innerWidth,vh=W.innerHeight,out=[];
   const de=D.scrollingElement||D.documentElement;if(de.scrollWidth>vw+1)out.push('PAGE scrolls sideways: '+de.scrollWidth+' > '+vw);
-  const sc=D.getElementById('scr');if(sc&&sc.scrollWidth>sc.clientWidth+1)out.push('#scr scrolls sideways: '+sc.scrollWidth+' > '+sc.clientWidth);
+  const sc=D.getElementById('scr');if(sc&&sc.scrollWidth>sc.clientWidth+1){out.push('#scr scrolls sideways: '+sc.scrollWidth+' > '+sc.clientWidth);const sr=sc.getBoundingClientRect();[...sc.querySelectorAll('*')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<sr.left-1||r.right>sr.right+1)&&!e.closest('.rail,[class*=rail]')}).filter((e,i,a)=>!a.some(o=>o!==e&&o.contains(e))).slice(0,4).forEach(e=>{const r=e.getBoundingClientRect();out.push('  wide: '+(e.className||e.tagName).toString().slice(0,24)+' '+Math.round(r.left)+'..'+Math.round(r.right))})}
   const inRail=e=>{for(let p=e.parentElement;p;p=p.parentElement){const o=W.getComputedStyle(p).overflowX;if((o==='auto'||o==='scroll')&&p!==sc&&p!==de)return true}return false};
   for(const e of D.querySelectorAll('button,a[href],input,textarea,select,[role=button],label')){
     const cs=W.getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||e.closest('[hidden]'))continue;
