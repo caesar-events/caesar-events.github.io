@@ -109,6 +109,11 @@ t('UX round 3: a bar the customer picked counts toward a bar per 20', () => {
   assert.ok(bars[0].reason.includes('בדגם שבחרתם'));
   const n = E.compute({ guests: 30, event: { kind: 'company', style: 'קלאסי', food: 'buffet' } });
   assert.equal(qty(n, 'bar-white'), 2); assert.equal(qty(n, 'bar'), 0);
+  // a bar the style turned on (in want, not in mine) keeps the style's model
+  const s = E.compute({ guests: 30, event: { kind: 'company', style: 'עסקי נקי', food: 'light' }, want: ['bar'], mine: [] });
+  assert.equal(qty(s, 'bar-white'), 2); assert.equal(qty(s, 'bar'), 0);
+  const m = E.compute({ guests: 30, event: { kind: 'company', style: 'עסקי נקי', food: 'light' }, want: ['bar'], mine: ['bar'] });
+  assert.equal(qty(m, 'bar'), 2); assert.equal(qty(m, 'bar-white'), 0);
 });
 t('UX round 3: light refreshments get a small optional set, and one buffet', () => {
   const o = E.compute({ guests: 30, event: { kind: 'company', food: 'light' } });
