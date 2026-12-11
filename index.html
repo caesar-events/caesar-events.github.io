@@ -504,6 +504,8 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-label="פרטים"></div></div>
   </div>
 </div>
+<script src="engine.js"></script>
+<script src="viz.js"></script>
 <script>
 const VAT=0.18,SEATS=8,MING=10,MAXG=+new URLSearchParams(location.search).get('maxg')||100,FALLBACK_MAX=64;
 const AR={"byron-q": 0.645, "byron-f": 0.594, "byron-b": 0.594, "zigi-q": 0.664, "zigi-f": 0.506, "zigi-b": 0.506, "nap-q": 0.552, "nap-f": 0.43, "nap-b": 0.43, "oak": 2.379, "oak-c": 2.379, "oval": 2.379, "oval-c": 2.379, "sofa": 2.336, "bar": 1.085, "xt": 2.162, "xt-c": 2.162, "hibar": 1.687, "rio-q": 0.661, "rio-f": 0.661, "rio-b": 0.661, "louis-q": 0.618, "louis-f": 0.618, "louis-b": 0.618, "knight": 2.126, "knight-c": 2.126, "napgold-q": 0.552, "napgold-f": 0.43, "napgold-b": 0.43, "napwal-q": 0.552, "napwal-f": 0.43, "napwal-b": 0.43, "napblk-q": 0.552, "napblk-f": 0.43, "napblk-b": 0.43, "sofam": 2.735, "umb": 0.969, "arm": 2.174, "coffee": 1.714, "round": 1.317, "round-c": 1.317, "counter": 1.871, "bed": 2.336, "pouf": 2.1};
@@ -613,7 +615,16 @@ const plan=()=>S.photo?S.plan:SAMPLE;
 const cap=()=>(S.photo&&!S.made)||VZ.on?MAXG:plan()?Math.min(MAXG,plan().cap):FALLBACK_MAX; // before the photo is read, any number can be asked for
 const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
 const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in the customer's photo
-const nTables=()=>Math.ceil(S.guests/SEATS),nBar=()=>Math.ceil(S.guests/4);
+// Quantities follow Caesar's rules (engine.js + rules.json, from the CEO's questionnaire). Until they load, the old rule stands.
+let ENG_OK=false;if(window.CaesarEngine)CaesarEngine.load().then(()=>{ENG_OK=true;if(typeof keep==='function'&&S.scr==='guests')keep()}).catch(()=>{});
+function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
+  if(!ENG_OK)return null;const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
+  return CaesarEngine.compute({guests:S.guests,event:Object.assign({layout:S.layout||'rows',style:S.style||''},S.event||{}),table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,tableware:S.add.dish?'yes':'ask',off,want})}
+window.caesarList=caesarList;
+const engOut=()=>{try{return caesarList()}catch(e){return null}};
+const engQ=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return l?l.qty:0}; // the engine's count for one item, 0 when it has none
+const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.tables:Math.ceil(S.guests/SEATS)},nBar=()=>Math.ceil(S.guests/4);
+const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
 const LAY={bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך לכולם'};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
@@ -621,8 +632,8 @@ let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add(
 // Everything drawn in the picture, and nothing else. The quote is this same list.
 function pictured(){
   const p=S.pick,c={};
-  if(S.layout==='bar')c.hibar=nBar();else{c[p.table]=nTables();c[p.chair]=S.guests} // a light standing event has high tables only
-  for(const k of EXTRAS)if(p.x[k]&&fits(k)&&!(k in c))c[k]=1;
+  if(S.layout==='bar')c.hibar=nBar();else{c[p.table]=nTables();c[p.chair]=nChairs()} // a light standing event has high tables only
+  for(const k of EXTRAS)if(p.x[k]&&fits(k)&&!(k in c))c[k]=engQ(k)||1; // as many as the engine lists, so the screen and the spec show one number
   if(S.add.cloth&&S.layout!=='bar')c.cloth=nTables();
   return c;
 }
@@ -651,6 +662,13 @@ const SEATS_AT={
  // round: eight chairs on a ring 1.1 m from the middle; filled back, front, sides, then the diagonals
  'tb-round':[270,90,180,0,225,315,135,45].map(a=>{const r=a*Math.PI/180,s=Math.sin(-r),c=Math.cos(r);return[.69*c,-.227+.313*s,s<-.3?'f':s>.3?'b':'q',c>0&&Math.abs(s)<=.3?1:0,s<-.3?.93:s>.3?1.05:1,s<-.3?-2:s>.3?2:1]})
 };
+// More than 8 at a table (Caesar seats 10 at the big tables, 12 at the X table): long tables get more chairs along
+// both sides and one at each end; round tables a full ring. Up to 8 the hand-placed seats above stay as they are.
+function seatsFor(id,n){const S8=SEATS_AT[id]||SEATS_AT['tb-oak'];if(n<=S8.length)return S8.slice(0,n);
+  if(id==='tb-round')return Array.from({length:n},(_,i)=>{const r=(270+i*360/n)*Math.PI/180,s=Math.sin(-r),c=Math.cos(r);return[.69*c,-.227+.313*s,s<-.3?'f':s>.3?'b':'q',c>0&&Math.abs(s)<=.3?1:0,(s<-.3?.93:s>.3?1.05:1)*.94,s<-.3?-2:s>.3?2:1]});
+  const side=v=>S8.filter(s=>s[2]===v),ends=side('q'),row=(r,k)=>{const a=r[0],b=r[r.length-1],gap=(b[0]-a[0])/Math.max(1,r.length-1),x0=a[0]-gap*.3,x1=b[0]+gap*.3,sl=(b[1]-a[1])/((b[0]-a[0])||1);
+    return Array.from({length:k},(_,i)=>{const x=k>1?x0+(x1-x0)*i/(k-1):(x0+x1)/2;return[x,a[1]+sl*(x-a[0]),a[2],a[3],a[4]*Math.min(1,.95*r.length/k+.25),a[5]]})};
+  const kf=Math.ceil((n-ends.length)/2),kn=n-ends.length-kf;return[...row(side('f'),kf),...ends,...row(side('b'),kn)]}
 // ---- reading the customer's photo -------------------------------------------------------------
 // Claude looks at the photo and returns where the free floor is and how big it really is.
 const ASK=`You are helping place rental event furniture into a photo of an empty space. The image is square.
@@ -747,7 +765,8 @@ function slots(nT){ // [cx, y, width, squash] for each table, front to back
 }
 const SHADOW={left:[35,-.28],right:[-35,-.28],toward:[0,-.38]};
 function sprites(){
-  const p=S.pick,T=P[p.table],C=P[p.chair],nT=nTables(),base=Math.floor(S.guests/nT),extra=S.guests%nT,c=pictured(),pl=plan(),lite=S.guests>96;
+  const p=S.pick,T=P[p.table],C=P[p.chair],nT=nTables(),c=pictured(),pl=plan(),lite=S.guests>96,eo=S.layout!=='bar'&&engOut(),
+    at=eo&&eo.seated&&window.CaesarViz?CaesarViz.seatsAt(eo.seated,nT,eo.per_table):Array.from({length:nT},(_,t)=>Math.floor(S.guests/nT)+(t<S.guests%nT?1:0)); // the guests who sit at tables (engine), spread over the tables
   const cast=!lite&&pl&&SHADOW[pl.shadow]; // a real cast shadow only when we know where the sun is
   const tKey=T.q+(S.add.cloth?'-c':'');const far0=w=>w<11;
   const sp=(id,key,cx,y,w,far,o={})=>{const u=src(key,far?'far':'sun');return `<div class="sp ${cast?'sun':'soft'}${o.fl?' fl':''}" data-id="${id}" style="left:${cx.toFixed(2)}%;bottom:${(100-y).toFixed(2)}%;width:${w.toFixed(2)}%;z-index:${10+(o.z||0)};--sy:${o.sy||1}">${cast?`<img class="sh" src="${u}" alt="">`:''}<img src="${u}" alt="" draggable="false"></div>`};
@@ -760,8 +779,8 @@ function sprites(){
   if(c.hibar){const[x,y,w]=pl?pl.hibar:[50,46.5,12];out.push(grp('hibar',x,y,sp('hibar','hibar',x,y,w,w<10.5)))}
   for(const k in MORE)if(c[k]){const[x,y,w]=pl?pl[k]:MORE[k][2],dw=pl?w*MORE[k][1]/MORE[k][0]:w;out.push(grp(k,x,y,sp(k,P[k].q,x,y,dw,w<8)))}
   slots(nT).forEach(([cx,y,w0,sy],t)=>{
-    const w=w0*(T.k||1),th=w/AR[T.q]*sy,hc=w0*.34,n=base+(t<extra?1:0),far=far0(w0);let inner='';
-    for(let i=0;i<n;i++){const[dx,dy,v,fl,sc,dz]=SEATS_AT[p.table][i];inner+=sp(p.chair,C[v],cx+dx*w,y+dy*th,hc*sc*AR[C[v]],far,{fl,z:dz})}
+    const w=w0*(T.k||1),th=w/AR[T.q]*sy,hc=w0*.34,n=at[t]||0,far=far0(w0),pos=seatsFor(p.table,n);let inner='';
+    for(let i=0;i<pos.length;i++){const[dx,dy,v,fl,sc,dz]=pos[i];inner+=sp(p.chair,C[v],cx+dx*w,y+dy*th,hc*sc*AR[C[v]],far,{fl,z:dz})}
     out.push(grp('t'+t,cx,y,inner+sp(p.table,tKey+(tKey.endsWith('-c')?tint('cloth'):''),cx,y,w,far,{sy})));
   });
   return out.join('');
@@ -819,10 +838,11 @@ const baseImg=()=>S.photo?`<img src="${S.photo}" alt="התמונה שלכם">`:'
 const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.shadow][0]}deg;--shy:${SHADOW[pl.shadow][1]};`:'';return sh+(!S.photo?'':S.plan?`filter:brightness(${S.plan.bright});`:`transform-origin:50% 100%;transform:scale(${S.fit/100});`)};
 // ---- the realistic picture: our own paste-up goes to /visualize, which returns a photographic version of the same scene.
 // The button exists only when the server says a real image engine is connected, so without one nothing changes.
-const VIZ='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/visualize',VZ={on:false,busy:false,img:'',key:''};
+// ?vizfn=visualize-next tries the next version of the picture server before it replaces the live one.
+const VIZ='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]vizfn=visualize-next(&|$)/.test(location.search)?'visualize-next':'visualize'),VZ={on:false,busy:false,img:'',key:''};
 const vizKey=()=>JSON.stringify([S.photo?S.photo.length:0,S.guests,S.pick,S.add,S.col,S.mv,S.layout||'']);
 const vizShown=()=>VZ.img&&VZ.key===vizKey();
-fetch(VIZ).then(r=>r.json()).then(d=>{VZ.on=!!d&&d.provider&&d.provider!=='mock';if(VZ.on&&S.scr==='result')keep()}).catch(()=>{});
+if(LIVE)fetch(VIZ).then(r=>r.json()).then(d=>{VZ.on=!!d&&d.provider&&d.provider!=='mock';if(VZ.on&&S.scr==='result')keep()}).catch(()=>{});
 function pasteUp(){ // draw the picture on screen (photo + furniture, in the same order) into one image
   const sh=document.querySelector('.stick .shot')||document.querySelector('.shot'),ly=$('layer');if(!sh||!ly)return null;
   const n=1280,b=sh.getBoundingClientRect(),k=n/b.width,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),base=sh.querySelector('img');
@@ -852,7 +872,26 @@ function startClear(){
     if(r.ok&&S.clr===id){S.clrOk=true;stash()}}catch(e){}})();
 }
 // Everything the picture engine gets for the event as it is chosen right now.
+// With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
+// bars, bins, fans, the lounge corner...) and only the guests who sit at tables, at Caesar's number per table.
+// Product photos from Caesar's site go as addresses; the picture server fetches them (the phone cannot read them).
+async function vizBodyEngine(job){
+  const eo=engOut();if(!eo||!window.CaesarViz||!eo.lines)return null;
+  const p=S.pick,pl=plan()||{},bar=S.layout==='bar',hasCloth=eo.lines.some(l=>l.group==='textile'&&l.qty>0);
+  const imgOf=l=>{const q=P[l.id]&&P[l.id].q;if(!q)return l.img||'';
+    if(l.id===p.table)return src(q+(hasCloth||S.add.cloth?'-c'+tint('cloth'):''));if(l.id==='sofa')return src(q+tint('sofa'));return src(q)};
+  const lines=eo.lines.map(l=>P[l.id]?{...l,name:nameOf(l.id)}:l);
+  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:eo.lines.some(l=>l.group==='tableware'&&!l.optional),guests:S.guests});
+  const {place,aspect}=await placeOf();
+  const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
+    if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server
+    try{return{...base,mime:'image/jpeg',data:await jpegOf(r.img,800,1)}}catch(e){return null}}))).filter(Boolean);
+  let sketch;if(S.photo&&S.plan){try{sketch=pasteUp()}catch(e){}}
+  return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',composite:sketch||undefined,mime:'image/jpeg',
+    refs,items:V.items,dining:V.dining&&!bar,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
+}
 async function vizBody(job){
+  const eb=await vizBodyEngine(job).catch(()=>null);if(eb)return eb;
   const pl=plan()||{},c=pictured(),p=S.pick;
     const {place,aspect}=await placeOf(),cl=S.add.cloth&&P[p.table].q!=='round';
     const bar=S.layout==='bar',want=[...(bar?[['hibar',P.hibar.q]]:[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')],[p.chair,P[p.chair].q]]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
@@ -863,7 +902,8 @@ async function vizBody(job){
 }
 // ---- Panorama (beta): a wide picture of the event as seen from the middle of it. Made on request from the event
 // picture, opened full screen, and dragged sideways to look around. What the photo did not show is an estimate.
-const PANO='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/pano',PN={id:'',img:'',busy:false};
+const PANO='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(VIZ.endsWith('-next')?'pano-next':'pano'), // the test picture server keeps pictures in the customer's own folder, so it pairs with pano-next
+  PN={id:'',img:'',busy:false};
 function panoClose(){const o=$('pano');if(o)o.remove()}
 async function pano(){
   if(PN.busy||!VZ.id)return;panoClose();
@@ -878,44 +918,6 @@ async function pano(){
     else{panoClose();toast(r.status===429?'הגענו למכסת ההדמיות להיום.':'המבט הפנורמי לא נוצר. נסו שוב.')}
   }catch(e){panoClose();toast('אין חיבור. נסו שוב.')}
   PN.busy=false;
-}
-// ---- Engine test lab (address ends with ?lab=<set>): runs a fixed list of events through the real picture
-// engine, exactly as the app would send them, and shows the results side by side. For testing only.
-const LAB=new URLSearchParams(location.search).get('lab');
-const LABS={
-  sea:[ {n:'ים 30 אלון+ביירון',place:'t-9f3k2q.jpg',g:30,t:'tb-oak',c:'ch-byron',x:['sofa','bar','hibar']},
-        {n:'ים 50 שולחן ארוך אבירים',place:'t-9f3k2q.jpg',g:50,t:'tb-knight',c:'ch-byron',x:['bar','sofam'],lay:'long',note:'שולחן אחד ארוך לכולם'},
-        {n:'ים 60 עגול+נפוליאון',place:'t-9f3k2q.jpg',g:60,t:'tb-round',c:'ch-nap',x:['sofa','bar','hibar']},
-        {n:'ים 60 אלון+ביירון',place:'t-9f3k2q.jpg',g:60,t:'tb-oak',c:'ch-byron',x:['sofa','bar']} ],
-  sea2:[{n:'ים 80 איקס+לואי',place:'t-9f3k2q.jpg',g:80,t:'tb-x',c:'ch-louis',x:['bar','hibar']},
-        {n:'ים 40 אובלי+נפוליאון+מפה',place:'t-9f3k2q.jpg',g:40,t:'tb-oval',c:'ch-nap',x:['bar','umb'],cloth:1},
-        {n:'ים 40 בר עמידה',place:'t-9f3k2q.jpg',g:40,t:'tb-oak',c:'ch-byron',x:['bar','sofa'],lay:'bar'},
-        {n:'ים 20 קטן',place:'t-9f3k2q.jpg',g:20,t:'tb-knight',c:'ch-rio',x:['sofam','arm','coffee']} ],
-  lawn:[{n:'מדשאה 30 ברירת מחדל',place:'',g:30,t:'tb-oak',c:'ch-byron',x:['sofa','bar','hibar']},
-        {n:'מדשאה 60 עגול',place:'',g:60,t:'tb-round',c:'ch-nap',x:['sofa','bar']},
-        {n:'מרוהט: תוצאה 1 כצילום, 30 איקס+נפוליאון',place:'#0',g:30,t:'tb-x',c:'ch-nap',x:['bar','umb']} ]};
-async function lab(){
-  document.body.innerHTML='<div id="lab" style="font:14px Arial;direction:rtl;padding:8px;background:#fff;color:#000"><b id="labs">מתחיל…</b><div id="labg" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>';
-  const say=t=>{document.getElementById('labs').textContent=t},grid=document.getElementById('labg'),list=LABS[LAB]||[],out=[],post=b=>fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
-  if(!TICKET){say('אין חשבון בדפדפן הזה: צריך להירשם קודם בדף הרגיל');return}
-  const cleared={};
-  for(let i=0;i<list.length;i++){const q=list[i];
-    try{
-      S.photo=q.place===''?null:q.place[0]==='#'?out[+q.place.slice(1)]:q.place;S.plan=null;S.guests=q.g;S.pick={chair:q.c,table:q.t,x:Object.fromEntries(q.x.map(k=>[k,true]))};
-      S.add={cloth:!!q.cloth,dish:false,crew:false};S.layout=q.lay||'';S.note=q.note||'';S.style='';S.clr='';S.clrOk=false;
-      const key=q.place||'sample';let tc=0;
-      if(S.photo){ // the emptying step, once per venue photo
-        if(!cleared[key]){say(`${i+1}/${list.length} ${q.n}: מרוקן את המקום…`);const id=uuid(),t0=Date.now(),{place,aspect}=await placeOf(),r=await post({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg',show:true}),d=await r.json();tc=Date.now()-t0;
-          if(r.ok){cleared[key]=id;const w=document.createElement('div');w.style.cssText='width:300px';w.innerHTML=`<img style="width:100%" src="data:${d.mime};base64,${d.image}"><div>ריקון: ${key} · ${(tc/1000).toFixed(1)} שנ׳</div>`;grid.appendChild(w)}}
-        if(cleared[key]){S.clr=cleared[key];S.clrOk=true}}
-      say(`${i+1}/${list.length} ${q.n}: יוצר הדמיה…`);const t0=Date.now(),body=await vizBody(uuid()),r=await post(body),d=await r.json(),ms=Date.now()-t0;
-      const w=document.createElement('div');w.style.cssText='width:300px';
-      if(r.ok&&d.image){out[i]=`data:${d.mime};base64,${d.image}`;w.innerHTML=`<img style="width:100%" src="${out[i]}"><div><b>${i}. ${q.n}</b><br>${body.refs.map(x=>x.qty+'×'+x.name).join(', ')}<br>${(ms/1000).toFixed(1)} שנ׳ · ניסיונות ${d.tries||1} · ${d.on_emptied?'על צילום מרוקן':'על המקור'}</div>`}
-      else w.innerHTML=`<div style="color:#b00"><b>${i}. ${q.n}</b><br>נכשל: ${r.status} ${d.error||''}</div>`;
-      grid.appendChild(w);
-    }catch(e){const w=document.createElement('div');w.style.cssText='width:300px;color:#b00';w.textContent=i+'. '+q.n+' שגיאה: '+e;grid.appendChild(w)}
-  }
-  say('סיום: '+list.length+' הדמיות');
 }
 async function realistic(again){ // again: the customer asked for another take of the same choices
   if(VZ.busy||(vizShown()&&!again))return;
@@ -1000,8 +1002,8 @@ photo:()=>`<h2>צלמו את המקום</h2><p class="sub">תמונה אחת מ�
 guests:()=>`<h2>כמה אורחים?</h2>
  <div class="gshot">${shot('empty')}</div>
  <div class="count"><button aria-label="אורח אחד פחות" ${S.guests<=MING?'disabled':''} data-step="-1" onclick="setGuests(-1)">−</button><b id="gnum">${S.guests}</b><button aria-label="אורח אחד יותר" ${S.guests>=MAXG?'disabled':''} data-step="1" onclick="setGuests(1)">+</button></div>
- <p class="gsub" id="gsub">${nTables()} שולחנות של ${SEATS}</p>
- <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=nTables()+' שולחנות של '+SEATS" onchange="keep()"><span>${MAXG}</span></div>
+ <p class="gsub" id="gsub">${nTables()} שולחנות של ${perTable()}</p>
+ <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=nTables()+' שולחנות של '+perTable()" onchange="keep()"><span>${MAXG}</span></div>
  <div class="sty">${S.advice?`<p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p>`:''}<button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true">ק</span><span class="t"><b>${S.advice?'להתאים מחדש':'לא בטוחים מה לבחור?'}</b><small>${S.advice?'עוד שיחה קצרה, ונבחר שוב':'שיחה קצרה, ונתאים לכם ריהוט'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`,
 scan:()=>`<h2>רגע, מסדרים.</h2>
@@ -1047,7 +1049,7 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
 const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','bed','cloth','dish','crew'];
 const ITEM_PRICES=false; // prices per product are hidden; the order still shows its totals
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
-const qtyOf=id=>CHAIRS.includes(id)||id==='dish'?S.guests:TABLES.includes(id)||id==='cloth'?nTables():1;
+const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?S.guests:TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
 const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]:!!S.add[id];
 const thumb=id=>P[id].img?`<img src="${esc(P[id].img)}" alt="" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="">`:`<span class="gl">${GLYPH[id]}</span>`;
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
@@ -1181,7 +1183,7 @@ function keep(){const el=$('scr'),y=el.scrollTop;el.classList.remove('enter');re
 // Once the customer changes the furniture by hand, the sentence the chat wrote no longer describes the event,
 // so it is replaced by a plain line built from what is chosen now.
 function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.layout==="bar"&&e==="hibar")).map(e=>P[e].n);
-  return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${S.guests} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+x.join(', '):'')+'.'}catch(e){return''}}
+  return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${nChairs()} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+x.join(', '):'')+'.'}catch(e){return''}}
 function setPick(k,v){const b=totals().total;if(k==='x')S.pick.x[v]=!S.pick.x[v];else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 function setAdd(k){const b=totals().total;S.add[k]=!S.add[k];S.delta=totals().total-b;S.before=false;keep()}
 function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
@@ -1254,7 +1256,6 @@ async function placeOrder(){
 render();
 // warm the cache so swapping a chair or a table is instant
 const warm=[];setTimeout(()=>{for(const u of[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'venue.jpg']){const im=new Image();im.src=u;warm.push(im)}},300); // kept in memory so a swap never flashes
-if(LAB)setTimeout(lab,800);
 </script>
 </body>
 </html>
