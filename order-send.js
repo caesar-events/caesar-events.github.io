@@ -7,7 +7,8 @@
   const STORE = 'ks_ok', TIMEOUT = 30000, RETRIES = 2;
   const uuid = () => { try { return crypto.randomUUID(); } catch (e) { return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)); } };
   // a short fingerprint of the order, so the key follows the spec and not the tab
-  const sig = o => { const s = JSON.stringify(o); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + ':' + s.length; };
+  // (the drawn seating picture may differ by a pixel between taps, so it is not part of the fingerprint)
+  const sig = o => { const s = JSON.stringify(Object.assign({}, o, { plan_png: undefined })); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + ':' + s.length; };
   function keyFor(order, store) {
     const g = sig(order); let o = null;
     try { o = JSON.parse(store.getItem(STORE) || 'null'); } catch (e) { }

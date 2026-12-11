@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -123,6 +123,33 @@ await t('rep email: call-back line on top, type and area in the subject, the cha
   assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'});
   assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null});
   assert.ok(!repEmail({...spec,note:''},'').html.includes('הלקוח ביקש'));
+});
+
+// a PNG header of the given size, padded: what the app's seating diagram looks like to the server
+const png=(w:number,h:number,sig=true,end=true)=>{const b=Buffer.alloc(200);(sig?Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]):Buffer.from('GIF89a..')).copy(b,0);b.writeUInt32BE(13,8);b.write('IHDR',12,'latin1');b.writeUInt32BE(w,16);b.writeUInt32BE(h,20);if(end)Buffer.from([0,0,0,0,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82]).copy(b,188);return b.toString('base64')};
+await t('seating diagram: only a real PNG of a sensible size is kept', ()=>{
+  const good=png(1200,900);
+  assert.equal(checkPlanPng(good),good);
+  assert.equal(checkPlanPng(png(1200,900,false)),'');           // not a PNG
+  assert.equal(checkPlanPng(png(1200,900,true,false)),'');      // a PNG header with something else after it, no IEND
+  assert.equal(checkPlanPng(good+'AAAA'),'');                   // extra bytes after the end of the picture
+  assert.equal(checkPlanPng(png(9000,900)),'');                 // far too wide
+  assert.equal(checkPlanPng(png(1200,90000)),'');               // far too tall
+  assert.equal(checkPlanPng('data:image/png;base64,'+good),''); // only the base64 itself
+  assert.equal(checkPlanPng(good.slice(0,50)),'');              // too short to be a picture
+  assert.equal(checkPlanPng('A'.repeat(480001)),'');            // too long
+  assert.equal(checkPlanPng(undefined),''); assert.equal(checkPlanPng(123),'');
+});
+await t('seating diagram goes to the rep as a file, with a line saying so; the customer copy stays as it was', async()=>{
+  const plan=png(1200,900);
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,plan});
+  const rep=calls.find(c=>c.b.to[0]==='rep@example.com'), cust=calls.find(c=>c.b.to[0]==='cust@example.com');
+  assert.deepEqual(rep.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg','seating-plan-K-111111.png','spec-K-111111.json']);
+  assert.equal(rep.b.attachments[1].content,plan);
+  assert.ok(rep.b.html.includes('תרשים הושבה פשוט מצורף'));
+  assert.deepEqual(cust.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg']);
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
+  assert.ok(!calls.at(-1).b.html.includes('תרשים הושבה'));
 });
 
 console.log(`deliver: ${n} tests passed`);
