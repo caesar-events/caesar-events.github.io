@@ -278,3 +278,12 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 /* Accessibility pass (Dec 11): every tap target at least 44px, per Apple and Android guidance */
 .chipb,.ba{min-height:var(--h-touch)}
 .pk{min-width:var(--h-touch);min-height:var(--h-touch)}
+
+/* Connection notices: a small dot says which kind it is (red: no connection, green: back online) */
+.toast[data-k=off]::before,.toast[data-k=on]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:8px;vertical-align:middle;background:#E8836B}
+.toast[data-k=on]::before{background:#5FC296}
+/* More than 100 guests: once a number is set, the link becomes a gold note so the customer sees it was saved */
+.gbig.on{width:fit-content;text-decoration:none;background:var(--c-gold-soft);color:var(--c-gold-deep);font-weight:var(--w-semi);border-radius:var(--r-pill);padding:0 var(--s-4)}
+/* Number boxes: no up/down arrows (they are tiny on a phone; the keyboard opens with digits) */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
