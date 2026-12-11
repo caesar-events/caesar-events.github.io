@@ -10,7 +10,7 @@ PRs go into `integration` only (never `main`), and the engine team (owner of `in
 /                     what GitHub Pages and phones need at the root (stays where it is)
   index.html          the customer app (address of the live site, cannot move)
   admin.html          back office
-  brief.html          rep's view of one spec
+  brief.html          the CEO's quantity questionnaire
   manifest.webmanifest, favicon.ico, apple-touch-icon.png, share.jpg (link preview, absolute URL), .nojekyll
   README.md           Hebrew + English: what each folder is, tests, test vs live deploy, secret names
   package.json        only the test command
