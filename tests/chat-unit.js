@@ -267,6 +267,35 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(E2.lines.some(l=>l.id==='buffet-wash-white')&&E2.lines.some(l=>l.id==='bar-white'),'engine: modern style buffet and bar');
   function byStyleOk(b){const r=require(path.join(R,'rules.json'));return Object.keys(r.buffet_by_style).some(w=>w!=='default'&&b.includes(w))&&Object.keys(r.bar_by_style).some(w=>w!=='default'&&b.includes(w))}
   ok('company styles: business first, engine and spec');}
+ // 6i. UX round 4: a reception that is mostly standing, seating said in earlier words, a typed date, and an answer for each part of the customer's request
+ {const so=vm.runInContext('seatingOf',c.ctx);
+  for(const [t,want] of [['קבלת פנים, חלק גדול עומדים','standing'],['קוקטייל, רובם עומדים','standing'],['חלק יושבים וחלק עומדים','mixed'],['שילוב ישיבה ועמידה','mixed'],['רק עמידה','standing']])assert.equal(so(t),want,'seatingOf('+t+')');
+  assert.ok(vm.runInContext('Q.seating[1]',c.ctx).includes('קבלת פנים, חלק גדול עומדים'),'the reception chip');
+  assert.equal(vm.runInContext('settingOf',c.ctx)('קבלת פנים בערב'),'','"קבלת פנים" says nothing about inside or outside');
+  // the fixed script: "קוקטייל" in the first sentence answers the seating question
+  const s1=run('?live=1&chat=script',()=>null);s1.ctx.S.guests=40;s1.ctx.openChat();await idle(s1);
+  await s1.ctx.answer('מסיבת גיוס בקיץ בערב בחוץ, קוקטייל עם כיבוד קל');await idle(s1);
+  assert.equal(s1.ctx.CH.qs[s1.ctx.CH.a.length][2],'style','seating is not asked after "קוקטייל"');
+  assert.ok(Object.values(plain(s1.ctx.CH.auto)).includes('הבנתי שזו קבלת פנים וחלק גדול מהאורחים עומדים.'),'the chat says what it understood about seating');
+  // the AI chat: the same words reach the event profile
+  const s2=run('?live=1&chatfn=advise-next',b=>b.chat&&b.turns.filter(t=>t.by==='ai').length<1?{ok:true,ask:'מה עוד?',options:['בר','לא צריך']}:{done:true,chair:'ch-byron',table:'tb-knight',extras:['bar'],cloth:false,layout:'long',style:'כפרי',wish:'',profile:{},reason:'r'});
+  s2.ctx.S.guests=40;s2.ctx.openChat();await idle(s2);
+  for(const a of ['בת מצווה ב-15 במאי, קבלת פנים בערב','בחוץ, בחצר או בגינה','מזנון','כפרי','בר']){await s2.ctx.answer(a);await idle(s2)}
+  assert.equal(s2.ctx.CH.qs[s2.ctx.CH.a.length][2],'wish','then the wish');
+  await s2.ctx.answer('שולחן אבירים ארוך במרכז, בר משקאות, תאורה צבעונית');await idle(s2);
+  const e2=plain(s2.ctx.S.event);assert.equal(e2.seating,'standing','seating from the first sentence');assert.equal(e2.season,'mid','May is spring');
+  const di=vm.runInContext('dateIn',s2.ctx),now=new Date(2026,11,11,12);
+  assert.ok(/^20\d\d-05-15$/.test(s2.ctx.S.date),'the typed date fills the order form: '+s2.ctx.S.date);
+  for(const [t,want] of [['15 במאי','2027-05-15'],['ב-20 בדצמבר','2026-12-20'],['5 בדצמבר','2027-12-05'],['15/5','2027-05-15'],['ב 3.1.2027','2027-01-03'],['on 15 may 2027','2027-05-15'],['שולחן 2.2 מטר','']
+   ,['31 בפברואר',''],['יום הולדת 40',''],['10/12/2026','']])assert.equal(di(t,now),want,'dateIn('+t+')');
+  assert.deepEqual(plain(s2.ctx.CH.done),['שולחן אבירים ארוך במרכז: נכנס למפרט.','בר משקאות: נכנס למפרט.','תאורה צבעונית: העברתי לנציג, והוא יחזור אליכם על זה.'],'one sentence for each request');
+  assert.ok(s2.els.sheet.classList.contains('open')&&s2.els.sheetBody.innerHTML.includes('לראות את האירוע'),'the chat stays open with the answers and a button to go on');
+  s2.ctx.chatGoOn();assert.ok(!s2.els.sheet.classList.contains('open'),'the button goes on to the event');
+  // no request: straight on, as before
+  const s3=run('?live=1&chat=script',()=>null);s3.ctx.S.guests=30;s3.ctx.openChat();await idle(s3);
+  for(const a of ['ברית','קיץ, ביום','בפנים','הגשה לשולחנות','כפרי',vm.runInContext('NOSKIP',s3.ctx)]){await s3.ctx.answer(a);await idle(s3)}
+  assert.ok(!s3.ctx.CH.done&&!s3.els.sheet.classList.contains('open'),'without a request the chat closes by itself');
+  ok('reception chip, seating from earlier words, typed date, an answer for each request');}
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){
