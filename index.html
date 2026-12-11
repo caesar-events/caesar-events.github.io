@@ -1165,7 +1165,8 @@ function ruleAdvice(){ // the fallback: the same style rules as before, nudged b
 // What the chat learned, in the shape the quantity engine reads. m: the AI's reading of answers typed in other words.
 function eventProfile(m){
   m=m||{};const ok=(v,list)=>list.includes(v)?v:'',w=ansOf('when'),k=kindOf(ansOf('kind'))||KINDS.find(x=>x.id===m.kind)||null;
-  const seating=seatingOf(ansOf('seating'))||ok(m.seating,['full','mixed','standing'])||(S.layout==='bar'?'standing':'');
+  // seating overrides the CEO's seat % for the event type, so it comes only from the customer's own words, never from the AI's guess
+  const seating=seatingOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatingOf(CH.a[i]):''),'')||(S.layout==='bar'?'standing':'');
   return{v:1,kind:k?k.id:'other',kind_name:k?k.n:'',kind_text:ansOf('kind'),guests:S.guests,
    season:seasonOf(w)||ok(m.season,['summer','winter','mid']),time:timeOf(w)||ok(m.time,['morning','day','evening']),
    setting:settingOf(ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:foodOf(ansOf('food'))||ok(m.food,['buffet','served','light','none']),
