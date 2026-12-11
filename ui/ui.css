@@ -358,26 +358,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
    so gold is for fills under dark text only. Gold words use --c-gold-deep (5.8:1 on white);
    selected and focus marks use --c-gold-press (3.2:1 or more on every light background). */
 
-/* ===== Tablet and computer (design round 10) =====
-   768: the phone layout used to stretch edge to edge (a camera box 700px wide, a slider across the whole screen).
-   Content now sits in one centred column of up to 600px; strips that bleed to the edge (sticky bars, rails, the hero)
-   still reach it, so the phone layout under 640px is unchanged. */
-@media (min-width:640px) and (max-width:860px){
-  :root{--pad:max(22px,calc((100vw - 600px) / 2))}
-  .top,.stepbar,.scr{padding-inline:var(--pad)}
-  .bar,.stick,.rail{margin-inline:calc(var(--pad) * -1);padding-inline:var(--pad)}
-  .hero{margin-inline:calc(var(--pad) * -1)}
-  .toast{inset-inline:var(--pad)}
-  .sheet{justify-content:center}
-  .sheet>div{max-width:640px}
-  .sheet>div.full{max-width:none;padding-inline:var(--pad)} /* the chat fills the screen but its words keep the column */
-}
-/* Computer, on the real site: the app sits in a quiet Caesar card, not a black phone bezel (the demo keeps its phone
-   for presenting). The demo-only note beside it ("not an official product") is not shown on Caesar's own site. */
-@media (min-width:861px){
-  .hosted .phone{border-radius:var(--r-xl,28px);box-shadow:0 0 0 1px var(--c-line),0 40px 80px -40px rgba(31,31,31,.35)}
-  .hosted .pitch .note{display:none}
-}
 /* ---------- When things go wrong or wait (design round 9) ----------
    One notice for every such moment: an icon, what happened in a few words, one sentence on what to do,
    and the action. It stays until it's handled (a toast leaves while the problem stays).
@@ -405,3 +385,24 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .vwait small{font-size:13px;opacity:1;color:var(--c-mute);line-height:1.45}
 .vwait i{background:var(--c-gold-soft)!important}
 .vwait i::after{background:var(--c-gold)!important}
+
+/* ===== Tablet and computer (design round 10) =====
+   768: the phone layout used to stretch edge to edge (a camera box 700px wide, a slider across the whole screen).
+   Content now sits in one centred column of up to 600px; strips that bleed to the edge (sticky bars, rails, the hero)
+   still reach it, so the phone layout under 640px is unchanged. */
+@media (min-width:640px) and (max-width:860px){
+  :root{--pad:max(22px,calc((100vw - 600px) / 2))}
+  .top,.stepbar,.scr{padding-inline:var(--pad)}
+  .bar,.stick,.rail{margin-inline:calc(var(--pad) * -1);padding-inline:var(--pad)}
+  .hero{margin-inline:calc(var(--pad) * -1)}
+  .toast{inset-inline:var(--pad)}
+  .sheet{justify-content:center}
+  .sheet>div{max-width:640px}
+  .sheet>div.full{max-width:none;padding-inline:var(--pad)} /* the chat fills the screen but its words keep the column */
+}
+/* Computer, on the real site: the app sits in a quiet Caesar card, not a black phone bezel (the demo keeps its phone
+   for presenting). The demo-only note beside it ("not an official product") is not shown on Caesar's own site. */
+@media (min-width:861px){
+  .hosted .phone{border-radius:var(--r-xl,28px);box-shadow:0 0 0 1px var(--c-line),0 40px 80px -40px rgba(31,31,31,.35)}
+  .hosted .pitch .note{display:none}
+}
