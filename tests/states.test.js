@@ -1,0 +1,41 @@
+// Run: node tests/states.test.js. The moments when things go wrong or wait (design round 9): one notice that stays,
+// the offline strip, the daily image limit sending without a picture, and the admin empty lists.
+const fs = require('fs'), assert = require('assert/strict');
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8'), admin = fs.readFileSync(__dirname + '/../admin.html', 'utf8');
+const grab = (src, re) => { const m = src.match(re); assert.ok(m, 'missing: ' + re); return m[0]; };
+const esc = grab(html, /const esc=t=>.*?;\n/), NI = grab(html, /const NI=\{.*?\};\n/), notice = grab(html, /const notice=.*?;\n/);
+const N = new Function(esc + NI + notice + 'return notice;')();
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+
+t('a problem notice is an alert with a title, a sentence and the warm-red tone', () => {
+  const h = N('ההדמיה לא נוצרה', 'נסו שוב.', 'prob');
+  assert.ok(h.includes('class="notice prob"') && h.includes('role="alert"') && h.includes('<b>ההדמיה לא נוצרה</b>') && h.includes('<p>נסו שוב.</p>'));
+});
+t('an information or waiting notice is a status, not an alert', () => {
+  assert.ok(N('x', '', '').includes('role="status"')); assert.ok(N('x', '', 'wait').includes('role="status"'));
+  assert.ok(!N('x', '', '').includes('<p>'), 'no empty sentence');
+});
+t('words from the server are escaped', () => {
+  assert.ok(N('<b>', '<script>', 'prob').includes('&lt;script&gt;') && !N('<b>', '<script>', 'prob').includes('<script>'));
+});
+t('an action sits under the sentence', () => { assert.ok(N('t', 'b', 'prob', '<button>ok</button>').includes('<div class="na"><button>ok</button></div>')); });
+t('a photo that can\'t be used is told on the photo screen, and a new photo clears it', () => {
+  assert.ok(/PHOTO_ERR=\{t:'התמונה לא נפתחה'/.test(html) && /PHOTO_ERR=\{t:'לא מצאנו רצפה פנויה בתמונה'/.test(html));
+  assert.ok(/photo:\(\)=>`[^`]*\$\{PHOTO_ERR\?notice\(/.test(html)); assert.ok(html.includes('PHOTO_ERR=null;if(S.photo)URL.revokeObjectURL'));
+});
+t('the daily image limit offers to send without a picture, not to try again', () => {
+  const s = grab(html, /const lim=VZ\.code===429[\s\S]*?const errAct=.*\n/);
+  assert.ok(s.includes(`go('checkout')`) && s.includes('לשלוח בלי הדמיה') && s.includes(`lim?'סיימתם את ההדמיות להיום':'ההדמיה לא נוצרה'`));
+  assert.ok(html.includes('VZ.code=r.status;if(r.status===429)'));
+});
+t('no connection is a strip that stays until it\'s back', () => {
+  assert.ok(html.includes('id="offbar"') && html.includes(`addEventListener('offline',()=>offbar(false))`) && html.includes('offbar(true);toast('));
+});
+t('admin empty lists say what will appear there', () => {
+  const e = new Function('esc', grab(admin, /const EI=\{.*?\};\n/) + grab(admin, /const empty=.*?;\n/) + 'return empty;')(s => String(s).replace(/</g, '&lt;'));
+  const h = e('עוד לא נשלחו מפרטים', 'מפרט חדש יופיע כאן', 'doc');
+  assert.ok(h.includes('class="empty"') && h.includes('<b>עוד לא נשלחו מפרטים</b>') && h.includes('<svg'));
+  assert.ok(e('x', '', 'chart', 1).includes('class="empty in"'));
+  assert.ok(!/<small>עוד לא נשלחו מפרטים/.test(admin));
+});
+console.log(n + ' tests passed');

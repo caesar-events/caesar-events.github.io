@@ -357,3 +357,31 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* Contrast (Dec 11, WCAG AA): gold #B18E66 is 3:1 on white and under 3:1 on the page grey and cream,
    so gold is for fills under dark text only. Gold words use --c-gold-deep (5.8:1 on white);
    selected and focus marks use --c-gold-press (3.2:1 or more on every light background). */
+
+/* ---------- When things go wrong or wait (design round 9) ----------
+   One notice for every such moment: an icon, what happened in a few words, one sentence on what to do,
+   and the action. It stays until it's handled (a toast leaves while the problem stays).
+   Information is gold, a problem is warm red (never alarm red), waiting is calm and light. */
+.notice{display:flex;gap:12px;align-items:flex-start;margin:14px 0;padding:14px 16px;background:var(--c-paper);border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--c-line);text-align:start;color:var(--c-ink)}
+.notice .ni{flex:none;width:36px;height:36px;border-radius:50%;background:var(--c-gold-soft);display:grid;place-items:center}
+.notice .ni svg{width:20px;height:20px;fill:none;stroke:var(--c-gold-deep);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.notice.prob{box-shadow:inset 0 0 0 1px #EBCFC6}
+.notice.prob .ni{background:#FBEDE8}.notice.prob .ni svg{stroke:var(--c-warn)} /* warn on its tint 4.7:1 */
+.notice .nt{flex:1;min-width:0}
+.notice b{display:block;font-size:var(--t-lg);font-weight:var(--w-bold);line-height:1.35}
+.notice p{margin:3px 0 0;font-size:var(--t-sm);line-height:1.5;color:var(--c-mute)}
+.notice .na{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.shot+.notice,.gshot+.notice{margin-top:12px}
+
+/* no connection: a thin strip under the top bar while it lasts */
+.offbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:#FBEDE8;color:#7A2E1C;font-size:var(--t-sm);font-weight:var(--w-med);line-height:1.4;border-bottom:1px solid #EBCFC6} /* 7.4:1 */
+.offbar[hidden]{display:none}
+.offbar i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c-warn)}
+
+/* the picture is being drawn: a light veil and a white card, so the photo still shows and nothing looks broken */
+.vwait{background:rgba(246,246,246,.38);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:var(--c-ink)}
+.vwait .vwc{display:grid;justify-items:center;gap:4px;max-width:280px;padding:16px 20px;background:rgba(255,255,255,.94);border-radius:var(--r-lg);box-shadow:0 10px 28px -14px rgba(31,31,31,.45)}
+.vwait b{font-size:var(--t-lg)}
+.vwait small{font-size:13px;opacity:1;color:var(--c-mute);line-height:1.45}
+.vwait i{background:var(--c-gold-soft)!important}
+.vwait i::after{background:var(--c-gold)!important}
