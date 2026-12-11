@@ -471,3 +471,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .row{grid-template-columns:44px minmax(0,1fr) auto}
 .row .tot{max-width:36cqw;text-align:center}
 .row .tot .spec-badge{display:inline-block;white-space:normal;overflow-wrap:normal}
+/* swipe to send: when the words take two lines the bar grows instead of hiding the second line */
+.swipe{height:auto;min-height:58px}
+.swipe .lab{position:relative;min-height:58px;padding:6px 18px 6px 0;padding-right:62px;line-height:1.2;text-align:center}
+.knob{top:calc(50% - 25px)}
