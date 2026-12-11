@@ -479,7 +479,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(W.kindOf('חתנוה קטנה').id,'wedding','a typo in "חתונה"');
   assert.deepEqual(['בעוד חודשיים','בעוד 6 חודשים','מחר','בשבת הקרובה','in two months','בחודש הבא'].map(t=>W.relSeason(t,now)),['winter','summer','winter','winter','winter','winter']);
   assert.equal(W.relSeason('שבת חתן',now),'','"שבת חתן" is not a date');
-  assert.equal(W.settingOf('בפארק'),'outdoor');assert.equal(W.foodOf('על האש'),'buffet');assert.equal(W.seatingOf('חצי חצי'),'mixed');
+  assert.equal(W.settingOf('בפארק'),'outdoor');assert.equal(W.foodOf('על האש'),'buffet');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');assert.equal(W.foodOf('מזנון עם מנות'),'buffet');assert.equal(W.foodOf('מגישים לשולחן'),'served');assert.equal(W.seatingOf('חצי חצי'),'mixed');
   assert.deepEqual(['בעוד חצי שנה','חצי שעה','on behalf of my boss','half an hour'].map(W.seatingOf),['','','',''],'a bare "half" in a date or a phrase is not seating');
   const go=async(first,ans)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
    await h.ctx.answer(first);await idle(h);const used={};
