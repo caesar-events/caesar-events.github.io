@@ -516,6 +516,8 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 #planv .pv{background:var(--paper);border-radius:20px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:12px}#planv .pv svg{display:block;width:100%;height:auto}
 #planv .px{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;width:44px;height:44px;border-radius:99px;border:0;background:var(--paper);color:var(--ink);font-size:18px}
 #pano .px{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;z-index:2;width:44px;height:44px;border:0;border-radius:99px;background:rgba(255,255,255,.92);color:#111;font-size:18px}
+#sheetBody:focus{outline:none} /* the dialog itself takes focus only to be announced */
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0} /* read by screen readers, not shown */
 </style>
 <link rel="stylesheet" href="ui.css">
 </head>
@@ -533,7 +535,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <div class="stepbar" id="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
     <main class="scr" id="scr"></main>
     <div class="toast" id="toast" role="status"></div>
-    <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-label="פרטים"></div></div>
+    <div class="sheet" id="sheet" aria-hidden="true" inert onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-modal="true" tabindex="-1" aria-label="פרטים"></div></div>
   </div>
 </div>
 <script src="engine/engine.js"></script>
@@ -1461,6 +1463,19 @@ function openPrivacy(){
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
 function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition=''}
+// The sheet is a dialog. While it is open the page behind it is inert, focus moves into it, and it is named after its own heading
+// (an h4, or an element marked data-dlg-name). When it closes, focus goes back to what opened it, and the closed sheet is hidden from screen readers.
+const SHEET={open:false,from:null},sheetBack=()=>['.top','#stepbar','#scr','.pitch'].map(q=>document.querySelector(q)).filter(Boolean);
+function sheetName(){const b=$('sheetBody'),n=b.querySelector('[data-dlg-name],h4');b.setAttribute('aria-label',n&&n.textContent.trim()||'פרטים')}
+function sheetA11y(open){const sh=$('sheet'),b=$('sheetBody');
+  if(open){if(!sh.contains(document.activeElement))SHEET.from=document.activeElement;sheetBack().forEach(e=>e.inert=true);sh.inert=false;sh.removeAttribute('aria-hidden');sheetName();
+   setTimeout(()=>{if(SHEET.open&&!b.contains(document.activeElement))b.focus({preventScroll:true})},60);return} // an opener that focuses a field itself (the guests number) keeps it
+  sheetBack().forEach(e=>e.inert=false);sh.inert=true;sh.setAttribute('aria-hidden','true');const f=SHEET.from;SHEET.from=null;
+  if(f&&f.isConnected&&f!==document.body&&typeof f.focus==='function')f.focus({preventScroll:true});else{const m=$('scr');m.tabIndex=-1;m.focus({preventScroll:true})}} // the screen behind changed: start at its top
+if(typeof MutationObserver==='function'){
+  new MutationObserver(()=>{const o=$('sheet').classList.contains('open');if(o!==SHEET.open){SHEET.open=o;sheetA11y(o)}}).observe($('sheet'),{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>{if(SHEET.open)sheetName()}).observe($('sheetBody'),{childList:true})} // a sheet that changes its content while open (one step to the next) is renamed
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!SHEET.open)return;const x=$('sheetBody').querySelector('.cx');x?x.click():closeSheet()}); // Esc closes the sheet the way its own ✕ does
 let pull=null;
 document.addEventListener('pointerdown',e=>{const gb=e.target.closest&&e.target.closest('.grab');if(!gb)return;pull={y:e.clientY,d:0};try{gb.setPointerCapture(e.pointerId)}catch(_){}$('sheetBody').style.transition='none';e.preventDefault()});
 document.addEventListener('pointermove',e=>{if(!pull)return;pull.d=Math.max(0,e.clientY-pull.y);$('sheetBody').style.transform=`translateY(${pull.d}px)`});
