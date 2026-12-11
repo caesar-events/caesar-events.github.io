@@ -37,7 +37,8 @@ const ADMIN_FAILS_ALL = 30; // wrong admin codes per hour from all callers toget
 const ORDERS_PER_DAY = 5, ORDERS_PER_DAY_NEXT = 20; // specs per customer in 24 hours (the test server allows more, for testing)
 const EVENTS_PER_HOUR = 300, EVENTS_PER_MINUTE_ALL = 300; // usage events per caller, and from everyone together
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
-const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail"]);
+// Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
+const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "chat_turn_next", "size_next", "advise_next"]);
 
 const enc = new TextEncoder();
 async function hmac(text: string) {
@@ -47,11 +48,15 @@ async function hmac(text: string) {
 }
 // Sign-up tickets (caesar/ticket.md): both the old uid.sig and v2.uid.exp.sig are accepted; issue() still hands out
 // the old format until every function accepts v2.
+// The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
+// so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
+const clientIp = (req: Request) =>
+  (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown";
 const T = tickets(SERVICE);
 const ticket = (id: string) => T.issue(id);
 const whoIs = (t: unknown) => T.whoIs(t);
 const caller = async (req: Request) =>
-  "c:" + (await hmac("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
+  "c:" + (await hmac("ip:" + clientIp(req))).slice(0, 16);
 
 async function tooMany(source: string) {
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -404,11 +409,11 @@ async function track(b: Record<string, unknown>, req: Request) {
 async function adminOk(req: Request) {
   const code = Deno.env.get("ADMIN_CODE") || "";
   if (code.length < 8) return json({ error: "disabled" }, 503);
-  const source = "d:" + (await hmac("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
+  const source = "d:" + (await hmac("ip:" + clientIp(req))).slice(0, 16);
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
   const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
   if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
-  // The caller key comes from x-forwarded-for, which a client may set, so wrong codes are also capped for everyone together.
+  // Wrong codes are also capped for everyone together, so a caller with many addresses still gets few guesses.
   const all = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_fail").like("source", "d:%").gte("at", hourAgo);
   if (all.error || (all.count ?? 0) >= ADMIN_FAILS_ALL) return json({ error: "locked" }, 429);
   if ((await hmac("code:" + (req.headers.get("x-admin-code") || ""))) !== (await hmac("code:" + code))) {
