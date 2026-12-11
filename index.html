@@ -210,6 +210,8 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .sty input{display:block;width:100%;min-width:0;border:0;border-radius:14px;padding:0 14px;min-height:46px;background:var(--paper);box-shadow:0 1px 0 var(--line);-webkit-appearance:none;appearance:none}
 .styc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 .styc .chipb{flex:none;min-height:40px;padding:0 13px}.styc .chipb[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.lnk.inl{display:inline;padding:0;min-height:0;font:inherit;text-decoration:underline;color:inherit}
+.pv{margin:0 0 12px;padding-inline-start:20px}.pv li{margin:2px 0}
 .demonote{margin-top:14px;font-size:12.5px;color:var(--mute);text-align:center}
 .chipsrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
 .chipb{border:0;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:9px 14px;font-weight:600;font-size:13.5px;font-variant-numeric:tabular-nums}
@@ -1010,13 +1012,13 @@ home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img 
  <h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
  <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
- <p class="fine">בלי מדידות ובלי לנחש כמה ציוד צריך.</p></div></div>`,
+ <p class="fine">בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p></div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyCode()"></div>
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>${S.back==='chat'||S.back==='analyze'?'רגע לפני שבונים את האירוע':'פותחים חשבון'}</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'נרשמים פעם אחת עם מייל וטלפון, וככה נוכל להכין לכם הדמיה ולשלוח את המפרט לנציג. התמונה ומספר האורחים נשמרים.'}</p>
  <div class="card f"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="off" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button>${S.back==='chat'||S.back==='analyze'?`<button class="lnk" onclick="S.back=null;go('guests')">חזרה</button>`:''}</div>
- ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר.</p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים.</p>'}`,
+ ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>צלמו את המקום</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>לפתוח מצלמה</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)"></label>
  <div class="alt"><label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label><button class="lnk" onclick="useSample()">מקום לדוגמה</button></div>`,
@@ -1271,6 +1273,20 @@ function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));if(v!
   S.big=n;if(n)S.guests=MAXG;closeSheet();keep();render()}
 const bigNote=()=>S.big?`באירוע יגיעו בערך ${S.big} אורחים. המפרט נבנה ל-${MAXG} אורחים, נציג ישלים את השאר.`:'';
 function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.guests;$('g2n').textContent=S.guests}}
+// The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live.
+const PRIVACY_DRAFT=true;
+function openPrivacy(){
+  const h=(t,l)=>`<p><b>${t}</b></p><ul class="pv">${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  $('sheetBody').innerHTML=`<div class="grab"></div><h4>מה אנחנו שומרים ולמה${PRIVACY_DRAFT?' <small>(טיוטה)</small>':''}</h4>
+   ${h('מה נשמר',['המייל והטלפון שלכם.','פרטי האירוע: תאריך, כתובת ואזור, מספר אורחים, התשובות שלכם בשיחה ובקשה מיוחדת אם כתבתם.','הצילום של המקום שהעליתם וההדמיות שנוצרו ממנו.','רשימת הציוד שבניתם.','באילו מסכים עברתם באפליקציה, כדי שנוכל לשפר אותה.'])}
+   <p><b>למה</b></p><p>כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יוכל לחזור אליכם עם הצעת מחיר. [לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]</p>
+   ${h('מי רואה את זה',['נציגי קיסר אירועים.','הצילום והתשובות עוברים לשירות הבינה המלאכותית של Google, שמכין את ההדמיה ועוזר להתאים את הריהוט.','המיילים יוצאים דרך שירות דיוור (Resend), והמידע שמור אצל ספק אחסון (Supabase).','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
+   <p><b>כמה זמן</b></p><p>[לקביעת קיסר: למשל, עד שנה אחרי האירוע, ואז נמחק.]</p>
+   <p><b>לראות או למחוק</b></p><p>רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו ל-[מייל לפניות של קיסר אירועים], ונטפל בזה.</p>
+   <p><b>בטלפון שלכם</b></p><p>המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. אפשר למחוק אותם בניקוי נתוני האתר בדפדפן.</p>
+   <p>עדיף לצלם את המקום בלי אנשים.</p>
+   <button class="btn" onclick="closeSheet()">הבנתי</button>`;
+  $('sheet').classList.add('open')}
 function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition=''}
 let pull=null;
 document.addEventListener('pointerdown',e=>{const gb=e.target.closest&&e.target.closest('.grab');if(!gb)return;pull={y:e.clientY,d:0};try{gb.setPointerCapture(e.pointerId)}catch(_){}$('sheetBody').style.transition='none';e.preventDefault()});
