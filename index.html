@@ -1032,11 +1032,13 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  <h3 class="cat"><span>להוסיף לאירוע</span></h3><div class="list">${ADDS.map(row).join('')}</div>
  <button class="cartbar" onclick="go('checkout')"><span class="n">${lines().length}</span><span class="t">לשליחה לנציג</span><b aria-hidden="true">‹</b></button>`},
 checkout:()=>{const t=totals();
- const A=S.add,g=S.guests,row=l=>{const x=P[l.id],pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${nameOf(l.id)}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(l.reason)}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':''}</div></div>`};
+ const A=S.add,g=S.guests,row=l=>{const x=P[l.id];if(!x)return window.CaesarSpec?CaesarSpec.rowHTML(l,l.img||''):''; // an engine line for an item the app's own list doesn't carry (bins, buffets, fans…)
+  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${nameOf(l.id)}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};
  const addon=(k,t,sub,price)=>`<button class="addon" aria-pressed="${A[k]}" onclick="setAdd('${k}')"><span class="box"></span><span class="nm"><b>${t}</b><small>${sub}</small></span><span class="p">${ITEM_PRICES?nis(price):''}</span></button>`;
- const missing=[!A.cloth&&'מפות',!A.dish&&'כלי אוכל','קישוט שולחן'].filter(Boolean).join(', ');
+ const SP=window.CaesarSpec?specNow():null,inSpec=g=>!!SP&&SP.lines.some(l=>l.group===g); // what the spec already lists is not "not included"
+ const missing=[!A.cloth&&!inSpec('textile')&&'מפות',!A.dish&&!inSpec('tableware')&&'כלי אוכל','קישוט שולחן'].filter(Boolean).join(', ');
  return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub">${S.guests} אורחים. ליד כל פריט כתוב למה הוא ברשימה.</p>
- ${window.CaesarSpec?CaesarSpec.listHTML(specNow(),row):`<div class="rows">${lines().map(row).join('')}</div>`}
+ ${SP?CaesarSpec.listHTML(SP,row):`<div class="rows">${lines().map(row).join('')}</div>`}
  ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <div class="lbl"><span>לאן ומתי</span></div>
  <div class="f"><label for="area">אזור</label><select id="area" onchange="S.area=this.value;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select>
