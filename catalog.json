@@ -4,7 +4,7 @@
  "items": {
   "tb-oak": {
    "id": "tb-oak",
-   "group": "table",
+   "group": "tables",
    "name": "שולחן עץ אלון ענק",
    "img": "f-oak-sun.webp",
    "in_app": true,
@@ -12,7 +12,7 @@
   },
   "tb-x": {
    "id": "tb-x",
-   "group": "table",
+   "group": "tables",
    "name": "שולחן אלון רגלי איקס שחור",
    "img": "f-xt-sun.webp",
    "in_app": true,
@@ -20,7 +20,7 @@
   },
   "tb-knight": {
    "id": "tb-knight",
-   "group": "table",
+   "group": "tables",
    "name": "שולחן אלון פראי רגלי אבירים",
    "img": "f-knight-sun.webp",
    "in_app": true,
@@ -28,7 +28,7 @@
   },
   "tb-oval": {
    "id": "tb-oval",
-   "group": "table",
+   "group": "tables",
    "name": "שולחן עץ אובלי מתקפל",
    "img": "f-oval-sun.webp",
    "in_app": true,
@@ -36,7 +36,7 @@
   },
   "tb-round": {
    "id": "tb-round",
-   "group": "table",
+   "group": "tables",
    "name": "שולחן עגול 160 עם מפה",
    "img": "f-round-sun.webp",
    "in_app": true,
@@ -44,7 +44,7 @@
   },
   "ch-byron": {
    "id": "ch-byron",
-   "group": "chair",
+   "group": "seating",
    "name": "כיסא ביירון מושב שמנת",
    "img": "f-byron-q-sun.webp",
    "in_app": true,
@@ -52,7 +52,7 @@
   },
   "ch-zigi": {
    "id": "ch-zigi",
-   "group": "chair",
+   "group": "seating",
    "name": "כיסא מתקפל זיגי",
    "img": "f-zigi-q-sun.webp",
    "in_app": true,
@@ -60,7 +60,7 @@
   },
   "ch-rio": {
    "id": "ch-rio",
-   "group": "chair",
+   "group": "seating",
    "name": "כיסא RIO בית קפה",
    "img": "f-rio-q-sun.webp",
    "in_app": true,
@@ -68,7 +68,7 @@
   },
   "ch-louis": {
    "id": "ch-louis",
-   "group": "chair",
+   "group": "seating",
    "name": "כיסא לואי פשתן שמנת",
    "img": "f-louis-q-sun.webp",
    "in_app": true,
@@ -76,7 +76,7 @@
   },
   "ch-nap": {
    "id": "ch-nap",
-   "group": "chair",
+   "group": "seating",
    "name": "כיסא נפוליאון לבן",
    "img": "f-nap-q-sun.webp",
    "in_app": true,
@@ -84,7 +84,7 @@
   },
   "ch-napgold": {
    "id": "ch-napgold",
-   "group": "chair",
+   "group": "seating",
    "name": "כיסא נפוליאון זהב",
    "img": "f-napgold-q-sun.webp",
    "in_app": true,
@@ -92,7 +92,7 @@
   },
   "ch-napwal": {
    "id": "ch-napwal",
-   "group": "chair",
+   "group": "seating",
    "name": "כיסא נפוליאון עץ אגוז",
    "img": "f-napwal-q-sun.webp",
    "in_app": true,
@@ -100,7 +100,7 @@
   },
   "ch-napblk": {
    "id": "ch-napblk",
-   "group": "chair",
+   "group": "seating",
    "name": "כיסא נפוליאון שחור",
    "img": "f-napblk-q-sun.webp",
    "in_app": true,
