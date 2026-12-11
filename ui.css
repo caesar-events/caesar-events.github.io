@@ -299,4 +299,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   /* the opening screen is short sideways: keep the privacy line, which short portrait screens hide */
   .hero.dark.plain .cta{margin:18px 0 8px}
   .hero.dark.plain .fine{display:block;margin:0}
+  /* the photo is sized by the short height in portrait, which makes it a thumbnail sideways: size it by width
+     and let it scroll away instead of sticking, so the list has room */
+  .stick{position:static}
+  .shot:not(.vz),.stick .shot,.stick.mini .shot{width:min(100%,320px);margin-inline:auto}
+  .shot.vz img{max-height:300px}
 }
