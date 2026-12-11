@@ -20,6 +20,9 @@ f.onload=async()=>{const W=f.contentWindow,E=c=>W.eval(c);await w(700);
   if(s==='drawing')E("VZ.busy=true;VZ.t0=Date.now()-9000");
   if(s==='redraw')E(`VZ.img=${JSON.stringify(img)};VZ.key=vizKey();VZ.id='demo';VZ.busy=true;VZ.t0=Date.now()-5000`);
   E("go('result');keep()");
+  if(q.get('dbg')){await w(800);const im=W.document.querySelector('.shot img'),sh=im&&im.parentElement,cs=im&&W.getComputedStyle(im),cp=sh&&W.getComputedStyle(sh);
+    const pre=document.createElement('pre');pre.style.cssText='position:fixed;bottom:0;left:400px;font:12px monospace;white-space:pre-wrap;max-width:380px';
+    pre.textContent=im?JSON.stringify({nat:[im.naturalWidth,im.naturalHeight],box:[im.clientWidth,im.clientHeight],shot:[sh.clientWidth,sh.clientHeight],shotCls:sh.className,img:{w:cs.width,h:cs.height,maxW:cs.maxWidth,maxH:cs.maxHeight,fit:cs.objectFit,pos:cs.position,ar:cs.aspectRatio},shotCss:{w:cp.width,ar:cp.aspectRatio,maxW:cp.maxWidth}},null,1):'no img';document.body.appendChild(pre)}
   const sc=+q.get('scroll')||0;if(sc){await w(400);W.document.getElementById('scr').scrollTop=sc}
 };
 </script></body></html>
