@@ -42,6 +42,8 @@
     const tables = tableL ? tableL.qty : 0, per = out && out.per_table || 0;
     const at = seatsAt(seated, tables, per);
     const dining = !!(tableL && chairL && seated);
+    // most guests stand (the customer said so): the picture reads as a reception, the dining tables stand at the sides
+    const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && o.layout !== 'long';
 
     const name = l => String(l.name || l.id).slice(0, 60);
     const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: String(desc || '').slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
@@ -51,7 +53,7 @@
       refs.push(ref(chairL, seated, (o.descOf && o.descOf(chairL)) || ''));
     }
     const rest = L.filter(l => l !== tableL && l !== chairL && l !== clothL)
-      .map((l, i) => ({ l, i, r: (!dining && l.rule === 'bar_table' ? -1 : RANK[l.group] ?? 7) + (SMALL.has(l.id) ? .5 : 0) })) // standing event: the bar tables lead
+      .map((l, i) => ({ l, i, r: ((!dining || reception) && l.rule === 'bar_table' ? -1 : RANK[l.group] ?? 7) + (SMALL.has(l.id) ? .5 : 0) })) // standing event or reception: the bar tables lead
       .sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l);
     for (const l of rest) refs.push(ref(l, l.qty, o.descOf ? o.descOf(l) : ''));
     const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS);
@@ -59,7 +61,12 @@
     // the order as one text, most important first, cut to what the server keeps
     const g = o.guests || (out && out.guests) || 0;
     let head;
-    if (dining) {
+    const hb = L.filter(l => l.rule === 'bar_table').reduce((a, l) => a + l.qty, 0);
+    if (reception) {
+      head = `${g} guests at a standing cocktail RECEPTION, not a seated dinner. ` +
+        (hb ? `The ${hb} high bar tables with their stools are spread over the open floor nearest the camera, open standing space between them. ` : 'Open standing space on the floor nearest the camera. ') +
+        `The ${tables} dining tables and ${seated} dining chairs (${perTableText(at)}; ${around(Math.max(...at), o.round, Math.min(...at))}) are for the guests who sit: apart from each other along the sides and back, never in the middle. `;
+    } else if (dining) {
       head = `${g} guests. Exactly ${tables} dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${o.layout === 'long' ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), o.round, Math.min(...at))}. ` +
         (o.layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. '
           : tables > 1 ? `Keep the ${tables} dining tables apart: ${tables} separate tables with a walkway between them, each with its own chairs, never pushed together into one long table. ` : '') +
@@ -73,7 +80,7 @@
     for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6)
       items = head + 'Order: ' + refs.map(r => `${r.qty}×${r.name.slice(0, cut)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
     items = items.slice(0, MAX_ITEMS);
-    return { dining, tables, seated, per, at, refs: withPhoto, noPhoto, items, alt: out ? out.alt || 0 : 0 };
+    return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, items, alt: out ? out.alt || 0 : 0 };
   }
 
   const api = { plan, seatsAt, perTableText, around, MAX_REFS };
