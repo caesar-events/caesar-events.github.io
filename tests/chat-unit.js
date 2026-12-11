@@ -1,6 +1,8 @@
-// Checks the matching chat without a browser or server: node tests/chat-unit.js index.html
-const fs=require('fs'),vm=require('vm');
-const html=fs.readFileSync(process.argv[2],'utf8');
+// Checks the matching chat without a browser or server: node tests/chat-unit.js [index.html]
+// Exits non-zero on the first wrong result.
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+assert.ok(html.includes('// ---- the matching chat.')&&html.includes('function openGuests(){'),'chat section markers not found in index.html');
 const src=html.slice(html.indexOf('// ---- the matching chat.'),html.indexOf('function openGuests(){'));
 function run(search,stub){
  const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});
@@ -18,39 +20,60 @@ function run(search,stub){
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function idle(c){for(let i=0;i<200;i++){await wait(5);if(!c.ctx.CH.typing&&!c.ctx.CH.busy)return}}
+let n=0;const ok=(name)=>{n++;console.log('ok',name)};
+const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have another prototype, so deepEqual needs plain copies
 (async()=>{
- // AI mode
+ // 1. AI-led chat: fixed questions, one AI question, the wish, then the finished choice
  const c=run('?live=1&chatfn=advise-next',b=>{
   if(b.chat&&!b.finish&&!b.turns.some(t=>t.by==='ai'))return{ok:true,ask:'יש מקום לכולם. איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']};
   if(b.chat&&!b.finish)return{done:true,chair:'ch-byron',table:'tb-oak',extras:['umb','bar'],cloth:false,layout:'long',style:'כפרי',wish:'',profile:{kind:'brit',seating:'full'},reason:'r1'};
   if(b.finish)return{done:true,chair:'ch-byron',table:'tb-knight',extras:['umb','bar'],cloth:false,layout:'long',style:'כפרי',wish:'שולחן אבירים במרכז',profile:{kind:'brit',seating:'full'},reason:'r2'};
  });
  const {ctx}=c;ctx.S.guests=50;ctx.openChat();await idle(c);
- console.log('ADVISE URL ends with advise-next:',/advise-next$/.test(vm.runInContext('ADVISE',ctx)));
- console.log('kind chips:',ctx.CH.qs[0][1].join(' | '));
+ assert.ok(/advise-next$/.test(vm.runInContext('ADVISE',ctx)),'?chatfn=advise-next must pick the test chat server');
+ assert.equal(ctx.CH.qs[0][2],'kind','first question is the kind of event');
+ assert.deepEqual([...ctx.CH.qs[0][1]],['בר / בת מצווה','יום הולדת','אירוח משפחתי','ברית / בריתה','אירוע חברה','חתונה קטנה','חינה','חג'],'eight kind chips, company, wedding and holiday included');
+ assert.ok(!ctx.CH.qs.some(q=>q[2]==='guests'),'the chat must not ask for guests again');
  for(const a of ['אנחנו עושים ברית לבן שלנו','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי']){await ctx.answer(a);await idle(c)}
- console.log('AI question:',ctx.CH.qs[ctx.CH.a.length][0]);
+ assert.equal(ctx.CH.qs[ctx.CH.a.length][0],'יש מקום לכולם. איך תרצו להושיב?','the AI question comes after the fixed ones');
  await ctx.answer('שולחן ארוך אחד');await idle(c);
- console.log('then:',ctx.CH.qs[ctx.CH.a.length][2]);
+ assert.equal(ctx.CH.qs[ctx.CH.a.length][2],'wish','the wish question comes last');
  await ctx.answer('שולחן אבירים ארוך במרכז');await idle(c);
- const S=ctx.S;console.log(JSON.stringify({event:{...S.event,answers:S.event.answers.length},table:S.pick.table,x:S.pick.x,layout:S.layout,note:S.note,guests:S.guests},null,0));
- console.log('calls:',JSON.stringify(c.calls.filter(x=>x.u)));
- console.log('track:',JSON.stringify(c.calls.filter(x=>x.track)));
- // AI mode, AI down → fallback one-shot, then wish skipped
+ const S=ctx.S,ev=plain(S.event);
+ assert.deepEqual({kind:ev.kind,guests:ev.guests,season:ev.season,time:ev.time,setting:ev.setting,food:ev.food,seating:ev.seating,layout:ev.layout,style:ev.style},
+  {kind:'brit',guests:50,season:'summer',time:'day',setting:'outdoor',food:'buffet',seating:'',layout:'long',style:'כפרי'},'S.event from the AI chat');
+ assert.equal(ev.wish,'שולחן אבירים במרכז');assert.equal(S.note,'שולחן אבירים במרכז','the wish goes once into the note');
+ assert.equal(S.pick.table,'tb-knight');assert.equal(S.layout,'long');assert.equal(S.guests,50);
+ assert.deepEqual(plain(S.pick.x),{umb:true,bar:true},'extras the AI did not pick stay unset, never false (false = customer removed it)');
+ const calls=c.calls.filter(x=>x.u);
+ assert.deepEqual(calls.map(x=>[x.u,x.finish]),[['advise-next',false],['advise-next',false],['advise-next',true]],'two chat turns and one finish');
+ assert.equal(calls[2].by,'app,app,app,app,app,ai,app');
+ const tr=c.calls.filter(x=>x.track);assert.equal(tr.length,1);assert.equal(tr[0].track,'chat_done');
+ ok('AI chat: questions, order, S.event, picks, calls');
+ // 2. AI down: falls back to the one-shot picker, and a skipped wish leaves no note
  const d=run('?live=1',b=>b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{season:'winter'}});
  d.ctx.S.guests=30;d.ctx.openChat();await idle(d);for(const a of ['חגיגה לסבתא','בחורף, בשבע בערב','בסלון','רק כיבוד קל','קלאסי']){await d.ctx.answer(a);await idle(d)}
  await d.ctx.answer('זה הכול, אפשר להמשיך');await idle(d);
- console.log('FALLBACK:',JSON.stringify({...d.ctx.S.event,answers:undefined}),d.ctx.S.pick.table,'note=['+d.ctx.S.note+']',JSON.stringify(d.calls.filter(x=>x.u)));
- // script mode
+ const fe=plain(d.ctx.S.event);
+ assert.deepEqual({kind:fe.kind,season:fe.season,time:fe.time,setting:fe.setting,food:fe.food,seating:fe.seating,wish:fe.wish},{kind:'other',season:'winter',time:'evening',setting:'indoor',food:'light',seating:'',wish:''});
+ assert.equal(d.ctx.S.pick.table,'tb-round');assert.equal(d.ctx.S.note,'');
+ assert.deepEqual(d.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',0],['advise',5]],'one failed chat turn, then the one-shot picker with 5 answers');
+ ok('AI down: one-shot fallback');
+ // 3. Fixed script (?chat=script): seating question, no AI turns
  const e=run('?live=1&chat=script',b=>({chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'s',profile:{}}));
  e.ctx.S.guests=40;e.ctx.openChat();await idle(e);
  for(const a of ['מימונה','חורף, בערב','בפנים','הגשה לשולחנות','חלק יושבים וחלק עומדים','קלאסי','זה הכול, אפשר להמשיך']){await e.ctx.answer(a);await idle(e)}
- console.log('SCRIPT:',JSON.stringify({...e.ctx.S.event,answers:undefined}),JSON.stringify(e.calls.filter(x=>x.u)));
- // the AI chat never asks for guests again (they come from the guests screen)
- const g=run('?live=1',()=>null);g.ctx.openChat();await idle(g);
- console.log('asks guests:',g.ctx.CH.qs.some(q=>q[2]==='guests'));
- // seating words
- const so=vm.runInContext('seatingOf',c.ctx);for(const t of ['שילוב ישיבה ועמידה','חלק יושבים וחלק עומדים','כולם סביב שולחנות','קוקטייל, רובם עומדים','שולחן ארוך אחד'])console.log(t,'→',so(t)||'-');
- // kind matching
- const k=vm.runInContext('kindOf',c.ctx);for(const t of ['עלייה לתורה','חגיגה לסבתא','ארוחת חג פסח','יום הולדת 40','מסיבת שחרור','בר מצווה','אירוע חברה לעובדים','חתונה קטנה בחצר','מסיבה'])console.log(t,'→',(k(t)||{}).id);
-})();
+ const se=plain(e.ctx.S.event);
+ assert.deepEqual({kind:se.kind,guests:se.guests,season:se.season,time:se.time,setting:se.setting,food:se.food,seating:se.seating},{kind:'mimouna',guests:40,season:'winter',time:'evening',setting:'indoor',food:'served',seating:'mixed'});
+ assert.deepEqual(e.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',6]]);
+ ok('fixed script');
+ // 4. Seating words: only the customer's own words, mixed before standing
+ const so=vm.runInContext('seatingOf',c.ctx);
+ for(const [t,want] of [['שילוב ישיבה ועמידה','mixed'],['חלק יושבים וחלק עומדים','mixed'],['כולם סביב שולחנות','full'],['קוקטייל, רובם עומדים','standing'],['שולחן ארוך אחד','']])assert.equal(so(t),want,'seatingOf('+t+')');
+ ok('seating words');
+ // 5. Kind matching
+ const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
+ for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
+ ok('kind matching');
+ console.log(n+' chat tests passed');
+})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
