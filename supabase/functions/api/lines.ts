@@ -47,7 +47,7 @@ export function cleanInput(v: unknown, guests: number): Record<string, unknown> 
     guests, event, table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
-    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), wished: ids(i.wished),
+    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked),
   };
 }
 
