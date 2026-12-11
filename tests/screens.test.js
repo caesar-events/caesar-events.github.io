@@ -84,7 +84,7 @@ t('a finished picture: the picture, compare with the photo, save, another pictur
   assert.equal((h.match(/<div class="vcmp"[^]*?<\/div>/)[0].match(/<button/g) || []).length, 2, 'two states, not a slider');
   assert.ok(has(h, 'aria-pressed="true" onclick="cmp(0)">ההדמיה'), 'the picture is the one shown first');
   assert.ok(btn(h, 'לשמור תמונה') && btn(h, 'הדמיה נוספת'));
-  assert.ok(has(h, 'class="vpano"') && has(h, 'מבט פנורמי 360°'), '360 after a saved picture');
+  assert.ok(has(h, 'class="vpano"') && has(h, 'מבט מסביב 360°'), '360 after a saved picture');
   assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="הצילום שלכם"'), 'compare names the customer\'s own photo');
 });
 t('360 shows only for a picture the live server stored', () => {
