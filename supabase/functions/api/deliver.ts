@@ -75,13 +75,32 @@ function b64(u: Uint8Array) {
 // of a sensible size, so nothing else can ride to the rep in its place. Returns the base64 text, or "" to send without it.
 export function checkPlanPng(raw: unknown): string {
   if (typeof raw !== "string" || raw.length < 100 || raw.length > 480000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return "";
-  let head: string;
-  try { head = atob(raw.slice(0, 32)); } catch { return ""; }
+  let all: string;
+  try { all = atob(raw); } catch { return ""; } // the whole of it must be clean base64, not only the start
+  const head = all.slice(0, 32);
+  // a whole PNG ends with its IEND chunk, so a cut or padded file is turned away too
+  if (all.slice(-12) !== "\0\0\0\0IEND\xaeB`\x82") return "";
   const b = (i: number) => head.charCodeAt(i);
   // the PNG signature, then the IHDR chunk with the width and height
   if (head.slice(0, 8) !== "\x89PNG\r\n\x1a\n" || head.slice(12, 16) !== "IHDR") return "";
   const w = (b(16) << 24 | b(17) << 16 | b(18) << 8 | b(19)) >>> 0, h = (b(20) << 24 | b(21) << 16 | b(22) << 8 | b(23)) >>> 0;
   return w >= 200 && w <= 2400 && h >= 100 && h <= 4000 ? raw : "";
+}
+
+// The seating picture is kept with the order (in the private viz storage, in the customer's own folder), so a spec
+// sent again has it too. The path comes only from the saved order's own ids, never from what a browser sends.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const planPath = (userId: unknown, orderId: unknown) =>
+  typeof userId === "string" && typeof orderId === "string" && UUID_RE.test(userId) && UUID_RE.test(orderId) ? `${userId}/plan-${orderId}.png` : "";
+export function planBytes(b64: string): Uint8Array {
+  const s = atob(b64), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+export function planB64(u: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
 }
 
 // What the CRM receives. Kept stable and versioned: Caesar's programmer builds against it (docs/crm.md).

@@ -11,7 +11,7 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { type Channel, checkPlanPng, type Deps, deliver, repList, type Spec } from "./deliver.ts";
+import { type Channel, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, repList, type Spec } from "./deliver.ts";
 import { canResend, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, type CodeStore, MAX_TRIES, newCode, same, tryCode } from "./verify.ts";
 
 const cors = {
@@ -96,11 +96,15 @@ async function specOf(orderId: string): Promise<Spec | null> {
   if (o.error || !r) return null;
   const who = await db.from("profiles").select("email,phone,verified").eq("id", r.user_id).limit(1);
   const style = r.style || "";
+  // the seating picture kept with this order, checked again as strictly as when it came in
+  const pp = planPath(r.user_id, r.id);
+  const f = pp ? await db.storage.from("viz").download(pp) : null;
+  const plan = f && !f.error && f.data ? checkPlanPng(planB64(new Uint8Array(await f.data.arrayBuffer()))) : "";
   return {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: r.note || "",
-    lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "",
+    lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "", plan: plan || undefined,
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true }, userId: r.user_id,
   };
 }
@@ -262,6 +266,12 @@ async function order(b: Record<string, unknown>, source: string) {
   }).select("id,created_at").single();
   if (ins.error || !ins.data) return json({ error: "server" }, 500);
   const no = orderNo(ins.data.id);
+  // the seating picture is kept with the order, in this customer's own folder, so a spec sent again has it too
+  const pp = plan ? planPath(uid, ins.data.id) : "";
+  if (pp) {
+    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
+    if (up.error) console.error("plan not kept", up.error.message);
+  }
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows" } });
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
