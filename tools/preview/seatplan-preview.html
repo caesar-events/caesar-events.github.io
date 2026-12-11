@@ -6,7 +6,7 @@
 </head><body>
 <h1>תרשים הושבה: חמש דוגמאות מהמנוע (לבדיקת עיצוב, לא חלק מהאפליקציה)</h1>
 <div id="out"></div>
-<script src="../../engine/engine.js"></script><script src="../../viz.js"></script><script src="../../seatplan.js"></script>
+<script src="../../engine/engine.js"></script><script src="../../viz/viz.js"></script><script src="../../viz/seatplan.js"></script>
 <script>
 Promise.all([fetch('../../engine/rules.json').then(r=>r.json()),fetch('../../engine/catalog.json').then(r=>r.json())]).then(([r,c])=>{
   CaesarEngine.use(r,c);

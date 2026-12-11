@@ -4,7 +4,7 @@
 // Run: node tests/seatplan-matrix.test.js   (no dependencies)
 const assert = require('assert'), path = require('path');
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
-const S = require(path.join(__dirname, '..', 'seatplan.js'));
+const S = require(path.join(__dirname, '..', 'viz', 'seatplan.js'));
 const R = require(path.join(__dirname, '..', 'engine', 'rules.json'));
 E.use(R, require(path.join(__dirname, '..', 'engine', 'catalog.json')));
 

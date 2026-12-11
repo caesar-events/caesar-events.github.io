@@ -6,7 +6,7 @@
 <h1>מדידת התרשים בדפדפן (כלי בדיקה, לא חלק מהאפליקציה)</h1>
 <p>רוחב טקסט אמיתי מול ההערכה במבחן, וגודל התמונה שהטלפון שולח לנציג.</p>
 <pre id="res">מודד…</pre><div id="box"></div>
-<script src="../../engine/engine.js"></script><script src="../../viz.js"></script><script src="../../seatplan.js"></script>
+<script src="../../engine/engine.js"></script><script src="../../viz/viz.js"></script><script src="../../viz/seatplan.js"></script>
 <script>
 const est=(t,size,bold)=>t.length*size*(bold?0.6:0.56);
 const png=(sp)=>new Promise(res=>{const im=new Image();im.onload=()=>{let last={len:-1},tries=0;for(const k of CaesarSeatPlan.pngScales(sp.width,sp.height)){tries++;const c=document.createElement('canvas');c.width=Math.round(sp.width*k);c.height=Math.round(sp.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);last={len:(c.toDataURL('image/png').split(',')[1]||'').length,w:c.width,h:c.height,tries};if(last.len<480000)break}res(last)};im.onerror=()=>res({len:-1});im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sp.svg)});

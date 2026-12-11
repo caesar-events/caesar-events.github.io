@@ -510,7 +510,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 #pano .ps img{height:100%;max-height:100%;width:auto;max-width:none;display:block}
 #pano .pn{color:#cfc8bc;font-size:13px;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 #pano .pw{color:#fff;text-align:center;display:flex;flex-direction:column;gap:6px}#pano .pw small{color:#cfc8bc}
-/* the seating diagram (seatplan.js): on the spec page, and full screen when the picture did not come */
+/* the seating diagram (viz/seatplan.js): on the spec page, and full screen when the picture did not come */
 .splan{margin:24px 0 6px}.splan svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px}
 #planv{position:fixed;inset:0;z-index:99;background:var(--c-scrim,rgba(20,19,21,.5));display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
 #planv .pv{background:var(--paper);border-radius:20px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:12px}#planv .pv svg{display:block;width:100%;height:auto}
@@ -538,9 +538,9 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 </div>
 <script src="engine/engine.js"></script>
 <script src="spec/spec.js"></script>
-<script src="viz.js"></script>
+<script src="viz/viz.js"></script>
 <script src="spec/order-send.js"></script>
-<script src="seatplan.js"></script>
+<script src="viz/seatplan.js"></script>
 <script>
 const VAT=0.18,SEATS=8,MING=10,MAXG=+new URLSearchParams(location.search).get('maxg')||100,FALLBACK_MAX=64;
 const AR={"byron-q": 0.645, "byron-f": 0.594, "byron-b": 0.594, "zigi-q": 0.664, "zigi-f": 0.506, "zigi-b": 0.506, "nap-q": 0.552, "nap-f": 0.43, "nap-b": 0.43, "oak": 2.379, "oak-c": 2.379, "oval": 2.379, "oval-c": 2.379, "sofa": 2.336, "bar": 1.085, "xt": 2.162, "xt-c": 2.162, "hibar": 1.687, "rio-q": 0.661, "rio-f": 0.661, "rio-b": 0.661, "louis-q": 0.618, "louis-f": 0.618, "louis-b": 0.618, "knight": 2.126, "knight-c": 2.126, "napgold-q": 0.552, "napgold-f": 0.43, "napgold-b": 0.43, "napwal-q": 0.552, "napwal-f": 0.43, "napwal-b": 0.43, "napblk-q": 0.552, "napblk-f": 0.43, "napblk-b": 0.43, "sofam": 2.735, "umb": 0.969, "arm": 2.174, "coffee": 1.714, "round": 1.317, "round-c": 1.317, "counter": 1.871, "bed": 2.336, "pouf": 2.1};
@@ -679,7 +679,7 @@ const engTw=()=>{const o=engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==
 const twOpt=()=>{const o=!S.dishOff&&!S.add.dish&&engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==='tableware')&&o.lines.filter(l=>l.group==='tableware').every(l=>l.optional))}; // the engine suggests tableware for the customer to confirm: the screen shows it on, as the spec does
 const dishOn=()=>!S.dishOff&&(!!S.add.dish||engTw()||twOpt());
 const dishQ=()=>nSets(); // one set per guest plus the 5% spare, the same number the spec shows
-const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&S.layout!=='long'&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz.js says the same to the picture server)
+const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&S.layout!=='long'&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz/viz.js says the same to the picture server)
 const engQ=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return l?l.qty:0}; // the engine's count for one item, 0 when it has none // the engine's count for one item, 0 when it has none
 const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.tables:Math.ceil(S.guests/SEATS)},nBar=()=>Math.ceil(S.guests/4);
 // guests screen line: when only part of the guests sit (the CEO's ratios), say so, so 7 tables for 100 doesn't read as a mistake
@@ -1145,12 +1145,12 @@ function choose(id){ // one tap on the plus: chairs and tables are a single choi
 }
 // 3D and "see it in your place": Google's model-viewer, loaded only when someone asks for it.
 const M3={'tb-x':'xt','tb-oak':'oak','tb-knight':'oak',hibar:'milano','tb-round':'round',umb:'umb'};let m3ready=null;
-function load3d(){return m3ready||(m3ready=import('./model-viewer.min.js').catch(e=>{m3ready=null;throw e}))}
+function load3d(){return m3ready||(m3ready=import('./viz/model-viewer.min.js').catch(e=>{m3ready=null;throw e}))}
 // The models are real files on the site (m-<name>.glb, and m-<name>.usdz for iPhone): the phone's AR viewer is a
 // separate app that fetches the model by its address, so an in-page "blob" address cannot work there.
 async function open3d(id){
   const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id])return;btn.disabled=true;btn.textContent='טוען…';
-  try{await load3d();const k=M3[id],base=new URL('m-'+k,location.href).href;
+  try{await load3d();const k=M3[id],base=new URL('viz/models/m-'+k,location.href).href;
     if(!document.querySelector('#sheetBody .big'))return;
     box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">ראה אצלך במקום</button></model-viewer>`;
     const mv=box.querySelector('model-viewer'),note=document.createElement('p');note.className='m3n';note.textContent='דגם להמחשה בגודל אמיתי. סובבו באצבע.';btn.replaceWith(note);
@@ -1528,7 +1528,7 @@ function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='func
     :E.compute({guests:S.guests,event:S.event||{layout:S.layout||'rows',style:S.style||''},table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),
       off:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===false),want:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===true&&fits(k)),mine:Object.keys(S.xMine||{}),tableware:twMode()});
     return o&&Array.isArray(o.lines)?o:null}catch(e){return null}}
-// The seating diagram: a free drawing of the engine's list (seatplan.js), no AI and no quota.
+// The seating diagram: a free drawing of the engine's list (viz/seatplan.js), no AI and no quota.
 // On the spec page, full screen when the picture did not come, and as a PNG that goes with the spec to the rep.
 function seatPlan(){const C=window.CaesarSeatPlan,eo=C&&engineOut();if(!eo)return null;
   try{return C.svg(eo,{layout:S.layout||(S.event&&S.event.layout)||'',round:/round|louis-1/.test(S.pick.table||''),guests:S.guests,nameOf:l=>P[l.id]?nameOf(l.id):l.name||l.id})}catch(e){return null}}

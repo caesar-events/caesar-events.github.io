@@ -1,3 +1,4 @@
+// Folder viz/: viz.js builds the picture request and the room layout, seatplan.js draws the seating diagram, model-viewer.min.js and models/ show the 3D tables. Loaded by index.html.
 // What the event picture shows, taken from the quantity engine's list (contract.md): every `pictured` line,
 // dining tables with the guests who really sit at them, and the chairs at each table. Pure, no DOM.
 // index.html turns the result into the request for the picture server (/visualize).

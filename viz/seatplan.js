@@ -1,3 +1,4 @@
+// Folder viz/: viz.js builds the picture request and the room layout, seatplan.js draws the seating diagram, model-viewer.min.js and models/ show the 3D tables. Loaded by index.html.
 // A simple seating diagram drawn from the quantity engine's list (contract.md): the dining tables with the number
 // of guests at each, the buffets, the bars, the reception table and the lounge corner. No AI and no quota: it is
 // pure drawing, so it is always there, also when the event picture fails or the day's pictures have run out.
