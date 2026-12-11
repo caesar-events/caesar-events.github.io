@@ -39,12 +39,12 @@ async function idle(c){for(let i=0;i<200;i++){await wait(5);if(!c.ctx.CH.typing&
  // AI mode, AI down → fallback one-shot, then wish skipped
  const d=run('?live=1',b=>b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{season:'winter'}});
  d.ctx.S.guests=30;d.ctx.openChat();await idle(d);for(const a of ['חגיגה לסבתא','בחורף, בשבע בערב','בסלון','רק כיבוד קל','קלאסי']){await d.ctx.answer(a);await idle(d)}
- await d.ctx.answer('אין, אפשר להמשיך');await idle(d);
+ await d.ctx.answer('זה הכול, אפשר להמשיך');await idle(d);
  console.log('FALLBACK:',JSON.stringify({...d.ctx.S.event,answers:undefined}),d.ctx.S.pick.table,'note=['+d.ctx.S.note+']',JSON.stringify(d.calls.filter(x=>x.u)));
  // script mode
  const e=run('?live=1&chat=script',b=>({chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'s',profile:{}}));
  e.ctx.S.guests=40;e.ctx.openChat();await idle(e);
- for(const a of ['מימונה','חורף, בערב','בפנים','הגשה לשולחנות','חלק יושבים וחלק עומדים','קלאסי','אין, אפשר להמשיך']){await e.ctx.answer(a);await idle(e)}
+ for(const a of ['מימונה','חורף, בערב','בפנים','הגשה לשולחנות','חלק יושבים וחלק עומדים','קלאסי','זה הכול, אפשר להמשיך']){await e.ctx.answer(a);await idle(e)}
  console.log('SCRIPT:',JSON.stringify({...e.ctx.S.event,answers:undefined}),JSON.stringify(e.calls.filter(x=>x.u)));
  // the AI chat never asks for guests again (they come from the guests screen)
  const g=run('?live=1',()=>null);g.ctx.openChat();await idle(g);
