@@ -1138,7 +1138,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy">עכשיו כמה שאלות קצרות על האירוע: מה חוגגים, מתי, איפה ואיך מגישים. לפי התשובות נבנה רשימת ציוד מדויקת.</p>
- <div class="stack"><button class="btn" onclick="needJoin('chat')||openChat()">${typeof CH==='object'&&CH.a.length&&!CH.fin&&!CH.done?'להמשיך בשיחה':'להמשיך לשאלות על האירוע'}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
+ <div class="stack"><button class="btn" id="gochat" onclick="needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
 scan:()=>`<h2>רגע, מסדרים.</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
  <ul class="prog" id="prog"><li>${VZ.on?'קוראים את הצילום':'מזהים את הרצפה'}</li><li>${VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות'}</li><li>מכינים רשימת ציוד</li></ul>`,
@@ -1267,7 +1267,8 @@ function openPrivacy(){
    <p class="prv-tip">עדיף לצלם את המקום בלי אנשים.</p></div>
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
-function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar()}
+const goChatText=()=>typeof CH==='object'&&CH.a.length&&!CH.fin&&!CH.done?'להמשיך בשיחה':'להמשיך לשאלות על האירוע'; // after a chat closed midway, the guests screen offers to go on with it
+function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar();const gc=$('gochat');if(gc)gc.textContent=goChatText()}
 // The sheet is a dialog. While it is open the page behind it is inert, focus moves into it, and it is named after its own heading
 // (an h4, or an element marked data-dlg-name). When it closes, focus goes back to what opened it, and the closed sheet is hidden from screen readers.
 const SHEET={open:false,from:null},sheetBack=()=>['.top','#stepbar','#scr','.pitch'].map(q=>document.querySelector(q)).filter(Boolean);
