@@ -26,6 +26,8 @@
       try {
         const r = await post({ order, order_key }, ac.signal);
         if (r && r.ok) done(store);
+        // the server says this key belongs to another customer (e.g. a shared phone): drop it and send once with a new key
+        if (r && r.status === 409 && r.d && r.d.error === 'order_key' && !opt._fresh) { done(store); return send(post, order, Object.assign({}, opt, { _fresh: true })); }
         return Object.assign({ tries: i + 1, order_key }, r);
       } catch (e) { err = e; } finally { clearTimeout(t); }
       if (opt.onRetry && i < retries) opt.onRetry(i + 1);
