@@ -9,6 +9,7 @@
 // claimed before the engine is called, as in /visualize.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { whoIs as checkTicket } from "./ticket.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -21,21 +22,8 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PER_PERSON_PER_DAY = 30, ALL_PER_DAY = 500; // NEXT: per person was 120
 
-async function whoIs(t: unknown) {
-  if (typeof t !== "string") return null;
-  const [id, sig] = t.split(".");
-  if (!id || !sig || !/^[0-9a-f-]{36}$/.test(id)) return null;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("user:" + id)))).map((b) => b.toString(16).padStart(2, "0")).join("");
-  return same(mac.slice(0, 40), sig) ? id : null;
-}
-// compares two strings in the same time whatever they hold, so the signature can't be guessed one letter at a time
-function same(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
-}
+// The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
+const whoIs = (t: unknown) => checkTicket(SERVICE, t);
 function b64(u: Uint8Array) {
   let s = "";
   for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
@@ -52,7 +40,7 @@ const PROMPT = [
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
-  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true, per_person_per_day: PER_PERSON_PER_DAY });
+  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true, per_person_per_day: PER_PERSON_PER_DAY, tickets: "v2+old" });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);
   let b: Record<string, unknown>;
