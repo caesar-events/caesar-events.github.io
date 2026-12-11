@@ -173,8 +173,8 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .inc{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:14.5px}
 .inc li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start}
 .inc li b{font-weight:600}
-.inc li::before{content:"✓";width:22px;height:22px;border-radius:50%;background:#DDF5EA;color:var(--ok);font-weight:700;font-size:13px;display:grid;place-items:center}
-.inc.no li::before{content:"✕";background:var(--stage);color:var(--mute)}
+.inc li::before{content:"✓";content:"✓"/"";width:22px;height:22px;border-radius:50%;background:#DDF5EA;color:var(--ok);font-weight:700;font-size:13px;display:grid;place-items:center}
+.inc.no li::before{content:"✕";content:"✕"/"";background:var(--stage);color:var(--mute)}
 .pay{display:flex;gap:12px;align-items:center;background:var(--stage);border-radius:18px;padding:14px}
 .pay .card{background:var(--ink);color:#fff;font-weight:800;font-size:12px;letter-spacing:.06em;padding:9px 10px;border-radius:8px}
 .pay b{display:block;font-weight:600}.pay small{color:var(--mute);font-size:12.5px}
@@ -689,7 +689,10 @@ const nSets=()=>{const o=engOut(),n=o&&window.CaesarSpec&&CaesarSpec.setsOf?Caes
 const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
 const LAY={bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך לכולם'};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let toastT;function toast(m,k){const t=$('toast');t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),Math.max(2400,m.length*65))} // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
+// longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
+let toastT,toastC;function toast(m,k){const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
+// a hidden message leaves the status area too, so a screen reader does not find an old one ("כתבו מייל") later on
+function hideToast(){const t=$('toast');if(!t)return;clearTimeout(toastT);t.classList.remove('on');clearTimeout(toastC);toastC=setTimeout(()=>{if(!t.classList.contains('on')){t.textContent='';t.dataset.k=''}},250)}
 
 // Everything drawn in the picture, and nothing else. The quote is this same list.
 function pictured(){
@@ -901,13 +904,24 @@ function blocked(key,x,y){ // would this spot put the piece on top of another on
 const endDrag=()=>{if(!drag)return;const d=drag,key=d.g.dataset.g;drag=null;d.g.classList.remove('drag');
   if(d.moved&&d.x!==undefined){if(blocked(key,d.x,d.y)){keep();toast('יש שם כבר רהיט. נסו מקום פנוי.')}else{S.mv[key]=[d.x,d.y];keep()}}};
 // ---- swipe to order: the knob has to travel most of the track, so an order is never placed by a stray tap
-let sw=null;
+// a "write your email / phone" message goes once that field has something in it, so it is not read out after it is fixed
+document.addEventListener('input',e=>{const id=e.target&&e.target.id,t=$('toast');if(!t||!t.textContent||!e.target.value||!e.target.value.trim())return;
+  if((id==='em'&&/מייל/.test(t.textContent))||(id==='ph'&&/טלפון/.test(t.textContent)))hideToast()});
+let sw=null,swLast=0,sendArm=0;
+// A tap on the knob, which is also how VoiceOver and other screen readers press it, asks for one more tap within 6 seconds,
+// so a stray tap still sends nothing; a press from the keyboard (event.detail 0) sends at once, as before.
+function sendTap(e){const drag=e.detail>0&&swLast>=6;swLast=0;if(S.scr!=='checkout'||S.busy||drag)return;
+  if(e.detail===0||(sendArm&&Date.now()-sendArm<6000)){sendArm=0;placeOrder();return}
+  sendArm=Date.now();const k=$('knob'),l=k&&k.parentElement.querySelector('.lab');
+  if(l)l.textContent='הקישו שוב כדי לשלוח';if(k)k.setAttribute('aria-label','לשלוח לנציג, הקשה שנייה שולחת');
+  toast('הקישו שוב על העיגול כדי לשלוח לנציג');
+  setTimeout(()=>{if(sendArm&&Date.now()-sendArm>=6000){sendArm=0;const k2=$('knob'),l2=k2&&k2.parentElement.querySelector('.lab');if(l2)l2.textContent='החליקו כדי לשלוח לנציג';if(k2)k2.setAttribute('aria-label','לשלוח לנציג')}},6100)}
 document.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.closest('.knob');if(!k)return;
   sw={k,max:k.parentElement.getBoundingClientRect().width-k.offsetWidth-8,sx:e.clientX,d:0};try{k.setPointerCapture(e.pointerId)}catch(_){}
   k.style.transition='none';e.preventDefault()});
 document.addEventListener('pointermove',e=>{if(!sw)return;sw.d=Math.min(sw.max,Math.max(0,sw.sx-e.clientX));sw.k.style.transform=`translateX(${-sw.d}px)`;sw.k.parentElement.style.setProperty('--p',(sw.d/sw.max).toFixed(3))});
 const endSw=()=>{if(!sw)return;const v=sw;sw=null;v.k.style.transition='';
-  if(v.d>v.max*.85)placeOrder();else if(v.d<6)toast('מחליקים את העיגול שמאלה כדי לשלוח');
+  swLast=v.d;if(v.d>v.max*.85)placeOrder();// a short tap is handled by sendTap, so it is not answered twice
   const k=$('knob');if(k){k.style.transform='';k.parentElement.style.setProperty('--p',0)}};
 document.addEventListener('pointerup',endSw);document.addEventListener('pointercancel',endSw);
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
@@ -1116,18 +1130,18 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.d
  ${SP?CaesarSpec.listHTML(SP,row):`<div class="rows">${lines().map(row).join('')}</div>`}
  ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  ${(sp=>sp?`<div class="splan">${sp.svg}</div>`:'')(seatPlan())}
- <div class="lbl"><span>לאן ומתי</span></div>
+ <h3 class="lbl"><span>לאן ומתי</span></h3>
  <div class="f"><label for="area">אזור</label><select id="area" onchange="S.area=this.value;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select>
  <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent='';stash()">
  <label for="note">בקשה מיוחדת לנציג (לא חובה)</label><textarea id="note" rows="2" maxlength="300" placeholder="למשל: שולחן אבירים ארוך במרכז" oninput="S.note=this.value;stash()">${esc(S.note||'')}</textarea>
  <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;S.dateChat=false;$('cerr').textContent='';stash()">${S.dateChat&&S.date?'<small class="hint">התאריך מהשיחה. אפשר לשנות.</small>':''}</div>
- <div class="lbl"><span>מה כלול</span></div>
- <ul class="inc"><li>הובלה ופריקה בסמוך למשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
- <div class="lbl"><span>מה לא כלול</span></div>
- <ul class="inc no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. אפשר להוסיף צוות סידור במסך הקודם.</span></li>'}<li>${missing}</li></ul>
+ <h3 class="lbl" id="inc-yes"><span>מה כלול</span></h3>
+ <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה בסמוך למשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
+ <h3 class="lbl" id="inc-no"><span>מה לא כלול</span></h3>
+ <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. אפשר להוסיף צוות סידור במסך הקודם.</span></li>'}<li>${missing}</li></ul>
  <p class="err" id="cerr" role="alert"></p>
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר. כפוף לאישור זמינות.</p>
- <div class="bar"><div class="swipe" id="swipe"><span class="lab">החליקו כדי לשלוח לנציג</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="if(event.detail===0)placeOrder()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
+ <div class="bar"><div class="swipe" id="swipe"><span class="lab">החליקו כדי לשלוח לנציג</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
 done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25l8 8 16-18"/></svg></div>
  <h2>המפרט נשלח</h2><p class="sub">בקשה מס׳ ${o.no}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של האירוע"><span class="vtag">הדמיה להמחשה</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור תמונה</button></div><p class="vnote" style="margin-bottom:16px">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:''}
  <div class="recap"><div><span>מתי</span><b>${esc(o.dateText)}</b></div><div><span>איפה</span><b>${esc(o.addr)}</b></div><div><span>מה</span><b>${esc(o.what)}</b></div></div>
@@ -1559,7 +1573,7 @@ async function analyze(){
 // The furniture pictures the result will draw, fetched first (on a slow network nothing else is fetched ahead).
 function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
 function resetAll(){if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
-function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr)track('screen_'+s);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr){track('screen_'+s);if($('toast')&&!$('toast').dataset.k)hideToast()}S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
 function render(){stash();$('scr').innerHTML=V[S.scr]();if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
 const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending

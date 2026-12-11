@@ -111,8 +111,8 @@
     const gone = (spec.removed || []).length
       ? `<p class="spec-why">הורדנו לבקשתכם: ${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
     if (!auto.length) return block(picked) + gone;
-    return `<div class="lbl"><span>מה שבחרתם</span></div>${block(picked)}`
-      + `<div class="lbl"><span>מה שהוספנו בשבילכם</span></div><p class="spec-why">לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
+    return `<h3 class="lbl"><span>מה שבחרתם</span></h3>${block(picked)}`
+      + `<h3 class="lbl"><span>מה שהוספנו בשבילכם</span></h3><p class="spec-why">לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   function rowHTML(l, img) {
