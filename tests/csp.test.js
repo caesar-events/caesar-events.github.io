@@ -63,6 +63,16 @@ t('no page loads an outside script', () => {
   }
 });
 
+t('the customer app names no Google Fonts address', () => {
+  // index.html serves Heebo itself, and its policy blocks Google Fonts; the printable spec copy opens under the same policy.
+  // admin.html and brief.html keep Google Fonts and allow them in their own policies.
+  const files = ['index.html'];
+  for (const dir of ['spec', 'chat', 'viz', 'engine']) for (const e of fs.readdirSync(path.join(ROOT, dir))) if (/\.(html|js|mjs)$/.test(e) && !/model-viewer\.min\.js$/.test(e)) files.push(dir + '/' + e);
+  for (const p of files) assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(read(p)), p + ' names Google Fonts, which the customer page blocks');
+  // the font files the printable copy points at exist
+  for (const m of read('spec/spec.js').matchAll(/\['(heebo-[a-z-]+)'/g)) assert.ok(fs.existsSync(path.join(ROOT, 'assets/fonts', m[1] + '.woff2')), 'spec.js: missing font ' + m[1]);
+});
+
 t('the 3D models need no decoder from a CDN', () => {
   const dir = path.join(ROOT, 'viz', 'models');
   for (const g of fs.readdirSync(dir).filter((x) => x.endsWith('.glb'))) {
