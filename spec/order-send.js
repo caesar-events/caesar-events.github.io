@@ -1,3 +1,4 @@
+// Folder spec/: spec.js builds the spec page and its download, order-send.js sends the order to the rep through api. Loaded by index.html.
 // Sending an order safely on a weak phone connection.
 // Each spec gets one order key (a UUID). The key is kept in local storage until the server confirms the order, so a
 // retry, a second tap or a reload after a lost answer sends the same key, and the server returns the order it

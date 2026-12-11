@@ -7,7 +7,14 @@ export const CODE_MINUTES = 10;   // the join screen tells the customer "valid f
 export const MAX_TRIES = 5;       // wrong codes per sent code; then a new code is needed
 export const RESEND_SECONDS = 60; // a new code for the same address at most once a minute
 export const CODES_PER_DAY = 6;    // per address: 6 codes x 5 tries = 30 guesses a day out of a million
-export const CODES_PER_HOUR = 100; // all addresses together: stops anyone using the app to mail many strangers
+export const CODES_PER_EMAIL_HOUR = 3; // per address in an hour
+export const CODES_PER_CALLER_HOUR = 10; // per caller (hashed network address) in an hour
+export const CODES_ALL_DAY = 400;   // all addresses together in 24 hours; counts only sends that passed the checks above
+export type CodeCounts = { emailHour: number; emailDay: number; callerHour: number; allDay: number };
+// May one more code be sent? Each number is how many codes went out already in that window (decided Dec 11 2026).
+export function codeCapOk(c: CodeCounts): boolean {
+  return c.emailHour < CODES_PER_EMAIL_HOUR && c.emailDay < CODES_PER_DAY && c.callerHour < CODES_PER_CALLER_HOUR && c.allDay < CODES_ALL_DAY;
+}
 
 // 6 random digits, without the bias of a plain modulo.
 export function newCode(rand: (a: Uint32Array) => Uint32Array = (a) => crypto.getRandomValues(a)): string {

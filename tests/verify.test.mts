@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/verify.test.mts  — rules of the email code (supabase/functions/api/verify.ts).
 import assert from 'node:assert/strict';
-import { newCode, same, canResend, check, codeEmail, tryCode, CODE_MINUTES, MAX_TRIES, RESEND_SECONDS } from '../supabase/functions/api/verify.ts';
+import { newCode, same, canResend, check, codeEmail, tryCode, codeCapOk, CODE_MINUTES, MAX_TRIES, RESEND_SECONDS, CODES_PER_EMAIL_HOUR, CODES_PER_DAY, CODES_PER_CALLER_HOUR, CODES_ALL_DAY } from '../supabase/functions/api/verify.ts';
 let n = 0; const t = async (name: string, f: () => void | Promise<void>) => { await f(); n++; console.log('ok', name); };
 const now = Date.parse('2026-12-11T15:00:00Z');
 const row = (o: any = {}) => ({ email: 'a@b.co', code_hash: 'h1', phone: '0501234567', sent_at: new Date(now - 60000).toISOString(), tries: 0, ...o });
@@ -61,5 +61,15 @@ await t('no code or an old code is expired and claims nothing', async () => {
   assert.equal((await tryCode(store(null), 'a@b.co', 'h1', now)).v, 'expired');
   const st = store(row({ sent_at: new Date(now - (CODE_MINUTES * 60 + 1) * 1000).toISOString() }));
   assert.equal((await tryCode(st, 'a@b.co', 'h1', now)).v, 'expired'); assert.equal(st.r.tries, 0);
+});
+await t('code-send caps: 3 an hour and 6 a day per address, 10 an hour per caller, 400 a day for everyone', () => {
+  const ok = { emailHour: 0, emailDay: 0, callerHour: 0, allDay: 0 };
+  assert.deepEqual([CODES_PER_EMAIL_HOUR, CODES_PER_DAY, CODES_PER_CALLER_HOUR, CODES_ALL_DAY], [3, 6, 10, 400]);
+  assert.equal(codeCapOk(ok), true);
+  assert.equal(codeCapOk({ ...ok, emailHour: 2, emailDay: 5, callerHour: 9, allDay: 399 }), true);
+  assert.equal(codeCapOk({ ...ok, emailHour: 3, emailDay: 3 }), false);
+  assert.equal(codeCapOk({ ...ok, emailDay: 6 }), false);
+  assert.equal(codeCapOk({ ...ok, callerHour: 10 }), false);
+  assert.equal(codeCapOk({ ...ok, allDay: 400 }), false);
 });
 console.log(n + ' tests passed');

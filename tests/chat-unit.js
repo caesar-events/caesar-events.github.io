@@ -144,8 +144,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   }
   ok('change of mind: latest answer wins');}
  // 6c. A holiday: one question about which holiday (only when the answer did not name it), and it reaches the engine and the spec
- {const R=path.join(__dirname,'..'),hasEng=fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec.js'));
-  const E=hasEng&&require(path.join(R,'engine','engine.js')),SP=hasEng&&require(path.join(R,'spec.js'));if(hasEng)E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
+ {const R=path.join(__dirname,'..'),hasEng=fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'));
+  const E=hasEng&&require(path.join(R,'engine','engine.js')),SP=hasEng&&require(path.join(R,'spec','spec.js'));if(hasEng)E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
   const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
   for(const [kind,pick,when,id,name,season,asked] of [
    ['חג','חנוכה','בערב','hanukkah','חנוכה','winter',true],
@@ -183,13 +183,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  {const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
   const next=h=>h.ctx.CH.qs[h.ctx.CH.a.length];
   for(const [first,then,auto,whenOpts,ev] of [
-   ['ארוחת ערב של חנוכה בחצר','food',['הבנתי שהאירוע בחורף, בערב.','הבנתי שהאירוע בחוץ.'],null,{kind:'holiday',holiday:'hanukkah',season:'winter',time:'evening',setting:'outdoor'}],
+   ['ארוחת ערב של חנוכה בחצר','food',['הבנתי שהאירוע של חנוכה בערב.','הבנתי שהאירוע בחוץ.'],null,{kind:'holiday',holiday:'hanukkah',season:'winter',time:'evening',setting:'outdoor'}],
    ['יום הולדת','when',[],6,{kind:'birthday',time:''}],
    ['יום הולדת בקיץ','when',[],2,{kind:'birthday',season:'summer'}],
    ['ברית בבוקר','when',[],3,{kind:'brit',time:'morning'}],
    ['מימונה בבית עם מזנון','when',[],6,{kind:'mimouna',setting:'indoor',food:'buffet'}],
-   ['אירוע חברה בקיץ בערב, בחוץ, עם הגשה לשולחנות','style',['הבנתי שהאירוע בקיץ, בערב.','הבנתי שהאירוע בחוץ.','הבנתי שהאוכל יוגש לשולחנות.'],null,{kind:'company',season:'summer',time:'evening',setting:'outdoor',food:'served'}],
-   ['company party in the garden, summer evening, buffet','style',['הבנתי שהאירוע בקיץ, בערב.','הבנתי שהאירוע בחוץ.','הבנתי שהאוכל יוגש במזנון.'],null,{kind:'company',setting:'outdoor',food:'buffet'}],
+   ['אירוע חברה בקיץ בערב, בחוץ, עם הגשה לשולחנות','style',['הבנתי שאירוע החברה בקיץ, בערב.','הבנתי שהאירוע בחוץ.','הבנתי שהאוכל יוגש לשולחנות.'],null,{kind:'company',season:'summer',time:'evening',setting:'outdoor',food:'served'}],
+   ['company party in the garden, summer evening, buffet','style',['הבנתי שאירוע החברה בקיץ, בערב.','הבנתי שהאירוע בחוץ.','הבנתי שהאוכל יוגש במזנון.'],null,{kind:'company',setting:'outdoor',food:'buffet'}],
   ]){
    const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
    await h.ctx.answer(first);await idle(h);
@@ -245,7 +245,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    ok('every answer lands in an engine field: '+[...F].sort().join(', '));}}
 
  // 6h. Styles for a company event: the business styles come first, and they reach the engine (buffet, bar) and the spec
- {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine','engine.js')),SP=require(path.join(R,'spec.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
+ {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine','engine.js')),SP=require(path.join(R,'spec','spec.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
   const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-napblk',table:'tb-round',extras:[],cloth:true,layout:'rows',style:'',wish:'',profile:{},reason:'r'};
   for(const [kind,buttons] of [['אירוע חברה',['עסקי נקי','מודרני','קלאסי','כפרי']],['כנס עובדים בחברה',['עסקי נקי','מודרני','קלאסי','כפרי']],['יום הולדת',['יווני','בוהו שיק','כפרי','קלאסי']]]){
    const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=60;h.ctx.openChat();await idle(h);
@@ -309,15 +309,37 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.deepEqual(plain(vm.runInContext('wishReplies()',h.ctx)),['בעצם בפנים, לא בחוץ: עדכנתי את זה באירוע.'],'a change of mind that was applied');
   const d=run('?live=1&chat=script',()=>null);d.ctx.S.guests=30;d.ctx.openChat();await idle(d);
   await d.ctx.answer('בריתה ב-3/1/2030 בבוקר');await idle(d);
-  assert.ok(Object.values(plain(d.ctx.CH.auto)).includes('הבנתי שהאירוע ב-3 בינואר, בבוקר.'),'the date is said back: '+JSON.stringify(plain(d.ctx.CH.auto)));
+  assert.ok(Object.values(plain(d.ctx.CH.auto)).includes('הבנתי שהבריתה ב-3 בינואר, בבוקר.'),'the date is said back: '+JSON.stringify(plain(d.ctx.CH.auto)));
   assert.equal(vm.runInContext('seasonOf',d.ctx)('ב-3/1/2030'),'winter','a January date is winter');
   assert.equal((vm.runInContext('kindOf',d.ctx)('ערב חברה על הגג')||{}).id,'company','ערב חברה is a company event');
   assert.equal((vm.runInContext('kindOf',d.ctx)('independence day bbq')||{}).id,'holiday','independence day is a holiday');
   ok('request split on "ו", honest "in the spec", changes of mind, date said back');}
+ // 6k. UX round 6: one request that goes to the representative is one line; the echo says the season the customer said and names the event
+ {const h=run('?live=1&chat=script',()=>null);h.ctx.window={CaesarSpec:{}};h.ctx.specNow=()=>({lines:[{id:'heater',qty:3}]});
+  const rep=': העברתי לנציג, והוא יחזור אליכם על זה.',wr=note=>{h.ctx.S.note=note;return plain(vm.runInContext('wishReplies()',h.ctx))};
+  Object.assign(h.ctx.S,{pick:{chair:'ch-byron',table:'tb-oak',x:{}},event:{setting:'outdoor'}});
+  assert.deepEqual(wr('הרבה אורחים מבוגרים, חשוב כיסאות נוחים'),['הרבה אורחים מבוגרים, כיסאות נוחים'+rep],'who is coming and what they need are one request');
+  assert.deepEqual(wr('יש ילדים קטנים, פינת משחקים'),['יש ילדים קטנים, פינת משחקים'+rep],'kids and a play corner are one request');
+  assert.deepEqual(wr('בר משקאות, תאורה צבעונית'),['בר משקאות'+rep,'תאורה צבעונית'+rep],'two separate items keep a line each');
+  assert.deepEqual(wr('חשוב כיסאות נוחים, הרבה אורחים מבוגרים, ותנורי חימום'),['כיסאות נוחים, הרבה אורחים מבוגרים'+rep,'תנורי חימום: נכנס למפרט.'],'the reason joins the part before it too, and what went in stays apart');
+  const said=async(first,want,msg)=>{const d=run('?live=1&chat=script',()=>null);d.ctx.S.guests=30;d.ctx.openChat();await idle(d);await d.ctx.answer(first);await idle(d);
+   assert.ok(Object.values(plain(d.ctx.CH.auto)).includes(want),msg+': '+JSON.stringify(plain(d.ctx.CH.auto)));return d};
+  await said('ברית באביב בבוקר','הבנתי שהברית באביב, בבוקר.','spring is said back as spring, with the event');
+  await said('יום הולדת בסתיו בערב','הבנתי שיום ההולדת בסתיו, בערב.','autumn is said back as autumn');
+  await said('חתונה קטנה במאי בערב','הבנתי שהחתונה באביב, בערב.','May is spring');
+  await said('בת מצווה בקיץ בערב','הבנתי שבת המצווה בקיץ, בערב.','a bat mitzvah is named');
+  await said('ערב חברה בחורף בערב','הבנתי שאירוע החברה בחורף, בערב.','a company event is named');
+  await said('פורים בערב','הבנתי שהאירוע של פורים בערב.','a holiday is named instead of a season it did not say');
+  const d=run('?live=1&chat=script',()=>null);d.ctx.S.guests=30;d.ctx.openChat();await idle(d);await d.ctx.answer('בר מצווה באביב');await idle(d);
+  assert.deepEqual(plain(d.ctx.CH.qs[1][1]),['אביב, ביום','אביב, בערב'],'only spring times are offered after "באביב"');
+  const ef=vm.runInContext('eventFacts',d.ctx);
+  assert.equal(ef({season:'mid',time:'evening',kind_text:'ברית באביב בערב'}).whenText,'באביב, בערב','the order says spring too');
+  assert.equal(ef({season:'mid',time:'day',kind_text:'ברית'}).whenText,'באביב או בסתיו, ביום','unsaid stays spring or autumn');
+  ok('one request is one rep line; the echo says the said season and the event');}
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
- if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){
-  const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));const SP=require(path.join(R,'spec.js'));
+ if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
+  const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));const SP=require(path.join(R,'spec','spec.js'));
   const WHEN={'קיץ, ביום':['summer','day'],'קיץ, בערב':['summer','evening'],'חורף, ביום':['winter','day'],'חורף, בערב':['winter','evening'],'אביב, בבוקר':['mid','morning']};
   const PLACE={'בחוץ, בחצר או בגינה':'outdoor','בפנים':'indoor','גם וגם':'both','photo:outdoor':'outdoor','photo:indoor':'indoor'};
   const FOOD={'מזנון':'buffet','הגשה לשולחנות':'served','רק כיבוד קל':'light'};

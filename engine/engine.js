@@ -114,7 +114,9 @@
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
-    add('bin', bins, bins > q(rt.bin) ? 'פח עץ ליד כל מזנון ובר משקאות' : `פח לכל ${rt.bin.per} אורחים: ליד כל מזנון ובר, ועוד ברחבי האירוע`, 'ratios.bin');
+    // the reason names only the stations that are really in the list (UX round 6)
+    const at = [lines.some(l => l.group === 'buffet') && 'מזנון', lines.some(l => /^bar(-|$)/.test(l.id)) && 'בר משקאות'].filter(Boolean).join(' ו');
+    add('bin', bins, bins > q(rt.bin) ? `פח עץ ליד כל ${at}` : at ? `פח לכל ${rt.bin.per} אורחים: ליד כל ${at}, ועוד ברחבי האירוע` : `פח לכל ${rt.bin.per} אורחים, ברחבי האירוע`, 'ratios.bin');
     if (matches(rt.umb.when, ev)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb');
     if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `חורף בחוץ: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
     if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `קיץ: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');

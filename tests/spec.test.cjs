@@ -1,6 +1,6 @@
 // Run: node tests/spec.test.cjs  (spec.js against an engine answer shaped like contract.md v1)
 const assert = require('assert');
-const S = require('../spec.js');
+const S = require('../spec/spec.js');
 const out = {
   v: 1, rules_version: '2026-12-11-ceo-partial', profile: 'home', seat_pct: 70, guests: 50, seated: 35, alt: 15, per_table: 10, tables: 4, chairs: 37,
   lines: [
