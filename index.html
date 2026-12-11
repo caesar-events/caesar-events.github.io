@@ -599,6 +599,12 @@ async function verifyCode(){
 // Sign-up comes after the photo and the guest count, right before the questions and the picture:
 // the AI chat and the picture server serve only signed-up customers (their cost and daily quota), so this is as late as it can be without opening them up.
 const signedUp=()=>LIVE?!!TICKET:!!S.user;
+function dropTicket(){TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){}}
+// A sign-up remembered on this phone may no longer work (one from before email codes). The servers then answer 401.
+// It is checked once when the app opens, at no cost (asking for a picture that does not exist: 404 = the ticket works),
+// so the customer meets the sign-up before the questions, not at the very end.
+function checkTicket(){if(!LIVE||!TICKET)return;const t=TICKET;fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:t,fetch:uuid()})}).then(r=>{if(r.status===401&&TICKET===t){dropTicket();stash()}}).catch(()=>{})}
+function reJoin(back){dropTicket();S.back=back;toast('רגע, צריך לאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join')} // a 401 that slipped past the check
 function needJoin(next){if(signedUp())return false;S.back=next;go('join');return true}
 function afterJoin(b){if(b==='chat'||b==='analyze'){go('guests');startClear();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
 async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phone=t;if(!v){toast('הקלידו מייל כדי להמשיך');$('em').focus();return}if(!t){S.user=null;toast('הקלידו טלפון כדי להמשיך');$('ph').focus();return}
@@ -942,7 +948,7 @@ async function realistic(again){ // again: the customer asked for another take o
     const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();
     S.job='';
     if(r.status===429)VZ.err='הגענו למכסת ההדמיות להיום. נסו שוב מחר.';
-    else if(r.status===401)VZ.err='צריך להירשם כדי ליצור הדמיה. חזרו להתחלה והירשמו.';
+    else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
     else if(r.status===422)VZ.err='המנוע לא מעבד את הצילום הזה. אם יש בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.';
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='משהו השתבש בדרך. נסו שוב.';
     else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key}
@@ -1166,6 +1172,7 @@ const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':
 async function chatTurn(finish){ // one step: the next question with its tappable answers, or the finished choice
   let place;if(S.photo){try{place=await(CH.place||(CH.place=jpegOf(S.photo,768)))}catch(e){}}
   const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:AbortSignal.timeout(15000)});
+  if(r.status===401){reJoin('chat');throw 0}
   if(!r.ok)throw 0;return r.json();
 }
 function openChat(){CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.seen=S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.run=Date.now();
@@ -1367,7 +1374,7 @@ async function placeOrder(){
   if(window.CaesarSpec)S.order.spec=specNow(S.order);
   go('done');
 }
-render();
+render();checkTicket();
 // warm the cache so swapping a chair or a table is instant
 const warm=[];setTimeout(()=>{for(const u of[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'venue.jpg']){const im=new Image();im.src=u;warm.push(im)}},300); // kept in memory so a swap never flashes
 </script>
