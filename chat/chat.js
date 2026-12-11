@@ -108,7 +108,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
 const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
 function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
   const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),ts=CH.a.filter((a,i)=>a!==NOSKIP&&!['lay','place'].includes(CH.qs[i][2])).join(' '); // the style the customer tapped wins; the place answer ("בחצר") never picks a style
-  const k=styleKeyOf(ansOf('style'))||styleKeyOf(ts)||(/חברה|עובדים|צוות/.test(t)?'business':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x={...v.x};
+  const pk=styleKeyOf(ansOf('style'))||styleKeyOf(ts),k=pk||(/חברה|עובדים|צוות/.test(t)?'business':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x=pk?{...v.x}:{};
   if(/קוקטייל|עומדים|cocktail|standing/i.test(t)||['mixed','standing'].includes(seatingOf(ansOf('seating')))){x.hibar=true;x.sofa=true}if(/בר משקאות|drinks? bar/i.test(t))x.bar=true;if(/לאונג|פינת ישיבה|lounge/i.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
   if(/צל|שמשי|shade|umbrella/i.test(t)||((changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place')))==='outdoor'&&(changedTo(timeOf,false,'when')||timeOf(ansOf('when')))!=='evening'&&(changedTo(seasonOf,false,'when')||seasonOf(ansOf('when')))!=='winter'))x.umb=true;
   const tb=/אבירים|knight/i.test(t)?'tb-knight':/עגול|round table/i.test(t)?'tb-round':v.table;
