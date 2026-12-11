@@ -765,13 +765,16 @@ function makePlan(v){ // turn Claude's answer into table positions; null when th
       span=y=>[Math.max(1,edge(fl,nl,y)),Math.min(99,edge(fr,nr,y))];
     const beside=(r,wM,side,off=0)=>{const w=wM*ppm(r.y),[L,R]=span(r.y),half=r.n*r.sp/2+.14*r.w,x=r.cx+side*(half+.2*r.w+off*ppm(r.y)+w/2);return x-w/2>=L&&x+w/2<=R?[x,r.y,w]:null};
     // Prefer a row a little way back; if its sides are full, give up one or two of its tables to make room.
+    // Seating comes first: no piece below takes a table if that lowers how many guests the place takes (at most MAXG);
+    // a piece with no room is left out and the rep's note names it.
+    const seats=()=>rows.reduce((a,r)=>a+r.n,0)*SEATS,room=Math.min(MAXG,seats());
     let bar=null,sofa=null,hibar=null;const HB=1.9; // the bar-height table with its stools stands just outside the bar
     all3:for(const give of[0,1,2,3])for(const i of[1,2,3,0]){const r=rows[i];if(!r||r.n-give<1)continue;
-      const keep=r.n;r.n-=give;const b=beside(r,BAR,-1),so=beside(r,SOFA,1),hb=beside(r,HB,-1,BAR+.45);
+      const keep=r.n;r.n-=give;if(give&&seats()<room){r.n=keep;continue}const b=beside(r,BAR,-1),so=beside(r,SOFA,1),hb=beside(r,HB,-1,BAR+.45);
       if(b&&so&&hb){bar=b;sofa=so;hibar=hb;break all3}
       r.n=keep}
     if(!hibar)search:for(const give of[0,1,2])for(const i of[1,2,3,0]){const r=rows[i];if(!r||r.n-give<1)continue;
-      const keep=r.n;r.n-=give;const b=beside(r,BAR,-1),so=beside(r,SOFA,1);
+      const keep=r.n;r.n-=give;if(give&&seats()<room){r.n=keep;continue}const b=beside(r,BAR,-1),so=beside(r,SOFA,1);
       if(b&&so){bar=b;sofa=so;break search}
       r.n=keep}
     if(!bar||!sofa){ // no room at the sides: stand them behind the last row
@@ -784,9 +787,7 @@ function makePlan(v){ // turn Claude's answer into table positions; null when th
     }
     // The bar-height table stands beside another row, or just outside the bar or the sofa; never where it would touch them.
     const clear=c=>c&&[bar,sofa].every(o=>!o||Math.abs(o[1]-c[1])>.5||Math.abs(o[0]-c[0])>(o[2]+c[2])/2+.3*ppm(c[1]));
-    // A row behind the front one may give up a table or two for it, but only while the place still seats as many guests
-    // as it did with the bar and sofa standing: a wide place never says 'no room' for it, and it never costs a guest a seat.
-    const seats=()=>rows.reduce((a,r)=>a+r.n,0)*SEATS,room=Math.min(MAXG,seats());
+    // A row behind the front one may give up a table or two for it, under the same seating-first rule.
     hb:for(const give of[0,1,2])for(const i of[2,1,3,0,4]){const r=rows[i];if(!r||r.n-give<1||(give&&i===0))continue;const keep=r.n;r.n-=give;
       if(give&&seats()<room){r.n=keep;continue}
       for(const side of[1,-1]){const c=beside(r,HB,side);if(clear(c)){hibar=c;break hb}}r.n=keep}
