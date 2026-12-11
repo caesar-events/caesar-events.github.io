@@ -486,7 +486,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    for(let i=0;i<16&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?vm.runInContext('NOSKIP',h.ctx):ans[t]&&!used[t]?ans[t]:next()[1][0]);used[t]=1;await idle(h)}
    return h};
   let h=await go('חינה',{food:'קייטרינג'});
-  assert.ok(h.els.chat.innerHTML.includes('הבנתי שיש קייטרינג. איך הם מגישים?'),'"קייטרינג" is asked once more, in its own words');assert.ok(h.ctx.S.event.food,'and then answered');
+  assert.ok(h.els.chat.innerHTML.includes('הבנתי שיש קייטרינג. איך הם מגישים?'),'"קייטרינג" is asked once more, in its own words');assert.equal(h.els.chat.innerHTML.split('איך מגישים את האוכל?').length-1,1,'and the plain food question is not asked right after it');assert.ok(h.ctx.S.event.food,'and then answered');
   h=await go('חינה',{place:'דלג'});
   assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נמשיך'),'"skip" gets a kind word');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
   assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');}
