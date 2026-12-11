@@ -88,6 +88,8 @@ await t('customer copy speaks to the customer and hides the rule ids', ()=>{
   assert.ok(h.includes('בחרתם') && !h.includes('הלקוח ביקש'));
   assert.ok(h.includes('לאישורכם') && h.includes('הוספנו'));
   assert.ok(!h.includes('alt.lounge'));
+  const c=customerEmail({...eng,lines:[{id:'tablecloth',name:'מפה',q:3,reason:'מפה לכל שולחן, לבקשת הלקוח',origin:'auto'}]},'').html;
+  assert.ok(c.includes('מפה לכל שולחן') && !c.includes('לבקשת הלקוח'), 'tablecloth reason speaks to the customer');
 });
 
 await t('over 100 guests: subject, banner and crm flag', async()=>{
@@ -117,7 +119,7 @@ await t('customer copy shows tableware as one line; rep copy keeps every piece',
 await t('customer name: shown and escaped in the rep email, in its subject, and in the CRM payload; absent stays absent', async()=>{
   const named={...spec,customer:{...spec.customer,name:'דנה <b>כהן</b>'}};
   const m=repEmail(named,'');
-  assert.ok(m.html.includes('שם: <b>דנה &lt;b&gt;כהן&lt;/b&gt;</b>'));
+  assert.ok(m.html.includes('שם: דנה &lt;b&gt;כהן&lt;/b&gt;<br>'));
   assert.ok(m.subject.includes('דנה <b>כהן</b>'));
   assert.equal(crmPayload(named).customer.name,'דנה <b>כהן</b>');
   assert.ok(!repEmail(spec,'').html.includes('שם: '));
@@ -217,6 +219,14 @@ await t('holiday: the chat\'s holiday name shows with the event kind in the subj
   assert.equal(kindText({eventType:'חג',holiday:'חג סוכות'}),'חג סוכות');
   assert.equal(kindText({holiday:'חנוכה'}),'חג חנוכה');
   assert.equal(kindText({eventType:'יום הולדת'}),'יום הולדת');
+});
+
+await t('customer name: optional, on top of the rep email and in the crm', async()=>{
+  const s3={...spec,customer:{...spec.customer,name:'דנה <b>'}};
+  const m=repEmail(s3,'');
+  assert.ok(m.html.includes('לחזור לדנה &lt;b&gt;:') && m.html.includes('שם: דנה &lt;b&gt;'));
+  assert.equal(crmPayload(s3).customer.name,'דנה <b>'); assert.equal(crmPayload(spec).customer.name,null);
+  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:') && !repEmail(spec,'').html.includes('שם: '));
 });
 
 console.log(`deliver: ${n} tests passed`);

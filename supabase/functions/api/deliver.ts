@@ -20,7 +20,7 @@ export type Spec = {
   orderId: string; no: string; createdAt?: string;
   guests: number; date: string; address: string; area: string; areaName: string;
   style: string | null; layout: string; note: string; lines: Line[]; viz: string;
-  customer: { email: string; phone: string; verified?: boolean; name?: string }; // verified: proved the address is theirs; name: optional, as typed at checkout
+  customer: { email: string; phone: string; verified?: boolean; name?: string }; // verified: the customer proved the address is theirs; name: optional, as typed at sign-up
   userId?: string;                                      // the customer's id: pictures are kept in viz/<userId>/
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   holiday?: string;                                     // which holiday, when the event is a holiday meal (e.g. "פסח"), from the chat
@@ -152,7 +152,7 @@ function customerLines(lines: Line[]): Line[] {
 const ROW = "padding:8px 0;border-bottom:1px solid #E6E2DB;vertical-align:top";
 const TAG = "font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px";
 function itemRows(lines: Line[], forRep: boolean) {
-  return lines.map((l) => `<tr><td style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${forRep && l.rule ? ` <span style="color:#6B6863;font-size:11px">${esc(l.rule)}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason))}</div>` : ""}</td><td style="${ROW};text-align:left;white-space:nowrap;padding-inline-start:12px">${esc(qtyText(l))}</td></tr>`).join("");
+  return lines.map((l) => `<tr><td style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${forRep && l.rule ? ` <span style="color:#6B6863;font-size:11px">${esc(l.rule)}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}</td><td style="${ROW};text-align:left;white-space:nowrap;padding-inline-start:12px">${esc(qtyText(l))}</td></tr>`).join("");
 }
 const wrap = (inner: string) => `<div dir="rtl" lang="he" style="font-family:Heebo,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1F1F1F;max-width:600px;margin:0 auto;padding:8px">${inner}</div>`;
 const table = (rows: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px">${rows}</table>`;
@@ -172,7 +172,7 @@ export function repEmail(s: Spec, picture: string) {
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b><br>${esc([kindText(s), `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
-<p style="margin:0 0 18px">${s.customer.name ? `שם: <b>${esc(s.customer.name)}</b><br>` : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
+<p style="margin:0 0 18px">${s.customer.name ? "שם: " + esc(s.customer.name) + "<br>" : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
 <p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${kindText(s) ? "<br>סוג האירוע: " + esc(kindText(s)) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
 <h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>

@@ -235,8 +235,9 @@ async function order(b: Record<string, unknown>, source: string) {
   if (address.length < 5) return json({ error: "address" }, 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
   const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
-  const note = text(o.note, 300), name = text(o.customer_name, 60);
+  const note = text(o.note, 300);
   const plan = checkPlanPng(o.plan_png); // the seating diagram as a picture for the rep; anything else is dropped
+  const name = text(o.name, 60) || text(o.customer_name, 60); // optional, from the sign-up screen (older clients: customer_name); travels with the order to the rep and the CRM
   const layout = o.layout === "bar" || o.layout === "long" ? o.layout as string : "";
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
   let lines: Record<string, unknown>[] = [];
