@@ -1376,7 +1376,7 @@ function finishChat(d){
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||ansOf('style')||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
   const g=changedGuests();if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0} // "בעצם יגיעו מאה ועשרים איש"
-  S.event=eventProfile(CH.read);const dt=dateIn(CH.a.join(' . '));if(dt)S.date=dt; // a date typed in the chat fills the order form's date
+  S.event=eventProfile(CH.read);const dt=dateIn(CH.a.join(' . '));if(dt){S.date=dt;S.dateChat=true} // a date typed in the chat fills the order form's date
   stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length,date:!!dt});
   CH.busy=false;if(S.note&&chatOpen()){CH.done=wishReplies();drawChat();return} // the customer wrote a request: say what happened to each part, then they go on
   chatGoOn();
