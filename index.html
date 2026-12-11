@@ -701,7 +701,11 @@ function hideToast(){const t=$('toast');if(!t)return;clearTimeout(toastT);t.clas
 function pictured(){
   const p=S.pick,c={};
   if(S.layout==='bar')c.hibar=nBar();else{c[p.table]=nTables();c[p.chair]=nChairs()} // a light standing event has high tables only
-  for(const k of EXTRAS)if(p.x[k]&&fits(k)&&!(k in c))c[k]=engQ(k)||1; // as many as the engine lists, so the screen and the spec show one number
+  for(const k of EXTRAS){ // as many as the engine lists, so the screen and the spec show one number
+    if(p.x[k]===false||!fits(k)||(k in c))continue; // the customer took it out, or it has no floor in their photo
+    const on=ENG_OK?engQ(k)>0||(p.x[k]===true&&!!(S.xMine||{})[k]):!!p.x[k]; // the engine decides: a style piece it dropped (an umbrella at night) stays out unless the customer tapped it
+    if(on)c[k]=engQ(k)||1;
+  }
   if(S.add.cloth&&S.layout!=='bar'&&!P[p.table].cl)c.cloth=nTables(); // a table that comes with its own cloth (the round one) needs none on top
   return c;
 }
@@ -1159,7 +1163,7 @@ const ITEM_PRICES=false; // prices per product are hidden; the order still shows
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
 const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?nSets():TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
 const engAdded=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return!!l&&l.origin==='auto'}; // the engine (or the style) put it in the spec, the customer did not tap it
-const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]||(S.pick.x[id]!==false&&engAdded(id)):id==='dish'?dishOn():!!S.add[id];
+const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]||(ENG_OK&&S.pick.x[id]!==false&&engQ(id)>0):id==='dish'?dishOn():!!S.add[id];
 const thumb=id=>P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="" loading="lazy" decoding="async">`:`<span class="gl">${GLYPH[id]}</span>`;
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
   closeSheet();
