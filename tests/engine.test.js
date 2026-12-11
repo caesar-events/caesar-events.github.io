@@ -165,4 +165,21 @@ t('UX round 6: the bins reason names only the stations in the list', () => {
     assert.equal(r.includes('בר משקאות'), hasBar, JSON.stringify(ev) + ': ' + r);
   }
 });
+t('UX round 7: a style umbrella, heater or fan is added only when its own rule fits the event', () => {
+  const has = (o, id) => o.lines.some(l => l.id === id);
+  const greek = { kind: 'mitzvah', food: 'buffet', season: 'summer', setting: 'outdoor', style: 'יווני' };
+  // evening: the style's umbrella stays out
+  const eve = E.compute({ guests: 45, event: { ...greek, time: 'evening' }, table: 'tb-oak', chair: 'ch-nap', want: ['umb'], mine: [] });
+  assert.ok(!has(eve, 'umb'), 'no umbrella at an evening event');
+  assert.ok(!eve.removed.some(r => r.id === 'umb'), 'not shown as removed at the customer\'s request');
+  // indoor: no umbrella either
+  assert.ok(!has(E.compute({ guests: 45, event: { ...greek, time: 'day', setting: 'indoor' }, want: ['umb'], mine: [] }), 'umb'));
+  // daytime outdoors: the umbrella is there
+  assert.ok(has(E.compute({ guests: 45, event: { ...greek, time: 'day' }, want: ['umb'], mine: [] }), 'umb'));
+  // a heater variant from the style in summer stays out; a fan variant in summer stays in
+  const sum = E.compute({ guests: 45, event: { ...greek, time: 'evening' }, want: ['heater-flame', 'fan-retro'], mine: [] });
+  assert.ok(!has(sum, 'heater-flame') && has(sum, 'fan-retro'));
+  // the customer's own tap always stays
+  assert.ok(has(E.compute({ guests: 45, event: { ...greek, time: 'evening' }, want: ['umb'], mine: ['umb'] }), 'umb'));
+});
 console.log(n, 'tests passed');
