@@ -9,7 +9,7 @@
 <script src="../engine.js"></script><script src="../viz.js"></script><script src="../seatplan.js"></script>
 <script>
 const est=(t,size,bold)=>t.length*size*(bold?0.6:0.56);
-const png=(sp)=>new Promise(res=>{const k=CaesarSeatPlan.pngScale(sp.width,sp.height),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(sp.width*k);c.height=Math.round(sp.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res({len:(c.toDataURL('image/png').split(',')[1]||'').length,w:c.width,h:c.height})};im.onerror=()=>res({len:-1});im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sp.svg)});
+const png=(sp)=>new Promise(res=>{const im=new Image();im.onload=()=>{let last={len:-1},tries=0;for(const k of CaesarSeatPlan.pngScales(sp.width,sp.height)){tries++;const c=document.createElement('canvas');c.width=Math.round(sp.width*k);c.height=Math.round(sp.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);last={len:(c.toDataURL('image/png').split(',')[1]||'').length,w:c.width,h:c.height,tries};if(last.len<480000)break}res(last)};im.onerror=()=>res({len:-1});im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sp.svg)});
 Promise.all([fetch('../rules.json').then(r=>r.json()),fetch('../catalog.json').then(r=>r.json())]).then(async([r,c])=>{
   CaesarEngine.use(r,c);let worstText={ratio:0},worstPng={len:0},n=0,over=0;const box=document.getElementById('box');
   for(const kind of ['wedding','company','brit','family'])for(const seating of ['full','mixed'])for(const layout of ['rows','long','bar'])for(const table of ['tb-oak','tb-round'])for(const g of [10,100,250,500]){

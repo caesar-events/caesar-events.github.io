@@ -57,6 +57,8 @@ function check(r, tag, fails) {
   // the phone turns it into a PNG at k = min(2, 1200/width, 3800/height); the server keeps 200-2400 x 100-4000
   const k = S.pngScale(W, H), pw = Math.round(W * k), ph = Math.round(H * k);
   if (pw < 200 || pw > 2400 || ph < 100 || ph > 4000) bad(`picture size ${pw}x${ph}`);
+  for (const s2 of S.pngScales(W, H)) if (W * s2 < 200 || H * s2 < 100 || W * s2 > 2400 || H * s2 > 4000) bad(`smaller picture size ${W * s2}x${H * s2}`);
+  if (S.pngScales(W, H).length < 3) bad(`too few smaller sizes to try: ${W}x${H}`);
   return { W, H, pw, ph };
 }
 
