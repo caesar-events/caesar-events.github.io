@@ -30,6 +30,8 @@
 
 הקבצים עוברים לתיקיות האלה בהדרגה. המפה המלאה, קובץ אחר קובץ, נמצאת ב-`docs/structure.md`.
 
+מפתח שמקבל את הפרויקט מתחיל ב-`docs/handover.md`: איך החלקים מתחברים, מסד הנתונים, שמות הסודות, העלאה ומה עוד פתוח.
+
 ### איך מריצים את הבדיקות
 
 ```
@@ -102,6 +104,8 @@ Static site, no build step, no dependencies. Server code runs as Supabase Edge F
 | `docs/` | team contract (`contract.md`), folder plan (`structure.md`) |
 
 Files move into these folders step by step; `docs/structure.md` maps every file to its new home.
+
+A developer taking this over starts with `docs/handover.md`: how the parts fit, the database, secret names, deploying and what is still open.
 
 ### Running the tests
 
