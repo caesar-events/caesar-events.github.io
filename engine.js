@@ -99,11 +99,11 @@
     const rt = R.ratios;
     if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
     else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
-    if (matches(rt.bar.when, ev)) add(byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים`, 'ratios.bar');
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים`, 'ratios.bar');
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
-    add('bin', bins, bins > q(rt.bin) ? 'פח עץ ליד כל מזנון ובר משקאות' : `פח לכל ${rt.bin.per} אורחים, גם ליד כל מזנון ובר`, 'ratios.bin');
+    add('bin', bins, bins > q(rt.bin) ? 'פח עץ ליד כל מזנון ובר משקאות' : `פח לכל ${rt.bin.per} אורחים: ליד כל מזנון ובר, ועוד ברחבי האירוע`, 'ratios.bin');
     if (matches(rt.umb.when, ev)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb');
     if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `חורף בחוץ: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
     if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `קיץ: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');

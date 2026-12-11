@@ -80,13 +80,13 @@ Groups, in display order: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfo
 them as-is, and the order is this list.
 
 ## Rules in use (rules.json, from the CEO's final answers, questionnaire closed 11.12)
-- Seat %: full meal 100, bar/bat mitzvah 95, company/cocktail 80, reception 70, home 70. Kind → profile map in rules.json.
+- Seat %: full meal 100, bar/bat mitzvah 95, company/cocktail 70 (his company kit; the table said 80), reception 70, home 70. Kind → profile map in rules.json.
   `seating:"full"` forces 100; `"standing"` forces the reception profile (70). Layout `bar` = high bar tables only.
 - Diners per table: oak 10, wild oak 10, X 12, oval 10, round 160 10, Louis 160 10, Louis 120 6.
 - Spare: 5% on chairs and tableware (not on tables).
 - Alternative seating (the guests not at tables): 1 lounge corner (sofa + pair of armchairs + side tables) per 20,
   1 high bar table per 10, 4 bar stools per bar table (1 per 2.5 guests).
-- Buffet 1 per 10 guests (only when food = buffet; "light" = 1 buffet); bins 1 per 10 guests and at least one wooden bin next to every buffet and drinks bar; drinks bar 1 per 20;
+- Buffet 1 per 10 guests (only when food = buffet; "light" = 1 buffet); bins 1 per 5 guests (1 per 10 at the buffets plus the extra ones in his kits) and at least one wooden bin next to every buffet and drinks bar; drinks bar 1 per 20, none for kind `family` (his home and family-meal kits have none);
   reception table 1 per event; umbrella 1 per 5 guests (outdoor, daytime, not winter); heater 1 per 5 (outdoor, winter);
   fan 1 per 5 (summer); tableware per diner: 3 plates, 2 forks (one is the cake fork/teaspoon), 1 knife, 2 cups, 1 napkin.
 - Up to 30 guests everyone sits at tables (the CEO's 20- and 30-guest kits). If fewer than 5 guests would be left
@@ -96,6 +96,7 @@ them as-is, and the order is this list.
   tableware = "yes"; otherwise it comes back optional. `"no"` leaves it out. Plate models stay with the rep.
 - Max 100 guests: output `over_max: true` above that, plus a Hebrew note; the chat should hand such requests to the rep.
 - No tablecloth on oak, bar/café tables, buffets, bars; plate tables need one; default cloth linen.
+- `rules.kit_overrides` lists the numbers aligned to his kits on Noam's request; tools/rules-from-brief.mjs keeps them.
 - `rules.kits` holds the CEO's base packages (mitzvah 20, home 30, meal 50, company 100) for the chat to offer or
   check against; the engine does not compute from them.
 - Buffet and bar model follow the style (CEO): all-white → white, boho/rustic → rustic, Greek → Greek. Default: white wash buffet, rustic bar.
