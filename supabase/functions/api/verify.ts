@@ -59,11 +59,11 @@ export async function tryCode(st: CodeStore, email: string, typedHash: string, n
 
 export function codeEmail(code: string) {
   const subject = `קוד האימות שלכם לקיסר אירועים: ${code}`;
-  const html = `<div dir="rtl" lang="he" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1f1f1f;max-width:520px;margin:0 auto;padding:8px">
-<p style="margin:0 0 6px;color:#8a6a45;font-weight:bold">קיסר אירועים</p>
+  const html = `<div dir="rtl" lang="he" style="font-family:Heebo,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1F1F1F;max-width:520px;margin:0 auto;padding:8px">
+<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;padding-right:10px">קיסר אירועים</span></p>
 <p style="margin:0 0 12px">זה הקוד שלכם לאפליקציה:</p>
-<p style="margin:0 0 12px;font-size:32px;font-weight:bold;letter-spacing:6px" dir="ltr">${code}</p>
+<p style="margin:0 0 12px;padding:14px 0;background:#F3ECE2;border-radius:14px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:6px;color:#1F1F1F" dir="ltr">${code}</p>
 <p style="margin:0 0 12px">הוא תקף ל-${CODE_MINUTES} דקות.</p>
-<p style="margin:0;color:#77736c;font-size:13px">לא ביקשתם קוד? אפשר להתעלם מהמייל הזה, ולא יקרה כלום.</p></div>`;
+<p style="margin:0;color:#6B6863;font-size:13px">לא ביקשתם קוד? אפשר להתעלם מהמייל הזה, ולא יקרה כלום.</p></div>`;
   return { subject, html, text: `קוד האימות שלכם לקיסר אירועים: ${code}. הוא תקף ל-${CODE_MINUTES} דקות. לא ביקשתם? אפשר להתעלם.` };
 }
