@@ -74,7 +74,7 @@ const WISH_LEAD=/^(?:ו?(?:גם|עוד|בנוסף|כמו כן)\s+|ו(?=[א-ת]{2
 const WISH_WHO=/אורח|אנשים|מוזמנ|ילדים|תינוק|מבוגר|קשיש|זקנ|סבא|סבתא|הורים|נכה|נכים|כיסא גלגלים|כסא גלגלים|הליכון|נגישות|נגיש|guests|people|kids|children|elderly|old(?:er)? (?:people|guests)|wheelchair/i; // a part about who is coming, not a thing to bring
 const VAV_WORD=/^ו(?:רוד|ילון|ואז|יטרינ|ינטג|ייב|ידאו)/; // words that start with ו and are not "and"
 function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one
-  const out=[];for(let p of String(t||'').split(/[,;\n]+|\.(?!\d)|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
+  const out=[];for(let p of String(t||'').replace(/\s+(?=שאלה מהשיחה:)/g,'\n').split(/[,;\n]+|\.(?!\d)|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
    for(const [k,w] of p.trim().split(/\s+(?=ו[א-ת]{2})/).entries()){let x=w.trim();if(!x)continue;
     if((VAV_WORD.test(x)||NUMW[x.split(/\s/)[0].slice(1)]!=null)&&out.length&&k>0){out[out.length-1]+=' '+x;continue} // "שולחן ורוד" and "מאה ועשרים" stay one part
     if(/^ו?לא\s/.test(x)&&out.length){out[out.length-1]+=', '+x;continue} // "לא בחוץ" belongs to the part before it

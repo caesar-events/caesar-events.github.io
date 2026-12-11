@@ -457,6 +457,23 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   h=await go('חינה',{when:'בחורף, ביום לפני החתונה'});assert.ok(!h.els.chat.innerHTML.includes('את מועד ההובלה'),'"ביום לפני החתונה" is a when-answer, not a delivery question');assert.equal(h.ctx.S.event.season,'winter');
   h=await go('חינה',{food:'מזנון?'});assert.equal(h.ctx.S.event.food,'buffet','a question mark on a real answer is still the answer');assert.ok(!h.ctx.S.note,'and nothing goes to the representative');}
  ok('UX round 8: a later place correction is said back, delivery and other questions go to the representative');
+ // 6q. UX round 9: children and friends are a guest count, a correction at another question asks that question again, and every question to the representative is marked once with no "?." in between
+ {const go=async(first,ans,guests)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=guests||30;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(first);await idle(h);const used={};
+   for(let i=0;i<14&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):ans[t]&&!used[t]?ans[t]:next()[1][0]);used[t]=1;await idle(h)}
+   return h};
+  let h=await go('יום הולדת לילדים בבית, בערך 60 ילדים',{});assert.equal(h.ctx.S.guests,60,'"60 ילדים" is a guest count');
+  h=await go('מסיבה עם 40 חברים',{});assert.equal(h.ctx.S.guests,40,'"40 חברים" too');
+  h=await go('אירוח משפחתי ל-10 משפחות',{});assert.equal(h.ctx.S.guests,30,'"10 משפחות" is not 10 guests');
+  h=await go('יום הולדת 6 לבן שלי',{place:'בחוץ, בחצר או בגינה',food:'בעצם זה בפנים, בסלון'});
+  assert.equal(h.ctx.S.event.setting,'indoor');assert.ok(h.els.chat.innerHTML.includes('הבנתי שהאירוע בפנים, ועדכנתי את זה.'),'the correction is said back');
+  assert.ok(h.ctx.S.event.food,'and the food question is asked again and answered');
+  h=await go('חינה',{food:'בעצם יגיעו 60 אורחים'});assert.equal(h.ctx.S.guests,60);assert.ok(h.ctx.S.event.food,'a new count at the food question asks the food question again');
+  h=await go('חינה',{food:'כמה זה עולה בערך?',wish:'אתם יכולים להביא את הציוד יום לפני?'});
+  assert.equal(h.ctx.S.note,'שאלה מהשיחה: אתם יכולים להביא את הציוד יום לפני? שאלה מהשיחה: כמה זה עולה בערך?','both questions are marked, with no "?." between them');
+  assert.ok(plain(h.ctx.CH.done).every(x=>!x.includes('שאלה מהשיחה')),'the customer sees them without the mark: '+plain(h.ctx.CH.done).join(' | '));
+  assert.equal(plain(h.ctx.CH.done).length,2,'one line for each question');}
+ ok('UX round 9: children count as guests, a correction asks the question again, questions marked once');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
