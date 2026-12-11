@@ -13,7 +13,7 @@ Other workstreams build against this file. If you need a change, ask through the
 
 ## Call
 In index.html (branch engine-catalog) the app already wires it: `caesarList()` (also `window.caesarList`) returns the
-output below for the current state (S.guests, S.event, S.pick, S.add.cloth, removed extras), or `null` until rules
+output below for the current state (S.guests, S.event, S.pick, S.add.cloth, removed extras as off, picked extras as want), or `null` until rules
 load. The spec page and the delivery to the rep should call `caesarList()`; the visualization should draw the
 `pictured:true` lines. Direct use:
 ```js
@@ -41,6 +41,8 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
   cloth: false,               // customer asked for cloths on every table (S.add.cloth)
   tableware: "ask",           // "yes" | "no" | "ask" (default "ask": optional:true, except food "served" adds it)
   off: ["umb"],               // ids the customer removed; engine leaves them out and says so in removed[]
+  want: ["sofam","arm"],       // ids the customer asked for in words (S.pick.x true): at least 1 of each, origin "picked";
+                              // a lounge item in want swaps low seating back to the sofa corner. off wins over want.
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it
 }
 ```

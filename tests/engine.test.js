@@ -86,4 +86,11 @@ t('origin, removed names and top-level aliases for the spec page', () => {
   assert.ok(o.removed.find(r => r.id === 'sofam').name);
   assert.equal(o.event_type, 'family'); assert.equal(o.seated_guests, o.seated); assert.equal(o.reserve_pct, 5);
 });
+t('customer asks for a sofa corner at a brit', () => {
+  const o = E.compute({ guests: 60, event: { kind: 'brit' }, want: ['sofam', 'arm'] });   // home 70% = 42, 18 alt
+  assert.equal(qty(o, 'sofam'), 1); assert.equal(qty(o, 'arm'), 1); assert.equal(qty(o, 'pouf'), 0);
+  assert.equal(o.lines.find(l => l.id === 'sofam').origin, 'picked');
+  const s = E.compute({ guests: 20, event: { kind: 'brit' }, want: ['sofam', 'umb'], off: ['umb'] }); // all seated, umb removed wins
+  assert.equal(qty(s, 'sofam'), 1); assert.equal(qty(s, 'umb'), 0);
+});
 console.log(n, 'tests passed');

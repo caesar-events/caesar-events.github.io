@@ -30,9 +30,10 @@
     const R = RULES, ev = Object.assign({}, input.event || {});
     const guests = Math.max(1, Math.min(1000, Math.round(+input.guests || 0) || 1));
     const off = new Set(input.off || []), fits = input.fits || {};
+    const want = (input.want || []).filter(id => CAT[id] && !off.has(id));
     const lines = [], removed = [], assumptions = [];
     const spare = 1 + (R.spare_pct || 0) / 100;
-    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]));
+    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want));
 
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
@@ -86,7 +87,7 @@
       if (extra > 0) add(bt.stool, extra, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
     } else if (alt > 0) {
       const corners = up(alt / lc.per);
-      const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind);
+      const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(id => id in lc.items);
       for (const [id, q] of Object.entries(low ? R.lounge_low.items : lc.items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
       const n = up(alt / bt.per);
       add(bt.table, n, `שולחן בר לכל ${bt.per} אורחים שלא ליד שולחן (${alt})`, 'bar_table');
@@ -109,6 +110,9 @@
     if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `קיץ: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
     if (!ev.season) assumptions.push('לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.');
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
+
+    // 4b. what the customer asked for in words: at least one of each
+    for (const id of want) if (!lines.some(l => l.id === id)) add(id, 1, 'הלקוח ביקש', 'want');
 
     // 5. tablecloths
     if (tables > 0) {
