@@ -12,7 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { type Channel, type Deps, deliver, repList, type Spec } from "./deliver.ts";
-import { canResend, check, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, newCode, same } from "./verify.ts";
+import { canResend, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, type CodeStore, MAX_TRIES, newCode, same, tryCode } from "./verify.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -156,16 +156,22 @@ async function join(b: Record<string, unknown>, source: string) {
 async function verify(b: Record<string, unknown>, source: string) {
   const email = text(b.email, 120).toLowerCase(), code = text(b.code, 6);
   if (!/^\d{6}$/.test(code)) return json({ error: "code" }, 400);
-  const got = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", email).limit(1);
-  if (got.error) return json({ error: "server" }, 500);
-  const row = (got.data?.[0] as CodeRow) || null;
-  const v = check(row, await hmac("mailcode:" + email + ":" + code));
+  const st: CodeStore = {
+    get: async (e) => {
+      const g = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", e).limit(1);
+      if (g.error) throw new Error("code read failed");
+      return (g.data?.[0] as CodeRow) || null;
+    },
+    claim: async (e, tries) => {
+      const c = await db.from("email_codes").update({ tries: tries + 1 }).eq("email", e).eq("tries", tries).lt("tries", MAX_TRIES).select("email");
+      if (c.error) throw new Error("code claim failed");
+      return !!c.data?.length;
+    },
+  };
+  const { v, row } = await tryCode(st, email, await hmac("mailcode:" + email + ":" + code));
   if (v === "locked") return json({ error: "tries" }, 429);
-  if (v === "expired") return json({ error: "code" }, 400);
-  if (v === "wrong") {
-    await db.from("email_codes").update({ tries: row!.tries + 1 }).eq("email", email).eq("tries", row!.tries);
-    return json({ error: "code" }, 400);
-  }
+  if (v === "expired" || v === "wrong") return json({ error: "code" }, 400);
+  if (v === "busy") return json({ error: "busy" }, 409); // another guess for this address was being checked
   await db.from("email_codes").delete().eq("email", email);
   const phone = row!.phone || "";
   let id: string | null = null;
