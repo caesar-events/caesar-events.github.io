@@ -131,20 +131,22 @@
     ].filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
     return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>המפרט לאירוע${spec.no ? ' · ' + esc(spec.no) : ''} · קיסר אירועים</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#1f1f1f;margin:0;padding:28px;line-height:1.5;max-width:760px;margin-inline:auto}
-.k{color:#8a6a45;font-weight:bold;margin:0}h1{font-size:26px;margin:4px 0 14px}
-.f{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;background:#f5f1ea;border-radius:14px;padding:14px 18px;margin:0 0 18px}
-.f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e6e1d8;padding:4px 0}.f span{color:#77736c}
-img{width:100%;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#77736c;font-size:12.5px;margin:0 0 18px}
-table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #e6e1d8;vertical-align:top}
-th{text-align:start;font-size:13px;color:#8a6a45;padding:14px 0 2px;border-bottom:1px solid #e6e1d8}td.q{text-align:left;white-space:nowrap;padding-inline-start:16px}.r{color:#77736c;font-size:13px}
-.b{display:inline-block;font-size:11px;background:#efe3d2;color:#6b4f2f;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #6b4f2f}
-h2{font-size:17px;margin:0 0 6px}.s{color:#77736c;font-size:12.5px;margin-top:22px}
-.p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;padding:12px 22px;background:#1f1f1f;color:#fff;cursor:pointer}
+*{box-sizing:border-box}body{font-family:Heebo,Arial,Helvetica,sans-serif;color:#1F1F1F;margin:0;padding:28px;line-height:1.5;max-width:760px;margin-inline:auto}
+.k{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding-bottom:12px;border-bottom:2px solid #B18E66}.k b{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:3px;color:#1F1F1F;direction:ltr}.k span{color:#7E6039;font-weight:700;font-size:14px;padding-inline-start:10px;border-inline-start:1px solid #D3CEC5}
+h1{font-size:26px;font-weight:800;margin:14px 0 14px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;background:#F3ECE2;border-radius:14px;padding:14px 18px;margin:0 0 18px}
+.f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E6E2DB;padding:4px 0}.f span{color:#6B6863}
+img{width:100%;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
+table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #E6E2DB;vertical-align:top}
+th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:left;white-space:nowrap;padding-inline-start:16px}.r{color:#6B6863;font-size:13px}
+.b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
+h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
+.p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
 @media print{body{padding:0}button{display:none}}
 </style></head><body>
-<p class="k">קיסר אירועים</p><h1>המפרט לאירוע שלכם</h1>
+<p class="k"><b>CAESAR</b><span>קיסר אירועים</span></p><h1>המפרט לאירוע שלכם</h1>
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="הדמיה של האירוע"><p class="cap">ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ''}
 <h2>הציוד</h2><table>${rows}</table>
