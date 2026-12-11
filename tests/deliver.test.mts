@@ -103,9 +103,11 @@ await t('over 100 guests: subject, banner and crm flag', async()=>{
 
 await t('the picture is asked for in the customer\'s folder', async()=>{
   const seen:any[]=[]; const d:any=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok);
-  d.vizFile=async(v:string,o?:string)=>{seen.push(['file',v,o]);return new Uint8Array([1])}; d.vizLink=async(v:string,o?:string)=>{seen.push(['link',v,o]);return 'https://x/y.jpg'};
+  d.vizFile=async(v:string,o?:string,l?:boolean)=>{seen.push(['file',v,o,l]);return new Uint8Array([1])}; d.vizLink=async(v:string,o?:string,l?:boolean)=>{seen.push(['link',v,o,l]);return 'https://x/y.jpg'};
   await deliver(d,{...spec,userId:'u-1'},['rep_mail']);
-  assert.deepEqual(seen,[['file','abc','u-1'],['link','abc','u-1']]);
+  assert.deepEqual(seen,[['file','abc','u-1',undefined],['link','abc','u-1',undefined]]);
+  seen.length=0; await deliver(d,{...spec,userId:'u-1',vizLegacy:true},['rep_mail']);
+  assert.deepEqual(seen,[['file','abc','u-1',true],['link','abc','u-1',true]]);
   assert.ok(calls[0].b.html.includes('https://x/y.jpg'));
 });
 
@@ -222,14 +224,6 @@ await t('holiday: the chat\'s holiday name shows with the event kind in the subj
   assert.equal(kindText({eventType:'יום הולדת'}),'יום הולדת');
 });
 
-await t('customer name: optional, on top of the rep email and in the crm', async()=>{
-  const s3={...spec,customer:{...spec.customer,name:'דנה <b>'}};
-  const m=repEmail(s3,'');
-  assert.ok(m.html.includes('לחזור לדנה &lt;b&gt;:') && m.html.includes('שם: דנה &lt;b&gt;'));
-  assert.equal(crmPayload(s3).customer.name,'דנה <b>'); assert.equal(crmPayload(spec).customer.name,null);
-  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:') && !repEmail(spec,'').html.includes('שם: '));
-});
-
 await t('test server: subjects and the rep email say it is a test, the CRM payload says test, and only allowed addresses get mail', async()=>{
   const s={...spec,test:true};
   assert.ok(repEmail(s,'').subject.startsWith('[בדיקה] ') && repEmail(s,'').html.includes('בדיקה בלבד'));
@@ -272,6 +266,14 @@ await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and
   await deliver(d,s,['rep_mail']);
   const sentJson=JSON.parse(Buffer.from(calls[0].b.attachments.at(-1).content,'base64').toString());
   assert.equal(sentJson.event.days_until,13);
+});
+
+await t('customer name: optional, on top of the rep email and in the crm', async()=>{
+  const s3={...spec,customer:{...spec.customer,name:'דנה <b>'}};
+  const m=repEmail(s3,'');
+  assert.ok(m.html.includes('לחזור לדנה &lt;b&gt;:') && m.html.includes('שם: דנה &lt;b&gt;'));
+  assert.equal(crmPayload(s3).customer.name,'דנה <b>'); assert.equal(crmPayload(spec).customer.name,null);
+  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:') && !repEmail(spec,'').html.includes('שם: '));
 });
 
 console.log(`deliver: ${n} tests passed`);
