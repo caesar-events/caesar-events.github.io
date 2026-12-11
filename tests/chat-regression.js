@@ -4,8 +4,7 @@
 // The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
 const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
 const R=path.join(__dirname,'..'),FIX=path.join(R,'tools','chat-regression.json'),UPDATE=process.argv.includes('--update');
-const html=fs.readFileSync(path.join(R,'index.html'),'utf8');
-const src=html.slice(html.indexOf('// ---- the matching chat.'),html.indexOf('function openGuests(){'));
+const src=['words.js','questions.js','chat.js'].map(f=>fs.readFileSync(path.join(R,'chat',f),'utf8')).join('\n'); // the chat's three files, in the page's order
 const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
 function run(search,stub){
  const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});

@@ -17,15 +17,15 @@ PRs go into `integration` only (never `main`), and the engine team (owner of `in
 engine/               quantity engine and its data
 spec/                 spec page, download and sending the order to the rep
 viz/                  visualization, seat plan, 3D models
-chat/                 chat questions and answers (phase 4, now inside index.html)
-ui/                   styles and screen flow (ui.css now; app.js in phase 4)
+chat/                 the matching chat: words.js (reading what was typed), questions.js (the fixed questions), chat.js (the conversation)
+ui/                   styles (ui.css); the screen flow is still the script inside index.html
 assets/               pictures used by the pages
   products/           f-*.webp (one picture per product, "sun" and "far" light)
-  icons/              app icons (today: icons/)
+  icons/              app icons
 supabase/
   functions/          edge functions (already here, unchanged: deploy names stay api, advise, visualize, pano)
   migrations/         database changes (already here)
-  sql/                one-off SQL files (today: sql/)
+  sql/                one-off SQL files
 tests/                all tests (already here)
 tools/                test.sh and helper pages for developers
   preview/            preview and measuring pages
@@ -56,7 +56,8 @@ docs/                 contract.md, crm.md, this file, deploy.md
 | tools/test.sh, tools/sweep.js, tools/rules-from-brief.mjs, tools/chat-regression.json | stay | - | - |
 | tools/*.html (chat-live, frames-preview, phone375, seatplan-measure, seatplan-preview) | tools/preview/ | 2 | their `../` paths become `../../` |
 | models.js, before.jpg | not moved: unused, waiting for Noam's yes to delete | - | - |
-| the ~1,000 lines of script inside index.html | chat/chat.js and ui/app.js | 7 (later) | chat tests read index.html today, so the chat team moves the code and the tests together |
+| the chat block inside index.html | chat/words.js, chat/questions.js, chat/chat.js | 7 | three script tags in index.html, loaded before the page script; tests/chat-unit.js and tests/chat-regression.js load the three files |
+| the rest of the script inside index.html (screens, flow) | stays in index.html for now (a later ui/app.js) | later | - |
 
 ## Order of PRs
 
@@ -64,7 +65,7 @@ docs/                 contract.md, crm.md, this file, deploy.md
 2. Small tidy: sql/ into supabase/sql/, tool pages into tools/preview/, and the code of the `admin` and `brief`
    functions (running on Supabase, not in git today) copied into supabase/functions/ as it runs now.
 3. engine/  4. spec/  5. viz/  6. assets/ and ui/  (each with short header comments on its main files)
-7. Later: split the script inside index.html into chat/ and ui/, owned by the chat and UI teams. The chat team's plan for that split is in the project notes (caesar/chat-folder.md).
+7. chat/: the chat block cut into three files with no edits inside. Later, the screen flow may move to ui/app.js, owned by the UI team. The chat team's plan for that split is in the project notes (caesar/chat-folder.md).
 
 Each move PR also adds a one-line comment at the top of every file it moves: what the file does and who calls it.
 
@@ -77,3 +78,9 @@ Each move PR also adds a one-line comment at the top of every file it moves: wha
   A phone that holds the old page in cache (GitHub Pages caches about 10 minutes) could miss a file in that window;
   the go-live merge is the moment to accept that, not a separate release.
 - Edge functions: deployed by name from supabase/functions, which does not move.
+
+## The chat's contract with the page
+
+chat/chat.js uses these from index.html, and the chat tests give the same stand-ins: `$`, `esc`, `toast`, `track`, `stash`, `keep`, `analyze`, `closeSheet`, `nBar`, `jpegOf`, `S`, `P`, `CHAIRS`, `TABLES`, `EXTRAS`, `STYLES`, `COLORS`, `LAY`, `LIVE`, `TICKET`, `SID`, `MING`, `MAXG`, and optionally `specNow` with `window.CaesarSpec`. The page calls `openChat()`. Nothing in chat/ runs page code while it loads, so the three files can load before the page script.
+
+The server prompt (supabase/functions/advise/index.ts) repeats the seating words of `seatingOf` in chat/words.js. Keep the two lists in step.

@@ -1,9 +1,8 @@
 // Checks the matching chat without a browser or server: node tests/chat-unit.js [index.html]
 // Exits non-zero on the first wrong result.
 const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
-const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
-assert.ok(html.includes('// ---- the matching chat.')&&html.includes('function openGuests(){'),'chat section markers not found in index.html');
-const src=html.slice(html.indexOf('// ---- the matching chat.'),html.indexOf('function openGuests(){'));
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8'); // the page itself (its STYLES list is read below)
+const src=['words.js','questions.js','chat.js'].map(f=>fs.readFileSync(path.join(__dirname,'..','chat',f),'utf8')).join('\n'); // the chat's three files, in the page's order
 function run(search,stub){
  const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});
  const els={sheet:el(),sheetBody:el(),chat:el(),cti:el(),chst:el(),chdots:el(),chctl:el()};
