@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -78,7 +78,7 @@ const eng:any={...spec,eventType:'ברית',lines:[{id:'lounge',name:'פינת �
 await t('engine lines: unit, optional, removed and assumptions reach the rep; rule ids only the crm', async()=>{
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},ok),eng,['rep_mail','crm']);
   const rm=calls.find(c=>c.url.includes('resend')).b.html, cp=calls.find(c=>c.url.includes('crm')).b;
-  for (const s of ['× 2 פינות','הצעה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע: ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
+  for (const s of ['2 פינות','הצעה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע: ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
   assert.ok(!rm.includes('alt.lounge'),'rule ids stay out of the rep email'); assert.equal(cp.lines[0].rule,'alt.lounge');
   assert.equal(cp.lines[0].optional,true); assert.equal(cp.lines[0].unit,'פינות'); assert.equal(cp.assumptions.length,1);
   assert.equal(cp.removed[0].name,'שמשייה'); assert.equal(cp.event.type,'ברית');
@@ -114,7 +114,7 @@ await t('the picture is asked for in the customer\'s folder', async()=>{
 await t('customer copy shows tableware as one line; rep copy keeps every piece', ()=>{
   const tw:any={...spec,lines:[{id:'plate',name:'צלחת (סט יהב)',q:60,group:'tableware',optional:true,origin:'auto'},{id:'fork',name:'מזלג (מתוך סט סכו״ם יהב)',q:30,group:'tableware',optional:true,origin:'auto'},{id:'tb-oval',name:'שולחן',q:4,group:'tables',origin:'picked'}]};
   const c=customerEmail(tw,'').html, r=repEmail(tw,'').html;
-  assert.ok(c.includes('כלי אוכל לאורחים') && c.includes('צלחת 60, מזלג 30') && c.includes('× 30 סטים') && !c.includes('סט יהב'));
+  assert.ok(c.includes('כלי אוכל לאורחים') && c.includes('צלחת 60, מזלג 30') && c.includes('30 סטים') && !c.includes('סט יהב'));
   assert.ok(r.includes('צלחת (סט יהב)') && r.includes('מזלג (מתוך סט סכו״ם יהב)') && !r.includes('כלי אוכל לאורחים'));
 });
 
@@ -277,3 +277,12 @@ await t('customer name: optional, on top of the rep email and in the crm', async
 });
 
 console.log(`deliver: ${n} tests passed`);
+
+// every quantity in the emails reads the same way: a number and its word, never "× 4" next to "42 סטים"
+{
+  assert.equal(qtyText({ id: 'bin', q: 4, unit: '' }), '4 יחידות');
+  assert.equal(qtyText({ id: 'bin', q: 1, unit: '' }), 'יחידה אחת');
+  assert.equal(qtyText({ id: 'tableware', q: 42, unit: 'סטים' }), '42 סטים');
+  assert.equal(qtyText({ id: 'pouf', q: 1, unit: 'זוגות' }), 'זוג אחד');
+  assert.equal(qtyText({ id: 'crew', q: 3, unit: '' }), 'כלול');
+}
