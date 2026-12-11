@@ -156,7 +156,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.equal(q[2]==='holiday',asked,kind+': which-holiday question '+(asked?'asked':'not asked'));
    if(asked){assert.deepEqual([...q[1]],['ראש השנה','סוכות','חנוכה','פורים','פסח','שבועות','חג אחר'],'holiday buttons');await h.ctx.answer(pick);await idle(h)}
    assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when',kind+': then the time question');
-   for(const a of [when,'בחוץ, בחצר או בגינה','מזנון','כפרי']){await h.ctx.answer(a);await idle(h)}
+   const A={when,place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי'};
+   for(let i=0,t;i<6&&A[t=h.ctx.CH.qs[h.ctx.CH.a.length][2]];i++){await h.ctx.answer(A[t]);await idle(h)} // a question that the kind answer already answered is filled in, not asked
    assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'ai',kind+': the AI asks after the fixed questions');
    await h.ctx.answer('שולחנות רגילים');await idle(h);await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
    const ev=plain(h.ctx.S.event);
@@ -171,6 +172,70 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   }
   {const h0=run('?live=1&chatfn=advise-next',stub);for(const x of vm.runInContext('HOLIDAYS',h0.ctx))assert.ok(x.n.length<=40,'every holiday name fits 40 characters: '+x.n);}
   ok('which holiday');}
+ // 6f. A question that an earlier answer already answered is filled in, not asked again (the chat says what it understood)
+ {const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  const next=h=>h.ctx.CH.qs[h.ctx.CH.a.length];
+  for(const [first,then,auto,whenOpts,ev] of [
+   ['ארוחת ערב של חנוכה בחצר','food',['הבנתי שהאירוע בחורף, בערב.','הבנתי שהאירוע בחוץ.'],null,{kind:'holiday',holiday:'hanukkah',season:'winter',time:'evening',setting:'outdoor'}],
+   ['יום הולדת','when',[],6,{kind:'birthday',time:''}],
+   ['יום הולדת בקיץ','when',[],2,{kind:'birthday',season:'summer'}],
+   ['ברית בבוקר','when',[],3,{kind:'brit',time:'morning'}],
+   ['מימונה בבית עם מזנון','when',[],6,{kind:'mimouna',setting:'indoor',food:'buffet'}],
+   ['אירוע חברה בקיץ בערב, בחוץ, עם הגשה לשולחנות','style',['הבנתי שהאירוע בקיץ, בערב.','הבנתי שהאירוע בחוץ.','הבנתי שהאוכל יוגש לשולחנות.'],null,{kind:'company',season:'summer',time:'evening',setting:'outdoor',food:'served'}],
+   ['company party in the garden, summer evening, buffet','style',['הבנתי שהאירוע בקיץ, בערב.','הבנתי שהאירוע בחוץ.','הבנתי שהאוכל יוגש במזנון.'],null,{kind:'company',setting:'outdoor',food:'buffet'}],
+  ]){
+   const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(first);await idle(h);
+   assert.equal(next(h)[2],then,first+': next question is '+then);
+   assert.deepEqual(Object.values(plain(h.ctx.CH.auto)),auto,first+': what the chat says it understood');
+   for(const t of auto)assert.ok(h.els.sheetBody.innerHTML.includes(t),first+': the customer sees "'+t+'"');
+   if(whenOpts)assert.equal(next(h)[1].length,whenOpts,first+': time buttons that fit what they said');
+   const A={when:whenOpts===2?'קיץ, בערב':whenOpts===3?'אביב או סתיו, בבוקר':'חורף, בערב',place:'בפנים',food:'מזנון',style:'כפרי',ai:'שולחנות רגילים'};
+   for(let i=0,t;i<8&&A[t=next(h)[2]];i++){await h.ctx.answer(A[t]);await idle(h)}
+   assert.equal(next(h)[2],'wish',first+': ends on the wish');
+   await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
+   const e=plain(h.ctx.S.event);for(const k in ev)assert.equal(e[k],ev[k]||(k==='time'?'evening':ev[k]),first+': S.event.'+k);
+   assert.ok(h.calls.filter(x=>x.u==='advise-next').every(x=>!x.by.split(',').slice(0,h.ctx.CH.a.length-3).includes('ai')),first+': filled answers go to the server as the app\'s');
+  }
+  // a photo that shows the place wins over words (and still says it saw it in the photo)
+  {const h=run('?live=1&chatfn=advise-next',b=>b.size?{ok:true,seated:80,setting:'indoor'}:stub(b));h.ctx.S.guests=40;h.ctx.S.photo='blob:p';h.ctx.openChat();await idle(h);await wait(30);
+   await h.ctx.answer('יום הולדת בחצר');await idle(h);await h.ctx.answer('קיץ, בערב');await idle(h);
+   assert.equal(next(h)[2],'food','photo answers the place');assert.ok(Object.values(plain(h.ctx.CH.auto)).includes('ראיתי בתמונה שהאירוע בפנים.'),'photo bubble');}
+  // how many questions the customer answers, per event type: tapping every chip, and one full first sentence (no photo, the AI asks 2)
+  const stub2=b=>b.chat&&b.turns.filter(t=>t.by==='ai').length<2?{ok:true,ask:'שאלה '+b.turns.length,options:['כן','לא']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  const SENT={'בר / בת מצווה':'בת מצווה','יום הולדת':'יום הולדת','אירוח משפחתי':'אירוח משפחתי','ברית / בריתה':'ברית','אירוע חברה':'אירוע חברה','חתונה קטנה':'חתונה קטנה','חינה':'חינה','חג':'חנוכה'};
+  const counts=[];
+  for(const chip of vm.runInContext('Q.kind[1]',run('',stub2).ctx)){
+   const r=[];for(const first of [chip,SENT[chip]+' בקיץ בערב בחצר עם מזנון'.replace('חנוכה בקיץ','חנוכה')]){
+    const h=run('?live=1&chatfn=advise-next',stub2);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);await h.ctx.answer(first);await idle(h);
+    const A={holiday:'חנוכה',when:'חורף, בערב',place:'בפנים',food:'מזנון',style:'כפרי',ai:'כן',wish:vm.runInContext('NOSKIP',h.ctx)};
+    for(let i=0,t;i<12&&next(h)&&A[t=next(h)[2]];i++){await h.ctx.answer(A[t]);await idle(h)}
+    assert.ok(!next(h)&&h.ctx.S.event,first+': the chat finished');r.push(h.ctx.CH.a.length-Object.keys(h.ctx.CH.auto).length)}
+   counts.push(chip+': '+r[1]+'–'+r[0]);
+   assert.ok(r[0]<=(chip==='חג'?9:8),chip+': at most '+(chip==='חג'?9:8)+' questions when tapping, got '+r[0]);
+   assert.equal(r[1],5,chip+': a full first sentence leaves only the style, 2 AI questions and the wish');
+  }
+  console.log('   questions answered (shortest–longest): '+counts.join(', '));
+  ok('already answered: not asked twice');}
+ // 6g. Every tapped answer lands in a field the quantity engine actually reads, with a value the engine knows
+ {const R=path.join(__dirname,'..');
+  if(fs.existsSync(path.join(R,'engine.js'))){
+   const eng=fs.readFileSync(path.join(R,'engine.js'),'utf8'),rules=require(path.join(R,'rules.json'));
+   const F=new Set([...eng.matchAll(/\bev\.([a-z_]+)/g)].map(m=>m[1]).filter(k=>!['qty','reason'].includes(k)));
+   const V={};(function w(o){if(Array.isArray(o))o.forEach(w);else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){if(k==='when')for(const [f,l] of Object.entries(v)){F.add(f);(V[f]=V[f]||new Set());l.forEach(x=>x&&V[f].add(x))}else w(v)}})(rules);
+   const h=run('',()=>null),X=s=>vm.runInContext(s,h.ctx),Qs=X('Q');
+   const byStyle=(map,s)=>map[Object.keys(map).find(w=>w!=='default'&&String(s).includes(w))||'default'];
+   const lands={kind:o=>[['kind',X('kindOf')(o).id]],when:o=>[['season',X('seasonOf')(o)],['time',X('timeOf')(o)]],place:o=>[['setting',X('settingOf')(o)]],food:o=>[['food',X('foodOf')(o)]],seating:o=>[['seating',X('seatingOf')(o)]],style:o=>[['style',byStyle(rules.buffet_by_style,o)!==rules.buffet_by_style.default&&o]],holiday:o=>[['season',o==='חג אחר'?'mid':(X('holidayOf')(o)||{}).season]]};
+   const known={kind:Object.keys(rules.kind_profile),season:['summer','winter','mid'],time:['morning','day','evening'],setting:['outdoor','indoor','both'],food:['buffet','served','light','none'],seating:['full','standing','mixed']};
+   for(const k of ['season','setting','food'])for(const v of V[k]||[])assert.ok(known[k].includes(v),'rules.json uses a '+k+' the chat never sends: '+v);
+   for(const [qk,q] of Object.entries(Qs)){if(['ai','wish'].includes(q[2]))continue;if(q[2]==='guests'){for(const o of q[1])assert.ok(X('guestsFrom')(o)>0,'guests button '+o);continue} // guests go to the engine as its own input, not inside event
+    assert.ok(lands[q[2]],'question '+q[2]+' has no field in the engine');
+    for(const o of q[1])for(const [f,v] of lands[q[2]](o)){assert.ok(F.has(f),q[2]+' lands in '+f+', which the engine does not read');assert.ok(v&&(!known[f]||known[f].includes(v)),q[2]+' button "'+o+'" gives '+f+'='+v)}}
+   const c=run('?live=1&chatfn=advise-next',b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['כולם סביב שולחנות','קוקטייל, רובם עומדים']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'});
+   c.ctx.S.guests=40;c.ctx.openChat();await idle(c);
+   for(const a of ['יום הולדת','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי','כולם סביב שולחנות',vm.runInContext('NOSKIP',c.ctx)]){await c.ctx.answer(a);await idle(c)}
+   const e=plain(c.ctx.S.event);for(const f of F)assert.ok(e[f],'S.event.'+f+' is filled for the engine (got '+JSON.stringify(e[f])+')');
+   ok('every answer lands in an engine field: '+[...F].sort().join(', '));}}
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){
