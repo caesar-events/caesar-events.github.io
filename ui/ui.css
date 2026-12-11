@@ -349,3 +349,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .styc.cgo .btn{width:100%}
 @keyframes cgoin{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.styc.cgo{animation:none}}
+
+/* Accessibility helpers (UX round 7) */
+#sheetBody:focus{outline:none} /* the dialog itself takes focus only to be announced */
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0} /* read by screen readers, not shown */
+#chctl{display:contents} /* the chat answers sit in the sheet as before */
