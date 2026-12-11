@@ -98,3 +98,9 @@ export function cleanAppNotes(v: unknown, guests: number, catalog: Engine["catal
   if (tight.length) out.tight = tight;
   return out;
 }
+
+// The test server marks its orders by starting the note with TEST_NOTE, and the caps, the repeat-customer count and a
+// resend all read that mark. A customer's own note must never carry it, so it is taken out of what they typed, on both
+// servers, before anything else sees the note (code team's finding on the split cap, Dec 11 2026).
+export const TEST_NOTE = "[בדיקה]";
+export const customerNote = (typed: string) => typed.replace(/\[\s*בדיקה\s*\]/g, " ").replace(/ {2,}/g, " ").trim();
