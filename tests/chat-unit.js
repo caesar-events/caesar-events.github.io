@@ -495,6 +495,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  {const W=require(path.join(__dirname,'..','chat','words.js'));
   assert.deepEqual(W.wishedOf("פינת לאונג' לנוער"),['sofa','arm','coffee']);assert.deepEqual(W.wishedOf('חלק יושבים וחלק עומדים'),[],'a seating answer asks for nothing');
   assert.deepEqual(W.wishedOf('בר משקאות ושמשיות'),['bar','umb']);
+  assert.deepEqual(['צלחות וכוסות','מצלמה','בצלאל','הוספה של כיסאות','encounter'].map(t=>W.wishedOf(t).length),[0,0,0,0,0],'a word that only contains צל, ספה or counter asks for nothing');
+  assert.deepEqual(['קצת צל','שיהיה צל לאורחים','ספה ושתי כורסאות'].map(W.wishedOf),[['umb'],['umb'],['sofa','arm']]);
   const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
   await h.ctx.answer('בת מצווה בגינה');await idle(h);
   for(let i=0;i<16&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?"פינת לאונג' לנוער":next()[1][0]);await idle(h)}

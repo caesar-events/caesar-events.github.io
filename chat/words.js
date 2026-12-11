@@ -81,9 +81,9 @@ const WISH_WHO=/אורח|אנשים|מוזמנ|ילדים|תינוק|מבוגר|
 const VAV_WORD=/^ו(?:רוד|ילון|ואז|יטרינ|ינטג|ייב|ידאו)/; // words that start with ו and are not "and"
 // the extras a customer asked for in their own words ("פינת לאונג' לנוער"), so the list can say "לפי מה שביקשתם" and not "לפי הסגנון"
 function wishedOf(t){t=String(t||'');const o=[],on=(re,...ids)=>{if(re.test(t))for(const i of ids)if(!o.includes(i))o.push(i)};
-  on(/לאונג|פינת ישיבה|פינת הסבה|lounge/i,'sofa','arm','coffee');on(/ספה|ספות|sofa|couch/i,'sofa');on(/כורס|armchair/i,'arm');on(/שולחן קפה|שולחנות קפה|coffee table/i,'coffee');
+  on(/לאונג|פינת ישיבה|פינת הסבה|lounge/i,'sofa','arm','coffee');on(/(?:^|[^א-ת])[הבולמשכ]?(?:ספה|ספות)(?:$|[^א-ת])|sofa|couch/i,'sofa');on(/כורס|armchair/i,'arm');on(/שולחן קפה|שולחנות קפה|coffee table/i,'coffee');
   on(/בר משקאות|בר שתייה|בר לשתייה|drinks? bar/i,'bar');on(/שולחנות? בר|שולחנות? גבוה|בר גבוה|high tables?|cocktail tables?/i,'hibar');
-  on(/שמשי|צל|shade|umbrella/i,'umb');on(/פוף|פופים|pouf/i,'pouf');on(/דלפק|counter/i,'counter');on(/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,'bed');return o}
+  on(/שמשי|(?:^|[^א-ת])[הבולמשכ]?צל(?:$|[^א-ת])|shade|umbrella/i,'umb');on(/פוף|פופים|pouf/i,'pouf');on(/דלפק|\bcounter\b/i,'counter');on(/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,'bed');return o}
 function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one
   const out=[];for(let p of String(t||'').replace(/\s+(?=שאלה מהשיחה:)/g,'\n').split(/[,;\n]+|\.(?!\d)|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
    for(const [k,w] of p.trim().split(/\s+(?=ו[א-ת]{2})/).entries()){let x=w.trim();if(!x)continue;
