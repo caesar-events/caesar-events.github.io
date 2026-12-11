@@ -19,7 +19,10 @@ f.onload=async()=>{const W=f.contentWindow,E=c=>W.eval(c);await w(700);
   if(s==='fail')E("VZ.code=500;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב.'");
   if(s==='drawing')E("VZ.busy=true;VZ.t0=Date.now()-9000");
   if(s==='redraw')E(`VZ.img=${JSON.stringify(img)};VZ.key=vizKey();VZ.id='demo';VZ.busy=true;VZ.t0=Date.now()-5000`);
+  if(q.get('pano'))E("panoOk=()=>true"); // preview only: LIVE is off here
   E("go('result');keep()");
+  if(q.get('tint')){await w(300);const st=W.document.createElement('style');st.textContent='.shot.vz>img:not(.vph){filter:sepia(.35) saturate(1.3) hue-rotate(-12deg) brightness(1.05)}';W.document.head.appendChild(st)} // preview only: no real picture, so tint the sample to tell the two states apart
+  if(q.get('cmp')){await w(400);E("cmp(1)")}
   if(q.get('dbg')){await w(800);const im=W.document.querySelector('.shot img'),sh=im&&im.parentElement,cs=im&&W.getComputedStyle(im),cp=sh&&W.getComputedStyle(sh);
     const pre=document.createElement('pre');pre.style.cssText='position:fixed;bottom:0;left:400px;font:12px monospace;white-space:pre-wrap;max-width:380px';
     pre.textContent=im?JSON.stringify({nat:[im.naturalWidth,im.naturalHeight],box:[im.clientWidth,im.clientHeight],shot:[sh.clientWidth,sh.clientHeight],shotCls:sh.className,img:{w:cs.width,h:cs.height,maxW:cs.maxWidth,maxH:cs.maxHeight,fit:cs.objectFit,pos:cs.position,ar:cs.aspectRatio},shotCss:{w:cp.width,ar:cp.aspectRatio,maxW:cp.maxWidth},btns:[...W.document.querySelectorAll('.vact .vb')].map(b=>{const c=W.getComputedStyle(b),r=b.getBoundingClientRect();return{cls:b.className,w:Math.round(r.width),h:Math.round(r.height),minH:c.minHeight,pad:c.padding,fs:c.fontSize,lh:c.lineHeight,inset:c.inset,pos:c.position,oh:b.offsetHeight,tf:c.transform,an:c.animationName,mg:c.margin,as:c.alignSelf,bs:c.boxSizing,bd:c.borderWidth}})},null,1):'no img';document.body.appendChild(pre)}
