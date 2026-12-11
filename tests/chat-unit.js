@@ -388,6 +388,36 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(h.els.chat.innerHTML.includes('ברית'),'earlier answers still in view');
   await h.ctx.answer('כפרי');await idle(h);assert.equal(C().qs[C().a.length][2],'ai','answering again brings the AI question');}
  ok('chat closed midway picks up where it stopped');
+ // 6n. A price, delivery or "a person please" message at a fixed question: the chat never guesses, says a representative will answer,
+ // asks its own question again, and the question reaches the representative with the order's note. Empty, emoji-only and "לא יודע" are asked again too.
+ for(const mode of ['script','ai']){
+  const stub=mode==='ai'?b=>b.chat&&!b.finish&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'}:null:()=>null;
+  const h=run(mode==='ai'?'?live=1&chatfn=advise-next':'?live=1&chat=script',stub),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];
+  h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+  await h.ctx.answer('אפשר לדבר עם נציג?');await idle(h);
+  assert.equal(next()[2],'kind',mode+': the kind question is asked again');assert.ok(h.els.chat.innerHTML.includes('נציג יחזור אליכם'),mode+': says a representative will call');
+  await h.ctx.answer('חתונה קטנה');await idle(h);
+  await h.ctx.answer('כמה זה עולה בערך?');await idle(h);
+  assert.equal(next()[2],'when',mode+': the when question is asked again after a price question');
+  assert.ok(h.els.chat.innerHTML.includes('את המחיר ייתן לכם נציג'),mode+': no price is guessed, a representative gives it');
+  assert.equal(h.els.chat.innerHTML.split('מתי האירוע?').length,3,mode+': the when question shows twice (asked, then asked again)');
+  await h.ctx.answer('👍');await idle(h);assert.equal(next()[2],'when',mode+': an emoji alone is asked again');assert.ok(h.els.chat.innerHTML.includes('לא הבנתי'),mode+': says it did not understand');
+  await h.ctx.answer('קיץ בערב, ומתי אתם יכולים להביא?');await idle(h); // answers the question and asks about delivery: the answer stands, with the reply after it
+  assert.notEqual(next()[2],'when',mode+': an answer with a delivery question moves on');assert.ok(h.els.chat.innerHTML.includes('מועד אספקה וזמינות יאשר לכם נציג'),mode+': delivery goes to the representative');
+  for(let i=0;i<12&&next();i++){const q=next();await h.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):q[1][0]);await idle(h)}
+  const S=h.ctx.S;assert.ok(S.event,mode+': the chat finished');assert.equal(S.event.kind,'wedding');assert.equal(S.event.season,'summer');assert.equal(S.event.time,'evening');
+  assert.ok(S.note.includes('אפשר לדבר עם נציג?')&&S.note.includes('כמה זה עולה בערך?')&&S.note.includes('מתי אתם יכולים להביא'),mode+': the questions reach the representative in the note: '+S.note);
+  assert.ok(!S.note.includes('👍'),mode+': an emoji is not sent on');
+  const done=plain(C().done||[]);assert.ok(done.some(x=>/כמה זה עולה בערך\?: העברתי לנציג, והוא ייתן לכם הצעת מחיר\./.test(x)),mode+': the price question is listed as passed on: '+done.join(' | '));
+ }
+ {const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+  await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('לא יודע עדיין');await idle(h);
+  assert.equal(next()[2],'when','"לא יודע" is asked again once');assert.ok(h.els.chat.innerHTML.includes('בחרו את מה שהכי קרוב'),'with a hint to pick the closest');
+  await h.ctx.answer('לא יודע עדיין');await idle(h);assert.notEqual(next()[2],'when','the second "לא יודע" stands');
+  await h.ctx.answer('כמה עולה?');await idle(h);await h.ctx.answer('כמה עולה?');await idle(h);await h.ctx.answer('כמה עולה?');await idle(h);
+  assert.equal(C().qs.filter(q=>q[2]==='side').length,3,'a question is asked again twice at most, then the answer stands');
+}
+ ok('price, delivery and "a person please" go to the representative, and the question is asked again');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
