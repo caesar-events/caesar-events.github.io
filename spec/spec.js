@@ -135,6 +135,20 @@
   }
 
   // The same spec as a standalone page, for printing or saving.
+  // Heebo from this site's own assets/fonts, with absolute addresses so the printable window
+  // (opened blank, under the customer page's security policy) and the downloaded file both find them.
+  // Arial stays as the fallback, so an offline copy still reads well.
+  const FONT_FILES = [
+    ['heebo-hebrew', 'U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F'],
+    ['heebo-latin', 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD'],
+  ];
+  function fontFaces() {
+    const base = typeof location !== 'undefined' && /^https?:/.test(location.href) ? location.href : null;
+    if (!base) return '';
+    return FONT_FILES.map(([f, range]) =>
+      `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(${new URL('assets/fonts/' + f + '.woff2', base).href}) format('woff2');unicode-range:${range}}`).join('\n');
+  }
+
   function documentHTML(spec) {
     let last = null;
     const rows = forCustomerLines(spec.lines).map((l) => {
@@ -157,8 +171,8 @@
     ].filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
     return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>המפרט לאירוע${spec.no ? ' · ' + esc(spec.no) : ''} · קיסר אירועים</title>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
+${fontFaces()}
 *{box-sizing:border-box}body{font-family:Heebo,Arial,Helvetica,sans-serif;color:#1F1F1F;margin:0;padding:28px;line-height:1.5;max-width:760px;margin-inline:auto}
 .k{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding-bottom:12px;border-bottom:2px solid #B18E66}.k b{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:3px;color:#1F1F1F;direction:ltr}.k span{color:#7E6039;font-weight:700;font-size:14px;padding-inline-start:10px;border-inline-start:1px solid #D3CEC5}
 h1{font-size:26px;font-weight:800;margin:14px 0 14px}

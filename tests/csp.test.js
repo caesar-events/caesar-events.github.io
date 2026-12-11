@@ -32,7 +32,9 @@ for (const f of PAGES) {
   });
   t(f + ' allows what it uses', () => {
     for (const u of html.match(/https:\/\/fonts\.googleapis\.com[^"'\s)]*/g) || []) assert.ok(allows(d['style-src'], u), f + ': style ' + u);
-    assert.ok(allows(d['font-src'], 'https://fonts.gstatic.com/'), f + ': fonts');
+    // a page that links Google Fonts needs their font host; index.html serves Heebo itself (assets/fonts), so every font it names must be on this site
+    if (/fonts\.googleapis\.com/.test(html)) assert.ok(allows(d['font-src'], 'https://fonts.gstatic.com/'), f + ': fonts');
+    for (const u of html.match(/url\((?!data:)[^)]*\.woff2\)/g) || []) assert.ok(!/^url\(https?:/.test(u) && fs.existsSync(path.join(ROOT, u.slice(4, -1))), f + ': font file on this site ' + u);
     const talks = new Set((html + (f === 'index.html' ? read('chat/chat.js') : '')).match(/https:\/\/[a-z0-9.-]+\.supabase\.co/g) || []);
     for (const u of talks) { assert.ok(allows(d['connect-src'], u), f + ': connect ' + u); if (APP.includes(f)) assert.ok(allows(d['img-src'], u), f + ': pictures from ' + u); }
     assert.ok(talks.has(SB), f + ': expected to talk to the Supabase project');
@@ -59,6 +61,16 @@ t('no page loads an outside script', () => {
     assert.ok(!/import\(\s*["'`](https?:)?\/\//.test(s), p + ' imports code from another site');
     assert.ok(!/(^|[^.\w])import\s[^;]*from\s*["'](https?:)?\/\//m.test(s) || /^tests\//.test(p), p + ' imports a module from another site');
   }
+});
+
+t('the customer app names no Google Fonts address', () => {
+  // index.html serves Heebo itself, and its policy blocks Google Fonts; the printable spec copy opens under the same policy.
+  // admin.html and brief.html keep Google Fonts and allow them in their own policies.
+  const files = ['index.html'];
+  for (const dir of ['spec', 'chat', 'viz', 'engine']) for (const e of fs.readdirSync(path.join(ROOT, dir))) if (/\.(html|js|mjs)$/.test(e) && !/model-viewer\.min\.js$/.test(e)) files.push(dir + '/' + e);
+  for (const p of files) assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(read(p)), p + ' names Google Fonts, which the customer page blocks');
+  // the font files the printable copy points at exist
+  for (const m of read('spec/spec.js').matchAll(/\['(heebo-[a-z-]+)'/g)) assert.ok(fs.existsSync(path.join(ROOT, 'assets/fonts', m[1] + '.woff2')), 'spec.js: missing font ' + m[1]);
 });
 
 t('the 3D models need no decoder from a CDN', () => {
