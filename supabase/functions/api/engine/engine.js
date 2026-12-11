@@ -57,7 +57,9 @@
     // 1. who sits at a table
     let profile = R.kind_profile[ev.kind] || R.kind_profile.other || 'home';
     if (ev.seating === 'standing') profile = 'reception';
-    let pct = R.seat_pct[profile];
+    // "some sit, some stand": the standing share, for every kind of event (weddings and holidays too)
+    if (ev.seating === 'mixed') profile = 'mixed';
+    let pct = R.seat_pct[profile] ?? R.seat_pct.reception;
     if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
     // small events seat everyone (CEO kits), unless the customer said that most stand or that it's a mix
@@ -67,6 +69,7 @@
     let seated = layout === 'bar' ? 0 : up(guests * pct / 100);
     if (layout !== 'bar' && guests - seated > 0 && guests - seated < (R.alt_min || 0)) seated = guests;
     const alt = guests - seated;
+    if (ev.seating === 'mixed' && layout !== 'bar') assumptions.push(`הנחנו שכ-${seated} מתוך ${guests} האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.`);
     const over_max = !!R.max_guests && guests > R.max_guests;
     if (over_max) assumptions.push(`קיסר עושה אירועים עד ${R.max_guests} אורחים. בקשה גדולה יותר עוברת לנציג.`);
 
@@ -106,11 +109,15 @@
     // 4. ratio items
     const q = (r) => r.per_event ? r.per_event : up(guests / r.per);
     const rt = R.ratios;
+    // a kids' event (by the event type the customer gave): soft-drink cups instead of wine glasses, and the bar serves soft drinks only
+    const KR = R.kids_event;
+    const kids = !!KR && KR.kinds.includes(ev.kind) && new RegExp(KR.text, 'i').test(ev.kind_text || ev.kind_name || '');
+    if (kids) assumptions.push(KR.note);
     if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
     else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
     // a bar on screen is one of the bars the ratio asks for, in the model the screen shows, whether the customer or the style put it there
     const wantBar = want.find(id => /^bar(-|$)/.test(id));
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(wantBar || byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים` + (wantBar ? (ownPick(wantBar) ? ', בדגם שבחרתם' : ', בדגם שבתמונה') : ''), 'ratios.bar');
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(wantBar || byStyle(R.bar_by_style, ev.style), q(rt.bar), (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (wantBar ? (ownPick(wantBar) ? ', בדגם שבחרתם' : ', בדגם שבתמונה') : ''), 'ratios.bar');
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
@@ -146,7 +153,8 @@
       const diners = up(guests * spare);
       // light refreshments: a small set (plate, fork, cups, napkin) instead of the full meal set
       const ware = ev.food === 'light' && R.tableware_light ? R.tableware_light : R.tableware;
-      for (const [id, n] of Object.entries(ware)) {
+      for (const [w, n] of Object.entries(ware)) {
+        const id = kids && KR.tableware_swap[w] || w;
         add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: !autoWare });
       }
     }

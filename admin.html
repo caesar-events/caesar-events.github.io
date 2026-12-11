@@ -125,10 +125,40 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
  #np{grid-template-columns:repeat(3,minmax(0,1fr))!important}#np>*{grid-column:1/-1}#np>label:nth-child(n+4):nth-child(-n+6){grid-column:auto}
  .tw table:not(.cat) td:first-child{overflow-wrap:anywhere}.tw table:not(.cat) th,.tw table:not(.cat) td{padding:10px 6px}
 }
+/* tablet and computer: five numbers in one row, bars on one line, specs use the width (design round 10) */
+@media(min-width:721px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:900px){
+ .bar{grid-template-columns:minmax(0,220px) minmax(0,1fr) 3.5em;grid-template-areas:"l b n";align-items:center;gap:0 16px}.bar em{text-align:end}
+ .oi{width:220px}
+ .ord ul{columns:2;column-gap:28px}.ord li{break-inside:avoid}
+ .ord footer{flex-direction:row;align-items:center;justify-content:space-between}.ct a{flex:none;min-width:120px}
+ #np{grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:end}#np>label:nth-child(3){grid-column:span 2}#np>div:last-child{grid-column:1/-1}#np button{width:auto;padding-inline:28px}
+}
 @media(max-width:480px){
  .ord header select{width:100%}
  .tabs{gap:6px}.tabs button,.tabs button.q{flex:1 1 auto;padding:8px 10px}
  .card.tw:has(.cat){padding:4px 14px}
+}
+/* The office prints a spec on A4: one spec to a page, black on white, no buttons. */
+@page{size:A4;margin:12mm 13mm 14mm}
+@media print{
+ html,body{background:#fff!important}body{color:#000;font-size:10.5pt;line-height:1.4}main{max-width:none;padding:0;margin:0}
+ *{box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .top{padding:0 0 6px;margin:0 0 10px;border-bottom:1.5pt solid #000}.top h1{margin:0}.top h1 img{height:30px}
+ .tabs,#msg,#gate,#orders>p,.dv,.ct,.ord.new::before{display:none!important}
+ .card,.ord{background:#fff;border:0;border-radius:0;margin:0;padding:0;overflow:visible}
+ .ord+.ord{break-before:page;page-break-before:always}
+ .ord header{padding:0 0 8px;border-bottom:1px solid #000;flex-wrap:nowrap}.ord header b{font-size:18pt}.ord header small{color:#444}
+ .ord header select,.ord.new header select{appearance:none;-webkit-appearance:none;background:none!important;border:1px solid #000;border-radius:99px;color:#000;min-height:0;width:auto;padding:2px 12px;font-size:9.5pt;font-weight:700}
+ .og{display:block;padding:10px 0 0}
+ .oi{display:block;width:auto;margin:0 0 10px;break-inside:avoid}.oi img{width:auto;max-width:100%;max-height:8cm;aspect-ratio:auto;object-fit:contain;margin:0 auto;border:1px solid #888;border-radius:6px}
+ .ord .ev{font-size:11.5pt;margin:0 0 8px}.ord .ev small{color:#000}
+ .ord .nt{background:none;border:1px solid #888;border-inline-start:3pt solid #000;border-radius:4px;padding:6px 10px;margin:0 0 10px}.ord .nt small{color:#000}
+ .ord ul{columns:2;column-gap:24px;column-rule:1px solid #ccc;border-top:1px solid #000}
+ .ord li{break-inside:avoid;padding:4px 0;border-top:0;border-bottom:1px solid #ccc;font-size:10pt}.ord li b{font-size:10.5pt}
+ .dv-auto{background:none;color:#000;border:1px solid #000;padding:0 5px;font-size:8pt}.dv-why{color:#444;font-size:8.5pt}
+ .ord footer{display:block;background:none;border-top:1px solid #000;margin-top:10px;padding:6px 0 0;color:#000;font-size:10pt}
+ a{color:#000;text-decoration:none}
 }
 </style>
 </head>

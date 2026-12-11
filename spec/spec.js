@@ -167,8 +167,24 @@ h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22
 .p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
 @media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
-@page{size:A4;margin:14mm 12mm}
-@media print{body{padding:0;max-width:none;font-size:12pt}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}button{display:none}tr{break-inside:avoid;page-break-inside:avoid}tr:has(th){break-after:avoid;page-break-after:avoid}h2{break-after:avoid;page-break-after:avoid}img{max-height:9cm;width:auto;object-fit:contain;max-width:100%;margin-inline:auto;break-inside:avoid}.f{break-inside:avoid}}
+@page{size:A4;margin:12mm 13mm 14mm}
+@media print{
+html,body{background:#fff}body{padding:0;max-width:none;font-size:10pt;line-height:1.35;color:#000}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}button{display:none}
+.k{padding-bottom:6px;margin:0;border-bottom:1.5pt solid #000}.k b{font-size:16pt;color:#000}.k span{color:#000;border-color:#888}
+h1{font-size:16pt;margin:6px 0 8px}
+.f{background:none;border:1px solid #888;border-radius:6px;padding:4px 10px;gap:0 20px;margin:0 0 10px;break-inside:avoid}.f div{border-color:#ccc;padding:2px 0}.f span{color:#444}.f b{color:#000;text-align:end}
+.f:has(+img){float:right;width:53%;grid-template-columns:1fr;margin-inline-end:0}
+img{width:auto;height:auto;max-width:44%;max-height:7cm;object-fit:contain;margin:0 0 3px;margin-inline-start:auto;border-radius:6px;border:1px solid #888;break-inside:avoid}
+.cap{color:#444;font-size:8pt;line-height:1.3;width:44%;margin:0 0 10px;margin-inline-start:auto}
+h2{clear:both;font-size:11.5pt;margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #000;break-after:avoid;page-break-after:avoid}
+table,table>tbody{display:block}table{margin:0 0 8px}table>tbody{columns:2;column-gap:22px;column-rule:1px solid #ccc}
+tr{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #ccc;break-inside:avoid;page-break-inside:avoid}tr:has(th){border:0;break-after:avoid;page-break-after:avoid}
+td{display:block;padding:3px 0;border:0}td:first-child{flex:1;min-width:0}th{display:block;width:100%;color:#000;font-size:9pt;font-weight:800;padding:6px 0 1px;border-color:#000}
+td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r{color:#444;font-size:8pt;line-height:1.25}
+.b{background:none;color:#000;border:1px solid #000;padding:0 5px;font-size:7.5pt}.b.spec-opt{border-style:dashed;border-color:#000}
+.p{margin:0 0 6px}.s{color:#444;font-size:8pt;margin-top:8px;padding-top:5px;border-top:1px solid #bbb}
+}
 </style></head><body>
 <p class="k"><b>CAESAR</b><span>קיסר אירועים</span></p><h1>המפרט לאירוע שלכם</h1>
 <div class="f">${facts}</div>
