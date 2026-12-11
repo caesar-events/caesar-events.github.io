@@ -59,7 +59,8 @@
     let head;
     if (dining) {
       head = `${g} guests. Exactly ${tables} dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${around(Math.max(...at), o.round)}. ` +
-        (o.layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. ' : '') +
+        (o.layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. '
+          : tables > 1 ? `Keep the ${tables} dining tables apart: ${tables} separate tables with a walkway between them, each with its own chairs, never pushed together into one long table. ` : '') +
         (out.alt > 0 ? `The other ${out.alt} guests use the lounge and bar seating listed. ` : '');
     } else {
       head = `${g} guests at a standing event: NO dining tables and NO dining chairs. `;

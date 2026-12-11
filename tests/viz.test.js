@@ -66,4 +66,16 @@ t('round tables get chairs all around', () => {
   assert.match(V.around(10, true), /evenly around/);
   assert.match(V.around(8, false), /none at the ends/);
 });
+t('two tables stay two tables, and the buffet is in the picture', () => {
+  const o = E.compute({ guests: 20, event: Object.assign(ev('barmitzvah'), { style: 'boho' }), table: 'tb-oak', chair: 'ch-byron' });
+  const v = V.plan(o, { guests: 20 });
+  assert.equal(v.tables, 2);
+  assert.match(v.items, /Keep the 2 dining tables apart/);
+  assert.doesNotMatch(v.items, /ONE long banquet table/);
+  const buffet = o.lines.find(l => l.group === 'buffet' && l.pictured);
+  assert.ok(buffet && v.refs.some(r => r.id === buffet.id && r.qty === buffet.qty));
+  const long = V.plan(o, { guests: 20, layout: 'long' });
+  assert.match(long.items, /ONE long banquet table/);
+  assert.doesNotMatch(long.items, /Keep the 2 dining tables apart/);
+});
 console.log(n, 'tests passed');
