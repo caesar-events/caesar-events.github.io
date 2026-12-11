@@ -7,8 +7,8 @@
 (function (root) {
   'use strict';
   const V = root.CaesarViz || (typeof require === 'function' ? require('./viz.js') : null);
-  // Caesar's look (ui.css): gold accent, sand, ink. Kept here as plain colors because the SVG also travels as a file.
-  // table edges and bars in the deep gold of ui.css (--c-gold-deep): black bars read as holes in the floor
+  // Caesar's look (ui/ui.css): gold accent, sand, ink. Kept here as plain colors because the SVG also travels as a file.
+  // table edges and bars in the deep gold of ui/ui.css (--c-gold-deep): black bars read as holes in the floor
   const C = { paper: '#FFFFFF', table: '#F3ECE2', tableLine: '#7E6039', chair: '#B18E66', ink: '#1F1F1F', mute: '#6B6863',
     line: '#E6E2DB', sand: '#DED7C7', sandLine: '#A8A094', bar: '#7E6039', lounge: '#E0C39C' };
   const FONT = 'Heebo, Rubik, Arial, sans-serif';

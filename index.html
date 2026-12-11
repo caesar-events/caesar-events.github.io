@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#F6F6F6">
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="קיסר">
@@ -519,7 +519,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 #sheetBody:focus{outline:none} /* the dialog itself takes focus only to be announced */
 .vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0} /* read by screen readers, not shown */
 </style>
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui/ui.css">
 </head>
 <body>
 <div class="rot" role="status">הדמו בנוי למסך אנכי.<br>סובבו את הטלפון.</div>
@@ -531,7 +531,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <div class="note">דמו קונספט, לא מוצר רשמי של קיסר אירועים. תמונות המוצרים מאתר קיסר. ההדמיה להמחשה בלבד.</div>
   </aside>
   <div class="phone">
-    <div class="top"><div class="brand"><img class="logo" src="caesar-logo.png" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><span class="pill">דמו</span></div>
+    <div class="top"><div class="brand"><img class="logo" src="assets/caesar-logo.png" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><span class="pill">דמו</span></div>
     <div class="stepbar" id="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
     <main class="scr" id="scr"></main>
     <div class="toast" id="toast" role="status"></div>
@@ -581,7 +581,7 @@ const priceOf=id=>id==='crew'?(15*S.guests<=800?800:Math.ceil(15*S.guests/250)*2
 const CHAIRS=['ch-byron','ch-zigi','ch-rio','ch-louis','ch-nap','ch-napgold','ch-napwal','ch-napblk'],TABLES=['tb-oak','tb-x','tb-knight','tb-oval','tb-round'],EXTRAS=['sofa','bar','hibar','sofam','arm','coffee','umb','pouf','counter','bed'];
 // The lounge pieces added later: [floor width used for placing in meters, drawn width in meters, where it stands when the photo could not be read]
 const MORE={sofam:[2,2,[70,47,18]],arm:[1.8,1.8,[30,47,15]],coffee:[1.2,1.2,[20,53,9]],umb:[1.4,2.7,[12,60,20]],pouf:[1,1,[60,54,8]],counter:[2,2,[50,44,16]],bed:[1.9,1.9,[82,60,16]]};
-const src=(k,z)=>`f-${k}-${z||'sun'}.webp`;
+const src=(k,z)=>`assets/products/f-${k}-${z||'sun'}.webp`;
 // The customer's own words about the event choose the starting furniture. In the product the model reads the text; here a few key words stand in for it.
 const STYLES={
  greek:{n:'יווני',k:['יווני','יוון','greek','ים תיכוני','לבן'],chair:'ch-nap',table:'tb-oval',cloth:true,x:{sofa:false,bar:true,hibar:true,umb:true}},
@@ -914,7 +914,7 @@ const endSw=()=>{if(!sw)return;const v=sw;sw=null;v.k.style.transition='';
 document.addEventListener('pointerup',endSw);document.addEventListener('pointercancel',endSw);
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 function resetMoves(){S.mv={};keep();toast('חזרנו לסידור המקורי')}
-const baseImg=()=>S.photo?`<img src="${S.photo}" alt="התמונה שלכם">`:'<img src="venue.jpg" alt="רחבה מרוצפת עם פרגולה לבנה מול הים">';
+const baseImg=()=>S.photo?`<img src="${S.photo}" alt="התמונה שלכם">`:'<img src="assets/venue.jpg" alt="רחבה מרוצפת עם פרגולה לבנה מול הים">';
 const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.shadow][0]}deg;--shy:${SHADOW[pl.shadow][1]};`:'';return sh+(!S.photo?'':S.plan?`filter:brightness(${S.plan.bright});`:`transform-origin:50% 100%;transform:scale(${S.fit/100});`)};
 // ---- the realistic picture: the venue photo, a photo of every chosen piece and the list go to /visualize, which returns a photographic version of the event.
 // The button exists only when the server says a real image engine is connected, so without one nothing changes.
@@ -930,12 +930,12 @@ const jpegOf=async(u,max,bg)=>{const im=new Image();if(!/^(blob|data):/.test(u))
 // The venue photo as the engine gets it: black bars cut, at most 1600 px, and the nearest shape the engine supports.
 // crossOrigin on every picture the page reads back: a test host may send the files from another address (raw.githack.com sends them from raw.githubusercontent.com),
 // and without it the browser refuses to read the picture. On the real site the files are on the same address and nothing changes.
-async function placeNow(small){const im0=new Image(),u0=S.photo||'venue.jpg';if(!/^(blob|data):/.test(u0))im0.crossOrigin='anonymous';im0.src=u0;await im0.decode();const B0=trimBars(im0,im0.naturalWidth,im0.naturalHeight),ar0=B0.w/B0.h,aspect=[['1:1',1],['4:3',4/3],['3:4',.75],['3:2',1.5],['2:3',2/3],['16:9',16/9],['9:16',9/16],['5:4',1.25],['4:5',.8]].sort((a,b)=>Math.abs(Math.log(a[1]/ar0))-Math.abs(Math.log(b[1]/ar0)))[0][0];
+async function placeNow(small){const im0=new Image(),u0=S.photo||'assets/venue.jpg';if(!/^(blob|data):/.test(u0))im0.crossOrigin='anonymous';im0.src=u0;await im0.decode();const B0=trimBars(im0,im0.naturalWidth,im0.naturalHeight),ar0=B0.w/B0.h,aspect=[['1:1',1],['4:3',4/3],['3:4',.75],['3:2',1.5],['2:3',2/3],['16:9',16/9],['9:16',9/16],['5:4',1.25],['4:5',.8]].sort((a,b)=>Math.abs(Math.log(a[1]/ar0))-Math.abs(Math.log(b[1]/ar0)))[0][0];
   const k=Math.min(1,(small?1024:1600)/Math.max(B0.w,B0.h)),c=document.createElement('canvas');c.width=Math.round(B0.w*k);c.height=Math.round(B0.h*k);c.getContext('2d').drawImage(im0,B0.x,B0.y,B0.w,B0.h,0,0,c.width,c.height);return{place:c.toDataURL('image/jpeg',small?.8:.9).split(',')[1],aspect}}
 // Made once per photo and kept: the emptying step and every event picture send the same place. When the server has the
 // emptied photo (base), it uses that and the place is only its fallback, so a smaller copy goes (a third of the upload).
 const PLACE={u:'',m:{}};
-function placeOf(small){const u=S.photo||'venue.jpg';if(PLACE.u!==u){PLACE.u=u;PLACE.m={}}const k=small?'s':'f';
+function placeOf(small){const u=S.photo||'assets/venue.jpg';if(PLACE.u!==u){PLACE.u=u;PLACE.m={}}const k=small?'s':'f';
   return PLACE.m[k]||(PLACE.m[k]=placeNow(!!small).catch(e=>{delete PLACE.m[k];throw e}))}
 // Step one of every event picture, done once per photo while the customer answers the chat: the server empties the
 // place (takes out the furniture and people that are in the photo) and keeps the emptied photo under S.clr.
@@ -1068,7 +1068,7 @@ function floorTop(canvas){
 }
 
 const V={
-home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="caesar-logo.png" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
+home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.png" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
  <h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
  <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
@@ -1088,7 +1088,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  <p class="gsub" id="gsub">${gsubText()}</p>
  <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
  ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
- ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+ ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy">עכשיו כמה שאלות קצרות על האירוע: מה חוגגים, מתי, איפה ואיך מגישים. לפי התשובות נבנה רשימת ציוד מדויקת.</p>
  <div class="stack"><button class="btn" onclick="needJoin('chat')||openChat()">להמשיך לשאלות על האירוע</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
@@ -1323,7 +1323,7 @@ const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
   const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,wr=t=>{const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}"><b>${esc(m[1])}:</b> ${esc(m[2])}</p>`:bub(t)},dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
-  $('sheetBody').innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span><div><b>קיסר סטודיו</b><small>${CH.typing||CH.busy?'מקליד…':'מחובר'}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
+  $('sheetBody').innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b>קיסר סטודיו</b><small>${CH.typing||CH.busy?'מקליד…':'מחובר'}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
    <div class="chat" id="chat" aria-live="polite">${bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.')}${CH.a.map((a,i)=>CH.auto[i]?bub(CH.auto[i]):bub(QS[i][0])+bub(a,1)).join('')}${CH.busy?bub(ansOf('wish')&&ansOf('wish')!==NOSKIP?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…')+dots:CH.done?CH.done.map(wr).join(''):CH.typing?dots:q?bub(q[0]):''}</div>${CH.done?'<div class="styc cgo"><button class="btn" onclick="chatGoOn()">לראות את האירוע</button></div>':''}
    ${q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}">${q[1].map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}${o===NOSKIP?' go':''}" onclick="answer(this.textContent)">${pic}${pic?`<span>${esc(o)}</span>`:esc(o)}</button>`}).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="${wish?300:120}" enterkeyhint="send" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
   const c=$('chat');c.scrollTop=c.scrollHeight;
@@ -1543,7 +1543,7 @@ async function analyze(){
   else if(!S.hinted&&!VZ.on){S.hinted=true;S.hintOn=true;render()} // shown as a line under the picture, so it hides no cards
 }
 // The furniture pictures the result will draw, fetched first (on a slow network nothing else is fetched ahead).
-function warmShot(){try{for(const u of new Set(sprites().match(/f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
+function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
 function resetAll(){if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
 function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr)track('screen_'+s);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
 function render(){stash();$('scr').innerHTML=V[S.scr]();if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
@@ -1610,7 +1610,7 @@ async function placeOrder(){
 render();checkTicket();
 // warm the cache so swapping a chair or a table is instant: after the page has loaded, a few pictures at a time, and not at all on a slow or data-saving connection
 const warm=[];addEventListener('load',()=>{const cn=navigator.connection||{};if(cn.saveData||/(^|-)(2g|3g)$/.test(cn.effectiveType||''))return;
-  const q=[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'venue.jpg'],next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
+  const q=[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'assets/venue.jpg'],next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
   idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)}); // kept in memory so a swap never flashes
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
 addEventListener('offline',()=>toast('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.','off'));addEventListener('online',()=>toast('החיבור חזר, אפשר להמשיך.','on'));

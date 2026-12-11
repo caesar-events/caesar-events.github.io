@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* Admin page in the Caesar look (UI design team). Tokens copied from ui.css so this page stands alone. */
+/* Admin page in the Caesar look (UI design team). Tokens copied from ui/ui.css so this page stands alone. */
 :root{
  --c-gold:#B18E66;--c-gold-press:#A07D56;--c-gold-deep:#7E6039;--c-gold-soft:#F3ECE2;--c-sand:#DED7C7;--c-on-gold:#1E1710;
  --c-ink:#1F1F1F;--c-page:#F6F6F6;--c-paper:#FFFFFF;--c-mute:#6B6863;--c-line:#E6E2DB;--c-line-strong:#D3CEC5;--c-ok:#2E7D57;--c-warn:#B3452C;
@@ -130,7 +130,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 <body>
 <main>
 <div class="top">
-<h1><img src="caesar-logo.png" alt="קיסר סטודיו"><span>ניהול</span></h1>
+<h1><img src="assets/caesar-logo.png" alt="קיסר סטודיו"><span>ניהול</span></h1>
 </div>
 <div id="gate" class="card">
   <p style="margin-top:0">נכנסים עם קוד הניהול.</p>
@@ -208,7 +208,7 @@ async function loadDeliveries(ids){
 async function resend(id,btn){btn.disabled=true;try{const r=await appCall('admin_redeliver',{id,channels:['rep_mail']});say(r.sent.rep_mail?'המפרט נשלח לנציג.':'גם הפעם לא נשלח. הסיבה מופיעה כשמצביעים על "לא נשלח".',r.sent.rep_mail?'ok':'bad');await loadDeliveries([id])}catch(e){say(why(e),'bad')}btn.disabled=false}
 async function setStatus(id,el){el.disabled=true;try{await call('order_status',{id,status:el.value});say('המצב עודכן.','ok')}catch(e){say(why(e),'bad')}el.disabled=false}
 const KIND={chair:'כיסא',table:'שולחן',extra:'תוספת (לאונג׳, בר וכו׳)',addon:'שירות'};
-const pic=p=>p.image_url||(p.sprite_key?`f-${p.sprite_key}${p.kind==='chair'&&!/-q$/.test(p.sprite_key)?'-q':''}-sun.webp`:'');
+const pic=p=>p.image_url||(p.sprite_key?`assets/products/f-${p.sprite_key}${p.kind==='chair'&&!/-q$/.test(p.sprite_key)?'-q':''}-sun.webp`:'');
 // shrink a chosen photo in the browser before it is sent: at most 1000 px, JPEG
 async function shrink(file){const u=URL.createObjectURL(file),im=new Image();im.src=u;await im.decode();const k=Math.min(1,1000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);return c.toDataURL('image/jpeg',.88).split(',')[1]}
 const num=v=>v===''||v==null?null:+v;
