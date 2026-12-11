@@ -256,3 +256,21 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .chat{scrollbar-width:none}.chat::-webkit-scrollbar{display:none}
 .chipb.stc:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.stepbar i{transition:none}}
+
+/* ---------- Caesar logo at the top ----------
+   The logo is Caesar's own (from caesarevents.com), with its grey
+   background taken out so it sits on the light page. */
+.brand{display:flex;align-items:center;gap:var(--s-2)}
+.brand .logo{display:block;height:28px;width:auto}
+.brand i{font-size:var(--t-sm);font-weight:var(--w-bold);line-height:1.2;color:var(--c-gold-deep);padding-inline-start:var(--s-2);border-inline-start:1px solid var(--c-line-strong)}
+
+/* ---------- opening page: light, like caesarevents.com ---------- */
+.hero.dark,.hero.dark.plain{background:radial-gradient(130% 70% at 50% 0%,#FFFFFF 0,var(--c-page) 55%,#EDE7DB 100%)}
+.hero.dark .hin{color:var(--c-ink)}
+.hin .brand .logo{height:34px}
+.hin .brand i,.hero.dark h1 em{color:var(--c-gold-deep)}
+.say li{opacity:1}
+.say li::before{border-color:var(--c-gold);color:var(--c-gold-deep)}
+.hin p{opacity:1}
+.hero.dark .fine{color:var(--c-mute);opacity:1}
+.cta,.hero.dark .cta{box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
