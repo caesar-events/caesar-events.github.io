@@ -47,7 +47,20 @@ async function chatTurn(finish){ // one step: the next question with its tappabl
   if(r.status===401){reJoin('chat');throw 0}
   if(!r.ok)throw 0;return r.json();
 }
-function openChat(){CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+// A chat closed midway (✕ or Esc) picks up where it stopped when it is opened again, with the earlier answers in view.
+// A finished chat, another photo, or a sign-in in between starts over; "מהתחלה" (resetAll) clears it.
+const chatKey=()=>(S.photo||(S.sample?'sample':''))+'|'+(CHAT_AI&&LIVE&&!!TICKET?'ai':'script');
+function resumeChat(){
+  if(!CH.a||!CH.a.length||CH.fin||CH.busy||CH.done||CH.key!==chatKey())return false;
+  if(!CH.qs[CH.a.length]){ // closed while the AI was still thinking of its next question: the last answer is asked again
+    while(CH.a.length&&CH.auto[CH.a.length-1]){delete CH.auto[CH.a.length-1];CH.a.pop()}
+    CH.a.pop();if(!CH.a.length)return false}
+  CH.run=Date.now();CH.typing=false; // a new run: the frame is drawn again with every earlier bubble, and a reply still on its way to the closed chat is dropped
+  $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');
+  setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button');if(f&&typeof f.focus==='function'){CH.kb='btn';f.focus({preventScroll:true})}},90); // after the dialog takes focus: on the first answer of the current question
+  return true;
+}
+function openChat(){if(resumeChat())return;CH.fin=false;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -160,7 +173,7 @@ function finishChat(d){
   const g=changedGuests();if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0} // "בעצם יגיעו מאה ועשרים איש"
   S.event=eventProfile(CH.read);const dt=dateIn(CH.a.join(' . '));if(dt){S.date=dt;S.dateChat=true} // a date typed in the chat fills the order form's date
   stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length,date:!!dt});
-  CH.busy=false;if(S.note&&chatOpen()){CH.done=wishReplies();drawChat();return} // the customer wrote a request: say what happened to each part, then they go on
+  CH.busy=false;CH.fin=true;if(S.note&&chatOpen()){CH.done=wishReplies();drawChat();return} // the customer wrote a request: say what happened to each part, then they go on
   chatGoOn();
 }
 function chatGoOn(){CH.done=null;const was=chatOpen();closeSheet();if(was&&S.scr==='guests')analyze();else keep()} // straight on to the event picture

@@ -362,6 +362,32 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(log.includes('<span class="vh">קיסר: </span>איזה אירוע אתם מתכננים?')&&log.includes('<span class="vh">אתם: </span>יום הולדת'),'each bubble says who speaks');
   assert.ok(!/dots/.test(log),'the typing dots are not part of the log');
   ok('chat a11y: frame once, polite log of additions, speakers, focus kept');}
+ // 6m. A chat closed midway (✕ or Esc) picks up where it stopped, with the earlier answers in view and focus on the first answer
+ {const h=run('?live=1&chat=script',()=>null),E=h.els,C=()=>h.ctx.CH;let active=null;const btn={focus(){active=btn}};E.chctl.querySelector=()=>btn;E.sheetBody.focus=()=>{active=E.sheetBody};
+  const shut=()=>{if(!C().busy)C().run=0;E.sheet.classList.remove('open');E.sheetBody.classList.remove('full')};h.ctx.closeSheet=shut;
+  h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('קיץ, בערב');await idle(h);
+  const at=C().a.length,q=C().qs[at][0];shut();active=null;E.chat.innerHTML=''; // the new frame has an empty log
+  h.ctx.openChat();await idle(h);await wait(20);
+  assert.equal(C().a.length,at,'the answers are kept');assert.equal(C().qs[C().a.length][0],q,'the same question is asked');
+  assert.ok(E.chat.innerHTML.includes('יום הולדת')&&E.chat.innerHTML.includes('קיץ, בערב'),'the earlier answers are in view');
+  assert.equal(E.chat.innerHTML.split('איזה אירוע אתם מתכננים?').length,2,'the first question is shown once, not asked again');
+  assert.ok(E.sheet.classList.contains('open')&&!C().typing,'open, with the question ready');assert.equal(active,btn,'focus on the first answer of the current question');
+  // a finished chat ("להתאים מחדש") starts over
+  C().fin=true;shut();h.ctx.openChat();await idle(h);assert.equal(C().a.length,0,'a finished chat starts over');
+  // another photo starts over
+  await h.ctx.answer('ברית');await idle(h);shut();h.ctx.S.photo='blob:other';h.ctx.openChat();await idle(h);assert.equal(C().a.length,0,'another photo starts over');}
+ {// AI mode, closed while the AI was thinking of its next question: the last answer is asked again
+  const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  const h=run('?live=1&chatfn=advise-next',stub),C=()=>h.ctx.CH;h.ctx.closeSheet=()=>{if(!C().busy)C().run=0;h.els.sheet.classList.remove('open');h.els.sheetBody.classList.remove('full')};
+  h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+  for(const a of ['ברית','קיץ, בבוקר','בחוץ, בחצר או בגינה','מזנון','כפרי']){if(C().qs[C().a.length][2]==='ai')break;await h.ctx.answer(a);await idle(h)}
+  assert.equal(C().qs[C().a.length][2],'ai','the AI asked its question');
+  C().qs.pop();const was=C().a.length;h.ctx.closeSheet(); // as if closed before the AI's question arrived
+  h.ctx.openChat();await idle(h);
+  assert.ok(C().a.length<was&&C().a.length>0,'the last answer is taken back');assert.ok(C().qs[C().a.length],'a question is ready to answer again');
+  assert.ok(h.els.chat.innerHTML.includes('ברית'),'earlier answers still in view');
+  await h.ctx.answer('כפרי');await idle(h);assert.equal(C().qs[C().a.length][2],'ai','answering again brings the AI question');}
+ ok('chat closed midway picks up where it stopped');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
