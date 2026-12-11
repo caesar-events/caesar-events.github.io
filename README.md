@@ -44,6 +44,7 @@ sh tools/test.sh
 - **`integration` = ענף הבדיקה המשותף.** כל צוות עובד בענף משלו ופותח בקשת שינוי לתוכו. צוות המנוע ממזג.
 - כל גרסה אפשר לפתוח בטלפון דרך `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html`. בכתובת כזו האפליקציה רצה במצב דמו ולא שומרת כלום.
 - כל פונקציה בשרת קיימת פעמיים: גרסת בדיקה עם `-next` בסוף (`api-next`, `advise-next`, `visualize-next`, `pano-next`) והגרסה החיה בלי הסיומת. מפעילים את גרסת הבדיקה מהאתר עם `?api=api-next`, `?chatfn=advise-next`, `?vizfn=visualize-next`.
+- קישור הבדיקה המשותף, עם כל גרסאות הבדיקה: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. בלי `chatfn=advise-next` השיחה פונה לשרת השיחה החי.
 - מעלים קודם לגרסת הבדיקה, ולגרסה החיה רק באישור של נועם. סדר ההעלאה לאוויר כתוב ב-`chat-launch.md` וב-`api-launch.md` (בתיקיית הפרויקט `caesar/`).
 - **חשוב:** ל-`api-next` יש כתובת בדיקה מובנית שנמצאת רק בגרסה שהועלתה, ולא כאן ב-git. צריך להוסיף אותה מחדש בכל העלאה של `api-next`. הפרטים ב-`api-launch.md`.
 - הפונקציות `admin` ו-`brief` רצות ב-Supabase, אבל הקוד שלהן עוד לא נמצא כאן.
@@ -98,6 +99,7 @@ Needs Node 22.6+, installs nothing. `npm test` runs the same. On any failure it 
 - **`integration` is the shared test branch.** Each team works on its own branch and opens a PR into it; the engine team merges.
 - Any commit can be opened on a phone at `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html`. There the app runs in demo mode and saves nothing.
 - Every function exists twice: a test copy ending in `-next` (`api-next`, `advise-next`, `visualize-next`, `pano-next`) and the live one without it. The site uses the test copy with `?api=api-next`, `?chatfn=advise-next`, `?vizfn=visualize-next`.
+- Joint test link, with every test copy: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. Without `chatfn=advise-next` the chat calls the live advise.
 - Deploy to the test copy first; the live copy only on Noam's yes. Go-live order is in `chat-launch.md` and `api-launch.md` (project folder `caesar/`).
 - **Important:** `api-next` has a built-in test address that exists only in the deployed copy, not in git. It must be added again on every `api-next` deploy; details in `api-launch.md`.
 - The `admin` and `brief` functions run on Supabase but their code is not in this repo yet.
