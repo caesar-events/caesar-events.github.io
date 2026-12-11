@@ -491,6 +491,16 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נמשיך'),'"skip" gets a kind word');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
   assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');}
  ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask');
+ // 6s. Extras the customer asked for in words are marked as theirs (S.xWish, sent to the engine as "wished"), so the list says "לפי מה שביקשתם"
+ {const W=require(path.join(__dirname,'..','chat','words.js'));
+  assert.deepEqual(W.wishedOf("פינת לאונג' לנוער"),['sofa','arm','coffee']);assert.deepEqual(W.wishedOf('חלק יושבים וחלק עומדים'),[],'a seating answer asks for nothing');
+  assert.deepEqual(W.wishedOf('בר משקאות ושמשיות'),['bar','umb']);
+  const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+  await h.ctx.answer('בת מצווה בגינה');await idle(h);
+  for(let i=0;i<16&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?"פינת לאונג' לנוער":next()[1][0]);await idle(h)}
+  const xw=plain(h.ctx.S.xWish);assert.ok(['sofa','arm','coffee'].every(e=>xw.includes(e)),'the lounge is the customer\'s wish: '+xw);
+  assert.ok(!xw.includes('hibar'),'a piece the style or the seating added is not');}
+ ok('extras asked for in words are marked as the customer\'s wish');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
