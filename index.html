@@ -1132,29 +1132,29 @@ const ADVISE='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]chat
 const NOSKIP='זה הכול, אפשר להמשיך';
 // Caesar's kinds of event, most common first. r: what points to it in a typed answer (checked in this order).
 const KINDS=[
- {id:'brit',n:'ברית / בריתה',r:/ברית|זבד|שמחת בת/},
- {id:'henna',n:'חינה',r:/חינה/},
- {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור/},
- {id:'birthday',n:'יום הולדת',r:/הולדת|יומולדת|יומהולדת/},
- {id:'family',n:'אירוח משפחתי',r:/משפח|אירוח|ארוחת|בחצר/},
- {id:'mitzvah',n:'בר / בת מצווה',r:/מצו[ו]?ה|עלי[י]?ה לתורה/},
- {id:'mimouna',n:'מימונה',r:/מימונה/},
- {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים/},
- {id:'toast',n:'הרמת כוסית',r:/כוסית/},
- {id:'wedding',n:'חתונה קטנה',r:/חתונ|אירוסין|נישואי/},
- {id:'company',n:'אירוע חברה',r:/אירוע חברה|חברת|עובדים|כנס|צוות/},
- {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים/},
+ {id:'brit',n:'ברית / בריתה',r:/ברית|זבד|שמחת בת|brit|bris/i},
+ {id:'henna',n:'חינה',r:/חינה|henna/i},
+ {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|army|enlist/i},
+ {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|יומולדת|יומהולדת|יום ההולדת|birth ?day|b-?day/i},
+ {id:'family',n:'אירוח משפחתי',r:/משפח|אירוח|ארוחת|בחצר|family|dinner/i},
+ {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|עלי[י]?ה לתורה|mitz?vah?/i},
+ {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|mimouna/i},
+ {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים|רוקות|bachelor/i},
+ {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
+ {id:'wedding',n:'חתונה קטנה',r:/חתונ|אירוסין|נישואי|wedding|engagement/i},
+ {id:'company',n:'אירוע חברה',r:/אירוע חברה|חברת|עובדים|כנס|צוות|company|corporate|office|team/i},
+ {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot/i},
 ];
 const KIND_IDS=KINDS.map(k=>k.id);
 // Which holiday, when the event is a holiday: the season it falls in fills in the season when the customer did not say it.
 const HOLIDAYS=[
- {id:'rosh',n:'ראש השנה',r:/ראש השנה|ראש-השנה/,season:'mid'},
- {id:'sukkot',n:'סוכות',r:/סוכות|סוכה|שמחת תורה/,season:'mid'},
- {id:'hanukkah',n:'חנוכה',r:/חנוכה/,season:'winter'},
- {id:'purim',n:'פורים',r:/פורים/,season:'mid'},
- {id:'pesach',n:'פסח',r:/פסח|ליל הסדר|(^|[^א-ת])סדר([^א-ת]|$)/,season:'mid'},
- {id:'shavuot',n:'שבועות',r:/שבועות/,season:'summer'},
- {id:'independence',n:'יום העצמאות',r:/עצמאות/,season:'mid'},
+ {id:'rosh',n:'ראש השנה',r:/ראש השנה|ראש-השנה|rosh/i,season:'mid'},
+ {id:'sukkot',n:'סוכות',r:/סוכות|סוכה|שמחת תורה|sukkot/i,season:'mid'},
+ {id:'hanukkah',n:'חנוכה',r:/חנוכה|c?hanuk+ah?/i,season:'winter'},
+ {id:'purim',n:'פורים',r:/פורים|purim/i,season:'mid'},
+ {id:'pesach',n:'פסח',r:/פסח|ליל הסדר|(^|[^א-ת])סדר([^א-ת]|$)|passover|seder/i,season:'mid'},
+ {id:'shavuot',n:'שבועות',r:/שבועות|shavuot/i,season:'summer'},
+ {id:'independence',n:'יום העצמאות',r:/עצמאות|independence/i,season:'mid'},
  {id:'other',n:'חג אחר',r:/חג אחר/,season:''},
 ];
 const holidayOf=t=>{t=String(t||'');return HOLIDAYS.find(h=>h.n===t)||HOLIDAYS.find(h=>h.r.test(t))||null};
@@ -1162,10 +1162,25 @@ const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id===
 const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
 function styleKeyOf(t){t=String(t||'').toLowerCase();return Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)))||null} // a style named in words (a function, so styleOf above can use it too)
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
-const seasonOf=t=>/קיץ|יוני|יולי|אוגוסט|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|דצמבר|ינואר|פברואר|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':'';
-const timeOf=t=>/ערב|לילה/.test(t)?'evening':/בוקר/.test(t)?'morning':/יום|צהר/.test(t)?'day':'';
-const settingOf=t=>/גם וגם|שניהם/.test(t)?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור/.test(t)?'indoor':'';
-const foodOf=t=>/בלי אוכל|אין אוכל|לא מגישים|בלי כיבוד/.test(t)?'none':/מזנון|בופה|בופֶה|עמדות|דוכנ/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות|מלצר/.test(t)?'served':/כיבוד|(^|[^א-ת])קל([^א-ת]|$)|פינגר|נשנוש|חטיפ/.test(t)?'light':'';
+const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|summer|יוני|יולי|אוגוסט|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|winter|דצמבר|ינואר|פברואר|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':'');
+const timeOf=t=>(t=String(t||'').toLowerCase(),/ערב|לילה|evening|night|dinner/.test(t)?'evening':/בוקר|בראנץ|morning|brunch/.test(t)?'morning':/יום|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':'');
+const settingOf=t=>(t=String(t||'').toLowerCase(),/גם וגם|שניהם|\bboth\b/.test(t)?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח|outside|outdoor|garden|yard|roof|balcony|terrace|beach/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור|inside|indoor|\bhall\b|living room/.test(t)?'indoor':'');
+const foodOf=t=>(t=String(t||'').toLowerCase(),/no food|בלי אוכל|אין אוכל|לא מגישים|בלי כיבוד/.test(t)?'none':/מזנון|מיזנון|בופה|בופיה|בופֶה|עמדות|דוכנ|buffet|stations/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות|מלצר|served|plated|waiter/.test(t)?'served':/כיבוד|(^|[^א-ת])קל([^א-ת]|$)|פינגר|נשנוש|חטיפ|finger|snack|light food|light bites/.test(t)?'light':'');
+// Numbers as customers type them: digits, or words ("מאה ועשרים", "שלושים וחמש", "a hundred and twenty").
+const NUMW={אחד:1,אחת:1,שניים:2,שתיים:2,שני:2,שתי:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,שש:6,שישה:6,שבע:7,שבעה:7,שמונה:8,תשע:9,תשעה:9,עשר:10,עשרה:10,
+ עשרים:20,שלושים:30,ארבעים:40,חמישים:50,שישים:60,שבעים:70,שמונים:80,תשעים:90,מאה:100,מאתיים:200,
+ one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100};
+function numOf(t){t=String(t||'').toLowerCase();const d=t.match(/\d{1,4}/);if(d)return +d[0];
+ let n=0,last=0,any=false;for(let w of t.split(/[^a-zא-ת]+/)){if(w.length>2&&w[0]==='ו'&&NUMW[w.slice(1)]!=null)w=w.slice(1);
+  if(w==='מאות'||(w==='hundred'&&last&&last<10)){n+=last*99;last=0;continue}const v=NUMW[w];if(v==null){if(any&&w!=='and'&&w!=='a'&&w!=='')break;continue}any=true;n+=v;last=v}
+ return any?n:0}
+// The customer may change their mind later in the chat ("בעצם בפנים, לא בחוץ"): the latest such answer wins.
+const CHANGE=/בעצם|שינוי|שיניתי|התחרטתי|במקום|תיקון|טעיתי|התבלבלתי|actually|instead|changed|change of plans/i;
+const unsaid=t=>String(t||'').replace(/(^|[^א-ת])ו?לא\s+[^\s,.]+/g,' ').replace(/(^|[^א-ת])במקום\s+[^\s,.]+|\b(not|instead of)\s+\S+/gi,' '); // "לא בחוץ" and "במקום מזנון" say nothing for outdoors or a buffet
+function changedTo(fn,keepNo){for(let i=CH.a.length-1;i>=0;i--){const q=CH.qs[i];if(!q||!['ai','wish'].includes(q[2])||!CHANGE.test(CH.a[i]))continue;const v=fn(keepNo?CH.a[i]:unsaid(CH.a[i]));if(v)return v}return ''}
+const KIND_SWITCH=['brit','henna','birthday','mitzvah','mimouna','bachelorette','wedding']; // kinds a later "בעצם…" may switch to (words like סדר or צוות mean other things there)
+const changedGuests=()=>changedTo(t=>{t=String(t); // a guest count, not "a table for twelve": a word for guests, or a verb such as יגיעו before the number
+  const m=t.match(/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s+([^,.]{1,25}?)(?=\s*(?:אורחים|איש|אנשים|מוזמנים|guests|people)|[,.]|$)/i)||t.match(/([\dא-תa-z ]{1,30}?)\s*(?:אורחים|מוזמנים|guests)/i);return m?numOf(m[1]):0},true);
 // What the chat learned about the event, in words for the spec and the rep: when, where, food.
 const EVW={summer:'בקיץ',winter:'בחורף',mid:'באביב או בסתיו',morning:'בבוקר',day:'ביום',evening:'בערב',outdoor:'בחוץ',indoor:'בפנים',both:'בפנים ובחוץ',buffet:'מזנון',served:'הגשה לשולחנות',light:'כיבוד קל',none:'בלי אוכל'};
 function eventFacts(e){e=e||{};const w=k=>EVW[e[k]]||'';return{whenText:[w('season'),w('time')].filter(Boolean).join(', '),placeText:w('setting'),foodText:w('food')}}
@@ -1200,7 +1215,7 @@ const chatDelay=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?80:750
 // The chat is led by the server's AI: after the fixed questions it asks about the place and decides when it knows enough
 // (add ?chat=script for the fixed questions only). If the AI does not answer, the chat quietly continues without it.
 const CHAT_AI=!/[?&]chat=script/.test(location.search);
-const guestsFrom=t=>{const m=String(t).match(/\d{1,3}/);return m?Math.min(MAXG,Math.max(MING,+m[0])):0};
+const guestsFrom=t=>{const n=numOf(t);return n?Math.min(MAXG,Math.max(MING,n)):0};
 const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
 async function chatTurn(finish){ // one step: the next question with its tappable answers, or the finished choice
   let place;if(S.photo){try{place=await(CH.place||(CH.place=jpegOf(S.photo,768)))}catch(e){}}
@@ -1233,13 +1248,13 @@ function ruleAdvice(){ // the fallback: the same style rules as before, nudged b
 }
 // What the chat learned, in the shape the quantity engine reads. m: the AI's reading of answers typed in other words.
 function eventProfile(m){
-  m=m||{};const ok=(v,list)=>list.includes(v)?v:'',w=ansOf('when'),k=kindOf(ansOf('kind'))||KINDS.find(x=>x.id===m.kind)||null;
+  m=m||{};const ok=(v,list)=>list.includes(v)?v:'',w=ansOf('when'),k=kindOf(changedTo(t=>(KINDS.find(x=>KIND_SWITCH.includes(x.id)&&x.r.test(t))||{}).n||''))||kindOf(ansOf('kind'))||KINDS.find(x=>x.id===m.kind)||null;
   const h=k&&k.id==='holiday'?holidayOf(ansOf('holiday'))||holidayOf(ansOf('kind')):null,hn=h&&h.id!=='other'?h.n:'';
   // seating overrides the CEO's seat % for the event type, so it comes only from the customer's own words, never from the AI's guess
   const seating=seatingOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatingOf(CH.a[i]):''),'')||(S.layout==='bar'?'standing':'')||(!CH.ai&&foodOf(ansOf('food'))==='served'?'full':''); // the script skips the seating question after "הגשה לשולחנות"
   return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
-   season:seasonOf(w)||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:timeOf(w)||ok(m.time,['morning','day','evening']),
-   setting:settingOf(ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:foodOf(ansOf('food'))||ok(m.food,['buffet','served','light','none']),
+   season:changedTo(seasonOf)||seasonOf(w)||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf)||timeOf(w)||ok(m.time,['morning','day','evening']),
+   setting:changedTo(settingOf)||settingOf(ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf)||foodOf(ansOf('food'))||ok(m.food,['buffet','served','light','none']),
    seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a})=>({q,a}))};
 }
 async function answer(v){
@@ -1284,6 +1299,7 @@ function finishChat(d){
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||ansOf('style')||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
+  const g=changedGuests();if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0} // "בעצם יגיעו מאה ועשרים איש"
   S.event=eventProfile(CH.read);stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length});
   CH.busy=false;const was=chatOpen();closeSheet();if(was&&S.scr==='guests')analyze();else keep(); // straight on to the event picture
 }
