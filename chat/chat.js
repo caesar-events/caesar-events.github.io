@@ -10,7 +10,7 @@ const guestsIn=t=>{t=String(t); // a guest count, not "a table for twelve": a wo
   const m=t.match(/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s+([^,.]{1,25}?)(?=\s*(?:אורחים|איש|אנשים|מוזמנים|guests|people)|[,.]|$)/i)||t.match(/([\dא-תa-z ]{1,30}?)\s*(?:אורחים|מוזמנים|guests)/i);return m?numOf(m[1]):(t.match(/(?:^|[^\dל\-])(\d{2,4})\s*(?:איש|אנשים|people)/i)||[])[1]|0};
 const changedGuests=()=>changedTo(guestsIn,true);
 // a count typed in one of the fixed answers takes over at once, and the chat says what it understood
-function guestsNow(v,i){const n=guestsIn(v);if(!n||n===S.guests||n<MING)return;const say=n>MAXG?`הבנתי שיגיעו ${n} אורחים. זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`:`הבנתי שיגיעו ${n} אורחים, ועדכנתי את זה.`;
+function guestsNow(v,i){const n=guestsIn(v);if(!n||n===S.guests||n<MING)return;const say=n>MAXG?`הבנתי שיגיעו בערך ${n} אורחים. נבנה רשימה ל-${MAXG}, ונציג של קיסר ישלים את השאר.`:`הבנתי שיגיעו ${n} אורחים, ועדכנתי את המספר.`;
   if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}stash();CH.reply[i]=[CH.reply[i],say].filter(Boolean).join(' ')}
 function eventFacts(e){e=e||{};const mw=e.season==='mid'&&midWord([e.kind_text,...(e.answers||[]).map(x=>x.a)].join(' ')),w=k=>k==='season'&&mw?mw[1]:EVW[e[k]]||'';return{whenText:[w('season'),w('time')].filter(Boolean).join(', '),placeText:w('setting'),foodText:w('food')}} // "באביב" stays spring on the order too
 const CH={a:[],busy:false,typing:false,qs:QS,lay:false};
