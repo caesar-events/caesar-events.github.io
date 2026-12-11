@@ -617,7 +617,7 @@ const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in t
 // Quantities follow Caesar's rules (engine.js + rules.json, from the CEO's questionnaire). Until they load, the old rule stands.
 let ENG_OK=false;if(window.CaesarEngine)CaesarEngine.load().then(()=>{ENG_OK=true;if(typeof keep==='function'&&S.scr==='guests')keep()}).catch(()=>{});
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
-  if(!ENG_OK)return null;const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false),want=Object.keys(x).filter(k=>x[k]===true);
+  if(!ENG_OK)return null;const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
   return CaesarEngine.compute({guests:S.guests,event:Object.assign({layout:S.layout||'rows',style:S.style||''},S.event||{}),table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,tableware:S.add.dish?'yes':'ask',off,want})}
 window.caesarList=caesarList;
 const engOut=()=>{try{return caesarList()}catch(e){return null}};
