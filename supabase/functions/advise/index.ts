@@ -22,7 +22,7 @@
 // Needs GEMINI_API_KEY. GEMINI_TEXT_MODEL overrides the model. Without a key it answers 503 and the
 // app falls back to its own simple rules.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
 

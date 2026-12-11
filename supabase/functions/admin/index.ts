@@ -2,7 +2,7 @@
 // (add, edit, hide or delete products, with a picture, name and measurements).
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),

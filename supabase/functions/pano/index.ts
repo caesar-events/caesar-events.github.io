@@ -8,7 +8,7 @@
 // (<customer>/<id>.jpg), so nobody can turn another customer's picture into a panorama; the daily slot is
 // claimed before the engine is called, as in /visualize.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 
 const cors = {
