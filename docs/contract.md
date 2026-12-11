@@ -13,7 +13,7 @@ Other workstreams build against this file. If you need a change, ask through the
 
 ## Call
 In index.html (branch engine-catalog) the app already wires it: `caesarList()` (also `window.caesarList`) returns the
-output below for the current state (S.guests, S.event, S.pick, S.add.cloth, removed extras), or `null` until rules
+output below for the current state (S.guests, S.event, S.pick, S.add.cloth, removed extras as off, picked extras as want), or `null` until rules
 load. The spec page and the delivery to the rep should call `caesarList()`; the visualization should draw the
 `pictured:true` lines. Direct use:
 ```js
@@ -41,6 +41,9 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
   cloth: false,               // customer asked for cloths on every table (S.add.cloth)
   tableware: "ask",           // "yes" | "no" | "ask" (default "ask": optional:true, except food "served" adds it)
   off: ["umb"],               // ids the customer removed; engine leaves them out and says so in removed[]
+  want: ["sofam","arm"],       // ids the customer asked for in words (S.pick.x true): at least 1 of each, origin "picked";
+                              // a lounge item in want swaps low seating back to the sofa corner, and a wanted
+                              // model of a corner piece replaces its default (sofa for sofam). off wins over want.
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it
 }
 ```
@@ -81,8 +84,8 @@ them as-is, and the order is this list.
 
 ## Rules in use (rules.json, from the CEO's final answers, questionnaire closed 11.12)
 - Seat %: full meal 100, bar/bat mitzvah 95, company/cocktail 70 (his company kit; the table said 80), reception 70, home 70. Kind → profile map in rules.json.
-  `seating:"full"` forces 100; `"standing"` forces the reception profile (70). Layout `bar` = high bar tables only.
-- Diners per table: oak 10, wild oak 10, X 12, oval 10, round 160 10, Louis 160 10, Louis 120 6.
+  `seating:"full"` forces 100, and so does `food:"served"` when seating is not given (his 50-guest meal kit); `"standing"` forces the reception profile (70). Layout `bar` = high bar tables only.
+- Diners per table: oak 10, wild oak 10, X 12, oval 10, round 160 8, Louis 160 8 (CEO wrote 8-10; his 30-guest kit uses 4 tables), Louis 120 6.
 - Spare: 5% on chairs and tableware (not on tables).
 - Alternative seating (the guests not at tables): 1 lounge corner (sofa + pair of armchairs + side tables) per 20,
   1 high bar table per 10, 4 bar stools per bar table (1 per 2.5 guests).

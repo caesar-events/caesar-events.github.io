@@ -41,7 +41,7 @@ t('CEO kits: buffets, bars, umbrellas, fans match', () => {
   assert.equal(qty(o, 'tb-oak'), 2); assert.equal(qty(o, 'buffet-rustic-market'), 2); assert.equal(qty(o, 'bar'), 1);
   assert.equal(qty(o, 'umb'), 4); assert.equal(qty(o, 'fan'), 4);
   const h = E.compute({ guests: 30, event: { kind: 'family', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' }, table: 'tb-louis-160' });
-  assert.equal(qty(h, 'tb-louis-160'), 3); assert.equal(qty(h, 'buffet-rustic-market'), 3); assert.equal(qty(h, 'umb'), 6); assert.equal(qty(h, 'fan'), 6);
+  assert.equal(qty(h, 'tb-louis-160'), 4); assert.equal(qty(h, 'buffet-rustic-market'), 3); assert.equal(qty(h, 'umb'), 6); assert.equal(qty(h, 'fan'), 6);
   assert.equal(qty(o, 'bin'), 4); assert.equal(qty(h, 'bin'), 6);       // kits: 4 bins for 20, 6 for 30
   assert.equal(qty(h, 'bar'), 0);                                       // kits: no drinks bar at a home event
   assert.equal(E.compute({ guests: 100, event: { kind: 'company' } }).seated, 70);   // company kit: 70/30
@@ -57,7 +57,7 @@ t('full meal 50, buffet, summer day outside, Greek', () => {
 });
 t('winter evening outside, served, no tableware, umbrella removed', () => {
   const o = E.compute({ guests: 40, event: { kind: 'company', food: 'served', season: 'winter', time: 'evening', setting: 'outdoor' }, tableware: 'no', off: ['umb'] });
-  assert.equal(o.seat_pct, 70); assert.equal(qty(o, 'heater'), 8); assert.equal(qty(o, 'umb'), 0);
+  assert.equal(o.seat_pct, 100); assert.equal(qty(o, 'heater'), 8); assert.equal(qty(o, 'umb'), 0);
   assert.equal(qty(o, 'plate'), 0); assert.equal(qty(o, 'buffet-wash-white'), 0);
 });
 t('standing / bar layout', () => {
@@ -85,5 +85,14 @@ t('origin, removed names and top-level aliases for the spec page', () => {
   assert.equal(o.lines.find(l => l.id === 'ch-byron').origin, 'auto');
   assert.ok(o.removed.find(r => r.id === 'sofam').name);
   assert.equal(o.event_type, 'family'); assert.equal(o.seated_guests, o.seated); assert.equal(o.reserve_pct, 5);
+});
+t('customer asks for a sofa corner at a brit', () => {
+  const o = E.compute({ guests: 60, event: { kind: 'brit' }, want: ['sofam', 'arm'] });   // home 70% = 42, 18 alt
+  assert.equal(qty(o, 'sofam'), 1); assert.equal(qty(o, 'arm'), 1); assert.equal(qty(o, 'pouf'), 0);
+  assert.equal(o.lines.find(l => l.id === 'sofam').origin, 'picked');
+  const m = E.compute({ guests: 60, event: { kind: 'brit' }, want: ['sofa', 'arm'] });   // the modular sofa replaces the corner sofa
+  assert.equal(qty(m, 'sofa'), 1); assert.equal(qty(m, 'sofam'), 0); assert.equal(qty(m, 'pouf'), 0);
+  const s = E.compute({ guests: 20, event: { kind: 'brit' }, want: ['sofam', 'umb'], off: ['umb'] }); // all seated, umb removed wins
+  assert.equal(qty(s, 'sofam'), 1); assert.equal(qty(s, 'umb'), 0);
 });
 console.log(n, 'tests passed');

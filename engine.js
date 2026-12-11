@@ -30,9 +30,10 @@
     const R = RULES, ev = Object.assign({}, input.event || {});
     const guests = Math.max(1, Math.min(1000, Math.round(+input.guests || 0) || 1));
     const off = new Set(input.off || []), fits = input.fits || {};
+    const want = (input.want || []).filter(id => CAT[id] && !off.has(id));
     const lines = [], removed = [], assumptions = [];
     const spare = 1 + (R.spare_pct || 0) / 100;
-    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]));
+    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want));
 
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
@@ -52,7 +53,7 @@
     let profile = R.kind_profile[ev.kind] || R.kind_profile.other || 'home';
     if (ev.seating === 'standing') profile = 'reception';
     let pct = R.seat_pct[profile];
-    if (ev.seating === 'full') pct = 100;
+    if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
     if (R.kind_profile_assumed && ev.kind) assumptions.push('אחוז הישיבה לסוג האירוע הזה הוא הנחה שלנו, עד שהמנכ"ל יאשר.');
     if (guests <= (R.small_full_seating_max || 0) && pct < 100 && layout !== 'bar') {
@@ -86,8 +87,11 @@
       if (extra > 0) add(bt.stool, extra, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
     } else if (alt > 0) {
       const corners = up(alt / lc.per);
-      const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind);
-      for (const [id, q] of Object.entries(low ? R.lounge_low.items : lc.items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
+      const sw = lc.swap || {}, isCorner = id => id in lc.items || Object.values(sw).some(a => a.includes(id));
+      const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(isCorner);
+      const items = {};   // a wanted model of the same piece replaces the corner's default (e.g. sofa instead of sofam)
+      for (const [id, q] of Object.entries(lc.items)) items[(sw[id] || []).find(a => want.includes(a)) || id] = q;
+      for (const [id, q] of Object.entries(low ? R.lounge_low.items : items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
       const n = up(alt / bt.per);
       add(bt.table, n, `שולחן בר לכל ${bt.per} אורחים שלא ליד שולחן (${alt})`, 'bar_table');
       const extra = up(n * bt.per / bt.stools_per) - n * bt.stools_included;
@@ -109,6 +113,9 @@
     if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `קיץ: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
     if (!ev.season) assumptions.push('לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.');
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
+
+    // 4b. what the customer asked for in words: at least one of each
+    for (const id of want) if (!lines.some(l => l.id === id)) add(id, 1, 'הלקוח ביקש', 'want');
 
     // 5. tablecloths
     if (tables > 0) {
