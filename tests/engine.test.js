@@ -153,4 +153,16 @@ t('UX round 5: only the customer\'s own taps count as their pick; style picks sh
   // with no mine list (older callers) every extra on screen still counts as picked
   assert.equal(E.compute({ guests: 45, event: ev, want: ['sofam'] }).lines.find(x => x.id === 'sofam').origin, 'picked');
 });
+t('UX round 6: the bins reason names only the stations in the list', () => {
+  const why = o => o.lines.find(l => l.id === 'bin').reason;
+  const both = E.compute({ guests: 60, event: { kind: 'company', food: 'buffet' } });
+  assert.ok(both.lines.some(l => l.group === 'buffet') && both.lines.some(l => /^bar(-|$)/.test(l.id)));
+  assert.ok(why(both).includes('מזנון') && why(both).includes('בר משקאות'), why(both));
+  for (const ev of [{ kind: 'company', food: 'none' }, { kind: 'home', food: 'served' }, { kind: 'company', food: 'served' }]) {
+    const o = E.compute({ guests: 60, event: ev }), r = why(o);
+    const hasBuf = o.lines.some(l => l.group === 'buffet'), hasBar = o.lines.some(l => /^bar(-|$)/.test(l.id));
+    assert.equal(r.includes('מזנון'), hasBuf, JSON.stringify(ev) + ': ' + r);
+    assert.equal(r.includes('בר משקאות'), hasBar, JSON.stringify(ev) + ': ' + r);
+  }
+});
 console.log(n, 'tests passed');
