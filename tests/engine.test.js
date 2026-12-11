@@ -223,6 +223,9 @@ t('finding E: an extra from the customer\'s own wish says so, not "the style"', 
   const w = E.compute({ guests: 40, event: ev, want: ['pouf', 'bed'], mine: [], asked: ['pouf'] });
   assert.equal(r(w, 'pouf'), 'לפי מה שביקשתם');
   assert.equal(r(w, 'bed'), 'לפי הסגנון שבחרתם', 'not in asked: still the style');
+  const o = (x, id) => x.lines.find(l => l.id === id).origin;
+  assert.equal(o(w, 'pouf'), 'picked', 'asked for in words: listed with what they chose, no "הוספנו" (UX round 9)');
+  assert.equal(o(w, 'bed'), 'auto', 'not in asked: added by us');
   assert.equal(r(E.compute({ guests: 40, event: ev, want: ['pouf'], mine: ['pouf'], asked: ['pouf'] }), 'pouf'), 'בחרתם', 'a tap of their own wins');
   assert.equal(r(E.compute({ guests: 40, event: ev, want: ['pouf'], mine: [] }), 'pouf'), 'לפי הסגנון שבחרתם', 'no asked (older callers): as before');
   assert.ok(!E.compute({ guests: 40, event: ev, want: [], asked: ['pouf'] }).lines.some(l => l.id === 'pouf'), 'asked alone adds nothing: it only names the reason');
