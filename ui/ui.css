@@ -438,3 +438,4 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .vpano b{display:block;font-size:var(--t-sm);font-weight:var(--w-semi);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--c-line-strong)}
 .vpano small{display:block;font-size:var(--t-xs);color:var(--c-mute,#73737E)}
 @media (prefers-reduced-motion:reduce){.shot.vz .vph{transition:none}}
+.vpano:disabled{opacity:.5}
