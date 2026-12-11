@@ -75,9 +75,9 @@
   // Hebrew label, right aligned at x
   // (anchor "end": left aligned at x instead)
   const heb = (x, y, t, size, color, weight, anchor) => `<text x="${x}" y="${y}" direction="rtl" text-anchor="${anchor || 'start'}" font-size="${size}" fill="${color}"${weight ? ` font-weight="${weight}"` : ''}>${esc(t)}</text>`;
-  // the label over the bars, with the same counts as the spec: "2 ברים, שולחן בר 1" (bar tables only at a seated event,
+  // the label over the bars, with the same counts as the spec: "2 ברים, שולחן בר אחד" (bar tables only at a seated event,
   // where they are not drawn; at a standing event they are the floor itself)
-  const barsLabel = (p) => [p.bars === 1 ? 'בר 1' : `${p.bars} ברים`, !p.bar && p.hibar ? (p.hibar === 1 ? 'שולחן בר 1' : `${p.hibar} שולחנות בר`) : ''].filter(Boolean).join(', ');
+  const barsLabel = (p) => [p.bars === 1 ? 'בר אחד' : `${p.bars} ברים`, !p.bar && p.hibar ? (p.hibar === 1 ? 'שולחן בר אחד' : `${p.hibar} שולחנות בר`) : ''].filter(Boolean).join(', ');
 
   // Splits text at sep (falling back to spaces, then to a hard cut, for a piece longer than a line) into lines of at most
   // `per` characters. The fewest lines a greedy fill needs are kept, but the line length is the shortest that still fits

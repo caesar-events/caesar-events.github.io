@@ -123,8 +123,8 @@ t('bars: a bar table the style picked is not counted as a drinks bar; the label 
     assert.equal(count(r.svg, 'r'), drinks, kind + ': one drawn bar per drinks bar');
     assert.ok(r.svg.includes(`>${S.barsLabel(r.plan)}<`), kind + ': the label is drawn');
   }
-  assert.equal(S.barsLabel({ bars: 2, hibar: 1, bar: false }), '2 ברים, שולחן בר 1');
-  assert.equal(S.barsLabel({ bars: 1, hibar: 3, bar: false }), 'בר 1, 3 שולחנות בר');
+  assert.equal(S.barsLabel({ bars: 2, hibar: 1, bar: false }), '2 ברים, שולחן בר אחד');
+  assert.equal(S.barsLabel({ bars: 1, hibar: 3, bar: false }), 'בר אחד, 3 שולחנות בר');
   assert.equal(S.barsLabel({ bars: 2, hibar: 6, bar: true }), '2 ברים', 'a standing event draws its bar tables on the floor');
   // a seated event with bar tables and no drinks bar names them under the diagram, so nothing on the list is hidden
   const nb = S.build({ lines: [{ id: 'tb-oak', qty: 3, rule: 'per_table.tb-oak' }, { id: 'ch-byron', qty: 25, rule: 'spare_pct' }, { id: 'hibar', qty: 2, rule: 'want', group: 'bar', name: 'שולחן בר מילאנו' }], seated: 24 }, { guests: 24 });
