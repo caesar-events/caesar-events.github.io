@@ -1,0 +1,236 @@
+// The app's own small API: sign-up, saving a spec ("order"), and usage events for the dashboard.
+// There are no prices anywhere: the customer sends a spec and a rep answers with a quote.
+// The email is NOT verified yet; the phone is kept as typed.
+// Quantities are always computed here from the guest count, never taken from the phone.
+// Layouts: the usual one is dining tables of 8 with a chair per guest. "long" is the same furniture joined
+// into one long table. "bar" is a light standing event: high bar tables (one per 4 guests, each with its
+// 2 bar stools) and no dining tables or chairs. The layout is written next to the style so the rep sees it.
+// A line may carry the reason it is on the list and whether the customer picked it or the system added it;
+// those are display text for the rep and the customer, and never change a quantity.
+// Delivery (rep email, customer email, CRM) lives in deliver.ts; every attempt is logged in spec_deliveries.
+// Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { type Channel, type Deps, deliver, repList, type Spec } from "./deliver.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-admin-code",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
+const SEATS = 8, PER_BAR_TABLE = 4, MAX_GUESTS = 100, MIN_GUESTS = 10;
+const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
+const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שולחנות בר", long: "שולחן אחד ארוך" };
+const PER_DAY = 40;
+
+const enc = new TextEncoder();
+async function hmac(text: string) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(text)));
+  return Array.from(sig).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const ticket = async (id: string) => id + "." + (await hmac("user:" + id)).slice(0, 40);
+async function whoIs(t: unknown) {
+  if (typeof t !== "string") return null;
+  const [id, sig] = t.split(".");
+  return id && sig && (await hmac("user:" + id)).slice(0, 40) === sig ? id : null;
+}
+const caller = async (req: Request) =>
+  "c:" + (await hmac("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
+
+async function tooMany(source: string) {
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count, error } = await db.from("events").select("id", { count: "exact", head: true })
+    .eq("source", source).in("name", ["join", "order"]).gte("at", since);
+  return !!error || (count ?? 0) >= PER_DAY;
+}
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
+const orderNo = (id: string) => "K-" + String(id).slice(0, 6).toUpperCase();
+
+// What deliver.ts needs from Supabase.
+const deps: Deps = {
+  env: (k) => Deno.env.get(k),
+  fetch: (...a) => fetch(...a),
+  log: async (orderId, r) => { await db.from("spec_deliveries").insert({ order_id: orderId, channel: r.channel, ok: r.ok, detail: r.detail.slice(0, 300) }); },
+  vizFile: async (viz) => {
+    const f = await db.storage.from("viz").download(viz + ".jpg");
+    return !f.error && f.data ? new Uint8Array(await f.data.arrayBuffer()) : null;
+  },
+  vizLink: async (viz) => (await db.storage.from("viz").createSignedUrl(viz + ".jpg", 60 * 60 * 24 * 30)).data?.signedUrl || "",
+  setCrmRef: async (orderId, ref) => { await db.from("orders").update({ crm_ref: ref }).eq("id", orderId); },
+};
+
+// Rebuilds the delivery spec from a saved order (for sending again).
+async function specOf(orderId: string): Promise<Spec | null> {
+  const o = await db.from("orders").select("id,created_at,user_id,guests,area,address,event_date,style,note,lines,visualization_url").eq("id", orderId).limit(1);
+  const r = o.data?.[0];
+  if (o.error || !r) return null;
+  const who = await db.from("profiles").select("email,phone").eq("id", r.user_id).limit(1);
+  const style = r.style || "";
+  return {
+    orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
+    area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
+    layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: r.note || "",
+    lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "",
+    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "" },
+  };
+}
+
+// Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
+// go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
+async function sendStuck(exceptId: string) {
+  if (!repList(Deno.env.get("REP_EMAIL")).length || !Deno.env.get("RESEND_API_KEY")) return;
+  const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
+  const tried = await db.from("spec_deliveries").select("order_id,ok").eq("channel", "rep_mail").gte("at", since).limit(500);
+  if (tried.error || !tried.data) return;
+  const okIds = new Set(tried.data.filter((x) => x.ok).map((x) => x.order_id));
+  const stuck = [...new Set(tried.data.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId).map((x) => x.order_id))].slice(0, 3);
+  for (const id of stuck) { const s = await specOf(id); if (s) await deliver(deps, s, ["rep_mail"]); }
+}
+
+async function join(b: Record<string, unknown>, source: string) {
+  const email = text(b.email, 120).toLowerCase(), phone = text(b.phone, 20).replace(/[^\d+]/g, "");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return json({ error: "email" }, 400);
+  if (!/^\+?\d{9,15}$/.test(phone)) return json({ error: "phone" }, 400);
+  if (await tooMany(source)) return json({ error: "limit" }, 429);
+  let id: string | null = null;
+  const found = await db.from("profiles").select("id").eq("email", email).limit(1);
+  if (found.error) return json({ error: "server" }, 500);
+  if (found.data?.length) id = found.data[0].id;
+  else {
+    const made = await db.auth.admin.createUser({ email, email_confirm: false, user_metadata: { phone } });
+    if (made.error || !made.data?.user) return json({ error: "server" }, 500);
+    id = made.data.user.id;
+  }
+  const up = await db.from("profiles").upsert({ id, email, phone });
+  if (up.error) return json({ error: "server" }, 500);
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: id, name: "join", source });
+  return json({ ok: true, ticket: await ticket(id!) });
+}
+
+async function order(b: Record<string, unknown>, source: string) {
+  const uid = await whoIs(b.ticket);
+  if (!uid) return json({ error: "join first" }, 401);
+  if (await tooMany(source)) return json({ error: "limit" }, 429);
+  const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
+  const guests = Math.round(Number(o.guests));
+  if (!(guests >= MIN_GUESTS && guests <= MAX_GUESTS)) return json({ error: "guests" }, 400);
+  const area = text(o.area, 12);
+  if (!(area in AREA_NAMES)) return json({ error: "area" }, 400);
+  const address = text(o.address, 200), date = text(o.event_date, 10);
+  if (address.length < 5) return json({ error: "address" }, 400);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
+  const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
+  const note = text(o.note, 300);
+  const layout = o.layout === "bar" || o.layout === "long" ? o.layout as string : "";
+  const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
+  const { data: products, error } = await db.from("products").select("id,kind,name").eq("active", true);
+  if (error || !products) return json({ error: "server" }, 500);
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const tables = Math.ceil(guests / SEATS), lines: Record<string, unknown>[] = [], kinds: Record<string, number> = {};
+  for (const l of asked as Record<string, unknown>[]) {
+    const p = byId.get(String(l?.id));
+    if (!p || lines.some((x) => x.id === p.id)) return json({ error: "lines" }, 400);
+    // a light standing event has no dining tables, chairs or tablecloths
+    if (layout === "bar" && (p.kind === "chair" || p.kind === "table" || p.id === "cloth")) continue;
+    kinds[p.kind] = (kinds[p.kind] || 0) + 1;
+    // quantities follow from the guest count; the phone does not get to choose them
+    const q = layout === "bar" && p.id === "hibar" ? Math.ceil(guests / PER_BAR_TABLE)
+      : p.kind === "chair" || p.id === "dish" ? guests : p.kind === "table" || p.id === "cloth" ? tables : 1;
+    lines.push({ id: p.id, name: p.name, q, color: text(l.color, 12) || null, reason: text(l.reason, 160) || null, origin: l.origin === "auto" ? "auto" : "picked" });
+  }
+  if (layout === "bar" ? !lines.some((l) => l.id === "hibar") : kinds.chair !== 1 || kinds.table !== 1) return json({ error: "lines" }, 400);
+  const pay = o.pay_method === "visa" ? "visa" : "apple";
+  const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
+  // no prices: the money columns stay at zero until a rep writes a quote
+  const ins = await db.from("orders").insert({
+    user_id: uid, guests, area, address, event_date: date, style, note: note || null,
+    lines, subtotal_ils: 0, vat_ils: 0, total_ils: 0, pay_method: pay, status: "new", visualization_url: viz || null,
+  }).select("id,created_at").single();
+  if (ins.error || !ins.data) return json({ error: "server" }, 500);
+  const no = orderNo(ins.data.id);
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows" } });
+  const who = await db.from("profiles").select("email,phone").eq("id", uid).limit(1);
+  const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "";
+  const sent = await deliver(deps, {
+    orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone },
+  });
+  await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
+  // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
+  return json({ ok: true, no, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
+}
+
+async function track(b: Record<string, unknown>) {
+  const name = text(b.name, 40), session = text(b.session, 40);
+  if (!/^[a-z_]{2,40}$/.test(name) || name === "join" || name === "order" || !session) return json({ error: "event" }, 400);
+  const props = b.props && typeof b.props === "object" && JSON.stringify(b.props).length < 600 ? b.props : {};
+  await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name, props, source: "app" });
+  return json({ ok: true });
+}
+
+// Back office: wrong codes are counted per caller; after 8 in an hour that caller is locked out for the hour.
+async function adminOk(req: Request) {
+  const code = Deno.env.get("ADMIN_CODE") || "";
+  if (code.length < 8) return json({ error: "disabled" }, 503);
+  const source = "d:" + (await hmac("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
+  const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+  const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
+  if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
+  if ((await hmac("code:" + (req.headers.get("x-admin-code") || ""))) !== (await hmac("code:" + code))) {
+    await db.from("events").insert({ session: "-", name: "admin_fail", source });
+    return json({ error: "code" }, 401);
+  }
+  return null;
+}
+async function adminDeliveries(b: Record<string, unknown>) {
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => text(x, 36)).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 100);
+  let q = db.from("spec_deliveries").select("order_id,channel,ok,detail,at").order("at", { ascending: false }).limit(1000);
+  if (ids.length) q = q.in("order_id", ids);
+  const r = await q;
+  if (r.error) return json({ error: "server" }, 500);
+  // newest attempt per order and channel
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const x of r.data || []) { out[x.order_id] ||= {}; if (!out[x.order_id][x.channel]) out[x.order_id][x.channel] = { ok: x.ok, detail: x.detail, at: x.at }; }
+  return json({ ok: true, deliveries: out, setup: { mail: !!Deno.env.get("RESEND_API_KEY"), rep: repList(Deno.env.get("REP_EMAIL")).length > 0, crm: (Deno.env.get("CRM_WEBHOOK_URL") || "").startsWith("https://") } });
+}
+async function adminRedeliver(b: Record<string, unknown>) {
+  const id = text(b.id, 36);
+  if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "input" }, 400);
+  const ch = (Array.isArray(b.channels) ? b.channels : ["rep_mail"]).filter((c) => ["rep_mail", "customer_mail", "crm"].includes(String(c))) as Channel[];
+  if (!ch.length) return json({ error: "input" }, 400);
+  const s = await specOf(id);
+  if (!s) return json({ error: "not found" }, 404);
+  return json({ ok: true, sent: await deliver(deps, s, ch) });
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method === "GET") return json({ ok: true, verify_email: false, mail: !!Deno.env.get("RESEND_API_KEY"), rep: repList(Deno.env.get("REP_EMAIL")).length > 0, crm: (Deno.env.get("CRM_WEBHOOK_URL") || "").startsWith("https://") });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  let b: Record<string, unknown>;
+  try {
+    const raw = await req.text();
+    if (raw.length > 20000) return json({ error: "too large" }, 413);
+    b = JSON.parse(raw);
+  } catch { return json({ error: "bad json" }, 400); }
+  try {
+    if (b?.action === "join") return await join(b, await caller(req));
+    if (b?.action === "order") return await order(b, await caller(req));
+    if (b?.action === "event") return await track(b);
+    if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver") {
+      const no = await adminOk(req);
+      if (no) return no;
+      return b.action === "admin_deliveries" ? await adminDeliveries(b) : await adminRedeliver(b);
+    }
+    return json({ error: "action" }, 400);
+  } catch (e) {
+    console.error("api failed", String(e));
+    return json({ error: "server" }, 500);
+  }
+});

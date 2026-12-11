@@ -1,0 +1,129 @@
+// The customer's spec: what is on the list, how much of it, and why.
+// It reads the equipment list the app (and later the quantity engine) produces and adds nothing of its own:
+// every line it shows came from that list. A line may already carry its reason and its origin
+// ("picked" = the customer chose it, "auto" = the system added it). When it does not, a plain reason is
+// worked out here from the guest count, so the page never shows a line without saying why.
+// It also builds a printable copy for download (Save as PDF from the print sheet, or a file when printing is blocked).
+(function () {
+  'use strict';
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const KIND = (id) => (/^ch-/.test(id) ? 'chair' : /^tb-/.test(id) ? 'table' : id);
+
+  // A plain reason for a line that came without one. ctx: { guests, seats, layout, perBar }
+  function reasonFor(l, ctx) {
+    const g = ctx.guests, seats = ctx.seats || 8, k = KIND(l.id);
+    if (k === 'chair') return `כיסא לכל אורח: ${g} אורחים`;
+    if (k === 'table') return ctx.layout === 'long'
+      ? `${l.q} שולחנות של עד ${seats} סועדים, מחוברים לשולחן אחד ארוך ל-${g} אורחים`
+      : `שולחן לכל ${seats} סועדים: ${g} אורחים הם ${l.q} שולחנות`;
+    if (l.id === 'cloth') return 'מפה לכל שולחן';
+    if (l.id === 'hibar') return `אירוע קליל: שולחן בר לכל ${ctx.perBar || 4} אורחים`;
+    if (l.id === 'dish') return 'סט כלי אוכל לכל אורח';
+    if (l.id === 'crew') return 'צוות שמסדר את הציוד במקום, לפי גודל האירוע';
+    return 'נבחר בהתאמה לאירוע ולמקום שבתמונה';
+  }
+
+  // Turns the app's list into spec lines. lines: [{id,q,name?,reason?,origin?,group?,color?}]
+  function annotate(lines, ctx) {
+    return (lines || []).map((l) => ({
+      id: l.id,
+      q: Math.max(0, Math.round(Number(l.q) || 0)),
+      name: l.name || (ctx.nameOf ? ctx.nameOf(l.id) : l.id),
+      unit: l.unit || '',
+      reason: (typeof l.reason === 'string' && l.reason.trim()) ? l.reason.trim().slice(0, 160) : reasonFor(l, ctx),
+      origin: l.origin === 'auto' ? 'auto' : 'picked', // a line that does not say counts as the customer's own choice
+      group: l.group || '',
+      color: l.color || '',
+    }));
+  }
+
+  const qtyText = (l) => l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 ? 'יחידה אחת' : `${l.q} ${l.unit || 'יחידות'}`;
+
+  // The list as rows for the app's screens. row(l) is the app's own row renderer; it gets each line with its reason.
+  function listHTML(spec, row) {
+    const picked = spec.lines.filter((l) => l.origin !== 'auto'), auto = spec.lines.filter((l) => l.origin === 'auto');
+    const block = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
+    if (!auto.length) return block(picked);
+    return `<div class="lbl"><span>מה שבחרתם</span></div>${block(picked)}`
+      + `<div class="lbl"><span>מה שהוספנו בשבילכם</span></div><p class="spec-why">לפי מספר האורחים וסוג האירוע. אפשר לבקש מהנציג להוריד או לשנות.</p>${block(auto)}`;
+  }
+  // A ready row, for screens that have no row renderer of their own.
+  function rowHTML(l, img) {
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="">` : '<span class="gl"></span>'}<div class="nm">${esc(l.name)}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(l.reason)}</em></div><div class="tot">${l.origin === 'auto' ? '<span class="spec-badge">הוספנו</span>' : ''}</div></div>`;
+  }
+
+  // The same spec as a standalone page, for printing or saving.
+  function documentHTML(spec) {
+    const rows = spec.lines.map((l) => `<tr><td><b>${esc(l.name)}</b>${l.origin === 'auto' ? ' <span class="b">הוספנו</span>' : ''}<div class="r">${esc(l.reason)}</div></td><td class="q">${esc(qtyText(l))}</td></tr>`).join('');
+    const facts = [
+      spec.no && ['מספר בקשה', spec.no],
+      spec.dateText && ['תאריך', spec.dateText],
+      spec.address && ['כתובת', spec.address + (spec.areaName ? ` (${spec.areaName})` : '')],
+      ['אורחים', spec.guests],
+      spec.eventType && ['סוג האירוע', spec.eventType],
+      spec.style && ['סגנון', spec.style],
+    ].filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+    return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>המפרט לאירוע${spec.no ? ' · ' + esc(spec.no) : ''} · קיסר אירועים</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#1f1f1f;margin:0;padding:28px;line-height:1.5;max-width:760px;margin-inline:auto}
+.k{color:#8a6a45;font-weight:bold;margin:0}h1{font-size:26px;margin:4px 0 14px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;background:#f5f1ea;border-radius:14px;padding:14px 18px;margin:0 0 18px}
+.f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e6e1d8;padding:4px 0}.f span{color:#77736c}
+img{width:100%;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#77736c;font-size:12.5px;margin:0 0 18px}
+table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #e6e1d8;vertical-align:top}
+td.q{text-align:left;white-space:nowrap;padding-inline-start:16px}.r{color:#77736c;font-size:13px}
+.b{display:inline-block;font-size:11px;background:#efe3d2;color:#6b4f2f;border-radius:99px;padding:1px 8px;font-weight:bold}
+h2{font-size:17px;margin:0 0 6px}.s{color:#77736c;font-size:12.5px;margin-top:22px}
+.p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;padding:12px 22px;background:#1f1f1f;color:#fff;cursor:pointer}
+@media print{body{padding:0}button{display:none}}
+</style></head><body>
+<p class="k">קיסר אירועים</p><h1>המפרט לאירוע שלכם</h1>
+<div class="f">${facts}</div>
+${spec.picture ? `<img src="${esc(spec.picture)}" alt="הדמיה של האירוע"><p class="cap">ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ''}
+<h2>הציוד</h2><table>${rows}</table>
+${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` : ''}
+<p class="p">זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.</p>
+<button onclick="print()">שמירה כ-PDF או הדפסה</button>
+<p class="s">הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.</p>
+</body></html>`;
+  }
+
+  // Opens the printable copy (the phone's print sheet saves it as PDF). If the browser blocks the new window,
+  // the same page is downloaded as a file instead, so the customer always gets a copy.
+  function download(spec) {
+    const html = documentHTML(spec);
+    const name = `caesar-spec${spec.no ? '-' + spec.no : ''}.html`;
+    let w = null;
+    try { w = window.open('', '_blank'); } catch (e) { w = null; }
+    if (w && w.document) {
+      w.document.open(); w.document.write(html); w.document.close();
+      const go = () => { try { w.focus(); w.print(); } catch (e) {} };
+      const imgs = [...w.document.images];
+      if (!imgs.length) setTimeout(go, 300);
+      else Promise.all(imgs.map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))).then(() => setTimeout(go, 200));
+      return 'print';
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return 'file';
+  }
+
+  // Small styles for the reason line and the badge; the rest comes from the app's own row styles.
+  function css() {
+    if (typeof document === 'undefined' || document.getElementById('spec-css')) return;
+    const s = document.createElement('style'); s.id = 'spec-css';
+    s.textContent = '.spec-r{display:block;font-style:normal;font-weight:400;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.35}'
+      + '.spec-badge{display:inline-block;font-size:11.5px;font-weight:700;background:var(--accent-soft,#efe3d2);color:var(--accent-ink,#6b4f2f);border-radius:99px;padding:3px 9px}'
+      + '.spec-why{font-size:13px;color:var(--mute);margin:-2px 0 4px}'
+      + '.spec-dl{display:flex;align-items:center;justify-content:center;gap:8px}.spec-dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
+    document.head.appendChild(s);
+  }
+  const DL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
+
+  const api = { annotate, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
+  if (typeof module !== 'undefined') module.exports = api;
+})();

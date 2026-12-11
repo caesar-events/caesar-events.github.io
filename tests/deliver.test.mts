@@ -1,0 +1,23 @@
+// Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked)
+import { deliver, crmPayload, repList } from '../supabase/functions/api/deliver.ts';
+const logs:any[]=[]; const calls:any[]=[];
+const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
+  env:(k:string)=>env[k], sleep:async()=>{},
+  fetch: (async (url:string, init:any)=>{const b=JSON.parse(init.body); calls.push({url,b,h:init.headers}); const r=respond(url,b,calls.length); return new Response(r.body,{status:r.status});}) as any,
+  log: async (id:string,r:any)=>{logs.push(r)}, vizFile: async()=>new Uint8Array([1,2,3]), vizLink: async()=>'https://x/viz.jpg', setCrmRef: async()=>{},
+});
+const spec:any={orderId:'11111111-2222-3333-4444-555555555555',no:'K-111111',guests:30,date:'2026-12-24',address:'הרצל 1, חדרה',area:'sharon',areaName:'השרון',style:'יווני',layout:'',note:'<script>',lines:[{id:'tb-oval',name:'שולחן',q:4,reason:'שולחן לכל 8',origin:'picked'},{id:'buffet',name:'מזנון',q:1,reason:'מזנון לכל 40',origin:'auto'}],viz:'abc',customer:{email:'cust@example.com',phone:'0501234567'}};
+// 1. nothing configured
+let r=await deliver(mk({},()=>({status:200,body:'{}'})),spec); console.log('none',r,logs.map(l=>l.detail));
+// 2. mail configured; customer refused 403 (sandbox), rep ok
+logs.length=0;calls.length=0;
+r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep1@example.com, bad, rep2@example.com'},(u,b)=>b.to[0]==='cust@example.com'?{status:403,body:'{"message":"You can only send testing emails to your own email address"}'}:{status:200,body:'{"id":"m1"}'}),spec);
+console.log('split',r,logs.map(l=>[l.channel,l.ok,l.detail]));
+const rep=calls.find(c=>c.b.to[0]==='rep1@example.com'); console.log('rep to',rep.b.to,'reply_to',rep.b.reply_to,'attachments',rep.b.attachments.map((a:any)=>a.filename),'escaped',rep.b.html.includes('&lt;script&gt;'),!rep.b.html.includes('<script>'));
+// 3. 503 then ok retry
+logs.length=0;calls.length=0;
+r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},(u,b,n)=>n===1?{status:503,body:'busy'}:{status:200,body:'{"id":"m2"}'}),spec,['rep_mail']); console.log('retry',r,calls.length,logs.map(l=>l.detail));
+// 4. crm
+logs.length=0;calls.length=0;
+r=await deliver(mk({CRM_WEBHOOK_URL:'https://crm.example.com/hook',CRM_WEBHOOK_KEY:'s'},()=>({status:200,body:'{"id":"CRM-9"}'})),spec,['crm']); console.log('crm',r,logs.map(l=>l.detail),calls[0].h.Authorization, calls[0].b.schema, calls[0].b.lines[1]);
+console.log(repList('a@b.co,x'), JSON.stringify(crmPayload(spec)).length);
