@@ -32,6 +32,14 @@ const json = (body: unknown, status = 200) =>
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
+// What the customer reads: Hebrew, Latin, digits and punctuation only (a model once put Greek letters inside a Hebrew word).
+const says = (v: unknown, max: number) => {
+  const t = text(v, max * 3).replace(/[\u0370-\u052f\u0600-\u06ff\u0900-\u0dff\u0e00-\u0fff\u1100-\u11ff\u3040-\u9fff\uac00-\ud7af]+/g, "").replace(/ {2,}/g, " ").trim();
+  if (t.length <= max) return t;
+  // too long: end at the last whole sentence, or else at the last whole word, never in the middle of a word
+  const cut = t.slice(0, max), dot = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "));
+  return dot > max * 0.5 ? cut.slice(0, dot + 1) : cut.slice(0, cut.lastIndexOf(" ")).replace(/[,\s]+$/, "") + ".";
+};
 const COLORS = ["white", "sand", "sage", "blue", "pink", "black"];
 const PER_DAY = 30, TURNS_PER_DAY = 200;
 const okPic = (p: unknown): p is string => typeof p === "string" && p.length >= 500 && p.length <= 1_500_000 && /^[A-Za-z0-9+/=]+$/.test(p.slice(0, 2000));
@@ -137,11 +145,26 @@ Deno.serve(async (req: Request) => {
   const ids = (k: string) => cat.data!.filter((p) => p.kind === k).map((p) => p.id);
   const list = cat.data.map((p) => `${p.id} | ${p.kind} | ${p.name} | ${p.description || ""}`).join("\n");
   // Checks a finished choice against the catalog; null when the model picked something that does not exist.
-  const choice = (o: Record<string, unknown>) => {
+  // words: everything the customer said, so an item they asked for is never dropped.
+  const choice = (o: Record<string, unknown>, words: string, wish: string) => {
     const chair = ids("chair").includes(o.chair as string) ? o.chair : null, table = ids("table").includes(o.table as string) ? o.table : null;
     if (!chair || !table) return null;
-    const extras = [...new Set((Array.isArray(o.extras) ? o.extras : []).filter((x: unknown) => ids("extra").includes(x as string)))].slice(0, 6);
-    return { ok: true, chair, table, extras, cloth: o.cloth === true, cloth_color: COLORS.includes(o.cloth_color as string) ? o.cloth_color : "white", reason: text(o.reason, 260) };
+    const p = profileOf(o.profile), w = words + " " + wish;
+    // Items that make no sense for this event unless the customer asked: shade in the evening, in winter or indoors; a pool bed.
+    const off = (x: string) =>
+      (x === "umb" && (p.time === "evening" || p.season === "winter" || p.setting === "indoor" || (!p.time && /ערב|לילה/.test(words))) && !/צל|שמש/.test(w)) ||
+      (x === "bed" && !/בריכה|שיזוף|מיטת/.test(w));
+    const all = [...new Set((Array.isArray(o.extras) ? o.extras : []).filter((x: unknown) => ids("extra").includes(x as string)))] as string[];
+    const extras = all.filter((x) => !off(x)).slice(0, 6), dropped = all.filter(off);
+    let reason = says(o.reason, 260);
+    // The sentence must not praise an item that was taken out; then a plain sentence from the chosen names.
+    const STEM: Record<string, RegExp> = { umb: /שמשי/, bed: /מיטת/ };
+    if (dropped.some((x) => STEM[x]?.test(reason)) || !reason) {
+      const name = (id: unknown) => cat.data!.find((q) => q.id === id)?.name || "";
+      const more = extras.map(name).filter(Boolean);
+      reason = `בחרנו עבורכם ${name(table)} עם ${name(chair)}${more.length ? `, ולצדם ${more.slice(0, -1).join(", ")}${more.length > 1 ? " ו" : ""}${more[more.length - 1]}` : ""}, שמתאימים לאירוע ולסגנון שבחרתם.${wish ? " את הבקשה שלכם יראה גם הנציג." : ""}`;
+    }
+    return { ok: true, chair, table, extras, cloth: o.cloth === true, cloth_color: COLORS.includes(o.cloth_color as string) ? o.cloth_color : "white", reason };
   };
 
   // ---- the focused chat: one step per call, after the app's fixed questions
@@ -166,12 +189,12 @@ Deno.serve(async (req: Request) => {
       `Your questions are ONLY about the customer's preferences in relation to the size and shape of the place. The space: ${guests} guests at dining tables of 10 means about ${tables} tables, and each table with its chairs and walkway needs about 14 square metres, so about ${tables * 14} square metres for seating alone; a drinks bar or a buffet needs about 6 more and a lounge corner about 10 more. Estimate the free floor from the doors, windows, ceiling tiles, floor pattern and structures in the photo, remembering that part of the floor may be outside the frame.`,
       finish ? "You have asked enough. Do not ask anything more: you MUST answer now with the finished choice."
         : own === 0
-          ? `This is your first question, and it is about how to seat everyone in THIS place; it tells the customer what you see. If the place is clearly too small for ${tables} regular tables, say so honestly with roughly how many guests fit seated, and offer: a light event with high bar tables where some guests stand, one long table for everyone, or regular tables anyway. If there is enough room, say in a few words that there is room for everyone and offer: regular tables, one long table, or a mix of seating and standing.`
-          : `You have ALREADY asked how to seat everyone and the customer answered it (see the lines marked "You" above). Never ask about seating, tables or their arrangement again, and never repeat any earlier question, not even in other words. Now either finish, or ask ONE new question about what else should stand in the place given the room that is left after the seating: a drinks bar, a lounge corner, or shade for an outdoor daytime event. Mention the space in the question (for example that there is room left for a lounge corner next to the tables, or that with a bar it will be tight). Skip anything the place has no room for, anything that does not suit the kind of event, the season, the time of day and the style they chose, and anything already asked or answered. If nothing new is left to ask, finish.`,
-      "How to talk: one question per message and one thing per question, at most 24 words, warm and plain Hebrew, addressing the customer in the plural (אתם), no emojis, no lists. The place is the customer's own (their yard, home or hall), never the company's: speak of it as theirs (המקום שלכם, בחצר שלכם, אצלכם) and never say לנו or אצלנו about it or about the room in it (say נשאר מקום, not נשאר לנו מקום). Name furniture in plain standard Hebrew: a lounge corner is פינת ישיבה or פינת טרקלין, never slang such as פינת זולה or צ'ילאאוט. With every question offer 2 to 4 tappable answers of at most 4 words each; the customer can also type freely. Never mention prices, discounts, availability, delivery or any promise; if the customer asks about them, begin your next message with a few words saying a representative will get back with a quote, then ask your question.",
+          ? `This is your first question, and it is about how to seat everyone in THIS place; it tells the customer what you see. If the place is clearly too small for ${tables} regular tables, say so honestly with roughly how many guests fit seated, and offer: a light event with high bar tables where some guests stand, one long table for everyone, or regular tables anyway. If there is enough room, just ask how they want to seat everyone, without an opening remark about the room (the customer will see a picture of it), and offer: regular tables, one long table, or a mix of seating and standing.`
+          : `You have ALREADY asked how to seat everyone and the customer answered it (see the lines marked "You" above). Never ask about seating, tables or their arrangement again, and never repeat any earlier question, not even in other words. Now either finish, or ask ONE new question about what else should stand in the place given the room that is left after the seating: a drinks bar, a lounge corner, or shade for an outdoor daytime event. Mention the space in the question (for example that there is room left for a lounge corner next to the tables, or that with a bar it will be tight). Never ask about buffet tables, bins, fans or heating: the app adds them itself from the answers about food, season and place. Shade fits only an outdoor daytime event outside winter. Skip anything the place has no room for, anything that does not suit the kind of event, the season, the time of day and the style they chose, and anything already asked or answered. If nothing new is left to ask, finish.`,
+      "How to talk: one question per message and one thing per question, at most 18 words, warm and plain Hebrew, addressing the customer in the plural (אתם), no emojis, no lists. The place is the customer's own (their yard, home or hall), never the company's: speak of it as theirs (המקום שלכם, בחצר שלכם, אצלכם) and never say לנו or אצלנו about it or about the room in it (say נשאר מקום, not נשאר לנו מקום). Name furniture in plain standard Hebrew: a lounge corner is פינת ישיבה or פינת טרקלין, never slang such as פינת זולה or צ'ילאאוט. With every question offer 2 to 4 tappable answers of at most 4 words each; the customer can also type freely. Never mention prices, discounts, availability, delivery or any promise; if the customer asks about them, begin your next message with a few words saying a representative will get back with a quote, then ask your question. Offer only what is in the catalog below: Caesar has no tents, canopies or rain covers here, so never offer or ask about them; if the customer asks about rain or anything else the catalog lacks, say in a few words that a representative will talk with them about it, then go on.",
       "The catalog (id | kind | name | description):\n" + list,
-      "Choosing: one chair and one table that fit the kind of event and the style the customer chose, and the extras they asked for or agreed to, plus extras the event clearly needs from what Caesar told us (for example shade outdoors on a summer day, heating outdoors on a winter evening, a buffet table when the food is a buffet) when such an item exists in the catalog. If the customer named a product (for example a knights-leg table), choose it. Layouts: \"rows\" is the usual one, dining tables. \"long\" is the same tables joined into one long table. \"bar\" is a light standing event: high bar tables with bar stools replace the dining tables and chairs (still name a chair and a table, they are kept as the alternative). Choose \"long\" or \"bar\" only when the customer asked for it or agreed to it.",
-      `Answer with JSON only, in one of these two shapes.\nTo ask: {"ask": "your question in Hebrew", "options": ["...", "..."]}\nTo finish: {"done": true, "chair": id, "table": id, "extras": [zero to six extra ids], "cloth": true|false, "cloth_color": one of ${COLORS.join("/")}, "layout": "rows"|"long"|"bar", "style": "the style the customer chose, in two or three Hebrew words", "wish": "the customer's own special requests about how things are arranged, as one short Hebrew sentence in their words; empty string if they made none; never invent one", "profile": ${PROFILE_SHAPE}, "reason": "one warm Hebrew sentence, at most 30 words, telling the customer what you chose and why, with no prices"}`,
+      "Choosing: one chair and one table that fit the kind of event and the style the customer chose, and the extras they asked for or agreed to, plus extras the event clearly needs from what Caesar told us (for example shade outdoors on a summer day, heating outdoors on a winter evening, a buffet table when the food is a buffet) when such an item exists in the catalog. If the customer named a product (for example a knights-leg table), choose it. Layouts: \"rows\" is the usual one, dining tables. \"long\" is the same tables joined into one long table. \"bar\" is a light standing event: high bar tables with bar stools replace the dining tables and chairs (still name a chair and a table, they are kept as the alternative). Choose \"long\" or \"bar\" only when the customer asked for it or agreed to it. Never choose the umbrella for an evening event, in winter or indoors unless the customer asked for shade.",
+      `Answer with JSON only, in one of these two shapes.\nTo ask: {"ask": "your question in Hebrew", "options": ["...", "..."]}\nTo finish: {"done": true, "chair": id, "table": id, "extras": [zero to six extra ids], "cloth": true|false, "cloth_color": one of ${COLORS.join("/")}, "layout": "rows"|"long"|"bar", "style": "the style the customer chose, in two or three Hebrew words", "wish": "the customer's own special requests about how things are arranged, as one short Hebrew sentence in their words; empty string if they made none; never invent one", "profile": ${PROFILE_SHAPE}, "reason": "one warm Hebrew sentence, at most 30 words, telling the customer what you chose and why, with no prices; name only the chair, the table and the extras in this answer, never anything else as chosen; if the customer's requests ask for something the catalog lacks (such as rain cover) or change a fact the app has (such as the number of guests), say that the representative will see it and get back to them"}`,
     ].filter(Boolean).join("\n\n");
     const run = (finish: boolean) => {
       const parts: unknown[] = [{ text: build(finish) }];
@@ -194,17 +217,21 @@ Deno.serve(async (req: Request) => {
     const o = got.o || {};
     await db.from("events").insert({ session, user_id: uid, name: "chat_turn", source, props: { model: got.model, n: turns.length, own, ms: got.ms, photo: hasPhoto, guests, forced } });
     if (o.done === true) {
-      const c = choice(o);
+      // the customer's own requests exist only after the app asked for them, and it then sends finish
+      const wish = b.finish === true ? text(o.wish, 300) : "";
+      const c = choice(o, turns.map((x) => x.a).join(" "), wish);
       if (!c) { console.error("bad pick", got.model, got.raw.slice(0, 200)); return json({ error: "bad pick" }, 502); }
       const layout = o.layout === "bar" || o.layout === "long" ? o.layout : "rows";
       const profile = profileOf(o.profile);
       await db.from("events").insert({ session, user_id: uid, name: "advise", source, props: { model: got.model, chat: turns.length, layout, kind: profile.kind } });
       console.log("chat done", got.model, "turns", turns.length, "layout", layout, got.ms, "ms");
-      return json({ ...c, done: true, layout, style: text(o.style, 30), wish: text(o.wish, 300), profile });
+      return json({ ...c, done: true, layout, style: text(o.style, 30), wish, profile });
     }
-    const question = text(o.ask, 220);
+    const question = says(o.ask, 220);
     if (!question || forced) { console.error("no question / would not finish", got.model, got.raw.slice(0, 200)); return json({ error: "provider failed" }, 502); }
-    const options = (Array.isArray(o.options) ? o.options : []).map((x: unknown) => text(x, 34)).filter(Boolean).slice(0, 4);
+    let options = (Array.isArray(o.options) ? o.options : []).map((x: unknown) => says(x, 34)).filter(Boolean).slice(0, 4);
+    // every question comes with buttons, so the customer can answer with one tap
+    if (options.length < 2) options = own === 0 ? ["שולחנות רגילים", "שולחן ארוך אחד", "שילוב ישיבה ועמידה"] : ["כן, בבקשה", "לא צריך"];
     console.log("chat ask", got.model, "turn", turns.length, got.ms, "ms", question.slice(0, 120));
     return json({ ok: true, ask: question, options });
   }
@@ -230,7 +257,7 @@ Deno.serve(async (req: Request) => {
   for (const model of FAST()) {
     const got = await ask(key, [model], [{ text: prompt }], 0.6, 12000);
     if (!got) continue;
-    const c = choice(got.o || {});
+    const c = choice(got.o || {}, answers.map((x) => x.a).join(" ") + " " + note, note);
     if (!c) { console.error("bad pick", got.model, got.raw.slice(0, 200)); continue; }
     await db.from("events").insert({ session, user_id: uid, name: "advise", source, props: { model: got.model, note: !!note } });
     console.log("advise ok", got.model, got.ms, "ms");
