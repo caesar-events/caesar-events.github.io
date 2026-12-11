@@ -87,7 +87,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
   // and only the answer buttons are redrawn, keeping the keyboard focus. Each bubble says who speaks ("קיסר:" / "אתם:"), hidden on screen.
   const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',who=me=>`<span class="vh">${me?'אתם:':'קיסר:'} </span>`,bub=(t,me)=>`<p class="cb${me?' me':''}">${who(me)}${esc(t)}</p>`,
    wr=t=>{if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${esc(t)}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}<b>${esc(m[1])}:</b> ${esc(m[2])}</p>`:bub(t)},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
-   busy=ansOf('wish')&&ansOf('wish')!==NOSKIP?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
+   busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const msgs=[bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.'),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
   const body=$('sheetBody'),st=CH.typing||CH.busy?'מקליד…':'מחובר';let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
@@ -135,6 +135,7 @@ const askOf=t=>ASKS.find(([r])=>r.test(String(t||'')))||null;
 const OTHERQ=[0,'השאלה שלכם תגיע לנציג עם המפרט, והוא יענה עליה. בינתיים בחרו את מה שהכי קרוב.']; // any other question (a message ending in "?" that answers nothing)
 const NOIDEA=/^(?:אני\s+)?(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|יודע|יודעים)|אין\s+לי\s+מושג|לא\s+משנה|don'?t\s+know|not\s+sure|no\s+idea)/i;
 const SKIPW=/^(?:דלג|תדלג|לדלג|skip|next|הבא|לא רלוונטי|לא חשוב)[.!]*$|די כבר|אין לי זמן|נמאס|מספיק עם|enough|stop asking/i; // skip or impatience: the answer stands and the chat goes on kindly
+const NOWISH=/^[\s,.!]*(?:(?:לא|זהו|זה הכל|זה הכול|זה מספיק|אין|אין עוד|אין צורך|הכל טוב|הכול טוב|הכל בסדר|הכול בסדר|תודה|רבה|no|nope|nothing|that'?s (?:it|all)|thanks?|thank you|all good)[\s,.!]*)+$/i,noWish=a=>!a||a===NOSKIP||NOWISH.test(a); // "לא, זהו" or "תודה רבה!" at the wish question asks for nothing
 const MUST=['when','place','food','seating']; // the answers the equipment list depends on: an answer that says nothing is asked once more
 const VAL={kind:kindOf,holiday:holidayOf,when:t=>seasonOf(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatingOf,style:styleKeyOf}; // what answers each fixed question
 function sideTurn(v,q){ // true when the chat answers and asks the same question again
@@ -154,7 +155,7 @@ async function answer(v){
   const just=QS[CH.a.length-1][2];seatSkip();
   if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`המקום שצילמתם נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,...(/עגול|round/i.test(CH.a.join(' '))?[]:[LAY.long]),'להשאיר שולחנות רגילים'],'lay'])}
   autoFill();seatSkip();if(CH.a.length<QS.length)return nextQ();
-  const lay=ansOf('lay');S.note=ansOf('wish')===NOSKIP?'':ansOf('wish');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
+  const lay=ansOf('lay');S.note=noWish(ansOf('wish'))?'':ansOf('wish');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
   // the server answers only a signed-up customer (401 otherwise), so the demo and a visitor without a ticket use the rules here and send nothing
   if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
   CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
@@ -190,7 +191,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
 function wishReplies(){
   const x=S.pick.x||{},sp=(()=>{try{return typeof specNow==='function'&&window.CaesarSpec?specNow():null}catch(e){return null}})(),line=re=>!!sp&&sp.lines.some(l=>re.test(l.id)&&(l.q||l.qty||1)>0);
   const CHECK=[[/אבירים|knight/i,()=>S.pick.table==='tb-knight'],[/עגול|round table/i,()=>S.pick.table==='tb-round'],[/אלון|\boak\b/i,()=>S.pick.table==='tb-oak'],[/שולחן (?:אחד )?ארוך|שולחנות מחוברים|long table/i,()=>S.layout==='long'],
-   [/שולחנות? בר|שולחנות? גבוה|כיסאות בר|כסאות בר|סטנדים|bar tables?|high tables?|bar stools?/i,()=>!!x.hibar||S.layout==='bar'],[/בר משקאות|(?:^|\s)בר(?:\s|$)(?!מצו)|drinks? bar|\bbar\b(?! (?:tables?|stools?|mitz))/i,()=>!!x.bar||line(/^bar(?!stool)/)],[/פינת (?:ישיבה|טרקלין)|לאונג|ספה|ספות|lounge|sofas?|couch/i,()=>!!x.sofa],[/כורס|armchair/i,()=>!!x.arm],[/פוף|פופים|pouf/i,()=>!!x.pouf],[/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,()=>!!x.bed],[/שולחנו?ת? קפה|coffee tables?/i,()=>!!x.coffee],[/דלפק|\bcounter\b/i,()=>!!x.counter],
+   [/שולחנות? בר|שולחנות? גבוה|כיסאות בר|כסאות בר|סטנדים|bar tables?|high tables?|bar stools?/i,()=>!!x.hibar||S.layout==='bar'],[{test:s=>/בר משקאות|(?:^|\s)בר(?:\s|$)(?!מצו)|drinks? bar|\bbar\b(?! (?:tables?|stools?|mitz))/i.test(s.replace(/(?:שולחנו?ת?|כיסאות|כסאות)\s+בר|בר גבוה/g,' '))},()=>!!x.bar||line(/^bar(?!stool)/)],[/פינת (?:ישיבה|טרקלין)|לאונג|ספה|ספות|lounge|sofas?|couch/i,()=>!!x.sofa],[/כורס|armchair/i,()=>!!x.arm],[/פוף|פופים|pouf/i,()=>!!x.pouf],[/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,()=>!!x.bed],[/שולחנו?ת? קפה|coffee tables?/i,()=>!!x.coffee],[/דלפק|\bcounter\b/i,()=>!!x.counter],
    [/שמשי|צל(?:\s|$)|umbrella|shade/i,()=>!!x.umb||line(/^umb/)],[/מפה|מפות|tablecloth/i,()=>!!S.add.cloth],[/מאוורר|\bfans?\b/i,()=>line(/^fan/)],[/חימום|מחמם|תנור|heater|heating/i,()=>line(/^heater/)],[/פח(?:ים)?(?:\s|$)|\bbins?\b|trash/i,()=>line(/^bin/)],[/מזנון|buffet/i,()=>!!sp&&sp.lines.some(l=>l.group==='buffet')]];
   const ev=S.event||{},said=(fn,k)=>{const v=fn(unsaid(p0));return !!v&&v===ev[k]};let p0='',chg=false;
   const REP=': העברתי לנציג, והוא יחזור אליכם על זה.',r=wishParts(S.note).map(p=>{p0=p;
