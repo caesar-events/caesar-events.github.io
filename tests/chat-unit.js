@@ -53,7 +53,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  // 2. AI down: falls back to the one-shot picker, and a skipped wish leaves no note
  const d=run('?live=1',b=>b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{season:'winter'}});
  d.ctx.S.guests=30;d.ctx.openChat();await idle(d);for(const a of ['חגיגה לסבתא','בחורף, בשבע בערב','בסלון','רק כיבוד קל','קלאסי']){await d.ctx.answer(a);await idle(d)}
- await d.ctx.answer('אין, אפשר להמשיך');await idle(d);
+ await d.ctx.answer(vm.runInContext('NOSKIP',d.ctx));await idle(d);
  const fe=plain(d.ctx.S.event);
  assert.deepEqual({kind:fe.kind,season:fe.season,time:fe.time,setting:fe.setting,food:fe.food,seating:fe.seating,wish:fe.wish},{kind:'other',season:'winter',time:'evening',setting:'indoor',food:'light',seating:'',wish:''});
  assert.equal(d.ctx.S.pick.table,'tb-round');assert.equal(d.ctx.S.note,'');
@@ -62,7 +62,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  // 3. Fixed script (?chat=script): seating question, no AI turns
  const e=run('?live=1&chat=script',b=>({chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'s',profile:{}}));
  e.ctx.S.guests=40;e.ctx.openChat();await idle(e);
- for(const a of ['מימונה','חורף, בערב','בפנים','הגשה לשולחנות','חלק יושבים וחלק עומדים','קלאסי','אין, אפשר להמשיך']){await e.ctx.answer(a);await idle(e)}
+ for(const a of ['מימונה','חורף, בערב','בפנים','הגשה לשולחנות','חלק יושבים וחלק עומדים','קלאסי',vm.runInContext('NOSKIP',e.ctx)]){await e.ctx.answer(a);await idle(e)}
  const se=plain(e.ctx.S.event);
  assert.deepEqual({kind:se.kind,guests:se.guests,season:se.season,time:se.time,setting:se.setting,food:se.food,seating:se.seating},{kind:'mimouna',guests:40,season:'winter',time:'evening',setting:'indoor',food:'served',seating:'mixed'});
  assert.deepEqual(e.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',6]]);
@@ -75,5 +75,24 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
  ok('kind matching');
+ // 6. The customer's photo plainly shows the place: the chat does not ask outdoors or indoors, and says what it saw
+ for(const [seen,want,shown] of [['outdoor','outdoor','ראיתי בתמונה שהאירוע בחוץ.'],['indoor','indoor','ראיתי בתמונה שהאירוע בפנים.'],['','indoor',null]]){
+  const f=run('?live=1',b=>b.size?{ok:true,seated:80,indoor:seen==='indoor',setting:seen}:b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{}});
+  f.ctx.S.guests=30;f.ctx.S.photo='blob:mine';f.ctx.openChat();await idle(f);
+  const ans=['חגיגה לסבתא','בחורף, בערב'];if(!shown)ans.push('בסלון');ans.push('רק כיבוד קל','קלאסי');
+  for(const a of ans){await f.ctx.answer(a);await idle(f)}
+  assert.equal(f.ctx.CH.qs[f.ctx.CH.a.length][2],'wish',seen+': the wish comes after '+ans.length+' answers');
+  const html=f.els.sheetBody.innerHTML;
+  if(shown){assert.ok(html.includes(shown),'the chat says what it saw');assert.ok(!html.includes('האירוע בחוץ או בפנים?'),'the place question is not shown')}
+  else assert.ok(html.includes('האירוע בחוץ או בפנים?'),'an unsure photo still gets the question');
+  await f.ctx.answer(vm.runInContext('NOSKIP',f.ctx));await idle(f);
+  assert.equal(plain(f.ctx.S.event).setting,want,seen+': setting');
+  assert.equal(f.calls.filter(x=>x.u).length,3,'one photo reading, one failed chat turn, one fallback pick');
+ }
+ // and with no photo of their own (the sample place) the chat still asks
+ const g=run('?live=1',b=>({ok:true,seated:80,setting:'outdoor'}));g.ctx.S.photo=null;g.ctx.openChat();await idle(g);
+ await g.ctx.answer('חגיגה');await idle(g);await g.ctx.answer('קיץ, ביום');await idle(g);
+ assert.equal(g.ctx.CH.qs[g.ctx.CH.a.length][2],'place','no photo: the place question is asked');
+ ok('place read from the photo');
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
