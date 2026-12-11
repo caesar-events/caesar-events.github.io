@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -213,6 +213,22 @@ await t('seating diagram goes to the rep as a file, with a line saying so; the c
   assert.deepEqual(cust.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg']);
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.ok(!calls.at(-1).b.html.includes('תרשים הושבה'));
+});
+await t('the app\'s own notes reach the rep in their own box, never inside the customer\'s words, and not the customer copy', async()=>{
+  const app={big:140,nofit:['ספה'],tight:['שולחן בר','בר']};
+  const lines=appNoteLines({app,guests:100});
+  assert.equal(lines.length,3);
+  assert.match(lines[0],/בערך 140 אורחים\. המפרט נבנה ל-100/);
+  assert.match(lines[2],/שולחן בר, בר/);
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,note:'בבקשה כיסאות לבנים',app});
+  const rep=calls.find(c=>c.b.to[0]==='rep@example.com'), cust=calls.find(c=>c.b.to[0]==='cust@example.com');
+  const h=rep.b.html, a=h.indexOf(APP_WORDS), c=h.indexOf(CUSTOMER_WORDS);
+  assert.ok(a>0&&c>0);
+  const custBox=h.slice(c,h.indexOf('</div></div>',c));
+  assert.ok(!custBox.includes('לפי הצילום'),'the app notes are not in the customer box');
+  assert.ok(!cust.b.html.includes('לפי הצילום')&&!cust.b.html.includes(APP_WORDS));
+  assert.equal(crmPayload({...spec,app}).app_notes.length,3);
+  assert.deepEqual(appNoteLines(spec),[]);
 });
 await t('holiday: the chat\'s holiday name shows with the event kind in the subject, the top box and the event section, and goes to the CRM', ()=>{
   const s={...spec,eventType:'חג',holiday:'פסח'};

@@ -10,11 +10,11 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const line = re => { const m = html.match(re); assert.ok(m, 'not found in index.html: ' + re); return m[0]; };
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 
-const src = [line(/const fits=k=>.*;/), line(/const fitNote=ids=>.*;/), line(/const roomNote=ids=>.*;/),
+const src = [line(/const fits=k=>.*;/), line(/const fitIds=ids=>.*;/), line(/const roomIds=ids=>.*;/),
   html.slice(html.indexOf('function pictured(){'), html.indexOf('\n}\n', html.indexOf('function pictured(){')) + 3)].join('\n');
 const noExpr = line(/no=EXTRAS\.includes\(id\)[^;,]*/).slice(3);
 const make = new Function('S', 'VZ', 'plan', 'EXTRAS', 'P', 'engQ', 'nTables', 'nChairs', 'nBar', 'TIGHT',
-  src + `\nreturn {fits,fitNote,roomNote,pictured,no:id=>${noExpr}};`);
+  src + `\nreturn {fits,fitIds,roomIds,pictured,no:id=>${noExpr}};`);
 const P = { hibar: { n: 'שולחן בר' }, sofa: { n: 'ספה' }, bar: { n: 'בר' }, 'tb-oak': {}, 'tb-round': { cl: 1 }, 'ch-a': {} };
 const EXTRAS = ['hibar', 'sofa', 'bar'];
 const app = (o = {}) => {
@@ -26,24 +26,24 @@ const app = (o = {}) => {
 t('an engine-added piece with no room: in the spec, not greyed out, the rep note asks to check', () => {
   const a = app({ room: { sofa: true, bar: true }, eng: { hibar: 6 } }); // no floor for the bar tables, the engine lists 6
   assert.equal(a.no('hibar'), false);
-  assert.equal(a.roomNote(['tb-oak', 'ch-a', 'hibar']), 'לפי הצילום ייתכן שאין מקום ל: שולחן בר, כדאי לברר עם הלקוח.');
-  assert.equal(a.fitNote(['tb-oak', 'ch-a', 'hibar']), '');
+  assert.deepEqual(a.roomIds(['tb-oak', 'ch-a', 'hibar']), ['hibar']);
+  assert.deepEqual(a.fitIds(['tb-oak', 'ch-a', 'hibar']), []);
 });
 t('a piece the customer picked, with no room and not on the list: greyed out, its own note, as before', () => {
   const a = app({ S: { pick: { table: 'tb-oak', chair: 'ch-a', x: { sofa: true } } }, room: { bar: true } });
   assert.equal(a.no('sofa'), true);
   assert.ok(!('sofa' in a.pictured()));
-  assert.match(a.fitNote(['tb-oak', 'ch-a']), /לא נשאר מקום ל: ספה/);
-  assert.equal(a.roomNote(['tb-oak', 'ch-a']), '');
+  assert.deepEqual(a.fitIds(['tb-oak', 'ch-a']), ['sofa']);
+  assert.deepEqual(a.roomIds(['tb-oak', 'ch-a']), []);
 });
 t('a piece with room is never flagged', () => {
   const a = app({ room: { hibar: true, sofa: true, bar: true }, eng: { hibar: 6 } });
   assert.equal(a.no('hibar'), false);
-  assert.equal(a.roomNote(['hibar', 'sofa', 'bar']), '');
+  assert.deepEqual(a.roomIds(['hibar', 'sofa', 'bar']), []);
 });
 t('no notes before a photo is read or once the AI picture is on (it lays the pieces out itself)', () => {
-  assert.equal(app({ S: { photo: null }, eng: { hibar: 6 } }).roomNote(['hibar']), '');
-  assert.equal(app({ viz: true, eng: { hibar: 6 } }).roomNote(['hibar']), '');
+  assert.deepEqual(app({ S: { photo: null }, eng: { hibar: 6 } }).roomIds(['hibar']), []);
+  assert.deepEqual(app({ viz: true, eng: { hibar: 6 } }).roomIds(['hibar']), []);
 });
 t('the round table comes with its cloth: no cloth line on top, and no cloth row next to it', () => {
   const round = app({ S: { add: { cloth: true }, pick: { table: 'tb-round', chair: 'ch-a', x: {} } } });
@@ -53,8 +53,9 @@ t('the round table comes with its cloth: no cloth line on top, and no cloth row 
   assert.ok(/ADDS\.filter\(id=>!\(id==='cloth'&&P\[p\.table\]\.cl\)\)\.map\(row\)/.test(html), 'the add-ons list must skip the cloth row for a table that has its own');
   assert.ok(/'tb-round':\{[^}]*cl:1/.test(html), 'the round table is marked as coming with its cloth');
 });
-t('the rep note goes out with the order', () => {
-  assert.ok(html.includes('note:[bigNote(),fitNote(specNow().lines.map(l=>l.id)),roomNote(specNow().lines.map(l=>l.id)),'));
+t('the app\'s own notes go out as ids beside the order, not inside the customer\'s note', () => {
+  assert.ok(html.includes("note:(S.note||'').trim()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),"));
+  assert.ok(/const appNotes=ids=>\{const a=\{big:S\.big\|\|undefined,nofit:fitIds\(ids\),tight:roomIds\(ids\)\}/.test(html));
 });
 t('test page ?room=tight: the sample place has no floor for the bar, the bar-height table or the sofa, and the rep note names what the engine added', () => {
   assert.ok(/const TIGHT=new URLSearchParams\(location\.search\)\.get\('room'\)==='tight';/.test(html));
@@ -65,7 +66,7 @@ t('test page ?room=tight: the sample place has no floor for the bar, the bar-hei
   assert.ok(p && p.usable && p.cap >= 100, 'the tight place still seats the guests');
   assert.ok(!p.bar && !p.hibar && !p.sofa, 'no floor for the bar, the bar-height table or the sofa');
   const a = app({ S: { photo: null }, tight: true, room: { pouf: true, coffee: true }, eng: { hibar: 2, bar: 3 } });
-  assert.equal(a.roomNote(['tb-oak', 'ch-a', 'hibar', 'bar']), 'לפי הצילום ייתכן שאין מקום ל: שולחן בר, בר, כדאי לברר עם הלקוח.');
-  assert.equal(app({ S: { photo: null }, eng: { hibar: 2 } }).roomNote(['hibar']), '', 'the normal sample stays quiet');
+  assert.deepEqual(a.roomIds(['tb-oak', 'ch-a', 'hibar', 'bar']), ['hibar', 'bar']);
+  assert.deepEqual(app({ S: { photo: null }, eng: { hibar: 2 } }).roomIds(['hibar']), [], 'the normal sample stays quiet');
 });
 console.log(`${n} room note tests passed`);

@@ -31,6 +31,7 @@ export type Spec = {
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
   details?: Details;                                    // what the chat learned: when, where, how the food is served, how guests sit
   plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
+  app?: { big?: number; nofit?: string[]; tight?: string[] }; // what the phone noticed, as catalog names (lines.ts cleanAppNotes); rep only
   test?: boolean;                                       // sent from the test server: marked in every subject, the rep email and the CRM payload
   repeat?: Repeat;                                      // this customer (same email or phone) sent specs before: the newest one before this
   downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
@@ -116,6 +117,15 @@ function b64(u: Uint8Array) {
 // of a sensible size, so nothing else can ride to the rep in its place. Returns the base64 text, or "" to send without it.
 // The picture is drawn on the customer's phone and the server only checks that it is a PNG, so the rep is told it was not checked (review item 6)
 export const PLAN_WORDS = "התרשים צויר בטלפון של הלקוח ולא נבדק מול הרשימה, ולכן הרשימה שלמעלה היא הקובעת.";
+// The phone's own notes in words, for the rep: never inside the customer's words, and not in the customer's copy.
+export const APP_WORDS = "מה האפליקציה שמה לב אליו:";
+export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
+  const a = s.app || {}, out: string[] = [];
+  if (a.big) out.push(`באירוע יגיעו בערך ${a.big} אורחים. המפרט נבנה ל-${s.guests} אורחים, נציג ישלים את השאר.`);
+  if (a.nofit?.length) out.push(`לפי הצילום של המקום לא נשאר מקום ל: ${a.nofit.join(", ")}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
+  if (a.tight?.length) out.push(`לפי הצילום ייתכן שאין מקום ל: ${a.tight.join(", ")}, כדאי לברר עם הלקוח.`);
+  return out;
+}
 export function checkPlanPng(raw: unknown): string {
   if (typeof raw !== "string" || raw.length < 100 || raw.length > 480000 || raw.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return "";
   let all: string;
@@ -163,7 +173,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
     removed: s.removed || [],
     assumptions: s.assumptions || [],
     // lines_checked: the server recomputed the list with the quantity engine. customer_typed: the fields that are the customer's own words.
-    lines_checked: !s.unchecked, customer_typed: ["customer.name", "event.address", "event.note"],
+    app_notes: appNoteLines(s), lines_checked: !s.unchecked, customer_typed: ["customer.name", "event.address", "event.note"],
     downloads: { count: s.downloads?.count || 0, last_at: s.downloads?.at || null },
     visualization: s.viz ? { id: s.viz } : null,
   };
@@ -225,6 +235,7 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
 ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${dt ? "<br>" + esc(dt) : ""}</p>
+${appNoteLines(s).length ? `<div style="margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${APP_WORDS}</div>${appNoteLines(s).map((t) => `<div>${esc(t)}</div>`).join("")}</div>` : ""}
 ${s.note ? `<div style="margin:0 0 18px;padding:10px 14px;border-inline-start:4px solid #B18E66;background:#fff;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(s.note)}</div></div>` : ""}
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>

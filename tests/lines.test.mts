@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
-import { checkLines, cleanInput, kindName, holidayName, KIND_NAMES, HOLIDAY_NAMES, SCREEN_NAMES } from '../supabase/functions/api/lines.ts';
+import { checkLines, cleanInput, kindName, holidayName, KIND_NAMES, HOLIDAY_NAMES, SCREEN_NAMES, cleanAppNotes } from '../supabase/functions/api/lines.ts';
 const require = createRequire(import.meta.url);
 const E = require('../engine/engine.js');
 E.use(JSON.parse(fs.readFileSync('engine/rules.json', 'utf8')), JSON.parse(fs.readFileSync('engine/catalog.json', 'utf8')));
@@ -74,4 +74,11 @@ t('the api carries the same engine as the phone (tools/sync-engine.sh)', () => {
     assert.equal(fs.readFileSync('supabase/functions/api/engine/' + f, 'utf8'), fs.readFileSync('engine/' + f, 'utf8'), f + ': run sh tools/sync-engine.sh');
 });
 
+t('the phone\'s own notes: only catalog ids and a guest number pass, and the words are written on the server', () => {
+  const cat = { sofa: { name: 'ספה' }, hibar: { name: 'שולחן בר' } } as any;
+  assert.deepEqual(cleanAppNotes({ big: 140, nofit: ['sofa', 'sofa', 'nope', 'כתב חופשי'], tight: ['hibar'], extra: 'x' }, 100, cat), { big: 140, nofit: ['sofa'], tight: ['hibar'] });
+  assert.deepEqual(cleanAppNotes({ big: 90 }, 100, cat), {}, 'big is only above the guests');
+  assert.deepEqual(cleanAppNotes('לא שולחן', 100, cat), {});
+  assert.deepEqual(cleanAppNotes({ nofit: 'sofa' }, 100, cat), {});
+});
 console.log(`${n} server list tests passed`);
