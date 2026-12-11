@@ -76,8 +76,8 @@
 
   // The engine writes reasons for the rep; a few read better addressed to the customer.
   const CUST = { 'הלקוח ביקש': 'בחרתם' };
-  const forCustomer = (r) => CUST[r] || r || '';
-  const qtyText = (l) => l.items ? `${l.items.length} סוגים` : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : `${l.q} ${l.unit || 'יחידות'}`;
+  const forCustomer = (r) => CUST[r] || String(r || '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n} אורחים כאלה)`);
+  const qtyText = (l) => l.items ? `${l.items.length} סוגים` : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
 
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
