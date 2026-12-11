@@ -1017,7 +1017,7 @@ async function pano(){
   if(PN.busy||!VZ.id)return;panoClose();
   const o=document.createElement('div');o.id='pano';o.setAttribute('role','dialog');o.setAttribute('aria-label','מבט מסביב על האירוע');
   o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="pw"><b>מכינים מבט מסביב</b><small>כחצי דקה. האפשרות עדיין בניסוי.</small></div>';document.body.appendChild(o);
-  const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="ps"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להביט סביב · גרסת בטא: מה שלא נראה בצילום המקורי הוא הערכה</p>';
+  const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="ps"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להביט סביב. מה שלא נראה בצילום הוא הערכה של ההדמיה</p>';
     const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
   if(PN.id===VZ.id&&PN.img)return show();
   PN.busy=true;
