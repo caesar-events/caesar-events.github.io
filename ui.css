@@ -287,3 +287,13 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 /* Number boxes: no up/down arrows (they are tiny on a phone; the keyboard opens with digits) */
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+/* Landscape on a phone (Dec 11): the app works sideways, so there is no "rotate your phone" wall.
+   The column stays phone-width in the middle, also on big phones that are wider than 860px sideways. */
+@media (orientation:landscape) and (max-height:500px) and (max-width:1000px){
+  .rot{display:none!important}
+  body{background:var(--c-page)}
+  .stage{display:block;padding:0;max-width:none}
+  .pitch{display:none}
+  .phone{height:100%;max-width:560px;margin-inline:auto;border-radius:0;box-shadow:0 0 0 1px var(--c-line)}
+}
