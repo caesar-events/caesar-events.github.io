@@ -84,8 +84,8 @@ them as-is, and the order is this list.
 
 ## Rules in use (rules.json, from the CEO's final answers, questionnaire closed 11.12)
 - Seat %: full meal 100, bar/bat mitzvah 95, company/cocktail 70 (his company kit; the table said 80), reception 70, home 70. Kind → profile map in rules.json.
-  `seating:"full"` forces 100; `"standing"` forces the reception profile (70). Layout `bar` = high bar tables only.
-- Diners per table: oak 10, wild oak 10, X 12, oval 10, round 160 10, Louis 160 10, Louis 120 6.
+  `seating:"full"` forces 100, and so does `food:"served"` when seating is not given (his 50-guest meal kit); `"standing"` forces the reception profile (70). Layout `bar` = high bar tables only.
+- Diners per table: oak 10, wild oak 10, X 12, oval 10, round 160 8, Louis 160 8 (CEO wrote 8-10; his 30-guest kit uses 4 tables), Louis 120 6.
 - Spare: 5% on chairs and tableware (not on tables).
 - Alternative seating (the guests not at tables): 1 lounge corner (sofa + pair of armchairs + side tables) per 20,
   1 high bar table per 10, 4 bar stools per bar table (1 per 2.5 guests).

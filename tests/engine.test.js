@@ -41,7 +41,7 @@ t('CEO kits: buffets, bars, umbrellas, fans match', () => {
   assert.equal(qty(o, 'tb-oak'), 2); assert.equal(qty(o, 'buffet-rustic-market'), 2); assert.equal(qty(o, 'bar'), 1);
   assert.equal(qty(o, 'umb'), 4); assert.equal(qty(o, 'fan'), 4);
   const h = E.compute({ guests: 30, event: { kind: 'family', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' }, table: 'tb-louis-160' });
-  assert.equal(qty(h, 'tb-louis-160'), 3); assert.equal(qty(h, 'buffet-rustic-market'), 3); assert.equal(qty(h, 'umb'), 6); assert.equal(qty(h, 'fan'), 6);
+  assert.equal(qty(h, 'tb-louis-160'), 4); assert.equal(qty(h, 'buffet-rustic-market'), 3); assert.equal(qty(h, 'umb'), 6); assert.equal(qty(h, 'fan'), 6);
   assert.equal(qty(o, 'bin'), 4); assert.equal(qty(h, 'bin'), 6);       // kits: 4 bins for 20, 6 for 30
   assert.equal(qty(h, 'bar'), 0);                                       // kits: no drinks bar at a home event
   assert.equal(E.compute({ guests: 100, event: { kind: 'company' } }).seated, 70);   // company kit: 70/30
@@ -57,7 +57,7 @@ t('full meal 50, buffet, summer day outside, Greek', () => {
 });
 t('winter evening outside, served, no tableware, umbrella removed', () => {
   const o = E.compute({ guests: 40, event: { kind: 'company', food: 'served', season: 'winter', time: 'evening', setting: 'outdoor' }, tableware: 'no', off: ['umb'] });
-  assert.equal(o.seat_pct, 70); assert.equal(qty(o, 'heater'), 8); assert.equal(qty(o, 'umb'), 0);
+  assert.equal(o.seat_pct, 100); assert.equal(qty(o, 'heater'), 8); assert.equal(qty(o, 'umb'), 0);
   assert.equal(qty(o, 'plate'), 0); assert.equal(qty(o, 'buffet-wash-white'), 0);
 });
 t('standing / bar layout', () => {

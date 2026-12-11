@@ -53,7 +53,7 @@
     let profile = R.kind_profile[ev.kind] || R.kind_profile.other || 'home';
     if (ev.seating === 'standing') profile = 'reception';
     let pct = R.seat_pct[profile];
-    if (ev.seating === 'full') pct = 100;
+    if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
     if (R.kind_profile_assumed && ev.kind) assumptions.push('אחוז הישיבה לסוג האירוע הזה הוא הנחה שלנו, עד שהמנכ"ל יאשר.');
     if (guests <= (R.small_full_seating_max || 0) && pct < 100 && layout !== 'bar') {
