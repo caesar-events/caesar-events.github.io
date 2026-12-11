@@ -239,3 +239,5 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 
 @media (prefers-reduced-motion:reduce){.skel,.btn[aria-busy="true"]::after{animation:none!important}}
 .cta{width:auto}
+.hin .fine{max-width:none;text-wrap:balance}
+.hin p{text-wrap:balance}
