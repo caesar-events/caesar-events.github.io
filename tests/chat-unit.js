@@ -52,5 +52,5 @@ async function idle(c){for(let i=0;i<200;i++){await wait(5);if(!c.ctx.CH.typing&
  // seating words
  const so=vm.runInContext('seatingOf',c.ctx);for(const t of ['שילוב ישיבה ועמידה','חלק יושבים וחלק עומדים','כולם סביב שולחנות','קוקטייל, רובם עומדים','שולחן ארוך אחד'])console.log(t,'→',so(t)||'-');
  // kind matching
- const k=vm.runInContext('kindOf',c.ctx);for(const t of ['חגיגה לסבתא','ארוחת חג פסח','יום הולדת 40','מסיבת שחרור','בר מצווה','אירוע חברה לעובדים','חתונה קטנה בחצר','מסיבה'])console.log(t,'→',(k(t)||{}).id);
+ const k=vm.runInContext('kindOf',c.ctx);for(const t of ['עלייה לתורה','חגיגה לסבתא','ארוחת חג פסח','יום הולדת 40','מסיבת שחרור','בר מצווה','אירוע חברה לעובדים','חתונה קטנה בחצר','מסיבה'])console.log(t,'→',(k(t)||{}).id);
 })();
