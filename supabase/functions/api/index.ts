@@ -12,7 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { type Channel, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
-import { type AppNotes, checkLines, cleanAppNotes, cleanInput, type Engine, holidayName, kindName } from "./lines.ts";
+import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
@@ -103,7 +103,6 @@ const env = (k: string) => isNext && k === "REP_EMAIL" ? nextRep() : isNext && N
 // A sign-up code, a customer copy or a rep copy to any other address is not sent, so no real customer gets mail from it.
 const testList = () => new Set([...repList(nextRep()), ...repList(nextTest())].map((a) => a.toLowerCase()));
 const mayMail = (a: string) => !isNext || testList().has(a.trim().toLowerCase());
-const TEST_NOTE = "[בדיקה]";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // A new order's picture is looked for only in its customer's own folder, so a picture id can't pull in someone else's
@@ -319,7 +318,7 @@ async function order(b: Record<string, unknown>, source: string) {
   if (address.length < 5) return json({ error: "address" }, 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
   const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
-  const note = text(o.note, 300);
+  const note = customerNote(text(o.note, 300)); // the test mark is the server's own: never from what the customer typed
   const app = cleanAppNotes(o.app_notes, guests, ENGINE.catalog); // the phone's own notes: ids and a number, worded here
   const plan = checkPlanPng(o.plan_png); // the seating diagram as a picture for the rep; anything else is dropped
   const name = text(o.name, 60) || text(o.customer_name, 60); // optional, from the sign-up screen (older clients: customer_name); travels with the order to the rep and the CRM
