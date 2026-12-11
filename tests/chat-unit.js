@@ -25,10 +25,10 @@ async function idle(c){for(let i=0;i<200;i++){await wait(5);if(!c.ctx.CH.typing&
   if(b.chat&&!b.finish)return{done:true,chair:'ch-byron',table:'tb-oak',extras:['umb','bar'],cloth:false,layout:'long',style:'כפרי',wish:'',profile:{kind:'brit',seating:'full'},reason:'r1'};
   if(b.finish)return{done:true,chair:'ch-byron',table:'tb-knight',extras:['umb','bar'],cloth:false,layout:'long',style:'כפרי',wish:'שולחן אבירים במרכז',profile:{kind:'brit',seating:'full'},reason:'r2'};
  });
- const {ctx}=c;ctx.openChat();await idle(c);
+ const {ctx}=c;ctx.S.guests=50;ctx.openChat();await idle(c);
  console.log('ADVISE URL ends with advise-next:',/advise-next$/.test(vm.runInContext('ADVISE',ctx)));
  console.log('kind chips:',ctx.CH.qs[0][1].join(' | '));
- for(const a of ['אנחנו עושים ברית לבן שלנו','בערך 50 איש','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי']){await ctx.answer(a);await idle(c)}
+ for(const a of ['אנחנו עושים ברית לבן שלנו','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי']){await ctx.answer(a);await idle(c)}
  console.log('AI question:',ctx.CH.qs[ctx.CH.a.length][0]);
  await ctx.answer('שולחן ארוך אחד');await idle(c);
  console.log('then:',ctx.CH.qs[ctx.CH.a.length][2]);
@@ -38,7 +38,7 @@ async function idle(c){for(let i=0;i<200;i++){await wait(5);if(!c.ctx.CH.typing&
  console.log('track:',JSON.stringify(c.calls.filter(x=>x.track)));
  // AI mode, AI down → fallback one-shot, then wish skipped
  const d=run('?live=1',b=>b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{season:'winter'}});
- d.ctx.openChat();await idle(d);for(const a of ['חגיגה לסבתא','30','בחורף, בשבע בערב','בסלון','רק כיבוד קל','קלאסי']){await d.ctx.answer(a);await idle(d)}
+ d.ctx.S.guests=30;d.ctx.openChat();await idle(d);for(const a of ['חגיגה לסבתא','בחורף, בשבע בערב','בסלון','רק כיבוד קל','קלאסי']){await d.ctx.answer(a);await idle(d)}
  await d.ctx.answer('אין, אפשר להמשיך');await idle(d);
  console.log('FALLBACK:',JSON.stringify({...d.ctx.S.event,answers:undefined}),d.ctx.S.pick.table,'note=['+d.ctx.S.note+']',JSON.stringify(d.calls.filter(x=>x.u)));
  // script mode
@@ -46,9 +46,11 @@ async function idle(c){for(let i=0;i<200;i++){await wait(5);if(!c.ctx.CH.typing&
  e.ctx.S.guests=40;e.ctx.openChat();await idle(e);
  for(const a of ['מימונה','חורף, בערב','בפנים','הגשה לשולחנות','חלק יושבים וחלק עומדים','קלאסי','אין, אפשר להמשיך']){await e.ctx.answer(a);await idle(e)}
  console.log('SCRIPT:',JSON.stringify({...e.ctx.S.event,answers:undefined}),JSON.stringify(e.calls.filter(x=>x.u)));
- // guest validation
- const g=run('?live=1',()=>null);g.ctx.openChat();await idle(g);await g.ctx.answer('חינה');await idle(g);await g.ctx.answer('הרבה');await idle(g);
- console.log('guest check:',JSON.stringify(g.calls.filter(x=>x.toast)),g.ctx.CH.a.length);
+ // the AI chat never asks for guests again (they come from the guests screen)
+ const g=run('?live=1',()=>null);g.ctx.openChat();await idle(g);
+ console.log('asks guests:',g.ctx.CH.qs.some(q=>q[2]==='guests'));
+ // seating words
+ const so=vm.runInContext('seatingOf',c.ctx);for(const t of ['שילוב ישיבה ועמידה','חלק יושבים וחלק עומדים','כולם סביב שולחנות','קוקטייל, רובם עומדים','שולחן ארוך אחד'])console.log(t,'→',so(t)||'-');
  // kind matching
  const k=vm.runInContext('kindOf',c.ctx);for(const t of ['חגיגה לסבתא','ארוחת חג פסח','יום הולדת 40','מסיבת שחרור','בר מצווה','אירוע חברה לעובדים','חתונה קטנה בחצר','מסיבה'])console.log(t,'→',(k(t)||{}).id);
 })();

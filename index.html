@@ -1111,7 +1111,7 @@ const seasonOf=t=>/קיץ|יוני|יולי|אוגוסט|חם/.test(t)?'summer':
 const timeOf=t=>/ערב|לילה/.test(t)?'evening':/בוקר/.test(t)?'morning':/יום|צהר/.test(t)?'day':'';
 const settingOf=t=>/גם וגם|שניהם/.test(t)?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור/.test(t)?'indoor':'';
 const foodOf=t=>/מזנון|בופה|בופה/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות/.test(t)?'served':/כיבוד|קל|פינגר|נשנוש/.test(t)?'light':/בלי אוכל|אין אוכל/.test(t)?'none':'';
-const seatingOf=t=>/רובם עומדים|קוקטייל|עמידה/.test(t)?'standing':/חלק|גם וגם|מעורב/.test(t)?'mixed':/כולם|סביב שולחנות|ישיבה מלאה/.test(t)?'full':'';
+const seatingOf=t=>/חלק|גם וגם|מעורב|שילוב/.test(t)?'mixed':/רובם עומדים|קוקטייל|עמידה/.test(t)?'standing':/כולם|סביב שולחנות|ישיבה מלאה/.test(t)?'full':'';
 // The questions: [question, tappable answers, what it is about]
 const Q={kind:['איזה אירוע אתם מתכננים?',KINDS.slice(0,6).map(k=>k.n),'kind'],
  guests:['כמה אורחים מגיעים?',['20','30','50','80'],'guests'],
@@ -1122,7 +1122,7 @@ const Q={kind:['איזה אירוע אתם מתכננים?',KINDS.slice(0,6).map
  style:['איזה סגנון אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי'],'style'],
  wish:['רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.',[NOSKIP],'wish']};
 const QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.style,Q.wish]; // the fixed script (guests come from the guests screen)
-const AIQ=[Q.kind,Q.guests,Q.when,Q.place,Q.food,Q.style]; // the AI-led chat opens with these, asks about the place, and ends with Q.wish
+const AIQ=[Q.kind,Q.when,Q.place,Q.food,Q.style]; // the AI-led chat opens with these (guests come from the guests screen), asks about the place, and ends with Q.wish
 const MAX_AI=2; // the AI's own questions, at most
 const CH={a:[],busy:false,typing:false,qs:QS,lay:false};
 const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);return i>=0&&i<CH.a.length?CH.a[i]:''};
