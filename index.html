@@ -212,6 +212,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .styc .chipb{flex:none;min-height:40px;padding:0 13px}.styc .chipb[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
 .lnk.inl{display:inline;padding:0;min-height:0;font:inherit;text-decoration:underline;color:inherit}
 .pv{margin:0 0 12px;padding-inline-start:20px}.pv li{margin:2px 0}
+.opt{font-weight:400;color:var(--mute)}
 .demonote{margin-top:14px;font-size:12.5px;color:var(--mute);text-align:center}
 .chipsrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
 .chipb{border:0;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:9px 14px;font-weight:600;font-size:13.5px;font-variant-numeric:tabular-nums}
@@ -576,7 +577,7 @@ function stash(){ // the event survives a refresh of this tab; the picture itsel
 }
 function stashPhoto(){if(!LIVE)return;const u=S.photo;try{sessionStorage.removeItem('ks_ph')}catch(e){}if(!u)return;jpegOf(u,1400).then(d=>{if(S.photo===u)try{sessionStorage.setItem('ks_ph',d)}catch(e){}}).catch(()=>{})}
 if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // after the app state exists
-  try{const m=JSON.parse(localStorage.getItem('ks_me')||'null');if(m&&m.t&&m.u){TICKET=m.t;S.user=m.u;S.phone=m.p||''}}catch(e){}
+  try{const m=JSON.parse(localStorage.getItem('ks_me')||'null');if(m&&m.t&&m.u){TICKET=m.t;S.user=m.u;S.phone=m.p||'';S.name=m.n||''}}catch(e){}
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
     if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;
@@ -599,7 +600,7 @@ async function verifyCode(){
   S.busy=true;let r=null;try{r=await call('verify',{email:S.verify,code:c})}catch(e){}S.busy=false;
   if(!r){toast('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.');return}
   if(!r.ok||!r.d.ticket){toast(r.status===429?'היו יותר מדי ניסיונות. בקשו קוד חדש.':r.status===409?'משהו לא הסתדר. נסו שוב בעוד רגע.':'הקוד לא מתאים, או שעברו 10 דקות. בדקו את המייל האחרון מאיתנו, או בקשו קוד חדש.');return}
-  TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,t:TICKET}))}catch(e){}
+  TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,n:S.name||'',t:TICKET}))}catch(e){}
   S.user=u;const b=S.back;S.back=null;afterJoin(b); // back to the order screen when sending asked for the code
 }
 // Sign-up comes after the photo and the guest count, right before the questions and the picture:
@@ -613,7 +614,7 @@ function checkTicket(){if(!LIVE||!TICKET)return;const t=TICKET;fetch(VIZ,{method
 function reJoin(back){dropTicket();S.back=back;toast('רגע, צריך לאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join')} // a 401 that slipped past the check
 function needJoin(next){if(signedUp())return false;S.back=next;go('join');return true}
 function afterJoin(b){if(b==='chat'||b==='analyze'){go('guests');startClear();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
-async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phone=t;if(!v){toast('כתבו מייל, כדי שנוכל לשלוח לכם את המפרט');$('em').focus();return}if(!t){S.user=null;toast('כתבו טלפון, כדי שהנציג יוכל לחזור אליכם');$('ph').focus();return}
+async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phone=t;S.name=(($('nm')||{}).value||'').trim().slice(0,60);/* optional: the rep greets the customer by name */if(!v){toast('כתבו מייל, כדי שנוכל לשלוח לכם את המפרט');$('em').focus();return}if(!t){S.user=null;toast('כתבו טלפון, כדי שהנציג יוכל לחזור אליכם');$('ph').focus();return}
   if(LIVE){if(S.busy)return;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)){toast('המייל לא נראה שלם. בדקו אותו ונסו שוב.');$('em').focus();return}
     if(!/^\+?\d{9,15}$/.test(t.replace(/[^\d+]/g,''))){toast('מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.');$('ph').focus();return}
@@ -621,7 +622,7 @@ async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phon
     if(!r){toast('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.');return}
     if(r.ok&&r.d.verify){S.verify=v;keep();return}
     if(!r.ok||!r.d.ticket){toast(r.d.error==='email'?'המייל לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='phone'?'מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='wait'?'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה':r.d.error==='mail'?'לא הצלחנו לשלוח קוד למייל הזה. בדקו את הכתובת ונסו שוב':r.status===429?'היו היום יותר מדי ניסיונות. נסו שוב מחר.':'לא הצלחנו לרשום אתכם הפעם. נסו שוב בעוד רגע.');return}
-    TICKET=r.d.ticket;try{localStorage.setItem('ks_me',JSON.stringify({u:v,p:t,t:TICKET}))}catch(e){}} // remembered on this phone, so a returning customer is not asked again
+    TICKET=r.d.ticket;try{localStorage.setItem('ks_me',JSON.stringify({u:v,p:t,n:S.name||'',t:TICKET}))}catch(e){}} // remembered on this phone, so a returning customer is not asked again
   S.user=v;const b=S.back;S.back=null;afterJoin(b)}
 const COLORS={white:['לבן','#F4EFE6'],sand:['חול','#CDB38A'],sage:['ירוק מרווה','#8FA67A'],blue:['כחול','#4F78A8'],pink:['ורוד עתיק','#D4938E'],black:['שחור','#2A2A2A']};
 const tint=id=>S.col[id]==='white'?'':'-'+S.col[id],nameOf=id=>P[id].n+(S.col[id]&&S.col[id]!=='white'?' · '+COLORS[S.col[id]][0]:'');
@@ -1017,7 +1018,7 @@ home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img 
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyCode()"></div>
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>${S.back==='chat'||S.back==='analyze'?'רגע לפני שבונים את האירוע':'פותחים חשבון'}</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'נרשמים פעם אחת עם מייל וטלפון, וככה נוכל להכין לכם הדמיה ולשלוח את המפרט לנציג. התמונה ומספר האורחים נשמרים.'}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
- <div class="card f"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="off" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
+ <div class="card f"><label for="nm">שם <span class="opt">(לא חובה)</span></label><input id="nm" type="text" autocomplete="name" placeholder="איך הנציג יפנה אליכם" value="${esc(S.name||'')}" onkeydown="if(event.key==='Enter')$('em').focus()"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="off" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button>${S.back==='chat'||S.back==='analyze'?`<button class="lnk" onclick="S.back=null;go('guests')">חזרה</button>`:''}</div>
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>צלמו את המקום</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>
@@ -1282,7 +1283,7 @@ const PRIVACY_DRAFT=true;
 function openPrivacy(){
   const h=(t,l)=>`<p><b>${t}</b></p><ul class="pv">${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>מה אנחנו שומרים ולמה${PRIVACY_DRAFT?' <small>(טיוטה)</small>':''}</h4>
-   ${h('מה נשמר',['המייל והטלפון שלכם.','פרטי האירוע: תאריך, כתובת ואזור, מספר אורחים, התשובות שלכם בשיחה ובקשה מיוחדת אם כתבתם.','הצילום של המקום שהעליתם וההדמיות שנוצרו ממנו.','רשימת הציוד שבניתם.','באילו מסכים עברתם באפליקציה, כדי שנוכל לשפר אותה.'])}
+   ${h('מה נשמר',['השם (אם כתבתם), המייל והטלפון שלכם.','פרטי האירוע: תאריך, כתובת ואזור, מספר אורחים, התשובות שלכם בשיחה ובקשה מיוחדת אם כתבתם.','הצילום של המקום שהעליתם וההדמיות שנוצרו ממנו.','רשימת הציוד שבניתם.','באילו מסכים עברתם באפליקציה, כדי שנוכל לשפר אותה.'])}
    <p><b>למה</b></p><p>כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יוכל לחזור אליכם עם הצעת מחיר. [לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]</p>
    ${h('מי רואה את זה',['נציגי קיסר אירועים.','הצילום והתשובות עוברים לשירות הבינה המלאכותית של Google, שמכין את ההדמיה ועוזר להתאים את הריהוט.','המיילים יוצאים דרך שירות דיוור (Resend), והמידע שמור אצל ספק אחסון (Supabase).','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
    <p><b>כמה זמן</b></p><p>[לקביעת קיסר: למשל, עד שנה אחרי האירוע, ואז נמחק.]</p>
@@ -1400,7 +1401,7 @@ async function placeOrder(){
   const c=pictured(),p=S.pick,[y,m,d]=S.date.split('-'),nx=new Date(+y,+m-1,+d+1);
   S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]} שולחנות, ${c[p.chair]} כיסאות${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות סידור':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
-    S.busy=true;let r=null;try{r=await CaesarOrder.send((b,sg)=>call('order',b,sg),{guests:S.guests,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:[bigNote(),(S.note||'').trim()].filter(Boolean).join(' ')||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,...(sp=>({engine:sp.engine?1:undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined,reason:l.reason,origin:l.origin}))}))(specNow())},{onRetry:()=>toast('החיבור איטי. מנסים שוב, ההזמנה לא תישלח פעמיים.')})}catch(e){}S.busy=false;
+    S.busy=true;let r=null;try{r=await CaesarOrder.send((b,sg)=>call('order',b,sg),{guests:S.guests,name:S.name||undefined,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:[bigNote(),(S.note||'').trim()].filter(Boolean).join(' ')||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,...(sp=>({engine:sp.engine?1:undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined,reason:l.reason,origin:l.origin}))}))(specNow())},{onRetry:()=>toast('החיבור איטי. מנסים שוב, ההזמנה לא תישלח פעמיים.')})}catch(e){}S.busy=false;
     if(r&&r.status===401){S.order=null;TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){};S.back='checkout';toast('רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join');return} // a sign-up from before email codes
     if(!r||!r.ok||!(r.d.no||r.d.order_id)){S.order=null;return fail(!r||!r.status?'אין חיבור לאינטרנט, אז המפרט עוד לא נשלח. כל מה שבחרתם שמור, נסו שוב כשיש רשת.':r.status===429?'נשלחו היום הרבה מפרטים מהמכשיר הזה. נסו שוב מחר.':'המפרט לא נשלח הפעם. כל מה שבחרתם שמור, נסו שוב בעוד רגע.','addr')}
     S.order.no=r.d.no||r.d.order_id;S.order.total=r.d.total||S.order.total;S.order.saved=true;S.order.mailed=!!r.d.mailed;S.order.delivered=!!r.d.delivered}

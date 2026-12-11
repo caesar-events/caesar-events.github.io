@@ -20,7 +20,7 @@
   "order_id": "3f9a21c4-....",
   "created_at": "2026-12-11T14:02:11Z",
   "status": "new",
-  "customer": { "email": "customer@example.com", "phone": "0501234567" },
+  "customer": { "name": "דנה", "email": "customer@example.com", "phone": "0501234567" },
   "event": {
     "date": "2026-12-24",
     "address": "הרצל 1, חדרה",
@@ -48,6 +48,7 @@
 - `origin`: `picked` הלקוח בחר, `auto` המערכת הוסיפה לפי כללי הכמויות.
 - `group`: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfort`, `service`, `textile` או `tableware`.
 - `optional`: `true` הוא פריט מוצע שהנציג מאשר עם הלקוח (למשל כלי אוכל). `rule` אומר איזה כלל קבע את הכמות.
+- `customer.name`: השם שהלקוח כתב בהרשמה. זה שדה לא חובה, ויכול להיות `null`.
 - `details`: מה שהלקוח ענה בשיחה, וכל שדה יכול להיות `null`. `season`: `summer` קיץ, `mid` אביב או סתיו, `winter` חורף. `time`: `morning`, `day`, `evening`. `setting`: `outdoor` בחוץ, `indoor` בפנים, `both` גם וגם. `food`: `buffet` מזנון, `served` הגשה לשולחנות, `light` כיבוד קל, `none` בלי אוכל. `seating`: `full` כולם יושבים, `mixed` חלק יושבים וחלק עומדים, `standing` רובם עומדים.
 - `over_max`: `true` כשיש יותר מ-100 אורחים. הכמויות אז הן הערכה, ונציג בונה את ההצעה יחד עם הלקוח.
 - `removed`: מה שהכללים הציעו והלקוח הוריד. `assumptions`: הערות לנציג במקומות שבהם עוד אין כלל של קיסר.
