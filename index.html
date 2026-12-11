@@ -1211,7 +1211,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   CH.pend=d;CH.qs.push(Q.wish);setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay()); // last, the customer's own words
 }
 function finishChat(d){
-  const x={};for(const e of EXTRAS)x[e]=(d.extras||[]).includes(e);
+  const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true; // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
   S.style=d.style||ansOf('style')||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
