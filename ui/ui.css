@@ -407,3 +407,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 @media (min-width:861px){
   .hosted .phone{border-radius:var(--r-xl,28px);box-shadow:0 0 0 1px var(--c-line),0 40px 80px -40px rgba(31,31,31,.35)}
 }
+
+/* ===== The event picture (design round 11) =====
+   The picture keeps its own shape: a width the browser can measure (the screen's column) instead of a percentage of a
+   box that shrinks to the picture, which cut a landscape picture down to a portrait strip. The photo waits in the same
+   frame, the new picture fades in once, and the two buttons under it stay on one line each. */
+.shot.vz img{max-width:100cqw;object-fit:contain}
+.shot.vz.fresh img{animation:vz-in .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vz-in{from{opacity:0;transform:scale(1.015)}}
+@media (prefers-reduced-motion:reduce){.shot.vz.fresh img{animation:none}}
+.vact .vb{font-size:15px;white-space:nowrap;gap:6px;padding-inline:12px}
+.vact .vb.alt:only-child{flex:0 1 auto;margin-inline:auto;padding-inline:22px}
+.vact .vb.alt{margin-block:0}   /* the link-row rule .alt adds a top margin; here it made the save button 12px taller than its pair */
