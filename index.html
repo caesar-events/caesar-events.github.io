@@ -699,7 +699,8 @@ const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&S.layout!=='lo
 const engQ=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return l?l.qty:0}; // the engine's count for one item, 0 when it has none // the engine's count for one item, 0 when it has none
 const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.tables:Math.ceil(S.guests/SEATS)},nBar=()=>Math.ceil(S.guests/4);
 // guests screen line: when only part of the guests sit (the CEO's ratios), say so, so 7 tables for 100 doesn't read as a mistake
-const gsubText=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();if(st&&st<S.guests&&!S.event)return `עד ${Math.ceil(S.guests/perTable())} שולחנות של ${perTable()}, לפי סוג האירוע`;return st&&st<S.guests?`${n} שולחנות ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${n} שולחנות של ${perTable()}`}; // before the questions we don't know yet how many sit
+const tblN=n=>n==1?'שולחן אחד':n+' שולחנות'; // "שולחן אחד", never "1 שולחנות"
+const gsubText=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();if(st&&st<S.guests&&!S.event)return `עד ${tblN(Math.ceil(S.guests/perTable()))} של ${perTable()}, לפי סוג האירוע`;return st&&st<S.guests?`${tblN(n)} ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${tblN(n)} של ${perTable()}`}; // before the questions we don't know yet how many sit
 // place settings: diners and the 5% spare, the same number the spec shows for its tableware line (spec/spec.js setsOf)
 const nSets=()=>{const o=engOut(),n=o&&window.CaesarSpec&&CaesarSpec.setsOf?CaesarSpec.setsOf(o.lines):0;return n||o&&o.diners||Math.ceil(S.guests*1.05)};
 const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
@@ -1149,7 +1150,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
   return `<div class="it${sel?' on':''}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">הכי משתלם</em>':''}${thumb(id)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(x.d)}</small>${id==='dish'&&sel&&twOpt()?'<span class="twb"><span class="spec-badge">הוספנו</span> <span class="spec-badge spec-opt">לאישורכם</span></span>':EXTRAS.includes(id)&&sel&&engAdded(id)?'<span class="twb"><span class="spec-badge">הוספנו</span></span>':''}<span class="pr">${no?'<bdi>לא נכנס במקום שצילמתם</bdi>':!ITEM_PRICES?(q>1?`<i>${unitQty(id,q)}</i>`:''):`<bdi>${nis(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${nis(priceOf(id))}</bdi></i>`:'')}</span></span></button>${CHAIRS.includes(id)||TABLES.includes(id)?`<button class="pk" aria-label="לבחור ${esc(x.n)}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">`:`<button class="pk${sel?' on':''}" aria-label="${sel?'להסיר':'להוסיף'} ${esc(x.n)}" ${no?'disabled':''} onclick="choose('${id}')">`}<span aria-hidden="true">${sel?'✓':'+'}</span></button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
  return `<div class="stick">${shot('toggle')}</div>${S.hintOn&&!S.move&&!VZ.on?'<p class="vnote">רוצים סידור אחר? לחצו על ״להזיז״ בתמונה</p>':''}
  <div class="head"><h2>האירוע שלכם</h2>${VZ.on?(S.advice?`<p>${esc(S.advice)}</p>`:''):pl&&pl.place?`<p>${esc(pl.place)} · מקום ל־${cap()} אורחים${styleOf()?' · סגנון '+STYLES[styleOf()].n:''}</p>`:''}</div>
- <div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b> אורחים · ${S.layout==='bar'?nBar()+' שולחנות בר':nt+' שולחנות'}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">לסידור המקורי</button>':''}<button class="chipb ghost" onclick="askReset()">מהתחלה</button></div>
+ <div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b> אורחים · ${S.layout==='bar'?(nBar()==1?'שולחן בר אחד':nBar()+' שולחנות בר'):tblN(nt)}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">לסידור המקורי</button>':''}<button class="chipb ghost" onclick="askReset()">מהתחלה</button></div>
  ${S.layout==='bar'?`<div class="layc"><b>אירוע קליל</b><p>${nBar()} שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.</p><button class="chipb" onclick="setLayout('')">לעבור לשולחנות רגילים</button></div>`:`${S.layout==='long'?`<div class="layc"><b>שולחן אחד ארוך</b><p>נחבר את ${nt} השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.</p><button class="chipb" onclick="setLayout('')">לחזור לשורות רגילות</button></div>`:''}
  <h3 class="cat"><span>כיסאות</span><small>בוחרים אחד</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>
  <h3 class="cat"><span>שולחנות</span><small>בוחרים אחד</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
@@ -1244,11 +1245,13 @@ function openGuests(){
 }
 function openBig(){
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים יגיעו בערך?</h4><p>האפליקציה בונה רשימה עד 100 אורחים. נבנה לכם רשימה ל-100, ונציג של קיסר יחזור אליכם וישלים את השאר.</p>
-   <div class="f"><label for="bign">מספר אורחים</label><input id="bign" type="number" inputmode="numeric" min="101" max="2000" placeholder="למשל 150" value="${S.big||''}"></div>
+   <div class="f"><label for="bign">מספר אורחים</label><input id="bign" type="number" inputmode="numeric" min="101" max="2000" placeholder="למשל 150" value="${S.big||''}" onkeydown="if(event.key==='Enter')setBig()"></div>
    <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':'<button class="lnk" onclick="closeSheet()">ביטול</button>'}`;
   $('sheet').classList.add('open');setTimeout(()=>{const i=$('bign');if(i)i.focus()},50);
 }
-function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));if(v!==0&&!(n>MAXG&&n<=2000)){toast('כתבו מספר גדול מ-'+MAXG);return}
+function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));
+  if(v!==0&&n>=MING&&n<=MAXG){S.big=0;S.guests=clampG(n);closeSheet();keep();render();toast('עדכנו ל-'+S.guests+' אורחים.');return} // 100 or fewer typed here: just take the number, don't send them back to the slider (UX round 12)
+  if(v!==0&&!(n>MAXG&&n<=2000)){toast(n>2000?'אפשר לכתוב עד 2,000 אורחים. לאירוע גדול יותר נציג יחזור אליכם.':'כתבו את מספר האורחים, למשל 150.');return}
   S.big=n;if(n)S.guests=MAXG;closeSheet();keep();render()}
 // extras the chosen style or the customer wanted that the customer's own photo has no floor for: they stay out of the list, so the rep hears about them
 // the phone's own notes for the rep go as ids and a number (app_notes), apart from what the customer typed; the server words them
@@ -1269,7 +1272,7 @@ function openPrivacy(){
    ${sec('כמה זמן','[לקביעת קיסר: למשל, עד שנה אחרי האירוע, ואז נמחק.]')}
    ${sec('לראות או למחוק','רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו ל-[מייל לפניות של קיסר אירועים], ונטפל בזה.')}
    ${sec('בטלפון שלכם','המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. אפשר למחוק אותם בניקוי נתוני האתר בדפדפן.')}
-   <p class="prv-tip">עדיף לצלם את המקום בלי אנשים.</p></div>
+   <p class="prv-tip">עדיף לצלם את המקום בלי אנשים, כדי שאף אחד לא יופיע בתמונה שנשמרת.</p></div>
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
 const goChatText=()=>typeof CH==='object'&&CH.a.length&&!CH.fin&&!CH.done?'להמשיך בשיחה':'להמשיך לשאלות על האירוע'; // after a chat closed midway, the guests screen offers to go on with it
