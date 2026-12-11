@@ -148,6 +148,13 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
  .ct{flex-wrap:wrap}.ct a{flex:1 1 max-content}
  .ord header>div{min-width:0;overflow-wrap:anywhere}
  .ord li>span{min-width:0;overflow-wrap:break-word}
+ .tg{white-space:normal}
+}
+@media(max-width:480px){
+ .cat tr{grid-template-columns:minmax(0,1fr)}
+ .cat td,.cat td:first-child{grid-column:1/-1;grid-row:auto}
+ .cat td:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+ .cat td input[type=number]{flex:1 1 4.5em}
 }
 /* The office prints a spec on A4: one spec to a page, black on white, no buttons. */
 @page{size:A4;margin:12mm 13mm 14mm}
