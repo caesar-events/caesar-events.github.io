@@ -7,11 +7,11 @@ const src=html.slice(html.indexOf('// ---- the matching chat.'),html.indexOf('fu
 function run(search,stub){
  const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});
  const els={sheet:el(),sheetBody:el(),chat:el(),cti:el()};
- const P={'ch-byron':{n:'ביירון'},'ch-nap':{n:'נפוליאון'},'tb-oak':{n:'אלון',q:'rect'},'tb-knight':{n:'אבירים',q:'rect'},'tb-round':{n:'עגול',q:'round'}};
+ const P={'ch-byron':{n:'ביירון'},'ch-napblk':{n:'נפוליאון שחור'},'tb-x':{n:'איקס',q:'rect'},'ch-nap':{n:'נפוליאון'},'tb-oak':{n:'אלון',q:'rect'},'tb-knight':{n:'אבירים',q:'rect'},'tb-round':{n:'עגול',q:'round'}};
  const ctx={console,setTimeout:(f)=>setTimeout(f,1),Promise,JSON,Math,Object,Array,String,Number,RegExp,Date,AbortSignal:{timeout:()=>undefined},
   location:{search},matchMedia:()=>({matches:true}),$:id=>els[id],esc:s=>String(s),toast:t=>calls.push({toast:t}),track:(n,p)=>calls.push({track:n,p}),stash(){},keep(){},analyze(){},
   closeSheet(){els.sheet.classList.remove('open');els.sheetBody.classList.remove('full')},nBar:()=>5,jpegOf:async()=>'x',
-  LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap'],TABLES:['tb-oak','tb-knight','tb-round'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee'],
+  LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap','ch-napblk'],TABLES:['tb-oak','tb-knight','tb-round','tb-x'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee'],
   STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{},cloth:false}},
   COLORS:{white:1},S:{scr:'home',guests:30,photo:null,pick:{},add:{},col:{},style:'',note:'',layout:''},
   fetch:async(u,o)=>{const body=JSON.parse(o.body);calls.push({u:u.split('/').pop(),finish:!!body.finish,by:(body.turns||[]).map(t=>t.by).join(','),answers:(body.answers||[]).length});const r=stub(body);return{ok:!!r,json:async()=>r}}};
@@ -228,6 +228,30 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    for(const a of ['יום הולדת','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי','כולם סביב שולחנות',vm.runInContext('NOSKIP',c.ctx)]){await c.ctx.answer(a);await idle(c)}
    const e=plain(c.ctx.S.event);for(const f of F)assert.ok(e[f],'S.event.'+f+' is filled for the engine (got '+JSON.stringify(e[f])+')');
    ok('every answer lands in an engine field: '+[...F].sort().join(', '));}}
+
+ // 6h. Styles for a company event: the business styles come first, and they reach the engine (buffet, bar) and the spec
+ {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine.js')),SP=require(path.join(R,'spec.js'));E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));
+  const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-napblk',table:'tb-round',extras:[],cloth:true,layout:'rows',style:'',wish:'',profile:{},reason:'r'};
+  for(const [kind,buttons] of [['אירוע חברה',['עסקי נקי','מודרני','קלאסי','כפרי']],['כנס עובדים בחברה',['עסקי נקי','מודרני','קלאסי','כפרי']],['יום הולדת',['יווני','בוהו שיק','כפרי','קלאסי']]]){
+   const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=60;h.ctx.openChat();await idle(h);
+   const A={when:'קיץ, בערב',place:'בפנים',food:'מזנון'};await h.ctx.answer(kind);await idle(h);
+   for(let i=0,t;i<5&&A[t=h.ctx.CH.qs[h.ctx.CH.a.length][2]];i++){await h.ctx.answer(A[t]);await idle(h)}
+   const q=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q[2],'style',kind+': style question');assert.deepEqual([...q[1]],buttons,kind+': style buttons');
+   if(buttons[0]!=='עסקי נקי')continue;
+   await h.ctx.answer('עסקי נקי');await idle(h);await h.ctx.answer('שולחנות רגילים');await idle(h);await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
+   const S=h.ctx.S;assert.equal(S.style,'עסקי נקי','the customer\'s style is kept when the AI gives none');
+   const o=E.compute({guests:S.guests,event:Object.assign({},plain(S.event),{layout:'rows',style:S.style}),table:S.pick.table,chair:S.pick.chair,cloth:true,tableware:'ask',off:[],want:[]});
+   const ids=o.lines.map(l=>l.id);assert.ok(ids.includes('buffet-classic-white')&&ids.includes('bar-white'),'engine: white buffet and white bar for a business style, got '+ids.join(','));
+   const doc=SP.documentHTML({guests:S.guests,...SP.fromEngine(o,{guests:S.guests,seats:8,picked:[S.pick.table,S.pick.chair]}),style:S.style,eventType:S.event.kind_name});
+   assert.ok(doc.includes('עסקי נקי'),'spec shows the business style');}
+  const st0=html.indexOf('const STYLES={'),SX=vm.runInNewContext(html.slice(st0,html.indexOf('\n};',st0)+3).replace('const STYLES=','STYLES=')+';STYLES',{});
+  const styleOf=t=>Object.keys(SX).find(k=>SX[k].k.some(w=>t.toLowerCase().includes(w)));
+  for(const [st,key] of [['עסקי נקי','business'],['מודרני','modern'],['יווני','greek'],['בוהו שיק','boho'],['כפרי','rustic'],['קלאסי','classic']])assert.equal(styleOf(st),key,st+' picks its own furniture');
+  for(const b of ['עסקי נקי','מודרני'])assert.ok(byStyleOk(b),b);
+  const E2=E.compute({guests:60,event:{kind:'company',style:'מודרני',food:'buffet',setting:'indoor',season:'summer',time:'evening',layout:'rows'},table:'tb-x',chair:'ch-napblk',cloth:false,tableware:'ask',off:[],want:[]});
+  assert.ok(E2.lines.some(l=>l.id==='buffet-wash-white')&&E2.lines.some(l=>l.id==='bar-white'),'engine: modern style buffet and bar');
+  function byStyleOk(b){const r=require(path.join(R,'rules.json'));return Object.keys(r.buffet_by_style).some(w=>w!=='default'&&b.includes(w))&&Object.keys(r.bar_by_style).some(w=>w!=='default'&&b.includes(w))}
+  ok('company styles: business first, engine and spec');}
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){

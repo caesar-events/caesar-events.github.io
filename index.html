@@ -555,7 +555,9 @@ const STYLES={
  greek:{n:'יווני',k:['יווני','יוון','greek','ים תיכוני','לבן'],chair:'ch-nap',table:'tb-oval',cloth:true,x:{sofa:false,bar:true,hibar:true,umb:true}},
  boho:{n:'בוהו שיק',k:['בוהו','הובו','boho','שיק'],chair:'ch-zigi',table:'tb-oak',cloth:false,x:{sofa:true,bar:false,hibar:true,arm:true,coffee:true}},
  rustic:{n:'כפרי',k:['כפרי','טבע','חצר','rustic'],chair:'ch-rio',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true}},
- classic:{n:'קלאסי',k:['קלאסי','אלגנט','חגיגי','classic'],chair:'ch-louis',table:'tb-knight',cloth:true,x:{sofa:false,bar:true,hibar:false,sofam:true,arm:true}}
+ classic:{n:'קלאסי',k:['קלאסי','אלגנט','חגיגי','classic'],chair:'ch-louis',table:'tb-knight',cloth:true,x:{sofa:false,bar:true,hibar:false,sofam:true,arm:true}},
+ business:{n:'עסקי נקי',k:['עסקי','נקי','רשמי','business','clean','formal'],chair:'ch-napblk',table:'tb-round',cloth:true,x:{sofa:false,bar:true,hibar:true}}, // company events: round tables with a white cloth, bar tables for mingling
+ modern:{n:'מודרני',k:['מודרני','מינימל','עכשווי','modern','minimal'],chair:'ch-napblk',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true,sofam:true,arm:true,coffee:true}} // black and oak, a lounge corner
 };
 const styleOf=()=>{const t=(S.style||'').toLowerCase();return Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)))||null};
 function markStyle(){const k=styleOf();document.querySelectorAll('.styc .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
@@ -1183,6 +1185,7 @@ const Q={kind:['איזה אירוע אתם מתכננים?',['mitzvah','birthday
  holiday:['איזה חג?',HOLIDAYS.filter(h=>h.id!=='independence').map(h=>h.n),'holiday'],
  style:['איזה סגנון אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי'],'style'],
  wish:['רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.',[NOSKIP],'wish']};
+const STYLE_WORK=['עסקי נקי','מודרני','קלאסי','כפרי'];
 const QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.style,Q.wish]; // the fixed script (guests come from the guests screen)
 const AIQ=[Q.kind,Q.when,Q.place,Q.food,Q.style]; // the AI-led chat opens with these (guests come from the guests screen), asks about the place, and ends with Q.wish
 const MAX_AI=2; // the AI's own questions, at most
@@ -1207,6 +1210,7 @@ function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=
   if(q[2]==='place'&&SEEN[CH.seen]){CH.auto[n]=SEEN[CH.seen][1];CH.a.push(SEEN[CH.seen][0]);continue}
   if(q[2]==='place'&&SAID.place[settingOf(t)]){const x=SAID.place[settingOf(t)];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
   if(q[2]==='food'&&SAID.food[foodOf(t)]){const x=SAID.food[foodOf(t)];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
+  if(q[2]==='style'&&q[1]===Q.style[1]&&(kindOf(ansOf('kind'))||{}).id==='company')CH.qs[n]=[q[0],STYLE_WORK,'style']; // a company event sees the business styles first
   if(q[2]==='when'){const h=holidayNow(),se=seasonOf(t)||(h?h.season:''),ti=timeOf(t);
    if(se&&ti){CH.auto[n]=`הבנתי שהאירוע ${SAID.season[se][1]}, ${SAID.time[ti]}.`;CH.a.push(SAID.season[se][0]+', '+SAID.time[ti]);continue}
    if(se||ti){const o=Q.when[1].filter(o=>se?seasonOf(o)===se:timeOf(o)===(ti==='morning'?'day':ti));if(o.length&&o.length<Q.when[1].length)CH.qs[n]=[q[0],o,'when']}} // only the times that fit what they said
@@ -1241,7 +1245,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
 }
 const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
 function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
-  const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.toLowerCase().includes(w)))||(/חברה/.test(t)?'rustic':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x={...v.x};
+  const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.toLowerCase().includes(w)))||(/חברה|עובדים|צוות/.test(t)?'business':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x={...v.x};
   if(/קוקטייל|עומדים|גם וגם/.test(t)){x.hibar=true;x.sofa=true}if(/בר משקאות/.test(t))x.bar=true;if(/לאונג|פינת ישיבה/.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
   if(/צל|שמשי/.test(t)||(settingOf(ansOf('place'))==='outdoor'&&timeOf(ansOf('when'))!=='evening'&&seasonOf(ansOf('when'))!=='winter'))x.umb=true;
   const tb=/אבירים/.test(t)?'tb-knight':/עגול/.test(t)?'tb-round':v.table;
