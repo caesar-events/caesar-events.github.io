@@ -94,5 +94,43 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  await g.ctx.answer('חגיגה');await idle(g);await g.ctx.answer('קיץ, ביום');await idle(g);
  assert.equal(g.ctx.CH.qs[g.ctx.CH.a.length][2],'place','no photo: the place question is asked');
  ok('place read from the photo');
+ // 6b. Words the chat reads for time, season, place and food (no false hits such as 'בבוקר' read as cold, or 'קלאסי' as light food)
+ {const h=run('',()=>({}));const f=n=>vm.runInContext(n,h.ctx);
+  for(const [fn,t,e] of [['seasonOf','אביב, בבוקר','mid'],['seasonOf','קיץ, בערב','summer'],['seasonOf','חורף, ביום','winter'],['seasonOf','יהיה קר','winter'],['seasonOf','לחם ויין',''],['timeOf','אביב, בבוקר','morning'],['timeOf','בערב','evening'],['settingOf','גם וגם','both'],['settingOf','בחצר','outdoor'],['settingOf','באולם','indoor'],['foodOf','כיבוד קל','light'],['foodOf','סגנון קלאסי',''],['foodOf','בלי אוכל','none'],['foodOf','עמדות שף','buffet'],['foodOf','מלצרים מגישים','served'],['foodOf','מזנון','buffet']])
+   assert.equal(f(fn)(t),e,fn+'('+t+')');
+  ok('time, season, place and food words');}
+ // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
+ const R=path.join(__dirname,'..');
+ if(fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){
+  const E=require(path.join(R,'engine.js'));E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));const SP=require(path.join(R,'spec.js'));
+  const WHEN={'קיץ, ביום':['summer','day'],'קיץ, בערב':['summer','evening'],'חורף, ביום':['winter','day'],'חורף, בערב':['winter','evening'],'אביב, בבוקר':['mid','morning']};
+  const PLACE={'בחוץ, בחצר או בגינה':'outdoor','בפנים':'indoor','גם וגם':'both','photo:outdoor':'outdoor','photo:indoor':'indoor'};
+  const FOOD={'מזנון':'buffet','הגשה לשולחנות':'served','רק כיבוד קל':'light'};
+  let runs=0;
+  for(const [w,[season,time]] of Object.entries(WHEN))for(const [p,setting] of Object.entries(PLACE))for(const [f,food] of Object.entries(FOOD)){
+   const photo=p.startsWith('photo:')?p.slice(6):'';
+   const h=run('?live=1&chatfn=advise-next',b=>b.size?{ok:true,seated:80,setting:photo}:b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'});
+   h.ctx.S.guests=40;h.ctx.S.photo=photo?'blob:p':null;h.ctx.openChat();await idle(h);
+   const ans=['אירוח משפחתי',w];if(!photo)ans.push(p);ans.push(f,'כפרי','שולחנות רגילים',vm.runInContext('NOSKIP',h.ctx));
+   for(const a of ans){await h.ctx.answer(a);await idle(h)}
+   const ev=plain(h.ctx.S.event),tag=[w,p,f].join(' / ');
+   assert.deepEqual([ev.season,ev.time,ev.setting,ev.food],[season,time,setting,food],'S.event: '+tag);
+   // the same call the page makes (caesarList), then the spec built from it
+   const S=h.ctx.S,x=S.pick.x||{},o=E.compute({guests:S.guests,event:Object.assign({},S.event,{layout:S.layout||'rows',style:S.style||S.event.style||''}),table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,tableware:'ask',off:Object.keys(x).filter(k=>x[k]===false),want:Object.keys(x).filter(k=>x[k]===true)});
+   assert.ok(!o.assumptions.some(a=>/לא ידוע/.test(a)),'engine still guesses for '+tag+': '+o.assumptions.join(' | '));
+   const has=id=>o.lines.some(l=>l.id===id&&l.qty>0),out=setting!=='indoor';
+   assert.equal(has('umb'),out&&time!=='evening'&&season!=='winter','shade for '+tag);
+   assert.equal(has('heater'),out&&season==='winter','heating for '+tag);
+   assert.equal(has('fan'),season==='summer','fans for '+tag);
+   assert.equal(o.lines.some(l=>l.group==='buffet'&&l.qty>0),food!=='served','buffet tables for '+tag);
+   const sp=SP.fromEngine(o,{guests:S.guests,seats:8,picked:[S.pick.table,S.pick.chair]});
+   for(const id of ['umb','heater','fan'])assert.equal(sp.lines.some(l=>l.id===id),has(id),'spec shows '+id+' like the engine, '+tag);
+   assert.ok(!sp.assumptions.some(a=>/לא ידוע/.test(a)),'spec says unknown for '+tag);
+   const facts=plain(vm.runInContext('eventFacts',h.ctx)(S.event)),doc=SP.documentHTML({guests:S.guests,...sp,...facts});
+   for(const [k,v] of [['מתי',facts.whenText],['איפה',facts.placeText],['אוכל',facts.foodText]])assert.ok(v&&doc.includes('<span>'+k+'</span><b>'+v+'</b>'),'spec row '+k+' for '+tag);
+   runs++;
+  }
+  ok('chat answers reach the engine and the spec ('+runs+' combinations)');
+ }else console.log('skipped: engine.js / spec.js not on this branch');
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

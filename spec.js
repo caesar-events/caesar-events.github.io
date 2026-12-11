@@ -128,6 +128,9 @@
       ['אורחים', spec.guests],
       spec.eventType && ['סוג האירוע', spec.eventType],
       spec.style && ['סגנון', spec.style],
+      spec.whenText && ['מתי', spec.whenText],
+      spec.placeText && ['איפה', spec.placeText],
+      spec.foodText && ['אוכל', spec.foodText],
     ].filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
     return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>המפרט לאירוע${spec.no ? ' · ' + esc(spec.no) : ''} · קיסר אירועים</title>

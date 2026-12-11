@@ -1138,10 +1138,13 @@ const KIND_IDS=KINDS.map(k=>k.id);
 const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id==='family')]; // 'a meal in the yard' is family only when nothing more specific is said
 const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
-const seasonOf=t=>/קיץ|יוני|יולי|אוגוסט|חם/.test(t)?'summer':/חורף|דצמבר|ינואר|פברואר|קר/.test(t)?'winter':/אביב|סתיו|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':'';
+const seasonOf=t=>/קיץ|יוני|יולי|אוגוסט|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|דצמבר|ינואר|פברואר|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':'';
 const timeOf=t=>/ערב|לילה/.test(t)?'evening':/בוקר/.test(t)?'morning':/יום|צהר/.test(t)?'day':'';
 const settingOf=t=>/גם וגם|שניהם/.test(t)?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור/.test(t)?'indoor':'';
-const foodOf=t=>/מזנון|בופה|בופה/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות/.test(t)?'served':/כיבוד|קל|פינגר|נשנוש/.test(t)?'light':/בלי אוכל|אין אוכל/.test(t)?'none':'';
+const foodOf=t=>/בלי אוכל|אין אוכל|לא מגישים|בלי כיבוד/.test(t)?'none':/מזנון|בופה|בופֶה|עמדות|דוכנ/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות|מלצר/.test(t)?'served':/כיבוד|(^|[^א-ת])קל([^א-ת]|$)|פינגר|נשנוש|חטיפ/.test(t)?'light':'';
+// What the chat learned about the event, in words for the spec and the rep: when, where, food.
+const EVW={summer:'בקיץ',winter:'בחורף',mid:'באביב או בסתיו',morning:'בבוקר',day:'ביום',evening:'בערב',outdoor:'בחוץ',indoor:'בפנים',both:'בפנים ובחוץ',buffet:'מזנון',served:'הגשה לשולחנות',light:'כיבוד קל',none:'בלי אוכל'};
+function eventFacts(e){e=e||{};const w=k=>EVW[e[k]]||'';return{whenText:[w('season'),w('time')].filter(Boolean).join(', '),placeText:w('setting'),foodText:w('food')}}
 const seatingOf=t=>/חלק|גם וגם|מעורב|שילוב/.test(t)?'mixed':/רובם עומדים|קוקטייל|עמידה/.test(t)?'standing':/כולם|סביב שולחנות|ישיבה מלאה/.test(t)?'full':'';
 // The questions: [question, tappable answers, what it is about]
 const Q={kind:['איזה אירוע אתם מתכננים?',['mitzvah','birthday','family','brit','company','wedding','henna','holiday'].map(i=>KINDS.find(k=>k.id===i).n),'kind'],
@@ -1357,7 +1360,7 @@ function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='func
 function specNow(o){
   const C=window.CaesarSpec,ctx={guests:S.guests,seats:SEATS,layout:S.layout||'',perBar:4,nameOf},eng=C&&engineOut();
   const base={no:o&&o.no||'',dateText:o&&o.dateText||'',address:o&&o.addr||S.addr.trim(),areaName:AREAS[S.area]?AREAS[S.area][0]:'',guests:S.guests,
-    eventType:S.event&&S.event.kind_name||'',style:S.style||'',note:(S.note||'').trim(),picture:VZ.img&&vizShown()?VZ.img:''};
+    eventType:S.event&&S.event.kind_name||'',style:S.style||'',note:(S.note||'').trim(),picture:VZ.img&&vizShown()?VZ.img:'',...eventFacts(S.event)};
   if(eng)return{...base,engine:true,...C.fromEngine(eng,{...ctx,picked:[S.pick.table,S.pick.chair].concat(S.add.cloth?['cloth']:[])})};
   return{...base,lines:C?C.annotate(lines(),ctx):lines()};
 }
