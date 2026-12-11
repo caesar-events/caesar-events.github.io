@@ -605,7 +605,7 @@ const STYLES={
 };
 const styleOf=()=>styleKeyOf(S.style);
 function markStyle(){const k=styleOf();document.querySelectorAll('.styc .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
-function applyStyle(){const v=STYLES[styleOf()];if(!v)return;S.pick={table:v.table,chair:v.chair,x:{...v.x}};S.add.cloth=v.cloth;S.clothMine=false;S.xMine={};S.xWish=[]}
+function applyStyle(){const v=STYLES[styleOf()];if(!v)return;S.pick={table:v.table,chair:v.chair,x:{...v.x}};S.add.cloth=v.cloth;S.clothMine=false;S.xMine={}}
 // ---- the hosted app talks to our own server: real sign-up, saved orders, usage events. On the demo link none of this runs.
 const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(new URLSearchParams(location.search).get('api')==='api-next'?'api-next':'api'), // ?api=api-next tries the test server
  LIVE=/(^|\.)github\.io$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1';
@@ -687,7 +687,7 @@ function caesarList(){ // the full list for this event: lines with qty, reason a
   if(!ENG_OK)return null;return CaesarEngine.compute(engineIn())}
 // The engine's input. It also goes with the order: the server runs the same engine on it, so the rep reads the system's own list (supabase/functions/api/lines.ts).
 function engineIn(){const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
-  return{guests:S.guests,event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),tableware:twMode(),off,want,mine:Object.keys(S.xMine||{}),wished:S.xWish||[]}}
+  return{guests:S.guests,event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),tableware:twMode(),off,want,mine:Object.keys(S.xMine||{})}}
 window.caesarList=caesarList;
 const engOut=()=>{try{return caesarList()}catch(e){return null}};
 const twMode=()=>S.dishOff?'no':S.add.dish?'yes':'ask'; // tableware: the customer took it out, asked for it, or the rules decide
@@ -1366,7 +1366,7 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='function')return null;
   try{const o=typeof window.caesarList==='function'?window.caesarList() // the engine's own call with the customer's removals and tableware choice
     :E.compute({guests:S.guests,event:S.event||{layout:S.layout||'rows',style:S.style||''},table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),
-      off:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===false),want:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===true&&fits(k)),mine:Object.keys(S.xMine||{}),wished:S.xWish||[],tableware:twMode()});
+      off:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===false),want:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===true&&fits(k)),mine:Object.keys(S.xMine||{}),tableware:twMode()});
     return o&&Array.isArray(o.lines)?o:null}catch(e){return null}}
 // The seating diagram: a free drawing of the engine's list (viz/seatplan.js), no AI and no quota.
 // On the spec page, full screen when the picture did not come, and as a PNG that goes with the spec to the rep.
