@@ -135,7 +135,7 @@ t('diners: one tableware set per guest plus 5%, the same count the tableware lin
   assert.equal(o.diners, 32); assert.equal(qty(o, 'napkin'), 32);
 });
 t('UX round 5: only the customer\'s own taps count as their pick; style picks show under what we added', () => {
-  const S = require('../spec.js');
+  const S = require('../spec/spec.js');
   const ev = { kind: 'company', style: 'עסקי נקי', food: 'light', seating: 'mixed' };
   const o = E.compute({ guests: 45, event: ev, table: 'tb-oak', chair: 'ch-nap', want: ['sofam', 'hibar'], mine: [] });
   for (const id of ['sofam', 'hibar']) {

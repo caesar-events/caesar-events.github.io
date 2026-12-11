@@ -228,7 +228,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .cta,.hero.dark .cta{background:var(--c-gold);color:var(--c-on-gold);min-height:58px;font-size:var(--t-lg);box-shadow:0 14px 36px -10px rgba(177,142,102,.7),0 0 0 6px rgba(255,255,255,.08)}
 .cta:active{background:var(--c-gold-press)}
 
-/* ---------- spec page pieces (spec.js) ---------- */
+/* ---------- spec page pieces (spec/spec.js) ---------- */
 .rows .spec-badge,.tot .spec-badge{background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
 .rows .spec-opt{background:transparent;border:1px solid currentColor}
 .rows .spec-r{color:var(--c-mute)}
