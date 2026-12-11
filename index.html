@@ -1152,7 +1152,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
  const t=totals();
  const A=S.add,g=S.guests,row=l=>{const x=P[l.id];if(!x)return window.CaesarSpec?CaesarSpec.rowHTML(l,l.img||''):''; // an engine line for an item the app's own list doesn't carry (bins, buffets, fans…)
-  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${esc(nameOf(l.id))}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};
+  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${esc(nameOf(l.id))}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}${l.room?`<em class="spec-r">${CaesarSpec.ROOM_NOTE}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};
  const addon=(k,t,sub,price)=>`<button class="addon" aria-pressed="${A[k]}" onclick="setAdd('${k}')"><span class="box"></span><span class="nm"><b>${t}</b><small>${sub}</small></span><span class="p">${ITEM_PRICES?nis(price):''}</span></button>`;
  const SP=window.CaesarSpec?specNow():null,inSpec=g=>!!SP&&SP.lines.some(l=>l.group===g); // what the spec already lists is not "not included"
  const missing=[!A.cloth&&!inSpec('textile')&&'מפות',!A.dish&&!inSpec('tableware')&&'כלי אוכל','קישוט שולחן'].filter(Boolean).join(', ');
@@ -1378,7 +1378,7 @@ function specNow(o){
   const base={no:o&&o.no||'',dateText:o&&o.dateText||(/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date.split('-').reverse().map(Number).join('.'):''), // the date the chat or the order screen filled, before the order is sent too
     address:o&&o.addr||S.addr.trim(),areaName:AREAS[S.area]?AREAS[S.area][0]:'',guests:S.guests,
     eventType:S.event&&S.event.kind_name||'',date:S.date||'',time:S.event&&S.event.time||'',style:S.style||'',note:(S.note||'').trim(),picture:VZ.img&&vizShown()?VZ.img:'',...eventFacts(S.event)};
-  if(eng)return{...base,engine:true,...C.fromEngine(eng,{...ctx,picked:[S.pick.table,S.pick.chair].concat(S.add.cloth?['cloth']:[])})};
+  if(eng)return{...base,engine:true,...C.fromEngine(eng,{...ctx,tight:roomIds((eng.lines||[]).map(l=>l.id)),picked:[S.pick.table,S.pick.chair].concat(S.add.cloth?['cloth']:[])})}; // tight: pieces the engine listed with no floor in the photo; the customer reads that the rep checks them (CaesarSpec.ROOM_NOTE)
   return{...base,lines:C?C.annotate(lines(),ctx):lines()};
 }
 // what the spec holds beyond what the result screen shows (buffets, bins, a reception table: the engine adds them by event kind)
