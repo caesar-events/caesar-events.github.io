@@ -27,7 +27,14 @@ async function whoIs(t: unknown) {
   if (!id || !sig || !/^[0-9a-f-]{36}$/.test(id)) return null;
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("user:" + id)))).map((b) => b.toString(16).padStart(2, "0")).join("");
-  return mac.slice(0, 40) === sig ? id : null;
+  return same(mac.slice(0, 40), sig) ? id : null;
+}
+// compares two strings in the same time whatever they hold, so the signature can't be guessed one letter at a time
+function same(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
 }
 function b64(u: Uint8Array) {
   let s = "";
@@ -90,7 +97,9 @@ Deno.serve(async (req: Request) => {
   const data = b64(new Uint8Array(await src.arrayBuffer())), mime = src.type && src.type.startsWith("image/") ? src.type : "image/jpeg";
   const t = Date.now();
   const model = Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3-pro-image";
-  // widest shape first; if the engine refuses a shape, the next one is tried
+  // widest shape first; if the engine refuses a shape, the next one is tried. A reply with no picture is still billed,
+  // so only one more try follows it.
+  let empty = 0;
   for (const ar of ["21:9", "16:9", ""]) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -107,7 +116,7 @@ Deno.serve(async (req: Request) => {
       if (d?.promptFeedback?.blockReason) { console.error("pano blocked", d.promptFeedback.blockReason); break; }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
       const img = found?.inlineData || found?.inline_data;
-      if (!img?.data) { console.error("pano no image", JSON.stringify(d).slice(0, 200)); continue; }
+      if (!img?.data) { console.error("pano no image", JSON.stringify(d).slice(0, 200)); if (++empty >= 2) break; continue; }
       const outMime = img.mimeType || img.mime_type || "image/png";
       const ms = Date.now() - t;
       const after = (async () => {
