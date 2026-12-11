@@ -453,5 +453,5 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .alt,.vact{flex-wrap:wrap}
 .alt .lnk,.vact .vb{flex:1 1 max-content;white-space:normal;text-align:center}
 /* compare switch on the picture: never wider than the picture */
-.vcmp{max-width:calc(100% - 16px)}
-.vcmp button{flex:1 1 auto;min-width:0;white-space:normal;line-height:1.15;padding-block:4px}
+.vcmp{max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;border-radius:22px}
+.vcmp button{flex:1 1 auto;overflow-wrap:normal;white-space:normal;line-height:1.15;padding-block:4px}
