@@ -10,7 +10,7 @@ const CaesarSpec = require(path.join(R, 'spec', 'spec.js'));
 const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const fnSrc = (head, next) => { const a = html.indexOf(head), b = html.indexOf(next, a); assert.ok(a >= 0 && b > a, 'not found in index.html: ' + head); return html.slice(a, b); };
-const specCount = new Function('specNow', 'lines', 'P', 'CaesarSpec', 'window', fnSrc('function specCount(){', 'function downloadSpec(') + '\nreturn specCount;');
+const specCount = new Function('specNow', 'lines', 'P', 'CaesarSpec', 'window', 'ADDS', 'isOn', fnSrc('function specCount(){', 'function downloadSpec(') + '\nreturn specCount;');
 const P = { cloth: { n: 'מפה לשולחן' }, dish: { n: 'סט כלים לסועד' }, hibar: { n: 'שולחן בר' }, bar: { n: 'בר' }, umb: { n: 'שמשיה' }, 'tb-oval': { n: 'שולחן אובלי' }, 'ch-nap': { n: 'כיסא נפוליאון' } };
 const ctx = (g, col) => ({ guests: g, seats: 8, nameOf: (id) => (P[id] || {}).n || id, screen: (id) => (P[id] ? { name: P[id].n, color: col[id] || '' } : null) });
 
@@ -20,7 +20,7 @@ for (const [kind, extra] of [['bat_mitzvah', {}], ['holiday', { holiday: 'hanukk
     const o = E.compute(inp), sp = { engine: true, ...CaesarSpec.fromEngine(o, { ...ctx(40, { cloth: 'white' }), picked: ['tb-oval', 'ch-nap', 'cloth'] }) };
     assert.ok(sp.lines.some((l) => l.id === 'tablecloth'), 'the case has a tablecloth');
     const screen = [{ id: 'tb-oval' }, { id: 'ch-nap' }, { id: 'cloth' }, ...['hibar', 'bar'].filter((id) => o.lines.some((l) => l.id === id && l.qty > 0)).map((id) => ({ id }))];
-    const c = specCount(() => sp, () => screen, P, CaesarSpec, { CaesarSpec })();
+    const c = specCount(() => sp, () => screen, P, CaesarSpec, { CaesarSpec }, [], () => false)();
     const ls = CaesarSpec.forCustomerLines(sp.lines), shownIds = new Set(screen.map((l) => l.id).concat('tablecloth'));
     assert.ok(!c.extra.includes('מפה לשולחן') && !c.extra.includes('מפת כותנה'), 'the cloth is on the screen');
     assert.equal(c.extra.length, ls.filter((l) => !shownIds.has(l.id) && !l.optional).length);
@@ -31,7 +31,7 @@ t('tableware on the screen (the add-on is on) is not counted again', () => {
   const o = E.compute({ guests: 40, event: { kind: 'brit', season: 'summer', time: 'day', setting: 'outdoor', food: 'served', layout: 'rows' }, table: 'tb-oval', chair: 'ch-nap', tableware: 'yes' });
   const sp = { engine: true, ...CaesarSpec.fromEngine(o, { ...ctx(40, {}), picked: ['tb-oval', 'ch-nap'] }) };
   assert.ok(sp.lines.some((l) => l.group === 'tableware' && !l.optional), 'firm tableware lines');
-  const c = specCount(() => sp, () => [{ id: 'tb-oval' }, { id: 'ch-nap' }, { id: 'dish' }], P, CaesarSpec, { CaesarSpec })();
+  const c = specCount(() => sp, () => [{ id: 'tb-oval' }, { id: 'ch-nap' }, { id: 'dish' }], P, CaesarSpec, { CaesarSpec }, [], () => false)();
   assert.ok(!c.extra.includes('כלי אוכל לאורחים'));
 });
 t('the tablecloth has the screen\'s name and colour on the page, the download and the order', () => {

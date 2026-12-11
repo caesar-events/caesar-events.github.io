@@ -13,14 +13,14 @@ let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const src = [line(/const fits=k=>.*;/), line(/const fitIds=ids=>.*;/), line(/const roomIds=ids=>.*;/),
   html.slice(html.indexOf('function pictured(){'), html.indexOf('\n}\n', html.indexOf('function pictured(){')) + 3)].join('\n');
 const noExpr = line(/no=EXTRAS\.includes\(id\)[^;,]*/).slice(3);
-const make = new Function('S', 'VZ', 'plan', 'EXTRAS', 'P', 'engQ', 'nTables', 'nChairs', 'nBar', 'TIGHT',
+const make = new Function('S', 'VZ', 'plan', 'EXTRAS', 'P', 'engQ', 'nTables', 'nChairs', 'nBar', 'TIGHT', 'ENG_OK',
   src + `\nreturn {fits,fitIds,roomIds,pictured,no:id=>${noExpr}};`);
 const P = { hibar: { n: 'שולחן בר' }, sofa: { n: 'ספה' }, bar: { n: 'בר' }, 'tb-oak': {}, 'tb-round': { cl: 1 }, 'ch-a': {} };
 const EXTRAS = ['hibar', 'sofa', 'bar'];
 const app = (o = {}) => {
   const S = Object.assign({ photo: 'blob:x', layout: '', add: { cloth: false }, pick: { table: 'tb-oak', chair: 'ch-a', x: {} } }, o.S || {});
   const room = o.room || {}, eng = o.eng || {};
-  return make(S, { on: !!o.viz }, () => room, EXTRAS, P, id => eng[id] || 0, () => 5, () => 40, () => 10, !!o.tight);
+  return make(S, { on: !!o.viz }, () => room, EXTRAS, P, id => eng[id] || 0, () => 5, () => 40, () => 10, !!o.tight, !!o.engOk);
 };
 
 t('an engine-added piece with no room: in the spec, not greyed out, the rep note asks to check', () => {

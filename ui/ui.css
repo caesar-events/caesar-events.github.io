@@ -145,7 +145,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 /* the plus / tick on each product */
 .pk,.rail .pk,.duo .pk{width:var(--h-touch);height:var(--h-touch);border-radius:50%;background:var(--c-gold-soft);color:var(--c-gold-deep);font-weight:var(--w-semi)}
 .rail .pk,.duo .pk{background:var(--c-paper);box-shadow:0 6px 14px -6px rgba(31,31,31,.45)}
-.pk[aria-pressed="true"],.rail .pk[aria-pressed="true"],.duo .pk[aria-pressed="true"]{background:var(--c-gold);color:var(--c-on-gold)}
+.pk[aria-pressed="true"],.pk.on,.rail .pk[aria-pressed="true"],.duo .pk[aria-pressed="true"]{background:var(--c-gold);color:var(--c-on-gold)}
 
 /* colour swatches */
 .sw button[aria-checked=true]::after{box-shadow:0 0 0 2px var(--c-gold-deep)}
