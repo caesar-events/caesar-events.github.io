@@ -15,6 +15,7 @@ export type Line = {
   id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
   // from the quantity engine (contract.md v1); missing on the app's older list
   group?: string | null; unit?: string | null; optional?: boolean; rule?: string | null;
+  room?: boolean; // the phone found no floor for this piece in the customer's photo (app_notes.tight): the customer reads ROOM_NOTE, the rep the app's note
 };
 export type Spec = {
   orderId: string; no: string; createdAt?: string;
@@ -205,10 +206,12 @@ function customerLines(lines: Line[]): Line[] {
   return out;
 }
 
+// the same words as the app's spec screen (spec/spec.js ROOM_NOTE)
+export const ROOM_NOTE = "לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.";
 const ROW = "padding:8px 0;border-bottom:1px solid #E6E2DB;vertical-align:top";
 const TAG = "font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px";
 function itemRows(lines: Line[], forRep: boolean) {
-  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyText(l))}</td></tr>`).join("");
+  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#6B6863;font-size:13px">${ROOM_NOTE}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyText(l))}</td></tr>`).join("");
 }
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the

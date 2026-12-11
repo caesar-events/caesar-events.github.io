@@ -45,4 +45,14 @@ D('50 אורחים', ''); D('בשעה 19:30', ''); D('במאי', ''); D('31.2', 
 D('29.2', '2028-02-29');
 assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: '15 במאי' }, { q: 'איפה?', a: 'בחצר' }, { q: '', a: 'בעצם ב-20 במאי' }], T), '2027-05-20', 'the newest date wins');
 assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }], T), '');
+// a piece the engine listed with no floor in the customer's photo (index.html roomIds): the screen and the saved page say the rep checks it
+{
+  const sp = S.fromEngine(out, { guests: 50, tight: ['lounge'] });
+  const lounge = sp.lines.find((l) => l.id === 'lounge'), bin = sp.lines.find((l) => l.id === 'bin');
+  assert.strictEqual(lounge.room, true); assert.ok(!('room' in bin), 'only the flagged piece');
+  assert.ok(S.rowHTML(lounge, '').includes(S.ROOM_NOTE) && !S.rowHTML(bin, '').includes(S.ROOM_NOTE));
+  const doc = S.documentHTML(sp);
+  assert.strictEqual(doc.split(S.ROOM_NOTE).length - 1, 1);
+  assert.ok(!S.documentHTML(S.fromEngine(out, { guests: 50 })).includes(S.ROOM_NOTE), 'no tight, no line');
+}
 console.log('spec.js ok');

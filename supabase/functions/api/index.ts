@@ -353,6 +353,8 @@ async function order(b: Record<string, unknown>, source: string) {
     }
     if (layout === "bar" ? !lines.some((l) => l.id === "hibar") : kinds.chair !== 1 || kinds.table !== 1) return json({ error: "lines" }, 400);
   }
+  // a piece the phone found no floor for in the photo (app_notes.tight, catalog ids only) keeps its line, and the customer's copy says the rep checks it
+  if (app.tight?.length) for (const l of lines) if (app.tight.includes(String(l.id))) l.room = true;
   const ev = (o.event && typeof o.event === "object" ? o.event : {}) as Record<string, unknown>;
   // only the names the chat itself writes reach the rep; free text in these fields is dropped (lines.ts)
   const eventType = kindName(ev.kind_name), holiday = holidayName(ev.holiday_name);
