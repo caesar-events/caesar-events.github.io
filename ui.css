@@ -241,3 +241,17 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .cta{width:auto}
 .hin .fine{max-width:none;text-wrap:balance}
 .hin p{text-wrap:balance}
+
+/* ---------- step bar: how far along the customer is ---------- */
+.stepbar{display:flex;gap:4px;padding:0 22px var(--s-2)}
+.stepbar[hidden]{display:none}
+.stepbar i{flex:1;height:4px;border-radius:var(--r-pill);background:var(--c-line);transition:background .3s}
+.stepbar i.on{background:var(--c-gold)}
+.phone.home .stepbar{display:none}
+
+/* ---------- style choices with a picture ---------- */
+.styc.pics{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+.styc .chipb.stc,.full .styc .chipb.stc{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:8px 8px 10px;border-radius:var(--r-md);font-size:var(--t-sm)}
+.chipb.stc img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:var(--r-sm);background:var(--c-page)}
+.chipb.stc:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.stepbar i{transition:none}}
