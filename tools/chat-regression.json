@@ -45,7 +45,7 @@
  "brit, full sentence": {
   "path": "kind =when =place =food style ai ai wish",
   "said": [
-   "הבנתי שהאירוע בקיץ, בבוקר.",
+   "הבנתי שהברית בקיץ, בבוקר.",
    "הבנתי שהאירוע בחוץ.",
    "הבנתי שהאוכל יוגש במזנון."
   ],
@@ -245,7 +245,7 @@
  "birthday in English": {
   "path": "kind =when =place =food style ai ai wish",
   "said": [
-   "הבנתי שהאירוע בקיץ, בערב.",
+   "הבנתי שיום ההולדת בקיץ, בערב.",
    "הבנתי שהאירוע בחוץ.",
    "הבנתי שיהיה רק כיבוד קל."
   ],
@@ -405,7 +405,7 @@
  "company full sentence": {
   "path": "kind =when =place =food style ai ai wish",
   "said": [
-   "הבנתי שהאירוע בקיץ, בערב.",
+   "הבנתי שאירוע החברה בקיץ, בערב.",
    "הבנתי שהאירוע בחוץ.",
    "הבנתי שהאוכל יוגש לשולחנות."
   ],
@@ -446,7 +446,7 @@
  "company in English": {
   "path": "kind =when =place =food style ai ai wish",
   "said": [
-   "הבנתי שהאירוע בקיץ, בערב.",
+   "הבנתי שאירוע החברה בקיץ, בערב.",
    "הבנתי שהאירוע בחוץ.",
    "הבנתי שהאוכל יוגש במזנון."
   ],
@@ -1544,7 +1544,7 @@
  "company with a date": {
   "path": "kind =when =place =food style ai ai wish",
   "said": [
-   "הבנתי שהאירוע ב-15 במאי, בערב.",
+   "הבנתי שאירוע החברה ב-15 במאי, בערב.",
    "הבנתי שהאירוע בחוץ.",
    "הבנתי שהאוכל יוגש במזנון."
   ],
@@ -1684,7 +1684,7 @@
  "shavuot morning yard": {
   "path": "kind =when =place food style ai ai wish",
   "said": [
-   "הבנתי שהאירוע בקיץ, בבוקר.",
+   "הבנתי שהאירוע של שבועות בבוקר.",
    "הבנתי שהאירוע בחוץ."
   ],
   "event": {
@@ -1766,7 +1766,7 @@
  "independence in English": {
   "path": "kind =when =place food style ai ai wish",
   "said": [
-   "הבנתי שהאירוע באביב או בסתיו, ביום.",
+   "הבנתי שהאירוע של יום העצמאות ביום.",
    "הבנתי שהאירוע בחוץ."
   ],
   "event": {
@@ -1974,7 +1974,7 @@
  "brit with a date and request": {
   "path": "kind =when =place food style ai ai wish",
   "said": [
-   "הבנתי שהאירוע ב-3 בינואר, בבוקר.",
+   "הבנתי שהברית ב-3 בינואר, בבוקר.",
    "הבנתי שהאירוע בפנים."
   ],
   "event": {
