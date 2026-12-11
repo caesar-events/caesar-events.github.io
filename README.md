@@ -25,7 +25,7 @@
 | `supabase/functions/` | הקוד שרץ בשרת: `api`, `advise`, `visualize`, `pano` |
 | `supabase/migrations/`, `supabase/sql/` | שינויים במסד הנתונים |
 | `tests/` | כל הבדיקות |
-| `tools/` | `test.sh` ודפי עזר למפתחים |
+| `tools/` | `test.sh`, `smoke.sh` (בדיקה אחרי העלאה) ודפי עזר למפתחים |
 | `docs/` | החוזה בין הצוותים (`contract.md`), מבנה התיקיות (`structure.md`) |
 
 הקבצים עוברים לתיקיות האלה בהדרגה. המפה המלאה, קובץ אחר קובץ, נמצאת ב-`docs/structure.md`.
@@ -48,6 +48,24 @@ sh tools/test.sh
 - מעלים קודם לגרסת הבדיקה, ולגרסה החיה רק באישור של נועם. סדר ההעלאה לאוויר כתוב ב-`chat-launch.md` וב-`api-launch.md` (בתיקיית הפרויקט `caesar/`).
 - **חשוב:** ל-`api-next` יש כתובת בדיקה מובנית שנמצאת רק בגרסה שהועלתה, ולא כאן ב-git. צריך להוסיף אותה מחדש בכל העלאה של `api-next`. הפרטים ב-`api-launch.md`.
 - הקוד של הפונקציות `admin` ו-`brief` נמצא ב-`supabase/functions/`, כפי שהוא רץ היום.
+
+### למפתח אנושי: מאיפה מתחילים
+
+1. **בדיקות:** `sh tools/test.sh` (או `npm test`). לא מעלים כלום כשבדיקה נכשלת.
+2. **איפה כל נושא:**
+   - כמה ציוד לכל אירוע: `engine/rules.json`. רשימת המוצרים: `engine/catalog.json`. אחרי שינוי בתיקייה `engine/` מריצים `sh tools/sync-engine.sh`, כי השרת מחזיק עותק שלה.
+   - שאלות הצ'אט: `chat/questions.js`. העיצוב: `ui/ui.css`. המפרט והשליחה לנציג: `spec/` ו-`supabase/functions/api/`.
+   - כל פונקציה בשרת בתיקייה משלה: `supabase/functions/<שם>/`. המפה המלאה: `docs/structure.md`.
+3. **העלאת גרסת בדיקה (`-next`):** ה-CLI של Supabase מעלה תיקייה בשם שלה, לכן מעתיקים אותה לשם עם `-next`:
+   ```
+   npx supabase login
+   t=$(mktemp -d) && mkdir -p "$t/supabase/functions" && cp -r supabase/functions/api "$t/supabase/functions/api-next"
+   (cd "$t" && npx supabase functions deploy api-next --project-ref kizbawgcjjyhyvwvudgg --no-verify-jwt)
+   sh tools/smoke.sh next
+   ```
+   מחליפים את `api` בשם הפונקציה. לא מעלים בזמן שמישהו בודק על גרסת הבדיקה. ב-`api-next` צריך להוסיף מחדש את כתובת הבדיקה המובנית (`api-launch.md`).
+4. **אחרי כל העלאה:** `sh tools/smoke.sh next` (או `live`). הבדיקה רק קוראת: אין בה POST, והיא לא שולחת מיילים.
+5. **לאוויר:** רק באישור של נועם, לפי `go-live-runbook.md` (בתיקיית הפרויקט `caesar/`).
 
 ### איפה הסודות (שמות בלבד, אין כאן ערכים)
 
@@ -80,7 +98,7 @@ Static site, no build step, no dependencies. Server code runs as Supabase Edge F
 | `supabase/functions/` | server code: `api`, `advise`, `visualize`, `pano` |
 | `supabase/migrations/`, `supabase/sql/` | database changes |
 | `tests/` | all tests |
-| `tools/` | `test.sh` and developer helper pages |
+| `tools/` | `test.sh`, `smoke.sh` (post-deploy check) and developer helper pages |
 | `docs/` | team contract (`contract.md`), folder plan (`structure.md`) |
 
 Files move into these folders step by step; `docs/structure.md` maps every file to its new home.
@@ -103,6 +121,24 @@ Needs Node 22.6+, installs nothing. `npm test` runs the same. On any failure it 
 - Deploy to the test copy first; the live copy only on Noam's yes. Go-live order is in `chat-launch.md` and `api-launch.md` (project folder `caesar/`).
 - **Important:** `api-next` has a built-in test address that exists only in the deployed copy, not in git. It must be added again on every `api-next` deploy; details in `api-launch.md`.
 - The code of the `admin` and `brief` functions is in `supabase/functions/`, as it runs today.
+
+### For a human developer: where to start
+
+1. **Tests:** `sh tools/test.sh` (or `npm test`). Never push when one fails.
+2. **Where each subject lives:**
+   - How much equipment each event gets: `engine/rules.json`. The product list: `engine/catalog.json`. After any change in `engine/`, run `sh tools/sync-engine.sh`, because the server keeps its own copy.
+   - Chat questions: `chat/questions.js`. Styles: `ui/ui.css`. Spec and sending it to the rep: `spec/` and `supabase/functions/api/`.
+   - Each server function has its own folder, `supabase/functions/<name>/`. The full map is in `docs/structure.md`.
+3. **Deploying a test copy (`-next`):** the Supabase CLI deploys a folder under its own name, so copy it to a `-next` name first:
+   ```
+   npx supabase login
+   t=$(mktemp -d) && mkdir -p "$t/supabase/functions" && cp -r supabase/functions/api "$t/supabase/functions/api-next"
+   (cd "$t" && npx supabase functions deploy api-next --project-ref kizbawgcjjyhyvwvudgg --no-verify-jwt)
+   sh tools/smoke.sh next
+   ```
+   Replace `api` with the function's name. Don't deploy while someone is testing on the test copy. `api-next` needs its built-in test address added again (`api-launch.md`).
+4. **After every deploy:** `sh tools/smoke.sh next` (or `live`). It only reads: no POST, no email.
+5. **Going live:** only with Noam's yes, following `go-live-runbook.md` (project folder `caesar/`).
 
 ### Where the secrets are (names only, no values here)
 
