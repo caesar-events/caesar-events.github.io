@@ -711,6 +711,8 @@ const ANN=new Set(); // problem notices already announced: a notice that stays i
 const notice=(t,b,tone,act,icon)=>{const k=t+'|'+b,first=tone==='prob'&&!ANN.has(k);if(first)ANN.add(k);return `<div class="notice${tone?' '+tone:''}"${first?' role="alert" data-new="1"':tone==='prob'?'':' role="status"'}><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24">${NI[icon||tone||'']}</svg></span><div class="nt"><b>${esc(t)}</b>${b?`<p>${esc(b)}</p>`:''}${act?`<div class="na">${act}</div>`:''}</div></div>`};
 let PHOTO_ERR=null; // why the last photo couldn't be used, shown on the photo screen until a new one is picked
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// A Hebrew list: "א, ב וג". The last item takes ו, or ו־ when it does not start with a Hebrew letter.
+const heAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(/^[א-ת]/.test(a[a.length-1])?' ו':' ו־')+a[a.length-1];
 // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
 let toastT,toastC;function toast(m,k){const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
 // a hidden message leaves the status area too, so a screen reader does not find an old one ("כתבו מייל") later on
@@ -1152,7 +1154,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  <h3 class="cat"><span>כיסאות</span><small>בוחרים אחד</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>
  <h3 class="cat"><span>שולחנות</span><small>בוחרים אחד</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
  <h3 class="cat"><span>להוסיף לאירוע</span></h3><div class="list">${ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)).map(row).join('')}</div>
- ${(()=>{const n=specCount(),x=n.extra;return x.length?`<p class="more">במפרט יש עוד ${x.length} פריטים שהוספנו לפי סוג האירוע, כמו ${x.slice(0,3).map(esc).join(', ')}. את כולם, ולמה הם שם, תראו בשלב הבא.</p>`:''})()}
+ ${(()=>{const x=specCount().extra,k=x.length,ex=heAnd(x.slice(0,3).map(esc));return !k?'':`<p class="more">${k===1?`במפרט יש עוד פריט אחד שהוספנו לפי סוג האירוע: ${ex}. בשלב הבא תראו למה הוא שם.`:k<=3?`במפרט יש עוד ${k===2?'שני':k} פריטים שהוספנו לפי סוג האירוע: ${ex}. בשלב הבא תראו למה הם שם.`:`במפרט יש עוד ${k} פריטים שהוספנו לפי סוג האירוע, כמו ${ex}. את כולם, ולמה הם שם, תראו בשלב הבא.`}</p>`})()}
  <button class="cartbar" onclick="go('checkout')"><span class="n">${specCount().all||lines().length}</span><span class="t">לשליחה לנציג</span><b aria-hidden="true">‹</b></button>`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
  const t=totals();
@@ -1160,7 +1162,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.d
   const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${esc(nameOf(l.id))}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):window.CaesarSpec?esc(CaesarSpec.qtyText(l)):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}${l.room?`<em class="spec-r">${CaesarSpec.ROOM_NOTE}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};
  const addon=(k,t,sub,price)=>`<button class="addon" aria-pressed="${A[k]}" onclick="setAdd('${k}')"><span class="box"></span><span class="nm"><b>${t}</b><small>${sub}</small></span><span class="p">${ITEM_PRICES?nis(price):''}</span></button>`;
  const SP=window.CaesarSpec?specNow():null,inSpec=g=>!!SP&&SP.lines.some(l=>l.group===g); // what the spec already lists is not "not included"
- const missing=[!A.cloth&&!inSpec('textile')&&'מפות',!A.dish&&!inSpec('tableware')&&'כלי אוכל','קישוט שולחן'].filter(Boolean).join(', ');
+ const missing=[!A.cloth&&!inSpec('textile')&&'מפות',!A.dish&&!inSpec('tableware')&&'כלי אוכל','קישוט שולחן'].filter(Boolean);
  return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub">${(h=>h?`<b class="spec-hl">${esc(h)}</b><br>`:'')(SP&&CaesarSpec.headline?CaesarSpec.headline(SP):'')}${S.big?'רשימה ל-'+S.guests+' אורחים מתוך כ-'+S.big+'. נציג של קיסר ישלים את השאר.':S.guests+' אורחים.'} ליד כל פריט כתוב למה הוא ברשימה.</p>
  ${SP?CaesarSpec.listHTML(SP,row):`<div class="rows">${lines().map(row).join('')}</div>`}
  ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
@@ -1173,7 +1175,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.d
  <h3 class="lbl" id="inc-yes"><span>מה כלול</span></h3>
  <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה בסמוך למשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <h3 class="lbl" id="inc-no"><span>מה לא כלול</span></h3>
- <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. אפשר להוסיף צוות סידור במסך הקודם.</span></li>'}<li>${missing}</li></ul>
+ <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. אפשר להוסיף צוות סידור במסך הקודם.</span></li>'}<li>${heAnd(missing)}</li></ul>
  <p class="err" id="cerr" role="alert"></p>
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר. כפוף לאישור זמינות.</p>
  <div class="bar"><div class="swipe" id="swipe"><span class="lab">החליקו כדי לשלוח לנציג</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
@@ -1300,7 +1302,7 @@ function keep(){const el=$('scr'),y=el.scrollTop;el.classList.remove('enter');re
 // Once the customer changes the furniture by hand, the sentence the chat wrote no longer describes the event,
 // so it is replaced by a plain line built from what is chosen now.
 function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.layout==="bar"&&e==="hibar")).map(e=>P[e].n);
-  return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${nChairs()} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+x.join(', '):'')+'.'}catch(e){return''}}
+  return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${nChairs()} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+heAnd(x):'')+'.'}catch(e){return''}}
 function setPick(k,v){const b=totals().total;if(k==='x'){S.pick.x[v]=!isOn(v);(S.xMine=S.xMine||{})[v]=true}else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 function setAdd(k){const b=totals().total;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
