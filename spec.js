@@ -75,14 +75,30 @@
   }
 
   // The engine writes reasons for the rep; a few read better addressed to the customer.
-  const CUST = { 'הלקוח ביקש': 'ביקשתם' };
+  const CUST = { 'הלקוח ביקש': 'בחרתם' };
   const forCustomer = (r) => CUST[r] || r || '';
-  const qtyText = (l) => l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : `${l.q} ${l.unit || 'יחידות'}`;
+  const qtyText = (l) => l.items ? `${l.items.length} סוגים` : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
+
+  // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
+  // how many. The rep's copy and the CRM keep every line as it is.
+  const shortName = (n) => String(n || '').replace(/\s*\([^)]*\)/g, '').trim();
+  function forCustomerLines(lines) {
+    const tw = (lines || []).filter((l) => l.group === 'tableware');
+    if (tw.length < 2) return lines || [];
+    const one = { id: 'tableware', name: 'כלי אוכל לאורחים', q: tw.length, unit: '', group: 'tableware',
+      origin: tw.every((l) => l.origin === 'auto') ? 'auto' : 'picked', optional: tw.some((l) => l.optional),
+      img: (tw.find((l) => l.img) || {}).img || '', color: '', rule: '',
+      reason: tw.map((l) => `${shortName(l.name)} ${l.q}`).join(', '), items: tw };
+    const out = []; let put = false;
+    for (const l of lines) { if (l.group !== 'tableware') out.push(l); else if (!put) { out.push(one); put = true; } }
+    return out;
+  }
 
   // The list as rows for the app's screens. row(l) is the app's own row renderer; it gets each line with its reason.
   function listHTML(spec, row) {
-    const picked = spec.lines.filter((l) => l.origin !== 'auto'), auto = spec.lines.filter((l) => l.origin === 'auto');
+    const lines = forCustomerLines(spec.lines);
+    const picked = lines.filter((l) => l.origin !== 'auto'), auto = lines.filter((l) => l.origin === 'auto');
     const block = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
     const gone = (spec.removed || []).length
       ? `<p class="spec-why">הורדנו לבקשתכם: ${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
@@ -98,7 +114,7 @@
   // The same spec as a standalone page, for printing or saving.
   function documentHTML(spec) {
     let last = null;
-    const rows = spec.lines.map((l) => {
+    const rows = forCustomerLines(spec.lines).map((l) => {
       const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(GROUP_NAMES[l.group])}</th></tr>` : '';
       last = l.group;
       return `${head}<tr><td><b>${esc(l.name)}</b> ${badges(l, 'b')}<div class="r">${esc(forCustomer(l.reason))}</div></td><td class="q">${esc(qtyText(l))}</td></tr>`;
@@ -174,7 +190,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
   }
   const DL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
 
-  const api = { annotate, forCustomer, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

@@ -85,7 +85,7 @@ await t('engine lines: unit, optional, rule, removed and assumptions reach the r
 
 await t('customer copy speaks to the customer and hides the rule ids', ()=>{
   const h=customerEmail(eng,'').html;
-  assert.ok(h.includes('ביקשתם') && !h.includes('הלקוח ביקש'));
+  assert.ok(h.includes('בחרתם') && !h.includes('הלקוח ביקש'));
   assert.ok(h.includes('לאישורכם') && h.includes('הוספנו'));
   assert.ok(!h.includes('alt.lounge'));
 });
@@ -104,6 +104,13 @@ await t('the picture is asked for in the customer\'s folder', async()=>{
   await deliver(d,{...spec,userId:'u-1'},['rep_mail']);
   assert.deepEqual(seen,[['file','abc','u-1'],['link','abc','u-1']]);
   assert.ok(calls[0].b.html.includes('https://x/y.jpg'));
+});
+
+await t('customer copy shows tableware as one line; rep copy keeps every piece', ()=>{
+  const tw:any={...spec,lines:[{id:'plate',name:'צלחת (סט יהב)',q:60,group:'tableware',optional:true,origin:'auto'},{id:'fork',name:'מזלג (מתוך סט סכו״ם יהב)',q:30,group:'tableware',optional:true,origin:'auto'},{id:'tb-oval',name:'שולחן',q:4,group:'tables',origin:'picked'}]};
+  const c=customerEmail(tw,'').html, r=repEmail(tw,'').html;
+  assert.ok(c.includes('כלי אוכל לאורחים') && c.includes('צלחת 60, מזלג 30') && c.includes('× 2 סוגים') && !c.includes('סט יהב'));
+  assert.ok(r.includes('צלחת (סט יהב)') && r.includes('מזלג (מתוך סט סכו״ם יהב)') && !r.includes('כלי אוכל לאורחים'));
 });
 
 console.log(`deliver: ${n} tests passed`);
