@@ -39,7 +39,7 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
   table: "tb-oak",            // chosen dining table id (S.pick.table). Default: rules.defaults.table
   chair: "ch-byron",          // chosen chair id (S.pick.chair). Default: rules.defaults.chair
   cloth: false,               // customer asked for cloths on every table (S.add.cloth)
-  tableware: "ask",           // "yes" | "no" | "ask" (default "ask": lines come back with optional:true)
+  tableware: "ask",           // "yes" | "no" | "ask" (default "ask": optional:true, except food "served" adds it)
   off: ["umb"],               // ids the customer removed; engine leaves them out and says so in removed[]
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it
 }
@@ -49,10 +49,10 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
 ```
 {
   v: 1,
-  rules_version: "2026-12-11-ceo-partial",
+  rules_version: "2026-12-11-ceo-final",
   profile: "home",            // seat profile used: full|mitzvah|company|reception|home
   seat_pct: 70,
-  event_type: "mitzvah", guests: 50, seated: 35, seated_guests: 35, alt: 15, reserve_pct: 5,
+  event_type: "mitzvah", guests: 50, over_max: false, seated: 35, seated_guests: 35, alt: 15, reserve_pct: 5,
                                          // seated = at dining tables; alt = sofas / bar tables / standing
                                          // event_type = event.kind; seated_guests = seated; reserve_pct = spare %
   per_table: 10, tables: 4, chairs: 37,  // chairs include the 5% spare
@@ -79,7 +79,7 @@ Groups, in display order: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfo
 `pictured:true` lines are exactly what the visualization should draw. Quantities are final: the spec page shows
 them as-is, and the order is this list.
 
-## Rules in use (rules.json, from the CEO's answers on 11.12; he has not finished)
+## Rules in use (rules.json, from the CEO's final answers, questionnaire closed 11.12)
 - Seat %: full meal 100, bar/bat mitzvah 95, company/cocktail 80, reception 70, home 70. Kind → profile map in rules.json.
   `seating:"full"` forces 100; `"standing"` forces the reception profile (70). Layout `bar` = high bar tables only.
 - Diners per table: oak 10, wild oak 10, X 12, oval 10, round 160 10, Louis 160 10, Louis 120 6.
@@ -88,7 +88,16 @@ them as-is, and the order is this list.
   1 high bar table per 10, 4 bar stools per bar table (1 per 2.5 guests).
 - Buffet 1 per 10 guests (only when food = buffet; "light" = 1 buffet); bins 1 per 10 guests and at least one wooden bin next to every buffet and drinks bar; drinks bar 1 per 20;
   reception table 1 per event; umbrella 1 per 5 guests (outdoor, daytime, not winter); heater 1 per 5 (outdoor, winter);
-  fan 1 per 5 (summer); tableware per diner: 2 plates, 2 forks, 1 knife, 2 cups, 1 napkin.
+  fan 1 per 5 (summer); tableware per diner: 3 plates, 2 forks (one is the cake fork/teaspoon), 1 knife, 2 cups, 1 napkin.
+- Up to 30 guests everyone sits at tables (the CEO's 20- and 30-guest kits). If fewer than 5 guests would be left
+  for alternative seating, they sit at tables too. Bar/bat mitzvah, birthday, holiday and brit get low seating
+  (2 pairs of poufs + side tables) instead of the sofa corner.
+- Tableware: the CEO wants the system to add a default set. It is added (optional:false) when food = served or
+  tableware = "yes"; otherwise it comes back optional. `"no"` leaves it out. Plate models stay with the rep.
+- Max 100 guests: output `over_max: true` above that, plus a Hebrew note; the chat should hand such requests to the rep.
+- No tablecloth on oak, bar/café tables, buffets, bars; plate tables need one; default cloth linen.
+- `rules.kits` holds the CEO's base packages (mitzvah 20, home 30, meal 50, company 100) for the chat to offer or
+  check against; the engine does not compute from them.
 - Buffet and bar model follow the style (CEO): all-white → white, boho/rustic → rustic, Greek → Greek. Default: white wash buffet, rustic bar.
 
 ## Notes for the other workstreams

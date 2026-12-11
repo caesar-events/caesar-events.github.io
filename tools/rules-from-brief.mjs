@@ -30,7 +30,9 @@ for (const [i, id] of Object.entries(ratioRows)) {
 { const p = perOf(kr[11]); if (typeof p === 'number') set(R.tableware, 'napkin', 1 / p >= 1 ? Math.round(1 / p) : 1, 'tableware.napkin'); }
 { // "2 צלחות לכל סועד 2 מזלגות לכל סועד 1 סכין לכל סועד 2 כוסות לכל סועד"
   const s = String(kr[10] || ''), grab = w => { const m = s.match(new RegExp('(\\d+)\\s*' + w)); return m ? +m[1] : null; };
-  set(R.tableware, 'plate', grab('צלח'), 'tableware.plate'); set(R.tableware, 'fork', grab('מזלג'), 'tableware.fork');
+  // d_dishset lists each plate on its own line (first, main, dessert): take the larger of the two answers
+  const setPlates = (String(A.d_dishset || '').match(/צלחת/g) || []).length;
+  set(R.tableware, 'plate', Math.max(grab('צלח') || 0, setPlates) || null, 'tableware.plate'); set(R.tableware, 'fork', grab('מזלג'), 'tableware.fork');
   set(R.tableware, 'knife', grab('סכי'), 'tableware.knife'); set(R.tableware, 'cup', grab('כוס'), 'tableware.cup');
 }
 // Seat % (section b, question "seatpct")

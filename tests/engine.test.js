@@ -6,15 +6,42 @@ E.use(require('../rules.json'), require('../catalog.json'));
 const qty = (o, id) => (o.lines.find(l => l.id === id) || { qty: 0 }).qty;
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 
-t('home event 30, defaults', () => {
-  const o = E.compute({ guests: 30, event: { kind: 'family' } });
-  assert.equal(o.seat_pct, 70); assert.equal(o.seated, 21); assert.equal(o.alt, 9);
-  assert.equal(qty(o, 'tb-oak'), 3);           // 21 / 10
-  assert.equal(qty(o, 'ch-byron'), 23);        // 21 * 1.05
-  assert.equal(qty(o, 'sofam'), 1); assert.equal(qty(o, 'hibar'), 1); assert.equal(qty(o, 'barstool-cross'), 2);
-  assert.equal(qty(o, 'reception'), 1); assert.equal(qty(o, 'bin'), 3);
+t('home event 40, defaults (70% at tables)', () => {
+  const o = E.compute({ guests: 40, event: { kind: 'family' } });
+  assert.equal(o.seat_pct, 70); assert.equal(o.seated, 28); assert.equal(o.alt, 12);
+  assert.equal(qty(o, 'tb-oak'), 3);           // 28 / 10
+  assert.equal(qty(o, 'ch-byron'), 30);        // 28 * 1.05
+  assert.equal(qty(o, 'sofam'), 1); assert.equal(qty(o, 'hibar'), 2); assert.equal(qty(o, 'barstool-cross'), 4);
+  assert.equal(qty(o, 'reception'), 1); assert.equal(qty(o, 'bin'), 4);
   assert.equal(qty(o, 'umb'), 0); assert.equal(qty(o, 'fan'), 0);
   assert.ok(o.lines.find(l => l.id === 'plate').optional);
+});
+t('up to 30 guests everyone sits, like the CEO kits', () => {
+  const o = E.compute({ guests: 30, event: { kind: 'family' } });
+  assert.equal(o.seated, 30); assert.equal(o.alt, 0); assert.equal(qty(o, 'sofam'), 0);
+});
+t('a handful left over sit at tables instead of a lounge corner', () => {
+  const o = E.compute({ guests: 35, event: { kind: 'mitzvah' } });   // 95% = 34, 1 left
+  assert.equal(o.seated, 35); assert.equal(qty(o, 'sofam'), 0); assert.equal(qty(o, 'hibar'), 0);
+});
+t('low seating instead of sofas at a birthday', () => {
+  const o = E.compute({ guests: 60, event: { kind: 'birthday' } });  // 80% = 48, 12 alt
+  assert.equal(qty(o, 'pouf'), 2); assert.equal(qty(o, 'sofam'), 0);
+});
+t('served meal adds the dish set by default, 3 plates each', () => {
+  const o = E.compute({ guests: 40, event: { kind: 'family', food: 'served' } });
+  const p = o.lines.find(l => l.id === 'plate'); assert.equal(p.optional, false); assert.equal(p.qty, 126);
+});
+t('over 100 guests is flagged for the rep', () => {
+  assert.equal(E.compute({ guests: 120, event: {} }).over_max, true);
+  assert.equal(E.compute({ guests: 100, event: {} }).over_max, false);
+});
+t('CEO kits: buffets, bars, umbrellas, fans match', () => {
+  const o = E.compute({ guests: 20, event: { kind: 'mitzvah', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' }, table: 'tb-oak', chair: 'ch-nap' });
+  assert.equal(qty(o, 'tb-oak'), 2); assert.equal(qty(o, 'buffet-rustic-market'), 2); assert.equal(qty(o, 'bar'), 1);
+  assert.equal(qty(o, 'umb'), 4); assert.equal(qty(o, 'fan'), 4);
+  const h = E.compute({ guests: 30, event: { kind: 'family', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' }, table: 'tb-louis-160' });
+  assert.equal(qty(h, 'tb-louis-160'), 3); assert.equal(qty(h, 'buffet-rustic-market'), 3); assert.equal(qty(h, 'umb'), 6); assert.equal(qty(h, 'fan'), 6);
 });
 t('full meal 50, buffet, summer day outside, Greek', () => {
   const o = E.compute({ guests: 50, event: { kind: 'holiday', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'יווני' }, table: 'tb-x', chair: 'ch-nap', tableware: 'yes' });
@@ -23,7 +50,7 @@ t('full meal 50, buffet, summer day outside, Greek', () => {
   assert.equal(qty(o, 'buffet-greek'), 5); assert.equal(qty(o, 'bar-greek'), 3);
   assert.equal(qty(o, 'umb'), 10); assert.equal(qty(o, 'fan'), 10); assert.equal(qty(o, 'heater'), 0);
   assert.equal(qty(o, 'sofam'), 0);
-  assert.equal(qty(o, 'plate'), 106); assert.ok(!o.lines.find(l => l.id === 'plate').optional);
+  assert.equal(qty(o, 'plate'), 159); assert.ok(!o.lines.find(l => l.id === 'plate').optional);
 });
 t('winter evening outside, served, no tableware, umbrella removed', () => {
   const o = E.compute({ guests: 40, event: { kind: 'company', food: 'served', season: 'winter', time: 'evening', setting: 'outdoor' }, tableware: 'no', off: ['umb'] });
@@ -40,7 +67,7 @@ t('oval table needs cloth, round includes it, Louis 120 seats 6', () => {
   assert.equal(qty(E.compute({ guests: 20, event: { seating: 'full' }, table: 'tb-louis-120' }), 'tb-louis-120'), 4);
 });
 t('no floor for the sofa', () => {
-  const o = E.compute({ guests: 30, event: { kind: 'brit' }, fits: { sofam: false } });
+  const o = E.compute({ guests: 50, event: { kind: 'family' }, fits: { sofam: false } });
   assert.equal(qty(o, 'sofam'), 0); assert.ok(o.removed.some(r => r.id === 'sofam'));
 });
 t('every line has a name, a group and a picture or a page', () => {
@@ -50,10 +77,10 @@ t('every line has a name, a group and a picture or a page', () => {
   }
 });
 t('origin, removed names and top-level aliases for the spec page', () => {
-  const o = E.compute({ guests: 30, event: { kind: 'brit' }, table: 'tb-oak', off: ['sofam'] });
+  const o = E.compute({ guests: 50, event: { kind: 'family' }, table: 'tb-oak', off: ['sofam'] });
   assert.equal(o.lines.find(l => l.id === 'tb-oak').origin, 'picked');
   assert.equal(o.lines.find(l => l.id === 'ch-byron').origin, 'auto');
   assert.ok(o.removed.find(r => r.id === 'sofam').name);
-  assert.equal(o.event_type, 'brit'); assert.equal(o.seated_guests, o.seated); assert.equal(o.reserve_pct, 5);
+  assert.equal(o.event_type, 'family'); assert.equal(o.seated_guests, o.seated); assert.equal(o.reserve_pct, 5);
 });
 console.log(n, 'tests passed');

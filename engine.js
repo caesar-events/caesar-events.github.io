@@ -55,8 +55,14 @@
     if (ev.seating === 'full') pct = 100;
     const layout = ev.layout || 'rows';
     if (R.kind_profile_assumed && ev.kind) assumptions.push('אחוז הישיבה לסוג האירוע הזה הוא הנחה שלנו, עד שהמנכ"ל יאשר.');
-    const seated = layout === 'bar' ? 0 : up(guests * pct / 100);
+    if (guests <= (R.small_full_seating_max || 0) && pct < 100 && layout !== 'bar') {
+      pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ"ל.`);
+    }
+    let seated = layout === 'bar' ? 0 : up(guests * pct / 100);
+    if (layout !== 'bar' && guests - seated > 0 && guests - seated < (R.alt_min || 0)) seated = guests;
     const alt = guests - seated;
+    const over_max = !!R.max_guests && guests > R.max_guests;
+    if (over_max) assumptions.push(`קיסר עושה אירועים עד ${R.max_guests} אורחים. בקשה גדולה יותר עוברת לנציג.`);
 
     // 2. dining tables and chairs
     const table = (input.table && CAT[input.table]) ? input.table : R.defaults.table;
@@ -80,7 +86,8 @@
       if (extra > 0) add(bt.stool, extra, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
     } else if (alt > 0) {
       const corners = up(alt / lc.per);
-      for (const [id, q] of Object.entries(lc.items)) add(id, corners * q, `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, 'lounge_corner');
+      const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind);
+      for (const [id, q] of Object.entries(low ? R.lounge_low.items : lc.items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
       const n = up(alt / bt.per);
       add(bt.table, n, `שולחן בר לכל ${bt.per} אורחים שלא ליד שולחן (${alt})`, 'bar_table');
       const extra = up(n * bt.per / bt.stools_per) - n * bt.stools_included;
@@ -113,10 +120,11 @@
     }
 
     // 6. tableware per diner
+    const autoWare = input.tableware === 'yes' || (input.tableware !== 'ask_only' && matches(R.tableware_auto_when, ev) && !!R.tableware_auto_when);
     if (input.tableware !== 'no') {
       const diners = up(guests * spare);
       for (const [id, n] of Object.entries(R.tableware)) {
-        add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: input.tableware !== 'yes' });
+        add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: !autoWare });
       }
     }
 
@@ -124,7 +132,7 @@
     lines.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
     return {
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
-      event_type: ev.kind || '', guests, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
+      event_type: ev.kind || '', guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
       per_table: per, tables, chairs,
       lines, removed, assumptions: assumptions.concat(R.pending || [])
     };
