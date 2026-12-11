@@ -55,9 +55,15 @@ async function tooMany(source: string) {
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
 const orderNo = (id: string) => "K-" + String(id).slice(0, 6).toUpperCase();
 
+// Mail and CRM settings. The test server (api-next) reads NAME_NEXT first when it is set, so it can send from
+// Caesar's real domain or to a real rep without changing what the live site (api) does with the shared secrets.
+let isNext = false;
+const MAIL_KEYS = new Set(["RESEND_API_KEY", "MAIL_FROM", "REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
+const env = (k: string) => (isNext && MAIL_KEYS.has(k) ? Deno.env.get(k + "_NEXT") : undefined) || Deno.env.get(k);
+
 // What deliver.ts needs from Supabase.
 const deps: Deps = {
-  env: (k) => Deno.env.get(k),
+  env,
   fetch: (...a) => fetch(...a),
   log: async (orderId, r) => { await db.from("spec_deliveries").insert({ order_id: orderId, channel: r.channel, ok: r.ok, detail: r.detail.slice(0, 300) }); },
   vizFile: async (viz) => {
@@ -87,7 +93,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
 // Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
 // go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
 async function sendStuck(exceptId: string) {
-  if (!repList(Deno.env.get("REP_EMAIL")).length || !Deno.env.get("RESEND_API_KEY")) return;
+  if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return;
   const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
   const tried = await db.from("spec_deliveries").select("order_id,ok").eq("channel", "rep_mail").gte("at", since).limit(500);
   if (tried.error || !tried.data) return;
@@ -224,7 +230,7 @@ async function adminDeliveries(b: Record<string, unknown>) {
   // newest attempt per order and channel
   const out: Record<string, Record<string, unknown>> = {};
   for (const x of r.data || []) { out[x.order_id] ||= {}; if (!out[x.order_id][x.channel]) out[x.order_id][x.channel] = { ok: x.ok, detail: x.detail, at: x.at }; }
-  return json({ ok: true, deliveries: out, setup: { mail: !!Deno.env.get("RESEND_API_KEY"), rep: repList(Deno.env.get("REP_EMAIL")).length > 0, crm: (Deno.env.get("CRM_WEBHOOK_URL") || "").startsWith("https://") } });
+  return json({ ok: true, deliveries: out, setup: { mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") } });
 }
 async function adminRedeliver(b: Record<string, unknown>) {
   const id = text(b.id, 36);
@@ -238,7 +244,8 @@ async function adminRedeliver(b: Record<string, unknown>) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") return json({ ok: true, verify_email: false, mail: !!Deno.env.get("RESEND_API_KEY"), rep: repList(Deno.env.get("REP_EMAIL")).length > 0, crm: (Deno.env.get("CRM_WEBHOOK_URL") || "").startsWith("https://") });
+  isNext = new URL(req.url).pathname.includes("api-next");
+  if (req.method === "GET") return json({ ok: true, verify_email: false, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let b: Record<string, unknown>;
   try {
