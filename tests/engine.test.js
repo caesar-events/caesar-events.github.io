@@ -90,6 +90,8 @@ t('customer asks for a sofa corner at a brit', () => {
   const o = E.compute({ guests: 60, event: { kind: 'brit' }, want: ['sofam', 'arm'] });   // home 70% = 42, 18 alt
   assert.equal(qty(o, 'sofam'), 1); assert.equal(qty(o, 'arm'), 1); assert.equal(qty(o, 'pouf'), 0);
   assert.equal(o.lines.find(l => l.id === 'sofam').origin, 'picked');
+  const m = E.compute({ guests: 60, event: { kind: 'brit' }, want: ['sofa', 'arm'] });   // the modular sofa replaces the corner sofa
+  assert.equal(qty(m, 'sofa'), 1); assert.equal(qty(m, 'sofam'), 0); assert.equal(qty(m, 'pouf'), 0);
   const s = E.compute({ guests: 20, event: { kind: 'brit' }, want: ['sofam', 'umb'], off: ['umb'] }); // all seated, umb removed wins
   assert.equal(qty(s, 'sofam'), 1); assert.equal(qty(s, 'umb'), 0);
 });

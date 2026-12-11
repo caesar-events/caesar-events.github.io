@@ -87,8 +87,11 @@
       if (extra > 0) add(bt.stool, extra, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
     } else if (alt > 0) {
       const corners = up(alt / lc.per);
-      const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(id => id in lc.items);
-      for (const [id, q] of Object.entries(low ? R.lounge_low.items : lc.items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
+      const sw = lc.swap || {}, isCorner = id => id in lc.items || Object.values(sw).some(a => a.includes(id));
+      const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(isCorner);
+      const items = {};   // a wanted model of the same piece replaces the corner's default (e.g. sofa instead of sofam)
+      for (const [id, q] of Object.entries(lc.items)) items[(sw[id] || []).find(a => want.includes(a)) || id] = q;
+      for (const [id, q] of Object.entries(low ? R.lounge_low.items : items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
       const n = up(alt / bt.per);
       add(bt.table, n, `שולחן בר לכל ${bt.per} אורחים שלא ליד שולחן (${alt})`, 'bar_table');
       const extra = up(n * bt.per / bt.stools_per) - n * bt.stools_included;

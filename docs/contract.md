@@ -42,7 +42,8 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
   tableware: "ask",           // "yes" | "no" | "ask" (default "ask": optional:true, except food "served" adds it)
   off: ["umb"],               // ids the customer removed; engine leaves them out and says so in removed[]
   want: ["sofam","arm"],       // ids the customer asked for in words (S.pick.x true): at least 1 of each, origin "picked";
-                              // a lounge item in want swaps low seating back to the sofa corner. off wins over want.
+                              // a lounge item in want swaps low seating back to the sofa corner, and a wanted
+                              // model of a corner piece replaces its default (sofa for sofam). off wins over want.
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it
 }
 ```

@@ -53,6 +53,11 @@
       "sofam": 1,
       "arm": 1,
       "coffee": 1
+    },
+    "swap": {
+      "sofam": [
+        "sofa"
+      ]
     }
   },
   "bar_table": {
