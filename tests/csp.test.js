@@ -35,6 +35,8 @@ for (const f of PAGES) {
     const talks = new Set((html + (f === 'index.html' ? read('chat/chat.js') : '')).match(/https:\/\/[a-z0-9.-]+\.supabase\.co/g) || []);
     for (const u of talks) { assert.ok(allows(d['connect-src'], u), f + ': connect ' + u); assert.ok(allows(d['img-src'], u), f + ': pictures from ' + u); }
     assert.ok(talks.has(SB), f + ': expected to talk to the Supabase project');
+    // Test links (raw.githack.com) answer pictures and .glb models with a redirect to raw.githubusercontent.com.
+    for (const k of ['img-src', 'connect-src']) assert.ok(d[k].includes('https://raw.githubusercontent.com'), f + ': ' + k + ' must allow the test-link host, or every phone test loses its pictures and 3D');
     assert.ok(d['connect-src'].includes('data:'), f + ': the picture is read back from a data: address (fetch(VZ.img))');
     const cat = JSON.parse(read('engine/catalog.json')), hosts = new Set();
     for (const v of Object.values(cat.items || cat)) for (const m of JSON.stringify(v).matchAll(/https?:\/\/[^/"]+/g)) hosts.add(m[0]);
