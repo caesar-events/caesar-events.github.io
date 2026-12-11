@@ -7,6 +7,7 @@
 <p>המפרט שהלקוח מוריד, כפי שיודפס על A4 (ההדפסה מוחלת על המסך; קו אדום = סוף עמוד). נתוני דוגמה. ?ref=commit&amp;bw=1&amp;screen=1</p>
 <div class="pg" id="pg"><iframe id="f" title="מפרט" height="1123"></iframe></div>
 <script>
+onerror=(m,u,l)=>{document.body.insertAdjacentHTML('afterbegin','<p style="color:red">'+m+' @'+l+'</p>')};
 const q=new URLSearchParams(location.search),ref=q.get('ref')||'integration',base=`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`;
 if(q.get('bw')==='1')document.body.classList.add('bw');
 const s=document.createElement('script');s.src=base+'spec/spec.js';s.onload=()=>{const S=window.CaesarSpec;
