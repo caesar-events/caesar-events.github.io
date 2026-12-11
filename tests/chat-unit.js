@@ -11,7 +11,7 @@ function run(search,stub){
  const ctx={console,setTimeout:(f)=>setTimeout(f,1),Promise,JSON,Math,Object,Array,String,Number,RegExp,Date,AbortSignal:{timeout:()=>undefined},
   location:{search},matchMedia:()=>({matches:true}),$:id=>els[id],esc:s=>String(s),src:k=>k,toast:t=>calls.push({toast:t}),track:(n,p)=>calls.push({track:n,p}),stash(){},keep(){},analyze(){},
   closeSheet(){els.sheet.classList.remove('open');els.sheetBody.classList.remove('full')},nBar:()=>5,jpegOf:async()=>'x',
-  LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap','ch-napblk'],TABLES:['tb-oak','tb-knight','tb-round','tb-x'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee'],
+  LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap','ch-napblk'],TABLES:['tb-oak','tb-knight','tb-round','tb-x'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee','pouf','bed'],
   STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{},cloth:false}},
   COLORS:{white:1},S:{scr:'home',guests:30,photo:null,pick:{},add:{},col:{},style:'',note:'',layout:''},
   fetch:async(u,o)=>{const body=JSON.parse(o.body);calls.push({u:u.split('/').pop(),finish:!!body.finish,by:(body.turns||[]).map(t=>t.by).join(','),answers:(body.answers||[]).length});const r=stub(body);return{ok:!!r,json:async()=>r}}};
@@ -486,7 +486,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    for(let i=0;i<16&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?vm.runInContext('NOSKIP',h.ctx):ans[t]&&!used[t]?ans[t]:next()[1][0]);used[t]=1;await idle(h)}
    return h};
   let h=await go('חינה',{food:'קייטרינג'});
-  assert.ok(h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'an answer that says nothing is asked once more');assert.ok(h.ctx.S.event.food,'and then answered');
+  assert.ok(h.els.chat.innerHTML.includes('הבנתי שיש קייטרינג. איך הם מגישים?'),'"קייטרינג" is asked once more, in its own words');assert.ok(h.ctx.S.event.food,'and then answered');
   h=await go('חינה',{place:'דלג'});
   assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נמשיך'),'"skip" gets a kind word');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
   assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');}
@@ -503,6 +503,23 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   const xw=Object.keys(plain(h.ctx.S.xWish));assert.ok(['sofa','arm','coffee'].every(e=>xw.includes(e)),'the lounge is the customer\'s wish: '+xw);
   assert.ok(!xw.includes('hibar'),'a piece the style or the seating added is not');}
  ok('extras asked for in words are marked as the customer\'s wish');
+ // 6t. UX round 10: "ל-60 ילדים" is a guest count, pieces asked for in words are in the pick, a question to the representative reads as one, and "skip" says how many questions are left
+ {const go=async(first,ans)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(first);await idle(h);const used={};
+   for(let i=0;i<16&&next();i++){const t=next()[2];await h.ctx.answer(ans[t]&&!used[t]?ans[t]:t==='wish'?vm.runInContext('NOSKIP',h.ctx):next()[1][0]);used[t]=1;await idle(h)}
+   return h};
+  let h=await go('בר מצווה ל-60 ילדים',{});assert.equal(h.ctx.S.guests,60,'"ל-60 ילדים"');
+  h=await go('יום הולדת ל-40 חברים',{});assert.equal(h.ctx.S.guests,40,'"ל-40 חברים"');
+  h=await go('אירוח משפחתי, שולחן ל-12 איש',{});assert.equal(h.ctx.S.guests,30,'"שולחן ל-12 איש" is not the guest count');
+  h=await go('יום הולדת לבן שלי',{wish:'פופים לילדים. ושאלה: אתם מגיעים גם להרכבה?'});
+  assert.equal(h.ctx.S.pick.x.pouf,true,'the poufs are in the pick');assert.equal(h.ctx.S.xWish.pouf,true,'and marked as asked for');
+  const done=plain(h.ctx.CH.done);assert.ok(done.includes('פופים לילדים: נכנס למפרט.'),'the poufs get their own line: '+done.join(' | '));
+  assert.ok(done.includes('העברתי לנציג את השאלה: אתם מגיעים גם להרכבה? הוא יחזור אליכם על זה.'),'the question reads as one: '+done.join(' | '));
+  h=await go('חינה',{place:'דלג'});assert.ok(h.els.chat.innerHTML.includes('עוד כמה שאלות קצרות'),'several questions left');
+  const hs=run('?live=1&chat=script',()=>null),C=()=>hs.ctx.CH,nx=()=>C().qs[C().a.length];hs.ctx.S.guests=30;hs.ctx.openChat();await idle(hs);await hs.ctx.answer('חינה');await idle(hs);
+  for(let i=0;i<16&&nx()&&C().qs.length-C().a.length>2;i++){await hs.ctx.answer(nx()[1][0]);await idle(hs)}
+  await hs.ctx.answer('דלג');await idle(hs);assert.ok(hs.els.chat.innerHTML.includes('נשארה עוד שאלה אחת'),'one question left');}
+ ok('UX round 10: "ל-60 ילדים", wished pieces in the pick, a question reads as one, skip counts what is left');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
