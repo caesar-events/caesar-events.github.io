@@ -52,7 +52,10 @@ Deno.serve(async (req: Request) => {
   // NEXT: only a customer who proved their email address with the code gets pictures (a ticket from before email codes: sign up again).
   const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
   if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401);
-  const who = "user:" + uid;
+  // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
+  // daily totals, and live pictures never block a test.
+  const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
+  const who = (NEXT ? "next:" : "") + "user:" + uid;
   const own = (name: string) => uid + "/" + name;
 
   // A panorama already made for this customer's picture is returned as is, without using a slot.
@@ -74,7 +77,7 @@ Deno.serve(async (req: Request) => {
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const [mine, all] = await Promise.all([
     db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since),
-    db.from("visualizations").select("id", { count: "exact", head: true }).gte("at", since),
+    (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since),
   ]);
   if (mine.error || all.error || (mine.count ?? 0) > PER_PERSON_PER_DAY || (all.count ?? 0) > ALL_PER_DAY) {
     await db.from("visualizations").delete().eq("id", slot);

@@ -376,7 +376,10 @@ Deno.serve(async (req: Request) => {
   const provider = pick();
 
   // A real provider costs money: daily limits per customer and overall.
-  const who = "user:" + uid;
+  // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
+  // daily totals, and live pictures never block a test.
+  const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
+  const who = (NEXT ? "next:" : "") + "user:" + uid;
   // NEXT: a slot is CLAIMED before the engine is called: a pending row goes in first, then the rows of the last day
   // are counted with it. Requests running side by side all see each other's rows, so together they can never pass the
   // limit (at worst one is refused a little early). A refused request removes its own row. The row is filled in at the end.
@@ -387,7 +390,7 @@ Deno.serve(async (req: Request) => {
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const [mine, all] = await Promise.all([
       db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since),
-      db.from("visualizations").select("id", { count: "exact", head: true }).gte("at", since),
+      (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since),
     ]);
     if (mine.error || all.error || (mine.count ?? 0) > PER_PERSON_PER_DAY || (all.count ?? 0) > ALL_PER_DAY) {
       await db.from("visualizations").delete().eq("id", id);
