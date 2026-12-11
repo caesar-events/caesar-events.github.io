@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="he" dir="ltr"><head><meta charset="utf-8"><title>טלפונים קשים</title>
+<style>body{margin:0;background:#ddd;font:12px monospace;display:flex;gap:12px;align-items:flex-start;padding:8px}iframe{border:0;display:block;background:#fff;flex:none}pre{margin:0;white-space:pre-wrap;max-width:420px}</style></head><body>
+<iframe id="f" title="האפליקציה"></iframe><pre id="r">loading…</pre>
+<script>
+// Preview only, nothing is sent and no server is called. Puts one screen into a hard phone setup and lists controls that are cut off.
+// ?ref=<commit>&w=320&h=568&scr=home|join|photo|guests|chat|result|checkout|done|admin&big=1 (text 200%)&kb=1 (focus the chat box)&pano=1&cmp=1&scroll=<px>&photo=<abs url>
+const q=new URLSearchParams(location.search),f=document.getElementById('f'),R=document.getElementById('r'),w=ms=>new Promise(r=>setTimeout(r,ms));
+f.width=q.get('w')||320;f.height=q.get('h')||568;const scr=q.get('scr')||'home';
+const ref=q.get('ref'),base=ref?`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`:'../../../';
+f.src=base+(scr==='admin'?'admin.html':'index.html');
+function bump(D){ // stand-in for the phone's own text size at 200%: doubles every font size once, keeps inherited sizes inherited
+  const W=D.defaultView,all=[...D.querySelectorAll('body *:not([data-bz])')],todo=[];
+  for(const e of all){const p=e.parentElement,fs=parseFloat(W.getComputedStyle(e).fontSize);
+    const inh=p&&p.dataset.bz&&Math.abs(parseFloat(W.getComputedStyle(p).fontSize)-fs)<.1;todo.push([e,fs,inh])}
+  for(const [e,fs,inh] of todo){e.dataset.bz=1;if(!inh&&!(e.parentElement&&e.parentElement.dataset.bz&&e.style.fontSize))e.style.setProperty('font-size',(fs*2)+'px','important')}}
+function report(D){const W=D.defaultView,vw=W.innerWidth,vh=W.innerHeight,out=[];
+  const de=D.scrollingElement||D.documentElement;if(de.scrollWidth>vw+1)out.push('PAGE scrolls sideways: '+de.scrollWidth+' > '+vw);
+  const sc=D.getElementById('scr');if(sc&&sc.scrollWidth>sc.clientWidth+1)out.push('#scr scrolls sideways: '+sc.scrollWidth+' > '+sc.clientWidth);
+  const inRail=e=>{for(let p=e.parentElement;p;p=p.parentElement){const o=W.getComputedStyle(p).overflowX;if((o==='auto'||o==='scroll')&&p!==sc&&p!==de)return true}return false};
+  for(const e of D.querySelectorAll('button,a[href],input,textarea,select,[role=button],label')){
+    const cs=W.getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||e.closest('[hidden]'))continue;
+    const r=e.getBoundingClientRect();if(!r.width&&!r.height)continue;const name=(e.getAttribute('aria-label')||e.textContent||e.placeholder||e.tagName).trim().replace(/\s+/g,' ').slice(0,28);
+    if(!inRail(e)&&(r.left<-1||r.right>vw+1))out.push('OFF-SCREEN x '+Math.round(r.left)+'..'+Math.round(r.right)+' · '+name);
+    if(e.scrollWidth>e.clientWidth+2&&/hidden|clip/.test(cs.overflow+cs.overflowX))out.push('TEXT CUT '+e.scrollWidth+'>'+e.clientWidth+' · '+name);
+    if(e.scrollHeight>e.clientHeight+2&&/hidden|clip/.test(cs.overflow+cs.overflowY)&&e.tagName!=='TEXTAREA')out.push('TEXT CUT (height) '+e.scrollHeight+'>'+e.clientHeight+' · '+name);
+    if(r.height&&r.height<24&&e.tagName!=='LABEL')out.push('SMALL '+Math.round(r.width)+'x'+Math.round(r.height)+' · '+name)}
+  const fixed=[...D.querySelectorAll('body *')].filter(e=>/fixed|sticky/.test(W.getComputedStyle(e).position)&&e.getBoundingClientRect().height>0).map(e=>{const r=e.getBoundingClientRect();return (e.id||e.className||e.tagName).toString().slice(0,20)+' '+Math.round(r.top)+'..'+Math.round(r.bottom)});
+  R.textContent=`${scr} ${vw}x${vh}${q.get('big')?' text200%':''}${q.get('kb')?' keyboard':''}\n`+(out.length?out.join('\n'):'no cut controls found')+'\nfixed/sticky: '+fixed.join(' | ');}
+f.onload=async()=>{const W=f.contentWindow,D=W.document,E=c=>W.eval(c);await w(800);
+  try{
+  if(scr!=='admin'){D.documentElement.classList.add('hosted');
+    if(scr==='join'||scr==='photo')E(`go('${scr}')`);
+    else if(scr!=='home'){E("useSample()");await w(900);
+      const photo=q.get('photo');if(photo)E(`S.photo=${JSON.stringify(photo)};S.sample=false`);
+      if(scr==='chat'){E("openChat()");await w(1500)}
+      if(['result','checkout','done'].includes(scr)){E("analyze()");await w(4300);
+        if(q.get('viz')!=='0'){E(`VZ.on=true;VZ.busy=false;VZ.err='';VZ.code=0;VZ.img=${JSON.stringify(new URL('assets/venue.jpg',base).href)};VZ.key=vizKey();VZ.id='demo';S.vid=VZ.id`);if(q.get('pano'))E("panoOk=()=>true")}
+        E(`go('${scr==='result'?'result':scr}')`);await w(600);if(q.get('cmp'))E("cmp(1)")}}}
+  await w(700);
+  if(q.get('kb')){const t=D.querySelector('#sheet textarea, #sheet input[type=text], #sheet input:not([type]), textarea, input[type=text]');if(t){t.focus();t.value='אירוע של 40 אנשים בחצר';t.dispatchEvent(new W.Event('input',{bubbles:true}))}await w(400)}
+  if(q.get('big')){bump(D);new W.MutationObserver(()=>bump(D)).observe(D.body,{childList:true,subtree:true});await w(300)}
+  const y=+q.get('scroll')||0;if(y){const s=D.getElementById('scr');(s&&s.scrollHeight>s.clientHeight?s:D.scrollingElement).scrollTop=y;const sh=D.querySelector('#sheet .sb, #sheet [class*=body], #sheet');if(q.get('sheetscroll'))sh.scrollTop=+q.get('sheetscroll')}
+  await w(300);report(D);
+  }catch(e){R.textContent='ERROR '+e.message}};
+</script></body></html>
