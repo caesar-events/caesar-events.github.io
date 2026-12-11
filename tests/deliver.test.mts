@@ -88,6 +88,8 @@ await t('customer copy speaks to the customer and hides the rule ids', ()=>{
   assert.ok(h.includes('בחרתם') && !h.includes('הלקוח ביקש'));
   assert.ok(h.includes('לאישורכם') && h.includes('הוספנו'));
   assert.ok(!h.includes('alt.lounge'));
+  const c=customerEmail({...eng,lines:[{id:'tablecloth',name:'מפה',q:3,reason:'מפה לכל שולחן, לבקשת הלקוח',origin:'auto'}]},'').html;
+  assert.ok(c.includes('מפה לכל שולחן') && !c.includes('לבקשת הלקוח'), 'tablecloth reason speaks to the customer');
 });
 
 await t('over 100 guests: subject, banner and crm flag', async()=>{
