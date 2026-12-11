@@ -22,11 +22,13 @@
     return Object.keys(m).sort((a, b) => b - a).map(n => `${n} chairs at ${m[n]} table${m[n] > 1 ? 's' : ''}`).join(' and ');
   }
   // how the chairs stand around one table: long tables use both long sides and, above 8, the two ends
-  function around(n, round) {
+  // fewer: the smallest count at a table, when the tables do not all hold the same number
+  function around(n, round, fewer) {
     if (round) return `${n} chairs evenly around each round table`;
     if (n <= 8) return `chairs on both long sides, ${Math.ceil(n / 2)} per side at most, none at the ends`;
     const side = Math.ceil((n - 2) / 2);
-    return `${side} chairs on each long side and 1 at each end`;
+    const less = fewer && fewer < n ? (fewer <= 8 ? `; a table with ${fewer} chairs has them on its long sides only` : `; a table with ${fewer} chairs leaves one end empty`) : '';
+    return `${side} chairs on each long side and 1 at each end${less}`;
   }
 
   // out: CaesarEngine.compute() output. o: { imgOf(line) -> string, descOf(line) -> string, layout, cloth (text),
@@ -58,7 +60,7 @@
     const g = o.guests || (out && out.guests) || 0;
     let head;
     if (dining) {
-      head = `${g} guests. Exactly ${tables} dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${around(Math.max(...at), o.round)}. ` +
+      head = `${g} guests. Exactly ${tables} dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${o.layout === 'long' ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), o.round, Math.min(...at))}. ` +
         (o.layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. '
           : tables > 1 ? `Keep the ${tables} dining tables apart: ${tables} separate tables with a walkway between them, each with its own chairs, never pushed together into one long table. ` : '') +
         (out.alt > 0 ? `The other ${out.alt} guests use the lounge and bar seating listed. ` : '');

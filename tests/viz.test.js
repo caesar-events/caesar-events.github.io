@@ -36,6 +36,16 @@ t('seats per table follow Caesar: 10 at the oak table, 12 at the X table', () =>
   const vx = V.plan(x, { guests: 60 });
   assert.equal(vx.tables, 5); assert.deepStrictEqual(vx.at, [12, 12, 12, 12, 12]);
 });
+t('9 and 10 at a table: the 9-chair tables leave one end empty; a long table has no chairs at the ends of each table', () => {
+  const o = E.compute({ guests: 80, event: ev('bar_mitzvah'), table: 'tb-oak', chair: 'ch-byron' });
+  const v = V.plan(o, { guests: 80 });
+  assert.ok(new Set(v.at).size === 2 && Math.min(...v.at) === 9);
+  assert.match(v.items, /a table with 9 chairs leaves one end empty/);
+  const w = E.compute({ guests: 150, event: ev('wedding', { seating: 'full' }), table: 'tb-oak', chair: 'ch-byron' });
+  const vw = V.plan(w, { guests: 150, layout: 'long' });
+  assert.match(vw.items, /all the chairs along the two long sides of the long table/);
+  assert.doesNotMatch(vw.items, /1 at each end/);
+});
 t('uneven guests are spread, never above the table size', () => {
   assert.deepStrictEqual(V.seatsAt(35, 4, 10), [9, 9, 9, 8]);
   assert.deepStrictEqual(V.seatsAt(31, 4, 10), [8, 8, 8, 7]);
