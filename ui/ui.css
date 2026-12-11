@@ -370,7 +370,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   .toast{inset-inline:var(--pad)}
   .sheet{justify-content:center}
   .sheet>div{max-width:640px}
-  .sheet>div.full{max-width:none}
+  .sheet>div.full{max-width:none;padding-inline:var(--pad)} /* the chat fills the screen but its words keep the column */
 }
 /* Computer, on the real site: the app sits in a quiet Caesar card, not a black phone bezel (the demo keeps its phone
    for presenting). The demo-only note beside it ("not an official product") is not shown on Caesar's own site. */
