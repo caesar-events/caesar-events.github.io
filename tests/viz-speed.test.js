@@ -45,4 +45,48 @@ t('the wait line says a slow network can take up to a minute and a half', () => 
   assert.strictEqual(slow(undefined), false);
   assert.ok(html.includes("slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי'"));
 });
-console.log(`${n} speed tests passed`);
+
+// ---- the picture back: a small copy for the screen (server keeps the full one)
+const pullSrc = (() => { const a = html.indexOf('async function pullViz(id)'); return html.slice(a, html.indexOf('\nfunction uuid()', a)); })();
+const runPull = async (pv, answers) => {
+  const sent = [];
+  const fetch = async (u, o) => { const b = JSON.parse(o.body); sent.push(b); const a = answers.shift(); if (a === 'net') throw new Error('net');
+    return { ok: a.status === 200, status: a.status, json: async () => a.d }; };
+  const out = await new Function('fetch', 'VIZ', 'TICKET', 'VZ', pullSrc + ';return pullViz("id1")')(fetch, 'x', 't', { pv });
+  return { out, sent };
+};
+const at = [];
+const ta = (name, f) => at.push([name, f]);
+ta('with the server copy on, the small copy is asked first and used', async () => {
+  const { out, sent } = await runPull(true, [{ status: 200, d: { image: 'SMALL', mime: 'image/jpeg' } }]);
+  assert.strictEqual(out.d.image, 'SMALL'); assert.deepStrictEqual(sent.map((b) => b.size), ['preview']);
+});
+ta('a failed copy falls back to the full picture', async () => {
+  const { out, sent } = await runPull(true, [{ status: 500, d: { error: 'preview failed' } }, { status: 200, d: { image: 'FULL' } }]);
+  assert.strictEqual(out.d.image, 'FULL'); assert.deepStrictEqual(sent.map((b) => b.size), ['preview', undefined]);
+});
+ta('not there yet (404) or no connection: no second request', async () => {
+  let x = await runPull(true, [{ status: 404, d: {} }]); assert.strictEqual(x.out.r.status, 404); assert.strictEqual(x.sent.length, 1);
+  x = await runPull(true, ['net']); assert.strictEqual(x.out.r, null); assert.strictEqual(x.sent.length, 1);
+});
+ta('without the server copy, the full picture as before', async () => {
+  const { out, sent } = await runPull(false, [{ status: 200, d: { image: 'FULL' } }]);
+  assert.strictEqual(out.d.image, 'FULL'); assert.deepStrictEqual(sent.map((b) => b.size), [undefined]);
+});
+ta('the event request asks for the copy only when the server offers it, and a stored reply is followed up', async () => {
+  assert.ok(html.includes("VZ.pv=!!d&&!!d.preview"));
+  assert.ok(html.includes('if(VZ.pv)body.preview=true;'));
+  assert.ok(/if\(r\.ok&&!d\.image&&d\.stored&&d\.id===job\)\{const g=await pullViz\(job\)/.test(html));
+  assert.ok(/const\{r,d\}=await pullViz\(id\);/.test(html), 'recover uses pullViz');
+});
+const srv = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'visualize', 'index.ts'), 'utf8');
+ta('the test server: GET says preview, the copy is 1024 px q80 in its own request, the full picture stays stored', async () => {
+  assert.ok(srv.includes('return json({ preview: "1024 q80",'));
+  assert.ok(srv.includes('const PREVIEW_PX = 1024, PREVIEW_Q = 80;'));
+  assert.ok(srv.includes('if (b.size === "preview")') && srv.includes('uid + "/" + id + ".p.jpg"'));
+  const rep = srv.slice(srv.indexOf('if (b.preview === true)'));
+  assert.ok(rep.indexOf('await after;') < rep.indexOf('if (storedOk)'), 'stored before the reply');
+  assert.ok(/if \(storedOk\) \{[\s\S]*?return json\(\{ id: job, stored: true,/.test(rep), 'reply without the picture only when stored');
+  assert.ok(!/^import .*imagescript/m.test(srv), 'imagescript must load only for a preview');
+});
+(async () => { for (const [name, f] of at) { try { await f(); n++; } catch (e) { console.error('FAIL', name); throw e; } } console.log(`${n} speed tests passed`); })().catch((e) => { console.error(e); process.exit(1); });

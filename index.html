@@ -920,7 +920,7 @@ const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.sh
 const VIZ='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]vizfn=visualize-next(&|$)/.test(location.search)?'visualize-next':'visualize'),VZ={on:false,busy:false,img:'',key:''};
 const vizKey=()=>JSON.stringify([S.photo?S.photo.length:0,S.guests,S.pick,S.add,S.col,S.mv,S.layout||'']);
 const vizShown=()=>VZ.img&&VZ.key===vizKey();
-if(LIVE)fetch(VIZ).then(r=>r.json()).then(d=>{VZ.on=!!d&&d.provider&&d.provider!=='mock';if(VZ.on&&S.scr==='result')keep()}).catch(()=>{});
+if(LIVE)fetch(VIZ).then(r=>r.json()).then(d=>{VZ.on=!!d&&d.provider&&d.provider!=='mock';VZ.pv=!!d&&!!d.preview;if(VZ.on&&S.scr==='result')keep()}).catch(()=>{});
 const jpegOf=async(u,max,bg)=>{const im=new Image();if(!/^(blob|data):/.test(u))im.crossOrigin='anonymous';im.src=u;await im.decode();const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');if(bg){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.9).split(',')[1]};
 // The event picture: the engine gets the empty venue photo, a product photo of every chosen piece and the list
 // of pieces with quantities, and photographs the place set up for the event. (Our own paste-up no longer goes along:
@@ -999,8 +999,10 @@ async function realistic(again){ // again: the customer asked for another take o
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little
     const body=await vizBody(job),sig=[S.photo||'sample',S.guests,S.layout||''].join('|');
     if(!again&&VZ.img&&VZ.id&&VZ.sig===sig)body.prev=VZ.id; // a small change to the same event: the picture on screen is updated, not composed again
+    if(VZ.pv)body.preview=true; // the server keeps the full picture and the phone fetches a small copy (a sixth of the download)
     S.job=job;S.jobKey=key;stash();sent=true;
     const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout?AbortSignal.timeout(170000):undefined}),d=await r.json(); // a hung request is dropped and the picture is picked up from the server instead
+    if(r.ok&&!d.image&&d.stored&&d.id===job){const g=await pullViz(job);if(g.r&&g.r.ok&&g.d.image){d.image=g.d.image;d.mime=g.d.mime}else{VZ.busy=false;return recover(job,key,8)}} // made and stored: fetch the copy for the screen
     S.job='';
     if(r.status===429)VZ.err='סיימתם את ההדמיות להיום. אפשר לשלוח את המפרט גם בלי הדמיה, או לנסות שוב מחר.';
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
@@ -1012,13 +1014,18 @@ async function realistic(again){ // again: the customer asked for another take o
   VZ.busy=false;if(VZ.err)toast(VZ.err);if(S.scr==='result')keep();
 }
 const slowNet=()=>{const c=navigator.connection||{};return!!c.saveData||/(^|-)(2g|3g)$/.test(c.effectiveType||'')||(c.downlink>0&&c.downlink<2)};
+// A stored picture by its name: the small copy for the screen when the server makes one, else (or if the copy fails) the full picture.
+// {r:null} when the phone has no connection. A 404 means it is not there yet.
+async function pullViz(id){const ask=async x=>{try{const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,fetch:id,...x})});return{r,d:await r.json().catch(()=>({}))}}catch(e){return{r:null,d:{}}}};
+  if(VZ.pv){const a=await ask({size:'preview'});if(!a.r||a.r.status===404||(a.r.ok&&a.d.image))return a}
+  return ask({})}
 function uuid(){try{return crypto.randomUUID()}catch(e){return'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16))}}
 // Pick up a picture the server made (or is still making) for this event: after a dropped connection or a reload of the page.
 async function recover(id,key,tries){
   if(VZ.busy||!id||!LIVE)return;VZ.busy=true;VZ.err='';if(!VZ.t0||tries===1)VZ.t0=Date.now();if(S.scr==='result')keep();let got=false;
   for(let i=0;i<tries&&!got;i++){
-    try{const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,fetch:id})}),d=await r.json();
-      if(r.ok&&d.image){VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true}else if(r.status!==404)break}catch(e){}
+    const{r,d}=await pullViz(id);
+    if(r&&r.ok&&d.image){VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true}else if(r&&r.status!==404)break;
     if(!got&&i<tries-1)await new Promise(r=>setTimeout(r,4000));
   }
   S.job='';if(!got){S.vid='';if(tries>1)VZ.err='ההדמיה לא הגיעה הפעם. נסו שוב.'}stash();VZ.busy=false;if(S.scr==='result')keep();
@@ -1228,7 +1235,7 @@ const changedGuests=()=>changedTo(t=>{t=String(t); // a guest count, not "a tabl
   const m=t.match(/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s+([^,.]{1,25}?)(?=\s*(?:אורחים|איש|אנשים|מוזמנים|guests|people)|[,.]|$)/i)||t.match(/([\dא-תa-z ]{1,30}?)\s*(?:אורחים|מוזמנים|guests)/i);return m?numOf(m[1]):0},true);
 // What the chat learned about the event, in words for the spec and the rep: when, where, food.
 const EVW={summer:'בקיץ',winter:'בחורף',mid:'באביב או בסתיו',morning:'בבוקר',day:'ביום',evening:'בערב',outdoor:'בחוץ',indoor:'בפנים',both:'בפנים ובחוץ',buffet:'מזנון',served:'הגשה לשולחנות',light:'כיבוד קל',none:'בלי אוכל'};
-function eventFacts(e){e=e||{};const w=k=>EVW[e[k]]||'';return{whenText:[w('season'),w('time')].filter(Boolean).join(', '),placeText:w('setting'),foodText:w('food')}}
+function eventFacts(e){e=e||{};const mw=e.season==='mid'&&midWord([e.kind_text,...(e.answers||[]).map(x=>x.a)].join(' ')),w=k=>k==='season'&&mw?mw[1]:EVW[e[k]]||'';return{whenText:[w('season'),w('time')].filter(Boolean).join(', '),placeText:w('setting'),foodText:w('food')}} // "באביב" stays spring on the order too
 // A date the customer typed in the chat, as YYYY-MM-DD, from today on ("15 במאי" is this May, or next May once it has passed). '' if none.
 const MONTHS=['ינואר','פברואר','מרץ|מרס','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'],MONTHS_EN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 function dateIn(t,now){t=String(t||'').toLowerCase();now=now||new Date();let d=0,m=0,y=0,x;
@@ -1270,6 +1277,11 @@ const SAID={place:{outdoor:['בחוץ','הבנתי שהאירוע בחוץ.'],in
  food:{buffet:['מזנון','הבנתי שהאוכל יוגש במזנון.'],served:['הגשה לשולחנות','הבנתי שהאוכל יוגש לשולחנות.'],light:['רק כיבוד קל','הבנתי שיהיה רק כיבוד קל.'],none:['בלי אוכל','הבנתי שלא יהיה אוכל.']},
  seating:{full:['כולם סביב שולחנות','הבנתי שכולם יושבים סביב שולחנות.'],mixed:['חלק יושבים וחלק עומדים','הבנתי שחלק מהאורחים יושבים וחלק עומדים.'],standing:['קבלת פנים, חלק גדול עומדים','הבנתי שזו קבלת פנים וחלק גדול מהאורחים עומדים.']},
  season:{summer:['קיץ','בקיץ'],winter:['חורף','בחורף'],mid:['אביב או סתיו','באביב או בסתיו']},time:{morning:'בבוקר',day:'ביום',evening:'בערב'}};
+// "באביב" is said back as spring, not "spring or autumn"; and the echo names the event ("הבנתי שהברית באביב, בבוקר.")
+const midWord=t=>{t=String(t||'').toLowerCase();const a=/אביב|spring|מרץ|מרס|אפריל|(^|[^א-ת])ב?מאי([^א-ת]|$)/.test(t),s=/סתיו|autumn|\bfall\b|ספטמבר|אוקטובר|נובמבר/.test(t);return a&&!s?['אביב','באביב']:s&&!a?['סתיו','בסתיו']:null};
+const THE_KIND={brit:t=>/בריתה|זבד|שמחת בת/.test(t)?'הבריתה':'הברית',henna:'החינה',enlist:'מסיבת הגיוס',birthday:'יום ההולדת',family:'האירוח',mitzvah:t=>/בת[ -]?מצו/.test(t)?'בת המצווה':/בר[ -]?מצו/.test(t)?'בר המצווה':'האירוע',
+ mimouna:'המימונה',bachelorette:'מסיבת הרווקות',toast:'הרמת הכוסית',wedding:'החתונה',company:'אירוע החברה',holiday:'אירוע החג'};
+const theKind=()=>{const t=ansOf('kind'),k=kindOf(t),f=k&&THE_KIND[k.id];return (typeof f==='function'?f(t):f)||'האירוע'};
 const saidSoFar=()=>CH.a.map((a,i)=>['kind','holiday','when','place','food'].includes((CH.qs[i]||[])[2])?a:'').join(' . ').replace(/יום (ה)?הולדת|יומולדת|יומהולדת|יום העצמאות/g,' ');
 const seatSaid=()=>{const t=CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . ');return /קוקטייל|קבלת פנים|עומדים|עמידה|ישיבה מלאה|כולם יושבים|סביב שולחנות/.test(t)?seatingOf(t):''}; // the seating, when the customer's own words already said it
 const holidayNow=()=>{const h=holidayOf(ansOf('holiday'))||(kindOf(ansOf('kind'))||{}).id==='holiday'&&holidayOf(ansOf('kind'));return h&&h.season?h:null};
@@ -1282,8 +1294,9 @@ function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=
   if(q[2]==='seating'&&SAID.seating[seatSaid()]){const x=SAID.seating[seatSaid()];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
   if(q[2]==='style'&&q[1]===Q.style[1]&&(kindOf(ansOf('kind'))||{}).id==='company')CH.qs[n]=[q[0],STYLE_WORK,'style']; // a company event sees the business styles first
   if(q[2]==='when'){const h=holidayNow(),se=seasonOf(t)||(h?h.season:''),ti=timeOf(t);
-   if(se&&ti){CH.auto[n]=`הבנתי שהאירוע ${dateWords(dateIn(t))||SAID.season[se][1]}, ${SAID.time[ti]}.`;CH.a.push(SAID.season[se][0]+', '+SAID.time[ti]);continue}
-   if(se||ti){const o=Q.when[1].filter(o=>se?seasonOf(o)===se:timeOf(o)===(ti==='morning'?'day':ti));if(o.length&&o.length<Q.when[1].length)CH.qs[n]=[q[0],o,'when']}} // only the times that fit what they said
+   const sx=se==='mid'&&midWord(t)||SAID.season[se]; // a holiday already says when, so it is named instead of a season: "הבנתי שהאירוע של שבועות בבוקר."
+   if(se&&ti){CH.auto[n]=h&&!seasonOf(t)?`הבנתי שהאירוע של ${h.n} ${SAID.time[ti]}.`:`הבנתי ש${theKind()} ${dateWords(dateIn(t))||sx[1]}, ${SAID.time[ti]}.`;CH.a.push(sx[0]+', '+SAID.time[ti]);continue}
+   if(se||ti){const o=Q.when[1].filter(o=>se?seasonOf(o)===se:timeOf(o)===(ti==='morning'?'day':ti)).map(o=>sx?o.replace(SAID.season.mid[0],sx[0]):o);if(o.length&&o.length<Q.when[1].length)CH.qs[n]=[q[0],o,'when']}} // only the times that fit what they said
   return}}
 function seenNow(){if(!chatOpen()||CH.seen||!S.photo||S.capFor!==S.photo||!SEEN[S.capSet])return;CH.seen=S.capSet;if(CH.typing&&!CH.busy)autoFill()} // the reading came back while the studio is still "typing" the place question
 function setLayout(v){S.layout=v;if(v==='bar')S.pick.x.hibar=true;stash();keep()}
@@ -1373,6 +1386,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
 }
 // The customer's own request, split into its parts, each checked against what was chosen. A part we can't match goes to the representative (the request always reaches them in the order note).
 const WISH_LEAD=/^(?:ו?(?:גם|עוד|בנוסף|כמו כן)\s+|ו(?=[א-ת]{2})|and\s+|also\s+)/i, WISH_ASK=/^(?:אנחנו\s+|אני\s+)?(?:צריך|צריכים|צריכה|רוצים|רוצה|נשמח\s+ל?|חשוב\s+(?:לנו\s+)?(?:ש(?:יהיה|יהיו)\s+)?|בבקשה\s+|please\s+|we\s+(?:need|want)\s+|i\s+(?:need|want)\s+)/i;
+const WISH_WHO=/אורח|אנשים|מוזמנ|ילדים|תינוק|מבוגר|קשיש|זקנ|סבא|סבתא|הורים|נכה|נכים|כיסא גלגלים|כסא גלגלים|הליכון|נגישות|נגיש|guests|people|kids|children|elderly|old(?:er)? (?:people|guests)|wheelchair/i; // a part about who is coming, not a thing to bring
 const VAV_WORD=/^ו(?:רוד|ילון|ואז|יטרינ|ינטג|ייב|ידאו)/; // words that start with ו and are not "and"
 function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one
   const out=[];for(let p of String(t||'').split(/[,;\n]+|\.(?!\d)|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
@@ -1387,13 +1401,17 @@ function wishReplies(){
    [/שולחנות? בר|שולחנות? גבוה|כיסאות בר|כסאות בר|סטנדים/,()=>!!x.hibar||S.layout==='bar'],[/בר משקאות|(?:^|\s)בר(?:\s|$)(?!מצו)/,()=>!!x.bar],[/פינת (?:ישיבה|טרקלין)|לאונג|ספה|ספות/,()=>!!x.sofa],[/כורס/,()=>!!x.arm],
    [/שמשי|צל(?:\s|$)/,()=>!!x.umb||line(/^umb/)],[/מפה|מפות/,()=>!!S.add.cloth],[/מאוורר/,()=>line(/^fan/)],[/חימום|מחמם|תנור/,()=>line(/^heater/)],[/פח(?:ים)?(?:\s|$)/,()=>line(/^bin/)],[/מזנון/,()=>!!sp&&sp.lines.some(l=>l.group==='buffet')]];
   const ev=S.event||{},said=(fn,k)=>{const v=fn(unsaid(p0));return !!v&&v===ev[k]};let p0='';
-  return wishParts(S.note).map(p=>{p0=p;
+  const REP=': העברתי לנציג, והוא יחזור אליכם על זה.',r=wishParts(S.note).map(p=>{p0=p;
    if(CHANGE.test(p)||/^ו?לא\s/.test(p)){const n=/אורח|איש|אנשים|מוזמנ|guest|people|יגיעו|יהיו/i.test(p)?numOf(p):0;
-    if(n&&S.big)return `${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`;
-    if(n&&n===S.guests)return `${p}: עדכנתי ל-${n} אורחים.`;
-    if(said(settingOf,'setting')||said(foodOf,'food')||said(timeOf,'time')||said(seasonOf,'season'))return `${p}: עדכנתי את זה באירוע.`}
+    if(n&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};
+    if(n&&n===S.guests)return {t:`${p}: עדכנתי ל-${n} אורחים.`};
+    if(said(settingOf,'setting')||said(foodOf,'food')||said(timeOf,'time')||said(seasonOf,'season'))return {t:`${p}: עדכנתי את זה באירוע.`}}
    const hit=CHECK.filter(([r])=>r.test(p)).concat(CHAIRS.filter(c=>P[c]&&P[c].n&&p.includes(P[c].n.split(' ')[0])).map(c=>[0,()=>S.pick.chair===c]));
-   return hit.length&&hit.every(([,f])=>f())?`${p}: נכנס למפרט.`:`${p}: העברתי לנציג, והוא יחזור אליכם על זה.`})}
+   return hit.length&&hit.every(([,f])=>f())?{t:`${p}: נכנס למפרט.`}:{p,rep:true,why:!hit.length&&WISH_WHO.test(p)}});
+  // "הרבה אורחים מבוגרים, חשוב כיסאות נוחים" is one request: a part that only says who is coming is the reason for the part next to it, so the two are one line to the representative.
+  // Separate items ("בר משקאות, תאורה צבעונית") keep a line each.
+  const out=[];for(const x of r){const l=out[out.length-1];if(x.rep&&l&&l.rep&&(x.why||l.why)){l.p+=', '+x.p;l.why=false;continue}out.push(x)}
+  return out.map(x=>x.rep?x.p+REP:x.t)}
 function finishChat(d){
   const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true; // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';S.clothMine=false;S.xMine={};S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
