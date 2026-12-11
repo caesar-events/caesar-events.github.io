@@ -143,7 +143,7 @@
         // comes with its cloth: nothing extra to order
       } else if (input.cloth || (R.cloth_needed || []).includes(table)) {
         // cloth: true when the customer turned cloths on, 'style' when the chosen style brings them
-        add('tablecloth', tables, input.cloth === 'style' ? 'מפה לכל שולחן, לפי הסגנון שנבחר' : input.cloth ? 'מפה לכל שולחן, לבקשת הלקוח' : 'השולחן הזה יוצא עם מפה', 'cloth', { pictured: true });
+        add('tablecloth', tables, input.cloth === 'style' ? 'מפה לכל שולחן, לפי הסגנון שבחרתם' : input.cloth ? 'מפה לכל שולחן, לבקשת הלקוח' : 'השולחן הזה יוצא עם מפה', 'cloth', { pictured: true });
       }
     }
 
