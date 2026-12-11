@@ -52,16 +52,16 @@ await t('anything else is refused', async () => {
   for (const x of [undefined, null, 42, {}, '', 'v2', 'v2.a.b.c', 'v3.' + uid + '.1797000000.' + 'a'.repeat(40), 'x'.repeat(121), uid])
     assert.equal(await T.whoIs(x, now), null, String(x));
 });
-await t('api still issues the old format until rollout step 2, and the old ticket it issues is the same as before', async () => {
-  assert.equal(ISSUE_V2, false);
+await t('since rollout step 2 api issues a v2 ticket, and whoIs reads it', async () => {
+  assert.equal(ISSUE_V2, true);
   const tk = await T.issue(uid, now);
-  assert.equal(tk, await T.makeOld(uid));
-  assert.match(tk, /^[0-9a-f-]{36}\.[0-9a-f]{40}$/);
+  assert.match(tk, /^v2\./);
   assert.equal(await T.whoIs(tk, now), uid);
 });
-await t('the old ticket matches what api issued before this change (uid + "." + HMAC("user:" + uid), 40 hex)', async () => {
+await t('the old ticket, still accepted until OLD_TICKETS_UNTIL, matches what api issued before (uid + "." + HMAC("user:" + uid), 40 hex)', async () => {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('test-service-key'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('user:' + uid)))).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
-  assert.equal(await T.issue(uid, now), uid + '.' + sig);
+  assert.equal(await T.makeOld(uid), uid + '.' + sig);
+  assert.equal(await T.whoIs(uid + '.' + sig, now), uid);
 });
 console.log(`${n} ticket tests passed`);
