@@ -1,6 +1,6 @@
 // Checks the engine across every event type, 10-101 guests, seasons and layouts, then against the CEO kits.
 // Run: node tools/sweep.js $PWD
-const path=process.argv[2];const E=require(path+'/engine.js');const R=require(path+'/rules.json');E.use(R,require(path+'/catalog.json'));
+const path=process.argv[2];const E=require(path+'/engine/engine.js');const R=require(path+'/engine/rules.json');E.use(R,require(path+'/engine/catalog.json'));
 const kinds=Object.keys(R.kind_profile);const conds=[
  {food:'buffet',season:'summer',time:'day',setting:'outdoor'},{food:'served',season:'winter',time:'evening',setting:'outdoor'},
  {food:'light',season:'mid',time:'evening',setting:'indoor'},{food:'none',setting:'both',season:'summer',time:'evening'},{}];

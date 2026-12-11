@@ -1,8 +1,8 @@
 // Run: node tests/engine.test.js   (no dependencies)
 const assert = require('assert');
 const path = require('path');
-const E = require(path.join(__dirname, '..', 'engine.js'));
-E.use(require('../rules.json'), require('../catalog.json'));
+const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
+E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
 const qty = (o, id) => (o.lines.find(l => l.id === id) || { qty: 0 }).qty;
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 
@@ -74,7 +74,7 @@ t('no floor for the sofa', () => {
   assert.equal(qty(o, 'sofam'), 0); assert.ok(o.removed.some(r => r.id === 'sofam'));
 });
 t('every line has a name, a group and a picture or a page', () => {
-  for (const k of Object.keys(require('../rules.json').kind_profile)) {
+  for (const k of Object.keys(require('../engine/rules.json').kind_profile)) {
     const o = E.compute({ guests: 100, event: { kind: k, food: 'buffet', season: 'summer', setting: 'both' }, tableware: 'yes' });
     for (const l of o.lines) { assert.ok(l.name && l.group, l.id); assert.ok(l.img || l.source_url, l.id); assert.ok(l.qty > 0 && Number.isInteger(l.qty), l.id); }
   }

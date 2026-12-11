@@ -1,5 +1,6 @@
 // Caesar quantity engine. Pure: event in, full equipment list out. Every number comes from rules.json
 // (the CEO's questionnaire); names and photos come from catalog.json. Contract: contract.md in the project files.
+// Folder engine/: this file, rules.json (every number) and catalog.json (names, photos). Loaded by index.html as engine/engine.js; tests require it from tests/.
 (function (root) {
   'use strict';
   let RULES = null, CAT = null, loading = null;

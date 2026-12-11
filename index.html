@@ -536,7 +536,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-label="פרטים"></div></div>
   </div>
 </div>
-<script src="engine.js"></script>
+<script src="engine/engine.js"></script>
 <script src="spec.js"></script>
 <script src="viz.js"></script>
 <script src="order-send.js"></script>
@@ -666,8 +666,8 @@ const plan=()=>S.photo?S.plan:SAMPLE;
 const cap=()=>(S.photo&&!S.made)||VZ.on?MAXG:plan()?Math.min(MAXG,plan().cap):FALLBACK_MAX; // before the photo is read, any number can be asked for
 const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
 const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in the customer's photo
-// Quantities follow Caesar's rules (engine.js + rules.json, from the CEO's questionnaire). Until they load, the old rule stands.
-let ENG_OK=false;if(window.CaesarEngine)CaesarEngine.load().then(()=>{ENG_OK=true;if(typeof keep==='function'&&S.scr==='guests')keep()}).catch(()=>{});
+// Quantities follow Caesar's rules (engine/engine.js + engine/rules.json, from the CEO's questionnaire). Until they load, the old rule stands.
+let ENG_OK=false;if(window.CaesarEngine)CaesarEngine.load('engine/').then(()=>{ENG_OK=true;if(typeof keep==='function'&&S.scr==='guests')keep()}).catch(()=>{});
 const clothIn=()=>S.add.cloth?(S.clothMine?true:'style'):false; // cloths the customer turned on, or the style's own
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
   if(!ENG_OK)return null;const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
