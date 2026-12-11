@@ -1,11 +1,11 @@
 // Refresh rules.json from the CEO's questionnaire answers (the `answers` JSON of the brief row labelled "ceo").
-// Usage: node tools/rules-from-brief.mjs answers.json [rules.json]
+// Usage: node tools/rules-from-brief.mjs answers.json [engine/rules.json]
 // Only numbers the CEO actually wrote are taken; everything he left empty keeps its current value.
 // Prints every change so a person can check it before committing.
 import fs from 'node:fs';
 
-const [, , answersPath, rulesPath = new URL('../rules.json', import.meta.url).pathname] = process.argv;
-if (!answersPath) { console.error('usage: node tools/rules-from-brief.mjs answers.json [rules.json]'); process.exit(1); }
+const [, , answersPath, rulesPath = new URL('../engine/rules.json', import.meta.url).pathname] = process.argv;
+if (!answersPath) { console.error('usage: node tools/rules-from-brief.mjs answers.json [engine/rules.json]'); process.exit(1); }
 const A = JSON.parse(fs.readFileSync(answersPath, 'utf8'));
 const R = JSON.parse(fs.readFileSync(rulesPath, 'utf8'));
 const changes = [];

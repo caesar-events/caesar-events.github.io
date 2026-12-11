@@ -144,8 +144,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   }
   ok('change of mind: latest answer wins');}
  // 6c. A holiday: one question about which holiday (only when the answer did not name it), and it reaches the engine and the spec
- {const R=path.join(__dirname,'..'),hasEng=fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'));
-  const E=hasEng&&require(path.join(R,'engine.js')),SP=hasEng&&require(path.join(R,'spec.js'));if(hasEng)E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));
+ {const R=path.join(__dirname,'..'),hasEng=fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec.js'));
+  const E=hasEng&&require(path.join(R,'engine','engine.js')),SP=hasEng&&require(path.join(R,'spec.js'));if(hasEng)E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
   const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
   for(const [kind,pick,when,id,name,season,asked] of [
    ['חג','חנוכה','בערב','hanukkah','חנוכה','winter',true],
@@ -226,8 +226,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   ok('already answered: not asked twice');}
  // 6g. Every tapped answer lands in a field the quantity engine actually reads, with a value the engine knows
  {const R=path.join(__dirname,'..');
-  if(fs.existsSync(path.join(R,'engine.js'))){
-   const eng=fs.readFileSync(path.join(R,'engine.js'),'utf8'),rules=require(path.join(R,'rules.json'));
+  if(fs.existsSync(path.join(R,'engine','engine.js'))){
+   const eng=fs.readFileSync(path.join(R,'engine','engine.js'),'utf8'),rules=require(path.join(R,'engine','rules.json'));
    const F=new Set([...eng.matchAll(/\bev\.([a-z_]+)/g)].map(m=>m[1]).filter(k=>!['qty','reason'].includes(k)));
    const V={};(function w(o){if(Array.isArray(o))o.forEach(w);else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){if(k==='when')for(const [f,l] of Object.entries(v)){F.add(f);(V[f]=V[f]||new Set());l.forEach(x=>x&&V[f].add(x))}else w(v)}})(rules);
    const h=run('',()=>null),X=s=>vm.runInContext(s,h.ctx),Qs=X('Q');
@@ -245,7 +245,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    ok('every answer lands in an engine field: '+[...F].sort().join(', '));}}
 
  // 6h. Styles for a company event: the business styles come first, and they reach the engine (buffet, bar) and the spec
- {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine.js')),SP=require(path.join(R,'spec.js'));E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));
+ {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine','engine.js')),SP=require(path.join(R,'spec.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
   const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-napblk',table:'tb-round',extras:[],cloth:true,layout:'rows',style:'',wish:'',profile:{},reason:'r'};
   for(const [kind,buttons] of [['אירוע חברה',['עסקי נקי','מודרני','קלאסי','כפרי']],['כנס עובדים בחברה',['עסקי נקי','מודרני','קלאסי','כפרי']],['יום הולדת',['יווני','בוהו שיק','כפרי','קלאסי']]]){
    const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=60;h.ctx.openChat();await idle(h);
@@ -265,7 +265,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const b of ['עסקי נקי','מודרני'])assert.ok(byStyleOk(b),b);
   const E2=E.compute({guests:60,event:{kind:'company',style:'מודרני',food:'buffet',setting:'indoor',season:'summer',time:'evening',layout:'rows'},table:'tb-x',chair:'ch-napblk',cloth:false,tableware:'ask',off:[],want:[]});
   assert.ok(E2.lines.some(l=>l.id==='buffet-wash-white')&&E2.lines.some(l=>l.id==='bar-white'),'engine: modern style buffet and bar');
-  function byStyleOk(b){const r=require(path.join(R,'rules.json'));return Object.keys(r.buffet_by_style).some(w=>w!=='default'&&b.includes(w))&&Object.keys(r.bar_by_style).some(w=>w!=='default'&&b.includes(w))}
+  function byStyleOk(b){const r=require(path.join(R,'engine','rules.json'));return Object.keys(r.buffet_by_style).some(w=>w!=='default'&&b.includes(w))&&Object.keys(r.bar_by_style).some(w=>w!=='default'&&b.includes(w))}
   ok('company styles: business first, engine and spec');}
  // 6i. UX round 4: a reception that is mostly standing, seating said in earlier words, a typed date, and an answer for each part of the customer's request
  {const so=vm.runInContext('seatingOf',c.ctx);
@@ -316,8 +316,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   ok('request split on "ו", honest "in the spec", changes of mind, date said back');}
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
- if(fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){
-  const E=require(path.join(R,'engine.js'));E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));const SP=require(path.join(R,'spec.js'));
+ if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){
+  const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));const SP=require(path.join(R,'spec.js'));
   const WHEN={'קיץ, ביום':['summer','day'],'קיץ, בערב':['summer','evening'],'חורף, ביום':['winter','day'],'חורף, בערב':['winter','evening'],'אביב, בבוקר':['mid','morning']};
   const PLACE={'בחוץ, בחצר או בגינה':'outdoor','בפנים':'indoor','גם וגם':'both','photo:outdoor':'outdoor','photo:indoor':'indoor'};
   const FOOD={'מזנון':'buffet','הגשה לשולחנות':'served','רק כיבוד קל':'light'};

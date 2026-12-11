@@ -2,9 +2,9 @@
 // The event picture gets the engine's full list and the right number of guests at each table.
 const assert = require('assert');
 const path = require('path');
-const E = require(path.join(__dirname, '..', 'engine.js'));
+const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
 const V = require(path.join(__dirname, '..', 'viz.js'));
-E.use(require('../rules.json'), require('../catalog.json'));
+E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const ev = (kind, extra) => Object.assign({ kind, season: 'summer', time: 'evening', setting: 'outdoor', food: 'buffet', style: 'כפרי' }, extra || {});
 
