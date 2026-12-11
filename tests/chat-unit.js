@@ -362,6 +362,81 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(log.includes('<span class="vh">קיסר: </span>איזה אירוע אתם מתכננים?')&&log.includes('<span class="vh">אתם: </span>יום הולדת'),'each bubble says who speaks');
   assert.ok(!/dots/.test(log),'the typing dots are not part of the log');
   ok('chat a11y: frame once, polite log of additions, speakers, focus kept');}
+ // 6m. A chat closed midway (✕ or Esc) picks up where it stopped, with the earlier answers in view and focus on the first answer
+ {const h=run('?live=1&chat=script',()=>null),E=h.els,C=()=>h.ctx.CH;let active=null;const btn={focus(){active=btn}};E.chctl.querySelector=()=>btn;E.sheetBody.focus=()=>{active=E.sheetBody};
+  const shut=()=>{if(!C().busy)C().run=0;E.sheet.classList.remove('open');E.sheetBody.classList.remove('full')};h.ctx.closeSheet=shut;
+  h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('קיץ, בערב');await idle(h);
+  const at=C().a.length,q=C().qs[at][0];shut();active=null;E.chat.innerHTML=''; // the new frame has an empty log
+  h.ctx.openChat();await idle(h);await wait(20);
+  assert.equal(C().a.length,at,'the answers are kept');assert.equal(C().qs[C().a.length][0],q,'the same question is asked');
+  assert.ok(E.chat.innerHTML.includes('יום הולדת')&&E.chat.innerHTML.includes('קיץ, בערב'),'the earlier answers are in view');
+  assert.equal(E.chat.innerHTML.split('איזה אירוע אתם מתכננים?').length,2,'the first question is shown once, not asked again');
+  assert.ok(E.sheet.classList.contains('open')&&!C().typing,'open, with the question ready');assert.equal(active,btn,'focus on the first answer of the current question');
+  // a finished chat ("להתאים מחדש") starts over
+  C().fin=true;shut();h.ctx.openChat();await idle(h);assert.equal(C().a.length,0,'a finished chat starts over');
+  // another photo starts over
+  await h.ctx.answer('ברית');await idle(h);shut();h.ctx.S.photo='blob:other';h.ctx.openChat();await idle(h);assert.equal(C().a.length,0,'another photo starts over');}
+ {// AI mode, closed while the AI was thinking of its next question: the last answer is asked again
+  const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  const h=run('?live=1&chatfn=advise-next',stub),C=()=>h.ctx.CH;h.ctx.closeSheet=()=>{if(!C().busy)C().run=0;h.els.sheet.classList.remove('open');h.els.sheetBody.classList.remove('full')};
+  h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+  for(const a of ['ברית','קיץ, בבוקר','בחוץ, בחצר או בגינה','מזנון','כפרי']){if(C().qs[C().a.length][2]==='ai')break;await h.ctx.answer(a);await idle(h)}
+  assert.equal(C().qs[C().a.length][2],'ai','the AI asked its question');
+  C().qs.pop();const was=C().a.length;h.ctx.closeSheet(); // as if closed before the AI's question arrived
+  h.ctx.openChat();await idle(h);
+  assert.ok(C().a.length<was&&C().a.length>0,'the last answer is taken back');assert.ok(C().qs[C().a.length],'a question is ready to answer again');
+  assert.ok(h.els.chat.innerHTML.includes('ברית'),'earlier answers still in view');
+  await h.ctx.answer('כפרי');await idle(h);assert.equal(C().qs[C().a.length][2],'ai','answering again brings the AI question');}
+ ok('chat closed midway picks up where it stopped');
+ // 6n. A price, delivery or "a person please" message at a fixed question: the chat never guesses, says a representative will answer,
+ // asks its own question again, and the question reaches the representative with the order's note. Empty, emoji-only and "לא יודע" are asked again too.
+ for(const mode of ['script','ai']){
+  const stub=mode==='ai'?b=>b.chat&&!b.finish&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'}:null:()=>null;
+  const h=run(mode==='ai'?'?live=1&chatfn=advise-next':'?live=1&chat=script',stub),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];
+  h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+  await h.ctx.answer('אפשר לדבר עם נציג?');await idle(h);
+  assert.equal(next()[2],'kind',mode+': the kind question is asked again');assert.ok(h.els.chat.innerHTML.includes('נציג יחזור אליכם'),mode+': says a representative will call');
+  await h.ctx.answer('חתונה קטנה');await idle(h);
+  await h.ctx.answer('כמה זה עולה בערך?');await idle(h);
+  assert.equal(next()[2],'when',mode+': the when question is asked again after a price question');
+  assert.ok(h.els.chat.innerHTML.includes('את המחיר תקבלו מנציג'),mode+': no price is guessed, a representative gives it');
+  assert.equal(h.els.chat.innerHTML.split('מתי האירוע?').length,3,mode+': the when question shows twice (asked, then asked again)');
+  await h.ctx.answer('👍');await idle(h);assert.equal(next()[2],'when',mode+': an emoji alone is asked again');assert.ok(h.els.chat.innerHTML.includes('לא הבנתי'),mode+': says it did not understand');
+  await h.ctx.answer('קיץ בערב, ומתי אתם יכולים להביא?');await idle(h); // answers the question and asks about delivery: the answer stands, with the reply after it
+  assert.notEqual(next()[2],'when',mode+': an answer with a delivery question moves on');assert.ok(h.els.chat.innerHTML.includes('את מועד ההובלה ואת הזמינות יאשר לכם נציג'),mode+': delivery goes to the representative');
+  for(let i=0;i<12&&next();i++){const q=next();await h.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):q[1][0]);await idle(h)}
+  const S=h.ctx.S;assert.ok(S.event,mode+': the chat finished');assert.equal(S.event.kind,'wedding');assert.equal(S.event.season,'summer');assert.equal(S.event.time,'evening');
+  assert.ok(S.note.includes('אפשר לדבר עם נציג?')&&S.note.includes('כמה זה עולה בערך?')&&S.note.includes('מתי אתם יכולים להביא'),mode+': the questions reach the representative in the note: '+S.note);
+  assert.ok(!S.note.includes('👍'),mode+': an emoji is not sent on');
+  const done=plain(C().done||[]);assert.ok(done.some(x=>/כמה זה עולה בערך\?: העברתי לנציג, והוא ייתן לכם הצעת מחיר\./.test(x)),mode+': the price question is listed as passed on: '+done.join(' | '));
+ }
+ {const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+  await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('לא יודע עדיין');await idle(h);
+  assert.equal(next()[2],'when','"לא יודע" is asked again once');assert.ok(h.els.chat.innerHTML.includes('בחרו את מה שהכי קרוב'),'with a hint to pick the closest');
+  await h.ctx.answer('לא יודע עדיין');await idle(h);assert.notEqual(next()[2],'when','the second "לא יודע" stands');
+  await h.ctx.answer('כמה עולה?');await idle(h);await h.ctx.answer('כמה עולה?');await idle(h);await h.ctx.answer('כמה עולה?');await idle(h);
+  assert.equal(C().qs.filter(q=>q[2]==='side').length,3,'a question is asked again twice at most, then the answer stands');
+}
+ ok('price, delivery and "a person please" go to the representative, and the question is asked again');
+ // 6o. Messy customers read right: typos, a correction inside one answer, both places named, a date in words, a guest count typed in an answer, English only
+ {const go=async(first,ans,guests)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=guests||40;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(first);await idle(h);const used={};
+   for(let i=0;i<12&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):ans[t]&&!used[t]?ans[t]:next()[1][0]);used[t]=1;await idle(h)}
+   return h};
+  let h=await go('יומלדת חמישים לאבא',{});assert.equal(h.ctx.S.event.kind,'birthday','"יומלדת" is a birthday');
+  h=await go('חינה',{place:'בחוץ, לא רגע, בפנים'});assert.equal(h.ctx.S.event.setting,'indoor','the correction inside one answer wins');
+  h=await go('חינה',{place:'בחוץ, לא בפנים'});assert.equal(h.ctx.S.event.setting,'outdoor','"לא בפנים" says nothing for indoors');
+  h=await go('חינה',{place:'בחוץ ובפנים'});assert.equal(h.ctx.S.event.setting,'both','both places named');
+  h=await go('ברית בעשרים ושניים ביוני בבוקר',{});assert.equal(h.ctx.S.date.slice(5),'06-22','a date in words fills the date');assert.ok(h.els.chat.innerHTML.includes('ב-22 ביוני'),'and the chat says it');
+  h=await go('בר מצווה לבן שלי, נהיה בערך שמונים איש',{},40);assert.equal(h.ctx.S.guests,80,'a guest count typed in an answer takes over');assert.ok(h.els.chat.innerHTML.includes('הבנתי שיגיעו 80 אורחים'),'and the chat says so');
+  h=await go('יומולדת 40 לבעלי',{},30);assert.equal(h.ctx.S.guests,30,'an age is no guest count');
+  h=await go('מסיבת גיוס, יהיו בערך מאה וחמישים איש',{},40);assert.equal(h.ctx.S.guests,100);assert.equal(h.ctx.S.big,150,'more than 100 is a big event for the representative');
+  h=await go('birthday',{when:'summer evening',place:'outside in the yard',food:'buffet',seating:'everyone at tables',style:'rustic',wish:'a drinks bar'});
+  const ev=plain(h.ctx.S.event);assert.deepEqual([ev.kind,ev.season,ev.time,ev.setting,ev.food,ev.seating],['birthday','summer','evening','outdoor','buffet','full'],'an English-only customer is read');
+  assert.ok(plain(h.ctx.CH.done).some(x=>/a drinks bar: נכנס למפרט/.test(x)),'an English request is matched: '+plain(h.ctx.CH.done).join(' | '));
+  h=await go('אירוח משפחתי',{when:'קיץ, ביום',place:'בחוץ, בחצר או בגינה',wish:'בעצם בחורף ובפנים'});
+  assert.deepEqual([h.ctx.S.event.season,h.ctx.S.event.setting],['winter','indoor']);assert.ok(plain(h.ctx.CH.done).every(x=>/עדכנתי/.test(x)),'both parts of one correction say updated: '+plain(h.ctx.CH.done).join(' | '));}
+ ok('messy customers: typos, corrections, both places, a date in words, a typed guest count, English');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
