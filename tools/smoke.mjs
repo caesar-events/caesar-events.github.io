@@ -2,13 +2,13 @@
 //   sh tools/smoke.sh next                       all test copies + the test site (this commit on raw.githack.com)
 //   sh tools/smoke.sh live --only api            one live function, right after deploying it
 //   sh tools/smoke.sh live                       every live function + https://caesar-events.github.io/
-// Options: --only api,visualize   --site <url>   --no-site   --no-console
+// Options: --only api,visualize   --site <url>   --no-site   --no-console   --curl (automatic when HTTPS_PROXY is set)
 // It only reads: GET to each function, GET/HEAD to every file the page loads, and (when Playwright is installed)
 // one page load with every non-GET request blocked, so nothing is saved and no email goes out.
 // Needs Node 22+. Nothing to install; the console check runs only if Playwright and its Chromium are already there.
 // Results: ok, FAIL (exit code 1), warn (outside this deploy, exit code unchanged), skip (not checked here).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { execSync } from "node:child_process";
+import { execFile, execSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -70,7 +70,24 @@ export const modelRefs = (root = ROOT) => {
 
 const results = [];
 const report = (state, what, note = "") => { results.push(state); console.log(`${state.padEnd(4)} ${what}${note ? ": " + note : ""}`); };
-const timed = (url, opt = {}) => fetch(url, { redirect: "follow", signal: AbortSignal.timeout(20000), ...opt });
+// Node's own fetch ignores HTTPS_PROXY, so behind a proxy (some build machines and cloud sessions) every request fails.
+// There, and with --curl, each request goes through curl, which uses the proxy and its certificates as the machine does.
+const USE_CURL = process.argv.includes("--curl") || !!(process.env.HTTPS_PROXY || process.env.https_proxy);
+const curl = (args) => new Promise((ok) => execFile("curl", ["-sS", "-L", "--max-time", "20", ...args], { maxBuffer: 32 << 20 }, (e, out, err) => ok({ e, out: String(out), err: String(err || (e && e.message) || "") })));
+async function viaCurl(url, opt) {
+  if (opt.method === "HEAD" || opt.statusOnly) { // only the answer's number is needed: no body is kept
+    const r = await curl([...(opt.method === "HEAD" ? ["-I"] : []), "-o", "/dev/null", "-w", "%{http_code}", String(url)]);
+    const status = Number(r.out.trim().slice(-3));
+    if (!status) throw new Error(r.err.trim().split("\n").pop() || "curl failed");
+    return { status, ok: status >= 200 && status < 300, json: async () => null, text: async () => "" };
+  }
+  const r = await curl(["-w", "\n%{http_code}", String(url)]);
+  const cut = r.out.lastIndexOf("\n"), status = Number(r.out.slice(cut + 1));
+  if (!status) throw new Error(r.err.trim().split("\n").pop() || "curl failed");
+  const body = r.out.slice(0, cut);
+  return { status, ok: status >= 200 && status < 300, json: async () => JSON.parse(body), text: async () => body };
+}
+const timed = (url, opt = {}) => USE_CURL ? viaCurl(url, opt) : fetch(url, { redirect: "follow", signal: AbortSignal.timeout(20000), ...opt });
 
 async function checkFunction(target, name) {
   const fn = target === "next" ? name + "-next" : name;
@@ -88,7 +105,7 @@ async function checkFunction(target, name) {
 async function status(url) {
   try {
     let r = await timed(url, { method: "HEAD" });
-    if (r.status === 405 || r.status === 501 || r.status === 403) r = await timed(url); // some CDNs refuse HEAD
+    if (r.status === 405 || r.status === 501 || r.status === 403) r = await timed(url, { statusOnly: true }); // some CDNs refuse HEAD
     return r.status;
   } catch (e) { return String(e.message || e).slice(0, 60); }
 }
@@ -153,7 +170,7 @@ async function checkConsole(site) {
 async function main(argv) {
   const target = argv[0];
   if (target !== "next" && target !== "live") {
-    console.log("usage: sh tools/smoke.sh next|live [--only api,visualize] [--site <url>] [--no-site] [--no-console]");
+    console.log("usage: sh tools/smoke.sh next|live [--only api,visualize] [--site <url>] [--no-site] [--no-console] [--curl]");
     process.exit(2);
   }
   const opt = (k) => { const i = argv.indexOf(k); return i > 0 ? argv[i + 1] : undefined; };
