@@ -22,6 +22,7 @@ export type Spec = {
   style: string | null; layout: string; note: string; lines: Line[]; viz: string;
   customer: { email: string; phone: string; verified?: boolean; name?: string }; // verified: the customer proved the address is theirs; name: optional, as typed at sign-up
   userId?: string;                                      // the customer's id: pictures are kept in viz/<userId>/
+  vizLegacy?: boolean;                                  // an order saved before pictures had folders: its picture may be at viz/<viz>.jpg
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   holiday?: string;                                     // which holiday, when the event is a holiday meal (e.g. "פסח"), from the chat
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
@@ -54,8 +55,9 @@ export interface Deps {
   env: (k: string) => string | undefined;
   fetch: typeof fetch;
   log: (orderId: string, r: Result) => Promise<void>;
-  vizFile: (viz: string, owner?: string) => Promise<Uint8Array | null>; // owner: the customer's id, whose folder holds the picture
-  vizLink: (viz: string, owner?: string) => Promise<string>;
+  // owner: the customer's id, whose folder holds the picture; legacy: an order saved before pictures had folders may look at the old place too
+  vizFile: (viz: string, owner?: string, legacy?: boolean) => Promise<Uint8Array | null>;
+  vizLink: (viz: string, owner?: string, legacy?: boolean) => Promise<string>;
   setCrmRef: (orderId: string, ref: string) => Promise<void>;
   sleep?: (ms: number) => Promise<void>;
   allow?: (email: string) => boolean;                   // the test server mails only addresses on its own list; others are logged, not sent
@@ -298,11 +300,11 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
   let attachments: Record<string, string>[] = [], picture = "";
   if (s.viz && (want("rep_mail") || want("customer_mail"))) {
     try {
-      let f = await d.vizFile(s.viz, s.userId);
+      let f = await d.vizFile(s.viz, s.userId, s.vizLegacy);
       // the picture is saved in the background right after the phone gets it, so a very quick send can come first
-      if (!f) { await (d.sleep || ((ms) => new Promise((res) => setTimeout(res, ms))))(2000); f = await d.vizFile(s.viz, s.userId); }
+      if (!f) { await (d.sleep || ((ms) => new Promise((res) => setTimeout(res, ms))))(2000); f = await d.vizFile(s.viz, s.userId, s.vizLegacy); }
       if (f) attachments = [{ filename: "caesar-event.jpg", content: b64(f) }];
-      picture = await d.vizLink(s.viz, s.userId);
+      picture = await d.vizLink(s.viz, s.userId, s.vizLegacy);
     } catch { /* the mail goes without the picture */ }
   }
   const reps = repList(d.env("REP_EMAIL")).filter((a) => !d.allow || d.allow(a));
