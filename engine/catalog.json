@@ -6,7 +6,7 @@
    "id": "tb-oak",
    "group": "tables",
    "name": "שולחן עץ אלון ענק",
-   "img": "f-oak-sun.webp",
+   "img": "assets/products/f-oak-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -14,7 +14,7 @@
    "id": "tb-x",
    "group": "tables",
    "name": "שולחן אלון רגלי איקס שחור",
-   "img": "f-xt-sun.webp",
+   "img": "assets/products/f-xt-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -22,7 +22,7 @@
    "id": "tb-knight",
    "group": "tables",
    "name": "שולחן אלון פראי רגלי אבירים",
-   "img": "f-knight-sun.webp",
+   "img": "assets/products/f-knight-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -30,7 +30,7 @@
    "id": "tb-oval",
    "group": "tables",
    "name": "שולחן עץ אובלי מתקפל",
-   "img": "f-oval-sun.webp",
+   "img": "assets/products/f-oval-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -38,7 +38,7 @@
    "id": "tb-round",
    "group": "tables",
    "name": "שולחן עגול 1.6 מ' עם מפה",
-   "img": "f-round-sun.webp",
+   "img": "assets/products/f-round-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -46,7 +46,7 @@
    "id": "ch-byron",
    "group": "seating",
    "name": "כיסא ביירון מושב שמנת",
-   "img": "f-byron-q-sun.webp",
+   "img": "assets/products/f-byron-q-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -54,7 +54,7 @@
    "id": "ch-zigi",
    "group": "seating",
    "name": "כיסא מתקפל זיגי",
-   "img": "f-zigi-q-sun.webp",
+   "img": "assets/products/f-zigi-q-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -62,7 +62,7 @@
    "id": "ch-rio",
    "group": "seating",
    "name": "כיסא ריו",
-   "img": "f-rio-q-sun.webp",
+   "img": "assets/products/f-rio-q-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -70,7 +70,7 @@
    "id": "ch-louis",
    "group": "seating",
    "name": "כיסא לואי פשתן שמנת",
-   "img": "f-louis-q-sun.webp",
+   "img": "assets/products/f-louis-q-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -78,7 +78,7 @@
    "id": "ch-nap",
    "group": "seating",
    "name": "כיסא נפוליאון לבן",
-   "img": "f-nap-q-sun.webp",
+   "img": "assets/products/f-nap-q-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -86,7 +86,7 @@
    "id": "ch-napgold",
    "group": "seating",
    "name": "כיסא נפוליאון זהב",
-   "img": "f-napgold-q-sun.webp",
+   "img": "assets/products/f-napgold-q-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -94,7 +94,7 @@
    "id": "ch-napwal",
    "group": "seating",
    "name": "כיסא נפוליאון עץ אגוז",
-   "img": "f-napwal-q-sun.webp",
+   "img": "assets/products/f-napwal-q-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -102,7 +102,7 @@
    "id": "ch-napblk",
    "group": "seating",
    "name": "כיסא נפוליאון שחור",
-   "img": "f-napblk-q-sun.webp",
+   "img": "assets/products/f-napblk-q-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -110,7 +110,7 @@
    "id": "sofa",
    "group": "lounge",
    "name": "ספה מודולרית מייזי שמנת",
-   "img": "f-sofa-sun.webp",
+   "img": "assets/products/f-sofa-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -118,7 +118,7 @@
    "id": "sofam",
    "group": "lounge",
    "name": "ספת מיס M תלת בוקלה שמנת",
-   "img": "f-sofam-sun.webp",
+   "img": "assets/products/f-sofam-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -126,7 +126,7 @@
    "id": "arm",
    "group": "lounge",
    "name": "זוג כורסאות מיס M בוקלה חום",
-   "img": "f-arm-sun.webp",
+   "img": "assets/products/f-arm-sun.webp",
    "in_app": true,
    "pictured": true,
    "unit": "זוגות"
@@ -135,7 +135,7 @@
    "id": "coffee",
    "group": "lounge",
    "name": "זוג שולחנות סלוני טיק",
-   "img": "f-coffee-sun.webp",
+   "img": "assets/products/f-coffee-sun.webp",
    "in_app": true,
    "pictured": true,
    "unit": "זוגות"
@@ -144,7 +144,7 @@
    "id": "pouf",
    "group": "lounge",
    "name": "זוג הדומים קטיפה אפור",
-   "img": "f-pouf-sun.webp",
+   "img": "assets/products/f-pouf-sun.webp",
    "in_app": true,
    "pictured": true,
    "unit": "זוגות"
@@ -153,7 +153,7 @@
    "id": "hibar",
    "group": "bar",
    "name": "שולחן בר מילאנו עם 2 כיסאות בר",
-   "img": "f-hibar-sun.webp",
+   "img": "assets/products/f-hibar-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -161,7 +161,7 @@
    "id": "bar",
    "group": "bar",
    "name": "בר משקאות כפרי",
-   "img": "f-bar-sun.webp",
+   "img": "assets/products/f-bar-sun.webp",
    "in_app": true,
    "pictured": true,
    "source_url": "https://caesarevents.com/product/%d7%91%d7%a8-%d7%9e%d7%a9%d7%a7%d7%90%d7%95%d7%aa-%d7%9b%d7%a4%d7%a8%d7%99/"
@@ -170,7 +170,7 @@
    "id": "counter",
    "group": "service",
    "name": "קאונטר עץ אינדונזי",
-   "img": "f-counter-sun.webp",
+   "img": "assets/products/f-counter-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -178,7 +178,7 @@
    "id": "umb",
    "group": "comfort",
    "name": "שמשיה שמנת עם פרנזים",
-   "img": "f-umb-sun.webp",
+   "img": "assets/products/f-umb-sun.webp",
    "in_app": true,
    "pictured": true
   },
@@ -186,7 +186,7 @@
    "id": "bed",
    "group": "lounge",
    "name": "מיטת בריכה לבנה לונה",
-   "img": "f-bed-sun.webp",
+   "img": "assets/products/f-bed-sun.webp",
    "in_app": true,
    "pictured": true
   },
