@@ -496,3 +496,5 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 @container (max-width:16em){.hero.dark .hin{padding-inline:16px}}
 /* the swipe label on a very narrow screen keeps clear of the rounded end */
 @container (max-width:16em){.swipe .lab{padding-left:14px;padding-right:58px;font-size:min(15px,8.5cqi)}}
+/* the guest slider may shrink instead of pushing its numbers off the screen */
+.slide input{min-width:0}
