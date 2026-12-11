@@ -303,8 +303,12 @@ async function order(b: Record<string, unknown>, source: string) {
   const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const mine = await db.from("orders").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("created_at", dayAgo);
   if (mine.error || (mine.count ?? 0) >= (isNext ? ORDERS_PER_DAY_NEXT : ORDERS_PER_DAY)) return json({ error: "limit" }, 429);
-  const all = await db.from("orders").select("id", { count: "exact", head: true }).gte("created_at", dayAgo);
-  if (all.error || (all.count ?? 0) >= (isNext ? ORDERS_ALL_DAY_NEXT : ORDERS_ALL_DAY)) { console.error("orders: daily cap for everyone reached"); return json({ error: "limit" }, 429); }
+  // live and test orders share the table: each server counts only its own (test orders' notes start with TEST_NOTE),
+  // so test runs never use up the live day and live orders never block the test server
+  const day = () => db.from("orders").select("id", { count: "exact", head: true }).gte("created_at", dayAgo);
+  const [every, tests] = await Promise.all([day(), day().like("note", TEST_NOTE + "%")]);
+  const ownCount = isNext ? (tests.count ?? 0) : (every.count ?? 0) - (tests.count ?? 0);
+  if (every.error || tests.error || ownCount >= (isNext ? ORDERS_ALL_DAY_NEXT : ORDERS_ALL_DAY)) { console.error("orders: daily cap for everyone reached"); return json({ error: "limit" }, 429); }
   const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
   const guests = Math.round(Number(o.guests));
   if (!(guests >= MIN_GUESTS && guests <= (o.engine === 1 ? ENGINE_MAX_GUESTS : MAX_GUESTS))) return json({ error: "guests" }, 400);
