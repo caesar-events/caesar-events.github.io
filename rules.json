@@ -1,0 +1,171 @@
+{
+  "version": "2026-12-11-ceo-partial",
+  "source": "CEO spec questionnaire (brief, label ceo), answers saved 11.12.2026, not marked complete. Regenerate with tools/rules-from-brief.mjs.",
+  "seat_pct": {
+    "full": 100,
+    "mitzvah": 95,
+    "company": 80,
+    "reception": 70,
+    "home": 70
+  },
+  "kind_profile": {
+    "holiday": "full",
+    "wedding": "full",
+    "mitzvah": "mitzvah",
+    "company": "company",
+    "birthday": "company",
+    "enlist": "company",
+    "bachelorette": "company",
+    "toast": "reception",
+    "mimouna": "reception",
+    "family": "home",
+    "brit": "home",
+    "henna": "home",
+    "other": "home"
+  },
+  "kind_profile_assumed": true,
+  "spare_pct": 5,
+  "per_table_default": 10,
+  "per_table": {
+    "tb-oak": 10,
+    "tb-knight": 10,
+    "tb-x": 12,
+    "tb-oval": 10,
+    "tb-round": 10,
+    "tb-louis-160": 10,
+    "tb-louis-120": 6
+  },
+  "cloth_included": [
+    "tb-round"
+  ],
+  "cloth_needed": [
+    "tb-oval"
+  ],
+  "defaults": {
+    "table": "tb-oak",
+    "chair": "ch-byron"
+  },
+  "lounge_corner": {
+    "per": 20,
+    "basis": "alt",
+    "seats": 5,
+    "items": {
+      "sofam": 1,
+      "arm": 1,
+      "coffee": 1
+    }
+  },
+  "bar_table": {
+    "per": 10,
+    "basis": "alt",
+    "stools_per": 2.5,
+    "stools_included": 2,
+    "table": "hibar",
+    "stool": "barstool-cross"
+  },
+  "ratios": {
+    "buffet": {
+      "per": 10,
+      "basis": "guests",
+      "when": {
+        "food": [
+          "buffet"
+        ]
+      },
+      "light": 1
+    },
+    "bin": {
+      "per": 10,
+      "basis": "guests",
+      "at_least_one_per": [
+        "buffet",
+        "bar"
+      ]
+    },
+    "bar": {
+      "per": 20,
+      "basis": "guests",
+      "when": {
+        "food": [
+          "buffet",
+          "served",
+          "light",
+          ""
+        ]
+      }
+    },
+    "reception": {
+      "per_event": 1
+    },
+    "umb": {
+      "per": 5,
+      "basis": "guests",
+      "when": {
+        "setting": [
+          "outdoor",
+          "both"
+        ],
+        "time": [
+          "morning",
+          "day",
+          ""
+        ],
+        "season": [
+          "summer",
+          "mid",
+          ""
+        ]
+      }
+    },
+    "heater": {
+      "per": 5,
+      "basis": "guests",
+      "when": {
+        "setting": [
+          "outdoor",
+          "both"
+        ],
+        "season": [
+          "winter"
+        ]
+      }
+    },
+    "fan": {
+      "per": 5,
+      "basis": "guests",
+      "when": {
+        "season": [
+          "summer"
+        ]
+      }
+    }
+  },
+  "tableware": {
+    "plate": 2,
+    "fork": 2,
+    "knife": 1,
+    "cup": 2,
+    "napkin": 1
+  },
+  "buffet_by_style": {
+    "יווני": "buffet-greek",
+    "בוהו": "buffet-rustic-market",
+    "כפרי": "buffet-rustic-market",
+    "לבן": "buffet-classic-white",
+    "קלאסי": "buffet-classic-white",
+    "default": "buffet-wash-white"
+  },
+  "bar_by_style": {
+    "יווני": "bar-greek",
+    "בוהו": "bar",
+    "כפרי": "bar",
+    "לבן": "bar-white",
+    "קלאסי": "bar-white",
+    "default": "bar"
+  },
+  "pending": [
+    "בשאלון עדיין חסרות רשימות הציוד המלאות לכל סוג אירוע, כללי המפות ומינימום ההזמנה.",
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו עד שהמנכ\"ל יאשר."
+  ],
+  "dish_set_note": "המנכ\"ל פירט סט כלים: צלחת ראשונה, עיקרית וקינוח, מזלג, סכין וכפית. ביחסים כתב לפחות 2 צלחות, 2 מזלגות, סכין ו-2 כוסות לסועד."
+}
