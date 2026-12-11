@@ -1483,7 +1483,8 @@ function planPng(){return new Promise(res=>{const sp=seatPlan();if(!sp)return re
     im.onerror=()=>res(undefined);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sp.svg)}catch(e){res(undefined)}})}
 function specNow(o){
   const C=window.CaesarSpec,ctx={guests:S.guests,seats:SEATS,layout:S.layout||'',perBar:4,nameOf},eng=C&&engineOut();
-  const base={no:o&&o.no||'',dateText:o&&o.dateText||'',address:o&&o.addr||S.addr.trim(),areaName:AREAS[S.area]?AREAS[S.area][0]:'',guests:S.guests,
+  const base={no:o&&o.no||'',dateText:o&&o.dateText||(/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date.split('-').reverse().map(Number).join('.'):''), // the date the chat or the order screen filled, before the order is sent too
+    address:o&&o.addr||S.addr.trim(),areaName:AREAS[S.area]?AREAS[S.area][0]:'',guests:S.guests,
     eventType:S.event&&S.event.kind_name||'',style:S.style||'',note:(S.note||'').trim(),picture:VZ.img&&vizShown()?VZ.img:'',...eventFacts(S.event)};
   if(eng)return{...base,engine:true,...C.fromEngine(eng,{...ctx,picked:[S.pick.table,S.pick.chair].concat(S.add.cloth?['cloth']:[])})};
   return{...base,lines:C?C.annotate(lines(),ctx):lines()};
