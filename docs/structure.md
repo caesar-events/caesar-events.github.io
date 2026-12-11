@@ -61,7 +61,8 @@ docs/                 contract.md, crm.md, this file, deploy.md
 ## Order of PRs
 
 1. Docs only: this file, README in Hebrew and English, docs/deploy.md. No code touched.
-2. Small tidy: sql/ into supabase/sql/, tool pages into tools/preview/.
+2. Small tidy: sql/ into supabase/sql/, tool pages into tools/preview/, and the code of the `admin` and `brief`
+   functions (running on Supabase, not in git today) copied into supabase/functions/ as it runs now.
 3. engine/  4. spec/  5. viz/  6. assets/ and ui/  (each with short header comments on its main files)
 7. Later: split the script inside index.html into chat/ and ui/, owned by the chat and UI teams.
 
