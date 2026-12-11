@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>תצוגת הדפסה של המפרט ללקוח, A4</title>
+<style>body{font-family:Heebo,Arial,sans-serif;background:#bbb;margin:0;padding:12px}p{font-size:13px;margin:0 0 6px}
+.pg{position:relative;width:794px;margin:0 auto}iframe{border:0;background:#fff;display:block;width:794px;box-shadow:0 2px 10px #0004}
+.bw iframe{filter:grayscale(1)}.cut{position:absolute;inset-inline:0;border-top:2px dashed #c00;pointer-events:none}.cut span{position:absolute;inset-inline-end:4px;top:-18px;font-size:11px;color:#c00;background:#fff}</style></head>
+<body>
+<p>המפרט שהלקוח מוריד, כפי שיודפס על A4 (ההדפסה מוחלת על המסך; קו אדום = סוף עמוד). נתוני דוגמה. ?ref=commit&amp;bw=1&amp;screen=1</p>
+<div class="pg" id="pg"><iframe id="f" title="מפרט" height="1123"></iframe></div>
+<script>
+const q=new URLSearchParams(location.search),ref=q.get('ref')||'integration',base=`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`;
+if(q.get('bw')==='1')document.body.classList.add('bw');
+const s=document.createElement('script');s.src=base+'spec/spec.js';s.onload=()=>{const S=window.CaesarSpec;
+ const L=(id,qty,group,name,reason,o={})=>({id,qty,group,name,reason,...o});
+ const out={v:1,guests:40,lines:[L('tb-knight',4,'tables','שולחן אלון פראי רגלי אבירים','שולחן לכל 10 סועדים',{pictured:true}),L('ch-nap',42,'seating','כיסא נפוליאון שחור','כיסא לכל סועד ועוד 5%',{pictured:true}),
+  L('lounge',1,'lounge','ספה מודולרית מייזי שמנת','פינה לכל 20 אורחים שלא ליד שולחן',{unit:'פינות',pictured:true}),L('bar',1,'bar','בר משקאות כפרי','בר אחד עד 60 אורחים'),L('hibar',2,'bar','שולחן בר מילאנו עם 2 כיסאות בר','שולחן בר לכל 20 אורחים'),
+  L('buffet',2,'buffet','מזנון עץ אלון','מזנון לכל 20 אורחים'),L('fan',4,'comfort','מאוורר עומד','מאוורר לכל 10 אורחים בחוץ',{optional:true}),L('bin',4,'service','פח מעץ','פח לכל 10 אורחים'),
+  L('cloth',4,'textile','מפה לשולחן · שמנת','מפה לכל שולחן'),L('runner',4,'textile','ראנר פשתן','ראנר לכל שולחן',{optional:true}),L('plates',84,'tableware','צלחות','2 לכל סועד ועוד 5%',{optional:true}),L('forks',42,'tableware','מזלגות','מזלג לכל סועד ועוד 5%',{optional:true}),L('cups',84,'tableware','כוסות','2 לכל סועד ועוד 5%',{optional:true})],removed:[{id:'umb'}]};
+ const f=S.fromEngine(out,{guests:40,picked:['tb-knight','ch-nap'],nameOf:id=>({umb:'שמשייה'}[id]||id)});
+ let html=S.documentHTML({no:'K-1042',dateText:'שבת, 15.5.2027',address:'רחוב הים 12, הרצליה',areaName:'גוש דן והמרכז',guests:40,eventType:'יום הולדת',style:'עסקי נקי',whenText:'ערב',placeText:'בחוץ, בחצר',foodText:'מזנון',picture:base+'venue.jpg',note:'שולחנות עגולים, ושולחן אבירים ארוך במרכז, ותאורה צבעונית',...f});
+ if(q.get('screen')!=='1')html=html.replace('@media print{','@media all{').replace('</style>','html{background:#fff}body{margin:0!important;padding:12mm 13mm 14mm!important;max-width:none!important;width:794px}</style>');
+ const F=document.getElementById('f');F.srcdoc=html;F.onload=()=>{setTimeout(()=>{const h=F.contentDocument.documentElement.scrollHeight;F.height=h;const pg=document.getElementById('pg');if(q.get('screen')==='1')return;for(let y=45+1024;y<h;y+=1024){const c=document.createElement('div');c.className='cut';c.style.top=y+'px';c.innerHTML='<span>סוף עמוד</span>';pg.appendChild(c)}},700)}};
+document.head.appendChild(s);
+</script></body></html>

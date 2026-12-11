@@ -21,6 +21,6 @@ ${q.get('empty')==='1'?'R.orders={orders:[]};R.stats.stats.top=[];R.stats.stats.
 window.fetch=async(u,o)=>{const a=JSON.parse(o.body).action;await new Promise(r=>setTimeout(r,120));return new Response(JSON.stringify(R[a]||{}),{status:200,headers:{'Content-Type':'application/json'}})};
 addEventListener('DOMContentLoaded',()=>{if(${gate})return;setTimeout(async()=>{document.getElementById('code').value='preview-code';document.querySelector('#gate form').requestSubmit();await new Promise(r=>setTimeout(r,600));if(${tab})document.querySelectorAll('.tabs button')[${tab}].click()},50)});})();
 <\/script>`;
-fetch(base+'admin.html').then(r=>r.text()).then(t=>{document.getElementById('f').srcdoc=t.replace(/<head>/i,'<head>'+stub)});
+fetch(base+'admin.html').then(r=>r.text()).then(t=>{if(q.get('print')==='1'){t=t.split('@media print{').join('@media all{').replace('</style>','html{background:#fff!important}body{margin:0;padding:12mm 13mm 14mm;width:794px;box-sizing:border-box}</style>');const F=document.getElementById('f');F.width=794;if(q.get('bw')==='1')F.style.filter='grayscale(1)'}document.getElementById('f').srcdoc=t.replace(/<head>/i,'<head>'+stub)});
 </script>
 </body></html>
