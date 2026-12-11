@@ -1,0 +1,135 @@
+// Run: node tests/screens.test.js. What each screen shows: the page's own functions (stepbar, shot, the photo
+// screen, the offline strip), cut out of index.html and run against a small fake page, so a change that shows
+// or hides the wrong thing fails here. Background: a change once left the step bar showing on the home screen
+// (a "//" comment swallowed the line that hides it), and only a person caught it.
+const fs = require('fs'), assert = require('assert/strict');
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+// the source from `start` up to (not including) the first `end` after it
+const cut = (start, end) => { const i = html.indexOf(start); assert.ok(i >= 0, 'missing in index.html: ' + start); const j = html.indexOf(end, i + start.length); assert.ok(j > i, 'no end after ' + start + ': ' + end); return html.slice(i, j); };
+const line = re => { const m = html.match(re); assert.ok(m, 'missing in index.html: ' + re); return m[0]; };
+const esc = line(/const esc=t=>.*?;\n/), NI = line(/const NI=\{.*?\};\n/), noticeSrc = line(/const notice=.*?;\n/);
+
+// ---- the step bar -------------------------------------------------------------------------------------------
+const bar = () => ({ hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, children: [0, 1, 2, 3, 4].map(() => ({ on: false, classList: { toggle(c, v) { this.el.on = !!v; } } })) });
+const stepbarSrc = cut('const STEPS=', '\nconst GLYPH=');
+function stepper(extra = {}) {
+  const b = bar(); b.children.forEach(c => { c.classList.el = c; });
+  const S = { scr: 'home', back: '', advised: false };
+  const run = new Function('S', '$', 'chatOpen', stepbarSrc + '\nreturn stepbar;')(S, () => b, extra.chatOpen || (() => false));
+  return { b, S, go(scr, o = {}) { Object.assign(S, { scr }, o); run(); return b; } };
+}
+const lit = b => b.children.filter(c => c.on).length;
+
+t('the page starts with the step bar hidden', () => {
+  assert.ok(/<div class="stepbar" id="stepbar"[^>]*\shidden>/.test(html));
+});
+t('render() and every screen change run stepbar()', () => {
+  assert.ok(/function render\(\)\{[\s\S]*?stepbar\(\)\}/.test(cut('function render(){', '\nconst STEPS=')));
+});
+t('the step bar is hidden on the home screen and shows the step on each question screen', () => {
+  const s = stepper();
+  assert.equal(s.go('home').hidden, true, 'home');
+  for (const [scr, k] of [['photo', 1], ['guests', 2], ['join', 3], ['scan', 3], ['result', 4], ['checkout', 5], ['done', 5]]) {
+    const b = s.go(scr); assert.equal(b.hidden, false, scr + ' shows the bar');
+    assert.equal(b.attrs['aria-valuenow'], String(k), scr); assert.equal(b.attrs['aria-label'], 'שלב ' + k + ' מתוך 5', scr); assert.equal(lit(b), k, scr + ': ' + k + ' segments lit');
+  }
+});
+t('going back to the home screen hides the step bar again', () => {
+  const s = stepper(); s.go('photo'); s.go('result'); assert.equal(s.go('home').hidden, true, 'home after the result');
+  s.go('guests'); assert.equal(s.go('home').hidden, true, 'home after the guests');
+});
+t('a screen with no step (privacy, unknown) hides the step bar', () => {
+  const s = stepper(); s.go('photo'); assert.equal(s.go('nowhere').hidden, true);
+});
+t('sign-up just before sending counts as the last step', () => {
+  const s = stepper(); const b = s.go('join', { back: 'checkout' }); assert.equal(b.hidden, false); assert.equal(b.attrs['aria-valuenow'], '5'); assert.equal(lit(b), 5);
+});
+t('the step never goes back while the customer answers the questions', () => {
+  // sign-up is step 3; the event questions (the chat over the guests screen, or after it) must not drop back to 2
+  const s = stepper({ chatOpen: () => true }); s.go('join'); const b = s.go('guests');
+  assert.equal(b.hidden, false); assert.ok(+b.attrs['aria-valuenow'] >= 2, 'the guests screen shows a step');
+});
+
+// ---- the result screen's picture (shot('toggle') with a picture engine connected) ------------------------------
+const shotSrc = cut('function shot(mode){', '\n// Find where the floor ends');
+const baseImgSrc = line(/const baseImg=\(\)=>.*;\n/), panoOkSrc = line(/function panoOk\(\)\{.*\n/);
+function result(o = {}) {
+  const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
+  const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
+  const f = new Function('env', esc + NI + 'const ANN=new Set();' + noticeSrc +
+    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"";' +
+    baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
+  const h = f(env); return { h, env };
+}
+const has = (h, s) => h.includes(s), btn = (h, label) => new RegExp('<button[^>]*>(?:<svg[\\s\\S]*?</svg>)?' + label + '</button>').test(h);
+const PIC = { img: 'blob:x', key: 'now', id: 'v1' };
+
+t('before a picture: the photo waits in the picture frame with one button to make the picture', () => {
+  const { h } = result();
+  assert.ok(has(h, '<div class="shot vz"><img src="assets/venue.jpg"'), 'the sample photo in the frame');
+  assert.ok(btn(h, 'צור הדמיה לאירוע')); assert.ok(!has(h, 'vcmp') && !has(h, 'vpano') && !has(h, 'vwait'), 'no compare, no 360, no wait');
+  assert.ok(has(result({ S: { photo: 'blob:me' } }).h, '<img src="blob:me" alt="התמונה שלכם">'), "the customer's own photo when there is one");
+});
+t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
+  const { h } = result({ VZ: { busy: true, t0: Date.now() } });
+  assert.ok(has(h, 'class="vwait" role="status"') && has(h, 'מכינים את ההדמיה'));
+  assert.ok(!btn(h, 'צור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp'));
+  assert.ok(btn(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה בינתיים'), 'the seating plan while waiting, when there is one');
+});
+t('a finished picture: the picture, compare with the photo, save, another picture, and 360', () => {
+  const { h } = result({ VZ: PIC });
+  assert.ok(has(h, '<img src="blob:x" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר">') && has(h, 'הדמיה להמחשה'));
+  assert.ok(has(h, 'class="vcmp" role="group"') && has(h, '<img class="vph" src="assets/venue.jpg" alt="תמונה לדוגמה">'), 'compare with the sample photo');
+  assert.equal((h.match(/<div class="vcmp"[^]*?<\/div>/)[0].match(/<button/g) || []).length, 2, 'two states, not a slider');
+  assert.ok(has(h, 'aria-pressed="true" onclick="cmp(0)">ההדמיה'), 'the picture is the one shown first');
+  assert.ok(btn(h, 'לשמור תמונה') && btn(h, 'הדמיה נוספת'));
+  assert.ok(has(h, 'class="vpano"') && has(h, 'מבט פנורמי 360°'), '360 after a saved picture');
+  assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="הצילום שלכם"'), 'compare names the customer\'s own photo');
+});
+t('360 shows only for a picture the live server stored', () => {
+  assert.ok(!has(result({ VZ: { ...PIC, id: '' } }).h, 'vpano'), 'no stored picture id');
+  assert.ok(!has(result({ VZ: PIC, LIVE: false }).h, 'vpano'), 'the demo');
+  assert.ok(!has(result({ VZ: { ...PIC, busy: true } }).h, 'vpano'), 'not while another picture is being made');
+  assert.ok(!has(result({ VZ: { ...PIC, key: 'old' } }).h, 'vpano'), 'not for a picture from before a change');
+  assert.ok(has(result({ VZ: PIC, PN: { busy: true } }).h, '<button class="vpano" onclick="pano()" disabled>'), 'waits while a 360 view is being made');
+});
+t('a picture from before a change says so and offers to update it, without compare or 360', () => {
+  const { h } = result({ VZ: { ...PIC, key: 'old' } });
+  assert.ok(has(h, 'ההדמיה מלפני השינוי') && btn(h, 'לעדכן את ההדמיה') && !has(h, 'vcmp'));
+});
+t('compare: the photo view adds the cmp class; a freshly arrived picture fades in and shows the picture', () => {
+  assert.ok(has(result({ VZ: PIC, CMP: 1 }).h, 'class="shot vz cmp"'));
+  const r = result({ VZ: { ...PIC, fresh: 1 }, CMP: 1 });
+  assert.ok(has(r.h, 'class="shot vz fresh"') && !has(r.h, ' cmp"'), 'fresh, back on the picture'); assert.equal(r.env.CMP, 0);
+  assert.ok(!has(result({ VZ: PIC }).h, 'fresh'), 'only once');
+});
+t('a picture that failed: a problem notice and "try again"', () => {
+  const { h } = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500 } });
+  assert.ok(has(h, 'class="notice prob"') && has(h, '<b>ההדמיה לא נוצרה</b>') && has(h, '<p>נסו שוב.</p>'));
+  assert.ok(btn(h, 'לנסות שוב') && !btn(h, 'להמשיך למפרט') && !btn(h, 'צור הדמיה לאירוע'));
+});
+t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
+  const err = 'נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.';
+  for (const VZ of [{ err, code: 429 }, { ...PIC, err, code: 429 }]) {
+    const { h } = result({ VZ });
+    assert.ok(has(h, '<b>נגמרו ההדמיות להיום</b>') && has(h, `<button class="vb vzb go" onclick="go('checkout')">להמשיך למפרט</button>`), VZ.img ? 'with an earlier picture' : 'with no picture');
+    assert.ok(!btn(h, 'לנסות שוב') && !has(h, 'vpano'));
+  }
+});
+
+// ---- the photo screen and the offline strip ------------------------------------------------------------------
+const photoSrc = cut('photo:()=>`', ',\nguests:()=>').replace(/^photo:/, '');
+const photoScreen = err => new Function('PHOTO_ERR', esc + NI + 'const ANN=new Set();' + noticeSrc + 'return (' + photoSrc + ')();')(err);
+t('the photo screen: camera, gallery and sample; a photo that can\'t be used shows its problem and another try', () => {
+  const ok = photoScreen(null); assert.ok(has(ok, 'לפתוח מצלמה') && has(ok, 'מהגלריה') && has(ok, 'מקום לדוגמה') && !has(ok, 'notice'));
+  const bad = photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'נסו לצלם מהפינה.', again: true });
+  assert.ok(has(bad, 'class="notice prob" role="alert"') && has(bad, '<b>לא מצאנו רצפה פנויה בתמונה</b>') && btn(bad, 'לנסות תמונה אחרת'));
+  assert.ok(!btn(photoScreen({ t: 'התמונה לא נפתחה', b: 'x' }), 'לנסות תמונה אחרת'), 'another try only where it helps');
+});
+t('the offline strip shows while the connection is gone and hides when it is back', () => {
+  const b = { hidden: true }, offbar = new Function('$', line(/const offbar=on=>\{.*?\};/) + 'return offbar;')(() => b);
+  offbar(false); assert.equal(b.hidden, false); offbar(true); assert.equal(b.hidden, true);
+  assert.ok(/<div[^>]*id="offbar"[^>]*hidden/.test(html), 'hidden when the page opens');
+});
+console.log(n + ' tests passed');
