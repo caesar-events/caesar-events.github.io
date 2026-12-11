@@ -122,10 +122,25 @@
     const innerW = Math.max(floorW, bufCols * (bufW + 10) - 10, 300) + sideW;
     const W = Math.max(innerW + 2 * PAD, 360);
     let y = PAD;
+    // text that may be longer than the drawing is wide goes on as many lines as it needs (at most 4), cut between words
+    const para = (words, size, color, weight, sep) => {
+      const per = Math.max(24, Math.floor((W - 2 * PAD) / (size * 0.58)));
+      for (let i = 0, t = words; t && i < 4; i++) {
+        let cut = t.length <= per ? t.length : t.lastIndexOf(sep, per);
+        if (cut <= 0) cut = t.lastIndexOf(' ', per);
+        if (cut <= 0) cut = per;
+        parts.push(heb(W - PAD, y + size, t.slice(0, cut).trim(), size, color, weight)); y += Math.round(size * 1.5);
+        t = t.slice(cut).replace(sep === ' ' ? /^ +/ : /^ · /, '').trim();
+      }
+    };
     // title: guests, tables, seats
-    const head = p.bar ? `תרשים הושבה · ${p.guests} אורחים · אירוע קליל` : `תרשים הושבה · ${p.guests} אורחים · ${p.tables} שולחנות · ${p.seated} מקומות ישיבה`;
-    parts.push(heb(W - PAD, y + 18, head, 18, C.ink, 700)); y += 26;
-    parts.push(heb(W - PAD, y + 14, 'סקיצה לתכנון, לא בקנה מידה. המספר על שולחן הוא כמה יושבים בו.', 13, C.mute)); y += 30;
+    const facts = p.bar ? `${p.guests} אורחים · אירוע קליל, בלי שולחנות אוכל` : `${p.guests} אורחים · ${p.tables} שולחנות · ${p.seated} מקומות ישיבה`;
+    const head = 'תרשים הושבה · ' + facts;
+    parts.push(heb(W - PAD, y + 18, 'תרשים הושבה', 18, C.ink, 700)); y += 26;
+    para(facts, 15, C.ink, 600, ' · ');
+    // the note on table numbers only where a table carries one
+    para('סקיצה לתכנון, לא בקנה מידה.' + (p.tables && !p.bar ? ' המספר על כל שולחן הוא כמה יושבים בו.' : ''), 13, C.mute, '', ' ');
+    y += 10;
     if (p.buffets) {
       const label = `מזנונים ${p.buffets}`;
       parts.push(heb(W - PAD, y + 13, label, 13, C.mute, 600)); y += 20;
@@ -135,6 +150,7 @@
       }
       y += bufRows * (bufH + 10) + 14;
     }
+    if (p.bars) y += 20; // room for the bars' label above them
     const floorY = y, floorX = W - PAD - floorW; // the floor stands at the right, the bars down the left side (Hebrew reads from the right)
     if (floor.length) parts.push(`<g transform="translate(${r1(floorX)},${floorY})">${floor.join('')}</g>`);
     if (p.bars) {
@@ -148,30 +164,22 @@
     // the entrance along the bottom: the reception table and the lounge corner
     if (p.reception || p.lounge) {
       parts.push(`<line x1="${PAD}" y1="${y}" x2="${W - PAD}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`); y += 14;
-      let x = W - PAD;
+      // one row each, so the labels never run into each other on a narrow phone
       if (p.reception) {
-        x -= 90; parts.push(`<rect class="e" x="${x}" y="${y}" width="90" height="22" rx="4" fill="${C.table}" stroke="${C.tableLine}" stroke-width="1.5"/>`);
-        parts.push(heb(x - 8, y + 16, 'עמדת קבלה, ליד הכניסה', 13, C.ink, 600)); x -= 170;
+        const x = W - PAD - 90;
+        parts.push(`<rect class="e" x="${x}" y="${y}" width="90" height="22" rx="4" fill="${C.table}" stroke="${C.tableLine}" stroke-width="1.5"/>`);
+        parts.push(heb(x - 10, y + 16, 'עמדת קבלה, ליד הכניסה', 13, C.ink, 600)); y += 32;
       }
       if (p.lounge) {
-        const lx = p.reception ? PAD + 52 : W - PAD;
-        parts.push(`<rect class="l" x="${lx - 50}" y="${y}" width="22" height="22" rx="6" fill="${C.lounge}"/><rect class="l" x="${lx - 24}" y="${y}" width="22" height="22" rx="6" fill="${C.lounge}"/>`);
-        parts.push(heb(p.reception ? PAD + 140 : lx - 58, y + 16, 'פינת ישיבה', 13, C.ink, 600));
+        const lx = W - PAD;
+        parts.push(`<rect class="l" x="${lx - 90}" y="${y}" width="40" height="22" rx="6" fill="${C.lounge}"/><rect class="l" x="${lx - 44}" y="${y}" width="44" height="22" rx="6" fill="${C.lounge}"/>`);
+        parts.push(heb(lx - 100, y + 16, 'פינת ישיבה', 13, C.ink, 600)); y += 32;
       }
-      y += 34;
+      y += 2;
     }
-    if (p.alt && !p.bar) { parts.push(heb(W - PAD, y + 13, `עוד ${p.alt} אורחים בפינות הישיבה ובעמידה`, 13, C.mute)); y += 22; }
+    if (p.alt && !p.bar) para(`עוד ${p.alt} אורחים בפינות הישיבה ובעמידה`, 13, C.mute, '', ' ');
     // the rest of what the picture shows, by name, so the diagram never hides a line of the list
-    if (p.rest.length) {
-      const words = 'וגם: ' + p.rest.join(' · ');
-      const per = Math.max(30, Math.floor((W - 2 * PAD) / 7.2));
-      for (let i = 0, t = words; t && i < 4; i++) {
-        let cut = t.length <= per ? t.length : t.lastIndexOf(' · ', per);
-        if (cut <= 0) cut = per;
-        parts.push(heb(W - PAD, y + 13, t.slice(0, cut), 13, C.mute)); y += 20;
-        t = t.slice(cut).replace(/^ · /, '');
-      }
-    }
+    if (p.rest.length) para('וגם: ' + p.rest.join(' · '), 13, C.mute, '', ' · ');
     const H = Math.ceil(y + PAD - 6), Wc = Math.ceil(W);
     const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wc}" height="${H}" viewBox="0 0 ${Wc} ${H}" font-family="${FONT}" role="img" aria-label="${esc(head)}">` +
       `<rect width="${Wc}" height="${H}" rx="16" fill="${C.paper}"/>${parts.join('')}</svg>`;

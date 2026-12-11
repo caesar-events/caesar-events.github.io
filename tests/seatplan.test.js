@@ -18,7 +18,7 @@ t('a seated event: one drawn table per table on the list, one chair per seated g
   assert.ok(o.chairs > o.seated);
   assert.equal(count(r.svg, 'r'), o.lines.find(l => l.id === 'bar').qty);   // the bars
   assert.equal(count(r.svg, 'e'), 1);                                        // the reception table
-  assert.ok(r.svg.includes(`${o.tables} שולחנות`) && r.svg.includes(`${o.seated} מקומות ישיבה`));
+  assert.ok(r.svg.includes(`${o.tables} שולחנות`) && r.svg.includes(`${o.seated} מקומות ישיבה`) && r.svg.includes('>תרשים הושבה<'));
 });
 t('the number on each table is the guests who sit there, and they add up to the seated guests', () => {
   const o = E.compute({ guests: 95, event: ev('wedding', { seating: 'full' }), table: 'tb-oak', chair: 'ch-byron' });
@@ -54,6 +54,7 @@ t('a standing event: no dining tables, the bar tables with two stools each', () 
   assert.ok(hibar > 0 && r.plan.bar);
   assert.equal(count(r.svg, 't'), hibar); assert.equal(count(r.svg, 'c'), hibar * 2);
   assert.ok(r.svg.includes('אירוע קליל'));
+  assert.ok(!r.svg.includes('המספר על כל שולחן'));   // no table carries a number here
   clean(r.svg);
 });
 t('what the diagram does not draw (fans, bins, umbrellas…) is named under it, with the quantity', () => {
