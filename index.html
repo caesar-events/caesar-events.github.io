@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script>/* live mode is known before the first paint, so the "דמו" pill never flashes */if(/(^|\.)github\.io$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1')document.documentElement.classList.add('hosted')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>קיסר סטודיו</title>
 <meta name="description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר ושולחים לנציג לקבלת הצעת מחיר.">
@@ -454,7 +455,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .scr,.sheet>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rail{overscroll-behavior-x:contain}
 /* the picture keeps one size: nothing shifts under the finger while scrolling */
-.stick .shot,.stick.mini .shot{width:min(100%,42cqh);transition:none}
+.stick .shot,.stick.mini .shot{width:min(100%,36cqh);transition:none}
 /* furniture follows the finger only in move mode */
 .grp .sp{touch-action:auto}
 .layer.mv,.layer.mv .sp{touch-action:none}
@@ -510,7 +511,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 #pano .pn{color:#cfc8bc;font-size:13px;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 #pano .pw{color:#fff;text-align:center;display:flex;flex-direction:column;gap:6px}#pano .pw small{color:#cfc8bc}
 /* the seating diagram (seatplan.js): on the spec page, and full screen when the picture did not come */
-.splan{margin:4px 0 6px}.splan svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px}
+.splan{margin:24px 0 6px}.splan svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px}
 #planv{position:fixed;inset:0;z-index:99;background:var(--c-scrim,rgba(20,19,21,.5));display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
 #planv .pv{background:var(--paper);border-radius:20px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:12px}#planv .pv svg{display:block;width:100%;height:auto}
 #planv .px{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;width:44px;height:44px;border-radius:99px;border:0;background:var(--paper);color:var(--ink);font-size:18px}
@@ -1066,7 +1067,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  <p class="gsub" id="gsub">${gsubText()}</p>
  <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
  ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
- ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true">ק</span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+ ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy">עכשיו כמה שאלות קצרות על האירוע: מה חוגגים, מתי, איפה ואיך מגישים. לפי התשובות נבנה רשימת ציוד מדויקת.</p>
  <div class="stack"><button class="btn" onclick="needJoin('chat')||openChat()">להמשיך לשאלות על האירוע</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
@@ -1094,7 +1095,7 @@ checkout:()=>{const t=totals();
  return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub">${S.big?'רשימה ל-'+S.guests+' אורחים מתוך כ-'+S.big+'. נציג של קיסר ישלים את השאר.':S.guests+' אורחים.'} ליד כל פריט כתוב למה הוא ברשימה.</p>
  ${SP?CaesarSpec.listHTML(SP,row):`<div class="rows">${lines().map(row).join('')}</div>`}
  ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
- ${(sp=>sp?`<div class="lbl"><span>תרשים הושבה</span></div><div class="splan">${sp.svg}</div>`:'')(seatPlan())}
+ ${(sp=>sp?`<div class="splan">${sp.svg}</div>`:'')(seatPlan())}
  <div class="lbl"><span>לאן ומתי</span></div>
  <div class="f"><label for="area">אזור</label><select id="area" onchange="S.area=this.value;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select>
  <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent='';stash()">
@@ -1280,9 +1281,9 @@ const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
   const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
-  $('sheetBody').innerHTML=`<div class="chead"><span class="cav" aria-hidden="true">ק</span><div><b>קיסר סטודיו</b><small>${CH.typing||CH.busy?'מקליד…':'מחובר'}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="closeSheet()">✕</button></div>
+  $('sheetBody').innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span><div><b>קיסר סטודיו</b><small>${CH.typing||CH.busy?'מקליד…':'מחובר'}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="closeSheet()">✕</button></div>
    <div class="chat" id="chat" aria-live="polite">${bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.')}${CH.a.map((a,i)=>CH.auto[i]?bub(CH.auto[i]):bub(QS[i][0])+bub(a,1)).join('')}${CH.busy?bub('מעולה, יש לי הכול. מכין לכם את האירוע…')+dots:CH.typing?dots:q?bub(q[0]):''}</div>
-   ${q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}">${q[1].map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}" onclick="answer(this.textContent)">${pic}${pic?`<span>${esc(o)}</span>`:esc(o)}</button>`}).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="${wish?300:120}" enterkeyhint="send" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
+   ${q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}">${q[1].map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}${o===NOSKIP?' go':''}" onclick="answer(this.textContent)">${pic}${pic?`<span>${esc(o)}</span>`:esc(o)}</button>`}).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="${wish?300:120}" enterkeyhint="send" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
   const c=$('chat');c.scrollTop=c.scrollHeight;
 }
 const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
@@ -1361,7 +1362,7 @@ function openGuests(){
 function openBig(){
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים יגיעו בערך?</h4><p>האפליקציה בונה רשימה עד 100 אורחים. נבנה לכם רשימה ל-100, ונציג של קיסר יחזור אליכם וישלים את השאר.</p>
    <div class="f"><label for="bign">מספר אורחים</label><input id="bign" type="number" inputmode="numeric" min="101" max="2000" placeholder="למשל 150" value="${S.big||''}"></div>
-   <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':''}`;
+   <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':'<button class="lnk" onclick="closeSheet()">ביטול</button>'}`;
   $('sheet').classList.add('open');setTimeout(()=>{const i=$('bign');if(i)i.focus()},50);
 }
 function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));if(v!==0&&!(n>MAXG&&n<=2000)){toast('כתבו מספר גדול מ-'+MAXG);return}

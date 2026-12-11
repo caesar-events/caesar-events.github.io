@@ -305,3 +305,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   .shot:not(.vz),.stick .shot,.stick.mini .shot{width:min(100%,320px);margin-inline:auto}
   .shot.vz img{max-height:300px}
 }
+
+/* visual pass at 375 (11.12) */
+.cav img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.cav:has(img){background:#fff;box-shadow:inset 0 0 0 1px var(--c-line)}
+.chipb.go,.full .styc .chipb.go{background:var(--c-gold);color:var(--c-on-gold);box-shadow:none;font-weight:var(--w-bold)}
+.chipb.go:active{background:var(--c-gold-deep)}
+.gwhy{margin-bottom:var(--s-5)}
+.row .tot:has(.spec-opt){display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-1)}
+.row .spec-r{text-wrap:pretty}
