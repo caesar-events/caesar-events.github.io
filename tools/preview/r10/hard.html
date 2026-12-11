@@ -40,6 +40,7 @@ f.onload=async()=>{const W=f.contentWindow,D=W.document,E=c=>{const s=D.createEl
   await w(700);
   if(q.get('kb')){const t=D.querySelector('#sheet textarea, #sheet input[type=text], #sheet input:not([type]), textarea, input[type=text]');if(t){t.focus();t.value='אירוע של 40 אנשים בחצר';t.dispatchEvent(new W.Event('input',{bubbles:true}))}await w(400)}
   if(q.get('big')){bump(D);new W.MutationObserver(()=>bump(D)).observe(D.body,{childList:true,subtree:true});await w(300)}
+  if(q.get('kb')){const t=D.activeElement;if(t&&t!==D.body)t.scrollIntoView({block:'nearest'});await w(300)}
   const y=+q.get('scroll')||0;if(y){const s=D.getElementById('scr');(s&&s.scrollHeight>s.clientHeight?s:D.scrollingElement).scrollTop=y;const sh=D.querySelector('#sheet .sb, #sheet [class*=body], #sheet');if(q.get('sheetscroll'))sh.scrollTop=+q.get('sheetscroll')}
   await w(300);report(D);
   }catch(e){R.textContent='ERROR '+e.message}};
