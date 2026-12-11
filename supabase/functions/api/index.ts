@@ -236,40 +236,8 @@ async function adminRedeliver(b: Record<string, unknown>) {
   return json({ ok: true, sent: await deliver(deps, s, ch) });
 }
 
-// Test only (this function is the test server, api-next): opening ?test=spec in a browser sends a sample spec
-// to the REP_EMAIL address, as the rep email and as the customer email, so the two can be checked by eye.
-// It reaches no one else, creates no order, and runs at most 3 times an hour.
-async function testSpec() {
-  const reps = repList(Deno.env.get("REP_EMAIL"));
-  const page = (msg: string, status = 200) => new Response(`<!DOCTYPE html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial,sans-serif;padding:24px;font-size:18px;line-height:1.6">${msg}</body></html>`, { status, headers: { ...cors, "Content-Type": "text/html; charset=utf-8" } });
-  if (!reps.length || !Deno.env.get("RESEND_API_KEY")) return page("המיילים עוד לא מוגדרים: חסר RESEND_API_KEY או REP_EMAIL.", 503);
-  const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
-  const n = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "test_spec").gte("at", hourAgo);
-  if (n.error || (n.count ?? 0) >= 3) return page("נשלחו כבר 3 מפרטי בדיקה בשעה האחרונה. אפשר לנסות שוב בעוד שעה.", 429);
-  await db.from("events").insert({ session: "-", name: "test_spec", source: "test" });
-  const sample: Spec = {
-    orderId: "00000000-0000-0000-0000-000000000000", no: "K-TEST01", createdAt: new Date().toISOString(),
-    guests: 50, date: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10), address: "כתובת לדוגמה 1, קיסריה",
-    area: "sharon", areaName: AREA_NAMES.sharon, style: "כפרי", layout: "", note: "זה מפרט בדיקה. לא לקוח אמיתי.", viz: "",
-    customer: { email: reps[0], phone: "0500000000" }, eventType: "ברית / בריתה",
-    lines: [
-      { id: "tb-oak", name: "שולחן עץ אלון ענק", q: 4, group: "tables", reason: "35 אורחים ליד שולחנות, 10 לשולחן", origin: "picked", rule: "seats.tb-oak" },
-      { id: "ch-byron", name: "כיסא ביירון", q: 37, group: "seating", reason: "כיסא לכל סועד ועוד 5% רזרבה", origin: "picked", rule: "seats.chairs" },
-      { id: "lounge", name: "פינת ישיבה", q: 1, unit: "פינות", group: "lounge", reason: "פינה לכל 20 אורחים שלא ליד שולחן", origin: "auto", rule: "alt.lounge" },
-      { id: "bin", name: "פח אשפה", q: 5, group: "service", reason: "פח לכל 10 אורחים", origin: "auto", rule: "service.bin" },
-      { id: "plates", name: "צלחות", q: 74, group: "tableware", reason: "2 לכל סועד ועוד 5% רזרבה", origin: "auto", optional: true, rule: "tableware.plate" },
-    ],
-    removed: [{ id: "umb", name: "שמשייה", reason: "הלקוח הוריד" }],
-    assumptions: ["דוגמה להערה לנציג: כמות הפחים לפי הנחה, עוד אין תשובה של קיסר"],
-  };
-  const sent = await deliver({ ...deps, log: async () => {} }, sample, ["rep_mail", "customer_mail"]);
-  return page(`<b>מפרט בדיקה K-TEST01</b><br>מייל לנציג: ${sent.rep_mail ? "נשלח" : "לא נשלח"}<br>מייל ללקוח: ${sent.customer_mail ? "נשלח" : "לא נשלח"}<br><br>שניהם הולכים לכתובת שב-REP_EMAIL. אם משהו לא נשלח, הסיבה מופיעה ביומן של הפונקציה.`);
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  const u = new URL(req.url);
-  if (req.method === "GET" && u.searchParams.get("test") === "spec" && u.pathname.includes("api-next")) return await testSpec(); // never on the live api
   if (req.method === "GET") return json({ ok: true, verify_email: false, mail: !!Deno.env.get("RESEND_API_KEY"), rep: repList(Deno.env.get("REP_EMAIL")).length > 0, crm: (Deno.env.get("CRM_WEBHOOK_URL") || "").startsWith("https://") });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let b: Record<string, unknown>;
