@@ -142,7 +142,7 @@ function sideTurn(v,q){ // true when the chat answers and asks the same question
   if(!ask&&!blank&&!idk&&!VAL[q[2]](v)){const fx=fixSay(v,n0),g=guestsIn(v); // "בעצם זה בפנים" or "בעצם יגיעו 60" at another question: taken and said back, and that question is asked again
    if(fx||(g>=MING&&g!==S.guests)){const re=CH.re[q[2]]||0;if(re>=2)return false;CH.re[q[2]]=re+1;CH.qs.splice(n0,0,[q[0],q[1],'side']);CH.fixed++;CH.a.push(v.slice(0,300));if(fx)CH.reply[n0]=fx;guestsNow(v,n0);nextQ();return true}}if(!ask&&!blank&&!idk&&/[?？]\s*$/.test(v)&&!VAL[q[2]](v))ask=OTHERQ;
   if(!ask&&!blank&&!idk&&!VAL[q[2]](v)){if(SKIPW.test(v)){const left=CH.qs.length-n0-1;CH.reply[n0]=left>1?'אין בעיה, נמשיך. עוד כמה שאלות קצרות ונגיע למפרט.':left===1?'אין בעיה, נמשיך. נשארה עוד שאלה אחת.':'אין בעיה.';return false}
-   if(MUST.includes(q[2])&&!(CH.re[q[2]]||0)){CH.re[q[2]]=1;CH.qs.splice(n0,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n0]=q[2]==='food'&&/קייטרינג|קייטרר|catering|caterer/i.test(v)?'הבנתי שיש קייטרינג. איך הם מגישים?':'לא הבנתי עד הסוף. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.';CH.a.push(v.slice(0,300));nextQ();return true}}
+   if(MUST.includes(q[2])&&!(CH.re[q[2]]||0)){CH.re[q[2]]=1;CH.qs.splice(n0,0,[q[0],q[1],'side']);CH.fixed++;if(q[2]==='food'&&/קייטרינג|קייטרר|catering|caterer/i.test(v))CH.qs[n0+1]=['הבנתי שיש קייטרינג. איך הם מגישים?',q[1],q[2]];else CH.reply[n0]='לא הבנתי עד הסוף. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.';CH.a.push(v.slice(0,300));nextQ();return true}}
   if(!ask&&!blank&&!idk)return false;
   if(ask)CH.side.push(v.slice(0,120));
   const say=ask?ask[1]:blank?'לא הבנתי. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.':'אין בעיה. בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.',n=CH.a.length;
