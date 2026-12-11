@@ -16,7 +16,7 @@
   /* brand */
   --c-gold:#B18E66;        /* buttons, selection, the one accent */
   --c-gold-press:#A07D56;  /* pressed gold */
-  --c-gold-deep:#86673F;   /* gold text on light backgrounds (5:1) */
+  --c-gold-deep:#7E6039;   /* gold text on light and gold-soft backgrounds (4.9:1 and up) */
   --c-gold-light:#E0C39C;  /* gold text on dark backgrounds */
   --c-gold-soft:#F3ECE2;   /* selected backgrounds, quiet chips */
   --c-sand:#DED7C7;
@@ -163,7 +163,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
   padding:0 14px;transition:border-color .15s,box-shadow .15s,background-color .15s}
 .f textarea{padding:14px;min-height:88px}
 .f input:focus,.f select:focus,.f textarea:focus,select:focus,.sty input:focus,.cin input:focus{outline:none;border-color:var(--c-gold);background:var(--c-paper);box-shadow:var(--ring)}
-.f input::placeholder,.f textarea::placeholder,.cin input::placeholder,.sty input::placeholder{color:#9A968F}
+.f input::placeholder,.f textarea::placeholder,.cin input::placeholder,.sty input::placeholder{color:#7F7B75}
 .err{color:var(--c-warn);font-weight:var(--w-semi)}
 
 /* ---------- guests ---------- */
@@ -274,3 +274,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .hin p{opacity:1}
 .hero.dark .fine{color:var(--c-mute);opacity:1}
 .cta,.hero.dark .cta{box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
+
+/* Accessibility pass (Dec 11): every tap target at least 44px, per Apple and Android guidance */
+.chipb,.ba{min-height:var(--h-touch)}
+.pk{min-width:var(--h-touch);min-height:var(--h-touch)}
