@@ -1096,7 +1096,7 @@ const ITEM_PRICES=false; // prices per product are hidden; the order still shows
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
 const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?S.guests:TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
 const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]:!!S.add[id];
-const thumb=id=>P[id].img?`<img src="${esc(P[id].img)}" alt="" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="">`:`<span class="gl">${GLYPH[id]}</span>`;
+const thumb=id=>P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="">`:`<span class="gl">${GLYPH[id]}</span>`;
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
   closeSheet();
   if(CHAIRS.includes(id)){if(S.pick.chair!==id)setPick('chair',id)}
