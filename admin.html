@@ -44,6 +44,7 @@ input,select{font:inherit;font-size:16px;color:var(--c-ink);border:1.5px solid v
 input:focus,select:focus{outline:0;border-color:var(--c-gold);box-shadow:var(--ring)}
 select{appearance:none;-webkit-appearance:none;padding-inline-end:34px;background:var(--c-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237E6039' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left 12px center}
 label{font-size:var(--t-sm);font-weight:600;color:var(--c-ink)}
+input[type=number]{direction:ltr;text-align:center;padding-inline:8px;-moz-appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 
 /* sign-in */
 #gate{max-width:420px;margin:32px auto 0;padding:22px 18px}
@@ -114,7 +115,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
  .cat{min-width:0}.cat thead{display:none}.cat,.cat tbody{display:block}
  .cat tr{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 12px;padding:14px 0;border-bottom:1px solid var(--c-line)}.cat tr:last-child{border-bottom:0}
  .cat td{display:block;border:0;padding:0;grid-column:2}.cat td:first-child{grid-column:1;grid-row:1/span 5}
- .cat td input[type=text]{min-width:0}.cat td:nth-child(4){display:flex;gap:6px}.cat td input[type=number]{width:auto!important;flex:1;min-width:0}
+ .cat td input[type=text]{min-width:0}.cat td:nth-child(4){display:flex;flex-wrap:wrap;gap:6px}.cat td:nth-child(4)::before{content:"רוחב · עומק · גובה, במטרים";flex-basis:100%;font-size:var(--t-xs);color:var(--c-mute);margin-bottom:-2px}.cat td input[type=number]{width:auto!important;flex:1;min-width:0}
  .cat td:last-child{display:flex;gap:8px}.cat td:last-child button{flex:1}
  #np{grid-template-columns:repeat(3,minmax(0,1fr))!important}#np>*{grid-column:1/-1}#np>label:nth-child(n+4):nth-child(-n+6){grid-column:auto}
 }
