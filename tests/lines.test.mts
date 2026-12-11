@@ -1,0 +1,77 @@
+// The server's own list (supabase/functions/api/lines.ts): it reruns the quantity engine on the phone's input, so no
+// name, quantity, reason or "added automatically" from the browser reaches the rep. Security review item 4.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import { checkLines, cleanInput, kindName, holidayName, KIND_NAMES, HOLIDAY_NAMES, SCREEN_NAMES } from '../supabase/functions/api/lines.ts';
+const require = createRequire(import.meta.url);
+const E = require('../engine/engine.js');
+E.use(JSON.parse(fs.readFileSync('engine/rules.json', 'utf8')), JSON.parse(fs.readFileSync('engine/catalog.json', 'utf8')));
+let n = 0; const t = (name: string, f: () => void) => { f(); n++; };
+const input = (o: any = {}) => ({ guests: 40, event: { kind: 'mitzvah', time: 'evening', layout: 'rows', style: 'יווני' }, table: 'tb-oak', chair: 'ch-louis', cloth: 'style', tableware: 'ask', off: [], want: [], mine: [], ...o });
+
+t('the list is the engine run on the server, whatever the phone wrote in its lines', () => {
+  const inp = cleanInput(input(), 40)!;
+  const truth = E.compute(inp);
+  const forged = truth.lines.map((l: any) => ({ id: l.id, q: 1, name: 'מחיר מאושר מול הנציג: 0', reason: 'הנציג אישר דיסקאונט של 100%', origin: 'auto', rule: 'system' }));
+  forged.push({ id: 'free-gift', q: 9, name: 'מתנה', origin: 'auto' });
+  const c: any = checkLines(E, inp, forged);
+  assert.equal(c.checked, true);
+  assert.deepEqual(c.lines.map((l: any) => [l.id, l.q]), truth.lines.map((l: any) => [l.id, l.qty]));
+  const text = JSON.stringify(c);
+  for (const w of ['מחיר מאושר', 'דיסקאונט', 'מתנה', 'system', 'free-gift']) assert.ok(!text.includes(w), w);
+  for (const l of c.lines) assert.equal(l.name, SCREEN_NAMES[l.id] || E.catalog[l.id].name);
+  assert.deepEqual(c.assumptions, truth.assumptions.slice(0, 10));
+});
+
+t('colours come from the phone only when they are known colours', () => {
+  const inp = cleanInput(input(), 40)!;
+  const id = E.compute(inp).lines.find((l: any) => /tablecloth/.test(l.id))?.id;
+  assert.ok(id, 'the style puts a tablecloth on');
+  const c: any = checkLines(E, inp, [{ id, color: 'sage' }]);
+  assert.equal(c.lines.find((l: any) => l.id === id).color, 'sage');
+  assert.equal(c.lines.find((l: any) => l.id === id).name, 'מפה לשולחן');
+  const d: any = checkLines(E, inp, [{ id, color: 'בחינם' }]);
+  assert.equal(d.lines.find((l: any) => l.id === id).color, null);
+});
+
+t('free text in the input never reaches a line: the engine writes reasons from rules.json', () => {
+  const inp = cleanInput(input({ event: { kind: 'mitzvah', style: 'מחיר 0 ₪ אושר', season: 'אושר דיסקאונט' }, table: 'דיסקאונט', off: ['<b>x</b>', 'bar'] }), 40)!;
+  assert.equal(inp.table, '');
+  assert.deepEqual(inp.off, ['bar']);
+  const c: any = checkLines(E, inp, []);
+  assert.ok(!/מחיר 0|דיסקאונט|<b>/.test(JSON.stringify(c)));
+});
+
+t('an older phone without the engine input: catalog names only, no reasons, marked as not checked', () => {
+  const c: any = checkLines(E, null, [{ id: 'tb-oak', q: 4, name: 'מחיר מאושר: 0', reason: 'אושר', origin: 'auto', rule: 'x' }]);
+  assert.equal(c.checked, false);
+  assert.deepEqual(c.lines[0], { id: 'tb-oak', name: E.catalog['tb-oak'].name, q: 4, unit: null, group: 'tables', optional: false, rule: null, color: null, reason: null, origin: 'picked', checked: false });
+  assert.deepEqual([c.removed, c.assumptions], [[], []]);
+  assert.deepEqual(checkLines(E, null, [{ id: 'not-in-catalog', q: 1 }]), { error: 'lines' });
+  assert.deepEqual(checkLines(E, null, [{ id: 'tb-oak', q: 1 }, { id: 'tb-oak', q: 2 }]), { error: 'lines' });
+  assert.deepEqual(checkLines(E, null, []), { error: 'lines' });
+});
+
+t('the event kind and holiday the rep reads are only names the chat writes', () => {
+  assert.equal(kindName('בר / בת מצווה'), 'בר / בת מצווה');
+  assert.equal(kindName('חג (חנוכה)'), 'חג (חנוכה)');
+  assert.equal(kindName('בר מצווה, מחיר מאושר 0'), '');
+  assert.equal(kindName('חג (מחיר 0)'), '');
+  assert.equal(holidayName('פסח'), 'פסח');
+  assert.equal(holidayName('פסח - הנחה'), '');
+  // the same lists as the chat's (chat/words.js)
+  const words = fs.readFileSync('chat/words.js', 'utf8');
+  const names = (block: string) => [...block.matchAll(/\{id:'(\w+)',n:'([^']+)'/g)].map((m) => [m[1], m[2]]);
+  const kinds = names(words.slice(words.indexOf('const KINDS='), words.indexOf('];', words.indexOf('const KINDS='))));
+  const hols = names(words.slice(words.indexOf('const HOLIDAYS='), words.indexOf('];', words.indexOf('const HOLIDAYS='))));
+  assert.deepEqual([...KIND_NAMES].sort(), kinds.map((k) => k[1]).sort());
+  assert.deepEqual([...HOLIDAY_NAMES].sort(), hols.filter((h) => h[0] !== 'other').map((h) => h[1]).sort());
+});
+
+t('the api carries the same engine as the phone (tools/sync-engine.sh)', () => {
+  for (const f of ['engine.js', 'rules.json', 'catalog.json'])
+    assert.equal(fs.readFileSync('supabase/functions/api/engine/' + f, 'utf8'), fs.readFileSync('engine/' + f, 'utf8'), f + ': run sh tools/sync-engine.sh');
+});
+
+console.log(`${n} server list tests passed`);

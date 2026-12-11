@@ -12,7 +12,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { type Channel, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
+import { checkLines, cleanInput, type Engine, holidayName, kindName } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
+// The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
+import "./engine/engine.js";
+import RULES from "./engine/rules.json" with { type: "json" };
+import CATALOG from "./engine/catalog.json" with { type: "json" };
+const ENGINE = (globalThis as unknown as { CaesarEngine: Engine & { use: (r: unknown, c: unknown) => void } }).CaesarEngine;
+ENGINE.use(RULES, CATALOG);
 import { tickets } from "./ticket.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, MAX_TRIES, newCode, tryCode } from "./verify.ts";
 
@@ -164,8 +171,8 @@ async function specOf(orderId: string): Promise<Spec | null> {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: String(r.note || "").replace(TEST_NOTE, "").trim(),
-    lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
-    eventType: text(pr.kind, 40) || undefined, holiday: text(pr.holiday, 40) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
+    lines: Array.isArray(r.lines) ? r.lines : [], unchecked: !(Array.isArray(r.lines) && r.lines.length && r.lines.every((l: Record<string, unknown>) => l?.checked === true)) || undefined, viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
+    eventType: kindName(pr.kind) || undefined, holiday: holidayName(pr.holiday) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
     test: isNext || pr.test === true || String(r.note || "").startsWith(TEST_NOTE),
   };
@@ -297,24 +304,15 @@ async function order(b: Record<string, unknown>, source: string) {
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
   let lines: Record<string, unknown>[] = [];
   let removed: { id: string; name: string; reason: string }[] = [], assumptions: string[] = [];
+  let checked = true;
   if (o.engine === 1) {
-    // The quantity engine's list (contract.md v1): its quantities are final and it may name products from catalog.json
-    // that are not in the products table, so lines are checked for shape and size, not looked up.
+    // The quantity engine's list (contract.md v1). The server runs the engine itself on the input the phone sends
+    // (lines.ts), so every name, quantity, reason and "added automatically" the rep reads is the system's own, never
+    // text from the browser. An older phone without engine_input gets catalog names only, marked as not checked.
     // No prices ride on these lines: a rep reads the spec and writes the quote.
-    for (const l of asked as Record<string, unknown>[]) {
-      const id = text(l?.id, 40), q = Math.round(Number(l?.q)), name = text(l?.name, 80);
-      if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id) || !name || !(q >= 0 && q <= MAX_QTY) || lines.some((x) => x.id === id)) return json({ error: "lines" }, 400);
-      if (!q && id !== "crew") continue;
-      const g0 = text(l.group, 12), g = g0 === "table" ? "tables" : g0 === "chair" ? "seating" : g0; // the engine's names for these two groups
-      const group = GROUPS.includes(g) ? g : null;
-      lines.push({
-        id, name, q, unit: text(l.unit, 20) || null, group, optional: l.optional === true, rule: text(l.rule, 60) || null,
-        color: text(l.color, 12) || null, reason: text(l.reason, 160) || null, origin: l.origin === "auto" ? "auto" : "picked",
-      });
-    }
-    if (!lines.length) return json({ error: "lines" }, 400);
-    removed = (Array.isArray(o.removed) ? o.removed.slice(0, 20) : []).map((r: Record<string, unknown>) => ({ id: text(r?.id, 40), name: text(r?.name, 80), reason: text(r?.reason, 160) })).filter((r) => r.id && r.name);
-    assumptions = (Array.isArray(o.assumptions) ? o.assumptions.slice(0, 10) : []).map((a) => text(a, 200)).filter(Boolean);
+    const c = checkLines(ENGINE, cleanInput(o.engine_input, guests), asked);
+    if ("error" in c) return json({ error: c.error }, 400);
+    lines = c.lines; removed = c.removed; assumptions = c.assumptions; checked = c.checked;
   } else {
     const { data: products, error } = await db.from("products").select("id,kind,name").eq("active", true);
     if (error || !products) return json({ error: "server" }, 500);
@@ -334,7 +332,8 @@ async function order(b: Record<string, unknown>, source: string) {
     if (layout === "bar" ? !lines.some((l) => l.id === "hibar") : kinds.chair !== 1 || kinds.table !== 1) return json({ error: "lines" }, 400);
   }
   const ev = (o.event && typeof o.event === "object" ? o.event : {}) as Record<string, unknown>;
-  const eventType = text(ev.kind_name, 40), holiday = text(ev.holiday_name, 40);
+  // only the names the chat itself writes reach the rep; free text in these fields is dropped (lines.ts)
+  const eventType = kindName(ev.kind_name), holiday = holidayName(ev.holiday_name);
   // what the chat learned, for the rep: only the app's known codes pass
   const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : undefined);
   const details = { season: pick(ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]) };
@@ -374,7 +373,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", String(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, ...past,
+    style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, ...past,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database

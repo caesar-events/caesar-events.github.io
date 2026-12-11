@@ -1,0 +1,6 @@
+#!/bin/sh
+# The api function recomputes every order's list with the same quantity engine as the phone (supabase/functions/api/lines.ts),
+# so a list the browser sends cannot put words in the system's mouth. A Supabase function deploys only its own folder,
+# so it carries a copy of engine/. Run this after any change in engine/, then the tests (tests/engine-copy.test.cjs checks the copy).
+cd "$(dirname "$0")/.." || exit 1
+cp engine/engine.js engine/rules.json engine/catalog.json supabase/functions/api/engine/ && echo "engine copied to supabase/functions/api/engine/"
