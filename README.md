@@ -19,7 +19,7 @@
 | `engine/` | מנוע הכמויות והכללים שלו (`rules.json`, `catalog.json`) |
 | `spec/` | דף המפרט, ההורדה ושליחת ההזמנה לנציג |
 | `viz/` | ההדמיה, תוכנית ההושבה ומודלי התלת־ממד |
-| `chat/` | השאלות והתשובות של הצ'אט (כרגע עדיין בתוך `index.html`) |
+| `chat/` | הצ'אט: `words.js` מבין מה הלקוח כתב, `questions.js` השאלות הקבועות, `chat.js` השיחה עצמה |
 | `ui/` | העיצוב (`ui.css`) |
 | `assets/` | תמונות המוצרים, האייקונים ותמונות הדפים |
 | `supabase/functions/` | הקוד שרץ בשרת: `api`, `advise`, `visualize`, `pano` |
@@ -74,7 +74,7 @@ Static site, no build step, no dependencies. Server code runs as Supabase Edge F
 | `engine/` | quantity engine and its data (`rules.json`, `catalog.json`) |
 | `spec/` | spec page, download, sending the order to the rep |
 | `viz/` | visualization, seat plan, 3D models |
-| `chat/` | chat questions and answers (still inside `index.html` for now) |
+| `chat/` | the chat: `words.js` reads what the customer typed, `questions.js` holds the fixed questions, `chat.js` runs the conversation |
 | `ui/` | styles (`ui.css`) |
 | `assets/` | product pictures, icons, page images |
 | `supabase/functions/` | server code: `api`, `advise`, `visualize`, `pano` |
