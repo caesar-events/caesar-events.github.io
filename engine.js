@@ -149,7 +149,7 @@
     return {
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
       event_type: ev.kind || '', guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
-      per_table: per, tables, chairs,
+      per_table: per, tables, chairs, diners: up(guests * spare),
       lines, removed, assumptions: assumptions.concat(R.pending || [])
     };
   }
