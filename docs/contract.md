@@ -10,6 +10,10 @@ Other workstreams build against this file. If you need a change, ask through the
   when the CEO finishes; engine code does not change when numbers change.
 - `engine/catalog.json` – the products the engine can output that are not in the old in-page catalog (buffets, bars, bins,
   reception table, fans, heaters, Louis tables, Caesar/Gaston/X chairs, bar stools, tableware), with Caesar's photo URLs.
+- `supabase/functions/api/engine/` – (version 1.4) a copy of the three files above. The api function reruns the engine on the
+  `engine_input` the phone sends with each order (`engineIn()` in index.html, checked in `api/lines.ts`), so the rep reads the
+  engine's own lines, never text from the browser. After ANY change in engine/, run `sh tools/sync-engine.sh`, then the tests
+  (`tests/lines.test.mts` fails until the copy matches), and tell spec so api-next is redeployed.
 
 ## Call
 In index.html (branch engine-catalog) the app already wires it: `caesarList()` (also `window.caesarList`) returns the
