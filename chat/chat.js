@@ -131,11 +131,16 @@ const ASKS=[[/כמה (?:זה |זה בערך |בערך )?(?:עולה|עולים|�
 const askOf=t=>ASKS.find(([r])=>r.test(String(t||'')))||null;
 const OTHERQ=[0,'השאלה שלכם תגיע לנציג עם המפרט, והוא יענה עליה. בינתיים בחרו את מה שהכי קרוב.']; // any other question (a message ending in "?" that answers nothing)
 const NOIDEA=/^(?:אני\s+)?(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|יודע|יודעים)|אין\s+לי\s+מושג|לא\s+משנה|don'?t\s+know|not\s+sure|no\s+idea)/i;
+const SKIPW=/^(?:דלג|תדלג|לדלג|skip|next|הבא|לא רלוונטי|לא חשוב)[.!]*$|די כבר|אין לי זמן|נמאס|מספיק עם|enough|stop asking/i; // skip or impatience: the answer stands and the chat goes on kindly
+const MUST=['when','place','food','seating']; // the answers the equipment list depends on: an answer that says nothing is asked once more
 const VAL={kind:kindOf,holiday:holidayOf,when:t=>seasonOf(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatingOf,style:styleKeyOf}; // what answers each fixed question
 function sideTurn(v,q){ // true when the chat answers and asks the same question again
   if(!q||!VAL[q[2]])return false;let ask=askOf(v);const blank=!/[\p{L}\p{N}]/u.test(v),idk=!ask&&!blank&&NOIDEA.test(v),n0=CH.a.length;
   if(!ask&&!blank&&!idk&&!VAL[q[2]](v)){const fx=fixSay(v,n0),g=guestsIn(v); // "בעצם זה בפנים" or "בעצם יגיעו 60" at another question: taken and said back, and that question is asked again
-   if(fx||(g>=MING&&g!==S.guests)){const re=CH.re[q[2]]||0;if(re>=2)return false;CH.re[q[2]]=re+1;CH.qs.splice(n0,0,[q[0],q[1],'side']);CH.fixed++;CH.a.push(v.slice(0,300));if(fx)CH.reply[n0]=fx;guestsNow(v,n0);nextQ();return true}}if(!ask&&!blank&&!idk&&/[?？]\s*$/.test(v)&&!VAL[q[2]](v))ask=OTHERQ;if(!ask&&!blank&&!idk)return false;
+   if(fx||(g>=MING&&g!==S.guests)){const re=CH.re[q[2]]||0;if(re>=2)return false;CH.re[q[2]]=re+1;CH.qs.splice(n0,0,[q[0],q[1],'side']);CH.fixed++;CH.a.push(v.slice(0,300));if(fx)CH.reply[n0]=fx;guestsNow(v,n0);nextQ();return true}}if(!ask&&!blank&&!idk&&/[?？]\s*$/.test(v)&&!VAL[q[2]](v))ask=OTHERQ;
+  if(!ask&&!blank&&!idk&&!VAL[q[2]](v)){if(SKIPW.test(v)){CH.reply[n0]='אין בעיה, נמשיך. עוד כמה שאלות קצרות ונגיע למפרט.';return false}
+   if(MUST.includes(q[2])&&!(CH.re[q[2]]||0)){CH.re[q[2]]=1;CH.qs.splice(n0,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n0]='לא הבנתי עד הסוף. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.';CH.a.push(v.slice(0,300));nextQ();return true}}
+  if(!ask&&!blank&&!idk)return false;
   if(ask)CH.side.push(v.slice(0,120));
   const say=ask?ask[1]:blank?'לא הבנתי. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.':'אין בעיה. בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.',n=CH.a.length;
   const re=CH.re[q[2]]||0;if((ask&&VAL[q[2]](v))||(idk&&re)||re>=2){CH.reply[n]=say;return false} // the message also answered the question, or it was asked again already (twice at most): the answer stands, with the reply after it

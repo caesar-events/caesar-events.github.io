@@ -474,6 +474,23 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(plain(h.ctx.CH.done).every(x=>!x.includes('שאלה מהשיחה')),'the customer sees them without the mark: '+plain(h.ctx.CH.done).join(' | '));
   assert.equal(plain(h.ctx.CH.done).length,2,'one line for each question');}
  ok('UX round 9: children count as guests, a correction asks the question again, questions marked once');
+ // 6r. Messy answers, round 2: a typo, relative dates, park/bbq/half-half words, a polite answer to "skip", and an answer that says nothing is asked once more
+ {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-11T12:00:00');
+  assert.equal(W.kindOf('חתנוה קטנה').id,'wedding','a typo in "חתונה"');
+  assert.deepEqual(['בעוד חודשיים','בעוד 6 חודשים','מחר','בשבת הקרובה','in two months','בחודש הבא'].map(t=>W.relSeason(t,now)),['winter','summer','winter','winter','winter','winter']);
+  assert.equal(W.relSeason('שבת חתן',now),'','"שבת חתן" is not a date');
+  assert.equal(W.settingOf('בפארק'),'outdoor');assert.equal(W.foodOf('על האש'),'buffet');assert.equal(W.seatingOf('חצי חצי'),'mixed');
+  assert.deepEqual(['בעוד חצי שנה','חצי שעה','on behalf of my boss','half an hour'].map(W.seatingOf),['','','',''],'a bare "half" in a date or a phrase is not seating');
+  const go=async(first,ans)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(first);await idle(h);const used={};
+   for(let i=0;i<16&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?vm.runInContext('NOSKIP',h.ctx):ans[t]&&!used[t]?ans[t]:next()[1][0]);used[t]=1;await idle(h)}
+   return h};
+  let h=await go('חינה',{food:'קייטרינג'});
+  assert.ok(h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'an answer that says nothing is asked once more');assert.ok(h.ctx.S.event.food,'and then answered');
+  h=await go('חינה',{place:'דלג'});
+  assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נמשיך'),'"skip" gets a kind word');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
+  assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');}
+ ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
