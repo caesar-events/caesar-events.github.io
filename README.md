@@ -15,7 +15,7 @@
 |---|---|
 | `index.html` | האפליקציה ללקוח. נשאר בשורש כי זו כתובת האתר |
 | `admin.html` | המשרד האחורי: שימוש, הזמנות, קטלוג |
-| `brief.html` | הדף שהנציג פותח כדי לראות מפרט אחד |
+| `brief.html` | שאלון הכמויות למנכ"ל (קישור עם מפתח סודי). הנציג רואה מפרטים במייל ובדף הניהול |
 | `engine/` | מנוע הכמויות והכללים שלו (`rules.json`, `catalog.json`) |
 | `spec/` | דף המפרט, ההורדה ושליחת ההזמנה לנציג |
 | `viz/` | ההדמיה, תוכנית ההושבה ומודלי התלת־ממד |
@@ -47,7 +47,7 @@ sh tools/test.sh
 - קישור הבדיקה המשותף, עם כל גרסאות הבדיקה: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. בלי `chatfn=advise-next` השיחה פונה לשרת השיחה החי.
 - מעלים קודם לגרסת הבדיקה, ולגרסה החיה רק באישור של נועם. סדר ההעלאה לאוויר כתוב ב-`chat-launch.md` וב-`api-launch.md` (בתיקיית הפרויקט `caesar/`).
 - **חשוב:** ל-`api-next` יש כתובת בדיקה מובנית שנמצאת רק בגרסה שהועלתה, ולא כאן ב-git. צריך להוסיף אותה מחדש בכל העלאה של `api-next`. הפרטים ב-`api-launch.md`.
-- הפונקציות `admin` ו-`brief` רצות ב-Supabase, אבל הקוד שלהן עוד לא נמצא כאן.
+- הקוד של הפונקציות `admin` ו-`brief` נמצא ב-`supabase/functions/`, כפי שהוא רץ היום.
 
 ### איפה הסודות (שמות בלבד, אין כאן ערכים)
 
@@ -70,7 +70,7 @@ Static site, no build step, no dependencies. Server code runs as Supabase Edge F
 |---|---|
 | `index.html` | the customer app; stays at the root because it is the site address |
 | `admin.html` | back office: usage, orders, catalog |
-| `brief.html` | the page a rep opens to read one spec |
+| `brief.html` | the CEO's quantity questionnaire (a link with a secret key). Reps see specs in their email and on the admin page |
 | `engine/` | quantity engine and its data (`rules.json`, `catalog.json`) |
 | `spec/` | spec page, download, sending the order to the rep |
 | `viz/` | visualization, seat plan, 3D models |
@@ -102,7 +102,7 @@ Needs Node 22.6+, installs nothing. `npm test` runs the same. On any failure it 
 - Joint test link, with every test copy: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. Without `chatfn=advise-next` the chat calls the live advise.
 - Deploy to the test copy first; the live copy only on Noam's yes. Go-live order is in `chat-launch.md` and `api-launch.md` (project folder `caesar/`).
 - **Important:** `api-next` has a built-in test address that exists only in the deployed copy, not in git. It must be added again on every `api-next` deploy; details in `api-launch.md`.
-- The `admin` and `brief` functions run on Supabase but their code is not in this repo yet.
+- The code of the `admin` and `brief` functions is in `supabase/functions/`, as it runs today.
 
 ### Where the secrets are (names only, no values here)
 
