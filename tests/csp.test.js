@@ -32,7 +32,9 @@ for (const f of PAGES) {
   });
   t(f + ' allows what it uses', () => {
     for (const u of html.match(/https:\/\/fonts\.googleapis\.com[^"'\s)]*/g) || []) assert.ok(allows(d['style-src'], u), f + ': style ' + u);
-    assert.ok(allows(d['font-src'], 'https://fonts.gstatic.com/'), f + ': fonts');
+    // a page that links Google Fonts needs their font host; index.html serves Heebo itself (assets/fonts), so every font it names must be on this site
+    if (/fonts\.googleapis\.com/.test(html)) assert.ok(allows(d['font-src'], 'https://fonts.gstatic.com/'), f + ': fonts');
+    for (const u of html.match(/url\((?!data:)[^)]*\.woff2\)/g) || []) assert.ok(!/^url\(https?:/.test(u) && fs.existsSync(path.join(ROOT, u.slice(4, -1))), f + ': font file on this site ' + u);
     const talks = new Set((html + (f === 'index.html' ? read('chat/chat.js') : '')).match(/https:\/\/[a-z0-9.-]+\.supabase\.co/g) || []);
     for (const u of talks) { assert.ok(allows(d['connect-src'], u), f + ': connect ' + u); if (APP.includes(f)) assert.ok(allows(d['img-src'], u), f + ': pictures from ' + u); }
     assert.ok(talks.has(SB), f + ': expected to talk to the Supabase project');
