@@ -114,7 +114,7 @@ await t('the picture is asked for in the customer\'s folder', async()=>{
 await t('customer copy shows tableware as one line; rep copy keeps every piece', ()=>{
   const tw:any={...spec,lines:[{id:'plate',name:'צלחת (סט יהב)',q:60,group:'tableware',optional:true,origin:'auto'},{id:'fork',name:'מזלג (מתוך סט סכו״ם יהב)',q:30,group:'tableware',optional:true,origin:'auto'},{id:'tb-oval',name:'שולחן',q:4,group:'tables',origin:'picked'}]};
   const c=customerEmail(tw,'').html, r=repEmail(tw,'').html;
-  assert.ok(c.includes('כלי אוכל לאורחים') && c.includes('צלחת 60, מזלג 30') && c.includes('× 2 סוגים') && !c.includes('סט יהב'));
+  assert.ok(c.includes('כלי אוכל לאורחים') && c.includes('צלחת 60, מזלג 30') && c.includes('× 30 סטים') && !c.includes('סט יהב'));
   assert.ok(r.includes('צלחת (סט יהב)') && r.includes('מזלג (מתוך סט סכו״ם יהב)') && !r.includes('כלי אוכל לאורחים'));
 });
 

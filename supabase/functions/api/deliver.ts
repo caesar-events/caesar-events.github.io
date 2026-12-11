@@ -175,7 +175,9 @@ export function warm(style: string, guests: number) {
 function customerLines(lines: Line[]): Line[] {
   const tw = lines.filter((l) => l.group === "tableware");
   if (tw.length < 2) return lines;
-  const one: Line = { id: "tableware", name: "כלי אוכל לאורחים", q: tw.length, unit: "סוגים", group: "tableware",
+  // one number for the set, diners and the spare: the smallest piece count (each piece is n per diner), as the app shows it
+  const sets = Math.min(...tw.map((l) => l.q).filter((n) => n > 0));
+  const one: Line = { id: "tableware", name: "כלי אוכל לאורחים", q: isFinite(sets) ? sets : tw.length, unit: isFinite(sets) ? "סטים" : "סוגים", group: "tableware",
     origin: tw.every((l) => l.origin === "auto") ? "auto" : "picked", optional: tw.some((l) => l.optional),
     reason: tw.map((l) => `${l.name.replace(/\s*\([^)]*\)/g, "").trim()} ${l.q}`).join(", ") };
   const out: Line[] = []; let put = false;

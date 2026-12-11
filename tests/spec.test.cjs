@@ -30,4 +30,19 @@ assert.ok(list.indexOf('tb-oak') < list.indexOf('מה שהוספנו') && list.i
 // the old app list still works
 const old = S.annotate([{ id: 'ch-byron', q: 30 }, { id: 'tb-oval', q: 4 }], { guests: 30, seats: 8 });
 assert.ok(old[0].reason.includes('30') && old.every((l) => l.origin === 'picked'));
+// tableware: the customer sees one line whose number is the place settings (diners and the spare), as the event screen shows
+const tw = S.forCustomerLines([{ id: 'plate', q: 159, group: 'tableware', name: 'צלחת' }, { id: 'napkin', q: 53, group: 'tableware', name: 'מפית' }, { id: 'tb-oak', q: 5, group: 'tables', name: 'שולחן' }]);
+const one = tw.find((l) => l.id === 'tableware'); assert.strictEqual(one.sets, 53); assert.strictEqual(S.qtyText(one), '53 סטים');
+assert.strictEqual(S.setsOf([{ group: 'tableware', qty: 106 }, { group: 'tableware', qty: 53 }, { group: 'tables', qty: 2 }]), 53, 'engine lines (qty) too');
+assert.strictEqual(S.setsOf([]), 0);
+// a date said in the chat fills the spec's date
+const T = '2026-12-11';
+const D = (t, want) => assert.strictEqual(S.dateOf(t, T), want, t);
+D('15 במאי', '2027-05-15'); D('ב-15 למאי', '2027-05-15'); D('ה-15 במאי 2027', '2027-05-15'); D('15 מאי', '2027-05-15');
+D('האירוע יהיה ב 3 בינואר, בערב', '2027-01-03'); D('20 בדצמבר', '2026-12-20'); D('10 בדצמבר', '2027-12-10');
+D('15.5', '2027-05-15'); D('15/05/27', '2027-05-15'); D('15.5.2027', '2027-05-15'); D('May 15', '2027-05-15'); D('15 may', '2027-05-15');
+D('50 אורחים', ''); D('בשעה 19:30', ''); D('במאי', ''); D('31.2', ''); D('15.5.2026', ''); D('1.1.2030', ''); D('2.5 שעות', ''); D('2.5', '2027-05-02');
+D('29.2', '2028-02-29');
+assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: '15 במאי' }, { q: 'איפה?', a: 'בחצר' }, { q: '', a: 'בעצם ב-20 במאי' }], T), '2027-05-20', 'the newest date wins');
+assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }], T), '');
 console.log('spec.js ok');
