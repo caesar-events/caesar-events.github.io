@@ -300,7 +300,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  {const wp=vm.runInContext('wishParts',c.ctx);
   for(const [t,want] of [["צריך תנורי חימום ועמדת די ג'יי",['תנורי חימום',"עמדת די ג'יי"]],['בעצם בפנים, לא בחוץ',['בעצם בפנים, לא בחוץ']],['בעצם יגיעו מאה ועשרים איש',['בעצם יגיעו מאה ועשרים איש']],
    ['שולחן אבירים, ומאווררים',['שולחן אבירים','מאווררים']],['מפות ורודות וגם בר משקאות',['מפות ורודות','בר משקאות']],['we need heaters and a dj',['heaters','a dj']],['one hundred and twenty guests',['one hundred and twenty guests']],
-   ['חשוב לנו שיהיה צל. שולחן 2.2 מטר',['צל','שולחן 2.2 מטר']]])assert.deepEqual(plain(wp(t)),want,'wishParts('+t+')');
+   ['חשוב לנו שיהיה צל. שולחן 2.2 מטר',['צל','שולחן 2.2 מטר']],['בר משקאות, ושולחן אבירים ארוך במרכז',['בר משקאות','שולחן אבירים ארוך במרכז']],['ושולחן אבירים ארוך במרכז',['שולחן אבירים ארוך במרכז']],
+   ['וילון לבן מאחורי הבר',['וילון לבן מאחורי הבר']],['שולחנות, ורודים',['שולחנות','ורודים']]])assert.deepEqual(plain(wp(t)),want,'wishParts('+t+')');
   const h=run('?live=1&chat=script',()=>null);h.ctx.window={CaesarSpec:{}};h.ctx.specNow=()=>({lines:[{id:'heater',qty:3},{id:'bin',qty:4}]});
   Object.assign(h.ctx.S,{note:"צריך תנורי חימום ועמדת די ג'יי, ופחים",pick:{chair:'ch-byron',table:'tb-oak',x:{}},event:{setting:'outdoor'}});
   assert.deepEqual(plain(vm.runInContext('wishReplies()',h.ctx)),['תנורי חימום: נכנס למפרט.',"עמדת די ג'יי: העברתי לנציג, והוא יחזור אליכם על זה.",'פחים: נכנס למפרט.'],'only what went in is "in the spec"');
