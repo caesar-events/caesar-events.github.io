@@ -41,7 +41,7 @@
     // and like a tap of their own, a comfort piece they asked for in words stays even when its rule's time or place doesn't fit
     const asked = new Set(Array.isArray(input.asked) ? input.asked : []);
     const ownPick = id => !mine || mine.has(id);
-    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(ownPick)));
+    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(id => ownPick(id) || asked.has(id)))); // what they asked for in words is theirs too: it shows under "מה שבחרתם", not "הוספנו" (UX round 9)
 
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
