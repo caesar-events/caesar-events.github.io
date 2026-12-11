@@ -209,4 +209,18 @@ await t('holiday: the chat\'s holiday name shows with the event kind in the subj
   assert.equal(kindText({eventType:'יום הולדת'}),'יום הולדת');
 });
 
+await t('test server: subjects and the rep email say it is a test, the CRM payload says test, and only allowed addresses get mail', async()=>{
+  const s={...spec,test:true};
+  assert.ok(repEmail(s,'').subject.startsWith('[בדיקה] ') && repEmail(s,'').html.includes('בדיקה בלבד'));
+  assert.ok(customerEmail(s,'').subject.startsWith('[בדיקה] '));
+  assert.equal(crmPayload(s).test,true); assert.equal(crmPayload(spec).test,false);
+  assert.ok(!repEmail(spec,'').subject.includes('בדיקה'));
+  const d=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com, other@example.com'},ok); d.allow=(a:string)=>a==='rep@example.com';
+  const before=calls.length;
+  const out=await deliver(d,s);
+  const sent=calls.slice(before);
+  assert.equal(sent.length,1); assert.deepEqual(sent[0].b.to,['rep@example.com']);
+  assert.equal(out.customer_mail,false);
+});
+
 console.log(`deliver: ${n} tests passed`);

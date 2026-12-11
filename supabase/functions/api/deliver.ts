@@ -29,6 +29,7 @@ export type Spec = {
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
   details?: Details;                                    // what the chat learned: when, where, how the food is served, how guests sit
   plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
+  test?: boolean;                                       // sent from the test server: marked in every subject, the rep email and the CRM payload
 };
 export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string };
 // The chat's answers in the rep's words (codes from the app's eventProfile; anything else is dropped by the api)
@@ -54,6 +55,7 @@ export interface Deps {
   vizLink: (viz: string, owner?: string) => Promise<string>;
   setCrmRef: (orderId: string, ref: string) => Promise<void>;
   sleep?: (ms: number) => Promise<void>;
+  allow?: (email: string) => boolean;                   // the test server mails only addresses on its own list; others are logged, not sent
 }
 
 const COLOR_NAMES: Record<string, string> = { sand: "חול", sage: "ירוק מרווה", blue: "כחול", pink: "ורוד עתיק", black: "שחור" };
@@ -69,6 +71,7 @@ export const kindText = (s: Pick<Spec, "eventType" | "holiday">) => {
 };
 const nameText = (l: Line) => l.name + (l.color && COLOR_NAMES[l.color] ? " · " + COLOR_NAMES[l.color] : "");
 
+export const TEST_TAG = "[בדיקה] ";
 const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "בחרתם" }; // the engine writes for the rep; the customer copy says it to them
 
 function b64(u: Uint8Array) {
@@ -96,7 +99,7 @@ export function checkPlanPng(raw: unknown): string {
 export function crmPayload(s: Spec) {
   return {
     schema: "caesar-spec/1", source: "caesar-events-app",
-    order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
+    test: !!s.test, order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone },
     event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
       details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null } },
@@ -147,10 +150,11 @@ function removedHtml(s: Spec, title: string) {
 
 export function repEmail(s: Spec, picture: string) {
   const auto = s.lines.filter((l) => l.origin === "auto").length;
-  const subject = [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · ");
+  const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · ");
   const dt = detailsText(s.details);
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
   const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;padding-right:10px">קיסר אירועים · מפרט מהאפליקציה</span></p>
+${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b><br>${esc([kindText(s), `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
@@ -169,7 +173,7 @@ ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף
 }
 
 export function customerEmail(s: Spec, picture: string) {
-  const subject = `המפרט שלכם לאירוע · בקשה ${s.no}`;
+  const subject = `${s.test ? TEST_TAG : ""}המפרט שלכם לאירוע · בקשה ${s.no}`;
   const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;padding-right:10px">קיסר אירועים</span></p>
 <h1 style="font-size:24px;margin:0 0 12px">המפרט שלכם אצלנו</h1>
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
@@ -246,7 +250,7 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
       picture = await d.vizLink(s.viz, s.userId);
     } catch { /* the mail goes without the picture */ }
   }
-  const reps = repList(d.env("REP_EMAIL"));
+  const reps = repList(d.env("REP_EMAIL")).filter((a) => !d.allow || d.allow(a));
   const jobs: Promise<Result>[] = [];
   if (want("rep_mail")) jobs.push((async () => {
     if (!reps.length) return { channel: "rep_mail" as Channel, ok: false, detail: "not configured: REP_EMAIL" };
@@ -258,6 +262,7 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
   })());
   if (want("customer_mail")) jobs.push((async () => {
     if (!isMail(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "no customer email" };
+    if (d.allow && !d.allow(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "test server: address not on the test list, not sent" };
     const m = customerEmail(s, picture);
     const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, attachments: attachments.length ? attachments : undefined });
     return { channel: "customer_mail" as Channel, ...r };

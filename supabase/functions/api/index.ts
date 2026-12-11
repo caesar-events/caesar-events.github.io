@@ -62,7 +62,16 @@ const orderNo = (id: string) => "K-" + String(id).slice(0, 6).toUpperCase();
 // Caesar's real domain or to a real rep without changing what the live site (api) does with the shared secrets.
 let isNext = false;
 const MAIL_KEYS = new Set(["RESEND_API_KEY", "MAIL_FROM", "REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
-const env = (k: string) => (isNext && MAIL_KEYS.has(k) ? Deno.env.get(k + "_NEXT") : undefined) || Deno.env.get(k);
+// Who gets mail and where specs go stays apart from the live site: on api-next REP_EMAIL and the CRM come only from
+// their _NEXT secrets, never from the shared ones, so a test spec can't reach a real rep or Caesar's CRM.
+const NEXT_ONLY = new Set(["REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
+const env = (k: string) => isNext && NEXT_ONLY.has(k) ? Deno.env.get(k + "_NEXT")
+  : (isNext && MAIL_KEYS.has(k) ? Deno.env.get(k + "_NEXT") : undefined) || Deno.env.get(k);
+// The test server mails only the test addresses: REP_EMAIL_NEXT and TEST_EMAILS_NEXT (both comma lists).
+// A sign-up code, a customer copy or a rep copy to any other address is not sent, so no real customer gets mail from it.
+const testList = () => new Set([...repList(Deno.env.get("REP_EMAIL_NEXT")), ...repList(Deno.env.get("TEST_EMAILS_NEXT"))].map((a) => a.toLowerCase()));
+const mayMail = (a: string) => !isNext || testList().has(a.trim().toLowerCase());
+const TEST_NOTE = "[בדיקה]";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const vizPaths = (viz: string, owner?: string) => (owner && UUID.test(owner) ? [`${owner}/${viz}.jpg`] : []).concat(`${viz}.jpg`);
@@ -87,6 +96,7 @@ const deps: Deps = {
     }
     return "";
   },
+  allow: (a) => mayMail(a),
   setCrmRef: async (orderId, ref) => { await db.from("orders").update({ crm_ref: ref }).eq("id", orderId); },
 };
 
@@ -115,10 +125,11 @@ async function specOf(orderId: string): Promise<Spec | null> {
   return {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
-    layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: r.note || "",
+    layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: String(r.note || "").replace(TEST_NOTE, "").trim(),
     lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "",
     eventType: text(pr.kind, 40) || undefined, holiday: text(pr.holiday, 40) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
+    test: isNext || pr.test === true || String(r.note || "").startsWith(TEST_NOTE),
   };
 }
 
@@ -139,6 +150,7 @@ async function join(b: Record<string, unknown>, source: string) {
   const email = text(b.email, 120).toLowerCase(), phone = text(b.phone, 20).replace(/[^\d+]/g, "");
   if (!/^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(email)) return json({ error: "email" }, 400);
   if (!/^\+?\d{9,15}$/.test(phone)) return json({ error: "phone" }, 400);
+  if (!mayMail(email)) return json({ error: "test_only" }, 403); // the test server signs up only the test addresses
   if (await tooMany(source)) return json({ error: "limit" }, 429);
   const had = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", email).limit(1);
   if (had.error) return json({ error: "server" }, 500);
@@ -158,10 +170,11 @@ async function join(b: Record<string, unknown>, source: string) {
   const m = codeEmail(code);
   const key = env("RESEND_API_KEY") || "";
   if (!key) return json({ error: "mail" }, 503);
+  if (!mayMail(email)) return json({ error: "test_only" }, 403);
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", to: [email], subject: m.subject, html: m.html, text: m.text }),
+      body: JSON.stringify({ from: env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", to: [email], subject: (isNext ? "[בדיקה] " : "") + m.subject, html: m.html, text: m.text }),
       signal: AbortSignal.timeout(12000),
     });
     if (!r.ok) { console.error("code mail refused", r.status); return json({ error: "mail" }, 502); } // no body: it can hold the address
@@ -282,8 +295,10 @@ async function order(b: Record<string, unknown>, source: string) {
   const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
   // no prices: the money columns stay at zero until a rep writes a quote
   const put = (id?: string) => db.from("orders").insert({
-    ...(id ? { id } : {}), user_id: uid, guests, area, address, event_date: date, style, note: note || null,
-    lines, subtotal_ils: 0, vat_ils: 0, total_ils: 0, pay_method: pay, status: "new", visualization_url: viz || null,
+    ...(id ? { id } : {}), user_id: uid, guests, area, address, event_date: date, style,
+    // a test order is marked in the shared table: "[בדיקה]" leads its note and it is filed as cancelled, so it never waits for a quote
+    note: isNext ? (TEST_NOTE + " " + note).trim() : note || null,
+    lines, subtotal_ils: 0, vat_ils: 0, total_ils: 0, pay_method: pay, status: isNext ? "cancelled" : "new", visualization_url: viz || null,
   }).select("id,user_id,created_at").single();
   let ins: { data: Found | null; error: unknown };
   if (key) {
@@ -297,7 +312,7 @@ async function order(b: Record<string, unknown>, source: string) {
   } else ins = await put();
   if (ins.error || !ins.data) return json({ error: "server" }, 500);
   const no = orderNo(ins.data.id);
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows", order_id: ins.data.id, kind: eventType || undefined, holiday: holiday || undefined, details } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, kind: eventType || undefined, holiday: holiday || undefined, details } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
@@ -305,7 +320,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const customerName = name || (await nameOf(uid).catch(() => ""));
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
@@ -370,7 +385,9 @@ async function adminRedeliver(b: Record<string, unknown>) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   isNext = new URL(req.url).pathname.includes("api-next");
-  if (req.method === "GET") return json({ ok: true, verify_email: true, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") });
+  if (req.method === "GET") return json({ ok: true, verify_email: true, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://"),
+    // on the test server only: which of its own settings are set (yes or no, never a value)
+    ...(isNext ? { next: { key: !!Deno.env.get("RESEND_API_KEY_NEXT"), from: !!Deno.env.get("MAIL_FROM_NEXT"), rep: repList(Deno.env.get("REP_EMAIL_NEXT")).length, test_list: repList(Deno.env.get("TEST_EMAILS_NEXT")).length, crm: !!Deno.env.get("CRM_WEBHOOK_URL_NEXT") } } : {}) });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let b: Record<string, unknown>;
   try {
