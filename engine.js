@@ -1,0 +1,144 @@
+// Caesar quantity engine. Pure: event in, full equipment list out. Every number comes from rules.json
+// (the CEO's questionnaire); names and photos come from catalog.json. Contract: contract.md in the project files.
+(function (root) {
+  'use strict';
+  let RULES = null, CAT = null, loading = null;
+
+  function load(base) {
+    if (RULES && CAT) return Promise.resolve();
+    if (!loading) {
+      const b = base || '';
+      const get = f => fetch(b + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
+      loading = Promise.all([get('rules.json'), get('catalog.json')]).then(([r, c]) => { RULES = r; CAT = c.items; })
+        .catch(e => { loading = null; throw e; });
+    }
+    return loading;
+  }
+  function use(rules, catalog) { RULES = rules; CAT = catalog.items || catalog; }
+
+  const up = x => Math.ceil(x - 1e-9);
+  const has = (list, v) => !list || list.includes(v || '');
+  const matches = (when, ev) => !when || Object.keys(when).every(k => has(when[k], ev[k]));
+  const byStyle = (map, style) => {
+    const s = String(style || '');
+    const k = Object.keys(map).find(w => w !== 'default' && s.includes(w));
+    return map[k || 'default'];
+  };
+
+  function compute(input) {
+    if (!RULES || !CAT) throw new Error('CaesarEngine.load() first');
+    const R = RULES, ev = Object.assign({}, input.event || {});
+    const guests = Math.max(1, Math.min(1000, Math.round(+input.guests || 0) || 1));
+    const off = new Set(input.off || []), fits = input.fits || {};
+    const lines = [], removed = [], assumptions = [];
+    const spare = 1 + (R.spare_pct || 0) / 100;
+    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]));
+
+    const add = (id, qty, reason, rule, extra) => {
+      if (!qty || qty <= 0) return;
+      const c = CAT[id] || { name: id, group: 'service', pictured: true };
+      if (off.has(id)) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
+      if (fits[id] === false) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
+      const prev = lines.find(l => l.id === id);
+      if (prev) { prev.qty += qty; prev.reason += '; ' + reason; return; }
+      lines.push(Object.assign({
+        id, qty, group: c.group, name: c.name, unit: c.unit || '', reason, rule,
+        origin: picked.has(id) ? 'picked' : 'auto',
+        pictured: c.pictured !== false, optional: false, img: c.img || null, source_url: c.source_url || null
+      }, extra || {}));
+    };
+
+    // 1. who sits at a table
+    let profile = R.kind_profile[ev.kind] || R.kind_profile.other || 'home';
+    if (ev.seating === 'standing') profile = 'reception';
+    let pct = R.seat_pct[profile];
+    if (ev.seating === 'full') pct = 100;
+    const layout = ev.layout || 'rows';
+    if (R.kind_profile_assumed && ev.kind) assumptions.push('אחוז הישיבה לסוג האירוע הזה הוא הנחה שלנו, עד שהמנכ"ל יאשר.');
+    if (guests <= (R.small_full_seating_max || 0) && pct < 100 && layout !== 'bar') {
+      pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ"ל.`);
+    }
+    let seated = layout === 'bar' ? 0 : up(guests * pct / 100);
+    if (layout !== 'bar' && guests - seated > 0 && guests - seated < (R.alt_min || 0)) seated = guests;
+    const alt = guests - seated;
+    const over_max = !!R.max_guests && guests > R.max_guests;
+    if (over_max) assumptions.push(`קיסר עושה אירועים עד ${R.max_guests} אורחים. בקשה גדולה יותר עוברת לנציג.`);
+
+    // 2. dining tables and chairs
+    const table = (input.table && CAT[input.table]) ? input.table : R.defaults.table;
+    const chair = (input.chair && CAT[input.chair]) ? input.chair : R.defaults.chair;
+    const per = R.per_table[table] || R.per_table_default;
+    let tables = 0, chairs = 0;
+    if (seated > 0) {
+      tables = up(seated / per);
+      chairs = up(seated * spare);
+      add(table, tables, `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`, 'per_table.' + table);
+      add(chair, chairs, `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד ${R.spare_pct}% רזרבה`, 'spare_pct');
+      if (layout === 'long') lines.find(l => l.id === table) && (lines.find(l => l.id === table).reason += ', מחוברים לשולחן ארוך אחד');
+    }
+
+    // 3. the guests who are not at a dining table: lounge corners and high bar tables
+    const bt = R.bar_table, lc = R.lounge_corner;
+    if (layout === 'bar') {
+      const n = up(guests / bt.per);
+      add(bt.table, n, `אירוע עמידה: שולחן בר לכל ${bt.per} אורחים`, 'bar_table');
+      const extra = up(guests / bt.stools_per) - n * bt.stools_included;
+      if (extra > 0) add(bt.stool, extra, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
+    } else if (alt > 0) {
+      const corners = up(alt / lc.per);
+      const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind);
+      for (const [id, q] of Object.entries(low ? R.lounge_low.items : lc.items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
+      const n = up(alt / bt.per);
+      add(bt.table, n, `שולחן בר לכל ${bt.per} אורחים שלא ליד שולחן (${alt})`, 'bar_table');
+      const extra = up(n * bt.per / bt.stools_per) - n * bt.stools_included;
+      if (extra > 0) add(bt.stool, extra, `${bt.per / bt.stools_per} כיסאות בר לכל שולחן בר, ${bt.stools_included} כבר מגיעים איתו`, 'bar_table.stools');
+    }
+
+    // 4. ratio items
+    const q = (r) => r.per_event ? r.per_event : up(guests / r.per);
+    const rt = R.ratios;
+    if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
+    else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים`, 'ratios.bar');
+    add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
+    const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
+    const bins = Math.max(q(rt.bin), stations);
+    add('bin', bins, bins > q(rt.bin) ? 'פח עץ ליד כל מזנון ובר משקאות' : `פח לכל ${rt.bin.per} אורחים: ליד כל מזנון ובר, ועוד ברחבי האירוע`, 'ratios.bin');
+    if (matches(rt.umb.when, ev)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb');
+    if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `חורף בחוץ: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
+    if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `קיץ: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
+    if (!ev.season) assumptions.push('לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.');
+    if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
+
+    // 5. tablecloths
+    if (tables > 0) {
+      if ((R.cloth_included || []).includes(table)) {
+        // comes with its cloth: nothing extra to order
+      } else if (input.cloth || (R.cloth_needed || []).includes(table)) {
+        add('tablecloth', tables, input.cloth ? 'מפה לכל שולחן, לבקשת הלקוח' : 'השולחן הזה יוצא עם מפה', 'cloth', { pictured: true });
+      }
+    }
+
+    // 6. tableware per diner
+    const autoWare = input.tableware === 'yes' || (input.tableware !== 'ask_only' && matches(R.tableware_auto_when, ev) && !!R.tableware_auto_when);
+    if (input.tableware !== 'no') {
+      const diners = up(guests * spare);
+      for (const [id, n] of Object.entries(R.tableware)) {
+        add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: !autoWare });
+      }
+    }
+
+    const order = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
+    lines.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    return {
+      v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
+      event_type: ev.kind || '', guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
+      per_table: per, tables, chairs,
+      lines, removed, assumptions: assumptions.concat(R.pending || [])
+    };
+  }
+
+  const api = { load, use, compute, get rules() { return RULES; }, get catalog() { return CAT; } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.CaesarEngine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
