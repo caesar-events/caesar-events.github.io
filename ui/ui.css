@@ -467,3 +467,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 @container (max-height:26em){.stick{position:static}}
 /* chair and table cards: with large text a card grows to fit its words (one card per view) instead of breaking them */
 .rail .it{flex-basis:max(47%,8em)}
+/* spec rows: a long name breaks inside its column, and the badges column never pushes the row past the screen */
+.row{grid-template-columns:44px minmax(0,1fr) auto}
+.row .tot{max-width:36cqw;text-align:center}
+.row .tot .spec-badge{display:inline-block;white-space:normal;overflow-wrap:normal}
