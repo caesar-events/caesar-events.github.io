@@ -131,7 +131,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 
 /* product cards in a sideways rail */
 .rail .it,.duo .it{background:var(--c-paper);border-radius:var(--r-lg);border:2px solid transparent;box-shadow:var(--sh-card);padding:var(--s-2) var(--s-2) var(--s-3)}
-.rail .it.on,.duo .it.on{border-color:var(--c-gold);box-shadow:0 0 0 4px var(--c-gold-soft)}
+.rail .it.on,.duo .it.on{border-color:var(--c-gold-press);box-shadow:0 0 0 4px var(--c-gold-soft)}
 .rail .itm img,.duo .itm img{border-radius:var(--r-md);background:var(--c-page)}
 .itm b{font-weight:var(--w-bold);font-size:var(--t-md)}
 .itm small{color:var(--c-mute);font-size:var(--t-xs)}
@@ -154,9 +154,9 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .row{border-bottom-color:var(--c-line)}
 .row .nm{font-weight:var(--w-semi)}
 .addon{background:var(--c-paper);border-radius:var(--r-md);box-shadow:var(--sh-card)}
-.addon[aria-pressed="true"]{border-color:var(--c-gold);background:var(--c-gold-soft)}
+.addon[aria-pressed="true"]{border-color:var(--c-gold-press);background:var(--c-gold-soft)}
 .addon .box{border-color:var(--c-line-strong)}
-.addon[aria-pressed="true"] .box{background:var(--c-gold);border-color:var(--c-gold)}
+.addon[aria-pressed="true"] .box{background:var(--c-gold-press);border-color:var(--c-gold-press)}
 
 /* ---------- fields ---------- */
 .f .hint{display:block;margin-top:4px;font-size:var(--t-xs);color:var(--c-mute)}
@@ -164,8 +164,8 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .f input,.f select,.f textarea,select,.sty input,.cin input{min-height:var(--h-control);border-radius:14px;border:1.5px solid transparent;background:var(--c-page);
   padding:0 14px;transition:border-color .15s,box-shadow .15s,background-color .15s}
 .f textarea{padding:14px;min-height:88px}
-.f input:focus,.f select:focus,.f textarea:focus,select:focus,.sty input:focus,.cin input:focus{outline:none;border-color:var(--c-gold);background:var(--c-paper);box-shadow:var(--ring)}
-.f input::placeholder,.f textarea::placeholder,.cin input::placeholder,.sty input::placeholder{color:#7F7B75}
+.f input:focus,.f select:focus,.f textarea:focus,select:focus,.sty input:focus,.cin input:focus{outline:none;border-color:var(--c-gold-press);background:var(--c-paper);box-shadow:var(--ring)}
+.f input::placeholder,.f textarea::placeholder,.cin input::placeholder,.sty input::placeholder{color:#75716B}
 .err{color:var(--c-warn);font-weight:var(--w-semi)}
 
 /* ---------- guests ---------- */
@@ -205,8 +205,8 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .toast{background:var(--c-ink);border-radius:14px;font-weight:var(--w-med);box-shadow:var(--sh-float)}
 
 /* ---------- waiting states: one spinner, one bar, one colour ---------- */
-.prog li.on::before{border-color:var(--c-gold);border-top-color:transparent}
-.prog li.done::before{background:var(--c-gold);border-color:var(--c-gold)}
+.prog li.on::before{border-color:var(--c-gold-press);border-top-color:transparent}
+.prog li.done::before{background:var(--c-gold-press);border-color:var(--c-gold-press)}
 .cb.dots i{background:var(--c-gold-deep)}
 .vwait i::after{background:var(--c-gold-light)}
 .scanline{background:linear-gradient(180deg,transparent 46%,rgba(177,142,102,.7) 50%,transparent 54%)}
@@ -335,7 +335,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .prv-s p,.prv-s ul{margin:0;line-height:1.55;color:var(--c-ink);font-size:var(--t-md);text-wrap:pretty}
 .prv-s ul{padding-inline-start:18px}
 .prv-s li+li{margin-top:2px}
-.prv-s li::marker{color:var(--c-gold)}
+.prv-s li::marker{color:var(--c-gold-deep)}
 .prv .ph{background:var(--c-gold-soft);color:var(--c-gold-deep);padding:1px 4px;border-radius:6px;box-shadow:none;outline:0;border:0;font-style:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .prv .prv-tip{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-mute)}
 .prv-go{position:sticky;bottom:-26px;margin-bottom:-26px;padding:var(--s-3) 0 26px;background:linear-gradient(to bottom,transparent,var(--c-paper) 30%)}
@@ -354,3 +354,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #sheetBody:focus{outline:none} /* the dialog itself takes focus only to be announced */
 .vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0} /* read by screen readers, not shown */
 #chctl{display:contents} /* the chat answers sit in the sheet as before */
+/* Contrast (Dec 11, WCAG AA): gold #B18E66 is 3:1 on white and under 3:1 on the page grey and cream,
+   so gold is for fills under dark text only. Gold words use --c-gold-deep (5.8:1 on white);
+   selected and focus marks use --c-gold-press (3.2:1 or more on every light background). */
+.it.on .itm b,.pitch h1 em,.pitch li span{color:var(--c-gold-deep)}
