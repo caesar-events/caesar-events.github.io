@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="he" dir="ltr"><head><meta charset="utf-8"><title>מסך התוצאה</title>
+<style>body{margin:0;background:#fff}iframe{border:0;display:block}</style></head><body>
+<iframe id="f" title="האפליקציה"></iframe>
+<script>
+// Preview only, nothing is sent. Shows the result screen as on the live site, with a stand-in event picture.
+// ?ref=<commit>&w=375&h=812&s=ready|drawing|fail|limit&img=<url>&photo=<url>&hosted=1&scroll=<px>
+const q=new URLSearchParams(location.search),s=q.get('s')||'ready',f=document.getElementById('f'),w=ms=>new Promise(r=>setTimeout(r,ms));
+f.width=q.get('w')||375;f.height=q.get('h')||812;
+const ref=q.get('ref'),base=ref?`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`:'../../../';f.src=base+'index.html';
+f.onload=async()=>{const W=f.contentWindow,E=c=>W.eval(c);await w(700);
+  if(q.get('hosted')!=='0')W.document.documentElement.classList.add('hosted');
+  const photo=q.get('photo');
+  E("useSample()");await w(900);
+  if(photo)E(`S.photo=${JSON.stringify(new URL(photo,base).href)};S.sample=false`);
+  E("analyze()");await w(4300);
+  const img=new URL(q.get('img')||'assets/venue.jpg',base).href;
+  E(`VZ.on=true;VZ.busy=false;VZ.err='';VZ.code=0;VZ.img=${JSON.stringify(s==='ready'?img:'')};VZ.key=vizKey();VZ.id=${s==='ready'?"'demo'":"''"};S.vid=VZ.id`);
+  if(s==='limit')E("VZ.code=429;VZ.err='נגמרו ההדמיות להיום.'");
+  if(s==='fail')E("VZ.code=500;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב.'");
+  if(s==='drawing')E("VZ.busy=true;VZ.t0=Date.now()-9000");
+  if(s==='redraw')E(`VZ.img=${JSON.stringify(img)};VZ.key=vizKey();VZ.id='demo';VZ.busy=true;VZ.t0=Date.now()-5000`);
+  E("go('result');keep()");
+  const sc=+q.get('scroll')||0;if(sc){await w(400);W.document.getElementById('scr').scrollTop=sc}
+};
+</script></body></html>
