@@ -12,6 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { type Channel, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, repList, type Spec } from "./deliver.ts";
+import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { canResend, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, type CodeStore, MAX_TRIES, newCode, same, tryCode } from "./verify.ts";
 
 const cors = {
@@ -89,6 +90,18 @@ const deps: Deps = {
   setCrmRef: async (orderId, ref) => { await db.from("orders").update({ crm_ref: ref }).eq("id", orderId); },
 };
 
+// The customer's name, if they gave one at checkout. Kept on their account (not in a new column), newest wins.
+async function nameOf(uid: string): Promise<string> {
+  const u = await db.auth.admin.getUserById(uid);
+  return text(u.data?.user?.user_metadata?.name, 60);
+}
+async function keepName(uid: string, name: string) {
+  const u = await db.auth.admin.getUserById(uid);
+  if (u.error || !u.data?.user || u.data.user.user_metadata?.name === name) return;
+  const r = await db.auth.admin.updateUserById(uid, { user_metadata: { ...(u.data.user.user_metadata || {}), name } });
+  if (r.error) console.error("keep name", r.error.message);
+}
+
 // Rebuilds the delivery spec from a saved order (for sending again).
 async function specOf(orderId: string): Promise<Spec | null> {
   const o = await db.from("orders").select("id,created_at,user_id,guests,area,address,event_date,style,note,lines,visualization_url").eq("id", orderId).limit(1);
@@ -100,12 +113,16 @@ async function specOf(orderId: string): Promise<Spec | null> {
   const pp = planPath(r.user_id, r.id);
   const f = pp ? await db.storage.from("viz").download(pp) : null;
   const plan = f && !f.error && f.data ? checkPlanPng(planB64(new Uint8Array(await f.data.arrayBuffer()))) : "";
+  // the chat's answers, kept on the order's own event row (orders has no column for them)
+  const evr = await db.from("events").select("props").eq("name", "order").eq("props->>order_id", r.id).limit(1);
+  const pr = (evr.data?.[0]?.props || {}) as Record<string, unknown>;
   return {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: r.note || "",
     lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "", plan: plan || undefined,
-    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true }, userId: r.user_id,
+    eventType: text(pr.kind, 40) || undefined, holiday: text(pr.holiday, 40) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
+    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
   };
 }
 
@@ -199,6 +216,14 @@ async function order(b: Record<string, unknown>, source: string) {
   const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
   if (me.error) return json({ error: "server" }, 500);
   if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401); // a ticket from before email codes: sign up again
+  // order_key: the phone's one key per spec. The same key again is the same order, answered without sending anything.
+  const key = cleanKey(b.order_key ?? (b.order as Record<string, unknown> | undefined)?.order_key);
+  if (key) {
+    const had = await db.from("orders").select("id,user_id,created_at").eq("id", key).limit(1);
+    if (had.error) return json({ error: "server" }, 500);
+    if (had.data?.[0]?.user_id === uid) return await repeated(had.data[0] as Found);
+    if (had.data?.length) return json({ error: "order_key" }, 409);
+  }
   if (await tooMany(source)) return json({ error: "limit" }, 429);
   const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
   const guests = Math.round(Number(o.guests));
@@ -210,7 +235,7 @@ async function order(b: Record<string, unknown>, source: string) {
   if (address.length < 5) return json({ error: "address" }, 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
   const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
-  const note = text(o.note, 300);
+  const note = text(o.note, 300), name = text(o.customer_name, 60);
   const plan = checkPlanPng(o.plan_png); // the seating diagram as a picture for the rep; anything else is dropped
   const layout = o.layout === "bar" || o.layout === "long" ? o.layout as string : "";
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
@@ -253,17 +278,27 @@ async function order(b: Record<string, unknown>, source: string) {
     if (layout === "bar" ? !lines.some((l) => l.id === "hibar") : kinds.chair !== 1 || kinds.table !== 1) return json({ error: "lines" }, 400);
   }
   const ev = (o.event && typeof o.event === "object" ? o.event : {}) as Record<string, unknown>;
-  const eventType = text(ev.kind_name, 40);
+  const eventType = text(ev.kind_name, 40), holiday = text(ev.holiday_name, 40);
   // what the chat learned, for the rep: only the app's known codes pass
   const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : undefined);
   const details = { season: pick(ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]) };
   const pay = o.pay_method === "visa" ? "visa" : "apple";
   const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
   // no prices: the money columns stay at zero until a rep writes a quote
-  const ins = await db.from("orders").insert({
-    user_id: uid, guests, area, address, event_date: date, style, note: note || null,
+  const put = (id?: string) => db.from("orders").insert({
+    ...(id ? { id } : {}), user_id: uid, guests, area, address, event_date: date, style, note: note || null,
     lines, subtotal_ils: 0, vat_ils: 0, total_ils: 0, pay_method: pay, status: "new", visualization_url: viz || null,
-  }).select("id,created_at").single();
+  }).select("id,user_id,created_at").single();
+  let ins: { data: Found | null; error: unknown };
+  if (key) {
+    const placed = await placeOnce({
+      find: async (id) => { const f = await db.from("orders").select("id,user_id,created_at").eq("id", id).limit(1); if (f.error) throw new Error("order read failed"); return (f.data?.[0] as Found) || null; },
+      insert: async (id) => { const r = await put(id); if (r.error?.code === "23505") return "taken"; if (r.error || !r.data) throw new Error("order insert failed"); return { row: r.data as Found }; },
+    }, key, uid);
+    if (placed.v === "foreign") return json({ error: "order_key" }, 409);
+    if (placed.v === "repeat") return await repeated(placed.row);
+    ins = { data: placed.row, error: null };
+  } else ins = await put();
   if (ins.error || !ins.data) return json({ error: "server" }, 500);
   const no = orderNo(ins.data.id);
   // the seating picture is kept with the order, in this customer's own folder, so a spec sent again has it too
@@ -272,16 +307,28 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
     if (up.error) console.error("plan not kept", up.error.message);
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows" } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows", order_id: ins.data.id, kind: eventType || undefined, holiday: holiday || undefined, details } });
+  // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
+  if (name) await keepName(uid, name).catch((e) => console.error("keep name", String(e)));
+  const customerName = name || (await nameOf(uid).catch(() => ""));
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified }, userId: uid, eventType, removed, assumptions, overMax, details, plan: plan || undefined,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
-  return json({ ok: true, no, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
+  return json({ ok: true, order_id: ins.data.id, no, duplicate: false, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
+}
+
+// The answer to an order sent again: the first copy's order and what its delivery did so far. Nothing is sent.
+// pending: the first copy is still sending (no delivery logged yet), so the app says saved, not delivered.
+async function repeated(f: Found) {
+  const log = await db.from("spec_deliveries").select("channel,ok").eq("order_id", f.id).limit(50);
+  const rows = log.data || [];
+  const ok = (c: string) => rows.some((x) => x.channel === c && x.ok);
+  return json({ ok: true, order_id: f.id, no: orderNo(f.id), duplicate: true, mailed: ok("customer_mail"), delivered: ok("rep_mail") || ok("crm"), pending: !rows.length });
 }
 
 async function track(b: Record<string, unknown>) {
