@@ -88,4 +88,33 @@ t('two tables stay two tables, and the buffet is in the picture', () => {
   assert.match(long.items, /ONE long banquet table/);
   assert.doesNotMatch(long.items, /Keep the 2 dining tables apart/);
 });
+t('most guests stand: the picture is a reception, bar tables up front, dining tables at the sides, same counts', () => {
+  const o = E.compute({ guests: 45, event: ev('birthday', { seating: 'standing' }), table: 'tb-oak', chair: 'ch-byron' });
+  assert.equal(o.profile, 'reception'); assert.ok(o.alt > 0 && o.seated > 0);
+  const v = V.plan(o, { guests: 45 });
+  assert.ok(v.reception && v.dining);
+  assert.match(v.items, /^45 guests at a standing cocktail RECEPTION/);
+  assert.match(v.items, /not a seated dinner/);
+  assert.match(v.items, new RegExp(`The ${o.tables} dining tables and ${o.seated} dining chairs`));
+  assert.match(v.items, /along the sides and back, never in the middle/);
+  assert.equal(v.refs[0].id, 'tb-oak'); assert.equal(v.refs[1].id, 'ch-byron'); // the server's seat check reads these two
+  assert.equal(v.refs[2].id, 'hibar', 'the bar tables come right after the dining tables');
+  assert.ok(v.items.length <= 690);
+});
+t('everyone seated, or one long table: no reception, the dinner text as before', () => {
+  const full = V.plan(E.compute({ guests: 45, event: ev('birthday', { seating: 'full' }), table: 'tb-oak', chair: 'ch-byron' }), { guests: 45 });
+  assert.ok(!full.reception); assert.match(full.items, /^45 guests\. Exactly/);
+  const o = E.compute({ guests: 45, event: ev('birthday', { seating: 'standing', layout: 'long' }), table: 'tb-oak', chair: 'ch-byron' });
+  assert.ok(!V.plan(o, { guests: 45, layout: 'long' }).reception);
+});
+t('the app sends the reception flag and the picture server lays the event out as a reception', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const srv = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'visualize', 'index.ts'), 'utf8');
+  assert.ok(html.includes('reception:V.reception||undefined'));
+  assert.ok(srv.includes('reception: b.reception === true'));
+  assert.ok(srv.includes('(i.reception ? "RECEPTION layout'));
+  assert.ok(srv.includes('intro(big, i.cleared, !!i.reception)'));
+  assert.ok(srv.includes('input.reception ? "Keep it a reception'), 'the second try keeps it a reception');
+});
 console.log(n, 'tests passed');

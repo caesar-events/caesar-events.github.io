@@ -13,14 +13,14 @@ let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const src = [line(/const fits=k=>.*;/), line(/const fitNote=ids=>.*;/), line(/const roomNote=ids=>.*;/),
   html.slice(html.indexOf('function pictured(){'), html.indexOf('\n}\n', html.indexOf('function pictured(){')) + 3)].join('\n');
 const noExpr = line(/no=EXTRAS\.includes\(id\)[^;,]*/).slice(3);
-const make = new Function('S', 'VZ', 'plan', 'EXTRAS', 'P', 'engQ', 'nTables', 'nChairs', 'nBar',
+const make = new Function('S', 'VZ', 'plan', 'EXTRAS', 'P', 'engQ', 'nTables', 'nChairs', 'nBar', 'TIGHT',
   src + `\nreturn {fits,fitNote,roomNote,pictured,no:id=>${noExpr}};`);
 const P = { hibar: { n: 'שולחן בר' }, sofa: { n: 'ספה' }, bar: { n: 'בר' }, 'tb-oak': {}, 'tb-round': { cl: 1 }, 'ch-a': {} };
 const EXTRAS = ['hibar', 'sofa', 'bar'];
 const app = (o = {}) => {
   const S = Object.assign({ photo: 'blob:x', layout: '', add: { cloth: false }, pick: { table: 'tb-oak', chair: 'ch-a', x: {} } }, o.S || {});
   const room = o.room || {}, eng = o.eng || {};
-  return make(S, { on: !!o.viz }, () => room, EXTRAS, P, id => eng[id] || 0, () => 5, () => 40, () => 10);
+  return make(S, { on: !!o.viz }, () => room, EXTRAS, P, id => eng[id] || 0, () => 5, () => 40, () => 10, !!o.tight);
 };
 
 t('an engine-added piece with no room: in the spec, not greyed out, the rep note asks to check', () => {
@@ -55,5 +55,17 @@ t('the round table comes with its cloth: no cloth line on top, and no cloth row 
 });
 t('the rep note goes out with the order', () => {
   assert.ok(html.includes('note:[bigNote(),fitNote(specNow().lines.map(l=>l.id)),roomNote(specNow().lines.map(l=>l.id)),'));
+});
+t('test page ?room=tight: the sample place has no floor for the bar, the bar-height table or the sofa, and the rep note names what the engine added', () => {
+  assert.ok(/const TIGHT=new URLSearchParams\(location\.search\)\.get\('room'\)==='tight';/.test(html));
+  const s = html.indexOf('function makePlan('), e = html.indexOf('async function askPlan(');
+  const makePlan = new Function('const SEATS=8,MAXG=100;' + line(/const MORE=\{.*\};/) + line(/const num=v=>.*;/) + html.slice(s, e) + 'return makePlan;')();
+  const v = new Function('return ' + line(/const TIGHT_FLOOR=\{.*\};/).slice(18, -1))();
+  const p = makePlan(v);
+  assert.ok(p && p.usable && p.cap >= 100, 'the tight place still seats the guests');
+  assert.ok(!p.bar && !p.hibar && !p.sofa, 'no floor for the bar, the bar-height table or the sofa');
+  const a = app({ S: { photo: null }, tight: true, room: { pouf: true, coffee: true }, eng: { hibar: 2, bar: 3 } });
+  assert.equal(a.roomNote(['tb-oak', 'ch-a', 'hibar', 'bar']), 'לפי הצילום ייתכן שאין מקום ל: שולחן בר, בר, כדאי לברר עם הלקוח.');
+  assert.equal(app({ S: { photo: null }, eng: { hibar: 2 } }).roomNote(['hibar']), '', 'the normal sample stays quiet');
 });
 console.log(`${n} room note tests passed`);

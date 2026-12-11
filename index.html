@@ -676,7 +676,9 @@ window.caesarList=caesarList;
 const engOut=()=>{try{return caesarList()}catch(e){return null}};
 const engTw=()=>{const o=engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==='tableware'&&!l.optional))}; // the engine put tableware in the spec (a served meal)
 const dishQ=()=>nSets(); // one set per guest plus the 5% spare, the same number the spec shows
-const engQ=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return l?l.qty:0}; // the engine's count for one item, 0 when it has none
+const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&S.layout!=='long'&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz.js says the same to the picture server)
+const engBar=()=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>/^bar-/.test(l.id));return l?l.name:''}; // the engine picks the bar model by style (white for classic): the screen names that model, as the spec does
+const engQ=id=>{const o=engOut(),l=o&&o.lines&&(o.lines.find(l=>l.id===id)||id==='bar'&&o.lines.find(l=>/^bar-/.test(l.id)));return l?l.qty:0}; // 'bar' also counts the bar model the engine chose by style // the engine's count for one item, 0 when it has none
 const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.tables:Math.ceil(S.guests/SEATS)},nBar=()=>Math.ceil(S.guests/4);
 // guests screen line: when only part of the guests sit (the CEO's ratios), say so, so 7 tables for 100 doesn't read as a mistake
 const gsubText=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();if(st&&st<S.guests&&!S.event)return `עד ${Math.ceil(S.guests/perTable())} שולחנות של ${perTable()}, לפי סוג האירוע`;return st&&st<S.guests?`${n} שולחנות ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${n} שולחנות של ${perTable()}`}; // before the questions we don't know yet how many sit
@@ -816,14 +818,20 @@ async function askPlan(){
   try{return makePlan(await Promise.race([s.json(ASK,{images:[S.blob],cache:true}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),40000))]))}catch(e){return null}
 }
 // The sample place, measured by hand from its photo: eye level, the lawn and path in front of the building, and their real width.
-const SAMPLE=makePlan({usable:true,horizon:55,floor:{farLeft:[0,60],farRight:[78,60],nearRight:[100,100],nearLeft:[0,100]},farWidthM:20,brightness:1,shadow:'right',place:'רחבה מרוצפת מול הים'});
-function slots(nT){ // [cx, y, width, squash] for each table, front to back
+// ?room=tight (for testing): the sample place is read as a narrow strip 15 m deep, where the bar, the sofa and the bar-height table have no floor,
+// so the result page and the rep's note can be checked for pieces with no room without a photo of a tight place.
+const TIGHT=new URLSearchParams(location.search).get('room')==='tight';
+const TIGHT_FLOOR={usable:true,horizon:55,floor:{farLeft:[30,62],farRight:[60,62],nearRight:[60,100],nearLeft:[30,100]},farWidthM:15,brightness:1,shadow:'right',place:'מעבר צר מול הים (בדיקה)'};
+const SAMPLE=makePlan(TIGHT?TIGHT_FLOOR:{usable:true,horizon:55,floor:{farLeft:[0,60],farRight:[78,60],nearRight:[100,100],nearLeft:[0,100]},farWidthM:20,brightness:1,shadow:'right',place:'רחבה מרוצפת מול הים'});
+// A reception (most guests stand): the front row of the floor is left to the bar-height tables and standing guests, when the rows behind it still take every dining table.
+const recRows=(nT,eo)=>{const pl=plan();return recep(eo)&&pl&&pl.rows.length>1&&pl.rows.slice(1).reduce((a,r)=>a+r.n,0)>=nT?1:0};
+function slots(nT,front=0){ // [cx, y, width, squash] for each table, front to back; front: rows kept free at the front (a reception's standing floor)
   const out=[];
-  const pl=plan();if(pl){
-    let R=0,sum=0;while(R<pl.rows.length&&sum<nT)sum+=pl.rows[R++].n;
-    const k=pl.rows.slice(0,R).map(r=>Math.min(r.n,Math.floor(nT*r.n/sum)));let left=Math.min(nT,sum)-k.reduce((a,b)=>a+b,0);
-    for(let pass=0;left>0&&pass<20;pass++)for(let r=0;r<R&&left>0;r++)if(k[r]<pl.rows[r].n){k[r]++;left--}
-    pl.rows.slice(0,R).forEach((r,ri)=>{for(let i=0;i<k[ri];i++)out.push([r.cx+(i-(k[ri]-1)/2)*r.sp,r.y,r.w,1])});
+  const pl=plan();if(pl){const rows=pl.rows.slice(front);
+    let R=0,sum=0;while(R<rows.length&&sum<nT)sum+=rows[R++].n;
+    const k=rows.slice(0,R).map(r=>Math.min(r.n,Math.floor(nT*r.n/sum)));let left=Math.min(nT,sum)-k.reduce((a,b)=>a+b,0);
+    for(let pass=0;left>0&&pass<20;pass++)for(let r=0;r<R&&left>0;r++)if(k[r]<rows[r].n){k[r]++;left--}
+    rows.slice(0,R).forEach((r,ri)=>{for(let i=0;i<k[ri];i++)out.push([r.cx+(i-(k[ri]-1)/2)*r.sp,r.y,r.w,1])});
     return out}
   LAYOUT[nT].forEach((k,r)=>{const[y,w,sp,sy]=ROWS[r];for(let i=0;i<k;i++)out.push([50+(i-(k-1)/2)*sp,y,w,sy])});
   return out;
@@ -841,9 +849,12 @@ function sprites(){
   const out=[];
   if(c.bar){const[x,y,w]=pl?pl.bar:[8.5,49,13];out.push(grp('bar',x,y,sp('bar','bar',x,y,w,w<6.5)))}
   if(c.sofa){const[x,y,w]=pl?pl.sofa:[88,50.8,20];out.push(grp('sofa',x,y,sp('sofa','sofa'+tint('sofa'),x,y,w,w<11)))}
-  if(c.hibar){const[x,y,w]=pl?pl.hibar:[50,46.5,12];out.push(grp('hibar',x,y,sp('hibar','hibar',x,y,w,w<10.5)))}
+  const front=c.hibar?recRows(nT,eo):0; // with no floor for the bar-height tables (the rep hears it) the tables keep the front
+  if(c.hibar&&front){const r=pl.rows[0],k=Math.min(c.hibar,r.n),span=r.n*r.sp,w=r.w*.95; // reception: the bar-height tables spread over the front of the floor, open floor between them
+    for(let i=0;i<k;i++){const x=r.cx+(i-(k-1)/2)*span/k,key=i?'hibar'+i:'hibar';out.push(grp(key,x,r.y,sp('hibar','hibar',x,r.y,w,w<10.5)))}}
+  else if(c.hibar){const[x,y,w]=pl?pl.hibar:[50,46.5,12];out.push(grp('hibar',x,y,sp('hibar','hibar',x,y,w,w<10.5)))}
   for(const k in MORE)if(c[k]){const[x,y,w]=pl?pl[k]:MORE[k][2],dw=pl?w*MORE[k][1]/MORE[k][0]:w;out.push(grp(k,x,y,sp(k,P[k].q,x,y,dw,w<8)))}
-  slots(nT).forEach(([cx,y,w0,sy],t)=>{
+  slots(nT,front).forEach(([cx,y,w0,sy],t)=>{
     const w=w0*(T.k||1),th=w/AR[T.q]*sy,hc=w0*.34,n=at[t]||0,far=far0(w0),pos=seatsFor(p.table,n);let inner='';
     for(let i=0;i<pos.length;i++){const[dx,dy,v,fl,sc,dz]=pos[i];inner+=sp(p.chair,C[v],cx+dx*w,y+dy*th,hc*sc*AR[C[v]],far,{fl,z:dz})}
     out.push(grp('t'+t,cx,y,inner+sp(p.table,tKey+(tKey.endsWith('-c')?tint('cloth'):''),cx,y,w,far,{sy})));
@@ -879,7 +890,7 @@ document.addEventListener('pointermove',e=>{
 const FOOT={t:[2.4,2],bar:[1.15,.7],sofa:[2,.9],hibar:[1.9,.8],sofam:[2,.8],arm:[1.8,.8],coffee:[1.2,.6],umb:[1.4,1],pouf:[1,.5],counter:[2,.5],bed:[1.9,.8]};
 function blocked(key,x,y){ // would this spot put the piece on top of another one? compared on the floor, not on the screen
   const pl=plan();if(!pl||!pl.rows[0])return false;
-  const r=pl.rows[0],ppm=v=>r.w/2*(v-pl.h)/(r.y-pl.h),fl=(a,b)=>[(a-50)/ppm(b),77/ppm(b)],kind=k=>FOOT[k[0]==='t'?'t':k],[X,Z]=fl(x,y),[w,dp]=kind(key);
+  const r=pl.rows[0],ppm=v=>r.w/2*(v-pl.h)/(r.y-pl.h),fl=(a,b)=>[(a-50)/ppm(b),77/ppm(b)],kind=k=>FOOT[k[0]==='t'?'t':k.replace(/\d+$/,'')],[X,Z]=fl(x,y),[w,dp]=kind(key);
   for(const g of document.querySelectorAll('#layer .grp')){const k=g.dataset.g;if(k===key)continue;
     const m=S.mv[k]||[+g.dataset.cx,+g.dataset.cy],[X2,Z2]=fl(m[0],m[1]),[w2,d2]=kind(k);
     if(Math.abs(X-X2)<(w+w2)/2&&Math.abs(Z-Z2)<(dp+d2)/2)return true}
@@ -955,7 +966,7 @@ async function vizBodyEngine(job){
     try{return{...base,mime:'image/jpeg',data:await jpegOf(r.img,800,1)}}catch(e){return null}}))).filter(Boolean);
   let sketch;if(S.photo&&S.plan){try{sketch=pasteUp()}catch(e){}}
   return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',composite:sketch||undefined,mime:'image/jpeg',
-    refs,items:V.items,dining:V.dining&&!bar,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
+    refs,items:V.items,dining:V.dining&&!bar,reception:V.reception||undefined,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
 }
 async function vizBody(job){
   const eb=await vizBodyEngine(job).catch(()=>null);if(eb)return eb;
@@ -1080,8 +1091,8 @@ scan:()=>`<h2>רגע, מסדרים.</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
  <ul class="prog" id="prog"><li>${VZ.on?'קוראים את הצילום':'מזהים את הרצפה'}</li><li>${VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות'}</li><li>מכינים רשימת ציוד</li></ul>`,
 result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
- const row=id=>{const x=P[id],q=qtyOf(id),sel=isOn(id),no=EXTRAS.includes(id)&&!fits(id)&&!engQ(id); // a piece the engine lists for the guests stays in the spec and is not greyed out, even with no room in the photo: the rep checks it (roomNote)
-  return `<div class="it${sel?' on':''}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">הכי משתלם</em>':''}${thumb(id)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(x.d)}</small><span class="pr">${no?'<bdi>לא נכנס במקום שצילמתם</bdi>':!ITEM_PRICES?(q>1?`<i><bdi>${q}</bdi> יחידות</i>`:''):`<bdi>${nis(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${nis(priceOf(id))}</bdi></i>`:'')}</span></span></button><button class="pk" aria-label="${esc(x.n)}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">${sel?'✓':'+'}</button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
+ const row=id=>{const x=P[id],nm=id==='bar'&&engBar()||x.n,q=qtyOf(id),sel=isOn(id),no=EXTRAS.includes(id)&&!fits(id)&&!engQ(id); // a piece the engine lists for the guests stays in the spec and is not greyed out, even with no room in the photo: the rep checks it (roomNote)
+  return `<div class="it${sel?' on':''}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">הכי משתלם</em>':''}${thumb(id)}<span class="tx"><b>${esc(nm)}</b><small>${esc(x.d)}</small><span class="pr">${no?'<bdi>לא נכנס במקום שצילמתם</bdi>':!ITEM_PRICES?(q>1?`<i><bdi>${q}</bdi> יחידות</i>`:''):`<bdi>${nis(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${nis(priceOf(id))}</bdi></i>`:'')}</span></span></button><button class="pk" aria-label="${esc(x.n)}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">${sel?'✓':'+'}</button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
  return `<div class="stick">${shot('toggle')}</div>${S.hintOn&&!S.move?'<p class="vnote">רוצים סידור אחר? לחצו על ״להזיז״ בתמונה</p>':''}
  <div class="head"><h2>האירוע שלכם</h2>${VZ.on?(S.advice?`<p>${esc(S.advice)}</p>`:''):pl&&pl.place?`<p>${esc(pl.place)} · מקום ל־${cap()} אורחים${styleOf()?' · סגנון '+STYLES[styleOf()].n:''}</p>`:''}</div>
  <div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b> אורחים · ${S.layout==='bar'?nBar()+' שולחנות בר':nt+' שולחנות'}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">לסידור המקורי</button>':''}<button class="chipb ghost" onclick="resetAll()">מהתחלה</button></div>
@@ -1399,9 +1410,9 @@ function openBig(){
 function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));if(v!==0&&!(n>MAXG&&n<=2000)){toast('כתבו מספר גדול מ-'+MAXG);return}
   S.big=n;if(n)S.guests=MAXG;closeSheet();keep();render()}
 // extras the chosen style or the customer wanted that the customer's own photo has no floor for: they stay out of the list, so the rep hears about them
-const fitNote=ids=>{const k=S.photo&&!VZ.on&&plan()?EXTRAS.filter(k=>S.pick.x&&S.pick.x[k]===true&&!fits(k)&&!ids.includes(k)):[];return k.length?`לפי הצילום של המקום לא נשאר מקום ל: ${k.map(k=>P[k].n).join(', ')}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`:''};
+const fitNote=ids=>{const k=(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>S.pick.x&&S.pick.x[k]===true&&!fits(k)&&!ids.includes(k)):[];return k.length?`לפי הצילום של המקום לא נשאר מקום ל: ${k.map(k=>P[k].n).join(', ')}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`:''};
 // a piece in the spec (the engine added it for the guests) with no floor for it in the customer's photo: it stays in the list, and the rep checks with the customer
-const roomNote=ids=>{const k=S.photo&&!VZ.on&&plan()?EXTRAS.filter(k=>ids.includes(k)&&!fits(k)):[];return k.length?`לפי הצילום ייתכן שאין מקום ל: ${k.map(k=>P[k].n).join(', ')}, כדאי לברר עם הלקוח.`:''};
+const roomNote=ids=>{const k=(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>ids.includes(k)&&!fits(k)):[];return k.length?`לפי הצילום ייתכן שאין מקום ל: ${k.map(k=>P[k].n).join(', ')}, כדאי לברר עם הלקוח.`:''};
 const bigNote=()=>S.big?`באירוע יגיעו בערך ${S.big} אורחים. המפרט נבנה ל-${MAXG} אורחים, נציג ישלים את השאר.`:'';
 function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.guests;$('g2n').textContent=S.guests}}
 // The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live.
