@@ -930,7 +930,7 @@ async function realistic(again){ // again: the customer asked for another take o
     const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();
     S.job='';
     if(r.status===429)VZ.err='הגענו למכסת ההדמיות להיום. נסו שוב מחר.';
-    else if(r.status===401)VZ.err='צריך להירשם כדי ליצור הדמיה. חזרו להתחלה והירשמו.';
+    else if(r.status===401){TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){};VZ.err='צריך לאמת את המייל כדי ליצור הדמיה. חזרו להתחלה והירשמו שוב, מה שבחרתם נשמר.'} // a sign-up from before email codes: forget it on this phone, so the start screen asks to sign up again
     else if(r.status===422)VZ.err='המנוע לא מעבד את הצילום הזה. אם יש בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.';
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='משהו השתבש בדרך. נסו שוב.';
     else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key}
