@@ -85,4 +85,18 @@ t('every guest count and event kind draws cleanly', () => {
         assert.ok(r.width >= 360 && r.width < 2400 && r.height < 4000, `${kind} ${g} ${layout}: ${r.width}x${r.height}`);
       }
 });
+t('the note wraps into even lines: no line is a lone word when the text has more to share', () => {
+  const texts = [['סקיצה לתכנון, לא בקנה מידה. המספר על כל שולחן הוא כמה יושבים בו.', ' '], ['עוד 24 אורחים בפינות הישיבה ובעמידה', ' '],
+    ['וגם: מאוורר עומד 4 · פח עץ 6 · מפה לבנה 9 · כלי אוכל לסועד 80 · עמדת קבלה 1 · פטריית חימום 3', ' · ']];
+  for (const [text, sep] of texts)
+    for (let per = 24; per <= 90; per++) { // 24 is the shortest line the diagram uses
+      const lines = S.wrap(text, per, sep), greedy = [];
+      for (const w of text.split(sep)) { const l = greedy[greedy.length - 1]; if (l != null && (l + sep + w).length <= per) greedy[greedy.length - 1] = l + sep + w; else greedy.push(w); }
+      assert.equal(lines.join(sep), text, `${per}: nothing lost or reordered`);
+      assert.ok(lines.every(l => l.length <= per || !l.includes(' ')), `${per}: a line is too long`);
+      assert.ok(lines.length <= greedy.length, `${per}: more lines than needed`);
+      const words = text.split(sep).length;
+      if (lines.length > 1 && words >= 2 * lines.length) assert.ok(lines.every(l => l.split(sep).length >= 2), `${per}: lone word in ${JSON.stringify(lines)}`);
+    }
+});
 console.log(`${n} seating diagram tests passed`);
