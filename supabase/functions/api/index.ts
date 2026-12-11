@@ -33,6 +33,10 @@ const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה"
 const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שולחנות בר", long: "שולחן אחד ארוך" };
 const PER_DAY = 40;
 const ADMIN_FAILS_ALL = 30; // wrong admin codes per hour from all callers together
+const ORDERS_PER_DAY = 5, ORDERS_PER_DAY_NEXT = 20; // specs per customer in 24 hours (the test server allows more, for testing)
+const EVENTS_PER_HOUR = 300, EVENTS_PER_MINUTE_ALL = 300; // usage events per caller, and from everyone together
+// names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
+const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail"]);
 
 const enc = new TextEncoder();
 async function hmac(text: string) {
@@ -74,23 +78,27 @@ const mayMail = (a: string) => !isNext || testList().has(a.trim().toLowerCase())
 const TEST_NOTE = "[בדיקה]";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const vizPaths = (viz: string, owner?: string) => (owner && UUID.test(owner) ? [`${owner}/${viz}.jpg`] : []).concat(`${viz}.jpg`);
+// A new order's picture is looked for only in its customer's own folder, so a picture id can't pull in someone else's
+// older picture. Orders saved before pictures had folders (before the app moved to this server) may look at viz/<viz>.jpg.
+const LEGACY_BEFORE = "2027-01-01T00:00:00+02:00";
+const vizPaths = (viz: string, owner?: string, legacy?: boolean) => (owner && UUID.test(owner) ? [`${owner}/${viz}.jpg`] : []).concat(legacy ? [`${viz}.jpg`] : []);
 
 // What deliver.ts needs from Supabase.
 const deps: Deps = {
   env,
   fetch: (...a) => fetch(...a),
-  log: async (orderId, r) => { await db.from("spec_deliveries").insert({ order_id: orderId, channel: r.channel, ok: r.ok, detail: r.detail.slice(0, 300) }); },
+  // the mail service's answer can repeat an address; the log keeps the outcome, not the address
+  log: async (orderId, r) => { await db.from("spec_deliveries").insert({ order_id: orderId, channel: r.channel, ok: r.ok, detail: r.detail.replace(/[^\s@"'<>,:]+@[^\s@"'<>,:]+/g, "[address]").slice(0, 300) }); },
   // Pictures live in the customer's folder (viz/<uid>/<viz>.jpg); pictures made before that are at viz/<viz>.jpg.
-  vizFile: async (viz, owner) => {
-    for (const p of vizPaths(viz, owner)) {
+  vizFile: async (viz, owner, legacy) => {
+    for (const p of vizPaths(viz, owner, legacy)) {
       const f = await db.storage.from("viz").download(p);
       if (!f.error && f.data) return new Uint8Array(await f.data.arrayBuffer());
     }
     return null;
   },
-  vizLink: async (viz, owner) => {
-    for (const p of vizPaths(viz, owner)) {
+  vizLink: async (viz, owner, legacy) => {
+    for (const p of vizPaths(viz, owner, legacy)) {
       const u = (await db.storage.from("viz").createSignedUrl(p, 60 * 60 * 24 * 30)).data?.signedUrl;
       if (u) return u;
     }
@@ -146,7 +154,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: String(r.note || "").replace(TEST_NOTE, "").trim(),
-    lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "", plan: plan || undefined,
+    lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
     eventType: text(pr.kind, 40) || undefined, holiday: text(pr.holiday, 40) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
     test: isNext || pr.test === true || String(r.note || "").startsWith(TEST_NOTE),
@@ -255,6 +263,10 @@ async function order(b: Record<string, unknown>, source: string) {
     if (had.data?.length) return json({ error: "order_key" }, 409);
   }
   if (await tooMany(source)) return json({ error: "limit" }, 429);
+  // a few specs a day per customer is plenty; more is a script, and each one mails a rep
+  const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const mine = await db.from("orders").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("created_at", dayAgo);
+  if (mine.error || (mine.count ?? 0) >= (isNext ? ORDERS_PER_DAY_NEXT : ORDERS_PER_DAY)) return json({ error: "limit" }, 429);
   const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
   const guests = Math.round(Number(o.guests));
   if (!(guests >= MIN_GUESTS && guests <= (o.engine === 1 ? ENGINE_MAX_GUESTS : MAX_GUESTS))) return json({ error: "guests" }, 400);
@@ -365,11 +377,18 @@ async function repeated(f: Found) {
   return json({ ok: true, order_id: f.id, no: orderNo(f.id), duplicate: true, mailed: ok("customer_mail"), delivered: ok("rep_mail") || ok("crm"), pending: !rows.length });
 }
 
-async function track(b: Record<string, unknown>) {
+async function track(b: Record<string, unknown>, req: Request) {
   const name = text(b.name, 40), session = text(b.session, 40);
-  if (!/^[a-z_]{2,40}$/.test(name) || name === "join" || name === "order" || !session) return json({ error: "event" }, 400);
+  if (!/^[a-z_]{2,40}$/.test(name) || SERVER_EVENTS.has(name) || !session) return json({ error: "event" }, 400);
   const props = b.props && typeof b.props === "object" && JSON.stringify(b.props).length < 600 ? b.props : {};
-  await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name, props, source: "app" });
+  // the caller is kept as "e:" and a hash, so one phone (or script) can't fill the table
+  const source = "e:" + (await caller(req)).slice(2);
+  const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString(), minuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
+  const own = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).gte("at", hourAgo);
+  if (own.error || (own.count ?? 0) >= EVENTS_PER_HOUR) return json({ error: "limit" }, 429);
+  const all = await db.from("events").select("id", { count: "exact", head: true }).like("source", "e:%").gte("at", minuteAgo);
+  if (all.error || (all.count ?? 0) >= EVENTS_PER_MINUTE_ALL) return json({ error: "limit" }, 429);
+  await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name, props, source });
   return json({ ok: true });
 }
 
@@ -382,7 +401,7 @@ async function adminOk(req: Request) {
   const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
   if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
   // The caller key comes from x-forwarded-for, which a client may set, so wrong codes are also capped for everyone together.
-  const all = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_fail").gte("at", hourAgo);
+  const all = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_fail").like("source", "d:%").gte("at", hourAgo);
   if (all.error || (all.count ?? 0) >= ADMIN_FAILS_ALL) return json({ error: "locked" }, 429);
   if ((await hmac("code:" + (req.headers.get("x-admin-code") || ""))) !== (await hmac("code:" + code))) {
     await db.from("events").insert({ session: "-", name: "admin_fail", source });
@@ -432,7 +451,7 @@ Deno.serve(async (req: Request) => {
     if (b?.action === "join") return await join(b, await caller(req));
     if (b?.action === "verify") return await verify(b, await caller(req));
     if (b?.action === "order") return await order(b, await caller(req));
-    if (b?.action === "event") return await track(b);
+    if (b?.action === "event") return await track(b, req);
     if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver") {
       const no = await adminOk(req);
       if (no) return no;
