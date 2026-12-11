@@ -20,7 +20,7 @@ export type Spec = {
   orderId: string; no: string; createdAt?: string;
   guests: number; date: string; address: string; area: string; areaName: string;
   style: string | null; layout: string; note: string; lines: Line[]; viz: string;
-  customer: { email: string; phone: string; verified?: boolean; name?: string }; // verified: proved the address is theirs; name: optional, as typed at checkout
+  customer: { email: string; phone: string; verified?: boolean; name?: string }; // verified: the customer proved the address is theirs; name: optional, as typed at sign-up
   userId?: string;                                      // the customer's id: pictures are kept in viz/<userId>/
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   holiday?: string;                                     // which holiday, when the event is a holiday meal (e.g. "פסח"), from the chat
@@ -108,15 +108,32 @@ function b64(u: Uint8Array) {
 // of a sensible size, so nothing else can ride to the rep in its place. Returns the base64 text, or "" to send without it.
 export function checkPlanPng(raw: unknown): string {
   if (typeof raw !== "string" || raw.length < 100 || raw.length > 480000 || raw.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return "";
-  let head: string;
-  try { head = atob(raw); } catch { return ""; } // the whole text must decode, not only its start
-  // a whole PNG ends with its IEND chunk: a picture header with something else after it is refused
-  if (!head.endsWith("IEND\xaeB`\x82")) return "";
+  let all: string;
+  try { all = atob(raw); } catch { return ""; } // the whole of it must be clean base64, not only the start
+  const head = all.slice(0, 32);
+  // a whole PNG ends with its IEND chunk, so a cut or padded file is turned away too
+  if (all.slice(-12) !== "\0\0\0\0IEND\xaeB`\x82") return "";
   const b = (i: number) => head.charCodeAt(i);
   // the PNG signature, then the IHDR chunk with the width and height
   if (head.slice(0, 8) !== "\x89PNG\r\n\x1a\n" || head.slice(12, 16) !== "IHDR") return "";
   const w = (b(16) << 24 | b(17) << 16 | b(18) << 8 | b(19)) >>> 0, h = (b(20) << 24 | b(21) << 16 | b(22) << 8 | b(23)) >>> 0;
   return w >= 200 && w <= 2400 && h >= 100 && h <= 4000 ? raw : "";
+}
+
+// The seating picture is kept with the order (in the private viz storage, in the customer's own folder), so a spec
+// sent again has it too. The path comes only from the saved order's own ids, never from what a browser sends.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const planPath = (userId: unknown, orderId: unknown) =>
+  typeof userId === "string" && typeof orderId === "string" && UUID_RE.test(userId) && UUID_RE.test(orderId) ? `${userId}/plan-${orderId}.png` : "";
+export function planBytes(b64: string): Uint8Array {
+  const s = atob(b64), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+export function planB64(u: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
 }
 
 // What the CRM receives. Kept stable and versioned: Caesar's programmer builds against it (docs/crm.md).
@@ -146,6 +163,8 @@ export function warm(style: string, guests: number) {
   if (/יווני/.test(s)) return `לבן, כחול והרבה אור: אירוע יווני ל-${guests} אורחים שמרגיש כמו ערב קיץ על חוף הים. נשאר רק להרים כוסית.`;
   if (/בוהו/.test(s)) return `בוהו שיק במיטבו: עץ טבעי, בדים רכים ופינות ישיבה שמזמינות את ${guests} האורחים שלכם להישאר עוד קצת.`;
   if (/כפרי/.test(s)) return `אווירה כפרית וחמה: שולחנות עץ ארוכים, אור רך ו-${guests} אורחים סביב ארוחה אחת טובה.`;
+  if (/עסקי/.test(s)) return `נקי ומסודר: אירוע חברה ל-${guests} אורחים שבו הכול עובד, ונשאר זמן לשיחות הטובות.`;
+  if (/מודרני/.test(s)) return `מודרני ונקי: שחור, עץ ופינת לאונג׳ שבה ${guests} האורחים שלכם ירצו להישאר.`;
   if (/קלאסי/.test(s)) return `קלאסי ואלגנטי: ערב שבו כל פרט במקום, ו-${guests} האורחים שלכם מרגישים שחשבתם עליהם.`;
   return `האירוע שלכם מתחיל לקבל צורה: ${guests} אורחים, מקום אחד, וערב שכולם יזכרו.`;
 }
@@ -165,7 +184,7 @@ function customerLines(lines: Line[]): Line[] {
 const ROW = "padding:8px 0;border-bottom:1px solid #E6E2DB;vertical-align:top";
 const TAG = "font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px";
 function itemRows(lines: Line[], forRep: boolean) {
-  return lines.map((l) => `<tr><td style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason))}</div>` : ""}</td><td style="${ROW};text-align:left;white-space:nowrap;padding-inline-start:12px">${esc(qtyText(l))}</td></tr>`).join("");
+  return lines.map((l) => `<tr><td style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}</td><td style="${ROW};text-align:left;white-space:nowrap;padding-inline-start:12px">${esc(qtyText(l))}</td></tr>`).join("");
 }
 const wrap = (inner: string) => `<div dir="rtl" lang="he" style="font-family:Heebo,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1F1F1F;max-width:600px;margin:0 auto;padding:8px">${inner}</div>`;
 const table = (rows: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px">${rows}</table>`;
@@ -194,7 +213,7 @@ ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
-<p style="margin:0 0 18px">${s.customer.name ? `שם: <b>${esc(s.customer.name)}</b><br>` : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}<br>${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}<span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
+<p style="margin:0 0 18px">${s.customer.name ? "שם: " + esc(s.customer.name) + "<br>" : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}<br>${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}<span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
 <p style="margin:0 0 18px">תאריך: ${esc(dayText(s.date))}${until ? ` (${esc(until)})` : ""}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${kindText(s) ? "<br>סוג האירוע: " + esc(kindText(s)) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
 <h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>

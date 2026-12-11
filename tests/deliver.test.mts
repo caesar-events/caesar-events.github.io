@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, weekday, daysUntil, untilText, waNumber } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -89,6 +89,8 @@ await t('customer copy speaks to the customer and hides the rule ids', ()=>{
   assert.ok(h.includes('בחרתם') && !h.includes('הלקוח ביקש'));
   assert.ok(h.includes('לאישורכם') && h.includes('הוספנו'));
   assert.ok(!h.includes('alt.lounge'));
+  const c=customerEmail({...eng,lines:[{id:'tablecloth',name:'מפה',q:3,reason:'מפה לכל שולחן, לבקשת הלקוח',origin:'auto'}]},'').html;
+  assert.ok(c.includes('מפה לכל שולחן') && !c.includes('לבקשת הלקוח'), 'tablecloth reason speaks to the customer');
 });
 
 await t('over 100 guests: subject, banner and crm flag', async()=>{
@@ -118,7 +120,7 @@ await t('customer copy shows tableware as one line; rep copy keeps every piece',
 await t('customer name: shown and escaped in the rep email, in its subject, and in the CRM payload; absent stays absent', async()=>{
   const named={...spec,customer:{...spec.customer,name:'דנה <b>כהן</b>'}};
   const m=repEmail(named,'');
-  assert.ok(m.html.includes('שם: <b>דנה &lt;b&gt;כהן&lt;/b&gt;</b>'));
+  assert.ok(m.html.includes('שם: דנה &lt;b&gt;כהן&lt;/b&gt;<br>'));
   assert.ok(m.subject.includes('דנה <b>כהן</b>'));
   assert.equal(crmPayload(named).customer.name,'דנה <b>כהן</b>');
   assert.ok(!repEmail(spec,'').html.includes('שם: '));
@@ -171,7 +173,8 @@ await t('rep email: the customer\'s request appears once, in the top box; the na
 });
 
 // a PNG header of the given size, padded: what the app's seating diagram looks like to the server
-const png=(w:number,h:number,sig=true,end=true)=>{const b=Buffer.alloc(200);(sig?Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]):Buffer.from('GIF89a..')).copy(b,0);b.writeUInt32BE(13,8);b.write('IHDR',12,'latin1');b.writeUInt32BE(w,16);b.writeUInt32BE(h,20);if(end)Buffer.from([0,0,0,0,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82]).copy(b,188);return b.toString('base64')};
+const IEND=Buffer.from([0,0,0,0,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82]);
+const png=(w:number,h:number,sig=true,end=true)=>{const b=Buffer.alloc(200);(sig?Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]):Buffer.from('GIF89a..')).copy(b,0);b.writeUInt32BE(13,8);b.write('IHDR',12,'latin1');b.writeUInt32BE(w,16);b.writeUInt32BE(h,20);if(end)IEND.copy(b,188);return b.toString('base64')};
 await t('seating diagram: only a real PNG of a sensible size is kept', ()=>{
   const good=png(1200,900);
   assert.equal(checkPlanPng(good),good);
@@ -183,7 +186,17 @@ await t('seating diagram: only a real PNG of a sensible size is kept', ()=>{
   assert.equal(checkPlanPng('data:image/png;base64,'+good),''); // only the base64 itself
   assert.equal(checkPlanPng(good.slice(0,50)),'');              // too short to be a picture
   assert.equal(checkPlanPng('A'.repeat(480001)),'');            // too long
+  assert.equal(checkPlanPng(good.slice(0,-4)+'!!!!'),'');       // broken base64 at the end
+  assert.equal(checkPlanPng(good+'AB'),'');                     // base64 whose length isn't a multiple of 4
   assert.equal(checkPlanPng(undefined),''); assert.equal(checkPlanPng(123),'');
+});
+await t('seating picture is kept in the customer\'s own folder and read back unchanged', ()=>{
+  const u='11111111-2222-4333-8444-555555555555', o='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  assert.equal(planPath(u,o),`${u}/plan-${o}.png`);
+  assert.equal(planPath('../x',o),''); assert.equal(planPath(u,'x/../../y'),''); assert.equal(planPath(undefined,o),'');
+  const p=png(1200,900), big=Buffer.alloc(300000,7).toString('base64');
+  assert.equal(planB64(planBytes(p)),p); assert.equal(planB64(planBytes(big)),big);   // big enough to cross the 32k chunks
+  assert.equal(checkPlanPng(planB64(planBytes(p))),p);
 });
 await t('seating diagram goes to the rep as a file, with a line saying so; the customer copy stays as it was', async()=>{
   const plan=png(1200,900);
@@ -196,7 +209,6 @@ await t('seating diagram goes to the rep as a file, with a line saying so; the c
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.ok(!calls.at(-1).b.html.includes('תרשים הושבה'));
 });
-
 await t('holiday: the chat\'s holiday name shows with the event kind in the subject, the top box and the event section, and goes to the CRM', ()=>{
   const s={...spec,eventType:'חג',holiday:'פסח'};
   const m=repEmail(s,'');
@@ -252,6 +264,14 @@ await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and
   await deliver(d,s,['rep_mail']);
   const sentJson=JSON.parse(Buffer.from(calls[0].b.attachments.at(-1).content,'base64').toString());
   assert.equal(sentJson.event.days_until,13);
+});
+
+await t('customer name: optional, on top of the rep email and in the crm', async()=>{
+  const s3={...spec,customer:{...spec.customer,name:'דנה <b>'}};
+  const m=repEmail(s3,'');
+  assert.ok(m.html.includes('לחזור לדנה &lt;b&gt;:') && m.html.includes('שם: דנה &lt;b&gt;'));
+  assert.equal(crmPayload(s3).customer.name,'דנה <b>'); assert.equal(crmPayload(spec).customer.name,null);
+  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:') && !repEmail(spec,'').html.includes('שם: '));
 });
 
 console.log(`deliver: ${n} tests passed`);

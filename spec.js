@@ -76,7 +76,7 @@
 
   // The engine writes reasons for the rep; a few read better addressed to the customer.
   const CUST = { 'הלקוח ביקש': 'בחרתם' };
-  const forCustomer = (r) => CUST[r] || String(r || '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n} אורחים כאלה)`);
+  const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n} אורחים כאלה)`);
   const qtyText = (l) => l.items ? `${l.items.length} סוגים` : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
 
@@ -128,6 +128,9 @@
       ['אורחים', spec.guests],
       spec.eventType && ['סוג האירוע', spec.eventType],
       spec.style && ['סגנון', spec.style],
+      spec.whenText && ['מתי', spec.whenText],
+      spec.placeText && ['איפה', spec.placeText],
+      spec.foodText && ['אוכל', spec.foodText],
     ].filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
     return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>המפרט לאירוע${spec.no ? ' · ' + esc(spec.no) : ''} · קיסר אירועים</title>

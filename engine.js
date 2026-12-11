@@ -55,7 +55,8 @@
     let pct = R.seat_pct[profile];
     if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
-    if (guests <= (R.small_full_seating_max || 0) && pct < 100 && layout !== 'bar') {
+    // small events seat everyone (CEO kits), unless the customer said that most stand or that it's a mix
+    if (guests <= (R.small_full_seating_max || 0) && pct < 100 && layout !== 'bar' && !['standing', 'mixed'].includes(ev.seating)) {
       pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ"ל.`);
     }
     let seated = layout === 'bar' ? 0 : up(guests * pct / 100);
@@ -102,7 +103,9 @@
     const rt = R.ratios;
     if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
     else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים`, 'ratios.bar');
+    // a bar the customer picked is one of the bars the ratio asks for, in the model they picked
+    const wantBar = want.find(id => /^bar(-|$)/.test(id));
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(wantBar || byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים` + (wantBar ? ', בדגם שבחרתם' : ''), 'ratios.bar');
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
@@ -121,7 +124,8 @@
       if ((R.cloth_included || []).includes(table)) {
         // comes with its cloth: nothing extra to order
       } else if (input.cloth || (R.cloth_needed || []).includes(table)) {
-        add('tablecloth', tables, input.cloth ? 'מפה לכל שולחן, לבקשת הלקוח' : 'השולחן הזה יוצא עם מפה', 'cloth', { pictured: true });
+        // cloth: true when the customer turned cloths on, 'style' when the chosen style brings them
+        add('tablecloth', tables, input.cloth === 'style' ? 'מפה לכל שולחן, לפי הסגנון שנבחר' : input.cloth ? 'מפה לכל שולחן, לבקשת הלקוח' : 'השולחן הזה יוצא עם מפה', 'cloth', { pictured: true });
       }
     }
 
@@ -129,7 +133,9 @@
     const autoWare = input.tableware === 'yes' || (input.tableware !== 'ask_only' && matches(R.tableware_auto_when, ev) && !!R.tableware_auto_when);
     if (input.tableware !== 'no') {
       const diners = up(guests * spare);
-      for (const [id, n] of Object.entries(R.tableware)) {
+      // light refreshments: a small set (plate, fork, cups, napkin) instead of the full meal set
+      const ware = ev.food === 'light' && R.tableware_light ? R.tableware_light : R.tableware;
+      for (const [id, n] of Object.entries(ware)) {
         add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: !autoWare });
       }
     }

@@ -13,6 +13,7 @@ function server(plan) {
     if (step === 'hang') return new Promise((_, rej) => signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
     if (step === 'lost') { answer(); return Promise.reject(new TypeError('Failed to fetch')); } // the server saved it, the answer never arrived
     if (step === 'e500') return Promise.resolve({ ok: false, status: 500, d: {} });
+    if (step === 'e409') return Promise.resolve({ ok: false, status: 409, d: { error: 'order_key' } });
     return Promise.resolve(answer()); };
   return { post, seen, orders, get mails() { return mails; } };
 }
@@ -22,6 +23,9 @@ const ok = (name, f) => f().then(() => console.log('ok', name));
   await ok('a plain send makes one order and clears the key', async () => {
     const st = mem(), s = server(['ok']); const r = await O.send(s.post, order, { store: st });
     assert(r.ok && r.d.order_id === 'D-1000' && r.d.duplicate === false && r.tries === 1); assert.strictEqual(st.getItem(O.STORE), null); assert.strictEqual(s.mails, 1); });
+  await ok('the seating picture drawn again on a second tap keeps the same key', async () => {
+    const st = mem(); const k1 = O.keyFor({ ...order, plan_png: 'AAAA' }, st), k2 = O.keyFor({ ...order, plan_png: 'BBBB' }, st);
+    assert.strictEqual(k1, k2); assert.notStrictEqual(O.keyFor({ ...order, guests: 51 }, st), k1); });
   await ok('a network error is retried with the same key', async () => {
     const st = mem(), s = server(['net', 'ok']); const r = await O.send(s.post, order, { store: st });
     assert(r.ok && r.tries === 2); assert.strictEqual(s.seen[0], s.seen[1]); assert.strictEqual(s.mails, 1); });
@@ -44,7 +48,10 @@ const ok = (name, f) => f().then(() => console.log('ok', name));
   await ok('the key survives a reload (same storage, same order)', async () => {
     const st = mem(), s = server(['net', 'net', 'net']); await O.send(s.post, order, { store: st });
     const again = server(['ok']); await O.send(again.post, order, { store: st }); assert.strictEqual(again.seen[0], s.seen[0]); });
-  await ok('a redrawn seating picture keeps the key', async () => {
-    const st = mem(); assert.strictEqual(O.keyFor({ ...order, plan_png: 'AAAA' }, st), O.keyFor({ ...order, plan_png: 'BBBB' }, st)); });
-  console.log('order-send: 9 tests passed');
+  await ok('a key that belongs to someone else: one new key, sent once', async () => {
+    const st = mem(), s = server(['e409', 'ok']); const r = await O.send(s.post, order, { store: st });
+    assert(r.ok && s.seen.length === 2 && s.seen[0] !== s.seen[1] && r.order_key === s.seen[1]); assert(!st.getItem(O.STORE));
+    const s2 = server(['e409', 'e409', 'ok']); const r2 = await O.send(s2.post, order, { store: mem() });
+    assert(!r2.ok && r2.status === 409 && s2.seen.length === 2); });
+  console.log('order-send: 10 tests passed');
 })().catch(e => { console.error(e); process.exit(1); });

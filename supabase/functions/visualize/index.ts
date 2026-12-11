@@ -102,7 +102,14 @@ async function whoIs(t: unknown) {
   if (!id || !sig || !/^[0-9a-f-]{36}$/.test(id)) return null;
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("user:" + id)))).map((b) => b.toString(16).padStart(2, "0")).join("");
-  return mac.slice(0, 40) === sig ? id : null;
+  return same(mac.slice(0, 40), sig) ? id : null;
+}
+// compares two strings in the same time whatever they hold, so the signature can't be guessed one letter at a time
+function same(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
 }
 
 const BUILT = "walls, floor and its pattern, ceiling, beams, columns, windows, doors, stairs, railings, bars, counters, cabinets and kitchens that are built into a wall or the floor, fireplaces, built-in shelving, wall-mounted screens, ceiling lamps and wall lamps, pergolas and other structures, poles, trees, hedges, plants growing in the ground, lawn edges, pools, sea, sky and clouds";
@@ -228,7 +235,7 @@ function gemini(key: string): VisualizationProvider {
     const tries: [string, Record<string, string> | undefined][] = [
       [best, { imageSize: size, ...ar }], [best, { imageSize: size }], [best, undefined], ["gemini-3.1-flash-image", undefined],
     ];
-    let last = 0;
+    let last = 0, empty = 0; // a reply with no picture is still billed, so only one more try follows it
     for (const [model, cfg] of tries) {
       const t0 = Date.now();
       const r = await call(model, parts, cfg);
@@ -239,7 +246,7 @@ function gemini(key: string): VisualizationProvider {
       if (d?.promptFeedback?.blockReason) { console.error("blocked", model, d.promptFeedback.blockReason); throw new Error("blocked"); }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
       const img = found?.inlineData || found?.inline_data;
-      if (!img?.data) { console.error("no image", model, JSON.stringify(d).slice(0, 300)); last = 0; continue; }
+      if (!img?.data) { console.error("no image", model, JSON.stringify(d).slice(0, 300)); last = 0; if (++empty >= 2) break; continue; }
       console.log("visualize ok", model, JSON.stringify(cfg), what, "model ms", Date.now() - t0);
       return { image: img.data, mime: img.mimeType || img.mime_type || "image/png", model: model + " " + JSON.stringify(cfg || {}) };
     }
@@ -394,6 +401,9 @@ Deno.serve(async (req: Request) => {
   }
 
   // Step 2: set up the event.
+  // The slot is claimed first, so a refused request costs nothing, not even the photo downloads.
+  const slot = provider.name === "mock" ? { id: 0 } : await claim(b.prev ? "update" : "styled");
+  if (slot instanceof Response) return slot;
   // NEXT: a product photo comes either inline (data) or as an address on Caesar's site (url), fetched here in order.
   const rawRefs = (Array.isArray(b.refs) ? b.refs : []).slice(0, MAX_REFS) as Record<string, unknown>[];
   const refs: Ref[] = (await Promise.all(rawRefs.map(async (r) => {
@@ -408,9 +418,6 @@ Deno.serve(async (req: Request) => {
     note: text(b.note, 300).replace(/"/g, "'"), aspect, cleared: false, fix: "",
   };
   if (provider.name === "mock") return json({ ...(await provider.run(input)), provider: "mock" });
-
-  const slot = await claim(b.prev ? "update" : "styled");
-  if (slot instanceof Response) return slot;
 
   // The emptied photo from step 1, when the phone has one for this venue photo.
   if (typeof b.base === "string" && UUID.test(b.base)) {

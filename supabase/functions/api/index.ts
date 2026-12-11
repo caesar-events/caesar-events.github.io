@@ -11,7 +11,7 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { type Channel, checkPlanPng, type Deps, deliver, type Repeat, repList, type Spec } from "./deliver.ts";
+import { type Channel, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { canResend, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, type CodeStore, MAX_TRIES, newCode, same, tryCode } from "./verify.ts";
 
@@ -133,6 +133,10 @@ async function specOf(orderId: string): Promise<Spec | null> {
   if (o.error || !r) return null;
   const who = await db.from("profiles").select("email,phone,verified").eq("id", r.user_id).limit(1);
   const style = r.style || "";
+  // the seating picture kept with this order, checked again as strictly as when it came in
+  const pp = planPath(r.user_id, r.id);
+  const f = pp ? await db.storage.from("viz").download(pp) : null;
+  const plan = f && !f.error && f.data ? checkPlanPng(planB64(new Uint8Array(await f.data.arrayBuffer()))) : "";
   // the chat's answers, kept on the order's own event row (orders has no column for them)
   const evr = await db.from("events").select("props").eq("name", "order").eq("props->>order_id", r.id).limit(1);
   const pr = (evr.data?.[0]?.props || {}) as Record<string, unknown>;
@@ -142,7 +146,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: String(r.note || "").replace(TEST_NOTE, "").trim(),
-    lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "",
+    lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "", plan: plan || undefined,
     eventType: text(pr.kind, 40) || undefined, holiday: text(pr.holiday, 40) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
     test: isNext || pr.test === true || String(r.note || "").startsWith(TEST_NOTE),
@@ -261,8 +265,9 @@ async function order(b: Record<string, unknown>, source: string) {
   if (address.length < 5) return json({ error: "address" }, 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
   const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
-  const note = text(o.note, 300), name = text(o.customer_name, 60);
+  const note = text(o.note, 300);
   const plan = checkPlanPng(o.plan_png); // the seating diagram as a picture for the rep; anything else is dropped
+  const name = text(o.name, 60) || text(o.customer_name, 60); // optional, from the sign-up screen (older clients: customer_name); travels with the order to the rep and the CRM
   const layout = o.layout === "bar" || o.layout === "long" ? o.layout as string : "";
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
   let lines: Record<string, unknown>[] = [];
@@ -329,6 +334,12 @@ async function order(b: Record<string, unknown>, source: string) {
   } else ins = await put();
   if (ins.error || !ins.data) return json({ error: "server" }, 500);
   const no = orderNo(ins.data.id);
+  // the seating picture is kept with the order, in this customer's own folder, so a spec sent again has it too
+  const pp = plan ? planPath(uid, ins.data.id) : "";
+  if (pp) {
+    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
+    if (up.error) console.error("plan not kept", up.error.message);
+  }
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, kind: eventType || undefined, holiday: holiday || undefined, details } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
