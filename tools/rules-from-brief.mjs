@@ -12,9 +12,9 @@ const changes = [];
 const kept = R.kit_overrides || {};
 const set = (obj, key, val, label) => { if (val == null || Number.isNaN(val)) return; if (label in kept) { if (val !== kept[label]) changes.push(`${label}: kept ${kept[label]} (CEO kits), questionnaire says ${val}`); return; } if (obj[key] !== val) { changes.push(`${label}: ${obj[key]} -> ${val}`); obj[key] = val; } };
 
-// "1 לכל 10 איש" -> 10 ; "1 לכל אירוע" -> 'event' ; "8-10" -> 10 (the CEO's upper number) ; "10" -> 10
+// "1 לכל 10 איש" -> 10 ; "1 לכל אירוע" -> 'event' ; "8-10" -> 8 (the lower number, as in his kits: 4 round 1.6 tables for 30) ; "10" -> 10
 const perOf = s => { s = String(s || ''); if (/לכל\s*אירוע/.test(s)) return 'event'; const m = s.match(/לכל\s*([\d.]+)/); return m ? +m[1] : null; };
-const numOf = s => { const m = String(s || '').match(/(\d+(?:\.\d+)?)(?:\s*[-–]\s*(\d+(?:\.\d+)?))?/); return m ? +(m[2] || m[1]) : null; };
+const numOf = s => { const m = String(s || '').match(/(\d+(?:\.\d+)?)(?:\s*[-–]\s*(\d+(?:\.\d+)?))?/); return m ? +m[1] : null; };
 
 // Questionnaire rows (brief.html, section k, question "ratio")
 const ratioRows = { 0: 'buffet', 1: 'bar', 2: 'bin', 7: 'umb', 9: 'reception' };

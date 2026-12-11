@@ -31,8 +31,8 @@
     "tb-knight": 10,
     "tb-x": 12,
     "tb-oval": 10,
-    "tb-round": 10,
-    "tb-louis-160": 10,
+    "tb-round": 8,
+    "tb-louis-160": 8,
     "tb-louis-120": 6
   },
   "cloth_included": [
@@ -250,5 +250,6 @@
     "ratios.bar.skip_kinds": [
       "family"
     ]
-  }
+  },
+  "served_full_seating": true
 }
