@@ -116,7 +116,7 @@ them as-is, and the order is this list.
 
 ## Order key (version 1, 11.12.2026)
 Stops a second order, and a second email, when a phone loses the answer to a send.
-- **Client (`order-send.js`, `window.CaesarOrder`, used by `placeOrder()` in index.html):** each spec gets one `order_key`, a UUID.
+- **Client (`spec/order-send.js`, `window.CaesarOrder`, used by `placeOrder()` in index.html):** each spec gets one `order_key`, a UUID.
   It is kept in local storage (`ks_ok`, with a fingerprint of the order) until the server confirms the order. A changed
   order gets a new key; the same order keeps its key across retries, a second tap and a reload.
 - **Request:** the `order` action's body gets `order_key` at the top level, next to `order`:
@@ -130,4 +130,4 @@ Stops a second order, and a second email, when a phone loses the answer to a sen
 
 ### Order key: server answers (version 1.1, 11.12)
 - 200 `{ok, order_id, no, duplicate, mailed, delivered, pending?}`. `duplicate: true` means the order was already there; no second email goes out.
-- 409 `{error: "order_key"}`: the key belongs to another customer. The client (order-send.js) drops the stored key and sends once with a new key. A second 409 is final.
+- 409 `{error: "order_key"}`: the key belongs to another customer. The client (spec/order-send.js) drops the stored key and sends once with a new key. A second 409 is final.
