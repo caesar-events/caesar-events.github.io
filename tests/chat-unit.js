@@ -6,7 +6,8 @@ assert.ok(html.includes('// ---- the matching chat.')&&html.includes('function o
 const src=html.slice(html.indexOf('// ---- the matching chat.'),html.indexOf('function openGuests(){'));
 function run(search,stub){
  const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});
- const els={sheet:el(),sheetBody:el(),chat:el(),cti:el()};
+ const els={sheet:el(),sheetBody:el(),chat:el(),cti:el(),chst:el(),chdots:el(),chctl:el()};
+ els.view=()=>els.sheetBody.innerHTML+els.chat.innerHTML+els.chctl.innerHTML; // what the customer sees: the frame, the messages and the answer buttons
  const P={'ch-byron':{n:'ביירון'},'ch-napblk':{n:'נפוליאון שחור'},'tb-x':{n:'איקס',q:'rect'},'ch-nap':{n:'נפוליאון'},'tb-oak':{n:'אלון',q:'rect'},'tb-knight':{n:'אבירים',q:'rect'},'tb-round':{n:'עגול',q:'round'}};
  const ctx={console,setTimeout:(f)=>setTimeout(f,1),Promise,JSON,Math,Object,Array,String,Number,RegExp,Date,AbortSignal:{timeout:()=>undefined},
   location:{search},matchMedia:()=>({matches:true}),$:id=>els[id],esc:s=>String(s),src:k=>k,toast:t=>calls.push({toast:t}),track:(n,p)=>calls.push({track:n,p}),stash(){},keep(){},analyze(){},
@@ -97,7 +98,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   const ans=['חגיגה לסבתא','בחורף, בערב'];if(!shown)ans.push('בסלון');ans.push('רק כיבוד קל','קלאסי');
   for(const a of ans){await f.ctx.answer(a);await idle(f)}
   assert.equal(f.ctx.CH.qs[f.ctx.CH.a.length][2],'wish',seen+': the wish comes after '+ans.length+' answers');
-  const html=f.els.sheetBody.innerHTML;
+  const html=f.els.view();
   if(shown){assert.ok(html.includes(shown),'the chat says what it saw');assert.ok(!html.includes('האירוע בחוץ או בפנים?'),'the place question is not shown')}
   else assert.ok(html.includes('האירוע בחוץ או בפנים?'),'an unsure photo still gets the question');
   await f.ctx.answer(vm.runInContext('NOSKIP',f.ctx));await idle(f);
@@ -195,7 +196,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    await h.ctx.answer(first);await idle(h);
    assert.equal(next(h)[2],then,first+': next question is '+then);
    assert.deepEqual(Object.values(plain(h.ctx.CH.auto)),auto,first+': what the chat says it understood');
-   for(const t of auto)assert.ok(h.els.sheetBody.innerHTML.includes(t),first+': the customer sees "'+t+'"');
+   for(const t of auto)assert.ok(h.els.view().includes(t),first+': the customer sees "'+t+'"');
    if(whenOpts)assert.equal(next(h)[1].length,whenOpts,first+': time buttons that fit what they said');
    const A={when:whenOpts===2?'קיץ, בערב':whenOpts===3?'אביב או סתיו, בבוקר':'חורף, בערב',place:'בפנים',food:'מזנון',style:'כפרי',ai:'שולחנות רגילים'};
    for(let i=0,t;i<8&&A[t=next(h)[2]];i++){await h.ctx.answer(A[t]);await idle(h)}
@@ -289,7 +290,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const [t,want] of [['15 במאי','2027-05-15'],['ב-20 בדצמבר','2026-12-20'],['5 בדצמבר','2027-12-05'],['15/5','2027-05-15'],['ב 3.1.2027','2027-01-03'],['on 15 may 2027','2027-05-15'],['שולחן 2.2 מטר','']
    ,['31 בפברואר',''],['יום הולדת 40',''],['10/12/2026','']])assert.equal(di(t,now),want,'dateIn('+t+')');
   assert.deepEqual(plain(s2.ctx.CH.done),['שולחן אבירים ארוך במרכז: נכנס למפרט.','בר משקאות: נכנס למפרט.','תאורה צבעונית: העברתי לנציג, והוא יחזור אליכם על זה.'],'one sentence for each request');
-  assert.ok(s2.els.sheet.classList.contains('open')&&s2.els.sheetBody.innerHTML.includes('לראות את האירוע'),'the chat stays open with the answers and a button to go on');
+  assert.ok(s2.els.sheet.classList.contains('open')&&s2.els.view().includes('לראות את האירוע'),'the chat stays open with the answers and a button to go on');
   s2.ctx.chatGoOn();assert.ok(!s2.els.sheet.classList.contains('open'),'the button goes on to the event');
   // no request: straight on, as before
   const s3=run('?live=1&chat=script',()=>null);s3.ctx.S.guests=30;s3.ctx.openChat();await idle(s3);
@@ -336,6 +337,24 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(ef({season:'mid',time:'evening',kind_text:'ברית באביב בערב'}).whenText,'באביב, בערב','the order says spring too');
   assert.equal(ef({season:'mid',time:'day',kind_text:'ברית'}).whenText,'באביב או בסתיו, ביום','unsaid stays spring or autumn');
   ok('one request is one rep line; the echo says the said season and the event');}
+ // 6l. UX round 7: the chat frame is drawn once, new messages are only added (a polite log), bubbles say who speaks, the answers keep a keyboard user's focus
+ {const h=run('?live=1&chat=script',()=>null),E=h.els;let sets=0,body='',active=null;const adds=[];
+  Object.defineProperty(E.sheetBody,'innerHTML',{get:()=>body,set:v=>{sets++;body=v}});E.sheetBody.focus=()=>{active=E.sheetBody};
+  E.chat.insertAdjacentHTML=(w,x)=>{assert.equal(w,'beforeend');adds.push(x);E.chat.innerHTML+=x};
+  const btn={focus(){active=btn}},close={};E.cti.id='cti';E.cti.focus=()=>{active=E.cti};
+  E.chctl.contains=x=>x===btn||x===E.cti;E.chctl.querySelector=()=>btn;h.ctx.document={get activeElement(){return active}};
+  h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+  assert.ok(/data-dlg-name>קיסר סטודיו</.test(body),'the dialog is named "קיסר סטודיו"');
+  assert.ok(/id="chat" role="log" aria-live="polite" aria-relevant="additions"/.test(body),'the messages are a polite log of additions');
+  active=btn;await h.ctx.answer('יום הולדת');await idle(h);assert.equal(active,btn,'after a tapped answer, focus is on the next answers');
+  active=E.cti;await h.ctx.answer('קיץ, בערב');await idle(h);assert.equal(active,E.cti,'after a typed answer, focus is back in the field');
+  active=close;await h.ctx.answer('בחוץ, בחצר או בגינה');await idle(h);assert.equal(active,close,'focus elsewhere (the close button) is left alone');
+  assert.equal(sets,1,'the frame is drawn once, not on every message');
+  const log=E.chat.innerHTML;assert.equal(adds.join(''),log,'messages are only added, never redrawn');
+  assert.equal(log.split('היי! כמה שאלות').length,2,'each message appears once');
+  assert.ok(log.includes('<span class="vh">קיסר: </span>איזה אירוע אתם מתכננים?')&&log.includes('<span class="vh">אתם: </span>יום הולדת'),'each bubble says who speaks');
+  assert.ok(!/dots/.test(log),'the typing dots are not part of the log');
+  ok('chat a11y: frame once, polite log of additions, speakers, focus kept');}
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
