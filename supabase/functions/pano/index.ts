@@ -1,0 +1,126 @@
+// POST /pano (beta): {ticket, source: <id of an event picture made by /visualize>} -> a wide panoramic picture
+// of the same event as seen by someone standing in the middle of it and looking around.
+// What the original photo did not show (the sides and what is behind the camera) is the engine's plausible
+// continuation of the place, not the real place: the app says so next to the picture.
+// Only a signed-up customer can use it (same ticket as the other functions); every picture is logged for the
+// cost report and counts toward the same daily limits as /visualize.
+// NEXT (deployed as pano-next for testing): pictures are read from and stored in the customer's own folder
+// (<customer>/<id>.jpg), so nobody can turn another customer's picture into a panorama; the daily slot is
+// claimed before the engine is called, as in /visualize.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const PER_PERSON_PER_DAY = 120, ALL_PER_DAY = 500;
+
+async function whoIs(t: unknown) {
+  if (typeof t !== "string") return null;
+  const [id, sig] = t.split(".");
+  if (!id || !sig || !/^[0-9a-f-]{36}$/.test(id)) return null;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("user:" + id)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return mac.slice(0, 40) === sig ? id : null;
+}
+function b64(u: Uint8Array) {
+  let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+const PROMPT = [
+  "The attached picture shows a place set up for a private event with rented furniture. Make ONE very wide panoramic photograph of this same event, as seen by a guest who stands in the middle of the floor, among the tables, at eye level (about 1.6 metres), and slowly turns their head from far left to far right: a continuous sweep of roughly 200 degrees, like a phone panorama.",
+  "It is the SAME event in the SAME place: the same kinds of tables, chairs, sofa, bar and other pieces, in the same materials and colours, about the same number of each, arranged around the viewer as in the picture; the same floor material, the same structures, trees, hedges, sea or view, the same sky, weather, time of day and direction of light. Whatever the picture shows in front of its camera belongs in the central part of the panorama.",
+  "The far left and far right of the panorama show parts of the place that the picture did not show. Continue the place there in the most plain and plausible way: the same floor, the same kind of hedge, fence, lawn or wall running on, open sky. Do not invent new buildings, pools, stages, decorations or furniture types there, and do not add people, text, logos or watermarks.",
+  "Keep the horizon level and straight across the whole width, with natural panoramic perspective and no visible seams, repeated objects or warped furniture. Photorealistic, sharp, evenly lit.",
+].join("\n");
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const key = Deno.env.get("GEMINI_API_KEY") || "";
+  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  if (!key) return json({ error: "disabled" }, 503);
+  let b: Record<string, unknown>;
+  try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch { return json({ error: "bad json" }, 400); }
+  const uid = await whoIs(b.ticket);
+  if (!uid) return json({ error: "join first" }, 401);
+  if (typeof b.source !== "string" || !UUID.test(b.source)) return json({ error: "source" }, 400);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
+  // NEXT: only a customer who proved their email address with the code gets pictures (a ticket from before email codes: sign up again).
+  const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
+  if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401);
+  const who = "user:" + uid;
+  const own = (name: string) => uid + "/" + name;
+
+  // A panorama already made for this customer's picture is returned as is, without using a slot.
+  const have = await db.storage.from("viz").download(own(b.source + "-pano.jpg"));
+  if (!have.error && have.data) return json({ image: b64(new Uint8Array(await have.data.arrayBuffer())), mime: have.data.type || "image/jpeg", stored: true });
+
+  // The event picture is stored a moment after the phone gets it, so wait for it briefly.
+  let src: Blob | null = null;
+  for (let i = 0; i < 4 && !src; i++) {
+    const f = await db.storage.from("viz").download(own(b.source + ".jpg"));
+    if (!f.error && f.data) src = f.data; else await new Promise((r) => setTimeout(r, 1500));
+  }
+  if (!src) return json({ error: "no picture" }, 404);
+
+  // The slot is claimed before the engine is called: a pending row first, then the count includes it.
+  const ins = await db.from("visualizations").insert({ who, provider: "gemini:pano:pending", ms: 0, ok: false }).select("id").single();
+  if (ins.error || !ins.data) return json({ error: "limit check failed" }, 503);
+  const slot = ins.data.id as number;
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const [mine, all] = await Promise.all([
+    db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since),
+    db.from("visualizations").select("id", { count: "exact", head: true }).gte("at", since),
+  ]);
+  if (mine.error || all.error || (mine.count ?? 0) > PER_PERSON_PER_DAY || (all.count ?? 0) > ALL_PER_DAY) {
+    await db.from("visualizations").delete().eq("id", slot);
+    return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
+  }
+  const settle = (ms: number, ok: boolean) => db.from("visualizations").update({ provider: "gemini:pano", ms, ok }).eq("id", slot);
+
+  const data = b64(new Uint8Array(await src.arrayBuffer())), mime = src.type && src.type.startsWith("image/") ? src.type : "image/jpeg";
+  const t = Date.now();
+  const model = Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3-pro-image";
+  // widest shape first; if the engine refuses a shape, the next one is tried
+  for (const ar of ["21:9", "16:9", ""]) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: mime, data } }] }],
+          generationConfig: { responseModalities: ["IMAGE"], ...(ar ? { imageConfig: { imageSize: "2K", aspectRatio: ar } } : {}) },
+        }),
+      });
+      if (r.status === 400 || r.status === 404) { console.error("pano shape refused", ar, r.status, (await r.text()).slice(0, 200)); continue; }
+      if (!r.ok) { console.error("pano provider error", r.status, (await r.text()).slice(0, 200)); break; }
+      const d = await r.json();
+      if (d?.promptFeedback?.blockReason) { console.error("pano blocked", d.promptFeedback.blockReason); break; }
+      const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
+      const img = found?.inlineData || found?.inline_data;
+      if (!img?.data) { console.error("pano no image", JSON.stringify(d).slice(0, 200)); continue; }
+      const outMime = img.mimeType || img.mime_type || "image/png";
+      const ms = Date.now() - t;
+      const after = (async () => {
+        try { await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)), { contentType: outMime, upsert: true }); } catch (e) { console.error("pano store failed", String(e)); }
+        await settle(ms, true);
+      })();
+      // deno-lint-ignore no-explicit-any
+      const rt = (globalThis as any).EdgeRuntime;
+      if (rt?.waitUntil) rt.waitUntil(after); else await after;
+      console.log("pano ok", ar || "default", ms, "ms");
+      return json({ image: img.data, mime: outMime, shape: ar || "default" });
+    } catch (e) { console.error("pano failed", String(e)); }
+  }
+  await settle(Date.now() - t, false);
+  return json({ error: "provider failed" }, 502);
+});

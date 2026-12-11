@@ -309,7 +309,7 @@ function pick(): VisualizationProvider {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") return json({ provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true });
+  if (req.method === "GET") return json({ provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -321,9 +321,14 @@ Deno.serve(async (req: Request) => {
   const uid = await whoIs(b?.ticket);
   if (!uid) return json({ error: "join first" }, 401);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
+  // NEXT: only a customer who proved their email address with the code gets pictures (a ticket from before email codes: sign up again).
+  const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
+  if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401);
+  // NEXT: every stored picture lives in the customer's own folder, so one customer can neither read nor overwrite another's.
+  const own = (id: string) => uid + "/" + id + ".jpg";
   const stored = async (id: string, tries = 1): Promise<Pic | null> => {
     for (let n = 0; n < tries; n++) {
-      const f = await db.storage.from("viz").download(id + ".jpg");
+      const f = await db.storage.from("viz").download(own(id));
       if (!f.error && f.data) return { mime: f.data.type && f.data.type.startsWith("image/") ? f.data.type : "image/jpeg", data: b64(new Uint8Array(await f.data.arrayBuffer())) };
       if (n < tries - 1) await new Promise((r) => setTimeout(r, 1500));
     }
@@ -346,33 +351,43 @@ Deno.serve(async (req: Request) => {
 
   // A real provider costs money: daily limits per customer and overall.
   const who = "user:" + uid;
-  const limited = async () => {
+  // NEXT: a slot is CLAIMED before the engine is called: a pending row goes in first, then the rows of the last day
+  // are counted with it. Requests running side by side all see each other's rows, so together they can never pass the
+  // limit (at worst one is refused a little early). A refused request removes its own row. The row is filled in at the end.
+  const claim = async (kind: string): Promise<{ id: number } | Response> => {
+    const ins = await db.from("visualizations").insert({ who, provider: provider.name + ":" + kind + ":pending", ms: 0, ok: false }).select("id").single();
+    if (ins.error || !ins.data) { console.error("claim failed", ins.error?.message); return json({ error: "limit check failed" }, 503); }
+    const id = ins.data.id as number;
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const [mine, all] = await Promise.all([
       db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since),
       db.from("visualizations").select("id", { count: "exact", head: true }).gte("at", since),
     ]);
-    if (mine.error || all.error) return json({ error: "limit check failed" }, 503);
-    if ((mine.count ?? 0) >= PER_PERSON_PER_DAY || (all.count ?? 0) >= ALL_PER_DAY) return json({ error: "daily limit" }, 429);
-    return null;
+    if (mine.error || all.error || (mine.count ?? 0) > PER_PERSON_PER_DAY || (all.count ?? 0) > ALL_PER_DAY) {
+      await db.from("visualizations").delete().eq("id", id);
+      return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
+    }
+    return { id };
   };
+  const settle = (id: number, kind: string, ms: number, ok: boolean) =>
+    db.from("visualizations").update({ provider: provider.name + ":" + kind, ms, ok }).eq("id", id);
 
   // Step 1: empty the place and keep the emptied photo under the job name.
   if (b.clear === true) {
     if (provider.name === "mock") return json({ id: job, cleared: false, provider: "mock" });
-    const no = await limited();
-    if (no) return no;
+    const slot = await claim("clear");
+    if (slot instanceof Response) return slot;
     const t = Date.now();
     try {
       const out = await provider.clear(placePic, aspect);
       const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
-      const up = await db.storage.from("viz").upload(job + ".jpg", bytes, { contentType: out.mime, upsert: true });
-      await db.from("visualizations").insert({ who, provider: provider.name + ":clear", ms: Date.now() - t, ok: !up.error });
+      const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
+      await settle(slot.id, "clear", Date.now() - t, !up.error);
       if (up.error) { console.error("clear store failed", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
       return json({ id: job, cleared: true, provider: provider.name, ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
-      await db.from("visualizations").insert({ who, provider: provider.name + ":clear", ms: Date.now() - t, ok: false });
+      await settle(slot.id, "clear", Date.now() - t, false);
       console.error("clear failed", String(e));
       return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
     }
@@ -394,8 +409,8 @@ Deno.serve(async (req: Request) => {
   };
   if (provider.name === "mock") return json({ ...(await provider.run(input)), provider: "mock" });
 
-  const no = await limited();
-  if (no) return no;
+  const slot = await claim(b.prev ? "update" : "styled");
+  if (slot instanceof Response) return slot;
 
   // The emptied photo from step 1, when the phone has one for this venue photo.
   if (typeof b.base === "string" && UUID.test(b.base)) {
@@ -422,15 +437,18 @@ Deno.serve(async (req: Request) => {
       const fewChairs = !!seen && seen.chairs < chairs * 0.7;
       if (seen && (fewTables || fewChairs)) {
         input.fix = `a first attempt at this very picture showed only about ${joined ? seen.chairs + " dining chairs" : seen.tables + " dining tables and " + seen.chairs + " chairs"}, although ${tables} tables and ${chairs} chairs were ordered. That is not acceptable: guests were left without a seat. This time place ALL ${tables} dining tables, each with its ${Math.ceil(chairs / tables)} chairs on both sides. Start right at the near edge of the floor, ${joined ? "run the long table to the far end of the floor and, if it still does not hold everyone, set a second long line right beside it" : "use three or four parallel rows across the whole width of the floor, and continue to its far end"}${isBig(input) ? ". Take it from the raised view described in Rule 1, a few metres up, so that every table is visible" : ""}. Count ${tables} tables before you finish.`;
-        try {
+        // the second try needs a slot of its own; without one the first picture is kept
+        const slot2 = await claim("styled");
+        if (!(slot2 instanceof Response)) try {
           const second = await provider.run(input);
           made = 2;
+          await settle(slot2.id, "styled", 0, true);
           const seen2 = await provider.seats(second);
           const score = (s: Seen) => (joined ? 0 : Math.min(s.tables, tables) * 100) + Math.min(s.chairs, chairs);
           const better = !!seen2 && score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5;
           console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "second", JSON.stringify(seen2), "kept", better ? "second" : "first");
           if (better) out = second;
-        } catch (e) { console.error("second try failed", String(e)); }
+        } catch (e) { console.error("second try failed", String(e)); await settle(slot2.id, "styled", 0, false); }
       } else console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "kept first");
     }
     const ms = Date.now() - t;
@@ -439,10 +457,10 @@ Deno.serve(async (req: Request) => {
     const after = (async () => {
       try {
         const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
-        const up = await db.storage.from("viz").upload(job + ".jpg", bytes, { contentType: out.mime, upsert: true });
+        const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
         if (up.error) console.error("store failed", up.error.message);
       } catch (e) { console.error("store failed", String(e)); }
-      await db.from("visualizations").insert(Array.from({ length: made }, () => ({ who, provider: provider.name + (input.prev ? ":update" : ":styled"), ms, ok: true })));
+      await settle(slot.id, input.prev ? "update" : "styled", ms, true);
       console.log("visualize stored", Date.now() - t, "ms");
     })();
     // deno-lint-ignore no-explicit-any
@@ -451,7 +469,7 @@ Deno.serve(async (req: Request) => {
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
     return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
   } catch (e) {
-    await db.from("visualizations").insert({ who, provider: provider.name + ":styled", ms: Date.now() - t, ok: false });
+    await settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false);
     console.error("visualize failed", String(e));
     return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
   }
