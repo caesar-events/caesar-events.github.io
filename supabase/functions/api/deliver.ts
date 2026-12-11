@@ -74,12 +74,11 @@ function b64(u: Uint8Array) {
 // The seating diagram the app draws from the list (seatplan.js) and sends as a PNG: kept only when it really is a PNG
 // of a sensible size, so nothing else can ride to the rep in its place. Returns the base64 text, or "" to send without it.
 export function checkPlanPng(raw: unknown): string {
-  if (typeof raw !== "string" || raw.length < 100 || raw.length > 480000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return "";
-  let all: string;
-  try { all = atob(raw); } catch { return ""; } // the whole of it must be clean base64, not only the start
-  const head = all.slice(0, 32);
-  // a whole PNG ends with its IEND chunk, so a cut or padded file is turned away too
-  if (all.slice(-12) !== "\0\0\0\0IEND\xaeB`\x82") return "";
+  if (typeof raw !== "string" || raw.length < 100 || raw.length > 480000 || raw.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return "";
+  let head: string;
+  try { head = atob(raw); } catch { return ""; } // the whole text must decode, not only its start
+  // a whole PNG ends with its IEND chunk: a picture header with something else after it is refused
+  if (!head.endsWith("IEND\xaeB`\x82")) return "";
   const b = (i: number) => head.charCodeAt(i);
   // the PNG signature, then the IHDR chunk with the width and height
   if (head.slice(0, 8) !== "\x89PNG\r\n\x1a\n" || head.slice(12, 16) !== "IHDR") return "";
