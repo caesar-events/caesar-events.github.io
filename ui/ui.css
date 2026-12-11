@@ -439,3 +439,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .vpano small{display:block;font-size:var(--t-xs);color:var(--c-mute,#73737E)}
 @media (prefers-reduced-motion:reduce){.shot.vz .vph{transition:none}}
 .vpano:disabled{opacity:.5}
+
+/* design round 13: hard phones (320 wide, system text at 200%, open keyboard)
+   opening page: when the words don't fit, the page scrolls instead of hiding the start button.
+   The logo sits in the flow; an empty block of the same height under the words keeps them centred. */
+.hero.dark.plain .hin{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain}
+.hero.dark.plain .brand{position:static;flex:none;margin-bottom:auto}
+.hero.dark.plain .hin::after{content:"";flex:none;height:34px;margin-top:auto}
+@container (max-height:540px){.hero.dark.plain .hin{padding-top:22px}}
