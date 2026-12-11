@@ -46,6 +46,7 @@ const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה"
 const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שולחנות בר", long: "שולחן אחד ארוך" };
 const PER_DAY = 40;
 const ADMIN_FAILS_ALL = 30; // wrong admin codes per hour from all callers together
+const ADMIN_STRONG = 24; // an admin code this long passes even when the shared cap above is full (go-live: a random 24+ character ADMIN_CODE)
 const ORDERS_PER_DAY = 5, ORDERS_PER_DAY_NEXT = 20; // specs per customer in 24 hours (the test server allows more, for testing)
 // specs from everyone in 24 hours: far above a real day, low enough that a script making accounts cannot flood the rep and the CRM (review item 8)
 const ORDERS_ALL_DAY = 200, ORDERS_ALL_DAY_NEXT = 60;
@@ -422,7 +423,7 @@ async function track(b: Record<string, unknown>, req: Request) {
   return json({ ok: true });
 }
 
-// Back office: wrong codes are counted per caller (8 an hour) and for all callers together (30 an hour); past either, the back office is locked for the hour.
+// Back office: wrong codes are counted per caller (8 an hour) and for all callers together (30 an hour). Past the caller's 8 that caller is locked for the hour; past the shared 30 only a long code (ADMIN_STRONG) still gets in.
 async function adminOk(req: Request) {
   const code = Deno.env.get("ADMIN_CODE") || "";
   if (code.length < 8) return json({ error: "disabled" }, 503);
@@ -431,9 +432,15 @@ async function adminOk(req: Request) {
   const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
   if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
   // Wrong codes are also capped for everyone together, so a caller with many addresses still gets few guesses.
+  // With a long random code (ADMIN_STRONG characters or more) guessing is hopeless, so the right code still opens the
+  // back office when that shared cap is full: a stranger's wrong guesses can't lock Caesar's staff out (review item 10).
   const all = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_fail").like("source", "d:%").gte("at", hourAgo);
-  if (all.error || (all.count ?? 0) >= ADMIN_FAILS_ALL) return json({ error: "locked" }, 429);
-  if ((await hmac("code:" + (req.headers.get("x-admin-code") || ""))) !== (await hmac("code:" + code))) {
+  const right = (await hmac("code:" + (req.headers.get("x-admin-code") || ""))) === (await hmac("code:" + code));
+  if (all.error || (all.count ?? 0) >= ADMIN_FAILS_ALL) {
+    if (right && code.length >= ADMIN_STRONG) return null;
+    return json({ error: "locked" }, 429);
+  }
+  if (!right) {
     await db.from("events").insert({ session: "-", name: "admin_fail", source });
     return json({ error: "code" }, 401);
   }

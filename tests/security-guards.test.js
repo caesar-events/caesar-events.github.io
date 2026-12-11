@@ -32,4 +32,13 @@ for (const f of ['visualize/index.ts', 'pano/index.ts']) {
   assert.ok(/const who = \(NEXT \? "next:" : ""\) \+ "user:" \+ uid;/.test(src), f + ': test rows not marked');
   assert.ok(/\.like\("who", "next:%"\)/.test(src) && /\.not\("who", "like", "next:%"\)/.test(src), f + ': whole-app total mixes test and live rows');
 }
+
+// 5. The back office's shared lock (30 wrong codes an hour from everyone) can't lock out staff who have a long code,
+//    and a short code still gets no way past it (review item 10).
+{
+  const g = /async function adminOk[\s\S]*?\n}\n/.exec(api)?.[0] || '';
+  assert.ok(/const ADMIN_STRONG = (2[4-9]|[3-9]\d)\b/.test(api), 'api: ADMIN_STRONG must be 24 or more');
+  assert.ok(/>= ADMIN_FAILS_ALL\) \{\s*if \(right && code\.length >= ADMIN_STRONG\) return null;\s*return json\(\{ error: "locked" \}, 429\);/.test(g), 'api: shared admin lock lets only a long right code through');
+  assert.ok(g.indexOf('>= 8) return json({ error: "locked" }') < g.indexOf('ADMIN_FAILS_ALL'), 'api: the per-caller lock comes before the shared one');
+}
 console.log(`ok security guards (${n} functions checked)`);
