@@ -252,6 +252,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 /* ---------- style choices with a picture ---------- */
 .styc.pics{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
 .styc .chipb.stc,.full .styc .chipb.stc{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:8px 8px 10px;border-radius:var(--r-md);font-size:var(--t-sm)}
-.chipb.stc img{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:var(--r-sm);background:var(--c-page)}
+.chipb.stc img{width:100%;height:clamp(64px,11vh,92px);object-fit:contain;border-radius:var(--r-sm);background:var(--c-page)}
+.chat{scrollbar-width:none}.chat::-webkit-scrollbar{display:none}
 .chipb.stc:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.stepbar i{transition:none}}
