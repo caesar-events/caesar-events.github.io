@@ -115,7 +115,14 @@
     const rt = R.ratios;
     // a kids' event (by the event type the customer gave): soft-drink cups instead of wine glasses, and the bar serves soft drinks only
     const KR = R.kids_event;
-    const kids = !!KR && KR.kinds.includes(ev.kind) && new RegExp(KR.text, 'i').test(ev.kind_text || ev.kind_name || '');
+    // an age the customer wrote decides ("יום הולדת 8" is, "יום הולדת 40 עם הילדים" is not); with no age, kid words count
+    // unless they say the kids come along with grown-ups ("גם ילדים", "עם הילדים", "ילדים ומבוגרים")
+    const kids = !!KR && KR.kinds.includes(ev.kind) && (() => {
+      const t = ev.kind_text || ev.kind_name || '';
+      const ages = KR.age ? [...t.matchAll(new RegExp(KR.age, 'gi'))].map(m => +m[1]) : [];
+      if (ages.length) return ages.every(a => a <= (KR.max_age || 12));
+      return new RegExp(KR.text, 'i').test(t) && !(KR.mixed && new RegExp(KR.mixed, 'i').test(t));
+    })();
     if (kids) assumptions.push(KR.note);
     if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
     else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');

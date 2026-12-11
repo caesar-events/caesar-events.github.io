@@ -241,4 +241,20 @@ t('finding E: an extra from the customer\'s own wish says so, not "the style"', 
     assert.ok(!b.reason.includes('ביקשתם'), id + ': without asked, the rule\'s own reason');
   }
 });
+t("kids' event: a written age decides, and kids who come with grown-ups don't make it a kids' event", () => {
+  const kids = (kind, kind_text) => !!E.compute({ guests: 30, event: { kind, food: 'buffet', kind_text } }).lines.find(l => l.id === 'cup-soft');
+  assert.equal(kids('birthday', 'יום הולדת 8 לנועה'), true);          // an age right after "יום הולדת"
+  assert.equal(kids('birthday', 'יום הולדת לבת 7'), true);
+  assert.equal(kids('birthday', 'יום הולדת לילדים'), true);
+  assert.equal(kids('other', 'מסיבה לילדי הגן'), true);
+  assert.equal(kids('birthday', 'יום הולדת לילד בן 5 עם ההורים'), true);
+  assert.equal(kids('birthday', 'יום הולדת 40 עם הילדים'), false);    // a grown-up's age
+  assert.equal(kids('birthday', 'יום הולדת 50 לאבא, יבואו גם ילדים'), false);
+  assert.equal(kids('other', 'מפגש משפחתי, ילדים ומבוגרים'), false);   // kids along with grown-ups
+  assert.equal(kids('birthday', 'יום הולדת 13'), false);
+  assert.equal(kids('mitzvah', 'בר מצווה לילדים'), false);            // only the kinds rules.json names
+  const o = E.compute({ guests: 30, event: { kind: 'birthday', food: 'buffet', kind_text: 'יום הולדת 40 עם הילדים' } });
+  assert.ok(!o.lines.find(l => /שתייה קלה בלבד/.test(l.reason)));
+});
+
 console.log(n, 'tests passed');
