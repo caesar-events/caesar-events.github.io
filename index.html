@@ -590,7 +590,7 @@ const STYLES={
 };
 const styleOf=()=>styleKeyOf(S.style);
 function markStyle(){const k=styleOf();document.querySelectorAll('.styc .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
-function applyStyle(){const v=STYLES[styleOf()];if(!v)return;S.pick={table:v.table,chair:v.chair,x:{...v.x}};S.add.cloth=v.cloth}
+function applyStyle(){const v=STYLES[styleOf()];if(!v)return;S.pick={table:v.table,chair:v.chair,x:{...v.x}};S.add.cloth=v.cloth;S.clothMine=false}
 // ---- the hosted app talks to our own server: real sign-up, saved orders, usage events. On the demo link none of this runs.
 const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(new URLSearchParams(location.search).get('api')==='api-next'?'api-next':'api'), // ?api=api-next tries the test server
  LIVE=/(^|\.)github\.io$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1';
@@ -665,9 +665,10 @@ const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
 const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in the customer's photo
 // Quantities follow Caesar's rules (engine.js + rules.json, from the CEO's questionnaire). Until they load, the old rule stands.
 let ENG_OK=false;if(window.CaesarEngine)CaesarEngine.load().then(()=>{ENG_OK=true;if(typeof keep==='function'&&S.scr==='guests')keep()}).catch(()=>{});
+const clothIn=()=>S.add.cloth?(S.clothMine?true:'style'):false; // cloths the customer turned on, or the style's own
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
   if(!ENG_OK)return null;const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
-  return CaesarEngine.compute({guests:S.guests,event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,tableware:S.add.dish?'yes':'ask',off,want})}
+  return CaesarEngine.compute({guests:S.guests,event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),tableware:S.add.dish?'yes':'ask',off,want})}
 window.caesarList=caesarList;
 const engOut=()=>{try{return caesarList()}catch(e){return null}};
 const engTw=()=>{const o=engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==='tableware'&&!l.optional))}; // the engine put tableware in the spec (a served meal)
@@ -1336,7 +1337,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
 }
 function finishChat(d){
   const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true; // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
-  S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
+  S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';S.clothMine=false;S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||ansOf('style')||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
   const g=changedGuests();if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0} // "בעצם יגיעו מאה ועשרים איש"
@@ -1392,7 +1393,7 @@ function keep(){const el=$('scr'),y=el.scrollTop;el.classList.remove('enter');re
 function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.layout==="bar"&&e==="hibar")).map(e=>P[e].n);
   return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${nChairs()} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+x.join(', '):'')+'.'}catch(e){return''}}
 function setPick(k,v){const b=totals().total;if(k==='x')S.pick.x[v]=!S.pick.x[v];else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
-function setAdd(k){const b=totals().total;S.add[k]=!S.add[k];S.delta=totals().total-b;S.before=false;keep()}
+function setAdd(k){const b=totals().total;S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.fit=100;go('guests')}
 async function decodePhoto(f){ // an <img> honours the way the phone was held, on every browser; createImageBitmap is the fallback
@@ -1454,7 +1455,7 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 // until then the spec is the app's own list.
 function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='function')return null;
   try{const o=typeof window.caesarList==='function'?window.caesarList() // the engine's own call with the customer's removals and tableware choice
-    :E.compute({guests:S.guests,event:S.event||{layout:S.layout||'rows',style:S.style||''},table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,
+    :E.compute({guests:S.guests,event:S.event||{layout:S.layout||'rows',style:S.style||''},table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),
       off:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===false),want:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===true&&fits(k)),tableware:S.add.dish?'yes':'ask'});
     return o&&Array.isArray(o.lines)?o:null}catch(e){return null}}
 // The seating diagram: a free drawing of the engine's list (seatplan.js), no AI and no quota.

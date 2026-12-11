@@ -157,6 +157,13 @@
     "cup": 2,
     "napkin": 1
   },
+  "tableware_light": {
+    "plate": 1,
+    "fork": 1,
+    "cup": 2,
+    "napkin": 1
+  },
+  "tableware_light_note": "הנחה שלנו, לא מהמנכ\"ל: בכיבוד קל צלחת קטנה, מזלג, שתי כוסות ומפית לכל אורח, בלי סכין ובלי צלחת עיקרית וקינוח. מסומן לאישור הלקוח, כמו הסט המלא.",
   "buffet_by_style": {
     "יווני": "buffet-greek",
     "בוהו": "buffet-rustic-market",
