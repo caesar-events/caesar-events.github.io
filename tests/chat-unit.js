@@ -522,6 +522,12 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   h=await go('יום הולדת',{wish:'לא צריך צל'});assert.equal(h.ctx.S.note,'לא צריך צל','a real "no" wish still reaches the representative');
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.equal(W.seatingOf('30 יושבים ו-20 עומדים'),'mixed');assert.equal(W.seatingOf('רובם עומדים וחלק יושבים'),'standing');
    assert.equal(W.relSeason('הערב',new Date('2026-07-10T12:00:00')),'summer','"הערב" is tonight');assert.equal(W.relSeason('בשעות הערב',new Date('2026-07-10T12:00:00')),'','"בשעות הערב" says no date')}
+  h=await go('יום הולדת',{wish:'שולחנות בר גבוהים ושמשיות'});{const d=plain(h.ctx.CH.done);assert.ok(d.includes('שולחנות בר גבוהים: נכנס למפרט.'),'"שולחנות בר" is the high tables, not a drinks bar: '+d.join(' | '))}
+  h=await go('יום הולדת',{when:'15.3'});assert.equal(h.ctx.S.event.season,'mid','a bare "15.3" at the date question is March');
+  {const W=require(path.join(__dirname,'..','chat','words.js'));assert.equal(W.settingOf('בווילה עם בריכה'),'outdoor');assert.equal(W.settingOf('במסעדה'),'indoor');assert.equal(W.settingOf('בגן אירועים'),'outdoor');
+  assert.equal(W.foodOf('רק עוגה וקינוחים'),'light');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');
+  assert.equal(W.seatingOf('רובם יושבים'),'full');assert.equal(W.seatingOf('רוב האורחים יושבים, חלק עומדים'),'mixed');
+  assert.equal(W.kindOf('חינא').id,'henna');assert.equal(W.dateIn('שולחן 2.2 מטר'),'','"2.2 מטר" is still no date');}
   h=await go('חינה',{place:'דלג'});assert.ok(h.els.chat.innerHTML.includes('עוד כמה שאלות קצרות'),'several questions left');
   const hs=run('?live=1&chat=script',()=>null),C=()=>hs.ctx.CH,nx=()=>C().qs[C().a.length];hs.ctx.S.guests=30;hs.ctx.openChat();await idle(hs);await hs.ctx.answer('חינה');await idle(hs);
   for(let i=0;i<16&&nx()&&C().qs.length-C().a.length>2;i++){await hs.ctx.answer(nx()[1][0]);await idle(hs)}
