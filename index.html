@@ -1424,9 +1424,9 @@ function seatPlan(){const C=window.CaesarSeatPlan,eo=C&&engineOut();if(!eo)retur
 function planOpen(){const sp=seatPlan();if(!sp)return;let o=$('planv');if(o)o.remove();o=document.createElement('div');o.id='planv';o.setAttribute('role','dialog');o.setAttribute('aria-label','תרשים הושבה');
   o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="pv">'+sp.svg+'</div>';o.onclick=e=>{if(e.target===o||e.target.closest('.px'))o.remove()};document.body.appendChild(o)}
 // the diagram as a PNG (base64, no prefix), about 1200 pixels wide; undefined when the phone cannot draw it
-function planPng(){return new Promise(res=>{const sp=seatPlan();if(!sp)return res(undefined);
-  try{const k=Math.min(2,1200/sp.width),im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=Math.round(sp.width*k);c.height=Math.round(sp.height*k);
-    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/png').split(',')[1]||'';res(d&&d.length<480000?d:undefined)}catch(e){res(undefined)}};
+function planPng(){return new Promise(res=>{const sp=seatPlan();if(!sp)return res(undefined); // the seating diagram as a PNG for the rep; a big event is tried smaller until it fits
+  try{const im=new Image();im.onload=()=>{try{for(const k of CaesarSeatPlan.pngScales(sp.width,sp.height)){const c=document.createElement('canvas');c.width=Math.round(sp.width*k);c.height=Math.round(sp.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/png').split(',')[1]||'';if(d&&d.length<480000)return res(d)}res(undefined)}catch(e){res(undefined)}};
     im.onerror=()=>res(undefined);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sp.svg)}catch(e){res(undefined)}})}
 function specNow(o){
   const C=window.CaesarSpec,ctx={guests:S.guests,seats:SEATS,layout:S.layout||'',perBar:4,nameOf},eng=C&&engineOut();
