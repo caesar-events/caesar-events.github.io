@@ -199,7 +199,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .grab::before{background:var(--c-line-strong)}
 .chead{border-bottom-color:var(--c-line)}
 .cb{background:var(--c-page);color:var(--c-ink)}
-.cb.me,#sheetBody .cb.me{background:var(--c-gold);color:var(--c-on-gold)}
+.cb.me,#sheetBody .cb.me{background:var(--c-gold-soft);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-line);font-weight:var(--w-reg)} /* the customer's past answers are quiet messages, not gold buttons: only what can be tapped is gold (ink on gold-soft 14:1) */
 .cin .snd{background:var(--c-gold);color:var(--c-on-gold)}
 .full .cin input{background:var(--c-page);box-shadow:none}
 .toast{background:var(--c-ink);border-radius:14px;font-weight:var(--w-med);box-shadow:var(--sh-float)}
