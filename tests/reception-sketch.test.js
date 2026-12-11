@@ -1,7 +1,6 @@
 // Run: node tests/reception-sketch.test.js   (no dependencies)
 // The drawn preview on the result page (before the AI picture) when most guests stand: the front row of the floor is left to
-// the bar-height tables and standing guests, the dining tables move to the rows behind. And the bar row names the bar model
-// the engine chose by style, so the screen and the spec say the same.
+// the bar-height tables and standing guests, the dining tables move to the rows behind.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -41,13 +40,5 @@ t('the bar-height tables are drawn spread over the front row only at a reception
   assert.ok(html.includes("slots(nT,front).forEach("));
   assert.ok(/if\(c\.hibar&&front\)\{const r=pl\.rows\[0\],k=Math\.min\(c\.hibar,r\.n\)/.test(html));
   assert.ok(html.includes("kind=k=>FOOT[k[0]==='t'?'t':k.replace(/\\d+$/,'')]"), 'a dragged second bar-height table has a footprint too');
-});
-t('the bar row and its count follow the bar model the engine chose (white for a classic style)', () => {
-  const f = new Function('engOut', line(/const engBar=\(\)=>.*;/) + line(/const engQ=id=>.*;/) + 'return {engBar,engQ};');
-  const classic = f(() => ({ lines: [{ id: 'bar-white', qty: 3, name: 'בר לבן' }, { id: 'hibar', qty: 2 }] }));
-  assert.equal(classic.engBar(), 'בר לבן'); assert.equal(classic.engQ('bar'), 3); assert.equal(classic.engQ('hibar'), 2);
-  const rustic = f(() => ({ lines: [{ id: 'bar', qty: 2, name: 'בר משקאות כפרי' }] }));
-  assert.equal(rustic.engBar(), ''); assert.equal(rustic.engQ('bar'), 2);
-  assert.ok(html.includes("nm=id==='bar'&&engBar()||x.n") && html.includes('<b>${esc(nm)}</b>'));
 });
 console.log(`${n} reception sketch tests passed`);

@@ -33,7 +33,11 @@
     const want = (input.want || []).filter(id => CAT[id] && !off.has(id));
     const lines = [], removed = [], assumptions = [];
     const spare = 1 + (R.spare_pct || 0) / 100;
-    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want));
+    // what the customer chose: the table and chair on screen, and the extras they tapped themselves (input.mine).
+    // Extras the style or the AI turned on are shown on screen too, but count as added by us, not as the customer's pick.
+    const mine = Array.isArray(input.mine) ? new Set(input.mine) : null;
+    const ownPick = id => !mine || mine.has(id);
+    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(ownPick)));
 
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
@@ -103,11 +107,9 @@
     const rt = R.ratios;
     if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
     else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
-    // a bar the customer picked is one of the bars the ratio asks for, in the model they picked
-    // a bar counts as the customer's own pick only when they chose it (input.mine); a bar the style turned on keeps the style's model
-    const mine = Array.isArray(input.mine) ? new Set(input.mine) : null;
-    const wantBar = want.find(id => /^bar(-|$)/.test(id) && (!mine || mine.has(id)));
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(wantBar || byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים` + (wantBar ? ', בדגם שבחרתם' : ''), 'ratios.bar');
+    // a bar on screen is one of the bars the ratio asks for, in the model the screen shows, whether the customer or the style put it there
+    const wantBar = want.find(id => /^bar(-|$)/.test(id));
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(wantBar || byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים` + (wantBar ? (ownPick(wantBar) ? ', בדגם שבחרתם' : ', בדגם שבתמונה') : ''), 'ratios.bar');
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
@@ -119,9 +121,8 @@
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
 
     // 4b. what the customer asked for in words: at least one of each
-    const isBar = id => /^bar(-|$)/.test(id);
-    // a bar the style turned on is already covered by the bars counted above
-    for (const id of want) if (!lines.some(l => l.id === id) && !(isBar(id) && mine && !mine.has(id) && lines.some(l => isBar(l.id)))) add(id, 1, 'בחרתם', 'want');
+    // an extra the style or the AI turned on says so, and shows under what we added
+    for (const id of want) if (!lines.some(l => l.id === id)) add(id, 1, ownPick(id) ? 'בחרתם' : 'לפי הסגנון שבחרתם', 'want');
 
     // 5. tablecloths
     if (tables > 0) {

@@ -109,9 +109,11 @@ t('UX round 3: a bar the customer picked counts toward a bar per 20', () => {
   assert.ok(bars[0].reason.includes('בדגם שבחרתם'));
   const n = E.compute({ guests: 30, event: { kind: 'company', style: 'קלאסי', food: 'buffet' } });
   assert.equal(qty(n, 'bar-white'), 2); assert.equal(qty(n, 'bar'), 0);
-  // a bar the style turned on (in want, not in mine) keeps the style's model
+  // UX round 5: a bar the style turned on (in want, not in mine) is the model on screen, not the style map's
   const s = E.compute({ guests: 30, event: { kind: 'company', style: 'עסקי נקי', food: 'light' }, want: ['bar'], mine: [] });
-  assert.equal(qty(s, 'bar-white'), 2); assert.equal(qty(s, 'bar'), 0);
+  assert.equal(qty(s, 'bar'), 2); assert.equal(qty(s, 'bar-white'), 0);
+  const sb = s.lines.find(l => l.id === 'bar');
+  assert.equal(sb.origin, 'auto'); assert.ok(sb.reason.includes('בדגם שבתמונה')); assert.ok(!sb.reason.includes('שבחרתם'));
   const m = E.compute({ guests: 30, event: { kind: 'company', style: 'עסקי נקי', food: 'light' }, want: ['bar'], mine: ['bar'] });
   assert.equal(qty(m, 'bar'), 2); assert.equal(qty(m, 'bar-white'), 0);
 });
@@ -131,5 +133,24 @@ t('UX round 3: cloths the style brings are not called the customer\'s request', 
 t('diners: one tableware set per guest plus 5%, the same count the tableware lines use', () => {
   const o = E.compute({ guests: 30, event: { kind: 'company', food: 'light' } });
   assert.equal(o.diners, 32); assert.equal(qty(o, 'napkin'), 32);
+});
+t('UX round 5: only the customer\'s own taps count as their pick; style picks show under what we added', () => {
+  const S = require('../spec.js');
+  const ev = { kind: 'company', style: 'עסקי נקי', food: 'light', seating: 'mixed' };
+  const o = E.compute({ guests: 45, event: ev, table: 'tb-oak', chair: 'ch-nap', want: ['sofam', 'hibar'], mine: [] });
+  for (const id of ['sofam', 'hibar']) {
+    const l = o.lines.find(x => x.id === id);
+    assert.ok(l, id + ' is in the list'); assert.equal(l.origin, 'auto', id);
+    assert.ok(!/(^|; )בחרתם/.test(l.reason), id + ': ' + l.reason);
+  }
+  const html = S.listHTML(S.fromEngine(o), l => `<i data-id="${l.id}"></i>`);
+  const mineHtml = html.split('מה שהוספנו')[0];
+  assert.ok(!mineHtml.includes('"sofam"') && !mineHtml.includes('"hibar"'), 'style picks are not under מה שבחרתם');
+  // the same extra tapped by the customer is theirs
+  const m = E.compute({ guests: 45, event: ev, table: 'tb-oak', chair: 'ch-nap', want: ['sofam', 'hibar'], mine: ['sofam'] });
+  const sm = m.lines.find(x => x.id === 'sofam'); assert.equal(sm.origin, 'picked');
+  assert.equal(m.lines.find(x => x.id === 'hibar').origin, 'auto');
+  // with no mine list (older callers) every extra on screen still counts as picked
+  assert.equal(E.compute({ guests: 45, event: ev, want: ['sofam'] }).lines.find(x => x.id === 'sofam').origin, 'picked');
 });
 console.log(n, 'tests passed');

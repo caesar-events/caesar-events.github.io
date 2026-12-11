@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>תרשים הושבה: תצוגה לבדיקה</title>
-<link rel="stylesheet" href="../ui.css">
+<link rel="stylesheet" href="../../ui.css">
 <style>body{font-family:Heebo,Arial,sans-serif;background:#F6F6F6;margin:0;padding:16px}h1{font-size:20px}h2{font-size:15px;margin:22px 0 6px;color:#6B6863}.d svg{display:block;width:100%;max-width:760px;height:auto;border:1px solid #E6E2DB;border-radius:16px}</style>
 </head><body>
 <h1>תרשים הושבה: חמש דוגמאות מהמנוע (לבדיקת עיצוב, לא חלק מהאפליקציה)</h1>
 <div id="out"></div>
-<script src="../engine.js"></script><script src="../viz.js"></script><script src="../seatplan.js"></script>
+<script src="../../engine.js"></script><script src="../../viz.js"></script><script src="../../seatplan.js"></script>
 <script>
-Promise.all([fetch('../rules.json').then(r=>r.json()),fetch('../catalog.json').then(r=>r.json())]).then(([r,c])=>{
+Promise.all([fetch('../../rules.json').then(r=>r.json()),fetch('../../catalog.json').then(r=>r.json())]).then(([r,c])=>{
   CaesarEngine.use(r,c);
   const cases=[['ברית, 40 אורחים, בפנים, מוגש',{guests:40,event:{kind:'brit',setting:'indoor',food:'served'}},{}],
     ['חתונה, 150 אורחים, שולחן ארוך',{guests:150,event:{kind:'wedding',setting:'outdoor',food:'buffet',season:'summer',layout:'long'}},{layout:'long'}],

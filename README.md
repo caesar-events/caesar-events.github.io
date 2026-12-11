@@ -1,20 +1,113 @@
-# Keisar Studio
+# קיסר סטודיו · Caesar Studio
 
-Static site. Publish this folder as-is with GitHub Pages (Settings → Pages → Deploy from a branch → main, root).
+**עברית למטה · English below**
 
-- `index.html` is the customer app. On a github.io address it runs in live mode: sign-up, orders and usage events go to the Supabase project `keisar-studio`.
-- `admin.html` is the back office (usage, orders, catalog). It needs the `ADMIN_CODE` Edge Function secret.
-- Server code lives in Supabase Edge Functions: `api`, `admin`, `visualize`.
-- Payment is simulated. Email addresses are not verified yet.
+---
 
-## Tests
+## עברית
 
-Run every test before you push, from the repo folder:
+האפליקציה של קיסר אירועים: הלקוח מצלם את המקום, עונה על כמה שאלות בצ'אט, ומקבל הדמיה ורשימת ריהוט לשליחה לנציג.
+האתר סטטי, בלי שלב בנייה ובלי חבילות להתקנה. הקוד בצד השרת רץ כפונקציות ב-Supabase.
+
+### מה יש בכל תיקייה
+
+| תיקייה / קובץ | מה יש שם |
+|---|---|
+| `index.html` | האפליקציה ללקוח. נשאר בשורש כי זו כתובת האתר |
+| `admin.html` | המשרד האחורי: שימוש, הזמנות, קטלוג |
+| `brief.html` | הדף שהנציג פותח כדי לראות מפרט אחד |
+| `engine/` | מנוע הכמויות והכללים שלו (`rules.json`, `catalog.json`) |
+| `spec/` | דף המפרט, ההורדה ושליחת ההזמנה לנציג |
+| `viz/` | ההדמיה, תוכנית ההושבה ומודלי התלת־ממד |
+| `chat/` | השאלות והתשובות של הצ'אט (כרגע עדיין בתוך `index.html`) |
+| `ui/` | העיצוב (`ui.css`) |
+| `assets/` | תמונות המוצרים, האייקונים ותמונות הדפים |
+| `supabase/functions/` | הקוד שרץ בשרת: `api`, `advise`, `visualize`, `pano` |
+| `supabase/migrations/`, `supabase/sql/` | שינויים במסד הנתונים |
+| `tests/` | כל הבדיקות |
+| `tools/` | `test.sh` ודפי עזר למפתחים |
+| `docs/` | החוזה בין הצוותים (`contract.md`), מבנה התיקיות (`structure.md`) |
+
+הקבצים עוברים לתיקיות האלה בהדרגה. המפה המלאה, קובץ אחר קובץ, נמצאת ב-`docs/structure.md`.
+
+### איך מריצים את הבדיקות
 
 ```
 sh tools/test.sh
 ```
 
-`npm test` runs the same thing. It needs Node 22.6 or newer, installs nothing, and stops with "some tests failed: do not push" if any test fails. The tests cover the quantity engine (including `tests/engine-matrix.test.js`, every event type, season, place, time of day and food style at 10 to 100 guests), the chat, the spec, delivery to the rep, email codes and the picture.
+צריך Node בגרסה 22.6 ומעלה. לא מותקן כלום. אם בדיקה נכשלת מופיע "some tests failed: do not push", ואז לא מעלים.
 
-Work goes to the `integration` branch first, and is checked there on the joint test link before anything reaches `main`, which is the live site.
+### אתר בדיקה מול אתר חי
+
+- **`main` = האתר החי** (GitHub Pages, caesar-events.github.io). שום דבר לא נכנס ל-`main` בלי אישור של נועם.
+- **`integration` = ענף הבדיקה המשותף.** כל צוות עובד בענף משלו ופותח בקשת שינוי לתוכו. צוות המנוע ממזג.
+- כל גרסה אפשר לפתוח בטלפון דרך `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html`. בכתובת כזו האפליקציה רצה במצב דמו ולא שומרת כלום.
+- כל פונקציה בשרת קיימת פעמיים: גרסת בדיקה עם `-next` בסוף (`api-next`, `advise-next`, `visualize-next`, `pano-next`) והגרסה החיה בלי הסיומת. מפעילים את גרסת הבדיקה מהאתר עם `?api=api-next`, `?chatfn=advise-next`, `?vizfn=visualize-next`.
+- קישור הבדיקה המשותף, עם כל גרסאות הבדיקה: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. בלי `chatfn=advise-next` השיחה פונה לשרת השיחה החי.
+- מעלים קודם לגרסת הבדיקה, ולגרסה החיה רק באישור של נועם. סדר ההעלאה לאוויר כתוב ב-`chat-launch.md` וב-`api-launch.md` (בתיקיית הפרויקט `caesar/`).
+- **חשוב:** ל-`api-next` יש כתובת בדיקה מובנית שנמצאת רק בגרסה שהועלתה, ולא כאן ב-git. צריך להוסיף אותה מחדש בכל העלאה של `api-next`. הפרטים ב-`api-launch.md`.
+- הפונקציות `admin` ו-`brief` רצות ב-Supabase, אבל הקוד שלהן עוד לא נמצא כאן.
+
+### איפה הסודות (שמות בלבד, אין כאן ערכים)
+
+הסודות שמורים ב-Supabase ← Edge Functions ← Secrets, ולא בקוד.
+
+- משותפים: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (גם מפתח החתימה של כרטיס הכניסה), `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `VISUALIZE_PROVIDER`, `SEAT_CHECK`, `ADMIN_CODE`
+- גרסאות הבדיקה: `MAIL_FROM_NEXT`, `REP_EMAIL_NEXT`, `RESEND_API_KEY_NEXT`, `TEST_EMAILS_NEXT`, `CRM_WEBHOOK_URL_NEXT`
+- האתר החי: `MAIL_FROM`, `REP_EMAIL`. **אזהרה:** הסודות של האתר החי משותפים לאתר הישן. אם מגדירים את `MAIL_FROM`, האתר הישן יתחיל לשלוח מיילים ללקוחות אמיתיים. לא נוגעים בהם בלי אישור של נועם.
+
+---
+
+## English
+
+The Caesar Events app: the customer photographs the venue, answers a short chat, and gets a picture of the furnished event and a furniture list to send to a rep.
+Static site, no build step, no dependencies. Server code runs as Supabase Edge Functions.
+
+### What each folder is
+
+| Folder / file | What's there |
+|---|---|
+| `index.html` | the customer app; stays at the root because it is the site address |
+| `admin.html` | back office: usage, orders, catalog |
+| `brief.html` | the page a rep opens to read one spec |
+| `engine/` | quantity engine and its data (`rules.json`, `catalog.json`) |
+| `spec/` | spec page, download, sending the order to the rep |
+| `viz/` | visualization, seat plan, 3D models |
+| `chat/` | chat questions and answers (still inside `index.html` for now) |
+| `ui/` | styles (`ui.css`) |
+| `assets/` | product pictures, icons, page images |
+| `supabase/functions/` | server code: `api`, `advise`, `visualize`, `pano` |
+| `supabase/migrations/`, `supabase/sql/` | database changes |
+| `tests/` | all tests |
+| `tools/` | `test.sh` and developer helper pages |
+| `docs/` | team contract (`contract.md`), folder plan (`structure.md`) |
+
+Files move into these folders step by step; `docs/structure.md` maps every file to its new home.
+
+### Running the tests
+
+```
+sh tools/test.sh
+```
+
+Needs Node 22.6+, installs nothing. `npm test` runs the same. On any failure it prints "some tests failed: do not push".
+
+### Test vs live
+
+- **`main` is the live site** (GitHub Pages, caesar-events.github.io). Nothing goes to `main` without Noam's yes.
+- **`integration` is the shared test branch.** Each team works on its own branch and opens a PR into it; the engine team merges.
+- Any commit can be opened on a phone at `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html`. There the app runs in demo mode and saves nothing.
+- Every function exists twice: a test copy ending in `-next` (`api-next`, `advise-next`, `visualize-next`, `pano-next`) and the live one without it. The site uses the test copy with `?api=api-next`, `?chatfn=advise-next`, `?vizfn=visualize-next`.
+- Joint test link, with every test copy: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. Without `chatfn=advise-next` the chat calls the live advise.
+- Deploy to the test copy first; the live copy only on Noam's yes. Go-live order is in `chat-launch.md` and `api-launch.md` (project folder `caesar/`).
+- **Important:** `api-next` has a built-in test address that exists only in the deployed copy, not in git. It must be added again on every `api-next` deploy; details in `api-launch.md`.
+- The `admin` and `brief` functions run on Supabase but their code is not in this repo yet.
+
+### Where the secrets are (names only, no values here)
+
+Secrets live in Supabase → Edge Functions → Secrets, never in the code.
+
+- Shared: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (also the sign-up ticket's signing key), `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `VISUALIZE_PROVIDER`, `SEAT_CHECK`, `ADMIN_CODE`
+- Test copies: `MAIL_FROM_NEXT`, `REP_EMAIL_NEXT`, `RESEND_API_KEY_NEXT`, `TEST_EMAILS_NEXT`, `CRM_WEBHOOK_URL_NEXT`
+- Live: `MAIL_FROM`, `REP_EMAIL`. **Warning:** live secrets are shared with the old live site; setting `MAIL_FROM` makes the old site start emailing real customers. Don't touch them without Noam's yes.
