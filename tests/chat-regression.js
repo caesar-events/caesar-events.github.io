@@ -1,4 +1,4 @@
-// 50 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
+// 80 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
 // what the chat says it understood, the event profile, and the quantity engine's list. The expected results are in
 // tools/chat-regression.json. After a deliberate change: node tests/chat-regression.js --update, then read the diff.
 // The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
@@ -9,11 +9,11 @@ const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'en
 function run(search,stub){
  const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});
  const els={sheet:el(),sheetBody:el(),chat:el(),cti:el()};
- const P={'ch-byron':{n:'ביירון'},'ch-napblk':{n:'נפוליאון שחור'},'tb-x':{n:'איקס',q:'rect'},'ch-nap':{n:'נפוליאון'},'tb-oak':{n:'אלון',q:'rect'},'tb-knight':{n:'אבירים',q:'rect'},'tb-round':{n:'עגול',q:'round'}};
+ const P={'ch-byron':{n:'ביירון'},'ch-napblk':{n:'נפוליאון שחור'},'tb-x':{n:'איקס',q:'rect'},'ch-nap':{n:'נפוליאון'},'tb-oak':{n:'אלון',q:'rect'},'tb-knight':{n:'אבירים',q:'rect'},'tb-round':{n:'עגול',q:'round'},'tb-oval':{n:'אובלי',q:'rect'},'tb-louis-160':{n:'לואי 160',q:'rect'},'tb-louis-120':{n:'לואי 120',q:'rect'}};
  const ctx={console,setTimeout:(f)=>setTimeout(f,1),Promise,JSON,Math,Object,Array,String,Number,RegExp,Date,AbortSignal:{timeout:()=>undefined},
   location:{search},matchMedia:()=>({matches:true}),$:id=>els[id],esc:s=>String(s),src:k=>k,toast:t=>calls.push({toast:t}),track:(n,p)=>calls.push({track:n,p}),stash(){},keep(){},analyze(){},
   closeSheet(){els.sheet.classList.remove('open');els.sheetBody.classList.remove('full')},nBar:()=>5,jpegOf:async()=>'x',
-  LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap','ch-napblk'],TABLES:['tb-oak','tb-knight','tb-round','tb-x'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee'],
+  LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap','ch-napblk'],TABLES:['tb-oak','tb-knight','tb-round','tb-x','tb-oval','tb-louis-160','tb-louis-120'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee'],
   STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},
    business:{k:['עסקי','נקי'],n:'עסקי נקי',chair:'ch-napblk',table:'tb-round',x:{},cloth:true},modern:{k:['מודרני'],n:'מודרני',chair:'ch-napblk',table:'tb-x',x:{},cloth:false}},
   COLORS:{white:1},S:{scr:'home',guests:30,photo:null,pick:{},add:{},col:{},style:'',note:'',layout:''},
@@ -25,10 +25,10 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function idle(c){for(let i=0;i<200;i++){await wait(5);if(!c.ctx.CH.typing&&!c.ctx.CH.busy)return}}
 const plain=o=>JSON.parse(JSON.stringify(o));
 // the model's stand-in: two questions of its own, then a finish that copies nothing from the customer
-const AI=photo=>b=>b.size?{ok:true,seated:80,setting:photo}:b.chat&&!b.finish&&b.turns.filter(t=>t.by==='ai').length<2?{ok:true,ask:'שאלה '+(b.turns.filter(t=>t.by==='ai').length+1),options:['שולחנות רגילים','שולחן ארוך אחד']}
- :b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:b.finish?'':'',profile:{},reason:'r'}:null;
+const AI=(photo,fin)=>b=>b.size?{ok:true,seated:80,setting:photo}:b.chat&&!b.finish&&b.turns.filter(t=>t.by==='ai').length<2?{ok:true,ask:'שאלה '+(b.turns.filter(t=>t.by==='ai').length+1),options:['שולחנות רגילים','שולחן ארוך אחד']}
+ :b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:b.finish?'':'',profile:{},reason:'r',...(fin||{})}:null; // fin: a customer's own finish (table, layout, extras, cloth)
 
-// [name, mode, guests, photo setting ('' = no photo), first sentence, answers by question type]
+// [name, mode, guests, photo setting ('' = no photo), first sentence, answers by question type, the model's finish (optional)]
 // mode: ai = the live chat with the model's stand-in; script = ?chat=script, every server call fails (fallback rules).
 const C=[
  ['brit, tapping','ai',40,'','ברית / בריתה',{}],
@@ -82,12 +82,43 @@ const C=[
  ['script reception bat mitzvah','script',70,'','בת מצווה, קבלת פנים בערב',{when:'קיץ, בערב',place:'גם וגם',food:'מזנון',style:'בוהו שיק'}],
  ['brit with a date and request','ai',40,'','ברית ב-3/1/2030 בבוקר בבית',{food:'מזנון',style:'קלאסי',wish:'שולחן אבירים לסנדק, ומאווררים'}],
  ['retirement on the roof','ai',35,'','מסיבת פרישה לאבא שלי בצהריים על הגג',{when:'קיץ, ביום',food:'מזנון',style:'כפרי'}],
+ // 30 more (Dec 11, engine): the cases from UX rounds 7 and 8, and every CEO questionnaire rule no customer above reached (see the coverage note in the engine's report)
+ ['wedding outdoor evening, style umbrella','ai',90,'','חתונה קטנה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'הגשה לשולחנות',style:'כפרי'},{extras:['umb']}],
+ ['wedding outdoor daytime, umbrella','ai',80,'','חתונה קטנה בצהריים בגינה',{when:'אביב או סתיו, ביום',food:'מזנון',style:'יווני'},{extras:['umb']}],
+ ['script kids birthday','script',40,'','יום הולדת לילדים',{when:'קיץ, ביום',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ ['kids birthday, age 7','ai',35,'','יום הולדת לבת 7',{when:'קיץ, ביום',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',style:'בוהו שיק'}],
+ ['kids party','ai',45,'','מסיבת ילדים בגינה',{when:'אביב או סתיו, ביום',food:'מזנון',style:'כפרי'}],
+ ['kids birthday served indoors','ai',40,'','יום הולדת לילד שלנו',{when:'חורף, ביום',place:'בפנים',food:'הגשה לשולחנות',style:'קלאסי'}],
+ ['birthday 70, not kids','ai',40,'','יום הולדת 70 לאבא',{when:'אביב או סתיו, בערב',place:'בפנים',food:'מזנון',style:'קלאסי'}],
+ ['family meal with the kids','ai',30,'','ארוחה משפחתית עם הילדים',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון'}],
+ ['script holiday mixed','script',90,'','חג',{holiday:'סוכות',when:'אביב או סתיו, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'חלק יושבים וחלק עומדים',style:'כפרי'}],
+ ['script wedding mixed','script',90,'','חתונה קטנה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'חלק יושבים וחלק עומדים',style:'בוהו שיק'}],
+ ['script bar mitzvah mixed','script',70,'','בר מצווה',{when:'אביב או סתיו, בערב',place:'גם וגם',food:'מזנון',seating:'חלק יושבים וחלק עומדים',style:'יווני'}],
+ ['script small mixed','script',25,'','אירוח משפחתי',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',seating:'חלק יושבים וחלק עומדים',style:'כפרי'}],
+ ['wedding grows to 150','ai',100,'','חתונה קטנה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי',wish:'בעצם יגיעו מאה וחמישים איש'}],
+ ['script company of 300','script',100,'','אירוע חברה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'כולם סביב שולחנות',style:'עסקי נקי',wish:'בעצם יגיעו 300 עובדים'}],
+ ['script light refreshments indoors','script',40,'','אירוע חברה',{when:'חורף, בערב',place:'בפנים',food:'רק כיבוד קל',seating:'חלק יושבים וחלק עומדים',style:'מודרני'}],
+ ['henna light refreshments','ai',60,'','חינה',{when:'קיץ, בערב',place:'גם וגם',food:'רק כיבוד קל',style:'בוהו שיק'}],
+ ['brit in the yard in winter','ai',40,'','ברית בחצר',{when:'חורף, ביום',food:'מזנון',style:'כפרי'}],
+ ['script bat mitzvah winter outdoors','script',60,'','בת מצווה',{when:'חורף, בערב',place:'בחוץ, בחצר או בגינה',food:'הגשה לשולחנות',style:'קלאסי'}],
+ ['hanukkah in the yard','ai',30,'','חג',{holiday:'חנוכה',when:'בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי'}],
+ ['company modern buffet','ai',60,'','אירוע חברה',{when:'אביב או סתיו, בערב',place:'בפנים',food:'מזנון',style:'מודרני'}],
+ ['company high tables only','ai',50,'','אירוע חברה, קוקטייל',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',style:'מודרני'},{layout:'bar',chair:'ch-napblk',table:'tb-x'}],
+ ['family one long table','ai',24,'','אירוח משפחתי',{when:'אביב או סתיו, בערב',place:'בפנים',food:'הגשה לשולחנות',style:'כפרי'},{layout:'long'}],
+ ['brit knights table','ai',40,'','ברית',{when:'קיץ, ביום',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי'},{table:'tb-knight'}],
+ ['bat mitzvah oval tables','ai',50,'','בת מצווה',{when:'אביב או סתיו, בערב',place:'בפנים',food:'הגשה לשולחנות',style:'קלאסי'},{table:'tb-oval',chair:'ch-nap'}],
+ ['henna louis 160','ai',40,'','חינה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'בוהו שיק'},{table:'tb-louis-160',chair:'ch-nap'}],
+ ['engagement louis 120','ai',36,'','אירוסין',{when:'אביב או סתיו, בערב',place:'בפנים',food:'הגשה לשולחנות',style:'קלאסי'},{table:'tb-louis-120',chair:'ch-nap'}],
+ ['family cloths on X tables','ai',40,'','אירוח משפחתי',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'מודרני'},{table:'tb-x',chair:'ch-napblk',cloth:true}],
+ ['toast without food','ai',40,'','הרמת כוסית בלי אוכל',{when:'חורף, בערב',place:'בפנים',style:'מודרני'}],
+ ['bar mitzvah with a sofa corner','ai',80,'','בר מצווה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי'},{extras:['sofa','arm']}],
+ ['script enlistment reception','script',60,'','מסיבת גיוס',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'קבלת פנים, חלק גדול עומדים',style:'כפרי'}],
 ];
-assert.equal(C.length,50);
+assert.equal(C.length,80);
 (async()=>{
  const got={};
- for(const [name,mode,guests,photo,first,ans] of C){
-  const h=run(mode==='ai'?'?live=1&chatfn=advise-next':'?live=1&chat=script',mode==='ai'?AI(photo):()=>null);
+ for(const [name,mode,guests,photo,first,ans,fin] of C){
+  const h=run(mode==='ai'?'?live=1&chatfn=advise-next':'?live=1&chat=script',mode==='ai'?AI(photo,fin):()=>null);
   h.ctx.S.guests=guests;h.ctx.S.photo=photo?'blob:p':null;h.ctx.openChat();await idle(h);await wait(20);
   const next=()=>h.ctx.CH.qs[h.ctx.CH.a.length];
   await h.ctx.answer(first);await idle(h);
@@ -97,14 +128,14 @@ assert.equal(C.length,50);
   assert.ok(!next()&&h.ctx.S.event,name+': the chat did not finish');
   const CH=h.ctx.CH,auto=plain(CH.auto),S=h.ctx.S,ev=plain(S.event);
   const path_=CH.qs.map((q,i)=>(auto[i]?'='+q[2]:q[2]));
-  const x=S.pick.x||{},o=E.compute({guests:S.guests,event:Object.assign({},S.event,{layout:S.layout||'rows',style:S.style||S.event.style||''}),table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,tableware:'ask',off:Object.keys(x).filter(k=>x[k]===false),want:Object.keys(x).filter(k=>x[k]===true)});
+  const x=S.pick.x||{},o=E.compute({guests:S.guests,event:Object.assign({},S.event,{layout:S.layout||'rows',style:S.style||S.event.style||''}),table:S.pick.table,chair:S.pick.chair,cloth:S.add.cloth?(S.clothMine?true:'style'):false,tableware:'ask',off:Object.keys(x).filter(k=>x[k]===false),want:Object.keys(x).filter(k=>x[k]===true),mine:Object.keys(S.xMine||{})}); // as the page's engineIn()
   const last=h.calls.filter(c=>c.u==='advise-next').pop();
   got[name]={path:path_.join(' '),said:Object.values(auto),
    event:Object.fromEntries(Object.entries(ev).filter(([k,v])=>k!=='answers'&&v!==''&&v!==null&&v!==undefined&&!(Array.isArray(v)&&!v.length))),
    style:S.style||'',pick:[S.pick.chair,S.pick.table].join('+'),
    server:last?last.by:'',
-   ...(S.date?{date:S.date}:{}),...(CH.done?{replies:plain(CH.done)}:{}),
-   engine:{type:o.event_type,unknown:o.assumptions.filter(a=>/לא ידוע/.test(a)).length,lines:o.lines.filter(l=>l.qty>0).map(l=>l.id+':'+l.qty).sort()}};
+   ...(S.date?{date:S.date}:{}),...(S.big?{big:S.big}:{}),...(CH.done?{replies:plain(CH.done)}:{}),
+   engine:{type:o.event_type,unknown:o.assumptions.filter(a=>/לא ידוע/.test(a)).length,lines:o.lines.filter(l=>l.qty>0).map(l=>l.id+':'+l.qty).sort(),assume:o.assumptions}};
   assert.equal(got[name].engine.unknown,0,name+': the engine guessed: '+o.assumptions.join(' | '));
  }
  if(UPDATE||!fs.existsSync(FIX)){fs.writeFileSync(FIX,JSON.stringify(got,null,1)+'\n');console.log('wrote '+path.relative(R,FIX)+' ('+C.length+' customers)');return}
