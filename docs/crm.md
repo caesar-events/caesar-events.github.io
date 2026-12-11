@@ -35,7 +35,8 @@
     "type": "ברית / בריתה",
     "style": "יווני",
     "layout": "rows",
-    "note": "שולחן אבירים ארוך במרכז"
+    "note": "שולחן אבירים ארוך במרכז",
+    "details": { "season": "summer", "time": "evening", "setting": "outdoor", "food": "buffet", "seating": "mixed" }
   },
   "lines": [
     { "id": "tb-oak", "name": "שולחן עץ אלון ענק", "qty": 3, "unit": null, "group": "tables", "color": null, "reason": "30 אורחים ליד שולחנות, 10 לשולחן", "origin": "picked", "optional": false, "rule": "seats.tb-oak" },
@@ -52,6 +53,7 @@
 - `origin`: `picked` הלקוח בחר, `auto` המערכת הוסיפה לפי כללי הכמויות.
 - `group`: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfort`, `service`, `textile` או `tableware`.
 - `optional`: `true` הוא פריט מוצע שהנציג מאשר עם הלקוח (למשל כלי אוכל). `rule` אומר איזה כלל קבע את הכמות.
+- `details`: מה שהלקוח ענה בשיחה, וכל שדה יכול להיות `null`. `season`: `summer` קיץ, `mid` אביב או סתיו, `winter` חורף. `time`: `morning`, `day`, `evening`. `setting`: `outdoor` בחוץ, `indoor` בפנים, `both` גם וגם. `food`: `buffet` מזנון, `served` הגשה לשולחנות, `light` כיבוד קל, `none` בלי אוכל. `seating`: `full` כולם יושבים, `mixed` חלק יושבים וחלק עומדים, `standing` רובם עומדים.
 - `over_max`: `true` כשיש יותר מ-100 אורחים. הכמויות אז הן הערכה, ונציג בונה את ההצעה יחד עם הלקוח.
 - `removed`: מה שהכללים הציעו והלקוח הוריד. `assumptions`: הערות לנציג במקומות שבהם עוד אין כלל של קיסר.
 - `id` של פריט הוא מזהה הקטלוג של האפליקציה. אם תשלחו לנו את מק"טים שלכם, נוסיף שדה `sku`.

@@ -150,4 +150,23 @@ await t('picture not saved yet: one more look after 2 s, then it is attached; st
   assert.equal(looks,1); assert.deepEqual(slept,[]);
 });
 
+await t('rep email: call-back line on top, type and area in the subject, the chat details in mail and crm', async()=>{
+  const s2={...spec,eventType:'בר / בת מצווה',note:'שולחן אבירים',details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
+  const m=repEmail(s2,'');
+  assert.equal(m.subject,'מפרט חדש K-111111 · בר / בת מצווה · 30 אורחים · '+m.subject.split(' · ')[3]+' · השרון');
+  const top=m.html.indexOf('לחזור ללקוח'), list=m.html.indexOf('<h2 style="font-size:17px;margin:0 0 6px">הציוד');
+  assert.ok(top>0 && top<list && m.html.indexOf('קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים')<list);
+  assert.ok(m.html.indexOf('הלקוח ביקש:</b> שולחן אבירים')<list && !m.html.includes('בקשה מיוחדת של הלקוח'));
+  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'});
+  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null});
+  assert.ok(!repEmail({...spec,note:''},'').html.includes('הלקוח ביקש'));
+});
+
+await t('rep email: the customer\'s request appears once, in the top box; the name leads the call-back line', ()=>{
+  const m=repEmail({...spec,note:'שולחן אבירים ארוך',customer:{...spec.customer,name:'דנה'}},'');
+  assert.equal(m.html.split('שולחן אבירים ארוך').length-1,1);
+  assert.ok(m.html.includes('לחזור לדנה:') && !m.html.includes('בקשה מיוחדת'));
+  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:'));
+});
+
 console.log(`deliver: ${n} tests passed`);
