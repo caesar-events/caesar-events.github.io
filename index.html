@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script>/* live mode is known before the first paint, so the "דמו" pill never flashes */if(/(^|\.)github\.io$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1')document.documentElement.classList.add('hosted')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>קיסר סטודיו</title>
 <meta name="description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר ושולחים לנציג לקבלת הצעת מחיר.">
@@ -454,7 +455,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .scr,.sheet>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rail{overscroll-behavior-x:contain}
 /* the picture keeps one size: nothing shifts under the finger while scrolling */
-.stick .shot,.stick.mini .shot{width:min(100%,42cqh);transition:none}
+.stick .shot,.stick.mini .shot{width:min(100%,36cqh);transition:none}
 /* furniture follows the finger only in move mode */
 .grp .sp{touch-action:auto}
 .layer.mv,.layer.mv .sp{touch-action:none}
@@ -510,7 +511,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 #pano .pn{color:#cfc8bc;font-size:13px;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 #pano .pw{color:#fff;text-align:center;display:flex;flex-direction:column;gap:6px}#pano .pw small{color:#cfc8bc}
 /* the seating diagram (seatplan.js): on the spec page, and full screen when the picture did not come */
-.splan{margin:4px 0 6px}.splan svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px}
+.splan{margin:24px 0 6px}.splan svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px}
 #planv{position:fixed;inset:0;z-index:99;background:var(--c-scrim,rgba(20,19,21,.5));display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
 #planv .pv{background:var(--paper);border-radius:20px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:12px}#planv .pv svg{display:block;width:100%;height:auto}
 #planv .px{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;width:44px;height:44px;border-radius:99px;border:0;background:var(--paper);color:var(--ink);font-size:18px}
@@ -586,7 +587,7 @@ const STYLES={
  rustic:{n:'כפרי',k:['כפרי','טבע','חצר','rustic'],chair:'ch-rio',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true}},
  classic:{n:'קלאסי',k:['קלאסי','אלגנט','חגיגי','classic'],chair:'ch-louis',table:'tb-knight',cloth:true,x:{sofa:false,bar:true,hibar:false,sofam:true,arm:true}},
  business:{n:'עסקי נקי',k:['עסקי','נקי','רשמי','business','clean','formal'],chair:'ch-napblk',table:'tb-round',cloth:true,x:{sofa:false,bar:true,hibar:true}}, // company events: round tables with a white cloth, bar tables for mingling
- modern:{n:'מודרני',k:['מודרני','מינימל','עכשווי','modern','minimal'],chair:'ch-napblk',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true,sofam:true,arm:true,coffee:true}} // black and oak, a lounge corner
+ modern:{n:'מודרני',k:['מודרני','מינימל','עכשווי','modern','minimal'],chair:'ch-napblk',table:'tb-x',pic:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true,sofam:true,arm:true,coffee:true}} // black and oak, a lounge corner
 };
 const styleOf=()=>styleKeyOf(S.style);
 function markStyle(){const k=styleOf();document.querySelectorAll('.styc .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
@@ -639,6 +640,8 @@ function dropTicket(){TICKET='';S.user=null;try{localStorage.removeItem('ks_me')
 // so the customer meets the sign-up before the questions, not at the very end.
 function checkTicket(){if(!LIVE||!TICKET)return;const t=TICKET;fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:t,fetch:uuid()})}).then(r=>{if(r.status===401&&TICKET===t){dropTicket();stash()}}).catch(()=>{})}
 function reJoin(back){dropTicket();S.back=back;toast('רגע, צריך לאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join')} // a 401 that slipped past the check
+// One sign-up screen wherever it comes from, always with a way back to where the customer was. Nothing they chose is lost.
+function joinBack(){const b=S.back;S.back=null;S.verify=null;go(b==='chat'||b==='analyze'?'guests':b&&V[b]?b:'photo')}
 function needJoin(next){if(signedUp())return false;S.back=next;go('join');return true}
 function afterJoin(b){if(b==='chat'||b==='analyze'){go('guests');startClear();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
 async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phone=t;S.name=(($('nm')||{}).value||'').trim().slice(0,60);/* optional: the rep greets the customer by name */if(!v){toast('כתבו מייל, כדי שנוכל לשלוח לכם את המפרט');$('em').focus();return}if(!t){S.user=null;toast('כתבו טלפון, כדי שהנציג יוכל לחזור אליכם');$('ph').focus();return}
@@ -687,7 +690,7 @@ function pictured(){
   const p=S.pick,c={};
   if(S.layout==='bar')c.hibar=nBar();else{c[p.table]=nTables();c[p.chair]=nChairs()} // a light standing event has high tables only
   for(const k of EXTRAS)if(p.x[k]&&fits(k)&&!(k in c))c[k]=engQ(k)||1; // as many as the engine lists, so the screen and the spec show one number
-  if(S.add.cloth&&S.layout!=='bar')c.cloth=nTables();
+  if(S.add.cloth&&S.layout!=='bar'&&!P[p.table].cl)c.cloth=nTables(); // a table that comes with its own cloth (the round one) needs none on top
   return c;
 }
 function lines(){ // first what is in the picture, then the add-ons that are not drawn
@@ -847,7 +850,7 @@ function sprites(){
 }
 // ---- dragging a table, the bar or the sofa. Moving it deeper into the picture makes it smaller, as it would really look.
 let drag=null;
-function toggleMove(){S.move=!S.move;keep();if(S.move)toast('גררו שולחן, ספה או בר למקום חדש')}
+function toggleMove(){S.move=!S.move;S.hintOn=false;keep();if(S.move)toast('גררו שולחן, ספה או בר למקום חדש')}
 document.addEventListener('pointerdown',e=>{
   if(S.before||S.scr!=='result'||!e.target.closest)return;
   let g=null;
@@ -1054,9 +1057,9 @@ home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img 
  <p class="fine">בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p></div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyCode()"></div>
- <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>${S.back==='chat'||S.back==='analyze'?'רגע לפני שבונים את האירוע':'פותחים חשבון'}</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'נרשמים פעם אחת עם מייל וטלפון, וככה נוכל להכין לכם הדמיה ולשלוח את המפרט לנציג. התמונה ומספר האורחים נשמרים.'}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
+ <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>רגע לפני שממשיכים</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'נרשמים פעם אחת עם מייל וטלפון, וככה נוכל להכין לכם הדמיה ולשלוח את המפרט לנציג. התמונה ומספר האורחים נשמרים.'}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
  <div class="card f"><label for="nm">שם <span class="opt">(לא חובה)</span></label><input id="nm" type="text" autocomplete="name" placeholder="איך הנציג יפנה אליכם" value="${esc(S.name||'')}" onkeydown="if(event.key==='Enter')$('em').focus()"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="off" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
- <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button>${S.back==='chat'||S.back==='analyze'?`<button class="lnk" onclick="S.back=null;go('guests')">חזרה</button>`:''}</div>
+ <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button><button class="lnk" onclick="joinBack()">חזרה</button></div>
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>צלמו את המקום</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>לפתוח מצלמה</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)"></label>
@@ -1067,7 +1070,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  <p class="gsub" id="gsub">${gsubText()}</p>
  <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
  ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
- ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true">ק</span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+ ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy">עכשיו כמה שאלות קצרות על האירוע: מה חוגגים, מתי, איפה ואיך מגישים. לפי התשובות נבנה רשימת ציוד מדויקת.</p>
  <div class="stack"><button class="btn" onclick="needJoin('chat')||openChat()">להמשיך לשאלות על האירוע</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
@@ -1075,15 +1078,15 @@ scan:()=>`<h2>רגע, מסדרים.</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
  <ul class="prog" id="prog"><li>${VZ.on?'קוראים את הצילום':'מזהים את הרצפה'}</li><li>${VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות'}</li><li>מכינים רשימת ציוד</li></ul>`,
 result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
- const row=id=>{const x=P[id],q=qtyOf(id),sel=isOn(id),no=EXTRAS.includes(id)&&!fits(id);
+ const row=id=>{const x=P[id],q=qtyOf(id),sel=isOn(id),no=EXTRAS.includes(id)&&!fits(id)&&!engQ(id); // a piece the engine lists for the guests stays in the spec and is not greyed out, even with no room in the photo: the rep checks it (roomNote)
   return `<div class="it${sel?' on':''}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">הכי משתלם</em>':''}${thumb(id)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(x.d)}</small><span class="pr">${no?'<bdi>לא נכנס במקום שצילמתם</bdi>':!ITEM_PRICES?(q>1?`<i><bdi>${q}</bdi> יחידות</i>`:''):`<bdi>${nis(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${nis(priceOf(id))}</bdi></i>`:'')}</span></span></button><button class="pk" aria-label="${esc(x.n)}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">${sel?'✓':'+'}</button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
- return `<div class="stick">${shot('toggle')}</div>
+ return `<div class="stick">${shot('toggle')}</div>${S.hintOn&&!S.move?'<p class="vnote">רוצים סידור אחר? לחצו על ״להזיז״ בתמונה</p>':''}
  <div class="head"><h2>האירוע שלכם</h2>${VZ.on?(S.advice?`<p>${esc(S.advice)}</p>`:''):pl&&pl.place?`<p>${esc(pl.place)} · מקום ל־${cap()} אורחים${styleOf()?' · סגנון '+STYLES[styleOf()].n:''}</p>`:''}</div>
  <div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b> אורחים · ${S.layout==='bar'?nBar()+' שולחנות בר':nt+' שולחנות'}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">לסידור המקורי</button>':''}<button class="chipb ghost" onclick="resetAll()">מהתחלה</button></div>
  ${S.layout==='bar'?`<div class="layc"><b>אירוע קליל</b><p>${nBar()} שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.</p><button class="chipb" onclick="setLayout('')">לעבור לשולחנות רגילים</button></div>`:`${S.layout==='long'?`<div class="layc"><b>שולחן אחד ארוך</b><p>נחבר את ${nt} השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.</p><button class="chipb" onclick="setLayout('')">לחזור לשורות רגילות</button></div>`:''}
  <h3 class="cat"><span>כיסאות</span><small>בוחרים אחד</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>
  <h3 class="cat"><span>שולחנות</span><small>בוחרים אחד</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
- <h3 class="cat"><span>להוסיף לאירוע</span></h3><div class="list">${ADDS.map(row).join('')}</div>
+ <h3 class="cat"><span>להוסיף לאירוע</span></h3><div class="list">${ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)).map(row).join('')}</div>
  ${(()=>{const n=specCount(),x=n.extra;return x.length?`<p class="more">במפרט יש עוד ${x.length} פריטים שהוספנו לפי סוג האירוע, כמו ${x.slice(0,3).map(esc).join(', ')}. את כולם, ולמה הם שם, תראו בשלב הבא.</p>`:''})()}
  <button class="cartbar" onclick="go('checkout')"><span class="n">${specCount().all||lines().length}</span><span class="t">לשליחה לנציג</span><b aria-hidden="true">‹</b></button>`},
 checkout:()=>{const t=totals();
@@ -1095,7 +1098,7 @@ checkout:()=>{const t=totals();
  return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub">${S.big?'רשימה ל-'+S.guests+' אורחים מתוך כ-'+S.big+'. נציג של קיסר ישלים את השאר.':S.guests+' אורחים.'} ליד כל פריט כתוב למה הוא ברשימה.</p>
  ${SP?CaesarSpec.listHTML(SP,row):`<div class="rows">${lines().map(row).join('')}</div>`}
  ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
- ${(sp=>sp?`<div class="lbl"><span>תרשים הושבה</span></div><div class="splan">${sp.svg}</div>`:'')(seatPlan())}
+ ${(sp=>sp?`<div class="splan">${sp.svg}</div>`:'')(seatPlan())}
  <div class="lbl"><span>לאן ומתי</span></div>
  <div class="f"><label for="area">אזור</label><select id="area" onchange="S.area=this.value;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select>
  <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent='';stash()">
@@ -1289,13 +1292,13 @@ function openChat(){CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=tr
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
 }
-const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w))),c=k&&P[STYLES[k].chair];return c&&c.q?`<img src="${src(c.q)}" alt="" loading="lazy" decoding="async">`:''}; // a style chip shows the chair that style picks
+const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w))),c=k&&P[STYLES[k].pic||STYLES[k].chair];return c&&c.q?`<img src="${src(c.q)}" alt="" loading="lazy" decoding="async">`:''}; // a style chip shows the chair that style picks (pic: another piece of that style, where two styles share a chair)
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
   const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
-  $('sheetBody').innerHTML=`<div class="chead"><span class="cav" aria-hidden="true">ק</span><div><b>קיסר סטודיו</b><small>${CH.typing||CH.busy?'מקליד…':'מחובר'}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
+  $('sheetBody').innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span><div><b>קיסר סטודיו</b><small>${CH.typing||CH.busy?'מקליד…':'מחובר'}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
    <div class="chat" id="chat" aria-live="polite">${bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.')}${CH.a.map((a,i)=>CH.auto[i]?bub(CH.auto[i]):bub(QS[i][0])+bub(a,1)).join('')}${CH.busy?bub(ansOf('wish')&&ansOf('wish')!==NOSKIP?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…')+dots:CH.done?CH.done.map(t=>bub(t)).join(''):CH.typing?dots:q?bub(q[0]):''}</div>${CH.done?'<div class="styc"><button class="btn" onclick="chatGoOn()">לראות את האירוע</button></div>':''}
-   ${q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}">${q[1].map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}" onclick="answer(this.textContent)">${pic}${pic?`<span>${esc(o)}</span>`:esc(o)}</button>`}).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="${wish?300:120}" enterkeyhint="send" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
+   ${q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}">${q[1].map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}${o===NOSKIP?' go':''}" onclick="answer(this.textContent)">${pic}${pic?`<span>${esc(o)}</span>`:esc(o)}</button>`}).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="${wish?300:120}" enterkeyhint="send" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
   const c=$('chat');c.scrollTop=c.scrollHeight;
 }
 const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
@@ -1386,13 +1389,15 @@ function openGuests(){
 function openBig(){
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים יגיעו בערך?</h4><p>האפליקציה בונה רשימה עד 100 אורחים. נבנה לכם רשימה ל-100, ונציג של קיסר יחזור אליכם וישלים את השאר.</p>
    <div class="f"><label for="bign">מספר אורחים</label><input id="bign" type="number" inputmode="numeric" min="101" max="2000" placeholder="למשל 150" value="${S.big||''}"></div>
-   <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':''}`;
+   <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':'<button class="lnk" onclick="closeSheet()">ביטול</button>'}`;
   $('sheet').classList.add('open');setTimeout(()=>{const i=$('bign');if(i)i.focus()},50);
 }
 function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));if(v!==0&&!(n>MAXG&&n<=2000)){toast('כתבו מספר גדול מ-'+MAXG);return}
   S.big=n;if(n)S.guests=MAXG;closeSheet();keep();render()}
 // extras the chosen style or the customer wanted that the customer's own photo has no floor for: they stay out of the list, so the rep hears about them
 const fitNote=ids=>{const k=S.photo&&!VZ.on&&plan()?EXTRAS.filter(k=>S.pick.x&&S.pick.x[k]===true&&!fits(k)&&!ids.includes(k)):[];return k.length?`לפי הצילום של המקום לא נשאר מקום ל: ${k.map(k=>P[k].n).join(', ')}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`:''};
+// a piece in the spec (the engine added it for the guests) with no floor for it in the customer's photo: it stays in the list, and the rep checks with the customer
+const roomNote=ids=>{const k=S.photo&&!VZ.on&&plan()?EXTRAS.filter(k=>ids.includes(k)&&!fits(k)):[];return k.length?`לפי הצילום ייתכן שאין מקום ל: ${k.map(k=>P[k].n).join(', ')}, כדאי לברר עם הלקוח.`:''};
 const bigNote=()=>S.big?`באירוע יגיעו בערך ${S.big} אורחים. המפרט נבנה ל-${MAXG} אורחים, נציג ישלים את השאר.`:'';
 function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.guests;$('g2n').textContent=S.guests}}
 // The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live.
@@ -1474,11 +1479,12 @@ async function analyze(){
   S.busy=false;S.before=false;S.anim=true;go('result');S.anim=false;
   S.mv={};if(VZ.on)realistic(); // the event picture is made straight away
   if(S.guests<asked)toast(`במקום הזה נכנסים עד ${S.guests} אורחים`);
-  else if(!S.hinted&&!VZ.on){S.hinted=true;toast('רוצים סידור אחר? לחצו על ״להזיז״ בתמונה')}
+  else if(!S.hinted&&!VZ.on){S.hinted=true;S.hintOn=true;render()} // shown as a line under the picture, so it hides no cards
 }
 function resetAll(){if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
-function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr)track('screen_'+s);S.scr=s;S.delta=0;S.move=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
-function render(){stash();$('scr').innerHTML=V[S.scr]();document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
+function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr)track('screen_'+s);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+function render(){stash();$('scr').innerHTML=V[S.scr]();if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
+  document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
 const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
 function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is
   b.setAttribute('aria-valuenow',n);b.setAttribute('aria-label','שלב '+n+' מתוך 5');[...b.children].forEach((e,i)=>e.classList.toggle('on',i<n))}
@@ -1530,7 +1536,7 @@ async function placeOrder(){
   S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]} שולחנות, ${c[p.chair]} כיסאות${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות סידור':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
     S.busy=true;const png=await Promise.race([planPng(),new Promise(r=>setTimeout(r,3000))]).catch(()=>undefined)||undefined; // the seating diagram goes to the rep as a picture; without it the spec still goes
-    let r=null;try{r=await CaesarOrder.send((b,sg)=>call('order',b,sg),{guests:S.guests,name:S.name||undefined,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:[bigNote(),fitNote(specNow().lines.map(l=>l.id)),(S.note||'').trim()].filter(Boolean).join(' ')||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,plan_png:png,...(sp=>({engine:sp.engine?1:undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined,reason:l.reason,origin:l.origin}))}))(specNow())},{onRetry:()=>toast('החיבור איטי. מנסים שוב, ההזמנה לא תישלח פעמיים.')})}catch(e){}S.busy=false;
+    let r=null;try{r=await CaesarOrder.send((b,sg)=>call('order',b,sg),{guests:S.guests,name:S.name||undefined,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:[bigNote(),fitNote(specNow().lines.map(l=>l.id)),roomNote(specNow().lines.map(l=>l.id)),(S.note||'').trim()].filter(Boolean).join(' ')||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,plan_png:png,...(sp=>({engine:sp.engine?1:undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined,reason:l.reason,origin:l.origin}))}))(specNow())},{onRetry:()=>toast('החיבור איטי. מנסים שוב, ההזמנה לא תישלח פעמיים.')})}catch(e){}S.busy=false;
     if(r&&r.status===401){S.order=null;TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){};S.back='checkout';toast('רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join');return} // a sign-up from before email codes
     if(!r||!r.ok||!(r.d.no||r.d.order_id)){S.order=null;return fail(!r||!r.status?'אין חיבור לאינטרנט, אז המפרט עוד לא נשלח. כל מה שבחרתם שמור, נסו שוב כשיש רשת.':r.status===429?'נשלחו היום הרבה מפרטים מהמכשיר הזה. נסו שוב מחר.':'המפרט לא נשלח הפעם. כל מה שבחרתם שמור, נסו שוב בעוד רגע.','addr')}
     S.order.no=r.d.no||r.d.order_id;S.order.total=r.d.total||S.order.total;S.order.saved=true;S.order.mailed=!!r.d.mailed;S.order.delivered=!!r.d.delivered}
