@@ -559,7 +559,7 @@ const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body})}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
 var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read before the first screen is drawn and overwrites it
-var KEEP=['guests','area','addr','date','pick','add','col','style','note','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig'];
+var KEEP=['guests','area','addr','date','pick','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
   try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':S.scr==='guests'?'guests':'',sample:!S.photo};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
 }
@@ -1081,80 +1081,138 @@ function openItem(id){
    ${no?'<button class="btn" disabled>אין מקום בתמונה הזו</button>':single?(sel?'<button class="btn" disabled>נבחר לאירוע</button>':`<button class="btn" onclick="choose('${id}')">לבחור${ITEM_PRICES?' · '+tot:''}</button>`):(sel?`<button class="btn dark" onclick="choose('${id}')">להסיר מהאירוע</button>`:`<button class="btn" onclick="choose('${id}')">להוסיף${ITEM_PRICES?' · '+tot:''}</button>`)}`;
   $('sheet').classList.add('open');
 }
-// ---- the short chat: four questions, tap an answer or type one, and the furniture is picked for the customer.
-// The picking is done by the server's AI from the live catalog; without it the simple rules below do the job.
-const ADVISE='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/advise';
-const QS=[['איזה אירוע אתם מתכננים?',['חתונה','בר/בת מצווה','אירוע חברה','יום הולדת']],['איך האורחים יושבים?',['ארוחה סביב שולחנות','קוקטייל ופינות ישיבה','גם וגם']],['איזו אווירה אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי']],['מה חשוב לכם שיהיה?',['בר משקאות','פינת לאונג׳','צל ביום','לא משנה לי']],['רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.',['אין, אפשר להמשיך']]];
+// ---- the matching chat. It knows Caesar's own kinds of event (from the CEO's answers) and asks the few things that
+// change the equipment list: when (season, day or evening), indoors or out, how the food is served, and the style.
+// What it learned is kept in S.event, the shape the quantity engine reads (caesar/chat-output.md in the project files).
+// The furniture itself is picked by the server's AI from the live catalog; without it the simple rules below do the job.
+// ?chatfn=advise-next tries the next version of the chat server before it replaces the live one.
+const ADVISE='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]chatfn=advise-next(&|$)/.test(location.search)?'advise-next':'advise');
 const NOSKIP='אין, אפשר להמשיך';
+// Caesar's kinds of event, most common first. r: what points to it in a typed answer (checked in this order).
+const KINDS=[
+ {id:'brit',n:'ברית / בריתה',r:/ברית|זבד|שמחת בת/},
+ {id:'henna',n:'חינה',r:/חינה/},
+ {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור/},
+ {id:'birthday',n:'יום הולדת',r:/הולדת|יומולדת|יומהולדת/},
+ {id:'family',n:'אירוח משפחתי',r:/משפח|אירוח|ארוחת|בחצר/},
+ {id:'mitzvah',n:'בר / בת מצווה',r:/מצו[ו]?ה/},
+ {id:'mimouna',n:'מימונה',r:/מימונה/},
+ {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים/},
+ {id:'toast',n:'הרמת כוסית',r:/כוסית/},
+ {id:'wedding',n:'חתונה קטנה',r:/חתונ|אירוסין|נישואי/},
+ {id:'company',n:'אירוע חברה',r:/אירוע חברה|חברת|עובדים|כנס|צוות/},
+ {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים/},
+];
+const KIND_IDS=KINDS.map(k=>k.id);
+const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id==='family')]; // 'a meal in the yard' is family only when nothing more specific is said
+const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
+// The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
+const seasonOf=t=>/קיץ|יוני|יולי|אוגוסט|חם/.test(t)?'summer':/חורף|דצמבר|ינואר|פברואר|קר/.test(t)?'winter':/אביב|סתיו|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':'';
+const timeOf=t=>/ערב|לילה/.test(t)?'evening':/בוקר/.test(t)?'morning':/יום|צהר/.test(t)?'day':'';
+const settingOf=t=>/גם וגם|שניהם/.test(t)?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור/.test(t)?'indoor':'';
+const foodOf=t=>/מזנון|בופה|בופה/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות/.test(t)?'served':/כיבוד|קל|פינגר|נשנוש/.test(t)?'light':/בלי אוכל|אין אוכל/.test(t)?'none':'';
+const seatingOf=t=>/רובם עומדים|קוקטייל|עמידה/.test(t)?'standing':/חלק|גם וגם|מעורב/.test(t)?'mixed':/כולם|סביב שולחנות|ישיבה מלאה/.test(t)?'full':'';
+// The questions: [question, tappable answers, what it is about]
+const Q={kind:['איזה אירוע אתם מתכננים?',KINDS.slice(0,6).map(k=>k.n),'kind'],
+ guests:['כמה אורחים מגיעים?',['20','30','50','80'],'guests'],
+ when:['מתי האירוע?',['קיץ, ביום','קיץ, בערב','חורף, ביום','חורף, בערב'],'when'],
+ place:['האירוע בחוץ או בפנים?',['בחוץ, בחצר או בגינה','בפנים','גם וגם'],'place'],
+ food:['איך מגישים את האוכל?',['מזנון','הגשה לשולחנות','רק כיבוד קל'],'food'],
+ seating:['איך האורחים יושבים?',['כולם סביב שולחנות','חלק יושבים וחלק עומדים','קוקטייל, רובם עומדים'],'seating'],
+ style:['איזה סגנון אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי'],'style'],
+ wish:['רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.',[NOSKIP],'wish']};
+const QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.style,Q.wish]; // the fixed script (guests come from the guests screen)
+const AIQ=[Q.kind,Q.guests,Q.when,Q.place,Q.food,Q.style]; // the AI-led chat opens with these, asks about the place, and ends with Q.wish
+const MAX_AI=2; // the AI's own questions, at most
 const CH={a:[],busy:false,typing:false,qs:QS,lay:false};
+const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);return i>=0&&i<CH.a.length?CH.a[i]:''};
 const tooSmall=()=>S.capG>0&&S.capFor===S.photo&&S.guests>S.capG*1.2;
 // While the chat runs, the server looks at the customer's photo and estimates how many guests fit seated.
 function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:AbortSignal.timeout(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph}}).catch(()=>{})}
 function setLayout(v){S.layout=v;if(v==='bar')S.pick.x.hibar=true;stash();keep()}
 const chatDelay=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?80:750;
-// The chat is led by the server's AI: it decides what to ask next and when it knows enough (add ?chat=script for the fixed questions).
-// If the AI does not answer, the chat quietly continues with the fixed questions below.
+// The chat is led by the server's AI: after the fixed questions it asks about the place and decides when it knows enough
+// (add ?chat=script for the fixed questions only). If the AI does not answer, the chat quietly continues without it.
 const CHAT_AI=!/[?&]chat=script/.test(location.search);
-const AIQ=[QS[0],['איזה סגנון אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי']],['כמה אורחים מגיעים?',['20','30','50','80']]];
 const guestsFrom=t=>{const m=String(t).match(/\d{1,3}/);return m?Math.min(MAXG,Math.max(MING,+m[0])):0};
-async function chatTurn(){ // one step: the next question with its tappable answers, or the finished choice
+const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
+async function chatTurn(finish){ // one step: the next question with its tappable answers, or the finished choice
   let place;if(S.photo){try{place=await(CH.place||(CH.place=jpegOf(S.photo,768)))}catch(e){}}
-  const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,chat:true,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:CH.a.map((a,i)=>({q:CH.qs[i][0],a}))}),signal:AbortSignal.timeout(15000)});
+  const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw 0;return r.json();
 }
-function openChat(){CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.qs=CH.ai?AIQ.slice():QS.slice();CH.run=Date.now(); // three fixed opening questions (kind of event, style, guests), then the AI asks about the place
+function openChat(){CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.qs=CH.ai?AIQ.slice():QS.slice();CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);else if(!CH.ai)sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
 }
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
-  const QS=CH.qs,n=CH.a.length,q=QS[n],last=CH.ai||n===QS.length-1,bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
+  const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
   $('sheetBody').innerHTML=`<div class="chead"><span class="cav" aria-hidden="true">ק</span><div><b>קיסר סטודיו</b><small>${CH.typing||CH.busy?'מקליד…':'מחובר'}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="closeSheet()">✕</button></div>
    <div class="chat" id="chat" aria-live="polite">${bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.')}${CH.a.map((a,i)=>bub(QS[i][0])+bub(a,1)).join('')}${CH.busy?bub('מעולה, יש לי הכול. מכין לכם את האירוע…')+dots:CH.typing?dots:q?bub(q[0]):''}</div>
-   ${q&&!CH.typing&&!CH.busy?`<div class="styc">${q[1].map(o=>`<button class="chipb" onclick="answer(this.textContent)">${o}</button>`).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="text" maxlength="${last?300:120}" enterkeyhint="send" aria-label="${last?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${last&&!CH.ai?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
+   ${q&&!CH.typing&&!CH.busy?`<div class="styc">${q[1].map(o=>`<button class="chipb" onclick="answer(this.textContent)">${esc(o)}</button>`).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="${wish?300:120}" enterkeyhint="send" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
   const c=$('chat');c.scrollTop=c.scrollHeight;
 }
-function ruleAdvice(){ // the fallback: the same style rules as before, nudged by the seating and wish answers
-  const t=CH.a.filter((a,i)=>a!==NOSKIP&&!(CH.lay&&i===4)).join(' '),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.toLowerCase().includes(w)))||(/חברה/.test(t)?'rustic':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x={...v.x};
-  if(/קוקטייל|גם וגם/.test(t)){x.hibar=true;x.sofa=true}if(/בר משקאות/.test(t))x.bar=true;if(/לאונג/.test(t)){x.sofa=true;x.arm=true;x.coffee=true}if(/צל/.test(t))x.umb=true;
+const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
+function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
+  const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.toLowerCase().includes(w)))||(/חברה/.test(t)?'rustic':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x={...v.x};
+  if(/קוקטייל|עומדים|גם וגם/.test(t)){x.hibar=true;x.sofa=true}if(/בר משקאות/.test(t))x.bar=true;if(/לאונג|פינת ישיבה/.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
+  if(/צל|שמשי/.test(t)||(settingOf(ansOf('place'))==='outdoor'&&timeOf(ansOf('when'))!=='evening'&&seasonOf(ansOf('when'))!=='winter'))x.umb=true;
   const tb=/אבירים/.test(t)?'tb-knight':/עגול/.test(t)?'tb-round':v.table;
   return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}, בסגנון ${v.n}.`,style:v.n};
 }
+// What the chat learned, in the shape the quantity engine reads. m: the AI's reading of answers typed in other words.
+function eventProfile(m){
+  m=m||{};const ok=(v,list)=>list.includes(v)?v:'',w=ansOf('when'),k=kindOf(ansOf('kind'))||KINDS.find(x=>x.id===m.kind)||null;
+  const seating=seatingOf(ansOf('seating'))||ok(m.seating,['full','mixed','standing'])||(S.layout==='bar'?'standing':'');
+  return{v:1,kind:k?k.id:'other',kind_name:k?k.n:'',kind_text:ansOf('kind'),guests:S.guests,
+   season:seasonOf(w)||ok(m.season,['summer','winter','mid']),time:timeOf(w)||ok(m.time,['morning','day','evening']),
+   setting:settingOf(ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:foodOf(ansOf('food'))||ok(m.food,['buffet','served','light','none']),
+   seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a})=>({q,a}))};
+}
 async function answer(v){
   if(CH.ai)return answerAI(v);
-  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;CH.a.push(v.slice(0,CH.a.length===QS.length-1?300:120));
-  if(CH.a.length===4&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(4,0,[`המקום שצילמתם נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,LAY.long,'להשאיר שולחנות רגילים']])}
-  if(CH.a.length<QS.length){CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());return}
-  S.note=CH.a[QS.length-1]===NOSKIP?'':CH.a[QS.length-1];S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(CH.a[4])?'bar':/ארוך|אחד/.test(CH.a[4])?'long':'';CH.busy=true;drawChat();let d=null;
-  try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',answers:CH.a.slice(0,4).map((a,i)=>({q:QS[i][0],a})),note:S.note||undefined}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
-  if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
+  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;CH.a.push(v.slice(0,300));
+  if(QS[CH.a.length-1][2]==='seating'&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`המקום שצילמתם נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,LAY.long,'להשאיר שולחנות רגילים'],'lay'])}
+  if(CH.a.length<QS.length)return nextQ();
+  const lay=ansOf('lay');S.note=ansOf('wish')===NOSKIP?'':ansOf('wish');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
+  try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
+  CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   finishChat(d);
 }
 async function answerAI(v){ // the AI-led chat: send the answer, get the next question or the finished choice
-  v=(v||'').trim();if(!v||CH.busy||CH.typing||!CH.qs[CH.a.length])return;
-  if(CH.a.length===2&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG);return}
+  v=(v||'').trim();const q=CH.qs[CH.a.length];if(!v||CH.busy||CH.typing||!q)return;
+  if(q[2]==='guests'&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG);return}
   CH.a.push(v.slice(0,300));CH.typing=true;drawChat();
-  if(CH.a.length===3){S.guests=guestsFrom(v);stash()}
-  if(CH.a.length<AIQ.length){setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());return} // still in the fixed opening questions
-  const run=CH.run;let d=null;try{d=await chatTurn()}catch(e){}
-  if(CH.run!==run)return;
-  if(d&&d.ask&&CH.a.length<7){CH.qs.push([d.ask,d.options||[]]);CH.typing=false;if(chatOpen())drawChat();return}
-  CH.typing=false;CH.busy=true;if(chatOpen())drawChat();
-  if(d&&d.done&&CHAIRS.includes(d.chair)&&TABLES.includes(d.table)){S.layout=d.layout==='bar'||d.layout==='long'?d.layout:'';S.note=(d.wish||'').slice(0,300)}
-  else{ // the AI dropped out mid-way: the simpler picker works from what was already said
-    S.layout='';S.note='';d=null;
-    try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',answers:CH.a.map((a,i)=>({q:CH.qs[i][0],a}))}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
-    if(CH.run!==run)return;
-    if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
+  if(q[2]==='guests'){S.guests=guestsFrom(v);stash()}
+  const run=CH.run;
+  if(q[2]==='wish'){ // the last word is the customer's; if they wrote something, the AI picks again with it in mind
+    let d=CH.pend;CH.pend=null;const own=v===NOSKIP?'':v.slice(0,300);CH.typing=false;CH.busy=true;if(chatOpen())drawChat();
+    let again=false;if(own&&d&&d.done){let e=null;try{e=await chatTurn(true)}catch(_){}if(CH.run!==run)return;if(e&&e.done&&CHAIRS.includes(e.chair)&&TABLES.includes(e.table)){d=e;again=true;S.layout=e.layout==='bar'||e.layout==='long'?e.layout:'';CH.read=e.profile||CH.read}}
+    S.note=(again?(d.wish||own):[d&&d.done?d.wish:'',own].map(s=>(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).join('. ')).slice(0,300); // after the second pick, the AI's sentence already holds the customer's words
+    return finishChat(d);
   }
-  finishChat(d);
+  if(CH.a.length<AIQ.length){setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());return} // still in the fixed opening questions
+  let d=null;try{d=await chatTurn()}catch(e){}
+  if(CH.run!==run)return;
+  const asked=CH.qs.filter(x=>x[2]==='ai').length;
+  if(d&&d.ask&&asked<MAX_AI){CH.qs.push([d.ask,d.options||[],'ai']);CH.typing=false;if(chatOpen())drawChat();return}
+  if(d&&d.done&&CHAIRS.includes(d.chair)&&TABLES.includes(d.table)){S.layout=d.layout==='bar'||d.layout==='long'?d.layout:'';CH.read=d.profile||null}
+  else{ // the AI dropped out mid-way: the simpler picker works from what was already said
+    S.layout='';d=null;CH.read=null;
+    try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
+    if(CH.run!==run)return;
+    CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
+  }
+  CH.pend=d;CH.qs.push(Q.wish);setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay()); // last, the customer's own words
 }
 function finishChat(d){
   const x={};for(const e of EXTRAS)x[e]=(d.extras||[]).includes(e);
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
-  S.style=d.style||(CH.ai?CH.a[1]:CH.a[2])||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
+  S.style=d.style||ansOf('style')||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
+  S.event=eventProfile(CH.read);stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length});
   CH.busy=false;const was=chatOpen();closeSheet();if(was&&S.scr==='guests')analyze();else keep(); // straight on to the event picture
 }
 function openGuests(){
@@ -1232,7 +1290,7 @@ async function analyze(){
   if(S.guests<asked)toast(`במקום הזה נכנסים עד ${S.guests} אורחים`);
   else if(!S.hinted&&!VZ.on){S.hinted=true;toast('רוצים סידור אחר? לחצו על ״להזיז״ בתמונה')}
 }
-function resetAll(){if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',job:'',vid:'',layout:'',advised:false,advice:'',before:false});go('home')}
+function resetAll(){if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',before:false});go('home')}
 function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr)track('screen_'+s);S.scr=s;S.delta=0;S.move=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
 function render(){stash();$('scr').innerHTML=V[S.scr]();document.querySelector('.phone').classList.toggle('home',S.scr==='home')}
 const GLYPH={dish:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>',crew:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14 14c3.5-1 7 1 7 5"/></svg>'};
@@ -1246,7 +1304,7 @@ async function placeOrder(){
   const c=pictured(),p=S.pick,[y,m,d]=S.date.split('-'),nx=new Date(+y,+m-1,+d+1);
   S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]} שולחנות, ${c[p.chair]} כיסאות${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות סידור':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
-    S.busy=true;let r=null;try{r=await call('order',{order:{guests:S.guests,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:(S.note||'').trim()||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,lines:lines().map(l=>({id:l.id,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined}))}})}catch(e){}S.busy=false;
+    S.busy=true;let r=null;try{r=await call('order',{order:{guests:S.guests,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:(S.note||'').trim()||undefined,event:S.event||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,lines:lines().map(l=>({id:l.id,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined}))}})}catch(e){}S.busy=false;
     if(!r||!r.ok||!r.d.no){S.order=null;return fail(!r?'אין חיבור. המפרט לא נשלח, נסו שוב.':r.status===401?(TICKET='',S.user=null,(()=>{try{localStorage.removeItem('ks_me')}catch(e){}})(),'צריך להירשם מחדש כדי לשלוח. חזרו להתחלה והירשמו.'):r.status===429?'יותר מדי בקשות היום. נסו מחר.':'המפרט לא נשלח. נסו שוב.','addr')}
     S.order.no=r.d.no;S.order.total=r.d.total;S.order.saved=true;S.order.mailed=!!r.d.mailed}
   go('done');
