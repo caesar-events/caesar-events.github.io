@@ -64,7 +64,12 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const MAX_BODY = 14_000_000, MAX_PIC = 6_000_000, MAX_REF = 900_000, MAX_REFS = 12;
 const MAX_FETCHED = 4_000_000; // NEXT: bytes of one product photo fetched from Caesar's site
 const PHOTO_HOSTS = new Set(["caesarevents.com", "www.caesarevents.com"]); // NEXT: the only site photos are fetched from
-const PER_PERSON_PER_DAY = 30; // NEXT (was 120): every picture made counts: emptying, the event, a second try (one picture is 2-3 slots)
+const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"; was 120, then 30): every picture made counts: emptying, the event, a second try (one picture is 2-3 slots)
+// The test copy (deployed as "<name>-next", so its address ends in -next) allows TEST_PER_PERSON_PER_DAY for testing;
+// any other address, the live function included, gets PER_PERSON_PER_DAY. Taken from the address, not a secret,
+// because secrets are shared with live and a deploy of this file as the live function must never raise the limit.
+const TEST_PER_PERSON_PER_DAY = 30;
+const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 const ALL_PER_DAY = 500;
 const BIG_FROM = 40; // seats (the largest quantity in the order) from which the event counts as large
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "5:4", "4:5"];
@@ -321,7 +326,7 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") return json({ preview: "1024 q80", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: PER_PERSON_PER_DAY, tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -389,7 +394,7 @@ Deno.serve(async (req: Request) => {
       db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since),
       db.from("visualizations").select("id", { count: "exact", head: true }).gte("at", since),
     ]);
-    if (mine.error || all.error || (mine.count ?? 0) > PER_PERSON_PER_DAY || (all.count ?? 0) > ALL_PER_DAY) {
+    if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
       await db.from("visualizations").delete().eq("id", id);
       return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
     }

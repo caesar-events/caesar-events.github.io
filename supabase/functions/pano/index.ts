@@ -20,7 +20,12 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const PER_PERSON_PER_DAY = 30, ALL_PER_DAY = 500; // NEXT: per person was 120
+const PER_PERSON_PER_DAY = 15, ALL_PER_DAY = 500; // per person: 15, as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"); was 120, then 30
+// The test copy (deployed as "<name>-next", so its address ends in -next) allows TEST_PER_PERSON_PER_DAY for testing;
+// any other address, the live function included, gets PER_PERSON_PER_DAY. Taken from the address, not a secret,
+// because secrets are shared with live and a deploy of this file as the live function must never raise the limit.
+const TEST_PER_PERSON_PER_DAY = 30;
+const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
 const whoIs = (t: unknown) => checkTicket(SERVICE, t);
@@ -40,7 +45,7 @@ const PROMPT = [
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
-  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true, per_person_per_day: PER_PERSON_PER_DAY, tickets: "v2+old" });
+  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old" });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);
   let b: Record<string, unknown>;
@@ -76,7 +81,7 @@ Deno.serve(async (req: Request) => {
     db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since),
     db.from("visualizations").select("id", { count: "exact", head: true }).gte("at", since),
   ]);
-  if (mine.error || all.error || (mine.count ?? 0) > PER_PERSON_PER_DAY || (all.count ?? 0) > ALL_PER_DAY) {
+  if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
     await db.from("visualizations").delete().eq("id", slot);
     return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
   }
