@@ -487,6 +487,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 @container (width < calc(62px + 6.3em)){.cartbar .n{display:none}}
 /* headlines on a narrow screen (page zoom): the size follows the width, so a long word fits on its line */
 @container (max-width:16em){
- h2,.head h2{font-size:min(var(--t-3xl),12cqi)}
- .hero.dark h1,.hin h1{font-size:min(38px,12.5cqi)}
+ h2,.head h2{font-size:min(var(--t-3xl),15cqi)}
+ .hero.dark h1,.hin h1{font-size:min(38px,16cqi)}
 }
