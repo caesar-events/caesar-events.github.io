@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="he" dir="ltr"><head><meta charset="utf-8"><title>מצבים: תקלות והמתנה</title>
+<style>body{margin:0;background:#fff}iframe{border:0;display:block}</style></head><body>
+<iframe id="f" width="375" height="812" title="האפליקציה"></iframe>
+<script>
+// ?s=photo|offline|limit|fail|drawing  shows the app (demo) in that state. Preview only, nothing is sent.
+const s=new URLSearchParams(location.search).get('s')||'photo',f=document.getElementById('f'),w=ms=>new Promise(r=>setTimeout(r,ms));
+f.src='../../../index.html';
+f.onload=async()=>{const W=f.contentWindow,E=c=>W.eval(c);await w(600);
+  if(s==='photo'){E("PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:'נסו צילום רחב יותר של המקום, מגובה העיניים.'};go('photo')");return}
+  if(s==='offline'){E("go('photo');offbar(false)");return}
+  E("useSample()");await w(900);E("analyze()");await w(4200);
+  E("VZ.on=true;VZ.img='';VZ.busy=false;VZ.err='';VZ.code=0");
+  if(s==='limit')E("VZ.code=429;VZ.err='סיימתם את ההדמיות להיום. אפשר לשלוח את המפרט גם בלי הדמיה, או לנסות שוב מחר.'");
+  if(s==='fail')E("VZ.code=500;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.'");
+  if(s==='drawing')E("VZ.busy=true;VZ.t0=Date.now()-9000");
+  E("go('result');keep()");
+};
+</script></body></html>

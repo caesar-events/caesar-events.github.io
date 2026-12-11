@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דף הניהול בטלפון 375 עם נתוני דוגמה</title>
+<style>body{font-family:Heebo,Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block}p{font-size:13px;margin:0 0 6px}</style></head>
+<body>
+<p>דף הניהול ברוחב 375 עם נתוני דוגמה בלבד. שום דבר לא נשלח לשרת. ?ref=commit&amp;tab=0..3&amp;gate=1&amp;empty=1</p>
+<iframe id="f" width="375" height="812" title="ניהול"></iframe>
+<script>
+const q=new URLSearchParams(location.search),ref=q.get('ref')||'integration',tab=+(q.get('tab')||0),gate=q.get('gate')==='1';
+const base=`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`;
+const stub=`<base href="${base}"><script>
+(()=>{const P=[['knight','שולחן אלון פראי רגלי אבירים','table','אלון פראי מבוקע, 2.2×1.0 מ׳, עד 10 סועדים',2.2,1,.76],['byron-q','כיסא ביירון מושב שמנת','chair','עץ כהה, גב קלוע ומושב מרופד',.5,.55,.9],['nap-b','כיסא נפוליאון שחור','chair','נפוליאון שחור עם כרית פשתן שחורה',.42,.45,.92],['bar','בר משקאות כפרי','extra','עץ כפרי, עמדת הגשה אחת',1.8,.6,1.05],['hibar','שולחן בר מילאנו עם 2 כיסאות בר','extra','שולחן עגול גבוה מאלון',.7,.7,1.1]].map(([k,n,kind,d,w,dp,h],i)=>({id:(i==4?'c-':'p-')+k,name:n,kind,description:d,width_m:w,depth_m:dp,height_m:h,active:i!=2,sprite_key:k}));
+const now=Date.now();
+const O=[{id:'11111111-1111-1111-1111-111111111111',no:'K-1042',created_at:new Date(now-36e5).toISOString(),status:'new',event_date:'2027-05-15',guests:40,style:'עסקי נקי',address:'רחוב הים 12, הרצליה',area:'center',note:'שולחנות עגולים, ושולחן אבירים ארוך במרכז, ותאורה צבעונית',picture:'venue.jpg',email:'noa.example@gmail.com',phone:'050-0000000',lines:[{name:'שולחן אלון פראי רגלי אבירים',q:4,reason:'שולחן לכל 10 סועדים'},{name:'כיסא נפוליאון שחור',q:42,reason:'כיסא לכל סועד ועוד 5%'},{name:'ספה מודולרית מייזי שמנת',q:1,color:'sand',origin:'auto',reason:'לפי הסגנון שבחרתם'},{name:'פח אשפה דקורטיבי מעץ',q:4,origin:'auto',reason:'פח לכל 10 אורחים'},{name:'כלי אוכל לאורחים',q:'42 סטים',origin:'auto',reason:'צלחת 84, מזלג 42, סכין 42, כוס 84, מפית 42'}]},
+{id:'22222222-2222-2222-2222-222222222222',no:'K-1038',created_at:new Date(now-864e5*2).toISOString(),status:'confirmed',event_date:'2027-03-02',guests:120,style:'כפרי חם',address:'מושב בצרה, משק 7',area:'sharon',note:'',picture:'',email:'dan.example@gmail.com',phone:'052-0000000',lines:[{name:'שולחן עץ אלון ענק',q:12},{name:'כיסא ביירון מושב שמנת',q:126}]}];
+const R={stats:{stats:{days:30,sessions:412,joins:88,orders:23,realistic:61,funnel:{screen_join:310,screen_photo:88,screen_guests:80,screen_result:64,screen_checkout:41,screen_done:23},top:[{id:'p-knight',n:14},{id:'p-byron-q',n:11},{id:'p-bar',n:7}],by_day:[{d:'2026-12-09',n:5},{d:'2026-12-10',n:9},{d:'2026-12-11',n:4}]}},
+ products:{products:P},orders:{orders:O},order_status:{},product_update:{},product_create:{},product_delete:{},
+ costs:{costs:{days:30,image_ils:.41,chat_ils:.03,total_ils:41.7,images:96,chats:78,customers:88,specs:23,by_day:[{d:'2026-12-09',ils:12.4,images:28,chats:22},{d:'2026-12-10',ils:19.1,images:44,chats:35},{d:'2026-12-11',ils:10.2,images:24,chats:21}],by_customer:[{who:'noa.example@gmail.com',images:6,chats:4,ils:2.58},{who:'dan.example@gmail.com',images:3,chats:2,ils:1.29}]}},
+ admin_deliveries:{setup:{mail:true,rep:true,crm:false},deliveries:{'11111111-1111-1111-1111-111111111111':{rep_mail:{ok:true},customer_mail:{ok:true},crm:{ok:false,detail:'לא מחובר'}}}},
+ admin_redeliver:{sent:{rep_mail:true}}};
+${q.get('empty')==='1'?'R.orders={orders:[]};R.stats.stats.top=[];R.stats.stats.by_day=[];R.costs.costs.by_day=[];R.costs.costs.by_customer=[];':''}
+window.fetch=async(u,o)=>{const a=JSON.parse(o.body).action;await new Promise(r=>setTimeout(r,120));return new Response(JSON.stringify(R[a]||{}),{status:200,headers:{'Content-Type':'application/json'}})};
+addEventListener('DOMContentLoaded',()=>{if(${gate})return;setTimeout(async()=>{document.getElementById('code').value='preview-code';document.querySelector('#gate form').requestSubmit();await new Promise(r=>setTimeout(r,600));if(${tab})document.querySelectorAll('.tabs button')[${tab}].click()},50)});})();
+<\/script>`;
+fetch(base+'admin.html').then(r=>r.text()).then(t=>{document.getElementById('f').srcdoc=t.replace(/<head>/i,'<head>'+stub)});
+</script>
+</body></html>
