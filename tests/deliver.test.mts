@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, planB64, planBytes, planPath } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -113,20 +113,9 @@ await t('customer copy shows tableware as one line; rep copy keeps every piece',
   assert.ok(r.includes('צלחת (סט יהב)') && r.includes('מזלג (מתוך סט סכו״ם יהב)') && !r.includes('כלי אוכל לאורחים'));
 });
 
-await t('rep email: call-back line on top, type and area in the subject, the chat details in mail and crm', async()=>{
-  const s2={...spec,eventType:'בר / בת מצווה',note:'שולחן אבירים',details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
-  const m=repEmail(s2,'');
-  assert.equal(m.subject,'מפרט חדש K-111111 · בר / בת מצווה · 30 אורחים · '+m.subject.split(' · ')[3]+' · השרון');
-  const top=m.html.indexOf('לחזור ללקוח'), list=m.html.indexOf('<h2 style="font-size:17px;margin:0 0 6px">הציוד');
-  assert.ok(top>0 && top<list && m.html.indexOf('קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים')<list);
-  assert.ok(m.html.indexOf('הלקוח ביקש:</b> שולחן אבירים')<list && !m.html.includes('בקשה מיוחדת של הלקוח'));
-  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'});
-  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null});
-  assert.ok(!repEmail({...spec,note:''},'').html.includes('הלקוח ביקש'));
-});
-
 // a PNG header of the given size, padded: what the app's seating diagram looks like to the server
-const png=(w:number,h:number,sig=true,end=true)=>{const b=Buffer.alloc(200);(sig?Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]):Buffer.from('GIF89a..')).copy(b,0);b.writeUInt32BE(13,8);b.write('IHDR',12,'latin1');b.writeUInt32BE(w,16);b.writeUInt32BE(h,20);if(end)Buffer.from([0,0,0,0,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82]).copy(b,188);return b.toString('base64')};
+const IEND=Buffer.from([0,0,0,0,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82]);
+const png=(w:number,h:number,sig=true,end=true)=>{const b=Buffer.alloc(200);(sig?Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]):Buffer.from('GIF89a..')).copy(b,0);b.writeUInt32BE(13,8);b.write('IHDR',12,'latin1');b.writeUInt32BE(w,16);b.writeUInt32BE(h,20);if(end)IEND.copy(b,188);return b.toString('base64')};
 await t('seating diagram: only a real PNG of a sensible size is kept', ()=>{
   const good=png(1200,900);
   assert.equal(checkPlanPng(good),good);
@@ -138,7 +127,18 @@ await t('seating diagram: only a real PNG of a sensible size is kept', ()=>{
   assert.equal(checkPlanPng('data:image/png;base64,'+good),''); // only the base64 itself
   assert.equal(checkPlanPng(good.slice(0,50)),'');              // too short to be a picture
   assert.equal(checkPlanPng('A'.repeat(480001)),'');            // too long
+  assert.equal(checkPlanPng(png(1200,900,true,false)),'');      // cut short: no end chunk
+  assert.equal(checkPlanPng(good.slice(0,-4)+'!!!!'),'');       // broken base64 at the end
+  assert.equal(checkPlanPng(good+'AB'),'');                     // base64 whose length isn't a multiple of 4
   assert.equal(checkPlanPng(undefined),''); assert.equal(checkPlanPng(123),'');
+});
+await t('seating picture is kept in the customer\'s own folder and read back unchanged', ()=>{
+  const u='11111111-2222-4333-8444-555555555555', o='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  assert.equal(planPath(u,o),`${u}/plan-${o}.png`);
+  assert.equal(planPath('../x',o),''); assert.equal(planPath(u,'x/../../y'),''); assert.equal(planPath(undefined,o),'');
+  const p=png(1200,900), big=Buffer.alloc(300000,7).toString('base64');
+  assert.equal(planB64(planBytes(p)),p); assert.equal(planB64(planBytes(big)),big);   // big enough to cross the 32k chunks
+  assert.equal(checkPlanPng(planB64(planBytes(p))),p);
 });
 await t('seating diagram goes to the rep as a file, with a line saying so; the customer copy stays as it was', async()=>{
   const plan=png(1200,900);
@@ -150,6 +150,17 @@ await t('seating diagram goes to the rep as a file, with a line saying so; the c
   assert.deepEqual(cust.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg']);
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.ok(!calls.at(-1).b.html.includes('תרשים הושבה'));
+});
+await t('rep email: call-back line on top, type and area in the subject, the chat details in mail and crm', async()=>{
+  const s2={...spec,eventType:'בר / בת מצווה',note:'שולחן אבירים',details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
+  const m=repEmail(s2,'');
+  assert.equal(m.subject,'מפרט חדש K-111111 · בר / בת מצווה · 30 אורחים · '+m.subject.split(' · ')[3]+' · השרון');
+  const top=m.html.indexOf('לחזור ללקוח'), list=m.html.indexOf('<h2 style="font-size:17px;margin:0 0 6px">הציוד');
+  assert.ok(top>0 && top<list && m.html.indexOf('קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים')<list);
+  assert.ok(m.html.indexOf('הלקוח ביקש:</b> שולחן אבירים')<list && !m.html.includes('בקשה מיוחדת של הלקוח'));
+  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'});
+  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null});
+  assert.ok(!repEmail({...spec,note:''},'').html.includes('הלקוח ביקש'));
 });
 
 console.log(`deliver: ${n} tests passed`);
