@@ -27,7 +27,7 @@ function report(D){const W=D.defaultView,vw=W.innerWidth,vh=W.innerHeight,out=[]
     if(r.height&&r.height<24&&e.tagName!=='LABEL')out.push('SMALL '+Math.round(r.width)+'x'+Math.round(r.height)+' · '+name)}
   const fixed=[...D.querySelectorAll('body *')].filter(e=>/fixed|sticky/.test(W.getComputedStyle(e).position)&&e.getBoundingClientRect().height>0).map(e=>{const r=e.getBoundingClientRect();return (e.id||e.className||e.tagName).toString().slice(0,20)+' '+Math.round(r.top)+'..'+Math.round(r.bottom)});
   R.textContent=`${scr} ${vw}x${vh}${q.get('big')?' text200%':''}${q.get('kb')?' keyboard':''}\n`+(out.length?out.join('\n'):'no cut controls found')+'\nfixed/sticky: '+fixed.join(' | ');}
-f.onload=async()=>{const W=f.contentWindow,D=W.document,E=c=>{const s=D.createElement("script");s.textContent=c;D.body.appendChild(s);s.remove()};await w(800);
+f.onload=async()=>{const W=f.contentWindow,D=W.document;D.documentElement.style.scrollbarWidth='none';const E=c=>{const s=D.createElement("script");s.textContent=c;D.body.appendChild(s);s.remove()};await w(800);
   try{
   if(scr==='admin'&&q.get('adm')){ // sample data only: fetch is replaced inside the frame, nothing reaches a server
     E(`(()=>{const D={stats:{stats:{days:30,sessions:128,joins:41,orders:11,realistic:33,funnel:{screen_join:128,screen_photo:41,screen_guests:39,screen_result:30,screen_checkout:18,screen_done:11},top:[{id:'p1',n:9},{id:'p2',n:6},{id:'p3',n:2}],by_day:[{d:'9.12',n:2},{d:'10.12',n:4},{d:'11.12',n:5}]}},
