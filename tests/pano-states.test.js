@@ -1,0 +1,56 @@
+// Run: node tests/pano-states.test.js   (no dependencies)
+// The 360 view (pano() in index.html) against each answer the picture server (supabase/functions/pano) can give:
+// a picture opens the view; the daily limit, a picture that is gone and a failure each say what happened in one line;
+// an old sign-up goes back to verifying the email; a server error page that is not JSON is not called a lost connection.
+const fs = require('fs'), assert = require('assert/strict');
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+const m = html.match(/async function pano\(\)\{[\s\S]*?\n\}\n/); assert.ok(m, 'pano() not found');
+const src = m[0];
+let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name); };
+
+function run(answer) {
+  const said = [], seen = { joined: null, stashed: 0, shown: false, closed: 0 };
+  const el = { id: '', innerHTML: '', setAttribute() {}, remove() { seen.closed++; }, querySelector: () => ({ querySelector: () => ({}), scrollWidth: 0, clientWidth: 0 }) };
+  const env = {
+    PN: { busy: false, id: '', img: '' }, VZ: { id: '11111111-1111-1111-1111-111111111111' }, TICKET: 't', PANO: 'x', S: { scr: 'design' },
+    $: (id) => (id === 'pano' && seen.open ? el : null),
+    document: { createElement: () => { seen.open = true; return el; }, body: { appendChild() {} } },
+    getComputedStyle: () => ({ direction: 'rtl' }),
+    panoClose: () => { seen.open = false; seen.closed++; },
+    toast: (s) => said.push(s), stash: () => seen.stashed++, reJoin: (back) => { seen.joined = back; },
+    fetch: async () => (answer === 'offline' ? Promise.reject(new Error('net')) : answer),
+  };
+  const f = new Function(...Object.keys(env), src + '\nreturn pano;')(...Object.values(env));
+  return f().then(() => ({ said, seen, PN: env.PN, el }));
+}
+const res = (status, body) => ({ ok: status < 300, status, json: async () => (typeof body === 'string' ? JSON.parse(body) : body) });
+
+(async () => {
+  await t('a picture opens the 360 view', async () => {
+    const r = await run(res(200, { image: 'AAAA', mime: 'image/jpeg' }));
+    assert.deepEqual(r.said, []); assert.ok(r.el.innerHTML.includes('data:image/jpeg;base64,AAAA')); assert.equal(r.PN.busy, false);
+  });
+  await t('the daily limit says so', async () => {
+    const r = await run(res(429, { error: 'daily limit' }));
+    assert.deepEqual(r.said, ['נגמרו ההדמיות להיום. אפשר לנסות שוב מחר.']); assert.equal(r.PN.busy, false);
+  });
+  await t('an old sign-up goes back to verifying the email, with nothing lost', async () => {
+    const r = await run(res(401, { error: 'join first' }));
+    assert.equal(r.seen.joined, 'design'); assert.ok(r.seen.stashed > 0); assert.deepEqual(r.said, []); assert.equal(r.PN.busy, false);
+  });
+  await t('a picture that is gone does not say "try again"', async () => {
+    const r = await run(res(404, { error: 'no picture' }));
+    assert.equal(r.said.length, 1); assert.ok(!r.said[0].includes('נסו שוב')); assert.ok(r.said[0].includes('הדמיה נוספת'));
+  });
+  await t('a failure says to try again', async () => {
+    for (const s of [500, 502, 503]) assert.deepEqual((await run(res(s, { error: 'provider failed' }))).said, ['המבט מסביב לא נוצר הפעם. נסו שוב.']);
+  });
+  await t('a gateway error page that is not JSON is a failure, not a lost connection', async () => {
+    const r = await run(res(502, '<html>Bad gateway</html>'));
+    assert.deepEqual(r.said, ['המבט מסביב לא נוצר הפעם. נסו שוב.']); assert.equal(r.PN.busy, false);
+  });
+  await t('no connection says so', async () => {
+    assert.deepEqual((await run('offline')).said, ['אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.']);
+  });
+  console.log(n, 'pano tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });
