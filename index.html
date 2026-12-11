@@ -580,7 +580,7 @@ if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // af
 },0)}
 // Names, prices and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app.
 if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=id,kind,name,description,price_ils,active,image_url,width_m,depth_m,height_m&order=sort',{headers:{apikey:'sb_publishable_194S1a54eAtumboQ1UBBrA_k11UDLzD'}}).then(r=>r.ok?r.json():[]).then(rows=>{
-  if(!Array.isArray(rows)||!rows.length)return;const on=new Set(rows.map(r=>r.id));
+  if(!Array.isArray(rows))return;rows=rows.filter(r=>r&&/^[a-z0-9_-]{1,40}$/i.test(r.id)&&typeof r.name==='string');if(!rows.length)return;const on=new Set(rows.map(r=>r.id)); // an id goes into onclick, so only plain ids are taken
   for(const r of rows)if(!P[r.id]&&r.image_url&&{chair:CHAIRS,table:TABLES,extra:EXTRAS}[r.kind]){ // a product added in the back office: a name, a photo and measurements are enough
     const dims=[r.width_m,r.depth_m,r.height_m].filter(Boolean).join(' × ');
     P[r.id]={n:r.name,d:r.description||(dims?dims+' מ׳':''),s:r.name.split(' ').slice(0,2).join(' '),p:0,img:r.image_url};
@@ -638,7 +638,7 @@ const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.table
 const gsubText=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();return st&&st<S.guests?`${n} שולחנות ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${n} שולחנות של ${perTable()}`};
 const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
 const LAY={bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך לכולם'};
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
 
 // Everything drawn in the picture, and nothing else. The quote is this same list.
@@ -1028,7 +1028,7 @@ scan:()=>`<h2>רגע, מסדרים.</h2>
  <ul class="prog" id="prog"><li>${VZ.on?'קוראים את הצילום':'מזהים את הרצפה'}</li><li>${VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות'}</li><li>מכינים רשימת ציוד</li></ul>`,
 result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  const row=id=>{const x=P[id],q=qtyOf(id),sel=isOn(id),no=EXTRAS.includes(id)&&!fits(id);
-  return `<div class="it${sel?' on':''}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">הכי משתלם</em>':''}${thumb(id)}<span class="tx"><b>${x.n}</b><small>${x.d}</small><span class="pr">${no?'<bdi>אין מקום בתמונה</bdi>':!ITEM_PRICES?(q>1?`<i><bdi>${q}</bdi> יחידות</i>`:''):`<bdi>${nis(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${nis(priceOf(id))}</bdi></i>`:'')}</span></span></button><button class="pk" aria-label="${x.n}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">${sel?'✓':'+'}</button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
+  return `<div class="it${sel?' on':''}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">הכי משתלם</em>':''}${thumb(id)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(x.d)}</small><span class="pr">${no?'<bdi>אין מקום בתמונה</bdi>':!ITEM_PRICES?(q>1?`<i><bdi>${q}</bdi> יחידות</i>`:''):`<bdi>${nis(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${nis(priceOf(id))}</bdi></i>`:'')}</span></span></button><button class="pk" aria-label="${esc(x.n)}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">${sel?'✓':'+'}</button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
  return `<div class="stick">${shot('toggle')}</div>
  <div class="head"><h2>האירוע שלכם</h2>${VZ.on?(S.advice?`<p>${esc(S.advice)}</p>`:''):pl&&pl.place?`<p>${esc(pl.place)} · מקום ל־${cap()} אורחים${styleOf()?' · סגנון '+STYLES[styleOf()].n:''}</p>`:''}</div>
  <div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b> אורחים · ${S.layout==='bar'?nBar()+' שולחנות בר':nt+' שולחנות'}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">לסידור המקורי</button>':''}<button class="chipb ghost" onclick="resetAll()">מהתחלה</button></div>
@@ -1040,7 +1040,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  <button class="cartbar" onclick="go('checkout')"><span class="n">${specCount().all||lines().length}</span><span class="t">לשליחה לנציג</span><b aria-hidden="true">‹</b></button>`},
 checkout:()=>{const t=totals();
  const A=S.add,g=S.guests,row=l=>{const x=P[l.id];if(!x)return window.CaesarSpec?CaesarSpec.rowHTML(l,l.img||''):''; // an engine line for an item the app's own list doesn't carry (bins, buffets, fans…)
-  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${nameOf(l.id)}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};
+  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${esc(nameOf(l.id))}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};
  const addon=(k,t,sub,price)=>`<button class="addon" aria-pressed="${A[k]}" onclick="setAdd('${k}')"><span class="box"></span><span class="nm"><b>${t}</b><small>${sub}</small></span><span class="p">${ITEM_PRICES?nis(price):''}</span></button>`;
  const SP=window.CaesarSpec?specNow():null,inSpec=g=>!!SP&&SP.lines.some(l=>l.group===g); // what the spec already lists is not "not included"
  const missing=[!A.cloth&&!inSpec('textile')&&'מפות',!A.dish&&!inSpec('tableware')&&'כלי אוכל','קישוט שולחן'].filter(Boolean).join(', ');
@@ -1073,7 +1073,7 @@ const ITEM_PRICES=false; // prices per product are hidden; the order still shows
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
 const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?S.guests:TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
 const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]:!!S.add[id];
-const thumb=id=>P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="">`:`<span class="gl">${GLYPH[id]}</span>`;
+const thumb=id=>P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="" loading="lazy" decoding="async">`:`<span class="gl">${GLYPH[id]}</span>`;
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
   closeSheet();
   if(CHAIRS.includes(id)){if(S.pick.chair!==id)setPick('chair',id)}
@@ -1099,7 +1099,7 @@ async function open3d(id){
 }
 function openItem(id){
   const x=P[id],q=qtyOf(id),sel=isOn(id),single=CHAIRS.includes(id)||TABLES.includes(id),no=EXTRAS.includes(id)&&!fits(id),tot=nis(priceOf(id)*q);
-  $('sheetBody').innerHTML=`<div class="grab"></div><div class="big">${thumb(id)}</div><h4>${x.n}</h4><p>${x.d}</p>
+  $('sheetBody').innerHTML=`<div class="grab"></div><div class="big">${thumb(id)}</div><h4>${esc(x.n)}</h4><p>${esc(x.d)}</p>
    ${M3[id]?`<button id="b3d" class="b3d" onclick="open3d('${id}')">לראות בתלת־ממד ואצלכם במקום</button>`:''}
    <div class="calc"><span>${q>1?q+' יחידות'+(ITEM_PRICES?' × '+nis(priceOf(id)):''):'יחידה אחת'}</span><b>${ITEM_PRICES?tot:''}</b></div>
    ${no?'<button class="btn" disabled>אין מקום בתמונה הזו</button>':single?(sel?'<button class="btn" disabled>נבחר לאירוע</button>':`<button class="btn" onclick="choose('${id}')">לבחור${ITEM_PRICES?' · '+tot:''}</button>`):(sel?`<button class="btn dark" onclick="choose('${id}')">להסיר מהאירוע</button>`:`<button class="btn" onclick="choose('${id}')">להוסיף${ITEM_PRICES?' · '+tot:''}</button>`)}`;
