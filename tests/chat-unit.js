@@ -12,7 +12,7 @@ function run(search,stub){
   location:{search},matchMedia:()=>({matches:true}),$:id=>els[id],esc:s=>String(s),src:k=>k,toast:t=>calls.push({toast:t}),track:(n,p)=>calls.push({track:n,p}),stash(){},keep(){},analyze(){},
   closeSheet(){els.sheet.classList.remove('open');els.sheetBody.classList.remove('full')},nBar:()=>5,jpegOf:async()=>'x',
   LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap','ch-napblk'],TABLES:['tb-oak','tb-knight','tb-round','tb-x'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee','pouf','bed'],
-  STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{},cloth:false}},
+  STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{sofa:true,hibar:true,arm:true,coffee:true},cloth:false}},
   COLORS:{white:1},S:{scr:'home',guests:30,photo:null,pick:{},add:{},col:{},style:'',note:'',layout:''},
   fetch:async(u,o)=>{const body=JSON.parse(o.body);calls.push({u:u.split('/').pop(),finish:!!body.finish,by:(body.turns||[]).map(t=>t.by).join(','),answers:(body.answers||[]).length});const r=stub(body);return{ok:!!r,json:async()=>r}}};
  vm.createContext(ctx);vm.runInContext(src+';this.CH=CH;this.answer=answer;this.openChat=openChat;',ctx);
@@ -489,7 +489,9 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(h.els.chat.innerHTML.includes('הבנתי שיש קייטרינג. איך הם מגישים?'),'"קייטרינג" is asked once more, in its own words');assert.equal(h.els.chat.innerHTML.split('איך מגישים את האוכל?').length-1,1,'and the plain food question is not asked right after it');assert.ok(h.ctx.S.event.food,'and then answered');
   h=await go('חינה',{place:'דלג'});
   assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נמשיך'),'"skip" gets a kind word');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
-  assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');}
+  assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');
+  h=await go('בר מצווה',{style:'דלג'});{const x=h.ctx.S.pick.x;assert.ok(!x.sofa&&!x.arm&&!x.coffee&&!x.hibar,'a skipped style adds no lounge corner: '+Object.keys(x).join(','))}
+  h=await go('בר מצווה',{style:'בוהו שיק'});{const x=h.ctx.S.pick.x;assert.ok(x.sofa&&x.arm&&x.coffee,'a style the customer picked keeps its lounge: '+Object.keys(x).join(','))}}
  ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask');
  // 6s. Extras the customer asked for in words are marked as theirs (S.xWish, sent to the engine as "asked"), so the list says "לפי מה שביקשתם"
  {const W=require(path.join(__dirname,'..','chat','words.js'));
