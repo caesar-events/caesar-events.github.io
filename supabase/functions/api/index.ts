@@ -63,16 +63,29 @@ let isNext = false;
 const MAIL_KEYS = new Set(["RESEND_API_KEY", "MAIL_FROM", "REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
 const env = (k: string) => (isNext && MAIL_KEYS.has(k) ? Deno.env.get(k + "_NEXT") : undefined) || Deno.env.get(k);
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const vizPaths = (viz: string, owner?: string) => (owner && UUID.test(owner) ? [`${owner}/${viz}.jpg`] : []).concat(`${viz}.jpg`);
+
 // What deliver.ts needs from Supabase.
 const deps: Deps = {
   env,
   fetch: (...a) => fetch(...a),
   log: async (orderId, r) => { await db.from("spec_deliveries").insert({ order_id: orderId, channel: r.channel, ok: r.ok, detail: r.detail.slice(0, 300) }); },
-  vizFile: async (viz) => {
-    const f = await db.storage.from("viz").download(viz + ".jpg");
-    return !f.error && f.data ? new Uint8Array(await f.data.arrayBuffer()) : null;
+  // Pictures live in the customer's folder (viz/<uid>/<viz>.jpg); pictures made before that are at viz/<viz>.jpg.
+  vizFile: async (viz, owner) => {
+    for (const p of vizPaths(viz, owner)) {
+      const f = await db.storage.from("viz").download(p);
+      if (!f.error && f.data) return new Uint8Array(await f.data.arrayBuffer());
+    }
+    return null;
   },
-  vizLink: async (viz) => (await db.storage.from("viz").createSignedUrl(viz + ".jpg", 60 * 60 * 24 * 30)).data?.signedUrl || "",
+  vizLink: async (viz, owner) => {
+    for (const p of vizPaths(viz, owner)) {
+      const u = (await db.storage.from("viz").createSignedUrl(p, 60 * 60 * 24 * 30)).data?.signedUrl;
+      if (u) return u;
+    }
+    return "";
+  },
   setCrmRef: async (orderId, ref) => { await db.from("orders").update({ crm_ref: ref }).eq("id", orderId); },
 };
 
@@ -88,7 +101,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: r.note || "",
     lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "",
-    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true },
+    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true }, userId: r.user_id,
   };
 }
 
@@ -244,7 +257,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified }, eventType, removed, assumptions, overMax,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified }, userId: uid, eventType, removed, assumptions, overMax,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database

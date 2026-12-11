@@ -98,4 +98,12 @@ await t('over 100 guests: subject, banner and crm flag', async()=>{
   assert.ok(!repEmail(spec,'').subject.startsWith('מעל'));
 });
 
+await t('the picture is asked for in the customer\'s folder', async()=>{
+  const seen:any[]=[]; const d:any=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok);
+  d.vizFile=async(v:string,o?:string)=>{seen.push(['file',v,o]);return new Uint8Array([1])}; d.vizLink=async(v:string,o?:string)=>{seen.push(['link',v,o]);return 'https://x/y.jpg'};
+  await deliver(d,{...spec,userId:'u-1'},['rep_mail']);
+  assert.deepEqual(seen,[['file','abc','u-1'],['link','abc','u-1']]);
+  assert.ok(calls[0].b.html.includes('https://x/y.jpg'));
+});
+
 console.log(`deliver: ${n} tests passed`);

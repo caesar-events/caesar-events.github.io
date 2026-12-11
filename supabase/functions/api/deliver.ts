@@ -21,6 +21,7 @@ export type Spec = {
   guests: number; date: string; address: string; area: string; areaName: string;
   style: string | null; layout: string; note: string; lines: Line[]; viz: string;
   customer: { email: string; phone: string; verified?: boolean }; // verified: the customer proved the address is theirs
+  userId?: string;                                      // the customer's id: pictures are kept in viz/<userId>/
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
@@ -32,8 +33,8 @@ export interface Deps {
   env: (k: string) => string | undefined;
   fetch: typeof fetch;
   log: (orderId: string, r: Result) => Promise<void>;
-  vizFile: (viz: string) => Promise<Uint8Array | null>;
-  vizLink: (viz: string) => Promise<string>;
+  vizFile: (viz: string, owner?: string) => Promise<Uint8Array | null>; // owner: the customer's id, whose folder holds the picture
+  vizLink: (viz: string, owner?: string) => Promise<string>;
   setCrmRef: (orderId: string, ref: string) => Promise<void>;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -178,9 +179,9 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
   let attachments: Record<string, string>[] = [], picture = "";
   if (s.viz && (want("rep_mail") || want("customer_mail"))) {
     try {
-      const f = await d.vizFile(s.viz);
+      const f = await d.vizFile(s.viz, s.userId);
       if (f) attachments = [{ filename: "caesar-event.jpg", content: b64(f) }];
-      picture = await d.vizLink(s.viz);
+      picture = await d.vizLink(s.viz, s.userId);
     } catch { /* the mail goes without the picture */ }
   }
   const reps = repList(d.env("REP_EMAIL"));
