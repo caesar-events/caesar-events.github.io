@@ -3,6 +3,7 @@
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { vizPaths } from "./viz.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -93,7 +94,10 @@ Deno.serve(async (req: Request) => {
       const out = [];
       for (const x of o.data || []) {
         let picture = "";
-        if (x.visualization_url) picture = (await db.storage.from("viz").createSignedUrl(x.visualization_url + ".jpg", 3600)).data?.signedUrl || "";
+        for (const path of vizPaths(x.visualization_url, x.user_id, x.created_at)) {
+          picture = (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "";
+          if (picture) break;
+        }
         out.push({ ...x, picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined });
       }
       return json({ ok: true, orders: out });
