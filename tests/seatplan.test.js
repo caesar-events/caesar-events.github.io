@@ -110,4 +110,24 @@ t('the note on table numbers is a line of its own, never split with its last wor
   const rb = S.svg(bar, { guests: 40, layout: 'bar' });
   if (rb.plan.bar) assert.ok(!rb.svg.includes('כמה יושבים בו'), 'a standing event has no numbers on tables');
 });
+t('bars: a bar table the style picked is not counted as a drinks bar; the label has the spec\'s counts', () => {
+  // the UX finding (round 6 and 7): a Milano bar table from the style (rule "want") was drawn and counted as a third bar
+  for (const [kind, extra] of [['bat_mitzvah', {}], ['holiday', { holiday: 'hanukkah', season: 'winter', setting: 'indoor', food: 'served' }], ['brit', { time: 'day' }]]) {
+    const o = E.compute({ guests: 40, event: ev(kind, Object.assign({ style: 'יווני', layout: 'rows' }, extra)), table: 'tb-oval', chair: 'ch-nap', want: ['hibar', 'bar'], mine: [] });
+    const r = S.svg(o, { guests: 40, layout: 'rows' });
+    clean(r.svg);
+    const drinks = o.lines.filter(l => /^bar(-|$)/.test(l.id)).reduce((a, l) => a + l.qty, 0);
+    const tables = o.lines.filter(l => l.id === 'hibar' || /^bartable-/.test(l.id)).reduce((a, l) => a + l.qty, 0);
+    assert.ok(drinks > 0 && tables > 0, kind + ': the case has both');
+    assert.equal(r.plan.bars, drinks, kind + ': drinks bars as on the list');
+    assert.equal(count(r.svg, 'r'), drinks, kind + ': one drawn bar per drinks bar');
+    assert.ok(r.svg.includes(`>${S.barsLabel(r.plan)}<`), kind + ': the label is drawn');
+  }
+  assert.equal(S.barsLabel({ bars: 2, hibar: 1, bar: false }), '2 ברים, שולחן בר 1');
+  assert.equal(S.barsLabel({ bars: 1, hibar: 3, bar: false }), 'בר 1, 3 שולחנות בר');
+  assert.equal(S.barsLabel({ bars: 2, hibar: 6, bar: true }), '2 ברים', 'a standing event draws its bar tables on the floor');
+  // a seated event with bar tables and no drinks bar names them under the diagram, so nothing on the list is hidden
+  const nb = S.build({ lines: [{ id: 'tb-oak', qty: 3, rule: 'per_table.tb-oak' }, { id: 'ch-byron', qty: 25, rule: 'spare_pct' }, { id: 'hibar', qty: 2, rule: 'want', group: 'bar', name: 'שולחן בר מילאנו' }], seated: 24 }, { guests: 24 });
+  assert.equal(nb.bars, 0); assert.ok(nb.rest.includes('שולחן בר מילאנו 2'));
+});
 console.log(`${n} seating diagram tests passed`);
