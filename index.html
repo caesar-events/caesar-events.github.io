@@ -948,7 +948,7 @@ async function realistic(again){ // again: the customer asked for another take o
     const body=await vizBody(job),sig=[S.photo||'sample',S.guests,S.layout||''].join('|');
     if(!again&&VZ.img&&VZ.id&&VZ.sig===sig)body.prev=VZ.id; // a small change to the same event: the picture on screen is updated, not composed again
     S.job=job;S.jobKey=key;stash();sent=true;
-    const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();
+    const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout?AbortSignal.timeout(170000):undefined}),d=await r.json(); // a hung request is dropped and the picture is picked up from the server instead
     S.job='';
     if(r.status===429)VZ.err='הגענו למכסת ההדמיות להיום. נסו שוב מחר.';
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
@@ -979,7 +979,7 @@ async function saveViz(){ // hand the picture to the phone's share sheet (save t
 function shot(mode){ // 'empty' | 'full' | 'toggle'
   if(mode==='toggle'&&VZ.on){ // with an image engine connected the event picture is the only view: no paste-up
     const cur=vizShown(),has=!!VZ.img;
-    const wait=VZ.busy?`<div class="vwait" role="status"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><small>בדרך כלל עד חצי דקה, באירוע גדול קצת יותר</small></div>`:'';
+    const wait=VZ.busy?`<div class="vwait" role="status"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><small>בדרך כלל עד חצי דקה, באירוע גדול קצת יותר. אפשר להמשיך לשליחה בינתיים</small></div>`:'';
     const act=VZ.busy?'<div class="vact"><button class="vb vzb" disabled>עוד רגע…</button></div>':has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור תמונה</button><button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>הדמיה נוספת</button></div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?'לעדכן את ההדמיה':'צור הדמיה לאירוע'}</button></div>`;
     return has?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">${cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${act}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לצילום המקום</button></div>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot">${baseImg()}${wait}${!VZ.busy&&VZ.err?`<div class="vwait" role="alert"><b>ההדמיה לא נוצרה</b><small>${VZ.err}</small></div>`:''}</div>${VZ.err&&!VZ.busy?'<div class="vact"><button class="vb vzb go" onclick="realistic()">לנסות שוב</button></div>':act}`;
   }
@@ -1371,6 +1371,11 @@ async function placeOrder(){
   if(addr.length<5)return fail('חסרה כתובת לאירוע. כתבו רחוב, מספר ויישוב.','addr');
   if(!S.date)return fail('חסר תאריך לאירוע.','date');
   if(S.date<today())return fail('התאריך כבר עבר. בחרו תאריך מהיום והלאה.','date');
+  if(LIVE&&VZ.busy){ // the picture is still being made: wait for it up to 25 seconds so it goes with the spec, never longer
+    S.busy=true;toast('מצרפים את ההדמיה למפרט, עוד רגע…');const t0=Date.now();
+    while(VZ.busy&&Date.now()-t0<25000)await new Promise(r=>setTimeout(r,500));
+    S.busy=false;if(S.scr!=='checkout')return;
+  }
   const c=pictured(),p=S.pick,[y,m,d]=S.date.split('-'),nx=new Date(+y,+m-1,+d+1);
   S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]} שולחנות, ${c[p.chair]} כיסאות${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות סידור':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
