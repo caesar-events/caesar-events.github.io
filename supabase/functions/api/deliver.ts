@@ -211,7 +211,7 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area, s.repeat ? "לקוח חוזר" : ""].filter(Boolean).join(" · ");
   const dt = detailsText(s.details);
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
-  const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;padding-right:10px">קיסר אירועים · מפרט מהאפליקציה</span></p>
+  const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;margin-right:10px;padding-right:10px;border-right:1px solid #D3CEC5">קיסר אירועים · מפרט מהאפליקציה</span></p>
 ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
@@ -232,7 +232,7 @@ ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף
 
 export function customerEmail(s: Spec, picture: string) {
   const subject = `${s.test ? TEST_TAG : ""}המפרט שלכם לאירוע · בקשה ${s.no}`;
-  const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;padding-right:10px">קיסר אירועים</span></p>
+  const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;margin-right:10px;padding-right:10px;border-right:1px solid #D3CEC5">קיסר אירועים</span></p>
 <h1 style="font-size:24px;margin:0 0 12px">המפרט שלכם אצלנו</h1>
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
 ${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד ומצורפת גם כקובץ. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ""}
@@ -241,7 +241,7 @@ ${table(itemRows(customerLines(s.lines), false))}
 ${removedHtml(s, "מה שהורדנו לבקשתכם")}
 ${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px">${esc(s.note)}</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">פרטי האירוע</h2>
-<p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>
 <p style="margin:0 0 18px">נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${esc(s.customer.phone)}.</p>
 <p style="margin:0;color:#6B6863;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.</p>`);
   return { subject, html };

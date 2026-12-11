@@ -149,15 +149,16 @@
 h1{font-size:26px;font-weight:800;margin:14px 0 14px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;background:#F3ECE2;border-radius:14px;padding:14px 18px;margin:0 0 18px}
 .f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E6E2DB;padding:4px 0}.f span{color:#6B6863}
-img{width:100%;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
+img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #E6E2DB;vertical-align:top}
 th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:left;white-space:nowrap;padding-inline-start:16px}.r{color:#6B6863;font-size:13px}
 .b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
 h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
 .p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
-@media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}.f{grid-template-columns:1fr;gap:0;padding:10px 14px}td.q{padding-inline-start:10px}}
+@media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
+@media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
 @page{size:A4;margin:14mm 12mm}
-@media print{body{padding:0;max-width:none;font-size:12pt}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}button{display:none}tr{break-inside:avoid;page-break-inside:avoid}tr:has(th){break-after:avoid;page-break-after:avoid}h2{break-after:avoid;page-break-after:avoid}img{max-height:9cm;width:auto;max-width:100%;margin-inline:auto;break-inside:avoid}.f{break-inside:avoid}}
+@media print{body{padding:0;max-width:none;font-size:12pt}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}button{display:none}tr{break-inside:avoid;page-break-inside:avoid}tr:has(th){break-after:avoid;page-break-after:avoid}h2{break-after:avoid;page-break-after:avoid}img{max-height:9cm;width:auto;object-fit:contain;max-width:100%;margin-inline:auto;break-inside:avoid}.f{break-inside:avoid}}
 </style></head><body>
 <p class="k"><b>CAESAR</b><span>קיסר אירועים</span></p><h1>המפרט לאירוע שלכם</h1>
 <div class="f">${facts}</div>
