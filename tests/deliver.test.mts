@@ -222,14 +222,6 @@ await t('holiday: the chat\'s holiday name shows with the event kind in the subj
   assert.equal(kindText({eventType:'יום הולדת'}),'יום הולדת');
 });
 
-await t('customer name: optional, on top of the rep email and in the crm', async()=>{
-  const s3={...spec,customer:{...spec.customer,name:'דנה <b>'}};
-  const m=repEmail(s3,'');
-  assert.ok(m.html.includes('לחזור לדנה &lt;b&gt;:') && m.html.includes('שם: דנה &lt;b&gt;'));
-  assert.equal(crmPayload(s3).customer.name,'דנה <b>'); assert.equal(crmPayload(spec).customer.name,null);
-  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:') && !repEmail(spec,'').html.includes('שם: '));
-});
-
 await t('test server: subjects and the rep email say it is a test, the CRM payload says test, and only allowed addresses get mail', async()=>{
   const s={...spec,test:true};
   assert.ok(repEmail(s,'').subject.startsWith('[בדיקה] ') && repEmail(s,'').html.includes('בדיקה בלבד'));
@@ -272,6 +264,14 @@ await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and
   await deliver(d,s,['rep_mail']);
   const sentJson=JSON.parse(Buffer.from(calls[0].b.attachments.at(-1).content,'base64').toString());
   assert.equal(sentJson.event.days_until,13);
+});
+
+await t('customer name: optional, on top of the rep email and in the crm', async()=>{
+  const s3={...spec,customer:{...spec.customer,name:'דנה <b>'}};
+  const m=repEmail(s3,'');
+  assert.ok(m.html.includes('לחזור לדנה &lt;b&gt;:') && m.html.includes('שם: דנה &lt;b&gt;'));
+  assert.equal(crmPayload(s3).customer.name,'דנה <b>'); assert.equal(crmPayload(spec).customer.name,null);
+  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:') && !repEmail(spec,'').html.includes('שם: '));
 });
 
 console.log(`deliver: ${n} tests passed`);
