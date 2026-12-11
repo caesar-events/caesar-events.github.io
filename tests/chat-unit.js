@@ -153,6 +153,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    await h.ctx.answer('שולחנות רגילים');await idle(h);await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
    const ev=plain(h.ctx.S.event);
    assert.deepEqual([ev.kind,ev.holiday,ev.holiday_name,ev.kind_name,ev.season],['holiday',id,name,name?'חג ('+name+')':'חג',season],'S.event for '+kind+' / '+pick);
+   assert.ok(ev.holiday_name.length<=40&&ev.kind_name.length<=60,'holiday_name fits the order server limit (40)');
    const turns=h.calls.filter(x=>x.u==='advise-next');assert.ok(turns.every(x=>!x.by.split(',').slice(0,asked?6:5).includes('ai')),'the holiday question goes to the server as the app\'s');
    if(hasEng){const S=h.ctx.S,o=E.compute({guests:S.guests,event:Object.assign({},S.event,{layout:'rows',style:S.style}),table:S.pick.table,chair:S.pick.chair,cloth:false,tableware:'ask',off:[],want:[]});
     assert.equal(o.event_type,'holiday','engine reads the holiday as a holiday');
@@ -160,6 +161,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
     const doc=SP.documentHTML({guests:S.guests,...SP.fromEngine(o,{guests:S.guests,seats:8,picked:[S.pick.table,S.pick.chair]}),eventType:ev.kind_name,...plain(vm.runInContext('eventFacts',h.ctx)(S.event))});
     assert.ok(doc.includes('<span>סוג האירוע</span><b>'+ev.kind_name+'</b>'),'spec names the holiday for '+kind);}
   }
+  {const h0=run('?live=1&chatfn=advise-next',stub);for(const x of vm.runInContext('HOLIDAYS',h0.ctx))assert.ok(x.n.length<=40,'every holiday name fits 40 characters: '+x.n);}
   ok('which holiday');}
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
