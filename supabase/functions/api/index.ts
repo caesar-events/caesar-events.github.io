@@ -136,6 +136,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
 // Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
 // go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
 async function sendStuck(exceptId: string) {
+  if (isNext) return; // the test server never re-sends real customers' specs
   if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return;
   const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
   const tried = await db.from("spec_deliveries").select("order_id,ok").eq("channel", "rep_mail").gte("at", since).limit(500);
