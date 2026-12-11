@@ -37,8 +37,9 @@
     // what the customer chose: the table and chair on screen, and the extras they tapped themselves (input.mine).
     // Extras the style or the AI turned on are shown on screen too, but count as added by us, not as the customer's pick.
     const mine = Array.isArray(input.mine) ? new Set(input.mine) : null;
-    // the extras the customer's own words asked for in the chat's wish answer (input.asked): added for them, so the reason says so
-    const asked = new Set(Array.isArray(input.asked) ? input.asked : []);
+    // the extras the customer's own words asked for in the chat's wish answer (input.wished, from the chat's S.xWish): the reason says so,
+    // and like a tap of their own, a comfort piece they asked for in words stays even when its rule's time or place doesn't fit
+    const wished = new Set(Array.isArray(input.wished) ? input.wished : []);
     const ownPick = id => !mine || mine.has(id);
     const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(ownPick)));
 
@@ -136,8 +137,8 @@
     // an extra the style or the AI turned on says so, and shows under what we added
     // a comfort piece the style brings (umbrella, heater, fan) keeps its own rule's when: no umbrella at an evening or indoor event (UX round 7)
     const comfortRule = id => ['umb', 'heater', 'fan'].includes(id.split('-')[0]) ? rt[id.split('-')[0]] : null;
-    const fitsEvent = id => ownPick(id) || !comfortRule(id) || matches(comfortRule(id).when, ev);
-    for (const id of want) if (!lines.some(l => l.id === id) && fitsEvent(id)) add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי הסגנון שבחרתם', 'want');
+    const fitsEvent = id => ownPick(id) || wished.has(id) || !comfortRule(id) || matches(comfortRule(id).when, ev);
+    for (const id of want) if (!lines.some(l => l.id === id) && fitsEvent(id)) add(id, 1, ownPick(id) ? 'בחרתם' : wished.has(id) ? 'לפי מה שביקשתם' : 'לפי הסגנון שבחרתם', 'want');
 
     // 5. tablecloths
     if (tables > 0) {
