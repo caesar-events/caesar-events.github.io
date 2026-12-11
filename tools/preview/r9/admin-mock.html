@@ -2,10 +2,10 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דף הניהול בטלפון 375 עם נתוני דוגמה</title>
 <style>body{font-family:Heebo,Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block}p{font-size:13px;margin:0 0 6px}</style></head>
 <body>
-<p>דף הניהול ברוחב 375 עם נתוני דוגמה בלבד. שום דבר לא נשלח לשרת. ?ref=commit&amp;tab=0..3&amp;gate=1&amp;empty=1</p>
+<p>דף הניהול (ברירת מחדל 375, אפשר w=768 או w=1280) עם נתוני דוגמה בלבד. שום דבר לא נשלח לשרת. ?ref=commit&amp;tab=0..3&amp;gate=1&amp;empty=1</p>
 <iframe id="f" width="375" height="812" title="ניהול"></iframe>
 <script>
-const q=new URLSearchParams(location.search),ref=q.get('ref')||'integration',tab=+(q.get('tab')||0),gate=q.get('gate')==='1';
+const q=new URLSearchParams(location.search);{const w=q.get("w"),h=q.get("h"),F=document.getElementById("f");if(w)F.width=w;if(h)F.height=h}const ref=q.get('ref')||'integration',tab=+(q.get('tab')||0),gate=q.get('gate')==='1';
 const base=`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`;
 const stub=`<base href="${base}"><script>
 (()=>{const P=[['knight','שולחן אלון פראי רגלי אבירים','table','אלון פראי מבוקע, 2.2×1.0 מ׳, עד 10 סועדים',2.2,1,.76],['byron-q','כיסא ביירון מושב שמנת','chair','עץ כהה, גב קלוע ומושב מרופד',.5,.55,.9],['nap-b','כיסא נפוליאון שחור','chair','נפוליאון שחור עם כרית פשתן שחורה',.42,.45,.92],['bar','בר משקאות כפרי','extra','עץ כפרי, עמדת הגשה אחת',1.8,.6,1.05],['hibar','שולחן בר מילאנו עם 2 כיסאות בר','extra','שולחן עגול גבוה מאלון',.7,.7,1.1]].map(([k,n,kind,d,w,dp,h],i)=>({id:(i==4?'c-':'p-')+k,name:n,kind,description:d,width_m:w,depth_m:dp,height_m:h,active:i!=2,sprite_key:k}));
