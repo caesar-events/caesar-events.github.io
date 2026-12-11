@@ -309,7 +309,7 @@ function pick(): VisualizationProvider {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method === "GET") return json({ provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true });
+  if (req.method === "GET") return json({ provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -321,6 +321,9 @@ Deno.serve(async (req: Request) => {
   const uid = await whoIs(b?.ticket);
   if (!uid) return json({ error: "join first" }, 401);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
+  // NEXT: only a customer who proved their email address with the code gets pictures (a ticket from before email codes: sign up again).
+  const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
+  if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401);
   // NEXT: every stored picture lives in the customer's own folder, so one customer can neither read nor overwrite another's.
   const own = (id: string) => uid + "/" + id + ".jpg";
   const stored = async (id: string, tries = 1): Promise<Pic | null> => {

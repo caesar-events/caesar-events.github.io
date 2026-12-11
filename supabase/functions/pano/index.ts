@@ -45,7 +45,7 @@ const PROMPT = [
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
-  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, slot_claimed_first: true });
+  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);
   let b: Record<string, unknown>;
@@ -54,6 +54,9 @@ Deno.serve(async (req: Request) => {
   if (!uid) return json({ error: "join first" }, 401);
   if (typeof b.source !== "string" || !UUID.test(b.source)) return json({ error: "source" }, 400);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
+  // NEXT: only a customer who proved their email address with the code gets pictures (a ticket from before email codes: sign up again).
+  const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
+  if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401);
   const who = "user:" + uid;
   const own = (name: string) => uid + "/" + name;
 
