@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 
 // Questionnaire for the Caesar Events brief. The link carries a secret key; only its hash is stored.
 // POST {k}                       -> {answers, files, done}
