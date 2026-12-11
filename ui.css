@@ -1,0 +1,276 @@
+/* =====================================================================
+   Caesar Events app: design system (UI design team)
+   One place for colours, type, spacing, radii, shadows and the shared
+   components. Loaded after the inline <style> in index.html, so it wins
+   over the older layered theme rules without touching them.
+
+   Taken from caesarevents.com: page #F6F6F6, gold buttons #B18E66,
+   sand #DED7C7, near-black ink, Heebo for Hebrew text, 20px rounded photos.
+   Gold buttons carry dark text (not white) so the label passes contrast.
+
+   Other teams: use the tokens (var(--…)) and the component classes below
+   rather than new colours. A busy button: add aria-busy="true".
+   ===================================================================== */
+
+:root{
+  /* brand */
+  --c-gold:#B18E66;        /* buttons, selection, the one accent */
+  --c-gold-press:#A07D56;  /* pressed gold */
+  --c-gold-deep:#86673F;   /* gold text on light backgrounds (5:1) */
+  --c-gold-light:#E0C39C;  /* gold text on dark backgrounds */
+  --c-gold-soft:#F3ECE2;   /* selected backgrounds, quiet chips */
+  --c-sand:#DED7C7;
+  --c-ink:#1F1F1F;
+  --c-on-gold:#1E1710;
+  --c-page:#F6F6F6;
+  --c-paper:#FFFFFF;
+  --c-mute:#6B6863;        /* secondary text, 4.9:1 on the page */
+  --c-line:#E6E2DB;
+  --c-line-strong:#D3CEC5;
+  --c-ok:#2E7D57;
+  --c-warn:#B3452C;
+  --c-scrim:rgba(20,19,21,.5);
+
+  /* type */
+  --font-ui:"Heebo","Rubik",Arial,sans-serif;
+  --t-xs:12.5px; --t-sm:14px; --t-md:15.5px; --t-lg:17px; --t-xl:20px; --t-2xl:26px; --t-3xl:32px;
+  --w-reg:400; --w-med:500; --w-semi:600; --w-bold:700; --w-black:800;
+
+  /* space, size, shape */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-8:32px;
+  --h-control:52px; --h-touch:44px;
+  --r-sm:12px; --r-md:16px; --r-lg:20px; --r-xl:28px; --r-pill:999px;
+  --sh-card:0 0 0 1px rgba(31,31,31,.05),0 1px 2px rgba(31,31,31,.05);
+  --sh-float:0 14px 32px -14px rgba(31,31,31,.5);
+  --sh-gold:0 10px 24px -12px rgba(134,103,63,.75);
+  --ring:0 0 0 3px rgba(177,142,102,.35);
+  --ease:cubic-bezier(.2,.8,.2,1);
+
+  /* the names the app already uses, pointed at the tokens */
+  --stage:var(--c-sand); --bg:var(--c-page); --paper:var(--c-paper); --ink:var(--c-ink);
+  --mute:var(--c-mute); --line:var(--c-line);
+  --accent:var(--c-gold); --accent-ink:var(--c-gold-deep); --accent-soft:var(--c-gold-soft); --on-accent:var(--c-on-gold);
+  --ok:var(--c-ok); --warn:var(--c-warn);
+  --font:var(--font-ui);
+}
+
+/* ---------- base ---------- */
+body{font-family:var(--font-ui);font-size:var(--t-md);line-height:1.5;color:var(--c-ink);background:var(--c-page)}
+.phone,.scr,.stick{background:var(--c-page)}
+:focus-visible{outline:3px solid var(--c-gold-deep);outline-offset:2px}
+::selection{background:var(--c-gold-soft)}
+
+/* ---------- type ---------- */
+h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spacing:-.015em;margin:var(--s-2) 0 var(--s-2)}
+.head h2{font-size:var(--t-3xl)}
+.sub{font-size:var(--t-md);color:var(--c-mute);margin:0 0 var(--s-5);line-height:1.5}
+.head p,.cap,.demonote,.vnote,.m3n{color:var(--c-mute)}
+.cap,.demonote{font-size:var(--t-xs);line-height:1.5}
+.lbl{font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--c-ink);margin:var(--s-6) 2px var(--s-2)}
+.cat{font-size:var(--t-xl);font-weight:var(--w-black);margin:var(--s-8) 0 var(--s-3);gap:var(--s-2)}
+.cat small{font-size:var(--t-xs);font-weight:var(--w-med);color:var(--c-mute)}
+.cat span::before{width:4px;border-radius:4px;background:var(--c-gold)}
+.brand{font-weight:var(--w-black);font-size:var(--t-lg);letter-spacing:0}
+.brand i{color:var(--c-gold-deep)}
+.pill{background:var(--c-paper);color:var(--c-mute);box-shadow:var(--sh-card);font-weight:var(--w-semi)}
+.top{padding:var(--s-4) 22px var(--s-1)}
+
+/* ---------- buttons ----------
+   primary   .btn, .vb.go, .arb, .cin .snd, .knob  gold, dark label
+   secondary .btn.dark, .vb                         ink, white label
+   outline   .vb.alt, .alt .lnk, .b3d               white with a hairline
+   text      .lnk                                   quiet, underlined   */
+.btn,.vb,.arb{min-height:var(--h-control);border:0;border-radius:var(--r-pill);font-family:inherit;font-weight:var(--w-bold);font-size:16.5px;letter-spacing:0;
+  display:flex;align-items:center;justify-content:center;gap:var(--s-2);padding:0 var(--s-6);
+  transition:transform .12s var(--ease),background-color .15s,box-shadow .15s,opacity .15s}
+.btn{width:100%;background:var(--c-gold);color:var(--c-on-gold);box-shadow:var(--sh-gold)}
+.btn:active{background:var(--c-gold-press);transform:scale(.98)}
+.btn.dark,.vb{background:var(--c-ink);color:#fff;box-shadow:var(--sh-float)}
+.btn.dark:active,.vb:active{background:#000;transform:scale(.98)}
+.btn.sm{width:auto;min-height:var(--h-touch);padding:0 var(--s-5);font-size:var(--t-md)}
+.vb.go,.vzb.go,.arb{background:var(--c-gold);color:var(--c-on-gold);box-shadow:var(--sh-gold)}
+.vb.alt,.alt .lnk,.b3d{background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);border-radius:var(--r-pill);font-weight:var(--w-semi)}
+.vb.alt:active,.alt .lnk:active,.b3d:active{background:var(--c-gold-soft)}
+.btn:disabled,.vb:disabled,.btn[aria-disabled="true"]{opacity:.4;box-shadow:none;transform:none}
+.lnk{color:var(--c-mute);font-weight:var(--w-med);font-size:var(--t-sm);text-decoration:underline;text-decoration-color:var(--c-line-strong);text-underline-offset:4px;min-height:var(--h-touch)}
+.lnk:active{color:var(--c-ink)}
+.alt .lnk{text-decoration:none;min-height:var(--h-control);font-size:var(--t-md)}
+.stack{gap:var(--s-1)}
+.backb,.cx{width:var(--h-touch);height:var(--h-touch);background:var(--c-paper);box-shadow:var(--sh-card);color:var(--c-ink)}
+
+/* busy state for any button: <button class="btn" aria-busy="true"> */
+.btn[aria-busy="true"],.vb[aria-busy="true"],.chipb[aria-busy="true"]{position:relative;color:transparent!important;pointer-events:none}
+.btn[aria-busy="true"]::after,.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;
+  border:2.5px solid currentColor;border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent;animation:ui-spin .7s linear infinite}
+.btn.dark[aria-busy="true"]::after,.vb[aria-busy="true"]::after{border-color:#fff #fff #fff transparent}
+@keyframes ui-spin{to{transform:rotate(360deg)}}
+
+/* ---------- chips ---------- */
+.chipb{min-height:var(--h-touch);padding:0 var(--s-4);border-radius:var(--r-pill);background:var(--c-paper);color:var(--c-ink);
+  box-shadow:inset 0 0 0 1.5px var(--c-line);font-weight:var(--w-semi);font-size:var(--t-sm)}
+.chipb b{color:var(--c-gold-deep);font-weight:var(--w-black)}
+.chipb:active{background:var(--c-gold-soft)}
+.chipb.ghost{background:none;box-shadow:none;color:var(--c-mute);text-decoration:underline;text-decoration-color:var(--c-line-strong);text-underline-offset:4px}
+.chipb[aria-pressed="true"],.styc .chipb[aria-pressed=true]{background:var(--c-gold);color:var(--c-on-gold);box-shadow:none}
+.full .styc .chipb{box-shadow:inset 0 0 0 1.5px var(--c-gold);background:var(--c-paper)}
+.chipsrow{gap:var(--s-2);margin:var(--s-3) 0 var(--s-1)}
+
+/* ---------- cards ---------- */
+.list,.rows,.f,.inc,.totals,.recap,.layc,.pays{background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card)}
+.f,.inc,.totals{padding:var(--s-4)}
+.list{padding:2px var(--s-4)}
+.rows{padding:2px var(--s-4)}
+.recap{padding:var(--s-1) var(--s-4)}
+.advc{background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:var(--s-3) var(--s-4)}
+.advc:active{transform:scale(.99);background:var(--c-gold-soft)}
+.cav{background:var(--c-gold);color:var(--c-on-gold);font-weight:var(--w-black)}
+.tile{background:var(--c-paper);color:var(--c-gold-deep);border-radius:var(--r-xl);box-shadow:inset 0 0 0 2px var(--c-gold-soft),var(--sh-card)}
+.tile:active{background:var(--c-gold-soft)}
+.tile b{font-weight:var(--w-bold)}
+
+/* product cards in a sideways rail */
+.rail .it,.duo .it{background:var(--c-paper);border-radius:var(--r-lg);border:2px solid transparent;box-shadow:var(--sh-card);padding:var(--s-2) var(--s-2) var(--s-3)}
+.rail .it.on,.duo .it.on{border-color:var(--c-gold);box-shadow:0 0 0 4px var(--c-gold-soft)}
+.rail .itm img,.duo .itm img{border-radius:var(--r-md);background:var(--c-page)}
+.itm b{font-weight:var(--w-bold);font-size:var(--t-md)}
+.itm small{color:var(--c-mute);font-size:var(--t-xs)}
+.itm .pr{color:var(--c-gold-deep);font-weight:var(--w-semi)}
+.itm .pr i{color:var(--c-mute)}
+.itm img,.itm .gl,.row img,.row .gl{background:var(--c-page);border-radius:var(--r-sm)}
+.list .itm img,.list .itm .gl{border-radius:var(--r-md)}
+.it{border-bottom-color:var(--c-line)}
+.bdg{background:var(--c-ink);color:#fff;font-weight:var(--w-semi);border-radius:var(--r-pill)}
+
+/* the plus / tick on each product */
+.pk,.rail .pk,.duo .pk{width:var(--h-touch);height:var(--h-touch);border-radius:50%;background:var(--c-gold-soft);color:var(--c-gold-deep);font-weight:var(--w-semi)}
+.rail .pk,.duo .pk{background:var(--c-paper);box-shadow:0 6px 14px -6px rgba(31,31,31,.45)}
+.pk[aria-pressed="true"],.rail .pk[aria-pressed="true"],.duo .pk[aria-pressed="true"]{background:var(--c-gold);color:var(--c-on-gold)}
+
+/* colour swatches */
+.sw button[aria-checked=true]::after{box-shadow:0 0 0 2px var(--c-gold-deep)}
+
+/* checkout rows and tick boxes */
+.row{border-bottom-color:var(--c-line)}
+.row .nm{font-weight:var(--w-semi)}
+.addon{background:var(--c-paper);border-radius:var(--r-md);box-shadow:var(--sh-card)}
+.addon[aria-pressed="true"]{border-color:var(--c-gold);background:var(--c-gold-soft)}
+.addon .box{border-color:var(--c-line-strong)}
+.addon[aria-pressed="true"] .box{background:var(--c-gold);border-color:var(--c-gold)}
+
+/* ---------- fields ---------- */
+.f label,.sty label{font-size:var(--t-sm);font-weight:var(--w-semi);color:var(--c-ink)}
+.f input,.f select,.f textarea,select,.sty input,.cin input{min-height:var(--h-control);border-radius:14px;border:1.5px solid transparent;background:var(--c-page);
+  padding:0 14px;transition:border-color .15s,box-shadow .15s,background-color .15s}
+.f textarea{padding:14px;min-height:88px}
+.f input:focus,.f select:focus,.f textarea:focus,select:focus,.sty input:focus,.cin input:focus{outline:none;border-color:var(--c-gold);background:var(--c-paper);box-shadow:var(--ring)}
+.f input::placeholder,.f textarea::placeholder,.cin input::placeholder,.sty input::placeholder{color:#9A968F}
+.err{color:var(--c-warn);font-weight:var(--w-semi)}
+
+/* ---------- guests ---------- */
+.count b{font-weight:var(--w-black);letter-spacing:-.03em}
+.count button{background:var(--c-paper);box-shadow:var(--sh-card);color:var(--c-ink)}
+.gsub{color:var(--c-mute)}
+.slide input::-webkit-slider-runnable-track{background:var(--c-line-strong)}
+.slide input::-moz-range-track{background:var(--c-line-strong)}
+.slide input::-webkit-slider-thumb{background:var(--c-gold)}
+.slide input::-moz-range-thumb{background:var(--c-gold)}
+
+/* ---------- the picture ---------- */
+.shot{border-radius:var(--r-lg);box-shadow:0 18px 40px -24px rgba(31,31,31,.6)}
+.ba,.vtag{background:rgba(20,19,21,.72);font-weight:var(--w-semi)}
+.mvb[aria-pressed="true"]{background:var(--c-gold);color:var(--c-on-gold)}
+
+/* ---------- bottom bars ---------- */
+.cartbar{background:var(--c-ink);border-radius:var(--r-lg);min-height:58px;box-shadow:var(--sh-float);font-weight:var(--w-bold)}
+.cartbar .n{background:var(--c-gold);color:var(--c-on-gold);font-weight:var(--w-bold)}
+.cartbar b{color:var(--c-gold-light)}
+.bar{background:rgba(246,246,246,.94);border-top-color:var(--c-line)}
+.swipe{background:var(--c-ink)}
+.swipe::before{background:var(--c-gold)}
+.knob{background:var(--c-gold);color:var(--c-on-gold)}
+
+/* ---------- sheet, chat, toast ---------- */
+.sheet.open{background:var(--c-scrim)}
+.sheet>div{border-radius:var(--r-xl) var(--r-xl) 0 0;background:var(--c-paper)}
+.sheet .big{background:var(--c-page);border-radius:var(--r-lg)}
+.sheet h4{font-weight:var(--w-black)}
+.grab::before{background:var(--c-line-strong)}
+.chead{border-bottom-color:var(--c-line)}
+.cb{background:var(--c-page);color:var(--c-ink)}
+.cb.me,#sheetBody .cb.me{background:var(--c-gold);color:var(--c-on-gold)}
+.cin .snd{background:var(--c-gold);color:var(--c-on-gold)}
+.full .cin input{background:var(--c-page);box-shadow:none}
+.toast{background:var(--c-ink);border-radius:14px;font-weight:var(--w-med);box-shadow:var(--sh-float)}
+
+/* ---------- waiting states: one spinner, one bar, one colour ---------- */
+.prog li.on::before{border-color:var(--c-gold);border-top-color:transparent}
+.prog li.done::before{background:var(--c-gold);border-color:var(--c-gold)}
+.cb.dots i{background:var(--c-gold-deep)}
+.vwait i::after{background:var(--c-gold-light)}
+.scanline{background:linear-gradient(180deg,transparent 46%,rgba(177,142,102,.7) 50%,transparent 54%)}
+.trk i.d,.trk i.a::after{background:var(--c-gold)}
+/* placeholder block for anything still loading: <div class="skel"></div> */
+.skel{border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite;min-height:1em}
+@keyframes ui-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+
+/* ---------- confirmation ---------- */
+.tick{background:var(--c-gold);box-shadow:0 0 0 8px var(--c-gold-soft)}
+.tick svg{stroke:var(--c-on-gold)}
+.next li.done::before,.next li.on::before{background:var(--c-gold)}
+.next li.on::before{box-shadow:0 0 0 4px var(--c-gold-soft)}
+
+/* ---------- opening page: warm charcoal and Caesar gold ---------- */
+.hero.dark,.hero.dark.plain{background:radial-gradient(120% 80% at 50% 45%,#2A2520 0,#1C1A1B 55%,#141315 100%)}
+.hero.dark h1{font-weight:var(--w-black);letter-spacing:-.02em}
+.hero.dark h1 em,.hin .brand i{color:var(--c-gold-light)}
+.say li::before{border-color:rgba(224,195,156,.6);color:var(--c-gold-light)}
+.cta,.hero.dark .cta{background:var(--c-gold);color:var(--c-on-gold);min-height:58px;font-size:var(--t-lg);box-shadow:0 14px 36px -10px rgba(177,142,102,.7),0 0 0 6px rgba(255,255,255,.08)}
+.cta:active{background:var(--c-gold-press)}
+
+/* ---------- spec page pieces (spec.js) ---------- */
+.rows .spec-badge,.tot .spec-badge{background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
+.rows .spec-opt{background:transparent;border:1px solid currentColor}
+.rows .spec-r{color:var(--c-mute)}
+.lnk.spec-dl{color:var(--c-gold-deep);text-decoration:none;font-weight:var(--w-semi);min-height:var(--h-touch)}
+
+/* phones: the browser's own scrollbar does not take width */
+.scr{scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+
+@media (prefers-reduced-motion:reduce){.skel,.btn[aria-busy="true"]::after{animation:none!important}}
+.cta{width:auto}
+.hin .fine{max-width:none;text-wrap:balance}
+.hin p{text-wrap:balance}
+
+/* ---------- step bar: how far along the customer is ---------- */
+.stepbar{display:flex;gap:4px;padding:0 22px var(--s-2)}
+.stepbar[hidden]{display:none}
+.stepbar i{flex:1;height:4px;border-radius:var(--r-pill);background:var(--c-line);transition:background .3s}
+.stepbar i.on{background:var(--c-gold)}
+.phone.home .stepbar{display:none}
+
+/* ---------- style choices with a picture ---------- */
+.styc.pics{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+.styc .chipb.stc,.full .styc .chipb.stc{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:8px 8px 10px;border-radius:var(--r-md);font-size:var(--t-sm)}
+.chipb.stc img{width:100%;height:clamp(64px,11vh,92px);object-fit:contain;border-radius:var(--r-sm);background:var(--c-page)}
+.chat{scrollbar-width:none}.chat::-webkit-scrollbar{display:none}
+.chipb.stc:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.stepbar i{transition:none}}
+
+/* ---------- Caesar logo at the top ----------
+   The logo is Caesar's own (from caesarevents.com), with its grey
+   background taken out so it sits on the light page. */
+.brand{display:flex;align-items:center;gap:var(--s-2)}
+.brand .logo{display:block;height:28px;width:auto}
+.brand i{font-size:var(--t-sm);font-weight:var(--w-bold);line-height:1.2;color:var(--c-gold-deep);padding-inline-start:var(--s-2);border-inline-start:1px solid var(--c-line-strong)}
+
+/* ---------- opening page: light, like caesarevents.com ---------- */
+.hero.dark,.hero.dark.plain{background:radial-gradient(130% 70% at 50% 0%,#FFFFFF 0,var(--c-page) 55%,#EDE7DB 100%)}
+.hero.dark .hin{color:var(--c-ink)}
+.hin .brand .logo{height:34px}
+.hin .brand i,.hero.dark h1 em{color:var(--c-gold-deep)}
+.say li{opacity:1}
+.say li::before{border-color:var(--c-gold);color:var(--c-gold-deep)}
+.hin p{opacity:1}
+.hero.dark .fine{color:var(--c-mute);opacity:1}
+.cta,.hero.dark .cta{box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
