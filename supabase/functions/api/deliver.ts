@@ -24,6 +24,7 @@ export type Spec = {
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
+  overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
 };
 export type Channel = "rep_mail" | "customer_mail" | "crm";
 export type Result = { channel: Channel; ok: boolean; detail: string };
@@ -57,7 +58,7 @@ export function crmPayload(s: Spec) {
     schema: "caesar-spec/1", source: "caesar-events-app",
     order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
     customer: { email: s.customer.email, phone: s.customer.phone },
-    event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, type: s.eventType || null, style: s.style, layout: s.layout || "rows", note: s.note },
+    event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, style: s.style, layout: s.layout || "rows", note: s.note },
     lines: s.lines.map((l) => ({
       id: l.id, name: l.name, qty: l.q, unit: l.unit || null, group: l.group || null, color: l.color || null, reason: l.reason || null,
       origin: l.origin === "auto" ? "auto" : "picked", optional: !!l.optional, rule: l.rule || null,
@@ -93,10 +94,11 @@ function removedHtml(s: Spec, title: string) {
 
 export function repEmail(s: Spec, picture: string) {
   const auto = s.lines.filter((l) => l.origin === "auto").length;
-  const subject = `מפרט חדש ${s.no} · ${s.guests} אורחים · ${dateText(s.date)}`;
+  const subject = `${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no} · ${s.guests} אורחים · ${dateText(s.date)}`;
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
   const html = wrap(`<p style="margin:0 0 6px;color:#8a6a45;font-weight:bold">קיסר אירועים · מפרט מהאפליקציה</p>
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
+${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
 <p style="margin:0 0 18px">מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#77736c;font-size:13px">אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>

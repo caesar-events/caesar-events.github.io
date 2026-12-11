@@ -24,7 +24,8 @@ const json = (body: unknown, status = 200) =>
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
 const SEATS = 8, PER_BAR_TABLE = 4, MAX_GUESTS = 100, MIN_GUESTS = 10;
-const MAX_QTY = 2000; // per engine line; the most any one item can reach for the largest event
+const MAX_QTY = 5000; // per engine line; tableware for 1000 guests (3 plates each plus spare) stays under it
+const ENGINE_MAX_GUESTS = 1000; // contract.md: the engine takes 1..1000; above MAX_GUESTS the spec still goes to a rep, marked
 const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "service", "textile", "tableware"]; // contract.md v1
 const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
 const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שולחנות בר", long: "שולחן אחד ארוך" };
@@ -121,7 +122,8 @@ async function order(b: Record<string, unknown>, source: string) {
   if (await tooMany(source)) return json({ error: "limit" }, 429);
   const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
   const guests = Math.round(Number(o.guests));
-  if (!(guests >= MIN_GUESTS && guests <= MAX_GUESTS)) return json({ error: "guests" }, 400);
+  if (!(guests >= MIN_GUESTS && guests <= (o.engine === 1 ? ENGINE_MAX_GUESTS : MAX_GUESTS))) return json({ error: "guests" }, 400);
+  const overMax = guests > MAX_GUESTS; // Caesar's own limit: such a request needs a rep, so the rep email says so first
   const area = text(o.area, 12);
   if (!(area in AREA_NAMES)) return json({ error: "area" }, 400);
   const address = text(o.address, 200), date = text(o.event_date, 10);
@@ -184,7 +186,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "";
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone }, eventType, removed, assumptions,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone }, eventType, removed, assumptions, overMax,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database

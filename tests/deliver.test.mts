@@ -28,3 +28,9 @@ const eng:any={...spec,eventType:'ברית',lines:[{id:'lounge',name:'פינת �
 await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},()=>({status:200,body:'{"id":"x"}'})),eng,['rep_mail','crm']);
 const rm=calls.find(c=>c.url.includes('resend')).b.html, cp=calls.find(c=>c.url.includes('crm')).b;
 console.log('engine', ['× 2 פינות','הצעה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע: ברית'].every(t=>rm.includes(t)), cp.lines[0].optional, cp.lines[0].unit, cp.assumptions.length, cp.removed[0].name, cp.event.type);
+
+// 6. over 100 guests: the rep email says so in the subject and on top, and the CRM gets over_max
+logs.length=0;calls.length=0;
+await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},()=>({status:200,body:'{"id":"x"}'})),{...eng,guests:180,overMax:true},['rep_mail','crm']);
+const om=calls.find(c=>c.url.includes('resend')).b, oc=calls.find(c=>c.url.includes('crm')).b;
+console.log('overmax', om.subject.startsWith('מעל 100 אורחים'), om.html.includes('אירוע של 180 אורחים'), oc.event.over_max, crmPayload(spec).event.over_max);
