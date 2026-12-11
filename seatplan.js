@@ -7,8 +7,9 @@
   'use strict';
   const V = root.CaesarViz || (typeof require === 'function' ? require('./viz.js') : null);
   // Caesar's look (ui.css): gold accent, sand, ink. Kept here as plain colors because the SVG also travels as a file.
-  const C = { paper: '#FFFFFF', table: '#F3ECE2', tableLine: '#86673F', chair: '#B18E66', ink: '#1F1F1F', mute: '#6B6863',
-    line: '#E6E2DB', sand: '#DED7C7', sandLine: '#A8A094', bar: '#1F1F1F', lounge: '#E0C39C' };
+  // table edges and bars in the deep gold of ui.css (--c-gold-deep): black bars read as holes in the floor
+  const C = { paper: '#FFFFFF', table: '#F3ECE2', tableLine: '#7E6039', chair: '#B18E66', ink: '#1F1F1F', mute: '#6B6863',
+    line: '#E6E2DB', sand: '#DED7C7', sandLine: '#A8A094', bar: '#7E6039', lounge: '#E0C39C' };
   const FONT = 'Heebo, Rubik, Arial, sans-serif';
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const r1 = (n) => Math.round(n * 10) / 10;
@@ -155,6 +156,8 @@
     // title: guests, tables, seats
     const facts = p.bar ? `${p.guests} אורחים · אירוע קליל, בלי שולחנות אוכל` : `${p.guests} אורחים · ${p.tables} שולחנות · ${p.seated} מקומות ישיבה`;
     const head = 'תרשים הושבה · ' + facts;
+    // Caesar's name in the corner, so the PNG that travels to the rep says whose plan it is
+    parts.push(`<text x="${PAD}" y="${y + 15}" font-size="12" font-weight="700" letter-spacing="3" fill="${C.tableLine}" direction="ltr" text-anchor="start">CAESAR</text>`);
     parts.push(heb(W - PAD, y + 18, 'תרשים הושבה', 18, C.ink, 700)); y += 26;
     para(facts, 15, C.ink, 600, ' · ');
     // the note on table numbers only where a table carries one
@@ -200,7 +203,7 @@
     // the rest of what the picture shows, by name, so the diagram never hides a line of the list
     if (p.rest.length) para('וגם: ' + p.rest.join(' · '), 13, C.mute, '', ' · ');
     const H = Math.ceil(y + PAD - 6), Wc = Math.ceil(W);
-    const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wc}" height="${H}" viewBox="0 0 ${Wc} ${H}" font-family="${FONT}" role="img" aria-label="${esc(head)}">` +
+    const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wc}" height="${H}" viewBox="0 0 ${Wc} ${H}" font-family="${FONT}" style="max-width:${Math.round(Wc * 1.15)}px;margin-inline:auto" role="img" aria-label="${esc(head)}">` +
       `<rect width="${Wc}" height="${H}" rx="16" fill="${C.paper}"/>${parts.join('')}</svg>`;
     p.lines = p.long ? Math.ceil(p.tables / 6) : 0;
     return { svg: doc, width: Wc, height: H, plan: p };

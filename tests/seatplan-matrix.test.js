@@ -22,9 +22,9 @@ function boxes(svg) {
     if (close) continue;
     if (tag === 'rect') { if (!a.class) continue; out.push({ k: a.class, x: +a.x + dx, y: +a.y + dy, w: +a.width, h: +a.height }); }
     else if (tag === 'circle') { const r = +a.r; out.push({ k: a.class, circle: true, cx: +a.cx + dx, cy: +a.cy + dy, r, x: +a.cx + dx - r, y: +a.cy + dy - r, w: 2 * r, h: 2 * r }); }
-    else if (tag === 'text') {
+    else if (tag === 'text') { // Hebrew starts on the right; a left-to-right word (CAESAR) starts on the left
       const size = +a['font-size'], t = unesc(inner || ''), w = textW(t, size, !!a['font-weight']), x = +a.x + dx, y = +a.y + dy;
-      out.push({ k: 'text', mid: a['text-anchor'] === 'middle', t, x: a['text-anchor'] === 'middle' ? x - w / 2 : x - w, y: y - size * 0.8, w, h: size });
+      out.push({ k: 'text', mid: a['text-anchor'] === 'middle', t, x: a['text-anchor'] === 'middle' ? x - w / 2 : a.direction === 'ltr' && a['text-anchor'] !== 'end' ? x : x - w, y: y - size * 0.8, w, h: size });
     }
   }
   return out;

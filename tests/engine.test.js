@@ -95,4 +95,32 @@ t('customer asks for a sofa corner at a brit', () => {
   const s = E.compute({ guests: 20, event: { kind: 'brit' }, want: ['sofam', 'umb'], off: ['umb'] }); // all seated, umb removed wins
   assert.equal(qty(s, 'sofam'), 1); assert.equal(qty(s, 'umb'), 0);
 });
+t('UX round 3: a small event where most stand is not given a chair each', () => {
+  const o = E.compute({ guests: 30, event: { kind: 'company', seating: 'standing', food: 'light' } });
+  assert.ok(o.seated < 30 && qty(o, 'ch-byron') < 30, 'the customer said most stand');
+  assert.ok(!o.assumptions.some(a => a.includes('כולם יושבים')));
+  const m = E.compute({ guests: 30, event: { kind: 'company', seating: 'mixed' } }); assert.ok(m.seated < 30);
+  const d = E.compute({ guests: 30, event: { kind: 'company' } }); assert.equal(d.seated, 30); // nothing said: the CEO's small-event rule stands
+});
+t('UX round 3: a bar the customer picked counts toward a bar per 20', () => {
+  const o = E.compute({ guests: 30, event: { kind: 'company', style: 'קלאסי', food: 'buffet' }, want: ['bar'] });
+  const bars = o.lines.filter(l => /^bar(-|$)/.test(l.id));
+  assert.equal(bars.reduce((a, l) => a + l.qty, 0), 2); assert.deepEqual(bars.map(l => l.id), ['bar']);
+  assert.ok(bars[0].reason.includes('בדגם שבחרתם'));
+  const n = E.compute({ guests: 30, event: { kind: 'company', style: 'קלאסי', food: 'buffet' } });
+  assert.equal(qty(n, 'bar-white'), 2); assert.equal(qty(n, 'bar'), 0);
+});
+t('UX round 3: light refreshments get a small optional set, and one buffet', () => {
+  const o = E.compute({ guests: 30, event: { kind: 'company', food: 'light' } });
+  const tw = o.lines.filter(l => l.group === 'tableware');
+  assert.ok(tw.length && tw.every(l => l.optional));
+  assert.equal(qty(o, 'plate'), 32); assert.equal(qty(o, 'knife'), 0); assert.equal(o.lines.filter(l => l.group === 'buffet').reduce((a, l) => a + l.qty, 0), 1);
+  const s = E.compute({ guests: 30, event: { kind: 'company', food: 'served' } }); assert.equal(qty(s, 'plate'), 96); assert.equal(qty(s, 'knife'), 32);
+});
+t('UX round 3: cloths the style brings are not called the customer\'s request', () => {
+  const st = E.compute({ guests: 40, event: { kind: 'family' }, cloth: 'style' }).lines.find(l => l.id === 'tablecloth');
+  assert.ok(st && !st.reason.includes('לבקשת הלקוח') && st.reason.includes('הסגנון'));
+  const mine = E.compute({ guests: 40, event: { kind: 'family' }, cloth: true }).lines.find(l => l.id === 'tablecloth');
+  assert.ok(mine.reason.includes('לבקשת הלקוח'));
+});
 console.log(n, 'tests passed');
