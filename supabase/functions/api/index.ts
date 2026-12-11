@@ -13,7 +13,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { type Channel, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
-import { canResend, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, type CodeStore, MAX_TRIES, newCode, same, tryCode } from "./verify.ts";
+import { tickets } from "./ticket.ts";
+import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, MAX_TRIES, newCode, tryCode } from "./verify.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -44,12 +45,11 @@ async function hmac(text: string) {
   const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(text)));
   return Array.from(sig).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const ticket = async (id: string) => id + "." + (await hmac("user:" + id)).slice(0, 40);
-async function whoIs(t: unknown) {
-  if (typeof t !== "string") return null;
-  const [id, sig] = t.split(".");
-  return id && sig && same((await hmac("user:" + id)).slice(0, 40), sig) ? id : null;
-}
+// Sign-up tickets (caesar/ticket.md): both the old uid.sig and v2.uid.exp.sig are accepted; issue() still hands out
+// the old format until every function accepts v2.
+const T = tickets(SERVICE);
+const ticket = (id: string) => T.issue(id);
+const whoIs = (t: unknown) => T.whoIs(t);
 const caller = async (req: Request) =>
   "c:" + (await hmac("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
 
@@ -189,14 +189,17 @@ async function join(b: Record<string, unknown>, source: string) {
   const had = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", email).limit(1);
   if (had.error) return json({ error: "server" }, 500);
   if (!canResend((had.data?.[0] as CodeRow) || null)) return json({ error: "wait" }, 429);
-  // at most CODES_PER_DAY codes per address a day (5 tries each), so guessing a code is hopeless
+  // Caps on sending codes (verify.ts codeCapOk): per address an hour and a day, per caller an hour, and for everyone
+  // in 24 hours. Only sends that passed are logged as code_sent, so one script can't use up everyone's daily cap.
   const eh = (await hmac("mail:" + email)).slice(0, 16);
-  const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const sentToday = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "code_sent").eq("props->>e", eh).gte("at", dayAgo);
-  if (sentToday.error || (sentToday.count ?? 0) >= CODES_PER_DAY) return json({ error: "limit" }, 429);
-  const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
-  const recent = await db.from("email_codes").select("email", { count: "exact", head: true }).gte("sent_at", hourAgo);
-  if (recent.error || (recent.count ?? 0) >= CODES_PER_HOUR) return json({ error: "limit" }, 429);
+  const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString(), hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+  const sent = () => db.from("events").select("id", { count: "exact", head: true }).eq("name", "code_sent");
+  const [eHour, eDay, cHour, all] = await Promise.all([
+    sent().eq("props->>e", eh).gte("at", hourAgo), sent().eq("props->>e", eh).gte("at", dayAgo),
+    sent().eq("source", source).gte("at", hourAgo), sent().gte("at", dayAgo),
+  ]);
+  if ([eHour, eDay, cHour, all].some((r) => r.error)) return json({ error: "server" }, 500);
+  if (!codeCapOk({ emailHour: eHour.count ?? 0, emailDay: eDay.count ?? 0, callerHour: cHour.count ?? 0, allDay: all.count ?? 0 })) return json({ error: "limit" }, 429);
   const code = newCode();
   const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
   if (up.error) return json({ error: "server" }, 500);
