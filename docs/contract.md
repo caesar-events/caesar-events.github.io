@@ -52,11 +52,14 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
   rules_version: "2026-12-11-ceo-partial",
   profile: "home",            // seat profile used: full|mitzvah|company|reception|home
   seat_pct: 70,
-  guests: 50, seated: 35, alt: 15,       // seated = at dining tables; alt = sofas / bar tables / standing
+  event_type: "mitzvah", guests: 50, seated: 35, seated_guests: 35, alt: 15, reserve_pct: 5,
+                                         // seated = at dining tables; alt = sofas / bar tables / standing
+                                         // event_type = event.kind; seated_guests = seated; reserve_pct = spare %
   per_table: 10, tables: 4, chairs: 37,  // chairs include the 5% spare
   lines: [
     { id: "tb-oak", qty: 4, group: "tables",
       name: "שולחן עץ אלון ענק",          // Hebrew, ready to show
+      origin: "picked",                   // "picked" = the table/chair the customer chose; "auto" = engine added it
       unit: "",                           // optional: "זוגות" etc.
       reason: "35 אורחים ליד שולחנות, 10 לשולחן",   // Hebrew, why this qty (for the spec page)
       rule: "seats.tb-oak",               // which rule produced it (for debugging / the rep)
@@ -66,7 +69,7 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
       source_url: "https://caesarevents.com/product/..."   // may be null
     }, ...
   ],
-  removed: [{id, reason}],    // things the rules wanted but `off`/`fits` removed
+  removed: [{id, name, reason}],    // things the rules wanted but `off`/`fits` removed
   assumptions: ["..."]        // Hebrew notes where the CEO has not answered yet (for the rep)
 }
 ```

@@ -32,16 +32,18 @@
     const off = new Set(input.off || []), fits = input.fits || {};
     const lines = [], removed = [], assumptions = [];
     const spare = 1 + (R.spare_pct || 0) / 100;
+    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]));
 
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
-      if (off.has(id)) { removed.push({ id, reason: 'הלקוח הסיר' }); return; }
-      if (fits[id] === false) { removed.push({ id, reason: 'אין מקום בתמונה' }); return; }
       const c = CAT[id] || { name: id, group: 'service', pictured: true };
+      if (off.has(id)) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
+      if (fits[id] === false) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
       const prev = lines.find(l => l.id === id);
       if (prev) { prev.qty += qty; prev.reason += '; ' + reason; return; }
       lines.push(Object.assign({
         id, qty, group: c.group, name: c.name, unit: c.unit || '', reason, rule,
+        origin: picked.has(id) ? 'picked' : 'auto',
         pictured: c.pictured !== false, optional: false, img: c.img || null, source_url: c.source_url || null
       }, extra || {}));
     };
@@ -122,7 +124,8 @@
     lines.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
     return {
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
-      guests, seated, alt, per_table: per, tables, chairs,
+      event_type: ev.kind || '', guests, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
+      per_table: per, tables, chairs,
       lines, removed, assumptions: assumptions.concat(R.pending || [])
     };
   }

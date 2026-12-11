@@ -49,4 +49,11 @@ t('every line has a name, a group and a picture or a page', () => {
     for (const l of o.lines) { assert.ok(l.name && l.group, l.id); assert.ok(l.img || l.source_url, l.id); assert.ok(l.qty > 0 && Number.isInteger(l.qty), l.id); }
   }
 });
+t('origin, removed names and top-level aliases for the spec page', () => {
+  const o = E.compute({ guests: 30, event: { kind: 'brit' }, table: 'tb-oak', off: ['sofam'] });
+  assert.equal(o.lines.find(l => l.id === 'tb-oak').origin, 'picked');
+  assert.equal(o.lines.find(l => l.id === 'ch-byron').origin, 'auto');
+  assert.ok(o.removed.find(r => r.id === 'sofam').name);
+  assert.equal(o.event_type, 'brit'); assert.equal(o.seated_guests, o.seated); assert.equal(o.reserve_pct, 5);
+});
 console.log(n, 'tests passed');
