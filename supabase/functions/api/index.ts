@@ -149,7 +149,8 @@ async function order(b: Record<string, unknown>, source: string) {
       const id = text(l?.id, 40), q = Math.round(Number(l?.q)), name = text(l?.name, 80);
       if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id) || !name || !(q >= 0 && q <= MAX_QTY) || lines.some((x) => x.id === id)) return json({ error: "lines" }, 400);
       if (!q && id !== "crew") continue;
-      const group = GROUPS.includes(text(l.group, 12)) ? text(l.group, 12) : null;
+      const g0 = text(l.group, 12), g = g0 === "table" ? "tables" : g0 === "chair" ? "seating" : g0; // the engine's names for these two groups
+      const group = GROUPS.includes(g) ? g : null;
       lines.push({
         id, name, q, unit: text(l.unit, 20) || null, group, optional: l.optional === true, rule: text(l.rule, 60) || null,
         color: text(l.color, 12) || null, reason: text(l.reason, 160) || null, origin: l.origin === "auto" ? "auto" : "picked",

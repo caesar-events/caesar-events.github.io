@@ -28,6 +28,9 @@
   const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
   const GROUP_NAMES = { tables: 'שולחנות', seating: 'ישיבה', lounge: 'פינות ישיבה', bar: 'בר', buffet: 'מזנונים',
     comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל' };
+  // The engine names its table and chair lines' groups "table" and "chair"; they are the contract's "tables" and "seating".
+  const GROUP_ALIAS = { table: 'tables', chair: 'seating' };
+  const groupOf = (g) => GROUP_ALIAS[g] || g || '';
   const gi = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? GROUPS.length : i; };
   const txt = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
@@ -46,7 +49,7 @@
         unit: l.unit || '',
         reason: txt(l.reason, 160),
         origin: l.origin === 'auto' || l.origin === 'picked' ? l.origin : picked ? (picked.has(l.id) ? 'picked' : 'auto') : 'picked',
-        group: l.group || '',
+        group: groupOf(l.group),
         optional: !!l.optional,
         color: l.color || '',
         img: l.img || '',
