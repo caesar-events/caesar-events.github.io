@@ -40,6 +40,8 @@ export function cleanInput(v: unknown, guests: number): Record<string, unknown> 
   const i = v as Record<string, unknown>, ev0 = (i.event && typeof i.event === "object" ? i.event : {}) as Record<string, unknown>;
   const event: Record<string, string> = {};
   for (const k of ["kind", "holiday", "season", "time", "setting", "food", "seating", "layout", "style"]) { const s = str(ev0[k], 40); if (s) event[k] = s; }
+  // the customer's own words for the event type: the engine only tests them against rules.json's kids' event words
+  const kt = str(ev0.kind_text, 120); if (kt) event.kind_text = kt;
   const table = str(i.table, 40), chair = str(i.chair, 40);
   return {
     guests, event, table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
