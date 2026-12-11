@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>קיסר סטודיו</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* layout idea: one calm white column, the photo is the hero of every screen, one filled button per screen */
 :root{
@@ -194,6 +195,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .addon[aria-pressed="true"] .box::after{content:"";width:10px;height:6px;border:2.5px solid #fff;border-top:0;border-inline-end:0;transform:rotate(-45deg) translate(1px,-1px)}
 .head h2{font-size:28px;margin:10px 0 2px}
 .head p{margin:0;color:var(--mute);font-size:14px}
+.gbig{display:block;margin:2px auto 0}.more{font-size:13.5px;color:var(--mute);margin:14px 2px 0;line-height:1.45}.gwhy{font-size:14px;color:var(--mute);margin:14px 0 4px;line-height:1.45}
 .advb{width:100%;min-height:46px;white-space:normal;line-height:1.3;padding:8px 14px}.advd{font-size:13.5px;margin:0 0 8px;color:var(--ink)}
 .chat{display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow-y:auto;margin:0 0 10px}.cb{margin:0;padding:9px 13px;border-radius:16px;background:var(--stage);max-width:85%;align-self:flex-start;font-size:15px}.cb.me{background:var(--accent);color:var(--on-accent);align-self:flex-end}#sheetBody .cb{margin:0;color:var(--ink)}#sheetBody .cb.me{color:var(--on-accent)}
 .sheet>div.full{height:100%;max-height:none;border-radius:0;display:flex;flex-direction:column;padding-top:max(14px,env(safe-area-inset-top))}
@@ -487,6 +489,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 #pano .pw{color:#fff;text-align:center;display:flex;flex-direction:column;gap:6px}#pano .pw small{color:#cfc8bc}
 #pano .px{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;z-index:2;width:44px;height:44px;border:0;border-radius:99px;background:rgba(255,255,255,.92);color:#111;font-size:18px}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <div class="rot" role="status">הדמו בנוי למסך אנכי.<br>סובבו את הטלפון.</div>
@@ -498,13 +501,17 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <div class="note">דמו קונספט, לא מוצר רשמי של קיסר אירועים. תמונות המוצרים מאתר קיסר. ההדמיה להמחשה בלבד.</div>
   </aside>
   <div class="phone">
-    <div class="top"><div class="brand">קיסר <i>סטודיו</i></div><span class="pill">דמו</span></div>
+    <div class="top"><div class="brand"><img class="logo" src="caesar-logo.png" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><span class="pill">דמו</span></div>
+    <div class="stepbar" id="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
     <main class="scr" id="scr"></main>
     <div class="toast" id="toast" role="status"></div>
     <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-label="פרטים"></div></div>
   </div>
 </div>
+<script src="engine.js"></script>
 <script src="spec.js"></script>
+<script src="viz.js"></script>
+<script src="order-send.js"></script>
 <script>
 const VAT=0.18,SEATS=8,MING=10,MAXG=+new URLSearchParams(location.search).get('maxg')||100,FALLBACK_MAX=64;
 const AR={"byron-q": 0.645, "byron-f": 0.594, "byron-b": 0.594, "zigi-q": 0.664, "zigi-f": 0.506, "zigi-b": 0.506, "nap-q": 0.552, "nap-f": 0.43, "nap-b": 0.43, "oak": 2.379, "oak-c": 2.379, "oval": 2.379, "oval-c": 2.379, "sofa": 2.336, "bar": 1.085, "xt": 2.162, "xt-c": 2.162, "hibar": 1.687, "rio-q": 0.661, "rio-f": 0.661, "rio-b": 0.661, "louis-q": 0.618, "louis-f": 0.618, "louis-b": 0.618, "knight": 2.126, "knight-c": 2.126, "napgold-q": 0.552, "napgold-f": 0.43, "napgold-b": 0.43, "napwal-q": 0.552, "napwal-f": 0.43, "napwal-b": 0.43, "napblk-q": 0.552, "napblk-f": 0.43, "napblk-b": 0.43, "sofam": 2.735, "umb": 0.969, "arm": 2.174, "coffee": 1.714, "round": 1.317, "round-c": 1.317, "counter": 1.871, "bed": 2.336, "pouf": 2.1};
@@ -558,25 +565,24 @@ function applyStyle(){const v=STYLES[styleOf()];if(!v)return;S.pick={table:v.tab
 const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(new URLSearchParams(location.search).get('api')==='api-next'?'api-next':'api'), // ?api=api-next tries the test server
  LIVE=/(^|\.)github\.io$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1';
 const SID=Math.random().toString(36).slice(2,12);let TICKET='';
-const call=(action,body)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body})}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
+const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body}),signal}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
 var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read before the first screen is drawn and overwrites it
-var KEEP=['guests','area','name','addr','date','pick','add','col','style','note','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig'];
+var KEEP=['back','big','guests','area','addr','date','pick','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
   try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':S.scr==='guests'?'guests':'',sample:!S.photo};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
 }
 function stashPhoto(){if(!LIVE)return;const u=S.photo;try{sessionStorage.removeItem('ks_ph')}catch(e){}if(!u)return;jpegOf(u,1400).then(d=>{if(S.photo===u)try{sessionStorage.setItem('ks_ph',d)}catch(e){}}).catch(()=>{})}
 if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // after the app state exists
   try{const m=JSON.parse(localStorage.getItem('ks_me')||'null');if(m&&m.t&&m.u){TICKET=m.t;S.user=m.u;S.phone=m.p||''}}catch(e){}
-  try{if(!S.name)S.name=localStorage.getItem('ks_nm')||''}catch(e){} // the name the customer gave last time, for the rep
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
-    if(o&&o.scr&&S.user&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
+    if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;
       go(o.scr==='result'&&S.made?'result':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1)}}}catch(e){}
 },0)}
 // Names, prices and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app.
 if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=id,kind,name,description,price_ils,active,image_url,width_m,depth_m,height_m&order=sort',{headers:{apikey:'sb_publishable_194S1a54eAtumboQ1UBBrA_k11UDLzD'}}).then(r=>r.ok?r.json():[]).then(rows=>{
-  if(!Array.isArray(rows)||!rows.length)return;const on=new Set(rows.map(r=>r.id));
+  if(!Array.isArray(rows))return;rows=rows.filter(r=>r&&/^[a-z0-9_-]{1,40}$/i.test(r.id)&&typeof r.name==='string');if(!rows.length)return;const on=new Set(rows.map(r=>r.id)); // an id goes into onclick, so only plain ids are taken
   for(const r of rows)if(!P[r.id]&&r.image_url&&{chair:CHAIRS,table:TABLES,extra:EXTRAS}[r.kind]){ // a product added in the back office: a name, a photo and measurements are enough
     const dims=[r.width_m,r.depth_m,r.height_m].filter(Boolean).join(' × ');
     P[r.id]={n:r.name,d:r.description||(dims?dims+' מ׳':''),s:r.name.split(' ').slice(0,2).join(' '),p:0,img:r.image_url};
@@ -592,8 +598,19 @@ async function verifyCode(){
   if(!r){toast('אין חיבור. נסו שוב');return}
   if(!r.ok||!r.d.ticket){toast(r.status===429?'יותר מדי ניסיונות. בקשו קוד חדש':r.status===409?'רגע, נסו שוב':'הקוד לא נכון או שפג תוקפו');return}
   TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,t:TICKET}))}catch(e){}
-  S.user=u;const b=S.back;S.back=null;go(b||'photo'); // back to the order screen when sending asked for the code
+  S.user=u;const b=S.back;S.back=null;afterJoin(b); // back to the order screen when sending asked for the code
 }
+// Sign-up comes after the photo and the guest count, right before the questions and the picture:
+// the AI chat and the picture server serve only signed-up customers (their cost and daily quota), so this is as late as it can be without opening them up.
+const signedUp=()=>LIVE?!!TICKET:!!S.user;
+function dropTicket(){TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){}}
+// A sign-up remembered on this phone may no longer work (one from before email codes). The servers then answer 401.
+// It is checked once when the app opens, at no cost (asking for a picture that does not exist: 404 = the ticket works),
+// so the customer meets the sign-up before the questions, not at the very end.
+function checkTicket(){if(!LIVE||!TICKET)return;const t=TICKET;fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:t,fetch:uuid()})}).then(r=>{if(r.status===401&&TICKET===t){dropTicket();stash()}}).catch(()=>{})}
+function reJoin(back){dropTicket();S.back=back;toast('רגע, צריך לאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join')} // a 401 that slipped past the check
+function needJoin(next){if(signedUp())return false;S.back=next;go('join');return true}
+function afterJoin(b){if(b==='chat'||b==='analyze'){go('guests');startClear();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
 async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phone=t;if(!v){toast('הקלידו מייל כדי להמשיך');$('em').focus();return}if(!t){S.user=null;toast('הקלידו טלפון כדי להמשיך');$('ph').focus();return}
   if(LIVE){if(S.busy)return;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)){toast('המייל לא נראה תקין');$('em').focus();return}
@@ -603,29 +620,40 @@ async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phon
     if(r.ok&&r.d.verify){S.verify=v;keep();return}
     if(!r.ok||!r.d.ticket){toast(r.d.error==='email'?'המייל לא נראה תקין':r.d.error==='phone'?'הטלפון לא נראה תקין':r.d.error==='wait'?'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה':r.d.error==='mail'?'לא הצלחנו לשלוח קוד למייל הזה. בדקו את הכתובת ונסו שוב':r.status===429?'יותר מדי ניסיונות היום. נסו מחר':'ההרשמה לא הצליחה. נסו שוב');return}
     TICKET=r.d.ticket;try{localStorage.setItem('ks_me',JSON.stringify({u:v,p:t,t:TICKET}))}catch(e){}} // remembered on this phone, so a returning customer is not asked again
-  S.user=v;const b=S.back;S.back=null;go(b||'photo')}
+  S.user=v;const b=S.back;S.back=null;afterJoin(b)}
 const COLORS={white:['לבן','#F4EFE6'],sand:['חול','#CDB38A'],sage:['ירוק מרווה','#8FA67A'],blue:['כחול','#4F78A8'],pink:['ורוד עתיק','#D4938E'],black:['שחור','#2A2A2A']};
 const tint=id=>S.col[id]==='white'?'':'-'+S.col[id],nameOf=id=>P[id].n+(S.col[id]&&S.col[id]!=='white'?' · '+COLORS[S.col[id]][0]:'');
 const swatches=id=>`<div class="sw" role="radiogroup" aria-label="צבע">${Object.entries(COLORS).map(([k,[n,c]])=>`<button role="radio" aria-label="${n}" aria-checked="${S.col[id]===k}" style="--c:${c}" onclick="pickColor('${id}','${k}')"></button>`).join('')}<small>${COLORS[S.col[id]][0]}</small></div>`;
 function pickColor(id,k){S.col[id]=k;if(k!=='white')for(const q of id==='sofa'?['sofa']:['oak-c','oval-c','xt-c','knight-c'])for(const v of['sun','far']){const im=new Image();im.src=src(q+'-'+k,v);warm.push(im)}keep()}
 const fresh=()=>({table:TABLES.includes('tb-oak')?'tb-oak':TABLES[0],chair:CHAIRS.includes('ch-byron')?'ch-byron':CHAIRS[0],x:{sofa:true,bar:true,hibar:true}});
-const S={scr:'home',name:'',made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',user:null,phone:'',style:'',note:'',hinted:false,delta:0,before:false,anim:false};
+const S={scr:'home',made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',user:null,phone:'',style:'',note:'',hinted:false,delta:0,before:false,anim:false};
 const $=id=>document.getElementById(id);
 const nis=n=>'₪'+Math.round(n).toLocaleString('he-IL');
 const plan=()=>S.photo?S.plan:SAMPLE;
 const cap=()=>(S.photo&&!S.made)||VZ.on?MAXG:plan()?Math.min(MAXG,plan().cap):FALLBACK_MAX; // before the photo is read, any number can be asked for
 const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
 const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in the customer's photo
-const nTables=()=>Math.ceil(S.guests/SEATS),nBar=()=>Math.ceil(S.guests/4);
+// Quantities follow Caesar's rules (engine.js + rules.json, from the CEO's questionnaire). Until they load, the old rule stands.
+let ENG_OK=false;if(window.CaesarEngine)CaesarEngine.load().then(()=>{ENG_OK=true;if(typeof keep==='function'&&S.scr==='guests')keep()}).catch(()=>{});
+function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
+  if(!ENG_OK)return null;const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
+  return CaesarEngine.compute({guests:S.guests,event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,tableware:S.add.dish?'yes':'ask',off,want})}
+window.caesarList=caesarList;
+const engOut=()=>{try{return caesarList()}catch(e){return null}};
+const engQ=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return l?l.qty:0}; // the engine's count for one item, 0 when it has none
+const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.tables:Math.ceil(S.guests/SEATS)},nBar=()=>Math.ceil(S.guests/4);
+// guests screen line: when only part of the guests sit (the CEO's ratios), say so, so 7 tables for 100 doesn't read as a mistake
+const gsubText=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();return st&&st<S.guests?`${n} שולחנות ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${n} שולחנות של ${perTable()}`};
+const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
 const LAY={bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך לכולם'};
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT;function toast(m,k){const t=$('toast');t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),Math.max(2400,m.length*65))} // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
 
 // Everything drawn in the picture, and nothing else. The quote is this same list.
 function pictured(){
   const p=S.pick,c={};
-  if(S.layout==='bar')c.hibar=nBar();else{c[p.table]=nTables();c[p.chair]=S.guests} // a light standing event has high tables only
-  for(const k of EXTRAS)if(p.x[k]&&fits(k)&&!(k in c))c[k]=1;
+  if(S.layout==='bar')c.hibar=nBar();else{c[p.table]=nTables();c[p.chair]=nChairs()} // a light standing event has high tables only
+  for(const k of EXTRAS)if(p.x[k]&&fits(k)&&!(k in c))c[k]=engQ(k)||1; // as many as the engine lists, so the screen and the spec show one number
   if(S.add.cloth&&S.layout!=='bar')c.cloth=nTables();
   return c;
 }
@@ -654,6 +682,13 @@ const SEATS_AT={
  // round: eight chairs on a ring 1.1 m from the middle; filled back, front, sides, then the diagonals
  'tb-round':[270,90,180,0,225,315,135,45].map(a=>{const r=a*Math.PI/180,s=Math.sin(-r),c=Math.cos(r);return[.69*c,-.227+.313*s,s<-.3?'f':s>.3?'b':'q',c>0&&Math.abs(s)<=.3?1:0,s<-.3?.93:s>.3?1.05:1,s<-.3?-2:s>.3?2:1]})
 };
+// More than 8 at a table (Caesar seats 10 at the big tables, 12 at the X table): long tables get more chairs along
+// both sides and one at each end; round tables a full ring. Up to 8 the hand-placed seats above stay as they are.
+function seatsFor(id,n){const S8=SEATS_AT[id]||SEATS_AT['tb-oak'];if(n<=S8.length)return S8.slice(0,n);
+  if(id==='tb-round')return Array.from({length:n},(_,i)=>{const r=(270+i*360/n)*Math.PI/180,s=Math.sin(-r),c=Math.cos(r);return[.69*c,-.227+.313*s,s<-.3?'f':s>.3?'b':'q',c>0&&Math.abs(s)<=.3?1:0,(s<-.3?.93:s>.3?1.05:1)*.94,s<-.3?-2:s>.3?2:1]});
+  const side=v=>S8.filter(s=>s[2]===v),ends=side('q'),row=(r,k)=>{const a=r[0],b=r[r.length-1],gap=(b[0]-a[0])/Math.max(1,r.length-1),x0=a[0]-gap*.3,x1=b[0]+gap*.3,sl=(b[1]-a[1])/((b[0]-a[0])||1);
+    return Array.from({length:k},(_,i)=>{const x=k>1?x0+(x1-x0)*i/(k-1):(x0+x1)/2;return[x,a[1]+sl*(x-a[0]),a[2],a[3],a[4]*Math.min(1,.95*r.length/k+.25),a[5]]})};
+  const kf=Math.ceil((n-ends.length)/2),kn=n-ends.length-kf;return[...row(side('f'),kf),...ends,...row(side('b'),kn)]}
 // ---- reading the customer's photo -------------------------------------------------------------
 // Claude looks at the photo and returns where the free floor is and how big it really is.
 const ASK=`You are helping place rental event furniture into a photo of an empty space. The image is square.
@@ -750,7 +785,8 @@ function slots(nT){ // [cx, y, width, squash] for each table, front to back
 }
 const SHADOW={left:[35,-.28],right:[-35,-.28],toward:[0,-.38]};
 function sprites(){
-  const p=S.pick,T=P[p.table],C=P[p.chair],nT=nTables(),base=Math.floor(S.guests/nT),extra=S.guests%nT,c=pictured(),pl=plan(),lite=S.guests>96;
+  const p=S.pick,T=P[p.table],C=P[p.chair],nT=nTables(),c=pictured(),pl=plan(),lite=S.guests>96,eo=S.layout!=='bar'&&engOut(),
+    at=eo&&eo.seated&&window.CaesarViz?CaesarViz.seatsAt(eo.seated,nT,eo.per_table):Array.from({length:nT},(_,t)=>Math.floor(S.guests/nT)+(t<S.guests%nT?1:0)); // the guests who sit at tables (engine), spread over the tables
   const cast=!lite&&pl&&SHADOW[pl.shadow]; // a real cast shadow only when we know where the sun is
   const tKey=T.q+(S.add.cloth?'-c':'');const far0=w=>w<11;
   const sp=(id,key,cx,y,w,far,o={})=>{const u=src(key,far?'far':'sun');return `<div class="sp ${cast?'sun':'soft'}${o.fl?' fl':''}" data-id="${id}" style="left:${cx.toFixed(2)}%;bottom:${(100-y).toFixed(2)}%;width:${w.toFixed(2)}%;z-index:${10+(o.z||0)};--sy:${o.sy||1}">${cast?`<img class="sh" src="${u}" alt="">`:''}<img src="${u}" alt="" draggable="false"></div>`};
@@ -763,8 +799,8 @@ function sprites(){
   if(c.hibar){const[x,y,w]=pl?pl.hibar:[50,46.5,12];out.push(grp('hibar',x,y,sp('hibar','hibar',x,y,w,w<10.5)))}
   for(const k in MORE)if(c[k]){const[x,y,w]=pl?pl[k]:MORE[k][2],dw=pl?w*MORE[k][1]/MORE[k][0]:w;out.push(grp(k,x,y,sp(k,P[k].q,x,y,dw,w<8)))}
   slots(nT).forEach(([cx,y,w0,sy],t)=>{
-    const w=w0*(T.k||1),th=w/AR[T.q]*sy,hc=w0*.34,n=base+(t<extra?1:0),far=far0(w0);let inner='';
-    for(let i=0;i<n;i++){const[dx,dy,v,fl,sc,dz]=SEATS_AT[p.table][i];inner+=sp(p.chair,C[v],cx+dx*w,y+dy*th,hc*sc*AR[C[v]],far,{fl,z:dz})}
+    const w=w0*(T.k||1),th=w/AR[T.q]*sy,hc=w0*.34,n=at[t]||0,far=far0(w0),pos=seatsFor(p.table,n);let inner='';
+    for(let i=0;i<pos.length;i++){const[dx,dy,v,fl,sc,dz]=pos[i];inner+=sp(p.chair,C[v],cx+dx*w,y+dy*th,hc*sc*AR[C[v]],far,{fl,z:dz})}
     out.push(grp('t'+t,cx,y,inner+sp(p.table,tKey+(tKey.endsWith('-c')?tint('cloth'):''),cx,y,w,far,{sy})));
   });
   return out.join('');
@@ -822,10 +858,11 @@ const baseImg=()=>S.photo?`<img src="${S.photo}" alt="התמונה שלכם">`:'
 const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.shadow][0]}deg;--shy:${SHADOW[pl.shadow][1]};`:'';return sh+(!S.photo?'':S.plan?`filter:brightness(${S.plan.bright});`:`transform-origin:50% 100%;transform:scale(${S.fit/100});`)};
 // ---- the realistic picture: our own paste-up goes to /visualize, which returns a photographic version of the same scene.
 // The button exists only when the server says a real image engine is connected, so without one nothing changes.
-const VIZ='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/visualize',VZ={on:false,busy:false,img:'',key:''};
+// ?vizfn=visualize-next tries the next version of the picture server before it replaces the live one.
+const VIZ='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]vizfn=visualize-next(&|$)/.test(location.search)?'visualize-next':'visualize'),VZ={on:false,busy:false,img:'',key:''};
 const vizKey=()=>JSON.stringify([S.photo?S.photo.length:0,S.guests,S.pick,S.add,S.col,S.mv,S.layout||'']);
 const vizShown=()=>VZ.img&&VZ.key===vizKey();
-fetch(VIZ).then(r=>r.json()).then(d=>{VZ.on=!!d&&d.provider&&d.provider!=='mock';if(VZ.on&&S.scr==='result')keep()}).catch(()=>{});
+if(LIVE)fetch(VIZ).then(r=>r.json()).then(d=>{VZ.on=!!d&&d.provider&&d.provider!=='mock';if(VZ.on&&S.scr==='result')keep()}).catch(()=>{});
 function pasteUp(){ // draw the picture on screen (photo + furniture, in the same order) into one image
   const sh=document.querySelector('.stick .shot')||document.querySelector('.shot'),ly=$('layer');if(!sh||!ly)return null;
   const n=1280,b=sh.getBoundingClientRect(),k=n/b.width,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),base=sh.querySelector('img');
@@ -836,12 +873,14 @@ function pasteUp(){ // draw the picture on screen (photo + furniture, in the sam
     if(sp.classList.contains('fl')){x.save();x.translate(X+W,Y);x.scale(-1,1);x.drawImage(im,0,0,W,H);x.restore()}else x.drawImage(im,X,Y,W,H)}
   return c.toDataURL('image/jpeg',.9).split(',')[1];
 }
-const jpegOf=async(u,max,bg)=>{const im=new Image();if(/^https?:/.test(u))im.crossOrigin='anonymous';im.src=u;await im.decode();const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');if(bg){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.9).split(',')[1]};
+const jpegOf=async(u,max,bg)=>{const im=new Image();if(!/^(blob|data):/.test(u))im.crossOrigin='anonymous';im.src=u;await im.decode();const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');if(bg){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.9).split(',')[1]};
 // The event picture: the engine gets the empty venue photo, a product photo of every chosen piece and the list
 // of pieces with quantities, and photographs the place set up for the event. Our own paste-up goes along as a
 // layout sketch only when it rests on a real reading of the photo.
 // The venue photo as the engine gets it: black bars cut, at most 1600 px, and the nearest shape the engine supports.
-async function placeOf(){const im0=new Image();im0.src=S.photo||'venue.jpg';await im0.decode();const B0=trimBars(im0,im0.naturalWidth,im0.naturalHeight),ar0=B0.w/B0.h,aspect=[['1:1',1],['4:3',4/3],['3:4',.75],['3:2',1.5],['2:3',2/3],['16:9',16/9],['9:16',9/16],['5:4',1.25],['4:5',.8]].sort((a,b)=>Math.abs(Math.log(a[1]/ar0))-Math.abs(Math.log(b[1]/ar0)))[0][0];
+// crossOrigin on every picture the page reads back: a test host may send the files from another address (raw.githack.com sends them from raw.githubusercontent.com),
+// and without it the browser refuses to read the picture. On the real site the files are on the same address and nothing changes.
+async function placeOf(){const im0=new Image(),u0=S.photo||'venue.jpg';if(!/^(blob|data):/.test(u0))im0.crossOrigin='anonymous';im0.src=u0;await im0.decode();const B0=trimBars(im0,im0.naturalWidth,im0.naturalHeight),ar0=B0.w/B0.h,aspect=[['1:1',1],['4:3',4/3],['3:4',.75],['3:2',1.5],['2:3',2/3],['16:9',16/9],['9:16',9/16],['5:4',1.25],['4:5',.8]].sort((a,b)=>Math.abs(Math.log(a[1]/ar0))-Math.abs(Math.log(b[1]/ar0)))[0][0];
   const k=Math.min(1,1600/Math.max(B0.w,B0.h)),c=document.createElement('canvas');c.width=Math.round(B0.w*k);c.height=Math.round(B0.h*k);c.getContext('2d').drawImage(im0,B0.x,B0.y,B0.w,B0.h,0,0,c.width,c.height);return{place:c.toDataURL('image/jpeg',.9).split(',')[1],aspect}}
 // Step one of every event picture, done once per photo while the customer answers the chat: the server empties the
 // place (takes out the furniture and people that are in the photo) and keeps the emptied photo under S.clr.
@@ -855,7 +894,26 @@ function startClear(){
     if(r.ok&&S.clr===id){S.clrOk=true;stash()}}catch(e){}})();
 }
 // Everything the picture engine gets for the event as it is chosen right now.
+// With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
+// bars, bins, fans, the lounge corner...) and only the guests who sit at tables, at Caesar's number per table.
+// Product photos from Caesar's site go as addresses; the picture server fetches them (the phone cannot read them).
+async function vizBodyEngine(job){
+  const eo=engOut();if(!eo||!window.CaesarViz||!eo.lines)return null;
+  const p=S.pick,pl=plan()||{},bar=S.layout==='bar',hasCloth=eo.lines.some(l=>l.group==='textile'&&l.qty>0);
+  const imgOf=l=>{const q=P[l.id]&&P[l.id].q;if(!q)return l.img||'';
+    if(l.id===p.table)return src(q+(hasCloth||S.add.cloth?'-c'+tint('cloth'):''));if(l.id==='sofa')return src(q+tint('sofa'));return src(q)};
+  const lines=eo.lines.map(l=>P[l.id]?{...l,name:nameOf(l.id)}:l);
+  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:eo.lines.some(l=>l.group==='tableware'&&!l.optional),guests:S.guests});
+  const {place,aspect}=await placeOf();
+  const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
+    if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server
+    try{return{...base,mime:'image/jpeg',data:await jpegOf(r.img,800,1)}}catch(e){return null}}))).filter(Boolean);
+  let sketch;if(S.photo&&S.plan){try{sketch=pasteUp()}catch(e){}}
+  return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',composite:sketch||undefined,mime:'image/jpeg',
+    refs,items:V.items,dining:V.dining&&!bar,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
+}
 async function vizBody(job){
+  const eb=await vizBodyEngine(job).catch(()=>null);if(eb)return eb;
   const pl=plan()||{},c=pictured(),p=S.pick;
     const {place,aspect}=await placeOf(),cl=S.add.cloth&&P[p.table].q!=='round';
     const bar=S.layout==='bar',want=[...(bar?[['hibar',P.hibar.q]]:[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')],[p.chair,P[p.chair].q]]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
@@ -866,7 +924,8 @@ async function vizBody(job){
 }
 // ---- Panorama (beta): a wide picture of the event as seen from the middle of it. Made on request from the event
 // picture, opened full screen, and dragged sideways to look around. What the photo did not show is an estimate.
-const PANO='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/pano',PN={id:'',img:'',busy:false};
+const PANO='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(VIZ.endsWith('-next')?'pano-next':'pano'), // the test picture server keeps pictures in the customer's own folder, so it pairs with pano-next
+  PN={id:'',img:'',busy:false};
 function panoClose(){const o=$('pano');if(o)o.remove()}
 async function pano(){
   if(PN.busy||!VZ.id)return;panoClose();
@@ -882,44 +941,6 @@ async function pano(){
   }catch(e){panoClose();toast('אין חיבור. נסו שוב.')}
   PN.busy=false;
 }
-// ---- Engine test lab (address ends with ?lab=<set>): runs a fixed list of events through the real picture
-// engine, exactly as the app would send them, and shows the results side by side. For testing only.
-const LAB=new URLSearchParams(location.search).get('lab');
-const LABS={
-  sea:[ {n:'ים 30 אלון+ביירון',place:'t-9f3k2q.jpg',g:30,t:'tb-oak',c:'ch-byron',x:['sofa','bar','hibar']},
-        {n:'ים 50 שולחן ארוך אבירים',place:'t-9f3k2q.jpg',g:50,t:'tb-knight',c:'ch-byron',x:['bar','sofam'],lay:'long',note:'שולחן אחד ארוך לכולם'},
-        {n:'ים 60 עגול+נפוליאון',place:'t-9f3k2q.jpg',g:60,t:'tb-round',c:'ch-nap',x:['sofa','bar','hibar']},
-        {n:'ים 60 אלון+ביירון',place:'t-9f3k2q.jpg',g:60,t:'tb-oak',c:'ch-byron',x:['sofa','bar']} ],
-  sea2:[{n:'ים 80 איקס+לואי',place:'t-9f3k2q.jpg',g:80,t:'tb-x',c:'ch-louis',x:['bar','hibar']},
-        {n:'ים 40 אובלי+נפוליאון+מפה',place:'t-9f3k2q.jpg',g:40,t:'tb-oval',c:'ch-nap',x:['bar','umb'],cloth:1},
-        {n:'ים 40 בר עמידה',place:'t-9f3k2q.jpg',g:40,t:'tb-oak',c:'ch-byron',x:['bar','sofa'],lay:'bar'},
-        {n:'ים 20 קטן',place:'t-9f3k2q.jpg',g:20,t:'tb-knight',c:'ch-rio',x:['sofam','arm','coffee']} ],
-  lawn:[{n:'מדשאה 30 ברירת מחדל',place:'',g:30,t:'tb-oak',c:'ch-byron',x:['sofa','bar','hibar']},
-        {n:'מדשאה 60 עגול',place:'',g:60,t:'tb-round',c:'ch-nap',x:['sofa','bar']},
-        {n:'מרוהט: תוצאה 1 כצילום, 30 איקס+נפוליאון',place:'#0',g:30,t:'tb-x',c:'ch-nap',x:['bar','umb']} ]};
-async function lab(){
-  document.body.innerHTML='<div id="lab" style="font:14px Arial;direction:rtl;padding:8px;background:#fff;color:#000"><b id="labs">מתחיל…</b><div id="labg" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>';
-  const say=t=>{document.getElementById('labs').textContent=t},grid=document.getElementById('labg'),list=LABS[LAB]||[],out=[],post=b=>fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
-  if(!TICKET){say('אין חשבון בדפדפן הזה: צריך להירשם קודם בדף הרגיל');return}
-  const cleared={};
-  for(let i=0;i<list.length;i++){const q=list[i];
-    try{
-      S.photo=q.place===''?null:q.place[0]==='#'?out[+q.place.slice(1)]:q.place;S.plan=null;S.guests=q.g;S.pick={chair:q.c,table:q.t,x:Object.fromEntries(q.x.map(k=>[k,true]))};
-      S.add={cloth:!!q.cloth,dish:false,crew:false};S.layout=q.lay||'';S.note=q.note||'';S.style='';S.clr='';S.clrOk=false;
-      const key=q.place||'sample';let tc=0;
-      if(S.photo){ // the emptying step, once per venue photo
-        if(!cleared[key]){say(`${i+1}/${list.length} ${q.n}: מרוקן את המקום…`);const id=uuid(),t0=Date.now(),{place,aspect}=await placeOf(),r=await post({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg',show:true}),d=await r.json();tc=Date.now()-t0;
-          if(r.ok){cleared[key]=id;const w=document.createElement('div');w.style.cssText='width:300px';w.innerHTML=`<img style="width:100%" src="data:${d.mime};base64,${d.image}"><div>ריקון: ${key} · ${(tc/1000).toFixed(1)} שנ׳</div>`;grid.appendChild(w)}}
-        if(cleared[key]){S.clr=cleared[key];S.clrOk=true}}
-      say(`${i+1}/${list.length} ${q.n}: יוצר הדמיה…`);const t0=Date.now(),body=await vizBody(uuid()),r=await post(body),d=await r.json(),ms=Date.now()-t0;
-      const w=document.createElement('div');w.style.cssText='width:300px';
-      if(r.ok&&d.image){out[i]=`data:${d.mime};base64,${d.image}`;w.innerHTML=`<img style="width:100%" src="${out[i]}"><div><b>${i}. ${q.n}</b><br>${body.refs.map(x=>x.qty+'×'+x.name).join(', ')}<br>${(ms/1000).toFixed(1)} שנ׳ · ניסיונות ${d.tries||1} · ${d.on_emptied?'על צילום מרוקן':'על המקור'}</div>`}
-      else w.innerHTML=`<div style="color:#b00"><b>${i}. ${q.n}</b><br>נכשל: ${r.status} ${d.error||''}</div>`;
-      grid.appendChild(w);
-    }catch(e){const w=document.createElement('div');w.style.cssText='width:300px;color:#b00';w.textContent=i+'. '+q.n+' שגיאה: '+e;grid.appendChild(w)}
-  }
-  say('סיום: '+list.length+' הדמיות');
-}
 async function realistic(again){ // again: the customer asked for another take of the same choices
   if(VZ.busy||(vizShown()&&!again))return;
   const key=vizKey(),pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';VZ.t0=Date.now();keep();let sent=false;
@@ -928,10 +949,10 @@ async function realistic(again){ // again: the customer asked for another take o
     const body=await vizBody(job),sig=[S.photo||'sample',S.guests,S.layout||''].join('|');
     if(!again&&VZ.img&&VZ.id&&VZ.sig===sig)body.prev=VZ.id; // a small change to the same event: the picture on screen is updated, not composed again
     S.job=job;S.jobKey=key;stash();sent=true;
-    const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();
+    const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout?AbortSignal.timeout(170000):undefined}),d=await r.json(); // a hung request is dropped and the picture is picked up from the server instead
     S.job='';
     if(r.status===429)VZ.err='הגענו למכסת ההדמיות להיום. נסו שוב מחר.';
-    else if(r.status===401)VZ.err='צריך להירשם כדי ליצור הדמיה. חזרו להתחלה והירשמו.';
+    else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
     else if(r.status===422)VZ.err='המנוע לא מעבד את הצילום הזה. אם יש בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.';
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='משהו השתבש בדרך. נסו שוב.';
     else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key}
@@ -959,7 +980,7 @@ async function saveViz(){ // hand the picture to the phone's share sheet (save t
 function shot(mode){ // 'empty' | 'full' | 'toggle'
   if(mode==='toggle'&&VZ.on){ // with an image engine connected the event picture is the only view: no paste-up
     const cur=vizShown(),has=!!VZ.img;
-    const wait=VZ.busy?`<div class="vwait" role="status"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><small>בדרך כלל עד חצי דקה, באירוע גדול קצת יותר</small></div>`:'';
+    const wait=VZ.busy?`<div class="vwait" role="status"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><small>בדרך כלל עד חצי דקה, באירוע גדול קצת יותר. אפשר להמשיך לשליחה בינתיים</small></div>`:'';
     const act=VZ.busy?'<div class="vact"><button class="vb vzb" disabled>עוד רגע…</button></div>':has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור תמונה</button><button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>הדמיה נוספת</button></div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?'לעדכן את ההדמיה':'צור הדמיה לאירוע'}</button></div>`;
     return has?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">${cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${act}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לצילום המקום</button></div>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot">${baseImg()}${wait}${!VZ.busy&&VZ.err?`<div class="vwait" role="alert"><b>ההדמיה לא נוצרה</b><small>${VZ.err}</small></div>`:''}</div>${VZ.err&&!VZ.busy?'<div class="vact"><button class="vb vzb go" onclick="realistic()">לנסות שוב</button></div>':act}`;
   }
@@ -986,16 +1007,16 @@ function floorTop(canvas){
 }
 
 const V={
-home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand">קיסר <i>סטודיו</i></div>
+home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="caesar-logo.png" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
  <h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
- <button class="btn cta" onclick="go(S.user?'photo':'join')">בואו נתחיל</button>
+ <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
  <p class="fine">בלי מדידות ובלי לנחש כמה ציוד צריך.</p></div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyCode()"></div>
- <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>פותחים חשבון</h2><p class="sub">${LIVE?'כדי להתחיל צריך חשבון עם מייל וטלפון.':'כדי להתחיל צריך חשבון עם מייל וטלפון. נשלח קוד אימות למייל.'}</p>
+ <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>${S.back==='chat'||S.back==='analyze'?'רגע לפני שבונים את האירוע':'פותחים חשבון'}</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'נרשמים פעם אחת עם מייל וטלפון, וככה נוכל להכין לכם הדמיה ולשלוח את המפרט לנציג. התמונה ומספר האורחים נשמרים.'}</p>
  <div class="card f"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="off" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
- <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button></div>
+ <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button>${S.back==='chat'||S.back==='analyze'?`<button class="lnk" onclick="S.back=null;go('guests')">חזרה</button>`:''}</div>
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר.</p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים.</p>'}`,
 photo:()=>`<h2>צלמו את המקום</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>לפתוח מצלמה</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)"></label>
@@ -1003,16 +1024,19 @@ photo:()=>`<h2>צלמו את המקום</h2><p class="sub">תמונה אחת מ�
 guests:()=>`<h2>כמה אורחים?</h2>
  <div class="gshot">${shot('empty')}</div>
  <div class="count"><button aria-label="אורח אחד פחות" ${S.guests<=MING?'disabled':''} data-step="-1" onclick="setGuests(-1)">−</button><b id="gnum">${S.guests}</b><button aria-label="אורח אחד יותר" ${S.guests>=MAXG?'disabled':''} data-step="1" onclick="setGuests(1)">+</button></div>
- <p class="gsub" id="gsub">${nTables()} שולחנות של ${SEATS}</p>
- <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=nTables()+' שולחנות של '+SEATS" onchange="keep()"><span>${MAXG}</span></div>
- <div class="sty">${S.advice?`<p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p>`:''}<button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true">ק</span><span class="t"><b>${S.advice?'להתאים מחדש':'לא בטוחים מה לבחור?'}</b><small>${S.advice?'עוד שיחה קצרה, ונבחר שוב':'שיחה קצרה, ונתאים לכם ריהוט'}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
- <div class="stack"><button class="btn" onclick="analyze()">להראות לי</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`,
+ <p class="gsub" id="gsub">${gsubText()}</p>
+ <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
+ ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
+ ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true">ק</span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+ <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
+ :`<p class="gwhy">עכשיו כמה שאלות קצרות על האירוע: מה חוגגים, מתי, איפה ואיך מגישים. לפי התשובות נבנה רשימת ציוד מדויקת.</p>
+ <div class="stack"><button class="btn" onclick="needJoin('chat')||openChat()">להמשיך לשאלות על האירוע</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
 scan:()=>`<h2>רגע, מסדרים.</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
  <ul class="prog" id="prog"><li>${VZ.on?'קוראים את הצילום':'מזהים את הרצפה'}</li><li>${VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות'}</li><li>מכינים רשימת ציוד</li></ul>`,
 result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  const row=id=>{const x=P[id],q=qtyOf(id),sel=isOn(id),no=EXTRAS.includes(id)&&!fits(id);
-  return `<div class="it${sel?' on':''}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">הכי משתלם</em>':''}${thumb(id)}<span class="tx"><b>${x.n}</b><small>${x.d}</small><span class="pr">${no?'<bdi>אין מקום בתמונה</bdi>':!ITEM_PRICES?(q>1?`<i><bdi>${q}</bdi> יחידות</i>`:''):`<bdi>${nis(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${nis(priceOf(id))}</bdi></i>`:'')}</span></span></button><button class="pk" aria-label="${x.n}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">${sel?'✓':'+'}</button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
+  return `<div class="it${sel?' on':''}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">הכי משתלם</em>':''}${thumb(id)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(x.d)}</small><span class="pr">${no?'<bdi>אין מקום בתמונה</bdi>':!ITEM_PRICES?(q>1?`<i><bdi>${q}</bdi> יחידות</i>`:''):`<bdi>${nis(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${nis(priceOf(id))}</bdi></i>`:'')}</span></span></button><button class="pk" aria-label="${esc(x.n)}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">${sel?'✓':'+'}</button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
  return `<div class="stick">${shot('toggle')}</div>
  <div class="head"><h2>האירוע שלכם</h2>${VZ.on?(S.advice?`<p>${esc(S.advice)}</p>`:''):pl&&pl.place?`<p>${esc(pl.place)} · מקום ל־${cap()} אורחים${styleOf()?' · סגנון '+STYLES[styleOf()].n:''}</p>`:''}</div>
  <div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b> אורחים · ${S.layout==='bar'?nBar()+' שולחנות בר':nt+' שולחנות'}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">לסידור המקורי</button>':''}<button class="chipb ghost" onclick="resetAll()">מהתחלה</button></div>
@@ -1020,22 +1044,22 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  <h3 class="cat"><span>כיסאות</span><small>בוחרים אחד</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>
  <h3 class="cat"><span>שולחנות</span><small>בוחרים אחד</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
  <h3 class="cat"><span>להוסיף לאירוע</span></h3><div class="list">${ADDS.map(row).join('')}</div>
- <button class="cartbar" onclick="go('checkout')"><span class="n">${lines().length}</span><span class="t">לשליחה לנציג</span><b aria-hidden="true">‹</b></button>`},
+ ${(()=>{const n=specCount(),x=n.extra;return x.length?`<p class="more">במפרט יש עוד ${x.length} פריטים שהוספנו לפי סוג האירוע, כמו ${x.slice(0,3).map(esc).join(', ')}. את כולם, ולמה הם שם, תראו בשלב הבא.</p>`:''})()}
+ <button class="cartbar" onclick="go('checkout')"><span class="n">${specCount().all||lines().length}</span><span class="t">לשליחה לנציג</span><b aria-hidden="true">‹</b></button>`},
 checkout:()=>{const t=totals();
  const A=S.add,g=S.guests,row=l=>{const x=P[l.id];if(!x)return window.CaesarSpec?CaesarSpec.rowHTML(l,l.img||''):''; // an engine line for an item the app's own list doesn't carry (bins, buffets, fans…)
-  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${nameOf(l.id)}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};
+  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${esc(nameOf(l.id))}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};
  const addon=(k,t,sub,price)=>`<button class="addon" aria-pressed="${A[k]}" onclick="setAdd('${k}')"><span class="box"></span><span class="nm"><b>${t}</b><small>${sub}</small></span><span class="p">${ITEM_PRICES?nis(price):''}</span></button>`;
  const SP=window.CaesarSpec?specNow():null,inSpec=g=>!!SP&&SP.lines.some(l=>l.group===g); // what the spec already lists is not "not included"
  const missing=[!A.cloth&&!inSpec('textile')&&'מפות',!A.dish&&!inSpec('tableware')&&'כלי אוכל','קישוט שולחן'].filter(Boolean).join(', ');
- return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub">${S.guests} אורחים. ליד כל פריט כתוב למה הוא ברשימה.</p>
+ return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub">${S.big?'רשימה ל-'+S.guests+' אורחים מתוך כ-'+S.big+'. נציג של קיסר ישלים את השאר.':S.guests+' אורחים.'} ליד כל פריט כתוב למה הוא ברשימה.</p>
  ${SP?CaesarSpec.listHTML(SP,row):`<div class="rows">${lines().map(row).join('')}</div>`}
  ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <div class="lbl"><span>לאן ומתי</span></div>
  <div class="f"><label for="area">אזור</label><select id="area" onchange="S.area=this.value;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select>
- <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent=''">
+ <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent='';stash()">
  <label for="note">בקשה מיוחדת לנציג (לא חובה)</label><textarea id="note" rows="2" maxlength="300" placeholder="למשל: שולחן אבירים ארוך במרכז" oninput="S.note=this.value;stash()">${esc(S.note||'')}</textarea>
- <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;$('cerr').textContent=''">
- <label for="cname">השם שלכם, בשביל הנציג (לא חובה)</label><input id="cname" autocomplete="name" maxlength="60" placeholder="שם פרטי ומשפחה" value="${esc(S.name||'')}" oninput="S.name=this.value;stash()"></div>
+ <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;$('cerr').textContent='';stash()"></div>
  <div class="lbl"><span>מה כלול</span></div>
  <ul class="inc"><li>הובלה ופריקה בסמוך למשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <div class="lbl"><span>מה לא כלול</span></div>
@@ -1049,15 +1073,15 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
  <ol class="next"><li class="done"><b>המפרט נשלח</b>עכשיו</li><li class="on"><b>נציג מכין הצעת מחיר</b>וחוזר אליכם במייל או בטלפון</li><li><b>מאשרים את ההצעה</b>ורק אז ההזמנה נסגרת</li><li><b>${esc(o.dateText)}</b>האירוע שלכם</li></ol>
  <p class="cap" style="margin-bottom:18px">${o.saved?(o.delivered?'<b>המפרט הגיע לנציג של קיסר אירועים.</b>':'<b>המפרט נשמר אצל קיסר אירועים.</b>')+' נציג יחזור אליכם עם הצעת מחיר.'+(o.mailed?' שלחנו אליכם למייל את ההדמיה ואת המפרט.':''):'<b>זה דמו.</b> המפרט לא נשלח לאף אחד.'}</p>
- ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${o.spec.lines.map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?src(P[l.id].q):P[l.id]&&P[l.id].img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
+ ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${o.spec.lines.map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?src(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <button class="btn dark" onclick="resetAll()">אירוע חדש</button></div>`}
 };
 const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','bed','cloth','dish','crew'];
 const ITEM_PRICES=false; // prices per product are hidden; the order still shows its totals
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
-const qtyOf=id=>CHAIRS.includes(id)||id==='dish'?S.guests:TABLES.includes(id)||id==='cloth'?nTables():1;
+const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?S.guests:TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
 const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]:!!S.add[id];
-const thumb=id=>P[id].img?`<img src="${esc(P[id].img)}" alt="" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="">`:`<span class="gl">${GLYPH[id]}</span>`;
+const thumb=id=>P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="" loading="lazy" decoding="async">`:`<span class="gl">${GLYPH[id]}</span>`;
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
   closeSheet();
   if(CHAIRS.includes(id)){if(S.pick.chair!==id)setPick('chair',id)}
@@ -1083,86 +1107,152 @@ async function open3d(id){
 }
 function openItem(id){
   const x=P[id],q=qtyOf(id),sel=isOn(id),single=CHAIRS.includes(id)||TABLES.includes(id),no=EXTRAS.includes(id)&&!fits(id),tot=nis(priceOf(id)*q);
-  $('sheetBody').innerHTML=`<div class="grab"></div><div class="big">${thumb(id)}</div><h4>${x.n}</h4><p>${x.d}</p>
+  $('sheetBody').innerHTML=`<div class="grab"></div><div class="big">${thumb(id)}</div><h4>${esc(x.n)}</h4><p>${esc(x.d)}</p>
    ${M3[id]?`<button id="b3d" class="b3d" onclick="open3d('${id}')">לראות בתלת־ממד ואצלכם במקום</button>`:''}
    <div class="calc"><span>${q>1?q+' יחידות'+(ITEM_PRICES?' × '+nis(priceOf(id)):''):'יחידה אחת'}</span><b>${ITEM_PRICES?tot:''}</b></div>
    ${no?'<button class="btn" disabled>אין מקום בתמונה הזו</button>':single?(sel?'<button class="btn" disabled>נבחר לאירוע</button>':`<button class="btn" onclick="choose('${id}')">לבחור${ITEM_PRICES?' · '+tot:''}</button>`):(sel?`<button class="btn dark" onclick="choose('${id}')">להסיר מהאירוע</button>`:`<button class="btn" onclick="choose('${id}')">להוסיף${ITEM_PRICES?' · '+tot:''}</button>`)}`;
   $('sheet').classList.add('open');
 }
-// ---- the short chat: four questions, tap an answer or type one, and the furniture is picked for the customer.
-// The picking is done by the server's AI from the live catalog; without it the simple rules below do the job.
-const ADVISE='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/advise';
-const QS=[['איזה אירוע אתם מתכננים?',['חתונה','בר/בת מצווה','אירוע חברה','יום הולדת']],['איך האורחים יושבים?',['ארוחה סביב שולחנות','קוקטייל ופינות ישיבה','גם וגם']],['איזו אווירה אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי']],['מה חשוב לכם שיהיה?',['בר משקאות','פינת לאונג׳','צל ביום','לא משנה לי']],['רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.',['אין, אפשר להמשיך']]];
-const NOSKIP='אין, אפשר להמשיך';
+// ---- the matching chat. It knows Caesar's own kinds of event (from the CEO's answers) and asks the few things that
+// change the equipment list: when (season, day or evening), indoors or out, how the food is served, and the style.
+// What it learned is kept in S.event, the shape the quantity engine reads (caesar/chat-output.md in the project files).
+// The furniture itself is picked by the server's AI from the live catalog; without it the simple rules below do the job.
+// ?chatfn=advise-next tries the next version of the chat server before it replaces the live one.
+const ADVISE='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]chatfn=advise-next(&|$)/.test(location.search)?'advise-next':'advise');
+const NOSKIP='זה הכול, אפשר להמשיך';
+// Caesar's kinds of event, most common first. r: what points to it in a typed answer (checked in this order).
+const KINDS=[
+ {id:'brit',n:'ברית / בריתה',r:/ברית|זבד|שמחת בת/},
+ {id:'henna',n:'חינה',r:/חינה/},
+ {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור/},
+ {id:'birthday',n:'יום הולדת',r:/הולדת|יומולדת|יומהולדת/},
+ {id:'family',n:'אירוח משפחתי',r:/משפח|אירוח|ארוחת|בחצר/},
+ {id:'mitzvah',n:'בר / בת מצווה',r:/מצו[ו]?ה|עלי[י]?ה לתורה/},
+ {id:'mimouna',n:'מימונה',r:/מימונה/},
+ {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים/},
+ {id:'toast',n:'הרמת כוסית',r:/כוסית/},
+ {id:'wedding',n:'חתונה קטנה',r:/חתונ|אירוסין|נישואי/},
+ {id:'company',n:'אירוע חברה',r:/אירוע חברה|חברת|עובדים|כנס|צוות/},
+ {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים/},
+];
+const KIND_IDS=KINDS.map(k=>k.id);
+const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id==='family')]; // 'a meal in the yard' is family only when nothing more specific is said
+const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
+// The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
+const seasonOf=t=>/קיץ|יוני|יולי|אוגוסט|חם/.test(t)?'summer':/חורף|דצמבר|ינואר|פברואר|קר/.test(t)?'winter':/אביב|סתיו|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':'';
+const timeOf=t=>/ערב|לילה/.test(t)?'evening':/בוקר/.test(t)?'morning':/יום|צהר/.test(t)?'day':'';
+const settingOf=t=>/גם וגם|שניהם/.test(t)?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור/.test(t)?'indoor':'';
+const foodOf=t=>/מזנון|בופה|בופה/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות/.test(t)?'served':/כיבוד|קל|פינגר|נשנוש/.test(t)?'light':/בלי אוכל|אין אוכל/.test(t)?'none':'';
+const seatingOf=t=>/חלק|גם וגם|מעורב|שילוב/.test(t)?'mixed':/רובם עומדים|קוקטייל|עמידה/.test(t)?'standing':/כולם|סביב שולחנות|ישיבה מלאה/.test(t)?'full':'';
+// The questions: [question, tappable answers, what it is about]
+const Q={kind:['איזה אירוע אתם מתכננים?',['mitzvah','birthday','family','brit','company','wedding','henna','holiday'].map(i=>KINDS.find(k=>k.id===i).n),'kind'],
+ guests:['כמה אורחים מגיעים?',['20','30','50','80'],'guests'],
+ when:['מתי האירוע?',['קיץ, ביום','קיץ, בערב','אביב או סתיו, ביום','אביב או סתיו, בערב','חורף, ביום','חורף, בערב'],'when'],
+ place:['האירוע בחוץ או בפנים?',['בחוץ, בחצר או בגינה','בפנים','גם וגם'],'place'],
+ food:['איך מגישים את האוכל?',['מזנון','הגשה לשולחנות','רק כיבוד קל'],'food'],
+ seating:['איך האורחים יושבים?',['כולם סביב שולחנות','חלק יושבים וחלק עומדים','קוקטייל, רובם עומדים'],'seating'],
+ style:['איזה סגנון אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי'],'style'],
+ wish:['רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.',[NOSKIP],'wish']};
+const QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.style,Q.wish]; // the fixed script (guests come from the guests screen)
+const AIQ=[Q.kind,Q.when,Q.place,Q.food,Q.style]; // the AI-led chat opens with these (guests come from the guests screen), asks about the place, and ends with Q.wish
+const MAX_AI=2; // the AI's own questions, at most
 const CH={a:[],busy:false,typing:false,qs:QS,lay:false};
+const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);return i>=0&&i<CH.a.length?CH.a[i]:''};
 const tooSmall=()=>S.capG>0&&S.capFor===S.photo&&S.guests>S.capG*1.2;
 // While the chat runs, the server looks at the customer's photo and estimates how many guests fit seated.
-function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:AbortSignal.timeout(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph}}).catch(()=>{})}
+function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:AbortSignal.timeout(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph;S.capSet=['outdoor','indoor','both'].includes(d.setting)?d.setting:'';seenNow()}}).catch(()=>{})}
+// When the customer's own photo plainly shows whether the place is outdoors or indoors, the chat does not ask it:
+// it answers the question itself and tells the customer what it saw. Without a photo (the sample place) it still asks.
+const SEEN={outdoor:['בחוץ (לפי התמונה)','ראיתי בתמונה שהאירוע בחוץ.'],indoor:['בפנים (לפי התמונה)','ראיתי בתמונה שהאירוע בפנים.'],both:['גם וגם (לפי התמונה)','ראיתי בתמונה שיש גם חלק פנימי וגם חלק בחוץ.']};
+function autoPlace(){const q=CH.qs[CH.a.length];if(q&&q[2]==='place'&&SEEN[CH.seen]){CH.auto[CH.a.length]=CH.seen;CH.a.push(SEEN[CH.seen][0])}}
+function seenNow(){if(!chatOpen()||CH.seen||!S.photo||S.capFor!==S.photo||!SEEN[S.capSet])return;CH.seen=S.capSet;if(CH.typing&&!CH.busy)autoPlace()} // the reading came back while the studio is still "typing" the place question
 function setLayout(v){S.layout=v;if(v==='bar')S.pick.x.hibar=true;stash();keep()}
 const chatDelay=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?80:750;
-// The chat is led by the server's AI: it decides what to ask next and when it knows enough (add ?chat=script for the fixed questions).
-// If the AI does not answer, the chat quietly continues with the fixed questions below.
+// The chat is led by the server's AI: after the fixed questions it asks about the place and decides when it knows enough
+// (add ?chat=script for the fixed questions only). If the AI does not answer, the chat quietly continues without it.
 const CHAT_AI=!/[?&]chat=script/.test(location.search);
-const AIQ=[QS[0],['איזה סגנון אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי']],['כמה אורחים מגיעים?',['20','30','50','80']]];
 const guestsFrom=t=>{const m=String(t).match(/\d{1,3}/);return m?Math.min(MAXG,Math.max(MING,+m[0])):0};
-async function chatTurn(){ // one step: the next question with its tappable answers, or the finished choice
+const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
+async function chatTurn(finish){ // one step: the next question with its tappable answers, or the finished choice
   let place;if(S.photo){try{place=await(CH.place||(CH.place=jpegOf(S.photo,768)))}catch(e){}}
-  const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,chat:true,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:CH.a.map((a,i)=>({q:CH.qs[i][0],a}))}),signal:AbortSignal.timeout(15000)});
+  const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:AbortSignal.timeout(15000)});
+  if(r.status===401){reJoin('chat');throw 0}
   if(!r.ok)throw 0;return r.json();
 }
-function openChat(){CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.qs=CH.ai?AIQ.slice():QS.slice();CH.run=Date.now(); // three fixed opening questions (kind of event, style, guests), then the AI asks about the place
+function openChat(){CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.seen=S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');
-  if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);else if(!CH.ai)sizeUp();
+  if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
 }
+const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w))),c=k&&P[STYLES[k].chair];return c&&c.q?`<img src="${src(c.q)}" alt="" loading="lazy" decoding="async">`:''}; // a style chip shows the chair that style picks
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
-  const QS=CH.qs,n=CH.a.length,q=QS[n],last=CH.ai||n===QS.length-1,bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
+  const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
   $('sheetBody').innerHTML=`<div class="chead"><span class="cav" aria-hidden="true">ק</span><div><b>קיסר סטודיו</b><small>${CH.typing||CH.busy?'מקליד…':'מחובר'}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="closeSheet()">✕</button></div>
-   <div class="chat" id="chat" aria-live="polite">${bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.')}${CH.a.map((a,i)=>bub(QS[i][0])+bub(a,1)).join('')}${CH.busy?bub('מעולה, יש לי הכול. מכין לכם את האירוע…')+dots:CH.typing?dots:q?bub(q[0]):''}</div>
-   ${q&&!CH.typing&&!CH.busy?`<div class="styc">${q[1].map(o=>`<button class="chipb" onclick="answer(this.textContent)">${o}</button>`).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="text" maxlength="${last?300:120}" enterkeyhint="send" aria-label="${last?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${last&&!CH.ai?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
+   <div class="chat" id="chat" aria-live="polite">${bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.')}${CH.a.map((a,i)=>CH.auto[i]?bub(SEEN[CH.auto[i]][1]):bub(QS[i][0])+bub(a,1)).join('')}${CH.busy?bub('מעולה, יש לי הכול. מכין לכם את האירוע…')+dots:CH.typing?dots:q?bub(q[0]):''}</div>
+   ${q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}">${q[1].map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}" onclick="answer(this.textContent)">${pic}${pic?`<span>${esc(o)}</span>`:esc(o)}</button>`}).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="${wish?300:120}" enterkeyhint="send" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
   const c=$('chat');c.scrollTop=c.scrollHeight;
 }
-function ruleAdvice(){ // the fallback: the same style rules as before, nudged by the seating and wish answers
-  const t=CH.a.filter((a,i)=>a!==NOSKIP&&!(CH.lay&&i===4)).join(' '),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.toLowerCase().includes(w)))||(/חברה/.test(t)?'rustic':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x={...v.x};
-  if(/קוקטייל|גם וגם/.test(t)){x.hibar=true;x.sofa=true}if(/בר משקאות/.test(t))x.bar=true;if(/לאונג/.test(t)){x.sofa=true;x.arm=true;x.coffee=true}if(/צל/.test(t))x.umb=true;
+const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
+function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
+  const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.toLowerCase().includes(w)))||(/חברה/.test(t)?'rustic':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x={...v.x};
+  if(/קוקטייל|עומדים|גם וגם/.test(t)){x.hibar=true;x.sofa=true}if(/בר משקאות/.test(t))x.bar=true;if(/לאונג|פינת ישיבה/.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
+  if(/צל|שמשי/.test(t)||(settingOf(ansOf('place'))==='outdoor'&&timeOf(ansOf('when'))!=='evening'&&seasonOf(ansOf('when'))!=='winter'))x.umb=true;
   const tb=/אבירים/.test(t)?'tb-knight':/עגול/.test(t)?'tb-round':v.table;
   return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}, בסגנון ${v.n}.`,style:v.n};
 }
+// What the chat learned, in the shape the quantity engine reads. m: the AI's reading of answers typed in other words.
+function eventProfile(m){
+  m=m||{};const ok=(v,list)=>list.includes(v)?v:'',w=ansOf('when'),k=kindOf(ansOf('kind'))||KINDS.find(x=>x.id===m.kind)||null;
+  // seating overrides the CEO's seat % for the event type, so it comes only from the customer's own words, never from the AI's guess
+  const seating=seatingOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatingOf(CH.a[i]):''),'')||(S.layout==='bar'?'standing':'');
+  return{v:1,kind:k?k.id:'other',kind_name:k?k.n:'',kind_text:ansOf('kind'),guests:S.guests,
+   season:seasonOf(w)||ok(m.season,['summer','winter','mid']),time:timeOf(w)||ok(m.time,['morning','day','evening']),
+   setting:settingOf(ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:foodOf(ansOf('food'))||ok(m.food,['buffet','served','light','none']),
+   seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a})=>({q,a}))};
+}
 async function answer(v){
   if(CH.ai)return answerAI(v);
-  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;CH.a.push(v.slice(0,CH.a.length===QS.length-1?300:120));
-  if(CH.a.length===4&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(4,0,[`המקום שצילמתם נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,LAY.long,'להשאיר שולחנות רגילים']])}
-  if(CH.a.length<QS.length){CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());return}
-  S.note=CH.a[QS.length-1]===NOSKIP?'':CH.a[QS.length-1];S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(CH.a[4])?'bar':/ארוך|אחד/.test(CH.a[4])?'long':'';CH.busy=true;drawChat();let d=null;
-  try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',answers:CH.a.slice(0,4).map((a,i)=>({q:QS[i][0],a})),note:S.note||undefined}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
-  if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
+  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;CH.a.push(v.slice(0,300));
+  if(QS[CH.a.length-1][2]==='seating'&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`המקום שצילמתם נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,LAY.long,'להשאיר שולחנות רגילים'],'lay'])}
+  autoPlace();if(CH.a.length<QS.length)return nextQ();
+  const lay=ansOf('lay');S.note=ansOf('wish')===NOSKIP?'':ansOf('wish');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
+  try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
+  CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   finishChat(d);
 }
 async function answerAI(v){ // the AI-led chat: send the answer, get the next question or the finished choice
-  v=(v||'').trim();if(!v||CH.busy||CH.typing||!CH.qs[CH.a.length])return;
-  if(CH.a.length===2&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG);return}
-  CH.a.push(v.slice(0,300));CH.typing=true;drawChat();
-  if(CH.a.length===3){S.guests=guestsFrom(v);stash()}
-  if(CH.a.length<AIQ.length){setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());return} // still in the fixed opening questions
-  const run=CH.run;let d=null;try{d=await chatTurn()}catch(e){}
-  if(CH.run!==run)return;
-  if(d&&d.ask&&CH.a.length<7){CH.qs.push([d.ask,d.options||[]]);CH.typing=false;if(chatOpen())drawChat();return}
-  CH.typing=false;CH.busy=true;if(chatOpen())drawChat();
-  if(d&&d.done&&CHAIRS.includes(d.chair)&&TABLES.includes(d.table)){S.layout=d.layout==='bar'||d.layout==='long'?d.layout:'';S.note=(d.wish||'').slice(0,300)}
-  else{ // the AI dropped out mid-way: the simpler picker works from what was already said
-    S.layout='';S.note='';d=null;
-    try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',answers:CH.a.map((a,i)=>({q:CH.qs[i][0],a}))}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
-    if(CH.run!==run)return;
-    if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
+  v=(v||'').trim();const q=CH.qs[CH.a.length];if(!v||CH.busy||CH.typing||!q)return;
+  if(q[2]==='guests'&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG);return}
+  CH.a.push(v.slice(0,300));autoPlace();CH.typing=true;drawChat();
+  if(q[2]==='guests'){S.guests=guestsFrom(v);stash()}
+  const run=CH.run;
+  if(q[2]==='wish'){ // the last word is the customer's; if they wrote something, the AI picks again with it in mind
+    let d=CH.pend;CH.pend=null;const own=v===NOSKIP?'':v.slice(0,300);CH.typing=false;CH.busy=true;if(chatOpen())drawChat();
+    let again=false;if(own&&d&&d.done){let e=null;try{e=await chatTurn(true)}catch(_){}if(CH.run!==run)return;if(e&&e.done&&CHAIRS.includes(e.chair)&&TABLES.includes(e.table)){d=e;again=true;S.layout=e.layout==='bar'||e.layout==='long'?e.layout:'';CH.read=e.profile||CH.read}}
+    S.note=(again?(d.wish||own):[d&&d.done?d.wish:'',own].map(s=>(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).join('. ')).slice(0,300); // after the second pick, the AI's sentence already holds the customer's words
+    return finishChat(d);
   }
-  finishChat(d);
+  if(CH.a.length<AIQ.length){setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());return} // still in the fixed opening questions
+  let d=null;try{d=await chatTurn()}catch(e){}
+  if(CH.run!==run)return;
+  const asked=CH.qs.filter(x=>x[2]==='ai').length;
+  if(d&&d.ask&&asked<MAX_AI){CH.qs.push([d.ask,d.options||[],'ai']);CH.typing=false;if(chatOpen())drawChat();return}
+  if(d&&d.done&&CHAIRS.includes(d.chair)&&TABLES.includes(d.table)){S.layout=d.layout==='bar'||d.layout==='long'?d.layout:'';CH.read=d.profile||null}
+  else{ // the AI dropped out mid-way: the simpler picker works from what was already said
+    S.layout='';d=null;CH.read=null;
+    try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
+    if(CH.run!==run)return;
+    CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
+  }
+  CH.pend=d;CH.qs.push(Q.wish);setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay()); // last, the customer's own words
 }
 function finishChat(d){
-  const x={};for(const e of EXTRAS)x[e]=(d.extras||[]).includes(e);
+  const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true; // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
-  S.style=d.style||(CH.ai?CH.a[1]:CH.a[2])||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
+  S.style=d.style||ansOf('style')||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
+  S.event=eventProfile(CH.read);stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length});
   CH.busy=false;const was=chatOpen();closeSheet();if(was&&S.scr==='guests')analyze();else keep(); // straight on to the event picture
 }
 function openGuests(){
@@ -1172,6 +1262,15 @@ function openGuests(){
    <button class="btn" onclick="closeSheet()">סיימתי</button>`;
   $('sheet').classList.add('open');
 }
+function openBig(){
+  $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים יגיעו בערך?</h4><p>האפליקציה בונה רשימה עד 100 אורחים. נבנה לכם רשימה ל-100, ונציג של קיסר יחזור אליכם וישלים את השאר.</p>
+   <div class="f"><label for="bign">מספר אורחים</label><input id="bign" type="number" inputmode="numeric" min="101" max="2000" placeholder="למשל 150" value="${S.big||''}"></div>
+   <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':''}`;
+  $('sheet').classList.add('open');setTimeout(()=>{const i=$('bign');if(i)i.focus()},50);
+}
+function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));if(v!==0&&!(n>MAXG&&n<=2000)){toast('כתבו מספר גדול מ-'+MAXG);return}
+  S.big=n;if(n)S.guests=MAXG;closeSheet();keep();render()}
+const bigNote=()=>S.big?`באירוע יגיעו בערך ${S.big} אורחים. המפרט נבנה ל-${MAXG} אורחים, נציג ישלים את השאר.`:'';
 function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.guests;$('g2n').textContent=S.guests}}
 function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition=''}
 let pull=null;
@@ -1189,10 +1288,10 @@ function keep(){const el=$('scr'),y=el.scrollTop;el.classList.remove('enter');re
 // Once the customer changes the furniture by hand, the sentence the chat wrote no longer describes the event,
 // so it is replaced by a plain line built from what is chosen now.
 function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.layout==="bar"&&e==="hibar")).map(e=>P[e].n);
-  return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${S.guests} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+x.join(', '):'')+'.'}catch(e){return''}}
+  return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${nChairs()} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+x.join(', '):'')+'.'}catch(e){return''}}
 function setPick(k,v){const b=totals().total;if(k==='x')S.pick.x[v]=!S.pick.x[v];else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 function setAdd(k){const b=totals().total;S.add[k]=!S.add[k];S.delta=totals().total-b;S.before=false;keep()}
-function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
+function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.fit=100;go('guests')}
 async function decodePhoto(f){ // an <img> honours the way the phone was held, on every browser; createImageBitmap is the fallback
   const u=URL.createObjectURL(f);
@@ -1240,9 +1339,12 @@ async function analyze(){
   if(S.guests<asked)toast(`במקום הזה נכנסים עד ${S.guests} אורחים`);
   else if(!S.hinted&&!VZ.on){S.hinted=true;toast('רוצים סידור אחר? לחצו על ״להזיז״ בתמונה')}
 }
-function resetAll(){if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',job:'',vid:'',layout:'',advised:false,advice:'',before:false});go('home')}
+function resetAll(){if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
 function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr)track('screen_'+s);S.scr=s;S.delta=0;S.move=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
-function render(){stash();$('scr').innerHTML=V[S.scr]();document.querySelector('.phone').classList.toggle('home',S.scr==='home')}
+function render(){stash();$('scr').innerHTML=V[S.scr]();document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
+const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
+function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is
+  b.setAttribute('aria-valuenow',n);b.setAttribute('aria-label','שלב '+n+' מתוך 5');[...b.children].forEach((e,i)=>e.classList.toggle('on',i<n))}
 const GLYPH={dish:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>',crew:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14 14c3.5-1 7 1 7 5"/></svg>'};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 // The spec as the customer sees it: each line with how many and why (see spec.js).
@@ -1260,6 +1362,9 @@ function specNow(o){
   if(eng)return{...base,engine:true,...C.fromEngine(eng,{...ctx,picked:[S.pick.table,S.pick.chair].concat(S.add.cloth?['cloth']:[])})};
   return{...base,lines:C?C.annotate(lines(),ctx):lines()};
 }
+// what the spec holds beyond what the result screen shows (buffets, bins, a reception table: the engine adds them by event kind)
+function specCount(){try{const sp=specNow();if(!sp.engine)return{all:0,extra:[]};const shown=new Set(lines().map(l=>l.id));
+  const extra=sp.lines.filter(l=>!shown.has(l.id)&&!l.optional).map(l=>l.name||(P[l.id]&&P[l.id].n)||l.id);return{all:sp.lines.length,extra}}catch(e){return{all:0,extra:[]}}}
 function downloadSpec(spec){if(!window.CaesarSpec)return;const how=CaesarSpec.download(spec||specNow(S.order));track('spec_download',{how,screen:S.scr})}
 async function placeOrder(){
   if(S.scr!=='checkout'||S.busy)return; // an order can only be placed once, from the order screen
@@ -1267,20 +1372,29 @@ async function placeOrder(){
   if(addr.length<5)return fail('חסרה כתובת לאירוע. כתבו רחוב, מספר ויישוב.','addr');
   if(!S.date)return fail('חסר תאריך לאירוע.','date');
   if(S.date<today())return fail('התאריך כבר עבר. בחרו תאריך מהיום והלאה.','date');
+  if(LIVE&&VZ.busy){ // the picture is still being made: wait for it up to 25 seconds so it goes with the spec, never longer
+    S.busy=true;toast('מצרפים את ההדמיה למפרט, עוד רגע…');const t0=Date.now();
+    while(VZ.busy&&Date.now()-t0<25000)await new Promise(r=>setTimeout(r,500));
+    S.busy=false;if(S.scr!=='checkout')return;
+  }
   const c=pictured(),p=S.pick,[y,m,d]=S.date.split('-'),nx=new Date(+y,+m-1,+d+1);
   S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]} שולחנות, ${c[p.chair]} כיסאות${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות סידור':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
-    S.busy=true;let r=null;try{r=await call('order',{order:{guests:S.guests,area:S.area,address:addr,customer_name:(S.name||'').trim()||undefined,event_date:S.date,style:S.style,layout:S.layout||undefined,note:(S.note||'').trim()||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,...(sp=>({engine:sp.engine?1:undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined,reason:l.reason,origin:l.origin}))}))(specNow())}})}catch(e){}S.busy=false;
+    S.busy=true;let r=null;try{r=await CaesarOrder.send((b,sg)=>call('order',b,sg),{guests:S.guests,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:[bigNote(),(S.note||'').trim()].filter(Boolean).join(' ')||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,...(sp=>({engine:sp.engine?1:undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined,reason:l.reason,origin:l.origin}))}))(specNow())},{onRetry:()=>toast('החיבור איטי. מנסים שוב, ההזמנה לא תישלח פעמיים.')})}catch(e){}S.busy=false;
     if(r&&r.status===401){S.order=null;TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){};S.back='checkout';toast('רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join');return} // a sign-up from before email codes
-    if(!r||!r.ok||!r.d.no){S.order=null;return fail(!r?'אין חיבור. המפרט לא נשלח, נסו שוב.':r.status===429?'יותר מדי בקשות היום. נסו מחר.':'המפרט לא נשלח. נסו שוב.','addr')}
-    S.order.no=r.d.no;S.order.total=r.d.total;try{const n=(S.name||'').trim();n?localStorage.setItem('ks_nm',n):localStorage.removeItem('ks_nm')}catch(e){}S.order.saved=true;S.order.mailed=!!r.d.mailed;S.order.delivered=!!r.d.delivered}
+    if(!r||!r.ok||!(r.d.no||r.d.order_id)){S.order=null;return fail(!r||!r.status?'אין חיבור. המפרט לא נשלח, נסו שוב.':r.status===429?'יותר מדי בקשות היום. נסו מחר.':'המפרט לא נשלח. נסו שוב.','addr')}
+    S.order.no=r.d.no||r.d.order_id;S.order.total=r.d.total||S.order.total;S.order.saved=true;S.order.mailed=!!r.d.mailed;S.order.delivered=!!r.d.delivered}
   if(window.CaesarSpec)S.order.spec=specNow(S.order);
   go('done');
 }
-render();
-// warm the cache so swapping a chair or a table is instant
-const warm=[];setTimeout(()=>{for(const u of[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'venue.jpg']){const im=new Image();im.src=u;warm.push(im)}},300); // kept in memory so a swap never flashes
-if(LAB)setTimeout(lab,800);
+render();checkTicket();
+// warm the cache so swapping a chair or a table is instant: after the page has loaded, a few pictures at a time, and not at all on a slow or data-saving connection
+const warm=[];addEventListener('load',()=>{const cn=navigator.connection||{};if(cn.saveData||/(^|-)(2g|3g)$/.test(cn.effectiveType||''))return;
+  const q=[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'venue.jpg'],next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
+  idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)}); // kept in memory so a swap never flashes
+// a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
+addEventListener('offline',()=>toast('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.','off'));addEventListener('online',()=>toast('החיבור חזר.','on'));
+addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash()});
 </script>
 </body>
 </html>

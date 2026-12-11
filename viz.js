@@ -1,0 +1,82 @@
+// What the event picture shows, taken from the quantity engine's list (contract.md): every `pictured` line,
+// dining tables with the guests who really sit at them, and the chairs at each table. Pure, no DOM.
+// index.html turns the result into the request for the picture server (/visualize).
+(function (root) {
+  'use strict';
+  const MAX_REFS = 12;     // the picture server takes at most 12 product photos
+  const MAX_ITEMS = 690;   // and at most 700 characters of order text
+  // Which pieces get a product photo first when there are more than 12: the big ones that shape the picture.
+  const RANK = { table: 0, tables: 0, chair: 1, seating: 1, buffet: 2, bar: 3, lounge: 4, comfort: 5, service: 6, textile: 8, tableware: 9 };
+  const SMALL = new Set(['bin', 'bin-plastic-black']); // tiny pieces go last within their group
+
+  // seated guests spread over the tables as evenly as possible, never more than the table takes
+  function seatsAt(seated, tables, max) {
+    if (!tables) return [];
+    const base = Math.floor(seated / tables), extra = seated % tables;
+    return Array.from({ length: tables }, (_, t) => Math.min(max || 1e9, base + (t < extra ? 1 : 0)));
+  }
+  // "9, 9, 9, 8" -> "9 at 3 tables and 8 at 1 table"
+  function perTableText(arr) {
+    const m = {};
+    for (const n of arr) m[n] = (m[n] || 0) + 1;
+    return Object.keys(m).sort((a, b) => b - a).map(n => `${n} chairs at ${m[n]} table${m[n] > 1 ? 's' : ''}`).join(' and ');
+  }
+  // how the chairs stand around one table: long tables use both long sides and, above 8, the two ends
+  // fewer: the smallest count at a table, when the tables do not all hold the same number
+  function around(n, round, fewer) {
+    if (round) return `${n} chairs evenly around each round table`;
+    if (n <= 8) return `chairs on both long sides, ${Math.ceil(n / 2)} per side at most, none at the ends`;
+    const side = Math.ceil((n - 2) / 2);
+    const less = fewer && fewer < n ? (fewer <= 8 ? `; a table with ${fewer} chairs has them on its long sides only` : `; a table with ${fewer} chairs leaves one end empty`) : '';
+    return `${side} chairs on each long side and 1 at each end${less}`;
+  }
+
+  // out: CaesarEngine.compute() output. o: { imgOf(line) -> string, descOf(line) -> string, layout, cloth (text),
+  //   round (table is round), tableware (bool), guests }
+  function plan(out, o) {
+    o = o || {};
+    const L = (out && out.lines || []).filter(l => l.pictured && l.qty > 0);
+    const tableL = L.find(l => /^per_table\./.test(l.rule || '')), chairL = L.find(l => l.rule === 'spare_pct');
+    const clothL = L.find(l => l.group === 'textile');
+    const seated = tableL && chairL ? Math.min(out.seated || chairL.qty, chairL.qty) : 0;
+    const tables = tableL ? tableL.qty : 0, per = out && out.per_table || 0;
+    const at = seatsAt(seated, tables, per);
+    const dining = !!(tableL && chairL && seated);
+
+    const name = l => String(l.name || l.id).slice(0, 60);
+    const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: String(desc || '').slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
+    const refs = [];
+    if (dining) {
+      refs.push(ref(tableL, tables, [o.descOf && o.descOf(tableL), clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : ''].filter(Boolean).join('; ')));
+      refs.push(ref(chairL, seated, (o.descOf && o.descOf(chairL)) || ''));
+    }
+    const rest = L.filter(l => l !== tableL && l !== chairL && l !== clothL)
+      .map((l, i) => ({ l, i, r: (!dining && l.rule === 'bar_table' ? -1 : RANK[l.group] ?? 7) + (SMALL.has(l.id) ? .5 : 0) })) // standing event: the bar tables lead
+      .sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l);
+    for (const l of rest) refs.push(ref(l, l.qty, o.descOf ? o.descOf(l) : ''));
+    const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS);
+
+    // the order as one text, most important first, cut to what the server keeps
+    const g = o.guests || (out && out.guests) || 0;
+    let head;
+    if (dining) {
+      head = `${g} guests. Exactly ${tables} dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${o.layout === 'long' ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), o.round, Math.min(...at))}. ` +
+        (o.layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. '
+          : tables > 1 ? `Keep the ${tables} dining tables apart: ${tables} separate tables with a walkway between them, each with its own chairs, never pushed together into one long table. ` : '') +
+        (out.alt > 0 ? `The other ${out.alt} guests use the lounge and bar seating listed. ` : '');
+    } else {
+      head = `${g} guests at a standing event: NO dining tables and NO dining chairs. `;
+    }
+    const pieces = refs.map(r => `${r.qty} × ${r.name}`);
+    if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
+    let items = head + 'Order: ' + pieces.join('; ');
+    for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6)
+      items = head + 'Order: ' + refs.map(r => `${r.qty}×${r.name.slice(0, cut)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+    items = items.slice(0, MAX_ITEMS);
+    return { dining, tables, seated, per, at, refs: withPhoto, noPhoto, items, alt: out ? out.alt || 0 : 0 };
+  }
+
+  const api = { plan, seatsAt, perTableText, around, MAX_REFS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.CaesarViz = api;
+})(typeof window !== 'undefined' ? window : globalThis);
