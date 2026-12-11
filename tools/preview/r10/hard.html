@@ -35,7 +35,7 @@ f.onload=async()=>{const W=f.contentWindow,D=W.document,E=c=>{const s=D.createEl
       const photo=q.get('photo');if(photo)E(`S.photo=${JSON.stringify(photo)};S.sample=false`);
       if(scr==='chat'){E("openChat()");await w(1500)}
       if(['result','checkout','done'].includes(scr)){E("analyze()");await w(4300);
-        if(q.get('viz')!=='0'){E(`VZ.on=true;VZ.busy=false;VZ.err='';VZ.code=0;VZ.img=${JSON.stringify(new URL('assets/venue.jpg',base).href)};VZ.key=vizKey();VZ.id='demo';S.vid=VZ.id`);if(q.get('pano'))E("panoOk=()=>true")}
+        if(q.get('viz')!=='0'){E(`VZ.on=true;VZ.busy=false;VZ.err='';VZ.code=0;VZ.img=${JSON.stringify(new URL('assets/venue.jpg',base).href)};VZ.key=vizKey();VZ.id='demo';S.vid=VZ.id`);if(q.get('pano'))E("panoOk=()=>true");if(q.get('lim'))E("VZ.img='';VZ.id='';VZ.code=429;VZ.err='נגמרו ההדמיות להיום.'")}
         E(`go('${scr==='result'?'result':scr}')`);await w(600);if(q.get('cmp'))E("cmp(1)")}}}
   await w(700);
   if(q.get('kb')){const t=D.querySelector('#sheet textarea, #sheet input[type=text], #sheet input:not([type]), textarea, input[type=text]');if(t){t.focus();t.value='אירוע של 40 אנשים בחצר';t.dispatchEvent(new W.Event('input',{bubbles:true}))}await w(400)}
