@@ -587,7 +587,7 @@ const STYLES={
  rustic:{n:'כפרי',k:['כפרי','טבע','חצר','rustic'],chair:'ch-rio',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true}},
  classic:{n:'קלאסי',k:['קלאסי','אלגנט','חגיגי','classic'],chair:'ch-louis',table:'tb-knight',cloth:true,x:{sofa:false,bar:true,hibar:false,sofam:true,arm:true}},
  business:{n:'עסקי נקי',k:['עסקי','נקי','רשמי','business','clean','formal'],chair:'ch-napblk',table:'tb-round',cloth:true,x:{sofa:false,bar:true,hibar:true}}, // company events: round tables with a white cloth, bar tables for mingling
- modern:{n:'מודרני',k:['מודרני','מינימל','עכשווי','modern','minimal'],chair:'ch-napblk',table:'tb-x',pic:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true,sofam:true,arm:true,coffee:true}} // black and oak, a lounge corner
+ modern:{n:'מודרני',k:['מודרני','מינימל','עכשווי','modern','minimal'],chair:'ch-napblk',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true,sofam:true,arm:true,coffee:true}} // black and oak, a lounge corner
 };
 const styleOf=()=>styleKeyOf(S.style);
 function markStyle(){const k=styleOf();document.querySelectorAll('.styc .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
@@ -1295,7 +1295,7 @@ function openChat(){CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=tr
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
 }
-const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w))),c=k&&P[STYLES[k].pic||STYLES[k].chair];return c&&c.q?`<img src="${src(c.q)}" alt="" loading="lazy" decoding="async">`:''}; // a style chip shows the chair that style picks (pic: another piece of that style, where two styles share a chair)
+const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)));if(!k)return'';const im=(id,c)=>P[id]&&P[id].q?`<img class="${c}" src="${src(P[id].q)}" alt="" loading="lazy" decoding="async">`:'',h=im(STYLES[k].chair,'sc')+im(STYLES[k].table,'st');return h?`<span class="stp">${h}</span>`:''}; // a style chip shows the chair and the table that style picks, so two styles that share a chair still look different
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
   const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
@@ -1407,16 +1407,17 @@ function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.gue
 // The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live.
 const PRIVACY_DRAFT=true;
 function openPrivacy(){
-  const h=(t,l)=>`<p><b>${t}</b></p><ul class="pv">${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-  $('sheetBody').innerHTML=`<div class="grab"></div><h4>מה אנחנו שומרים ולמה${PRIVACY_DRAFT?' <small>(טיוטה)</small>':''}</h4>
-   ${h('מה נשמר',['השם (אם כתבתם), המייל והטלפון שלכם.','פרטי האירוע: תאריך, כתובת ואזור, מספר אורחים, התשובות שלכם בשיחה ובקשה מיוחדת אם כתבתם.','הצילום של המקום שהעליתם וההדמיות שנוצרו ממנו.','רשימת הציוד שבניתם.','באילו מסכים עברתם באפליקציה, כדי שנוכל לשפר אותה.'])}
-   <p><b>למה</b></p><p>כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יוכל לחזור אליכם עם הצעת מחיר. [לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]</p>
-   ${h('מי רואה את זה',['נציגי קיסר אירועים.','הצילום והתשובות עוברים לשירות הבינה המלאכותית של Google, שמכין את ההדמיה ועוזר להתאים את הריהוט.','המיילים יוצאים דרך שירות דיוור (Resend), והמידע שמור אצל ספק אחסון (Supabase).','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
-   <p><b>כמה זמן</b></p><p>[לקביעת קיסר: למשל, עד שנה אחרי האירוע, ואז נמחק.]</p>
-   <p><b>לראות או למחוק</b></p><p>רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו ל-[מייל לפניות של קיסר אירועים], ונטפל בזה.</p>
-   <p><b>בטלפון שלכם</b></p><p>המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. אפשר למחוק אותם בניקוי נתוני האתר בדפדפן.</p>
-   <p>עדיף לצלם את המקום בלי אנשים.</p>
-   <button class="btn" onclick="closeSheet()">הבנתי</button>`;
+  const ph=t=>t.replace(/\[[^\]]+\]/g,m=>`<mark class="ph">${m}</mark>`),
+   sec=(t,x)=>`<section class="prv-s"><h5>${t}</h5>${Array.isArray(x)?`<ul>${x.map(l=>`<li>${ph(l)}</li>`).join('')}</ul>`:`<p>${ph(x)}</p>`}</section>`;
+  $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>מה אנחנו שומרים ולמה</h4>${PRIVACY_DRAFT?'<p class="prv-d">טיוטה. החלקים המסומנים יושלמו על ידי קיסר אירועים.</p>':''}
+   ${sec('מה נשמר',['השם (אם כתבתם), המייל והטלפון שלכם.','פרטי האירוע: תאריך, כתובת ואזור, מספר אורחים, התשובות שלכם בשיחה ובקשה מיוחדת אם כתבתם.','הצילום של המקום שהעליתם וההדמיות שנוצרו ממנו.','רשימת הציוד שבניתם.','באילו מסכים עברתם באפליקציה, כדי שנוכל לשפר אותה.'])}
+   ${sec('למה','כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יוכל לחזור אליכם עם הצעת מחיר. [לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]')}
+   ${sec('מי רואה את זה',['נציגי קיסר אירועים.','הצילום והתשובות עוברים לשירות הבינה המלאכותית של Google, שמכין את ההדמיה ועוזר להתאים את הריהוט.','המיילים יוצאים דרך שירות דיוור (Resend), והמידע שמור אצל ספק אחסון (Supabase).','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
+   ${sec('כמה זמן','[לקביעת קיסר: למשל, עד שנה אחרי האירוע, ואז נמחק.]')}
+   ${sec('לראות או למחוק','רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו ל-[מייל לפניות של קיסר אירועים], ונטפל בזה.')}
+   ${sec('בטלפון שלכם','המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. אפשר למחוק אותם בניקוי נתוני האתר בדפדפן.')}
+   <p class="prv-tip">עדיף לצלם את המקום בלי אנשים.</p></div>
+   <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
 function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition=''}
 let pull=null;

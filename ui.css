@@ -315,3 +315,21 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .gwhy{margin-bottom:var(--s-5)}
 .row .tot:has(.spec-opt){display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-1)}
 .row .spec-r{text-wrap:pretty}
+
+/* round 3 (11.12): style chips show chair + table; privacy notice as a readable sheet */
+.chipb.stc .stp{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:clamp(64px,11vh,92px);padding:4px 6px 0;border-radius:var(--r-sm);background:var(--c-page);overflow:hidden}
+.chipb.stc .stp img{height:100%;width:auto;min-width:0;object-fit:contain;background:none;border-radius:0}
+.chipb.stc .stp .sc{flex:2 1 0;height:92%}
+.chipb.stc .stp .st{flex:3 1 0}
+.prv h4{margin-bottom:var(--s-1)}
+.prv-d{margin:0 0 var(--s-4);font-size:var(--t-sm);color:var(--c-gold-deep)}
+.prv-s{margin:0 0 var(--s-3);padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--c-page);box-shadow:inset 0 0 0 1px var(--c-line)}
+.prv-s h5{margin:0 0 var(--s-1);font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--c-gold-deep)}
+.prv-s p,.prv-s ul{margin:0;line-height:1.55;text-wrap:pretty}
+.prv-s ul{padding-inline-start:18px}
+.prv-s li+li{margin-top:2px}
+.prv-s li::marker{color:var(--c-gold)}
+.prv .ph{background:none;color:inherit;padding:0 2px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--c-gold);border-bottom:0;font-style:normal}
+.prv-tip{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-mute)}
+.prv-go{position:sticky;bottom:-26px;margin-bottom:-26px;padding:var(--s-3) 0 26px;background:linear-gradient(to bottom,transparent,var(--c-paper) 30%)}
+.prv-go .btn{width:100%}
