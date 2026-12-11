@@ -497,6 +497,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.deepEqual(W.wishedOf('בר משקאות ושמשיות'),['bar','umb']);
   assert.deepEqual(['צלחות וכוסות','מצלמה','בצלאל','הוספה של כיסאות','encounter'].map(t=>W.wishedOf(t).length),[0,0,0,0,0],'a word that only contains צל, ספה or counter asks for nothing');
   assert.deepEqual(['קצת צל','שיהיה צל לאורחים','ספה ושתי כורסאות'].map(W.wishedOf),[['umb'],['umb'],['sofa','arm']]);
+  assert.deepEqual(['לא צריך צל, זה בערב','בלי ספות','no bar please'].map(t=>W.wishedOf(t).length),[0,0,0],'a piece the customer says no to is not a wish');assert.deepEqual(W.wishedOf('בלי ספות, אבל פופים לילדים'),['pouf']);
   const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
   await h.ctx.answer('בת מצווה בגינה');await idle(h);
   for(let i=0;i<16&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?"פינת לאונג' לנוער":next()[1][0]);await idle(h)}

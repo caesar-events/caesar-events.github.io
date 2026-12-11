@@ -80,7 +80,8 @@ const WISH_LEAD=/^(?:ו?(?:גם|עוד|בנוסף|כמו כן)\s+|ו(?=[א-ת]{2
 const WISH_WHO=/אורח|אנשים|מוזמנ|ילדים|תינוק|מבוגר|קשיש|זקנ|סבא|סבתא|הורים|נכה|נכים|כיסא גלגלים|כסא גלגלים|הליכון|נגישות|נגיש|guests|people|kids|children|elderly|old(?:er)? (?:people|guests)|wheelchair/i; // a part about who is coming, not a thing to bring
 const VAV_WORD=/^ו(?:רוד|ילון|ואז|יטרינ|ינטג|ייב|ידאו)/; // words that start with ו and are not "and"
 // the extras a customer asked for in their own words ("פינת לאונג' לנוער"), so the list can say "לפי מה שביקשתם" and not "לפי הסגנון"
-function wishedOf(t){t=String(t||'');const o=[],on=(re,...ids)=>{if(re.test(t))for(const i of ids)if(!o.includes(i))o.push(i)};
+function wishedOf(t){t=String(t||'').split(/[.,;!?\n]|\s(?=ו?(?:גם|אבל)\s)/).filter(p=>!/(?:^|\s)(?:לא|בלי|ללא|אין|no|without|don'?t)\s/i.test(p)).join(' . '); // "לא צריך צל" asks for nothing
+  const o=[],on=(re,...ids)=>{if(re.test(t))for(const i of ids)if(!o.includes(i))o.push(i)};
   on(/לאונג|פינת ישיבה|פינת הסבה|lounge/i,'sofa','arm','coffee');on(/(?:^|[^א-ת])[הבולמשכ]?(?:ספה|ספות)(?:$|[^א-ת])|sofa|couch/i,'sofa');on(/כורס|armchair/i,'arm');on(/שולחן קפה|שולחנות קפה|coffee table/i,'coffee');
   on(/בר משקאות|בר שתייה|בר לשתייה|drinks? bar/i,'bar');on(/שולחנות? בר|שולחנות? גבוה|בר גבוה|high tables?|cocktail tables?/i,'hibar');
   on(/שמשי|(?:^|[^א-ת])[הבולמשכ]?צל(?:$|[^א-ת])|shade|umbrella/i,'umb');on(/פוף|פופים|pouf/i,'pouf');on(/דלפק|\bcounter\b/i,'counter');on(/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,'bed');return o}
