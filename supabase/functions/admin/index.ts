@@ -4,6 +4,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+// The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
+// so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
+const clientIp = (req: Request) =>
+  (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown";
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-admin-code",
@@ -53,7 +58,7 @@ Deno.serve(async (req: Request) => {
   if (code.length < 8) return json({ error: "disabled" }, 503);
 
   // Wrong codes are counted per caller; after 8 in an hour that caller is locked out for the rest of the hour.
-  const source = "a:" + (await digest("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
+  const source = "a:" + (await digest("ip:" + clientIp(req))).slice(0, 16);
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
   const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
   if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);

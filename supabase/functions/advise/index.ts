@@ -26,6 +26,11 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
 
+// The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
+// so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
+const clientIp = (req: Request) =>
+  (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown";
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -114,7 +119,7 @@ Deno.serve(async (req: Request) => {
   const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
   if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401); // a ticket from before email codes no longer works
   const guests = Math.min(100, Math.max(10, Math.round(Number(b.guests)) || 30));
-  const source = "v:" + (await digest("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
+  const source = "v:" + (await digest("ip:" + clientIp(req))).slice(0, 16);
   const session = text(b.session, 40) || "-";
   const N = namesFor(new URL(req.url).pathname);
   const store: EventStore = {
@@ -122,7 +127,7 @@ Deno.serve(async (req: Request) => {
     remove: async (id) => { await db.from("events").delete().eq("id", id); },
     update: async (id, props) => { await db.from("events").update({ props }).eq("id", id); },
     count: async (q) => {
-      let x = db.from("events").select("id", { count: "exact", head: true }).in("name", q.names).gte("at", q.since).lte("id", q.upTo);
+      let x = db.from("events").select("id", { count: "exact", head: true }).in("name", q.names).like("source", "v:%").gte("at", q.since).lte("id", q.upTo); // only rows this function wrote
       if (q.user_id) x = x.eq("user_id", q.user_id);
       const r = await x; return r.error ? null : r.count ?? 0;
     },
