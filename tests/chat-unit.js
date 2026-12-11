@@ -418,6 +418,25 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(C().qs.filter(q=>q[2]==='side').length,3,'a question is asked again twice at most, then the answer stands');
 }
  ok('price, delivery and "a person please" go to the representative, and the question is asked again');
+ // 6o. Messy customers read right: typos, a correction inside one answer, both places named, a date in words, a guest count typed in an answer, English only
+ {const go=async(first,ans,guests)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=guests||40;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(first);await idle(h);const used={};
+   for(let i=0;i<12&&next();i++){const t=next()[2];await h.ctx.answer(t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):ans[t]&&!used[t]?ans[t]:next()[1][0]);used[t]=1;await idle(h)}
+   return h};
+  let h=await go('יומלדת חמישים לאבא',{});assert.equal(h.ctx.S.event.kind,'birthday','"יומלדת" is a birthday');
+  h=await go('חינה',{place:'בחוץ, לא רגע, בפנים'});assert.equal(h.ctx.S.event.setting,'indoor','the correction inside one answer wins');
+  h=await go('חינה',{place:'בחוץ, לא בפנים'});assert.equal(h.ctx.S.event.setting,'outdoor','"לא בפנים" says nothing for indoors');
+  h=await go('חינה',{place:'בחוץ ובפנים'});assert.equal(h.ctx.S.event.setting,'both','both places named');
+  h=await go('ברית בעשרים ושניים ביוני בבוקר',{});assert.equal(h.ctx.S.date.slice(5),'06-22','a date in words fills the date');assert.ok(h.els.chat.innerHTML.includes('ב-22 ביוני'),'and the chat says it');
+  h=await go('בר מצווה לבן שלי, נהיה בערך שמונים איש',{},40);assert.equal(h.ctx.S.guests,80,'a guest count typed in an answer takes over');assert.ok(h.els.chat.innerHTML.includes('הבנתי שיגיעו 80 אורחים'),'and the chat says so');
+  h=await go('יומולדת 40 לבעלי',{},30);assert.equal(h.ctx.S.guests,30,'an age is no guest count');
+  h=await go('מסיבת גיוס, יהיו בערך מאה וחמישים איש',{},40);assert.equal(h.ctx.S.guests,100);assert.equal(h.ctx.S.big,150,'more than 100 is a big event for the representative');
+  h=await go('birthday',{when:'summer evening',place:'outside in the yard',food:'buffet',seating:'everyone at tables',style:'rustic',wish:'a drinks bar'});
+  const ev=plain(h.ctx.S.event);assert.deepEqual([ev.kind,ev.season,ev.time,ev.setting,ev.food,ev.seating],['birthday','summer','evening','outdoor','buffet','full'],'an English-only customer is read');
+  assert.ok(plain(h.ctx.CH.done).some(x=>/a drinks bar: נכנס למפרט/.test(x)),'an English request is matched: '+plain(h.ctx.CH.done).join(' | '));
+  h=await go('אירוח משפחתי',{when:'קיץ, ביום',place:'בחוץ, בחצר או בגינה',wish:'בעצם בחורף ובפנים'});
+  assert.deepEqual([h.ctx.S.event.season,h.ctx.S.event.setting],['winter','indoor']);assert.ok(plain(h.ctx.CH.done).every(x=>/עדכנתי/.test(x)),'both parts of one correction say updated: '+plain(h.ctx.CH.done).join(' | '));}
+ ok('messy customers: typos, corrections, both places, a date in words, a typed guest count, English');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
