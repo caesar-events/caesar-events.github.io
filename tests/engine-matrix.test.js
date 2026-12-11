@@ -1,9 +1,9 @@
 // Every event type x season x place x time x food, at 10, 30, 50, 80 and 100 guests: the engine's list must stay sound.
 // Run: node tests/engine-matrix.test.js
 const path = require('path'), assert = require('assert');
-const E = require(path.join(__dirname, '..', 'engine.js'));
-const R = require(path.join(__dirname, '..', 'rules.json'));
-E.use(R, require(path.join(__dirname, '..', 'catalog.json')));
+const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
+const R = require(path.join(__dirname, '..', 'engine', 'rules.json'));
+E.use(R, require(path.join(__dirname, '..', 'engine', 'catalog.json')));
 const kinds = Object.keys(R.kind_profile).concat(['']);
 const seasons = ['summer', 'winter', 'mid', ''], settings = ['indoor', 'outdoor', 'both', ''], times = ['morning', 'day', 'evening', ''];
 const foods = ['buffet', 'served', 'light', 'none', ''], guestsList = [10, 30, 50, 80, 100];

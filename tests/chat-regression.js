@@ -6,7 +6,7 @@ const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('ass
 const R=path.join(__dirname,'..'),FIX=path.join(R,'tools','chat-regression.json'),UPDATE=process.argv.includes('--update');
 const html=fs.readFileSync(path.join(R,'index.html'),'utf8');
 const src=html.slice(html.indexOf('// ---- the matching chat.'),html.indexOf('function openGuests(){'));
-const E=require(path.join(R,'engine.js'));E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));
+const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
 function run(search,stub){
  const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});
  const els={sheet:el(),sheetBody:el(),chat:el(),cti:el()};

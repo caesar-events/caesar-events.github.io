@@ -2,9 +2,9 @@
 // The spec page must show the quantity engine's answer exactly: same lines, same quantities, every line with a name,
 // a reason and a known group, and nothing the server would refuse (ids, sizes).
 const path = require('path'), fs = require('fs'), R = path.join(__dirname, '..');
-if (!fs.existsSync(path.join(R, 'engine.js'))) { console.log('spec-engine skipped: engine.js not on this branch yet'); process.exit(0); }
+if (!fs.existsSync(path.join(R, 'engine', 'engine.js'))) { console.log('spec-engine skipped: engine.js not on this branch yet'); process.exit(0); }
 const assert = require('assert');
-const E = require(path.join(R, 'engine.js')); E.use(require(path.join(R, 'rules.json')), require(path.join(R, 'catalog.json')));
+const E = require(path.join(R, 'engine', 'engine.js')); E.use(require(path.join(R, 'engine', 'rules.json')), require(path.join(R, 'engine', 'catalog.json')));
 const S = require(path.join(R, 'spec.js'));
 const ID = /^[a-z0-9][a-z0-9-]{1,39}$/, G = new Set(S.GROUPS);
 const cases = [

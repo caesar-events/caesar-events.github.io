@@ -3,10 +3,10 @@
 // don't overlap, and the picture the phone makes from it (planPng in index.html) passes the server's size check.
 // Run: node tests/seatplan-matrix.test.js   (no dependencies)
 const assert = require('assert'), path = require('path');
-const E = require(path.join(__dirname, '..', 'engine.js'));
+const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
 const S = require(path.join(__dirname, '..', 'seatplan.js'));
-const R = require(path.join(__dirname, '..', 'rules.json'));
-E.use(R, require(path.join(__dirname, '..', 'catalog.json')));
+const R = require(path.join(__dirname, '..', 'engine', 'rules.json'));
+E.use(R, require(path.join(__dirname, '..', 'engine', 'catalog.json')));
 
 const attrs = (tag) => { const a = {}; for (const m of tag.matchAll(/([\w-]+)="([^"]*)"/g)) a[m[1]] = m[2]; return a; };
 // Hebrew and digits in the app's sans font average a bit over half the font size per character
