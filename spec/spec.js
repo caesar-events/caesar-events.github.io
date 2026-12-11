@@ -35,6 +35,13 @@
   const gi = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? GROUPS.length : i; };
   const txt = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
+  // Engine products that the event screen shows under its own id, name and colour: the spec line keeps the engine's id
+  // (the rep and the CRM need the product), but its name and colour are the screen's, so the customer reads one thing.
+  const SAME_AS_SCREEN = { tablecloth: 'cloth', 'tablecloth-linen': 'cloth' };
+  const COLOR_HE = { white: 'לבן', sand: 'חול', sage: 'ירוק מרווה', blue: 'כחול', pink: 'ורוד עתיק', black: 'שחור' };
+  // A line's name as the customer reads it, with its colour when it has one ("מפה לשולחן · לבן").
+  const nameText = (l) => String(l.name || '') + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
+
   // Turns a list into spec lines. Takes the app's lines ({id,q}) or the quantity engine's
   // ({id,qty,name,unit,reason,group,optional,rule,img}). Quantities are kept as they come.
   // origin: a line's own origin wins; otherwise, when ctx.picked (the ids the customer chose) is given,
@@ -58,6 +65,9 @@
         n: i,
       };
       if (!line.reason) line.reason = reasonFor(line, ctx);
+      // ctx.screen(screenId) -> { name, color }: how the event screen shows this product
+      const sc = SAME_AS_SCREEN[l.id] && ctx.screen ? ctx.screen(SAME_AS_SCREEN[l.id]) : null;
+      if (sc) { if (sc.name) line.name = sc.name; if (sc.color) line.color = sc.color; }
       return line;
     }).filter((l) => l.q > 0 || l.id === 'crew')
       .sort((a, b) => gi(a.group) - gi(b.group) || a.n - b.n)
@@ -111,12 +121,12 @@
     const gone = (spec.removed || []).length
       ? `<p class="spec-why">הורדנו לבקשתכם: ${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
     if (!auto.length) return block(picked) + gone;
-    return `<div class="lbl"><span>מה שבחרתם</span></div>${block(picked)}`
-      + `<div class="lbl"><span>מה שהוספנו בשבילכם</span></div><p class="spec-why">לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
+    return `<h3 class="lbl"><span>מה שבחרתם</span></h3>${block(picked)}`
+      + `<h3 class="lbl"><span>מה שהוספנו בשבילכם</span></h3><p class="spec-why">לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   function rowHTML(l, img) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<span class="gl"></span>'}<div class="nm">${esc(l.name)}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em></div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<span class="gl"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em></div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
@@ -125,7 +135,7 @@
     const rows = forCustomerLines(spec.lines).map((l) => {
       const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(GROUP_NAMES[l.group])}</th></tr>` : '';
       last = l.group;
-      return `${head}<tr><td><b>${esc(l.name)}</b> ${badges(l, 'b')}<div class="r">${esc(forCustomer(l.reason))}</div></td><td class="q">${esc(qtyText(l))}</td></tr>`;
+      return `${head}<tr><td><b>${esc(nameText(l))}</b> ${badges(l, 'b')}<div class="r">${esc(forCustomer(l.reason))}</div></td><td class="q">${esc(qtyText(l))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
       ? `<h2>מה שהורדנו לבקשתכם</h2><p class="p">${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
@@ -201,6 +211,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
       + '.spec-badge{display:inline-block;font-size:11.5px;font-weight:700;background:var(--accent-soft,#efe3d2);color:var(--accent-ink,#6b4f2f);border-radius:99px;padding:3px 9px}'
       + '.spec-opt{background:transparent;border:1px solid currentColor}'
       + '.spec-why{font-size:13px;color:var(--mute);margin:-2px 0 4px}'
+      + '.spec-hl{color:var(--ink);font-weight:600}'
       + '.spec-dl{display:flex;align-items:center;justify-content:center;gap:8px}.spec-dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
     document.head.appendChild(s);
   }
@@ -231,6 +242,14 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
     const max = (ty + 2) + today.slice(4);
     return out && out >= today && out <= max ? out : '';
   }
+  // The line under the spec page's title: the event type, the day and the time of day ("בת מצווה · 20 בינואר · ערב").
+  // s: { eventType, date (YYYY-MM-DD), time ('morning'|'day'|'evening') }; any of them may be missing.
+  const TIME_HE = { morning: 'בוקר', day: 'שעות היום', evening: 'ערב' };
+  function headline(s) {
+    s = s || {};
+    const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(s.date || ''), m = d ? +d[1] : 0;
+    return [txt(s.eventType, 60), m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : '', TIME_HE[s.time] || ''].filter(Boolean).join(' · ');
+  }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
   function dateFromAnswers(answers, todayIso) {
     const a = Array.isArray(answers) ? answers : [];
@@ -238,7 +257,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
     return '';
   }
 
-  const api = { dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

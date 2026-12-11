@@ -64,7 +64,7 @@ export interface Deps {
   now?: () => number;                                   // the clock for "in N days" (tests pass a fixed one)
 }
 
-const COLOR_NAMES: Record<string, string> = { sand: "חול", sage: "ירוק מרווה", blue: "כחול", pink: "ורוד עתיק", black: "שחור" };
+const COLOR_NAMES: Record<string, string> = { white: "לבן", sand: "חול", sage: "ירוק מרווה", blue: "כחול", pink: "ורוד עתיק", black: "שחור" };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const isMail = (s: string) => /^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(s);
 export const repList = (raw: string | undefined) => (raw || "").split(",").map((s) => s.trim()).filter(isMail).slice(0, 5);

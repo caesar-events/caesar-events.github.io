@@ -36,14 +36,20 @@
     const at = tables ? seatsAt(seated, tables, out.per_table || 0) : [];
     const pick = (f) => lines.filter(f);
     const buffets = pick((l) => l.group === 'buffet').reduce((s, l) => s + l.qty, 0);
-    const bars = pick((l) => l.group === 'bar' && l.rule !== 'bar_table' && l.rule !== 'bar_table.stools').reduce((s, l) => s + l.qty, 0);
-    const hibar = pick((l) => l.rule === 'bar_table').reduce((s, l) => s + l.qty, 0);
+    // drinks bars and high bar tables are told apart by the product, not by the rule that added them: a Milano bar table
+    // the style picked comes with rule "want", and it is still a bar table, never a drinks bar (the spec lists them apart)
+    const isDrinksBar = (l) => /^bar(-|$)/.test(l.id);
+    const isBarTable = (l) => l.id === 'hibar' || /^bartable-/.test(l.id) || l.rule === 'bar_table';
+    const bars = pick(isDrinksBar).reduce((s, l) => s + l.qty, 0);
+    const hibar = pick(isBarTable).reduce((s, l) => s + l.qty, 0);
     const reception = pick((l) => l.id === 'reception').reduce((s, l) => s + l.qty, 0);
     const lounge = pick((l) => l.group === 'lounge').reduce((s, l) => s + l.qty, 0);
     const drawn = new Set([tableL, chairL].filter(Boolean).map((l) => l.id));
     // what the diagram does not draw but the picture shows: named under it, so nothing on the list is hidden
     const rest = lines.filter((l) => l.pictured && !drawn.has(l.id) && l.group !== 'buffet' && l.group !== 'bar' && l.group !== 'lounge' && l.id !== 'reception')
       .map((l) => `${o.nameOf ? o.nameOf(l) : l.name || l.id} ${l.qty}`);
+    // at a seated event the bar tables are not drawn: they are counted in the bars' label, or named here when there is no bar
+    if (!bar && hibar && !bars) rest.push(...pick(isBarTable).map((l) => `${o.nameOf ? o.nameOf(l) : l.name || l.id} ${l.qty}`));
     return { bar, seated, tables, at, buffets, bars, hibar, reception, lounge, rest, long: !bar && o.layout === 'long', round: !!o.round, guests: o.guests || (out && out.guests) || 0, alt: out ? out.alt || 0 : 0 };
   }
 
@@ -67,7 +73,11 @@
     parts.push(`<text x="${cx}" y="${cy + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="${C.ink}">${esc(label)}</text>`);
   }
   // Hebrew label, right aligned at x
-  const heb = (x, y, t, size, color, weight) => `<text x="${x}" y="${y}" direction="rtl" text-anchor="start" font-size="${size}" fill="${color}"${weight ? ` font-weight="${weight}"` : ''}>${esc(t)}</text>`;
+  // (anchor "end": left aligned at x instead)
+  const heb = (x, y, t, size, color, weight, anchor) => `<text x="${x}" y="${y}" direction="rtl" text-anchor="${anchor || 'start'}" font-size="${size}" fill="${color}"${weight ? ` font-weight="${weight}"` : ''}>${esc(t)}</text>`;
+  // the label over the bars, with the same counts as the spec: "2 ברים, שולחן בר 1" (bar tables only at a seated event,
+  // where they are not drawn; at a standing event they are the floor itself)
+  const barsLabel = (p) => [p.bars === 1 ? 'בר 1' : `${p.bars} ברים`, !p.bar && p.hibar ? (p.hibar === 1 ? 'שולחן בר 1' : `${p.hibar} שולחנות בר`) : ''].filter(Boolean).join(', ');
 
   // Splits text at sep (falling back to spaces, then to a hard cut, for a piece longer than a line) into lines of at most
   // `per` characters. The fewest lines a greedy fill needs are kept, but the line length is the shortest that still fits
@@ -179,7 +189,7 @@
     const floorY = y, floorX = W - PAD - floorW; // the floor stands at the right, the bars down the left side (Hebrew reads from the right)
     if (floor.length) parts.push(`<g transform="translate(${r1(floorX)},${floorY})">${floor.join('')}</g>`);
     if (p.bars) {
-      parts.push(heb(PAD + sideW - 10, floorY - 6, `ברים ${p.bars}`, 13, C.mute, 600));
+      parts.push(heb(PAD, floorY - 6, barsLabel(p), 13, C.mute, 600, 'end'));
       for (let i = 0; i < p.bars; i++) {
         const bx = PAD + Math.floor(i / barRows) * (barW + 10), by = floorY + 6 + (i % barRows) * (barH + 10);
         parts.push(`<rect class="r" x="${bx}" y="${by}" width="${barW}" height="${barH}" rx="4" fill="${C.bar}"/>`);
@@ -218,7 +228,7 @@
   // a crowded drawing of a big event can come out too heavy as a PNG; the phone then tries smaller, in these steps,
   // while it stays readable and inside the server's size check
   const pngScales = (w, h) => [1, 0.7, 0.5, 0.35].map((f) => pngScale(w, h) * f).filter((k) => w * k >= 200 && h * k >= 100);
-  const api = { svg, build, sides, wrap, pngScale, pngScales };
+  const api = { svg, build, sides, wrap, pngScale, pngScales, barsLabel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarSeatPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
