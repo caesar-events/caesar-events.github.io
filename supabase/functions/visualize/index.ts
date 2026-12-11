@@ -35,6 +35,7 @@
 // The spec sent to the rep is always built from the customer's choices, never from this picture.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { whoIs as checkTicket } from "./ticket.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -95,22 +96,8 @@ async function photoAt(u: unknown): Promise<Pic | null> {
   } catch (e) { console.error("photo fetch failed", String(e)); return null; }
 }
 
-// The same ticket the api function issues at sign-up: "<user id>.<signature>".
-async function whoIs(t: unknown) {
-  if (typeof t !== "string") return null;
-  const [id, sig] = t.split(".");
-  if (!id || !sig || !/^[0-9a-f-]{36}$/.test(id)) return null;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("user:" + id)))).map((b) => b.toString(16).padStart(2, "0")).join("");
-  return same(mac.slice(0, 40), sig) ? id : null;
-}
-// compares two strings in the same time whatever they hold, so the signature can't be guessed one letter at a time
-function same(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
-}
+// The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
+const whoIs = (t: unknown) => checkTicket(SERVICE, t);
 
 const BUILT = "walls, floor and its pattern, ceiling, beams, columns, windows, doors, stairs, railings, bars, counters, cabinets and kitchens that are built into a wall or the floor, fireplaces, built-in shelving, wall-mounted screens, ceiling lamps and wall lamps, pergolas and other structures, poles, trees, hedges, plants growing in the ground, lawn edges, pools, sea, sky and clouds";
 const LOOSE = "chairs, tables (also tables already laid for an event, wherever they stand, including under a pergola or far in the background), desks, sofas, armchairs, stools, benches, beds, rugs and mats, floor lamps, a bar or counter that simply stands on the floor, loose plant pots and planters, umbrellas, cushions, tableware, flowers and decorations on furniture, computers, bins, boxes, bags and clutter, and also any people";
