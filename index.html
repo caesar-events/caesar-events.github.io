@@ -1249,7 +1249,7 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='function')return null;
   try{const o=typeof window.caesarList==='function'?window.caesarList() // the engine's own call with the customer's removals and tableware choice
     :E.compute({guests:S.guests,event:S.event||{layout:S.layout||'rows',style:S.style||''},table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,
-      off:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===false),tableware:S.add.dish?'yes':'ask'});
+      off:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===false),want:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===true&&fits(k)),tableware:S.add.dish?'yes':'ask'});
     return o&&Array.isArray(o.lines)?o:null}catch(e){return null}}
 function specNow(o){
   const C=window.CaesarSpec,ctx={guests:S.guests,seats:SEATS,layout:S.layout||'',perBar:4,nameOf},eng=C&&engineOut();
