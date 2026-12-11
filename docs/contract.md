@@ -37,6 +37,7 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
     setting: "outdoor"|"indoor"|"both"|"",
     food: "buffet"|"served"|"light"|"none"|"",
     seating: "full"|"mixed"|"standing"|"",
+    kind_text: "יום הולדת לילדים",   // (version 1.5) the customer's own words for the event type; the engine only tests them for a kids' event (rules.kids_event), never shows them. The server keeps 120 characters.
     layout: "rows"|"long"|"bar",
     style: "יווני"|"בוהו שיק"|"כפרי"|"קלאסי"|free text   // picks buffet/bar model
   },
@@ -90,7 +91,8 @@ them as-is, and the order is this list.
 
 ## Rules in use (rules.json, from the CEO's final answers, questionnaire closed 11.12)
 - Seat %: full meal 100, bar/bat mitzvah 95, company/cocktail 70 (his company kit; the table said 80), reception 70, home 70. Kind → profile map in rules.json.
-  `seating:"full"` forces 100, and so does `food:"served"` when seating is not given (his 50-guest meal kit); `"standing"` forces the reception profile (70). Layout `bar` = high bar tables only.
+  `seating:"full"` forces 100, and so does `food:"served"` when seating is not given (his 50-guest meal kit); `"standing"` forces the reception profile (70). (version 1.5) `"mixed"` uses the same standing share for every kind, weddings and holidays included (profile `mixed`, seat_pct.mixed if set, else seat_pct.reception), and adds the assumption "הנחנו שכ-X מתוך N האורחים יושבים ליד שולחנות". Layout `bar` = high bar tables only.
+- (version 1.5) Kids' event: kind `birthday` or `other` whose kind_text matches rules.kids_event.text (ילד/ילדים, kids, an age up to 12). Wine glasses (`cup`) become soft-drink cups (`cup-soft`, same count), the bar stays at 1 per 20 with the reason "בר לשתייה קלה בלבד", and an assumption line says so. Keyed on the event type, not on the photo.
 - Diners per table: oak 10, wild oak 10, X 12, oval 10, round 160 8, Louis 160 8 (CEO wrote 8-10; his 30-guest kit uses 4 tables), Louis 120 6.
 - Spare: 5% on chairs and tableware (not on tables).
 - Alternative seating (the guests not at tables): 1 lounge corner (sofa + pair of armchairs + side tables) per 20,
