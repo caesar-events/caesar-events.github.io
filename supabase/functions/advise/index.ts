@@ -15,12 +15,15 @@
 // The model only chooses among catalog ids; everything it returns is checked against the catalog here, so
 // it cannot invent products. Quantities are never the model's: the quantity engine computes them.
 // What Caesar's CEO told us (brief questionnaire, 11.12.2026) is summed up in CAESAR below.
-// Only a signed-up customer can use it: the request must carry the ticket from sign-up. Usage is logged
-// per customer for the cost report.
+// Only a signed-up customer whose email code was checked can use it: the request must carry the ticket from
+// sign-up. Every paid model call takes a slot first (see limit.ts): per customer a day, and for the whole app a day.
+// Usage is logged per customer for the cost report. The logs keep the model and the length of its answer only,
+// never the answer itself (it can hold the customer's own words).
 // Needs GEMINI_API_KEY. GEMINI_TEXT_MODEL overrides the model. Without a key it answers 503 and the
 // app falls back to its own simple rules.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { type EventStore, limiter, namesFor, same } from "./limit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -41,7 +44,6 @@ const says = (v: unknown, max: number) => {
   return dot > max * 0.5 ? cut.slice(0, dot + 1) : cut.slice(0, cut.lastIndexOf(" ")).replace(/[,\s]+$/, "") + ".";
 };
 const COLORS = ["white", "sand", "sage", "blue", "pink", "black"];
-const PER_DAY = 30, TURNS_PER_DAY = 200;
 const okPic = (p: unknown): p is string => typeof p === "string" && p.length >= 500 && p.length <= 1_500_000 && /^[A-Za-z0-9+/=]+$/.test(p.slice(0, 2000));
 const plain = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "");
 const pick = (v: unknown, list: string[]) => (typeof v === "string" && list.includes(v) ? v : "");
@@ -76,7 +78,7 @@ async function whoIs(t: unknown) {
   if (typeof t !== "string") return null;
   const [id, sig] = t.split(".");
   if (!id || !sig || !/^[0-9a-f-]{36}$/.test(id)) return null;
-  return (await digest("user:" + id)).slice(0, 40) === sig ? id : null;
+  return same((await digest("user:" + id)).slice(0, 40), sig) ? id : null;
 }
 // Ask the text model for a JSON answer; tries the listed models in order. 2.5 models answer faster with thinking off.
 async function ask(key: string, models: string[], parts: unknown[], temperature: number, ms: number) {
@@ -91,8 +93,8 @@ async function ask(key: string, models: string[], parts: unknown[], temperature:
         body: JSON.stringify({ contents: [{ parts }], generationConfig }),
         signal: AbortSignal.timeout(ms),
       });
-      if (r.status === 404 || r.status === 400) { console.error("model refused", model, r.status, (await r.text()).slice(0, 200)); continue; }
-      if (!r.ok) { console.error("provider error", model, r.status, (await r.text()).slice(0, 200)); continue; }
+      if (r.status === 404 || r.status === 400) { console.error("model refused", model, r.status, (await r.text()).length, "chars"); continue; }
+      if (!r.ok) { console.error("provider error", model, r.status, (await r.text()).length, "chars"); continue; }
       const d = await r.json();
       const raw = (d?.candidates?.[0]?.content?.parts || []).map((p: Record<string, unknown>) => p.text || "").join("");
       return { model, raw, ms: Date.now() - t0, o: JSON.parse(raw.replace(/^```(?:json)?|```$/g, "").trim()) };
@@ -113,16 +115,30 @@ Deno.serve(async (req: Request) => {
   try { b = JSON.parse((await req.text()).slice(0, 1_600_000)); } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b.ticket);
   if (!uid) return json({ error: "join first" }, 401);
+  const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
+  if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401); // a ticket from before email codes no longer works
   const guests = Math.min(100, Math.max(10, Math.round(Number(b.guests)) || 30));
   const source = "v:" + (await digest("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const session = text(b.session, 40) || "-";
+  const N = namesFor(new URL(req.url).pathname);
+  const store: EventStore = {
+    insert: async (row) => { const r = await db.from("events").insert(row).select("id").single(); return r.error || !r.data ? null : r.data.id as number; },
+    remove: async (id) => { await db.from("events").delete().eq("id", id); },
+    update: async (id, props) => { await db.from("events").update({ props }).eq("id", id); },
+    count: async (q) => {
+      let x = db.from("events").select("id", { count: "exact", head: true }).in("name", q.names).gte("at", q.since).lte("id", q.upTo);
+      if (q.user_id) x = x.eq("user_id", q.user_id);
+      const r = await x; return r.error ? null : r.count ?? 0;
+    },
+  };
+  const lim = limiter(store, { session, user_id: uid, source }, N);
+  const refused = (c: { status: number }) => json({ error: c.status === 429 ? "limit" : "limit check failed" }, c.status);
 
   // ---- how many guests fit seated in the photographed place (fixed-script chat)
   if (b.size === true) {
     if (!okPic(b.place)) return json({ error: "picture" }, 400);
-    const used = await db.from("events").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("name", "size").gte("at", since);
-    if (used.error || (used.count ?? 0) >= PER_DAY) return json({ error: "limit" }, 429);
+    const slot = await lim.claim("size");
+    if (!slot.ok) return refused(slot);
     const prompt = [
       "This photo shows a place where a private event will be held. A furniture-rental company will first remove all loose furniture that stands there now (desks, chairs, sofas, clutter) and then set up dining tables.",
       "Estimate how many guests can be seated comfortably on the free floor of this place. Each table is rectangular, about 2.2 x 1.0 m, seats 8, and with its chairs and the walkway around it needs about 12 square metres. Judge the real floor size from doors, windows, ceiling tiles, floor planks and furniture you can see; remember that part of the floor may be outside the frame, so do not underestimate. A big lawn, courtyard or hall easily holds 100 or more.",
@@ -131,9 +147,9 @@ Deno.serve(async (req: Request) => {
     ].join("\n\n");
     const got = await ask(key, FAST().slice(0, 2), [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b.place } }], 0, 12000);
     const seated = Math.round(Number(got?.o?.seated));
-    if (!got || !(seated >= 8)) return json({ error: "provider failed" }, 502);
-    await db.from("events").insert({ session, user_id: uid, name: "size", source, props: { model: got.model, seated, guests, m2: Number(got.o.floor_m2) || null, sure: got.o.sure !== false } });
-    console.log("size ok", got.model, got.raw.replace(/\s+/g, " ").slice(0, 200), "guests", guests);
+    if (!got || !(seated >= 8)) { await lim.settle(slot.id, { model: got?.model || null, failed: true, guests }); return json({ error: "provider failed" }, 502); }
+    await lim.settle(slot.id, { model: got.model, seated, guests, m2: Number(got.o.floor_m2) || null, sure: got.o.sure !== false });
+    console.log("size ok", got.model, "answer", got.raw.length, "chars, guests", guests);
     // an unsure estimate is reported as roomy, so the chat does not warn on a guess
     // the setting only when the model is sure of it: the app then skips its "outdoors or indoors?" question
     const setting = got.o.setting_sure === true && ["outdoor", "indoor", "both"].includes(got.o.setting) ? got.o.setting : "";
@@ -172,8 +188,6 @@ Deno.serve(async (req: Request) => {
     const raw = (Array.isArray(b.turns) ? b.turns : []).slice(0, 12) as Record<string, unknown>[];
     const tagged = raw.some((x) => x && (x.by === "ai" || x.by === "app"));
     const turns = raw.map((x, n) => ({ q: text(x?.q, 220), a: text(x?.a, 300), ai: tagged ? x?.by === "ai" : n >= 3 })).filter((x) => x.q && x.a);
-    const used = await db.from("events").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("name", "chat_turn").gte("at", since);
-    if (used.error || (used.count ?? 0) >= TURNS_PER_DAY) return json({ error: "limit" }, 429);
     const hasPhoto = okPic(b.place);
     const own = turns.filter((x) => x.ai).length; // how many questions of its own the model has already asked
     const maxOwn = tagged ? 2 : 3;
@@ -196,43 +210,49 @@ Deno.serve(async (req: Request) => {
       "Choosing: one chair and one table that fit the kind of event and the style the customer chose, and the extras they asked for or agreed to, plus extras the event clearly needs from what Caesar told us (for example shade outdoors on a summer day, heating outdoors on a winter evening, a buffet table when the food is a buffet) when such an item exists in the catalog. If the customer named a product (for example a knights-leg table), choose it. Layouts: \"rows\" is the usual one, dining tables. \"long\" is the same tables joined into one long table. \"bar\" is a light standing event: high bar tables with bar stools replace the dining tables and chairs (still name a chair and a table, they are kept as the alternative). Choose \"long\" or \"bar\" only when the customer asked for it or agreed to it. Never choose the umbrella for an evening event, in winter or indoors unless the customer asked for shade.",
       `Answer with JSON only, in one of these two shapes.\nTo ask: {"ask": "your question in Hebrew", "options": ["...", "..."]}\nTo finish: {"done": true, "chair": id, "table": id, "extras": [zero to six extra ids], "cloth": true|false, "cloth_color": one of ${COLORS.join("/")}, "layout": "rows"|"long"|"bar", "style": "the style the customer chose, in two or three Hebrew words", "wish": "the customer's own special requests about how things are arranged, as one short Hebrew sentence in their words; empty string if they made none; never invent one", "profile": ${PROFILE_SHAPE}, "reason": "one warm Hebrew sentence, at most 30 words, telling the customer what you chose and why, with no prices; name only the chair, the table and the extras in this answer, never anything else as chosen; if the customer's requests ask for something the catalog lacks (such as rain cover) or change a fact the app has (such as the number of guests), say that the representative will see it and get back to them"}`,
     ].filter(Boolean).join("\n\n");
-    const run = (finish: boolean) => {
+    // every model call takes its own slot first, and is counted even when it fails
+    const run = async (finish: boolean) => {
+      const slot = await lim.claim("chat_turn");
+      if (!slot.ok) return slot;
       const parts: unknown[] = [{ text: build(finish) }];
       if (hasPhoto) parts.push({ inline_data: { mime_type: "image/jpeg", data: b.place } });
-      return ask(key, FAST().slice(0, 2), parts, 0.4, 9000);
+      const got = await ask(key, FAST().slice(0, 2), parts, 0.4, 9000);
+      await lim.settle(slot.id, got ? { model: got.model, n: turns.length, own, ms: got.ms, photo: hasPhoto, guests, forced: finish } : { failed: true, n: turns.length, own, guests });
+      return got;
     };
     let forced = b.finish === true || own >= maxOwn;
     let got = await run(forced);
+    if (got && "status" in got) return refused(got);
     if (!got) return json({ error: "provider failed" }, 502);
     // A question that was already asked (same words, or the same seating question again) is never sent to the customer.
     const asked = turns.map((x) => plain(x.q));
     const repeats = (q: string) => { const p = plain(q); return !p || asked.some((a) => a === p || (p.length > 12 && (a.includes(p) || p.includes(a)))); };
     if (got.o?.done !== true && (forced || repeats(text(got.o?.ask, 220)))) {
-      console.error("question instead of a finish, asking again for the finish", text(got.o?.ask, 120));
+      console.error("question instead of a finish, asking again for the finish", got.model);
       forced = true;
       const again = await run(true);
+      if (again && "status" in again) return refused(again);
       if (!again) return json({ error: "provider failed" }, 502);
       got = again;
     }
     const o = got.o || {};
-    await db.from("events").insert({ session, user_id: uid, name: "chat_turn", source, props: { model: got.model, n: turns.length, own, ms: got.ms, photo: hasPhoto, guests, forced } });
     if (o.done === true) {
       // the customer's own requests exist only after the app asked for them, and it then sends finish
       const wish = b.finish === true ? text(o.wish, 300) : "";
       const c = choice(o, turns.map((x) => x.a).join(" "), wish);
-      if (!c) { console.error("bad pick", got.model, got.raw.slice(0, 200)); return json({ error: "bad pick" }, 502); }
+      if (!c) { console.error("bad pick", got.model, "answer", got.raw.length, "chars"); return json({ error: "bad pick" }, 502); }
       const layout = o.layout === "bar" || o.layout === "long" ? o.layout : "rows";
       const profile = profileOf(o.profile);
-      await db.from("events").insert({ session, user_id: uid, name: "advise", source, props: { model: got.model, chat: turns.length, layout, kind: profile.kind } });
+      await db.from("events").insert({ session, user_id: uid, name: N("advise"), source, props: { model: got.model, chat: turns.length, layout, kind: profile.kind } }); // a record of the finished chat (its model calls were counted as chat_turn)
       console.log("chat done", got.model, "turns", turns.length, "layout", layout, got.ms, "ms");
       return json({ ...c, done: true, layout, style: text(o.style, 30), wish, profile });
     }
     const question = says(o.ask, 220);
-    if (!question || forced) { console.error("no question / would not finish", got.model, got.raw.slice(0, 200)); return json({ error: "provider failed" }, 502); }
+    if (!question || forced) { console.error("no question / would not finish", got.model, "answer", got.raw.length, "chars"); return json({ error: "provider failed" }, 502); }
     let options = (Array.isArray(o.options) ? o.options : []).map((x: unknown) => says(x, 34)).filter(Boolean).slice(0, 4);
     // every question comes with buttons, so the customer can answer with one tap
     if (options.length < 2) options = own === 0 ? ["שולחנות רגילים", "שולחן ארוך אחד", "שילוב ישיבה ועמידה"] : ["כן, בבקשה", "לא צריך"];
-    console.log("chat ask", got.model, "turn", turns.length, got.ms, "ms", question.slice(0, 120));
+    console.log("chat ask", got.model, "turn", turns.length, got.ms, "ms");
     return json({ ok: true, ask: question, options });
   }
 
@@ -241,8 +261,6 @@ Deno.serve(async (req: Request) => {
     .map((x: Record<string, unknown>) => ({ q: text(x?.q, 220), a: text(x?.a, 300) })).filter((x) => x.q && x.a);
   if (!answers.length) return json({ error: "answers" }, 400);
   const note = text(b.note, 300);
-  const used = await db.from("events").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("name", "advise").gte("at", since);
-  if (used.error || (used.count ?? 0) >= PER_DAY) return json({ error: "limit" }, 429);
   const prompt = [
     "You help a customer of an Israeli event-furniture rental company, קיסר אירועים, choose furniture for their event.",
     CAESAR,
@@ -255,11 +273,13 @@ Deno.serve(async (req: Request) => {
     `Answer with JSON only: {"chair": id, "table": id, "extras": [ids], "cloth": true|false, "cloth_color": one of ${COLORS.join("/")}, "profile": ${PROFILE_SHAPE}, "reason": one warm sentence in Hebrew, at most 25 words, telling the customer what you chose and why, with no prices}.`,
   ].filter(Boolean).join("\n\n");
   for (const model of FAST()) {
+    const slot = await lim.claim("advise"); // each model tried takes its own slot
+    if (!slot.ok) return refused(slot);
     const got = await ask(key, [model], [{ text: prompt }], 0.6, 12000);
+    const c = got && choice(got.o || {}, answers.map((x) => x.a).join(" ") + " " + note, note);
+    await lim.settle(slot.id, c ? { model: got!.model, note: !!note } : { model, failed: true });
     if (!got) continue;
-    const c = choice(got.o || {}, answers.map((x) => x.a).join(" ") + " " + note, note);
-    if (!c) { console.error("bad pick", got.model, got.raw.slice(0, 200)); continue; }
-    await db.from("events").insert({ session, user_id: uid, name: "advise", source, props: { model: got.model, note: !!note } });
+    if (!c) { console.error("bad pick", got.model, "answer", got.raw.length, "chars"); continue; }
     console.log("advise ok", got.model, got.ms, "ms");
     return json({ ...c, profile: profileOf(got.o?.profile) });
   }
