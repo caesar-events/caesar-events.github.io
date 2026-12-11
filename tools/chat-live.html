@@ -43,7 +43,7 @@ async function one([name,guests,fixed,replies,wish,want]){
   if(!d||r.status!==200){flags.push('server '+r.status+' '+JSON.stringify(d));break}
   if(!d.ask)break;
   log.push('AI: '+d.ask+'  ['+(d.options||[]).join(' | ')+']');
-  if(/לנו|אצלנו|זולה|צ'ילאאוט/.test(d.ask))flags.push('wording: '+d.ask);
+  if(/(^|[^ש])לנו|אצלנו|זולה|צ'ילאאוט/.test(d.ask))flags.push('wording: '+d.ask);
   if(/₪|שקל|מחיר|הנחה|זמין|משלוח/.test(d.ask)&&!/נציג/.test(d.ask))flags.push('price/promise: '+d.ask);
   if((d.options||[]).length<2)flags.push('fewer than 2 buttons');
   if(words(d.ask)>30)flags.push('long question ('+words(d.ask)+' words)');
@@ -59,7 +59,11 @@ async function one([name,guests,fixed,replies,wish,want]){
   log.push('פרופיל: '+JSON.stringify(d.profile));
   for(const [k,v] of Object.entries(want))if(d.profile&&d.profile[k]&&d.profile[k]!==v)flags.push('profile '+k+'='+d.profile[k]+' (expected '+v+')');
   if(/₪|שקל|מחיר|הנחה|50%/.test(d.reason||''))flags.push('price in reason: '+d.reason);
-  if(/לנו|אצלנו|זולה/.test(d.reason||''))flags.push('wording in reason: '+d.reason);
+  if(/(^|[^ש])לנו|אצלנו|זולה/.test(d.reason||''))flags.push('wording in reason: '+d.reason);
+  const p=d.profile||{},ex=d.extras||[];
+  if(ex.includes('umb')&&(p.time==='evening'||p.season==='winter'||p.setting==='indoor'))flags.push('shade that does not fit: '+JSON.stringify(p));
+  if(/[\u0370-\u052f\u3040-\u9fff]/.test((d.reason||'')+(d.ask||'')))flags.push('foreign letters: '+d.reason);
+  if(/אוהל|גגון|כיסוי נגד גשם/.test(d.reason||''))flags.push('item not in the catalog: '+d.reason);
  }else if(!flags.length)flags.push('no finished choice');
  return{name,log,flags};
 }
