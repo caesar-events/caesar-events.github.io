@@ -39,6 +39,24 @@ export function check(row: CodeRow | null, typedHash: string, now = Date.now()):
   return same(row.code_hash, typedHash) ? "ok" : "wrong";
 }
 
+// Where the codes are kept: read an address's row, and claim one try (only if tries still equals the number
+// read and is under MAX_TRIES). The claim is one conditional update, so parallel guesses can't share a try.
+export interface CodeStore {
+  get: (email: string) => Promise<CodeRow | null>;
+  claim: (email: string, tries: number) => Promise<boolean>;
+}
+
+// A typed code is compared only after its try is claimed: many guesses sent at once still get MAX_TRIES at most.
+// "busy" means another guess claimed that try first; the app asks to try again.
+export async function tryCode(st: CodeStore, email: string, typedHash: string, now = Date.now()):
+  Promise<{ v: "ok" | "wrong" | "expired" | "locked" | "busy"; row: CodeRow | null }> {
+  const row = await st.get(email);
+  const pre = check(row, "", now);
+  if (pre === "expired" || pre === "locked") return { v: pre, row };
+  if (!(await st.claim(email, row!.tries))) return { v: "busy", row };
+  return { v: same(row!.code_hash, typedHash) ? "ok" : "wrong", row };
+}
+
 export function codeEmail(code: string) {
   const subject = `קוד האימות שלכם לקיסר אירועים: ${code}`;
   const html = `<div dir="rtl" lang="he" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1f1f1f;max-width:520px;margin:0 auto;padding:8px">

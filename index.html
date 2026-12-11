@@ -589,7 +589,7 @@ async function verifyCode(){
   const c=($('code').value||'').replace(/\D/g,'');if(c.length!==6){toast('הקוד הוא 6 ספרות');return}if(S.busy)return;
   S.busy=true;let r=null;try{r=await call('verify',{email:S.verify,code:c})}catch(e){}S.busy=false;
   if(!r){toast('אין חיבור. נסו שוב');return}
-  if(!r.ok||!r.d.ticket){toast(r.status===429?'יותר מדי ניסיונות. בקשו קוד חדש':'הקוד לא נכון או שפג תוקפו');return}
+  if(!r.ok||!r.d.ticket){toast(r.status===429?'יותר מדי ניסיונות. בקשו קוד חדש':r.status===409?'רגע, נסו שוב':'הקוד לא נכון או שפג תוקפו');return}
   TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,t:TICKET}))}catch(e){}
   S.user=u;const b=S.back;S.back=null;go(b||'photo'); // back to the order screen when sending asked for the code
 }
