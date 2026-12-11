@@ -531,6 +531,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
   <div class="phone">
     <div class="top"><div class="brand"><img class="logo" src="assets/caesar-logo.png" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><span class="pill">דמו</span></div>
     <div class="stepbar" id="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="offbar" id="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.</div>
     <main class="scr" id="scr"></main>
     <div class="toast" id="toast" role="status"></div>
     <div class="sheet" id="sheet" aria-hidden="true" inert onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-modal="true" tabindex="-1" aria-label="פרטים"></div></div>
@@ -693,6 +694,12 @@ const gsubText=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o
 const nSets=()=>{const o=engOut(),n=o&&window.CaesarSpec&&CaesarSpec.setsOf?CaesarSpec.setsOf(o.lines):0;return n||o&&o.diners||Math.ceil(S.guests*1.05)};
 const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
 const LAY={bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך לכולם'};
+// A notice: what happened in a few words, one sentence on what to do, and the action. It stays until it's handled.
+// tone '' = information (gold), 'prob' = something went wrong (warm red), 'wait' = still working.
+const NI={'':'<path d="M12 8v.01M12 11v5"/><circle cx="12" cy="12" r="9"/>',prob:'<path d="M12 7.5v5.5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/>',wait:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',photo:'<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/>'};
+const ANN=new Set(); // problem notices already announced: a notice that stays is read out once, not on every redraw
+const notice=(t,b,tone,act,icon)=>{const k=t+'|'+b,first=tone==='prob'&&!ANN.has(k);if(first)ANN.add(k);return `<div class="notice${tone?' '+tone:''}"${first?' role="alert" data-new="1"':tone==='prob'?'':' role="status"'}><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24">${NI[icon||tone||'']}</svg></span><div class="nt"><b>${esc(t)}</b>${b?`<p>${esc(b)}</p>`:''}${act?`<div class="na">${act}</div>`:''}</div></div>`};
+let PHOTO_ERR=null; // why the last photo couldn't be used, shown on the photo screen until a new one is picked
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
 let toastT,toastC;function toast(m,k){const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
@@ -1011,13 +1018,13 @@ async function pano(){
   PN.busy=true;
   try{const r=await fetch(PANO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,source:VZ.id})}),d=await r.json();
     if(r.ok&&d.image){PN.id=VZ.id;PN.img=`data:${d.mime};base64,${d.image}`;show()}
-    else{panoClose();toast(r.status===429?'סיימתם את ההדמיות להיום. אפשר לנסות שוב מחר.':'המבט הפנורמי לא נוצר הפעם. נסו שוב.')}
+    else{panoClose();toast(r.status===429?'נגמרו ההדמיות להיום. אפשר לנסות שוב מחר.':'המבט הפנורמי לא נוצר הפעם. נסו שוב.')}
   }catch(e){panoClose();toast('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.')}
   PN.busy=false;
 }
 async function realistic(again){ // again: the customer asked for another take of the same choices
   if(VZ.busy||(vizShown()&&!again))return;
-  const key=vizKey(),pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';VZ.t0=Date.now();keep();let sent=false;
+  const key=vizKey(),pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';ANN.clear();VZ.code=0;VZ.t0=Date.now();keep();let sent=false;
   try{
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little
     const body=await vizBody(job),sig=[S.photo||'sample',S.guests,S.layout||''].join('|');
@@ -1027,14 +1034,14 @@ async function realistic(again){ // again: the customer asked for another take o
     const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout?AbortSignal.timeout(170000):undefined}),d=await r.json(); // a hung request is dropped and the picture is picked up from the server instead
     if(r.ok&&!d.image&&d.stored&&d.id===job){const g=await pullViz(job);if(g.r&&g.r.ok&&g.d.image){d.image=g.d.image;d.mime=g.d.mime}else{VZ.busy=false;return recover(job,key,8)}} // made and stored: fetch the copy for the screen
     S.job='';
-    if(r.status===429)VZ.err='סיימתם את ההדמיות להיום. אפשר לשלוח את המפרט גם בלי הדמיה, או לנסות שוב מחר.';
+    VZ.code=r.status;if(r.status===429)VZ.err='נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.';
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
     else if(r.status===422)VZ.err='אי אפשר להכין הדמיה מהצילום הזה. אם רואים בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.';
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
     else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key}
     stash();
   }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
-  VZ.busy=false;if(VZ.err)toast(VZ.err);if(S.scr==='result')keep();
+  VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(VZ.err);if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
 }
 const slowNet=()=>{const c=navigator.connection||{};return!!c.saveData||/(^|-)(2g|3g)$/.test(c.effectiveType||'')||(c.downlink>0&&c.downlink<2)};
 // A stored picture by its name: the small copy for the screen when the server makes one, else (or if the copy fails) the full picture.
@@ -1045,7 +1052,7 @@ async function pullViz(id){const ask=async x=>{try{const r=await fetch(VIZ,{meth
 function uuid(){try{return crypto.randomUUID()}catch(e){return'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16))}}
 // Pick up a picture the server made (or is still making) for this event: after a dropped connection or a reload of the page.
 async function recover(id,key,tries){
-  if(VZ.busy||!id||!LIVE)return;VZ.busy=true;VZ.err='';if(!VZ.t0||tries===1)VZ.t0=Date.now();if(S.scr==='result')keep();let got=false;
+  if(VZ.busy||!id||!LIVE)return;VZ.busy=true;VZ.err='';ANN.clear();if(!VZ.t0||tries===1)VZ.t0=Date.now();if(S.scr==='result')keep();let got=false;
   for(let i=0;i<tries&&!got;i++){
     const{r,d}=await pullViz(id);
     if(r&&r.ok&&d.image){VZ.img=`data:${d.mime};base64,${d.image}`;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true}else if(r&&r.status!==404)break;
@@ -1062,9 +1069,12 @@ async function saveViz(){ // hand the picture to the phone's share sheet (save t
 function shot(mode){ // 'empty' | 'full' | 'toggle'
   if(mode==='toggle'&&VZ.on){ // with an image engine connected the event picture is the only view: no paste-up
     const cur=vizShown(),has=!!VZ.img;
-    const wait=VZ.busy?`<div class="vwait" role="status"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><small>${slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי':'בדרך כלל עד חצי דקה, באירוע גדול קצת יותר'}. אפשר להמשיך לשליחה בינתיים</small></div>`:'';
+    const wait=VZ.busy?`<div class="vwait" role="status"><div class="vwc"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><small>${slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי':'בדרך כלל עד חצי דקה, באירוע גדול קצת יותר'}. אפשר להמשיך לשליחה בינתיים</small></div></div>`:'';
     const act=VZ.busy?`<div class="vact"><button class="vb vzb" disabled>עוד רגע…</button>${seatPlan()?'<button class="vb alt" onclick="planOpen()">תרשים הושבה בינתיים</button>':''}</div>`:has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור תמונה</button><button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>הדמיה נוספת</button></div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?'לעדכן את ההדמיה':'צור הדמיה לאירוע'}</button></div>`;
-    return has?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">${cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${act}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לצילום המקום</button></div>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot">${baseImg()}${wait}${!VZ.busy&&VZ.err?`<div class="vwait" role="alert"><b>ההדמיה לא נוצרה</b><small>${VZ.err}</small></div>`:''}</div>${VZ.err&&!VZ.busy?`<div class="vact"><button class="vb vzb go" onclick="realistic()">לנסות שוב</button>${seatPlan()?'<button class="vb alt" onclick="planOpen()">תרשים הושבה בינתיים</button>':''}</div>`:act}`;
+    const lim=VZ.code===429,bad=!VZ.busy&&!!VZ.err; // the daily limit can't be retried today, so its way forward is sending without a picture
+    const vzNote=bad?notice(lim?'נגמרו ההדמיות להיום':'ההדמיה לא נוצרה',lim?'אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.':VZ.err.replace(/^ההדמיה לא (נוצרה|הגיעה) הפעם\. /,''),'prob'):'';
+    const errAct=`<div class="vact">${lim?`<button class="vb vzb go" onclick="go('checkout')">להמשיך למפרט</button>`:'<button class="vb vzb go" onclick="realistic()">לנסות שוב</button>'}${seatPlan()?'<button class="vb alt" onclick="planOpen()">תרשים הושבה בינתיים</button>':''}</div>`;
+    return has?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">${cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${vzNote}${bad&&lim?errAct:act}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לצילום המקום</button></div>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot">${baseImg()}${wait}</div>${vzNote}${bad?errAct:act}`;
   }
   if(mode==='toggle'&&vizShown())return `<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">הדמיה להמחשה</span><button class="ba vzb" onclick="realistic()">חזרה לעריכה</button></div>`;
   const layer=mode==='empty'?'':`<div class="layer${S.anim?' in':''}${S.move&&mode==='toggle'?' mv':''}" id="layer" style="${fitCss()}${mode==='toggle'&&S.before?'opacity:0':''}">${(()=>{try{return sprites()}catch(e){return''}})()}</div>`;
@@ -1100,7 +1110,7 @@ join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד ב
  <div class="card f"><label for="nm">שם <span class="opt">(לא חובה)</span></label><input id="nm" type="text" autocomplete="name" placeholder="איך הנציג יפנה אליכם" value="${esc(S.name||'')}" onkeydown="if(event.key==='Enter')$('em').focus()"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="tel" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button><button class="lnk" onclick="joinBack()">חזרה</button></div>
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
-photo:()=>`<h2>צלמו את המקום</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>
+photo:()=>`<h2>צלמו את המקום</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('fgal').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>לפתוח מצלמה</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)"></label>
  <div class="alt"><label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label><button class="lnk" onclick="useSample()">מקום לדוגמה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
@@ -1304,15 +1314,15 @@ async function pickFile(inp){
     fit=Math.round(Math.min(110,Math.max(50,(100-floorTop(c))/53*100)));}
     blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   }catch(e){}
-  if(!blob){toast('לא הצלחנו לפתוח את הקובץ. נסו תמונת JPG או PNG.');return}
-  if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
+  if(!blob){ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה',b:'נסו תמונת JPG או PNG.'};if(S.scr==='photo')keep();else toast('לא הצלחנו לפתוח את הקובץ. נסו תמונת JPG או PNG.');return}
+  PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
 }
 async function analyze(){
   if(S.busy)return;S.busy=true;VZ.img='';VZ.id='';go('scan');
   const li=[...document.querySelectorAll('#prog li')],d=matchMedia('(prefers-reduced-motion:reduce)').matches?120:750,wait=ms=>new Promise(r=>setTimeout(r,ms));
   const mark=(i,c)=>{if(li[i]&&li[i].isConnected)li[i].className=c};
   mark(0,'on');const[plan]=await Promise.all([S.photo?askPlan():null,wait(d)]);
-  if(plan&&plan.usable===false){S.busy=false;go('photo');toast(plan.reason||'לא מצאנו רצפה פנויה בתמונה. נסו תמונה אחרת.');return}
+  if(plan&&plan.usable===false){S.busy=false;ANN.clear();PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:plan.reason&&plan.reason.length<=90?plan.reason:'נסו צילום רחב יותר של המקום, מגובה העיניים.',again:1};go('photo');return}
   S.plan=plan&&plan.cap?plan:null;if(!S.advised)applyStyle();warmShot(); // the result's own pieces load during the next steps
   mark(0,'done');mark(1,'on');await wait(d);mark(1,'done');mark(2,'on');await wait(d);mark(2,'done');await wait(250);
   S.made=true;const asked=S.guests;S.guests=clampG(S.guests);
@@ -1326,7 +1336,7 @@ function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+
 function resetAll(){if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
   if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
 function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr){track('screen_'+s);if($('toast')&&!$('toast').dataset.k)hideToast()}S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
-function render(){stash();$('scr').innerHTML=V[S.scr]();if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
+function render(){stash();$('scr').innerHTML=V[S.scr]();{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
 const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
 function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is
@@ -1394,7 +1404,8 @@ const warm=[];addEventListener('load',()=>{const cn=navigator.connection||{};if(
   const q=[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'assets/venue.jpg'],next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
   idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)}); // kept in memory so a swap never flashes
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
-addEventListener('offline',()=>toast('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.','off'));addEventListener('online',()=>toast('החיבור חזר, אפשר להמשיך.','on'));
+const offbar=on=>{const b=$('offbar');if(b)b.hidden=on}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays
+addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast('החיבור חזר, אפשר להמשיך.','on')});if(navigator.onLine===false)offbar(false);
 addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash()});
 </script>
 </body>
