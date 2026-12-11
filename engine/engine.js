@@ -125,7 +125,10 @@
 
     // 4b. what the customer asked for in words: at least one of each
     // an extra the style or the AI turned on says so, and shows under what we added
-    for (const id of want) if (!lines.some(l => l.id === id)) add(id, 1, ownPick(id) ? 'בחרתם' : 'לפי הסגנון שבחרתם', 'want');
+    // a comfort piece the style brings (umbrella, heater, fan) keeps its own rule's when: no umbrella at an evening or indoor event (UX round 7)
+    const comfortRule = id => ['umb', 'heater', 'fan'].includes(id.split('-')[0]) ? rt[id.split('-')[0]] : null;
+    const fitsEvent = id => ownPick(id) || !comfortRule(id) || matches(comfortRule(id).when, ev);
+    for (const id of want) if (!lines.some(l => l.id === id) && fitsEvent(id)) add(id, 1, ownPick(id) ? 'בחרתם' : 'לפי הסגנון שבחרתם', 'want');
 
     // 5. tablecloths
     if (tables > 0) {
