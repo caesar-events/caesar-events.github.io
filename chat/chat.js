@@ -5,13 +5,20 @@
 // The furniture itself is picked by the server's AI from the live catalog; without it the simple rules below do the job.
 // ?chatfn=advise-next tries the next version of the chat server before it replaces the live one.
 const ADVISE='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]chatfn=advise-next(&|$)/.test(location.search)?'advise-next':'advise');
-function changedTo(fn,keepNo){for(let i=CH.a.length-1;i>=0;i--){const q=CH.qs[i];if(!q||!['ai','wish'].includes(q[2])||!CHANGE.test(CH.a[i]))continue;const v=fn(keepNo?CH.a[i]:unsaid(CH.a[i]));if(v)return v}return ''}
+// a correction ("בעצם בפנים") in a later answer wins over the answer it corrects: always in the AI's and the wish answers, and in any answer after question k
+function changedTo(fn,keepNo,k){const at=k?CH.qs.findIndex(q=>q[2]===k):-1;for(let i=CH.a.length-1;i>=0;i--){const q=CH.qs[i];if(!q||!CHANGE.test(CH.a[i])||!(['ai','wish'].includes(q[2])||(at>=0&&i>at&&at<CH.a.length)))continue;const v=fn(keepNo?CH.a[i]:unsaid(CH.a[i]));if(v)return v}return ''}
 const guestsIn=t=>{t=String(t); // a guest count, not "a table for twelve": a word for guests, or a verb such as יגיעו before the number
   const m=t.match(/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s+([^,.]{1,25}?)(?=\s*(?:אורחים|איש|אנשים|מוזמנים|guests|people)|[,.]|$)/i)||t.match(/([\dא-תa-z ]{1,30}?)\s*(?:אורחים|מוזמנים|guests)/i);return m?numOf(m[1]):(t.match(/(?:^|[^\dל\-])(\d{2,4})\s*(?:איש|אנשים|people)/i)||[])[1]|0};
 const changedGuests=()=>changedTo(guestsIn,true);
 // a count typed in one of the fixed answers takes over at once, and the chat says what it understood
 function guestsNow(v,i){const n=guestsIn(v);if(!n||n===S.guests||n<MING)return;const say=n>MAXG?`הבנתי שיגיעו בערך ${n} אורחים. נבנה רשימה ל-${MAXG}, ונציג של קיסר ישלים את השאר.`:`הבנתי שיגיעו ${n} אורחים, ועדכנתי את המספר.`;
-  if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}stash();CH.reply[i]=[CH.reply[i],say].filter(Boolean).join(' ')}
+  if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}stash();CH.reply[i]=[CH.reply[i],say].filter(Boolean).join(' ');
+  if(S.scr==='guests'&&typeof $==='function'&&$('gnum')){$('gnum').textContent=S.guests;if($('g'))$('g').value=S.guests;if($('gsub')&&typeof gsubText==='function')$('gsub').textContent=gsubText()}} // the guests page behind the chat shows the new count too
+// a correction of the place or the time in a later answer ("בעצם זה בפנים") is said back, so the customer sees it was taken
+const FIXES=[['place',settingOf],['when',seasonOf],['when',timeOf]];
+function fixNow(v,i){if(!CHANGE.test(v))return;const w=[];for(const [k,fn] of FIXES){const at=CH.qs.findIndex(q=>q[2]===k);if(at<0||at>=i)continue;const now=lastOf(fn,v)||fn(unsaid(v)),was=lastOf(fn,CH.a[at]);
+  if(now&&now!==was)w.push(now==='mid'&&midWord(v)?midWord(v)[1]:EVW[now])}
+  if(w.length)CH.reply[i]=[CH.reply[i],`הבנתי שהאירוע ${w.join(', ')}, ועדכנתי את זה.`].filter(Boolean).join(' ')}
 function eventFacts(e){e=e||{};const mw=e.season==='mid'&&midWord([e.kind_text,...(e.answers||[]).map(x=>x.a)].join(' ')),w=k=>k==='season'&&mw?mw[1]:EVW[e[k]]||'';return{whenText:[w('season'),w('time')].filter(Boolean).join(', '),placeText:w('setting'),foodText:w('food')}} // "באביב" stays spring on the order too
 const CH={a:[],busy:false,typing:false,qs:QS,lay:false};
 // A holiday that the answer did not name gets one more question right after it: which holiday.
@@ -99,7 +106,7 @@ function ruleAdvice(){ // the fallback: the same style rules as before, nudged b
   const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),ts=CH.a.filter((a,i)=>a!==NOSKIP&&!['lay','place'].includes(CH.qs[i][2])).join(' '); // the style the customer tapped wins; the place answer ("בחצר") never picks a style
   const k=styleKeyOf(ansOf('style'))||styleKeyOf(ts)||(/חברה|עובדים|צוות/.test(t)?'business':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x={...v.x};
   if(/קוקטייל|עומדים|cocktail|standing/i.test(t)||['mixed','standing'].includes(seatingOf(ansOf('seating')))){x.hibar=true;x.sofa=true}if(/בר משקאות|drinks? bar/i.test(t))x.bar=true;if(/לאונג|פינת ישיבה|lounge/i.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
-  if(/צל|שמשי|shade|umbrella/i.test(t)||(lastOf(settingOf,ansOf('place'))==='outdoor'&&timeOf(ansOf('when'))!=='evening'&&seasonOf(ansOf('when'))!=='winter'))x.umb=true;
+  if(/צל|שמשי|shade|umbrella/i.test(t)||((changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place')))==='outdoor'&&(changedTo(timeOf,false,'when')||timeOf(ansOf('when')))!=='evening'&&(changedTo(seasonOf,false,'when')||seasonOf(ansOf('when')))!=='winter'))x.umb=true;
   const tb=/אבירים|knight/i.test(t)?'tb-knight':/עגול|round table/i.test(t)?'tb-round':v.table;
   return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}, בסגנון ${v.n}.`,style:v.n};
 }
@@ -110,28 +117,29 @@ function eventProfile(m){
   // seating overrides the CEO's seat % for the event type, so it comes only from the customer's own words, never from the AI's guess
   const seating=seatingOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatingOf(CH.a[i]):''),'')||seatSaid()||(S.layout==='bar'?'standing':'')||(!CH.ai&&foodOf(ansOf('food'))==='served'?'full':''); // the script skips the seating question after "הגשה לשולחנות"
   return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
-   season:changedTo(seasonOf)||lastOf(seasonOf,w)||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf)||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
-   setting:changedTo(settingOf)||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf)||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
+   season:changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
+   setting:changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf,false,'food')||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
    seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a})=>({q,a}))};
 }
 // A customer may ask something the chat can't answer at one of its fixed questions: a price, a delivery date, a person.
 // The chat never guesses: it says a representative will answer, keeps the question for the representative (it goes with the order's note),
 // and asks its own question again when the message did not answer it. An empty or emoji-only message, or "לא יודע", is asked again too.
 const ASKS=[[/כמה (?:זה |זה בערך |בערך )?(?:עולה|עולים|יעלה|יעלו|יוצא)|מחיר|עלות|הנחה|תשלום|כמה כסף|הצעת מחיר|\bprices?\b|\bcost|how much|discount|quote/i,'את המחיר תקבלו מנציג בהצעת מחיר, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא ייתן לכם הצעת מחיר.'],
- [/מתי (?:אתם |אפשר |תוכלו |יכולים )*(?:להביא|לספק|לקבל|להגיע|להוביל)|אספקה|משלוח|הובלה|זמינ|deliver|availab/i,'את מועד ההובלה ואת הזמינות יאשר לכם נציג, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא יאשר לכם את מועד ההובלה.'],
+ [/מתי (?:אתם |אפשר |תוכלו |יכולים )*(?:להביא|לספק|לקבל|להגיע|להוביל)|(?:להביא|להוביל|לספק|לפרוק|להרכיב|לאסוף)\s+(?:את\s+)?(?:כל\s+)?(?:ה)?(?:ציוד|כיסאות|כסאות|שולחנות|הכל|הכול)|יום (?:לפני|קודם)|ערב לפני|מתי (?:אתם )?(?:תגיעו|מגיעים|מגיע)|אספקה|משלוח|הובלה|זמינ|deliver|availab|day before|set ?up/i,'את מועד ההובלה ואת הזמינות יאשר לכם נציג, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא יאשר לכם את מועד ההובלה.'],
  [/נציג|בן אדם|אדם אמיתי|לדבר עם|תתקשרו|תחזרו אלי|מספר טלפון|\bhuman\b|\bperson\b|\bagent\b|representative|call me|talk to/i,'נציג יחזור אליכם אחרי שתשלחו לו את המפרט בסוף. עוד כמה שאלות קצרות ונגיע לשם.','העברתי לנציג, והוא יחזור אליכם.']];
 const askOf=t=>ASKS.find(([r])=>r.test(String(t||'')))||null;
+const OTHERQ=[0,'השאלה שלכם תגיע לנציג עם המפרט, והוא יענה עליה. בינתיים בחרו את מה שהכי קרוב.']; // any other question (a message ending in "?" that answers nothing)
 const NOIDEA=/^(?:אני\s+)?(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|יודע|יודעים)|אין\s+לי\s+מושג|לא\s+משנה|don'?t\s+know|not\s+sure|no\s+idea)/i;
 const VAL={kind:kindOf,holiday:holidayOf,when:t=>seasonOf(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatingOf,style:styleKeyOf}; // what answers each fixed question
 function sideTurn(v,q){ // true when the chat answers and asks the same question again
-  if(!q||!VAL[q[2]])return false;const ask=askOf(v),blank=!/[\p{L}\p{N}]/u.test(v),idk=!ask&&!blank&&NOIDEA.test(v);if(!ask&&!blank&&!idk)return false;
+  if(!q||!VAL[q[2]])return false;let ask=askOf(v);const blank=!/[\p{L}\p{N}]/u.test(v),idk=!ask&&!blank&&NOIDEA.test(v);if(!ask&&!blank&&!idk&&/[?？]\s*$/.test(v)&&!VAL[q[2]](v))ask=OTHERQ;if(!ask&&!blank&&!idk)return false;
   if(ask)CH.side.push(v.slice(0,120));
   const say=ask?ask[1]:blank?'לא הבנתי. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.':'אין בעיה. בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.',n=CH.a.length;
   const re=CH.re[q[2]]||0;if((ask&&VAL[q[2]](v))||(idk&&re)||re>=2){CH.reply[n]=say;return false} // the message also answered the question, or it was asked again already (twice at most): the answer stands, with the reply after it
   CH.re[q[2]]=re+1;CH.qs.splice(n,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n]=say;CH.a.push(v.slice(0,300));nextQ();return true}
 async function answer(v){
   if(CH.ai)return answerAI(v);
-  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]])guestsNow(v,CH.a.length-1);if(QS[CH.a.length-1][2]==='kind')askHoliday(v);
+  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind')askHoliday(v);
   const just=QS[CH.a.length-1][2];seatSkip();
   if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`המקום שצילמתם נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,LAY.long,'להשאיר שולחנות רגילים'],'lay'])}
   autoFill();seatSkip();if(CH.a.length<QS.length)return nextQ();
@@ -145,7 +153,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   v=(v||'').trim();const q=CH.qs[CH.a.length];if(!v||CH.busy||CH.typing||!q)return;
   if(q[2]==='guests'&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG);return}
   if(sideTurn(v,q))return;
-  CH.a.push(v.slice(0,300));if(VAL[q[2]])guestsNow(v,CH.a.length-1);if(q[2]==='kind')askHoliday(v);autoFill();CH.typing=true;drawChat();
+  CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind')askHoliday(v);autoFill();CH.typing=true;drawChat();
   if(q[2]==='guests'){S.guests=guestsFrom(v);stash()}
   const run=CH.run;
   if(q[2]==='wish'){ // the last word is the customer's; if they wrote something, the AI picks again with it in mind
@@ -175,7 +183,7 @@ function wishReplies(){
    [/שמשי|צל(?:\s|$)|umbrella|shade/i,()=>!!x.umb||line(/^umb/)],[/מפה|מפות|tablecloth/i,()=>!!S.add.cloth],[/מאוורר|\bfans?\b/i,()=>line(/^fan/)],[/חימום|מחמם|תנור|heater|heating/i,()=>line(/^heater/)],[/פח(?:ים)?(?:\s|$)|\bbins?\b|trash/i,()=>line(/^bin/)],[/מזנון|buffet/i,()=>!!sp&&sp.lines.some(l=>l.group==='buffet')]];
   const ev=S.event||{},said=(fn,k)=>{const v=fn(unsaid(p0));return !!v&&v===ev[k]};let p0='',chg=false;
   const REP=': העברתי לנציג, והוא יחזור אליכם על זה.',r=wishParts(S.note).map(p=>{p0=p;
-   const ak=askOf(p);if(ak)return {t:`${p}: ${ak[2]}`};
+   const ak=askOf(p);p=p.replace(/^שאלה מהשיחה:\s*/,'');if(ak)return {t:`${p}: ${ak[2]}`};
    if(CHANGE.test(p))chg=true; // "בעצם בחורף ובפנים": the part after a correction is the same correction
    if(chg||/^ו?לא\s/.test(p)){const n=/אורח|איש|אנשים|מוזמנ|guest|people|יגיעו|יהיו/i.test(p)?numOf(p):0;
     if(n&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};
@@ -188,7 +196,7 @@ function wishReplies(){
   const out=[];for(const x of r){const l=out[out.length-1];if(x.rep&&l&&l.rep&&(x.why||l.why)){l.p+=', '+x.p;l.why=false;continue}out.push(x)}
   return out.map(x=>x.rep?x.p+REP:x.t)}
 function finishChat(d){
-  if(CH.side&&CH.side.length)S.note=[S.note,...CH.side].map(s=>String(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).join('. ').slice(0,300); // a price or delivery question asked during the chat reaches the representative with the order
+  if(CH.side&&CH.side.length)S.note=[S.note,...CH.side.map(s=>'שאלה מהשיחה: '+s)].map(s=>String(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).join('. ').slice(0,300); // a price or delivery question asked during the chat reaches the representative with the order
   const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true; // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';S.clothMine=false;S.xMine={};S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||ansOf('style')||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;

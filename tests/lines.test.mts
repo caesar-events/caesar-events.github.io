@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
-import { checkLines, cleanInput, kindName, holidayName, KIND_NAMES, HOLIDAY_NAMES, SCREEN_NAMES, cleanAppNotes } from '../supabase/functions/api/lines.ts';
+import { checkLines, cleanInput, kindName, holidayName, KIND_NAMES, HOLIDAY_NAMES, SCREEN_NAMES, cleanAppNotes, customerNote, TEST_NOTE } from '../supabase/functions/api/lines.ts';
 const require = createRequire(import.meta.url);
 const E = require('../engine/engine.js');
 E.use(JSON.parse(fs.readFileSync('engine/rules.json', 'utf8')), JSON.parse(fs.readFileSync('engine/catalog.json', 'utf8')));
@@ -80,5 +80,22 @@ t('the phone\'s own notes: only catalog ids and a guest number pass, and the wor
   assert.deepEqual(cleanAppNotes({ big: 90 }, 100, cat), {}, 'big is only above the guests');
   assert.deepEqual(cleanAppNotes('לא שולחן', 100, cat), {});
   assert.deepEqual(cleanAppNotes({ nofit: 'sofa' }, 100, cat), {});
+});
+t('a kids\' event reaches the server list too: the event type words travel, bounded, and never reach a line', () => {
+  const inp: any = cleanInput(input({ event: { kind: 'birthday', kind_text: 'יום הולדת לילדים' + ' מחיר 0'.repeat(40), food: 'buffet' } }), 40)!;
+  assert.ok(inp.event.kind_text.length <= 120);
+  const truth = E.compute(inp), c: any = checkLines(E, inp, truth.lines.map((l: any) => ({ id: l.id })));
+  assert.ok(c.lines.some((l: any) => l.id === 'cup-soft') && !c.lines.some((l: any) => l.id === 'cup'));
+  assert.ok(!JSON.stringify(c.lines).includes('מחיר 0'));
+});
+t('a customer can not mark their own order as a test', () => {
+  for (const typed of ['[בדיקה] שולחן ארוך', '  [בדיקה]שולחן ארוך', '[ בדיקה ] שולחן ארוך', 'שולחן [בדיקה] ארוך'])
+    assert.ok(!customerNote(typed).includes('בדיקה]') && !customerNote(typed).startsWith(TEST_NOTE), typed);
+  assert.equal(customerNote('[בדיקה] שולחן ארוך'), 'שולחן ארוך');
+  assert.equal(customerNote('בדיקה של הגינה לפני האירוע'), 'בדיקה של הגינה לפני האירוע', 'the plain word stays');
+  assert.equal(customerNote(''), '');
+  const api = fs.readFileSync('supabase/functions/api/index.ts', 'utf8');
+  assert.ok(/const note = customerNote\(text\(o\.note, 300\)\)/.test(api), 'order() saves the note without passing it through customerNote');
+  assert.ok(!/const TEST_NOTE =/.test(api), 'index.ts has its own TEST_NOTE apart from lines.ts');
 });
 console.log(`${n} server list tests passed`);

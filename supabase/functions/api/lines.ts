@@ -40,6 +40,8 @@ export function cleanInput(v: unknown, guests: number): Record<string, unknown> 
   const i = v as Record<string, unknown>, ev0 = (i.event && typeof i.event === "object" ? i.event : {}) as Record<string, unknown>;
   const event: Record<string, string> = {};
   for (const k of ["kind", "holiday", "season", "time", "setting", "food", "seating", "layout", "style"]) { const s = str(ev0[k], 40); if (s) event[k] = s; }
+  // the customer's own words for the event type: the engine only tests them against rules.json's kids' event words
+  const kt = str(ev0.kind_text, 120); if (kt) event.kind_text = kt;
   const table = str(i.table, 40), chair = str(i.chair, 40);
   return {
     guests, event, table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
@@ -98,3 +100,9 @@ export function cleanAppNotes(v: unknown, guests: number, catalog: Engine["catal
   if (tight.length) out.tight = tight;
   return out;
 }
+
+// The test server marks its orders by starting the note with TEST_NOTE, and the caps, the repeat-customer count and a
+// resend all read that mark. A customer's own note must never carry it, so it is taken out of what they typed, on both
+// servers, before anything else sees the note (code team's finding on the split cap, Dec 11 2026).
+export const TEST_NOTE = "[בדיקה]";
+export const customerNote = (typed: string) => typed.replace(/\[\s*בדיקה\s*\]/g, " ").replace(/ {2,}/g, " ").trim();
