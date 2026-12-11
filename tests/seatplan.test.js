@@ -1,0 +1,87 @@
+// Run: node tests/seatplan.test.js   (no dependencies)
+// The free seating diagram: every table and every seated guest of the engine's list is drawn, nothing more.
+const assert = require('assert');
+const path = require('path');
+const E = require(path.join(__dirname, '..', 'engine.js'));
+const S = require(path.join(__dirname, '..', 'seatplan.js'));
+E.use(require('../rules.json'), require('../catalog.json'));
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+const ev = (kind, extra) => Object.assign({ kind, season: 'summer', time: 'evening', setting: 'outdoor', food: 'buffet', style: 'כפרי' }, extra || {});
+const count = (svg, cls) => (svg.match(new RegExp(`class="${cls}"`, 'g')) || []).length;
+const clean = (svg) => { assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>')); assert.ok(!/NaN|undefined|Infinity/.test(svg)); };
+
+t('a seated event: one drawn table per table on the list, one chair per seated guest (no spare chairs)', () => {
+  const o = E.compute({ guests: 40, event: ev('brit', { setting: 'indoor', food: 'served' }), table: 'tb-oak', chair: 'ch-byron' });
+  const r = S.svg(o, { guests: 40 });
+  clean(r.svg);
+  assert.equal(count(r.svg, 't'), o.tables); assert.equal(count(r.svg, 'c'), o.seated);
+  assert.ok(o.chairs > o.seated);
+  assert.equal(count(r.svg, 'r'), o.lines.find(l => l.id === 'bar').qty);   // the bars
+  assert.equal(count(r.svg, 'e'), 1);                                        // the reception table
+  assert.ok(r.svg.includes(`${o.tables} שולחנות`) && r.svg.includes(`${o.seated} מקומות ישיבה`));
+});
+t('the number on each table is the guests who sit there, and they add up to the seated guests', () => {
+  const o = E.compute({ guests: 95, event: ev('wedding', { seating: 'full' }), table: 'tb-oak', chair: 'ch-byron' });
+  const r = S.svg(o, { guests: 95 });
+  assert.equal(r.plan.at.reduce((a, b) => a + b, 0), o.seated);
+  assert.ok(Math.max(...r.plan.at) <= o.per_table);
+  assert.equal(count(r.svg, 'c'), o.seated);
+});
+t('buffets: every one on the list is drawn', () => {
+  const o = E.compute({ guests: 150, event: ev('wedding'), table: 'tb-oak', chair: 'ch-byron' });
+  const r = S.svg(o, { guests: 150 });
+  const want = o.lines.filter(l => l.group === 'buffet').reduce((s, l) => s + l.qty, 0);
+  assert.ok(want > 0); assert.equal(count(r.svg, 'b'), want);
+  clean(r.svg);
+});
+t('one long table: the tables joined into long tables of up to 8, every seated guest along the sides', () => {
+  const o = E.compute({ guests: 150, event: ev('wedding', { layout: 'long' }), table: 'tb-oak', chair: 'ch-byron' });
+  const r = S.svg(o, { guests: 150, layout: 'long' });
+  assert.equal(count(r.svg, 't'), Math.ceil(o.tables / 8));
+  assert.equal(count(r.svg, 'c'), o.seated);
+  clean(r.svg);
+});
+t('round tables: chairs around each one', () => {
+  const o = E.compute({ guests: 120, event: ev('corporate', { setting: 'indoor' }), table: 'tb-round', chair: 'ch-byron' });
+  const r = S.svg(o, { guests: 120, round: true });
+  assert.ok(r.svg.includes('<circle class="t"'));
+  assert.equal(count(r.svg, 't'), o.tables); assert.equal(count(r.svg, 'c'), o.seated);
+});
+t('a standing event: no dining tables, the bar tables with two stools each', () => {
+  const o = E.compute({ guests: 50, event: ev('birthday', { layout: 'bar' }), table: 'tb-oak', chair: 'ch-byron' });
+  const r = S.svg(o, { guests: 50, layout: 'bar' });
+  const hibar = o.lines.filter(l => l.rule === 'bar_table').reduce((s, l) => s + l.qty, 0);
+  assert.ok(hibar > 0 && r.plan.bar);
+  assert.equal(count(r.svg, 't'), hibar); assert.equal(count(r.svg, 'c'), hibar * 2);
+  assert.ok(r.svg.includes('אירוע קליל'));
+  clean(r.svg);
+});
+t('what the diagram does not draw (fans, bins, umbrellas…) is named under it, with the quantity', () => {
+  const o = E.compute({ guests: 150, event: ev('wedding'), table: 'tb-oak', chair: 'ch-byron' });
+  const r = S.svg(o, { guests: 150, nameOf: l => 'שם ' + l.id });
+  for (const id of ['fan', 'bin']) { const l = o.lines.find(x => x.id === id); assert.ok(l); assert.ok(r.svg.includes(`שם ${id} ${l.qty}`), id); }
+  assert.ok(!r.svg.includes('שם plate'));   // tableware is not in the picture or the diagram
+});
+t('names are escaped: a product name cannot break the drawing', () => {
+  const o = E.compute({ guests: 150, event: ev('wedding'), table: 'tb-oak', chair: 'ch-byron' });
+  const r = S.svg(o, { guests: 150, nameOf: () => '<script>"x"&' });
+  assert.ok(!r.svg.includes('<script>') && r.svg.includes('&lt;script&gt;&quot;x&quot;&amp;'));
+});
+t('chairs at one long table follow the picture: up to 8 on the sides, then one at each end', () => {
+  assert.deepStrictEqual(S.sides(8), { top: 4, bottom: 4, ends: 0 });
+  assert.deepStrictEqual(S.sides(9), { top: 4, bottom: 4, ends: 1 });
+  assert.deepStrictEqual(S.sides(10), { top: 4, bottom: 4, ends: 2 });
+  assert.deepStrictEqual(S.sides(12), { top: 5, bottom: 5, ends: 2 });
+});
+t('every guest count and event kind draws cleanly', () => {
+  for (const kind of ['brit', 'bar_mitzvah', 'wedding', 'birthday', 'corporate'])
+    for (const g of [10, 25, 60, 100, 180, 400])
+      for (const layout of ['rows', 'long', 'bar']) {
+        const o = E.compute({ guests: g, event: ev(kind, { layout }), table: 'tb-oak', chair: 'ch-byron' });
+        const r = S.svg(o, { guests: g, layout });
+        clean(r.svg);
+        if (!r.plan.bar) assert.equal(count(r.svg, 'c'), o.seated, `${kind} ${g} ${layout}`);
+        assert.ok(r.width >= 360 && r.width < 2400 && r.height < 4000, `${kind} ${g} ${layout}: ${r.width}x${r.height}`);
+      }
+});
+console.log(`${n} seating diagram tests passed`);

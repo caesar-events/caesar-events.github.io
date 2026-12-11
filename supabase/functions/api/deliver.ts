@@ -26,6 +26,7 @@ export type Spec = {
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
+  plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
 };
 export type Channel = "rep_mail" | "customer_mail" | "crm";
 export type Result = { channel: Channel; ok: boolean; detail: string };
@@ -53,6 +54,19 @@ function b64(u: Uint8Array) {
   let s = "";
   for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
   return btoa(s);
+}
+
+// The seating diagram the app draws from the list (seatplan.js) and sends as a PNG: kept only when it really is a PNG
+// of a sensible size, so nothing else can ride to the rep in its place. Returns the base64 text, or "" to send without it.
+export function checkPlanPng(raw: unknown): string {
+  if (typeof raw !== "string" || raw.length < 100 || raw.length > 480000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return "";
+  let head: string;
+  try { head = atob(raw.slice(0, 32)); } catch { return ""; }
+  const b = (i: number) => head.charCodeAt(i);
+  // the PNG signature, then the IHDR chunk with the width and height
+  if (head.slice(0, 8) !== "\x89PNG\r\n\x1a\n" || head.slice(12, 16) !== "IHDR") return "";
+  const w = (b(16) << 24 | b(17) << 16 | b(18) << 8 | b(19)) >>> 0, h = (b(20) << 24 | b(21) << 16 | b(22) << 8 | b(23)) >>> 0;
+  return w >= 200 && w <= 2400 && h >= 100 && h <= 4000 ? raw : "";
 }
 
 // What the CRM receives. Kept stable and versioned: Caesar's programmer builds against it (docs/crm.md).
@@ -124,6 +138,7 @@ ${removedHtml(s, "מה שהלקוח הוריד")}
 ${s.assumptions && s.assumptions.length ? `<h2 style="font-size:17px;margin:0 0 6px">הנחות של המערכת שכדאי לבדוק</h2><ul style="margin:0 0 18px;padding-inline-start:20px">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 ${s.note ? `<h2 style="font-size:17px;margin:0 0 6px">בקשה מיוחדת של הלקוח</h2><p style="margin:0 0 18px">${esc(s.note)}</p>` : ""}
 ${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#77736c;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד. התמונה מצורפת גם כקובץ.</p>` : ""}
+${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה.</p>` : ""}
 <p style="margin:0;color:#77736c;font-size:13px">המפרט מצורף גם כקובץ spec.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`);
   return { subject, html };
 }
@@ -202,7 +217,8 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
     if (!reps.length) return { channel: "rep_mail" as Channel, ok: false, detail: "not configured: REP_EMAIL" };
     const m = repEmail(s, picture);
     const spec = { filename: `spec-${s.no}.json`, content: b64(new TextEncoder().encode(JSON.stringify(crmPayload(s), null, 2))) };
-    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, attachments: [...attachments, spec] });
+    const plan = s.plan ? [{ filename: `seating-plan-${s.no}.png`, content: s.plan }] : [];
+    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, attachments: [...attachments, ...plan, spec] });
     return { channel: "rep_mail" as Channel, ...r };
   })());
   if (want("customer_mail")) jobs.push((async () => {
