@@ -504,6 +504,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-label="פרטים"></div></div>
   </div>
 </div>
+<script src="spec.js"></script>
 <script>
 const VAT=0.18,SEATS=8,MING=10,MAXG=+new URLSearchParams(location.search).get('maxg')||100,FALLBACK_MAX=64;
 const AR={"byron-q": 0.645, "byron-f": 0.594, "byron-b": 0.594, "zigi-q": 0.664, "zigi-f": 0.506, "zigi-b": 0.506, "nap-q": 0.552, "nap-f": 0.43, "nap-b": 0.43, "oak": 2.379, "oak-c": 2.379, "oval": 2.379, "oval-c": 2.379, "sofa": 2.336, "bar": 1.085, "xt": 2.162, "xt-c": 2.162, "hibar": 1.687, "rio-q": 0.661, "rio-f": 0.661, "rio-b": 0.661, "louis-q": 0.618, "louis-f": 0.618, "louis-b": 0.618, "knight": 2.126, "knight-c": 2.126, "napgold-q": 0.552, "napgold-f": 0.43, "napgold-b": 0.43, "napwal-q": 0.552, "napwal-f": 0.43, "napwal-b": 0.43, "napblk-q": 0.552, "napblk-f": 0.43, "napblk-b": 0.43, "sofam": 2.735, "umb": 0.969, "arm": 2.174, "coffee": 1.714, "round": 1.317, "round-c": 1.317, "counter": 1.871, "bed": 2.336, "pouf": 2.1};
@@ -554,7 +555,8 @@ const styleOf=()=>{const t=(S.style||'').toLowerCase();return Object.keys(STYLES
 function markStyle(){const k=styleOf();document.querySelectorAll('.styc .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
 function applyStyle(){const v=STYLES[styleOf()];if(!v)return;S.pick={table:v.table,chair:v.chair,x:{...v.x}};S.add.cloth=v.cloth}
 // ---- the hosted app talks to our own server: real sign-up, saved orders, usage events. On the demo link none of this runs.
-const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/api',LIVE=/(^|\.)github\.io$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1';
+const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(new URLSearchParams(location.search).get('api')==='api-next'?'api-next':'api'), // ?api=api-next tries the test server
+ LIVE=/(^|\.)github\.io$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1';
 const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body})}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
@@ -1019,11 +1021,12 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  <h3 class="cat"><span>להוסיף לאירוע</span></h3><div class="list">${ADDS.map(row).join('')}</div>
  <button class="cartbar" onclick="go('checkout')"><span class="n">${lines().length}</span><span class="t">לשליחה לנציג</span><b aria-hidden="true">‹</b></button>`},
 checkout:()=>{const t=totals();
- const A=S.add,g=S.guests,row=l=>{const x=P[l.id],pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${nameOf(l.id)}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small></div><div class="tot">${ITEM_PRICES?nis(pr*l.q):''}</div></div>`};
+ const A=S.add,g=S.guests,row=l=>{const x=P[l.id],pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl">${GLYPH[l.id]}</span>`}<div class="nm">${nameOf(l.id)}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?l.q+' × '+nis(pr):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(l.reason)}</em>`:''}</div><div class="tot">${ITEM_PRICES?nis(pr*l.q):l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':''}</div></div>`};
  const addon=(k,t,sub,price)=>`<button class="addon" aria-pressed="${A[k]}" onclick="setAdd('${k}')"><span class="box"></span><span class="nm"><b>${t}</b><small>${sub}</small></span><span class="p">${ITEM_PRICES?nis(price):''}</span></button>`;
  const missing=[!A.cloth&&'מפות',!A.dish&&'כלי אוכל','קישוט שולחן'].filter(Boolean).join(', ');
- return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub">${S.guests} אורחים. זה מה שבחרתם.</p>
- <div class="rows">${lines().map(row).join('')}</div>
+ return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub">${S.guests} אורחים. ליד כל פריט כתוב למה הוא ברשימה.</p>
+ ${window.CaesarSpec?CaesarSpec.listHTML(specNow(),row):`<div class="rows">${lines().map(row).join('')}</div>`}
+ ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <div class="lbl"><span>לאן ומתי</span></div>
  <div class="f"><label for="area">אזור</label><select id="area" onchange="S.area=this.value;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select>
  <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent=''">
@@ -1041,7 +1044,8 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
  <div class="recap"><div><span>מתי</span><b>${esc(o.dateText)}</b></div><div><span>איפה</span><b>${esc(o.addr)}</b></div><div><span>מה</span><b>${esc(o.what)}</b></div></div>
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
  <ol class="next"><li class="done"><b>המפרט נשלח</b>עכשיו</li><li class="on"><b>נציג מכין הצעת מחיר</b>וחוזר אליכם במייל או בטלפון</li><li><b>מאשרים את ההצעה</b>ורק אז ההזמנה נסגרת</li><li><b>${esc(o.dateText)}</b>האירוע שלכם</li></ol>
- <p class="cap" style="margin-bottom:18px">${o.saved?'<b>המפרט התקבל אצל קיסר אירועים.</b> נציג יחזור אליכם עם הצעת מחיר.'+(o.mailed?' שלחנו אליכם למייל את ההדמיה ואת המפרט.':''):'<b>זה דמו.</b> המפרט לא נשלח לאף אחד.'}</p>
+ <p class="cap" style="margin-bottom:18px">${o.saved?(o.delivered?'<b>המפרט הגיע לנציג של קיסר אירועים.</b>':'<b>המפרט נשמר אצל קיסר אירועים.</b>')+' נציג יחזור אליכם עם הצעת מחיר.'+(o.mailed?' שלחנו אליכם למייל את ההדמיה ואת המפרט.':''):'<b>זה דמו.</b> המפרט לא נשלח לאף אחד.'}</p>
+ ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${o.spec.lines.map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?src(P[l.id].q):P[l.id]&&P[l.id].img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <button class="btn dark" onclick="resetAll()">אירוע חדש</button></div>`}
 };
 const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','bed','cloth','dish','crew'];
@@ -1237,6 +1241,22 @@ function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr)track('scr
 function render(){stash();$('scr').innerHTML=V[S.scr]();document.querySelector('.phone').classList.toggle('home',S.scr==='home')}
 const GLYPH={dish:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>',crew:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14 14c3.5-1 7 1 7 5"/></svg>'};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+// The spec as the customer sees it: each line with how many and why (see spec.js).
+// When the quantity engine is loaded (engine.js, contract.md v1), its list is the spec and its quantities are final;
+// until then the spec is the app's own list.
+function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='function')return null;
+  try{const o=typeof window.caesarList==='function'?window.caesarList() // the engine's own call with the customer's removals and tableware choice
+    :E.compute({guests:S.guests,event:S.event||{layout:S.layout||'rows',style:S.style||''},table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,
+      off:Object.keys(S.pick.x||{}).filter(k=>S.pick.x[k]===false),tableware:S.add.dish?'yes':'ask'});
+    return o&&Array.isArray(o.lines)?o:null}catch(e){return null}}
+function specNow(o){
+  const C=window.CaesarSpec,ctx={guests:S.guests,seats:SEATS,layout:S.layout||'',perBar:4,nameOf},eng=C&&engineOut();
+  const base={no:o&&o.no||'',dateText:o&&o.dateText||'',address:o&&o.addr||S.addr.trim(),areaName:AREAS[S.area]?AREAS[S.area][0]:'',guests:S.guests,
+    eventType:S.event&&S.event.kind_name||'',style:S.style||'',note:(S.note||'').trim(),picture:VZ.img&&vizShown()?VZ.img:''};
+  if(eng)return{...base,engine:true,...C.fromEngine(eng,{...ctx,picked:[S.pick.table,S.pick.chair].concat(S.add.cloth?['cloth']:[])})};
+  return{...base,lines:C?C.annotate(lines(),ctx):lines()};
+}
+function downloadSpec(spec){if(!window.CaesarSpec)return;const how=CaesarSpec.download(spec||specNow(S.order));track('spec_download',{how,screen:S.scr})}
 async function placeOrder(){
   if(S.scr!=='checkout'||S.busy)return; // an order can only be placed once, from the order screen
   const addr=S.addr.trim(),fail=(m,id)=>{const e=$('cerr');e.textContent=m;$(id).insertAdjacentElement('afterend',e);$(id).focus();$(id).scrollIntoView({block:'center'})};
@@ -1246,9 +1266,10 @@ async function placeOrder(){
   const c=pictured(),p=S.pick,[y,m,d]=S.date.split('-'),nx=new Date(+y,+m-1,+d+1);
   S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]} שולחנות, ${c[p.chair]} כיסאות${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות סידור':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
-    S.busy=true;let r=null;try{r=await call('order',{order:{guests:S.guests,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:(S.note||'').trim()||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,lines:lines().map(l=>({id:l.id,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined}))}})}catch(e){}S.busy=false;
+    S.busy=true;let r=null;try{r=await call('order',{order:{guests:S.guests,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:(S.note||'').trim()||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,...(sp=>({engine:sp.engine?1:undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined,reason:l.reason,origin:l.origin}))}))(specNow())}})}catch(e){}S.busy=false;
     if(!r||!r.ok||!r.d.no){S.order=null;return fail(!r?'אין חיבור. המפרט לא נשלח, נסו שוב.':r.status===401?(TICKET='',S.user=null,(()=>{try{localStorage.removeItem('ks_me')}catch(e){}})(),'צריך להירשם מחדש כדי לשלוח. חזרו להתחלה והירשמו.'):r.status===429?'יותר מדי בקשות היום. נסו מחר.':'המפרט לא נשלח. נסו שוב.','addr')}
-    S.order.no=r.d.no;S.order.total=r.d.total;S.order.saved=true;S.order.mailed=!!r.d.mailed}
+    S.order.no=r.d.no;S.order.total=r.d.total;S.order.saved=true;S.order.mailed=!!r.d.mailed;S.order.delivered=!!r.d.delivered}
+  if(window.CaesarSpec)S.order.spec=specNow(S.order);
   go('done');
 }
 render();

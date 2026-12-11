@@ -1,0 +1,208 @@
+// Delivery of a saved spec: to Caesar's rep (the one that matters), to the customer, and to Caesar's CRM.
+// Each channel is tried on its own, so a refused customer address can never stop the rep's copy, and every
+// attempt is written to spec_deliveries, so nothing is lost silently and the back office can send it again.
+// No Deno or Supabase imports here: the caller passes what it needs (deps), which keeps this testable on its own.
+//
+// Secrets read (all optional; a channel whose secret is missing is logged as "not configured"):
+//   RESEND_API_KEY   the mail service key
+//   MAIL_FROM        sender, e.g. "Caesar Events <studio@your-domain>" (default: Resend's test sender, which
+//                    only delivers to the address the Resend account was opened with)
+//   REP_EMAIL        one address, or several separated by commas: every spec goes there as its own email
+//   CRM_WEBHOOK_URL  https address that receives every spec as JSON (schema caesar-spec/1, see docs/crm.md)
+//   CRM_WEBHOOK_KEY  sent as "Authorization: Bearer <key>" to the CRM address
+
+export type Line = {
+  id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
+  // from the quantity engine (contract.md v1); missing on the app's older list
+  group?: string | null; unit?: string | null; optional?: boolean; rule?: string | null;
+};
+export type Spec = {
+  orderId: string; no: string; createdAt?: string;
+  guests: number; date: string; address: string; area: string; areaName: string;
+  style: string | null; layout: string; note: string; lines: Line[]; viz: string;
+  customer: { email: string; phone: string };
+  eventType?: string;                                   // Hebrew name of the event kind, from the chat
+  removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
+  assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
+  overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
+};
+export type Channel = "rep_mail" | "customer_mail" | "crm";
+export type Result = { channel: Channel; ok: boolean; detail: string };
+export interface Deps {
+  env: (k: string) => string | undefined;
+  fetch: typeof fetch;
+  log: (orderId: string, r: Result) => Promise<void>;
+  vizFile: (viz: string) => Promise<Uint8Array | null>;
+  vizLink: (viz: string) => Promise<string>;
+  setCrmRef: (orderId: string, ref: string) => Promise<void>;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+const COLOR_NAMES: Record<string, string> = { sand: "חול", sage: "ירוק מרווה", blue: "כחול", pink: "ורוד עתיק", black: "שחור" };
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+const isMail = (s: string) => /^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(s);
+export const repList = (raw: string | undefined) => (raw || "").split(",").map((s) => s.trim()).filter(isMail).slice(0, 5);
+const dateText = (iso: string) => { const [y, m, d] = iso.split("-"); return `${+d}.${+m}.${y}`; };
+const qtyText = (l: Line) => (l.id === "crew" ? "כלול" : "× " + l.q + (l.unit ? " " + l.unit : ""));
+const nameText = (l: Line) => l.name + (l.color && COLOR_NAMES[l.color] ? " · " + COLOR_NAMES[l.color] : "");
+
+function b64(u: Uint8Array) {
+  let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// What the CRM receives. Kept stable and versioned: Caesar's programmer builds against it (docs/crm.md).
+export function crmPayload(s: Spec) {
+  return {
+    schema: "caesar-spec/1", source: "caesar-events-app",
+    order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
+    customer: { email: s.customer.email, phone: s.customer.phone },
+    event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, style: s.style, layout: s.layout || "rows", note: s.note },
+    lines: s.lines.map((l) => ({
+      id: l.id, name: l.name, qty: l.q, unit: l.unit || null, group: l.group || null, color: l.color || null, reason: l.reason || null,
+      origin: l.origin === "auto" ? "auto" : "picked", optional: !!l.optional, rule: l.rule || null,
+    })),
+    removed: s.removed || [],
+    assumptions: s.assumptions || [],
+    visualization: s.viz ? { id: s.viz } : null,
+  };
+}
+
+// A few warm words that fit the event style the customer chose.
+export function warm(style: string, guests: number) {
+  const s = style || "";
+  if (/יווני/.test(s)) return `לבן, כחול והרבה אור: אירוע יווני ל-${guests} אורחים שמרגיש כמו ערב קיץ על חוף הים. נשאר רק להרים כוסית.`;
+  if (/בוהו/.test(s)) return `בוהו שיק במיטבו: עץ טבעי, בדים רכים ופינות ישיבה שמזמינות את ${guests} האורחים שלכם להישאר עוד קצת.`;
+  if (/כפרי/.test(s)) return `אווירה כפרית וחמה: שולחנות עץ ארוכים, אור רך ו-${guests} אורחים סביב ארוחה אחת טובה.`;
+  if (/קלאסי/.test(s)) return `קלאסי ואלגנטי: ערב שבו כל פרט במקום, ו-${guests} האורחים שלכם מרגישים שחשבתם עליהם.`;
+  return `האירוע שלכם מתחיל לקבל צורה: ${guests} אורחים, מקום אחד, וערב שכולם יזכרו.`;
+}
+
+const ROW = "padding:8px 0;border-bottom:1px solid #e6e1d8;vertical-align:top";
+const TAG = "font-size:11px;background:#efe3d2;color:#6b4f2f;border-radius:99px;padding:1px 8px";
+function itemRows(lines: Line[], forRep: boolean) {
+  return lines.map((l) => `<tr><td style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #6b4f2f">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${forRep && l.rule ? ` <span style="color:#a8a39b;font-size:11px">${esc(l.rule)}</span>` : ""}${l.reason ? `<div style="color:#77736c;font-size:13px">${esc(l.reason)}</div>` : ""}</td><td style="${ROW};text-align:left;white-space:nowrap;padding-inline-start:12px">${esc(qtyText(l))}</td></tr>`).join("");
+}
+const wrap = (inner: string) => `<div dir="rtl" lang="he" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1f1f1f;max-width:600px;margin:0 auto;padding:8px">${inner}</div>`;
+const table = (rows: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px">${rows}</table>`;
+
+function removedHtml(s: Spec, title: string) {
+  const r = s.removed || [];
+  return r.length ? `<h2 style="font-size:17px;margin:0 0 6px">${esc(title)}</h2><p style="margin:0 0 18px">${r.map((x) => esc(x.name)).join(", ")}</p>` : "";
+}
+
+export function repEmail(s: Spec, picture: string) {
+  const auto = s.lines.filter((l) => l.origin === "auto").length;
+  const subject = `${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no} · ${s.guests} אורחים · ${dateText(s.date)}`;
+  const tel = s.customer.phone.replace(/[^\d+]/g, "");
+  const html = wrap(`<p style="margin:0 0 6px;color:#8a6a45;font-weight:bold">קיסר אירועים · מפרט מהאפליקציה</p>
+<h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
+${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
+<h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
+<p style="margin:0 0 18px">מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#77736c;font-size:13px">אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.</span></p>
+<h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
+<p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.eventType ? "<br>סוג האירוע: " + esc(s.eventType) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
+<h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#77736c;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>
+${table(itemRows(s.lines, true))}
+${removedHtml(s, "מה שהלקוח הוריד")}
+${s.assumptions && s.assumptions.length ? `<h2 style="font-size:17px;margin:0 0 6px">הנחות של המערכת שכדאי לבדוק</h2><ul style="margin:0 0 18px;padding-inline-start:20px">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+${s.note ? `<h2 style="font-size:17px;margin:0 0 6px">בקשה מיוחדת של הלקוח</h2><p style="margin:0 0 18px">${esc(s.note)}</p>` : ""}
+${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#77736c;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד. התמונה מצורפת גם כקובץ.</p>` : ""}
+<p style="margin:0;color:#77736c;font-size:13px">המפרט מצורף גם כקובץ spec.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`);
+  return { subject, html };
+}
+
+export function customerEmail(s: Spec, picture: string) {
+  const subject = `המפרט שלכם לאירוע · בקשה ${s.no}`;
+  const html = wrap(`<p style="margin:0 0 6px;color:#8a6a45;font-weight:bold">קיסר אירועים</p>
+<h1 style="font-size:24px;margin:0 0 12px">המפרט שלכם אצלנו</h1>
+<p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
+${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#77736c;font-size:13px">ההדמיה להמחשה בלבד ומצורפת גם כקובץ. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ""}
+<h2 style="font-size:18px;margin:0 0 6px">הציוד, ולמה הוא ברשימה</h2>
+${table(itemRows(s.lines, false))}
+${removedHtml(s, "מה שהורדנו לבקשתכם")}
+${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px">${esc(s.note)}</p>` : ""}
+<h2 style="font-size:18px;margin:0 0 6px">פרטי האירוע</h2>
+<p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>
+<p style="margin:0 0 18px">נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${esc(s.customer.phone)}.</p>
+<p style="margin:0;color:#77736c;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.</p>`);
+  return { subject, html };
+}
+
+// One mail through Resend, with one more try when the service is busy or briefly down.
+async function sendMail(d: Deps, msg: Record<string, unknown>): Promise<{ ok: boolean; detail: string }> {
+  const key = d.env("RESEND_API_KEY") || "";
+  if (!key) return { ok: false, detail: "not configured: RESEND_API_KEY" };
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const r = await d.fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: d.env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", ...msg }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const body = await r.text();
+      if (r.ok) { let id = ""; try { id = String(JSON.parse(body).id || ""); } catch { /* keep empty */ } return { ok: true, detail: "sent " + id }; }
+      const detail = `refused ${r.status}: ${body.slice(0, 160)}`;
+      if (attempt === 2 || !(r.status === 429 || r.status >= 500)) return { ok: false, detail };
+    } catch (e) {
+      if (attempt === 2) return { ok: false, detail: "failed: " + String(e).slice(0, 160) };
+    }
+    await (d.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))))(1500);
+  }
+  return { ok: false, detail: "failed" };
+}
+
+async function toCrm(d: Deps, s: Spec): Promise<{ ok: boolean; detail: string }> {
+  const url = d.env("CRM_WEBHOOK_URL") || "";
+  if (!url.startsWith("https://")) return { ok: false, detail: "not configured: CRM_WEBHOOK_URL" };
+  try {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const key = d.env("CRM_WEBHOOK_KEY");
+    if (key) headers["Authorization"] = "Bearer " + key;
+    const r = await d.fetch(url, { method: "POST", headers, body: JSON.stringify(crmPayload(s)), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return { ok: false, detail: `refused ${r.status}` };
+    const j = await r.json().catch(() => ({})) as Record<string, unknown>;
+    const ref = String(j?.id ?? j?.ref ?? "sent").slice(0, 80) || "sent";
+    await d.setCrmRef(s.orderId, ref);
+    return { ok: true, detail: "crm ref " + ref };
+  } catch (e) { return { ok: false, detail: "failed: " + String(e).slice(0, 160) }; }
+}
+
+// Sends the spec on every channel asked for (all three by default) and logs each result. Never throws.
+export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Record<Channel, boolean>> {
+  const want = (c: Channel) => !only || only.includes(c);
+  let attachments: Record<string, string>[] = [], picture = "";
+  if (s.viz && (want("rep_mail") || want("customer_mail"))) {
+    try {
+      const f = await d.vizFile(s.viz);
+      if (f) attachments = [{ filename: "caesar-event.jpg", content: b64(f) }];
+      picture = await d.vizLink(s.viz);
+    } catch { /* the mail goes without the picture */ }
+  }
+  const reps = repList(d.env("REP_EMAIL"));
+  const jobs: Promise<Result>[] = [];
+  if (want("rep_mail")) jobs.push((async () => {
+    if (!reps.length) return { channel: "rep_mail" as Channel, ok: false, detail: "not configured: REP_EMAIL" };
+    const m = repEmail(s, picture);
+    const spec = { filename: `spec-${s.no}.json`, content: b64(new TextEncoder().encode(JSON.stringify(crmPayload(s), null, 2))) };
+    const r = await sendMail(d, { to: reps, reply_to: isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, attachments: [...attachments, spec] });
+    return { channel: "rep_mail" as Channel, ...r };
+  })());
+  if (want("customer_mail")) jobs.push((async () => {
+    if (!isMail(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "no customer email" };
+    const m = customerEmail(s, picture);
+    const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, attachments: attachments.length ? attachments : undefined });
+    return { channel: "customer_mail" as Channel, ...r };
+  })());
+  if (want("crm")) jobs.push(toCrm(d, s).then((r) => ({ channel: "crm" as Channel, ...r })));
+  const results = await Promise.all(jobs);
+  const out = { rep_mail: false, customer_mail: false, crm: false } as Record<Channel, boolean>;
+  for (const r of results) {
+    out[r.channel] = r.ok;
+    try { await d.log(s.orderId, r); } catch (e) { console.error("delivery log failed", String(e)); }
+    if (!r.ok) console.error("delivery", r.channel, s.no, r.detail);
+  }
+  return out;
+}
