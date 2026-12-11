@@ -18,4 +18,18 @@ const server = (read('api/index.ts').match(/SERVER_EVENTS = new Set\(\[([^\]]*)\
 for (const name of counted.match(/"(\w+)"/g).map((s) => s.slice(1, -1)))
   for (const x of [name, name + '_next']) assert.ok(server.includes('"' + x + '"'), 'api lets the app post "' + x + '", which advise counts');
 assert.ok(/\.in\("name", q\.names\)\.like\("source", "v:%"\)/.test(read('advise/index.ts')), 'advise counts rows it did not write');
+// 4. Test copies (*-next) count under their own names, so test runs never use up the live daily totals.
+const api = read('api/index.ts');
+assert.ok(/const N = \(name: string\) => \(isNext \? name \+ "_next" : name\)/.test(api), 'api has no test-name switch');
+for (const x of ['join', 'order', 'code_sent']) {
+  assert.ok(!new RegExp('name: "' + x + '"').test(api), 'api writes "' + x + '" without N()');
+  assert.ok(server.includes('"' + x + '_next"'), 'api lets the app post "' + x + '_next"');
+}
+assert.ok(/\.eq\("name", N\("code_sent"\)\)/.test(api) && /\.eq\("name", N\("order"\)\)/.test(api), 'api counts or reads live names on the test server');
+assert.ok(/namesFor/.test(read('advise/index.ts')) && /advise-next/.test(read('advise/limit.ts')), 'advise-next counts under live names');
+for (const f of ['visualize/index.ts', 'pano/index.ts']) {
+  const src = read(f);
+  assert.ok(/const who = \(NEXT \? "next:" : ""\) \+ "user:" \+ uid;/.test(src), f + ': test rows not marked');
+  assert.ok(/\.like\("who", "next:%"\)/.test(src) && /\.not\("who", "like", "next:%"\)/.test(src), f + ': whole-app total mixes test and live rows');
+}
 console.log(`ok security guards (${n} functions checked)`);

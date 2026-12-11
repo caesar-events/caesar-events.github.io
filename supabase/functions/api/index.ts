@@ -45,7 +45,7 @@ const ORDERS_PER_DAY = 5, ORDERS_PER_DAY_NEXT = 20; // specs per customer in 24 
 const EVENTS_PER_HOUR = 300, EVENTS_PER_MINUTE_ALL = 300; // usage events per caller, and from everyone together
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
-const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "chat_turn_next", "size_next", "advise_next"]);
+const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next"]);
 
 const enc = new TextEncoder();
 async function hmac(text: string) {
@@ -68,7 +68,7 @@ const caller = async (req: Request) =>
 async function tooMany(source: string) {
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count, error } = await db.from("events").select("id", { count: "exact", head: true })
-    .eq("source", source).in("name", ["join", "order", "code_sent"]).gte("at", since);
+    .eq("source", source).in("name", ["join", "order", "code_sent"].map(N)).gte("at", since);
   return !!error || (count ?? 0) >= PER_DAY;
 }
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
@@ -77,6 +77,9 @@ const orderNo = (id: string) => "K-" + String(id).slice(0, 6).toUpperCase();
 // Mail and CRM settings. The test server (api-next) reads NAME_NEXT first when it is set, so it can send from
 // Caesar's real domain or to a real rep without changing what the live site (api) does with the shared secrets.
 let isNext = false;
+// The test server (api-next) logs its own rows under other names (join_next, order_next, code_sent_next), so test
+// sign-ups never count toward the live caps (codes for everyone a day, sign-ups per caller).
+const N = (name: string) => (isNext ? name + "_next" : name);
 const MAIL_KEYS = new Set(["RESEND_API_KEY", "MAIL_FROM", "REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
 // Who gets mail and where specs go stays apart from the live site: on api-next REP_EMAIL and the CRM come only from
 // their _NEXT secrets, never from the shared ones, so a test spec can't reach a real rep or Caesar's CRM.
@@ -163,7 +166,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
   const f = pp ? await db.storage.from("viz").download(pp) : null;
   const plan = f && !f.error && f.data ? checkPlanPng(planB64(new Uint8Array(await f.data.arrayBuffer()))) : "";
   // the chat's answers, kept on the order's own event row (orders has no column for them)
-  const evr = await db.from("events").select("props").eq("name", "order").eq("props->>order_id", r.id).limit(1);
+  const evr = await db.from("events").select("props").eq("name", N("order")).eq("props->>order_id", r.id).limit(1);
   const pr = (evr.data?.[0]?.props || {}) as Record<string, unknown>;
   const past = await historyOf(r.user_id, who.data?.[0]?.phone || "", r.created_at, r.id).catch(() => ({}));
   return {
@@ -205,7 +208,7 @@ async function join(b: Record<string, unknown>, source: string) {
   // in 24 hours. Only sends that passed are logged as code_sent, so one script can't use up everyone's daily cap.
   const eh = (await hmac("mail:" + email)).slice(0, 16);
   const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString(), hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
-  const sent = () => db.from("events").select("id", { count: "exact", head: true }).eq("name", "code_sent");
+  const sent = () => db.from("events").select("id", { count: "exact", head: true }).eq("name", N("code_sent"));
   const [eHour, eDay, cHour, all] = await Promise.all([
     sent().eq("props->>e", eh).gte("at", hourAgo), sent().eq("props->>e", eh).gte("at", dayAgo),
     sent().eq("source", source).gte("at", hourAgo), sent().gte("at", dayAgo),
@@ -215,7 +218,7 @@ async function join(b: Record<string, unknown>, source: string) {
   const code = newCode();
   const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
   if (up.error) return json({ error: "server" }, 500);
-  await db.from("events").insert({ session: text(b.session, 40) || "-", name: "code_sent", source, props: { e: eh } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", name: N("code_sent"), source, props: { e: eh } });
   const m = codeEmail(code);
   const key = env("RESEND_API_KEY") || "";
   if (!key) return json({ error: "mail" }, 503);
@@ -264,7 +267,7 @@ async function verify(b: Record<string, unknown>, source: string) {
   }
   const up = await db.from("profiles").upsert({ id, email, phone: phone || null, verified: true });
   if (up.error) return json({ error: "server" }, 500);
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: id, name: "join", source });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: id, name: N("join"), source });
   return json({ ok: true, ticket: await ticket(id!) });
 }
 
@@ -364,7 +367,7 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
     if (up.error) console.error("plan not kept", up.error.message);
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, kind: eventType || undefined, holiday: holiday || undefined, details } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, kind: eventType || undefined, holiday: holiday || undefined, details } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
