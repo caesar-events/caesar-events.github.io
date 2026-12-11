@@ -163,6 +163,8 @@
     "כפרי": "buffet-rustic-market",
     "לבן": "buffet-classic-white",
     "קלאסי": "buffet-classic-white",
+    "עסקי": "buffet-classic-white",
+    "מודרני": "buffet-wash-white",
     "default": "buffet-wash-white"
   },
   "bar_by_style": {
@@ -171,6 +173,8 @@
     "כפרי": "bar",
     "לבן": "bar-white",
     "קלאסי": "bar-white",
+    "עסקי": "bar-white",
+    "מודרני": "bar-white",
     "default": "bar"
   },
   "pending": [
