@@ -141,6 +141,14 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
  .tabs{gap:6px}.tabs button,.tabs button.q{flex:1 1 auto;padding:8px 10px}
  .card.tw:has(.cat){padding:4px 14px}
 }
+/* design round 14: always light (a phone's forced dark mode leaves this page alone), and large text on a small phone */
+:root{color-scheme:only light}
+@media screen{
+ .tabs{flex-wrap:wrap}.tabs button,.tabs button.q{flex:1 1 auto}
+ .ct{flex-wrap:wrap}.ct a{flex:1 1 max-content}
+ .ord header>div{min-width:0;overflow-wrap:anywhere}
+ .ord li>span{min-width:0;overflow-wrap:break-word}
+}
 /* The office prints a spec on A4: one spec to a page, black on white, no buttons. */
 @page{size:A4;margin:12mm 13mm 14mm}
 @media print{
