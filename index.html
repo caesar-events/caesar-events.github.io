@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>קיסר סטודיו</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* layout idea: one calm white column, the photo is the hero of every screen, one filled button per screen */
@@ -1056,9 +1056,9 @@ checkout:()=>{const t=totals();
  ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <div class="lbl"><span>לאן ומתי</span></div>
  <div class="f"><label for="area">אזור</label><select id="area" onchange="S.area=this.value;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select>
- <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent=''">
+ <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent='';stash()">
  <label for="note">בקשה מיוחדת לנציג (לא חובה)</label><textarea id="note" rows="2" maxlength="300" placeholder="למשל: שולחן אבירים ארוך במרכז" oninput="S.note=this.value;stash()">${esc(S.note||'')}</textarea>
- <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;$('cerr').textContent=''"></div>
+ <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;$('cerr').textContent='';stash()"></div>
  <div class="lbl"><span>מה כלול</span></div>
  <ul class="inc"><li>הובלה ופריקה בסמוך למשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <div class="lbl"><span>מה לא כלול</span></div>
@@ -1382,8 +1382,13 @@ async function placeOrder(){
   go('done');
 }
 render();checkTicket();
-// warm the cache so swapping a chair or a table is instant
-const warm=[];setTimeout(()=>{for(const u of[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'venue.jpg']){const im=new Image();im.src=u;warm.push(im)}},300); // kept in memory so a swap never flashes
+// warm the cache so swapping a chair or a table is instant: after the page has loaded, a few pictures at a time, and not at all on a slow or data-saving connection
+const warm=[];addEventListener('load',()=>{const cn=navigator.connection||{};if(cn.saveData||/(^|-)(2g|3g)$/.test(cn.effectiveType||''))return;
+  const q=[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'venue.jpg'],next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
+  idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)}); // kept in memory so a swap never flashes
+// a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
+addEventListener('offline',()=>toast('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.'));addEventListener('online',()=>toast('החיבור חזר.'));
+addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash()});
 </script>
 </body>
 </html>
