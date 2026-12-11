@@ -120,6 +120,15 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
  #np{grid-template-columns:repeat(3,minmax(0,1fr))!important}#np>*{grid-column:1/-1}#np>label:nth-child(n+4):nth-child(-n+6){grid-column:auto}
  .tw table:not(.cat) td:first-child{overflow-wrap:anywhere}.tw table:not(.cat) th,.tw table:not(.cat) td{padding:10px 6px}
 }
+/* tablet and computer: five numbers in one row, bars on one line, specs use the width (design round 10) */
+@media(min-width:721px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:900px){
+ .bar{grid-template-columns:minmax(0,220px) minmax(0,1fr) 3.5em;grid-template-areas:"l b n";align-items:center;gap:0 16px}.bar em{text-align:end}
+ .oi{width:220px}
+ .ord ul{columns:2;column-gap:28px}.ord li{break-inside:avoid}
+ .ord footer{flex-direction:row;align-items:center;justify-content:space-between}.ct a{flex:none;min-width:120px}
+ #np{grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:end}#np>label:nth-child(3){grid-column:span 2}#np>div:last-child{grid-column:1/-1}#np button{width:auto;padding-inline:28px}
+}
 @media(max-width:480px){
  .ord header select{width:100%}
  .tabs{gap:6px}.tabs button,.tabs button.q{flex:1 1 auto;padding:8px 10px}
