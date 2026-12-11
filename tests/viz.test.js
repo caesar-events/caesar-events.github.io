@@ -117,4 +117,18 @@ t('the app sends the reception flag and the picture server lays the event out as
   assert.ok(srv.includes('intro(big, i.cleared, !!i.reception)'));
   assert.ok(srv.includes('input.reception ? "Keep it a reception'), 'the second try keeps it a reception');
 });
+t('one long table with round tables: regular rows, round tables apart (round tables cannot be joined)', () => {
+  for (const table of ['tb-round', 'tb-louis-120', 'tb-louis-160']) {
+    const o = E.compute({ guests: 60, event: ev('wedding', { seating: 'full', layout: 'long' }), table, chair: 'ch-byron' });
+    const v = V.plan(o, { guests: 60, layout: 'long', round: true });
+    assert.doesNotMatch(v.items, /long banquet table|long sides of the long table/, table);
+    assert.match(v.items, /chairs evenly around each round table/, table);
+    if (v.tables > 1) assert.match(v.items, /separate tables with a walkway/, table);
+  }
+  const oak = V.plan(E.compute({ guests: 60, event: ev('wedding', { seating: 'full', layout: 'long' }), table: 'tb-oak', chair: 'ch-byron' }), { guests: 60, layout: 'long' });
+  assert.match(oak.items, /ONE long banquet table/, 'a long table still joins');
+  // the app's own reception check (index.html recep) agrees: a round table with "long" can be a reception, as in viz.js
+  const html = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes("(S.layout!=='long'||/round|louis-1/.test(S.pick&&S.pick.table||''))&&S.layout!=='bar'"));
+});
 console.log(n, 'tests passed');

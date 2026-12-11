@@ -695,7 +695,7 @@ const engTw=()=>{const o=engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==
 const twOpt=()=>{const o=!S.dishOff&&!S.add.dish&&engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==='tableware')&&o.lines.filter(l=>l.group==='tableware').every(l=>l.optional))}; // the engine suggests tableware for the customer to confirm: the screen shows it on, as the spec does
 const dishOn=()=>!S.dishOff&&(!!S.add.dish||engTw()||twOpt());
 const dishQ=()=>nSets(); // one set per guest plus the 5% spare, the same number the spec shows
-const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&S.layout!=='long'&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz/viz.js says the same to the picture server)
+const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&(S.layout!=='long'||/round|louis-1/.test(S.pick&&S.pick.table||''))&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz/viz.js says the same to the picture server)
 const engQ=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return l?l.qty:0}; // the engine's count for one item, 0 when it has none // the engine's count for one item, 0 when it has none
 const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.tables:Math.ceil(S.guests/SEATS)},nBar=()=>Math.ceil(S.guests/4);
 // guests screen line: when only part of the guests sit (the CEO's ratios), say so, so 7 tables for 100 doesn't read as a mistake

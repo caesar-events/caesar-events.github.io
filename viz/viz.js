@@ -44,7 +44,9 @@
     const at = seatsAt(seated, tables, per);
     const dining = !!(tableL && chairL && seated);
     // most guests stand (the customer said so): the picture reads as a reception, the dining tables stand at the sides
-    const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && o.layout !== 'long';
+    // round tables cannot be joined end to end: "one long table" with a round table is drawn as regular rows (seatplan.js does the same)
+    const layout = o.layout === 'long' && o.round ? 'rows' : o.layout;
+    const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long';
 
     const name = l => String(l.name || l.id).slice(0, 60);
     const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: String(desc || '').slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
@@ -68,8 +70,8 @@
         (hb ? `The ${hb} high bar tables with their stools are spread over the open floor nearest the camera, open standing space between them. ` : 'Open standing space on the floor nearest the camera. ') +
         `The ${tables} dining tables and ${seated} dining chairs (${perTableText(at)}; ${around(Math.max(...at), o.round, Math.min(...at))}) are for the guests who sit: apart from each other along the sides and back, never in the middle. `;
     } else if (dining) {
-      head = `${g} guests. Exactly ${tables} dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${o.layout === 'long' ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), o.round, Math.min(...at))}. ` +
-        (o.layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. '
+      head = `${g} guests. Exactly ${tables} dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${layout === 'long' ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), o.round, Math.min(...at))}. ` +
+        (layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. '
           : tables > 1 ? `Keep the ${tables} dining tables apart: ${tables} separate tables with a walkway between them, each with its own chairs, never pushed together into one long table. ` : '') +
         (out.alt > 0 ? `The other ${out.alt} guests use the lounge and bar seating listed. ` : '');
     } else {
