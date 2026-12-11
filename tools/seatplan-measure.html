@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תרשים הושבה: מדידה</title>
+<style>body{font-family:Arial,sans-serif;margin:16px}#box{position:absolute;left:-9999px;top:0}pre{white-space:pre-wrap;font-size:13px}</style>
+</head><body>
+<h1>מדידת התרשים בדפדפן (כלי בדיקה, לא חלק מהאפליקציה)</h1>
+<p>רוחב טקסט אמיתי מול ההערכה במבחן, וגודל התמונה שהטלפון שולח לנציג.</p>
+<pre id="res">מודד…</pre><div id="box"></div>
+<script src="../engine.js"></script><script src="../viz.js"></script><script src="../seatplan.js"></script>
+<script>
+const est=(t,size,bold)=>t.length*size*(bold?0.6:0.56);
+const png=(sp)=>new Promise(res=>{const k=CaesarSeatPlan.pngScale(sp.width,sp.height),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(sp.width*k);c.height=Math.round(sp.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res({len:(c.toDataURL('image/png').split(',')[1]||'').length,w:c.width,h:c.height})};im.onerror=()=>res({len:-1});im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sp.svg)});
+Promise.all([fetch('../rules.json').then(r=>r.json()),fetch('../catalog.json').then(r=>r.json())]).then(async([r,c])=>{
+  CaesarEngine.use(r,c);let worstText={ratio:0},worstPng={len:0},n=0,over=0;const box=document.getElementById('box');
+  for(const kind of ['wedding','company','brit','family'])for(const seating of ['full','mixed'])for(const layout of ['rows','long','bar'])for(const table of ['tb-oak','tb-round'])for(const g of [10,100,250,500]){
+    const out=CaesarEngine.compute({guests:g,event:{kind,seating,layout,food:'buffet',season:'summer',setting:'outdoor',time:'evening'},table,chair:'ch-byron'});
+    const sp=CaesarSeatPlan.svg(out,{guests:g,layout,round:table==='tb-round',nameOf:l=>l.name});box.innerHTML=sp.svg;
+    for(const t of box.querySelectorAll('text')){const real=t.getComputedTextLength(),e=est(t.textContent,+t.getAttribute('font-size'),!!t.getAttribute('font-weight'));if(e>0&&real/e>worstText.ratio)worstText={ratio:+(real/e).toFixed(3),text:t.textContent,g,kind,layout}}
+    const p=await png(sp);n++;if(p.len>480000)over++;if(p.len>worstPng.len)worstPng={...p,g,kind,seating,layout,table};
+  }
+  document.getElementById('res').textContent=JSON.stringify({cases:n,worstText,worstPng,overLimit:over},null,1);
+});
+</script></body></html>

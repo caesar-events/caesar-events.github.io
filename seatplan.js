@@ -187,7 +187,10 @@
     return { svg: doc, width: Wc, height: H, plan: p };
   }
 
-  const api = { svg, build, sides };
+  // how much the phone enlarges the drawing when it makes the PNG for the rep: sharp (up to 2x), at most 1200 wide and
+  // 3800 tall, so it always passes the server's size check (200-2400 x 100-4000)
+  const pngScale = (w, h) => Math.min(2, 1200 / w, 3800 / h);
+  const api = { svg, build, sides, pngScale };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarSeatPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
