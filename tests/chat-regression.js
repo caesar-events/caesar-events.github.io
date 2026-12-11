@@ -1,7 +1,7 @@
 // 30 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
 // what the chat says it understood, the event profile, and the quantity engine's list. The expected results are in
 // tools/chat-regression.json. After a deliberate change: node tests/chat-regression.js --update, then read the diff.
-// The model's own turns are a fixed stand-in here; the live run (tools/chat-live.html) checks the model.
+// The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
 const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
 const R=path.join(__dirname,'..'),FIX=path.join(R,'tools','chat-regression.json'),UPDATE=process.argv.includes('--update');
 const html=fs.readFileSync(path.join(R,'index.html'),'utf8');
