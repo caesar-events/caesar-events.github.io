@@ -3,7 +3,7 @@
 <iframe id="f" title="האפליקציה" aria-hidden="true"></iframe><pre id="r">loading…</pre>
 <script>
 // Preview only, nothing is sent and no server is called. Puts one screen into a hard phone setup and lists controls that are cut off.
-// ?ref=<commit>&w=320&h=568&scr=home|join|photo|guests|chat|result|checkout|done|admin&big=1 (text 200%)&kb=1 (focus the chat box)&pano=1&cmp=1&scroll=<px>&photo=<abs url>
+// ?ref=<commit>&w=320&h=568&scr=home|join|photo|guests|chat|result|checkout|done|admin&adm=stats|orders|catalog|costs (admin with sample data, no server)&big=1 (text 200%)&kb=1 (focus the chat box)&pano=1&cmp=1&scroll=<px>&photo=<abs url>
 const q=new URLSearchParams(location.search),f=document.getElementById('f'),R=document.getElementById('r'),w=ms=>new Promise(r=>setTimeout(r,ms));
 f.width=q.get('w')||320;f.height=q.get('h')||568;const scr=q.get('scr')||'home';
 const ref=q.get('ref'),base=ref?`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`:'../../../';
@@ -29,6 +29,15 @@ function report(D){const W=D.defaultView,vw=W.innerWidth,vh=W.innerHeight,out=[]
   R.textContent=`${scr} ${vw}x${vh}${q.get('big')?' text200%':''}${q.get('kb')?' keyboard':''}\n`+(out.length?out.join('\n'):'no cut controls found')+'\nfixed/sticky: '+fixed.join(' | ');}
 f.onload=async()=>{const W=f.contentWindow,D=W.document,E=c=>{const s=D.createElement("script");s.textContent=c;D.body.appendChild(s);s.remove()};await w(800);
   try{
+  if(scr==='admin'&&q.get('adm')){ // sample data only: fetch is replaced inside the frame, nothing reaches a server
+    E(`(()=>{const D={stats:{stats:{days:30,sessions:128,joins:41,orders:11,realistic:33,funnel:{screen_join:128,screen_photo:41,screen_guests:39,screen_result:30,screen_checkout:18,screen_done:11},top:[{id:'p1',n:9},{id:'p2',n:6},{id:'p3',n:2}],by_day:[{d:'9.12',n:2},{d:'10.12',n:4},{d:'11.12',n:5}]}},
+      products:{products:[{id:'p1',name:'כיסא בייריון מושב שמנת',kind:'chair',description:'כיסא עץ עם מושב קש בגוון שמנת',width_m:.5,depth_m:.52,height_m:.9,active:true,sprite_key:'chair-bayron'},{id:'c-2',name:'שולחן אלון מלבני ארוך במיוחד',kind:'table',description:'שולחן עץ אלון ל-10 סועדים',width_m:2.4,depth_m:1,height_m:.76,active:false},{id:'p3',name:'ספה מודולרית',kind:'extra',description:'',width_m:2.1,depth_m:.9,height_m:.8,active:true}]},
+      orders:{orders:[{id:'o1',no:'K-1042',status:'new',created_at:'2026-12-11T10:05:00Z',event_date:'2027-01-20',guests:45,style:'בוהו',address:'רחוב הדוגמה 12, עיר לדוגמה',area:'center',note:'אפשר להביא את הציוד יום לפני האירוע?',lines:[{name:'כיסא בייריון מושב שמנת',q:48,color:'sand'},{name:'שולחן אלון מלבני ארוך במיוחד',q:5,origin:'auto',reason:'שולחן אחד לכל 10 יושבים, ועוד אחד רזרבה'}],email:'customer.sample@example.com',phone:'050-0000000'},{id:'o2',no:'K-1041',status:'confirmed',created_at:'2026-12-10T18:40:00Z',event_date:'2027-02-02',guests:120,style:'',address:'דוגמה 3',area:'far',note:'',lines:[{name:'ספה מודולרית',q:2}],email:'b@example.com',phone:''}]},
+      admin_deliveries:{setup:{mail:true,rep:true,crm:false},deliveries:{o1:{rep_mail:{ok:true},customer_mail:{ok:true},crm:{ok:false,detail:'not set'}}}},
+      costs:{costs:{days:30,image_ils:.41,chat_ils:.03,total_ils:25.4,images:50,chats:120,customers:41,specs:11,by_day:[{d:'10.12',ils:6.2,images:12,chats:30},{d:'11.12',ils:8.1,images:16,chats:41}],by_customer:[{who:'customer.sample@example.com',images:5,chats:3,ils:2.14}]}}};
+      window.fetch=async(u,o)=>{const a=JSON.parse(o.body).action;return new Response(JSON.stringify(D[a]||{}),{status:200,headers:{'Content-Type':'application/json'}})};
+      CODE='sample';window.NAMES={p1:'כיסא בייריון מושב שמנת',p2:'שולחן אלון',p3:'ספה מודולרית'};document.getElementById('gate').hidden=true;document.getElementById('app').hidden=false;
+      const i=['stats','orders','catalog','costs'].indexOf('${q.get('adm')}');show('${q.get('adm')}',document.querySelectorAll('.tabs button')[i<0?0:i])})()`);await w(900)}
   if(scr!=='admin'){D.documentElement.classList.add('hosted');
     if(scr==='join'||scr==='photo')E(`go('${scr}')`);
     else if(scr!=='home'){E("useSample()");await w(900);
