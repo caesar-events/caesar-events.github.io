@@ -1943,10 +1943,11 @@
   }
  },
  "independence in English": {
-  "path": "kind =when =place food style ai ai wish",
+  "path": "kind =when =place =food style ai ai wish",
   "said": [
    "הבנתי שהאירוע של יום העצמאות ביום.",
-   "הבנתי שהאירוע בחוץ."
+   "הבנתי שהאירוע בחוץ.",
+   "הבנתי שהאוכל יוגש במזנון."
   ],
   "event": {
    "v": 1,

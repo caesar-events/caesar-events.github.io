@@ -10,7 +10,7 @@ const KINDS=[
  {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|mimouna/i},
  {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים|רוקות|bachelor/i},
  {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
- {id:'wedding',n:'חתונה קטנה',r:/חתונ|אירוסין|נישואי|wedding|engagement/i},
+ {id:'wedding',n:'חתונה קטנה',r:/חתונ|חתנוה|חתונא|אירוסין|נישואי|wedding|engagement/i},
  {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת|עובדים|כנס|צוות|company|corporate|office|team/i},
  {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence/i},
 ];
@@ -31,11 +31,17 @@ const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id===
 const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
 function styleKeyOf(t){t=String(t||'').toLowerCase();return Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)))||null} // a style named in words (a function, so styleOf above can use it too)
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
-const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|summer|יוני|יולי|אוגוסט|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|winter|דצמבר|ינואר|פברואר|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':dateSeason(t));
+const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|summer|יוני|יולי|אוגוסט|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|winter|דצמבר|ינואר|פברואר|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':dateSeason(t)||relSeason(t));
+// "בעוד חודשיים", "בשבוע הבא", "מחר": the season counted from today
+function relSeason(t,now){t=String(t||'').toLowerCase();const N={'חודש':1,'חודשיים':2,'שלושה חודשים':3,'ארבעה חודשים':4,'חמישה חודשים':5,'חצי שנה':6};
+  let m=-1;const a=t.match(/(?:בעוד|עוד|in)\s+(חודשיים|חודש|חצי שנה|(?:שלושה|ארבעה|חמישה) חודשים|(\d{1,2})\s*(?:חודשים|months?)|(?:a|one) month|two months|שבועיים|שבוע|(\d{1,2})\s*(?:שבועות|weeks?)|a week|two weeks)/);
+  if(a)m=N[a[1]]!=null?N[a[1]]:a[2]?+a[2]:/two months/.test(a[1])?2:/month/.test(a[1])?1:a[3]?Math.round(+a[3]/4.3):/שבועיים|two weeks/.test(a[1])?0.5:0;
+  else if(/מחר|מחרתיים|השבוע|בשבוע הבא|בסופ"ש|בסוף השבוע|בשבת הקרובה|בשבת הבאה|השבת הזאת|(?:^|\s)בשבת(?:\s|$)|(?:^|\s)ביום שישי(?:\s|$)|החודש|tomorrow|this week|next week|this weekend/.test(t))m=0;else if(/בחודש הבא|next month/.test(t))m=1;
+  if(m<0||m>12)return '';const d=now||new Date(),mo=(d.getMonth()+Math.round(m))%12+1;return mo>=6&&mo<=8?'summer':mo===12||mo<=2?'winter':'mid'}
 function dateSeason(t){const m=+(dateIn(t).slice(5,7)||0);return !m?'':m>=6&&m<=8?'summer':m===12||m<=2?'winter':'mid'} // a typed date: "3/1/2027" is winter
 const timeOf=t=>(t=String(t||'').toLowerCase(),/ערב|לילה|evening|night|dinner/.test(t)?'evening':/בוקר|בראנץ|morning|brunch/.test(t)?'morning':/יום|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':'');
-const settingOf=t=>(t=String(t||'').toLowerCase().replace(/קבלת[- ]פנים/g,' '),/גם וגם|שניהם|\bboth\b/.test(t)||(/חוץ|חצר|גינה|outside|outdoor|garden|yard/.test(t)&&/פנים|סלון|אולם|inside|indoor|\bhall\b/.test(t))?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח|outside|outdoor|garden|yard|roof|balcony|terrace|beach/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור|inside|indoor|\bhall\b|living room/.test(t)?'indoor':'');
-const foodOf=t=>(t=String(t||'').toLowerCase(),/no food|בלי אוכל|אין אוכל|לא מגישים|בלי כיבוד/.test(t)?'none':/מזנון|מיזנון|בופה|בופיה|בופֶה|עמדות|דוכנ|buffet|stations/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות|מלצר|served|plated|waiter/.test(t)?'served':/כיבוד|(^|[^א-ת])קל([^א-ת]|$)|פינגר|נשנוש|חטיפ|finger|snack|light food|light bites/.test(t)?'light':'');
+const settingOf=t=>(t=String(t||'').toLowerCase().replace(/קבלת[- ]פנים/g,' '),/גם וגם|שניהם|\bboth\b/.test(t)||(/חוץ|חצר|גינה|outside|outdoor|garden|yard/.test(t)&&/פנים|סלון|אולם|inside|indoor|\bhall\b/.test(t))?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח|פארק|טבע|יער|שדה|פרגולה|outside|outdoor|garden|yard|roof|balcony|terrace|beach|park/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור|inside|indoor|\bhall\b|living room/.test(t)?'indoor':'');
+const foodOf=t=>(t=String(t||'').toLowerCase(),/no food|בלי אוכל|אין אוכל|לא מגישים|בלי כיבוד/.test(t)?'none':/מזנון|מיזנון|בופה|בופיה|בופֶה|עמדות|דוכנ|על האש|מנגל|ברביקיו|buffet|stations|bbq|barbecue|grill/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות|מלצר|served|plated|waiter/.test(t)?'served':/כיבוד|(^|[^א-ת])קל([^א-ת]|$)|פינגר|נשנוש|חטיפ|finger|snack|light food|light bites/.test(t)?'light':'');
 // Numbers as customers type them: digits, or words ("מאה ועשרים", "שלושים וחמש", "a hundred and twenty").
 const NUMW={אחד:1,אחת:1,שניים:2,שתיים:2,שני:2,שתי:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,שש:6,שישה:6,שבע:7,שבעה:7,שמונה:8,תשע:9,תשעה:9,עשר:10,עשרה:10,
  עשרים:20,שלושים:30,ארבעים:40,חמישים:50,שישים:60,שבעים:70,שמונים:80,תשעים:90,מאה:100,מאתיים:200,
@@ -66,7 +72,7 @@ function lastOf(fn,t){t=String(t||'');if(!FIXED.test(t))return fn(t);
   const parts=t.split(/[,;!?]+|\.(?!\d)|\s+(?=(?:בעצם|רגע|סליחה|תיקון)(?:[^א-ת]|$)|actually\b|i mean\b)/i).map(p=>p.trim()).filter(p=>p&&!/^ו?לא(?:\s|$)/.test(p)&&!/^(?:no|not)\b/i.test(p));
   for(let i=parts.length-1;i>=0;i--){const v=fn(unsaid(parts[i].replace(/^(?:בעצם|רגע|סליחה|תיקון|actually|i mean)\s*/i,'')));if(v)return v}return fn(unsaid(t))}
 const dateWords=iso=>iso?`ב-${+iso.slice(8)} ב${MONTHS[+iso.slice(5,7)-1].split('|')[0]}`:''; // "2027-05-15" -> "ב-15 במאי"
-const seatingOf=t=>(t=String(t||''),/קבלת פנים|חלק גדול עומדים|רובם עומדים|קוקטייל|cocktail|reception|mostly standing/i.test(t)?'standing':/חלק|גם וגם|מעורב|שילוב|some (?:sit|seated|stand)|\bmix/i.test(t)?'mixed':/עמידה|עומדים|standing/i.test(t)?'standing':/כולם|סביב שולחנות|ישיבה מלאה|everyone|all seated|at tables|around tables|seated dinner/i.test(t)?'full':'');
+const seatingOf=t=>(t=String(t||''),/קבלת פנים|חלק גדול עומדים|רובם עומדים|קוקטייל|cocktail|reception|mostly standing/i.test(t)?'standing':/חלק|חצי|גם וגם|מעורב|שילוב|some (?:sit|seated|stand)|\bmix|half/i.test(t)?'mixed':/עמידה|עומדים|standing/i.test(t)?'standing':/כולם|סביב שולחנות|ישיבה מלאה|everyone|all seated|at tables|around tables|seated dinner/i.test(t)?'full':'');
 // "באביב" is said back as spring, not "spring or autumn"; and the echo names the event ("הבנתי שהברית באביב, בבוקר.")
 const midWord=t=>{t=String(t||'').toLowerCase();const a=/אביב|spring|מרץ|מרס|אפריל|(^|[^א-ת])ב?מאי([^א-ת]|$)/.test(t),s=/סתיו|autumn|\bfall\b|ספטמבר|אוקטובר|נובמבר/.test(t);return a&&!s?['אביב','באביב']:s&&!a?['סתיו','בסתיו']:null};
 // The customer's own request, split into its parts, each checked against what was chosen. A part we can't match goes to the representative (the request always reaches them in the order note).
@@ -80,4 +86,4 @@ function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two
     if(/^ו?לא\s/.test(x)&&out.length){out[out.length-1]+=', '+x;continue} // "לא בחוץ" belongs to the part before it
     out.push(x)}}
   return out.map(x=>{for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1).slice(0,5)}
-if (typeof module !== 'undefined') module.exports = { lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
+if (typeof module !== 'undefined') module.exports = { relSeason, lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
