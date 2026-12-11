@@ -1,6 +1,6 @@
 // The app's own small API: sign-up, saving a spec ("order"), and usage events for the dashboard.
 // There are no prices anywhere: the customer sends a spec and a rep answers with a quote.
-// The email is NOT verified yet; the phone is kept as typed.
+// Sign-up mails a 6-digit code (verify.ts); only a proven address gets a ticket, so the app never mails a stranger.
 // Quantities are computed here from the guest count, except for an order that carries the quantity engine's list (engine: 1).
 // Layouts: the usual one is dining tables of 8 with a chair per guest. "long" is the same furniture joined
 // into one long table. "bar" is a light standing event: high bar tables (one per 4 guests, each with its
@@ -12,6 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { type Channel, type Deps, deliver, repList, type Spec } from "./deliver.ts";
+import { canResend, check, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, newCode, same } from "./verify.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -30,6 +31,7 @@ const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "serv
 const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
 const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שולחנות בר", long: "שולחן אחד ארוך" };
 const PER_DAY = 40;
+const ADMIN_FAILS_ALL = 30; // wrong admin codes per hour from all callers together
 
 const enc = new TextEncoder();
 async function hmac(text: string) {
@@ -41,7 +43,7 @@ const ticket = async (id: string) => id + "." + (await hmac("user:" + id)).slice
 async function whoIs(t: unknown) {
   if (typeof t !== "string") return null;
   const [id, sig] = t.split(".");
-  return id && sig && (await hmac("user:" + id)).slice(0, 40) === sig ? id : null;
+  return id && sig && same((await hmac("user:" + id)).slice(0, 40), sig) ? id : null;
 }
 const caller = async (req: Request) =>
   "c:" + (await hmac("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
@@ -49,7 +51,7 @@ const caller = async (req: Request) =>
 async function tooMany(source: string) {
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count, error } = await db.from("events").select("id", { count: "exact", head: true })
-    .eq("source", source).in("name", ["join", "order"]).gte("at", since);
+    .eq("source", source).in("name", ["join", "order", "code_sent"]).gte("at", since);
   return !!error || (count ?? 0) >= PER_DAY;
 }
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
@@ -61,16 +63,29 @@ let isNext = false;
 const MAIL_KEYS = new Set(["RESEND_API_KEY", "MAIL_FROM", "REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
 const env = (k: string) => (isNext && MAIL_KEYS.has(k) ? Deno.env.get(k + "_NEXT") : undefined) || Deno.env.get(k);
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const vizPaths = (viz: string, owner?: string) => (owner && UUID.test(owner) ? [`${owner}/${viz}.jpg`] : []).concat(`${viz}.jpg`);
+
 // What deliver.ts needs from Supabase.
 const deps: Deps = {
   env,
   fetch: (...a) => fetch(...a),
   log: async (orderId, r) => { await db.from("spec_deliveries").insert({ order_id: orderId, channel: r.channel, ok: r.ok, detail: r.detail.slice(0, 300) }); },
-  vizFile: async (viz) => {
-    const f = await db.storage.from("viz").download(viz + ".jpg");
-    return !f.error && f.data ? new Uint8Array(await f.data.arrayBuffer()) : null;
+  // Pictures live in the customer's folder (viz/<uid>/<viz>.jpg); pictures made before that are at viz/<viz>.jpg.
+  vizFile: async (viz, owner) => {
+    for (const p of vizPaths(viz, owner)) {
+      const f = await db.storage.from("viz").download(p);
+      if (!f.error && f.data) return new Uint8Array(await f.data.arrayBuffer());
+    }
+    return null;
   },
-  vizLink: async (viz) => (await db.storage.from("viz").createSignedUrl(viz + ".jpg", 60 * 60 * 24 * 30)).data?.signedUrl || "",
+  vizLink: async (viz, owner) => {
+    for (const p of vizPaths(viz, owner)) {
+      const u = (await db.storage.from("viz").createSignedUrl(p, 60 * 60 * 24 * 30)).data?.signedUrl;
+      if (u) return u;
+    }
+    return "";
+  },
   setCrmRef: async (orderId, ref) => { await db.from("orders").update({ crm_ref: ref }).eq("id", orderId); },
 };
 
@@ -79,14 +94,14 @@ async function specOf(orderId: string): Promise<Spec | null> {
   const o = await db.from("orders").select("id,created_at,user_id,guests,area,address,event_date,style,note,lines,visualization_url").eq("id", orderId).limit(1);
   const r = o.data?.[0];
   if (o.error || !r) return null;
-  const who = await db.from("profiles").select("email,phone").eq("id", r.user_id).limit(1);
+  const who = await db.from("profiles").select("email,phone,verified").eq("id", r.user_id).limit(1);
   const style = r.style || "";
   return {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: r.note || "",
     lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "",
-    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "" },
+    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true }, userId: r.user_id,
   };
 }
 
@@ -102,21 +117,67 @@ async function sendStuck(exceptId: string) {
   for (const id of stuck) { const s = await specOf(id); if (s) await deliver(deps, s, ["rep_mail"]); }
 }
 
+// Step 1 of signing up: mail a 6-digit code to the address. Nothing else is sent to an address until it is proven.
 async function join(b: Record<string, unknown>, source: string) {
   const email = text(b.email, 120).toLowerCase(), phone = text(b.phone, 20).replace(/[^\d+]/g, "");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return json({ error: "email" }, 400);
+  if (!/^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(email)) return json({ error: "email" }, 400);
   if (!/^\+?\d{9,15}$/.test(phone)) return json({ error: "phone" }, 400);
   if (await tooMany(source)) return json({ error: "limit" }, 429);
+  const had = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", email).limit(1);
+  if (had.error) return json({ error: "server" }, 500);
+  if (!canResend((had.data?.[0] as CodeRow) || null)) return json({ error: "wait" }, 429);
+  // at most CODES_PER_DAY codes per address a day (5 tries each), so guessing a code is hopeless
+  const eh = (await hmac("mail:" + email)).slice(0, 16);
+  const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const sentToday = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "code_sent").eq("props->>e", eh).gte("at", dayAgo);
+  if (sentToday.error || (sentToday.count ?? 0) >= CODES_PER_DAY) return json({ error: "limit" }, 429);
+  const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+  const recent = await db.from("email_codes").select("email", { count: "exact", head: true }).gte("sent_at", hourAgo);
+  if (recent.error || (recent.count ?? 0) >= CODES_PER_HOUR) return json({ error: "limit" }, 429);
+  const code = newCode();
+  const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
+  if (up.error) return json({ error: "server" }, 500);
+  await db.from("events").insert({ session: text(b.session, 40) || "-", name: "code_sent", source, props: { e: eh } });
+  const m = codeEmail(code);
+  const key = env("RESEND_API_KEY") || "";
+  if (!key) return json({ error: "mail" }, 503);
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", to: [email], subject: m.subject, html: m.html, text: m.text }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!r.ok) { console.error("code mail refused", r.status); return json({ error: "mail" }, 502); } // no body: it can hold the address
+  } catch (e) { console.error("code mail failed", String(e).slice(0, 80)); return json({ error: "mail" }, 502); }
+  return json({ ok: true, verify: true });
+}
+
+// Step 2: the right code gives the ticket. The address is now proven, so the phone typed with it is kept.
+async function verify(b: Record<string, unknown>, source: string) {
+  const email = text(b.email, 120).toLowerCase(), code = text(b.code, 6);
+  if (!/^\d{6}$/.test(code)) return json({ error: "code" }, 400);
+  const got = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", email).limit(1);
+  if (got.error) return json({ error: "server" }, 500);
+  const row = (got.data?.[0] as CodeRow) || null;
+  const v = check(row, await hmac("mailcode:" + email + ":" + code));
+  if (v === "locked") return json({ error: "tries" }, 429);
+  if (v === "expired") return json({ error: "code" }, 400);
+  if (v === "wrong") {
+    await db.from("email_codes").update({ tries: row!.tries + 1 }).eq("email", email).eq("tries", row!.tries);
+    return json({ error: "code" }, 400);
+  }
+  await db.from("email_codes").delete().eq("email", email);
+  const phone = row!.phone || "";
   let id: string | null = null;
   const found = await db.from("profiles").select("id").eq("email", email).limit(1);
   if (found.error) return json({ error: "server" }, 500);
   if (found.data?.length) id = found.data[0].id;
   else {
-    const made = await db.auth.admin.createUser({ email, email_confirm: false, user_metadata: { phone } });
+    const made = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { phone } });
     if (made.error || !made.data?.user) return json({ error: "server" }, 500);
     id = made.data.user.id;
   }
-  const up = await db.from("profiles").upsert({ id, email, phone });
+  const up = await db.from("profiles").upsert({ id, email, phone: phone || null, verified: true });
   if (up.error) return json({ error: "server" }, 500);
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: id, name: "join", source });
   return json({ ok: true, ticket: await ticket(id!) });
@@ -125,6 +186,9 @@ async function join(b: Record<string, unknown>, source: string) {
 async function order(b: Record<string, unknown>, source: string) {
   const uid = await whoIs(b.ticket);
   if (!uid) return json({ error: "join first" }, 401);
+  const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
+  if (me.error) return json({ error: "server" }, 500);
+  if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401); // a ticket from before email codes: sign up again
   if (await tooMany(source)) return json({ error: "limit" }, 429);
   const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
   const guests = Math.round(Number(o.guests));
@@ -189,11 +253,11 @@ async function order(b: Record<string, unknown>, source: string) {
   if (ins.error || !ins.data) return json({ error: "server" }, 500);
   const no = orderNo(ins.data.id);
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows" } });
-  const who = await db.from("profiles").select("email,phone").eq("id", uid).limit(1);
-  const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "";
+  const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
+  const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone }, eventType, removed, assumptions, overMax,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified }, userId: uid, eventType, removed, assumptions, overMax,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
@@ -208,7 +272,7 @@ async function track(b: Record<string, unknown>) {
   return json({ ok: true });
 }
 
-// Back office: wrong codes are counted per caller; after 8 in an hour that caller is locked out for the hour.
+// Back office: wrong codes are counted per caller (8 an hour) and for all callers together (30 an hour); past either, the back office is locked for the hour.
 async function adminOk(req: Request) {
   const code = Deno.env.get("ADMIN_CODE") || "";
   if (code.length < 8) return json({ error: "disabled" }, 503);
@@ -216,6 +280,9 @@ async function adminOk(req: Request) {
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
   const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
   if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
+  // The caller key comes from x-forwarded-for, which a client may set, so wrong codes are also capped for everyone together.
+  const all = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_fail").gte("at", hourAgo);
+  if (all.error || (all.count ?? 0) >= ADMIN_FAILS_ALL) return json({ error: "locked" }, 429);
   if ((await hmac("code:" + (req.headers.get("x-admin-code") || ""))) !== (await hmac("code:" + code))) {
     await db.from("events").insert({ session: "-", name: "admin_fail", source });
     return json({ error: "code" }, 401);
@@ -246,7 +313,7 @@ async function adminRedeliver(b: Record<string, unknown>) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   isNext = new URL(req.url).pathname.includes("api-next");
-  if (req.method === "GET") return json({ ok: true, verify_email: false, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") });
+  if (req.method === "GET") return json({ ok: true, verify_email: true, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let b: Record<string, unknown>;
   try {
@@ -256,6 +323,7 @@ Deno.serve(async (req: Request) => {
   } catch { return json({ error: "bad json" }, 400); }
   try {
     if (b?.action === "join") return await join(b, await caller(req));
+    if (b?.action === "verify") return await verify(b, await caller(req));
     if (b?.action === "order") return await order(b, await caller(req));
     if (b?.action === "event") return await track(b);
     if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver") {

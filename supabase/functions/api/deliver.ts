@@ -20,7 +20,8 @@ export type Spec = {
   orderId: string; no: string; createdAt?: string;
   guests: number; date: string; address: string; area: string; areaName: string;
   style: string | null; layout: string; note: string; lines: Line[]; viz: string;
-  customer: { email: string; phone: string };
+  customer: { email: string; phone: string; verified?: boolean }; // verified: the customer proved the address is theirs
+  userId?: string;                                      // the customer's id: pictures are kept in viz/<userId>/
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
@@ -32,8 +33,8 @@ export interface Deps {
   env: (k: string) => string | undefined;
   fetch: typeof fetch;
   log: (orderId: string, r: Result) => Promise<void>;
-  vizFile: (viz: string) => Promise<Uint8Array | null>;
-  vizLink: (viz: string) => Promise<string>;
+  vizFile: (viz: string, owner?: string) => Promise<Uint8Array | null>; // owner: the customer's id, whose folder holds the picture
+  vizLink: (viz: string, owner?: string) => Promise<string>;
   setCrmRef: (orderId: string, ref: string) => Promise<void>;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -46,7 +47,7 @@ const dateText = (iso: string) => { const [y, m, d] = iso.split("-"); return `${
 const qtyText = (l: Line) => (l.id === "crew" ? "כלול" : "× " + l.q + (l.unit ? " " + l.unit : ""));
 const nameText = (l: Line) => l.name + (l.color && COLOR_NAMES[l.color] ? " · " + COLOR_NAMES[l.color] : "");
 
-const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "ביקשתם" }; // the engine writes for the rep; the customer copy says it to them
+const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "בחרתם" }; // the engine writes for the rep; the customer copy says it to them
 
 function b64(u: Uint8Array) {
   let s = "";
@@ -81,6 +82,18 @@ export function warm(style: string, guests: number) {
   return `האירוע שלכם מתחיל לקבל צורה: ${guests} אורחים, מקום אחד, וערב שכולם יזכרו.`;
 }
 
+// The customer's copy shows the tableware lines (plates, forks, cups...) as one line, as the app's spec screen does.
+function customerLines(lines: Line[]): Line[] {
+  const tw = lines.filter((l) => l.group === "tableware");
+  if (tw.length < 2) return lines;
+  const one: Line = { id: "tableware", name: "כלי אוכל לאורחים", q: tw.length, unit: "סוגים", group: "tableware",
+    origin: tw.every((l) => l.origin === "auto") ? "auto" : "picked", optional: tw.some((l) => l.optional),
+    reason: tw.map((l) => `${l.name.replace(/\s*\([^)]*\)/g, "").trim()} ${l.q}`).join(", ") };
+  const out: Line[] = []; let put = false;
+  for (const l of lines) { if (l.group !== "tableware") out.push(l); else if (!put) { out.push(one); put = true; } }
+  return out;
+}
+
 const ROW = "padding:8px 0;border-bottom:1px solid #e6e1d8;vertical-align:top";
 const TAG = "font-size:11px;background:#efe3d2;color:#6b4f2f;border-radius:99px;padding:1px 8px";
 function itemRows(lines: Line[], forRep: boolean) {
@@ -102,7 +115,7 @@ export function repEmail(s: Spec, picture: string) {
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
-<p style="margin:0 0 18px">מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#77736c;font-size:13px">אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.</span></p>
+<p style="margin:0 0 18px">מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#77736c;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
 <p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.eventType ? "<br>סוג האירוע: " + esc(s.eventType) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
 <h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#77736c;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>
@@ -122,7 +135,7 @@ export function customerEmail(s: Spec, picture: string) {
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
 ${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#77736c;font-size:13px">ההדמיה להמחשה בלבד ומצורפת גם כקובץ. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">הציוד, ולמה הוא ברשימה</h2>
-${table(itemRows(s.lines, false))}
+${table(itemRows(customerLines(s.lines), false))}
 ${removedHtml(s, "מה שהורדנו לבקשתכם")}
 ${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px">${esc(s.note)}</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">פרטי האירוע</h2>
@@ -178,9 +191,9 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
   let attachments: Record<string, string>[] = [], picture = "";
   if (s.viz && (want("rep_mail") || want("customer_mail"))) {
     try {
-      const f = await d.vizFile(s.viz);
+      const f = await d.vizFile(s.viz, s.userId);
       if (f) attachments = [{ filename: "caesar-event.jpg", content: b64(f) }];
-      picture = await d.vizLink(s.viz);
+      picture = await d.vizLink(s.viz, s.userId);
     } catch { /* the mail goes without the picture */ }
   }
   const reps = repList(d.env("REP_EMAIL"));
@@ -189,7 +202,7 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
     if (!reps.length) return { channel: "rep_mail" as Channel, ok: false, detail: "not configured: REP_EMAIL" };
     const m = repEmail(s, picture);
     const spec = { filename: `spec-${s.no}.json`, content: b64(new TextEncoder().encode(JSON.stringify(crmPayload(s), null, 2))) };
-    const r = await sendMail(d, { to: reps, reply_to: isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, attachments: [...attachments, spec] });
+    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, attachments: [...attachments, spec] });
     return { channel: "rep_mail" as Channel, ...r };
   })());
   if (want("customer_mail")) jobs.push((async () => {
