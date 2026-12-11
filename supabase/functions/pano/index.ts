@@ -40,7 +40,7 @@ const PROMPT = [
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
-  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true, per_person_per_day: PER_PERSON_PER_DAY });
+  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true, per_person_per_day: PER_PERSON_PER_DAY, tickets: "v2+old" });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);
   let b: Record<string, unknown>;
