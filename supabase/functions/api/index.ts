@@ -69,11 +69,16 @@ const MAIL_KEYS = new Set(["RESEND_API_KEY", "MAIL_FROM", "REP_EMAIL", "CRM_WEBH
 // Who gets mail and where specs go stays apart from the live site: on api-next REP_EMAIL and the CRM come only from
 // their _NEXT secrets, never from the shared ones, so a test spec can't reach a real rep or Caesar's CRM.
 const NEXT_ONLY = new Set(["REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
-const env = (k: string) => isNext && NEXT_ONLY.has(k) ? Deno.env.get(k + "_NEXT")
+// When the test server's own secrets can't be stored, it mails only this built-in test address (the person testing).
+// It stays empty in git; only the deployed api-next copy carries an address. The live name (api) never reads it.
+const TEST_FALLBACK = "";
+const nextRep = () => Deno.env.get("REP_EMAIL_NEXT") || TEST_FALLBACK;
+const nextTest = () => Deno.env.get("TEST_EMAILS_NEXT") || TEST_FALLBACK;
+const env = (k: string) => isNext && k === "REP_EMAIL" ? nextRep() : isNext && NEXT_ONLY.has(k) ? Deno.env.get(k + "_NEXT")
   : (isNext && MAIL_KEYS.has(k) ? Deno.env.get(k + "_NEXT") : undefined) || Deno.env.get(k);
 // The test server mails only the test addresses: REP_EMAIL_NEXT and TEST_EMAILS_NEXT (both comma lists).
 // A sign-up code, a customer copy or a rep copy to any other address is not sent, so no real customer gets mail from it.
-const testList = () => new Set([...repList(Deno.env.get("REP_EMAIL_NEXT")), ...repList(Deno.env.get("TEST_EMAILS_NEXT"))].map((a) => a.toLowerCase()));
+const testList = () => new Set([...repList(nextRep()), ...repList(nextTest())].map((a) => a.toLowerCase()));
 const mayMail = (a: string) => !isNext || testList().has(a.trim().toLowerCase());
 const TEST_NOTE = "[בדיקה]";
 
@@ -435,7 +440,7 @@ Deno.serve(async (req: Request) => {
   isNext = new URL(req.url).pathname.includes("api-next");
   if (req.method === "GET") return json({ ok: true, verify_email: true, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://"),
     // on the test server only: which of its own settings are set (yes or no, never a value)
-    ...(isNext ? { next: { key: !!Deno.env.get("RESEND_API_KEY_NEXT"), from: !!Deno.env.get("MAIL_FROM_NEXT"), rep: repList(Deno.env.get("REP_EMAIL_NEXT")).length, test_list: repList(Deno.env.get("TEST_EMAILS_NEXT")).length, crm: !!Deno.env.get("CRM_WEBHOOK_URL_NEXT") } } : {}) });
+    ...(isNext ? { next: { key: !!Deno.env.get("RESEND_API_KEY_NEXT"), from: !!Deno.env.get("MAIL_FROM_NEXT"), rep: repList(nextRep()).length, test_list: repList(nextTest()).length, builtin: !!TEST_FALLBACK && !Deno.env.get("TEST_EMAILS_NEXT"), crm: !!Deno.env.get("CRM_WEBHOOK_URL_NEXT") } } : {}) });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let b: Record<string, unknown>;
   try {

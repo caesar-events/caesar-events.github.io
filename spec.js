@@ -77,16 +77,23 @@
   // The engine writes reasons for the rep; a few read better addressed to the customer.
   const CUST = { 'הלקוח ביקש': 'בחרתם' };
   const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n} אורחים כאלה)`);
-  const qtyText = (l) => l.items ? `${l.items.length} סוגים` : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
+  const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
 
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
   // how many. The rep's copy and the CRM keep every line as it is.
   const shortName = (n) => String(n || '').replace(/\s*\([^)]*\)/g, '').trim();
+  // How many place settings the tableware lines make: the smallest piece count, since each piece is n per diner (n >= 1).
+  function setsOf(lines) {
+    const q = (lines || []).filter((l) => l.group === 'tableware').map((l) => Number(l.q != null ? l.q : l.qty)).filter((n) => n > 0);
+    return q.length ? Math.min(...q) : 0;
+  }
   function forCustomerLines(lines) {
     const tw = (lines || []).filter((l) => l.group === 'tableware');
     if (tw.length < 2) return lines || [];
-    const one = { id: 'tableware', name: 'כלי אוכל לאורחים', q: tw.length, unit: '', group: 'tableware',
+    // one number for the whole set: diners and the spare (every set has at least one piece per diner, like the napkin),
+    // the same number the event screen shows for the tableware add-on
+    const one = { id: 'tableware', name: 'כלי אוכל לאורחים', q: tw.length, sets: setsOf(tw), unit: '', group: 'tableware',
       origin: tw.every((l) => l.origin === 'auto') ? 'auto' : 'picked', optional: tw.some((l) => l.optional),
       img: (tw.find((l) => l.img) || {}).img || '', color: '', rule: '',
       reason: tw.map((l) => `${shortName(l.name)} ${l.q}`).join(', '), items: tw };
@@ -197,7 +204,39 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
   }
   const DL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
 
-  const api = { annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  // A date typed in the chat ("15 במאי", "ה-15 למאי 2027", "15.5", "15/05/27") as YYYY-MM-DD, or "" when there is none.
+  // No year: the next 15 May from today. A date already past, or more than two years ahead, is not used.
+  const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', 'feb'], ['מרץ', 'מרס', 'march', 'mar'], ['אפריל', 'april', 'apr'], ['מאי', 'may'],
+    ['יוני', 'june', 'jun'], ['יולי', 'july', 'jul'], ['אוגוסט', 'august', 'aug'], ['ספטמבר', 'september', 'sep', 'sept'], ['אוקטובר', 'october', 'oct'],
+    ['נובמבר', 'november', 'nov'], ['דצמבר', 'december', 'dec']];
+  const MONTH_RE = MONTHS.flat().sort((a, b) => b.length - a.length).join('|');
+  const monthNo = (w) => MONTHS.findIndex((m) => m.includes(String(w).toLowerCase())) + 1;
+  function dateOf(text, todayIso) {
+    const t = String(text || '').toLowerCase(), today = todayIso || new Date().toISOString().slice(0, 10);
+    let d = 0, m = 0, y = 0, hit;
+    if ((hit = t.match(new RegExp(`(?:^|[^\\d.:/])(\\d{1,2})\\s*(?:ה?[-־]?\\s*)?(?:ב|ל)?[-־]?\\s*(?:חודש\\s+)?(${MONTH_RE})(?![a-zא-ת])(?:\\s*,?\\s*(\\d{4}))?`)))
+      || (hit = t.match(new RegExp(`(?:^|[^a-zא-ת])(${MONTH_RE})(?![a-zא-ת])\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:\\s*,?\\s*(\\d{4}))?`)))) {
+      if (/^\d/.test(hit[1])) { d = +hit[1]; m = monthNo(hit[2]); } else { m = monthNo(hit[1]); d = +hit[2]; }
+      y = hit[3] ? +hit[3] : 0;
+    } else if ((hit = t.match(/(?:^|[^\d.:/])(\d{1,2})[./](\d{1,2})(?:[./](\d{2}|\d{4}))?(?![\d.:/])(?!\s*(?:שעות|שעה|hours?|מטר|מ'|ק\"מ|%|אחוז|ליטר))/))) {
+      d = +hit[1]; m = +hit[2]; y = hit[3] ? (hit[3].length === 2 ? 2000 + +hit[3] : +hit[3]) : 0;
+    } else return '';
+    const iso = (yy) => { const x = new Date(Date.UTC(yy, m - 1, d)); return x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? x.toISOString().slice(0, 10) : ''; };
+    if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return '';
+    const ty = +today.slice(0, 4);
+    let out = y ? iso(y) : iso(ty) >= today ? iso(ty) : iso(ty + 1);
+    if (!y && !out) out = iso(ty + 1) || iso(ty + 2); // 29 February
+    const max = (ty + 2) + today.slice(4);
+    return out && out >= today && out <= max ? out : '';
+  }
+  // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
+  function dateFromAnswers(answers, todayIso) {
+    const a = Array.isArray(answers) ? answers : [];
+    for (let i = a.length - 1; i >= 0; i--) { const v = dateOf(a[i] && (a[i].a != null ? a[i].a : a[i]), todayIso); if (v) return v; }
+    return '';
+  }
+
+  const api = { dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
