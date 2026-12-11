@@ -564,7 +564,7 @@ const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body})}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
 var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read before the first screen is drawn and overwrites it
-var KEEP=['big','guests','area','addr','date','pick','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig'];
+var KEEP=['back','big','guests','area','addr','date','pick','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
   try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':S.scr==='guests'?'guests':'',sample:!S.photo};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
 }
@@ -572,7 +572,7 @@ function stashPhoto(){if(!LIVE)return;const u=S.photo;try{sessionStorage.removeI
 if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // after the app state exists
   try{const m=JSON.parse(localStorage.getItem('ks_me')||'null');if(m&&m.t&&m.u){TICKET=m.t;S.user=m.u;S.phone=m.p||''}}catch(e){}
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
-    if(o&&o.scr&&S.user&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
+    if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;
       go(o.scr==='result'&&S.made?'result':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1)}}}catch(e){}
 },0)}
@@ -594,8 +594,13 @@ async function verifyCode(){
   if(!r){toast('אין חיבור. נסו שוב');return}
   if(!r.ok||!r.d.ticket){toast(r.status===429?'יותר מדי ניסיונות. בקשו קוד חדש':'הקוד לא נכון או שפג תוקפו');return}
   TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,t:TICKET}))}catch(e){}
-  S.user=u;const b=S.back;S.back=null;go(b||'photo'); // back to the order screen when sending asked for the code
+  S.user=u;const b=S.back;S.back=null;afterJoin(b); // back to the order screen when sending asked for the code
 }
+// Sign-up comes after the photo and the guest count, right before the questions and the picture:
+// the AI chat and the picture server serve only signed-up customers (their cost and daily quota), so this is as late as it can be without opening them up.
+const signedUp=()=>LIVE?!!TICKET:!!S.user;
+function needJoin(next){if(signedUp())return false;S.back=next;go('join');return true}
+function afterJoin(b){if(b==='chat'||b==='analyze'){go('guests');startClear();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
 async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phone=t;if(!v){toast('הקלידו מייל כדי להמשיך');$('em').focus();return}if(!t){S.user=null;toast('הקלידו טלפון כדי להמשיך');$('ph').focus();return}
   if(LIVE){if(S.busy)return;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)){toast('המייל לא נראה תקין');$('em').focus();return}
@@ -605,7 +610,7 @@ async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phon
     if(r.ok&&r.d.verify){S.verify=v;keep();return}
     if(!r.ok||!r.d.ticket){toast(r.d.error==='email'?'המייל לא נראה תקין':r.d.error==='phone'?'הטלפון לא נראה תקין':r.d.error==='wait'?'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה':r.d.error==='mail'?'לא הצלחנו לשלוח קוד למייל הזה. בדקו את הכתובת ונסו שוב':r.status===429?'יותר מדי ניסיונות היום. נסו מחר':'ההרשמה לא הצליחה. נסו שוב');return}
     TICKET=r.d.ticket;try{localStorage.setItem('ks_me',JSON.stringify({u:v,p:t,t:TICKET}))}catch(e){}} // remembered on this phone, so a returning customer is not asked again
-  S.user=v;const b=S.back;S.back=null;go(b||'photo')}
+  S.user=v;const b=S.back;S.back=null;afterJoin(b)}
 const COLORS={white:['לבן','#F4EFE6'],sand:['חול','#CDB38A'],sage:['ירוק מרווה','#8FA67A'],blue:['כחול','#4F78A8'],pink:['ורוד עתיק','#D4938E'],black:['שחור','#2A2A2A']};
 const tint=id=>S.col[id]==='white'?'':'-'+S.col[id],nameOf=id=>P[id].n+(S.col[id]&&S.col[id]!=='white'?' · '+COLORS[S.col[id]][0]:'');
 const swatches=id=>`<div class="sw" role="radiogroup" aria-label="צבע">${Object.entries(COLORS).map(([k,[n,c]])=>`<button role="radio" aria-label="${n}" aria-checked="${S.col[id]===k}" style="--c:${c}" onclick="pickColor('${id}','${k}')"></button>`).join('')}<small>${COLORS[S.col[id]][0]}</small></div>`;
@@ -1032,13 +1037,13 @@ const V={
 home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand">קיסר <i>סטודיו</i></div>
  <h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
- <button class="btn cta" onclick="go(S.user?'photo':'join')">בואו נתחיל</button>
+ <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
  <p class="fine">בלי מדידות ובלי לנחש כמה ציוד צריך.</p></div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyCode()"></div>
- <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>פותחים חשבון</h2><p class="sub">${LIVE?'כדי להתחיל צריך חשבון עם מייל וטלפון.':'כדי להתחיל צריך חשבון עם מייל וטלפון. נשלח קוד אימות למייל.'}</p>
+ <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>${S.back==='chat'||S.back==='analyze'?'רגע לפני שבונים את האירוע':'פותחים חשבון'}</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'נרשמים פעם אחת עם מייל וטלפון, וככה נוכל להכין לכם הדמיה ולשלוח את המפרט לנציג. התמונה ומספר האורחים נשמרים.'}</p>
  <div class="card f"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="off" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
- <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button></div>
+ <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button>${S.back==='chat'||S.back==='analyze'?`<button class="lnk" onclick="S.back=null;go('guests')">חזרה</button>`:''}</div>
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר.</p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים.</p>'}`,
 photo:()=>`<h2>צלמו את המקום</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>לפתוח מצלמה</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)"></label>
@@ -1052,7 +1057,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true">ק</span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy">עכשיו כמה שאלות קצרות על האירוע: מה חוגגים, מתי, איפה ואיך מגישים. לפי התשובות נבנה רשימת ציוד מדויקת.</p>
- <div class="stack"><button class="btn" onclick="openChat()">להמשיך לשאלות על האירוע</button><button class="lnk" onclick="analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
+ <div class="stack"><button class="btn" onclick="needJoin('chat')||openChat()">להמשיך לשאלות על האירוע</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
 scan:()=>`<h2>רגע, מסדרים.</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
  <ul class="prog" id="prog"><li>${VZ.on?'קוראים את הצילום':'מזהים את הרצפה'}</li><li>${VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות'}</li><li>מכינים רשימת ציוד</li></ul>`,
