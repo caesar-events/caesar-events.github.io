@@ -1,0 +1,20 @@
+// The thin step bar under the logo: node tests/stepbar.test.js [index.html]
+// It hides on screens with no step, and it never goes back: sign-up and the chat are both step 3.
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+const A='const STEPS=',i=html.indexOf(A),j=html.indexOf('\n',html.indexOf('function stepbar(',i));
+assert.ok(i>=0&&j>i,'stepbar not found in index.html');
+const src=html.slice(i,html.indexOf('\n',j+1));
+const kids=[...Array(5)].map(()=>({on:false,classList:{toggle(c,v){this.on=!!v}}}));
+const bar={hidden:false,attrs:{},children:kids,setAttribute(k,v){this.attrs[k]=String(v)}};
+let open=false,has=true;const S={scr:'home'};
+const ctx={S,$:id=>id==='stepbar'&&has?bar:null,chatOpen:()=>open};
+vm.createContext(ctx);vm.runInContext(src+';this.stepbar=stepbar;',ctx);
+const at=()=>{ctx.stepbar();return bar.hidden?0:+bar.attrs['aria-valuenow']};
+assert.equal(at(),0,'no bar on the home screen');assert.equal(bar.hidden,true);
+const seen=[];for(const [scr,o,adv] of [['photo'],['guests'],['join'],['guests',true],['guests',false,true],['scan'],['result'],['checkout']]){S.scr=scr;open=!!o;S.advised=!!adv;seen.push(at())}
+assert.deepEqual(seen,[1,2,3,3,3,3,4,5],'the bar only moves forward: '+seen.join(' '));
+assert.equal(kids.filter(k=>k.classList.on).length,5,'step 5 lights all five parts');
+S.scr='home';assert.equal(at(),0,'and hides again on a screen with no step');
+has=false;S.scr='photo';assert.doesNotThrow(()=>ctx.stepbar(),'a page without the bar does not break');
+console.log('ok step bar: hidden with no step, never goes back (sign-up and chat are both step 3)');

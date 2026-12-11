@@ -454,6 +454,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   h=await go('חינה',{style:'אפשר לראות תמונות של הכיסאות?'});
   assert.ok(h.els.chat.innerHTML.includes('השאלה שלכם תגיע לנציג עם המפרט'),'any other question is passed on');assert.ok(h.ctx.S.style,'and the style question is asked again');
   assert.ok(h.ctx.S.note.includes('שאלה מהשיחה: אפשר לראות תמונות של הכיסאות?'));
+  h=await go('חינה',{when:'בחורף, ביום לפני החתונה'});assert.ok(!h.els.chat.innerHTML.includes('את מועד ההובלה'),'"ביום לפני החתונה" is a when-answer, not a delivery question');assert.equal(h.ctx.S.event.season,'winter');
   h=await go('חינה',{food:'מזנון?'});assert.equal(h.ctx.S.event.food,'buffet','a question mark on a real answer is still the answer');assert.ok(!h.ctx.S.note,'and nothing goes to the representative');}
  ok('UX round 8: a later place correction is said back, delivery and other questions go to the representative');
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
