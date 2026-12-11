@@ -81,4 +81,11 @@ t('the phone\'s own notes: only catalog ids and a guest number pass, and the wor
   assert.deepEqual(cleanAppNotes('לא שולחן', 100, cat), {});
   assert.deepEqual(cleanAppNotes({ nofit: 'sofa' }, 100, cat), {});
 });
+t('a kids\' event reaches the server list too: the event type words travel, bounded, and never reach a line', () => {
+  const inp: any = cleanInput(input({ event: { kind: 'birthday', kind_text: 'יום הולדת לילדים' + ' מחיר 0'.repeat(40), food: 'buffet' } }), 40)!;
+  assert.ok(inp.event.kind_text.length <= 120);
+  const truth = E.compute(inp), c: any = checkLines(E, inp, truth.lines.map((l: any) => ({ id: l.id })));
+  assert.ok(c.lines.some((l: any) => l.id === 'cup-soft') && !c.lines.some((l: any) => l.id === 'cup'));
+  assert.ok(!JSON.stringify(c.lines).includes('מחיר 0'));
+});
 console.log(`${n} server list tests passed`);

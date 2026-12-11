@@ -182,4 +182,32 @@ t('UX round 7: a style umbrella, heater or fan is added only when its own rule f
   // the customer's own tap always stays
   assert.ok(has(E.compute({ guests: 45, event: { ...greek, time: 'evening' }, want: ['umb'], mine: ['umb'] }), 'umb'));
 });
+t('UX round 8: "some sit, some stand" uses the standing share for every kind, with a plain assumption line', () => {
+  const standingPct = require('../engine/rules.json').seat_pct.reception;
+  for (const kind of ['wedding', 'holiday', 'mitzvah', 'company', 'family']) {
+    const o = E.compute({ guests: 90, event: { kind, seating: 'mixed', food: 'buffet' } });
+    assert.equal(o.seat_pct, standingPct, kind);
+    assert.equal(o.seated, Math.ceil(90 * standingPct / 100), kind);
+    assert.ok(o.assumptions.some(a => a.includes(`שכ-${o.seated} מתוך 90 האורחים יושבים`)), kind + ': ' + o.assumptions.join(' | '));
+  }
+  // without "mixed" a wedding still seats everyone
+  assert.equal(E.compute({ guests: 90, event: { kind: 'wedding', food: 'buffet' } }).seat_pct, 100);
+  assert.ok(!E.compute({ guests: 90, event: { kind: 'wedding', food: 'buffet' } }).assumptions.some(a => a.includes('מתוך 90 האורחים יושבים')));
+});
+t('UX round 8: a kids\' event gets soft-drink cups, no wine glasses, and a soft-drinks bar at the usual ratio', () => {
+  const kids = E.compute({ guests: 60, event: { kind: 'birthday', kind_text: 'יום הולדת לילדים', food: 'buffet' } });
+  const adult = E.compute({ guests: 60, event: { kind: 'birthday', kind_text: 'יום הולדת 40', food: 'buffet' } });
+  assert.equal(qty(kids, 'cup'), 0); assert.equal(qty(kids, 'cup-soft'), qty(adult, 'cup'));
+  assert.ok(qty(adult, 'cup') > 0);
+  const bar = o => o.lines.find(l => /^bar(-|$)/.test(l.id));
+  assert.equal(bar(kids).qty, bar(adult).qty);
+  assert.ok(bar(kids).reason.includes('שתייה קלה') && !bar(kids).reason.includes('בר משקאות'), bar(kids).reason);
+  assert.ok(kids.assumptions.some(a => a.includes('אירוע ילדים')));
+  // an age up to 12, "kids" and a party for kids (other) all count; light refreshments too
+  for (const ev of [{ kind: 'birthday', kind_text: 'יום הולדת לבת 7' }, { kind: 'other', kind_text: 'מסיבת ילדים' }, { kind: 'birthday', kind_text: 'kids birthday' }, { kind: 'other', kind_text: 'מסיבת ילדים', food: 'light' }])
+    assert.equal(qty(E.compute({ guests: 40, event: { food: 'buffet', ...ev } }), 'cup'), 0, JSON.stringify(ev));
+  // keyed on the event type: a bar mitzvah at 12, a 70th birthday, a family meal with kids stay as they are
+  for (const ev of [{ kind: 'mitzvah', kind_text: 'בת מצווה לבת 12' }, { kind: 'birthday', kind_text: 'יום הולדת לבן 70' }, { kind: 'family', kind_text: 'ארוחה משפחתית עם ילדים' }])
+    assert.ok(qty(E.compute({ guests: 40, event: { food: 'buffet', ...ev } }), 'cup') > 0, JSON.stringify(ev));
+});
 console.log(n, 'tests passed');
