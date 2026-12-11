@@ -20,7 +20,7 @@ export type Spec = {
   orderId: string; no: string; createdAt?: string;
   guests: number; date: string; address: string; area: string; areaName: string;
   style: string | null; layout: string; note: string; lines: Line[]; viz: string;
-  customer: { email: string; phone: string; verified?: boolean; name?: string }; // name: optional, as the customer typed it // verified: the customer proved the address is theirs
+  customer: { email: string; phone: string; verified?: boolean; name?: string }; // verified: proved the address is theirs; name: optional, as typed at checkout
   userId?: string;                                      // the customer's id: pictures are kept in viz/<userId>/
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
