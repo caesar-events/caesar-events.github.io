@@ -16,14 +16,15 @@
 // it cannot invent products. Quantities are never the model's: the quantity engine computes them.
 // What Caesar's CEO told us (brief questionnaire, 11.12.2026) is summed up in CAESAR below.
 // Only a signed-up customer whose email code was checked can use it: the request must carry the ticket from
-// sign-up. Every paid model call takes a slot first (see limit.ts): per customer a day, and for the whole app a day.
+// sign-up (ticket.ts: the new kind expires after 90 days; the old kind works until 1.3.2027). Every paid model call takes a slot first (see limit.ts): per customer a day, and for the whole app a day.
 // Usage is logged per customer for the cost report. The logs keep the model and the length of its answer only,
 // never the answer itself (it can hold the customer's own words).
 // Needs GEMINI_API_KEY. GEMINI_TEXT_MODEL overrides the model. Without a key it answers 503 and the
 // app falls back to its own simple rules.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { type EventStore, limiter, namesFor, same } from "./limit.ts";
+import { type EventStore, limiter, namesFor } from "./limit.ts";
+import { tickets } from "./ticket.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -74,12 +75,7 @@ async function digest(t: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-async function whoIs(t: unknown) {
-  if (typeof t !== "string") return null;
-  const [id, sig] = t.split(".");
-  if (!id || !sig || !/^[0-9a-f-]{36}$/.test(id)) return null;
-  return same((await digest("user:" + id)).slice(0, 40), sig) ? id : null;
-}
+const whoIs = tickets(SERVICE).whoIs; // v2 tickets with an expiry, and old ones until 1.3.2027 (ticket.ts)
 // Ask the text model for a JSON answer; tries the listed models in order. 2.5 models answer faster with thinking off.
 async function ask(key: string, models: string[], parts: unknown[], temperature: number, ms: number) {
   for (const model of models) {
