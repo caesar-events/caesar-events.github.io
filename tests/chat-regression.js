@@ -59,7 +59,7 @@ const C=[
  ['birthday in the yard','ai',40,'','יום הולדת בחצר',{when:'קיץ, ביום',food:'מזנון'}],
  ['script brit','script',40,'','ברית',{when:'קיץ, ביום',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'כולם סביב שולחנות',style:'כפרי'}],
  ['script mimouna mixed','script',40,'','מימונה',{when:'חורף, בערב',place:'בפנים',food:'מזנון',seating:'חלק יושבים וחלק עומדים',style:'קלאסי'}],
- ['script company standing','script',80,'','אירוע חברה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',seating:'קוקטייל, רובם עומדים',style:'עסקי נקי'}],
+ ['script company standing','script',80,'','אירוע חברה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',seating:'קבלת פנים, חלק גדול עומדים',style:'עסקי נקי'}],
  ['script sukkot served','script',30,'','חג סוכות',{when:'אביב או סתיו, בערב',place:'בחוץ, בחצר או בגינה',food:'הגשה לשולחנות',style:'קלאסי'}],
  ['script birthday 12','script',12,'','יום הולדת',{when:'קיץ, ביום',place:'בפנים',food:'רק כיבוד קל',seating:'כולם סביב שולחנות',style:'כפרי'}],
 ];
