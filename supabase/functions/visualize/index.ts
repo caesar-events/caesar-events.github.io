@@ -38,6 +38,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { whoIs as checkTicket } from "./ticket.ts";
+import { plain, styleWords } from "./words.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -68,7 +69,6 @@ const ALL_PER_DAY = 500;
 const BIG_FROM = 40; // seats (the largest quantity in the order) from which the event counts as large
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "5:4", "4:5"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
 const okB64 = (s: unknown, max: number): s is string => typeof s === "string" && s.length > 500 && s.length <= max && /^[A-Za-z0-9+/=]+$/.test(s.slice(0, 2000));
 const mimeOf = (m: unknown) => (m === "image/png" || m === "image/webp" ? m : "image/jpeg");
 const pic = (p: Pic) => ({ inline_data: { mime_type: p.mime, data: p.data } });
@@ -134,7 +134,7 @@ const forbidden = (big: boolean) => [
   "- Do NOT add rugs, carpets, cushions on the floor, large potted trees, arches, tents, stages or screens, and do NOT add any heater, fan, umbrella, buffet, bin, bar or reception table that is not in the order. Do NOT hang string lights or lanterns across the open sky or from nothing: lights may only hang on a structure that is already in the venue photo.",
   "- Do NOT show more pieces of any product than ordered.",
   "- Do NOT hand the venue photo back as it is or nearly as it is. Furniture that already stands in the venue photo (tables, chairs, sofas, armchairs, stools, free-standing bars and counters, rugs, plant pots) is never the event's furniture, however good it looks and even if it resembles what was ordered: all of it is removed, and the ordered catalog pieces are set up instead.",
-  "- No people, no text, no logos, no watermarks.",
+  "- No people, no text, no logos, no watermarks. Never write or draw any words, letters, numbers, prices, phone numbers, web addresses, signs, banners, labels or price tags anywhere in the picture, even when the order, the style or the customer's wish contains words or numbers.",
 ].join("\n");
 
 const RAISED = "take this picture from a moderately RAISED view, and change nothing else about the camera: imagine the same photographer at the same spot, now on a tall ladder or holding a low drone about 3 to 5 metres above the ground, looking in the same direction as the venue photo and tilted gently downward. It is a slightly elevated three-quarter view, like a real-estate or event photo taken from a low drone: the floor opens up and its whole depth is visible, while the structures, trees, horizon and sky of the venue photo are still in the frame, in the same left-to-right order";
@@ -426,15 +426,16 @@ Deno.serve(async (req: Request) => {
   // NEXT: a product photo comes either inline (data) or as an address on Caesar's site (url), fetched here in order.
   const rawRefs = (Array.isArray(b.refs) ? b.refs : []).slice(0, MAX_REFS) as Record<string, unknown>[];
   const refs: Ref[] = (await Promise.all(rawRefs.map(async (r) => {
-    if (!r || !text(r.name, 60)) return null;
-    const base = { name: text(r.name, 60).replace(/"/g, "'"), desc: text(r.desc, 120).replace(/"/g, "'"), qty: Math.min(200, Math.max(1, Math.round(Number(r.qty)) || 1)) };
+    if (!r || !plain(r.name, 60)) return null;
+    const base = { name: plain(r.name, 60), desc: plain(r.desc, 120), qty: Math.min(200, Math.max(1, Math.round(Number(r.qty)) || 1)) };
     if (okB64(r.data, MAX_REF)) return { ...base, mime: mimeOf(r.mime), data: r.data as string };
     const got = await photoAt(r.url);
     return got ? { ...base, ...got } : null;
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
-    place: placePic, refs, items: text(b.items, 700), style: text(b.style, 60),
-    note: text(b.note, 300).replace(/"/g, "'"), aspect, cleared: false, fix: "", reception: b.reception === true,
+    // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
+    place: placePic, refs, items: plain(b.items, 700), style: styleWords(b.style, 60),
+    note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
   if (provider.name === "mock") return json({ ...(await provider.run(input)), provider: "mock" });
 
