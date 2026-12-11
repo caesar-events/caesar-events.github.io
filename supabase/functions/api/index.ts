@@ -12,6 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { type Channel, type Deps, deliver, repList, type Spec } from "./deliver.ts";
+import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { canResend, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, type CodeStore, MAX_TRIES, newCode, same, tryCode } from "./verify.ts";
 
 const cors = {
@@ -207,6 +208,14 @@ async function order(b: Record<string, unknown>, source: string) {
   const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
   if (me.error) return json({ error: "server" }, 500);
   if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401); // a ticket from before email codes: sign up again
+  // order_key: the phone's one key per spec. The same key again is the same order, answered without sending anything.
+  const key = cleanKey(b.order_key ?? (b.order as Record<string, unknown> | undefined)?.order_key);
+  if (key) {
+    const had = await db.from("orders").select("id,user_id,created_at").eq("id", key).limit(1);
+    if (had.error) return json({ error: "server" }, 500);
+    if (had.data?.[0]?.user_id === uid) return await repeated(had.data[0] as Found);
+    if (had.data?.length) return json({ error: "order_key" }, 409);
+  }
   if (await tooMany(source)) return json({ error: "limit" }, 429);
   const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
   const guests = Math.round(Number(o.guests));
@@ -264,10 +273,20 @@ async function order(b: Record<string, unknown>, source: string) {
   const pay = o.pay_method === "visa" ? "visa" : "apple";
   const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
   // no prices: the money columns stay at zero until a rep writes a quote
-  const ins = await db.from("orders").insert({
-    user_id: uid, guests, area, address, event_date: date, style, note: note || null,
+  const put = (id?: string) => db.from("orders").insert({
+    ...(id ? { id } : {}), user_id: uid, guests, area, address, event_date: date, style, note: note || null,
     lines, subtotal_ils: 0, vat_ils: 0, total_ils: 0, pay_method: pay, status: "new", visualization_url: viz || null,
-  }).select("id,created_at").single();
+  }).select("id,user_id,created_at").single();
+  let ins: { data: Found | null; error: unknown };
+  if (key) {
+    const placed = await placeOnce({
+      find: async (id) => { const f = await db.from("orders").select("id,user_id,created_at").eq("id", id).limit(1); if (f.error) throw new Error("order read failed"); return (f.data?.[0] as Found) || null; },
+      insert: async (id) => { const r = await put(id); if (r.error?.code === "23505") return "taken"; if (r.error || !r.data) throw new Error("order insert failed"); return { row: r.data as Found }; },
+    }, key, uid);
+    if (placed.v === "foreign") return json({ error: "order_key" }, 409);
+    if (placed.v === "repeat") return await repeated(placed.row);
+    ins = { data: placed.row, error: null };
+  } else ins = await put();
   if (ins.error || !ins.data) return json({ error: "server" }, 500);
   const no = orderNo(ins.data.id);
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows" } });
@@ -281,7 +300,16 @@ async function order(b: Record<string, unknown>, source: string) {
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
-  return json({ ok: true, no, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
+  return json({ ok: true, order_id: ins.data.id, no, duplicate: false, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
+}
+
+// The answer to an order sent again: the first copy's order and what its delivery did so far. Nothing is sent.
+// pending: the first copy is still sending (no delivery logged yet), so the app says saved, not delivered.
+async function repeated(f: Found) {
+  const log = await db.from("spec_deliveries").select("channel,ok").eq("order_id", f.id).limit(50);
+  const rows = log.data || [];
+  const ok = (c: string) => rows.some((x) => x.channel === c && x.ok);
+  return json({ ok: true, order_id: f.id, no: orderNo(f.id), duplicate: true, mailed: ok("customer_mail"), delivered: ok("rep_mail") || ok("crm"), pending: !rows.length });
 }
 
 async function track(b: Record<string, unknown>) {

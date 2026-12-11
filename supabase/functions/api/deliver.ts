@@ -199,7 +199,9 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
   let attachments: Record<string, string>[] = [], picture = "";
   if (s.viz && (want("rep_mail") || want("customer_mail"))) {
     try {
-      const f = await d.vizFile(s.viz, s.userId);
+      let f = await d.vizFile(s.viz, s.userId);
+      // the picture is saved in the background right after the phone gets it, so a very quick send can come first
+      if (!f) { await (d.sleep || ((ms) => new Promise((res) => setTimeout(res, ms))))(2000); f = await d.vizFile(s.viz, s.userId); }
       if (f) attachments = [{ filename: "caesar-event.jpg", content: b64(f) }];
       picture = await d.vizLink(s.viz, s.userId);
     } catch { /* the mail goes without the picture */ }

@@ -136,4 +136,18 @@ await t('crm: one more try on 5xx with the same Idempotency-Key; a 4xx is not tr
   assert.equal(r.crm,false); assert.equal(calls.length,2);
 });
 
+await t('picture not saved yet: one more look after 2 s, then it is attached; still missing goes without it', async()=>{
+  reset(); let looks=0; const slept:number[]=[];
+  const d:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok), sleep:async(ms:number)=>{slept.push(ms)}, vizFile:async()=>(++looks===1?null:new Uint8Array([9]))};
+  assert.equal((await deliver(d,spec,['rep_mail'])).rep_mail,true);
+  assert.equal(looks,2); assert.deepEqual(slept,[2000]); assert.ok(calls[0].b.attachments.some((a:any)=>a.filename==='caesar-event.jpg'));
+  reset(); looks=0; slept.length=0;
+  const d2:any={...d, vizFile:async()=>{looks++;return null}};
+  assert.equal((await deliver(d2,spec,['rep_mail'])).rep_mail,true);
+  assert.equal(looks,2); assert.ok(!calls[0].b.attachments.some((a:any)=>a.filename==='caesar-event.jpg'));
+  reset(); looks=0; slept.length=0;
+  await deliver({...d, vizFile:async()=>{looks++;return new Uint8Array([1])}},spec,['rep_mail']);
+  assert.equal(looks,1); assert.deepEqual(slept,[]);
+});
+
 console.log(`deliver: ${n} tests passed`);
