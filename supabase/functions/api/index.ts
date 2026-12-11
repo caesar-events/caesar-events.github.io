@@ -24,6 +24,8 @@ const json = (body: unknown, status = 200) =>
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
 const SEATS = 8, PER_BAR_TABLE = 4, MAX_GUESTS = 100, MIN_GUESTS = 10;
+const MAX_QTY = 2000; // per engine line; the most any one item can reach for the largest event
+const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "service", "textile", "tableware"]; // contract.md v1
 const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
 const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שולחנות בר", long: "שולחן אחד ארוך" };
 const PER_DAY = 40;
@@ -129,22 +131,45 @@ async function order(b: Record<string, unknown>, source: string) {
   const note = text(o.note, 300);
   const layout = o.layout === "bar" || o.layout === "long" ? o.layout as string : "";
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
-  const { data: products, error } = await db.from("products").select("id,kind,name").eq("active", true);
-  if (error || !products) return json({ error: "server" }, 500);
-  const byId = new Map(products.map((p) => [p.id, p]));
-  const tables = Math.ceil(guests / SEATS), lines: Record<string, unknown>[] = [], kinds: Record<string, number> = {};
-  for (const l of asked as Record<string, unknown>[]) {
-    const p = byId.get(String(l?.id));
-    if (!p || lines.some((x) => x.id === p.id)) return json({ error: "lines" }, 400);
-    // a light standing event has no dining tables, chairs or tablecloths
-    if (layout === "bar" && (p.kind === "chair" || p.kind === "table" || p.id === "cloth")) continue;
-    kinds[p.kind] = (kinds[p.kind] || 0) + 1;
-    // quantities follow from the guest count; the phone does not get to choose them
-    const q = layout === "bar" && p.id === "hibar" ? Math.ceil(guests / PER_BAR_TABLE)
-      : p.kind === "chair" || p.id === "dish" ? guests : p.kind === "table" || p.id === "cloth" ? tables : 1;
-    lines.push({ id: p.id, name: p.name, q, color: text(l.color, 12) || null, reason: text(l.reason, 160) || null, origin: l.origin === "auto" ? "auto" : "picked" });
+  let lines: Record<string, unknown>[] = [];
+  let removed: { id: string; name: string; reason: string }[] = [], assumptions: string[] = [];
+  if (o.engine === 1) {
+    // The quantity engine's list (contract.md v1): its quantities are final and it may name products from catalog.json
+    // that are not in the products table, so lines are checked for shape and size, not looked up.
+    // No prices ride on these lines: a rep reads the spec and writes the quote.
+    for (const l of asked as Record<string, unknown>[]) {
+      const id = text(l?.id, 40), q = Math.round(Number(l?.q)), name = text(l?.name, 80);
+      if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id) || !name || !(q >= 0 && q <= MAX_QTY) || lines.some((x) => x.id === id)) return json({ error: "lines" }, 400);
+      if (!q && id !== "crew") continue;
+      const group = GROUPS.includes(text(l.group, 12)) ? text(l.group, 12) : null;
+      lines.push({
+        id, name, q, unit: text(l.unit, 20) || null, group, optional: l.optional === true, rule: text(l.rule, 60) || null,
+        color: text(l.color, 12) || null, reason: text(l.reason, 160) || null, origin: l.origin === "auto" ? "auto" : "picked",
+      });
+    }
+    if (!lines.length) return json({ error: "lines" }, 400);
+    removed = (Array.isArray(o.removed) ? o.removed.slice(0, 20) : []).map((r: Record<string, unknown>) => ({ id: text(r?.id, 40), name: text(r?.name, 80), reason: text(r?.reason, 160) })).filter((r) => r.id && r.name);
+    assumptions = (Array.isArray(o.assumptions) ? o.assumptions.slice(0, 10) : []).map((a) => text(a, 200)).filter(Boolean);
+  } else {
+    const { data: products, error } = await db.from("products").select("id,kind,name").eq("active", true);
+    if (error || !products) return json({ error: "server" }, 500);
+    const byId = new Map(products.map((p) => [p.id, p]));
+    const tables = Math.ceil(guests / SEATS), kinds: Record<string, number> = {};
+    for (const l of asked as Record<string, unknown>[]) {
+      const p = byId.get(String(l?.id));
+      if (!p || lines.some((x) => x.id === p.id)) return json({ error: "lines" }, 400);
+      // a light standing event has no dining tables, chairs or tablecloths
+      if (layout === "bar" && (p.kind === "chair" || p.kind === "table" || p.id === "cloth")) continue;
+      kinds[p.kind] = (kinds[p.kind] || 0) + 1;
+      // quantities follow from the guest count; the phone does not get to choose them
+      const q = layout === "bar" && p.id === "hibar" ? Math.ceil(guests / PER_BAR_TABLE)
+        : p.kind === "chair" || p.id === "dish" ? guests : p.kind === "table" || p.id === "cloth" ? tables : 1;
+      lines.push({ id: p.id, name: p.name, q, color: text(l.color, 12) || null, reason: text(l.reason, 160) || null, origin: l.origin === "auto" ? "auto" : "picked" });
+    }
+    if (layout === "bar" ? !lines.some((l) => l.id === "hibar") : kinds.chair !== 1 || kinds.table !== 1) return json({ error: "lines" }, 400);
   }
-  if (layout === "bar" ? !lines.some((l) => l.id === "hibar") : kinds.chair !== 1 || kinds.table !== 1) return json({ error: "lines" }, 400);
+  const ev = (o.event && typeof o.event === "object" ? o.event : {}) as Record<string, unknown>;
+  const eventType = text(ev.kind_name, 40);
   const pay = o.pay_method === "visa" ? "visa" : "apple";
   const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
   // no prices: the money columns stay at zero until a rep writes a quote
@@ -159,7 +184,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "";
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone },
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone }, eventType, removed, assumptions,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database

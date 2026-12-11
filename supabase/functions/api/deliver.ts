@@ -11,12 +11,19 @@
 //   CRM_WEBHOOK_URL  https address that receives every spec as JSON (schema caesar-spec/1, see docs/crm.md)
 //   CRM_WEBHOOK_KEY  sent as "Authorization: Bearer <key>" to the CRM address
 
-export type Line = { id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null };
+export type Line = {
+  id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
+  // from the quantity engine (contract.md v1); missing on the app's older list
+  group?: string | null; unit?: string | null; optional?: boolean; rule?: string | null;
+};
 export type Spec = {
   orderId: string; no: string; createdAt?: string;
   guests: number; date: string; address: string; area: string; areaName: string;
   style: string | null; layout: string; note: string; lines: Line[]; viz: string;
   customer: { email: string; phone: string };
+  eventType?: string;                                   // Hebrew name of the event kind, from the chat
+  removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
+  assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
 };
 export type Channel = "rep_mail" | "customer_mail" | "crm";
 export type Result = { channel: Channel; ok: boolean; detail: string };
@@ -35,7 +42,7 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&
 const isMail = (s: string) => /^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(s);
 export const repList = (raw: string | undefined) => (raw || "").split(",").map((s) => s.trim()).filter(isMail).slice(0, 5);
 const dateText = (iso: string) => { const [y, m, d] = iso.split("-"); return `${+d}.${+m}.${y}`; };
-const qtyText = (l: Line) => (l.id === "crew" ? "כלול" : "× " + l.q);
+const qtyText = (l: Line) => (l.id === "crew" ? "כלול" : "× " + l.q + (l.unit ? " " + l.unit : ""));
 const nameText = (l: Line) => l.name + (l.color && COLOR_NAMES[l.color] ? " · " + COLOR_NAMES[l.color] : "");
 
 function b64(u: Uint8Array) {
@@ -50,8 +57,13 @@ export function crmPayload(s: Spec) {
     schema: "caesar-spec/1", source: "caesar-events-app",
     order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
     customer: { email: s.customer.email, phone: s.customer.phone },
-    event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, style: s.style, layout: s.layout || "rows", note: s.note },
-    lines: s.lines.map((l) => ({ id: l.id, name: l.name, qty: l.q, color: l.color || null, reason: l.reason || null, origin: l.origin === "auto" ? "auto" : "picked" })),
+    event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, type: s.eventType || null, style: s.style, layout: s.layout || "rows", note: s.note },
+    lines: s.lines.map((l) => ({
+      id: l.id, name: l.name, qty: l.q, unit: l.unit || null, group: l.group || null, color: l.color || null, reason: l.reason || null,
+      origin: l.origin === "auto" ? "auto" : "picked", optional: !!l.optional, rule: l.rule || null,
+    })),
+    removed: s.removed || [],
+    assumptions: s.assumptions || [],
     visualization: s.viz ? { id: s.viz } : null,
   };
 }
@@ -67,11 +79,17 @@ export function warm(style: string, guests: number) {
 }
 
 const ROW = "padding:8px 0;border-bottom:1px solid #e6e1d8;vertical-align:top";
+const TAG = "font-size:11px;background:#efe3d2;color:#6b4f2f;border-radius:99px;padding:1px 8px";
 function itemRows(lines: Line[], forRep: boolean) {
-  return lines.map((l) => `<tr><td style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="font-size:11px;background:#efe3d2;color:#6b4f2f;border-radius:99px;padding:1px 8px">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.reason ? `<div style="color:#77736c;font-size:13px">${esc(l.reason)}</div>` : ""}</td><td style="${ROW};text-align:left;white-space:nowrap;padding-inline-start:12px">${esc(qtyText(l))}</td></tr>`).join("");
+  return lines.map((l) => `<tr><td style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #6b4f2f">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${forRep && l.rule ? ` <span style="color:#a8a39b;font-size:11px">${esc(l.rule)}</span>` : ""}${l.reason ? `<div style="color:#77736c;font-size:13px">${esc(l.reason)}</div>` : ""}</td><td style="${ROW};text-align:left;white-space:nowrap;padding-inline-start:12px">${esc(qtyText(l))}</td></tr>`).join("");
 }
 const wrap = (inner: string) => `<div dir="rtl" lang="he" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1f1f1f;max-width:600px;margin:0 auto;padding:8px">${inner}</div>`;
 const table = (rows: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px">${rows}</table>`;
+
+function removedHtml(s: Spec, title: string) {
+  const r = s.removed || [];
+  return r.length ? `<h2 style="font-size:17px;margin:0 0 6px">${esc(title)}</h2><p style="margin:0 0 18px">${r.map((x) => esc(x.name)).join(", ")}</p>` : "";
+}
 
 export function repEmail(s: Spec, picture: string) {
   const auto = s.lines.filter((l) => l.origin === "auto").length;
@@ -82,9 +100,11 @@ export function repEmail(s: Spec, picture: string) {
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
 <p style="margin:0 0 18px">מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#77736c;font-size:13px">אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
-<p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
+<p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.eventType ? "<br>סוג האירוע: " + esc(s.eventType) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
 <h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#77736c;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>
 ${table(itemRows(s.lines, true))}
+${removedHtml(s, "מה שהלקוח הוריד")}
+${s.assumptions && s.assumptions.length ? `<h2 style="font-size:17px;margin:0 0 6px">הנחות של המערכת שכדאי לבדוק</h2><ul style="margin:0 0 18px;padding-inline-start:20px">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 ${s.note ? `<h2 style="font-size:17px;margin:0 0 6px">בקשה מיוחדת של הלקוח</h2><p style="margin:0 0 18px">${esc(s.note)}</p>` : ""}
 ${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#77736c;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד. התמונה מצורפת גם כקובץ.</p>` : ""}
 <p style="margin:0;color:#77736c;font-size:13px">המפרט מצורף גם כקובץ spec.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`);
@@ -99,6 +119,7 @@ export function customerEmail(s: Spec, picture: string) {
 ${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#77736c;font-size:13px">ההדמיה להמחשה בלבד ומצורפת גם כקובץ. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">הציוד, ולמה הוא ברשימה</h2>
 ${table(itemRows(s.lines, false))}
+${removedHtml(s, "מה שהורדנו לבקשתכם")}
 ${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px">${esc(s.note)}</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">פרטי האירוע</h2>
 <p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>

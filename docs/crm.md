@@ -27,20 +27,26 @@
     "area": "sharon",
     "area_name": "השרון וקיסריה",
     "guests": 30,
+    "type": "ברית / בריתה",
     "style": "יווני",
     "layout": "rows",
     "note": "שולחן אבירים ארוך במרכז"
   },
   "lines": [
-    { "id": "tb-oval", "name": "שולחן עץ אובלי מתקפל", "qty": 4, "color": null, "reason": "שולחן לכל 8 סועדים: 30 אורחים הם 4 שולחנות", "origin": "picked" },
-    { "id": "ch-nap", "name": "כיסא נפוליאון לבן", "qty": 30, "color": null, "reason": "כיסא לכל אורח: 30 אורחים", "origin": "picked" }
+    { "id": "tb-oak", "name": "שולחן עץ אלון ענק", "qty": 3, "unit": null, "group": "tables", "color": null, "reason": "30 אורחים ליד שולחנות, 10 לשולחן", "origin": "picked", "optional": false, "rule": "seats.tb-oak" },
+    { "id": "plates", "name": "צלחות", "qty": 63, "unit": null, "group": "tableware", "color": null, "reason": "2 לכל סועד ועוד 5% רזרבה", "origin": "auto", "optional": true, "rule": "tableware.plate" }
   ],
+  "removed": [{ "id": "umb", "name": "שמשייה", "reason": "הלקוח הוריד" }],
+  "assumptions": ["כמות המאווררים לפי הנחה, עוד אין תשובה של קיסר"],
   "visualization": { "id": "..." }
 }
 ```
 
 - `layout`: `rows` (שולחנות רגילים), `long` (שולחן אחד ארוך) או `bar` (אירוע קליל עם שולחנות בר).
 - `origin`: `picked` הלקוח בחר, `auto` המערכת הוסיפה לפי כללי הכמויות.
+- `group`: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfort`, `service`, `textile` או `tableware`.
+- `optional`: `true` הוא פריט מוצע שהנציג מאשר עם הלקוח (למשל כלי אוכל). `rule` אומר איזה כלל קבע את הכמות.
+- `removed`: מה שהכללים הציעו והלקוח הוריד. `assumptions`: הערות לנציג במקומות שבהם עוד אין כלל של קיסר.
 - `id` של פריט הוא מזהה הקטלוג של האפליקציה. אם תשלחו לנו את מק"טים שלכם, נוסיף שדה `sku`.
 - אין מחירים: הנציג כותב את הצעת המחיר.
 

@@ -21,3 +21,10 @@ r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},(u,b,n)=>n==
 logs.length=0;calls.length=0;
 r=await deliver(mk({CRM_WEBHOOK_URL:'https://crm.example.com/hook',CRM_WEBHOOK_KEY:'s'},()=>({status:200,body:'{"id":"CRM-9"}'})),spec,['crm']); console.log('crm',r,logs.map(l=>l.detail),calls[0].h.Authorization, calls[0].b.schema, calls[0].b.lines[1]);
 console.log(repList('a@b.co,x'), JSON.stringify(crmPayload(spec)).length);
+
+// 5. engine lines: unit, optional and the rep notes reach the rep email and the CRM
+logs.length=0;calls.length=0;
+const eng:any={...spec,eventType:'ברית',lines:[{id:'lounge',name:'פינת ישיבה',q:2,unit:'פינות',group:'lounge',optional:true,rule:'alt.lounge',reason:'פינה לכל 20',origin:'auto'}],removed:[{id:'umb',name:'שמשייה',reason:'x'}],assumptions:['עוד אין תשובה על מאווררים']};
+await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},()=>({status:200,body:'{"id":"x"}'})),eng,['rep_mail','crm']);
+const rm=calls.find(c=>c.url.includes('resend')).b.html, cp=calls.find(c=>c.url.includes('crm')).b;
+console.log('engine', ['× 2 פינות','הצעה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע: ברית'].every(t=>rm.includes(t)), cp.lines[0].optional, cp.lines[0].unit, cp.assumptions.length, cp.removed[0].name, cp.event.type);

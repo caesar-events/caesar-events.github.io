@@ -1,5 +1,6 @@
 // The customer's spec: what is on the list, how much of it, and why.
-// It reads the equipment list the app (and later the quantity engine) produces and adds nothing of its own:
+// It reads the equipment list the quantity engine produces (contract.md v1; the app's old list until the engine
+// is wired in) and adds nothing of its own:
 // every line it shows came from that list. A line may already carry its reason and its origin
 // ("picked" = the customer chose it, "auto" = the system added it). When it does not, a plain reason is
 // worked out here from the guest count, so the page never shows a line without saying why.
@@ -23,38 +24,81 @@
     return 'נבחר בהתאמה לאירוע ולמקום שבתמונה';
   }
 
-  // Turns the app's list into spec lines. lines: [{id,q,name?,reason?,origin?,group?,color?}]
+  // Display order and Hebrew headings of the quantity engine's groups (contract.md, version 1).
+  const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
+  const GROUP_NAMES = { tables: 'שולחנות', seating: 'ישיבה', lounge: 'פינות ישיבה', bar: 'בר', buffet: 'מזנונים',
+    comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל' };
+  const gi = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? GROUPS.length : i; };
+  const txt = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+
+  // Turns a list into spec lines. Takes the app's lines ({id,q}) or the quantity engine's
+  // ({id,qty,name,unit,reason,group,optional,rule,img}). Quantities are kept as they come.
+  // origin: a line's own origin wins; otherwise, when ctx.picked (the ids the customer chose) is given,
+  // the engine's other lines count as added by the system; with neither, a line counts as the customer's.
   function annotate(lines, ctx) {
-    return (lines || []).map((l) => ({
-      id: l.id,
-      q: Math.max(0, Math.round(Number(l.q) || 0)),
-      name: l.name || (ctx.nameOf ? ctx.nameOf(l.id) : l.id),
-      unit: l.unit || '',
-      reason: (typeof l.reason === 'string' && l.reason.trim()) ? l.reason.trim().slice(0, 160) : reasonFor(l, ctx),
-      origin: l.origin === 'auto' ? 'auto' : 'picked', // a line that does not say counts as the customer's own choice
-      group: l.group || '',
-      color: l.color || '',
-    }));
+    ctx = ctx || {};
+    const picked = ctx.picked ? new Set(ctx.picked) : null;
+    return (lines || []).map((l, i) => {
+      const q = Math.max(0, Math.round(Number(l.q != null ? l.q : l.qty) || 0));
+      const line = {
+        id: l.id, q,
+        name: l.name || (ctx.nameOf ? ctx.nameOf(l.id) : l.id),
+        unit: l.unit || '',
+        reason: txt(l.reason, 160),
+        origin: l.origin === 'auto' || l.origin === 'picked' ? l.origin : picked ? (picked.has(l.id) ? 'picked' : 'auto') : 'picked',
+        group: l.group || '',
+        optional: !!l.optional,
+        color: l.color || '',
+        img: l.img || '',
+        rule: txt(l.rule, 60),
+        n: i,
+      };
+      if (!line.reason) line.reason = reasonFor(line, ctx);
+      return line;
+    }).filter((l) => l.q > 0 || l.id === 'crew')
+      .sort((a, b) => gi(a.group) - gi(b.group) || a.n - b.n)
+      .map(({ n, ...l }) => l);
   }
 
-  const qtyText = (l) => l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 ? 'יחידה אחת' : `${l.q} ${l.unit || 'יחידות'}`;
+  // The engine's whole answer as spec fields: lines, plus what was removed and the notes for the rep.
+  function fromEngine(out, ctx) {
+    out = out || {};
+    return {
+      lines: annotate(out.lines, ctx),
+      removed: (out.removed || []).map((r) => ({ id: r.id, name: r.name || (ctx && ctx.nameOf ? ctx.nameOf(r.id) : r.id), reason: txt(r.reason, 160) })),
+      assumptions: (out.assumptions || []).map((a) => txt(a, 200)).filter(Boolean),
+      seated: out.seated, tables: out.tables, seatPct: out.seat_pct, profile: out.profile || '', rulesVersion: out.rules_version || '',
+    };
+  }
+
+  const qtyText = (l) => l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : `${l.q} ${l.unit || 'יחידות'}`;
+  const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
 
   // The list as rows for the app's screens. row(l) is the app's own row renderer; it gets each line with its reason.
   function listHTML(spec, row) {
     const picked = spec.lines.filter((l) => l.origin !== 'auto'), auto = spec.lines.filter((l) => l.origin === 'auto');
     const block = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
-    if (!auto.length) return block(picked);
+    const gone = (spec.removed || []).length
+      ? `<p class="spec-why">הורדנו לבקשתכם: ${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
+    if (!auto.length) return block(picked) + gone;
     return `<div class="lbl"><span>מה שבחרתם</span></div>${block(picked)}`
-      + `<div class="lbl"><span>מה שהוספנו בשבילכם</span></div><p class="spec-why">לפי מספר האורחים וסוג האירוע. אפשר לבקש מהנציג להוריד או לשנות.</p>${block(auto)}`;
+      + `<div class="lbl"><span>מה שהוספנו בשבילכם</span></div><p class="spec-why">לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   function rowHTML(l, img) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="">` : '<span class="gl"></span>'}<div class="nm">${esc(l.name)}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(l.reason)}</em></div><div class="tot">${l.origin === 'auto' ? '<span class="spec-badge">הוספנו</span>' : ''}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="">` : '<span class="gl"></span>'}<div class="nm">${esc(l.name)}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(l.reason)}</em></div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
   function documentHTML(spec) {
-    const rows = spec.lines.map((l) => `<tr><td><b>${esc(l.name)}</b>${l.origin === 'auto' ? ' <span class="b">הוספנו</span>' : ''}<div class="r">${esc(l.reason)}</div></td><td class="q">${esc(qtyText(l))}</td></tr>`).join('');
+    let last = null;
+    const rows = spec.lines.map((l) => {
+      const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(GROUP_NAMES[l.group])}</th></tr>` : '';
+      last = l.group;
+      return `${head}<tr><td><b>${esc(l.name)}</b> ${badges(l, 'b')}<div class="r">${esc(l.reason)}</div></td><td class="q">${esc(qtyText(l))}</td></tr>`;
+    }).join('');
+    const gone = (spec.removed || []).length
+      ? `<h2>מה שהורדנו לבקשתכם</h2><p class="p">${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
     const facts = [
       spec.no && ['מספר בקשה', spec.no],
       spec.dateText && ['תאריך', spec.dateText],
@@ -72,8 +116,8 @@
 .f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e6e1d8;padding:4px 0}.f span{color:#77736c}
 img{width:100%;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#77736c;font-size:12.5px;margin:0 0 18px}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #e6e1d8;vertical-align:top}
-td.q{text-align:left;white-space:nowrap;padding-inline-start:16px}.r{color:#77736c;font-size:13px}
-.b{display:inline-block;font-size:11px;background:#efe3d2;color:#6b4f2f;border-radius:99px;padding:1px 8px;font-weight:bold}
+th{text-align:start;font-size:13px;color:#8a6a45;padding:14px 0 2px;border-bottom:1px solid #e6e1d8}td.q{text-align:left;white-space:nowrap;padding-inline-start:16px}.r{color:#77736c;font-size:13px}
+.b{display:inline-block;font-size:11px;background:#efe3d2;color:#6b4f2f;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #6b4f2f}
 h2{font-size:17px;margin:0 0 6px}.s{color:#77736c;font-size:12.5px;margin-top:22px}
 .p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;padding:12px 22px;background:#1f1f1f;color:#fff;cursor:pointer}
 @media print{body{padding:0}button{display:none}}
@@ -82,7 +126,7 @@ h2{font-size:17px;margin:0 0 6px}.s{color:#77736c;font-size:12.5px;margin-top:22
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="הדמיה של האירוע"><p class="cap">ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ''}
 <h2>הציוד</h2><table>${rows}</table>
-${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` : ''}
+${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` : ''}
 <p class="p">זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.</p>
 <button onclick="print()">שמירה כ-PDF או הדפסה</button>
 <p class="s">הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.</p>
@@ -117,13 +161,14 @@ ${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` :
     const s = document.createElement('style'); s.id = 'spec-css';
     s.textContent = '.spec-r{display:block;font-style:normal;font-weight:400;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.35}'
       + '.spec-badge{display:inline-block;font-size:11.5px;font-weight:700;background:var(--accent-soft,#efe3d2);color:var(--accent-ink,#6b4f2f);border-radius:99px;padding:3px 9px}'
+      + '.spec-opt{background:transparent;border:1px solid currentColor}'
       + '.spec-why{font-size:13px;color:var(--mute);margin:-2px 0 4px}'
       + '.spec-dl{display:flex;align-items:center;justify-content:center;gap:8px}.spec-dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
     document.head.appendChild(s);
   }
   const DL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
 
-  const api = { annotate, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { annotate, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
