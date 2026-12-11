@@ -21,7 +21,7 @@ import CATALOG from "./engine/catalog.json" with { type: "json" };
 const ENGINE = (globalThis as unknown as { CaesarEngine: Engine & { use: (r: unknown, c: unknown) => void } }).CaesarEngine;
 ENGINE.use(RULES, CATALOG);
 import { tickets } from "./ticket.ts";
-import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, MAX_TRIES, newCode, tryCode } from "./verify.ts";
+import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, tryCode } from "./verify.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -42,6 +42,8 @@ const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שול
 const PER_DAY = 40;
 const ADMIN_FAILS_ALL = 30; // wrong admin codes per hour from all callers together
 const ORDERS_PER_DAY = 5, ORDERS_PER_DAY_NEXT = 20; // specs per customer in 24 hours (the test server allows more, for testing)
+// specs from everyone in 24 hours: far above a real day, low enough that a script making accounts cannot flood the rep and the CRM (review item 8)
+const ORDERS_ALL_DAY = 200, ORDERS_ALL_DAY_NEXT = 60;
 const EVENTS_PER_HOUR = 300, EVENTS_PER_MINUTE_ALL = 300; // usage events per caller, and from everyone together
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
@@ -97,6 +99,7 @@ const TEST_NOTE = "[בדיקה]";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // A new order's picture is looked for only in its customer's own folder, so a picture id can't pull in someone else's
 // older picture. Orders saved before pictures had folders (before the app moved to this server) may look at viz/<viz>.jpg.
+// GO-LIVE: set this to the hour this server goes live (review item 7), so an order saved after that can never use the old path.
 const LEGACY_BEFORE = "2027-01-01T00:00:00+02:00";
 const vizPaths = (viz: string, owner?: string, legacy?: boolean) => (owner && UUID.test(owner) ? [`${owner}/${viz}.jpg`] : []).concat(legacy ? [`${viz}.jpg`] : []);
 
@@ -203,7 +206,7 @@ async function join(b: Record<string, unknown>, source: string) {
   if (!canResend((had.data?.[0] as CodeRow) || null)) return json({ error: "wait" }, 429);
   // Caps on sending codes (verify.ts codeCapOk): per address an hour and a day, per caller an hour, and for everyone
   // in 24 hours. Only sends that passed are logged as code_sent, so one script can't use up everyone's daily cap.
-  const eh = (await hmac("mail:" + email)).slice(0, 16);
+  const eh = (await hmac("mail:" + mailbox(email))).slice(0, 16); // one mailbox, however the address is written
   const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString(), hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
   const sent = () => db.from("events").select("id", { count: "exact", head: true }).eq("name", "code_sent");
   const [eHour, eDay, cHour, all] = await Promise.all([
@@ -231,7 +234,7 @@ async function join(b: Record<string, unknown>, source: string) {
   return json({ ok: true, verify: true });
 }
 
-// Step 2: the right code gives the ticket. The address is now proven, so the phone typed with it is kept.
+// Step 2: the right code gives the ticket. The address is now proven, so the phone sent with the code is kept.
 async function verify(b: Record<string, unknown>, source: string) {
   const email = text(b.email, 120).toLowerCase(), code = text(b.code, 6);
   if (!/^\d{6}$/.test(code)) return json({ error: "code" }, 400);
@@ -252,10 +255,13 @@ async function verify(b: Record<string, unknown>, source: string) {
   if (v === "expired" || v === "wrong") return json({ error: "code" }, 400);
   if (v === "busy") return json({ error: "busy" }, 409); // another guess for this address was being checked
   await db.from("email_codes").delete().eq("email", email);
-  const phone = row!.phone || "";
+  // The phone comes with the code, from whoever proved the address. Without one (an older phone), a profile that
+  // already has a phone keeps it, so someone who asks for a code to another person's address with their own number
+  // cannot put that number on the other person's profile (security review item 5).
   let id: string | null = null;
-  const found = await db.from("profiles").select("id").eq("email", email).limit(1);
+  const found = await db.from("profiles").select("id,phone").eq("email", email).limit(1);
   if (found.error) return json({ error: "server" }, 500);
+  const phone = phoneAfterCode(text(b.phone, 20), found.data?.[0]?.phone, row!.phone);
   if (found.data?.length) id = found.data[0].id;
   else {
     const made = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { phone } });
@@ -287,6 +293,8 @@ async function order(b: Record<string, unknown>, source: string) {
   const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const mine = await db.from("orders").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("created_at", dayAgo);
   if (mine.error || (mine.count ?? 0) >= (isNext ? ORDERS_PER_DAY_NEXT : ORDERS_PER_DAY)) return json({ error: "limit" }, 429);
+  const all = await db.from("orders").select("id", { count: "exact", head: true }).gte("created_at", dayAgo);
+  if (all.error || (all.count ?? 0) >= (isNext ? ORDERS_ALL_DAY_NEXT : ORDERS_ALL_DAY)) { console.error("orders: daily cap for everyone reached"); return json({ error: "limit" }, 429); }
   const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
   const guests = Math.round(Number(o.guests));
   if (!(guests >= MIN_GUESTS && guests <= (o.engine === 1 ? ENGINE_MAX_GUESTS : MAX_GUESTS))) return json({ error: "guests" }, 400);

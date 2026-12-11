@@ -628,7 +628,7 @@ if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=
   if(!['join','checkout','scan'].includes(S.scr)&&!$('sheet').classList.contains('open'))keep()}).catch(()=>{});
 async function verifyCode(){
   const c=($('code').value||'').replace(/\D/g,'');if(c.length!==6){toast('הקוד שקיבלתם במייל הוא 6 ספרות');return}if(S.busy)return;
-  S.busy=true;let r=null;try{r=await call('verify',{email:S.verify,code:c})}catch(e){}S.busy=false;
+  S.busy=true;let r=null;try{r=await call('verify',{email:S.verify,code:c,phone:S.phone||undefined})}catch(e){}S.busy=false;
   if(!r){toast('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.');return}
   if(!r.ok||!r.d.ticket){toast(r.status===429?'היו יותר מדי ניסיונות. בקשו קוד חדש.':r.status===409?'משהו לא הסתדר. נסו שוב בעוד רגע.':'הקוד לא מתאים, או שעברו 10 דקות. בדקו את המייל האחרון מאיתנו, או בקשו קוד חדש.');return}
   TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,n:S.name||'',t:TICKET}))}catch(e){}

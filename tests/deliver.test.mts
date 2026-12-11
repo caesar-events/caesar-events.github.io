@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -209,6 +209,7 @@ await t('seating diagram goes to the rep as a file, with a line saying so; the c
   assert.deepEqual(rep.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg','seating-plan-K-111111.png','spec-K-111111.json']);
   assert.equal(rep.b.attachments[1].content,plan);
   assert.ok(rep.b.html.includes('תרשים הושבה פשוט מצורף'));
+  assert.ok(rep.b.html.includes(PLAN_WORDS), 'the rep is told the picture came from the phone and was not checked');
   assert.deepEqual(cust.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg']);
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.ok(!calls.at(-1).b.html.includes('תרשים הושבה'));

@@ -74,3 +74,23 @@ export function codeEmail(code: string) {
 <p style="margin:0;color:#6B6863;font-size:13px">לא ביקשתם קוד? אפשר להתעלם מהמייל הזה, ולא יקרה כלום.</p></div>`;
   return { subject, html, text: `קוד האימות שלכם לקיסר אירועים: ${code}. הוא תקף ל-${CODE_MINUTES} דקות. לא ביקשתם? אפשר להתעלם.` };
 }
+
+// The phone a profile keeps after a right code. The phone sent WITH the code comes from whoever proved the address, so it
+// wins. Without one (an older phone), a profile that already has a phone keeps it; only a new profile takes the phone
+// typed when the code was asked for. So asking for a code to someone else's address with your own number does not put
+// your number on their profile (security review item 5).
+export function phoneAfterCode(withCode: unknown, onProfile: unknown, whenAsked: unknown): string {
+  const ok = (v: unknown) => { const p = typeof v === "string" ? v.replace(/[^\d+]/g, "") : ""; return /^\+?\d{9,15}$/.test(p) ? p : ""; };
+  return ok(withCode) || ok(onProfile) || ok(whenAsked);
+}
+
+// The key the per-address caps count by: one mailbox, however it is written. "dana+1@x.com" and "dana+2@x.com" reach the
+// same inbox, and so do "d.a.n.a@gmail.com" and "dana@gmail.com", so new addresses are not a way round the caps (review item 8).
+export function mailbox(email: string): string {
+  const e = String(email || "").trim().toLowerCase(), at = e.lastIndexOf("@");
+  if (at < 1) return e;
+  let local = e.slice(0, at).replace(/\+.*$/, "");
+  const domain = e.slice(at + 1) === "googlemail.com" ? "gmail.com" : e.slice(at + 1);
+  if (domain === "gmail.com") local = local.replace(/\./g, "");
+  return (local || e.slice(0, at)) + "@" + domain;
+}
