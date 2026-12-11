@@ -104,7 +104,9 @@
     if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
     else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
     // a bar the customer picked is one of the bars the ratio asks for, in the model they picked
-    const wantBar = want.find(id => /^bar(-|$)/.test(id));
+    // a bar counts as the customer's own pick only when they chose it (input.mine); a bar the style turned on keeps the style's model
+    const mine = Array.isArray(input.mine) ? new Set(input.mine) : null;
+    const wantBar = want.find(id => /^bar(-|$)/.test(id) && (!mine || mine.has(id)));
     if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(wantBar || byStyle(R.bar_by_style, ev.style), q(rt.bar), `בר משקאות לכל ${rt.bar.per} אורחים` + (wantBar ? ', בדגם שבחרתם' : ''), 'ratios.bar');
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
@@ -117,7 +119,9 @@
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
 
     // 4b. what the customer asked for in words: at least one of each
-    for (const id of want) if (!lines.some(l => l.id === id)) add(id, 1, 'בחרתם', 'want');
+    const isBar = id => /^bar(-|$)/.test(id);
+    // a bar the style turned on is already covered by the bars counted above
+    for (const id of want) if (!lines.some(l => l.id === id) && !(isBar(id) && mine && !mine.has(id) && lines.some(l => isBar(l.id)))) add(id, 1, 'בחרתם', 'want');
 
     // 5. tablecloths
     if (tables > 0) {

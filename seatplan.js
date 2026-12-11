@@ -68,6 +68,30 @@
   // Hebrew label, right aligned at x
   const heb = (x, y, t, size, color, weight) => `<text x="${x}" y="${y}" direction="rtl" text-anchor="start" font-size="${size}" fill="${color}"${weight ? ` font-weight="${weight}"` : ''}>${esc(t)}</text>`;
 
+  // Splits text at sep (falling back to spaces, then to a hard cut, for a piece longer than a line) into lines of at most
+  // `per` characters. The fewest lines a greedy fill needs are kept, but the line length is the shortest that still fits
+  // in that many lines, so the lines come out even and the last one is never a lone word when it can be avoided.
+  function wrap(text, per, sep) {
+    const pieces = [];
+    for (const piece of String(text).split(sep)) {
+      if (piece.length <= per) { pieces.push(piece); continue; }
+      let rest = piece;
+      while (rest.length > per) { let cut = rest.lastIndexOf(' ', per); if (cut <= 0) cut = per; pieces.push(rest.slice(0, cut).trim()); rest = rest.slice(cut).trim(); }
+      if (rest) pieces.push(rest);
+    }
+    const toks = pieces.map((t) => t.trim()).filter(Boolean);
+    const fill = (max) => {
+      const out = [];
+      for (const t of toks) { const last = out[out.length - 1]; if (last != null && last.length + sep.length + t.length <= max) out[out.length - 1] = last + sep + t; else out.push(t); }
+      return out;
+    };
+    const greedy = fill(per);
+    if (greedy.length <= 1) return greedy;
+    const total = toks.join(sep).length;
+    for (let max = Math.ceil(total / greedy.length); max < per; max++) { const even = fill(max); if (even.length <= greedy.length) return even; }
+    return greedy;
+  }
+
   // Returns { svg, width, height, plan }. The numbers on the tables are the guests who sit there.
   function svg(out, o) {
     const p = build(out, o), parts = [], PAD = 24, GAP = 34;
@@ -124,15 +148,10 @@
     const W = Math.max(innerW + 2 * PAD, 360);
     let y = PAD;
     // text that may be longer than the drawing is wide goes on as many lines as it needs (at most 4), cut between words
+    // wrapped onto up to 4 lines of even length, so no line ends up holding a single word on its own
     const para = (words, size, color, weight, sep) => {
       const per = Math.max(24, Math.floor((W - 2 * PAD) / (size * 0.58)));
-      for (let i = 0, t = words; t && i < 4; i++) {
-        let cut = t.length <= per ? t.length : t.lastIndexOf(sep, per);
-        if (cut <= 0) cut = t.lastIndexOf(' ', per);
-        if (cut <= 0) cut = per;
-        parts.push(heb(W - PAD, y + size, t.slice(0, cut).trim(), size, color, weight)); y += Math.round(size * 1.5);
-        t = t.slice(cut).replace(sep === ' ' ? /^ +/ : /^ · /, '').trim();
-      }
+      for (const line of wrap(words, per, sep).slice(0, 4)) { parts.push(heb(W - PAD, y + size, line, size, color, weight)); y += Math.round(size * 1.5); }
     };
     // title: guests, tables, seats
     const facts = p.bar ? `${p.guests} אורחים · אירוע קליל, בלי שולחנות אוכל` : `${p.guests} אורחים · ${p.tables} שולחנות · ${p.seated} מקומות ישיבה`;
@@ -196,7 +215,7 @@
   // a crowded drawing of a big event can come out too heavy as a PNG; the phone then tries smaller, in these steps,
   // while it stays readable and inside the server's size check
   const pngScales = (w, h) => [1, 0.7, 0.5, 0.35].map((f) => pngScale(w, h) * f).filter((k) => w * k >= 200 && h * k >= 100);
-  const api = { svg, build, sides, pngScale, pngScales };
+  const api = { svg, build, sides, wrap, pngScale, pngScales };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarSeatPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);

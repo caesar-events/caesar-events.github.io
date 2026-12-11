@@ -1,0 +1,55 @@
+// Daily limits for the chat function, kept apart so they can be tested without a server.
+// Every paid model call takes a slot FIRST: a pending row goes into `events`, then the rows of the last day up
+// to its own (ids are given in order) are counted. Calls running side by side are ranked by their rows, so
+// together they can never pass a limit, and the earliest ones get the slots that are left. A refused call removes its own row; a call that fails at
+// the provider keeps its row, so failures and retries count too. The row is filled in at the end (settle).
+// The test function (advise-next) writes its rows under other names (chat_turn_next, ...), so test runs never
+// use up the live app's daily total.
+
+export const PER_DAY = 30, TURNS_PER_DAY = 200, ALL_PER_DAY = 1500;
+export const LIMITS: Record<string, number> = { size: PER_DAY, chat_turn: TURNS_PER_DAY, advise: PER_DAY };
+export const COUNTED = ["chat_turn", "size", "advise"]; // the whole app's daily total counts these together
+
+// "advise-next" (the test function) logs under its own names; the live function under the plain ones.
+export const namesFor = (path: string) => {
+  const sfx = /\/advise-next(\/|$)/.test(path) ? "_next" : "";
+  return (name: string) => name + sfx;
+};
+
+// Same check as api/verify.ts: compares in constant time.
+export function same(a: string, b: string): boolean {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+// The few things the limits need from the database (the real one is a thin wrapper over supabase-js).
+export interface EventStore {
+  insert(row: { session: string; user_id: string; name: string; source: string; props: Record<string, unknown> }): Promise<number | null>;
+  remove(id: number): Promise<void>;
+  update(id: number, props: Record<string, unknown>): Promise<void>;
+  count(q: { user_id?: string; names: string[]; since: string; upTo: number }): Promise<number | null>; // rows with id <= upTo
+}
+
+export type Claim = { ok: true; id: number } | { ok: false; status: 429 | 503 };
+
+export function limiter(store: EventStore, who: { session: string; user_id: string; source: string }, N: (n: string) => string, now = () => Date.now()) {
+  return {
+    async claim(name: string): Promise<Claim> {
+      const id = await store.insert({ ...who, name: N(name), props: { pending: true } });
+      if (id === null) return { ok: false, status: 503 };
+      const since = new Date(now() - 24 * 3600 * 1000).toISOString();
+      const [mine, all] = await Promise.all([
+        store.count({ user_id: who.user_id, names: [N(name)], since, upTo: id }),
+        store.count({ names: COUNTED.map(N), since, upTo: id }),
+      ]);
+      if (mine === null || all === null || mine > (LIMITS[name] ?? PER_DAY) || all > ALL_PER_DAY) {
+        await store.remove(id);
+        return { ok: false, status: mine === null || all === null ? 503 : 429 };
+      }
+      return { ok: true, id };
+    },
+    settle: (id: number, props: Record<string, unknown>) => store.update(id, props),
+  };
+}
