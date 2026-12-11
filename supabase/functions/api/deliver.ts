@@ -46,6 +46,8 @@ const dateText = (iso: string) => { const [y, m, d] = iso.split("-"); return `${
 const qtyText = (l: Line) => (l.id === "crew" ? "כלול" : "× " + l.q + (l.unit ? " " + l.unit : ""));
 const nameText = (l: Line) => l.name + (l.color && COLOR_NAMES[l.color] ? " · " + COLOR_NAMES[l.color] : "");
 
+const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "ביקשתם" }; // the engine writes for the rep; the customer copy says it to them
+
 function b64(u: Uint8Array) {
   let s = "";
   for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
@@ -82,7 +84,7 @@ export function warm(style: string, guests: number) {
 const ROW = "padding:8px 0;border-bottom:1px solid #e6e1d8;vertical-align:top";
 const TAG = "font-size:11px;background:#efe3d2;color:#6b4f2f;border-radius:99px;padding:1px 8px";
 function itemRows(lines: Line[], forRep: boolean) {
-  return lines.map((l) => `<tr><td style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #6b4f2f">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${forRep && l.rule ? ` <span style="color:#a8a39b;font-size:11px">${esc(l.rule)}</span>` : ""}${l.reason ? `<div style="color:#77736c;font-size:13px">${esc(l.reason)}</div>` : ""}</td><td style="${ROW};text-align:left;white-space:nowrap;padding-inline-start:12px">${esc(qtyText(l))}</td></tr>`).join("");
+  return lines.map((l) => `<tr><td style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #6b4f2f">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${forRep && l.rule ? ` <span style="color:#a8a39b;font-size:11px">${esc(l.rule)}</span>` : ""}${l.reason ? `<div style="color:#77736c;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason))}</div>` : ""}</td><td style="${ROW};text-align:left;white-space:nowrap;padding-inline-start:12px">${esc(qtyText(l))}</td></tr>`).join("");
 }
 const wrap = (inner: string) => `<div dir="rtl" lang="he" style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1f1f1f;max-width:600px;margin:0 auto;padding:8px">${inner}</div>`;
 const table = (rows: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px">${rows}</table>`;

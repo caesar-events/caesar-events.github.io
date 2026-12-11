@@ -74,6 +74,9 @@
     };
   }
 
+  // The engine writes reasons for the rep; a few read better addressed to the customer.
+  const CUST = { 'הלקוח ביקש': 'ביקשתם' };
+  const forCustomer = (r) => CUST[r] || r || '';
   const qtyText = (l) => l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
 
@@ -89,7 +92,7 @@
   }
   // A ready row, for screens that have no row renderer of their own.
   function rowHTML(l, img) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="">` : '<span class="gl"></span>'}<div class="nm">${esc(l.name)}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(l.reason)}</em></div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="">` : '<span class="gl"></span>'}<div class="nm">${esc(l.name)}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em></div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
@@ -98,7 +101,7 @@
     const rows = spec.lines.map((l) => {
       const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(GROUP_NAMES[l.group])}</th></tr>` : '';
       last = l.group;
-      return `${head}<tr><td><b>${esc(l.name)}</b> ${badges(l, 'b')}<div class="r">${esc(l.reason)}</div></td><td class="q">${esc(qtyText(l))}</td></tr>`;
+      return `${head}<tr><td><b>${esc(l.name)}</b> ${badges(l, 'b')}<div class="r">${esc(forCustomer(l.reason))}</div></td><td class="q">${esc(qtyText(l))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
       ? `<h2>מה שהורדנו לבקשתכם</h2><p class="p">${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
@@ -171,7 +174,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
   }
   const DL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
 
-  const api = { annotate, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { annotate, forCustomer, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
