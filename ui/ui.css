@@ -394,6 +394,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   :root{--pad:max(22px,calc((100vw - 600px) / 2))}
   .top,.stepbar,.scr{padding-inline:var(--pad)}
   .bar,.stick,.rail{margin-inline:calc(var(--pad) * -1);padding-inline:var(--pad)}
+  .rail{scroll-padding-inline:var(--pad)}   /* round 15: the picked card snaps to the column's edge, not the screen's */
   .hero{margin-inline:calc(var(--pad) * -1)}
   .toast{inset-inline:var(--pad)}
   .sheet{justify-content:center}
