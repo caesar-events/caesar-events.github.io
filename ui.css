@@ -315,3 +315,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .gwhy{margin-bottom:var(--s-5)}
 .row .tot:has(.spec-opt){display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-1)}
 .row .spec-r{text-wrap:pretty}
+/* result screen: tableware the engine suggests, in the spec's words ("הוספנו", "לאישורכם") */
+.it .twb{display:flex;gap:var(--s-1);margin-top:4px}
+.it .twb .spec-badge{font-size:var(--t-xs);padding:1px 8px;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
+.it .twb .spec-opt{background:transparent;border:1px solid currentColor}
