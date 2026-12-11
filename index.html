@@ -647,7 +647,7 @@ const gsubText=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o
 const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
 const LAY={bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך לכולם'};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
+let toastT;function toast(m,k){const t=$('toast');t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),Math.max(2400,m.length*65))} // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
 
 // Everything drawn in the picture, and nothing else. The quote is this same list.
 function pictured(){
@@ -1026,7 +1026,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  <div class="count"><button aria-label="אורח אחד פחות" ${S.guests<=MING?'disabled':''} data-step="-1" onclick="setGuests(-1)">−</button><b id="gnum">${S.guests}</b><button aria-label="אורח אחד יותר" ${S.guests>=MAXG?'disabled':''} data-step="1" onclick="setGuests(1)">+</button></div>
  <p class="gsub" id="gsub">${gsubText()}</p>
  <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
- ${MAXG<=100?`<button class="lnk gbig" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
+ ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true">ק</span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy">עכשיו כמה שאלות קצרות על האירוע: מה חוגגים, מתי, איפה ואיך מגישים. לפי התשובות נבנה רשימת ציוד מדויקת.</p>
@@ -1393,7 +1393,7 @@ const warm=[];addEventListener('load',()=>{const cn=navigator.connection||{};if(
   const q=[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'venue.jpg'],next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
   idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)}); // kept in memory so a swap never flashes
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
-addEventListener('offline',()=>toast('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.'));addEventListener('online',()=>toast('החיבור חזר.'));
+addEventListener('offline',()=>toast('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.','off'));addEventListener('online',()=>toast('החיבור חזר.','on'));
 addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash()});
 </script>
 </body>
