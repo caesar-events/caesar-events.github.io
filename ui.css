@@ -284,3 +284,6 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .toast[data-k=on]::before{background:#5FC296}
 /* More than 100 guests: once a number is set, the link becomes a gold note so the customer sees it was saved */
 .gbig.on{width:fit-content;text-decoration:none;background:var(--c-gold-soft);color:var(--c-gold-deep);font-weight:var(--w-semi);border-radius:var(--r-pill);padding:0 var(--s-4)}
+/* Number boxes: no up/down arrows (they are tiny on a phone; the keyboard opens with digits) */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
