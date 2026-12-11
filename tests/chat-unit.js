@@ -99,6 +99,35 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const [fn,t,e] of [['seasonOf','אביב, בבוקר','mid'],['seasonOf','קיץ, בערב','summer'],['seasonOf','חורף, ביום','winter'],['seasonOf','יהיה קר','winter'],['seasonOf','לחם ויין',''],['timeOf','אביב, בבוקר','morning'],['timeOf','בערב','evening'],['settingOf','גם וגם','both'],['settingOf','בחצר','outdoor'],['settingOf','באולם','indoor'],['foodOf','כיבוד קל','light'],['foodOf','סגנון קלאסי',''],['foodOf','בלי אוכל','none'],['foodOf','עמדות שף','buffet'],['foodOf','מלצרים מגישים','served'],['foodOf','מזנון','buffet']])
    assert.equal(f(fn)(t),e,fn+'('+t+')');
   ok('time, season, place and food words');}
+ // 6d. Messy words: English, mixed languages, misspellings and numbers written as words
+ {const h=run('',()=>({}));const f=n=>vm.runInContext(n,h.ctx),k=t=>(f('kindOf')(t)||{}).id;
+  for(const [t,e] of [['birthday party לילד','birthday'],['bar mitzvah לבן שלי','mitzvah'],['בר מיצווה','mitzvah'],['יום הולת לסבא','birthday'],['company event','company'],['wedding קטן בחצר','wedding'],['bris לנכד','brit'],['hanukkah party','holiday'],['מימונא','mimouna']])assert.equal(k(t),e,'kindOf('+t+')');
+  for(const [fn,t,e] of [['seasonOf','summer evening','summer'],['seasonOf','בקייץ','summer'],['seasonOf','in the fall','mid'],['seasonOf','winter, בערב','winter'],['timeOf','summer evening','evening'],['timeOf','brunch','morning'],['timeOf','lunch בצהריים','day'],
+   ['settingOf','outside in the garden','outdoor'],['settingOf','inside the hall','indoor'],['settingOf','on the roof','outdoor'],['foodOf','buffet','buffet'],['foodOf','בופיה','buffet'],['foodOf','מיזנון','buffet'],['foodOf','served to the tables','served'],['foodOf','finger food','light']])
+   assert.equal(f(fn)(t),e,fn+'('+t+')');
+  for(const [t,e] of [['מאה ועשרים',120],['שלושים וחמש',35],['חמישים',50],['מאתיים',200],['שלוש מאות',300],['a hundred and twenty',120],['two hundred',200],['forty five',45],['בערך 80',80],['אין לי מושג',0],['עשרים ושתיים איש',22]])
+   assert.equal(f('numOf')(t),e,'numOf('+t+')');
+  assert.equal(f('guestsFrom')('שישים'),60,'guests in words');
+  ok('messy words: English, misspellings, numbers in words');}
+ // 6e. The customer changes their mind later in the chat: the latest answer wins, and so does a new guest count
+ {const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  for(const [aiReply,wish,want,guests,big] of [
+   ['בעצם בפנים, לא בחוץ',vm.runInContext('NOSKIP',run('',()=>({})).ctx),{setting:'indoor',time:'day',food:'buffet',kind:'family'},40,0],
+   ['שולחנות רגילים','בעצם זה יהיה בערב ולא בבוקר, ועם הגשה לשולחנות במקום מזנון',{setting:'outdoor',time:'evening',food:'served',kind:'family'},40,0],
+   ['שולחנות רגילים','בעצם יגיעו מאה ועשרים איש',{setting:'outdoor',time:'day',food:'buffet',kind:'family'},100,120],
+   ['שולחנות רגילים','בעצם יהיו שישים, ובפנים',{setting:'indoor',kind:'family'},60,0],
+   ['שולחנות רגילים','actually it will be 60 guests, inside',{setting:'indoor',time:'day',food:'buffet',kind:'family'},60,0],
+   ['שולחנות רגילים','בעצם זה בר מצווה של הבן',{setting:'outdoor',kind:'mitzvah'},40,0],
+   ['שולחנות רגילים','פינת ישיבה בחוץ ליד הבר, לא צריך מפות',{setting:'outdoor',food:'buffet',kind:'family'},40,0], // no change word: the earlier answers stay
+   ['שולחנות רגילים','בעצם תסדרו שולחן לשנים עשר איש בצד',{kind:'family'},40,0], // a table for twelve is not a guest count
+  ]){
+   const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=40;h.ctx.S.big=0;h.ctx.openChat();await idle(h);
+   for(const a of ['אירוח משפחתי','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי',aiReply,wish]){await h.ctx.answer(a);await idle(h)}
+   const ev=plain(h.ctx.S.event),tag=aiReply+' / '+wish;
+   for(const [key,v] of Object.entries(want))assert.equal(ev[key],v,key+' after: '+tag);
+   assert.equal(h.ctx.S.guests,guests,'guests after: '+tag);assert.equal(h.ctx.S.big||0,big,'big event after: '+tag);
+  }
+  ok('change of mind: latest answer wins');}
  // 6c. A holiday: one question about which holiday (only when the answer did not name it), and it reaches the engine and the spec
  {const R=path.join(__dirname,'..'),hasEng=fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'));
   const E=hasEng&&require(path.join(R,'engine.js')),SP=hasEng&&require(path.join(R,'spec.js'));if(hasEng)E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));
