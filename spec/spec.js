@@ -1,3 +1,4 @@
+// Folder spec/: spec.js builds the spec page and its download, order-send.js sends the order to the rep through api. Loaded by index.html.
 // The customer's spec: what is on the list, how much of it, and why.
 // It reads the equipment list the quantity engine produces (contract.md v1; the app's old list until the engine
 // is wired in) and adds nothing of its own:

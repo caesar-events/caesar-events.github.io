@@ -1,7 +1,7 @@
 // The order key: one key per spec, the same key on every retry, a new key for a changed order, retries only when no answer came back.
 // Run: node tests/order-send.test.js
 const assert = require('assert'), path = require('path');
-const O = require(path.join(__dirname, '..', 'order-send.js'));
+const O = require(path.join(__dirname, '..', 'spec', 'order-send.js'));
 const mem = () => { const m = {}; return { getItem: k => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, m }; };
 // a mock server: unique on order_key, a repeat returns the same order with duplicate:true and sends no second email
 function server(plan) {
