@@ -1,6 +1,6 @@
 // The app's own small API: sign-up, saving a spec ("order"), and usage events for the dashboard.
 // There are no prices anywhere: the customer sends a spec and a rep answers with a quote.
-// The email is NOT verified yet; the phone is kept as typed.
+// The email is NOT verified yet: a known address keeps its phone, and the rep email sets no reply-to until it is verified.
 // Quantities are computed here from the guest count, except for an order that carries the quantity engine's list (engine: 1).
 // Layouts: the usual one is dining tables of 8 with a chair per guest. "long" is the same furniture joined
 // into one long table. "bar" is a light standing event: high bar tables (one per 4 guests, each with its
@@ -30,6 +30,7 @@ const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "serv
 const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
 const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שולחנות בר", long: "שולחן אחד ארוך" };
 const PER_DAY = 40;
+const ADMIN_FAILS_ALL = 30; // wrong admin codes per hour from all callers together
 
 const enc = new TextEncoder();
 async function hmac(text: string) {
@@ -79,14 +80,14 @@ async function specOf(orderId: string): Promise<Spec | null> {
   const o = await db.from("orders").select("id,created_at,user_id,guests,area,address,event_date,style,note,lines,visualization_url").eq("id", orderId).limit(1);
   const r = o.data?.[0];
   if (o.error || !r) return null;
-  const who = await db.from("profiles").select("email,phone").eq("id", r.user_id).limit(1);
+  const who = await db.from("profiles").select("email,phone,verified").eq("id", r.user_id).limit(1);
   const style = r.style || "";
   return {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: r.note || "",
     lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "",
-    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "" },
+    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true },
   };
 }
 
@@ -108,16 +109,23 @@ async function join(b: Record<string, unknown>, source: string) {
   if (!/^\+?\d{9,15}$/.test(phone)) return json({ error: "phone" }, 400);
   if (await tooMany(source)) return json({ error: "limit" }, 429);
   let id: string | null = null;
-  const found = await db.from("profiles").select("id").eq("email", email).limit(1);
+  const found = await db.from("profiles").select("id,phone").eq("email", email).limit(1);
   if (found.error) return json({ error: "server" }, 500);
-  if (found.data?.length) id = found.data[0].id;
-  else {
+  if (found.data?.length) {
+    // An address that is already known keeps its phone: the address is not verified yet, so whoever types it
+    // must not be able to change where a rep calls. Only an empty phone is filled in.
+    id = found.data[0].id;
+    if (!found.data[0].phone) {
+      const up = await db.from("profiles").update({ phone }).eq("id", id);
+      if (up.error) return json({ error: "server" }, 500);
+    }
+  } else {
     const made = await db.auth.admin.createUser({ email, email_confirm: false, user_metadata: { phone } });
     if (made.error || !made.data?.user) return json({ error: "server" }, 500);
     id = made.data.user.id;
+    const up = await db.from("profiles").upsert({ id, email, phone });
+    if (up.error) return json({ error: "server" }, 500);
   }
-  const up = await db.from("profiles").upsert({ id, email, phone });
-  if (up.error) return json({ error: "server" }, 500);
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: id, name: "join", source });
   return json({ ok: true, ticket: await ticket(id!) });
 }
@@ -189,11 +197,11 @@ async function order(b: Record<string, unknown>, source: string) {
   if (ins.error || !ins.data) return json({ error: "server" }, 500);
   const no = orderNo(ins.data.id);
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows" } });
-  const who = await db.from("profiles").select("email,phone").eq("id", uid).limit(1);
-  const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "";
+  const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
+  const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone }, eventType, removed, assumptions, overMax,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified }, eventType, removed, assumptions, overMax,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
@@ -208,7 +216,7 @@ async function track(b: Record<string, unknown>) {
   return json({ ok: true });
 }
 
-// Back office: wrong codes are counted per caller; after 8 in an hour that caller is locked out for the hour.
+// Back office: wrong codes are counted per caller (8 an hour) and for all callers together (30 an hour); past either, the back office is locked for the hour.
 async function adminOk(req: Request) {
   const code = Deno.env.get("ADMIN_CODE") || "";
   if (code.length < 8) return json({ error: "disabled" }, 503);
@@ -216,6 +224,9 @@ async function adminOk(req: Request) {
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
   const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
   if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
+  // The caller key comes from x-forwarded-for, which a client may set, so wrong codes are also capped for everyone together.
+  const all = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_fail").gte("at", hourAgo);
+  if (all.error || (all.count ?? 0) >= ADMIN_FAILS_ALL) return json({ error: "locked" }, 429);
   if ((await hmac("code:" + (req.headers.get("x-admin-code") || ""))) !== (await hmac("code:" + code))) {
     await db.from("events").insert({ session: "-", name: "admin_fail", source });
     return json({ error: "code" }, 401);
