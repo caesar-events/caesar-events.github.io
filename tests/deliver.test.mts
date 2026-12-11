@@ -113,4 +113,27 @@ await t('customer copy shows tableware as one line; rep copy keeps every piece',
   assert.ok(r.includes('צלחת (סט יהב)') && r.includes('מזלג (מתוך סט סכו״ם יהב)') && !r.includes('כלי אוכל לאורחים'));
 });
 
+
+await t('customer name: shown and escaped in the rep email, in its subject, and in the CRM payload; absent stays absent', async()=>{
+  const named={...spec,customer:{...spec.customer,name:'דנה <b>כהן</b>'}};
+  const m=repEmail(named,'');
+  assert.ok(m.html.includes('שם: <b>דנה &lt;b&gt;כהן&lt;/b&gt;</b>'));
+  assert.ok(m.subject.includes('דנה <b>כהן</b>'));
+  assert.equal(crmPayload(named).customer.name,'דנה <b>כהן</b>');
+  assert.ok(!repEmail(spec,'').html.includes('שם: '));
+  assert.equal(crmPayload(spec).customer.name,null);
+});
+
+await t('crm: one more try on 5xx with the same Idempotency-Key; a 4xx is not tried again', async()=>{
+  reset();
+  let r=await deliver(mk({CRM_WEBHOOK_URL:'https://crm.example.com/h'},(u,b,n)=>n===1?{status:503,body:''}:{status:200,body:'{"id":"L-7"}'}),spec,['crm']);
+  assert.equal(r.crm,true); assert.equal(calls.length,2); assert.equal(calls[0].h['Idempotency-Key'],spec.orderId); assert.equal(calls[1].h['Idempotency-Key'],spec.orderId);
+  reset();
+  r=await deliver(mk({CRM_WEBHOOK_URL:'https://crm.example.com/h'},()=>({status:400,body:''})),spec,['crm']);
+  assert.equal(r.crm,false); assert.equal(calls.length,1); assert.equal(logs[0].detail,'refused 400');
+  reset();
+  r=await deliver(mk({CRM_WEBHOOK_URL:'https://crm.example.com/h'},()=>({status:502,body:''})),spec,['crm']);
+  assert.equal(r.crm,false); assert.equal(calls.length,2);
+});
+
 console.log(`deliver: ${n} tests passed`);

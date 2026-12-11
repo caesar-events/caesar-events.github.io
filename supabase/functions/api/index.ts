@@ -89,6 +89,18 @@ const deps: Deps = {
   setCrmRef: async (orderId, ref) => { await db.from("orders").update({ crm_ref: ref }).eq("id", orderId); },
 };
 
+// The customer's name, if they gave one at checkout. Kept on their account (not in a new column), newest wins.
+async function nameOf(uid: string): Promise<string> {
+  const u = await db.auth.admin.getUserById(uid);
+  return text(u.data?.user?.user_metadata?.name, 60);
+}
+async function keepName(uid: string, name: string) {
+  const u = await db.auth.admin.getUserById(uid);
+  if (u.error || !u.data?.user || u.data.user.user_metadata?.name === name) return;
+  const r = await db.auth.admin.updateUserById(uid, { user_metadata: { ...(u.data.user.user_metadata || {}), name } });
+  if (r.error) console.error("keep name", r.error.message);
+}
+
 // Rebuilds the delivery spec from a saved order (for sending again).
 async function specOf(orderId: string): Promise<Spec | null> {
   const o = await db.from("orders").select("id,created_at,user_id,guests,area,address,event_date,style,note,lines,visualization_url").eq("id", orderId).limit(1);
@@ -101,7 +113,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: r.note || "",
     lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "",
-    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true }, userId: r.user_id,
+    customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
   };
 }
 
@@ -206,7 +218,7 @@ async function order(b: Record<string, unknown>, source: string) {
   if (address.length < 5) return json({ error: "address" }, 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
   const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
-  const note = text(o.note, 300);
+  const note = text(o.note, 300), name = text(o.customer_name, 60);
   const layout = o.layout === "bar" || o.layout === "long" ? o.layout as string : "";
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
   let lines: Record<string, unknown>[] = [];
@@ -261,9 +273,11 @@ async function order(b: Record<string, unknown>, source: string) {
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows" } });
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
+  if (name) await keepName(uid, name).catch((e) => console.error("keep name", String(e)));
+  const customerName = name || (await nameOf(uid).catch(() => ""));
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified }, userId: uid, eventType, removed, assumptions, overMax,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database

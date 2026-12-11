@@ -20,7 +20,7 @@ export type Spec = {
   orderId: string; no: string; createdAt?: string;
   guests: number; date: string; address: string; area: string; areaName: string;
   style: string | null; layout: string; note: string; lines: Line[]; viz: string;
-  customer: { email: string; phone: string; verified?: boolean }; // verified: the customer proved the address is theirs
+  customer: { email: string; phone: string; verified?: boolean; name?: string }; // name: optional, as the customer typed it // verified: the customer proved the address is theirs
   userId?: string;                                      // the customer's id: pictures are kept in viz/<userId>/
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
@@ -60,7 +60,7 @@ export function crmPayload(s: Spec) {
   return {
     schema: "caesar-spec/1", source: "caesar-events-app",
     order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
-    customer: { email: s.customer.email, phone: s.customer.phone },
+    customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone },
     event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, style: s.style, layout: s.layout || "rows", note: s.note },
     lines: s.lines.map((l) => ({
       id: l.id, name: l.name, qty: l.q, unit: l.unit || null, group: l.group || null, color: l.color || null, reason: l.reason || null,
@@ -109,13 +109,13 @@ function removedHtml(s: Spec, title: string) {
 
 export function repEmail(s: Spec, picture: string) {
   const auto = s.lines.filter((l) => l.origin === "auto").length;
-  const subject = `${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no} · ${s.guests} אורחים · ${dateText(s.date)}`;
+  const subject = `${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}${s.customer.name ? " · " + s.customer.name : ""} · ${s.guests} אורחים · ${dateText(s.date)}`;
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
   const html = wrap(`<p style="margin:0 0 6px;color:#8a6a45;font-weight:bold">קיסר אירועים · מפרט מהאפליקציה</p>
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
-<p style="margin:0 0 18px">מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#77736c;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
+<p style="margin:0 0 18px">${s.customer.name ? `שם: <b>${esc(s.customer.name)}</b><br>` : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#77736c;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
 <p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.eventType ? "<br>סוג האירוע: " + esc(s.eventType) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
 <h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#77736c;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>
@@ -172,11 +172,19 @@ async function sendMail(d: Deps, msg: Record<string, unknown>): Promise<{ ok: bo
 async function toCrm(d: Deps, s: Spec): Promise<{ ok: boolean; detail: string }> {
   const url = d.env("CRM_WEBHOOK_URL") || "";
   if (!url.startsWith("https://")) return { ok: false, detail: "not configured: CRM_WEBHOOK_URL" };
+  // Idempotency-Key: the same spec can arrive twice (a retry, or a resend from admin), so the CRM can match on it.
+  const headers: Record<string, string> = { "Content-Type": "application/json", "Idempotency-Key": s.orderId };
+  const key = d.env("CRM_WEBHOOK_KEY");
+  if (key) headers["Authorization"] = "Bearer " + key;
+  const body = JSON.stringify(crmPayload(s));
   try {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    const key = d.env("CRM_WEBHOOK_KEY");
-    if (key) headers["Authorization"] = "Bearer " + key;
-    const r = await d.fetch(url, { method: "POST", headers, body: JSON.stringify(crmPayload(s)), signal: AbortSignal.timeout(8000) });
+    let r: Response | null = null, err = "";
+    for (let i = 0; i < 2 && !r?.ok; i++) { // one more try when their server is busy or down for a moment; a 4xx is final
+      if (i) { if (r && r.status < 500 && r.status !== 429) break; await (d.sleep || ((ms) => new Promise((res) => setTimeout(res, ms))))(1500); }
+      try { r = await d.fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(8000) }); err = ""; }
+      catch (e) { r = null; err = String(e).slice(0, 160); }
+    }
+    if (!r) return { ok: false, detail: "failed: " + err };
     if (!r.ok) return { ok: false, detail: `refused ${r.status}` };
     const j = await r.json().catch(() => ({})) as Record<string, unknown>;
     const ref = String(j?.id ?? j?.ref ?? "sent").slice(0, 80) || "sent";
