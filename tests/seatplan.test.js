@@ -34,10 +34,10 @@ t('buffets: every one on the list is drawn', () => {
   assert.ok(want > 0); assert.equal(count(r.svg, 'b'), want);
   clean(r.svg);
 });
-t('one long table: the tables joined into long tables of up to 8, every seated guest along the sides', () => {
+t('one long table: the tables joined into long tables of up to 6, every seated guest along the sides', () => {
   const o = E.compute({ guests: 150, event: ev('wedding', { layout: 'long' }), table: 'tb-oak', chair: 'ch-byron' });
   const r = S.svg(o, { guests: 150, layout: 'long' });
-  assert.equal(count(r.svg, 't'), Math.ceil(o.tables / 8));
+  assert.equal(count(r.svg, 't'), Math.ceil(o.tables / 6)); assert.equal(r.plan.lines, 3);
   assert.equal(count(r.svg, 'c'), o.seated);
   clean(r.svg);
 });

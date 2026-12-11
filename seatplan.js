@@ -74,8 +74,8 @@
     let floorW = 0, floorH = 0;
     const floor = [];
     if (!p.bar && p.long) {
-      // the tables joined end to end into long tables of up to 8, chairs on the two long sides only
-      const per = 8, lineCount = Math.ceil(p.tables / per);
+      // the tables joined end to end into long tables of up to 6 (as even as possible), chairs on the two long sides only
+      const lineCount = Math.ceil(p.tables / 6), per = Math.ceil(p.tables / lineCount);
       let y = 0;
       for (let li = 0; li < lineCount; li++) {
         const seg = p.at.slice(li * per, li * per + per), n = seg.reduce((a, b) => a + b, 0), k = seg.length;
@@ -88,7 +88,7 @@
         floorW = Math.max(floorW, w); y += h + 2 * (CH * 2 + 4) + GAP; floorH = y - GAP;
       }
     } else if (!p.bar) {
-      const cols = Math.max(1, Math.min(p.tables, Math.ceil(Math.sqrt(p.tables * 1.6)), 6)), maxN = Math.max(...p.at);
+      const cols = Math.max(1, Math.min(p.tables, Math.ceil(Math.sqrt(p.tables * 1.2)), 4)), maxN = Math.max(...p.at); // at most 4 across, so it reads on a phone
       if (p.round) {
         const R = Math.max(26, Math.ceil(maxN * (CH * 2 + 5) / (2 * Math.PI)) - CH), cell = 2 * (R + CH * 2 + 4) + GAP;
         p.at.forEach((n, i) => roundTable((i % cols) * cell + cell / 2 - GAP / 2, Math.floor(i / cols) * cell + cell / 2 - GAP / 2, n, R, floor, n));
@@ -103,7 +103,7 @@
       }
     } else if (p.hibar) {
       // a standing event: the high bar tables with their two stools
-      const cols = Math.max(1, Math.min(p.hibar, Math.ceil(Math.sqrt(p.hibar * 1.6)), 8)), cell = 70;
+      const cols = Math.max(1, Math.min(p.hibar, Math.ceil(Math.sqrt(p.hibar * 1.2)), 6)), cell = 70;
       for (let i = 0; i < p.hibar; i++) {
         const cx = (i % cols) * cell + 28, cy = Math.floor(i / cols) * cell + 28;
         floor.push(`<circle class="t" cx="${cx}" cy="${cy}" r="16" fill="${C.table}" stroke="${C.tableLine}" stroke-width="2"/>`);
@@ -135,8 +135,8 @@
       }
       y += bufRows * (bufH + 10) + 14;
     }
-    const floorY = y, floorX = W - PAD - sideW - floorW; // the floor stands right of the bars (Hebrew reads from the right)
-    if (floor.length) parts.push(`<g transform="translate(${r1(Math.max(PAD, floorX))},${floorY})">${floor.join('')}</g>`);
+    const floorY = y, floorX = W - PAD - floorW; // the floor stands at the right, the bars down the left side (Hebrew reads from the right)
+    if (floor.length) parts.push(`<g transform="translate(${r1(floorX)},${floorY})">${floor.join('')}</g>`);
     if (p.bars) {
       parts.push(heb(PAD + sideW - 10, floorY - 6, `ברים ${p.bars}`, 13, C.mute, 600));
       for (let i = 0; i < p.bars; i++) {
@@ -175,6 +175,7 @@
     const H = Math.ceil(y + PAD - 6), Wc = Math.ceil(W);
     const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wc}" height="${H}" viewBox="0 0 ${Wc} ${H}" font-family="${FONT}" role="img" aria-label="${esc(head)}">` +
       `<rect width="${Wc}" height="${H}" rx="16" fill="${C.paper}"/>${parts.join('')}</svg>`;
+    p.lines = p.long ? Math.ceil(p.tables / 6) : 0;
     return { svg: doc, width: Wc, height: H, plan: p };
   }
 
