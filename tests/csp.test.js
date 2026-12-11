@@ -17,7 +17,8 @@ const policy = (html, f) => {
   return d;
 };
 const allows = (list, url) => list.some((s) => s === "'self'" ? false : url.startsWith(s.replace(/\/$/, '')));
-const PAGES = ['index.html', 'admin.html'];
+const PAGES = ['index.html', 'admin.html', 'brief.html']; // brief.html: the CEO questionnaire
+const APP = ['index.html', 'admin.html']; // the pages that show the catalog, the photo and the 3D
 const SB = 'https://kizbawgcjjyhyvwvudgg.supabase.co';
 
 for (const f of PAGES) {
@@ -33,10 +34,11 @@ for (const f of PAGES) {
     for (const u of html.match(/https:\/\/fonts\.googleapis\.com[^"'\s)]*/g) || []) assert.ok(allows(d['style-src'], u), f + ': style ' + u);
     assert.ok(allows(d['font-src'], 'https://fonts.gstatic.com/'), f + ': fonts');
     const talks = new Set((html + (f === 'index.html' ? read('chat/chat.js') : '')).match(/https:\/\/[a-z0-9.-]+\.supabase\.co/g) || []);
-    for (const u of talks) { assert.ok(allows(d['connect-src'], u), f + ': connect ' + u); assert.ok(allows(d['img-src'], u), f + ': pictures from ' + u); }
+    for (const u of talks) { assert.ok(allows(d['connect-src'], u), f + ': connect ' + u); if (APP.includes(f)) assert.ok(allows(d['img-src'], u), f + ': pictures from ' + u); }
     assert.ok(talks.has(SB), f + ': expected to talk to the Supabase project');
     // Test links (raw.githack.com) answer pictures and .glb models with a redirect to raw.githubusercontent.com.
-    for (const k of ['img-src', 'connect-src']) assert.ok(d[k].includes('https://raw.githubusercontent.com'), f + ': ' + k + ' must allow the test-link host, or every phone test loses its pictures and 3D');
+    for (const k of APP.includes(f) ? ['img-src', 'connect-src'] : ['img-src']) assert.ok(d[k].includes('https://raw.githubusercontent.com'), f + ': ' + k + ' must allow the test-link host, or every phone test loses its pictures and 3D');
+    if (!APP.includes(f)) return;
     assert.ok(d['connect-src'].includes('data:'), f + ': the picture is read back from a data: address (fetch(VZ.img))');
     const cat = JSON.parse(read('engine/catalog.json')), hosts = new Set();
     for (const v of Object.values(cat.items || cat)) for (const m of JSON.stringify(v).matchAll(/https?:\/\/[^/"]+/g)) hosts.add(m[0]);
