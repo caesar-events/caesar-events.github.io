@@ -210,4 +210,11 @@ t('UX round 8: a kids\' event gets soft-drink cups, no wine glasses, and a soft-
   for (const ev of [{ kind: 'mitzvah', kind_text: 'בת מצווה לבת 12' }, { kind: 'birthday', kind_text: 'יום הולדת לבן 70' }, { kind: 'family', kind_text: 'ארוחה משפחתית עם ילדים' }])
     assert.ok(qty(E.compute({ guests: 40, event: { food: 'buffet', ...ev } }), 'cup') > 0, JSON.stringify(ev));
 });
+t('no food (a toast): only cups and napkins, no plates or cutlery', () => {
+  const o = E.compute({ guests: 40, event: { kind: 'company', food: 'none' }, tableware: 'yes' });
+  for (const id of ['plate', 'fork', 'knife']) assert.equal(qty(o, id), 0, id);
+  assert.ok(qty(o, 'cup') > 0 && qty(o, 'napkin') > 0);
+  const b = E.compute({ guests: 40, event: { kind: 'company', food: 'buffet' }, tableware: 'yes' });
+  assert.ok(qty(b, 'plate') > 0 && qty(b, 'knife') > 0, 'a meal keeps the full set');
+});
 console.log(n, 'tests passed');

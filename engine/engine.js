@@ -151,8 +151,10 @@
     const autoWare = input.tableware === 'yes' || (input.tableware !== 'ask_only' && matches(R.tableware_auto_when, ev) && !!R.tableware_auto_when);
     if (input.tableware !== 'no') {
       const diners = up(guests * spare);
-      // light refreshments: a small set (plate, fork, cups, napkin) instead of the full meal set
-      const ware = ev.food === 'light' && R.tableware_light ? R.tableware_light : R.tableware;
+      // light refreshments: a small set (plate, fork, cups, napkin) instead of the full meal set;
+      // no food at all (a toast): only cups and napkins, no plates or cutlery
+      const ware = ev.food === 'none' && R.tableware_none ? R.tableware_none
+        : ev.food === 'light' && R.tableware_light ? R.tableware_light : R.tableware;
       for (const [w, n] of Object.entries(ware)) {
         const id = kids && KR.tableware_swap[w] || w;
         add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: !autoWare });

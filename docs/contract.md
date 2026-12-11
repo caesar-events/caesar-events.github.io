@@ -105,6 +105,8 @@ them as-is, and the order is this list.
   (2 pairs of poufs + side tables) instead of the sofa corner.
 - Tableware: the CEO wants the system to add a default set. It is added (optional:false) when food = served or
   tableware = "yes"; otherwise it comes back optional. `"no"` leaves it out. Plate models stay with the rep.
+  Food "light" uses the small set (1 plate, 1 fork, 2 cups, 1 napkin); food "none" (a toast) only cups and
+  napkins (2 cups, 1 napkin), no plates or cutlery (team decision, 11.12).
 - Max 100 guests: output `over_max: true` above that, plus a Hebrew note; the chat should hand such requests to the rep.
 - No tablecloth on oak, bar/café tables, buffets, bars; plate tables need one; default cloth linen.
 - `rules.kit_overrides` lists the numbers aligned to his kits on Noam's request; tools/rules-from-brief.mjs keeps them.
