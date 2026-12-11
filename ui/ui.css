@@ -462,3 +462,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* the two switches on the photo share its top edge: neither may reach past the middle */
 .shot>.ba:not(.vzb){max-width:calc(50% - 18px);white-space:normal;overflow-wrap:normal;line-height:1.15;padding-block:6px}
 .shot>.vzb{max-width:calc(100% - 24px);white-space:normal;overflow-wrap:normal;line-height:1.15;padding-block:6px}
+/* short screen for the text size (large system text, zoomed display, small phone): the photo scrolls away with the list
+   instead of staying pinned, so the pinned photo and the send bar don't take most of the screen */
+@container (max-height:26em){.stick{position:static}}
