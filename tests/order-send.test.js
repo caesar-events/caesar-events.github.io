@@ -44,5 +44,7 @@ const ok = (name, f) => f().then(() => console.log('ok', name));
   await ok('the key survives a reload (same storage, same order)', async () => {
     const st = mem(), s = server(['net', 'net', 'net']); await O.send(s.post, order, { store: st });
     const again = server(['ok']); await O.send(again.post, order, { store: st }); assert.strictEqual(again.seen[0], s.seen[0]); });
-  console.log('order-send: 8 tests passed');
+  await ok('a redrawn seating picture keeps the key', async () => {
+    const st = mem(); assert.strictEqual(O.keyFor({ ...order, plan_png: 'AAAA' }, st), O.keyFor({ ...order, plan_png: 'BBBB' }, st)); });
+  console.log('order-send: 9 tests passed');
 })().catch(e => { console.error(e); process.exit(1); });

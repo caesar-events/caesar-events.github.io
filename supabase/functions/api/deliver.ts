@@ -23,10 +23,12 @@ export type Spec = {
   customer: { email: string; phone: string; verified?: boolean; name?: string }; // verified: proved the address is theirs; name: optional, as typed at checkout
   userId?: string;                                      // the customer's id: pictures are kept in viz/<userId>/
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
+  holiday?: string;                                     // which holiday, when the event is a holiday meal (e.g. "פסח"), from the chat
   removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
   details?: Details;                                    // what the chat learned: when, where, how the food is served, how guests sit
+  plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
 };
 export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string };
 // The chat's answers in the rep's words (codes from the app's eventProfile; anything else is dropped by the api)
@@ -60,6 +62,11 @@ const isMail = (s: string) => /^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(s);
 export const repList = (raw: string | undefined) => (raw || "").split(",").map((s) => s.trim()).filter(isMail).slice(0, 5);
 const dateText = (iso: string) => { const [y, m, d] = iso.split("-"); return `${+d}.${+m}.${y}`; };
 const qtyText = (l: Line) => (l.id === "crew" ? "כלול" : "× " + l.q + (l.unit ? " " + l.unit : ""));
+// The event kind as the rep reads it: "חג פסח" when the chat named the holiday, else the kind alone.
+export const kindText = (s: Pick<Spec, "eventType" | "holiday">) => {
+  const h = (s.holiday || "").replace(/^חג\s+/, "").trim();
+  return h ? `${s.eventType || "חג"} ${h}` : s.eventType || "";
+};
 const nameText = (l: Line) => l.name + (l.color && COLOR_NAMES[l.color] ? " · " + COLOR_NAMES[l.color] : "");
 
 const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "בחרתם" }; // the engine writes for the rep; the customer copy says it to them
@@ -70,13 +77,28 @@ function b64(u: Uint8Array) {
   return btoa(s);
 }
 
+// The seating diagram the app draws from the list (seatplan.js) and sends as a PNG: kept only when it really is a PNG
+// of a sensible size, so nothing else can ride to the rep in its place. Returns the base64 text, or "" to send without it.
+export function checkPlanPng(raw: unknown): string {
+  if (typeof raw !== "string" || raw.length < 100 || raw.length > 480000 || raw.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return "";
+  let head: string;
+  try { head = atob(raw); } catch { return ""; } // the whole text must decode, not only its start
+  // a whole PNG ends with its IEND chunk: a picture header with something else after it is refused
+  if (!head.endsWith("IEND\xaeB`\x82")) return "";
+  const b = (i: number) => head.charCodeAt(i);
+  // the PNG signature, then the IHDR chunk with the width and height
+  if (head.slice(0, 8) !== "\x89PNG\r\n\x1a\n" || head.slice(12, 16) !== "IHDR") return "";
+  const w = (b(16) << 24 | b(17) << 16 | b(18) << 8 | b(19)) >>> 0, h = (b(20) << 24 | b(21) << 16 | b(22) << 8 | b(23)) >>> 0;
+  return w >= 200 && w <= 2400 && h >= 100 && h <= 4000 ? raw : "";
+}
+
 // What the CRM receives. Kept stable and versioned: Caesar's programmer builds against it (docs/crm.md).
 export function crmPayload(s: Spec) {
   return {
     schema: "caesar-spec/1", source: "caesar-events-app",
     order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone },
-    event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, style: s.style, layout: s.layout || "rows", note: s.note,
+    event: { date: s.date, address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
       details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null } },
     lines: s.lines.map((l) => ({
       id: l.id, name: l.name, qty: l.q, unit: l.unit || null, group: l.group || null, color: l.color || null, reason: l.reason || null,
@@ -125,22 +147,23 @@ function removedHtml(s: Spec, title: string) {
 
 export function repEmail(s: Spec, picture: string) {
   const auto = s.lines.filter((l) => l.origin === "auto").length;
-  const subject = [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, s.eventType, `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · ");
+  const subject = [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · ");
   const dt = detailsText(s.details);
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
   const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;padding-right:10px">קיסר אירועים · מפרט מהאפליקציה</span></p>
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b><br>${esc([s.eventType, `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b><br>${esc([kindText(s), `${s.guests} אורחים`, dateText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${dt ? "<br>" + esc(dt) : ""}${s.note ? `<br><b>הלקוח ביקש:</b> ${esc(s.note)}` : ""}</p>
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
 <p style="margin:0 0 18px">${s.customer.name ? `שם: <b>${esc(s.customer.name)}</b><br>` : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a><br><span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
 <h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
-<p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.eventType ? "<br>סוג האירוע: " + esc(s.eventType) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
+<p style="margin:0 0 18px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${kindText(s) ? "<br>סוג האירוע: " + esc(kindText(s)) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
 <h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
 ${s.assumptions && s.assumptions.length ? `<h2 style="font-size:17px;margin:0 0 6px">הנחות של המערכת שכדאי לבדוק</h2><ul style="margin:0 0 18px;padding-inline-start:20px">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 ${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד. התמונה מצורפת גם כקובץ.</p>` : ""}
+${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה.</p>` : ""}
 <p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`);
   return { subject, html };
 }
@@ -229,7 +252,8 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
     if (!reps.length) return { channel: "rep_mail" as Channel, ok: false, detail: "not configured: REP_EMAIL" };
     const m = repEmail(s, picture);
     const spec = { filename: `spec-${s.no}.json`, content: b64(new TextEncoder().encode(JSON.stringify(crmPayload(s), null, 2))) };
-    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, attachments: [...attachments, spec] });
+    const plan = s.plan ? [{ filename: `seating-plan-${s.no}.png`, content: s.plan }] : [];
+    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, attachments: [...attachments, ...plan, spec] });
     return { channel: "rep_mail" as Channel, ...r };
   })());
   if (want("customer_mail")) jobs.push((async () => {

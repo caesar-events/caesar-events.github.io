@@ -11,7 +11,7 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { type Channel, type Deps, deliver, repList, type Spec } from "./deliver.ts";
+import { type Channel, checkPlanPng, type Deps, deliver, repList, type Spec } from "./deliver.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { canResend, codeEmail, CODES_PER_DAY, CODES_PER_HOUR, type CodeRow, type CodeStore, MAX_TRIES, newCode, same, tryCode } from "./verify.ts";
 
@@ -109,11 +109,15 @@ async function specOf(orderId: string): Promise<Spec | null> {
   if (o.error || !r) return null;
   const who = await db.from("profiles").select("email,phone,verified").eq("id", r.user_id).limit(1);
   const style = r.style || "";
+  // the chat's answers, kept on the order's own event row (orders has no column for them)
+  const evr = await db.from("events").select("props").eq("name", "order").eq("props->>order_id", r.id).limit(1);
+  const pr = (evr.data?.[0]?.props || {}) as Record<string, unknown>;
   return {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: r.note || "",
     lines: Array.isArray(r.lines) ? r.lines : [], viz: r.visualization_url || "",
+    eventType: text(pr.kind, 40) || undefined, holiday: text(pr.holiday, 40) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
   };
 }
@@ -228,6 +232,7 @@ async function order(b: Record<string, unknown>, source: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
   const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
   const note = text(o.note, 300), name = text(o.customer_name, 60);
+  const plan = checkPlanPng(o.plan_png); // the seating diagram as a picture for the rep; anything else is dropped
   const layout = o.layout === "bar" || o.layout === "long" ? o.layout as string : "";
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
   let lines: Record<string, unknown>[] = [];
@@ -269,7 +274,7 @@ async function order(b: Record<string, unknown>, source: string) {
     if (layout === "bar" ? !lines.some((l) => l.id === "hibar") : kinds.chair !== 1 || kinds.table !== 1) return json({ error: "lines" }, 400);
   }
   const ev = (o.event && typeof o.event === "object" ? o.event : {}) as Record<string, unknown>;
-  const eventType = text(ev.kind_name, 40);
+  const eventType = text(ev.kind_name, 40), holiday = text(ev.holiday_name, 40);
   // what the chat learned, for the rep: only the app's known codes pass
   const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : undefined);
   const details = { season: pick(ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]) };
@@ -292,14 +297,15 @@ async function order(b: Record<string, unknown>, source: string) {
   } else ins = await put();
   if (ins.error || !ins.data) return json({ error: "server" }, 500);
   const no = orderNo(ins.data.id);
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows" } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: "order", source, props: { guests, layout: layout || "rows", order_id: ins.data.id, kind: eventType || undefined, holiday: holiday || undefined, details } });
+  // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
   if (name) await keepName(uid, name).catch((e) => console.error("keep name", String(e)));
   const customerName = name || (await nameOf(uid).catch(() => ""));
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details,
+    style, layout, note, lines: lines as Spec["lines"], viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined,
   });
   await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
@@ -369,8 +375,12 @@ Deno.serve(async (req: Request) => {
   let b: Record<string, unknown>;
   try {
     const raw = await req.text();
-    if (raw.length > 20000) return json({ error: "too large" }, 413);
+    if (raw.length > 500000) return json({ error: "too large" }, 413);
     b = JSON.parse(raw);
+    // only an order's seating diagram (a PNG, checked in order()) may make a request longer than 20,000 characters
+    const o = b?.action === "order" && b.order && typeof b.order === "object" ? b.order as Record<string, unknown> : null;
+    const pic = o && typeof o.plan_png === "string" ? o.plan_png.length : 0;
+    if (raw.length - pic > 20000) return json({ error: "too large" }, 413);
   } catch { return json({ error: "bad json" }, 400); }
   try {
     if (b?.action === "join") return await join(b, await caller(req));

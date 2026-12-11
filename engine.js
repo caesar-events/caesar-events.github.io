@@ -55,7 +55,6 @@
     let pct = R.seat_pct[profile];
     if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
-    if (R.kind_profile_assumed && ev.kind) assumptions.push('אחוז הישיבה לסוג האירוע הזה הוא הנחה שלנו, עד שהמנכ"ל יאשר.');
     if (guests <= (R.small_full_seating_max || 0) && pct < 100 && layout !== 'bar') {
       pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ"ל.`);
     }

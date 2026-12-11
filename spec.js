@@ -76,8 +76,8 @@
 
   // The engine writes reasons for the rep; a few read better addressed to the customer.
   const CUST = { 'הלקוח ביקש': 'בחרתם' };
-  const forCustomer = (r) => CUST[r] || r || '';
-  const qtyText = (l) => l.items ? `${l.items.length} סוגים` : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : `${l.q} ${l.unit || 'יחידות'}`;
+  const forCustomer = (r) => CUST[r] || String(r || '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n} אורחים כאלה)`);
+  const qtyText = (l) => l.items ? `${l.items.length} סוגים` : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
 
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
@@ -144,7 +144,9 @@ th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-botto
 .b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
 h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
 .p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
-@media print{body{padding:0}button{display:none}}
+@media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}.f{grid-template-columns:1fr;gap:0;padding:10px 14px}td.q{padding-inline-start:10px}}
+@page{size:A4;margin:14mm 12mm}
+@media print{body{padding:0;max-width:none;font-size:12pt}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}button{display:none}tr{break-inside:avoid;page-break-inside:avoid}tr:has(th){break-after:avoid;page-break-after:avoid}h2{break-after:avoid;page-break-after:avoid}img{max-height:9cm;width:auto;max-width:100%;margin-inline:auto;break-inside:avoid}.f{break-inside:avoid}}
 </style></head><body>
 <p class="k"><b>CAESAR</b><span>קיסר אירועים</span></p><h1>המפרט לאירוע שלכם</h1>
 <div class="f">${facts}</div>
