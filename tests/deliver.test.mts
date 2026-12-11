@@ -24,8 +24,31 @@ await t('customer refused does not stop the rep copy; bad rep address dropped; h
   assert.equal(r.rep_mail,true); assert.equal(r.customer_mail,false);
   const rep=calls.find(c=>c.b.to[0]==='rep1@example.com');
   assert.deepEqual(rep.b.to,['rep1@example.com','rep2@example.com']);
-  assert.deepEqual(rep.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg','spec-K-111111.json']);
+  assert.deepEqual(rep.b.attachments.map((a:any)=>a.filename),['caesar-event-view.jpg','caesar-event.jpg','spec-K-111111.json']);
   assert.ok(rep.b.html.includes('&lt;script&gt;') && !rep.b.html.includes('<script>'));
+});
+
+await t('mail look: the picture rides inside the mail (cid), no outside image, buttons and RTL on a phone', async()=>{
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec);
+  for (const c of calls) {
+    const inl=c.b.attachments.find((a:any)=>a.content_id);
+    assert.equal(inl.content_id,'caesar-event'); assert.ok(c.b.html.includes('src="cid:caesar-event"'));
+    assert.ok(!c.b.html.includes('https://x/viz.jpg'), 'no outside picture link when the file is there');
+    assert.ok(c.b.attachments.some((a:any)=>a.filename==='caesar-event.jpg' && !a.content_id), 'the picture is still attached as a file');
+    assert.ok(!/inline-start/.test(c.b.html), 'Gmail ignores logical CSS');
+    assert.ok(c.b.html.includes('text-align:right') && c.b.html.includes('display:none;max-height:0'));
+  }
+  const rep=calls.find(c=>c.b.to[0]==='rep@example.com');
+  assert.ok(rep.b.html.includes('href="tel:0501234567"') && rep.b.html.includes('>להתקשר</a>') && rep.b.html.includes('>וואטסאפ</a>'));
+  const cust=calls.find(c=>c.b.to[0]==='cust@example.com');
+  assert.ok(!cust.b.html.includes('להתקשר'), 'the customer gets no call button');
+});
+
+await t('picture file not readable: the signed link is the fallback', async()=>{
+  const d:any=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok); d.vizFile=async()=>null;
+  await deliver(d,spec,['rep_mail']);
+  assert.ok(calls[0].b.html.includes('src="https://x/viz.jpg"'));
+  assert.ok(!calls[0].b.attachments.some((a:any)=>a.content_id));
 });
 
 await t('unverified customer: no reply-to on the rep mail, and the rep is told to call', async()=>{
@@ -105,9 +128,13 @@ await t('the picture is asked for in the customer\'s folder', async()=>{
   const seen:any[]=[]; const d:any=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok);
   d.vizFile=async(v:string,o?:string,l?:boolean)=>{seen.push(['file',v,o,l]);return new Uint8Array([1])}; d.vizLink=async(v:string,o?:string,l?:boolean)=>{seen.push(['link',v,o,l]);return 'https://x/y.jpg'};
   await deliver(d,{...spec,userId:'u-1'},['rep_mail']);
-  assert.deepEqual(seen,[['file','abc','u-1',undefined],['link','abc','u-1',undefined]]);
+  assert.deepEqual(seen,[['file','abc','u-1',undefined]]); // the file is there, so the mail carries it inside and asks for no link
   seen.length=0; await deliver(d,{...spec,userId:'u-1',vizLegacy:true},['rep_mail']);
-  assert.deepEqual(seen,[['file','abc','u-1',true],['link','abc','u-1',true]]);
+  assert.deepEqual(seen,[['file','abc','u-1',true]]);
+  // no file yet: the link fallback is asked in the same folder
+  d.vizFile=async(v:string,o?:string,l?:boolean)=>{seen.push(['file',v,o,l]);return null};
+  seen.length=0; reset(); await deliver(d,{...spec,userId:'u-1',vizLegacy:true},['rep_mail']);
+  assert.deepEqual(seen,[['file','abc','u-1',true],['file','abc','u-1',true],['link','abc','u-1',true]]);
   assert.ok(calls[0].b.html.includes('https://x/y.jpg'));
 });
 
@@ -206,11 +233,11 @@ await t('seating diagram goes to the rep as a file, with a line saying so; the c
   const plan=png(1200,900);
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,plan});
   const rep=calls.find(c=>c.b.to[0]==='rep@example.com'), cust=calls.find(c=>c.b.to[0]==='cust@example.com');
-  assert.deepEqual(rep.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg','seating-plan-K-111111.png','spec-K-111111.json']);
-  assert.equal(rep.b.attachments[1].content,plan);
+  assert.deepEqual(rep.b.attachments.map((a:any)=>a.filename),['caesar-event-view.jpg','caesar-event.jpg','seating-plan-K-111111.png','spec-K-111111.json']);
+  assert.equal(rep.b.attachments.find((a:any)=>a.filename.startsWith('seating-plan')).content,plan);
   assert.ok(rep.b.html.includes('תרשים הושבה פשוט מצורף'));
   assert.ok(rep.b.html.includes(PLAN_WORDS), 'the rep is told the picture came from the phone and was not checked');
-  assert.deepEqual(cust.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg']);
+  assert.deepEqual(cust.b.attachments.map((a:any)=>a.filename),['caesar-event-view.jpg','caesar-event.jpg']);
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.ok(!calls.at(-1).b.html.includes('תרשים הושבה'));
 });
@@ -235,7 +262,7 @@ await t('holiday: the chat\'s holiday name shows with the event kind in the subj
   const m=repEmail(s,'');
   assert.ok(m.subject.includes('חג פסח'));
   assert.ok(m.html.includes('סוג האירוע: חג פסח'));
-  assert.equal(m.html.split('חג פסח').length-1,2);
+  assert.equal(m.html.split('חג פסח').length-1,3); // the top box, the event section, and the hidden inbox preview line
   assert.equal(crmPayload(s).event.holiday_name,'פסח');
   assert.equal(crmPayload(spec).event.holiday_name,null);
   assert.equal(kindText({eventType:'חג',holiday:'חג סוכות'}),'חג סוכות');
