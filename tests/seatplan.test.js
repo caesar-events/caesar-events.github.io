@@ -99,4 +99,15 @@ t('the note wraps into even lines: no line is a lone word when the text has more
       if (lines.length > 1 && words >= 2 * lines.length) assert.ok(lines.every(l => l.split(sep).length >= 2), `${per}: lone word in ${JSON.stringify(lines)}`);
     }
 });
+t('the note on table numbers is a line of its own, never split with its last words alone', () => {
+  for (const g of [12, 30, 60, 100]) {
+    const o = E.compute({ guests: g, event: ev('birthday'), table: 'tb-oak', chair: 'ch-byron' });
+    const r = S.svg(o, { guests: g });
+    assert.ok(r.svg.includes('>המספר על כל שולחן הוא כמה יושבים בו.<'), `${g}: the sentence is not whole on one line`);
+    assert.ok(r.svg.includes('>סקיצה לתכנון, לא בקנה מידה.<'), `${g}: the first sentence is not whole on one line`);
+  }
+  const bar = E.compute({ guests: 40, event: ev('birthday', { layout: 'bar' }), table: 'tb-oak', chair: 'ch-byron' });
+  const rb = S.svg(bar, { guests: 40, layout: 'bar' });
+  if (rb.plan.bar) assert.ok(!rb.svg.includes('כמה יושבים בו'), 'a standing event has no numbers on tables');
+});
 console.log(`${n} seating diagram tests passed`);

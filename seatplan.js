@@ -161,7 +161,9 @@
     parts.push(heb(W - PAD, y + 18, 'תרשים הושבה', 18, C.ink, 700)); y += 26;
     para(facts, 15, C.ink, 600, ' · ');
     // the note on table numbers only where a table carries one
-    para('סקיצה לתכנון, לא בקנה מידה.' + (p.tables && !p.bar ? ' המספר על כל שולחן הוא כמה יושבים בו.' : ''), 13, C.mute, '', ' ');
+    // each sentence on a line of its own, so the second never breaks with its last words alone on a line
+    para('סקיצה לתכנון, לא בקנה מידה.', 13, C.mute, '', ' ');
+    if (p.tables && !p.bar) para('המספר על כל שולחן הוא כמה יושבים בו.', 13, C.mute, '', ' ');
     y += 10;
     if (p.buffets) {
       const label = `מזנונים ${p.buffets}`;
