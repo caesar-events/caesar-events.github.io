@@ -113,16 +113,16 @@ function eventProfile(m){
 // A customer may ask something the chat can't answer at one of its fixed questions: a price, a delivery date, a person.
 // The chat never guesses: it says a representative will answer, keeps the question for the representative (it goes with the order's note),
 // and asks its own question again when the message did not answer it. An empty or emoji-only message, or "לא יודע", is asked again too.
-const ASKS=[[/כמה (?:זה |זה בערך |בערך )?(?:עולה|עולים|יעלה|יעלו|יוצא)|מחיר|עלות|הנחה|תשלום|כמה כסף|הצעת מחיר|\bprices?\b|\bcost|how much|discount|quote/i,'את המחיר ייתן לכם נציג בהצעה מסודרת, אחרי שתשלחו את הבקשה בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא ייתן לכם הצעת מחיר.'],
- [/מתי (?:אתם |אפשר |תוכלו |יכולים )*(?:להביא|לספק|לקבל|להגיע|להוביל)|אספקה|משלוח|הובלה|זמינ|deliver|availab/i,'מועד אספקה וזמינות יאשר לכם נציג, אחרי שתשלחו את הבקשה בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא יאשר לכם מועד אספקה.'],
- [/נציג|בן אדם|אדם אמיתי|לדבר עם|תתקשרו|תחזרו אלי|מספר טלפון|\bhuman\b|\bperson\b|\bagent\b|representative|call me|talk to/i,'נציג יחזור אליכם אחרי שתשלחו את הבקשה בסוף, והבקשה שלכם תגיע אליו.','העברתי לנציג, והוא יחזור אליכם.']];
+const ASKS=[[/כמה (?:זה |זה בערך |בערך )?(?:עולה|עולים|יעלה|יעלו|יוצא)|מחיר|עלות|הנחה|תשלום|כמה כסף|הצעת מחיר|\bprices?\b|\bcost|how much|discount|quote/i,'את המחיר תקבלו מנציג בהצעת מחיר, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא ייתן לכם הצעת מחיר.'],
+ [/מתי (?:אתם |אפשר |תוכלו |יכולים )*(?:להביא|לספק|לקבל|להגיע|להוביל)|אספקה|משלוח|הובלה|זמינ|deliver|availab/i,'את מועד ההובלה ואת הזמינות יאשר לכם נציג, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא יאשר לכם את מועד ההובלה.'],
+ [/נציג|בן אדם|אדם אמיתי|לדבר עם|תתקשרו|תחזרו אלי|מספר טלפון|\bhuman\b|\bperson\b|\bagent\b|representative|call me|talk to/i,'נציג יחזור אליכם אחרי שתשלחו לו את המפרט בסוף. עוד כמה שאלות קצרות ונגיע לשם.','העברתי לנציג, והוא יחזור אליכם.']];
 const askOf=t=>ASKS.find(([r])=>r.test(String(t||'')))||null;
 const NOIDEA=/^(?:אני\s+)?(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|יודע|יודעים)|אין\s+לי\s+מושג|לא\s+משנה|don'?t\s+know|not\s+sure|no\s+idea)/i;
 const VAL={kind:kindOf,holiday:holidayOf,when:t=>seasonOf(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatingOf,style:styleKeyOf}; // what answers each fixed question
 function sideTurn(v,q){ // true when the chat answers and asks the same question again
   if(!q||!VAL[q[2]])return false;const ask=askOf(v),blank=!/[\p{L}\p{N}]/u.test(v),idk=!ask&&!blank&&NOIDEA.test(v);if(!ask&&!blank&&!idk)return false;
   if(ask)CH.side.push(v.slice(0,120));
-  const say=ask?ask[1]:blank?'לא הבנתי. אפשר לבחור באחת התשובות או לכתוב במילים.':'אין בעיה. בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.',n=CH.a.length;
+  const say=ask?ask[1]:blank?'לא הבנתי. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.':'אין בעיה. בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.',n=CH.a.length;
   const re=CH.re[q[2]]||0;if((ask&&VAL[q[2]](v))||(idk&&re)||re>=2){CH.reply[n]=say;return false} // the message also answered the question, or it was asked again already (twice at most): the answer stands, with the reply after it
   CH.re[q[2]]=re+1;CH.qs.splice(n,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n]=say;CH.a.push(v.slice(0,300));nextQ();return true}
 async function answer(v){
