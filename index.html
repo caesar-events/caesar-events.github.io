@@ -1282,7 +1282,7 @@ const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(ch
 function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
   const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),ts=CH.a.filter((a,i)=>a!==NOSKIP&&!['lay','place'].includes(CH.qs[i][2])).join(' '); // the style the customer tapped wins; the place answer ("בחצר") never picks a style
   const k=styleKeyOf(ansOf('style'))||styleKeyOf(ts)||(/חברה|עובדים|צוות/.test(t)?'business':/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x={...v.x};
-  if(/קוקטייל|עומדים|גם וגם/.test(t)||['mixed','standing'].includes(seatingOf(ansOf('seating')))){x.hibar=true;x.sofa=true}if(/בר משקאות/.test(t))x.bar=true;if(/לאונג|פינת ישיבה/.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
+  if(/קוקטייל|עומדים/.test(t)||['mixed','standing'].includes(seatingOf(ansOf('seating')))){x.hibar=true;x.sofa=true}if(/בר משקאות/.test(t))x.bar=true;if(/לאונג|פינת ישיבה/.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
   if(/צל|שמשי/.test(t)||(settingOf(ansOf('place'))==='outdoor'&&timeOf(ansOf('when'))!=='evening'&&seasonOf(ansOf('when'))!=='winter'))x.umb=true;
   const tb=/אבירים/.test(t)?'tb-knight':/עגול/.test(t)?'tb-round':v.table;
   return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}, בסגנון ${v.n}.`,style:v.n};
