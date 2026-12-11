@@ -797,6 +797,7 @@ function makePlan(v){ // turn Claude's answer into table positions; null when th
       offTables=c=>rows.every(r=>Math.abs(dep(r.y)-dep(c[1]))>1.2||Math.abs(c[0]-r.cx)>r.n*r.sp/2+c[2]/2);
     for(const k in MORE){const wM=MORE[k][0];let c=null;
       find:for(const give of[0,1,2])for(const i of[2,3,1,0,4]){const r=rows[i];if(!r||r.n-give<1||(give&&i===0))continue;const keep=r.n;r.n-=give; // the front row keeps its tables; as with the bar: a row may give up a table or two to make room
+        if(give&&seats()<room){r.n=keep;continue} // seating comes first: a lounge piece never lowers how many guests the place takes (the rep hears it had no room)
         for(const side of[1,-1]){const t=beside(r,wM,side);if(free(t)){c=t;break find}}r.n=keep}
       if(!c)for(const o of placed){for(const side of[1,-1]){const w=wM*ppm(o[1]),[L,R]=span(o[1]),t=[o[0]+side*(o[2]/2+.4*ppm(o[1])+w/2),o[1],w];if(t[0]-w/2>=L&&t[0]+w/2<=R&&free(t)&&offTables(t)){c=t;break}}if(c)break}
       if(c){more[k]=c;placed.push(c)}}

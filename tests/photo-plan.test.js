@@ -8,6 +8,8 @@ const start = html.indexOf('function makePlan('), end = html.indexOf('async func
 assert.ok(start > 0 && end > start, 'makePlan not found');
 const src = 'const SEATS=8,MAXG=100;' + line(/const MORE=\{.*\};/) + line(/const num=v=>.*;/) + html.slice(start, end) + 'return makePlan;';
 const makePlan = new Function(src)();
+// the same plan with no lounge pieces at all: what the place seats when nothing but tables, bar and sofa stand
+const plainPlan = new Function(src.replace(line(/const MORE=\{.*\};/), 'const MORE={};'))();
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 
 const SAMPLE = { usable: true, horizon: 55, floor: { farLeft: [0, 60], farRight: [78, 60], nearRight: [100, 100], nearLeft: [0, 100] }, farWidthM: 20 };
@@ -30,5 +32,18 @@ t('on 20,000 random photos the bar-height table never stands on a row of tables 
     assert.ok(x - w / 2 >= 0 && x + w / 2 <= 100, `case ${k}: off the photo`);
   }
   assert.ok(placed > 12000, `placed in only ${placed} photos`);
+});
+t('on 20,000 random photos the lounge pieces never lower how many guests the customer can enter', () => {
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let checked = 0, lounge = 0;
+  for (let k = 0; k < 20000; k++) {
+    const yf = 35 + rnd() * 40, yn = Math.min(100, yf + 15 + rnd() * 50), xl = rnd() * 30, xr = 70 + rnd() * 30, nl = xl - rnd() * 30, nr = xr + rnd() * 30;
+    const v = { usable: true, horizon: yf - 5 - rnd() * 20, floor: { farLeft: [xl, yf], farRight: [xr, yf], nearRight: [Math.min(100, nr), yn], nearLeft: [Math.max(0, nl), yn] }, farWidthM: 3 + rnd() * 30 };
+    const p = makePlan(v), q = plainPlan(v);
+    if (!p || !p.usable || !q || !q.usable) continue;
+    checked++; if (['sofam', 'arm', 'coffee', 'umb', 'pouf', 'counter', 'bed'].some((k) => p[k])) lounge++;
+    assert.ok(Math.min(100, p.cap) >= Math.min(100, q.cap), `case ${k}: lounge pieces took seats (${p.cap} < ${q.cap})`);
+  }
+  assert.ok(checked > 15000 && lounge > 10000, `checked ${checked}, lounge pieces in ${lounge}`);
 });
 console.log(`${n} photo plan tests passed`);
