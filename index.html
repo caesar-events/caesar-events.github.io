@@ -591,7 +591,7 @@ async function verifyCode(){
   if(!r){toast('אין חיבור. נסו שוב');return}
   if(!r.ok||!r.d.ticket){toast(r.status===429?'יותר מדי ניסיונות. בקשו קוד חדש':'הקוד לא נכון או שפג תוקפו');return}
   TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,t:TICKET}))}catch(e){}
-  S.user=u;go('photo');
+  S.user=u;const b=S.back;S.back=null;go(b||'photo'); // back to the order screen when sending asked for the code
 }
 async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phone=t;if(!v){toast('הקלידו מייל כדי להמשיך');$('em').focus();return}if(!t){S.user=null;toast('הקלידו טלפון כדי להמשיך');$('ph').focus();return}
   if(LIVE){if(S.busy)return;
@@ -602,7 +602,7 @@ async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phon
     if(r.ok&&r.d.verify){S.verify=v;keep();return}
     if(!r.ok||!r.d.ticket){toast(r.d.error==='email'?'המייל לא נראה תקין':r.d.error==='phone'?'הטלפון לא נראה תקין':r.d.error==='wait'?'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה':r.d.error==='mail'?'לא הצלחנו לשלוח קוד למייל הזה. בדקו את הכתובת ונסו שוב':r.status===429?'יותר מדי ניסיונות היום. נסו מחר':'ההרשמה לא הצליחה. נסו שוב');return}
     TICKET=r.d.ticket;try{localStorage.setItem('ks_me',JSON.stringify({u:v,p:t,t:TICKET}))}catch(e){}} // remembered on this phone, so a returning customer is not asked again
-  S.user=v;go('photo')}
+  S.user=v;const b=S.back;S.back=null;go(b||'photo')}
 const COLORS={white:['לבן','#F4EFE6'],sand:['חול','#CDB38A'],sage:['ירוק מרווה','#8FA67A'],blue:['כחול','#4F78A8'],pink:['ורוד עתיק','#D4938E'],black:['שחור','#2A2A2A']};
 const tint=id=>S.col[id]==='white'?'':'-'+S.col[id],nameOf=id=>P[id].n+(S.col[id]&&S.col[id]!=='white'?' · '+COLORS[S.col[id]][0]:'');
 const swatches=id=>`<div class="sw" role="radiogroup" aria-label="צבע">${Object.entries(COLORS).map(([k,[n,c]])=>`<button role="radio" aria-label="${n}" aria-checked="${S.col[id]===k}" style="--c:${c}" onclick="pickColor('${id}','${k}')"></button>`).join('')}<small>${COLORS[S.col[id]][0]}</small></div>`;
@@ -1269,7 +1269,8 @@ async function placeOrder(){
   S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]} שולחנות, ${c[p.chair]} כיסאות${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות סידור':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
     S.busy=true;let r=null;try{r=await call('order',{order:{guests:S.guests,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:(S.note||'').trim()||undefined,pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,...(sp=>({engine:sp.engine?1:undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined,reason:l.reason,origin:l.origin}))}))(specNow())}})}catch(e){}S.busy=false;
-    if(!r||!r.ok||!r.d.no){S.order=null;return fail(!r?'אין חיבור. המפרט לא נשלח, נסו שוב.':r.status===401?(TICKET='',S.user=null,(()=>{try{localStorage.removeItem('ks_me')}catch(e){}})(),'צריך להירשם מחדש כדי לשלוח. חזרו להתחלה והירשמו.'):r.status===429?'יותר מדי בקשות היום. נסו מחר.':'המפרט לא נשלח. נסו שוב.','addr')}
+    if(r&&r.status===401){S.order=null;TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){};S.back='checkout';toast('רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join');return} // a sign-up from before email codes
+    if(!r||!r.ok||!r.d.no){S.order=null;return fail(!r?'אין חיבור. המפרט לא נשלח, נסו שוב.':r.status===429?'יותר מדי בקשות היום. נסו מחר.':'המפרט לא נשלח. נסו שוב.','addr')}
     S.order.no=r.d.no;S.order.total=r.d.total;S.order.saved=true;S.order.mailed=!!r.d.mailed;S.order.delivered=!!r.d.delivered}
   if(window.CaesarSpec)S.order.spec=specNow(S.order);
   go('done');
