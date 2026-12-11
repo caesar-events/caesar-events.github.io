@@ -32,7 +32,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  const {ctx}=c;ctx.S.guests=50;ctx.openChat();await idle(c);
  assert.ok(/advise-next$/.test(vm.runInContext('ADVISE',ctx)),'?chatfn=advise-next must pick the test chat server');
  assert.equal(ctx.CH.qs[0][2],'kind','first question is the kind of event');
- assert.equal(ctx.CH.qs[0][1].length,6,'six kind chips');
+ assert.deepEqual([...ctx.CH.qs[0][1]],['בר / בת מצווה','יום הולדת','אירוח משפחתי','ברית / בריתה','אירוע חברה','חתונה קטנה','חינה','חג'],'eight kind chips, company, wedding and holiday included');
  assert.ok(!ctx.CH.qs.some(q=>q[2]==='guests'),'the chat must not ask for guests again');
  for(const a of ['אנחנו עושים ברית לבן שלנו','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי']){await ctx.answer(a);await idle(c)}
  assert.equal(ctx.CH.qs[ctx.CH.a.length][0],'יש מקום לכולם. איך תרצו להושיב?','the AI question comes after the fixed ones');
