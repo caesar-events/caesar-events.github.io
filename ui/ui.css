@@ -400,9 +400,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   .sheet>div{max-width:640px}
   .sheet>div.full{max-width:none;padding-inline:var(--pad)} /* the chat fills the screen but its words keep the column */
 }
+/* Words that differ between the demo link and Caesar's own site (the class "hosted" is set before the first paint). */
+.live-only{display:none}.hosted .live-only{display:revert}.hosted .demo-only{display:none}
 /* Computer, on the real site: the app sits in a quiet Caesar card, not a black phone bezel (the demo keeps its phone
-   for presenting). The demo-only note beside it ("not an official product") is not shown on Caesar's own site. */
+   for presenting). Beside it, a short note to the customer instead of the demo's pitch. */
 @media (min-width:861px){
   .hosted .phone{border-radius:var(--r-xl,28px);box-shadow:0 0 0 1px var(--c-line),0 40px 80px -40px rgba(31,31,31,.35)}
-  .hosted .pitch .note{display:none}
 }

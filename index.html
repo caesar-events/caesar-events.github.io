@@ -520,13 +520,16 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 <link rel="stylesheet" href="ui/ui.css">
 </head>
 <body>
-<div class="rot" role="status">הדמו בנוי למסך אנכי.<br>סובבו את הטלפון.</div>
+<div class="rot" role="status"><span class="demo-only">הדמו בנוי למסך אנכי.<br>סובבו את הטלפון.</span><span class="live-only">המסך הזה נוח יותר לאורך.<br>סובבו את הטלפון.</span></div>
 <div class="stage">
   <aside class="pitch">
-    <h1>תמונה אחת של המקום. <em>מפרט מוכן לנציג.</em></h1>
-    <p>הלקוח מצלם את החלל, מרכיב את האירוע בציוד של קיסר, ושולח את המפרט לנציג שמחזיר לו הצעת מחיר.</p>
-    <ol><li><span>1</span>מצלמים</li><li><span>2</span>מרכיבים</li><li><span>3</span>שולחים לנציג</li></ol>
-    <div class="note">דמו קונספט, לא מוצר רשמי של קיסר אירועים. תמונות המוצרים מאתר קיסר. ההדמיה להמחשה בלבד.</div>
+    <h1 class="demo-only">תמונה אחת של המקום. <em>מפרט מוכן לנציג.</em></h1>
+    <p class="demo-only">הלקוח מצלם את החלל, מרכיב את האירוע בציוד של קיסר, ושולח את המפרט לנציג שמחזיר לו הצעת מחיר.</p>
+    <ol class="demo-only"><li><span>1</span>מצלמים</li><li><span>2</span>מרכיבים</li><li><span>3</span>שולחים לנציג</li></ol>
+    <div class="note demo-only">דמו קונספט, לא מוצר רשמי של קיסר אירועים. תמונות המוצרים מאתר קיסר. ההדמיה להמחשה בלבד.</div>
+    <h1 class="live-only">תמונה אחת של המקום, <em>ואירוע שלם בציוד של קיסר.</em></h1>
+    <p class="live-only">מעלים תמונה של החצר או האולם, עונים על כמה שאלות קצרות ורואים את הריהוט אצלכם במקום. בסוף שולחים את הרשימה לנציג, והוא חוזר אליכם עם הצעת מחיר.</p>
+    <div class="note live-only">השליחה לנציג בלי עלות ובלי התחייבות.</div>
   </aside>
   <div class="phone">
     <div class="top"><div class="brand"><img class="logo" src="assets/caesar-logo.png" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><span class="pill">דמו</span></div>
