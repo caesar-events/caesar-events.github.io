@@ -10,7 +10,8 @@
 //     A question is never asked twice: a repeated question is caught here and the model is made to finish.
 //     Older apps send turns without by: the first three are then the app's, as before.
 //  2. {answers, note, guests}: the older one-shot picker, used when the chat falls back to its fixed script.
-//  3. {size: true, place, guests}: estimates from the photo how many guests can sit there (fixed script only).
+//  3. {size: true, place, guests}: estimates from the photo how many guests can sit there, and whether the place
+//     is outdoors or indoors when the photo leaves no doubt (the app then skips that question).
 // The model only chooses among catalog ids; everything it returns is checked against the catalog here, so
 // it cannot invent products. Quantities are never the model's: the quantity engine computes them.
 // What Caesar's CEO told us (brief questionnaire, 11.12.2026) is summed up in CAESAR below.
