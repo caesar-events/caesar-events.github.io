@@ -9,7 +9,7 @@ function run(search,stub){
  const els={sheet:el(),sheetBody:el(),chat:el(),cti:el()};
  const P={'ch-byron':{n:'ביירון'},'ch-napblk':{n:'נפוליאון שחור'},'tb-x':{n:'איקס',q:'rect'},'ch-nap':{n:'נפוליאון'},'tb-oak':{n:'אלון',q:'rect'},'tb-knight':{n:'אבירים',q:'rect'},'tb-round':{n:'עגול',q:'round'}};
  const ctx={console,setTimeout:(f)=>setTimeout(f,1),Promise,JSON,Math,Object,Array,String,Number,RegExp,Date,AbortSignal:{timeout:()=>undefined},
-  location:{search},matchMedia:()=>({matches:true}),$:id=>els[id],esc:s=>String(s),toast:t=>calls.push({toast:t}),track:(n,p)=>calls.push({track:n,p}),stash(){},keep(){},analyze(){},
+  location:{search},matchMedia:()=>({matches:true}),$:id=>els[id],esc:s=>String(s),src:k=>k,toast:t=>calls.push({toast:t}),track:(n,p)=>calls.push({track:n,p}),stash(){},keep(){},analyze(){},
   closeSheet(){els.sheet.classList.remove('open');els.sheetBody.classList.remove('full')},nBar:()=>5,jpegOf:async()=>'x',
   LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap','ch-napblk'],TABLES:['tb-oak','tb-knight','tb-round','tb-x'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee'],
   STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{},cloth:false}},
@@ -296,6 +296,24 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const a of ['ברית','קיץ, ביום','בפנים','הגשה לשולחנות','כפרי',vm.runInContext('NOSKIP',s3.ctx)]){await s3.ctx.answer(a);await idle(s3)}
   assert.ok(!s3.ctx.CH.done&&!s3.els.sheet.classList.contains('open'),'without a request the chat closes by itself');
   ok('reception chip, seating from earlier words, typed date, an answer for each request');}
+ // 6j. UX round 5: a request is split on "ו" too, and only what really went in is "נכנס למפרט"; a typed date is said back as a date
+ {const wp=vm.runInContext('wishParts',c.ctx);
+  for(const [t,want] of [["צריך תנורי חימום ועמדת די ג'יי",['תנורי חימום',"עמדת די ג'יי"]],['בעצם בפנים, לא בחוץ',['בעצם בפנים, לא בחוץ']],['בעצם יגיעו מאה ועשרים איש',['בעצם יגיעו מאה ועשרים איש']],
+   ['שולחן אבירים, ומאווררים',['שולחן אבירים','מאווררים']],['מפות ורודות וגם בר משקאות',['מפות ורודות','בר משקאות']],['we need heaters and a dj',['heaters','a dj']],['one hundred and twenty guests',['one hundred and twenty guests']],
+   ['חשוב לנו שיהיה צל. שולחן 2.2 מטר',['צל','שולחן 2.2 מטר']],['בר משקאות, ושולחן אבירים ארוך במרכז',['בר משקאות','שולחן אבירים ארוך במרכז']],['ושולחן אבירים ארוך במרכז',['שולחן אבירים ארוך במרכז']],
+   ['וילון לבן מאחורי הבר',['וילון לבן מאחורי הבר']],['שולחנות, ורודים',['שולחנות','ורודים']]])assert.deepEqual(plain(wp(t)),want,'wishParts('+t+')');
+  const h=run('?live=1&chat=script',()=>null);h.ctx.window={CaesarSpec:{}};h.ctx.specNow=()=>({lines:[{id:'heater',qty:3},{id:'bin',qty:4}]});
+  Object.assign(h.ctx.S,{note:"צריך תנורי חימום ועמדת די ג'יי, ופחים",pick:{chair:'ch-byron',table:'tb-oak',x:{}},event:{setting:'outdoor'}});
+  assert.deepEqual(plain(vm.runInContext('wishReplies()',h.ctx)),['תנורי חימום: נכנס למפרט.',"עמדת די ג'יי: העברתי לנציג, והוא יחזור אליכם על זה.",'פחים: נכנס למפרט.'],'only what went in is "in the spec"');
+  h.ctx.S.note='בעצם בפנים, לא בחוץ';h.ctx.S.event={setting:'indoor'};
+  assert.deepEqual(plain(vm.runInContext('wishReplies()',h.ctx)),['בעצם בפנים, לא בחוץ: עדכנתי את זה באירוע.'],'a change of mind that was applied');
+  const d=run('?live=1&chat=script',()=>null);d.ctx.S.guests=30;d.ctx.openChat();await idle(d);
+  await d.ctx.answer('בריתה ב-3/1/2030 בבוקר');await idle(d);
+  assert.ok(Object.values(plain(d.ctx.CH.auto)).includes('הבנתי שהאירוע ב-3 בינואר, בבוקר.'),'the date is said back: '+JSON.stringify(plain(d.ctx.CH.auto)));
+  assert.equal(vm.runInContext('seasonOf',d.ctx)('ב-3/1/2030'),'winter','a January date is winter');
+  assert.equal((vm.runInContext('kindOf',d.ctx)('ערב חברה על הגג')||{}).id,'company','ערב חברה is a company event');
+  assert.equal((vm.runInContext('kindOf',d.ctx)('independence day bbq')||{}).id,'holiday','independence day is a holiday');
+  ok('request split on "ו", honest "in the spec", changes of mind, date said back');}
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){

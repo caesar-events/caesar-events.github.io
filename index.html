@@ -587,7 +587,7 @@ const STYLES={
  rustic:{n:'כפרי',k:['כפרי','טבע','חצר','rustic'],chair:'ch-rio',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true}},
  classic:{n:'קלאסי',k:['קלאסי','אלגנט','חגיגי','classic'],chair:'ch-louis',table:'tb-knight',cloth:true,x:{sofa:false,bar:true,hibar:false,sofam:true,arm:true}},
  business:{n:'עסקי נקי',k:['עסקי','נקי','רשמי','business','clean','formal'],chair:'ch-napblk',table:'tb-round',cloth:true,x:{sofa:false,bar:true,hibar:true}}, // company events: round tables with a white cloth, bar tables for mingling
- modern:{n:'מודרני',k:['מודרני','מינימל','עכשווי','modern','minimal'],chair:'ch-napblk',table:'tb-x',pic:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true,sofam:true,arm:true,coffee:true}} // black and oak, a lounge corner
+ modern:{n:'מודרני',k:['מודרני','מינימל','עכשווי','modern','minimal'],chair:'ch-napblk',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true,sofam:true,arm:true,coffee:true}} // black and oak, a lounge corner
 };
 const styleOf=()=>styleKeyOf(S.style);
 function markStyle(){const k=styleOf();document.querySelectorAll('.styc .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
@@ -1182,8 +1182,8 @@ const KINDS=[
  {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים|רוקות|bachelor/i},
  {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
  {id:'wedding',n:'חתונה קטנה',r:/חתונ|אירוסין|נישואי|wedding|engagement/i},
- {id:'company',n:'אירוע חברה',r:/אירוע חברה|חברת|עובדים|כנס|צוות|company|corporate|office|team/i},
- {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot/i},
+ {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת|עובדים|כנס|צוות|company|corporate|office|team/i},
+ {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence/i},
 ];
 const KIND_IDS=KINDS.map(k=>k.id);
 // Which holiday, when the event is a holiday: the season it falls in fills in the season when the customer did not say it.
@@ -1202,7 +1202,8 @@ const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id===
 const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
 function styleKeyOf(t){t=String(t||'').toLowerCase();return Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)))||null} // a style named in words (a function, so styleOf above can use it too)
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
-const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|summer|יוני|יולי|אוגוסט|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|winter|דצמבר|ינואר|פברואר|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':'');
+const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|summer|יוני|יולי|אוגוסט|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|winter|דצמבר|ינואר|פברואר|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':dateSeason(t));
+function dateSeason(t){const m=+(dateIn(t).slice(5,7)||0);return !m?'':m>=6&&m<=8?'summer':m===12||m<=2?'winter':'mid'} // a typed date: "3/1/2027" is winter
 const timeOf=t=>(t=String(t||'').toLowerCase(),/ערב|לילה|evening|night|dinner/.test(t)?'evening':/בוקר|בראנץ|morning|brunch/.test(t)?'morning':/יום|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':'');
 const settingOf=t=>(t=String(t||'').toLowerCase().replace(/קבלת[- ]פנים/g,' '),/גם וגם|שניהם|\bboth\b/.test(t)?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח|outside|outdoor|garden|yard|roof|balcony|terrace|beach/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור|inside|indoor|\bhall\b|living room/.test(t)?'indoor':'');
 const foodOf=t=>(t=String(t||'').toLowerCase(),/no food|בלי אוכל|אין אוכל|לא מגישים|בלי כיבוד/.test(t)?'none':/מזנון|מיזנון|בופה|בופיה|בופֶה|עמדות|דוכנ|buffet|stations/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|צלחות|מלצר|served|plated|waiter/.test(t)?'served':/כיבוד|(^|[^א-ת])קל([^א-ת]|$)|פינגר|נשנוש|חטיפ|finger|snack|light food|light bites/.test(t)?'light':'');
@@ -1233,6 +1234,7 @@ function dateIn(t,now){t=String(t||'').toLowerCase();now=now||new Date();let d=0
   if(!d||!m||m>12||d>31)return '';
   const iso=(Y)=>{const D=new Date(Date.UTC(Y,m-1,d));return D.getUTCMonth()===m-1?D.toISOString().slice(0,10):''},td=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
   let r=iso(y||now.getFullYear());if(r&&!y&&r<td)r=iso(now.getFullYear()+1);return r&&r>=td?r:''}
+const dateWords=iso=>iso?`ב-${+iso.slice(8)} ב${MONTHS[+iso.slice(5,7)-1].split('|')[0]}`:''; // "2027-05-15" -> "ב-15 במאי"
 const seatingOf=t=>/קבלת פנים|חלק גדול עומדים|רובם עומדים|קוקטייל/.test(t)?'standing':/חלק|גם וגם|מעורב|שילוב/.test(t)?'mixed':/עמידה|עומדים/.test(t)?'standing':/כולם|סביב שולחנות|ישיבה מלאה/.test(t)?'full':'';
 // The questions: [question, tappable answers, what it is about]
 const Q={kind:['איזה אירוע אתם מתכננים?',['mitzvah','birthday','family','brit','company','wedding','henna','holiday'].map(i=>KINDS.find(k=>k.id===i).n),'kind'],
@@ -1276,7 +1278,7 @@ function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=
   if(q[2]==='seating'&&SAID.seating[seatSaid()]){const x=SAID.seating[seatSaid()];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
   if(q[2]==='style'&&q[1]===Q.style[1]&&(kindOf(ansOf('kind'))||{}).id==='company')CH.qs[n]=[q[0],STYLE_WORK,'style']; // a company event sees the business styles first
   if(q[2]==='when'){const h=holidayNow(),se=seasonOf(t)||(h?h.season:''),ti=timeOf(t);
-   if(se&&ti){CH.auto[n]=`הבנתי שהאירוע ${SAID.season[se][1]}, ${SAID.time[ti]}.`;CH.a.push(SAID.season[se][0]+', '+SAID.time[ti]);continue}
+   if(se&&ti){CH.auto[n]=`הבנתי שהאירוע ${dateWords(dateIn(t))||SAID.season[se][1]}, ${SAID.time[ti]}.`;CH.a.push(SAID.season[se][0]+', '+SAID.time[ti]);continue}
    if(se||ti){const o=Q.when[1].filter(o=>se?seasonOf(o)===se:timeOf(o)===(ti==='morning'?'day':ti));if(o.length&&o.length<Q.when[1].length)CH.qs[n]=[q[0],o,'when']}} // only the times that fit what they said
   return}}
 function seenNow(){if(!chatOpen()||CH.seen||!S.photo||S.capFor!==S.photo||!SEEN[S.capSet])return;CH.seen=S.capSet;if(CH.typing&&!CH.busy)autoFill()} // the reading came back while the studio is still "typing" the place question
@@ -1298,12 +1300,12 @@ function openChat(){CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=tr
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
 }
-const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w))),c=k&&P[STYLES[k].pic||STYLES[k].chair];return c&&c.q?`<img src="${src(c.q)}" alt="" loading="lazy" decoding="async">`:''}; // a style chip shows the chair that style picks (pic: another piece of that style, where two styles share a chair)
+const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)));if(!k)return'';const im=(id,c)=>P[id]&&P[id].q?`<img class="${c}" src="${src(P[id].q)}" alt="" loading="lazy" decoding="async">`:'',h=im(STYLES[k].chair,'sc')+im(STYLES[k].table,'st');return h?`<span class="stp">${h}</span>`:''}; // a style chip shows the chair and the table that style picks, so two styles that share a chair still look different
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
-  const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
+  const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',bub=(t,me)=>`<p class="cb${me?' me':''}">${esc(t)}</p>`,wr=t=>{const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}"><b>${esc(m[1])}:</b> ${esc(m[2])}</p>`:bub(t)},dots='<p class="cb dots" aria-label="מקליד"><i></i><i></i><i></i></p>';
   $('sheetBody').innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span><div><b>קיסר סטודיו</b><small>${CH.typing||CH.busy?'מקליד…':'מחובר'}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
-   <div class="chat" id="chat" aria-live="polite">${bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.')}${CH.a.map((a,i)=>CH.auto[i]?bub(CH.auto[i]):bub(QS[i][0])+bub(a,1)).join('')}${CH.busy?bub(ansOf('wish')&&ansOf('wish')!==NOSKIP?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…')+dots:CH.done?CH.done.map(t=>bub(t)).join(''):CH.typing?dots:q?bub(q[0]):''}</div>${CH.done?'<div class="styc"><button class="btn" onclick="chatGoOn()">לראות את האירוע</button></div>':''}
+   <div class="chat" id="chat" aria-live="polite">${bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.')}${CH.a.map((a,i)=>CH.auto[i]?bub(CH.auto[i]):bub(QS[i][0])+bub(a,1)).join('')}${CH.busy?bub(ansOf('wish')&&ansOf('wish')!==NOSKIP?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…')+dots:CH.done?CH.done.map(wr).join(''):CH.typing?dots:q?bub(q[0]):''}</div>${CH.done?'<div class="styc cgo"><button class="btn" onclick="chatGoOn()">לראות את האירוע</button></div>':''}
    ${q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}">${q[1].map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}${o===NOSKIP?' go':''}" onclick="answer(this.textContent)">${pic}${pic?`<span>${esc(o)}</span>`:esc(o)}</button>`}).join('')}</div><form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="${wish?300:120}" enterkeyhint="send" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:''}`;
   const c=$('chat');c.scrollTop=c.scrollHeight;
 }
@@ -1366,13 +1368,27 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   CH.pend=d;CH.qs.push(Q.wish);setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay()); // last, the customer's own words
 }
 // The customer's own request, split into its parts, each checked against what was chosen. A part we can't match goes to the representative (the request always reaches them in the order note).
-function wishParts(t){return String(t||'').split(/[,.;\n]+|\s+וגם\s+|\s+ועוד\s+/).map(s=>s.trim()).filter(s=>s.length>1).slice(0,5)}
+const WISH_LEAD=/^(?:ו?(?:גם|עוד|בנוסף|כמו כן)\s+|ו(?=[א-ת]{2})|and\s+|also\s+)/i, WISH_ASK=/^(?:אנחנו\s+|אני\s+)?(?:צריך|צריכים|צריכה|רוצים|רוצה|נשמח\s+ל?|חשוב\s+(?:לנו\s+)?(?:ש(?:יהיה|יהיו)\s+)?|בבקשה\s+|please\s+|we\s+(?:need|want)\s+|i\s+(?:need|want)\s+)/i;
+const VAV_WORD=/^ו(?:רוד|ילון|ואז|יטרינ|ינטג|ייב|ידאו)/; // words that start with ו and are not "and"
+function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one
+  const out=[];for(let p of String(t||'').split(/[,;\n]+|\.(?!\d)|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
+   for(const [k,w] of p.trim().split(/\s+(?=ו[א-ת]{2})/).entries()){let x=w.trim();if(!x)continue;
+    if((VAV_WORD.test(x)||NUMW[x.split(/\s/)[0].slice(1)]!=null)&&out.length&&k>0){out[out.length-1]+=' '+x;continue} // "שולחן ורוד" and "מאה ועשרים" stay one part
+    if(/^ו?לא\s/.test(x)&&out.length){out[out.length-1]+=', '+x;continue} // "לא בחוץ" belongs to the part before it
+    out.push(x)}}
+  return out.map(x=>{for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1).slice(0,5)}
 function wishReplies(){
   const x=S.pick.x||{},sp=(()=>{try{return typeof specNow==='function'&&window.CaesarSpec?specNow():null}catch(e){return null}})(),line=re=>!!sp&&sp.lines.some(l=>re.test(l.id)&&(l.q||l.qty||1)>0);
   const CHECK=[[/אבירים/,()=>S.pick.table==='tb-knight'],[/עגול/,()=>S.pick.table==='tb-round'],[/אלון/,()=>S.pick.table==='tb-oak'],[/שולחן (?:אחד )?ארוך|שולחנות מחוברים/,()=>S.layout==='long'],
    [/שולחנות? בר|שולחנות? גבוה|כיסאות בר|כסאות בר|סטנדים/,()=>!!x.hibar||S.layout==='bar'],[/בר משקאות|(?:^|\s)בר(?:\s|$)(?!מצו)/,()=>!!x.bar],[/פינת (?:ישיבה|טרקלין)|לאונג|ספה|ספות/,()=>!!x.sofa],[/כורס/,()=>!!x.arm],
    [/שמשי|צל(?:\s|$)/,()=>!!x.umb||line(/^umb/)],[/מפה|מפות/,()=>!!S.add.cloth],[/מאוורר/,()=>line(/^fan/)],[/חימום|מחמם|תנור/,()=>line(/^heater/)],[/פח(?:ים)?(?:\s|$)/,()=>line(/^bin/)],[/מזנון/,()=>!!sp&&sp.lines.some(l=>l.group==='buffet')]];
-  return wishParts(S.note).map(p=>{const hit=CHECK.filter(([r])=>r.test(p)).concat(CHAIRS.filter(c=>P[c]&&P[c].n&&p.includes(P[c].n.split(' ')[0])).map(c=>[0,()=>S.pick.chair===c]));
+  const ev=S.event||{},said=(fn,k)=>{const v=fn(unsaid(p0));return !!v&&v===ev[k]};let p0='';
+  return wishParts(S.note).map(p=>{p0=p;
+   if(CHANGE.test(p)||/^ו?לא\s/.test(p)){const n=/אורח|איש|אנשים|מוזמנ|guest|people|יגיעו|יהיו/i.test(p)?numOf(p):0;
+    if(n&&S.big)return `${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`;
+    if(n&&n===S.guests)return `${p}: עדכנתי ל-${n} אורחים.`;
+    if(said(settingOf,'setting')||said(foodOf,'food')||said(timeOf,'time')||said(seasonOf,'season'))return `${p}: עדכנתי את זה באירוע.`}
+   const hit=CHECK.filter(([r])=>r.test(p)).concat(CHAIRS.filter(c=>P[c]&&P[c].n&&p.includes(P[c].n.split(' ')[0])).map(c=>[0,()=>S.pick.chair===c]));
    return hit.length&&hit.every(([,f])=>f())?`${p}: נכנס למפרט.`:`${p}: העברתי לנציג, והוא יחזור אליכם על זה.`})}
 function finishChat(d){
   const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true; // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
@@ -1410,16 +1426,17 @@ function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.gue
 // The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live.
 const PRIVACY_DRAFT=true;
 function openPrivacy(){
-  const h=(t,l)=>`<p><b>${t}</b></p><ul class="pv">${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-  $('sheetBody').innerHTML=`<div class="grab"></div><h4>מה אנחנו שומרים ולמה${PRIVACY_DRAFT?' <small>(טיוטה)</small>':''}</h4>
-   ${h('מה נשמר',['השם (אם כתבתם), המייל והטלפון שלכם.','פרטי האירוע: תאריך, כתובת ואזור, מספר אורחים, התשובות שלכם בשיחה ובקשה מיוחדת אם כתבתם.','הצילום של המקום שהעליתם וההדמיות שנוצרו ממנו.','רשימת הציוד שבניתם.','באילו מסכים עברתם באפליקציה, כדי שנוכל לשפר אותה.'])}
-   <p><b>למה</b></p><p>כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יוכל לחזור אליכם עם הצעת מחיר. [לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]</p>
-   ${h('מי רואה את זה',['נציגי קיסר אירועים.','הצילום והתשובות עוברים לשירות הבינה המלאכותית של Google, שמכין את ההדמיה ועוזר להתאים את הריהוט.','המיילים יוצאים דרך שירות דיוור (Resend), והמידע שמור אצל ספק אחסון (Supabase).','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
-   <p><b>כמה זמן</b></p><p>[לקביעת קיסר: למשל, עד שנה אחרי האירוע, ואז נמחק.]</p>
-   <p><b>לראות או למחוק</b></p><p>רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו ל-[מייל לפניות של קיסר אירועים], ונטפל בזה.</p>
-   <p><b>בטלפון שלכם</b></p><p>המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. אפשר למחוק אותם בניקוי נתוני האתר בדפדפן.</p>
-   <p>עדיף לצלם את המקום בלי אנשים.</p>
-   <button class="btn" onclick="closeSheet()">הבנתי</button>`;
+  const ph=t=>t.replace(/\[[^\]]+\]/g,m=>`<mark class="ph">${m}</mark>`),
+   sec=(t,x)=>`<section class="prv-s"><h5>${t}</h5>${Array.isArray(x)?`<ul>${x.map(l=>`<li>${ph(l)}</li>`).join('')}</ul>`:`<p>${ph(x)}</p>`}</section>`;
+  $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>מה אנחנו שומרים ולמה</h4>${PRIVACY_DRAFT?'<p class="prv-d">טיוטה. החלקים המסומנים יושלמו על ידי קיסר אירועים.</p>':''}
+   ${sec('מה נשמר',['השם (אם כתבתם), המייל והטלפון שלכם.','פרטי האירוע: תאריך, כתובת ואזור, מספר אורחים, התשובות שלכם בשיחה ובקשה מיוחדת אם כתבתם.','הצילום של המקום שהעליתם וההדמיות שנוצרו ממנו.','רשימת הציוד שבניתם.','באילו מסכים עברתם באפליקציה, כדי שנוכל לשפר אותה.'])}
+   ${sec('למה','כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יוכל לחזור אליכם עם הצעת מחיר. [לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]')}
+   ${sec('מי רואה את זה',['נציגי קיסר אירועים.','הצילום והתשובות עוברים לשירות הבינה המלאכותית של Google, שמכין את ההדמיה ועוזר להתאים את הריהוט.','המיילים יוצאים דרך שירות דיוור (Resend), והמידע שמור אצל ספק אחסון (Supabase).','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
+   ${sec('כמה זמן','[לקביעת קיסר: למשל, עד שנה אחרי האירוע, ואז נמחק.]')}
+   ${sec('לראות או למחוק','רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו ל-[מייל לפניות של קיסר אירועים], ונטפל בזה.')}
+   ${sec('בטלפון שלכם','המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. אפשר למחוק אותם בניקוי נתוני האתר בדפדפן.')}
+   <p class="prv-tip">עדיף לצלם את המקום בלי אנשים.</p></div>
+   <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
 function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition=''}
 let pull=null;

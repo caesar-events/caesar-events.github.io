@@ -319,3 +319,32 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .it .twb{display:flex;gap:var(--s-1);margin-top:4px}
 .it .twb .spec-badge{font-size:var(--t-xs);padding:1px 8px;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
 .it .twb .spec-opt{background:transparent;border:1px solid currentColor}
+
+/* round 3 (11.12): style chips show chair + table; privacy notice as a readable sheet */
+.chipb.stc .stp{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:clamp(64px,11vh,92px);padding:4px 6px 0;border-radius:var(--r-sm);background:var(--c-page);overflow:hidden}
+.styc.pics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.styc .chipb.stc{min-width:0}
+.chipb.stc .stp img{height:100%;width:0;min-width:0;object-fit:contain;background:none;border-radius:0}
+.chipb.stc .stp .sc{flex:2 1 0;height:92%}
+.chipb.stc .stp .st{flex:3 1 0}
+.prv h4{margin-bottom:var(--s-1)}
+.prv .prv-d{margin:0 0 var(--s-4);font-size:var(--t-sm);color:var(--c-gold-deep)}
+.prv-s{margin:0 0 var(--s-3);padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--c-page);box-shadow:inset 0 0 0 1px var(--c-line)}
+.prv-s h5{margin:0 0 var(--s-1);font-size:var(--t-sm);font-weight:var(--w-bold);color:var(--c-gold-deep)}
+.prv-s p,.prv-s ul{margin:0;line-height:1.55;color:var(--c-ink);font-size:var(--t-md);text-wrap:pretty}
+.prv-s ul{padding-inline-start:18px}
+.prv-s li+li{margin-top:2px}
+.prv-s li::marker{color:var(--c-gold)}
+.prv .ph{background:var(--c-gold-soft);color:var(--c-gold-deep);padding:1px 4px;border-radius:6px;box-shadow:none;outline:0;border:0;font-style:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.prv .prv-tip{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-mute)}
+.prv-go{position:sticky;bottom:-26px;margin-bottom:-26px;padding:var(--s-3) 0 26px;background:linear-gradient(to bottom,transparent,var(--c-paper) 30%)}
+.prv-go .btn{width:100%}
+/* chat: what happened to each part of the customer's own request, then one clear way on */
+.cb.wr{position:relative;padding-inline-start:40px;max-width:90%;line-height:1.45;text-wrap:pretty}
+.cb.wr b{font-weight:var(--w-bold);color:var(--c-ink)}
+.cb.wr::before{content:"";position:absolute;inset-inline-start:12px;top:11px;width:20px;height:20px;border-radius:50%;background:var(--c-gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.3l3 3 6-6.4' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
+.cb.wr.rep::before{background:var(--c-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M14 10H6m3.2-3.4L5.8 10l3.4 3.4' fill='none' stroke='%237E6039' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;box-shadow:inset 0 0 0 1.5px var(--c-gold)}
+.styc.cgo{display:block;margin:var(--s-3) 0 0;animation:cgoin .25s ease-out}
+.styc.cgo .btn{width:100%}
+@keyframes cgoin{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.styc.cgo{animation:none}}

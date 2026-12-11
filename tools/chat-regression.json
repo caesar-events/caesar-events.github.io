@@ -1212,5 +1212,858 @@
     "tb-oak:2"
    ]
   }
+ },
+ "script messy English": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "birthday party לבת שלי",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ]
+  }
+ },
+ "script messy typos": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "mitzvah",
+   "kind_name": "בר / בת מצווה",
+   "kind_text": "בר מיצווה",
+   "guests": 40,
+   "season": "summer",
+   "time": "morning",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "mitzvah",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:8",
+    "buffet-rustic-market:4",
+    "ch-byron:42",
+    "cup:84",
+    "fan:8",
+    "fork:84",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
+    "reception:1",
+    "tb-oak:4",
+    "umb:8"
+   ]
+  }
+ },
+ "script changes mind": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "family",
+   "kind_name": "אירוח משפחתי",
+   "kind_text": "אירוח משפחתי",
+   "guests": 100,
+   "season": "summer",
+   "time": "day",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי",
+   "wish": "בעצם בפנים, לא בחוץ. בעצם יגיעו מאה ועשרים איש"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "בעצם בפנים, לא בחוץ: עדכנתי את זה באירוע.",
+   "בעצם יגיעו מאה ועשרים איש: יותר מ-100 אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "family",
+   "unknown": 0,
+   "lines": [
+    "bin:20",
+    "buffet-rustic-market:10",
+    "ch-byron:105",
+    "cup:210",
+    "fan:20",
+    "fork:210",
+    "knife:105",
+    "napkin:105",
+    "plate:315",
+    "reception:1",
+    "tb-oak:10",
+    "umb:1"
+   ]
+  }
+ },
+ "ai messy English": {
+  "path": "kind when place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "birthday party לבת שלי",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ]
+  }
+ },
+ "ai messy typos": {
+  "path": "kind when place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "mitzvah",
+   "kind_name": "בר / בת מצווה",
+   "kind_text": "בר מיצווה",
+   "guests": 40,
+   "season": "summer",
+   "time": "morning",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "mitzvah",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:8",
+    "buffet-rustic-market:4",
+    "ch-byron:42",
+    "cup:84",
+    "fan:8",
+    "fork:84",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
+    "reception:1",
+    "tb-oak:4",
+    "umb:8"
+   ]
+  }
+ },
+ "ai changes mind": {
+  "path": "kind when place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "family",
+   "kind_name": "אירוח משפחתי",
+   "kind_text": "אירוח משפחתי",
+   "guests": 100,
+   "season": "summer",
+   "time": "day",
+   "setting": "indoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "כפרי",
+   "wish": "בעצם יגיעו מאה ועשרים איש"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai,app",
+  "replies": [
+   "בעצם יגיעו מאה ועשרים איש: יותר מ-100 אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "family",
+   "unknown": 0,
+   "lines": [
+    "arm:2",
+    "barstool-cross:6",
+    "bin:20",
+    "buffet-rustic-market:10",
+    "ch-byron:74",
+    "coffee:2",
+    "cup:210",
+    "fan:20",
+    "fork:210",
+    "hibar:3",
+    "knife:105",
+    "napkin:105",
+    "plate:315",
+    "reception:1",
+    "sofam:2",
+    "tb-oak:7"
+   ]
+  }
+ },
+ "script company served indoors": {
+  "path": "kind when place food style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "company",
+   "kind_name": "אירוע חברה",
+   "kind_text": "אירוע חברה",
+   "guests": 90,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "served",
+   "seating": "full",
+   "layout": "rows",
+   "style": "עסקי נקי"
+  },
+  "style": "עסקי נקי",
+  "pick": "ch-napblk+tb-round",
+  "server": "",
+  "engine": {
+   "type": "company",
+   "unknown": 0,
+   "lines": [
+    "bar-white:5",
+    "bin:18",
+    "ch-napblk:95",
+    "cup:190",
+    "fork:190",
+    "knife:95",
+    "napkin:95",
+    "plate:285",
+    "reception:1",
+    "tb-round:12"
+   ]
+  }
+ },
+ "company cocktail roof": {
+  "path": "kind when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "company",
+   "kind_name": "אירוע חברה",
+   "kind_text": "ערב חברה, קבלת פנים בערב על הגג",
+   "guests": 60,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "light",
+   "seating": "standing",
+   "layout": "rows",
+   "style": "מודרני"
+  },
+  "style": "מודרני",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "company",
+   "unknown": 0,
+   "lines": [
+    "arm:1",
+    "bar-white:3",
+    "barstool-cross:4",
+    "bin:12",
+    "buffet-wash-white:1",
+    "ch-byron:45",
+    "coffee:1",
+    "cup:126",
+    "fan:12",
+    "fork:63",
+    "hibar:2",
+    "napkin:63",
+    "plate:63",
+    "reception:1",
+    "sofam:1",
+    "tb-oak:5"
+   ]
+  }
+ },
+ "company with a date": {
+  "path": "kind =when =place =food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע ב-15 במאי, בערב.",
+   "הבנתי שהאירוע בחוץ.",
+   "הבנתי שהאוכל יוגש במזנון."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "company",
+   "kind_name": "אירוע חברה",
+   "kind_text": "אירוע חברה ב-15 במאי 2030 בערב בחוץ עם מזנון",
+   "guests": 80,
+   "season": "mid",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "עסקי נקי"
+  },
+  "style": "עסקי נקי",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "date": "2030-05-15",
+  "engine": {
+   "type": "company",
+   "unknown": 0,
+   "lines": [
+    "arm:2",
+    "bar-white:4",
+    "barstool-cross:6",
+    "bin:16",
+    "buffet-classic-white:8",
+    "ch-byron:59",
+    "coffee:2",
+    "cup:168",
+    "fork:168",
+    "hibar:3",
+    "knife:84",
+    "napkin:84",
+    "plate:252",
+    "reception:1",
+    "sofam:2",
+    "tb-oak:6"
+   ]
+  }
+ },
+ "company free request": {
+  "path": "kind when place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "company",
+   "kind_name": "אירוע חברה",
+   "kind_text": "אירוע חברה",
+   "guests": 70,
+   "season": "mid",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "עסקי נקי",
+   "wish": "שולחן ארוך לכולם, בר משקאות, ותאורה צבעונית"
+  },
+  "style": "עסקי נקי",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai,app",
+  "replies": [
+   "שולחן ארוך לכולם: העברתי לנציג, והוא יחזור אליכם על זה.",
+   "בר משקאות: העברתי לנציג, והוא יחזור אליכם על זה.",
+   "תאורה צבעונית: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "company",
+   "unknown": 0,
+   "lines": [
+    "arm:2",
+    "bar-white:4",
+    "barstool-cross:6",
+    "bin:14",
+    "buffet-classic-white:7",
+    "ch-byron:52",
+    "coffee:2",
+    "cup:148",
+    "fork:148",
+    "hibar:3",
+    "knife:74",
+    "napkin:74",
+    "plate:222",
+    "reception:1",
+    "sofam:2",
+    "tb-oak:5"
+   ]
+  }
+ },
+ "script company cocktail said": {
+  "path": "kind when place food =seating style wish",
+  "said": [
+   "הבנתי שזו קבלת פנים וחלק גדול מהאורחים עומדים."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "company",
+   "kind_name": "אירוע חברה",
+   "kind_text": "אירוע חברה, קוקטייל בערב",
+   "guests": 50,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "light",
+   "seating": "standing",
+   "layout": "rows",
+   "style": "מודרני"
+  },
+  "style": "מודרני",
+  "pick": "ch-napblk+tb-x",
+  "server": "",
+  "engine": {
+   "type": "company",
+   "unknown": 0,
+   "lines": [
+    "arm:1",
+    "bar-white:3",
+    "barstool-cross:4",
+    "bin:10",
+    "buffet-wash-white:1",
+    "ch-napblk:37",
+    "coffee:1",
+    "cup:106",
+    "fan:10",
+    "fork:53",
+    "hibar:2",
+    "napkin:53",
+    "plate:53",
+    "reception:1",
+    "sofa:1",
+    "tb-x:3"
+   ]
+  }
+ },
+ "shavuot morning yard": {
+  "path": "kind =when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע בקיץ, בבוקר.",
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג (שבועות)",
+   "kind_text": "חג שבועות בבוקר בחצר",
+   "holiday": "shavuot",
+   "holiday_name": "שבועות",
+   "guests": 30,
+   "season": "summer",
+   "time": "morning",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3",
+    "umb:6"
+   ]
+  }
+ },
+ "purim party": {
+  "path": "kind when place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג (פורים)",
+   "kind_text": "מסיבת פורים",
+   "holiday": "purim",
+   "holiday_name": "פורים",
+   "guests": 40,
+   "season": "mid",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "light",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:8",
+    "buffet-rustic-market:1",
+    "ch-byron:42",
+    "cup:84",
+    "fork:42",
+    "napkin:42",
+    "plate:42",
+    "reception:1",
+    "tb-oak:4"
+   ]
+  }
+ },
+ "independence in English": {
+  "path": "kind =when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע באביב או בסתיו, ביום.",
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג (יום העצמאות)",
+   "kind_text": "independence day bbq on the roof",
+   "holiday": "independence",
+   "holiday_name": "יום העצמאות",
+   "guests": 50,
+   "season": "mid",
+   "time": "day",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "יווני"
+  },
+  "style": "יווני",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar-greek:3",
+    "bin:10",
+    "buffet-greek:5",
+    "ch-byron:53",
+    "cup:106",
+    "fork:106",
+    "knife:53",
+    "napkin:53",
+    "plate:159",
+    "reception:1",
+    "tb-oak:5",
+    "umb:10"
+   ]
+  }
+ },
+ "holiday tap shavuot": {
+  "path": "kind holiday when place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג (שבועות)",
+   "kind_text": "חג",
+   "holiday": "shavuot",
+   "holiday_name": "שבועות",
+   "guests": 25,
+   "season": "summer",
+   "time": "day",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "יווני"
+  },
+  "style": "יווני",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar-greek:2",
+    "bin:5",
+    "buffet-greek:3",
+    "ch-byron:27",
+    "cup:54",
+    "fan:5",
+    "fork:54",
+    "knife:27",
+    "napkin:27",
+    "plate:81",
+    "reception:1",
+    "tb-oak:3",
+    "umb:5"
+   ]
+  }
+ },
+ "script hanukkah": {
+  "path": "kind when place food style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג (חנוכה)",
+   "kind_text": "חנוכה",
+   "holiday": "hanukkah",
+   "holiday_name": "חנוכה",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "served",
+   "seating": "full",
+   "layout": "rows",
+   "style": "קלאסי"
+  },
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
+  "server": "",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar-white:2",
+    "bin:6",
+    "ch-nap:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-round:4"
+   ]
+  }
+ },
+ "script holiday tap pesach": {
+  "path": "kind holiday when place food style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג (פסח)",
+   "kind_text": "חג",
+   "holiday": "pesach",
+   "holiday_name": "פסח",
+   "guests": 24,
+   "season": "mid",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "served",
+   "seating": "full",
+   "layout": "rows",
+   "style": "קלאסי"
+  },
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
+  "server": "",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar-white:2",
+    "bin:5",
+    "ch-nap:26",
+    "cup:52",
+    "fork:52",
+    "knife:26",
+    "napkin:26",
+    "plate:78",
+    "reception:1",
+    "tb-round:3"
+   ]
+  }
+ },
+ "script reception bat mitzvah": {
+  "path": "kind when place food =seating style wish",
+  "said": [
+   "הבנתי שזו קבלת פנים וחלק גדול מהאורחים עומדים."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "mitzvah",
+   "kind_name": "בר / בת מצווה",
+   "kind_text": "בת מצווה, קבלת פנים בערב",
+   "guests": 70,
+   "season": "summer",
+   "time": "evening",
+   "setting": "both",
+   "food": "buffet",
+   "seating": "standing",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "mitzvah",
+   "unknown": 0,
+   "lines": [
+    "arm:2",
+    "bar:4",
+    "barstool-cross:6",
+    "bin:14",
+    "buffet-rustic-market:7",
+    "ch-byron:52",
+    "coffee:2",
+    "cup:148",
+    "fan:14",
+    "fork:148",
+    "hibar:3",
+    "knife:74",
+    "napkin:74",
+    "plate:222",
+    "reception:1",
+    "sofa:2",
+    "tb-oak:5"
+   ]
+  }
+ },
+ "brit with a date and request": {
+  "path": "kind =when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע ב-3 בינואר, בבוקר.",
+   "הבנתי שהאירוע בפנים."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "brit",
+   "kind_name": "ברית / בריתה",
+   "kind_text": "ברית ב-3/1/2030 בבוקר בבית",
+   "guests": 40,
+   "season": "winter",
+   "time": "morning",
+   "setting": "indoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "קלאסי",
+   "wish": "שולחן אבירים לסנדק, ומאווררים"
+  },
+  "style": "קלאסי",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai,app",
+  "date": "2030-01-03",
+  "replies": [
+   "שולחן אבירים לסנדק: העברתי לנציג, והוא יחזור אליכם על זה.",
+   "מאווררים: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "brit",
+   "unknown": 0,
+   "lines": [
+    "bar-white:2",
+    "barstool-cross:4",
+    "bin:8",
+    "buffet-classic-white:4",
+    "ch-byron:30",
+    "coffee:1",
+    "cup:84",
+    "fork:84",
+    "hibar:2",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
+    "pouf:2",
+    "reception:1",
+    "tb-oak:3"
+   ]
+  }
+ },
+ "retirement on the roof": {
+  "path": "kind when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "other",
+   "kind_text": "מסיבת פרישה לאבא שלי בצהריים על הגג",
+   "guests": 35,
+   "season": "summer",
+   "time": "day",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "other",
+   "unknown": 0,
+   "lines": [
+    "arm:1",
+    "bar:2",
+    "barstool-cross:2",
+    "bin:7",
+    "buffet-rustic-market:4",
+    "ch-byron:27",
+    "coffee:1",
+    "cup:74",
+    "fan:7",
+    "fork:74",
+    "hibar:1",
+    "knife:37",
+    "napkin:37",
+    "plate:111",
+    "reception:1",
+    "sofam:1",
+    "tb-oak:3",
+    "umb:7"
+   ]
+  }
  }
 }
