@@ -1,0 +1,137 @@
+// Back office for Caesar's staff: usage figures, AI costs, customer specs, and the catalog
+// (add, edit, hide or delete products, with a picture, name and measurements).
+// Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-admin-code",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
+const enc = new TextEncoder();
+async function digest(text: string) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(text)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const KINDS = ["chair", "table", "extra"];
+const COLS = "id,kind,name,short_name,description,width_m,depth_m,height_m,image_url,sprite_key,active,sort,updated_at";
+
+// Checks and normalises the editable fields of a product; returns an error code or the cleaned set.
+function clean(f: Record<string, unknown>, creating: boolean): Record<string, unknown> | string {
+  const set: Record<string, unknown> = {};
+  if (creating || "name" in f) { const v = text(f.name, 80); if (v.length < 2) return "name"; set.name = v; set.short_name = v.split(" ").slice(0, 2).join(" "); }
+  if ("description" in f) set.description = text(f.description, 200);
+  for (const k of ["width_m", "depth_m", "height_m"]) if (k in f) {
+    if (f[k] === null || f[k] === "") { set[k] = null; continue; }
+    const v = Number(f[k]); if (!(v > 0 && v <= 20)) return "size"; set[k] = Math.round(v * 100) / 100;
+  }
+  if ("active" in f) set.active = f.active === true;
+  if (creating) { const k = text(f.kind, 10); if (!KINDS.includes(k)) return "kind"; set.kind = k; }
+  return set;
+}
+// Stores an uploaded product picture (JPEG/PNG/WebP as base64) in the public bucket and returns its address.
+async function savePicture(id: string, b64: unknown, mime: unknown) {
+  if (typeof b64 !== "string" || b64.length < 500 || b64.length > 2_600_000 || !/^[A-Za-z0-9+/=]+$/.test(b64.slice(0, 2000))) return null;
+  const type = mime === "image/png" ? "image/png" : mime === "image/webp" ? "image/webp" : "image/jpeg";
+  const path = `${id}-${Date.now()}.${type.split("/")[1]}`;
+  const up = await db.storage.from("products").upload(path, Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { contentType: type });
+  if (up.error) { console.error("picture failed", up.error.message); return null; }
+  return db.storage.from("products").getPublicUrl(path).data.publicUrl;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const code = Deno.env.get("ADMIN_CODE") || "";
+  if (req.method === "GET") return json({ enabled: code.length >= 8 });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  if (code.length < 8) return json({ error: "disabled" }, 503);
+
+  // Wrong codes are counted per caller; after 8 in an hour that caller is locked out for the rest of the hour.
+  const source = "a:" + (await digest("ip:" + ((req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"))).slice(0, 16);
+  const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+  const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
+  if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
+  if ((await digest("code:" + (req.headers.get("x-admin-code") || ""))) !== (await digest("code:" + code))) {
+    await db.from("events").insert({ session: "-", name: "admin_fail", source });
+    return json({ error: "code" }, 401);
+  }
+
+  let b: Record<string, unknown>;
+  try {
+    const raw = await req.text();
+    if (raw.length > 3_000_000) return json({ error: "too large" }, 413);
+    b = JSON.parse(raw);
+  } catch { return json({ error: "bad json" }, 400); }
+  try {
+    if (b.action === "stats") {
+      const r = await db.rpc("admin_stats", { days: Math.round(Number(b.days)) || 30 });
+      return r.error ? json({ error: "server" }, 500) : json({ ok: true, stats: r.data });
+    }
+    if (b.action === "costs") {
+      const num = (v: unknown, d: number) => (Number(v) > 0 && Number(v) < 100 ? Number(v) : d);
+      const r = await db.rpc("admin_costs", { days: Math.round(Number(b.days)) || 30, image_ils: num(b.image_ils, 0.41), chat_ils: num(b.chat_ils, 0.03) });
+      return r.error ? json({ error: "server" }, 500) : json({ ok: true, costs: r.data });
+    }
+    if (b.action === "orders") {
+      const o = await db.from("orders").select("id,created_at,guests,area,address,event_date,style,note,lines,pay_method,status,user_id,visualization_url").order("created_at", { ascending: false }).limit(100);
+      if (o.error) return json({ error: "server" }, 500);
+      const ids = [...new Set((o.data || []).map((x) => x.user_id))];
+      const p = ids.length ? await db.from("profiles").select("id,email,phone").in("id", ids) : { data: [], error: null };
+      if (p.error) return json({ error: "server" }, 500);
+      const who = new Map((p.data || []).map((x) => [x.id, x]));
+      const out = [];
+      for (const x of o.data || []) {
+        let picture = "";
+        if (x.visualization_url) picture = (await db.storage.from("viz").createSignedUrl(x.visualization_url + ".jpg", 3600)).data?.signedUrl || "";
+        out.push({ ...x, picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined });
+      }
+      return json({ ok: true, orders: out });
+    }
+    if (b.action === "order_status") {
+      const status = text(b.status, 12);
+      if (!["new", "confirmed", "paid", "cancelled"].includes(status) || !/^[0-9a-f-]{36}$/.test(text(b.id, 36))) return json({ error: "input" }, 400);
+      const r = await db.from("orders").update({ status }).eq("id", text(b.id, 36)).select("id");
+      return r.error || !r.data?.length ? json({ error: "not found" }, 404) : json({ ok: true });
+    }
+    if (b.action === "products") {
+      const r = await db.from("products").select(COLS).order("sort");
+      return r.error ? json({ error: "server" }, 500) : json({ ok: true, products: r.data });
+    }
+    if (b.action === "product_create") {
+      const set = clean((b.fields && typeof b.fields === "object" ? b.fields : {}) as Record<string, unknown>, true);
+      if (typeof set === "string") return json({ error: set }, 400);
+      const id = "c-" + crypto.randomUUID().slice(0, 8);
+      const url = await savePicture(id, b.image, b.image_mime);
+      if (!url) return json({ error: "image" }, 400);
+      const r = await db.from("products").insert({ id, ...set, price_ils: 0, image_url: url, active: set.active !== false, sort: 500, seats: set.kind === "table" ? 8 : null }).select(COLS);
+      return r.error || !r.data?.length ? json({ error: "server" }, 500) : json({ ok: true, product: r.data[0] });
+    }
+    if (b.action === "product_update") {
+      const id = text(b.id, 40);
+      const set = clean((b.fields && typeof b.fields === "object" ? b.fields : {}) as Record<string, unknown>, false);
+      if (typeof set === "string") return json({ error: set }, 400);
+      if (b.image) { const url = await savePicture(id.replace(/[^a-z0-9-]/gi, ""), b.image, b.image_mime); if (!url) return json({ error: "image" }, 400); set.image_url = url; }
+      if (!id || !Object.keys(set).length) return json({ error: "input" }, 400);
+      set.updated_at = new Date().toISOString();
+      const r = await db.from("products").update(set).eq("id", id).select(COLS);
+      return r.error || !r.data?.length ? json({ error: "not found" }, 404) : json({ ok: true, product: r.data[0] });
+    }
+    if (b.action === "product_delete") {
+      // only products that were added here can be deleted for good; the built-in ones are switched off instead
+      const id = text(b.id, 40);
+      if (!/^c-[0-9a-f]{8}$/.test(id)) return json({ error: "builtin" }, 400);
+      const r = await db.from("products").delete().eq("id", id).select("id");
+      return r.error || !r.data?.length ? json({ error: "not found" }, 404) : json({ ok: true });
+    }
+    return json({ error: "action" }, 400);
+  } catch (e) {
+    console.error("admin failed", String(e));
+    return json({ error: "server" }, 500);
+  }
+});
