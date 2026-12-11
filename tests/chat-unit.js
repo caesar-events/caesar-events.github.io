@@ -518,6 +518,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(h.ctx.S.pick.x.pouf,true,'the poufs are in the pick');assert.equal(h.ctx.S.xWish.pouf,true,'and marked as asked for');
   const done=plain(h.ctx.CH.done);assert.ok(done.includes('פופים לילדים: נכנס למפרט.'),'the poufs get their own line: '+done.join(' | '));
   assert.ok(done.includes('העברתי לנציג את השאלה: אתם מגיעים גם להרכבה? הוא יחזור אליכם על זה.'),'the question reads as one: '+done.join(' | '));
+  for(const w of ['לא, זהו','תודה רבה!','no thanks']){h=await go('יום הולדת',{wish:w});assert.equal(h.ctx.S.note,'','"'+w+'" at the wish question asks for nothing');assert.ok(!plain(h.ctx.CH.done||[]).some(l=>l.includes('העברתי לנציג')),'and nothing goes to the representative: '+w)}
+  h=await go('יום הולדת',{wish:'לא צריך צל'});assert.equal(h.ctx.S.note,'לא צריך צל','a real "no" wish still reaches the representative');
+  {const W=require(path.join(__dirname,'..','chat','words.js'));assert.equal(W.seatingOf('30 יושבים ו-20 עומדים'),'mixed');assert.equal(W.seatingOf('רובם עומדים וחלק יושבים'),'standing');
+   assert.equal(W.relSeason('הערב',new Date('2026-07-10T12:00:00')),'summer','"הערב" is tonight');assert.equal(W.relSeason('בשעות הערב',new Date('2026-07-10T12:00:00')),'','"בשעות הערב" says no date')}
   h=await go('חינה',{place:'דלג'});assert.ok(h.els.chat.innerHTML.includes('עוד כמה שאלות קצרות'),'several questions left');
   const hs=run('?live=1&chat=script',()=>null),C=()=>hs.ctx.CH,nx=()=>C().qs[C().a.length];hs.ctx.S.guests=30;hs.ctx.openChat();await idle(hs);await hs.ctx.answer('חינה');await idle(hs);
   for(let i=0;i<16&&nx()&&C().qs.length-C().a.length>2;i++){await hs.ctx.answer(nx()[1][0]);await idle(hs)}
