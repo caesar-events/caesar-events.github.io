@@ -115,7 +115,7 @@
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
 
     // 4b. what the customer asked for in words: at least one of each
-    for (const id of want) if (!lines.some(l => l.id === id)) add(id, 1, 'הלקוח ביקש', 'want');
+    for (const id of want) if (!lines.some(l => l.id === id)) add(id, 1, 'בחרתם', 'want');
 
     // 5. tablecloths
     if (tables > 0) {
