@@ -86,6 +86,11 @@ function wishedOf(t){t=String(t||'').split(/[.,;!?\n]|\s(?=ו?(?:גם|אבל)\s)
   on(/לאונג|פינת ישיבה|פינת הסבה|lounge/i,'sofa','arm','coffee');on(/(?:^|[^א-ת])[הבולמשכ]?(?:ספה|ספות)(?:$|[^א-ת])|sofa|couch/i,'sofa');on(/כורס|armchair/i,'arm');on(/שולחן קפה|שולחנות קפה|coffee table/i,'coffee');
   on(/בר משקאות|בר שתייה|בר לשתייה|drinks? bar/i,'bar');on(/שולחנות? בר|שולחנות? גבוה|בר גבוה|high tables?|cocktail tables?/i,'hibar');
   on(/שמשי|(?:^|[^א-ת])[הבולמשכ]?צל(?:$|[^א-ת])|shade|umbrella/i,'umb');on(/פוף|פופים|pouf/i,'pouf');on(/דלפק|\bcounter\b/i,'counter');on(/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,'bed');return o}
+function clothWish(t){t=String(t||'').split(/[.,;!?\n]|\s(?=ו?(?:גם|אבל)\s)/).filter(p=>!/(?:^|\s)(?:לא|בלי|ללא|אין|no|without|don'?t)\s/i.test(p)).join(' . '); // "מפות בצבע תכלת": the tablecloths go in the spec; a colour the builder has is set, any other goes to the representative
+  if(!/(?:^|[^א-ת])[הבולמשכ]?(?:מפה|מפות)(?:$|[^א-ת])|tablecloths?/i.test(t))return null;
+  const c=[['white',/לבנ|white/i],['sand',/(?:^|[^א-ת])חול(?:$|[^א-ת])|בז'?|שמנת|sand|beige|cream/i],['sage',/ירוק|ירוקות|מרווה|sage|green/i],['blue',/(?:^|[^א-ת])כחול|navy|(?:^|[^a-z])blue/i],['pink',/ורוד|pink|blush/i],['black',/שחור|black/i]].filter(([,r])=>r.test(t)).map(([k])=>k);
+  const other=/תכלת|טורקיז|זהב|זהוב|כסף|כסוף|אדום|אדומות|בורדו|צהוב|סגול|לילך|אפור|כתום|חום|חומות|שקוף|צבעונ|light blue|gold|silver|red|yellow|purple|lilac|grey|gray|orange|brown|colou?r/i.test(t);
+  return {color:c.length===1&&!other?c[0]:'',other:other||c.length>1}}
 function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one
   const out=[];for(let p of String(t||'').replace(/\s+(?=שאלה מהשיחה:)/g,'\n').split(/[,;\n]+|\.(?!\d)|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
    for(const [k,w] of p.trim().split(/\s+(?=ו[א-ת]{2})/).entries()){let x=w.trim();if(!x)continue;
@@ -93,4 +98,4 @@ function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two
     if(/^ו?לא\s/.test(x)&&out.length){out[out.length-1]+=', '+x;continue} // "לא בחוץ" belongs to the part before it
     out.push(x)}}
   return out.map(x=>{for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1).slice(0,5)}
-if (typeof module !== 'undefined') module.exports = { wishedOf, relSeason, lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
+if (typeof module !== 'undefined') module.exports = { wishedOf, clothWish, relSeason, lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
