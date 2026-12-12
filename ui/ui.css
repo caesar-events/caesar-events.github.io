@@ -587,3 +587,9 @@ div.itm:active{opacity:1;transform:none}
 .vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
 [aria-busy="true"]:disabled{opacity:1}
 @media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
+/* design round 34 (spacing pass at 360 and 430): in the side-scrolling product cards, the count ("32 יחידות") sits on the card's bottom line,
+   so cards next to each other line up even when one name wraps to two lines and the other doesn't. */
+.rail .it,.duo .it{display:flex;flex-direction:column}
+.rail .itm,.duo .itm{flex:1 1 auto}
+.rail .tx,.duo .tx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+.rail .tx .pr,.duo .tx .pr{margin-top:auto;padding-top:4px}
