@@ -151,6 +151,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .totals .big{color:var(--ink);font-weight:800;font-size:30px;letter-spacing:-.02em;padding-top:10px;border-top:1px solid var(--line);align-items:baseline}
 .totals .big span:first-child{font-size:15px;font-weight:600}
 .cap{font-size:12.5px;color:var(--mute);margin:12px 0 0;text-align:center}
+.cap.who{overflow-wrap:anywhere}.cap.who .lnk{padding:10px 6px;font-size:12.5px}
 .prog{list-style:none;padding:0;margin:22px 0;display:grid;gap:12px;font-size:16px}
 .prog li{display:flex;gap:12px;align-items:center;color:var(--mute)}
 .prog li::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
@@ -657,6 +658,9 @@ function dropTicket(){TICKET='';S.user=null;try{localStorage.removeItem('ks_me')
 // It is checked once when the app opens, at no cost (asking for a picture that does not exist: 404 = the ticket works),
 // so the customer meets the sign-up before the questions, not at the very end.
 function checkTicket(){if(!LIVE||!TICKET)return;const t=TICKET;fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:t,fetch:uuid()})}).then(r=>{if(r.status===401&&TICKET===t){dropTicket();stash()}}).catch(()=>{})}
+// A phone shared in a family or an office remembers the last sign-up. Before sending, the spec screen shows whose
+// details the spec goes with, and "not you?" forgets them on this phone and asks for a new sign-up (privacy item 3).
+function notMe(){dropTicket();S.name='';S.phone='';stash();S.back='checkout';go('join')}
 function reJoin(back){dropTicket();S.back=back;toast('רגע, צריך לאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join')} // a 401 that slipped past the check
 // One sign-up screen wherever it comes from, always with a way back to where the customer was. Nothing they chose is lost.
 function joinBack(){const b=S.back;S.back=null;S.verify=null;go(b==='chat'||b==='analyze'?'guests':b&&V[b]?b:'photo')}
@@ -1188,6 +1192,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.d
  <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה ליד המשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <h3 class="lbl" id="inc-no"><span>מה לא כלול</span></h3>
  <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. אפשר להוסיף צוות סידור במסך הקודם.</span></li>'}<li>${heAnd(missing)}</li></ul>
+ ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi> ובמייל <bdi dir="ltr">${esc(S.user)}</bdi>. <button class="lnk" onclick="notMe()">לא אתם?</button></p>`:''}
  <p class="err" id="cerr" role="alert"></p>
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר. כפוף לאישור זמינות.</p>
  <div class="bar"><div class="swipe" id="swipe"><span class="lab">החליקו כדי לשלוח לנציג</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
