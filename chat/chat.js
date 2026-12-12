@@ -58,6 +58,8 @@ const MOST_SAT='הבנתי שרוב האורחים יושבים, אז נכין �
 const mostSat=()=>/רוב(?:ם| האורחים| האנשים| המוזמנים)? יושבים/.test(CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . '));
 const MOST_STOOD='הבנתי שרוב האורחים עומדים.'; // "רובם יעמדו" at a team evening is not a reception, so it is not called one (UX round 26)
 const saidRecep=()=>/קבלת פנים|קוקטייל|cocktail|reception/i.test(CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . '));
+// a seating answer typed in the customer's own words is said back, so a wrong reading shows at once (UX round 27); a tapped answer needs no echo
+function seatEcho(v,i){const q=CH.qs[i];if(!q||(q[1]||[]).includes(v))return;const s=seatingOf(v);if(!s)return;const say=s==='full'?(/רוב/.test(v)?MOST_SAT:SAID.seating.full[1]):s==='mixed'?SAID.seating.mixed[1]:/קבלת פנים|קוקטייל|cocktail|reception/i.test(v)||saidRecep()?SAID.seating.standing[1]:MOST_STOOD;CH.reply[i]=[say,CH.reply[i]].filter(Boolean).join(' ')}
 // "חינה באולם קטן" with a photo read as outdoors: the chat asks the place, naming both, instead of telling the customer the opposite of what they wrote (UX round 15)
 const placeClash=t=>{const said=lastOf(settingOf,t),seen=CH.seen==='sample'?'outdoor':CH.seen;return (said==='indoor'&&seen==='outdoor')||(said==='outdoor'&&seen==='indoor')};
 function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=saidSoFar();
@@ -161,6 +163,7 @@ const OTHERQ=[0,'השאלה שלכם תגיע לנציג עם המפרט, והו
 const NOIDEA=/^(?:אני\s+)?(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|יודע|יודעים)|אין\s+לי\s+מושג|לא\s+משנה|don'?t\s+know|not\s+sure|no\s+idea)/i;
 const PICKFOR='תבחרו בשבילנו',CHOOSE=/תבחרו\s+(?:אתם|בשבילנו|בשבילי|לנו|לי)|תבחר\s+(?:אתה|בשבילנו|בשבילי)|מה\s+ש(?:תמליצו|אתם\s+ממליצים|תמליץ|אתה\s+ממליץ)|תפתיעו|תפתיע\s+אותי|you\s+(?:choose|pick|decide)|surprise\s+(?:me|us)/i; // "you choose" at the style question: we pick, and the question is not asked again
 const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\d|[.\/]\d|\s*\+?\s*(?:איש|אורחים|אנשים|ילדים|משתתפים|מוזמנים|guests|people))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question ("יום הולדת 03/01/2027" is a date, not an age)
+const PICKSAY='אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע. אפשר להחליף אותו בשלב הבא.'; // the list then names the style we picked, so the chat says we pick one (UX round 27)
 const choseStyle=()=>{const a=ansOf('style');return!!a&&!styleKeyOf(a)&&(NOIDEA.test(a)||CHOOSE.test(a))}; // the customer left the style to us, so their words are not a style name
 const SKIPW=/^(?:דלג|תדלג|לדלג|skip|next|הבא|לא רלוונטי|לא חשוב)[.!]*$|די כבר|אין לי זמן|נמאס|מספיק עם|enough|stop asking/i; // skip or impatience: the answer stands and the chat goes on kindly
 const NOWISH=/^[\s,.!]*(?:(?:(?:לא צריך|לא צריכים)(?:\s+(?:כלום|שום דבר|יותר|עוד))?(?:\s+(?:מעבר|נוסף))?|(?:כלום|שום דבר)(?:\s+(?:מעבר|נוסף))?|nothing (?:else|more)|no more|לא|זהו|זה הכל|זה הכול|אין לי מושג|לא יודע(?:ת)?|לא יודעים|no idea|זה מספיק|אין|אין עוד|אין צורך|הכל טוב|הכול טוב|הכל בסדר|הכול בסדר|תודה|רבה|בינתיים|כרגע|לעכשיו|for now|no|nope|nothing|that'?s (?:it|all)|thanks?|thank you|all good)[\s,.!]*)+$/i,noWish=a=>!a||a===NOSKIP||NOWISH.test(a)||!/[\p{L}\p{N}]/u.test(a); // "לא, זהו", "תודה רבה!" or "לא צריך כלום מעבר" at the wish question asks for nothing
@@ -169,7 +172,7 @@ const whenSeason=t=>seasonOf(t)||((holidayOf(t)||{}).season||''); // "בחנוכ
 const VAL={kind:kindOf,holiday:holidayOf,when:t=>whenSeason(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatingOf,style:styleKeyOf}; // what answers each fixed question
 function sideTurn(v,q){ // true when the chat answers and asks the same question again
   if(!q||!VAL[q[2]])return false;let ask=askOf(v);const blank=!/[\p{L}\p{N}]/u.test(v),idk=!ask&&!blank&&(NOIDEA.test(v)||(!VAL[q[2]](v)&&/(?:^|[\s,.])(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|קבענו|יודעים|סגרנו))/.test(v))),n0=CH.a.length; // "בקיץ או בחורף, עוד לא יודעים": the same as "don't know"
-  if(q[2]==='style'&&!ask&&!blank&&(idk||CHOOSE.test(v))&&!styleKeyOf(v)){CH.reply[n0]='אין בעיה. נתחיל משולחן וכיסא שמתאימים לרוב האירועים, ואפשר להחליף אותם בשלב הבא.';return false} // like a skip: the default table and chair, no lounge
+  if(q[2]==='style'&&!ask&&!blank&&(idk||CHOOSE.test(v))&&!styleKeyOf(v)){CH.reply[n0]=PICKSAY;return false} // like a skip: we pick the table and chair (and the style, which the list then names)
   if(!ask&&!blank&&!idk&&!VAL[q[2]](v)){const fx=fixSay(v,n0),g=guestsIn(v); // "בעצם זה בפנים" or "בעצם יגיעו 60" at another question: taken and said back, and that question is asked again
    if(fx||(g>=MING&&g!==S.guests)){const re=CH.re[q[2]]||0;if(re>=2)return false;CH.re[q[2]]=re+1;CH.qs.splice(n0,0,[q[0],q[1],'side']);CH.fixed++;CH.a.push(v.slice(0,300));if(fx)CH.reply[n0]=fx;guestsNow(v,n0);nextQ();return true}}if(!ask&&!blank&&!idk&&/[?？]\s*$/.test(v)&&!VAL[q[2]](v))ask=OTHERQ;
   if(!ask&&!blank&&!idk&&!VAL[q[2]](v)){if(SKIPW.test(v)){const left=CH.qs.length-n0-1;CH.reply[n0]=left>1?'אין בעיה, נמשיך. עוד כמה שאלות קצרות ונגיע למפרט.':left===1?'אין בעיה, נמשיך. נשארה עוד שאלה אחת.':'אין בעיה.';return false}
@@ -182,7 +185,7 @@ function sideTurn(v,q){ // true when the chat answers and asks the same question
 async function answer(v){
   if(CH.ai)return answerAI(v);
   v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1)}
-  const just=QS[CH.a.length-1][2];seatSkip();
+  const just=QS[CH.a.length-1][2];if(just==='seating')seatEcho(v,CH.a.length-1);seatSkip();
   if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`${!S.photo&&S.sample?'המקום לדוגמה':'המקום שצילמתם'} נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,...(/עגול|round/i.test(CH.a.join(' '))?[]:[LAY.long]),'להשאיר שולחנות רגילים'],'lay'])}
   autoFill();seatSkip();if(QS[CH.a.length]===Q.wish)QS[CH.a.length]=wishQ();if(CH.a.length<QS.length)return nextQ();
   const lay=ansOf('lay');S.note=noWish(ansOf('wish'))?'':ansOf('wish');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;

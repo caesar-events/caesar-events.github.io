@@ -124,6 +124,19 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(let i=0;i<8&&f7.ctx.CH.qs[f7.ctx.CH.a.length]&&f7.ctx.CH.qs[f7.ctx.CH.a.length][2]!=='style';i++){const q=f7.ctx.CH.qs[f7.ctx.CH.a.length];await f7.ctx.answer(q[1][q[1].length-1]);await idle(f7)}
   assert.ok(Object.values(f7.ctx.CH.auto||{}).some(t=>/קבלת פנים/.test(t)),'"קבלת פנים" keeps its line: '+Object.values(f7.ctx.CH.auto||{}).join(' | '));}
  ok('"most guests stand" up front is confirmed in their words');
+ // 4d. UX round 27: a seating answer typed in the customer's words is said back ("הילדים יושבים, המבוגרים רובם עומדים" is mixed); a tapped answer is not
+ {const f8=run('?live=1&chat=script',b=>null);f8.ctx.S.guests=40;f8.ctx.openChat();await idle(f8);
+  await f8.ctx.answer('יום הולדת 6 לבת שלנו, 25 ילדים ו-15 מבוגרים, בבוקר באביב, בחוץ');await idle(f8);
+  const nx=()=>f8.ctx.CH.qs[f8.ctx.CH.a.length];for(let i=0;i<8&&nx()&&nx()[2]!=='seating';i++){await f8.ctx.answer(nx()[2]==='food'?'מזנון':nx()[1][nx()[1].length-1]);await idle(f8)}
+  assert.equal((nx()||[])[2],'seating','the seating question is asked');const si=f8.ctx.CH.a.length;
+  await f8.ctx.answer('הילדים יושבים בשולחן משלהם, המבוגרים רובם עומדים');await idle(f8);
+  assert.equal(f8.ctx.CH.reply[si],'הבנתי שחלק מהאורחים יושבים וחלק עומדים.','the typed seating answer is said back as mixed');
+  const f9=run('?live=1&chat=script',b=>null);f9.ctx.S.guests=40;f9.ctx.openChat();await idle(f9);
+  await f9.ctx.answer('יום הולדת 6 לבת שלנו, בבוקר באביב, בחוץ');await idle(f9);
+  const ny=()=>f9.ctx.CH.qs[f9.ctx.CH.a.length];for(let i=0;i<8&&ny()&&ny()[2]!=='seating';i++){await f9.ctx.answer(ny()[2]==='food'?'מזנון':ny()[1][ny()[1].length-1]);await idle(f9)}
+  const sj=f9.ctx.CH.a.length;await f9.ctx.answer(ny()[1][0]);await idle(f9);
+  assert.ok(!f9.ctx.CH.reply||!f9.ctx.CH.reply[sj],'a tapped seating answer gets no echo');}
+ ok('a typed seating answer is said back, a tapped one is not');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
@@ -336,7 +349,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   ok('company styles: business first, engine and spec');}
  // 6i. UX round 4: a reception that is mostly standing, seating said in earlier words, a typed date, and an answer for each part of the customer's request
  {const so=vm.runInContext('seatingOf',c.ctx);
-  for(const [t,want] of [['קבלת פנים, חלק גדול עומדים','standing'],['קוקטייל, רובם עומדים','standing'],['חלק יושבים וחלק עומדים','mixed'],['שילוב ישיבה ועמידה','mixed'],['רק עמידה','standing']])assert.equal(so(t),want,'seatingOf('+t+')');
+  for(const [t,want] of [['הילדים יושבים בשולחן משלהם, המבוגרים רובם עומדים','mixed'],['המבוגרים עומדים והילדים ישבו על פופים','mixed'],['קבלת פנים, חלק גדול עומדים','standing'],['קוקטייל, רובם עומדים','standing'],['חלק יושבים וחלק עומדים','mixed'],['שילוב ישיבה ועמידה','mixed'],['רק עמידה','standing']])assert.equal(so(t),want,'seatingOf('+t+')');
   assert.ok(vm.runInContext('Q.seating[1]',c.ctx).includes('קבלת פנים, חלק גדול עומדים'),'the reception chip');
   assert.equal(vm.runInContext('settingOf',c.ctx)('קבלת פנים בערב'),'','"קבלת פנים" says nothing about inside or outside');
   // the fixed script: "קוקטייל" in the first sentence answers the seating question
@@ -568,7 +581,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   h=await go('בר מצווה',{style:'בוהו שיק'});{const x=h.ctx.S.pick.x;assert.ok(x.sofa&&x.arm&&x.coffee,'a style the customer picked keeps its lounge: '+Object.keys(x).join(','))}
   for(const st of ['לא יודע, תבחרו אתם','תבחרו בשבילנו','מה שתמליצו']){h=await go('בר מצווה',{style:st});const v=h.els.chat.innerHTML;
    assert.equal(v.split('איזה סגנון אתם רוצים?').length-1,1,'"'+st+'" at style: the style question is not asked twice');
-   assert.ok(v.includes('אין בעיה. נתחיל משולחן וכיסא שמתאימים לרוב האירועים'),'"'+st+'" gets the "we choose" reply');assert.ok(!v.includes('בחרו את מה שהכי קרוב'),'and the choice is not sent back to the customer');
+   assert.ok(v.includes('אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע'),'"'+st+'" gets the "we choose" reply');assert.ok(!v.includes('בחרו את מה שהכי קרוב'),'and the choice is not sent back to the customer');
    const x=h.ctx.S.pick.x;assert.ok(!x.sofa&&!x.arm&&!x.coffee,'"'+st+'" adds no lounge corner: '+Object.keys(x).join(','));assert.ok(h.ctx.S.pick.chair&&h.ctx.S.pick.table,'a default chair and table');assert.notEqual(h.ctx.S.style,st,'the words are not shown as a style name')}
   h=await go('בר מצווה',{style:'לא יודע, אולי בוהו'});assert.ok(h.ctx.S.pick.x.sofa,'"don\'t know, maybe boho" still picks boho');
   for(const [w,se] of [['בחנוכה','winter'],['בפסח בצהריים','mid']]){h=await go('יום הולדת',{when:w});assert.equal(h.ctx.S.event.season,se,'"'+w+'" at the when question tells the season');assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"'+w+'" is understood')}
