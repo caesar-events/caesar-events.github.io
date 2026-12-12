@@ -32,7 +32,7 @@ export type Spec = {
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
   details?: Details;                                    // what the chat learned: when, where, how the food is served, how guests sit
   plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
-  app?: { big?: number; nofit?: string[]; tight?: string[] }; // what the phone noticed, as catalog names (lines.ts cleanAppNotes); rep only
+  app?: { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean }; // what the phone noticed, as catalog names (lines.ts cleanAppNotes); rep only
   test?: boolean;                                       // sent from the test server: marked in every subject, the rep email and the CRM payload
   repeat?: Repeat;                                      // this customer (same email or phone) sent specs before: the newest one before this
   downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
@@ -126,8 +126,11 @@ export const APP_WORDS = "מה האפליקציה שמה לב אליו:";
 export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   const a = s.app || {}, out: string[] = [];
   if (a.big) out.push(`באירוע יגיעו בערך ${a.big} אורחים. המפרט נבנה ל-${s.guests} אורחים, נציג ישלים את השאר.`);
-  if (a.nofit?.length) out.push(`לפי הצילום של המקום לא נשאר מקום ל: ${a.nofit.join(", ")}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
-  if (a.tight?.length) out.push(`לפי הצילום ייתכן שאין מקום ל: ${a.tight.join(", ")}, כדאי לברר עם הלקוח.`);
+  // no photo: the app read its sample place, so the rep reads that, not "the photo"
+  const by = a.sample ? "לפי המקום לדוגמה" : "לפי הצילום של המקום";
+  if (a.sample && (a.nofit?.length || a.tight?.length)) out.push("הלקוח לא צילם את המקום שלו, והאפליקציה בדקה את הריהוט במקום לדוגמה.");
+  if (a.nofit?.length) out.push(`${by} לא נשאר מקום ל: ${a.nofit.join(", ")}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
+  if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי הצילום"} ייתכן שאין מקום ל: ${a.tight.join(", ")}, כדאי לברר עם הלקוח.`);
   return out;
 }
 export function checkPlanPng(raw: unknown): string {
@@ -211,10 +214,11 @@ function customerLines(lines: Line[]): Line[] {
 
 // the same words as the app's spec screen (spec/spec.js ROOM_NOTE)
 export const ROOM_NOTE = "לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.";
+export const ROOM_NOTE_SAMPLE = "לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם."; // no photo: the sample place was read (spec/spec.js ROOM_NOTE_SAMPLE)
 const ROW = "padding:8px 0;border-bottom:1px solid #E6E2DB;vertical-align:top";
 const TAG = "display:inline-block;white-space:nowrap;font-size:11px;line-height:16px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px"; // a tag never breaks across two lines on a phone
-function itemRows(lines: Line[], forRep: boolean) {
-  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${ROOM_NOTE}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyText(l))}</td></tr>`).join("");
+function itemRows(lines: Line[], forRep: boolean, sample = false) {
+  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyText(l))}</td></tr>`).join("");
 }
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the
@@ -273,7 +277,7 @@ export function customerEmail(s: Spec, picture: string) {
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
 ${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד ומצורפת גם כקובץ. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">הציוד, ולמה הוא ברשימה</h2>
-${table(itemRows(customerLines(s.lines), false))}
+${table(itemRows(customerLines(s.lines), false, !!s.app?.sample))}
 ${removedHtml(s, "מה שהורדנו לבקשתכם")}
 ${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px">${esc(s.note)}</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">פרטי האירוע</h2>

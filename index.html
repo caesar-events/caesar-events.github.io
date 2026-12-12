@@ -1267,7 +1267,7 @@ function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));
 const fitIds=ids=>(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>S.pick.x&&S.pick.x[k]===true&&!fits(k)&&!ids.includes(k)):[];
 // a piece in the spec (the engine added it for the guests) with no floor for it in the customer's photo: it stays in the list, and the rep checks with the customer
 const roomIds=ids=>(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>ids.includes(k)&&!fits(k)):[];
-const appNotes=ids=>{const a={big:S.big||undefined,nofit:fitIds(ids),tight:roomIds(ids)};if(!a.nofit.length)delete a.nofit;if(!a.tight.length)delete a.tight;return a.big||a.nofit||a.tight?a:undefined};
+const appNotes=ids=>{const a={big:S.big||undefined,nofit:fitIds(ids),tight:roomIds(ids)};if(!a.nofit.length)delete a.nofit;if(!a.tight.length)delete a.tight;if(!S.photo&&S.sample)a.sample=true;return a.big||a.nofit||a.tight?a:undefined}; // sample: no photo, the notes are about the sample place
 function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.guests;$('g2n').textContent=S.guests;$('g2m').disabled=S.guests<=MING;$('g2p').disabled=S.guests>=cap();const b=$('g2big');if(b){b.hidden=S.guests<MAXG;if(!S.big){b.classList.remove('on');b.textContent='יותר מ-100 אורחים?'}}}} // + stops at the top like on the guests screen, and at 100 the sheet offers "more than 100" too (UX round 9)
 // The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live.
 const PRIVACY_DRAFT=true;
@@ -1401,7 +1401,7 @@ function specNow(o){
   const base={no:o&&o.no||'',dateText:o&&o.dateText||(/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date.split('-').reverse().map(Number).join('.'):''), // the date the chat or the order screen filled, before the order is sent too
     address:o&&o.addr||S.addr.trim(),areaName:AREAS[S.area]?AREAS[S.area][0]:'',guests:S.guests,
     eventType:S.event&&S.event.kind_name||'',date:S.date||'',time:S.event&&S.event.time||'',style:S.style||'',note:(S.note||'').trim(),picture:VZ.img&&vizShown()?VZ.img:'',...eventFacts(S.event)};
-  if(eng)return{...base,engine:true,...C.fromEngine(eng,{...ctx,tight:roomIds((eng.lines||[]).map(l=>l.id)),picked:[S.pick.table,S.pick.chair].concat(S.add.cloth?['cloth']:[])})}; // tight: pieces the engine listed with no floor in the photo; the customer reads that the rep checks them (CaesarSpec.ROOM_NOTE)
+  if(eng)return{...base,engine:true,...C.fromEngine(eng,{...ctx,tight:roomIds((eng.lines||[]).map(l=>l.id)),sample:!S.photo&&S.sample,picked:[S.pick.table,S.pick.chair].concat(S.add.cloth?['cloth']:[])})}; // tight: pieces the engine listed with no floor in the photo; the customer reads that the rep checks them (CaesarSpec.ROOM_NOTE)
   return{...base,lines:C?C.annotate(lines(),ctx):lines()};
 }
 // what the spec holds beyond what the result screen shows (buffets, bins, a reception table: the engine adds them by event kind)

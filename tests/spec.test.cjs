@@ -54,5 +54,10 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   const doc = S.documentHTML(sp);
   assert.strictEqual(doc.split(S.ROOM_NOTE).length - 1, 1);
   assert.ok(!S.documentHTML(S.fromEngine(out, { guests: 50 })).includes(S.ROOM_NOTE), 'no tight, no line');
+  // no photo, the sample place was read: the note names the sample place (UX round 19)
+  const ss = S.fromEngine(out, { guests: 50, tight: ['lounge'], sample: true }), sl = ss.lines.find((l) => l.id === 'lounge');
+  assert.strictEqual(sl.room, 'sample');
+  assert.ok(S.rowHTML(sl, '').includes(S.ROOM_NOTE_SAMPLE) && !S.rowHTML(sl, '').includes(S.ROOM_NOTE));
+  assert.ok(S.documentHTML(ss).includes(S.ROOM_NOTE_SAMPLE) && !S.documentHTML(ss).includes('שצילמתם'));
 }
 console.log('spec.js ok');
