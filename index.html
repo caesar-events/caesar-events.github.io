@@ -505,6 +505,11 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .vwait{position:absolute;inset:0;z-index:3200;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;padding:20px;background:rgba(16,16,20,.58);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff}.vwait b{font-size:17px}.vwait small{font-size:13px;opacity:.85}
 .vwait i{display:block;width:150px;height:4px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden;position:relative;margin-bottom:10px}.vwait i::after{content:"";position:absolute;inset:0;background:#E0C39C;transform-origin:100% 50%;transform:scaleX(.03);animation:vfill 26s cubic-bezier(.25,.5,.4,1) var(--d,0s) forwards}@keyframes vfill{to{transform:scaleX(.95)}}
 @media(prefers-reduced-motion:reduce){.vwait i::after{animation:none;transform:scaleX(.5)}}
+/* viz-view: loading */
+.vwait .vst{font-size:13px;font-weight:600;min-height:1.45em;line-height:1.45}
+.vwait .vst.nx{animation:vstin .4s ease-out}@keyframes vstin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.vwait .vst.nx{animation:none}}
+/* /viz-view: loading */
 .advc{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:0;background:var(--paper);color:var(--ink);border-radius:20px;padding:12px 14px;margin:0 0 12px;box-shadow:0 1px 0 var(--line)}.advc .t{flex:1;min-width:0;line-height:1.3}.advc b{display:block;font-size:15.5px}.advc small{color:var(--mute);font-size:13.5px}.advc>svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.advc:active{transform:scale(.99)}
 .alt{display:flex;gap:8px;margin-top:12px}.alt .lnk{flex:1;min-height:50px;display:grid;place-items:center;padding:0 12px;background:var(--paper);color:var(--ink);border-radius:99px;text-decoration:none;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--line)}
 .full .cb{font-size:15.5px;line-height:1.4;padding:10px 14px;border-radius:18px;border-start-start-radius:6px}.full .cb.me{border-start-start-radius:18px;border-start-end-radius:6px}.full .chat{gap:8px}
@@ -1153,7 +1158,8 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
     const done=has&&cur&&!VZ.busy,was=S.photo?'הצילום שלכם':'תמונה לדוגמה'; // the sample photo is not theirs
     const cmpUI=done?`<img class="vph" src="${S.photo||'assets/venue.jpg'}" alt="${was}"><div class="vcmp" role="group" aria-label="השוואה"><button aria-pressed="${!!CMP}" onclick="cmp(1)">${was}</button><button aria-pressed="${!CMP}" onclick="cmp(0)">ההדמיה</button></div>`:''; // two states, not a slider: the picture's frame and camera can differ from the photo
     const panoB=done&&panoOk()?'<button class="vpano" onclick="pano()"'+(PN.busy?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v3m0 12v3"/><path d="M17 15.5l2 .8-.9 1.9"/></svg><span><b>מבט מסביב 360°</b><small>עדיין בניסוי. נספר כהדמיה אחת מתוך ההדמיות של היום</small></span></button>':'';
-    const wait=VZ.busy?`<div class="vwait" role="status"><div class="vwc"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><small>${slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי':'בדרך כלל עד חצי דקה, באירוע גדול קצת יותר'}. אפשר להמשיך לשליחה בינתיים</small></div></div>`:'';
+    if(VZ.busy)vstepRun();
+    const wait=VZ.busy?`<div class="vwait" role="status"><div class="vwc"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><span class="vst" aria-hidden="true">${vstep()}</span><small>${slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי':'בדרך כלל עד חצי דקה, באירוע גדול קצת יותר'}. אפשר להמשיך לשליחה בינתיים</small></div></div>`:'';
     const act=VZ.busy?(seatPlan()?'<div class="vact"><button class="vb alt" onclick="planOpen()">תרשים הושבה בינתיים</button></div>':''):has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור תמונה</button><button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>הדמיה נוספת</button></div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?'לעדכן את ההדמיה':'צור הדמיה לאירוע'}</button></div>`;
     const zoomB='<button class="vzm" onclick="vizOpen()" aria-label="להגדלה במסך מלא"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg>הגדלה</button>'; // viz: full screen with zoom
     const lim=VZ.code===429,bad=!VZ.busy&&!!VZ.err; // the daily limit can't be retried today, so its way forward is sending without a picture
@@ -1455,6 +1461,13 @@ function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='func
 // On the spec page, full screen when the picture did not come, and as a PNG that goes with the spec to the rep.
 function seatPlan(){const C=window.CaesarSeatPlan,eo=C&&engineOut();if(!eo)return null;
   try{return C.svg(eo,{layout:S.layout||(S.event&&S.event.layout)||'',round:/round|louis-1/.test(S.pick.table||''),guests:S.guests,nameOf:l=>{const k=(window.CaesarSpec&&CaesarSpec.SAME_AS_SCREEN||{})[l.id]||l.id;return P[k]?nameOf(k):l.name||l.id}})}catch(e){return null}}
+// viz: while the picture is made, one line under "מכינים את ההדמיה" says what that stage is about, moving on with the time.
+// The server sends no progress, so the line follows the clock: it never says done, and it stays on the last stage for a slow picture.
+// aria-hidden: the box is a status for screen readers already, and a line that changes every few seconds would keep talking.
+const VSTEPS=[[0,'קוראים את הצילום של המקום'],[5,'מציבים שולחנות וכיסאות'],[12,'מוסיפים את הציוד מהרשימה'],[20,'מלטשים את התמונה']];
+let VST=0;
+function vstep(){const s=(Date.now()-(VZ.t0||Date.now()))/1000;let t=VSTEPS[0][1];for(const[a,w]of VSTEPS)if(s>=a)t=w;return t}
+function vstepRun(){if(VST)return;VST=setInterval(()=>{const e=document.querySelector('.vwait .vst');if(!VZ.busy||!e){clearInterval(VST);VST=0;return}const t=vstep();if(e.textContent!==t){e.textContent=t;e.classList.remove('nx');void e.offsetWidth;e.classList.add('nx')}},1000)} // one timer; it stops by itself when the picture comes or the screen changes, and the next render starts it again
 function planOpen(){const sp=seatPlan();if(!sp)return;let o=$('planv');if(o)o.remove();o=document.createElement('div');o.id='planv';o.setAttribute('role','dialog');o.setAttribute('aria-label','תרשים הושבה');
   o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="pv">'+sp.svg+'</div>';o.onclick=e=>{if(e.target===o||e.target.closest('.px'))o.remove()};document.body.appendChild(o)}
 // the diagram as a PNG (base64, no prefix), about 1200 pixels wide; undefined when the phone cannot draw it
