@@ -1243,7 +1243,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.d
  <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה ליד המשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <h3 class="lbl" id="inc-no"><span>מה לא כלול</span></h3>
  <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. אפשר להוסיף צוות סידור במסך הקודם.</span></li>'}<li>${heAnd(missing)}</li></ul>
- ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi> ובמייל <bdi dir="ltr">${esc(S.user)}</bdi>. <button class="lnk" onclick="notMe()">לא אתם?</button></p>`:''}
+ ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi> ובמייל <bdi dir="ltr">${esc(S.user)}</bdi>. <button class="lnk" onclick="notMe()">לא אתם? החלפת פרטים</button></p>`:''}
  <p class="err" id="cerr" role="alert"></p>
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר. כפוף לאישור זמינות.</p>
  <div class="bar"><div class="swipe" id="swipe"><span class="lab">החליקו כדי לשלוח לנציג</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
