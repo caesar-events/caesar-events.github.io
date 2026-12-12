@@ -153,7 +153,7 @@ async function answer(v){
   if(CH.ai)return answerAI(v);
   v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind')askHoliday(v);
   const just=QS[CH.a.length-1][2];seatSkip();
-  if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`המקום שצילמתם נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,LAY.long,'להשאיר שולחנות רגילים'],'lay'])}
+  if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`המקום שצילמתם נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,...(/עגול|round/i.test(CH.a.join(' '))?[]:[LAY.long]),'להשאיר שולחנות רגילים'],'lay'])}
   autoFill();seatSkip();if(CH.a.length<QS.length)return nextQ();
   const lay=ansOf('lay');S.note=noWish(ansOf('wish'))?'':ansOf('wish');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
   // the server answers only a signed-up customer (401 otherwise), so the demo and a visitor without a ticket use the rules here and send nothing
@@ -212,7 +212,8 @@ function finishChat(d){
   S.note=[wq?Q+S.note:S.note,...(CH.side||[]).map(s=>Q+s)].map(s=>String(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).reduce((a,s)=>a?a+(/[.?!？]$/.test(a)?' ':'. ')+s:s,'').slice(0,300); // a price or delivery question asked during the chat reaches the representative with the order
   const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true;
   const wl=wishedOf(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . ')).filter(e=>EXTRAS.includes(e));for(const e of wl)if(e!=='bar')x[e]=true; // "פופים לילדים": what the customer asked for in words is in the pick, also when the rules or the AI left it out // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
-  S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';S.clothMine=false;S.xMine={};
+  S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';if(S.layout==='long'&&P[d.table].q==='round')S.layout=''; // round tables can't be joined end to end: regular rows
+ S.clothMine=false;S.xMine={};
   S.xWish=wl.filter(e=>x[e]).reduce((o,e)=>(o[e]=true,o),{}); // only the customer's own words, not a tapped option; the page sends it to the engine as 'asked' (contract 1.4)
  S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||ansOf('style')||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;

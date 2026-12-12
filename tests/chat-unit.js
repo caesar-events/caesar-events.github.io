@@ -528,6 +528,14 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(W.foodOf('רק עוגה וקינוחים'),'light');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');
   assert.equal(W.seatingOf('רובם יושבים'),'full');assert.equal(W.seatingOf('רוב האורחים יושבים, חלק עומדים'),'mixed');
   assert.equal(W.kindOf('חינא').id,'henna');assert.equal(W.dateIn('שולחן 2.2 מטר'),'','"2.2 מטר" is still no date');}
+  {const lay=async first=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];Object.assign(h.ctx.S,{guests:40,capG:10,capFor:null,photo:null});h.ctx.openChat();await idle(h);
+    await h.ctx.answer(first);await idle(h);for(let i=0;i<16&&next()&&next()[2]!=='lay';i++){await h.ctx.answer(next()[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):next()[1][0]);await idle(h)}return next()};
+   const LONG=vm.runInContext('LAY.long',run('?live=1&chat=script',()=>null).ctx);
+   let q=await lay('יום הולדת');assert.ok(q&&q[2]==='lay'&&[...q[1]].includes(LONG),'a small place offers one long table');
+   q=await lay('חתונה, עם שולחנות עגולים');assert.ok(q&&q[2]==='lay'&&![...q[1]].includes(LONG),'after "שולחנות עגולים" the long table is not offered: '+(q&&[...q[1]].join(' / ')))}
+  {const c=run('?live=1&chatfn=advise-next',b=>b.finish||b.chat?{done:true,chair:'ch-nap',table:'tb-round',extras:[],cloth:true,layout:'long',style:'קלאסי',wish:'',profile:{kind:'wedding',seating:'full'},reason:'r'}:null);
+   c.ctx.S.guests=50;c.ctx.openChat();await idle(c);for(let i=0;i<12&&!c.ctx.CH.fin&&c.ctx.CH.qs[c.ctx.CH.a.length];i++){const q=c.ctx.CH.qs[c.ctx.CH.a.length];await c.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',c.ctx):q[1][0]);await idle(c)}
+   assert.equal(c.ctx.S.pick.table,'tb-round');assert.equal(c.ctx.S.layout,'','round tables are not joined into one long table, even when the AI says "long"');assert.equal(c.ctx.S.event.layout,'rows')}
   h=await go('חינה',{place:'דלג'});assert.ok(h.els.chat.innerHTML.includes('עוד כמה שאלות קצרות'),'several questions left');
   const hs=run('?live=1&chat=script',()=>null),C=()=>hs.ctx.CH,nx=()=>C().qs[C().a.length];hs.ctx.S.guests=30;hs.ctx.openChat();await idle(hs);await hs.ctx.answer('חינה');await idle(hs);
   for(let i=0;i<16&&nx()&&C().qs.length-C().a.length>2;i++){await hs.ctx.answer(nx()[1][0]);await idle(hs)}
