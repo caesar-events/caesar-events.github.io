@@ -587,3 +587,14 @@ div.itm:active{opacity:1;transform:none}
 .vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
 [aria-busy="true"]:disabled{opacity:1}
 @media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
+
+/* ── Viz list line on the type scale (round 37, after #229) ─────────────
+   "מה בתמונה: N פריטים" under the picture: scale size and weight, the arrow
+   in gold so the line reads as a way forward, and the same press feedback
+   as the other text links. */
+.vlist{font-size:var(--t-sm);font-weight:var(--w-med);color:var(--c-mute)}
+.vlist b{color:var(--c-ink);font-weight:var(--w-semi)}
+.vlist svg{color:var(--c-gold-deep);transition:transform .15s ease-out}
+.vlist:active{color:var(--c-ink)}
+.vlist:active svg{transform:translateX(-3px)}
+@media(prefers-reduced-motion:reduce){.vlist svg{transition:none}.vlist:active svg{transform:none}}
