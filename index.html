@@ -1138,7 +1138,7 @@ function vizClose(){const o=$('vzv');if(!o)return;o.remove();if(VV.rs)removeEven
 function vizOpen(){
   if(!VZ.img||VZ.busy||$('vzv'))return;
   const ph=!!CMP,o=document.createElement('div');o.id='vzv';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',ph?'הצילום במסך מלא':'ההדמיה במסך מלא');
-  o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="zs"><img alt=""></div><p class="pn">הקישו פעמיים או הרחיקו שתי אצבעות כדי להגדיל</p>';
+  o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="zs" tabindex="0"><img alt=""></div><p class="pn">הקישו פעמיים או הרחיקו שתי אצבעות כדי להגדיל</p>';
   document.body.appendChild(o);
   const sc=o.querySelector('.zs'),im=sc.querySelector('img'),x=o.querySelector('.px');VV.z=1;VV.p=null;VV.last=0;
   const zoom=(z,cx,cy)=>{ // cx,cy: the point in the frame that stays under the finger
@@ -1149,7 +1149,7 @@ function vizOpen(){
   const fit=()=>{const r=sc.getBoundingClientRect(),k=(im.naturalWidth/im.naturalHeight)||1.5;VV.base=Math.max(1,Math.min(r.width,r.height*k));zoom(VV.z)};
   im.onload=fit;VV.rs=fit;addEventListener('resize',fit);
   x.onclick=vizClose;
-  o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();vizClose()}else if(e.key==='Tab'){e.preventDefault();x.focus()}else if(e.key==='+'||e.key==='=')zoom(VV.z*1.5);else if(e.key==='-')zoom(VV.z/1.5)};
+  o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();vizClose()}else if(e.key==='Tab'){e.preventDefault();(document.activeElement===x?sc:x).focus()}else if(e.key==='+'||e.key==='=')zoom(VV.z*1.5);else if(e.key==='-')zoom(VV.z/1.5)};
   sc.onclick=e=>{const t=Date.now(),r=sc.getBoundingClientRect();if(t-VV.last<320){VV.last=0;zoom(VV.z>1?1:2.5,e.clientX-r.left,e.clientY-r.top)}else VV.last=t}; // two taps in a row: in, then back out
   sc.addEventListener('touchstart',e=>{if(e.touches.length===2){const[a,b]=e.touches;VV.p={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,z:VV.z}}},{passive:true});
   sc.addEventListener('touchmove',e=>{if(e.touches.length!==2||!VV.p)return;e.preventDefault();const[a,b]=e.touches,r=sc.getBoundingClientRect();
