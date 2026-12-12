@@ -30,7 +30,8 @@ export function cleanTrack(f: Record<string, unknown>, today: string): Record<st
   if ("callback_on" in f) {
     const v = f.callback_on === null ? "" : String(f.callback_on);
     if (v) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || new Date(v + "T12:00:00Z").toISOString().slice(0, 10) !== v) return "callback_on";
+      const ms = Date.parse(v + "T12:00:00Z");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== v) return "callback_on";
       const gap = dayNo(v) - dayNo(today);
       if (gap < -1 || gap > 366) return "callback_on";
     }
