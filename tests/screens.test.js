@@ -54,12 +54,13 @@ t('the step never goes back while the customer answers the questions', () => {
 // ---- the result screen's picture (shot('toggle') with a picture engine connected) ------------------------------
 const shotSrc = cut('function shot(mode){', '\n// Find where the floor ends');
 const baseImgSrc = line(/const baseImg=\(\)=>.*;\n/), panoOkSrc = line(/function panoOk\(\)\{.*\n/);
+const vstepSrc = line(/const VSLOW=.*\n/) + line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/);
 function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
   const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
   const f = new Function('env', esc + NI + 'const ANN=new Set();' + noticeSrc +
-    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"";' +
-    baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
+    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
+    vstepSrc + baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
   const h = f(env); return { h, env };
 }
 const has = (h, s) => h.includes(s), btn = (h, label) => new RegExp('<button[^>]*>(?:<svg[\\s\\S]*?</svg>)?' + label + '</button>').test(h);
@@ -71,19 +72,24 @@ t('before a picture: the photo waits in the picture frame with one button to mak
   assert.ok(btn(h, 'צור הדמיה לאירוע')); assert.ok(!has(h, 'vcmp') && !has(h, 'vpano') && !has(h, 'vwait'), 'no compare, no 360, no wait');
   assert.ok(has(result({ S: { photo: 'blob:me' } }).h, '<img src="blob:me" alt="התמונה שלכם">'), "the customer's own photo when there is one");
 });
+t('while the picture is being made, a line says what this stage is about, quiet for screen readers', () => {
+  const r = result({ VZ: { busy: true, t0: Date.now() } });
+  assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את הצילום של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
+});
 t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
   assert.ok(has(h, 'class="vwait" role="status"') && has(h, 'מכינים את ההדמיה'));
-  assert.ok(!btn(h, 'צור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp'));
+  assert.ok(!btn(h, 'צור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp') && !has(h, 'vizOpen'), 'nothing opens full screen while the picture is being made');
   assert.ok(btn(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה בינתיים'), 'the seating plan while waiting, when there is one');
 });
 t('a finished picture: the picture, compare with the photo, save, another picture, and 360', () => {
   const { h } = result({ VZ: PIC });
-  assert.ok(has(h, '<img src="blob:x" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר">') && has(h, 'הדמיה להמחשה'));
+  assert.ok(has(h, '<img src="blob:x" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר" onclick="vizOpen()">') && has(h, 'הדמיה להמחשה'), 'a tap on the picture opens it full screen');
+  assert.ok(btn(h, 'הגדלה') && has(h, 'class="vzm" onclick="vizOpen()"'), 'and so does הגדלה');
   assert.ok(has(h, 'class="vcmp" role="group"') && has(h, '<img class="vph" src="assets/venue.jpg" alt="תמונה לדוגמה">'), 'compare with the sample photo');
   assert.equal((h.match(/<div class="vcmp"[^]*?<\/div>/)[0].match(/<button/g) || []).length, 2, 'two states, not a slider');
   assert.ok(has(h, 'aria-pressed="true" onclick="cmp(0)">ההדמיה'), 'the picture is the one shown first');
-  assert.ok(btn(h, 'לשמור תמונה') && btn(h, 'הדמיה נוספת'));
+  assert.ok(btn(h, 'לשמור או לשתף') && btn(h, 'הדמיה נוספת'));
   assert.ok(has(h, 'class="vpano"') && has(h, 'מבט מסביב 360°'), '360 after a saved picture');
   assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="הצילום שלכם"'), 'compare names the customer\'s own photo');
 });

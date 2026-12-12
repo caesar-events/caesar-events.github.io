@@ -58,7 +58,7 @@ $$;
 revoke all on function public.retention_sweep() from public, anon, authenticated;
 comment on function public.retention_sweep() is 'Nightly retention (privacy.md item 2): old sign-up codes, delivery log, picture stats and usage events.';
 
--- ---- part 2: run it every night at 03:30 Israel time (01:30 UTC in winter, 00:30 UTC in summer; cron runs in UTC)
+-- ---- part 2: run it every night at 01:30 UTC (cron runs in UTC): 03:30 Israel time in winter, 04:30 in summer
 create extension if not exists pg_cron with schema pg_catalog;
 grant usage on schema cron to postgres;
 select cron.unschedule(jobid) from cron.job where jobname = 'retention-sweep';
