@@ -214,6 +214,10 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
 function wishQ(){const sk=styleKeyOf(ansOf('style')),tb=sk&&STYLES[sk]?STYLES[sk].table:'',st=['mixed','standing'].includes(seatSaid()||seatingOf(ansOf('seating')));
   const ex=st?'עוד שולחנות בר גבוהים, או פינת ישיבה ליד הבר':!tb||tb==='tb-knight'?'שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר':'פינת ישיבה ליד הבר, או פופים לילדים';
   return [`רוצים להוסיף משהו במילים שלכם? למשל: ${ex}.`,Q.wish[1],'wish']}
+// A piece the customer plainly said no to ("בלי שמשיות", "לא צריך שמשיות") leaves the list. Only pieces they can put back on the list screen,
+// and only a plain no: "אולי בלי", "לא בטוח שצריך" or a question changes nothing and goes to the representative.
+const OFFABLE={umb:[/^(?:ה)?שמשי|^umbrellas?\b/i,'השמשיות']},OFF_LEAD=/^(?:ו?(?:בלי|ללא)\s+|ו?(?:לא|אין)\s+(?:צריך|צריכים|צריכה|רוצים|רוצה|צורך)\s+(?:ב-?)?|no\s+|without\s+|(?:we\s+)?don'?t\s+(?:need|want)\s+(?:any\s+)?)/i,OFF_HEDGE=/אולי|לא בטוח|נראה לי|כנראה|מקסימום|תלוי|maybe|not sure|probably|perhaps|depends|[?？]/i;
+function offOf(t){const out=[];for(const p of wishParts(String(t||'')).flatMap(p=>p.split(/[,،;]\s*/))){if(OFF_HEDGE.test(p))continue;const m=p.trim().match(OFF_LEAD);if(!m)continue;const rest=p.trim().slice(m[0].length).replace(/^(?:את\s+|the\s+)/i,'');for(const [k,[r]] of Object.entries(OFFABLE))if(r.test(rest)&&!out.includes(k))out.push(k)}return out}
 const WISH_NOT=/(?:^|\s)(?:ו?(?:לא|בלי|ללא|אין)|no|without|don'?t)\s|(?:^|\s)(?:ו?יש\s+(?:לנו\s+|כבר\s+){0,2}(?!צורך|ל)(?=\S)|we\s+(?:already\s+)?(?:have|got)\s|we'?ve\s+got\s)/i; // a part that says they don't need a piece, or already have it
 function wishReplies(){
   const x=S.pick.x||{},sp=(()=>{try{return typeof specNow==='function'&&window.CaesarSpec?specNow():null}catch(e){return null}})(),line=re=>!!sp&&sp.lines.some(l=>re.test(l.id)&&(l.q||l.qty||1)>0);
@@ -231,6 +235,7 @@ function wishReplies(){
     if(said(settingOf,'setting')||said(foodOf,'food')||said(timeOf,'time')||said(seasonOf,'season'))return {t:`${p}: עדכנתי את זה באירוע.`}}
    {const cw=clothWish(p);if(cw&&S.add.cloth&&cw.other)return {t:`${p}: המפות נכנסו למפרט, ואת הצבע העברתי לנציג.`}} // the colour is the request; the tablecloths are already in
    const hit=CHECK.filter(([r])=>r.test(p)).concat(CHAIRS.filter(c=>P[c]&&P[c].n&&p.includes(P[c].n.split(' ')[0])).map(c=>[0,()=>S.pick.chair===c]));
+   {const off=offOf(p).filter(k=>x[k]===false);if(off.length)return {t:`${p}: ${off.map(k=>OFFABLE[k][1]).join(' ו')} לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.`}}
    if(hit.length&&WISH_NOT.test(p))return sp&&hit.every(([,f])=>!f())?{t:`${p}: זה לא במפרט.`}:{p,rep:true}; // "בלי מאווררים", "יש לנו צל": a piece they don't want is never "in the spec"; "not in it" only when the spec was read, otherwise the representative hears
    return hit.length&&hit.every(([,f])=>f())?{t:`${p}: נכנס למפרט.`}:{p,rep:true,why:!hit.length&&WISH_WHO.test(p)}});
   // "הרבה אורחים מבוגרים, חשוב כיסאות נוחים" is one request: a part that only says who is coming is the reason for the part next to it, so the two are one line to the representative.
@@ -241,7 +246,7 @@ function finishChat(d){
   const Q='שאלה מהשיחה: ',wq=S.note&&!S.note.startsWith(Q)&&wishParts(S.note).length===1&&(askOf(S.note)||/[?？]\s*$/.test(S.note)); // a wish that is only a question is marked as one too
   S.note=[wq?Q+S.note:S.note,...(CH.side||[]).map(s=>Q+s),CH.few?`מספר האורחים שנכתב בשיחה: ${CH.few}`:''].map(s=>String(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).reduce((a,s)=>a?a+(/[.?!？]$/.test(a)?' ':'. ')+s:s,'').slice(0,300); // a price or delivery question asked during the chat reaches the representative with the order
   const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true;
-  const wl=wishedOf(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . ')).filter(e=>EXTRAS.includes(e));for(const e of wl)if(e!=='bar')x[e]=true; // "פופים לילדים": what the customer asked for in words is in the pick, also when the rules or the AI left it out // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
+  const wl=wishedOf(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . ')).filter(e=>EXTRAS.includes(e));for(const e of wl)if(e!=='bar')x[e]=true;for(const e of offOf(ansOf('wish')===NOSKIP?'':ansOf('wish')))x[e]=false; // "פופים לילדים": what the customer asked for in words is in the pick, also when the rules or the AI left it out // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';if(S.layout==='long'&&P[d.table].q==='round')S.layout=''; // round tables can't be joined end to end: regular rows
  S.clothMine=false;S.xMine={};
   S.xWish=wl.filter(e=>x[e]).reduce((o,e)=>(o[e]=true,o),{}); // only the customer's own words, not a tapped option; the page sends it to the engine as 'asked' (contract 1.4)
