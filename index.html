@@ -1259,7 +1259,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.d
  <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. אפשר להוסיף צוות סידור במסך הקודם.</span></li>'}<li>${heAnd(missing)}</li></ul>
  ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi> ובמייל <bdi dir="ltr">${esc(S.user)}</bdi>. <button class="lnk" onclick="notMe()">לא אתם? החלפת פרטים</button></p>`:''}
  <p class="err" id="cerr" role="alert"></p>
- <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר. כפוף לאישור זמינות.</p>
+ <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.</p>
  <div class="bar"><div class="swipe" id="swipe"><span class="lab">החליקו כדי לשלוח לנציג</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
 done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25l8 8 16-18"/></svg></div>
  <h2>המפרט נשלח</h2><p class="sub">בקשה מס׳ ${o.no}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של האירוע"><span class="vtag">הדמיה להמחשה</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור או לשתף</button></div><p class="vnote" style="margin-bottom:16px">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:''}
@@ -1511,7 +1511,7 @@ async function placeOrder(){
   if(S.scr!=='checkout'||S.busy)return; // an order can only be placed once, from the order screen
   const addr=S.addr.trim(),fail=(m,id)=>{const e=$('cerr');e.textContent=m;$(id).insertAdjacentElement('afterend',e);$(id).focus();$(id).scrollIntoView({block:'center'})};
   if(addr.length<5)return fail('חסרה כתובת לאירוע. כתבו רחוב, מספר ויישוב.','addr');
-  if(!S.date)return fail('חסר תאריך לאירוע.','date');
+  if(!S.date)return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');
   if(S.date<today())return fail('התאריך כבר עבר. בחרו תאריך מהיום והלאה.','date');
   if(LIVE&&VZ.busy){ // the picture is still being made: wait for it up to 25 seconds so it goes with the spec, never longer
     S.busy=true;toast('מצרפים את ההדמיה למפרט, עוד רגע…');const t0=Date.now();
