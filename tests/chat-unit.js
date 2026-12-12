@@ -156,6 +156,11 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const [t,want] of [['מהחוף','outdoor'],['ומהגג','outdoor'],['מטבעות זהב באולם','indoor']])assert.equal(W.settingOf(t),want,'settingOf('+t+')');
   for(const [t,want] of [['ההורים יושבים והילדים בגינה','mixed'],['המבוגרים והילדים יושבים','full'],['המבוגרים יושבים והילדים גם יושבים','full'],['הילדים יושבים בשולחן משלהם','mixed'],['הילדים יושבים','']])assert.equal(W.seatingOf(t),want,'seatingOf('+t+')');}
  ok('"מהחוף" is outdoors, "ההורים יושבים והילדים בגינה" is mixed, "המבוגרים והילדים יושבים" is everyone seated');
+ // 4h. UX round 31: a number of seats is read against the guest count; dancing after the meal is not standing; "מטבע" is not nature
+ {const W=require(path.join(__dirname,'..','chat','words.js'));
+  for(const [t,g,want] of [['בערך 20 יושבים',100,'standing'],['50 יושבים',100,'mixed'],['כיסאות ל-90',100,'full'],['10 יושבים בשולחן',100,''],['8 כיסאות לשולחן',100,''],['בערך 20 יושבים',0,''],['המבוגרים והילדים יושבים לאכול ואחר כך רוקדים',0,'full'],['המבוגרים יושבים והילדים רוקדים',0,'mixed'],['בשעה 8 יושבים לאכול',100,'full'],['ב-20:00 יושבים לאכול',100,'full'],['בשעה 19:30 יושבים לארוחה',100,'full'],['2 שולחנות של 10 יושבים',100,''],['רוב 80 יושבים',100,'full'],['הילדים בני 8 יושבים לבד',100,''],['ילדים בגילאי 5 יושבים בנפרד',100,''],['הילדים בני 8 יושבים לבד והמבוגרים עומדים',100,'mixed'],['kids aged 8 seated apart',100,'']])assert.equal(W.seatingOf(t,g),want,'seatingOf('+t+','+g+')');
+  for(const [t,want] of [['תשלום בכל מטבע',''],['מהטבע','outdoor']])assert.equal(W.settingOf(t),want,'settingOf('+t+')');}
+ ok('"בערך 20 יושבים" of 100 is mostly standing, "10 יושבים בשולחן" is per table, a clock time is not a seat count, dancing after the meal is still seated');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
