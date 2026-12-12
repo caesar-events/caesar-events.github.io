@@ -8,15 +8,21 @@ const ADVISE='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]chat
 // a correction ("בעצם בפנים") in a later answer wins over the answer it corrects: always in the AI's and the wish answers, and in any answer after question k
 function changedTo(fn,keepNo,k){const at=k?CH.qs.findIndex(q=>q[2]===k):-1;for(let i=CH.a.length-1;i>=0;i--){const q=CH.qs[i];if(!q||!CHANGE.test(CH.a[i])||!(['ai','wish'].includes(q[2])||(at>=0&&i>at&&at<CH.a.length)))continue;const v=fn(keepNo?CH.a[i]:unsaid(CH.a[i]));if(v)return v}return ''}
 const PIECE=/^(?:שולחן|שולחנ\S*|table|tables|פופים|פוף|ספות|ספה|פינה|פינת|צל|לאונג'?|בר|כיסאות|כסאות|sofas?|poufs?|lounge|corner|chairs?|seats?)$/i; // "ספות לעשרה אנשים": the count is for one piece, not the event
-const ARRIVE=/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s+([^,.]{1,25}?)(?=\s*(?:אורחים|איש|אנשים|מוזמנים|ילדים|ילדות|חברים|חברות|guests|people|kids|children|friends)|[,.]|$)/i;
+const ARRIVE=/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s+([^,.]{1,25}?)(?=\s*(?:אורחים|איש|אנשים|מוזמנים|ילדים|ילדות|חברים|חברות|guests|people|ppl|kids|children|friends)|[,.]|$)/i;
+const GW='אורחים|איש|אנשים|מוזמנים|משתתפים|guests|people|ppl',wordBefore=(t,i)=>(t.slice(0,i).replace(/\s*(?:ל|for)?\s*-?\s*$/i,'').match(/(\S+)$/)||['',''])[1];
+const CHANGETO=new RegExp('(?:תוריד|תורידו|תעלה|תעלו|תשנה|תשנו|תעדכן|תעדכנו|להוריד|להעלות|לשנות|לעדכן|change it|make it)\\s+(?:(?:את\\s+)?(?:מספר\\s+)?(?:האורחים|המוזמנים)\\s+(?:ל-?\\s*)?([^,.]{1,20}?)\\s*(?=[,.]|$)|(?:ל-?|to)\\s*([^,.]{1,20}?)\\s*(?:'+GW+'))','i');
 const guestsIn=t=>{t=String(t); // a guest count, not "a table for twelve": a word for guests, or a verb such as יגיעו before the number
-  const m=t.match(ARRIVE)||t.match(/([\dא-תa-z ]{1,30}?)\s*(?:אורחים|מוזמנים|guests)/i);if(m)return numOf(m[1]);
-  for(const x of t.matchAll(/(\d{2,4})\s*(?:איש|אנשים|ילדים|ילדות|חברים|חברות|people|kids|children|friends)/gi)){const pre=t.slice(0,x.index); // "ל-60 ילדים" is a count; "שולחן ל-12 איש" and "40-60 איש" are not
-   if(/\d\s*-?\s*$/.test(pre)||PIECE.test((pre.replace(/\s*(?:ל|for)?\s*-?\s*$/i,'').match(/(\S+)$/)||['',''])[1])||(/[ל\-]$/.test(pre)&&!/(?:^|[^א-ת])ל-?$/.test(pre)))continue;return +x[1]}
+  let x=t.match(/(\d{1,4})\s*(?:מבוגרים|adults)\s*(?:ו|and|\+|,)?\s*-?\s*(\d{1,4})\s*(?:ילדים|ילדות|kids|children)|(\d{1,4})\s*(?:ילדים|ילדות|kids|children)\s*(?:ו|and|\+|,)?\s*-?\s*(\d{1,4})\s*(?:מבוגרים|adults)/i);if(x)return x[1]?+x[1]+ +x[2]:+x[3]+ +x[4]; // "30 מבוגרים ו-20 ילדים" is 50
+  if((x=t.match(/(\d{1,3})\s*(?:זוגות|couples)/i))&&!PIECE.test(wordBefore(t,x.index)))return 2*x[1]; // "20 זוגות" is 40
+  if((x=t.match(new RegExp('(\\d{1,4})\\s*(?:-|–|עד|to)\\s*(\\d{1,4})\\s*(?:'+GW+')','i')))&&+x[2]>+x[1]&&!PIECE.test(wordBefore(t,x.index)))return +x[2]; // "40-50 איש": the higher number, the representative checks
+  if((x=t.match(CHANGETO)))return numOf(x[1]||x[2]); // "תוריד ל-20 אורחים", "תעדכן את מספר האורחים ל-50"
+  const a=t.match(ARRIVE);if(a)return numOf(a[1]);const m=t.match(/([\dא-תa-z ]{1,30}?)\s*\+?\s*(?:אורחים|מוזמנים|guests)/i);if(m){const ds=m[1].match(/\d{1,4}/g);return ds?+ds[ds.length-1]:numOf(m[1])} // "יום הולדת 40 עם 70 אורחים": the number next to the word
+  for(const x of t.matchAll(/(\d{2,4})\+?\s*(?:איש|אנשים|ילדים|ילדות|חברים|חברות|משתתפים|עובדים|מבוגרים|people|ppl|adults|kids|children|friends)/gi)){const pre=t.slice(0,x.index); // "ל-60 ילדים" is a count; "שולחן ל-12 איש" and "40-60 איש" are not
+   if(/\d\s*-?\s*$/.test(pre)||PIECE.test((pre.replace(/\s*(?:ל|for)?\s*-?\s*$/i,'').match(/(\S+)$/)||['',''])[1])||(/[ל\-]$/.test(pre)&&!/(?:^|[^א-ת])[לכ]-?$/.test(pre)))continue;return +x[1]}
   for(const x of t.matchAll(/((?:[א-תa-z]+\s+){0,3}[א-תa-z]+)\s+(?:איש|אנשים|people|friends)(?![א-תa-z])/gi)){const w=x[1].split(/\s+/),i=w.findIndex(v=>numOf(v)>0);if(i<0||(i>0&&PIECE.test(w[i-1]))||(i>1&&!/^מי?צו/.test(w[i-1])&&PIECE.test(w[i-2]))||(i===0&&PIECE.test((t.slice(0,x.index).match(/(\S+)\s*$/)||['',''])[1])))continue;return numOf(w.slice(i).join(' '))} // "לשלושים איש", "for fifty people"
   return 0}; // "60 ילדים" is a count; "10 משפחות" is not a number of guests, so it is left to the counter
 const changedGuests=()=>changedTo(guestsIn,true);
-const wishGuests=a=>{const m=a&&a!==NOSKIP?String(a).match(ARRIVE):null;return m?numOf(m[1]):0}; // "יגיעו 60 בסוף" at the last question; "פופים ל-20 ילדים" there is a request, not the count
+const wishGuests=a=>{const m=a&&a!==NOSKIP?String(a).match(ARRIVE)||String(a).match(CHANGETO):null;return m?guestsIn(a):0}; // "יגיעו 60 בסוף" at the last question; "פופים ל-20 ילדים" there is a request, not the count
 // a count typed in one of the fixed answers takes over at once, and the chat says what it understood
 function guestsNow(v,i){const n=guestsIn(v);if(!n||n===S.guests||n<MING)return;const say=n>MAXG?`הבנתי שיגיעו בערך ${n} אורחים. נבנה רשימה ל-${MAXG}, ונציג של קיסר ישלים את השאר.`:`הבנתי שיגיעו ${n} אורחים, ועדכנתי את המספר.`;
   if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}stash();CH.reply[i]=[CH.reply[i],say].filter(Boolean).join(' ');
@@ -139,7 +145,7 @@ const askOf=t=>ASKS.find(([r])=>r.test(String(t||'')))||null;
 const OTHERQ=[0,'השאלה שלכם תגיע לנציג עם המפרט, והוא יענה עליה. בינתיים בחרו את מה שהכי קרוב.']; // any other question (a message ending in "?" that answers nothing)
 const NOIDEA=/^(?:אני\s+)?(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|יודע|יודעים)|אין\s+לי\s+מושג|לא\s+משנה|don'?t\s+know|not\s+sure|no\s+idea)/i;
 const PICKFOR='תבחרו בשבילנו',CHOOSE=/תבחרו\s+(?:אתם|בשבילנו|בשבילי|לנו|לי)|תבחר\s+(?:אתה|בשבילנו|בשבילי)|מה\s+ש(?:תמליצו|אתם\s+ממליצים|תמליץ|אתה\s+ממליץ)|תפתיעו|תפתיע\s+אותי|you\s+(?:choose|pick|decide)|surprise\s+(?:me|us)/i; // "you choose" at the style question: we pick, and the question is not asked again
-const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\s*(?:איש|אורחים|אנשים|ילדים|משתתפים))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question
+const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\d|\s*\+?\s*(?:איש|אורחים|אנשים|ילדים|משתתפים|מוזמנים|guests|people))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question
 const choseStyle=()=>{const a=ansOf('style');return!!a&&!styleKeyOf(a)&&(NOIDEA.test(a)||CHOOSE.test(a))}; // the customer left the style to us, so their words are not a style name
 const SKIPW=/^(?:דלג|תדלג|לדלג|skip|next|הבא|לא רלוונטי|לא חשוב)[.!]*$|די כבר|אין לי זמן|נמאס|מספיק עם|enough|stop asking/i; // skip or impatience: the answer stands and the chat goes on kindly
 const NOWISH=/^[\s,.!]*(?:(?:לא|זהו|זה הכל|זה הכול|זה מספיק|אין|אין עוד|אין צורך|הכל טוב|הכול טוב|הכל בסדר|הכול בסדר|תודה|רבה|בינתיים|כרגע|לעכשיו|for now|no|nope|nothing|that'?s (?:it|all)|thanks?|thank you|all good)[\s,.!]*)+$/i,noWish=a=>!a||a===NOSKIP||NOWISH.test(a); // "לא, זהו" or "תודה רבה!" at the wish question asks for nothing
