@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ADMIN_PAGE } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -355,6 +355,15 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   assert.ok(!r.includes(ROOM_NOTE)&&r.includes('ייתכן שאין מקום ל: שולחן בר'));
   assert.ok(!customerEmail(spec,'').html.includes(ROOM_NOTE));
 });
+// no photo, the sample place was read: both copies say "the sample place", never "the photo" (UX round 19)
+{
+  const lines=[{id:'hibar',name:'שולחן בר',q:2,reason:'שולחן בר לכל 20 אורחים',origin:'auto',room:true}];
+  const s={...spec,lines,app:{tight:['שולחן בר'],sample:true}};
+  const c=customerEmail(s,'').html, r=repEmail(s,'').html;
+  assert.ok(c.includes(ROOM_NOTE_SAMPLE)&&!c.includes(ROOM_NOTE)&&!c.includes('שצילמתם'));
+  assert.ok(r.includes('לפי המקום לדוגמה ייתכן שאין מקום ל: שולחן בר')&&r.includes('הלקוח לא צילם את המקום שלו')&&!r.includes('לפי הצילום'));
+  assert.ok(!customerEmail({...spec,lines,app:{tight:['שולחן בר']}},'').html.includes(ROOM_NOTE_SAMPLE),'with a photo the old words stay');
+}
 // the rep email links to this spec on the admin page, and the customer email does not
 {
   const r=repEmail(spec,'').html, c=customerEmail(spec,'').html;

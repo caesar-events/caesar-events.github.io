@@ -78,6 +78,9 @@ t('the phone\'s own notes: only catalog ids and a guest number pass, and the wor
   const cat = { sofa: { name: 'ספה' }, hibar: { name: 'שולחן בר' } } as any;
   assert.deepEqual(cleanAppNotes({ big: 140, nofit: ['sofa', 'sofa', 'nope', 'כתב חופשי'], tight: ['hibar'], extra: 'x' }, 100, cat), { big: 140, nofit: ['sofa'], tight: ['hibar'] });
   assert.deepEqual(cleanAppNotes({ big: 90 }, 100, cat), {}, 'big is only above the guests');
+  assert.deepEqual(cleanAppNotes({ tight: ['hibar'], sample: true }, 100, cat), { tight: ['hibar'], sample: true }, 'sample place: kept with a note');
+  assert.deepEqual(cleanAppNotes({ sample: true }, 100, cat), {}, 'sample alone says nothing to the rep');
+  assert.deepEqual(cleanAppNotes({ tight: ['hibar'], sample: 'yes' }, 100, cat), { tight: ['hibar'] }, 'only a real true');
   assert.deepEqual(cleanAppNotes('לא שולחן', 100, cat), {});
   assert.deepEqual(cleanAppNotes({ nofit: 'sofa' }, 100, cat), {});
 });

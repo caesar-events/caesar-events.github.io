@@ -23,7 +23,7 @@ ENGINE.use(RULES, CATALOG);
 // the phone's own notes (cleanAppNotes) as the catalog's names, for the rep email and the CRM
 const appNames = (a: AppNotes): Spec["app"] => {
   const names = (ids?: string[]) => (ids?.length ? ids.map((i) => ENGINE.catalog[i]?.name || i) : undefined);
-  return a.big || a.nofit?.length || a.tight?.length ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight) } : undefined;
+  return a.big || a.nofit?.length || a.tight?.length ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample } : undefined;
 };
 import { tickets } from "./ticket.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, tryCode } from "./verify.ts";

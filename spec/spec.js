@@ -62,7 +62,7 @@
         color: l.color || '',
         img: l.img || '',
         rule: txt(l.rule, 60),
-        room: !!(ctx.tight && ctx.tight.includes(l.id)),
+        room: ctx.tight && ctx.tight.includes(l.id) ? (ctx.sample ? 'sample' : true) : false, // 'sample': no photo, the sample place was read
         n: i,
       };
       if (!line.room) delete line.room;
@@ -92,6 +92,9 @@
   // A piece the engine listed for the guests that the customer's photo may have no floor for (roomIds in index.html):
   // it stays in the spec, and the customer reads why the picture never placed it. The rep gets the app's own note instead.
   const ROOM_NOTE = 'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.';
+  // The customer took no photo and the app read its sample place (UX round 19 names it the same way)
+  const ROOM_NOTE_SAMPLE = 'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.';
+  const roomNote = (l) => (l.room === 'sample' ? ROOM_NOTE_SAMPLE : ROOM_NOTE);
   const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n} אורחים כאלה)`);
   const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
@@ -131,7 +134,7 @@
   }
   // A ready row, for screens that have no row renderer of their own.
   function rowHTML(l, img) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<span class="gl"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${ROOM_NOTE}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<span class="gl"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${roomNote(l)}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
@@ -154,7 +157,7 @@
     const rows = forCustomerLines(spec.lines).map((l) => {
       const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(GROUP_NAMES[l.group])}</th></tr>` : '';
       last = l.group;
-      return `${head}<tr><td><b>${esc(nameText(l))}</b> ${badges(l, 'b')}<div class="r">${esc(forCustomer(l.reason))}</div>${l.room ? `<div class="r">${ROOM_NOTE}</div>` : ''}</td><td class="q">${esc(qtyText(l))}</td></tr>`;
+      return `${head}<tr><td><b>${esc(nameText(l))}</b> ${badges(l, 'b')}<div class="r">${esc(forCustomer(l.reason))}</div>${l.room ? `<div class="r">${roomNote(l)}</div>` : ''}</td><td class="q">${esc(qtyText(l))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
       ? `<h2>מה שהורדנו לבקשתכם</h2><p class="p">${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
@@ -292,7 +295,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
     return '';
   }
 
-  const api = { ROOM_NOTE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

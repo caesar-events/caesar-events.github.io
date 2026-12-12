@@ -89,7 +89,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
 // What the phone itself noticed (security review follow-up): the guests above the app's 100, and the pieces that may
 // not fit the photo of the place. The phone sends ids and a number only; the words are written here from the catalog,
 // so nothing the customer typed can pass as the app's own note. Kept apart from the customer's note.
-export type AppNotes = { big?: number; nofit?: string[]; tight?: string[] };
+export type AppNotes = { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean }; // sample: no photo, the notes are about the sample place
 export function cleanAppNotes(v: unknown, guests: number, catalog: Engine["catalog"] | undefined): AppNotes {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const ids = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).slice(0, 20).filter((i): i is string => typeof i === "string" && ID.test(i) && !!catalog?.[i]))];
@@ -98,6 +98,7 @@ export function cleanAppNotes(v: unknown, guests: number, catalog: Engine["catal
   const nofit = ids(o.nofit), tight = ids(o.tight);
   if (nofit.length) out.nofit = nofit;
   if (tight.length) out.tight = tight;
+  if (o.sample === true && (out.nofit || out.tight)) out.sample = true;
   return out;
 }
 
