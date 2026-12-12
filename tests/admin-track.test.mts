@@ -25,6 +25,8 @@ t("callback date: a real day, from yesterday to a year ahead", () => {
   assert.equal(cleanTrack({ callback_on: "2028-01-01" }, today), "callback_on");
   assert.equal(cleanTrack({ callback_on: "2026-02-30" }, today), "callback_on");
   assert.equal(cleanTrack({ callback_on: "14.12.2026" }, today), "callback_on");
+  assert.equal(cleanTrack({ callback_on: "2026-13-45" }, today), "callback_on");
+  assert.equal(cleanTrack({ callback_on: "2026-00-00" }, today), "callback_on");
 });
 t("names and notes are plain text, capped", () => {
   const r = cleanTrack({ handler: "<b>יוסי</b>\n" + "x".repeat(60), rep_note: "שורה\u0000א<script>" + "y".repeat(400) }, today) as Record<string, string>;
