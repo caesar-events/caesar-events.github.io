@@ -166,9 +166,9 @@ const engSrc = cut('const ENG_X=', '\nconst ITEM_PRICES');
 function engList(o = {}) {
   const S = { pick: { x: Object.assign({}, o.x) }, advice: '' }, lines = o.lines || [];
   const CaesarEngine = { catalog: { fan: { name: 'מאוורר', img: 'https://caesarevents.com/f.jpg' }, heater: { name: 'פטריית חימום', img: 'https://caesarevents.com/h.png' }, bin: { name: 'פח אשפה דקורטיבי מעץ', img: '' } } };
-  const env = { S, ENG_OK: o.ok !== false, engOut: () => ({ lines: lines.filter(l => S.pick.x[l.id] !== false) }), unitQty: (id, q) => q + ' יחידות', closeSheet() {}, describe: () => '', keep() { env.kept++; }, kept: 0 };
+  const env = { S, ENG_OK: o.ok !== false, engOut: () => ({ lines: lines.filter(l => S.pick.x[l.id] !== false) }), unitQty: (id, q) => q + ' יחידות', closeSheet() {}, describe: () => '', keep() { env.kept++; }, kept: 0, just: [], justRow(id) { env.just.push(id); } };
   env.engQ = id => { const l = env.engOut().lines.find(l => l.id === id); return l ? l.qty : 0; };
-  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep}=env;' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
+  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
   return Object.assign(f(env, CaesarEngine), { S, env });
 }
 const FAN = { id: 'fan', qty: 3, origin: 'auto', reason: 'מאוורר לכל 10 אורחים' };
@@ -180,7 +180,8 @@ t('a fan the engine added shows on the list, on, with "הוספנו" and a butto
 });
 t('taking a fan off sends it to the engine as "off", and the row stays so it can be put back', () => {
   const e = engList({ lines: [FAN] }); e.engToggle('fan');
-  assert.equal(e.S.pick.x.fan, false); assert.equal(e.env.kept, 1);
+  assert.equal(e.S.pick.x.fan, false); assert.equal(e.env.kept, 1); assert.deepEqual(e.env.just, ['fan'], 'the changed row is marked for its animation');
+  assert.ok(has(e.engRow('fan'), 'data-id="fan"'), 'the row carries its id');
   assert.ok(e.engShow('fan'), 'still on the screen'); const h = e.engRow('fan');
   assert.ok(has(h, 'class="it"') && has(h, 'aria-label="להוסיף מאוורר"') && has(h, '+') && has(h, 'הוצאתם מהרשימה') && !has(h, 'הוספנו'), h);
 });
@@ -203,4 +204,90 @@ t('the drinks bar card does not say "one serving station" next to a count of 3 (
   assert.ok(!has(d, 'עמדת הגשה אחת') && has(d, 'עמדת הגשה'), d);
 });
 
+// ---- hooks for the design team (UX round 35): error toasts, the changed row, pictures that finished loading ----
+t('error toasts carry "warn" so they look different from "done"; a warn toast does not follow the customer to the next screen', () => {
+  const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
+  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'יש שם כבר רהיט', 'התלת־ממד לא נטען', 'המצלמה לא נפתחה', 'לא הצלחנו לפתוח את הקובץ', 'לא הצלחנו לשמור את התמונה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
+    let i = all.indexOf(m); assert.ok(i > 0, m);
+    while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
+  }
+  assert.ok(has(html, "toast(VZ.err,'warn')"));
+  for (const m of ['חזרנו לסידור המקורי', 'החיבור חזר, אפשר להמשיך.', 'עדכנו ל-']) { const i = html.indexOf(m); assert.ok(!html.slice(i, html.indexOf(';', i)).includes("'warn'"), 'not an error: ' + m); }
+  assert.ok(has(cut('function go(s){', '\n'), "!['on','off'].includes($('toast').dataset.k)"), 'go() hides a warn toast');
+});
+t('a + or ✓ tap marks the changed row with .just for one animation, and every list row carries data-id', () => {
+  assert.ok(has(cut('function choose(id){', '\n}\n'), 'justRow(id);'));
+  const f = new Function('document', 'setTimeout', cut('function justRow(id){', '\n') + '\nreturn justRow;');
+  const cls = new Set(), ls = {}, row = { classList: { add: c => cls.add(c), remove: c => cls.delete(c) }, addEventListener: (k, fn) => { ls[k] = fn; } };
+  let asked = ''; const justRow = f({ querySelector: q => { asked = q; return row; } }, () => {});
+  justRow('umb'); assert.equal(asked, '.it[data-id="umb"]'); assert.ok(cls.has('just')); ls.animationend(); assert.ok(!cls.has('just'), 'removed when the animation ends');
+  f({ querySelector: () => null }, () => {})('x');
+  assert.ok(has(html, `<div class="it\${sel?' on':''}" data-id="\${id}"><button class="itm"`));
+});
+t('a product picture in the list gets .ld once it loads or fails, from one listener set before the first draw', () => {
+  const i = html.indexOf("document.addEventListener('load',ld,true)"), r = html.indexOf('render();');
+  assert.ok(i > 0 && i < html.indexOf('function render(){') && has(html, "document.addEventListener('error',ld,true)"));
+  const src = html.slice(html.lastIndexOf('if(typeof document', i), html.indexOf('}', html.indexOf("'error',ld,true)")) + 1);
+  const h = {}; new Function('document', src)({ addEventListener: (k, fn) => { h[k] = fn; } });
+  const img = (inList) => { const c = new Set(); return { tagName: 'IMG', closest: () => inList ? {} : null, classList: { add: x => c.add(x) }, c }; };
+  const a = img(true), b = img(false); h.load({ target: a }); h.error({ target: b }); assert.ok(a.c.has('ld') && !b.c.has('ld'));
+});
+
+// ---- the phone's back button (UX round 33) -----------------------------------------------------------------
+// Back once left the site from any screen, losing the photo and the answers. Now it steps back one screen, closes an open sheet first,
+// and only on the home screen lets the browser leave.
+const backSrc = cut('const BACK_TO=', '\nfunction render(){');
+function backer(scr, o = {}) {
+  const log = [], hist = { state: null, pushes: 0, pushState(st) { this.state = st; this.pushes++; } };
+  const S = { scr, busy: !!o.busy }, sheet = { open: !!o.sheet };
+  const lay = o.layer ? { id: o.layer, remove() { log.push('remove ' + this.id); lay.gone = true; } } : null;
+  const $ = id => id === 'sheet' ? { classList: { contains: c => c === 'open' && sheet.open } } : lay && !lay.gone && id === lay.id ? lay : null;
+  const CH = { done: o.done || null, busy: !!o.chatBusy };
+  const f = new Function('S', '$', 'history', 'CH', 'chatOpen', 'chatGoOn', 'closeSheet', 'joinBack', 'go', 'addEventListener',
+    backSrc.replace(/^const BACK_TO=/, 'var BACK_TO=') + '\nreturn {stepBack, backGuard};');
+  const api = f(S, $, hist, CH, () => sheet.open, () => log.push('goOn'), () => { sheet.open = false; log.push('close'); }, () => log.push('joinBack'), s => { S.scr = s; log.push('go ' + s); }, () => {});
+  return { S, hist, log, back() { hist.state = null; api.stepBack(); return log; } };
+}
+t('back steps one screen back and keeps the guard entry, except into the home screen', () => {
+  let b = backer('guests'); assert.deepEqual(b.back(), ['go photo']); assert.equal(b.hist.pushes, 1);
+  b = backer('result'); assert.deepEqual(b.back(), ['go guests']);
+  b = backer('checkout'); assert.deepEqual(b.back(), ['go result']);
+  b = backer('photo'); assert.deepEqual(b.back(), ['go home']); assert.equal(b.hist.pushes, 0, 'into home: no guard, so the next back leaves');
+});
+t('back closes an open sheet first, and a finished chat goes on to the event', () => {
+  let b = backer('guests', { sheet: true }); assert.deepEqual(b.back(), ['close']); assert.equal(b.S.scr, 'guests');
+  b = backer('guests', { sheet: true, done: ['x'] }); assert.deepEqual(b.back(), ['goOn']);
+  b = backer('guests', { sheet: true, chatBusy: true }); assert.deepEqual(b.back(), [], 'a chat still thinking is not cut off');
+});
+t('back on sign-up uses its own way back; the scan, the sent screen and home stay put', () => {
+  assert.deepEqual(backer('join').back(), ['joinBack']);
+  for (const s of ['scan', 'done']) { const b = backer(s); assert.deepEqual(b.back(), []); assert.equal(b.hist.pushes, 1, s + ' keeps the guard'); }
+  const h = backer('home'); assert.deepEqual(h.back(), []); assert.equal(h.hist.pushes, 0);
+  assert.deepEqual(backer('result', { busy: true }).back(), []);
+});
+t('back closes a full-screen layer (picture, 360 view, seating plan) first and stays on the same screen', () => {
+  for (const id of ['vzv', 'pano', 'planv']) { const b = backer('result', { layer: id, sheet: true }); assert.deepEqual(b.back(), ['remove ' + id], id); assert.equal(b.S.scr, 'result', id); assert.equal(b.hist.pushes, 1, id + ' keeps the guard'); }
+  assert.ok(/lay\.id==='vzv'&&typeof vizClose==='function'\)vizClose\(\);else if\(lay\.id==='pano'&&typeof panoClose==='function'\)panoClose\(\)/.test(backSrc), 'uses the viz close functions when they exist');
+});
+t('every screen change past home puts the guard in place, and the photo and guests screens have a visible way back', () => {
+  assert.ok(/function go\(s\)\{[^\n]*if\(s!=='home'\)backGuard\(\)/.test(html));
+  assert.ok(/onclick="go\('home'\)">חזרה</.test(cut('photo:()=>', '\nguests:()=>')));
+  assert.equal((cut('guests:()=>', '\nscan:()=>').match(/onclick="go\('photo'\)">תמונה אחרת</g) || []).length, 2);
+});
+
+t('the list screen send bar says what the number counts: "11 פריטים במפרט", with the full purpose for a screen reader', () => {
+  const r = cut('result:()=>', '\ncheckout:()=>');
+  assert.ok(!/<span class="t">לשליחה לנציג</.test(r));
+  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}, לבדיקה ולשליחה לנציג"/.test(r));
+});
+
+// ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
+t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
+  const mk = (name, signed) => new Function('S', 'signedUp', esc + fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed)();
+  assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
+  assert.ok(!mk('דנה', false).includes('class="hi"'), 'not before sign-up');
+  assert.ok(!mk('a@b.co', true).includes('class="hi"') && !mk('', true).includes('class="hi"'), 'no greeting without a real name');
+  assert.ok(/<h2>\$\{firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\}<\/h2>/.test(html), 'the end screen thanks them by name');
+});
 console.log(n + ' tests passed');
