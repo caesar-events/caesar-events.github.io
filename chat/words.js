@@ -101,11 +101,11 @@ function clothWish(t){t=String(t||'').split(/[.,;!?\n]|\s(?=ו?(?:גם|אבל)\s
   const other=/תכלת|טורקיז|זהב|זהוב|אדום|אדומות|בורדו|צהוב|סגול|לילך|אפור|כתום|חום|חומות|שקוף|צבעונ|light blue|gold|silver|red|yellow|purple|lilac|grey|gray|orange|brown|colou?r/i.test(t)||/כסו?[פף]/.test(t)&&!/(?:עול\S*|כמה|יותר|פחות)\s+כסף/.test(t)&&(pl||/שולחן|שולחנות|בצבע/.test(t)); // "כסף" is also money: a colour only next to tablecloths or a table
   if(!pl&&!c.length&&!other&&!/שולחן|שולחנות|(?:^|[^א-ת])בד(?:$|[^א-ת])|table/i.test(t))return null; // "המפה של האולם", "שלחתי מפה": a map
   return {color:c.length===1&&!other?c[0]:'',other:other||c.length>1}}
-function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one; a dot inside a link or an email address does not split it
-  const out=[];for(let p of String(t||'').replace(/\s+(?=שאלה מהשיחה:)/g,'\n').split(/[,;\n]+|\.(?![\da-z])|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
+function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one; a dot inside a link or an email address (Latin letters or digits on both sides) does not split it
+  const out=[];for(let p of String(t||'').replace(/([a-z\d])\.(?=[a-z\d])/gi,'$1\u2024').replace(/\s+(?=שאלה מהשיחה:)/g,'\n').split(/[,;\n]+|\.(?!\d)|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
    for(const [k,w] of p.trim().split(/\s+(?=ו[א-ת]{2})/).entries()){let x=w.trim();if(!x)continue;
     if((VAV_WORD.test(x)||VAV_WHO.test(x)||NUMW[x.split(/\s/)[0].slice(1)]!=null)&&out.length&&k>0){out[out.length-1]+=' '+x;continue} // "שולחן ורוד" and "מאה ועשרים" stay one part
     if(/^ו?לא\s/.test(x)&&out.length){out[out.length-1]+=', '+x;continue} // "לא בחוץ" belongs to the part before it
     out.push(x)}}
-  return out.map(x=>{for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1).slice(0,5)}
+  return out.map(x=>{x=x.replace(/\u2024/g,'.');for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1).slice(0,5)}
 if (typeof module !== 'undefined') module.exports = { wishedOf, clothWish, relSeason, lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
