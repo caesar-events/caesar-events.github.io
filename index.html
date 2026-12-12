@@ -5,7 +5,7 @@
 <!-- Security policy (code team, Dec 11 2026): scripts only from this site; data only to the Supabase project; fonts from this site (assets/fonts); pictures also from caesarevents.com. raw.githubusercontent.com is only for test links: the test-link host sends pictures and 3D models from there. A new outside address must be added here and in tests/csp.test.js. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com https://kizbawgcjjyhyvwvudgg.supabase.co https://caesarevents.com; connect-src 'self' data: blob: https://raw.githubusercontent.com https://kizbawgcjjyhyvwvudgg.supabase.co; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script>/* live mode is known before the first paint, so the "דמו" pill never flashes */if(/(^|\.)github\.io$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1')document.documentElement.classList.add('hosted')</script>
+<script>/* live mode is known before the first paint, so the "דמו" pill never flashes */if(/^caesar-events\.github\.io$|(^|\.)caesarevents\.co\.il$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1')document.documentElement.classList.add('hosted')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>קיסר סטודיו</title>
 <meta name="description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר ושולחים לנציג לקבלת הצעת מחיר.">
@@ -611,8 +611,9 @@ const styleOf=()=>styleKeyOf(S.style);
 function markStyle(){const k=styleOf();document.querySelectorAll('.styc .chipb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
 function applyStyle(){const v=STYLES[styleOf()];if(!v)return;S.pick={table:v.table,chair:v.chair,x:{...v.x}};S.add.cloth=v.cloth;S.clothMine=false;S.xMine={};S.xWish={}}
 // ---- the hosted app talks to our own server: real sign-up, saved orders, usage events. On the demo link none of this runs.
+// Live by host only on the real site (caesar-events.github.io, caesarevents.co.il); any other host, a preview mirror on github.io included, needs ?live=1.
 const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(new URLSearchParams(location.search).get('api')==='api-next'?'api-next':'api'), // ?api=api-next tries the test server
- LIVE=/(^|\.)github\.io$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1';
+ LIVE=/^caesar-events\.github\.io$|(^|\.)caesarevents\.co\.il$|keisar/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1';
 const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body}),signal}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
