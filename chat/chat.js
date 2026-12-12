@@ -45,8 +45,10 @@ const CH={a:[],busy:false,typing:false,qs:QS,lay:false};
 function askHoliday(v){const k=kindOf(v);if(k&&k.id==='holiday'&&!holidayOf(v)&&!CH.qs.includes(Q.holiday)){CH.qs.splice(CH.a.length,0,Q.holiday);CH.fixed++}}
 const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);return i>=0&&i<CH.a.length?CH.a[i]:''};
 const tooSmall=()=>S.capG>0&&S.capFor===S.photo&&S.guests>S.capG*1.2;
+// A time limit for each server call. iPhones on iOS 15 have no AbortSignal.timeout: there the call would throw and the customer would silently get the rules chat, so build the limit by hand.
+const quit=ms=>{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return AbortSignal.timeout(ms);if(typeof AbortController==='function'){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}return undefined};
 // While the chat runs, the server looks at the customer's photo and estimates how many guests fit seated.
-function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:AbortSignal.timeout(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph;S.capSet=['outdoor','indoor','both'].includes(d.setting)?d.setting:'';seenNow()}}).catch(()=>{})}
+function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:quit(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph;S.capSet=['outdoor','indoor','both'].includes(d.setting)?d.setting:'';seenNow()}}).catch(()=>{})}
 const theKind=()=>{const t=ansOf('kind'),k=kindOf(t),f=k&&THE_KIND[k.id];return (typeof f==='function'?f(t):f)||'האירוע'};
 const saidSoFar=()=>CH.a.map((a,i)=>['kind','holiday','when','place','food'].includes((CH.qs[i]||[])[2])||((CH.qs[i]||[])[2]==='side'&&(CH.qs[i+1]||[])[2]==='kind'&&!/[?？]\s*$/.test(a))?a:'').join(' . ').replace(/יום (ה)?הולדת|יומולדת|יומהולדת|יום העצמאות/g,' ');
 const seatSaid=()=>{const t=CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . ');return /קוקטייל|קבלת פנים|עומדים|עמידה|רוב(?:ם| האורחים| האנשים| המוזמנים)? (?:יעמדו|יושבים)|ישיבה מלאה|כולם יושבים|סביב שולחנות|cocktail|reception|standing|everyone (?:at|around) tables|all seated/i.test(t)?seatingOf(t):''}; // the seating, when the customer's own words already said it
@@ -84,7 +86,7 @@ const guestsFrom=t=>{const n=numOf(t);return n?Math.min(MAXG,Math.max(MING,n)):0
 const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
 async function chatTurn(finish){ // one step: the next question with its tappable answers, or the finished choice
   let place;if(S.photo){try{place=await(CH.place||(CH.place=jpegOf(S.photo,768)))}catch(e){}}
-  const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:AbortSignal.timeout(15000)});
+  const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:quit(15000)});
   if(r.status===401){reJoin('chat');throw 0}
   if(!r.ok)throw 0;return r.json();
 }
@@ -190,7 +192,7 @@ async function answer(v){
   autoFill();seatSkip();if(QS[CH.a.length]===Q.wish)QS[CH.a.length]=wishQ();if(CH.a.length<QS.length)return nextQ();
   const lay=ansOf('lay');S.note=noWish(ansOf('wish'))?'':ansOf('wish');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
   // the server answers only a signed-up customer (401 otherwise), so the demo and a visitor without a ticket use the rules here and send nothing
-  if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
+  if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
   CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   finishChat(d);
 }
@@ -215,7 +217,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   if(d&&d.done&&CHAIRS.includes(d.chair)&&TABLES.includes(d.table)){S.layout=d.layout==='bar'||d.layout==='long'?d.layout:'';CH.read=d.profile||null}
   else{ // the AI dropped out mid-way: the simpler picker works from what was already said
     S.layout='';d=null;CH.read=null;
-    if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
+    if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
     if(CH.run!==run)return;
     CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   }
