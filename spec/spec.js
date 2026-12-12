@@ -133,8 +133,9 @@
       + `<h3 class="lbl"><span>מה שהוספנו בשבילכם</span></h3><p class="spec-why">לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
-  function rowHTML(l, img) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${roomNote(l)}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
+  // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
+  function rowHTML(l, img, fb) {
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${roomNote(l)}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
