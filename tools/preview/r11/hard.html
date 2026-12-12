@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="he" dir="ltr"><head><meta charset="utf-8"><title>טלפונים קשים</title>
+<style>body{margin:0;background:#ddd;font:12px monospace;display:flex;gap:12px;align-items:flex-start;padding:8px}iframe{border:0;display:block;background:#fff;flex:none}pre{margin:0;white-space:pre-wrap;max-width:420px}</style></head><body>
+<iframe id="f" title="האפליקציה" aria-hidden="true"></iframe><pre id="r">loading…</pre>
+<script>
+// Preview only, nothing is sent and no server is called. Puts one screen into a hard phone setup and lists controls that are cut off.
+// ?ref=<commit>&w=320&h=568&scr=home|join|photo|guests|chat|result|checkout|done|admin&adm=stats|orders|catalog|costs (admin with sample data, no server)&trk=1 (orders with rep follow-up)&big=1 (text 200%)&kb=1 (focus the chat box)&pano=1&cmp=1&scroll=<px>&photo=<abs url>
+const q=new URLSearchParams(location.search),f=document.getElementById('f'),R=document.getElementById('r'),w=ms=>new Promise(r=>setTimeout(r,ms));
+f.width=q.get('w')||320;f.height=q.get('h')||568;const scr=q.get('scr')||'home';
+const ref=q.get('ref'),base=ref?`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`:'../../../';
+f.src=base+(scr==='admin'?'admin.html':'index.html');
+function bump(D){ // stand-in for the phone's own text size at 200%: doubles every font size once, keeps inherited sizes inherited
+  const W=D.defaultView,all=[...D.querySelectorAll('body *:not([data-bz])')],todo=[];
+  for(const e of all){const p=e.parentElement,fs=parseFloat(W.getComputedStyle(e).fontSize);
+    const inh=p&&p.dataset.bz&&Math.abs(parseFloat(W.getComputedStyle(p).fontSize)-fs)<.1;todo.push([e,fs,inh])}
+  for(const [e,fs,inh] of todo){e.dataset.bz=1;if(!inh&&!(e.parentElement&&e.parentElement.dataset.bz&&e.style.fontSize))e.style.setProperty('font-size',(fs*2)+'px','important')}}
+function report(D){const W=D.defaultView,vw=W.innerWidth,vh=W.innerHeight,out=[];
+  const de=D.scrollingElement||D.documentElement;if(de.scrollWidth>vw+1)out.push('PAGE scrolls sideways: '+de.scrollWidth+' > '+vw);
+  const sc=D.getElementById('scr');if(sc&&sc.scrollWidth>sc.clientWidth+1){out.push('#scr scrolls sideways: '+sc.scrollWidth+' > '+sc.clientWidth);const sr=sc.getBoundingClientRect();[...sc.querySelectorAll('*')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<sr.left-1||r.right>sr.right+1)&&!e.closest('.rail,[class*=rail]')}).filter((e,i,a)=>!a.some(o=>o!==e&&o.contains(e))).slice(0,4).forEach(e=>{const r=e.getBoundingClientRect();let pth=[],a=e;while(a&&a!==sc){pth.push((a.className&&a.className.toString().split(' ')[0])||a.tagName);a=a.parentElement}out.push('  wide: '+pth.slice(0,6).join('<')+' '+Math.round(r.left)+'..'+Math.round(r.right))})}
+  const inRail=e=>{for(let p=e.parentElement;p;p=p.parentElement){const o=W.getComputedStyle(p).overflowX;if((o==='auto'||o==='scroll')&&p!==sc&&p!==de)return true}return false};
+  for(const e of D.querySelectorAll('button,a[href],input,textarea,select,[role=button],label')){
+    const cs=W.getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||e.closest('[hidden]'))continue;
+    const r=e.getBoundingClientRect();if(!r.width&&!r.height)continue;const name=(e.getAttribute('aria-label')||e.textContent||e.placeholder||e.tagName).trim().replace(/\s+/g,' ').slice(0,28);
+    if(!inRail(e)&&(r.left<-1||r.right>vw+1))out.push('OFF-SCREEN x '+Math.round(r.left)+'..'+Math.round(r.right)+' · '+name);
+    if(e.scrollWidth>e.clientWidth+2&&/hidden|clip/.test(cs.overflow+cs.overflowX))out.push('TEXT CUT '+e.scrollWidth+'>'+e.clientWidth+' · '+name);
+    if(e.scrollHeight>e.clientHeight+2&&/hidden|clip/.test(cs.overflow+cs.overflowY)&&e.tagName!=='TEXTAREA')out.push('TEXT CUT (height) '+e.scrollHeight+'>'+e.clientHeight+' · '+name);
+    for(let p=e.parentElement;p&&p!==D.body;p=p.parentElement){const pc=W.getComputedStyle(p),oy=pc.overflowY,ox=pc.overflowX;if(/hidden|clip/.test(oy+ox)){const pr=p.getBoundingClientRect();if(r.bottom>pr.bottom+1||r.top<pr.top-1||(/hidden|clip/.test(ox)&&!inRail(e)&&(r.right>pr.right+1||r.left<pr.left-1))){out.push('HIDDEN by '+(p.id||p.className||p.tagName).toString().slice(0,18)+' · '+name);break}}if(/auto|scroll/.test(oy))break}
+    if(r.height&&r.height<24&&e.tagName!=='LABEL')out.push('SMALL '+Math.round(r.width)+'x'+Math.round(r.height)+' · '+name)}
+  const fixed=[...D.querySelectorAll('body *')].filter(e=>/fixed|sticky/.test(W.getComputedStyle(e).position)&&e.getBoundingClientRect().height>0).map(e=>{const r=e.getBoundingClientRect();return (e.id||e.className||e.tagName).toString().slice(0,20)+' '+Math.round(r.top)+'..'+Math.round(r.bottom)});
+  R.textContent=`${scr} ${vw}x${vh}${q.get('big')?' text200%':''}${q.get('kb')?' keyboard':''}\n`+(out.length?out.join('\n'):'no cut controls found')+'\nfixed/sticky: '+fixed.join(' | ');}
+f.onload=async()=>{const W=f.contentWindow,D=W.document;D.documentElement.style.scrollbarWidth='none';const E=c=>{const s=D.createElement("script");s.textContent=c;D.body.appendChild(s);s.remove()};await w(800);
+  try{
+  if(scr==='admin'&&q.get('adm')){ // sample data only: fetch is replaced inside the frame, nothing reaches a server
+    E(`(()=>{const D={stats:{stats:{days:30,sessions:128,joins:41,orders:11,realistic:33,funnel:{screen_join:128,screen_photo:41,screen_guests:39,screen_result:30,screen_checkout:18,screen_done:11},top:[{id:'p1',n:9},{id:'p2',n:6},{id:'p3',n:2}],by_day:[{d:'9.12',n:2},{d:'10.12',n:4},{d:'11.12',n:5}]}},
+      products:{products:[{id:'p1',name:'כיסא בייריון מושב שמנת',kind:'chair',description:'כיסא עץ עם מושב קש בגוון שמנת',width_m:.5,depth_m:.52,height_m:.9,active:true,sprite_key:'chair-bayron'},{id:'c-2',name:'שולחן אלון מלבני ארוך במיוחד',kind:'table',description:'שולחן עץ אלון ל-10 סועדים',width_m:2.4,depth_m:1,height_m:.76,active:false},{id:'p3',name:'ספה מודולרית',kind:'extra',description:'',width_m:2.1,depth_m:.9,height_m:.8,active:true}]},
+      orders:{orders:[{id:'o1',no:'K-1042',status:'new',created_at:'2026-12-11T10:05:00Z',event_date:'2027-01-20',guests:45,style:'בוהו',address:'רחוב הדוגמה 12, עיר לדוגמה',area:'center',note:'אפשר להביא את הציוד יום לפני האירוע?',lines:[{name:'כיסא בייריון מושב שמנת',q:48,color:'sand'},{name:'שולחן אלון מלבני ארוך במיוחד',q:5,origin:'auto',reason:'שולחן אחד לכל 10 יושבים, ועוד אחד רזרבה'}],email:'customer.sample@example.com',phone:'050-0000000'},{id:'o2',no:'K-1041',status:'confirmed',created_at:'2026-12-10T18:40:00Z',event_date:'2027-02-02',guests:120,style:'',address:'דוגמה 3',area:'far',note:'',lines:[{name:'ספה מודולרית',q:2}],email:'b@example.com',phone:''}]},
+      admin_deliveries:{setup:{mail:true,rep:true,crm:false},deliveries:{o1:{rep_mail:{ok:true},customer_mail:{ok:true},crm:{ok:false,detail:'not set'}}}},
+      costs:{costs:{days:30,image_ils:.41,chat_ils:.03,total_ils:25.4,images:50,chats:120,customers:41,specs:11,by_day:[{d:'10.12',ils:6.2,images:12,chats:30},{d:'11.12',ils:8.1,images:16,chats:41}],by_customer:[{who:'customer.sample@example.com',images:5,chats:3,ils:2.14}]}}};
+      if('${q.get('trk')}'==='1'){D.orders.tracking=true;D.orders.today='2026-12-12';D.orders.orders[0].track={handler:'דנה',follow_up:'no_answer',callback_on:'2026-12-11',rep_note:'ביקשו הצעה גם בלי הבר'};D.orders.orders[1].track={handler:'',follow_up:'',callback_on:'2026-12-12',rep_note:''}}
+      window.fetch=async(u,o)=>{const a=JSON.parse(o.body).action;return new Response(JSON.stringify(D[a]||{}),{status:200,headers:{'Content-Type':'application/json'}})};
+      CODE='sample';window.NAMES={p1:'כיסא בייריון מושב שמנת',p2:'שולחן אלון',p3:'ספה מודולרית'};document.getElementById('gate').hidden=true;document.getElementById('app').hidden=false;
+      const i=['stats','orders','catalog','costs'].indexOf('${q.get('adm')}');show('${q.get('adm')}',document.querySelectorAll('.tabs button')[i<0?0:i])})()`);await w(900)}
+  if(scr!=='admin'){D.documentElement.classList.add('hosted');
+    if(scr==='join'||scr==='photo')E(`go('${scr}')`);
+    else if(scr!=='home'){E("useSample()");await w(900);
+      const photo=q.get('photo');if(photo)E(`S.photo=${JSON.stringify(photo)};S.sample=false`);
+      if(scr==='chat'){E("openChat()");await w(1500)}
+      if(['result','checkout','done'].includes(scr)){E("analyze()");await w(4300);
+        if(q.get('viz')!=='0'){E(`VZ.on=true;VZ.busy=false;VZ.err='';VZ.code=0;VZ.img=${JSON.stringify(new URL('assets/venue.jpg',base).href)};VZ.key=vizKey();VZ.id='demo';S.vid=VZ.id`);if(q.get('pano'))E("panoOk=()=>true");if(q.get('lim'))E("VZ.img='';VZ.id='';VZ.code=429;VZ.err='נגמרו ההדמיות להיום.'")}
+        E(`go('${scr==='result'?'result':scr}')`);await w(600);if(q.get('cmp'))E("cmp(1)")}}}
+  await w(700);
+  if(q.get('kb')){const t=D.querySelector('#sheet textarea, #sheet input[type=text], #sheet input:not([type]), textarea, input[type=text]');if(t){t.focus();t.value='אירוע של 40 אנשים בחצר';t.dispatchEvent(new W.Event('input',{bubbles:true}))}await w(400)}
+  if(q.get('big')){bump(D);new W.MutationObserver(()=>bump(D)).observe(D.body,{childList:true,subtree:true});await w(300)}
+  if(q.get('kb')){const t=D.activeElement;if(t&&t!==D.body)t.scrollIntoView({block:'nearest'});await w(300)}
+  const y=+q.get('scroll')||0;if(y){const s=D.getElementById('scr');(s&&s.scrollHeight>s.clientHeight?s:D.scrollingElement).scrollTop=y;const sh=D.querySelector('#sheet .sb, #sheet [class*=body], #sheet');if(q.get('sheetscroll'))sh.scrollTop=+q.get('sheetscroll')}
+  await w(300);report(D);
+  }catch(e){R.textContent='ERROR '+e.message}};
+</script></body></html>
