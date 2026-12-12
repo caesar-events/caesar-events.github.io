@@ -597,6 +597,12 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   {const c=run('?live=1&chat=script',()=>null).ctx,g=vm.runInContext('guestsIn',c),f=vm.runInContext('foodOf',c);assert.deepEqual(['יום הולדת ל-1,000 איש','birthday for fifty people','30,40 איש'].map(g),[1000,50,40],'"1,000" is one number');
    assert.deepEqual(['בלי אוכל, רק בופה קטן','בלי אוכל, רק כיבוד קל','בלי אוכל, רק שתייה','בלי אוכל'].map(f),['buffet','light','none','none'],'"בלי אוכל, רק בופה" asks for a buffet');
    c.window={CaesarSpec:{}};c.specNow=()=>({lines:[{id:'bar',qty:2}]});Object.assign(c.S,{note:'need 2 bars',pick:{chair:'ch-byron',table:'tb-oak',x:{}},event:{setting:'outdoor'}});assert.deepEqual(plain(vm.runInContext('wishReplies()',c)),['need 2 bars: נכנס למפרט.'],'"bars" is a bar')}
+  {const W=require(path.join(__dirname,'..','chat','words.js')),m=(f,a)=>a.map(t=>W[f](t)||'');
+   assert.deepEqual(m('settingOf',['בפניים','באולמ','בחוץ ובפניים']),['indoor','indoor','both'],'"בפניים" and a missing final letter are indoors');
+   assert.deepEqual(m('seasonOf',['בקיצ','בחורפ','קיצור']),['summer','winter',''],'"בקיצ", "בחורפ"');
+   assert.deepEqual(m('timeOf',['בשקיעה','בבקר','לבקר']),['evening','morning',''],'sunset is evening, "בבקר" is morning');
+   assert.deepEqual(m('seatingOf',['בלי ישיבה','מינגלינג','בלי ישיבה, כולם יושבים']),['standing','standing','full'],'"בלי ישיבה" is standing unless everyone sits');
+   assert.deepEqual(m('foodOf',['פודטראק','food truck']),['buffet','buffet'],'a food truck is a stand')}
   h=await go('יום הולדת ל-6 איש',{});assert.equal(h.ctx.S.guests,10,'6 guests: the list starts at the minimum');assert.ok(JSON.stringify(plain(h.ctx.CH.reply)).includes('הבנתי שיגיעו 6 אורחים. הרשימה מתחילה מ-10 אורחים'),'and the customer is told: '+JSON.stringify(plain(h.ctx.CH.reply)));assert.ok(h.ctx.S.note.includes('מספר האורחים שנכתב בשיחה: 6'),'and the representative hears the real count: '+h.ctx.S.note);assert.ok(!plain(h.ctx.CH.done||[]).some(l=>l.includes('מספר האורחים')),'and it is not said back as a request of theirs');
   {const u=run('?live=1&chat=script',()=>null);u.ctx.window={CaesarSpec:{}};u.ctx.specNow=()=>({lines:[{id:'heater',qty:3}]});Object.assign(u.ctx.S,{note:'שמשיות',pick:{chair:'ch-byron',table:'tb-oak',x:{umb:true}},event:{setting:'indoor'}});
    assert.deepEqual(plain(vm.runInContext('wishReplies()',u.ctx)),['שמשיות: העברתי לנציג, והוא יחזור אליכם על זה.'],'umbrellas the spec left out (indoors) are not said to be in it')}
