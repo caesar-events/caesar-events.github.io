@@ -155,6 +155,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
+ {const tm=vm.runInContext('timeOf',c.ctx);for(const [t,w] of [['במוצאי שבת בחורף','evening'],['מוצ"ש','evening'],['בליל שישי','evening'],['בשבת בבוקר','morning'],['ליליאן','']])assert.equal(tm(t),w,'timeOf('+t+')');for(const [t,w] of [['סעודת הודיה','family'],['סעודת בר מצווה','mitzvah'],['סעודת חג','holiday']])assert.equal(id(t),w,'kindOf('+t+')')}
  ok('kind matching');
  // 6. The customer's photo plainly shows the place: the chat does not ask outdoors or indoors, and says what it saw
  for(const [seen,want,shown] of [['outdoor','outdoor','ראיתי בתמונה שהאירוע בחוץ.'],['indoor','indoor','ראיתי בתמונה שהאירוע בפנים.'],['','indoor',null]]){
@@ -246,7 +247,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    const q=h.ctx.CH.qs[h.ctx.CH.a.length];
    assert.equal(q[2]==='holiday',asked,kind+': which-holiday question '+(asked?'asked':'not asked'));
    if(asked){assert.deepEqual([...q[1]],['ראש השנה','סוכות','חנוכה','פורים','פסח','שבועות','חג אחר'],'holiday buttons');await h.ctx.answer(pick);await idle(h)}
-   assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when',kind+': then the time question');
+   assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],/ליל/.test(kind)?'place':'when',kind+(/ליל/.test(kind)?': a night of a spring holiday answers the time question, so the place comes next':': then the time question'));
    const A={when,place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי'};
    for(let i=0,t;i<6&&A[t=h.ctx.CH.qs[h.ctx.CH.a.length][2]];i++){await h.ctx.answer(A[t]);await idle(h)} // a question that the kind answer already answered is filled in, not asked
    assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'ai',kind+': the AI asks after the fixed questions');
