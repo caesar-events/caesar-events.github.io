@@ -16,14 +16,14 @@ const KINDS=[
 ];
 const KIND_IDS=KINDS.map(k=>k.id);
 // Which holiday, when the event is a holiday: the season it falls in fills in the season when the customer did not say it.
-const HOLIDAYS=[
- {id:'rosh',n:'ראש השנה',r:/ראש השנה|ראש-השנה|rosh/i,season:'mid'},
- {id:'sukkot',n:'סוכות',r:/סוכות|סוכה|שמחת תורה|sukkot/i,season:'mid'},
+const HOLIDAYS=[ // mid: the one word for a spring or autumn holiday, so the chat never asks "אביב או סתיו" about סוכות (UX round 17)
+ {id:'rosh',n:'ראש השנה',r:/ראש השנה|ראש-השנה|rosh/i,season:'mid',mid:'סתיו'},
+ {id:'sukkot',n:'סוכות',r:/סוכות|סוכה|שמחת תורה|sukkot/i,season:'mid',mid:'סתיו'},
  {id:'hanukkah',n:'חנוכה',r:/חנוכה|c?hanuk+ah?/i,season:'winter'},
- {id:'purim',n:'פורים',r:/פורים|purim/i,season:'mid'},
- {id:'pesach',n:'פסח',r:/פסח|ליל הסדר|(^|[^א-ת])סדר([^א-ת]|$)|passover|seder/i,season:'mid'},
+ {id:'purim',n:'פורים',r:/פורים|purim/i,season:'mid',mid:'אביב'},
+ {id:'pesach',n:'פסח',r:/פסח|ליל הסדר|(^|[^א-ת])סדר([^א-ת]|$)|passover|seder/i,season:'mid',mid:'אביב'},
  {id:'shavuot',n:'שבועות',r:/שבועות|shavuot/i,season:'summer'},
- {id:'independence',n:'יום העצמאות',r:/עצמאות|independence/i,season:'mid'},
+ {id:'independence',n:'יום העצמאות',r:/עצמאות|independence/i,season:'mid',mid:'אביב'},
  {id:'other',n:'חג אחר',r:/חג אחר/,season:''},
 ];
 const holidayOf=t=>{t=String(t||'');return HOLIDAYS.find(h=>h.n===t)||HOLIDAYS.find(h=>h.r.test(t))||null};

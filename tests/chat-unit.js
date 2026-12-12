@@ -194,6 +194,14 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   }
   {const h0=run('?live=1&chatfn=advise-next',stub);for(const x of vm.runInContext('HOLIDAYS',h0.ctx))assert.ok(x.n.length<=40,'every holiday name fits 40 characters: '+x.n);}
   ok('which holiday');}
+ // 6c2. UX round 17: a spring or autumn holiday names its season in the time chips, not "אביב או סתיו"
+ {for(const [pick,want] of [['סוכות',['סתיו, ביום','סתיו, בערב']],['פסח',['אביב, ביום','אביב, בערב']],['חנוכה',['חורף, ביום','חורף, בערב']]]){
+   const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+   await h.ctx.answer('חג');await idle(h);await h.ctx.answer(pick);await idle(h);
+   const q=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q[2],'when',pick+': the time question');assert.deepEqual([...q[1]],want,pick+': time chips');
+   if(pick==='סוכות'){for(const a of [want[1],'בחוץ, בחצר או בגינה','הגשה לשולחנות','כפרי',vm.runInContext('NOSKIP',h.ctx)]){await h.ctx.answer(a);await idle(h)}
+    const ev=plain(h.ctx.S.event);assert.deepEqual([ev.season,ev.time],['mid','evening'],'"סתיו, בערב" is still spring/autumn, evening')}}
+  ok('a holiday names its season in the time chips');}
  // 6f. A question that an earlier answer already answered is filled in, not asked again (the chat says what it understood)
  {const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
   const next=h=>h.ctx.CH.qs[h.ctx.CH.a.length];
