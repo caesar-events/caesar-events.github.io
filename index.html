@@ -1089,13 +1089,6 @@ async function recover(id,key,tries){
   }
   S.job='';if(!got){S.vid='';if(tries>1)VZ.err='ההדמיה לא הגיעה הפעם. נסו שוב.'}stash();VZ.busy=false;if(S.scr==='result')keep();
 }
-// viz: while the picture is made, one line under "מכינים את ההדמיה" says what that stage is about, moving on with the time.
-// The server sends no progress, so the line follows the clock: it never says done, and it stays on the last stage for a slow picture.
-// aria-hidden: the box is a status for screen readers already, and a line that changes every few seconds would keep talking.
-const VSTEPS=[[0,'קוראים את הצילום של המקום'],[5,'מציבים שולחנות וכיסאות'],[12,'מוסיפים את הציוד מהרשימה'],[20,'מלטשים את התמונה']];
-let VST=0;
-function vstep(){const s=(Date.now()-(VZ.t0||Date.now()))/1000;let t=VSTEPS[0][1];for(const[a,w]of VSTEPS)if(s>=a)t=w;return t}
-function vstepRun(){if(VST)return;VST=setInterval(()=>{const e=document.querySelector('.vwait .vst');if(!VZ.busy||!e){clearInterval(VST);VST=0;return}const t=vstep();if(e.textContent!==t){e.textContent=t;e.classList.remove('nx');void e.offsetWidth;e.classList.add('nx')}},1000)} // one timer; it stops by itself when the picture comes or the screen changes, and the next render starts it again
 async function saveViz(){ // hand the picture to the phone's share sheet (save to photos, WhatsApp...) or download it
   try{const b=await(await fetch(VZ.img)).blob(),f=new File([b],'keisar-event.jpg',{type:b.type||'image/jpeg'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ההדמיה של האירוע'});return}
@@ -1412,6 +1405,13 @@ function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='func
 // On the spec page, full screen when the picture did not come, and as a PNG that goes with the spec to the rep.
 function seatPlan(){const C=window.CaesarSeatPlan,eo=C&&engineOut();if(!eo)return null;
   try{return C.svg(eo,{layout:S.layout||(S.event&&S.event.layout)||'',round:/round|louis-1/.test(S.pick.table||''),guests:S.guests,nameOf:l=>{const k=(window.CaesarSpec&&CaesarSpec.SAME_AS_SCREEN||{})[l.id]||l.id;return P[k]?nameOf(k):l.name||l.id}})}catch(e){return null}}
+// viz: while the picture is made, one line under "מכינים את ההדמיה" says what that stage is about, moving on with the time.
+// The server sends no progress, so the line follows the clock: it never says done, and it stays on the last stage for a slow picture.
+// aria-hidden: the box is a status for screen readers already, and a line that changes every few seconds would keep talking.
+const VSTEPS=[[0,'קוראים את הצילום של המקום'],[5,'מציבים שולחנות וכיסאות'],[12,'מוסיפים את הציוד מהרשימה'],[20,'מלטשים את התמונה']];
+let VST=0;
+function vstep(){const s=(Date.now()-(VZ.t0||Date.now()))/1000;let t=VSTEPS[0][1];for(const[a,w]of VSTEPS)if(s>=a)t=w;return t}
+function vstepRun(){if(VST)return;VST=setInterval(()=>{const e=document.querySelector('.vwait .vst');if(!VZ.busy||!e){clearInterval(VST);VST=0;return}const t=vstep();if(e.textContent!==t){e.textContent=t;e.classList.remove('nx');void e.offsetWidth;e.classList.add('nx')}},1000)} // one timer; it stops by itself when the picture comes or the screen changes, and the next render starts it again
 function planOpen(){const sp=seatPlan();if(!sp)return;let o=$('planv');if(o)o.remove();o=document.createElement('div');o.id='planv';o.setAttribute('role','dialog');o.setAttribute('aria-label','תרשים הושבה');
   o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="pv">'+sp.svg+'</div>';o.onclick=e=>{if(e.target===o||e.target.closest('.px'))o.remove()};document.body.appendChild(o)}
 // the diagram as a PNG (base64, no prefix), about 1200 pixels wide; undefined when the phone cannot draw it

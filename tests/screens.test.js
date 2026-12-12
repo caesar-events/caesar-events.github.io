@@ -72,10 +72,13 @@ t('before a picture: the photo waits in the picture frame with one button to mak
   assert.ok(btn(h, 'צור הדמיה לאירוע')); assert.ok(!has(h, 'vcmp') && !has(h, 'vpano') && !has(h, 'vwait'), 'no compare, no 360, no wait');
   assert.ok(has(result({ S: { photo: 'blob:me' } }).h, '<img src="blob:me" alt="התמונה שלכם">'), "the customer's own photo when there is one");
 });
+t('while the picture is being made, a line says what this stage is about, quiet for screen readers', () => {
+  const r = result({ VZ: { busy: true, t0: Date.now() } });
+  assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את הצילום של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
+});
 t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
   assert.ok(has(h, 'class="vwait" role="status"') && has(h, 'מכינים את ההדמיה'));
-  assert.ok(has(h, '<span class="vst" aria-hidden="true">קוראים את הצילום של המקום</span>'), 'a line says what this stage is about, quiet for screen readers');
   assert.ok(!btn(h, 'צור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp'));
   assert.ok(btn(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה בינתיים'), 'the seating plan while waiting, when there is one');
 });
