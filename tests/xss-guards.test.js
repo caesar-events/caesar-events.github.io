@@ -25,10 +25,11 @@ for (const [file, re] of CHECKS) {
 // the chat's bubbles and the back office's own esc() still escape the five HTML characters
 const chat = read('chat/chat.js');
 assert.ok(/bub=\(t,me\)=>`<p class="cb\$\{me\?' me':''\}">\$\{who\(me\)\}\$\{esc\(t\)\}<\/p>`/.test(chat), 'chat/chat.js: a chat bubble no longer escapes its text');
-for (const f of ['index.html', 'admin.html']) {
-  const m = read(f).match(/\besc\s*=\s*t\s*=>[^;\n]+/);
+for (const f of ['index.html', 'admin.html', 'brief.html']) {
+  const m = read(f).match(/\besc\s*=\s*(\w)\s*=>[^\n]*?\}\[c\]\)\)/);
   assert.ok(m, f + ': esc() not found');
-  const body = m[0];
-  for (const c of ['&', '<', '>', '"']) assert.ok(body.includes(c), f + ': esc() no longer escapes ' + c);
+  // run the page's own esc(): all five characters come out as entities, so a value is safe in text and in either kind of quoted attribute
+  const esc = new Function('return ' + m[0].replace(/^esc\s*=\s*/, ''))();
+  assert.equal(esc(`<b a="1" b='2'>&`), '&lt;b a=&quot;1&quot; b=&#39;2&#39;&gt;&amp;', f + ': esc() no longer escapes all of & < > " \'');
 }
 console.log(`ok xss guards (${n} customer fields checked)`);

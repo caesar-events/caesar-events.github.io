@@ -1454,6 +1454,7 @@ function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!=='home')backGuard
 const BACK_TO={photo:'home',guests:'photo',result:'guests',checkout:'result'};
 function backGuard(){try{if(!(history.state&&history.state.ks))history.pushState({ks:1},'')}catch(e){}}
 function stepBack(){const sh=$('sheet').classList.contains('open');if(!sh&&S.scr==='home')return; // on the home screen the next back leaves the site, as expected
+  {const lay=$('vzv')||$('pano')||$('planv');if(lay){backGuard();if(lay.id==='vzv'&&typeof vizClose==='function')vizClose();else if(lay.id==='pano'&&typeof panoClose==='function')panoClose();else lay.remove();return}} // a full-screen picture, the 360 view or the seating plan closes first, so the screen under it doesn't change (viz review)
   const to=sh||S.busy||S.scr==='join'?'':BACK_TO[S.scr];if(to!=='home')backGuard();
   if(sh){if(typeof CH==='object'&&CH.done&&typeof chatOpen==='function'&&chatOpen())return chatGoOn();if(!(typeof CH==='object'&&CH.busy))closeSheet();return}
   if(S.busy)return;if(S.scr==='join')return joinBack();if(to)go(to)} // the scan and the sent screen stay put
