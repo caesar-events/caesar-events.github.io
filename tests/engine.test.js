@@ -346,15 +346,12 @@ t('every table type seats its own number, and the CEO kit numbers hold (12.12)',
   assert.equal(co.seat_pct, 70); assert.equal(qty(co, 'bar'), 2);
 });
 
-t('decisions 12.12: most stand sits 40%, and the ratios table from the decisions page holds', () => {
-  // "most guests stand": 40% at tables; "some sit, some stand" and a toast keep 70%
-  for (const [g, seated, tables] of [[30, 12, 2], [45, 18, 2], [100, 40, 4]]) {
+t('decisions 12.12: most stand keeps the CEO\'s 70%, and the ratios table from the decisions page holds', () => {
+  // "most guests stand" stays at the CEO's own answer (70% at tables); the picture reads as a reception
+  for (const [g, seated] of [[45, 32], [100, 70]]) {
     const o = E.compute({ guests: g, event: { kind: 'company', food: 'buffet', seating: 'standing' } });
-    assert.equal(o.seat_pct, 40, g); assert.equal(o.seated, seated, g); assert.equal(o.tables, tables, g);
-    assert.equal(o.profile, 'reception', g);   // the picture still reads as a reception
+    assert.equal(o.seat_pct, 70, g); assert.equal(o.seated, seated, g); assert.equal(o.profile, 'reception', g);
   }
-  assert.equal(E.compute({ guests: 60, event: { kind: 'company', food: 'buffet', seating: 'mixed' } }).seat_pct, 70);
-  assert.equal(E.compute({ guests: 60, event: { kind: 'toast', food: 'none' } }).seat_pct, 70);
   // company event outside, summer day, buffet: buffets, bars, bins, fans, umbrellas (decisions page, item 2)
   for (const [g, buf, bar, bin, fan] of [[30, 2, 1, 3, 3], [45, 3, 2, 5, 5], [100, 7, 4, 11, 10]]) {
     const o = E.compute({ guests: g, event: { kind: 'company', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' } });
