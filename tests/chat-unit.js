@@ -613,6 +613,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['בר מצווה, 50 מבוגרים ו-30 נערים','20 בני נוער ו-10 הורים','40 adults and 25 teens','בת מצווה ל-30 נערות'].map(g),[80,30,65,30],'teenagers count like children')}
   {const c=run('?live=1&chat=script',()=>null).ctx,g=vm.runInContext('guestsIn',c),kd=vm.runInContext('kindOf',c);assert.deepEqual(['company event 80 employees','60 attendees','10 staff per bar'].map(g),[80,60,0],'employees and attendees are guests; staff is not');
    assert.deepEqual(['חתנה','בירית לבן'].map(t=>(kd(t)||{}).id),['wedding','brit'],'common typos of חתונה and ברית')}
+  {const h=run('?live=1&chat=script',()=>null);h.ctx.window={CaesarSpec:{}};h.ctx.specNow=()=>({lines:[{id:'bin',qty:4}]});
+   Object.assign(h.ctx.S,{note:'פחי אשפה, וגם garbage cans, ופחות רעש',pick:{chair:'ch-byron',table:'tb-oak',x:{}},event:{setting:'outdoor'}});
+   assert.deepEqual(plain(vm.runInContext('wishReplies()',h.ctx)).slice(0,2),['פחי אשפה: נכנס למפרט.','garbage cans: נכנס למפרט.'],'"פחי אשפה" and "garbage" are the bins');
+   assert.ok(!/פחות רעש: נכנס/.test(plain(vm.runInContext('wishReplies()',h.ctx)).join(' ')),'"פחות" is not a bin')}
   {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['חתונה 1k אורחים','40 איש, 5km מהבית','1.5k אורחים','100k אורחים','1,5k אורחים','12,000 אורחים','12000 איש','10k אורחים'].map(g),[1000,40,1500,100,1500,12000,12000,10000],'"1k" is a thousand, "1.5k" is 1500, "100k" is left alone')
    const h=run('?live=1&chat=script',()=>null);h.ctx.window={CaesarSpec:{}};h.ctx.specNow=()=>({lines:[{id:'bar',qty:2},{id:'bin',qty:4}]});
    Object.assign(h.ctx.S,{note:'אשמח לבר יפה, ושיהיו מספיק פחים, ווילון מאחורי הבר',pick:{chair:'ch-byron',table:'tb-oak',x:{}},event:{setting:'outdoor'}});
