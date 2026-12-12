@@ -7,6 +7,7 @@ import { vizPaths } from "./viz.ts";
 import { extrasOf } from "./extras.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps } from "./forget.ts";
+import { oldPictures, type SpecRef, type StoredFile } from "./sweep.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -79,6 +80,34 @@ const forgetDeps: ForgetDeps = {
   deleteCodes: async (email) => err(await db.from("email_codes").delete().eq("email", email)),
   deleteUser: async (uid) => { const r = await db.auth.admin.deleteUser(uid); return r.error ? String(r.error.message || "error") : null; },
 };
+
+// Every file in the viz storage with its upload time: the top level (old pictures) and each customer's folder.
+// Capped so one call stays short; whatever is past the cap is handled on the next run.
+async function vizFiles(maxFolders = 3000): Promise<StoredFile[] | null> {
+  type Item = { name: string; id: string | null; created_at: string | null };
+  const list = async (prefix: string): Promise<Item[] | null> => {
+    const out: Item[] = [];
+    for (let offset = 0; offset < 20000; offset += 1000) {
+      const r = await db.storage.from("viz").list(prefix, { limit: 1000, offset, sortBy: { column: "name", order: "asc" } });
+      if (r.error) return null;
+      out.push(...(r.data as Item[]));
+      if ((r.data || []).length < 1000) break;
+    }
+    return out;
+  };
+  const top = await list("");
+  if (!top) return null;
+  const files: StoredFile[] = [];
+  let folders = 0;
+  for (const it of top) {
+    if (it.id && it.created_at) { files.push({ path: it.name, created_at: it.created_at }); continue; }
+    if (it.id || ++folders > maxFolders) continue;
+    const inner = await list(it.name);
+    if (!inner) return null;
+    for (const f of inner) if (f.id && f.created_at) files.push({ path: `${it.name}/${f.name}`, created_at: f.created_at });
+  }
+  return files;
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -168,6 +197,26 @@ Deno.serve(async (req: Request) => {
       }
       await db.from("events").insert({ session: "-", name: "admin_forget", source, props: { orders: r.orders, files: r.files } });
       return json({ ok: true, orders: r.orders, files: r.files });
+    }
+    if (b.action === "pictures_sweep") {
+      // Without run: how many old pictures there are. With run: delete them (at most one run an hour).
+      const files = await vizFiles();
+      const specs = await db.from("orders").select("id,visualization_url,created_at").limit(50000);
+      if (!files || specs.error) return json({ error: "server" }, 500);
+      const { orphans, sent } = oldPictures(files, (specs.data || []) as SpecRef[], Date.now());
+      if (b.run !== true) return json({ ok: true, orphans: orphans.length, sent: sent.length });
+      const recent = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_sweep").gte("at", hourAgo);
+      if (recent.error) return json({ error: "server" }, 500);
+      if ((recent.count ?? 0) > 0) return json({ error: "busy" }, 429);
+      const all = orphans.concat(sent);
+      let removed = 0;
+      for (let i = 0; i < all.length; i += 100) {
+        const r = await db.storage.from("viz").remove(all.slice(i, i + 100));
+        if (r.error) break;
+        removed += Math.min(100, all.length - i);
+      }
+      await db.from("events").insert({ session: "-", name: "admin_sweep", source, props: { orphans: orphans.length, sent: sent.length, removed } });
+      return removed === all.length ? json({ ok: true, removed }) : json({ error: "storage", removed }, 500);
     }
     if (b.action === "products") {
       const r = await db.from("products").select(COLS).order("sort");
