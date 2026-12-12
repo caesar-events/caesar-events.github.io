@@ -590,7 +590,10 @@ const P={
  crew:{n:'צוות סידור במקום',d:'נושאים את הציוד מהמשאית ומסדרים לפי התמונה',s:'צוות סידור'}
 };
 // The setup crew costs 15 per guest and never less than 800. The customer sees only the total, never the per-guest rate.
-const priceOf=id=>id==='crew'?(15*S.guests<=800?800:Math.ceil(15*S.guests/250)*250):P[id].p; // above the minimum the price climbs in steps of 250
+// The tableware card's price is for the set the engine lists: a light-refreshments set (or cups and napkins only) costs its share of the full set,
+// by the number of pieces per guest in rules.json. Our assumption until Caesar prices the light set (known-issues item 33).
+const setShare=()=>{const R=window.CaesarEngine&&CaesarEngine.rules,t=(typeof engOut==='function'&&engOut()||{}).tableware_set;if(!R||!t||t==='full')return 1;const n=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0),f=n(R.tableware),s=n(t==='light'?R.tableware_light:R.tableware_none);return f>0&&s>0&&s<f?s/f:1};
+const priceOf=id=>id==='crew'?(15*S.guests<=800?800:Math.ceil(15*S.guests/250)*250):id==='dish'?Math.round(P.dish.p*setShare()*100)/100:P[id].p; // above the minimum the price climbs in steps of 250
 const CHAIRS=['ch-byron','ch-zigi','ch-rio','ch-louis','ch-nap','ch-napgold','ch-napwal','ch-napblk'],TABLES=['tb-oak','tb-x','tb-knight','tb-oval','tb-round'],EXTRAS=['sofa','bar','hibar','sofam','arm','coffee','umb','pouf','counter','bed'];
 // The lounge pieces added later: [floor width used for placing in meters, drawn width in meters, where it stands when the photo could not be read]
 const MORE={sofam:[2,2,[70,47,18]],arm:[1.8,1.8,[30,47,15]],coffee:[1.2,1.2,[20,53,9]],umb:[1.4,2.7,[12,60,20]],pouf:[1,1,[60,54,8]],counter:[2,2,[50,44,16]],bed:[1.9,1.9,[82,60,16]]};

@@ -1,0 +1,24 @@
+// Run: node tests/tableware-price.test.js
+// The builder's tableware card costs what the engine's set costs (UX night pass 12.12): the full set at a meal,
+// its share by pieces per guest at light refreshments (plate, fork, 2 cups, napkin = 5 of 9) and with no food (cups and napkin = 3 of 9).
+const assert = require('assert'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
+const E = require(path.join(R, 'engine', 'engine.js')); E.use(require(path.join(R, 'engine', 'rules.json')), require(path.join(R, 'engine', 'catalog.json')));
+const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
+const line = (head) => { const a = html.indexOf(head); assert.ok(a >= 0, 'not found in index.html: ' + head); return html.slice(a, html.indexOf('\n', a)); };
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+const make = (input) => new Function('window', 'engOut', 'P', 'S', line('const setShare=') + '\n' + line('const priceOf=') + '\nreturn priceOf;')(
+  { CaesarEngine: E }, () => (input ? E.compute(input) : null), { dish: { p: 14 }, umb: { p: 90 } }, { guests: 60 });
+const ev = (food) => ({ guests: 60, event: { kind: 'brit', food }, want: [], mine: [] });
+
+t('a meal: the full set price', () => assert.equal(make(ev('served'))('dish'), 14));
+t('light refreshments: 5 of the 9 pieces', () => assert.equal(make(ev('light'))('dish'), Math.round(14 * 5 / 9 * 100) / 100));
+t('no food: cups and napkin, 3 of the 9 pieces', () => assert.equal(make(ev('none'))('dish'), Math.round(14 * 3 / 9 * 100) / 100));
+t('engine not loaded yet, or tableware off: the card keeps its own price', () => {
+  assert.equal(make(null)('dish'), 14);
+  assert.equal(make(Object.assign(ev('light'), { tableware: 'no' }))('dish'), 14);
+});
+t('other cards are unchanged', () => assert.equal(make(ev('light'))('umb'), 90));
+t('the card names the set it prices', () => {
+  assert.ok(/t==='light'\?'סט כיבוד קל לסועד'/.test(html));
+});
+console.log(n, 'tests passed');
