@@ -155,6 +155,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
+ {const so=vm.runInContext('seatingOf',c.ctx);for(const [t,w] of [['רובם על הרגליים','standing'],['כולם על הרגליים','standing'],['חצי יושבים חצי על הרגליים','mixed']])assert.equal(so(t),w,'seatingOf('+t+')');assert.equal(id('יומולת לבן שלי'),'birthday','a birthday typo')}
  ok('kind matching');
  // 6. The customer's photo plainly shows the place: the chat does not ask outdoors or indoors, and says what it saw
  for(const [seen,want,shown] of [['outdoor','outdoor','ראיתי בתמונה שהאירוע בחוץ.'],['indoor','indoor','ראיתי בתמונה שהאירוע בפנים.'],['','indoor',null]]){
@@ -170,6 +171,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(plain(f.ctx.S.event).setting,want,seen+': setting');
   assert.equal(f.calls.filter(x=>x.u).length,3,'one photo reading, one failed chat turn, one fallback pick');
  }
+ // A photo that could not be read (no seats counted, an error, no answer) says nothing about the place: the question is asked and nothing is "seen"
+ for(const [name,size] of [['no seats counted',{ok:true,seated:0,indoor:false,setting:'outdoor'}],['a failed reading',{ok:false}],['no answer',null],['an odd setting',{ok:true,seated:60,setting:'unclear'}]]){
+  const f=run('?live=1',b=>b.size?size:b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{}});
+  f.ctx.S.guests=30;f.ctx.S.photo='blob:mine';f.ctx.openChat();await idle(f);
+  for(const a of ['חגיגה לסבתא','בחורף, בערב']){await f.ctx.answer(a);await idle(f)}
+  const html=f.els.view();assert.ok(html.includes('האירוע בחוץ או בפנים?'),name+': the place question is asked');assert.ok(!html.includes('ראיתי בתמונה'),name+': nothing is said about the photo');
+  assert.equal(f.ctx.S.capSet||'','',name+': no place is taken from the photo')}
  {const f=run('?live=1',b=>b.size?{ok:true,seated:80,indoor:false,setting:'outdoor'}:null);f.ctx.S.guests=50;f.ctx.S.photo='blob:mine';f.ctx.openChat();await idle(f); // UX round 15: the customer wrote "באולם", the photo reads outdoors
   await f.ctx.answer('חינה לבת שלי באולם קטן, בערב, יהיה מזנון');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);const html=f.els.view();
   assert.ok(!html.includes('ראיתי בתמונה שהאירוע בחוץ.'),'the chat does not say the opposite of the customer');const q=f.ctx.CH.qs[f.ctx.CH.a.length];
@@ -710,6 +718,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(W.foodOf('רק עוגה וקינוחים'),'light');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');
   assert.equal(W.seatingOf('רובם יושבים'),'full');assert.equal(W.seatingOf('רוב האורחים יושבים, חלק עומדים'),'mixed');
   assert.deepEqual(['יום הולדת','יום הולדת בערב','במהלך היום','ביום שישי','ביום ההולדת של הבת','יום-הולדת','יום הכיפורים','ביום הזכרון','ארוחת שישי משפחתית בחצר','קבלת שבת לחברים'].map(W.timeOf),['','evening','day','day','','','','','evening','evening'],'"יום הולדת" names the event, it is no hour');
+  assert.deepEqual(['המבורגרים','טאקו ונאצ׳וס','גריל בחצר','שיפודים ונקניקיות','burgers and hot dogs','מנות המבורגר לשולחן'].map(W.foodOf),['buffet','buffet','buffet','buffet','buffet','served'],'burgers, tacos and a grill are self-serve food, unless brought to the tables');
   assert.equal(W.kindOf('חינא').id,'henna');assert.equal(W.dateIn('שולחן 2.2 מטר'),'','"2.2 מטר" is still no date');}
   {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date(2026,11,12,12);assert.deepEqual(['חתונה ב-15.8, 120 איש','בתאריך 3.9','שולחן ב-2.2 מטר','נגיע ב-7.10 בערב','מחיר 15.8','ב-2.5 km מהבית','ב-1.5 ק"מ מהים','ב-1.5 ק״מ','ב-3.5 קילומטר'].map(t=>W.dateIn(t,now)),['2027-08-15','2027-09-03','','','','','','',''],'"ב-15.8" is a date; a length, an hour or a bare number is not')
    const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['יומולדת 30 לאישתי, משהו קטן של 25 חבר׳ה',"מסיבה ל-60 חבר'ה",'ברית, 45 נפשות','ארוחה ל-30 סועדים','אירוע חברה, 50 איש'].map(g),[25,60,45,30,50],'"חבר\'ה", "נפשות" and "סועדים" are guests')}
@@ -727,6 +736,9 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    u.ctx.S.note='בלי שמשיות, לא צריך תנורי חימום';u.ctx.S.pick.x={umb:false,heater:false};assert.deepEqual(plain(vm.runInContext('wishReplies()',u.ctx)),['בלי שמשיות, לא צריך תנורי חימום: השמשיות ותנורי החימום לא ברשימה. אם תרצו, אפשר להוסיף אותם ברשימת הציוד.'],'a mixed list takes "אותם"')}
   {const rel=vm.runInContext('relOf',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['5 אורחים ביטלו','עשרה אנשים לא יגיעו','יהיו 50 איש פחות או יותר','10 guests cancelled','עוד 10 אורחים'].map(rel),[-5,-10,0,-10,10],'"5 אורחים ביטלו" is five fewer; "פחות או יותר" is no change')}
   for(const [w,want,kind] of [['5 אורחים ביטלו',['5 אורחים ביטלו: עדכנתי ל-25 אורחים.'],'birthday'],['טעיתי, זו ברית ולא יום הולדת',['זו ברית, ולא יום הולדת: עדכנתי את זה באירוע.'],'brit'],["sorry, it's actually a wedding",["it's actually a wedding: עדכנתי את זה באירוע."],'wedding'],['שינוי, האירוע יהיה בפנים',['האירוע יהיה בפנים: עדכנתי את זה באירוע.'],'birthday'],['בעצם, ליום הולדת צריך בר',null,'birthday']]){h=await go('יום הולדת',{wish:w});const d=plain(h.ctx.CH.done||[]);if(want)assert.deepEqual(d,want,'a change at the last question is said back once, with no line for "טעיתי": '+w);else assert.ok(!d.some(r=>r.includes('עדכנתי את זה באירוע')),'the same kind again is no change: '+JSON.stringify(d));assert.equal(h.ctx.S.event.kind,kind)}
+  {const of=vm.runInContext('offOf',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['גם שמשיות וגם פחים לא צריך','בלי שמשיות ופחים','בלי מאווררים ותנורים','בלי ספות ושמשיות','בלי שמשיות ופחים כן','אולי בלי שמשיות ופחים','שמשיות ועמדת די גיי','no umbrellas or fans','no cans','no trash cans'].map(t=>plain(of(t)).join()),['umb,bin','umb,bin','fan,heater','umb','umb','','','umb,fan','','bin'],'a piece named next to a plain no takes that no; "no cans" alone is not bins')}
+  {const u=run('?live=1&chat=script',()=>null);u.ctx.window={CaesarSpec:{}};u.ctx.specNow=()=>({lines:[]});Object.assign(u.ctx.S,{note:'בלי שמשיות ופחים',pick:{chair:'ch-byron',table:'tb-oak',x:{umb:false,bin:false}},event:{setting:'outdoor'}});
+   const r=plain(vm.runInContext('wishReplies()',u.ctx));assert.ok(r.some(l=>l.includes('השמשיות לא ברשימה'))&&r.some(l=>l.includes('הפחים לא ברשימה'))&&!r.some(l=>/נכנס למפרט|העברתי לנציג/.test(l)),'both pieces are told as off the list: '+JSON.stringify(r))}
   for(const [w,k] of [['בלי מאווררים','fan'],['לא צריך תנורי חימום','heater'],['בלי פחים','bin']]){h=await go('יום הולדת',{wish:w});assert.equal(h.ctx.S.pick.x[k],false,k+' off for "'+w+'": '+JSON.stringify(plain(h.ctx.S.pick.x)));assert.ok(h.ctx.S.note.includes(w),'and the representative still reads it')}
   h=await go('מסיבה בלילה בגינה, 45 איש',{});{const w=h.ctx.CH.qs.find(q=>q[2]==='when'),p=h.ctx.CH.qs.findIndex(q=>q[2]==='place');assert.equal(h.ctx.S.event.time,'evening','the time said with an unclear kind is kept: '+JSON.stringify(plain(w[1])));assert.ok(h.ctx.CH.auto[p],'and the place too');assert.equal(h.ctx.S.event.setting,'outdoor')}
   {const W=require(path.join(__dirname,'..','chat','words.js')); // UX round 13: "ערב גיבוש" names the event, a written hour decides
