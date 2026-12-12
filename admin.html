@@ -105,6 +105,12 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .dv{margin:0;padding:0 16px 12px;font-size:0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .dv>*{font-size:var(--t-xs)}.dv>button.sm{font-size:var(--t-sm)}
 .dv-ok,.dv-no{font-weight:700;border-radius:var(--r-pill);padding:2px 10px}.dv-ok{color:var(--c-ok);background:#E8F3EC}.dv-no{color:var(--c-warn);background:#F8E9E5}
+/* privacy: delete a customer on their request (folded away under each spec, confirmed by typing their email) */
+.ord .fg{border-top:1px solid var(--c-line);padding:8px 16px 12px;font-size:var(--t-sm)}
+.ord .fg summary{cursor:pointer;color:var(--c-mute);font-weight:600;min-height:var(--h-touch);display:flex;align-items:center}
+.ord .fg form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.ord .fg form p{flex-basis:100%;margin:0}
+.ord .fg label{display:flex;flex-direction:column;gap:4px;flex:1 1 220px;font-weight:600}
+button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 /* rep follow-up (shown once the order_followups table exists on the server) */
 .ord .tr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:12px 16px;border-top:1px solid var(--c-line)}
 .ord .tr label{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;font-size:var(--t-sm);font-weight:600}.ord .tr .w{flex-basis:100%}
@@ -293,7 +299,8 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">הצעה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
    <p class="dv" id="dv-${o.id}"><small>בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
-   <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}</span></footer></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc');
+   <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}</span></footer>
+   <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc');
   if(orders.length)loadDeliveries(orders.map(o=>o.id));
   const hit=HASH&&$('o-'+HASH);if(hit){hit.scrollIntoView({block:'start'});hit.querySelector('select').focus({preventScroll:true})}}
 // Where each spec got to: the rep's inbox, the customer's inbox, the CRM. Kept by the app's own server (api).
@@ -316,6 +323,11 @@ async function saveTrack(ev,id){ev.preventDefault();const f=ev.target,b=f.queryS
     a.dataset.h=t.handler||'';a.dataset.due=dueOf(t.callback_on,window.TODAY)&&!done?'1':'';const sl=a.querySelector('.dslot');if(sl)sl.innerHTML=done?'':dueTag(t.callback_on,window.TODAY,dd);
     const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);say('המעקב נשמר.','ok')}
   catch(e){say(e.status===409?'המעקב עוד לא הופעל בשרת.':e.status===400&&e.message==='callback_on'?'תאריך החזרה לא תקין: אפשר מאתמול ועד שנה קדימה.':why(e),'bad')}b.disabled=false}
+// Delete a customer who asked for it: the server checks the typed email against their account and removes everything it holds
+const FG={confirm:'המייל שהוקלד לא תואם את המייל של הלקוח. שום דבר לא נמחק.',storage:'ההדמיות לא נמחקו, ולכן שום דבר לא נמחק. נסו שוב.','not found':'המפרט הזה כבר לא קיים. רעננו את הרשימה.',busy:'נמחקו כבר הרבה לקוחות בשעה האחרונה. נסו שוב בעוד שעה.'};
+async function forget(ev,id){ev.preventDefault();const f=ev.target,btn=f.querySelector('button');btn.disabled=true;say('מוחק…');
+  try{const d=await call('customer_forget',{id,email:f.email.value});await loadOrders();say(`הלקוח נמחק: ${d.orders} מפרטים ו-${d.files} תמונות.`,'ok')}
+  catch(e){say(FG[e.message]||(e.message==='server'?'המחיקה נעצרה באמצע. חלק מהפרטים כבר נמחקו. נסו שוב או פנו למי שמתחזק את האפליקציה.':why(e)),'bad');btn.disabled=false}}
 async function setStatus(id,el){el.disabled=true;try{await call('order_status',{id,status:el.value});say('המצב עודכן.','ok')}catch(e){say(why(e),'bad')}el.disabled=false}
 const KIND={chair:'כיסא',table:'שולחן',extra:'תוספת (לאונג׳, בר וכו׳)',addon:'שירות'};
 const pic=p=>p.image_url||(p.sprite_key?`assets/products/f-${p.sprite_key}${p.kind==='chair'&&!/-q$/.test(p.sprite_key)?'-q':''}-sun.webp`:'');
