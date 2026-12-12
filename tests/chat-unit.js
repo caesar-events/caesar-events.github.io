@@ -552,6 +552,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
    assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');
    assert.equal(W.numOf('לשלושים'),30,'a number word with ל');
+   assert.deepEqual(['80% יושבים','50% עומדים','20% יושבים','מעט יושבים','150% יושבים'].map(W.seatingOf),['full','mixed','standing','standing',''],'a share of seated guests, and a few seated');
    assert.deepEqual(['summer at 8pm','10:30 PM','9 am','12pm','1am'].map(W.timeOf),['evening','evening','morning','day',''],'English am/pm hours');
    assert.deepEqual([W.wishParts('כמו בתמונה https://example.com/a.jpg').length,W.wishParts('שלחו לי ל-a@b.com').length,W.wishParts('בר.מאווררים').length],[1,1,2],'a link or an email address stays one part; a Hebrew full stop still splits');
    assert.deepEqual(['קידוש בבית כנסת','התכנסות משפחתית','ערב חברתי','כנס מכירות','השקת מוצר לחברה','חברת הייטק'].map(t=>(W.kindOf(t)||{}).id||''),['','family','','company','company','company'],'"כנסת", "התכנסות" and "חברתי" are not a company event; a launch is');}
