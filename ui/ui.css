@@ -563,3 +563,6 @@ div.itm:active{opacity:1;transform:none}
 .totals .big{font-size:var(--t-3xl)}
 /* design round 28: the line that names each stage of the picture wait (#226) uses the small type size and the ink colour on the white card, so it reads as the main line under the title, above the grey time note */
 .vwait .vst{font-size:var(--t-xs);font-weight:var(--w-semi);color:var(--c-ink)}
+/* design round 35 (UX #262): the "welcome back" line for a returning customer is a small soft-gold pill above the headline,
+   so it reads as a warm hello, not as part of the title. A long name wraps inside the pill. Contrast of the gold text on its pill is about 5.5:1. */
+.hin .hi{width:fit-content;max-width:100%;margin:0 auto var(--s-3);padding:6px 14px;border-radius:var(--r-pill);background:var(--c-gold-soft);color:var(--c-gold-deep);font-size:var(--t-sm);font-weight:var(--w-semi);line-height:1.35;overflow-wrap:anywhere}
