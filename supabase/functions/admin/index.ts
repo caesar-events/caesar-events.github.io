@@ -127,14 +127,19 @@ Deno.serve(async (req: Request) => {
   if (code.length < 8) return json({ error: "disabled" }, 503);
 
   // Wrong codes are counted per caller; after 8 in an hour that caller is locked out for the rest of the hour.
+  // Like the other caps here, each try is written down first and then counted, own row included, so tries sent together
+  // are held to the same 8. A locked try takes its row back; a right code takes its row back once checked.
   const source = "a:" + (await digest("ip:" + clientIp(req))).slice(0, 16);
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+  const attempt = await db.from("events").insert({ session: "-", name: "admin_fail", source, props: { pending: true } }).select("id").single();
+  if (attempt.error || !attempt.data) return json({ error: "locked" }, 429);
   const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
-  if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
-  if ((await digest("code:" + (req.headers.get("x-admin-code") || ""))) !== (await digest("code:" + code))) {
-    await db.from("events").insert({ session: "-", name: "admin_fail", source });
-    return json({ error: "code" }, 401);
+  if (fails.error || (fails.count ?? 0) > 8) {
+    await db.from("events").delete().eq("id", attempt.data.id);
+    return json({ error: "locked" }, 429);
   }
+  if ((await digest("code:" + (req.headers.get("x-admin-code") || ""))) !== (await digest("code:" + code))) return json({ error: "code" }, 401);
+  await db.from("events").delete().eq("id", attempt.data.id);
 
   let b: Record<string, unknown>;
   try {
