@@ -123,7 +123,7 @@ function ruleAdvice(){ // the fallback: the same style rules as before, nudged b
   const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),ts=CH.a.filter((a,i)=>a!==NOSKIP&&!['lay','place'].includes(CH.qs[i][2])).join(' '); // the style the customer tapped wins; the place answer ("בחצר") never picks a style
   const pk=styleKeyOf(ansOf('style'))||styleKeyOf(ts),kd=(kindOf(ansOf('kind'))||{}).id,k=pk||(kd==='company'||/חברה|עובדים|צוות/.test(t)?'business':kd==='wedding'||/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x=pk?{...v.x}:{};
   if(/קוקטייל|עומדים|cocktail|standing/i.test(t)||['mixed','standing'].includes(seatingOf(ansOf('seating')))){x.hibar=true;x.sofa=true}if(/בר משקאות|drinks? bar/i.test(t))x.bar=true;if(/לאונג|פינת ישיבה|lounge/i.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
-  if(/צל|שמשי|shade|umbrella/i.test(t)||((changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place')))==='outdoor'&&(changedTo(timeOf,false,'when')||timeOf(ansOf('when')))!=='evening'&&(changedTo(seasonOf,false,'when')||seasonOf(ansOf('when')))!=='winter'))x.umb=true;
+  if(/צל|שמשי|shade|umbrella/i.test(t)||((changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place')))==='outdoor'&&(changedTo(timeOf,false,'when')||timeOf(ansOf('when')))!=='evening'&&(changedTo(seasonOf,false,'when')||whenSeason(ansOf('when')))!=='winter'))x.umb=true;
   const tb=/אבירים|knight/i.test(t)?'tb-knight':/עגול|round table/i.test(t)?'tb-round':v.table;
   return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}, בסגנון ${v.n}.`,style:v.n};
 }
@@ -134,7 +134,7 @@ function eventProfile(m){
   // seating overrides the CEO's seat % for the event type, so it comes only from the customer's own words, never from the AI's guess
   const seating=seatingOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatingOf(CH.a[i]):''),'')||seatSaid()||(S.layout==='bar'?'standing':'')||(!CH.ai&&foodOf(ansOf('food'))==='served'?'full':''); // the script skips the seating question after "הגשה לשולחנות"
   return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
-   season:changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
+   season:changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||((holidayOf(w)||{}).season||'')||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
    setting:changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf,false,'food')||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
    seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a})=>({q,a}))};
 }
@@ -153,7 +153,8 @@ const choseStyle=()=>{const a=ansOf('style');return!!a&&!styleKeyOf(a)&&(NOIDEA.
 const SKIPW=/^(?:דלג|תדלג|לדלג|skip|next|הבא|לא רלוונטי|לא חשוב)[.!]*$|די כבר|אין לי זמן|נמאס|מספיק עם|enough|stop asking/i; // skip or impatience: the answer stands and the chat goes on kindly
 const NOWISH=/^[\s,.!]*(?:(?:לא|זהו|זה הכל|זה הכול|זה מספיק|אין|אין עוד|אין צורך|הכל טוב|הכול טוב|הכל בסדר|הכול בסדר|תודה|רבה|בינתיים|כרגע|לעכשיו|for now|no|nope|nothing|that'?s (?:it|all)|thanks?|thank you|all good)[\s,.!]*)+$/i,noWish=a=>!a||a===NOSKIP||NOWISH.test(a); // "לא, זהו" or "תודה רבה!" at the wish question asks for nothing
 const MUST=['when','place','food','seating']; // the answers the equipment list depends on: an answer that says nothing is asked once more
-const VAL={kind:kindOf,holiday:holidayOf,when:t=>seasonOf(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatingOf,style:styleKeyOf}; // what answers each fixed question
+const whenSeason=t=>seasonOf(t)||((holidayOf(t)||{}).season||''); // "בחנוכה" at the when question is winter, "בפסח" spring
+const VAL={kind:kindOf,holiday:holidayOf,when:t=>whenSeason(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatingOf,style:styleKeyOf}; // what answers each fixed question
 function sideTurn(v,q){ // true when the chat answers and asks the same question again
   if(!q||!VAL[q[2]])return false;let ask=askOf(v);const blank=!/[\p{L}\p{N}]/u.test(v),idk=!ask&&!blank&&(NOIDEA.test(v)||(!VAL[q[2]](v)&&/(?:^|[\s,.])(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|קבענו|יודעים|סגרנו))/.test(v))),n0=CH.a.length; // "בקיץ או בחורף, עוד לא יודעים": the same as "don't know"
   if(q[2]==='style'&&!ask&&!blank&&(idk||CHOOSE.test(v))&&!styleKeyOf(v)){CH.reply[n0]='אין בעיה. נתחיל משולחן וכיסא שמתאימים לרוב האירועים, ואפשר להחליף אותם בשלב הבא.';return false} // like a skip: the default table and chair, no lounge

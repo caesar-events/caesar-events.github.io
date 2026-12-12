@@ -518,6 +518,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.ok(v.includes('אין בעיה. נתחיל משולחן וכיסא שמתאימים לרוב האירועים'),'"'+st+'" gets the "we choose" reply');assert.ok(!v.includes('בחרו את מה שהכי קרוב'),'and the choice is not sent back to the customer');
    const x=h.ctx.S.pick.x;assert.ok(!x.sofa&&!x.arm&&!x.coffee,'"'+st+'" adds no lounge corner: '+Object.keys(x).join(','));assert.ok(h.ctx.S.pick.chair&&h.ctx.S.pick.table,'a default chair and table');assert.notEqual(h.ctx.S.style,st,'the words are not shown as a style name')}
   h=await go('בר מצווה',{style:'לא יודע, אולי בוהו'});assert.ok(h.ctx.S.pick.x.sofa,'"don\'t know, maybe boho" still picks boho');
+  for(const [w,se] of [['בחנוכה','winter'],['בפסח בצהריים','mid']]){h=await go('יום הולדת',{when:w});assert.equal(h.ctx.S.event.season,se,'"'+w+'" at the when question tells the season');assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"'+w+'" is understood')}
   h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('בר מצווה');await idle(h);
   for(let i=0;i<8&&h.ctx.CH.qs[h.ctx.CH.a.length][2]!=='style';i++){await h.ctx.answer(h.ctx.CH.qs[h.ctx.CH.a.length][1][0]);await idle(h)}
   assert.ok(h.els.chctl.innerHTML.includes('תבחרו בשבילנו'),'a "תבחרו בשבילנו" chip under the style cards');
@@ -526,6 +527,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-12T12:00:00');
    assert.equal(W.foodOf('כל אחד מביא משהו'),'buffet','a potluck is food on a table');assert.equal(W.seatingOf('רובם יעמדו'),'standing');assert.equal(W.kindOf('יום הולדט').id,'birthday','a typo in "הולדת"');
    assert.deepEqual(['יום שישי בצהריים','ביום שני בערב','יום רביעי','יום שני של החג'].map(t=>W.relSeason(t,now)),['winter','winter','winter',''],'a bare weekday is this week; "the second day of the holiday" is not');
+   assert.equal(W.holidayOf('בסדר, בערב'),null,'"בסדר" is not the seder');
   {const W=require(path.join(__dirname,'..','chat','words.js'));
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
    assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');
