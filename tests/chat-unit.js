@@ -494,6 +494,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(h.els.chat.innerHTML.includes('השאלה שלכם תגיע לנציג עם המפרט'),'any other question is passed on');assert.ok(h.ctx.S.style,'and the style question is asked again');
   assert.ok(h.ctx.S.note.includes('שאלה מהשיחה: אפשר לראות תמונות של הכיסאות?'));
   h=await go('חינה',{place:'את רובוט?'});assert.ok(h.els.chat.innerHTML.includes('אני עוזר דיגיטלי של קיסר אירועים, לא אדם.'),'"are you a robot" gets a plain, honest answer');
+  for(const q of ['הבוט הזה מבין עברית?','אני מדבר עם בוט?','שהבוט יעביר לנציג']){h=await go('חינה',{place:q});assert.ok(h.els.chat.innerHTML.includes('אני עוזר דיגיטלי של קיסר אירועים, לא אדם.'),'a bot word with a Hebrew prefix still gets the honest answer: '+q);}
+  h=await go('חינה',{place:'במלון בוטיק בפנים'});assert.ok(!h.els.chat.innerHTML.includes('לא אדם.'),'"בוטיק" is not a bot question');assert.equal(h.ctx.S.event.setting,'indoor');
   h=await go('חינה',{place:'בחוץ',food:'סליחה, התכוונתי בפנים. מזנון'});assert.equal(h.ctx.S.event.setting,'indoor','"התכוונתי" corrects an earlier answer');
   h=await go('חינה',{when:'בחורף, ביום לפני החתונה'});assert.ok(!h.els.chat.innerHTML.includes('את מועד ההובלה'),'"ביום לפני החתונה" is a when-answer, not a delivery question');assert.equal(h.ctx.S.event.season,'winter');
   h=await go('חינה',{food:'מזנון?'});assert.equal(h.ctx.S.event.food,'buffet','a question mark on a real answer is still the answer');assert.ok(!h.ctx.S.note,'and nothing goes to the representative');}
