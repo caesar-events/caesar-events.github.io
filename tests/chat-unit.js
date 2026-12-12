@@ -104,6 +104,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(plain(f.ctx.S.event).setting,want,seen+': setting');
   assert.equal(f.calls.filter(x=>x.u).length,3,'one photo reading, one failed chat turn, one fallback pick');
  }
+ {const f=run('?live=1',b=>b.size?{ok:true,seated:80,indoor:false,setting:'outdoor'}:null);f.ctx.S.guests=50;f.ctx.S.photo='blob:mine';f.ctx.openChat();await idle(f); // UX round 15: the customer wrote "באולם", the photo reads outdoors
+  await f.ctx.answer('חינה לבת שלי באולם קטן, בערב, יהיה מזנון');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);const html=f.els.view();
+  assert.ok(!html.includes('ראיתי בתמונה שהאירוע בחוץ.'),'the chat does not say the opposite of the customer');const q=f.ctx.CH.qs[f.ctx.CH.a.length];
+  assert.equal(q[2],'place','a clash asks the place');assert.ok(q[0].includes('מקום פתוח')&&q[0].includes('בפנים'),'naming both: '+q[0]);await f.ctx.answer('בפנים');await idle(f);
+  assert.equal(vm.runInContext("ansOf('place')",f.ctx),'בפנים');assert.notEqual(f.ctx.CH.qs[f.ctx.CH.a.length][2],'place','asked once');}
+ {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // a garden wedding on the sample place: no clash, the sample line stays
+  await f.ctx.answer('חתונה קטנה בגינה, בערב');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);assert.ok(f.els.view().includes('המקום לדוגמה נמצא בחוץ, מול הים.'))}
  // with no photo and no sample place the chat still asks
  const g=run('?live=1',b=>({ok:true,seated:80,setting:'outdoor'}));g.ctx.S.photo=null;g.ctx.openChat();await idle(g);
  await g.ctx.answer('חגיגה');await idle(g);await g.ctx.answer('קיץ, ביום');await idle(g);
@@ -212,9 +219,12 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    const e=plain(h.ctx.S.event);for(const k in ev)assert.equal(e[k],ev[k]||(k==='time'?'evening':ev[k]),first+': S.event.'+k);
    assert.ok(h.calls.filter(x=>x.u==='advise-next').every(x=>!x.by.split(',').slice(0,h.ctx.CH.a.length-3).includes('ai')),first+': filled answers go to the server as the app\'s');
   }
-  // a photo that shows the place wins over words (and still says it saw it in the photo)
+  // a photo that shows the place answers it, but when the words say the opposite the place is asked, naming both
   {const h=run('?live=1&chatfn=advise-next',b=>b.size?{ok:true,seated:80,setting:'indoor'}:stub(b));h.ctx.S.guests=40;h.ctx.S.photo='blob:p';h.ctx.openChat();await idle(h);await wait(30);
    await h.ctx.answer('יום הולדת בחצר');await idle(h);await h.ctx.answer('קיץ, בערב');await idle(h);
+   assert.equal(next(h)[2],'place','"בחצר" and an indoor photo: the place is asked (UX round 15)');assert.ok(next(h)[0].includes('מקום סגור'),'naming the photo');}
+  {const h=run('?live=1&chatfn=advise-next',b=>b.size?{ok:true,seated:80,setting:'indoor'}:stub(b));h.ctx.S.guests=40;h.ctx.S.photo='blob:p';h.ctx.openChat();await idle(h);await wait(30); // no place in the words: the photo answers it
+   await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('קיץ, בערב');await idle(h);
    assert.equal(next(h)[2],'food','photo answers the place');assert.ok(Object.values(plain(h.ctx.CH.auto)).includes('ראיתי בתמונה שהאירוע בפנים.'),'photo bubble');}
   // how many questions the customer answers, per event type: tapping every chip, and one full first sentence (no photo, the AI asks 2)
   const stub2=b=>b.chat&&b.turns.filter(t=>t.by==='ai').length<2?{ok:true,ask:'שאלה '+b.turns.length,options:['כן','לא']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};

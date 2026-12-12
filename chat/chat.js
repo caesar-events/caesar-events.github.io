@@ -37,8 +37,11 @@ const seatSaid=()=>{const t=CH.a.filter((a,i)=>['kind','holiday','when','food','
 const holidayNow=()=>{const h=holidayOf(ansOf('holiday'))||(kindOf(ansOf('kind'))||{}).id==='holiday'&&holidayOf(ansOf('kind'));return h&&h.season?h:null};
 // food served at the tables: everyone sits, so a seating question not yet asked is dropped (also when the food answer came from earlier words)
 function seatSkip(){const QS=CH.qs,f=QS.findIndex(q=>q[2]==='food');if(f<0||f>=CH.a.length||lastOf(foodOf,CH.a[f])!=='served')return;const i=QS.findIndex(q=>q[2]==='seating');if(i>=CH.a.length)QS.splice(i,1)}
+// "חינה באולם קטן" with a photo read as outdoors: the chat asks the place, naming both, instead of telling the customer the opposite of what they wrote (UX round 15)
+const placeClash=t=>{const said=lastOf(settingOf,t),seen=CH.seen==='sample'?'outdoor':CH.seen;return (said==='indoor'&&seen==='outdoor')||(said==='outdoor'&&seen==='indoor')};
 function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=saidSoFar();
-  if(q[2]==='place'&&SEEN[CH.seen]){CH.auto[n]=SEEN[CH.seen][1];CH.a.push(SEEN[CH.seen][0]);continue}
+  if(q[2]==='place'&&SEEN[CH.seen]&&!placeClash(t)){CH.auto[n]=SEEN[CH.seen][1];CH.a.push(SEEN[CH.seen][0]);continue}
+  if(q[2]==='place'&&SEEN[CH.seen]&&placeClash(t)){if(q===Q.place||q[0]===Q.place[0])CH.qs[n]=[CH.seen==='indoor'?'בתמונה ראיתי מקום סגור, וכתבתם שהאירוע בחוץ. איפה הוא יהיה?':'בתמונה ראיתי מקום פתוח, וכתבתם שהאירוע בפנים. איפה הוא יהיה?',q[1],'place'];return}
   if(q[2]==='place'&&SAID.place[lastOf(settingOf,t)]){const x=SAID.place[lastOf(settingOf,t)];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
   if(q[2]==='food'&&SAID.food[lastOf(foodOf,t)]){const x=SAID.food[lastOf(foodOf,t)];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
   if(q[2]==='seating'&&SAID.seating[seatSaid()]){const x=SAID.seating[seatSaid()];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
