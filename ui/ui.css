@@ -587,3 +587,6 @@ div.itm:active{opacity:1;transform:none}
 .vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
 [aria-busy="true"]:disabled{opacity:1}
 @media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
+/* design round 35 (UX #262): the "welcome back" line for a returning customer is a small soft-gold pill above the headline,
+   so it reads as a warm hello, not as part of the title. A long name wraps inside the pill. Contrast of the gold text on its pill is about 5.5:1. */
+.hin .hi{width:fit-content;max-width:100%;margin:0 auto var(--s-3);padding:6px 14px;border-radius:var(--r-pill);background:var(--c-gold-soft);color:var(--c-gold-deep);font-size:var(--t-sm);font-weight:var(--w-semi);line-height:1.35;overflow-wrap:anywhere}
