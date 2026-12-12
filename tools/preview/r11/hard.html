@@ -3,7 +3,7 @@
 <iframe id="f" title="האפליקציה" aria-hidden="true"></iframe><pre id="r">loading…</pre>
 <script>
 // Preview only, nothing is sent and no server is called. Puts one screen into a hard phone setup and lists controls that are cut off.
-// ?ref=<commit>&w=320&h=568&scr=home|join|photo|guests|chat|result|checkout|done|admin&adm=stats|orders|catalog|costs (admin with sample data, no server)&trk=1 (orders with rep follow-up)&big=1 (text 200%)&kb=1 (focus the chat box)&pano=1&cmp=1&scroll=<px>&photo=<abs url>
+// ?ref=<commit>&w=320&h=568&scr=home|join|photo|guests|chat|result|checkout|done|admin&adm=stats|orders|catalog|costs (admin with sample data, no server)&trk=1 (orders with rep follow-up); scr=done shows the sent screen with a sample order&big=1 (text 200%)&kb=1 (focus the chat box)&pano=1&cmp=1&scroll=<px>&photo=<abs url>
 const q=new URLSearchParams(location.search),f=document.getElementById('f'),R=document.getElementById('r'),w=ms=>new Promise(r=>setTimeout(r,ms));
 f.width=q.get('w')||320;f.height=q.get('h')||568;const scr=q.get('scr')||'home';
 const ref=q.get('ref'),base=ref?`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`:'../../../';
@@ -46,6 +46,7 @@ f.onload=async()=>{const W=f.contentWindow,D=W.document;D.documentElement.style.
       if(scr==='chat'){E("openChat()");await w(1500)}
       if(['result','checkout','done'].includes(scr)){E("analyze()");await w(4300);
         if(q.get('viz')!=='0'){E(`VZ.on=true;VZ.busy=false;VZ.err='';VZ.code=0;VZ.img=${JSON.stringify(new URL('assets/venue.jpg',base).href)};VZ.key=vizKey();VZ.id='demo';S.vid=VZ.id`);if(q.get('pano'))E("panoOk=()=>true");if(q.get('lim'))E("VZ.img='';VZ.id='';VZ.code=429;VZ.err='נגמרו ההדמיות להיום.'")}
+        if(scr==='done')E("try{S.order={no:1042,dateText:'יום ו׳, 25 בדצמבר',addr:'רחבה מרוצפת מול הים',what:'30 אורחים · 3 שולחנות',saved:true,delivered:true,mailed:true,spec:specNow({})}}catch(e){S.order={no:1042,dateText:'יום ו׳, 25 בדצמבר',addr:'רחבה מרוצפת מול הים',what:'30 אורחים',saved:true,delivered:true}}");
         E(`go('${scr==='result'?'result':scr}')`);await w(600);if(q.get('cmp'))E("cmp(1)")}}}
   await w(700);
   if(q.get('kb')){const t=D.querySelector('#sheet textarea, #sheet input[type=text], #sheet input:not([type]), textarea, input[type=text]');if(t){t.focus();t.value='אירוע של 40 אנשים בחצר';t.dispatchEvent(new W.Event('input',{bubbles:true}))}await w(400)}
