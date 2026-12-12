@@ -242,7 +242,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 <script>
 // The admin code is kept only in this page's memory: closing or reloading the tab signs out.
 const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/admin';let CODE='';
-const $=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nis=n=>'₪'+Math.round(n||0).toLocaleString('he-IL');
 let sayT=0;const say=(t,k)=>{const m=$('msg');m.textContent=t||'';m.className='msg'+(k?' '+k:'');clearTimeout(sayT);if(t&&k)sayT=setTimeout(()=>{m.textContent=''},k==='ok'?3500:7000)};
 async function call(action,body){
