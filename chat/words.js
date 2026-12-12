@@ -12,7 +12,7 @@ const KINDS=[
  {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
  {id:'wedding',n:'חתונה קטנה',r:/חתונ|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement/i},
  {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת(?!י)|עובדים|(?:^|[^א-ת])[הלב]?כנס(?:ים)?(?:$|[^א-ת])|השקת|השקה|צוות|company|corporate|office|team|product launch/i},
- {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence/i},
+ {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence|(?:ט"?ו|טו)[\s-]*ב?שבט|ל"?ג[\s-]*ב?עומר|tu b'?i?shvat|lag b'?a'?omer/i},
 ];
 const KIND_IDS=KINDS.map(k=>k.id);
 // Which holiday, when the event is a holiday: the season it falls in fills in the season when the customer did not say it.
@@ -21,10 +21,10 @@ const HOLIDAYS=[ // mid: the one word for a spring or autumn holiday, so the cha
  {id:'sukkot',n:'סוכות',r:/סוכות|סוכה|שמחת תורה|sukkot/i,season:'mid',mid:'סתיו'},
  {id:'hanukkah',n:'חנוכה',r:/חנוכה|c?hanuk+ah?/i,season:'winter'},
  {id:'purim',n:'פורים',r:/פורים|purim/i,season:'mid',mid:'אביב'},
- {id:'pesach',n:'פסח',r:/פסח|ליל הסדר|(^|[^א-ת])סדר([^א-ת]|$)|passover|seder/i,season:'mid',mid:'אביב'},
+ {id:'pesach',n:'פסח',r:/^(?![^]*(?:(?:ט"?ו|טו)[\s-]*ב?שבט|tu b'?i?shvat))[^]*?(?:פסח|ליל הסדר|(^|[^א-ת])סדר([^א-ת]|$)|passover|seder)/i,season:'mid',mid:'אביב'},
  {id:'shavuot',n:'שבועות',r:/שבועות|shavuot/i,season:'summer'},
  {id:'independence',n:'יום העצמאות',r:/עצמאות|independence/i,season:'mid',mid:'אביב'},
- {id:'other',n:'חג אחר',r:/חג אחר/,season:''},
+ {id:'other',n:'חג אחר',r:/חג אחר|(?:ט"?ו|טו)[\s-]*ב?שבט|ל"?ג[\s-]*ב?עומר|tu b'?i?shvat|lag b'?a'?omer/i,season:''},
 ];
 const holidayOf=t=>{t=String(t||'');return HOLIDAYS.find(h=>h.n===t)||HOLIDAYS.find(h=>h.r.test(t))||null};
 const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id==='family')]; // 'a meal in the yard' is family only when nothing more specific is said
