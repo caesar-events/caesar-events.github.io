@@ -74,12 +74,13 @@ t('before a picture: the photo waits in the picture frame with one button to mak
 t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
   assert.ok(has(h, 'class="vwait" role="status"') && has(h, 'מכינים את ההדמיה'));
-  assert.ok(!btn(h, 'צור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp'));
+  assert.ok(!btn(h, 'צור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp') && !has(h, 'vizOpen'), 'nothing opens full screen while the picture is being made');
   assert.ok(btn(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה בינתיים'), 'the seating plan while waiting, when there is one');
 });
 t('a finished picture: the picture, compare with the photo, save, another picture, and 360', () => {
   const { h } = result({ VZ: PIC });
-  assert.ok(has(h, '<img src="blob:x" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר">') && has(h, 'הדמיה להמחשה'));
+  assert.ok(has(h, '<img src="blob:x" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר" onclick="vizOpen()">') && has(h, 'הדמיה להמחשה'), 'a tap on the picture opens it full screen');
+  assert.ok(btn(h, 'הגדלה') && has(h, 'class="vzm" onclick="vizOpen()"'), 'and so does הגדלה');
   assert.ok(has(h, 'class="vcmp" role="group"') && has(h, '<img class="vph" src="assets/venue.jpg" alt="תמונה לדוגמה">'), 'compare with the sample photo');
   assert.equal((h.match(/<div class="vcmp"[^]*?<\/div>/)[0].match(/<button/g) || []).length, 2, 'two states, not a slider');
   assert.ok(has(h, 'aria-pressed="true" onclick="cmp(0)">ההדמיה'), 'the picture is the one shown first');

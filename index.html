@@ -521,6 +521,17 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 #pano .pw{color:#fff;text-align:center;display:flex;flex-direction:column;gap:6px}#pano .pw small{color:#cfc8bc}
 /* the seating diagram (viz/seatplan.js): on the spec page, and full screen when the picture did not come */
 .splan{margin:24px 0 6px}.splan svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px}
+/* viz-view: the full-screen picture (vizOpen) and the הגדלה button on it. Viz owns this block; the look of the rest stays in ui/ui.css */
+.shot.vz>img:not(.vph)[onclick]{cursor:zoom-in}
+.vzm{position:absolute;inset:12px auto auto 12px;z-index:3100;display:flex;align-items:center;gap:4px;min-height:32px;padding:0 12px 0 10px;border:0;border-radius:99px;background:rgba(16,16,20,.72);color:#fff;font:inherit;font-size:12px;font-weight:600}
+.vzm::before{content:"";position:absolute;inset:-6px}.vzm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#vzv{position:fixed;inset:0;z-index:99;background:#0b0b0c;display:flex;flex-direction:column;direction:rtl}
+#vzv .zs{position:relative;flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;direction:ltr;display:flex}
+#vzv .zs img{margin:auto;display:block;max-width:none;height:auto;flex:none;cursor:zoom-in;-webkit-user-select:none;user-select:none;-webkit-touch-callout:default}
+#vzv.zin .zs img{cursor:zoom-out}
+#vzv .pn{color:#cfc8bc;font-size:13px;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}#vzv.zin .pn{visibility:hidden}
+#vzv .px{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;z-index:2;width:44px;height:44px;border:0;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;font-size:18px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* /viz-view */
 #planv{position:fixed;inset:0;z-index:99;background:var(--c-scrim,rgba(20,19,21,.5));display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
 #planv .pv{background:var(--paper);border-radius:20px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:12px}#planv .pv svg{display:block;width:100%;height:auto}
 #planv .px{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;width:44px;height:44px;border-radius:99px;border:0;background:var(--paper);color:var(--ink);font-size:18px}
@@ -1104,6 +1115,33 @@ async function saveViz(){ // hand the picture to the phone's share sheet (save t
 }
 let CMP=0; // 1 while the customer looks at their own photo in place of the picture
 function cmp(v){CMP=v?1:0;const s=document.querySelector('#scr .shot.vz');if(!s)return;s.classList.toggle('cmp',!!CMP);s.querySelectorAll('.vcmp button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?!!CMP:!CMP)))} // no re-render, so the fade runs
+// viz: the picture full screen. A tap on it (or on הגדלה) opens it; a double tap or two fingers zoom in, one finger moves around; ✕ or Esc closes.
+// It opens whichever is shown: the picture, or their own photo while the comparison shows it.
+const VV={z:1,base:0,last:0,p:null,rs:null};
+function vizClose(){const o=$('vzv');if(!o)return;o.remove();if(VV.rs)removeEventListener('resize',VV.rs);VV.rs=null;const b=document.querySelector('#scr .shot.vz .vzm');if(b)b.focus()}
+function vizOpen(){
+  if(!VZ.img||VZ.busy||$('vzv'))return;
+  const ph=!!CMP,o=document.createElement('div');o.id='vzv';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',ph?'הצילום במסך מלא':'ההדמיה במסך מלא');
+  o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="zs"><img alt=""></div><p class="pn">הקישו פעמיים או הרחיקו שתי אצבעות כדי להגדיל</p>';
+  document.body.appendChild(o);
+  const sc=o.querySelector('.zs'),im=sc.querySelector('img'),x=o.querySelector('.px');VV.z=1;VV.p=null;VV.last=0;
+  const zoom=(z,cx,cy)=>{ // cx,cy: the point in the frame that stays under the finger
+    const r=sc.getBoundingClientRect();if(cx==null){cx=r.width/2;cy=r.height/2}
+    const fx=(sc.scrollLeft+cx-im.offsetLeft)/(im.offsetWidth||1),fy=(sc.scrollTop+cy-im.offsetTop)/(im.offsetHeight||1);
+    VV.z=Math.min(4,Math.max(1,z));im.style.width=Math.round(VV.base*VV.z)+'px';o.classList.toggle('zin',VV.z>1);
+    sc.scrollLeft=im.offsetLeft+fx*im.offsetWidth-cx;sc.scrollTop=im.offsetTop+fy*im.offsetHeight-cy};
+  const fit=()=>{const r=sc.getBoundingClientRect(),k=(im.naturalWidth/im.naturalHeight)||1.5;VV.base=Math.max(1,Math.min(r.width,r.height*k));zoom(VV.z)};
+  im.onload=fit;VV.rs=fit;addEventListener('resize',fit);
+  x.onclick=vizClose;
+  o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();vizClose()}else if(e.key==='Tab'){e.preventDefault();x.focus()}else if(e.key==='+'||e.key==='=')zoom(VV.z*1.5);else if(e.key==='-')zoom(VV.z/1.5)};
+  sc.onclick=e=>{const t=Date.now(),r=sc.getBoundingClientRect();if(t-VV.last<320){VV.last=0;zoom(VV.z>1?1:2.5,e.clientX-r.left,e.clientY-r.top)}else VV.last=t}; // two taps in a row: in, then back out
+  sc.addEventListener('touchstart',e=>{if(e.touches.length===2){const[a,b]=e.touches;VV.p={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,z:VV.z}}},{passive:true});
+  sc.addEventListener('touchmove',e=>{if(e.touches.length!==2||!VV.p)return;e.preventDefault();const[a,b]=e.touches,r=sc.getBoundingClientRect();
+    zoom(VV.p.z*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/VV.p.d,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top)},{passive:false});
+  sc.addEventListener('touchend',e=>{if(e.touches.length<2)VV.p=null},{passive:true});
+  im.alt=ph?(S.photo?'הצילום שלכם':'תמונה לדוגמה'):'הדמיה של המקום ערוך לאירוע עם הציוד שנבחר';im.src=ph?(S.photo||'assets/venue.jpg'):VZ.img; // set after onload, so a cached picture still fits
+  x.focus();
+}
 function panoOk(){return!!VZ.id&&LIVE} // viz: only for a picture the live server stored; every open uses one of today's pictures
 function shot(mode){ // 'empty' | 'full' | 'toggle'
   if(mode==='toggle'&&VZ.on){ // with an image engine connected the event picture is the only view: no paste-up
@@ -1113,10 +1151,11 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
     const panoB=done&&panoOk()?'<button class="vpano" onclick="pano()"'+(PN.busy?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v3m0 12v3"/><path d="M17 15.5l2 .8-.9 1.9"/></svg><span><b>מבט מסביב 360°</b><small>עדיין בניסוי. נספר כהדמיה אחת מתוך ההדמיות של היום</small></span></button>':'';
     const wait=VZ.busy?`<div class="vwait" role="status"><div class="vwc"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b><small>${slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי':'בדרך כלל עד חצי דקה, באירוע גדול קצת יותר'}. אפשר להמשיך לשליחה בינתיים</small></div></div>`:'';
     const act=VZ.busy?(seatPlan()?'<div class="vact"><button class="vb alt" onclick="planOpen()">תרשים הושבה בינתיים</button></div>':''):has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור תמונה</button><button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>הדמיה נוספת</button></div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?'לעדכן את ההדמיה':'צור הדמיה לאירוע'}</button></div>`;
+    const zoomB='<button class="vzm" onclick="vizOpen()" aria-label="להגדלה במסך מלא"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg>הגדלה</button>'; // viz: full screen with zoom
     const lim=VZ.code===429,bad=!VZ.busy&&!!VZ.err; // the daily limit can't be retried today, so its way forward is sending without a picture
     const vzNote=bad?notice(lim?'נגמרו ההדמיות להיום':'ההדמיה לא נוצרה',lim?'אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.':VZ.err.replace(/^ההדמיה לא (נוצרה|הגיעה) הפעם\. /,''),'prob'):'';
     const errAct=`<div class="vact">${lim?`<button class="vb vzb go" onclick="go('checkout')">להמשיך למפרט</button>`:'<button class="vb vzb go" onclick="realistic()">לנסות שוב</button>'}${seatPlan()?'<button class="vb alt" onclick="planOpen()">תרשים הושבה</button>':''}</div>`;
-    return has?`<div class="shot vz${fresh?' fresh':''}${done&&CMP?' cmp':''}"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר">${cmpUI}<span class="vtag">${cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${vzNote}${bad&&lim?errAct:act}${bad&&lim?'':panoB}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לצילום המקום</button></div>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot vz">${baseImg()}${wait}</div>${vzNote}${bad?errAct:act}`; // the photo waits in the same frame the picture will fill, so nothing jumps
+    return has?`<div class="shot vz${fresh?' fresh':''}${done&&CMP?' cmp':''}"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"${done?' onclick="vizOpen()"':''}>${cmpUI}${done?zoomB:''}<span class="vtag">${cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${vzNote}${bad&&lim?errAct:act}${bad&&lim?'':panoB}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לצילום המקום</button></div>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot vz">${baseImg()}${wait}</div>${vzNote}${bad?errAct:act}`; // the photo waits in the same frame the picture will fill, so nothing jumps
   }
   if(mode==='toggle'&&vizShown())return `<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">הדמיה להמחשה</span><button class="ba vzb" onclick="realistic()">חזרה לעריכה</button></div>`;
   const layer=mode==='empty'?'':`<div class="layer${S.anim?' in':''}${S.move&&mode==='toggle'?' mv':''}" id="layer" style="${fitCss()}${mode==='toggle'&&S.before?'opacity:0':''}">${(()=>{try{return sprites()}catch(e){return''}})()}</div>`;
