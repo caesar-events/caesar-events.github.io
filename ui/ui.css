@@ -567,3 +567,5 @@ div.itm:active{opacity:1;transform:none}
    Deep brick red with white text (10.6:1) and a round "!" mark; no effect until a caller passes 'warn' (UX). */
 .toast[data-k=warn]{background:#6B2A20;box-shadow:0 10px 28px -10px rgba(107,42,32,.55)}
 .toast[data-k=warn]::before{content:"!";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-inline-end:8px;vertical-align:-3px;background:#fff;color:#6B2A20;font-size:var(--t-xs);font-weight:var(--w-black);line-height:1}
+/* design round 30: the last small text left off the type scale: the "who" link in the spec caption (#222), the zoom pill on the picture and the note under the full-screen picture, all on the small size like the panorama note */
+.cap.who .lnk,.vzm,#vzv .pn{font-size:var(--t-xs)}
