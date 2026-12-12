@@ -1,0 +1,233 @@
+// Run: node --experimental-strip-types tests/visualize-handler.test.mts
+// The picture function (supabase/functions/visualize/index.ts) run in Node against an in-memory database and storage
+// (tools/fake-supabase.mts), with the picture engine (Google Gemini) and Caesar's photo site answered here.
+// Each picture costs money, so this checks the guards around the engine: only a signed-up, verified customer gets
+// a picture; the daily limits per customer and overall hold, also for requests sent side by side; the test copy
+// (visualize-next) counts apart from live; a customer reads only their own pictures; product photos are fetched
+// only from Caesar's site; customer text loses addresses before it reaches the engine.
+import assert from 'node:assert/strict';
+import { db, resetDb, uuid, type Row } from '../tools/fake-supabase.mts';
+import { makeTicket } from '../supabase/functions/visualize/ticket.ts';
+
+const KEY = 'test-service-key-for-hmac';
+const ENV: Record<string, string> = {};
+let handler: (req: Request) => Promise<Response>;
+(globalThis as any).Deno = { env: { get: (k: string) => ENV[k] }, serve: (h: any) => { handler = h; } };
+
+// ---- the outside world: the picture engine and Caesar's photo site ----
+const PNG = Buffer.from('fake picture bytes '.repeat(40)).toString('base64');
+type Call = { url: string; init: any; body: any };
+let calls: Call[] = [];
+let engine: 'ok' | 'down' | 'blocked' = 'ok';
+let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few
+(globalThis as any).fetch = async (url: string, init: any = {}) => {
+  const u = String(url);
+  calls.push({ url: u, init, body: init.body ? JSON.parse(init.body) : null });
+  if (u.includes('gemini-2.5-flash:generateContent')) {
+    const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr }) }] } }] }), { status: 200 });
+  }
+  if (u.startsWith('https://generativelanguage.googleapis.com/')) {
+    if (engine === 'down') return new Response('overloaded', { status: 503 });
+    if (engine === 'blocked') return new Response(JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }), { status: 200 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: PNG } }] } }] }), { status: 200 });
+  }
+  if (new URL(u).hostname === 'caesarevents.com') {
+    if (u.endsWith('.html')) return new Response('<html>not a picture</html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    return new Response(new Uint8Array(2000).fill(7), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+  }
+  throw new Error('unexpected fetch ' + u);
+};
+const pictureCalls = () => calls.filter((c) => c.url.startsWith('https://generativelanguage.googleapis.com/') && !c.url.includes('gemini-2.5-flash'));
+const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativelanguage.googleapis.com/'));
+
+function reset(env: Record<string, string> = {}) {
+  resetDb({ profiles: [], visualizations: [] });
+  calls = []; engine = 'ok'; seen = { tables: 0, chairs: 0 };
+  for (const k of Object.keys(ENV)) delete ENV[k];
+  Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test' }, env);
+}
+reset();
+await import('../supabase/functions/visualize/index.ts');
+assert.ok(handler!, 'index.ts registered its handler');
+
+const call = async (body: unknown, o: { next?: boolean; raw?: string } = {}) => {
+  const r = await handler(new Request('https://fake.supabase.co/functions/v1/' + (o.next ? 'visualize-next' : 'visualize'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: o.raw ?? JSON.stringify(body) }));
+  return { status: r.status, body: await r.json() };
+};
+async function customer(verified = true) {
+  const id = uuid();
+  db.tables.profiles.push({ id, verified });
+  return { id, ticket: await makeTicket(KEY, id) };
+}
+const PLACE = 'A'.repeat(800); // a "photo" that passes the size and base64 checks
+const REF = (name: string, qty: number, o: Row = {}) => ({ name, desc: 'תיאור', qty, data: 'B'.repeat(800), mime: 'image/jpeg', ...o });
+const scene = (ticket: string, o: Row = {}) => ({ ticket, place: PLACE, aspect: '4:3', job: uuid(), refs: [REF('שולחן', 1), REF('כיסא', 4)], items: 'שולחן וכיסאות', style: 'בוהו', ...o });
+const rows = (who?: string) => db.tables.visualizations.filter((r) => !who || r.who === who);
+const fill = (who: string, n: number, hoursAgo = 1) => {
+  const at = new Date(Date.now() - hoursAgo * 3600e3).toISOString();
+  for (let i = 0; i < n; i++) db.tables.visualizations.push({ id: uuid(), who, provider: 'gemini:styled', ms: 1, ok: true, at });
+};
+
+let n = 0;
+const t = async (name: string, f: () => Promise<void>) => { reset(); try { await f(); } catch (e) { console.error('FAILED:', name); throw e; } n++; };
+
+// ---- who can ask ----
+await t('bad json, a missing ticket, a forged ticket and an unverified customer get no picture', async () => {
+  assert.equal((await call(null, { raw: '{oops' })).status, 400);
+  assert.equal((await call({ place: PLACE })).status, 401);
+  const forged = (await makeTicket('another-key', uuid()));
+  assert.equal((await call(scene(forged))).status, 401);
+  const c = await customer(false);
+  const r = await call(scene(c.ticket));
+  assert.equal(r.status, 401); assert.equal(r.body.error, 'join first');
+  const stranger = await makeTicket(KEY, uuid()); // a good ticket for someone with no profile
+  assert.equal((await call(scene(stranger))).status, 401);
+  assert.equal(calls.length, 0, 'the engine was never called');
+  assert.equal(rows().length, 0);
+});
+await t('a request with no photo, or a photo that is not base64, is refused before the engine', async () => {
+  const c = await customer();
+  assert.equal((await call(scene(c.ticket, { place: undefined }))).body.error, 'no picture');
+  assert.equal((await call(scene(c.ticket, { place: '<script>'.repeat(100) }))).body.error, 'no picture');
+  assert.equal(calls.length, 0); assert.equal(rows().length, 0);
+});
+
+// ---- a picture, and where it is kept ----
+await t('a verified customer gets a picture; it is stored in their own folder and logged once', async () => {
+  const c = await customer(), body = scene(c.ticket);
+  const r = await call(body);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.image, PNG); assert.equal(r.body.id, body.job);
+  assert.ok(db.files.has('viz/' + c.id + '/' + body.job + '.jpg'));
+  assert.equal(rows().length, 1);
+  assert.deepEqual([rows()[0].who, rows()[0].provider, rows()[0].ok], ['user:' + c.id, 'gemini:styled', true]);
+  assert.equal(pictureCalls()[0].init.headers['x-goog-api-key'], 'g-test');
+});
+await t('emptying the place stores the emptied photo in the customer folder and counts as one picture', async () => {
+  const c = await customer(), job = uuid();
+  const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
+  assert.equal(r.status, 200); assert.equal(r.body.cleared, true);
+  assert.ok(db.files.has('viz/' + c.id + '/' + job + '.jpg'));
+  assert.deepEqual(rows().map((x) => x.provider), ['gemini:clear']);
+});
+await t('a customer reads only their own pictures, by an id that must be a UUID', async () => {
+  const a = await customer(), b = await customer(), id = uuid();
+  db.files.set('viz/' + b.id + '/' + id + '.jpg', new Uint8Array(1000).fill(1));
+  assert.equal((await call({ ticket: a.ticket, fetch: id })).status, 404, 'another customer\'s picture is not found');
+  const own = await call({ ticket: b.ticket, fetch: id });
+  assert.equal(own.status, 200); assert.equal(own.body.provider, 'stored');
+  for (const bad of ['../' + b.id + '/' + id, b.id + '/' + id, id + '.p', '*'])
+    assert.equal((await call({ ticket: a.ticket, fetch: bad })).body.error, 'id', bad);
+  assert.equal(calls.length, 0);
+});
+await t('a picture from another customer cannot be used as the emptied photo or the previous picture', async () => {
+  const a = await customer(), b = await customer(), theirs = uuid();
+  db.files.set('viz/' + b.id + '/' + theirs + '.jpg', new Uint8Array(1000).fill(9));
+  const r = await call(scene(a.ticket, { base: theirs }));
+  assert.equal(r.status, 200); assert.equal(r.body.on_emptied, false, 'the other customer\'s photo was not read');
+  const sent = JSON.stringify(pictureCalls()[0].body);
+  assert.ok(!sent.includes(Buffer.from(new Uint8Array(1000).fill(9)).toString('base64').slice(0, 40)));
+});
+
+// ---- the money guards ----
+await t('the 16th live picture of the day is refused, before the engine, and leaves no row behind', async () => {
+  const c = await customer();
+  fill('user:' + c.id, 15);
+  const r = await call(scene(c.ticket));
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'daily limit');
+  assert.equal(pictureCalls().length, 0); assert.equal(rows().length, 15);
+  assert.equal((await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE })).status, 429, 'emptying counts too');
+});
+await t('pictures older than a day do not count', async () => {
+  const c = await customer();
+  fill('user:' + c.id, 40, 25);
+  assert.equal((await call(scene(c.ticket))).status, 200);
+});
+await t('the test copy allows 30 a day and counts apart from live, both ways', async () => {
+  const c = await customer();
+  fill('user:' + c.id, 15); // live is full
+  const r = await call(scene(c.ticket), { next: true });
+  assert.equal(r.status, 200, 'live pictures do not block the test copy');
+  assert.equal(rows('next:user:' + c.id).length, 1);
+  fill('next:user:' + c.id, 29); // the test copy is full
+  assert.equal((await call(scene(c.ticket), { next: true })).status, 429);
+  db.tables.visualizations = db.tables.visualizations.filter((x) => x.who.startsWith('next:'));
+  assert.equal((await call(scene(c.ticket))).status, 200, 'test pictures do not block live');
+});
+await t('the overall live limit (500 a day) holds across customers; test pictures do not count toward it', async () => {
+  for (let i = 0; i < 500; i++) fill('next:user:' + uuid(), 1);
+  const c = await customer();
+  assert.equal((await call(scene(c.ticket))).status, 200, '500 test pictures leave live open');
+  for (let i = 0; i < 499; i++) fill('user:' + uuid(), 1);
+  const r = await call(scene((await customer()).ticket));
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'daily limit');
+  assert.equal(pictureCalls().length, 1, 'only the first request reached the engine');
+});
+await t('requests sent side by side never pass the daily limit together', async () => {
+  const c = await customer();
+  fill('user:' + c.id, 12);
+  const out = await Promise.all(Array.from({ length: 8 }, () => call(scene(c.ticket))));
+  const ok = out.filter((r) => r.status === 200).length;
+  assert.ok(ok <= 3, ok + ' pictures went through');
+  assert.ok(out.every((r) => r.status === 200 || r.status === 429));
+  assert.ok(rows('user:' + c.id).length <= 15, rows('user:' + c.id).length + ' rows');
+  assert.equal(pictureCalls().length, ok);
+});
+await t('when the limit check itself fails, no picture is made', async () => {
+  const c = await customer();
+  db.failOn = { table: 'visualizations', op: 'insert' };
+  const r = await call(scene(c.ticket));
+  assert.equal(r.status, 503); assert.equal(pictureCalls().length, 0);
+});
+await t('a failed or blocked picture still counts toward the day', async () => {
+  const c = await customer();
+  engine = 'down';
+  assert.equal((await call(scene(c.ticket))).status, 502);
+  engine = 'blocked';
+  assert.equal((await call(scene(c.ticket))).status, 422);
+  assert.deepEqual(rows().map((x) => x.ok), [false, false], 'both attempts are logged as failed and counted');
+});
+await t('the second try after a low seat count needs its own slot; at the limit the first picture is kept', async () => {
+  const c = await customer();
+  seen = { tables: 1, chairs: 2 }; // far fewer than ordered
+  const order = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
+  let r = await call(order);
+  assert.equal(r.status, 200); assert.equal(r.body.tries, 2, 'with room left a second picture is made');
+  assert.equal(rows().length, 2);
+  reset(); const d = await customer();
+  seen = { tables: 1, chairs: 2 };
+  fill('user:' + d.id, 14);
+  r = await call(scene(d.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] }));
+  assert.equal(r.status, 200); assert.equal(r.body.tries, 1, 'no second picture past the limit');
+  assert.equal(pictureCalls().length, 1); assert.equal(rows('user:' + d.id).length, 15);
+});
+
+// ---- what goes out ----
+await t('product photos are fetched only over https from Caesar\'s site, never following a redirect', async () => {
+  const c = await customer();
+  const urls = ['https://caesarevents.com/wp-content/a.jpg', 'http://caesarevents.com/b.jpg', 'https://evil.example/c.jpg',
+    'https://caesarevents.com.evil.example/d.jpg', 'https://caesarevents.com:8443/e.jpg', 'https://169.254.169.254/latest/meta-data',
+    'https://user@caesarevents.com/f.jpg', 'file:///etc/passwd', 'https://caesarevents.com/page.html'];
+  const r = await call(scene(c.ticket, { refs: urls.map((url, i) => ({ name: 'פריט ' + i, qty: 1, url })) }));
+  assert.equal(r.status, 200);
+  const fetched = siteCalls().map((x) => x.url);
+  assert.deepEqual(fetched.sort(), ['https://caesarevents.com/page.html', 'https://caesarevents.com/wp-content/a.jpg', 'https://user@caesarevents.com/f.jpg'].sort());
+  assert.ok(siteCalls().every((x) => x.init.redirect === 'error'));
+  assert.equal(r.body.photos, 2, 'the html page is not used as a photo');
+});
+await t('customer text reaches the engine without addresses, phone numbers or price signs', async () => {
+  const c = await customer();
+  await call(scene(c.ticket, { items: 'שולחן ליד www.spam.example ובקרו ב https://x.co/y', note: 'התקשרו 050-1234567 או a@b.co, 50% הנחה ₪', style: 'בוהו http://x.io', refs: [REF('כיסא evil.com', 2)] }));
+  const prompt = JSON.stringify(pictureCalls()[0].body);
+  for (const bad of ['spam.example', 'x.co', 'https://', '1234567', 'a@b.co', '%', '₪', 'evil.com', 'x.io']) assert.ok(!prompt.includes(bad), bad);
+});
+await t('with no engine key no money is spent: the stand-in answers and nothing is logged', async () => {
+  reset({ GEMINI_API_KEY: '' });
+  const c = await customer();
+  const r = await call(scene(c.ticket));
+  assert.equal(r.status, 200); assert.equal(r.body.provider, 'mock');
+  assert.equal(calls.length, 0); assert.equal(rows().length, 0);
+});
+
+console.log('visualize-handler: ' + n + ' passed');
