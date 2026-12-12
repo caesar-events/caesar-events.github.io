@@ -6,7 +6,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
 import { extrasOf } from "./extras.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
-import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps } from "./forget.ts";
+import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -70,6 +70,9 @@ async function savePicture(id: string, b64: unknown, mime: unknown) {
 const err = (r: { error: { message?: string } | null }) => (r.error ? String(r.error.message || "error") : null);
 const forgetDeps: ForgetDeps = {
   ownerOf: async (id) => (await db.from("orders").select("user_id").eq("id", id).maybeSingle()).data?.user_id ?? null,
+  // ilike for any case; % _ \ are escaped so the email matches only itself, and the exact match is checked again here
+  ownersByEmail: async (email) => ((await db.from("profiles").select("id,email").ilike("email", email.replace(/[\\%_]/g, (c) => "\\" + c)).limit(3)).data || [])
+    .filter((p: { email: string }) => sameEmail(p.email, email)).map((p: { id: string }) => p.id),
   profileOf: async (uid) => { const r = await db.from("profiles").select("email").eq("id", uid).maybeSingle(); return r.data ? { email: String(r.data.email || "") } : null; },
   ordersOf: async (uid) => (await db.from("orders").select("id,visualization_url,created_at").eq("user_id", uid)).data || [],
   folder: async (uid) => ((await db.storage.from("viz").list(uid, { limit: 1000 })).data || []).map((f: { name: string }) => f.name),
@@ -157,16 +160,21 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, track: r.data?.[0] || {} });
     }
     if (b.action === "customer_forget") {
-      // at most FORGET_PER_HOUR deletions an hour from the whole back office, so a leaked code can't empty the list
+      // At most FORGET_PER_HOUR tries an hour from the whole back office, so a leaked code can't empty the list.
+      // The try is written down first and then counted, own row included, so requests sent together can't all pass.
+      const mine = await db.from("events").insert({ session: "-", name: "admin_forget", source, props: { pending: true } }).select("id").single();
+      if (mine.error || !mine.data) return json({ error: "server" }, 500);
       const recent = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_forget").gte("at", hourAgo);
-      if (recent.error) return json({ error: "server" }, 500);
-      if ((recent.count ?? 0) >= FORGET_PER_HOUR) return json({ error: "busy" }, 429);
+      if (recent.error || (recent.count ?? 0) > FORGET_PER_HOUR) {
+        await db.from("events").delete().eq("id", mine.data.id);
+        return recent.error ? json({ error: "server" }, 500) : json({ error: "busy" }, 429);
+      }
       const r = await forgetCustomer(forgetDeps, b.id, b.email);
+      await db.from("events").update({ props: r.ok ? { orders: r.orders, files: r.files } : { error: r.error, done: r.done } }).eq("id", mine.data.id);
       if (!r.ok) {
         if (r.error === "server") console.error("customer_forget stopped after", (r.done || []).join(","));
         return json({ error: r.error, done: r.done }, r.error === "input" || r.error === "confirm" ? 400 : r.error === "not found" ? 404 : 500);
       }
-      await db.from("events").insert({ session: "-", name: "admin_forget", source, props: { orders: r.orders, files: r.files } });
       return json({ ok: true, orders: r.orders, files: r.files });
     }
     if (b.action === "products") {

@@ -8,6 +8,9 @@
 // The rep's email and the CRM keep their own copy; this can't reach them, and the back office says so.
 // The staff member confirms by typing the customer's email, which must match the profile exactly.
 // Pictures go first: if storage refuses, nothing else is touched and the action can simply be run again.
+// If a run stops after the specs are gone, the customer can't be found from a spec any more, so a second run finds
+// them by the typed email instead (exactly one account with that email) and finishes the rest. The same path serves
+// the back office's "the spec is no longer in the list" form, which sends no spec id.
 import { vizPaths } from "./viz.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -15,6 +18,7 @@ export const FORGET_PER_HOUR = 10;
 
 export type ForgetDeps = {
   ownerOf(orderId: string): Promise<string | null>;                       // the customer (user id) of a spec
+  ownersByEmail(email: string): Promise<string[]>;                         // user ids whose profile has this email (any case)
   profileOf(uid: string): Promise<{ email: string } | null>;
   ordersOf(uid: string): Promise<{ id: string; visualization_url: string | null; created_at: string }[]>;
   folder(uid: string): Promise<string[]>;                                  // file names in viz/<uid>/
@@ -33,8 +37,13 @@ export const sameEmail = (a: unknown, b: unknown) =>
   typeof a === "string" && typeof b === "string" && a.trim().toLowerCase() === b.trim().toLowerCase() && b.trim().length > 3;
 
 export async function forgetCustomer(d: ForgetDeps, orderId: unknown, typedEmail: unknown): Promise<ForgetResult> {
-  if (typeof orderId !== "string" || !UUID.test(orderId) || typeof typedEmail !== "string" || typedEmail.length > 200) return { ok: false, error: "input" };
-  const uid = await d.ownerOf(orderId);
+  const noSpec = orderId === undefined || orderId === null || orderId === "";
+  if ((!noSpec && (typeof orderId !== "string" || !UUID.test(orderId))) || typeof typedEmail !== "string" || typedEmail.length > 200) return { ok: false, error: "input" };
+  let uid = noSpec ? null : await d.ownerOf(orderId as string);
+  if (!uid && typedEmail.trim().length > 3) {
+    const found = await d.ownersByEmail(typedEmail.trim().toLowerCase());
+    if (found.length === 1) uid = found[0];
+  }
   if (!uid || !UUID.test(uid)) return { ok: false, error: "not found" };
   const prof = await d.profileOf(uid);
   if (!prof || !sameEmail(typedEmail, prof.email)) return { ok: false, error: "confirm" };

@@ -13,6 +13,7 @@ function fake(over: Partial<ForgetDeps> = {}) {
   const log: string[] = [];
   const d: ForgetDeps = {
     ownerOf: async (id) => (id === ORD ? UID : null),
+    ownersByEmail: async (e) => (e === "dana@example.com" ? [UID] : []),
     profileOf: async () => ({ email: "Dana@Example.com" }),
     ordersOf: async () => [
       { id: ORD, visualization_url: VIZ, created_at: "2027-01-05T10:00:00Z" },
@@ -58,7 +59,7 @@ await t("bad input and unknown specs touch nothing", async () => {
   assert.equal((await forgetCustomer(d, "not-a-uuid", "dana@example.com") as { error: string }).error, "input");
   assert.equal((await forgetCustomer(d, ORD, 5) as { error: string }).error, "input");
   assert.equal((await forgetCustomer(d, ORD, "a".repeat(201)) as { error: string }).error, "input");
-  assert.equal((await forgetCustomer(d, "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee", "dana@example.com") as { error: string }).error, "not found");
+  assert.equal((await forgetCustomer(d, "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee", "nobody@example.com") as { error: string }).error, "not found");
   const noProfile = fake({ profileOf: async () => null });
   assert.equal((await forgetCustomer(noProfile.d, ORD, "dana@example.com") as { error: string }).error, "confirm");
   assert.equal(log.length + noProfile.log.length, 0);
@@ -82,6 +83,33 @@ await t("a customer with no pictures still goes, without calling storage", async
   assert.deepEqual(log, ["events", "specs", "codes:dana@example.com", "account"]);
 });
 
+await t("a run that stopped after the specs were gone is finished by a second run, found by email", async () => {
+  let specsGone = false, accountTries = 0;
+  const { d, log } = fake({
+    ownerOf: async (id) => (id === ORD && !specsGone ? UID : null),
+    ordersOf: async () => (specsGone ? [] : [{ id: ORD, visualization_url: VIZ, created_at: "2027-01-05T10:00:00Z" }]),
+    deleteOrders: async () => { specsGone = true; log.push("specs"); return null; },
+    deleteUser: async () => (++accountTries === 1 ? "auth down" : (log.push("account"), null)),
+  });
+  assert.deepEqual(await forgetCustomer(d, ORD, "dana@example.com"), { ok: false, error: "server", done: ["pictures", "events", "specs", "codes"] });
+  const again = await forgetCustomer(d, ORD, "Dana@Example.com");
+  assert.equal(again.ok, true);
+  assert.equal((again as { orders: number }).orders, 0);
+  assert.equal(log.filter((l) => l === "account").length, 1);
+});
+
+await t("the form without a spec finds the customer by email, but only when exactly one account has it", async () => {
+  const one = fake();
+  assert.equal((await forgetCustomer(one.d, "", "dana@example.com")).ok, true);
+  assert.equal((await forgetCustomer(fake().d, undefined, "dana@example.com")).ok, true);
+  const two = fake({ ownersByEmail: async () => [UID, "22222222-2222-4333-8444-555555555555"] });
+  assert.deepEqual(await forgetCustomer(two.d, "", "dana@example.com"), { ok: false, error: "not found" });
+  assert.equal(two.log.length, 0);
+  const none = fake();
+  assert.deepEqual(await forgetCustomer(none.d, "", "nobody@example.com"), { ok: false, error: "not found" });
+  assert.equal(none.log.length, 0);
+});
+
 await t("email match is exact apart from case and spaces", () => {
   assert.ok(sameEmail("A@B.co", " a@b.co "));
   assert.ok(!sameEmail("a@b.co", "a@b.com"));
@@ -93,7 +121,8 @@ await t("the back office wires it with a limit, a typed confirmation and the war
   assert.ok(FORGET_PER_HOUR > 0 && FORGET_PER_HOUR <= 20);
   const idx = readFileSync(new URL("../supabase/functions/admin/index.ts", import.meta.url), "utf8");
   assert.match(idx, /customer_forget/);
-  assert.match(idx, /FORGET_PER_HOUR\) return json\(\{ error: "busy" \}, 429\)/);
+  assert.match(idx, /insert\(\{ session: "-", name: "admin_forget", source, props: \{ pending: true \} \}\)[\s\S]*count \?\? 0\) > FORGET_PER_HOUR/);
+  assert.ok(idx.indexOf("pending: true") < idx.indexOf("forgetCustomer(forgetDeps"), "the try is written down before anything is deleted");
   assert.ok(!/admin_forget"[^\n]*email/.test(idx), "the log keeps no email");
   const page = readFileSync(new URL("../admin.html", import.meta.url), "utf8");
   assert.match(page, /call\('customer_forget',\{id,email:f\.email\.value\}\)/);
