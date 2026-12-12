@@ -565,6 +565,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(W.foodOf('רק עוגה וקינוחים'),'light');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');
   assert.equal(W.seatingOf('רובם יושבים'),'full');assert.equal(W.seatingOf('רוב האורחים יושבים, חלק עומדים'),'mixed');
   assert.equal(W.kindOf('חינא').id,'henna');assert.equal(W.dateIn('שולחן 2.2 מטר'),'','"2.2 מטר" is still no date');}
+  {const W=require(path.join(__dirname,'..','chat','words.js')); // UX round 13: "ערב גיבוש" names the event, a written hour decides
+   assert.equal(W.timeOf('ערב גיבוש לחברה, בחמישי בצהריים'),'day');assert.equal(W.timeOf('ערב חברה'),'evening');assert.equal(W.timeOf('ערב חברה ביום שישי'),'evening','a weekday is no hour');
+   const hw=run('?live=1&chat=script',()=>null);hw.ctx.S.guests=80;hw.ctx.openChat();await idle(hw);await hw.ctx.answer('ערב גיבוש לחברה, בחמישי בצהריים');await idle(hw);
+   const q=hw.ctx.CH.qs[hw.ctx.CH.a.length];assert.equal(q[2],'when');assert.ok(q[1].length&&q[1].every(o=>!/בערב/.test(o)),'noon keeps only daytime chips: '+q[1].join(' | '));}
   {const lay=async first=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];Object.assign(h.ctx.S,{guests:40,capG:10,capFor:null,photo:null});h.ctx.openChat();await idle(h);
     await h.ctx.answer(first);await idle(h);for(let i=0;i<16&&next()&&next()[2]!=='lay';i++){await h.ctx.answer(next()[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):next()[1][0]);await idle(h)}return next()};
    const LONG=vm.runInContext('LAY.long',run('?live=1&chat=script',()=>null).ctx);
