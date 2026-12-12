@@ -40,7 +40,7 @@ function relSeason(t,now){t=String(t||'').toLowerCase();const N={'חודש':1,'�
   if(m<0||m>12)return '';const d=now||new Date(),mo=(d.getMonth()+Math.round(m))%12+1;return mo>=6&&mo<=8?'summer':mo===12||mo<=2?'winter':'mid'}
 function dateSeason(t){const m=+(dateIn(t).slice(5,7)||0);return !m?'':m>=6&&m<=8?'summer':m===12||m<=2?'winter':'mid'} // a typed date: "3/1/2027" is winter
 const timeAt=t=>/ערב|לילה|שקיעה|evening|night|dinner|sunset/.test(t)?'evening':/בוקר|(?:^|[^א-ת])בבקר(?:$|[^א-ת])|בראנץ|morning|brunch/.test(t)?'morning':/יום|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':hourTime(t);
-function hourTime(t){const m=String(t).match(/(?:^|[^\d:])(\d{1,2}):(\d{2})(?![\d:])|בשעה\s*(\d{1,2})(?![\d.:/])/);if(!m)return '';const h=+(m[1]||m[3]);return h>23||(m[3]&&h<=12)?'':h>=16||h<4?'evening':h<11?'morning':'day'} // "ב-20:00", "מ-17:00 עד 22:00": the first hour says the time of day
+function hourTime(t){const m=String(t).match(/(?:^|[^\d:])(\d{1,2}):(00|15|30|45)(?![\d:])|בשעה\s*(\d{1,2})(?![\d.:/])/);if(!m)return '';const h=+(m[1]||m[3]);return h>23||h<5||(m[3]&&h<=12)?'':h>=16||h<4?'evening':h<11?'morning':'day'} // "ב-20:00", "מ-17:00 עד 22:00": the first hour says the time of day
 // "ערב גיבוש" / "ערב חברה" names the event, not the hour: when another time word is there ("ערב גיבוש בצהריים"), that one decides (UX round 13).
 const EVE_NAME=/ערב[ -](?:גיבוש|חברה|צוות|עובדים|הוקרה|נשים|רווקות|רווקים|שירה|פתיחה|השקה|התרמה|מחזור|בוגרים|חברים|כיף)/g;
 const timeOf=t=>{t=String(t||'').toLowerCase();const u=t.replace(EVE_NAME,' ');if(u===t)return timeAt(t);
