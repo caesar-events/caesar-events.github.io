@@ -60,7 +60,7 @@ t('a standing event: no dining tables, the bar tables with two stools each', () 
 t('what the diagram does not draw (fans, bins, umbrellas…) is named under it, with the quantity', () => {
   const o = E.compute({ guests: 150, event: ev('wedding'), table: 'tb-oak', chair: 'ch-byron' });
   const r = S.svg(o, { guests: 150, nameOf: l => 'שם ' + l.id });
-  for (const id of ['fan', 'bin']) { const l = o.lines.find(x => x.id === id); assert.ok(l); assert.ok(r.svg.includes(`שם ${id} ${l.qty}`), id); }
+  for (const id of ['fan', 'bin']) { const l = o.lines.find(x => x.id === id); assert.ok(l); assert.ok(r.svg.includes(l.qty > 1 ? `${l.qty} × שם ${id}` : `שם ${id}`), id); }
   assert.ok(!r.svg.includes('שם plate'));   // tableware is not in the picture or the diagram
 });
 t('names are escaped: a product name cannot break the drawing', () => {
@@ -94,7 +94,7 @@ t('every guest count and event kind draws cleanly', () => {
 });
 t('the note wraps into even lines: no line is a lone word when the text has more to share', () => {
   const texts = [['סקיצה לתכנון, לא בקנה מידה. המספר על כל שולחן הוא כמה יושבים בו.', ' '], ['עוד 24 אורחים בפינות הישיבה ובעמידה', ' '],
-    ['וגם: מאוורר עומד 4 · פח עץ 6 · מפה לבנה 9 · כלי אוכל לסועד 80 · עמדת קבלה 1 · פטריית חימום 3', ' · ']];
+    ['וגם: 4 × מאוורר עומד · 6 × פח עץ · 9 × מפה לבנה · 80 × כלי אוכל לסועד · עמדת קבלה · 3 × פטריית חימום', ' · ']];
   for (const [text, sep] of texts)
     for (let per = 24; per <= 90; per++) { // 24 is the shortest line the diagram uses
       const lines = S.wrap(text, per, sep), greedy = [];
@@ -135,6 +135,18 @@ t('bars: a bar table the style picked is not counted as a drinks bar; the label 
   assert.equal(S.barsLabel({ bars: 2, hibar: 6, bar: true }), '2 ברים', 'a standing event draws its bar tables on the floor');
   // a seated event with bar tables and no drinks bar names them under the diagram, so nothing on the list is hidden
   const nb = S.build({ lines: [{ id: 'tb-oak', qty: 3, rule: 'per_table.tb-oak' }, { id: 'ch-byron', qty: 25, rule: 'spare_pct' }, { id: 'hibar', qty: 2, rule: 'want', group: 'bar', name: 'שולחן בר מילאנו' }], seated: 24 }, { guests: 24 });
-  assert.equal(nb.bars, 0); assert.ok(nb.rest.includes('שולחן בר מילאנו 2'));
+  assert.equal(nb.bars, 0); assert.ok(nb.rest.includes('2 × שולחן בר מילאנו'));
+});
+t('the lines under the diagram put the count in front, as on the event screen, and a single piece goes by name alone', () => {
+  const lines = [{ id: 'tb-oak', qty: 3, rule: 'per_table.tb-oak' }, { id: 'ch-byron', qty: 25, rule: 'spare_pct' },
+    { id: 'bin', qty: 6, pictured: true, name: 'פח אשפה דקורטיבי מעץ' }, { id: 'fan', qty: 1, pictured: true, name: 'מאוורר עומד' }];
+  const r = S.svg({ lines, seated: 24 }, { guests: 24 });
+  assert.deepEqual(r.plan.rest, ['6 × פח אשפה דקורטיבי מעץ', 'מאוורר עומד']);
+  assert.ok(!r.svg.includes('פח אשפה דקורטיבי מעץ 6') && !r.svg.includes('מאוורר עומד 1'), 'no count stuck after the name');
+});
+t('the buffets label reads in Hebrew order, with one buffet in the singular', () => {
+  const plan = (n) => S.svg({ lines: [{ id: 'tb-oak', qty: 3, rule: 'per_table.tb-oak' }, { id: 'ch-byron', qty: 25, rule: 'spare_pct' }, { id: 'buffet', qty: n, group: 'buffet', pictured: true, name: 'מזנון' }], seated: 24 }, { guests: 24 }).svg;
+  assert.ok(plan(3).includes('>3 מזנונים<') && !plan(3).includes('מזנונים 3'));
+  assert.ok(plan(1).includes('>מזנון אחד<'));
 });
 console.log(`${n} seating diagram tests passed`);

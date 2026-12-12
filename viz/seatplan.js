@@ -45,11 +45,13 @@
     const reception = pick((l) => l.id === 'reception').reduce((s, l) => s + l.qty, 0);
     const lounge = pick((l) => l.group === 'lounge').reduce((s, l) => s + l.qty, 0);
     const drawn = new Set([tableL, chairL].filter(Boolean).map((l) => l.id));
+    // a line by name with its count in front, as on the event screen: "6 × פח עץ", and the name alone for one (UX round 22)
+    const named = (l) => { const nm = o.nameOf ? o.nameOf(l) : l.name || l.id; return l.qty > 1 ? `${l.qty} × ${nm}` : nm; };
     // what the diagram does not draw but the picture shows: named under it, so nothing on the list is hidden
     const rest = lines.filter((l) => l.pictured && !drawn.has(l.id) && l.group !== 'buffet' && l.group !== 'bar' && l.group !== 'lounge' && l.id !== 'reception')
-      .map((l) => `${o.nameOf ? o.nameOf(l) : l.name || l.id} ${l.qty}`);
+      .map(named);
     // at a seated event the bar tables are not drawn: they are counted in the bars' label, or named here when there is no bar
-    if (!bar && hibar && !bars) rest.push(...pick(isBarTable).map((l) => `${o.nameOf ? o.nameOf(l) : l.name || l.id} ${l.qty}`));
+    if (!bar && hibar && !bars) rest.push(...pick(isBarTable).map(named));
     return { bar, seated, tables, at, buffets, bars, hibar, reception, lounge, rest, long: !bar && o.layout === 'long' && !o.round /* round tables are never joined: regular rows, as in viz.js */, round: !!o.round, guests: o.guests || (out && out.guests) || 0, alt: out ? out.alt || 0 : 0 };
   }
 
@@ -177,7 +179,7 @@
     if (p.tables && !p.bar) para('המספר על כל שולחן הוא כמה יושבים בו.', 13, C.mute, '', ' ');
     y += 10;
     if (p.buffets) {
-      const label = `מזנונים ${p.buffets}`;
+      const label = p.buffets === 1 ? 'מזנון אחד' : `${p.buffets} מזנונים`;
       parts.push(heb(W - PAD, y + 13, label, 13, C.mute, 600)); y += 20;
       for (let i = 0; i < p.buffets; i++) {
         const cx = W - PAD - (i % bufCols) * (bufW + 10) - bufW, cy = y + Math.floor(i / bufCols) * (bufH + 10);
