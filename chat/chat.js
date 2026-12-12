@@ -224,6 +224,7 @@ function wishReplies(){
     if(n&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};
     if(n&&n===S.guests)return {t:`${p}: עדכנתי ל-${n} אורחים.`};
     if(said(settingOf,'setting')||said(foodOf,'food')||said(timeOf,'time')||said(seasonOf,'season'))return {t:`${p}: עדכנתי את זה באירוע.`}}
+   {const cw=clothWish(p);if(cw&&S.add.cloth&&cw.other)return {t:`${p}: המפות נכנסו למפרט, ואת הצבע העברתי לנציג.`}} // the colour is the request; the tablecloths are already in
    const hit=CHECK.filter(([r])=>r.test(p)).concat(CHAIRS.filter(c=>P[c]&&P[c].n&&p.includes(P[c].n.split(' ')[0])).map(c=>[0,()=>S.pick.chair===c]));
    return hit.length&&hit.every(([,f])=>f())?{t:`${p}: נכנס למפרט.`}:{p,rep:true,why:!hit.length&&WISH_WHO.test(p)}});
   // "הרבה אורחים מבוגרים, חשוב כיסאות נוחים" is one request: a part that only says who is coming is the reason for the part next to it, so the two are one line to the representative.
@@ -239,6 +240,7 @@ function finishChat(d){
  S.clothMine=false;S.xMine={};
   S.xWish=wl.filter(e=>x[e]).reduce((o,e)=>(o[e]=true,o),{}); // only the customer's own words, not a tapped option; the page sends it to the engine as 'asked' (contract 1.4)
  S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
+  {const cw=clothWish(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . '));if(cw){S.add.cloth=true;if(cw.color)S.col.cloth=cw.color}} // "מפות בצבע תכלת" in the customer's words: the tablecloths are in the pick, the colour too when the builder has it
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||(choseStyle()?'':ansOf('style'))||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
   const g=changedGuests()||wishGuests(ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0} // "בעצם יגיעו מאה ועשרים איש"
