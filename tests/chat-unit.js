@@ -156,6 +156,23 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const [t,want] of [['מהחוף','outdoor'],['ומהגג','outdoor'],['מטבעות זהב באולם','indoor']])assert.equal(W.settingOf(t),want,'settingOf('+t+')');
   for(const [t,want] of [['ההורים יושבים והילדים בגינה','mixed'],['המבוגרים והילדים יושבים','full'],['המבוגרים יושבים והילדים גם יושבים','full'],['הילדים יושבים בשולחן משלהם','mixed'],['הילדים יושבים','']])assert.equal(W.seatingOf(t),want,'seatingOf('+t+')');}
  ok('"מהחוף" is outdoors, "ההורים יושבים והילדים בגינה" is mixed, "המבוגרים והילדים יושבים" is everyone seated');
+ // 4h. UX round 31: a number of seats is read against the guest count; dancing after the meal is not standing; "מטבע" is not nature
+ {const W=require(path.join(__dirname,'..','chat','words.js'));
+  for(const [t,g,want] of [['בערך 20 יושבים',100,'standing'],['50 יושבים',100,'mixed'],['כיסאות ל-90',100,'full'],['10 יושבים בשולחן',100,''],['8 כיסאות לשולחן',100,''],['בערך 20 יושבים',0,''],['המבוגרים והילדים יושבים לאכול ואחר כך רוקדים',0,'full'],['המבוגרים יושבים והילדים רוקדים',0,'mixed'],['בשעה 8 יושבים לאכול',100,'full'],['ב-20:00 יושבים לאכול',100,'full'],['בשעה 19:30 יושבים לארוחה',100,'full'],['2 שולחנות של 10 יושבים',100,''],['רוב 80 יושבים',100,'full'],['הילדים בני 8 יושבים לבד',100,''],['ילדים בגילאי 5 יושבים בנפרד',100,''],['הילדים בני 8 יושבים לבד והמבוגרים עומדים',100,'mixed'],['kids aged 8 seated apart',100,'']])assert.equal(W.seatingOf(t,g),want,'seatingOf('+t+','+g+')');
+  for(const [t,want] of [['תשלום בכל מטבע',''],['מהטבע','outdoor']])assert.equal(W.settingOf(t),want,'settingOf('+t+')');}
+ ok('"בערך 20 יושבים" of 100 is mostly standing, "10 יושבים בשולחן" is per table, a clock time is not a seat count, dancing after the meal is still seated');
+ // 4i. UX round 32: a warm word after the event kind, and the header counts the questions
+ {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=30;f.ctx.openChat();await idle(f);
+  assert.ok(f.els.chst.textContent.includes('שאלה 1 מתוך '),'the header counts the questions');assert.ok(!f.els.view().includes('מחובר')&&f.els.chst.textContent!=='מחובר','no "connected", nobody is on the line');
+  await f.ctx.answer('בר / בת מצווה');await idle(f);assert.ok(f.els.chat.innerHTML.includes('מזל טוב!'),'a mitzvah gets a warm word');assert.ok(f.els.chst.textContent.includes('שאלה 2 מתוך '),'and the count moves on');
+  const g=run('?live=1&chat=script',()=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer('אירוע חברה');await idle(g);assert.ok(g.els.chat.innerHTML.includes('מעולה.')&&!g.els.chat.innerHTML.includes('מזל טוב'),'a company event is not "מזל טוב"');}
+ ok('the chat answers the event kind warmly and shows "שאלה N מתוך M"');
+ // 4j. UX round 34: the when question says a date can be typed, and a typed date answers it (the season comes from the date)
+ {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);
+  assert.ok(f.els.chat.innerHTML.includes('מתי האירוע? אפשר גם לכתוב תאריך, למשל 15 באוגוסט.'),'the when question invites a date');
+  await f.ctx.answer('15 באוגוסט בערב');await idle(f);const q=f.ctx.CH.qs[f.ctx.CH.a.length];assert.ok(q&&q[2]!=='side'&&q[2]!=='when','a typed date is taken, not asked again: '+(q&&q[2]));
+  assert.equal(f.ctx.eventProfile().season,'summer','15 August is summer');assert.equal(f.ctx.eventProfile().time,'evening');}
+ ok('the when question invites a typed date, and a date answers it');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
@@ -620,7 +637,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת 40');await idle(h);
   assert.ok(h.els.chat.innerHTML.includes('יום הולדת 40, איזה כיף.'),'"יום הולדת 40" gets a warm word');assert.equal(h.ctx.S.guests,30,'and 40 is not read as the guest count');
   for(const t of ['יום הולדת 03/01/2027','יום הולדת 12.12 בערב']){h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer(t);await idle(h);
-   assert.ok(!h.els.chat.innerHTML.includes('איזה כיף'),'"'+t+'" is a date, not an age')}
+   assert.ok(!/יום הולדת \d+, איזה כיף/.test(h.els.chat.innerHTML),'"'+t+'" is a date, not an age')}
   {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-12T12:00:00');
    assert.equal(W.foodOf('כל אחד מביא משהו'),'buffet','a potluck is food on a table');assert.equal(W.seatingOf('רובם יעמדו'),'standing');assert.equal(W.kindOf('יום הולדט').id,'birthday','a typo in "הולדת"');
    assert.deepEqual(['יום שישי בצהריים','ביום שני בערב','יום רביעי','יום שני של החג'].map(t=>W.relSeason(t,now)),['winter','winter','winter',''],'a bare weekday is this week; "the second day of the holiday" is not');

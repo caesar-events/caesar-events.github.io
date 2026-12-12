@@ -52,7 +52,8 @@ const quit=ms=>{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return 
 function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:quit(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph;S.capSet=['outdoor','indoor','both'].includes(d.setting)?d.setting:'';seenNow()}}).catch(()=>{})}
 const theKind=()=>{const t=ansOf('kind'),k=kindOf(t),f=k&&THE_KIND[k.id];return (typeof f==='function'?f(t):f)||'האירוע'};
 const saidSoFar=()=>CH.a.map((a,i)=>['kind','holiday','when','place','food'].includes((CH.qs[i]||[])[2])||((CH.qs[i]||[])[2]==='side'&&(CH.qs[i+1]||[])[2]==='kind'&&!/[?？]\s*$/.test(a))?a:'').join(' . ').replace(/יום (ה)?הולדת|יומולדת|יומהולדת|יום העצמאות/g,' ');
-const seatSaid=()=>{const t=CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . ');return /קוקטייל|קבלת פנים|עומדים|עמידה|רוב(?:ם| האורחים| האנשים| המוזמנים)? (?:יעמדו|יושבים)|ישיבה מלאה|כולם יושבים|סביב שולחנות|cocktail|reception|standing|everyone (?:at|around) tables|all seated/i.test(t)?seatingOf(t):''}; // the seating, when the customer's own words already said it
+const seatsOf=t=>seatingOf(t,S.big||S.guests); // "בערך 20 יושבים" is read against the guest count (UX round 31)
+const seatSaid=()=>{const t=CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . ');return /קוקטייל|קבלת פנים|עומדים|עמידה|רוב(?:ם| האורחים| האנשים| המוזמנים)? (?:יעמדו|יושבים)|ישיבה מלאה|כולם יושבים|סביב שולחנות|cocktail|reception|standing|everyone (?:at|around) tables|all seated/i.test(t)?seatsOf(t):''}; // the seating, when the customer's own words already said it
 const holidayNow=()=>{const h=holidayOf(ansOf('holiday'))||(kindOf(ansOf('kind'))||{}).id==='holiday'&&holidayOf(ansOf('kind'));return h&&h.season?h:null};
 // food served at the tables: everyone sits, so a seating question not yet asked is dropped (also when the food answer came from earlier words)
 function seatSkip(){const QS=CH.qs,f=QS.findIndex(q=>q[2]==='food');if(f<0||f>=CH.a.length||lastOf(foodOf,CH.a[f])!=='served')return;const i=QS.findIndex(q=>q[2]==='seating');if(i>=CH.a.length)QS.splice(i,1)}
@@ -62,7 +63,7 @@ const mostSat=()=>/רוב(?:ם| האורחים| האנשים| המוזמנים)?
 const MOST_STOOD='הבנתי שרוב האורחים עומדים.'; // "רובם יעמדו" at a team evening is not a reception, so it is not called one (UX round 26)
 const saidRecep=()=>/קבלת פנים|קוקטייל|cocktail|reception/i.test(CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . '));
 // a seating answer typed in the customer's own words is said back, so a wrong reading shows at once (UX round 27); a tapped answer needs no echo
-function seatEcho(v,i){const q=CH.qs[i];if(!q||(q[1]||[]).includes(v))return;const s=seatingOf(v);if(!s)return;const say=s==='full'?(/רוב/.test(v)?MOST_SAT:SAID.seating.full[1]):s==='mixed'?SAID.seating.mixed[1]:/קבלת פנים|קוקטייל|cocktail|reception/i.test(v)||saidRecep()?SAID.seating.standing[1]:MOST_STOOD;CH.reply[i]=[say,CH.reply[i]].filter(Boolean).join(' ')}
+function seatEcho(v,i){const q=CH.qs[i];if(!q||(q[1]||[]).includes(v))return;const s=seatsOf(v);if(!s)return;const say=s==='full'?(/רוב/.test(v)?MOST_SAT:SAID.seating.full[1]):s==='mixed'?SAID.seating.mixed[1]:/קבלת פנים|קוקטייל|cocktail|reception/i.test(v)||saidRecep()?SAID.seating.standing[1]:MOST_STOOD;CH.reply[i]=[say,CH.reply[i]].filter(Boolean).join(' ')}
 // "חינה באולם קטן" with a photo read as outdoors: the chat asks the place, naming both, instead of telling the customer the opposite of what they wrote (UX round 15)
 const placeClash=t=>{const said=lastOf(settingOf,t),seen=CH.seen==='sample'?'outdoor':CH.seen;return (said==='indoor'&&seen==='outdoor')||(said==='outdoor'&&seen==='indoor')};
 function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=saidSoFar();
@@ -118,7 +119,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    wr=t=>{if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${esc(t)}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}<b>${esc(m[1])}:</b> ${esc(m[2])}</p>`:bub(t)},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const msgs=[bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.'),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
-  const body=$('sheetBody'),st=CH.typing||CH.busy?'מקליד…':'מחובר';let c=$('chat');
+  const body=$('sheetBody'),st=CH.typing||CH.busy?'מקליד…':chatStep(QS,n);let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
    body.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small id="chst">${st}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
    <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
@@ -138,7 +139,7 @@ const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(ch
 function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
   const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),ts=CH.a.filter((a,i)=>a!==NOSKIP&&!['lay','place'].includes(CH.qs[i][2])).join(' '); // the style the customer tapped wins; the place answer ("בחצר") never picks a style
   const pk=styleKeyOf(ansOf('style'))||styleKeyOf(ts),kd=(kindOf(ansOf('kind'))||{}).id,k=pk||(kd==='company'||/חברה|עובדים|צוות/.test(t)?'business':kd==='wedding'||/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x=pk?{...v.x}:{};
-  if(/קוקטייל|עומדים|cocktail|standing/i.test(t)||['mixed','standing'].includes(seatingOf(ansOf('seating')))){x.hibar=true;x.sofa=true}if(/בר משקאות|drinks? bar/i.test(t))x.bar=true;if(/לאונג|פינת ישיבה|lounge/i.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
+  if(/קוקטייל|עומדים|cocktail|standing/i.test(t)||['mixed','standing'].includes(seatsOf(ansOf('seating')))){x.hibar=true;x.sofa=true}if(/בר משקאות|drinks? bar/i.test(t))x.bar=true;if(/לאונג|פינת ישיבה|lounge/i.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
   if(/צל|שמשי|shade|umbrella/i.test(t)||((changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place')))==='outdoor'&&(changedTo(timeOf,false,'when')||timeOf(ansOf('when')))!=='evening'&&(changedTo(seasonOf,false,'when')||whenSeason(ansOf('when')))!=='winter'))x.umb=true;
   const tb=/אבירים|knight/i.test(t)?'tb-knight':/עגול|round table/i.test(t)?'tb-round':v.table;
   return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}, בסגנון ${v.n}.`,style:v.n};
@@ -148,7 +149,7 @@ function eventProfile(m){
   m=m||{};const ok=(v,list)=>list.includes(v)?v:'',w=ansOf('when'),k=kindOf(changedTo(t=>(KINDS.find(x=>KIND_SWITCH.includes(x.id)&&x.r.test(t))||{}).n||''))||kindOf(ansOf('kind'))||KINDS.find(x=>x.id===m.kind)||null;
   const h=k&&k.id==='holiday'?holidayOf(ansOf('holiday'))||holidayOf(ansOf('kind')):null,hn=h&&h.id!=='other'?h.n:'';
   // seating overrides the CEO's seat % for the event type, so it comes only from the customer's own words, never from the AI's guess
-  const seating=seatingOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatingOf(CH.a[i]):''),'')||seatSaid()||(S.layout==='bar'?'standing':'')||(!CH.ai&&foodOf(ansOf('food'))==='served'?'full':''); // the script skips the seating question after "הגשה לשולחנות"
+  const seating=seatsOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatsOf(CH.a[i]):''),'')||seatSaid()||(S.layout==='bar'?'standing':'')||(!CH.ai&&foodOf(ansOf('food'))==='served'?'full':''); // the script skips the seating question after "הגשה לשולחנות"
   return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
    season:changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||((holidayOf(w)||{}).season||'')||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
    setting:changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf,false,'food')||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
@@ -165,6 +166,10 @@ const askOf=t=>ASKS.find(([r])=>r.test(String(t||'')))||null;
 const OTHERQ=[0,'השאלה שלכם תגיע לנציג עם המפרט, והוא יענה עליה. בינתיים בחרו את מה שהכי קרוב.']; // any other question (a message ending in "?" that answers nothing)
 const NOIDEA=/^(?:אני\s+)?(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|יודע|יודעים)|אין\s+לי\s+מושג|לא\s+משנה|don'?t\s+know|not\s+sure|no\s+idea)/i;
 const PICKFOR='תבחרו בשבילנו',CHOOSE=/תבחרו\s+(?:אתם|בשבילנו|בשבילי|לנו|לי)|תבחר\s+(?:אתה|בשבילנו|בשבילי)|מה\s+ש(?:תמליצו|אתם\s+ממליצים|תמליץ|אתה\s+ממליץ)|תפתיעו|תפתיע\s+אותי|you\s+(?:choose|pick|decide)|surprise\s+(?:me|us)/i; // "you choose" at the style question: we pick, and the question is not asked again
+// UX round 32: a short warm word after the event kind, and the header says how far along the questions are instead of "מחובר"
+const KIND_ACK={birthday:'יום הולדת, איזה כיף.',company:'מעולה.',family:'נשמע נהדר.',holiday:'נשמע נהדר.'};
+function kindAck(v,i){if(!CH.reply||CH.reply[i])return;const k=kindOf(v);if(k)CH.reply[i]=KIND_ACK[k.id]||'מזל טוב!'}
+const chatStep=(QS,n)=>{const real=QS.filter(q=>q[2]!=='side'),at=QS.slice(0,n+1).filter(q=>q[2]!=='side').length;return n>=QS.length||!real.length?'סיימנו':`שאלה ${Math.min(at,real.length)} מתוך ${real.length}`};
 const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\d|[.\/]\d|\s*\+?\s*(?:איש|אורחים|אנשים|ילדים|משתתפים|מוזמנים|guests|people))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question ("יום הולדת 03/01/2027" is a date, not an age)
 const PICKSAY='אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע. אפשר להחליף אותו בשלב הבא.'; // the list then names the style we picked, so the chat says we pick one (UX round 27)
 const choseStyle=()=>{const a=ansOf('style');return!!a&&!styleKeyOf(a)&&(NOIDEA.test(a)||CHOOSE.test(a))}; // the customer left the style to us, so their words are not a style name
@@ -172,7 +177,7 @@ const SKIPW=/^(?:דלג|תדלג|לדלג|skip|next|הבא|לא רלוונטי|�
 const NOWISH=/^[\s,.!]*(?:(?:(?:לא צריך|לא צריכים)(?:\s+(?:כלום|שום דבר|יותר|עוד))?(?:\s+(?:מעבר|נוסף))?|(?:כלום|שום דבר)(?:\s+(?:מעבר|נוסף))?|nothing (?:else|more)|no more|לא|זהו|זה הכל|זה הכול|אין לי מושג|לא יודע(?:ת)?|לא יודעים|no idea|זה מספיק|אין|אין עוד|אין צורך|הכל טוב|הכול טוב|הכל בסדר|הכול בסדר|תודה|רבה|בינתיים|כרגע|לעכשיו|for now|no|nope|nothing|that'?s (?:it|all)|thanks?|thank you|all good)[\s,.!]*)+$/i,noWish=a=>!a||a===NOSKIP||NOWISH.test(a)||!/[\p{L}\p{N}]/u.test(a); // "לא, זהו", "תודה רבה!" or "לא צריך כלום מעבר" at the wish question asks for nothing
 const MUST=['when','place','food','seating']; // the answers the equipment list depends on: an answer that says nothing is asked once more
 const whenSeason=t=>seasonOf(t)||((holidayOf(t)||{}).season||''); // "בחנוכה" at the when question is winter, "בפסח" spring
-const VAL={kind:kindOf,holiday:holidayOf,when:t=>whenSeason(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatingOf,style:styleKeyOf}; // what answers each fixed question
+const VAL={kind:kindOf,holiday:holidayOf,when:t=>whenSeason(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatsOf,style:styleKeyOf}; // what answers each fixed question
 function sideTurn(v,q){ // true when the chat answers and asks the same question again
   if(!q||!VAL[q[2]])return false;let ask=askOf(v);const blank=!/[\p{L}\p{N}]/u.test(v),idk=!ask&&!blank&&(NOIDEA.test(v)||(!VAL[q[2]](v)&&/(?:^|[\s,.])(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|קבענו|יודעים|סגרנו))/.test(v))),n0=CH.a.length; // "בקיץ או בחורף, עוד לא יודעים": the same as "don't know"
   if(q[2]==='style'&&!ask&&!blank&&(idk||CHOOSE.test(v))&&!styleKeyOf(v)){CH.reply[n0]=PICKSAY;return false} // like a skip: we pick the table and chair (and the style, which the list then names)
@@ -187,7 +192,7 @@ function sideTurn(v,q){ // true when the chat answers and asks the same question
   CH.re[q[2]]=re+1;CH.qs.splice(n,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n]=say;CH.a.push(v.slice(0,300));nextQ();return true}
 async function answer(v){
   if(CH.ai)return answerAI(v);
-  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1)}
+  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}
   const just=QS[CH.a.length-1][2];if(just==='seating')seatEcho(v,CH.a.length-1);seatSkip();
   if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`${!S.photo&&S.sample?'המקום לדוגמה':'המקום שצילמתם'} נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,...(/עגול|round/i.test(CH.a.join(' '))?[]:[LAY.long]),'להשאיר שולחנות רגילים'],'lay'])}
   autoFill();seatSkip();if(QS[CH.a.length]===Q.wish)QS[CH.a.length]=wishQ();if(CH.a.length<QS.length)return nextQ();
@@ -199,9 +204,9 @@ async function answer(v){
 }
 async function answerAI(v){ // the AI-led chat: send the answer, get the next question or the finished choice
   v=(v||'').trim();const q=CH.qs[CH.a.length];if(!v||CH.busy||CH.typing||!q)return;
-  if(q[2]==='guests'&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG);return}
+  if(q[2]==='guests'&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG,'warn');return}
   if(sideTurn(v,q))return;
-  CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1)}autoFill();CH.typing=true;drawChat();
+  CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}autoFill();CH.typing=true;drawChat();
   if(q[2]==='guests'){S.guests=guestsFrom(v);stash()}
   const run=CH.run;
   if(q[2]==='wish'){ // the last word is the customer's; if they wrote something, the AI picks again with it in mind
@@ -225,7 +230,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   CH.pend=d;CH.qs.push(wishQ());setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay()); // last, the customer's own words
 }
 // the example at the last question fits the event: a knights table only where the style has one, high bar tables where many stand (UX round 16)
-function wishQ(){const sk=styleKeyOf(ansOf('style')),tb=sk&&STYLES[sk]?STYLES[sk].table:'',st=['mixed','standing'].includes(seatSaid()||seatingOf(ansOf('seating')));
+function wishQ(){const sk=styleKeyOf(ansOf('style')),tb=sk&&STYLES[sk]?STYLES[sk].table:'',st=['mixed','standing'].includes(seatSaid()||seatsOf(ansOf('seating')));
   const ex=st?'עוד שולחנות בר גבוהים, או פינת ישיבה ליד הבר':!tb||tb==='tb-knight'?'שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר':'פינת ישיבה ליד הבר, או פופים לילדים';
   return [`רוצים להוסיף משהו במילים שלכם? למשל: ${ex}.`,Q.wish[1],'wish']}
 // A piece the customer plainly said no to ("בלי שמשיות", "לא צריך שמשיות") leaves the list. Only pieces they can put back on the list screen,
