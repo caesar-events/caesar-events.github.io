@@ -57,7 +57,7 @@ function numOf(t){t=String(t||'').toLowerCase();const d=t.match(/\d{1,4}/);if(d)
   if(w==='מאות'||(w==='hundred'&&last&&last<10)){n+=last*99;last=0;continue}const v=NUMW[w];if(v==null){if(any&&w!=='and'&&w!=='a'&&w!=='')break;continue}any=true;n+=v;last=v}
  return any?n:0}
 // The customer may change their mind later in the chat ("בעצם בפנים, לא בחוץ"): the latest such answer wins.
-const CHANGE=/בעצם|שינוי|שיניתי|התחרטתי|במקום|תיקון|טעיתי|התבלבלתי|actually|instead|changed|change of plans/i;
+const CHANGE=/בעצם|שינוי|שיניתי|התחרטתי|במקום|תיקון|טעיתי|התבלבלתי|התכוונתי|actually|instead|changed|change of plans|i meant/i;
 const unsaid=t=>String(t||'').replace(/(^|[^א-ת])ו?לא\s+[^\s,.]+/g,' ').replace(/(^|[^א-ת])במקום\s+[^\s,.]+|\b(not|instead of)\s+\S+/gi,' '); // "לא בחוץ" and "במקום מזנון" say nothing for outdoors or a buffet
 const KIND_SWITCH=['brit','henna','birthday','mitzvah','mimouna','bachelorette','wedding']; // kinds a later "בעצם…" may switch to (words like סדר or צוות mean other things there)
 // A date the customer typed in the chat, as YYYY-MM-DD, from today on ("15 במאי" is this May, or next May once it has passed). '' if none.
