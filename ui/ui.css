@@ -375,6 +375,10 @@ div.itm:active{opacity:1;transform:none}
 /* the toast rises with a slight grow, like a native notice */
 .toast{transform:translateY(10px) scale(.96);transition:opacity .2s,transform .28s var(--ease)}
 .toast.on{transform:none}
+/* the "preparing your event" list: a finished step gets a white check that pops in, so progress reads at a glance and not only by colour */
+.prog li{transition:color .25s}
+.prog li.done::before{background:var(--c-gold-press) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.3l3 3 6-6.4' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;animation:prog-done .34s cubic-bezier(.2,1.4,.4,1)}
+@keyframes prog-done{from{transform:scale(.4);opacity:.4}}
 
 /* Accessibility helpers (UX round 7) */
 #sheetBody:focus{outline:none} /* the dialog itself takes focus only to be announced */
