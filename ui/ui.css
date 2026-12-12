@@ -508,3 +508,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 @container (max-width:16em){.rows{padding-inline:10px}.row{grid-template-columns:minmax(0,1fr);gap:6px}.row img,.row .gl{width:36px;height:36px;padding:2px}.row .tot{max-width:none;text-align:start}.row .tot:empty{display:none}.row .tot:has(.spec-opt){align-items:flex-start}}
 /* the guest slider may shrink instead of pushing its numbers off the screen */
 .slide input{min-width:0}
+/* design round 18 (CEO pass at 375): the privacy link on the opening screen sits on its own line instead of running on from the sentence, with a tap area of at least 24px */
+.hero .fine .lnk.inl{display:block;width:fit-content;margin:8px auto 0;min-height:24px;padding-inline:6px}
+/* the two photo-screen buttons (gallery / sample place) share the row evenly; at large text they still wrap to a line each */
+.alt .lnk{flex-basis:9em}
+/* the sent screen: the first next step carries the class "done", which also matched the screen's own centring rule, so its text sat in the middle away from its dot; the sent spec's rows read from the right as they do on the spec screen */
+.next li.done{text-align:start}
+.done .rows{text-align:start}
