@@ -65,6 +65,14 @@ t("the template is today's catalog and reads back with no change", () => {
   const r = plan(csv);
   assert.equal(r.unchanged, 3); assert.deepEqual(r.changes, []); assert.deepEqual(r.problems, []);
 });
+t("a name that Excel would run as a formula goes out with a leading ' and comes back unchanged", () => {
+  const F: Product[] = [{ id: "x-1", name: "=HYPERLINK(\"https://evil.example\")", price_ils: 5, image_url: null }, { id: "x-2", name: "@SUM(1)", price_ils: 0, image_url: null }];
+  const csv = templateCsv(F);
+  assert.ok(csv.includes(`"'=HYPERLINK(""https://evil.example"")"`) && csv.includes("'@SUM(1)"), csv);
+  const r = planImport(csv, F, HOST) as Exclude<ReturnType<typeof planImport>, { error: string }>;
+  assert.equal(r.unchanged, 2); assert.deepEqual(r.changes, []);
+  assert.ok(templateCsv([{ id: "y", name: "שולחן - אלון", price_ils: 0, image_url: null }]).includes(",שולחן - אלון,"), "a dash inside a name is left alone");
+});
 t("the server writes only after a dry run with no problem, and the screen sends the same file", () => {
   const s = readFileSync(new URL("../supabase/functions/admin/index.ts", import.meta.url), "utf8");
   assert.match(s, /if \(b\.dry_run !== false \|\| plan\.problems\.length\) return json\(\{ ok: true, dry_run: true, \.\.\.report \}\);/);
