@@ -8,10 +8,11 @@ const ADVISE='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]chat
 // a correction ("בעצם בפנים") in a later answer wins over the answer it corrects: always in the AI's and the wish answers, and in any answer after question k
 function changedTo(fn,keepNo,k){const at=k?CH.qs.findIndex(q=>q[2]===k):-1;for(let i=CH.a.length-1;i>=0;i--){const q=CH.qs[i];if(!q||!CHANGE.test(CH.a[i])||!(['ai','wish'].includes(q[2])||(at>=0&&i>at&&at<CH.a.length)))continue;const v=fn(keepNo?CH.a[i]:unsaid(CH.a[i]));if(v)return v}return ''}
 const PIECE=/^(?:שולחן|שולחנ\S*|table|tables|פופים|פוף|ספות|ספה|פינה|פינת|צל|לאונג'?|בר|כיסאות|כסאות|sofas?|poufs?|lounge|corner|chairs?|seats?)$/i; // "ספות לעשרה אנשים": the count is for one piece, not the event
+const RELG=/(תוריד|תורידו|להוריד|פחות|תוסיף|תוסיפו|להוסיף|עוד|minus|remove|add|another|plus)\s+(\d{1,3}|[א-תa-z]+)\s*(?:אורחים|איש|אנשים|מוזמנים|guests|people)/i; // a change by a number of guests, not a count
 const ARRIVE=/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s+([^,.]{1,25}?)(?=\s*(?:אורחים|איש|אנשים|מוזמנים|ילדים|ילדות|חברים|חברות|guests|people|ppl|kids|children|friends)|[,.]|$)/i;
 const GW='אורחים|איש|אנשים|מוזמנים|משתתפים|guests|people|ppl',wordBefore=(t,i)=>(t.slice(0,i).replace(/\s*(?:ל|for)?\s*-?\s*$/i,'').match(/(\S+)$/)||['',''])[1];
 const CHANGETO=new RegExp('(?:תוריד|תורידו|תעלה|תעלו|תשנה|תשנו|תעדכן|תעדכנו|להוריד|להעלות|לשנות|לעדכן|change it|make it)\\s+(?:(?:את\\s+)?(?:מספר\\s+)?(?:האורחים|המוזמנים)\\s+(?:ל-?\\s*)?([^,.]{1,20}?)\\s*(?=[,.]|$)|(?:ל-?|to)\\s*([^,.]{1,20}?)\\s*(?:'+GW+'))','i');
-const guestsIn=t=>{t=String(t).replace(/(\d),(\d{3})(?!\d)/g,'$1$2'); // a guest count, not "a table for twelve": a word for guests, or a verb such as יגיעו before the number
+const guestsIn=t=>{t=String(t).replace(/(\d),(\d{3})(?!\d)/g,'$1$2').replace(RELG,' '); // a guest count, not "a table for twelve": a word for guests, or a verb such as יגיעו before the number
   let x=t.match(/(\d{1,4})\s*(?:מבוגרים|adults)\s*(?:ו|and|\+|,)?\s*-?\s*(\d{1,4})\s*(?:ילדים|ילדות|kids|children)|(\d{1,4})\s*(?:ילדים|ילדות|kids|children)\s*(?:ו|and|\+|,)?\s*-?\s*(\d{1,4})\s*(?:מבוגרים|adults)/i);if(x)return x[1]?+x[1]+ +x[2]:+x[3]+ +x[4]; // "30 מבוגרים ו-20 ילדים" is 50
   if((x=t.match(/(\d{1,3})\s*(?:זוגות|couples)/i))&&!PIECE.test(wordBefore(t,x.index)))return 2*x[1]; // "20 זוגות" is 40
   if((x=t.match(new RegExp('(\\d{1,4})\\s*(?:-|–|עד|to)\\s*(\\d{1,4})\\s*(?:'+GW+')','i')))&&+x[2]>+x[1]&&!PIECE.test(wordBefore(t,x.index)))return +x[2]; // "40-50 איש": the higher number, the representative checks
@@ -22,6 +23,7 @@ const guestsIn=t=>{t=String(t).replace(/(\d),(\d{3})(?!\d)/g,'$1$2'); // a guest
    if(/\d\s*-?\s*$/.test(pre)||PIECE.test((pre.replace(/\s*(?:ל|for)?\s*-?\s*$/i,'').match(/(\S+)$/)||['',''])[1])||(/[ל\-]$/.test(pre)&&!/(?:^|[^א-ת])[לכ]-?$/.test(pre)))continue;return +x[1]}
   for(const x of t.matchAll(/((?:[א-תa-z]+\s+){0,3}[א-תa-z]+)\s+(?:איש|אנשים|people|friends)(?![א-תa-z])/gi)){const w=x[1].split(/\s+/),i=w.findIndex(v=>numOf(v)>0);if(i<0||/^\s*(?:ב|ל)?(?:כל\s+)?שולחן|^\s*(?:at each|per|a) table/i.test(t.slice(x.index+x[0].length))||(i>0&&PIECE.test(w[i-1]))||(i>1&&!/^מי?צו/.test(w[i-1])&&PIECE.test(w[i-2]))||(i===0&&PIECE.test((t.slice(0,x.index).match(/(\S+)\s*$/)||['',''])[1])))continue;return numOf(w.slice(i).join(' '))} // "לשלושים איש", "for fifty people"
   return 0}; // "60 ילדים" is a count; "10 משפחות" is not a number of guests, so it is left to the counter
+const relOf=t=>{const m=String(t||'').match(RELG);if(!m)return 0;const n=numOf(m[2]);return n?(/^(?:תוריד|תורידו|להוריד|פחות|minus|remove)/i.test(m[1])?-n:n):0}; // "תוריד 10 אורחים" is -10, "עוד 10 אורחים" is +10
 const changedGuests=()=>changedTo(guestsIn,true);
 const wishGuests=a=>{const m=a&&a!==NOSKIP?String(a).match(ARRIVE)||String(a).match(CHANGETO):null;return m?guestsIn(a):0}; // "יגיעו 60 בסוף" at the last question; "פופים ל-20 ילדים" there is a request, not the count
 // a count typed in one of the fixed answers takes over at once, and the chat says what it understood
@@ -90,7 +92,7 @@ function resumeChat(){
   setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button');if(f&&typeof f.focus==='function'){CH.kb='btn';f.focus({preventScroll:true})}},90); // after the dialog takes focus: on the first answer of the current question
   return true;
 }
-function openChat(){if(resumeChat())return;CH.fin=false;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.few=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+function openChat(){if(resumeChat())return;CH.fin=false;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -153,7 +155,7 @@ const PICKFOR='תבחרו בשבילנו',CHOOSE=/תבחרו\s+(?:אתם|בשב�
 const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\d|\s*\+?\s*(?:איש|אורחים|אנשים|ילדים|משתתפים|מוזמנים|guests|people))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question
 const choseStyle=()=>{const a=ansOf('style');return!!a&&!styleKeyOf(a)&&(NOIDEA.test(a)||CHOOSE.test(a))}; // the customer left the style to us, so their words are not a style name
 const SKIPW=/^(?:דלג|תדלג|לדלג|skip|next|הבא|לא רלוונטי|לא חשוב)[.!]*$|די כבר|אין לי זמן|נמאס|מספיק עם|enough|stop asking/i; // skip or impatience: the answer stands and the chat goes on kindly
-const NOWISH=/^[\s,.!]*(?:(?:לא|זהו|זה הכל|זה הכול|זה מספיק|אין|אין עוד|אין צורך|הכל טוב|הכול טוב|הכל בסדר|הכול בסדר|תודה|רבה|בינתיים|כרגע|לעכשיו|for now|no|nope|nothing|that'?s (?:it|all)|thanks?|thank you|all good)[\s,.!]*)+$/i,noWish=a=>!a||a===NOSKIP||NOWISH.test(a); // "לא, זהו" or "תודה רבה!" at the wish question asks for nothing
+const NOWISH=/^[\s,.!]*(?:(?:לא|זהו|זה הכל|זה הכול|זה מספיק|אין|אין עוד|אין צורך|הכל טוב|הכול טוב|הכל בסדר|הכול בסדר|תודה|רבה|בינתיים|כרגע|לעכשיו|for now|no|nope|nothing|that'?s (?:it|all)|thanks?|thank you|all good)[\s,.!]*)+$/i,noWish=a=>!a||a===NOSKIP||NOWISH.test(a)||!/[\p{L}\p{N}]/u.test(a); // "לא, זהו" or "תודה רבה!" at the wish question asks for nothing
 const MUST=['when','place','food','seating']; // the answers the equipment list depends on: an answer that says nothing is asked once more
 const whenSeason=t=>seasonOf(t)||((holidayOf(t)||{}).season||''); // "בחנוכה" at the when question is winter, "בפסח" spring
 const VAL={kind:kindOf,holiday:holidayOf,when:t=>whenSeason(t)||timeOf(t),place:settingOf,food:foodOf,seating:seatingOf,style:styleKeyOf}; // what answers each fixed question
@@ -220,7 +222,7 @@ function wishReplies(){
   const ev=S.event||{},said=(fn,k)=>{const v=fn(unsaid(p0));return !!v&&v===ev[k]};let p0='',chg=false;
   const REP=': העברתי לנציג, והוא יחזור אליכם על זה.',r=wishParts(S.note.replace(/(?:^|[.]\s*)מספר האורחים שנכתב בשיחה: \d+/,'')).map(p=>{p0=p;
    const ak=askOf(p);p=p.replace(/^שאלה מהשיחה:\s*/,'');if(ak)return {t:`${p}: ${ak[2]}`};
-   {const gn=wishGuests(p);if(gn>MAXG&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};if(gn>=MING&&gn===S.guests)return {t:`${p}: עדכנתי ל-${gn} אורחים.`};if(gn>0&&gn<MING)return {t:`${p}: הרשימה מתחילה מ-${MING} אורחים, והנציג יתאים אותה ל-${gn}.`}} // "יגיעו 60 בסוף" at the last question
+   {const rn=relOf(S.note);if(CH.rel&&rn&&(relOf(p)||guestsIn(p)===Math.abs(rn)))return {t:`${relOf(p)?p:S.note.match(RELG)[0]}: עדכנתי ל-${CH.rel} אורחים.`};const gn=wishGuests(p);if(gn>MAXG&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};if(gn>=MING&&gn===S.guests)return {t:`${p}: עדכנתי ל-${gn} אורחים.`};if(gn>0&&gn<MING)return {t:`${p}: הרשימה מתחילה מ-${MING} אורחים, והנציג יתאים אותה ל-${gn}.`}} // "יגיעו 60 בסוף" at the last question
    if(CHANGE.test(p))chg=true; // "בעצם בחורף ובפנים": the part after a correction is the same correction
    if(chg||/^ו?לא\s/.test(p)){const n=/אורח|איש|אנשים|מוזמנ|guest|people|יגיעו|יהיו/i.test(p)?numOf(p):0;
     if(n&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};
@@ -245,7 +247,8 @@ function finishChat(d){
   {const cw=clothWish(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . '));if(cw){S.add.cloth=true;if(cw.color)S.col.cloth=cw.color}} // "מפות בצבע תכלת" in the customer's words: the tablecloths are in the pick, the colour too when the builder has it
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||(choseStyle()?'':ansOf('style'))||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
-  const g=changedGuests()||wishGuests(ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0}else if(g>0){S.guests=MING;S.big=0;if(CH.few!==g){CH.few=g;S.note=[S.note,`מספר האורחים שנכתב בשיחה: ${g}`].filter(Boolean).join('. ').slice(0,300)}} // "בעצם יגיעו מאה ועשרים איש"
+  const rel=!CH.rel&&relOf(ansOf('wish'));if(rel){const n=Math.max(MING,(S.big||S.guests)+rel);if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}CH.rel=S.big||S.guests} // "תוריד 10 אורחים" at the last question: once, from the count so far
+  const g=rel?0:changedGuests()||wishGuests(ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0}else if(g>0){S.guests=MING;S.big=0;if(CH.few!==g){CH.few=g;S.note=[S.note,`מספר האורחים שנכתב בשיחה: ${g}`].filter(Boolean).join('. ').slice(0,300)}} // "בעצם יגיעו מאה ועשרים איש"
   S.event=eventProfile(CH.read);const dt=dateIn(CH.a.join(' . '));if(dt){S.date=dt;S.dateChat=true} // a date typed in the chat fills the order form's date
   stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length,date:!!dt});
   CH.busy=false;CH.fin=true;if(S.note&&chatOpen()){const d=wishReplies();if(d&&d.length){CH.done=d;drawChat();return}} // the customer wrote a request: say what happened to each part, then they go on
