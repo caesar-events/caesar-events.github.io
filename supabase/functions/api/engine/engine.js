@@ -126,9 +126,14 @@
     if (kids) assumptions.push(KR.note);
     if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
     else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
-    // a bar on screen is one of the bars the ratio asks for, in the model the screen shows, whether the customer or the style put it there
-    const wantBar = want.find(id => /^bar(-|$)/.test(id));
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(wantBar || byStyle(R.bar_by_style, ev.style), q(rt.bar), (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (wantBar ? (ownPick(wantBar) ? ', בדגם שבחרתם' : ', בדגם שבתמונה') : ''), 'ratios.bar');
+    // a bar on screen is one of the bars the ratio asks for. The model follows the style (bar_by_style): the builder has one generic bar
+    // ("bar", the rustic one), and it is on by default, so it must not turn a classic or Greek event's bars rustic (UX night pass, 12.12).
+    // Only a specific model the customer picked or asked for (another bar-* id) is kept as is.
+    const isDrinksBar = id => /^bar(-|$)/.test(id) && !/^barstool/.test(id);
+    const wantBar = want.find(isDrinksBar);
+    const ownBar = !!wantBar && (ownPick(wantBar) || asked.has(wantBar));
+    const barModel = ownBar && wantBar !== 'bar' ? wantBar : byStyle(R.bar_by_style, ev.style);
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(barModel, q(rt.bar), (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar ? { origin: 'picked' } : undefined);
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
@@ -146,7 +151,17 @@
     // a comfort piece the style brings (umbrella, heater, fan) keeps its own rule's when: no umbrella at an evening or indoor event (UX round 7)
     const comfortRule = id => ['umb', 'heater', 'fan'].includes(id.split('-')[0]) ? rt[id.split('-')[0]] : null;
     const fitsEvent = id => ownPick(id) || asked.has(id) || !comfortRule(id) || matches(comfortRule(id).when, ev);
-    for (const id of want) if (!lines.some(l => l.id === id) && fitsEvent(id)) add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי הסגנון שבחרתם', 'want');
+    // a drinks bar comes from the bar ratio above; one the customer picked or asked for at an event with no bar ratio comes once, in the style's model.
+    // A bar on screen that nobody picked (on by default) adds no bar of its own (UX night pass, 12.12).
+    const hasBar = lines.some(l => isDrinksBar(l.id));
+    // a high bar table is for guests who stand: when everyone sits at a dining table, one that nobody picked or asked for stays out (UX night pass, 12.12)
+    const barTableId = bt && bt.table;
+    const standFor = id => !(id === barTableId && alt === 0 && layout !== 'bar') || ownPick(id) || asked.has(id);
+    for (const id of want) {
+      if (lines.some(l => l.id === id) || !fitsEvent(id) || !standFor(id)) continue;
+      if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, 1, ownPick(id) ? 'בחרתם' : 'לפי מה שביקשתם', 'want', { origin: 'picked' }); continue; }
+      add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי הסגנון שבחרתם', 'want');
+    }
 
     // 5. tablecloths
     if (tables > 0) {
@@ -159,6 +174,7 @@
     }
 
     // 6. tableware per diner
+    let tablewareSet = null;   // which set the lines are: 'full' (a meal), 'light' (light refreshments) or 'none' (cups and napkins only); null when the customer took tableware out
     const autoWare = input.tableware === 'yes' || (input.tableware !== 'ask_only' && matches(R.tableware_auto_when, ev) && !!R.tableware_auto_when);
     if (input.tableware !== 'no') {
       const diners = up(guests * spare);
@@ -166,6 +182,7 @@
       // no food at all (a toast): only cups and napkins, no plates or cutlery
       const ware = ev.food === 'none' && R.tableware_none ? R.tableware_none
         : ev.food === 'light' && R.tableware_light ? R.tableware_light : R.tableware;
+      tablewareSet = ware === R.tableware_none ? 'none' : ware === R.tableware_light ? 'light' : 'full';
       for (const [w, n] of Object.entries(ware)) {
         const id = kids && KR.tableware_swap[w] || w;
         add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: !autoWare });
@@ -177,7 +194,7 @@
     return {
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
       event_type: ev.kind || '', guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
-      per_table: per, tables, chairs, diners: up(guests * spare),
+      per_table: per, tables, chairs, diners: up(guests * spare), tableware_set: tablewareSet,
       lines, removed, assumptions: assumptions.concat(R.pending || [])
     };
   }
