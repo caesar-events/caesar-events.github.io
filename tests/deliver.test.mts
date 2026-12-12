@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, shortReason, errName } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -71,6 +71,28 @@ await t('customer mail replies to the first rep', async()=>{
 await t('503 is tried once more', async()=>{
   const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},(u,b,i)=>i===1?{status:503,body:'busy'}:{status:200,body:'{"id":"m2"}'}),spec,['rep_mail']);
   assert.equal(r.rep_mail,true); assert.equal(calls.length,2); assert.equal(logs[0].detail,'sent m2');
+});
+
+await t('log keeps the code and the error name, not the mail service text (privacy item 5)', async()=>{
+  const body=JSON.stringify({statusCode:422,name:'validation_error',message:'Invalid `to` field: cust@example.com, phone 0501234567'});
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},()=>({status:422,body})),spec,['rep_mail']);
+  assert.equal(logs[0].detail,'refused 422 validation_error');
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},()=>({status:403,body:'<html>cust@example.com</html>'})),spec,['customer_mail']);
+  assert.equal(logs[1].detail,'refused 403');
+});
+
+await t('a network failure logs only the error type', async()=>{
+  const d:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/x'},ok), fetch: async()=>{ const e=new Error('connect to cust@example.com failed'); e.name='TypeError'; throw e; }};
+  await deliver(d,spec);
+  assert.deepEqual(logs.map(l=>l.detail).sort(),['failed: TypeError','failed: TypeError','failed: TypeError']);
+});
+
+await t('shortReason and errName take only plain names', async()=>{
+  assert.equal(shortReason('{"name":"rate_limit_exceeded"}'),'rate_limit_exceeded');
+  assert.equal(shortReason('{"name":"a@b.com"}'),'');
+  assert.equal(shortReason('not json'),'');
+  assert.equal(errName(new DOMException('x','TimeoutError')),'TimeoutError');
+  assert.equal(errName('oops'),'error');
 });
 
 await t('400 is not retried', async()=>{

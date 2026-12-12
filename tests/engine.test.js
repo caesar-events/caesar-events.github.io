@@ -328,4 +328,18 @@ t('rules not covered before (12.12 morning): max guests, served meal seats all, 
   assert.equal(ware.tableware_set, 'full'); assert.ok(qty(ware, 'plate') > 0);
 });
 
+t('every table type seats its own number, and the CEO kit numbers hold (12.12)', () => {
+  const R = require('../engine/rules.json');
+  for (const [t, per] of Object.entries(R.per_table)) {
+    const o = E.compute({ guests: 80, event: { kind: 'company', food: 'served' }, table: t });
+    assert.equal(o.per_table, per, t);
+    assert.equal(qty(o, t), Math.ceil(80 / per), t);
+  }
+  // CEO kits: a bin per 5 guests, 70% seated at a company event, no drinks bar at a family meal
+  const fam = E.compute({ guests: 60, event: { kind: 'family', food: 'buffet' } });
+  assert.equal(qty(fam, 'bar'), 0); assert.equal(qty(fam, 'bin'), 12);
+  const co = E.compute({ guests: 60, event: { kind: 'company', food: 'buffet' } });
+  assert.equal(co.seat_pct, 70); assert.equal(qty(co, 'bar'), 3);
+});
+
 console.log(n, 'tests passed');
