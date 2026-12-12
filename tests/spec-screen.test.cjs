@@ -10,7 +10,7 @@ const CaesarSpec = require(path.join(R, 'spec', 'spec.js'));
 const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const fnSrc = (head, next) => { const a = html.indexOf(head), b = html.indexOf(next, a); assert.ok(a >= 0 && b > a, 'not found in index.html: ' + head); return html.slice(a, b); };
-const specCount = new Function('specNow', 'lines', 'P', 'CaesarSpec', 'window', 'ADDS', 'isOn', fnSrc('function specCount(){', 'function downloadSpec(') + '\nreturn specCount;');
+const specCount = new Function('specNow', 'lines', 'P', 'CaesarSpec', 'window', 'ADDS', 'isOn', 'const ENG_X=[],engQ=()=>0;' + fnSrc('function specCount(){', 'function downloadSpec(') + '\nreturn specCount;');
 const P = { cloth: { n: 'מפה לשולחן' }, dish: { n: 'סט כלים לסועד' }, hibar: { n: 'שולחן בר' }, bar: { n: 'בר' }, umb: { n: 'שמשיה' }, 'tb-oval': { n: 'שולחן אובלי' }, 'ch-nap': { n: 'כיסא נפוליאון' } };
 const ctx = (g, col) => ({ guests: g, seats: 8, nameOf: (id) => (P[id] || {}).n || id, screen: (id) => (P[id] ? { name: P[id].n, color: col[id] || '' } : null) });
 

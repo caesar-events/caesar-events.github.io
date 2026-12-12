@@ -1165,7 +1165,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  ${S.layout==='bar'?`<div class="layc"><b>אירוע קליל</b><p>${nBar()} שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.</p><button class="chipb" onclick="setLayout('')">לעבור לשולחנות רגילים</button></div>`:`${S.layout==='long'?`<div class="layc"><b>שולחן אחד ארוך</b><p>נחבר את ${nt} השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.</p><button class="chipb" onclick="setLayout('')">לחזור לשורות רגילות</button></div>`:''}
  <h3 class="cat"><span>כיסאות</span><small>בוחרים אחד</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>
  <h3 class="cat"><span>שולחנות</span><small>בוחרים אחד</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
- <h3 class="cat"><span>להוסיף לאירוע</span></h3><div class="list">${ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)).map(row).join('')}</div>
+ <h3 class="cat"><span>להוסיף לאירוע</span></h3><div class="list">${(L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl))).map(id=>ENG_X.includes(id)?engRow(id):row(id)).join('')}</div>
  ${(()=>{const x=specCount().extra,k=x.length,ex=heAnd(x.slice(0,3).map(esc));return !k?'':`<p class="more">${k===1?`במפרט יש עוד פריט אחד שהוספנו לפי סוג האירוע: ${ex}. בשלב הבא תראו למה הוא שם.`:k<=3?`במפרט יש עוד ${k===2?'שני':k} פריטים שהוספנו לפי סוג האירוע: ${ex}. בשלב הבא תראו למה הם שם.`:`במפרט יש עוד ${k} פריטים שהוספנו לפי סוג האירוע, כמו ${ex}. את כולם, ולמה הם שם, תראו בשלב הבא.`}</p>`})()}
  <button class="cartbar" onclick="go('checkout')"><span class="n">${specCount().all||lines().length}</span><span class="t">לשליחה לנציג</span><b aria-hidden="true">‹</b></button>`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
@@ -1201,6 +1201,12 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
  <button class="btn dark" onclick="resetAll()">אירוע חדש</button></div>`}
 };
 const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','bed','cloth','dish','crew'];
+const ENG_X=['fan','heater','bin']; // pieces the engine adds that the app has no photo for: the customer can take one off and put it back, like an umbrella (UX round 24)
+const engCat=id=>(window.CaesarEngine&&CaesarEngine.catalog||{})[id]||{};
+const engShow=id=>ENG_OK&&(engQ(id)>0||(S.pick.x||{})[id]===false); // listed by the engine, or taken off by the customer (so they can put it back)
+function engToggle(id){closeSheet();const x=S.pick.x=S.pick.x||{};if(engQ(id)>0)x[id]=false;else delete x[id];if(S.advice)S.advice=describe();keep()} // putting it back hands the choice to the engine again, so it keeps its own number
+const engRow=id=>{const c=engCat(id),o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id),sel=!!l,q=l?l.qty:0,nm=c.name||id;
+  return `<div class="it${sel?' on':''}"><div class="itm">${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:''}<span class="tx"><b>${esc(nm)}</b><small>${sel?(l.reason&&window.CaesarSpec&&CaesarSpec.forCustomer?esc(CaesarSpec.forCustomer(l.reason)):''):'הוצאתם מהרשימה'}</small>${sel&&l.origin==='auto'?'<span class="twb"><span class="spec-badge">הוספנו</span></span>':''}<span class="pr">${q>1?`<i>${unitQty(id,q)}</i>`:''}</span></span></div><button class="pk${sel?' on':''}" aria-label="${sel?'להסיר':'להוסיף'} ${esc(nm)}" onclick="engToggle('${id}')"><span aria-hidden="true">${sel?'✓':'+'}</span></button></div>`};
 const ITEM_PRICES=false; // prices per product are hidden; the order still shows its totals
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
 const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?nSets():TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
@@ -1409,7 +1415,7 @@ function specNow(o){
   return{...base,lines:C?C.annotate(lines(),ctx):lines()};
 }
 // what the spec holds beyond what the result screen shows (buffets, bins, a reception table: the engine adds them by event kind)
-function specCount(){try{const sp=specNow();if(!sp.engine)return{all:0,extra:[]};const shown=new Set(lines().map(l=>l.id)),same=CaesarSpec.SAME_AS_SCREEN||{};for(const id of ADDS)if(isOn(id))shown.add(id);
+function specCount(){try{const sp=specNow();if(!sp.engine)return{all:0,extra:[]};const shown=new Set(lines().map(l=>l.id)),same=CaesarSpec.SAME_AS_SCREEN||{};for(const id of ADDS)if(isOn(id))shown.add(id);for(const id of ENG_X)if(engQ(id)>0)shown.add(id);
   const onScreen=l=>shown.has(l.id)||shown.has(same[l.id])||(l.group==='tableware'&&shown.has('dish'))||(/^bar(-|$)/.test(l.id)&&shown.has('bar')); // the screen's one bar is the engine's drinks bar in the style's model // the screen's cloth and tableware add-ons are the spec's tablecloth and tableware lines
   const ls=window.CaesarSpec&&CaesarSpec.forCustomerLines?CaesarSpec.forCustomerLines(sp.lines):sp.lines; // the same lines the spec screen shows (tableware as one line)
   const extra=ls.filter(l=>!onScreen(l)&&!l.optional).map(l=>l.name||(P[l.id]&&P[l.id].n)||l.id);return{all:ls.length,extra}}catch(e){return{all:0,extra:[]}}}

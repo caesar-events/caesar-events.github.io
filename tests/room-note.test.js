@@ -50,7 +50,7 @@ t('the round table comes with its cloth: no cloth line on top, and no cloth row 
   assert.ok(!('cloth' in round.pictured()));
   const oak = app({ S: { add: { cloth: true }, pick: { table: 'tb-oak', chair: 'ch-a', x: {} } } });
   assert.equal(oak.pictured().cloth, 5);
-  assert.ok(/ADDS\.filter\(id=>!\(id==='cloth'&&P\[p\.table\]\.cl\)\)\.map\(row\)/.test(html), 'the add-ons list must skip the cloth row for a table that has its own');
+  assert.ok(/ADDS\.filter\(id=>!\(id==='cloth'&&P\[p\.table\]\.cl\)\)\)\.map\(id=>ENG_X\.includes\(id\)\?engRow\(id\):row\(id\)\)/.test(html), 'the add-ons list must skip the cloth row for a table that has its own');
   assert.ok(/'tb-round':\{[^}]*cl:1/.test(html), 'the round table is marked as coming with its cloth');
 });
 t('the app\'s own notes go out as ids beside the order, not inside the customer\'s note', () => {

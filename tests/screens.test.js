@@ -139,4 +139,41 @@ t('the offline strip shows while the connection is gone and hides when it is bac
   offbar(false); assert.equal(b.hidden, false); offbar(true); assert.equal(b.hidden, true);
   assert.ok(/<div[^>]*id="offbar"[^>]*hidden/.test(html), 'hidden when the page opens');
 });
+// ---- fans, heaters and bins on the list screen (UX round 24): on/off like an umbrella --------------------------
+const engSrc = cut('const ENG_X=', '\nconst ITEM_PRICES');
+function engList(o = {}) {
+  const S = { pick: { x: Object.assign({}, o.x) }, advice: '' }, lines = o.lines || [];
+  const CaesarEngine = { catalog: { fan: { name: 'מאוורר', img: 'https://caesarevents.com/f.jpg' }, heater: { name: 'פטריית חימום', img: 'https://caesarevents.com/h.png' }, bin: { name: 'פח אשפה דקורטיבי מעץ', img: '' } } };
+  const env = { S, ENG_OK: o.ok !== false, engOut: () => ({ lines: lines.filter(l => S.pick.x[l.id] !== false) }), unitQty: (id, q) => q + ' יחידות', closeSheet() {}, describe: () => '', keep() { env.kept++; }, kept: 0 };
+  env.engQ = id => { const l = env.engOut().lines.find(l => l.id === id); return l ? l.qty : 0; };
+  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep}=env;' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
+  return Object.assign(f(env, CaesarEngine), { S, env });
+}
+const FAN = { id: 'fan', qty: 3, origin: 'auto', reason: 'מאוורר לכל 10 אורחים' };
+t('a fan the engine added shows on the list, on, with "הוספנו" and a button to take it off', () => {
+  const e = engList({ lines: [FAN] }); assert.ok(e.engShow('fan')); const h = e.engRow('fan');
+  assert.ok(has(h, 'class="it on"') && has(h, '<b>מאוורר</b>') && has(h, 'הוספנו') && has(h, 'aria-label="להסיר מאוורר"') && has(h, '✓'), h);
+  assert.ok(has(h, '3 יחידות') && has(h, 'מאוורר לכל 10 אורחים') && has(h, 'src="https://caesarevents.com/f.jpg"'));
+  assert.ok(!e.engShow('heater') && !e.engShow('bin'), 'what the engine does not list stays off the screen');
+});
+t('taking a fan off sends it to the engine as "off", and the row stays so it can be put back', () => {
+  const e = engList({ lines: [FAN] }); e.engToggle('fan');
+  assert.equal(e.S.pick.x.fan, false); assert.equal(e.env.kept, 1);
+  assert.ok(e.engShow('fan'), 'still on the screen'); const h = e.engRow('fan');
+  assert.ok(has(h, 'class="it"') && has(h, 'aria-label="להוסיף מאוורר"') && has(h, '+') && has(h, 'הוצאתם מהרשימה') && !has(h, 'הוספנו'), h);
+});
+t('putting a fan back hands it to the engine again, with the engine\'s own number', () => {
+  const e = engList({ lines: [FAN], x: { fan: false } }); e.engToggle('fan');
+  assert.ok(!('fan' in e.S.pick.x), 'no "want": the engine adds it by its own rule, not as one more piece'); assert.ok(has(e.engRow('fan'), '3 יחידות'));
+});
+t('a picked heater shows without "הוספנו", and nothing shows before the engine is ready', () => {
+  const e = engList({ lines: [{ id: 'heater', qty: 1, origin: 'picked', reason: 'בחרתם' }] }); const h = e.engRow('heater');
+  assert.ok(has(h, 'class="it on"') && !has(h, 'הוספנו') && !has(h, 'יחידות'), h);
+  assert.ok(!engList({ ok: false, lines: [FAN] }).engShow('fan'));
+});
+t('the list screen puts fans, heaters and bins with the add-ons, and the "עוד N פריטים" line does not count them twice', () => {
+  assert.ok(has(html, "...ENG_X.filter(engShow)") && has(html, "ENG_X.includes(id)?engRow(id):row(id)"));
+  assert.ok(has(cut('function specCount(){', '\nfunction downloadSpec'), 'for(const id of ENG_X)if(engQ(id)>0)shown.add(id);'));
+});
+
 console.log(n + ' tests passed');
