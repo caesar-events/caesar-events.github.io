@@ -137,6 +137,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   const sj=f9.ctx.CH.a.length;await f9.ctx.answer(ny()[1][0]);await idle(f9);
   assert.ok(!f9.ctx.CH.reply||!f9.ctx.CH.reply[sj],'a tapped seating answer gets no echo');}
  ok('a typed seating answer is said back, a tapped one is not');
+ // 4e. UX round 28: everyday seating answers that read as nothing (and were asked again) or read the wrong way
+ {const W=require(path.join(__dirname,'..','chat','words.js'));
+  for(const [t,want] of [['לא כולם יושבים','mixed'],['הילדים יושבים בשולחן משלהם','mixed'],['המבוגרים יושבים והילדים מתרוצצים','mixed'],['כיסא לכל אחד','full'],['יושבים לאכול ואחר כך רוקדים','full'],['מעט מאוד ישיבה','standing'],['לא כולם יושבים, רובם עומדים','standing'],['כולם יושבים, גם הילדים','full'],['הילדים יושבים',''],['לא יושבים','']])assert.equal(W.seatingOf(t),want,'seatingOf('+t+')');}
+ ok('"לא כולם יושבים" is mixed, "כיסא לכל אחד" is everyone seated, "מעט מאוד ישיבה" is standing');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
