@@ -59,6 +59,9 @@
 body{font-family:var(--font-ui);font-size:var(--t-md);line-height:1.5;color:var(--c-ink);background:var(--c-page)}
 .phone,.scr,.stick{background:var(--c-page)}
 :focus-visible{outline:3px solid var(--c-gold-deep);outline-offset:2px}
+/* design round 17: on dark surfaces (the compare pill, the before/after chips on the photo, the swipe bar) the focus ring is light gold, 9.8:1 on ink; the deep gold one was 2.8:1 there. The photo chips also get a dark halo, since the photo behind them can be anything. */
+.vcmp button:focus-visible,.swipe :focus-visible,.ba:focus-visible{outline-color:var(--c-gold-light)}
+.ba:focus-visible{box-shadow:0 0 0 7px rgba(20,19,21,.55)}
 ::selection{background:var(--c-gold-soft)}
 
 /* ---------- type ---------- */
