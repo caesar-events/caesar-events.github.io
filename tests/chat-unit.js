@@ -43,6 +43,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  assert.deepEqual({kind:ev.kind,guests:ev.guests,season:ev.season,time:ev.time,setting:ev.setting,food:ev.food,seating:ev.seating,layout:ev.layout,style:ev.style},
   {kind:'brit',guests:50,season:'summer',time:'day',setting:'outdoor',food:'buffet',seating:'',layout:'long',style:'כפרי'},'S.event from the AI chat');
  assert.equal(ev.wish,'שולחן אבירים במרכז');assert.equal(S.note,'שולחן אבירים במרכז','the wish goes once into the note');
+ {const o=run('?live=1&chatfn=advise-next',b=>b.chat&&!b.finish&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'});
+  o.ctx.AbortSignal={};o.ctx.S.guests=40;o.ctx.openChat();await idle(o); // an iPhone on iOS 15: no AbortSignal.timeout
+  for(const a of ['ברית','קיץ, ביום','בחוץ','מזנון','כפרי']){await o.ctx.answer(a);await idle(o)}
+  assert.equal(o.ctx.CH.qs[o.ctx.CH.a.length][0],'איך תרצו להושיב?','without AbortSignal.timeout the AI chat still runs, it does not fall back to the rules')}
  assert.equal(S.pick.table,'tb-knight');assert.equal(S.layout,'long');assert.equal(S.guests,50);
  assert.deepEqual(plain(S.pick.x),{umb:true,bar:true},'extras the AI did not pick stay unset, never false (false = customer removed it)');
  const calls=c.calls.filter(x=>x.u);
