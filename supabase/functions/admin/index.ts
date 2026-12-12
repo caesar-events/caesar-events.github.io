@@ -93,10 +93,10 @@ Deno.serve(async (req: Request) => {
       if (p.error) return json({ error: "server" }, 500);
       const who = new Map((p.data || []).map((x) => [x.id, x]));
       // the event type, holiday and chat answers are on the "order" event; the name is in the customer's sign-up
-      const oids = (o.data || []).map((x) => String(x.id));
+      const oids = (o.data || []).map((x: { id: unknown }) => String(x.id));
       const ev = oids.length ? await db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : { data: [] };
       const propsOf = new Map(((ev.data || []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
-      const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u) => u.data?.user?.user_metadata?.name).catch(() => "")] as const)));
+      const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => u.data?.user?.user_metadata?.name).catch(() => "")] as const)));
       const out = [];
       for (const x of o.data || []) {
         let picture = "";
