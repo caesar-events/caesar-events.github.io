@@ -158,6 +158,12 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   await f.ctx.answer('בר / בת מצווה');await idle(f);assert.ok(f.els.chat.innerHTML.includes('מזל טוב!'),'a mitzvah gets a warm word');assert.ok(f.els.chst.textContent.includes('שאלה 2 מתוך '),'and the count moves on');
   const g=run('?live=1&chat=script',()=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer('אירוע חברה');await idle(g);assert.ok(g.els.chat.innerHTML.includes('מעולה.')&&!g.els.chat.innerHTML.includes('מזל טוב'),'a company event is not "מזל טוב"');}
  ok('the chat answers the event kind warmly and shows "שאלה N מתוך M"');
+ // 4j. UX round 34: the when question says a date can be typed, and a typed date answers it (the season comes from the date)
+ {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);
+  assert.ok(f.els.chat.innerHTML.includes('מתי האירוע? אפשר גם לכתוב תאריך, למשל 15 באוגוסט.'),'the when question invites a date');
+  await f.ctx.answer('15 באוגוסט בערב');await idle(f);const q=f.ctx.CH.qs[f.ctx.CH.a.length];assert.ok(q&&q[2]!=='side'&&q[2]!=='when','a typed date is taken, not asked again: '+(q&&q[2]));
+  assert.equal(f.ctx.eventProfile().season,'summer','15 August is summer');assert.equal(f.ctx.eventProfile().time,'evening');}
+ ok('the when question invites a typed date, and a date answers it');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');

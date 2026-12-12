@@ -11,7 +11,7 @@
 // Each scenario: the app's fixed answers, the customer's replies to the AI's own questions ('' = tap the first option),
 // the last free-text wish, and what the finished profile must say.
 const FN='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/advise-next';
-const QK='איזה אירוע אתם מתכננים?',QW='מתי האירוע?',QP='האירוע בחוץ או בפנים?',QF='איך מגישים את האוכל?',QS='איזה סגנון אתם רוצים?',
+const QK='איזה אירוע אתם מתכננים?',QW='מתי האירוע? אפשר גם לכתוב תאריך, למשל 15 באוגוסט.',QP='האירוע בחוץ או בפנים?',QF='איך מגישים את האוכל?',QS='איזה סגנון אתם רוצים?',
  QWISH='רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.',SKIP='זה הכול, אפשר להמשיך';
 const SC=[
  ['ברית, קיץ בוקר, חצר, מזנון',30,['ברית / בריתה','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','בוהו שיק'],[''],SKIP,{kind:'brit',setting:'outdoor',food:'buffet'}],
