@@ -501,7 +501,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(let i=0;i<8&&h.ctx.CH.qs[h.ctx.CH.a.length][2]!=='style';i++){await h.ctx.answer(h.ctx.CH.qs[h.ctx.CH.a.length][1][0]);await idle(h)}
   assert.ok(h.els.chctl.innerHTML.includes('תבחרו בשבילנו'),'a "תבחרו בשבילנו" chip under the style cards');
   h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת 40');await idle(h);
-  assert.ok(h.els.chat.innerHTML.includes('יום הולדת 40, איזה כיף.'),'"יום הולדת 40" gets a warm word');assert.equal(h.ctx.S.guests,30,'and 40 is not read as the guest count');}
+  assert.ok(h.els.chat.innerHTML.includes('יום הולדת 40, איזה כיף.'),'"יום הולדת 40" gets a warm word');assert.equal(h.ctx.S.guests,30,'and 40 is not read as the guest count');
+  {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-12T12:00:00');
+   assert.equal(W.foodOf('כל אחד מביא משהו'),'buffet','a potluck is food on a table');assert.equal(W.seatingOf('רובם יעמדו'),'standing');assert.equal(W.kindOf('יום הולדט').id,'birthday','a typo in "הולדת"');
+   assert.deepEqual(['יום שישי בצהריים','ביום שני בערב','יום רביעי','יום שני של החג'].map(t=>W.relSeason(t,now)),['winter','winter','winter',''],'a bare weekday is this week; "the second day of the holiday" is not');}}
  ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask, "you choose" at style');
  // 6s. Extras the customer asked for in words are marked as theirs (S.xWish, sent to the engine as "asked"), so the list says "לפי מה שביקשתם"
  {const W=require(path.join(__dirname,'..','chat','words.js'));
@@ -528,7 +531,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(h.ctx.S.pick.x.pouf,true,'the poufs are in the pick');assert.equal(h.ctx.S.xWish.pouf,true,'and marked as asked for');
   const done=plain(h.ctx.CH.done);assert.ok(done.includes('פופים לילדים: נכנס למפרט.'),'the poufs get their own line: '+done.join(' | '));
   assert.ok(done.includes('העברתי לנציג את השאלה: אתם מגיעים גם להרכבה? הוא יחזור אליכם על זה.'),'the question reads as one: '+done.join(' | '));
-  for(const w of ['לא, זהו','תודה רבה!','no thanks']){h=await go('יום הולדת',{wish:w});assert.equal(h.ctx.S.note,'','"'+w+'" at the wish question asks for nothing');assert.ok(!plain(h.ctx.CH.done||[]).some(l=>l.includes('העברתי לנציג')),'and nothing goes to the representative: '+w)}
+  for(const w of ['לא, זהו','תודה רבה!','no thanks','לא, תודה, זה הכל בינתיים']){h=await go('יום הולדת',{wish:w});assert.equal(h.ctx.S.note,'','"'+w+'" at the wish question asks for nothing');assert.ok(!plain(h.ctx.CH.done||[]).some(l=>l.includes('העברתי לנציג')),'and nothing goes to the representative: '+w)}
   h=await go('יום הולדת',{wish:'לא צריך צל'});assert.equal(h.ctx.S.note,'לא צריך צל','a real "no" wish still reaches the representative');
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.equal(W.seatingOf('30 יושבים ו-20 עומדים'),'mixed');assert.equal(W.seatingOf('רובם עומדים וחלק יושבים'),'standing');
    assert.equal(W.relSeason('הערב',new Date('2026-07-10T12:00:00')),'summer','"הערב" is tonight');assert.equal(W.relSeason('בשעות הערב',new Date('2026-07-10T12:00:00')),'','"בשעות הערב" says no date')}
