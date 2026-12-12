@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>עמוד המפרט של הנציג, עם נתוני דוגמה</title>
+<style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block;width:100%;height:1600px}p{font-size:13px;margin:0 0 6px}</style></head>
+<body>
+<p>עמוד הניהול כפי שהנציג רואה מפרט, עם נתוני דוגמה בלבד. שום דבר לא נשלח לשרת: כל קריאה עונה מכאן. ?w=375 מציג ברוחב טלפון.</p>
+<iframe id="f" title="עמוד הניהול"></iframe>
+<script>
+// Preview only (spec team, 12.12.2026): admin.html in a frame, its fetch answered here with sample data, so the
+// rep's spec view can be checked on a phone width without the admin code. Never loads real data.
+const w = +new URLSearchParams(location.search).get('w'); const f = document.getElementById('f');
+if (w) f.style.width = w + 'px';
+const today = new Date().toISOString().slice(0, 10), inDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const ORDERS = [
+  { id: 'o1', no: 'K-1A2B3C', name: 'דנה לוי', created_at: new Date(Date.now() - 2 * 36e5).toISOString(), status: 'new', picture: 'assets/venue.jpg',
+    kind: 'חתונה', holiday: '', event_date: inDays(9), guests: 120, style: 'כפרי, עץ טבעי', address: 'מושב בית יצחק, חצר פרטית', area: 'sharon',
+    details: 'האירוע בחצר עם דשא. רוב האורחים יושבים לארוחה, יש גם עמדת בר.', note: 'אפשר מפות בצבע חול? ואם יש, גם כיסאות עם ריפוד.',
+    email: 'dana@example.com', phone: '050-1234567', track: { handler: '', follow_up: '', callback_on: today, rep_note: '' },
+    lines: [
+      { name: 'שולחן עגול 180', q: 12, origin: 'auto', reason: 'שולחן לכל 10 סועדים: 120 אורחים הם 12 שולחנות' },
+      { name: 'כיסא נייטיב עץ', q: 120, origin: 'picked', reason: 'כיסא לכל אורח: 120 אורחים' },
+      { name: 'מפה עגולה', color: 'sand', q: 12, origin: 'auto', reason: 'מפה לכל שולחן' },
+      { name: 'בר עץ 2 מטר', q: 1, origin: 'picked', reason: '' },
+      { name: 'שולחן בר גבוה', q: 4, origin: 'auto', optional: true, reason: 'מקום לעמוד ליד הבר' },
+      { name: 'סט כלי אוכל', q: 120, origin: 'auto', reason: 'סט כלי אוכל לכל אורח' },
+      { name: 'פח אשפה מעוצב', q: 6, origin: 'auto', reason: 'פח לכל 20 אורחים' },
+      { name: 'צוות הקמה', q: 1, origin: 'auto', reason: 'צוות שמסדר את הציוד במקום, לפי גודל האירוע' } ] },
+  { id: 'o2', no: 'K-4D5E6F', name: '', created_at: new Date(Date.now() - 30 * 36e5).toISOString(), status: 'confirmed', picture: '',
+    kind: 'יום הולדת', holiday: '', event_date: inDays(30), guests: 40, style: '', address: 'תל אביב, גג בניין', area: 'center',
+    details: '', note: '', email: 'someone@example.com', phone: '+44 7700 900123', track: { handler: 'יוסי', follow_up: 'in_talk', callback_on: inDays(-1), rep_note: 'ביקשו הצעה גם בלי הבר' },
+    lines: [ { name: 'שולחן בר גבוה', q: 4, origin: 'auto', reason: 'אירוע קליל: שולחן בר לכל 10 אורחים' }, { name: 'שרפרף בר', q: 12, origin: 'picked', reason: '' } ] } ];
+const ANSWERS = {
+  stats: { stats: { days: 30, sessions: 50, joins: 12, orders: 2, realistic: 2, funnel: {}, top: [], by_day: [] } },
+  products: { products: [] }, orders: { orders: ORDERS, tracking: true, today },
+  admin_deliveries: { setup: { mail: true, rep: true, crm: false }, deliveries: { o1: { rep_mail: { ok: true }, customer_mail: { ok: true } }, o2: { rep_mail: { ok: false, detail: 'דוגמה' } } } } };
+f.onload = () => { try {
+  const win = f.contentWindow, doc = f.contentDocument;
+  doc.documentElement.style.display = ''; // the page hides itself in any frame; this preview is the same site
+  win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action;
+    return new Response(JSON.stringify(ANSWERS[a] || { ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  doc.getElementById('code').value = 'preview';
+  doc.querySelector('#gate form').requestSubmit();
+  } catch (e) { document.querySelector('p').textContent = 'שגיאה בתצוגה: ' + e; } };
+f.src = '../../admin.html' + (location.hash || '#K-1A2B3C');
+</script>
+</body></html>

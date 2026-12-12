@@ -129,6 +129,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ct{display:flex;gap:8px}
 .ct a{flex:1;display:inline-grid;place-items:center;min-height:var(--h-touch);padding:0 14px;border-radius:var(--r-pill);background:var(--c-paper);color:var(--c-ink);font-weight:700;text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
 .ct a:first-child{background:var(--c-gold);color:var(--c-on-gold);box-shadow:var(--sh-gold)}
+.ct .pr{flex:1;min-height:var(--h-touch);padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--c-paper);color:var(--c-ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
+.ev .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
 
 /* catalog */
 .tg{display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;font-weight:500}.tg input{min-height:0;width:22px;height:22px;accent-color:var(--c-gold)}
@@ -158,7 +160,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .bar{grid-template-columns:minmax(0,220px) minmax(0,1fr) 3.5em;grid-template-areas:"l b n";align-items:center;gap:0 16px}.bar em{text-align:end}
  .oi{width:220px}
  .ord ul{columns:2;column-gap:28px}.ord li{break-inside:avoid}
- .ord footer{flex-direction:row;align-items:center;justify-content:space-between}.ct a{flex:none;min-width:120px}
+ .ord footer{flex-direction:row;align-items:center;justify-content:space-between}.ct a,.ct .pr{flex:none;min-width:120px}
  #np{grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:end}#np>label:nth-child(3){grid-column:span 2}#np>div:last-child{grid-column:1/-1}#np button{width:auto;padding-inline:28px}
 }
 @media(max-width:480px){
@@ -177,7 +179,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 :root{color-scheme:only light}
 @media screen{
  .tabs{flex-wrap:wrap}.tabs button,.tabs button.q{flex:1 1 auto}
- .ct{flex-wrap:wrap}.ct a{flex:1 1 max-content}
+ .ct{flex-wrap:wrap}.ct a,.ct .pr{flex:1 1 max-content}
  .ord header>div{min-width:0;overflow-wrap:anywhere}
  .ord li>span{min-width:0;overflow-wrap:break-word}
  .tg{white-space:normal}
@@ -195,7 +197,9 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  html,body{background:#fff!important}body{color:#000;font-size:10.5pt;line-height:1.4}main{max-width:none;padding:0;margin:0}
  *{box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .top{padding:0 0 6px;margin:0 0 10px;border-bottom:1.5pt solid #000}.top h1{margin:0}.top h1 img{height:30px}
- .tabs,#msg,#gate,#orders>p,.dv,.ct,.ord.new::before{display:none!important}
+ .tabs,#msg,#gate,#orders>p,.dv,.ct,.ord.new::before,.ord .tr,.fg,.sw,.flt{display:none!important}
+ /* the spec's own print button prints that spec alone */
+ body.one .ord:not(.pick),body.one #orders>details{display:none!important}body.one .ord.pick{break-before:auto!important;page-break-before:auto!important}
  .card,.ord{background:#fff;border:0;border-radius:0;margin:0;padding:0;overflow:visible}
  .ord+.ord{break-before:page;page-break-before:always}
  .ord header{padding:0 0 8px;border-bottom:1px solid #000;flex-wrap:nowrap}.ord header b{font-size:18pt}.ord header small{color:#444}
@@ -269,6 +273,10 @@ function drawStats(s){const f=s.funnel||{},top=Math.max(1,...SCREENS.map(([k])=>
   <h2>איפה נושרים בדרך</h2><div class="card">${SCREENS.map(([k,n])=>`<div class="bar"><span>${n}</span><i style="width:${100*(f[k]||0)/top}%"></i><em>${f[k]||0}</em></div>`).join('')}</div>
   <h2>המוצרים שנבחרו הכי הרבה</h2><div class="card">${(s.top||[]).length?s.top.map(t=>`<div class="bar"><span>${esc(NAMES[t.id]||t.id)}</span><i style="width:${100*t.n/s.top[0].n}%"></i><em>${t.n}</em></div>`).join(''):empty('עוד לא נשלחו מפרטים בתקופה הזאת','','chart',1)}</div>
   <h2>מפרטים לפי יום</h2><div class="card">${(s.by_day||[]).length?s.by_day.map(d=>`<div class="bar"><span>${esc(d.d)}</span><i style="width:${100*d.n/Math.max(...s.by_day.map(x=>x.n))}%"></i><em>${d.n}</em></div>`).join(''):empty('עוד לא נשלחו מפרטים בתקופה הזאת','','chart',1)}</div>`}
+// How soon the event is, as the rep's email says it (deliver.ts untilText, SOON_DAYS 14); '' past it or further off
+function soonText(d,t){d=String(d||'').slice(0,10);t=String(t||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d)||!/^\d{4}-\d\d-\d\d$/.test(t))return'';const n=Math.round((Date.parse(d+'T12:00:00Z')-Date.parse(t+'T12:00:00Z'))/864e5);return n<0||n>14?'':n===0?'היום':n===1?'מחר':n===2?'מחרתיים':`בעוד ${n} ימים`}
+// The spec's own print button: only that spec goes to paper
+function printOne(b){const a=b.closest('.ord');a.classList.add('pick');document.body.classList.add('one');addEventListener('afterprint',()=>{a.classList.remove('pick');document.body.classList.remove('one')},{once:true});print()}
 const DAYS=["יום א'","יום ב'","יום ג'","יום ד'","יום ה'","יום ו'",'שבת'];
 const ST={new:'חדש, מחכה להצעה',confirmed:'נשלחה הצעת מחיר',paid:'נסגר',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
 // Rep follow-up: who handles the spec, how the call went, when to call back, a note for the other reps
@@ -293,14 +301,14 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    +orders.map(o=>`<article id="o-${esc(o.no)}" class="card ord${o.status==='new'?' new':''}"${TR?` data-h="${esc((o.track||{}).handler||'')}" data-due="${dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled'?1:''}"`:''}>
    <header><div><b>${esc(o.no)}${o.name?' · '+esc(o.name):''}</b><small>התקבל ${when(o.created_at)}</small>${TR?`<span class="dslot">${o.status==='paid'||o.status==='cancelled'?'':dueTag((o.track||{}).callback_on,TODAY,day)}</span>`:''}</div><select aria-label="מצב מפרט ${esc(o.no)}" onchange="setStatus('${o.id}',this);this.closest('.ord').classList.toggle('new',this.value==='new')">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${o.status===k?'selected':''}>${n}</option>`).join('')}</select></header>
    <div class="og">${o.picture?`<a class="oi" href="${esc(o.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה שהלקוח ראה, בגודל מלא"><img src="${esc(o.picture)}" alt="" loading="lazy"></a>`:''}
-   <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:''}<b>${esc(day(o.event_date))}</b> · ${o.guests} אורחים${o.style?' · '+esc(o.style):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}</small></p>
+   <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:''}<b>${esc(day(o.event_date))}</b>${o.status==='new'&&soonText(o.event_date,TODAY)?` <i class="soon">${soonText(o.event_date,TODAY)}</i>`:''} · ${o.guests} אורחים${o.style?' · '+esc(o.style):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}</small></p>
    ${o.details?`<p class="nt"><small>מה סיפרו בשיחה</small>${esc(o.details)}</p>`:''}
    ${o.note?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(o.note)}</p>`:''}
    ${o.lines.some(l=>l.checked===false)?'<p class="nt"><small>הרשימה לא נבדקה מול כללי הכמויות</small>היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח.</p>':''}
    <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">הצעה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
    <p class="dv" id="dv-${o.id}"><small>בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
-   <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}</span></footer>
+   <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button></span></footer>
    <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc');
   if(orders.length)loadDeliveries(orders.map(o=>o.id));
   $('orders').insertAdjacentHTML('beforeend',`<details class="card fg"><summary>מחיקת לקוח שהמפרט שלו כבר לא ברשימה</summary><form onsubmit="forget(event,'')"><p><small>למשל אם מחיקה נעצרה באמצע. זה מוחק את החשבון, הטלפון, המייל וההדמיות של הלקוח עם המייל הזה. אי אפשר לבטל את זה.</small></p><label>המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`);
