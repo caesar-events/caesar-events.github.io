@@ -342,4 +342,32 @@ t('every table type seats its own number, and the CEO kit numbers hold (12.12)',
   assert.equal(co.seat_pct, 70); assert.equal(qty(co, 'bar'), 3);
 });
 
+t('the CEO\'s base kits in rules.json come out of the engine (12.12)', () => {
+  // rules.kits are his questionnaire packages; the engine must give the same counts.
+  // Two known differences: chairs carry the 5% spare, and plates follow his dish set (3 per diner + 5%), not the kit's 1 each.
+  const R = require('../engine/rules.json');
+  const ev = {
+    'mitzvah-20': [{ kind: 'mitzvah', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' }, { table: 'tb-oak', chair: 'ch-nap' }],
+    'home-30': [{ kind: 'family', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' }, { table: 'tb-louis-160', chair: 'ch-byron' }],
+    'meal-50': [{ kind: 'family', food: 'served', style: 'כפרי' }, { table: 'tb-oak', chair: 'ch-byron' }],
+    'company-100': [{ kind: 'company', food: 'buffet' }, {}],
+  };
+  const kits = Object.entries(R.kits).filter(([k]) => k[0] !== '_');
+  assert.deepEqual(kits.map(([k]) => k).sort(), Object.keys(ev).sort(), 'a new kit needs its event here');
+  for (const [k, kit] of kits) {
+    const [event, pick] = ev[k];
+    const o = E.compute(Object.assign({ guests: kit.guests, event }, pick));
+    assert.equal(event.kind, kit.kind, k);
+    for (const [id, n] of Object.entries(kit.items || {})) {
+      const want = id.startsWith('ch-') ? Math.ceil(n * (1 + R.spare_pct / 100))
+        : id === 'plate' ? Math.ceil(n * (1 + R.spare_pct / 100)) * R.tableware.plate : n;
+      assert.equal(qty(o, id), want, `${k} ${id}`);
+    }
+  }
+  // company kit: 70% at tables, the rest on sofas, bar tables and café seating
+  const co = E.compute({ guests: 100, event: { kind: 'company', food: 'buffet' } });
+  assert.equal(co.seated, 70); assert.equal(co.alt, 30);
+  assert.ok(qty(co, 'hibar') > 0 && co.lines.some(l => /^sofa/.test(l.id)), 'company kit: sofas and bar tables for the 30 not at tables');
+});
+
 console.log(n, 'tests passed');
