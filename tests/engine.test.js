@@ -300,4 +300,14 @@ t('UX night pass 12.12: light refreshments at a brit use the light set, and the 
   assert.equal(E.compute({ guests: 60, event: { kind: 'brit', food: 'light' }, tableware: 'no' }).tableware_set, null);
 });
 
+t("kids' event: a date after 'יום הולדת' is not an age (chat team, 12.12)", () => {
+  const kids = (kind_text) => !!E.compute({ guests: 30, event: { kind: 'birthday', food: 'buffet', kind_text } }).lines.find(l => l.id === 'cup-soft');
+  assert.equal(kids('יום הולדת 03/01/2027'), false);         // a date, not age 3
+  assert.equal(kids('יום הולדת 12.12 בערב'), false);          // a date, not age 12
+  assert.equal(kids('יום הולדת 40 ב-12.12'), false);          // the age still counts
+  assert.equal(kids('יום הולדת 8 ב-03/01'), true);
+  assert.equal(kids('יום הולדת 03/01 לילדים'), true);         // no age left, so the kid words decide
+  assert.equal(kids('יום הולדת 03/01 לאבא'), false);
+});
+
 console.log(n, 'tests passed');
