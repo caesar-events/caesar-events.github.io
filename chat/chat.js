@@ -227,7 +227,7 @@ function wishQ(){const sk=styleKeyOf(ansOf('style')),tb=sk&&STYLES[sk]?STYLES[sk
   return [`רוצים להוסיף משהו במילים שלכם? למשל: ${ex}.`,Q.wish[1],'wish']}
 // A piece the customer plainly said no to ("בלי שמשיות", "לא צריך שמשיות") leaves the list. Only pieces they can put back on the list screen,
 // and only a plain no: "אולי בלי", "לא בטוח שצריך" or a question changes nothing and goes to the representative.
-const OFFABLE={umb:[/^(?:ה)?שמשי|^umbrellas?\b/i,'השמשיות']},OFF_LEAD=/^(?:ו?(?:בלי|ללא)\s+|ו?(?:לא|אין)\s+(?:צריך|צריכים|צריכה|רוצים|רוצה|צורך)\s+(?:ב-?)?|no\s+|without\s+|(?:we\s+)?don'?t\s+(?:need|want)\s+(?:any\s+)?)/i,OFF_HEDGE=/אולי|לא בטוח|נראה לי|כנראה|מקסימום|תלוי|maybe|not sure|probably|perhaps|depends|[?？]/i;
+const OFFABLE={umb:[/^(?:ה)?שמשי|^umbrellas?\b/i,'השמשיות','f'],fan:[/^(?:ה)?מאוורר|^fans?\b/i,'המאווררים','m'],heater:[/^(?:ה)?(?:תנור|מחמם|מחממ|פטרי(?:ות|ית)\s+חימום|חימום)|^(?:patio\s+)?heat(?:ers?|ing)\b/i,'תנורי החימום','m'],bin:[/^(?:ה)?פח(?:ים|י)?(?:\s|$)|^(?:trash\s+|garbage\s+)?bins?\b|^(?:ה)?אשפה/i,'הפחים','m']},OFF_LEAD=/^(?:ו?(?:בלי|ללא)\s+|ו?(?:לא|אין)\s+(?:צריך|צריכים|צריכה|רוצים|רוצה|צורך)\s+(?:ב-?)?|no\s+|without\s+|(?:we\s+)?don'?t\s+(?:need|want)\s+(?:any\s+)?)/i,OFF_HEDGE=/אולי|לא בטוח|נראה לי|כנראה|מקסימום|תלוי|maybe|not sure|probably|perhaps|depends|[?？]/i;
 function offOf(t){const out=[];for(const p of wishParts(String(t||'')).flatMap(p=>p.split(/[,،;]\s*/))){if(OFF_HEDGE.test(p))continue;const m=p.trim().match(OFF_LEAD);if(!m)continue;const rest=p.trim().slice(m[0].length).replace(/^(?:את\s+|the\s+)/i,'');for(const [k,[r]] of Object.entries(OFFABLE))if(r.test(rest)&&!out.includes(k))out.push(k)}return out}
 const WISH_NOT=/(?:^|\s)(?:ו?(?:לא|בלי|ללא|אין)|no|without|don'?t)\s|(?:^|\s)(?:ו?יש\s+(?:לנו\s+|לי\s+|כבר\s+){0,2}(?!צורך|ל)(?=\S)|we\s+(?:already\s+)?(?:have|got)\s|we'?ve\s+got\s)/i; // a part that says they don't need a piece, or already have it
 function wishReplies(){
@@ -246,7 +246,7 @@ function wishReplies(){
     if(said(settingOf,'setting')||said(foodOf,'food')||said(timeOf,'time')||said(seasonOf,'season'))return {t:`${p}: עדכנתי את זה באירוע.`}}
    {const cw=clothWish(p);if(cw&&S.add.cloth&&cw.other)return {t:`${p}: המפות נכנסו למפרט, ואת הצבע העברתי לנציג.`}} // the colour is the request; the tablecloths are already in
    const hit=CHECK.filter(([r])=>r.test(p)).concat(CHAIRS.filter(c=>P[c]&&P[c].n&&p.includes(P[c].n.split(' ')[0])).map(c=>[0,()=>S.pick.chair===c]));
-   {const off=offOf(p).filter(k=>x[k]===false);if(off.length)return {t:`${p}: ${off.map(k=>OFFABLE[k][1]).join(' ו')} לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.`}}
+   {const off=offOf(p).filter(k=>x[k]===false);if(off.length)return {t:`${p}: ${off.map(k=>OFFABLE[k][1]).join(' ו')} לא ברשימה. אם תרצו, אפשר להוסיף ${off.some(k=>OFFABLE[k][2]==='m')?'אותם':'אותן'} ברשימת הציוד.`}}
    if(hit.length&&WISH_NOT.test(p))return sp&&hit.every(([,f])=>!f())?{t:`${p}: זה לא במפרט.`}:{p,rep:true}; // "בלי מאווררים", "יש לנו צל": a piece they don't want is never "in the spec"; "not in it" only when the spec was read, otherwise the representative hears
    return hit.length&&hit.every(([,f])=>f())?{t:`${p}: נכנס למפרט.`}:{p,rep:true,why:!hit.length&&WISH_WHO.test(p)}});
   // "הרבה אורחים מבוגרים, חשוב כיסאות נוחים" is one request: a part that only says who is coming is the reason for the part next to it, so the two are one line to the representative.
