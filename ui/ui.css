@@ -587,3 +587,11 @@ div.itm:active{opacity:1;transform:none}
 .vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
 [aria-busy="true"]:disabled{opacity:1}
 @media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
+
+/* ── Sample venue thumbnail (round 38, for UX #272) ──────────────────────
+   UX put a small picture of the sample venue inside the "מקום לדוגמה"
+   button on the photo screen. Shown as a 32px round photo beside the
+   words, so the button reads as "try it with this place" at a glance
+   without growing taller than the gallery button next to it. */
+.alt .lnk:has(.sample-thumb){display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding-inline:var(--s-2) var(--s-4)}
+.sample-thumb{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c-paper),0 0 0 3px var(--c-gold-light)}
