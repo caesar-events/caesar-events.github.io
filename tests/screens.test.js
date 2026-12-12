@@ -54,7 +54,7 @@ t('the step never goes back while the customer answers the questions', () => {
 // ---- the result screen's picture (shot('toggle') with a picture engine connected) ------------------------------
 const shotSrc = cut('function shot(mode){', '\n// Find where the floor ends');
 const baseImgSrc = line(/const baseImg=\(\)=>.*;\n/), panoOkSrc = line(/function panoOk\(\)\{.*\n/);
-const vstepSrc = line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/);
+const vstepSrc = line(/const VSLOW=.*\n/) + line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/);
 function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
   const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
@@ -89,7 +89,7 @@ t('a finished picture: the picture, compare with the photo, save, another pictur
   assert.ok(has(h, 'class="vcmp" role="group"') && has(h, '<img class="vph" src="assets/venue.jpg" alt="תמונה לדוגמה">'), 'compare with the sample photo');
   assert.equal((h.match(/<div class="vcmp"[^]*?<\/div>/)[0].match(/<button/g) || []).length, 2, 'two states, not a slider');
   assert.ok(has(h, 'aria-pressed="true" onclick="cmp(0)">ההדמיה'), 'the picture is the one shown first');
-  assert.ok(btn(h, 'לשמור תמונה') && btn(h, 'הדמיה נוספת'));
+  assert.ok(btn(h, 'לשמור או לשתף') && btn(h, 'הדמיה נוספת'));
   assert.ok(has(h, 'class="vpano"') && has(h, 'מבט מסביב 360°'), '360 after a saved picture');
   assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="הצילום שלכם"'), 'compare names the customer\'s own photo');
 });
@@ -114,6 +114,22 @@ t('a picture that failed: a problem notice and "try again"', () => {
   const { h } = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500 } });
   assert.ok(has(h, 'class="notice prob"') && has(h, '<b>ההדמיה לא נוצרה</b>') && has(h, '<p>נסו שוב.</p>'));
   assert.ok(btn(h, 'לנסות שוב') && !btn(h, 'להמשיך למפרט') && !btn(h, 'צור הדמיה לאירוע'));
+});
+t('a second failure in a row: try again, or go on without a picture', () => {
+  const one = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500, fails: 1 } }).h;
+  assert.ok(btn(one, 'לנסות שוב') && !btn(one, 'להמשיך בלי הדמיה'), 'after one failure only "try again"');
+  const two = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500, fails: 2 } }).h;
+  assert.ok(btn(two, 'לנסות שוב') && has(two, `<button class="vb alt" onclick="go('checkout')">להמשיך בלי הדמיה</button>`));
+});
+t('a photo the server can\'t use: another photo or go on without a picture, never "try again"', () => {
+  const { h } = result({ VZ: { err: 'אי אפשר להכין הדמיה מהצילום הזה. אם רואים בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.', code: 422 }, plan: {} });
+  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">צילום אחר</button>`) && btn(h, 'להמשיך בלי הדמיה'));
+  assert.ok(!btn(h, 'לנסות שוב') && !btn(h, 'תרשים הושבה'), 'no retry that fails the same way, and two buttons only');
+});
+t('a photo the server can\'t use while an older picture is still shown: the same way forward, no update button and no 360', () => {
+  const { h } = result({ VZ: { ...PIC, key: 'old', err: 'אי אפשר להכין הדמיה מהצילום הזה. נסו צילום אחר של המקום.', code: 422 } });
+  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">צילום אחר</button>`) && btn(h, 'להמשיך בלי הדמיה'));
+  assert.ok(!btn(h, 'לעדכן את ההדמיה') && !btn(h, 'לנסות שוב') && !has(h, 'vpano'));
 });
 t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
   const err = 'נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.';
