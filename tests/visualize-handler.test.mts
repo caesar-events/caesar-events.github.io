@@ -17,6 +17,8 @@ let handler: (req: Request) => Promise<Response>;
 
 // ---- the outside world: the picture engine and Caesar's photo site ----
 const PNG = Buffer.from('fake picture bytes '.repeat(40)).toString('base64');
+const PNG2 = Buffer.from('second picture bytes '.repeat(40)).toString('base64'); // what the engine draws from its second picture call on
+let seenNext: { tables: number; chairs: number }[] = []; // when set, each count call takes the next entry (first picture, then second)
 type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' = 'ok';
@@ -25,13 +27,15 @@ let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tabl
   const u = String(url);
   calls.push({ url: u, init, body: init.body ? JSON.parse(init.body) : null });
   if (u.includes('gemini-2.5-flash:generateContent')) {
+    if (seenNext.length) seen = seenNext.shift()!;
     const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (engine === 'down') return new Response('overloaded', { status: 503 });
     if (engine === 'blocked') return new Response(JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }), { status: 200 });
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: PNG } }] } }] }), { status: 200 });
+    const data = pictureCalls().length > 1 ? PNG2 : PNG;
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data } }] } }] }), { status: 200 });
   }
   if (new URL(u).hostname === 'caesarevents.com') {
     if (u.endsWith('.html')) return new Response('<html>not a picture</html>', { status: 200, headers: { 'content-type': 'text/html' } });
@@ -44,7 +48,7 @@ const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativ
 
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; seen = { tables: 0, chairs: 0 };
+  calls = []; engine = 'ok'; seen = { tables: 0, chairs: 0 }; seenNext = [];
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test' }, env);
 }
@@ -208,6 +212,28 @@ await t('the second try after a low seat count needs its own slot; at the limit 
   assert.equal(pictureCalls().length, 1); assert.equal(rows('user:' + d.id).length, 15);
 });
 
+await t('after the seat check, the picture that shows more seats is the one returned and stored; a second one with far too many is not', async () => {
+  const bytes = (b64: string) => Buffer.from(b64, 'base64');
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const ordered = { refs: [REF('שולחן', 6), REF('כיסא', 48)] };
+  let c = await customer(), body = scene(c.ticket, ordered);
+  seenNext = [{ tables: 1, chairs: 2 }, { tables: 6, chairs: 48 }];
+  let r = await call(body); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.tries, 2);
+  assert.equal(r.body.image, PNG2, 'the second picture shows more seats, so the customer gets it');
+  assert.deepEqual(db.files.get('viz/' + c.id + '/' + body.job + '.jpg'), new Uint8Array(bytes(PNG2)), 'and it is the one kept for the rep');
+  reset(); c = await customer(); body = scene(c.ticket, ordered);
+  seenNext = [{ tables: 2, chairs: 12 }, { tables: 1, chairs: 4 }];
+  r = await call(body); await settled();
+  assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG, 'a second picture with fewer seats is dropped');
+  assert.deepEqual(db.files.get('viz/' + c.id + '/' + body.job + '.jpg'), new Uint8Array(bytes(PNG)));
+  reset(); c = await customer(); body = scene(c.ticket, ordered);
+  seenNext = [{ tables: 1, chairs: 2 }, { tables: 6, chairs: 80 }];
+  r = await call(body); await settled();
+  assert.equal(r.body.image, PNG, 'more than half again the ordered chairs is not believed');
+  assert.deepEqual(db.files.get('viz/' + c.id + '/' + body.job + '.jpg'), new Uint8Array(bytes(PNG)));
+});
+
 // ---- what goes out ----
 await t('product photos are fetched only over https from Caesar\'s site, never following a redirect', async () => {
   const c = await customer();
@@ -268,6 +294,17 @@ await t('panorama: shares the daily limit with pictures, live and test counted a
   db.tables.visualizations = []; for (let i = 0; i < 500; i++) fill('user:' + uuid(), 1);
   db.files.delete('viz/' + c.id + '/' + pic + '-pano.jpg');
   assert.equal((await pano(c.ticket, pic)).status, 429, 'the overall live limit holds');
+});
+await t('panorama: the test copy has its own higher limit of 30 a day, the live one stays at 15', async () => {
+  const c = await customer(), pic = uuid();
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  fill('next:user:' + c.id, 29);
+  assert.equal((await pano(c.ticket, pic, true)).status, 200, '30th test picture is allowed');
+  db.files.delete('viz/' + c.id + '/' + pic + '-pano.jpg');
+  const r = await pano(c.ticket, pic, true);
+  assert.equal(r.status, 429, 'the 31st is not'); assert.equal(rows('next:user:' + c.id).length, 30, 'the refused slot is removed');
+  fill('user:' + c.id, 15);
+  assert.equal((await pano(c.ticket, pic)).status, 429, 'live stays at 15');
 });
 await t('panorama: a failed engine call still counts; with no engine key it is switched off', async () => {
   const c = await customer(), pic = uuid();
