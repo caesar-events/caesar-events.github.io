@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <!-- Security policy (code team, Dec 11 2026): scripts only from this site; data only to the Supabase project; fonts from Google; pictures also from caesarevents.com. raw.githubusercontent.com is only for test links: the test-link host sends pictures and 3D models from there. A new outside address must be added here and in tests/csp.test.js. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://kizbawgcjjyhyvwvudgg.supabase.co https://caesarevents.com; connect-src 'self' data: blob: https://raw.githubusercontent.com https://kizbawgcjjyhyvwvudgg.supabase.co; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<!-- the back office never shows inside another site's frame (GitHub Pages cannot send frame headers) -->
+<script>if(window.top!==window.self)document.documentElement.style.display="none"</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>קיסר סטודיו · ניהול</title>
@@ -107,6 +110,11 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .ord .tr label{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;font-size:var(--t-sm);font-weight:600}.ord .tr .w{flex-basis:100%}
 .due{align-self:flex-start;font-style:normal;font-size:var(--t-xs);font-weight:700;border-radius:var(--r-pill);padding:2px 10px;margin-top:4px}.due.today{color:var(--c-gold-deep);background:var(--c-gold-soft)}.due.overdue{color:var(--c-warn);background:#F8E9E5}
 .flt{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px}.flt label{font-size:var(--t-sm);font-weight:600}
+/* design round 18: the follow-up form reads as the reps' own area (a small title, a quiet tint), and on a phone the short fields go two to a row */
+.ord .tr{background:#FCFAF7;row-gap:10px}
+.ord .tr::before{content:"מעקב נציגים";flex-basis:100%;font-size:var(--t-xs);font-weight:800;color:var(--c-gold-deep);letter-spacing:.02em}
+.ord .tr label{flex:1 1 120px;min-width:0}.ord .tr label input,.ord .tr label select{width:100%}
+.due{display:inline-block}
 .dv-auto{font-style:normal;font-size:11.5px;font-weight:700;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap}
 .dv-why{display:block;color:var(--c-mute);font-size:var(--t-xs)}
 .ord footer{display:flex;flex-direction:column;gap:10px;padding:12px 16px 14px;background:#FAF8F4;border-top:1px solid var(--c-line);font-size:var(--t-sm);color:var(--c-mute)}
