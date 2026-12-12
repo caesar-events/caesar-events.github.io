@@ -587,3 +587,11 @@ div.itm:active{opacity:1;transform:none}
 .vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
 [aria-busy="true"]:disabled{opacity:1}
 @media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
+/* design round 31 (hooks from UX #246): a list card that a + / ✓ tap just changed gets one soft gold ring that grows and fades, so the eye finds what changed;
+   a product picture fades in once it has loaded (.ld). If a load is ever missed, the picture still shows after 3 seconds. Nothing moves with reduced motion. */
+.it.just{animation:itjust .9s ease-out}
+@keyframes itjust{0%{box-shadow:0 0 0 0 rgba(177,142,102,.55),var(--sh-card)}100%{box-shadow:0 0 0 12px rgba(177,142,102,0),var(--sh-card)}}
+.itm img,.row img{transition:opacity .25s ease-out}
+.itm img:not(.ld),.row img:not(.ld){opacity:0;animation:ldsafe 0s 3s forwards}
+@keyframes ldsafe{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.it.just{animation:none;box-shadow:0 0 0 2px var(--c-gold),var(--sh-card)}.itm img,.row img{transition:none}}
