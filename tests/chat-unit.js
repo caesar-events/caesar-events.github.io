@@ -505,6 +505,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-12T12:00:00');
    assert.equal(W.foodOf('כל אחד מביא משהו'),'buffet','a potluck is food on a table');assert.equal(W.seatingOf('רובם יעמדו'),'standing');assert.equal(W.kindOf('יום הולדט').id,'birthday','a typo in "הולדת"');
    assert.deepEqual(['יום שישי בצהריים','ביום שני בערב','יום רביעי','יום שני של החג'].map(t=>W.relSeason(t,now)),['winter','winter','winter',''],'a bare weekday is this week; "the second day of the holiday" is not');
+   assert.equal(W.holidayOf('בסדר, בערב'),null,'"בסדר" is not the seder');
   {const W=require(path.join(__dirname,'..','chat','words.js'));
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
    assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');
@@ -514,6 +515,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const w of ['פופים ל-20 ילדים','ספות לעשרה אנשים','פינה לחמישה אנשים','צל לשלושים איש בערך']){h=await go('יום הולדת ל-60 איש',{wish:w});assert.equal(h.ctx.S.guests,60,'"'+w+'" at the last question is a request, and the guests stay 60')}
   h=await go('יום הולדת',{wish:'יגיעו 60 בסוף'});assert.equal(h.ctx.S.guests,60,'a count at the last question updates the guests');assert.ok(plain(h.ctx.CH.done||[]).includes('יגיעו 60 בסוף: עדכנתי ל-60 אורחים.'),'and is said back, not sent to the representative: '+plain(h.ctx.CH.done||[]).join(' | '));
   h=await go('יום הולדת',{when:'בקיץ או בחורף, עוד לא יודעים'});assert.ok(h.els.chat.innerHTML.includes('אין בעיה. בחרו את מה שהכי קרוב'),'"עוד לא יודעים" inside an answer is a "don\'t know"');assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'));
+  for(const [w,se] of [['בחנוכה','winter'],['בפסח בצהריים','mid']]){h=await go('יום הולדת',{when:w});assert.equal(h.ctx.S.event.season,se,'"'+w+'" at the when question tells the season');assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"'+w+'" is understood')}
   h=await go('WEDDING 100 GUESTS',{style:'דלג'});assert.equal(h.ctx.S.pick.table,'tb-round','an English "wedding" with no style gets the wedding default');}}
  ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask, "you choose" at style');
  // 6s. Extras the customer asked for in words are marked as theirs (S.xWish, sent to the engine as "asked"), so the list says "לפי מה שביקשתם"
