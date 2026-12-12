@@ -501,6 +501,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   h=await go('חינה',{style:'אפשר לראות תמונות של הכיסאות?'});
   assert.ok(h.els.chat.innerHTML.includes('השאלה שלכם תגיע לנציג עם המפרט'),'any other question is passed on');assert.ok(h.ctx.S.style,'and the style question is asked again');
   assert.ok(h.ctx.S.note.includes('שאלה מהשיחה: אפשר לראות תמונות של הכיסאות?'));
+  h=await go('חינה',{place:'את רובוט?'});assert.ok(h.els.chat.innerHTML.includes('אני עוזר דיגיטלי של קיסר אירועים, לא אדם.'),'"are you a robot" gets a plain, honest answer');
+  for(const q of ['הבוט הזה מבין עברית?','אני מדבר עם בוט?','שהבוט יעביר לנציג','אתם בוטים?']){h=await go('חינה',{place:q});assert.ok(h.els.chat.innerHTML.includes('אני עוזר דיגיטלי של קיסר אירועים, לא אדם.'),'a bot word with a Hebrew prefix still gets the honest answer: '+q);}
+  h=await go('חינה',{place:'במלון בוטיק בפנים'});assert.ok(!h.els.chat.innerHTML.includes('לא אדם.'),'"בוטיק" is not a bot question');assert.equal(h.ctx.S.event.setting,'indoor');
+  h=await go('חינה',{place:'בחוץ',food:'סליחה, התכוונתי בפנים. מזנון'});assert.equal(h.ctx.S.event.setting,'indoor','"התכוונתי" corrects an earlier answer');
   h=await go('חינה',{when:'בחורף, ביום לפני החתונה'});assert.ok(!h.els.chat.innerHTML.includes('את מועד ההובלה'),'"ביום לפני החתונה" is a when-answer, not a delivery question');assert.equal(h.ctx.S.event.season,'winter');
   h=await go('חינה',{food:'מזנון?'});assert.equal(h.ctx.S.event.food,'buffet','a question mark on a real answer is still the answer');assert.ok(!h.ctx.S.note,'and nothing goes to the representative');}
  ok('UX round 8: a later place correction is said back, delivery and other questions go to the representative');
@@ -526,7 +530,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(W.kindOf('חתנוה קטנה').id,'wedding','a typo in "חתונה"');
   assert.deepEqual(['בעוד חודשיים','בעוד 6 חודשים','מחר','בשבת הקרובה','in two months','בחודש הבא'].map(t=>W.relSeason(t,now)),['winter','summer','winter','winter','winter','winter']);
   assert.equal(W.relSeason('שבת חתן',now),'','"שבת חתן" is not a date');
-  assert.equal(W.settingOf('בפארק'),'outdoor');assert.equal(W.foodOf('על האש'),'buffet');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');assert.equal(W.foodOf('מזנון עם מנות'),'buffet');assert.equal(W.foodOf('מגישים לשולחן'),'served');assert.equal(W.seatingOf('חצי חצי'),'mixed');
+  assert.equal(W.settingOf('בפארק'),'outdoor');assert.equal(W.foodOf('על האש'),'buffet');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');assert.equal(W.foodOf('מזנון עם מנות'),'buffet');assert.equal(W.foodOf('מגישים לשולחן'),'served');assert.equal(W.foodOf('קייטרינג חלבי עם מגשים'),'buffet');assert.equal(W.foodOf('מגשי אירוח'),'buffet');assert.equal(W.foodOf('מגשים לשולחנות'),'served');assert.equal(W.foodOf("בראנץ'"),'buffet');assert.ok(W.relSeason('שבוע הבא בערב'),'"שבוע הבא" without ב is a near date too');assert.equal(W.seatingOf('חצי חצי'),'mixed');assert.equal(W.seatingOf('יושבים ליד שולחנות'),'full');assert.equal(W.seatingOf('seated'),'full');assert.equal(W.seatingOf('לא יושבים'),'');assert.equal(W.foodOf('platters to the tables'),'served');assert.equal(W.foodOf('family style'),'served');
   assert.deepEqual(['בעוד חצי שנה','חצי שעה','on behalf of my boss','half an hour'].map(W.seatingOf),['','','',''],'a bare "half" in a date or a phrase is not seating');
   const go=async(first,ans)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
    await h.ctx.answer(first);await idle(h);const used={};
@@ -550,6 +554,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(h.els.chctl.innerHTML.includes('תבחרו בשבילנו'),'a "תבחרו בשבילנו" chip under the style cards');
   h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת 40');await idle(h);
   assert.ok(h.els.chat.innerHTML.includes('יום הולדת 40, איזה כיף.'),'"יום הולדת 40" gets a warm word');assert.equal(h.ctx.S.guests,30,'and 40 is not read as the guest count');
+  for(const t of ['יום הולדת 03/01/2027','יום הולדת 12.12 בערב']){h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer(t);await idle(h);
+   assert.ok(!h.els.chat.innerHTML.includes('איזה כיף'),'"'+t+'" is a date, not an age')}
   {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-12T12:00:00');
    assert.equal(W.foodOf('כל אחד מביא משהו'),'buffet','a potluck is food on a table');assert.equal(W.seatingOf('רובם יעמדו'),'standing');assert.equal(W.kindOf('יום הולדט').id,'birthday','a typo in "הולדת"');
    assert.deepEqual(['יום שישי בצהריים','ביום שני בערב','יום רביעי','יום שני של החג'].map(t=>W.relSeason(t,now)),['winter','winter','winter',''],'a bare weekday is this week; "the second day of the holiday" is not');
@@ -558,12 +564,22 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
    assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');
    assert.equal(W.numOf('לשלושים'),30,'a number word with ל');
+   assert.deepEqual(['80% יושבים','50% עומדים','20% יושבים','מעט יושבים','150% יושבים'].map(W.seatingOf),['full','mixed','standing','standing',''],'a share of seated guests, and a few seated');
+   assert.deepEqual(['summer at 8pm','10:30 PM','9 am','12pm','1am'].map(W.timeOf),['evening','evening','morning','day',''],'English am/pm hours');
+   assert.deepEqual([W.wishParts('כמו בתמונה https://example.com/a.jpg').length,W.wishParts('שלחו לי ל-a@b.com').length,W.wishParts('בר.מאווררים').length,W.wishParts('שולחנות.Thanks').length],[1,1,2,2],'a link or an email address stays one part; a Hebrew full stop still splits');
    assert.deepEqual(['קידוש בבית כנסת','התכנסות משפחתית','ערב חברתי','כנס מכירות','השקת מוצר לחברה','חברת הייטק'].map(t=>(W.kindOf(t)||{}).id||''),['','family','','company','company','company'],'"כנסת", "התכנסות" and "חברתי" are not a company event; a launch is');}
   {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);
    assert.deepEqual(['יום הולדת לשלושים איש','birthday for fifty people','בר מצווה לשלושים איש','שולחן לשמונה איש','שולחן ל-12 איש','פופים ל-20 ילדים','ספות לעשרה אנשים','פינה לחמישה אנשים','צל לשלושים איש בערך'].map(g),[30,50,30,0,0,0,0,0,0],'a guest count in words; a count for one piece or a table is not one');}
   for(const w of ['פופים ל-20 ילדים','ספות לעשרה אנשים','פינה לחמישה אנשים','צל לשלושים איש בערך']){h=await go('יום הולדת ל-60 איש',{wish:w});assert.equal(h.ctx.S.guests,60,'"'+w+'" at the last question is a request, and the guests stay 60')}
   h=await go('יום הולדת',{wish:'יגיעו 60 בסוף'});assert.equal(h.ctx.S.guests,60,'a count at the last question updates the guests');assert.ok(plain(h.ctx.CH.done||[]).includes('יגיעו 60 בסוף: עדכנתי ל-60 אורחים.'),'and is said back, not sent to the representative: '+plain(h.ctx.CH.done||[]).join(' | '));
+  h=await go('יום הולדת',{wish:'שיגיעו להקים בשעה 14:00'});assert.equal(h.ctx.S.guests,30,'an hour after "שיגיעו" is not the guest count');assert.ok(h.ctx.S.note.includes('14:00'),'and it goes to the representative');
+  h=await go('יום הולדת',{wish:'יגיעו 50 איש בשעה 19:00'});assert.equal(h.ctx.S.guests,50,'a count before an hour still counts');
+  h=await go('יום הולדת',{wish:'יגיעו מחר בשעה 18 בערך 50 איש'});assert.equal(h.ctx.S.guests,50,'a count after an hour counts too');
+  for(const [w,n] of [['יגיעו ב-15.8 עם 70 אורחים',70],['we will be there at 6pm, 40 people',40],['יגיעו לסדר שולחנות ל-12 אנשים לשולחן',30],['יהיו 8 אנשים בכל שולחן',30],['we will be 10 people per table',30],['יהיו 80 אורחים ו-8 אנשים בכל שולחן',80],['יגיעו 70 אנשים, 10 בכל שולחן',70]]){h=await go('יום הולדת',{wish:w});assert.equal(h.ctx.S.guests,n,'"'+w+'" at the last question: a date or an hour is not the count, and a per-table number is not the total')}
+  h=await go('יום הולדת',{wish:'אין לי מושג'});assert.ok(!h.ctx.S.note,'"אין לי מושג" at the last question sends nothing to the representative');
   h=await go('יום הולדת',{when:'בקיץ או בחורף, עוד לא יודעים'});assert.ok(h.els.chat.innerHTML.includes('אין בעיה. בחרו את מה שהכי קרוב'),'"עוד לא יודעים" inside an answer is a "don\'t know"');assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'));
+  for(const [w,n] of [['יהיו בין 40 ל-50 אורחים',50],['we will be between 60 and 80 people',80],['יגיעו בין 12 ל-14 בצהריים',30],['יהיו גם 15 ילדים',45],['also 10 kids',40]]){h=await go('יום הולדת',{wish:w});assert.equal(h.ctx.S.guests,n,'"'+w+'" at the last question: a range "between X and Y" is the higher number, an hour range is not a count')}
+  for(const w of ['לא צריך כלום מעבר','שום דבר נוסף, תודה','nothing else']){h=await go('יום הולדת',{wish:w});assert.ok(!h.ctx.S.note,'"'+w+'" at the last question asks for nothing: '+h.ctx.S.note)}
   {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['יום הולדת ל-40-50 איש','בר מצווה, כ-70 איש','יום הולדת 70+ אורחים','אירוע חברה עד 100 עובדים','יום הולדת ל-25 זוגות','ברית, 30 מבוגרים ו-20 ילדים','birthday, around 60 ppl','יום הולדת 40 עם 70 אורחים','תעדכן את מספר האורחים ל-50','שולחן ל-8-10 איש','תוריד ל-20 כיסאות'].map(g),[50,70,70,100,50,50,60,70,50,0,0],'a range is its higher number, couples count twice, adults and kids add up; a count for a piece is not the guests');}
   h=await go('יום הולדת ל-60 איש',{wish:'תוריד ל-30 אורחים'});assert.equal(h.ctx.S.guests,30,'"lower it to 30" at the last question updates the guests');assert.ok(plain(h.ctx.CH.done||[]).includes('תוריד ל-30 אורחים: עדכנתי ל-30 אורחים.'),plain(h.ctx.CH.done||[]).join(' | '));
   h=await go('יום הולדת 100 איש',{});assert.equal(h.ctx.S.guests,100);assert.ok(!h.els.chat.innerHTML.includes('יום הולדת 10,'),'"יום הולדת 100 איש" is 100 guests, not a 10th birthday');
