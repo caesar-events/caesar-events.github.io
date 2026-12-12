@@ -171,6 +171,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 /* ---------- guests ---------- */
 .count b{font-weight:var(--w-black);letter-spacing:-.03em}
 .count button{background:var(--c-paper);box-shadow:var(--sh-card);color:var(--c-ink)}
+.count button:disabled{opacity:.35;box-shadow:none;cursor:default}   /* design round 16: at 10 or at the top the − / + looks off, not live */
 .gsub{color:var(--c-mute)}
 .slide input::-webkit-slider-runnable-track{background:var(--c-line-strong)}
 .slide input::-moz-range-track{background:var(--c-line-strong)}
