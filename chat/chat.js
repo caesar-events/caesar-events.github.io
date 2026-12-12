@@ -29,7 +29,8 @@ const changedGuests=()=>changedTo(guestsIn,true);
 const ARRIVE_N=/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s[^\n]{0,40}?\d{1,4}\s*(?:אורחים|איש|אנשים|מוזמנים|guests|people)(?!(?:\s*(?:ב|ל)?(?:כל\s+)?שולחן|\s*(?:at each|per|a) table))/i; // "יגיעו מחר בשעה 18 בערך 50 איש", "יגיעו ב-15.8 עם 70 אורחים", "we will be there at 6pm, 40 people": an hour or a date first, then the count with its word
 const wishGuests=a=>{const m=a&&a!==NOSKIP?String(a).match(ARRIVE)||String(a).match(CHANGETO)||String(a).match(ARRIVE_N):null;return m?guestsIn(a):0}; // "יגיעו 60 בסוף" at the last question; "פופים ל-20 ילדים" there is a request, not the count
 // a count typed in one of the fixed answers takes over at once, and the chat says what it understood
-function guestsNow(v,i){const n=guestsIn(v);if(n>0&&n<MING){CH.few=n;if(S.guests!==MING){S.guests=MING;S.big=0;stash()}CH.reply[i]=[CH.reply[i],`הבנתי שיגיעו ${n} אורחים. הרשימה מתחילה מ-${MING} אורחים, ונציג של קיסר יתאים אותה.`].filter(Boolean).join(' ');return} // "יום הולדת ל-6 איש": the list starts at the minimum and the representative hears the real count
+function guestsNow(v,i){const r=relOf(v),n=r?Math.max(1,(guestsIn(v)||S.big||S.guests)+r):guestsIn(v); // "עוד 10 אורחים" or "יהיו גם 12 ילדים" in a middle answer changes the count so far
+  if(n>0&&n<MING){CH.few=n;if(S.guests!==MING){S.guests=MING;S.big=0;stash()}CH.reply[i]=[CH.reply[i],`הבנתי שיגיעו ${n} אורחים. הרשימה מתחילה מ-${MING} אורחים, ונציג של קיסר יתאים אותה.`].filter(Boolean).join(' ');return} // "יום הולדת ל-6 איש": the list starts at the minimum and the representative hears the real count
   if(!n||n===S.guests)return;const say=n>MAXG?`הבנתי שיגיעו בערך ${n} אורחים. נבנה רשימה ל-${MAXG}, ונציג של קיסר ישלים את השאר.`:`הבנתי שיגיעו ${n} אורחים, ועדכנתי את המספר.`;
   if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}stash();CH.reply[i]=[CH.reply[i],say].filter(Boolean).join(' ');
   if(S.scr==='guests'&&typeof $==='function'&&$('gnum')){$('gnum').textContent=S.guests;if($('g'))$('g').value=S.guests;if($('gsub')&&typeof gsubText==='function')$('gsub').textContent=gsubText()}} // the guests page behind the chat shows the new count too
@@ -48,8 +49,10 @@ function askHoliday(v){const k=kindOf(v);if(k&&k.id==='holiday'&&!holidayOf(v)&&
 const KFIX=/בעצם|טעיתי|התבלבלתי|תיקון|actually|i meant/i,kindFix=(i,upto)=>{let n='';for(let j=i+1;j<Math.min(upto,CH.a.length);j++){const a=unsaid(CH.a[j]),m=a.match(KFIX);if(!m||['ai','wish'].includes((CH.qs[j]||[])[2]))continue;const w=a.slice(m.index+m[0].length).replace(/^[\s,.:;!\-]+/,'').split(/[,.;!?]/)[0].replace(/(?:^|\s)(?:כמו|דומה ל|like)(?:\s|$).*$/i,'').trim().split(/\s+/).slice(0,5).join(' ');const k=KINDS.find(x=>KIND_SWITCH.includes(x.id)&&x.r.test(w));if(k)n=k.n}return n}; // the kind must follow the correction word in the same clause: "בעצם בחוץ, כמו בחתונה של אחי" changes nothing // "בגינה. רגע, זה בעצם בר מצווה" at a later question: the kind the customer corrected to
 const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);if(i<0||i>=CH.a.length)return '';const f=k==='kind'?kindFix(i,CH.a.length):'';return f&&(kindOf(f)||{}).id!==(kindOf(CH.a[i])||{}).id?f:CH.a[i]};
 const tooSmall=()=>S.capG>0&&S.capFor===S.photo&&S.guests>S.capG*1.2;
+// A time limit for each server call. iPhones on iOS 15 have no AbortSignal.timeout: there the call would throw and the customer would silently get the rules chat, so build the limit by hand.
+const quit=ms=>{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return AbortSignal.timeout(ms);if(typeof AbortController==='function'){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}return undefined};
 // While the chat runs, the server looks at the customer's photo and estimates how many guests fit seated.
-function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:AbortSignal.timeout(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph;S.capSet=['outdoor','indoor','both'].includes(d.setting)?d.setting:'';seenNow()}}).catch(()=>{})}
+function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:quit(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph;S.capSet=['outdoor','indoor','both'].includes(d.setting)?d.setting:'';seenNow()}}).catch(()=>{})}
 const theKind=()=>{const t=ansOf('kind'),k=kindOf(t),f=k&&THE_KIND[k.id];return (typeof f==='function'?f(t):f)||'האירוע'};
 const saidSoFar=()=>CH.a.map((a,i)=>['kind','holiday','when','place','food'].includes((CH.qs[i]||[])[2])||((CH.qs[i]||[])[2]==='side'&&(CH.qs[i+1]||[])[2]==='kind'&&!/[?？]\s*$/.test(a))?a:'').join(' . ').replace(/יום (ה)?הולדת|יומולדת|יומהולדת|יום העצמאות/g,' ');
 const seatSaid=()=>{const t=CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . ');return /קוקטייל|קבלת פנים|עומדים|עמידה|רוב(?:ם| האורחים| האנשים| המוזמנים)? (?:יעמדו|יושבים)|ישיבה מלאה|כולם יושבים|סביב שולחנות|cocktail|reception|standing|everyone (?:at|around) tables|all seated/i.test(t)?seatingOf(t):''}; // the seating, when the customer's own words already said it
@@ -87,7 +90,7 @@ const guestsFrom=t=>{const n=numOf(t);return n?Math.min(MAXG,Math.max(MING,n)):0
 const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
 async function chatTurn(finish){ // one step: the next question with its tappable answers, or the finished choice
   let place;if(S.photo){try{place=await(CH.place||(CH.place=jpegOf(S.photo,768)))}catch(e){}}
-  const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:AbortSignal.timeout(15000)});
+  const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:quit(15000)});
   if(r.status===401){reJoin('chat');throw 0}
   if(!r.ok)throw 0;return r.json();
 }
@@ -193,7 +196,7 @@ async function answer(v){
   autoFill();seatSkip();if(QS[CH.a.length]===Q.wish)QS[CH.a.length]=wishQ();if(CH.a.length<QS.length)return nextQ();
   const lay=ansOf('lay');S.note=noWish(ansOf('wish'))?'':ansOf('wish');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
   // the server answers only a signed-up customer (401 otherwise), so the demo and a visitor without a ticket use the rules here and send nothing
-  if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
+  if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
   CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   finishChat(d);
 }
@@ -218,7 +221,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   if(d&&d.done&&CHAIRS.includes(d.chair)&&TABLES.includes(d.table)){S.layout=d.layout==='bar'||d.layout==='long'?d.layout:'';CH.read=d.profile||null}
   else{ // the AI dropped out mid-way: the simpler picker works from what was already said
     S.layout='';d=null;CH.read=null;
-    if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:AbortSignal.timeout(20000)});if(r.ok)d=await r.json()}catch(e){}
+    if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
     if(CH.run!==run)return;
     CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   }
