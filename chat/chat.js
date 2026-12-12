@@ -37,13 +37,16 @@ function guestsNow(v,i){const n=guestsIn(v);if(n>0&&n<MING){CH.few=n;if(S.guests
 const FIXES=[['place',settingOf],['when',seasonOf],['when',timeOf]];
 function fixSay(v,i){if(!CHANGE.test(v))return '';const w=[];for(const [k,fn] of FIXES){const at=CH.qs.findIndex(q=>q[2]===k);if(at<0||at>=i)continue;const now=lastOf(fn,v)||fn(unsaid(v)),was=lastOf(fn,CH.a[at]);
   if(now&&now!==was)w.push(now==='mid'&&midWord(v)?midWord(v)[1]:EVW[now])}
-  return w.length?`הבנתי שהאירוע ${w.join(', ')}, ועדכנתי את זה.`:''}
+  const ki=CH.qs.findIndex(q=>q[2]==='kind'),kf=ki>=0&&ki<i?kindFix(i-1,i+1):'',kn=kf&&(kindOf(kf)||{}).id!==(kindOf(kindFix(ki,i)||CH.a[ki])||{}).id?kindOf(kf):null;
+  const kd=kn&&(f=>typeof f==='function'?f(v):f)(THE_KIND[kn.id]),kw=kd&&kd!=='האירוע'?kd.split(' ').map((x,j,a)=>j===a.length-1?x.replace(/^ה/,''):x).join(' '):kn&&kn.n,ks=kn?`הבנתי שמדובר ב${kw}, ועדכנתי את זה.`:'';
+  return [w.length?`הבנתי שהאירוע ${w.join(', ')}, ועדכנתי את זה.`:'',ks].filter(Boolean).join(' ')}
 function fixNow(v,i){const say=fixSay(v,i);if(say)CH.reply[i]=[CH.reply[i],say].filter(Boolean).join(' ')}
 function eventFacts(e){e=e||{};const mw=e.season==='mid'&&midWord([e.kind_text,...(e.answers||[]).map(x=>x.a)].join(' ')),w=k=>k==='season'&&mw?mw[1]:EVW[e[k]]||'';return{whenText:[w('season'),w('time')].filter(Boolean).join(', '),placeText:w('setting'),foodText:w('food')}} // "באביב" stays spring on the order too
 const CH={a:[],busy:false,typing:false,qs:QS,lay:false};
 // A holiday that the answer did not name gets one more question right after it: which holiday.
 function askHoliday(v){const k=kindOf(v);if(k&&k.id==='holiday'&&!holidayOf(v)&&!CH.qs.includes(Q.holiday)){CH.qs.splice(CH.a.length,0,Q.holiday);CH.fixed++}}
-const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);return i>=0&&i<CH.a.length?CH.a[i]:''};
+const KFIX=/בעצם|טעיתי|התבלבלתי|תיקון|actually|i meant/i,kindFix=(i,upto)=>{let n='';for(let j=i+1;j<Math.min(upto,CH.a.length);j++){if(!KFIX.test(CH.a[j])||['ai','wish'].includes((CH.qs[j]||[])[2]))continue;const k=KINDS.find(x=>KIND_SWITCH.includes(x.id)&&x.r.test(unsaid(CH.a[j])));if(k)n=k.n}return n}; // "בגינה. רגע, זה בעצם בר מצווה" at a later question: the kind the customer corrected to
+const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);if(i<0||i>=CH.a.length)return '';const f=k==='kind'?kindFix(i,CH.a.length):'';return f&&(kindOf(f)||{}).id!==(kindOf(CH.a[i])||{}).id?f:CH.a[i]};
 const tooSmall=()=>S.capG>0&&S.capFor===S.photo&&S.guests>S.capG*1.2;
 // While the chat runs, the server looks at the customer's photo and estimates how many guests fit seated.
 function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:AbortSignal.timeout(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph;S.capSet=['outdoor','indoor','both'].includes(d.setting)?d.setting:'';seenNow()}}).catch(()=>{})}
