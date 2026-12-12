@@ -5,6 +5,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
 import { extrasOf } from "./extras.ts";
+import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -28,6 +29,18 @@ async function digest(text: string) {
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const KINDS = ["chair", "table", "extra"];
 const COLS = "id,kind,name,short_name,description,width_m,depth_m,height_m,image_url,sprite_key,active,sort,updated_at";
+
+// Rep follow-up (track.ts) is on once public.order_followups exists. Until then it is looked up again
+// at most once a minute, so the controls appear soon after the migration runs, with no redeploy.
+let trackOn = false, trackAt = 0;
+async function tracking() {
+  if (trackOn || Date.now() - trackAt < 60_000) return trackOn;
+  trackAt = Date.now();
+  const r = await db.from("order_followups").select("order_id," + TRACK_COLS.join(",")).limit(1);
+  trackOn = !r.error;
+  if (r.error && !missingTable(r.error)) console.error("followups check failed", r.error.message);
+  return trackOn;
+}
 
 // Checks and normalises the editable fields of a product; returns an error code or the cleaned set.
 function clean(f: Record<string, unknown>, creating: boolean): Record<string, unknown> | string {
@@ -97,6 +110,9 @@ Deno.serve(async (req: Request) => {
       const ev = oids.length ? await db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : { data: [] };
       const propsOf = new Map(((ev.data || []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
       const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => u.data?.user?.user_metadata?.name).catch(() => "")] as const)));
+      const tr = await tracking();
+      const fu = tr && oids.length ? await db.from("order_followups").select("order_id," + TRACK_COLS.join(",")).in("order_id", oids) : { data: [] };
+      const trackOf = new Map(((fu.data || []) as Record<string, unknown>[]).map((r) => [String(r.order_id), { handler: r.handler, follow_up: r.follow_up, callback_on: r.callback_on, rep_note: r.rep_note }]));
       const out = [];
       for (const x of o.data || []) {
         let picture = "";
@@ -104,15 +120,26 @@ Deno.serve(async (req: Request) => {
           picture = (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "";
           if (picture) break;
         }
-        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id)), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined });
+        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id)), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
       }
-      return json({ ok: true, orders: out });
+      return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
     if (b.action === "order_status") {
       const status = text(b.status, 12);
       if (!["new", "confirmed", "paid", "cancelled"].includes(status) || !/^[0-9a-f-]{36}$/.test(text(b.id, 36))) return json({ error: "input" }, 400);
       const r = await db.from("orders").update({ status }).eq("id", text(b.id, 36)).select("id");
       return r.error || !r.data?.length ? json({ error: "not found" }, 404) : json({ ok: true });
+    }
+    if (b.action === "order_track") {
+      const id = text(b.id, 36);
+      if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "input" }, 400);
+      if (!(await tracking())) return json({ error: "not_ready" }, 409);
+      const set = cleanTrack((b.fields && typeof b.fields === "object" ? b.fields : {}) as Record<string, unknown>, todayIL());
+      if (typeof set === "string") return json({ error: set }, 400);
+      const r = await db.from("order_followups").upsert({ order_id: id, ...set, updated_at: new Date().toISOString() }, { onConflict: "order_id" }).select("order_id," + TRACK_COLS.join(","));
+      if (r.error && missingTable(r.error)) { trackOn = false; trackAt = Date.now(); return json({ error: "not_ready" }, 409); }
+      if (r.error) return json({ error: r.error.code === "23503" ? "not found" : "server" }, r.error.code === "23503" ? 404 : 500);
+      return json({ ok: true, track: r.data?.[0] || {} });
     }
     if (b.action === "products") {
       const r = await db.from("products").select(COLS).order("sort");
