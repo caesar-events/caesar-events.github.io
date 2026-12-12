@@ -561,3 +561,9 @@ div.itm:active{opacity:1;transform:none}
 .tile b,.mini b,.rot,.calc b{font-size:var(--t-xl)}
 .sheet h4,.bar .sum b{font-size:var(--t-2xl)}
 .totals .big{font-size:var(--t-3xl)}
+/* design round 34 (spacing pass at 360 and 430): in the side-scrolling product cards, the count ("32 יחידות") sits on the card's bottom line,
+   so cards next to each other line up even when one name wraps to two lines and the other doesn't. */
+.rail .it,.duo .it{display:flex;flex-direction:column}
+.rail .itm,.duo .itm{flex:1 1 auto}
+.rail .tx,.duo .tx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+.rail .tx .pr,.duo .tx .pr{margin-top:auto;padding-top:4px}
