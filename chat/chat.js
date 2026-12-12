@@ -56,6 +56,8 @@ function seatSkip(){const QS=CH.qs,f=QS.findIndex(q=>q[2]==='food');if(f<0||f>=C
 // "רוב האורחים יושבים" seats everyone, so the chat says that in their words, not "כולם יושבים" (UX round 25)
 const MOST_SAT='הבנתי שרוב האורחים יושבים, אז נכין כיסא לכל אחד.';
 const mostSat=()=>/רוב(?:ם| האורחים| האנשים| המוזמנים)? יושבים/.test(CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . '));
+const MOST_STOOD='הבנתי שרוב האורחים עומדים.'; // "רובם יעמדו" at a team evening is not a reception, so it is not called one (UX round 26)
+const saidRecep=()=>/קבלת פנים|קוקטייל|cocktail|reception/i.test(CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . '));
 // "חינה באולם קטן" with a photo read as outdoors: the chat asks the place, naming both, instead of telling the customer the opposite of what they wrote (UX round 15)
 const placeClash=t=>{const said=lastOf(settingOf,t),seen=CH.seen==='sample'?'outdoor':CH.seen;return (said==='indoor'&&seen==='outdoor')||(said==='outdoor'&&seen==='indoor')};
 function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=saidSoFar();
@@ -63,7 +65,7 @@ function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=
   if(q[2]==='place'&&SEEN[CH.seen]&&placeClash(t)){if(q===Q.place||q[0]===Q.place[0])CH.qs[n]=[CH.seen==='sample'?'המקום לדוגמה נמצא בחוץ, וכתבתם שהאירוע בפנים. איפה הוא יהיה?':CH.seen==='indoor'?'בתמונה ראיתי מקום סגור, וכתבתם שהאירוע בחוץ. איפה הוא יהיה?':'בתמונה ראיתי מקום פתוח, וכתבתם שהאירוע בפנים. איפה הוא יהיה?',q[1],'place'];return}
   if(q[2]==='place'&&SAID.place[lastOf(settingOf,t)]){const x=SAID.place[lastOf(settingOf,t)];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
   if(q[2]==='food'&&SAID.food[lastOf(foodOf,t)]){const x=SAID.food[lastOf(foodOf,t)];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
-  if(q[2]==='seating'&&SAID.seating[seatSaid()]){const x=SAID.seating[seatSaid()];CH.auto[n]=seatSaid()==='full'&&mostSat()?MOST_SAT:x[1];CH.a.push(x[0]);continue}
+  if(q[2]==='seating'&&SAID.seating[seatSaid()]){const x=SAID.seating[seatSaid()];CH.auto[n]=seatSaid()==='full'&&mostSat()?MOST_SAT:seatSaid()==='standing'&&!saidRecep()?MOST_STOOD:x[1];CH.a.push(x[0]);continue}
   if(q[2]==='style'&&q[1]===Q.style[1]&&(kindOf(ansOf('kind'))||{}).id==='company')CH.qs[n]=[q[0],STYLE_WORK,'style']; // a company event sees the business styles first
   if(q[2]==='when'){const h=holidayNow(),se=seasonOf(t)||(h?h.season:''),ti=timeOf(t);
    const sx=se==='mid'&&(midWord(t)||(h&&!seasonOf(t)&&midWord(h.mid)))||SAID.season[se]; // a holiday already says when, so it is named instead of a season: "הבנתי שהאירוע של שבועות בבוקר."
