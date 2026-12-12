@@ -68,6 +68,13 @@ t('names are escaped: a product name cannot break the drawing', () => {
   const r = S.svg(o, { guests: 150, nameOf: () => '<script>"x"&' });
   assert.ok(!r.svg.includes('<script>') && r.svg.includes('&lt;script&gt;&quot;x&quot;&amp;'));
 });
+t('one long table with a round table: drawn as separate round tables, not one long table', () => {
+  const o = E.compute({ guests: 60, event: ev('wedding', { seating: 'full', layout: 'long' }), table: 'tb-round', chair: 'ch-byron' });
+  assert.equal(S.build(o, { guests: 60, layout: 'long', round: true }).long, false);
+  assert.equal(S.build(o, { guests: 60, layout: 'long' }).long, true, 'a long table that is not round still joins');
+  const r = S.svg(o, { guests: 60, layout: 'long', round: true }), rows = S.svg(o, { guests: 60, layout: 'rows', round: true });
+  assert.equal(r.svg, rows.svg);
+});
 t('chairs at one long table follow the picture: up to 8 on the sides, then one at each end', () => {
   assert.deepStrictEqual(S.sides(8), { top: 4, bottom: 4, ends: 0 });
   assert.deepStrictEqual(S.sides(9), { top: 4, bottom: 4, ends: 1 });

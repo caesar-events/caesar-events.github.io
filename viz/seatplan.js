@@ -50,7 +50,7 @@
       .map((l) => `${o.nameOf ? o.nameOf(l) : l.name || l.id} ${l.qty}`);
     // at a seated event the bar tables are not drawn: they are counted in the bars' label, or named here when there is no bar
     if (!bar && hibar && !bars) rest.push(...pick(isBarTable).map((l) => `${o.nameOf ? o.nameOf(l) : l.name || l.id} ${l.qty}`));
-    return { bar, seated, tables, at, buffets, bars, hibar, reception, lounge, rest, long: !bar && o.layout === 'long', round: !!o.round, guests: o.guests || (out && out.guests) || 0, alt: out ? out.alt || 0 : 0 };
+    return { bar, seated, tables, at, buffets, bars, hibar, reception, lounge, rest, long: !bar && o.layout === 'long' && !o.round /* round tables are never joined: regular rows, as in viz.js */, round: !!o.round, guests: o.guests || (out && out.guests) || 0, alt: out ? out.alt || 0 : 0 };
   }
 
   // one long table with its chairs; x,y top left of the table top
