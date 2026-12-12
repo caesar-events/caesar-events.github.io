@@ -62,7 +62,8 @@
     if (ev.seating === 'standing') profile = 'reception';
     // "some sit, some stand": the standing share, for every kind of event (weddings and holidays too)
     if (ev.seating === 'mixed') profile = 'mixed';
-    let pct = R.seat_pct[profile] ?? R.seat_pct.reception;
+    // "most guests stand" has its own share (decided 12.12); toast/mimouna kinds and "some sit, some stand" keep the reception share
+    let pct = (ev.seating === 'standing' && R.seat_pct.standing != null) ? R.seat_pct.standing : (R.seat_pct[profile] ?? R.seat_pct.reception);
     if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
     // small events seat everyone (CEO kits), unless the customer said that most stand or that it's a mix

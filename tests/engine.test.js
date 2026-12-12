@@ -5,6 +5,9 @@ const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
 E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
 const qty = (o, id) => (o.lines.find(l => l.id === id) || { qty: 0 }).qty;
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+// guests per item, from rules.json (ratios decided 12.12: buffet 15, bar 30, bin/umbrella/heater/fan 10)
+const RR = require('../engine/rules.json').ratios;
+const per = (g, id) => Math.ceil(g / RR[id].per);
 
 t('home event 40, defaults (70% at tables)', () => {
   const o = E.compute({ guests: 40, event: { kind: 'family' } });
@@ -12,7 +15,7 @@ t('home event 40, defaults (70% at tables)', () => {
   assert.equal(qty(o, 'tb-oak'), 3);           // 28 / 10
   assert.equal(qty(o, 'ch-byron'), 30);        // 28 * 1.05
   assert.equal(qty(o, 'sofam'), 1); assert.equal(qty(o, 'hibar'), 2); assert.equal(qty(o, 'barstool-cross'), 4);
-  assert.equal(qty(o, 'reception'), 1); assert.equal(qty(o, 'bin'), 8);
+  assert.equal(qty(o, 'reception'), 1); assert.equal(qty(o, 'bin'), per(40, 'bin'));
   assert.equal(qty(o, 'umb'), 0); assert.equal(qty(o, 'fan'), 0);
   assert.ok(o.lines.find(l => l.id === 'plate').optional);
 });
@@ -38,11 +41,12 @@ t('over 100 guests is flagged for the rep', () => {
 });
 t('CEO kits: buffets, bars, umbrellas, fans match', () => {
   const o = E.compute({ guests: 20, event: { kind: 'mitzvah', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' }, table: 'tb-oak', chair: 'ch-nap' });
-  assert.equal(qty(o, 'tb-oak'), 2); assert.equal(qty(o, 'buffet-rustic-market'), 2); assert.equal(qty(o, 'bar'), 1);
-  assert.equal(qty(o, 'umb'), 4); assert.equal(qty(o, 'fan'), 4);
+  assert.equal(qty(o, 'tb-oak'), 2); assert.equal(qty(o, 'buffet-rustic-market'), per(20, 'buffet')); assert.equal(qty(o, 'bar'), per(20, 'bar'));
+  assert.equal(qty(o, 'umb'), per(20, 'umb')); assert.equal(qty(o, 'fan'), per(20, 'fan'));
   const h = E.compute({ guests: 30, event: { kind: 'family', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' }, table: 'tb-louis-160' });
-  assert.equal(qty(h, 'tb-louis-160'), 4); assert.equal(qty(h, 'buffet-rustic-market'), 3); assert.equal(qty(h, 'umb'), 6); assert.equal(qty(h, 'fan'), 6);
-  assert.equal(qty(o, 'bin'), 4); assert.equal(qty(h, 'bin'), 6);       // kits: 4 bins for 20, 6 for 30
+  assert.equal(qty(h, 'tb-louis-160'), 4); assert.equal(qty(h, 'buffet-rustic-market'), per(30, 'buffet')); assert.equal(qty(h, 'umb'), per(30, 'umb')); assert.equal(qty(h, 'fan'), per(30, 'fan'));
+  // a bin per 10 guests, and never fewer than one by each buffet and bar
+  assert.equal(qty(o, 'bin'), Math.max(per(20, 'bin'), per(20, 'buffet') + per(20, 'bar'))); assert.equal(qty(h, 'bin'), Math.max(per(30, 'bin'), per(30, 'buffet')));
   assert.equal(qty(h, 'bar'), 0);                                       // kits: no drinks bar at a home event
   assert.equal(E.compute({ guests: 100, event: { kind: 'company' } }).seated, 70);   // company kit: 70/30
 });
@@ -50,14 +54,14 @@ t('full meal 50, buffet, summer day outside, Greek', () => {
   const o = E.compute({ guests: 50, event: { kind: 'holiday', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'יווני' }, table: 'tb-x', chair: 'ch-nap', tableware: 'yes' });
   assert.equal(o.seated, 50); assert.equal(o.alt, 0);
   assert.equal(qty(o, 'tb-x'), 5); assert.equal(qty(o, 'ch-nap'), 53);
-  assert.equal(qty(o, 'buffet-greek'), 5); assert.equal(qty(o, 'bar-greek'), 3);
-  assert.equal(qty(o, 'umb'), 10); assert.equal(qty(o, 'fan'), 10); assert.equal(qty(o, 'heater'), 0);
+  assert.equal(qty(o, 'buffet-greek'), per(50, 'buffet')); assert.equal(qty(o, 'bar-greek'), per(50, 'bar'));
+  assert.equal(qty(o, 'umb'), per(50, 'umb')); assert.equal(qty(o, 'fan'), per(50, 'fan')); assert.equal(qty(o, 'heater'), 0);
   assert.equal(qty(o, 'sofam'), 0);
   assert.equal(qty(o, 'plate'), 159); assert.ok(!o.lines.find(l => l.id === 'plate').optional);
 });
 t('winter evening outside, served, no tableware, umbrella removed', () => {
   const o = E.compute({ guests: 40, event: { kind: 'company', food: 'served', season: 'winter', time: 'evening', setting: 'outdoor' }, tableware: 'no', off: ['umb'] });
-  assert.equal(o.seat_pct, 100); assert.equal(qty(o, 'heater'), 8); assert.equal(qty(o, 'umb'), 0);
+  assert.equal(o.seat_pct, 100); assert.equal(qty(o, 'heater'), per(40, 'heater')); assert.equal(qty(o, 'umb'), 0);
   assert.equal(qty(o, 'plate'), 0); assert.equal(qty(o, 'buffet-wash-white'), 0);
 });
 t('standing / bar layout', () => {
@@ -102,24 +106,24 @@ t('UX round 3: a small event where most stand is not given a chair each', () => 
   const m = E.compute({ guests: 30, event: { kind: 'company', seating: 'mixed' } }); assert.ok(m.seated < 30);
   const d = E.compute({ guests: 30, event: { kind: 'company' } }); assert.equal(d.seated, 30); // nothing said: the CEO's small-event rule stands
 });
-t('UX round 3: a bar the customer picked counts toward a bar per 20', () => {
+t('UX round 3: a bar the customer picked counts toward the bar ratio', () => {
   const o = E.compute({ guests: 30, event: { kind: 'company', style: 'קלאסי', food: 'buffet' }, want: ['bar'] });
   const bars = o.lines.filter(l => /^bar(-|$)/.test(l.id));
   // night pass 12.12: the builder's one generic bar takes the style's model, so a classic event gets the white bar, still counted once
-  assert.equal(bars.reduce((a, l) => a + l.qty, 0), 2); assert.deepEqual(bars.map(l => l.id), ['bar-white']);
+  assert.equal(bars.reduce((a, l) => a + l.qty, 0), per(30, 'bar')); assert.deepEqual(bars.map(l => l.id), ['bar-white']);
   assert.ok(bars[0].reason.includes('כמו שבחרתם')); assert.equal(bars[0].origin, 'picked');
   const n = E.compute({ guests: 30, event: { kind: 'company', style: 'קלאסי', food: 'buffet' } });
-  assert.equal(qty(n, 'bar-white'), 2); assert.equal(qty(n, 'bar'), 0);
+  assert.equal(qty(n, 'bar-white'), per(30, 'bar')); assert.equal(qty(n, 'bar'), 0);
   // UX night pass 12.12 (replaces round 5): a bar on screen that nobody picked follows the style too, and says nothing of a pick
   const s = E.compute({ guests: 30, event: { kind: 'company', style: 'עסקי נקי', food: 'light' }, want: ['bar'], mine: [] });
-  assert.equal(qty(s, 'bar'), 0); assert.equal(qty(s, 'bar-white'), 2);
+  assert.equal(qty(s, 'bar'), 0); assert.equal(qty(s, 'bar-white'), per(30, 'bar'));
   const sb = s.lines.find(l => l.id === 'bar-white');
   assert.equal(sb.origin, 'auto'); assert.ok(!sb.reason.includes('שבחרתם')); assert.ok(!sb.reason.includes('שבתמונה'));
   const m = E.compute({ guests: 30, event: { kind: 'company', style: 'עסקי נקי', food: 'light' }, want: ['bar'], mine: ['bar'] });
-  assert.equal(qty(m, 'bar'), 0); assert.equal(qty(m, 'bar-white'), 2);
+  assert.equal(qty(m, 'bar'), 0); assert.equal(qty(m, 'bar-white'), per(30, 'bar'));
   // a specific model the customer picked is kept
   const k = E.compute({ guests: 30, event: { kind: 'company', style: 'יווני', food: 'buffet' }, want: ['bar-black'], mine: ['bar-black'] });
-  assert.equal(qty(k, 'bar-black'), 2); assert.equal(qty(k, 'bar-greek'), 0);
+  assert.equal(qty(k, 'bar-black'), per(30, 'bar')); assert.equal(qty(k, 'bar-greek'), 0);
 });
 t('UX round 3: light refreshments get a small optional set, and one buffet', () => {
   const o = E.compute({ guests: 30, event: { kind: 'company', food: 'light' } });
@@ -267,7 +271,7 @@ t('UX night pass 12.12: the bars follow the style, not the builder\'s one rustic
     const o = E.compute(Object.assign({ guests: 60, event: { kind: 'wedding', style, food: 'buffet' } }, def));
     const bars = o.lines.filter(l => /^bar(-|$)/.test(l.id));
     assert.deepEqual(bars.map(l => l.id), [model], style + ': one bar model, the style\'s');
-    assert.equal(bars[0].qty, 3, style + ': a bar per 20 guests');
+    assert.equal(bars[0].qty, per(60, 'bar'), style + ': the bar ratio');
   }
   // a family meal has no bar in the CEO kits: the default bar on screen adds none; one the customer tapped comes once, in the style's model
   const f = E.compute(Object.assign({ guests: 40, event: { kind: 'family', style: 'יווני', food: 'served' } }, def));
@@ -335,11 +339,30 @@ t('every table type seats its own number, and the CEO kit numbers hold (12.12)',
     assert.equal(o.per_table, per, t);
     assert.equal(qty(o, t), Math.ceil(80 / per), t);
   }
-  // CEO kits: a bin per 5 guests, 70% seated at a company event, no drinks bar at a family meal
+  // decided 12.12: a bin per 10 guests (at least one by each buffet and bar), a bar per 30; CEO kits: 70% seated at a company event, no drinks bar at a family meal
   const fam = E.compute({ guests: 60, event: { kind: 'family', food: 'buffet' } });
-  assert.equal(qty(fam, 'bar'), 0); assert.equal(qty(fam, 'bin'), 12);
+  assert.equal(qty(fam, 'bar'), 0); assert.equal(qty(fam, 'bin'), 6);
   const co = E.compute({ guests: 60, event: { kind: 'company', food: 'buffet' } });
-  assert.equal(co.seat_pct, 70); assert.equal(qty(co, 'bar'), 3);
+  assert.equal(co.seat_pct, 70); assert.equal(qty(co, 'bar'), 2);
+});
+
+t('decisions 12.12: most stand sits 40%, and the ratios table from the decisions page holds', () => {
+  // "most guests stand": 40% at tables; "some sit, some stand" and a toast keep 70%
+  for (const [g, seated, tables] of [[30, 12, 2], [45, 18, 2], [100, 40, 4]]) {
+    const o = E.compute({ guests: g, event: { kind: 'company', food: 'buffet', seating: 'standing' } });
+    assert.equal(o.seat_pct, 40, g); assert.equal(o.seated, seated, g); assert.equal(o.tables, tables, g);
+    assert.equal(o.profile, 'reception', g);   // the picture still reads as a reception
+  }
+  assert.equal(E.compute({ guests: 60, event: { kind: 'company', food: 'buffet', seating: 'mixed' } }).seat_pct, 70);
+  assert.equal(E.compute({ guests: 60, event: { kind: 'toast', food: 'none' } }).seat_pct, 70);
+  // company event outside, summer day, buffet: buffets, bars, bins, fans, umbrellas (decisions page, item 2)
+  for (const [g, buf, bar, bin, fan] of [[30, 2, 1, 3, 3], [45, 3, 2, 5, 5], [100, 7, 4, 11, 10]]) {
+    const o = E.compute({ guests: g, event: { kind: 'company', food: 'buffet', season: 'summer', time: 'day', setting: 'outdoor', style: 'כפרי' } });
+    assert.equal(qty(o, 'buffet-rustic-market'), buf, g + ' buffets'); assert.equal(qty(o, 'bar'), bar, g + ' bars');
+    assert.equal(qty(o, 'bin'), bin, g + ' bins'); assert.equal(qty(o, 'fan'), fan, g + ' fans'); assert.equal(qty(o, 'umb'), fan, g + ' umbrellas');
+  }
+  // winter evening outside: a heater per 10
+  assert.equal(qty(E.compute({ guests: 45, event: { kind: 'company', food: 'buffet', season: 'winter', time: 'evening', setting: 'outdoor' } }), 'heater'), 5);
 });
 
 console.log(n, 'tests passed');

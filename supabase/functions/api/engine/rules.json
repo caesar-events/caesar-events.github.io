@@ -1,11 +1,12 @@
 {
-  "version": "2026-12-11-ceo-final",
+  "version": "2026-12-12-decided",
   "source": "CEO spec questionnaire (brief, label ceo), answers saved 11.12.2026, not marked complete. Regenerate with tools/rules-from-brief.mjs.",
   "seat_pct": {
     "full": 100,
     "mitzvah": 95,
     "company": 70,
     "reception": 70,
+    "standing": 40,
     "home": 70
   },
   "kind_profile": {
@@ -70,7 +71,7 @@
   },
   "ratios": {
     "buffet": {
-      "per": 10,
+      "per": 15,
       "basis": "guests",
       "when": {
         "food": [
@@ -80,16 +81,16 @@
       "light": 1
     },
     "bin": {
-      "per": 5,
+      "per": 10,
       "basis": "guests",
       "at_least_one_per": [
         "buffet",
         "bar"
       ],
-      "note": "המנכ\"ל: פח אחד לכל 10 צמוד למזנון, ובחבילות שלו יש עוד פחים ברחבי האירוע, יחד פח לכל 5 אורחים."
+      "note": "המנכ\"ל כתב פח לכל 5 אורחים. הוחלט ב-12.12 על פח לכל 10, ופח ליד כל מזנון ובר נשאר תמיד."
     },
     "bar": {
-      "per": 20,
+      "per": 30,
       "basis": "guests",
       "when": {
         "food": [
@@ -108,7 +109,7 @@
       "per_event": 1
     },
     "umb": {
-      "per": 5,
+      "per": 10,
       "basis": "guests",
       "when": {
         "setting": [
@@ -128,7 +129,7 @@
       }
     },
     "heater": {
-      "per": 5,
+      "per": 10,
       "basis": "guests",
       "when": {
         "setting": [
@@ -141,7 +142,7 @@
       }
     },
     "fan": {
-      "per": 5,
+      "per": 10,
       "basis": "guests",
       "when": {
         "season": [
@@ -270,8 +271,13 @@
     }
   },
   "kit_overrides": {
-    "_note": "מספרים שיושרו לפי החבילות של המנכ\"ל, בבקשת נועם (11.12). הכלי rules-from-brief לא דורס אותם.",
-    "ratios.bin.per": 5,
+    "_note": "מספרים שיושרו לפי החבילות של המנכ\"ל, בבקשת נועם (11.12), ויחסים שהוחלטו ב-12.12 (מזנון 15, בר 30, פח, שמשיה, חימום ומאוורר 10, עמידה 40%). הכלי rules-from-brief לא דורס אותם.",
+    "ratios.bin.per": 10,
+    "ratios.buffet.per": 15,
+    "ratios.bar.per": 30,
+    "ratios.umb.per": 10,
+    "ratios.heater.per": 10,
+    "ratios.fan.per": 10,
     "seat_pct.company": 70,
     "ratios.bar.skip_kinds": [
       "family"
