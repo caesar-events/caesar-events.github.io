@@ -28,6 +28,7 @@
   --c-mute:#6B6863;        /* secondary text, 4.9:1 on the page */
   --c-line:#E6E2DB;
   --c-line-strong:#D3CEC5;
+  --c-field:#8A857E;        /* form-field border: 3.7:1 on white, 3.4:1 on the page (3:1 needed for a field edge) */
   --c-ok:#2E7D57;
   --c-warn:#B3452C;
   --c-scrim:rgba(20,19,21,.5);
@@ -164,7 +165,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 /* ---------- fields ---------- */
 .f .hint{display:block;margin-top:4px;font-size:var(--t-xs);color:var(--c-mute)}
 .f label,.sty label{font-size:var(--t-sm);font-weight:var(--w-semi);color:var(--c-ink)}
-.f input,.f select,.f textarea,select,.sty input,.cin input{min-height:var(--h-control);border-radius:14px;border:1.5px solid transparent;background:var(--c-page);
+.f input,.f select,.f textarea,select,.sty input,.cin input{min-height:var(--h-control);border-radius:14px;border:1.5px solid var(--c-field);background:var(--c-page);
   padding:0 14px;transition:border-color .15s,box-shadow .15s,background-color .15s}
 .f textarea{padding:14px;min-height:88px}
 .f input:focus,.f select:focus,.f textarea:focus,select:focus,.sty input:focus,.cin input:focus{outline:none;border-color:var(--c-gold-press);background:var(--c-paper);box-shadow:var(--ring)}
