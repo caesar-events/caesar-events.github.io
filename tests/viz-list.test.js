@@ -24,7 +24,7 @@ function load(o = {}) {
 
 t('a finished picture gets the line with the count the send bar shows', () => {
   const h = load().api.vizListLine();
-  assert.ok(h.startsWith('<button class="vlist" onclick="toList()">מה יש בתמונה: <b>12 פריטים</b>'));
+  assert.ok(h.startsWith('<button class="vlist" onclick="toList()">מה בתמונה: <b>12 פריטים</b>'));
   assert.ok(h.includes('aria-hidden="true"'), 'the chevron is hidden from screen readers');
   assert.ok(load({ all: 0, lines: 4 }).api.vizListLine().includes('<b>4 פריטים</b>'), 'the app\'s own list when the engine has none');
   assert.ok(load({ all: 1 }).api.vizListLine().includes('<b>פריט אחד</b>'));
