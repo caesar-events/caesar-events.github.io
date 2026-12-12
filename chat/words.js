@@ -65,6 +65,7 @@ function dateIn(t,now){t=String(t||'').toLowerCase();now=now||new Date();let d=0
   const mi=w=>{const i=MONTHS.findIndex(r=>new RegExp('^(?:'+r+')').test(w));return i>=0?i+1:MONTHS_EN.indexOf(w.slice(0,3))+1};
   if((x=t.match(/(?:^|[^\d.\/])(\d{1,2})\s*(?:ב|ל|of\s+)?-?\s*(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר|jan\w*|feb\w*|mar\w*|apr\w*|may|jun\w*|jul\w*|aug\w*|sep\w*|oct\w*|nov\w*|dec\w*)(?:\s*,?\s*(20\d\d))?/))){d=+x[1];m=mi(x[2]);y=+x[3]||0}
   else if((x=t.match(/(?:^|[^\d.\/])(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|20\d\d))?(?![\d\/.])/))||(x=t.match(/(?:^|[^\d.\/])(\d{1,2})\.(\d{1,2})\.(\d{2}|20\d\d)(?![\d.])/))){d=+x[1];m=+x[2];y=x[3]?+(x[3].length===2?'20'+x[3]:x[3]):0} // numbers only with a slash or with a year: "2.2" in "שולחן 2.2 מטר" is no date
+  else if((x=t.match(/(?:^|[^א-ת\d.\/])(?:ב|בתאריך|לתאריך)\s*-?\s*(\d{1,2})\.(\d{1,2})(?![\d.])(?!\s*(?:מטר|מ['׳]|ס["״]מ|שעות|שעה|בערב|בבוקר|בצהריים|בלילה|m\b|cm\b|am\b|pm\b))/))&&+x[2]>=1&&+x[2]<=12){d=+x[1];m=+x[2]} // "חתונה ב-15.8": a day and a month after ב-
   else if((x=t.match(/^\s*(\d{1,2})\.(\d{1,2})\s*$/))&&+x[1]<=31&&+x[2]>=1&&+x[2]<=12){d=+x[1];m=+x[2]} // the whole answer is "15.3": a date
   else if((x=t.match(DATE_WORDS))){d=numOf(x[1]);m=mi(x[2]);y=+x[3]||0} // "בעשרים ושניים ביוני", "שמונה עשר ביולי"
   if(!d||!m||m>12||d>31)return '';

@@ -635,6 +635,9 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(W.foodOf('רק עוגה וקינוחים'),'light');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');
   assert.equal(W.seatingOf('רובם יושבים'),'full');assert.equal(W.seatingOf('רוב האורחים יושבים, חלק עומדים'),'mixed');
   assert.equal(W.kindOf('חינא').id,'henna');assert.equal(W.dateIn('שולחן 2.2 מטר'),'','"2.2 מטר" is still no date');}
+  {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date(2026,11,12,12);assert.deepEqual(['חתונה ב-15.8, 120 איש','בתאריך 3.9','שולחן ב-2.2 מטר','נגיע ב-7.10 בערב','מחיר 15.8'].map(t=>W.dateIn(t,now)),['2027-08-15','2027-09-03','','',''],'"ב-15.8" is a date; a length, an hour or a bare number is not')
+   const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['יומולדת 30 לאישתי, משהו קטן של 25 חבר׳ה',"מסיבה ל-60 חבר'ה",'ברית, 45 נפשות','ארוחה ל-30 סועדים','אירוע חברה, 50 איש'].map(g),[25,60,45,30,50],'"חבר\'ה", "נפשות" and "סועדים" are guests')}
+  h=await go('מסיבה בלילה בגינה, 45 איש',{});{const w=h.ctx.CH.qs.find(q=>q[2]==='when'),p=h.ctx.CH.qs.findIndex(q=>q[2]==='place');assert.equal(h.ctx.S.event.time,'evening','the time said with an unclear kind is kept: '+JSON.stringify(plain(w[1])));assert.ok(h.ctx.CH.auto[p],'and the place too');assert.equal(h.ctx.S.event.setting,'outdoor')}
   {const W=require(path.join(__dirname,'..','chat','words.js')); // UX round 13: "ערב גיבוש" names the event, a written hour decides
    assert.equal(W.timeOf('ערב גיבוש לחברה, בחמישי בצהריים'),'day');assert.equal(W.timeOf('ערב חברה'),'evening');assert.equal(W.timeOf('ערב חברה ביום שישי'),'evening','a weekday is no hour');
    const hw=run('?live=1&chat=script',()=>null);hw.ctx.S.guests=80;hw.ctx.openChat();await idle(hw);await hw.ctx.answer('ערב גיבוש לחברה, בחמישי בצהריים');await idle(hw);
