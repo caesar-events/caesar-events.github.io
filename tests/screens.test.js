@@ -212,4 +212,47 @@ t('a product picture in the list gets .ld once it loads or fails, from one liste
   const a = img(true), b = img(false); h.load({ target: a }); h.error({ target: b }); assert.ok(a.c.has('ld') && !b.c.has('ld'));
 });
 
+// ---- the phone's back button (UX round 33) -----------------------------------------------------------------
+// Back once left the site from any screen, losing the photo and the answers. Now it steps back one screen, closes an open sheet first,
+// and only on the home screen lets the browser leave.
+const backSrc = cut('const BACK_TO=', '\nfunction render(){');
+function backer(scr, o = {}) {
+  const log = [], hist = { state: null, pushes: 0, pushState(st) { this.state = st; this.pushes++; } };
+  const S = { scr, busy: !!o.busy }, sheet = { open: !!o.sheet };
+  const $ = id => id === 'sheet' ? { classList: { contains: c => c === 'open' && sheet.open } } : null;
+  const CH = { done: o.done || null, busy: !!o.chatBusy };
+  const f = new Function('S', '$', 'history', 'CH', 'chatOpen', 'chatGoOn', 'closeSheet', 'joinBack', 'go', 'addEventListener',
+    backSrc.replace(/^const BACK_TO=/, 'var BACK_TO=') + '\nreturn {stepBack, backGuard};');
+  const api = f(S, $, hist, CH, () => sheet.open, () => log.push('goOn'), () => { sheet.open = false; log.push('close'); }, () => log.push('joinBack'), s => { S.scr = s; log.push('go ' + s); }, () => {});
+  return { S, hist, log, back() { hist.state = null; api.stepBack(); return log; } };
+}
+t('back steps one screen back and keeps the guard entry, except into the home screen', () => {
+  let b = backer('guests'); assert.deepEqual(b.back(), ['go photo']); assert.equal(b.hist.pushes, 1);
+  b = backer('result'); assert.deepEqual(b.back(), ['go guests']);
+  b = backer('checkout'); assert.deepEqual(b.back(), ['go result']);
+  b = backer('photo'); assert.deepEqual(b.back(), ['go home']); assert.equal(b.hist.pushes, 0, 'into home: no guard, so the next back leaves');
+});
+t('back closes an open sheet first, and a finished chat goes on to the event', () => {
+  let b = backer('guests', { sheet: true }); assert.deepEqual(b.back(), ['close']); assert.equal(b.S.scr, 'guests');
+  b = backer('guests', { sheet: true, done: ['x'] }); assert.deepEqual(b.back(), ['goOn']);
+  b = backer('guests', { sheet: true, chatBusy: true }); assert.deepEqual(b.back(), [], 'a chat still thinking is not cut off');
+});
+t('back on sign-up uses its own way back; the scan, the sent screen and home stay put', () => {
+  assert.deepEqual(backer('join').back(), ['joinBack']);
+  for (const s of ['scan', 'done']) { const b = backer(s); assert.deepEqual(b.back(), []); assert.equal(b.hist.pushes, 1, s + ' keeps the guard'); }
+  const h = backer('home'); assert.deepEqual(h.back(), []); assert.equal(h.hist.pushes, 0);
+  assert.deepEqual(backer('result', { busy: true }).back(), []);
+});
+t('every screen change past home puts the guard in place, and the photo and guests screens have a visible way back', () => {
+  assert.ok(/function go\(s\)\{[^\n]*if\(s!=='home'\)backGuard\(\)/.test(html));
+  assert.ok(/onclick="go\('home'\)">חזרה</.test(cut('photo:()=>', '\nguests:()=>')));
+  assert.equal((cut('guests:()=>', '\nscan:()=>').match(/onclick="go\('photo'\)">תמונה אחרת</g) || []).length, 2);
+});
+
+t('the list screen send bar says what the number counts: "11 פריטים במפרט", with the full purpose for a screen reader', () => {
+  const r = cut('result:()=>', '\ncheckout:()=>');
+  assert.ok(!/<span class="t">לשליחה לנציג</.test(r));
+  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}, לבדיקה ולשליחה לנציג"/.test(r));
+});
+
 console.log(n + ' tests passed');
