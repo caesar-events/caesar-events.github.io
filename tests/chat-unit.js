@@ -611,6 +611,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   h=await go('יום הולדת 50 איש',{wish:'עוד 10 אורחים'});assert.equal(h.ctx.S.guests,60,'"עוד 10 אורחים" adds 10');assert.ok(plain(h.ctx.CH.done).includes('עוד 10 אורחים: עדכנתי ל-60 אורחים.'),plain(h.ctx.CH.done).join(' | '));
   {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['יום הולדת 5 לבת שלי, 20 ילדים ו-15 הורים','15 הורים ו-20 ילדים','20 kids and 15 parents'].map(g),[35,35,35],'parents with the children are guests too')}
   {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['בר מצווה, 50 מבוגרים ו-30 נערים','20 בני נוער ו-10 הורים','40 adults and 25 teens','בת מצווה ל-30 נערות'].map(g),[80,30,65,30],'teenagers count like children')}
+  {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual(['חתונה 1k אורחים','40 איש, 5km מהבית'].map(g),[1000,40],'"1k" is a thousand')
+   const h=run('?live=1&chat=script',()=>null);h.ctx.window={CaesarSpec:{}};h.ctx.specNow=()=>({lines:[{id:'bar',qty:2},{id:'bin',qty:4}]});
+   Object.assign(h.ctx.S,{note:'אשמח לבר יפה, ושיהיו מספיק פחים, ווילון מאחורי הבר',pick:{chair:'ch-byron',table:'tb-oak',x:{}},event:{setting:'outdoor'}});
+   assert.deepEqual(plain(vm.runInContext('wishReplies()',h.ctx)),['אשמח לבר יפה: נכנס למפרט.','שיהיו מספיק פחים: נכנס למפרט.','וילון מאחורי הבר: העברתי לנציג, והוא יחזור אליכם על זה.'],'"לבר" is the bar; a curtain behind the bar is not')}
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.deepEqual(['יחס של 1:10','2:00','ב-20:10','ב-19:30'].map(W.timeOf),['','','','evening'],'a ratio or a small hour is not the time of the event')}
   h=await go('יום הולדת 50 איש',{wish:'יגיעו 80 איש, תוריד 5 אנשים'});assert.equal(h.ctx.S.guests,75,'a total and a change in one answer: the change is taken from the total');
   h=await go('יום הולדת 50 איש',{wish:'100 איש ועוד 20 אנשים'});assert.equal(h.ctx.S.guests,100,'and over the list maximum');assert.equal(h.ctx.S.big,120);
