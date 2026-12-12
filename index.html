@@ -641,7 +641,7 @@ function stash(){ // the event survives a refresh of this tab; the picture itsel
 }
 function stashPhoto(){if(!LIVE)return;const u=S.photo;try{sessionStorage.removeItem('ks_ph')}catch(e){}if(!u)return;jpegOf(u,1400).then(d=>{if(S.photo===u)try{sessionStorage.setItem('ks_ph',d)}catch(e){}}).catch(()=>{})}
 if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // after the app state exists
-  try{const m=JSON.parse(localStorage.getItem('ks_me')||'null');if(m&&m.t&&m.u){TICKET=m.t;S.user=m.u;S.phone=m.p||'';S.name=m.n||''}}catch(e){}
+  try{const m=JSON.parse(localStorage.getItem('ks_me')||'null');if(m&&m.t&&m.u){TICKET=m.t;S.user=m.u;S.phone=m.p||'';S.name=m.n||'';if(S.scr==='home'&&firstName())render()}}catch(e){} // a returning customer is greeted by name on the first screen
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
     if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;S.sample=!!o.sample;
@@ -693,6 +693,7 @@ async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phon
     if(!r.ok||!r.d.ticket){toast(r.d.error==='email'?'המייל לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='phone'?'מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='wait'?'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה':r.d.error==='mail'?'לא הצלחנו לשלוח קוד למייל הזה. בדקו את הכתובת ונסו שוב':r.status===429?'היו היום יותר מדי ניסיונות. נסו שוב מחר.':'לא הצלחנו לרשום אתכם הפעם. נסו שוב בעוד רגע.');return}
     TICKET=r.d.ticket;try{localStorage.setItem('ks_me',JSON.stringify({u:v,p:t,n:S.name||'',t:TICKET}))}catch(e){}} // remembered on this phone, so a returning customer is not asked again
   S.user=v;const b=S.back;S.back=null;afterJoin(b)}
+const firstName=()=>{const n=String(S.name||'').trim().split(/\s+/)[0];return /^[\p{L}'\u05f3-]{2,20}$/u.test(n)?n:''}; // the optional name from sign-up, first word only, used to greet; anything that doesn't look like a name is left out
 const COLORS={white:['לבן','#F4EFE6'],sand:['חול','#CDB38A'],sage:['ירוק מרווה','#8FA67A'],blue:['כחול','#4F78A8'],pink:['ורוד עתיק','#D4938E'],black:['שחור','#2A2A2A']};
 const tint=id=>S.col[id]==='white'?'':'-'+S.col[id],nameOf=id=>P[id].n+(S.col[id]&&S.col[id]!=='white'?' · '+COLORS[S.col[id]][0]:'');
 const swatches=id=>`<div class="sw" role="radiogroup" aria-label="צבע">${Object.entries(COLORS).map(([k,[n,c]])=>`<button role="radio" aria-label="${n}" aria-checked="${S.col[id]===k}" style="--c:${c}" onclick="pickColor('${id}','${k}')"></button>`).join('')}<small>${COLORS[S.col[id]][0]}</small></div>`;
@@ -1191,10 +1192,10 @@ function floorTop(canvas){
 
 const V={
 home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
- <h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
+ ${firstName()&&signedUp()?`<p class="hi">שמחים לראות אתכם שוב, ${esc(firstName())}.</p>`:''}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
  <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
- <p class="fine">בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p></div></div>`,
+ <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p></div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyCode()"></div>
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>רגע לפני שממשיכים</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'נרשמים פעם אחת עם מייל וטלפון, וככה נוכל להכין לכם הדמיה ולשלוח את המפרט לנציג. התמונה ומספר האורחים נשמרים.'}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
@@ -1254,7 +1255,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.d
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר. כפוף לאישור זמינות.</p>
  <div class="bar"><div class="swipe" id="swipe"><span class="lab">החליקו כדי לשלוח לנציג</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
 done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25l8 8 16-18"/></svg></div>
- <h2>המפרט נשלח</h2><p class="sub">בקשה מס׳ ${o.no}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של האירוע"><span class="vtag">הדמיה להמחשה</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור תמונה</button></div><p class="vnote" style="margin-bottom:16px">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:''}
+ <h2>${firstName()?`תודה ${esc(firstName())}, המפרט נשלח`:'המפרט נשלח'}</h2><p class="sub">בקשה מס׳ ${o.no}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של האירוע"><span class="vtag">הדמיה להמחשה</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור תמונה</button></div><p class="vnote" style="margin-bottom:16px">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:''}
  <div class="recap"><div><span>מתי</span><b>${esc(o.dateText)}</b></div><div><span>איפה</span><b>${esc(o.addr)}</b></div><div><span>מה</span><b>${esc(o.what)}</b></div></div>
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
  <ol class="next"><li class="done"><b>המפרט נשלח</b>עכשיו</li><li class="on"><b>נציג מכין הצעת מחיר</b>וחוזר אליכם במייל או בטלפון</li><li><b>מאשרים את ההצעה</b>ורק אז ההזמנה נסגרת</li><li><b>${esc(o.dateText)}</b>האירוע שלכם</li></ol>

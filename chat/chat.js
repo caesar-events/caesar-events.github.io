@@ -114,8 +114,10 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
   const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',who=me=>`<span class="vh">${me?'אתם:':'קיסר:'} </span>`,bub=(t,me)=>`<p class="cb${me?' me':''}">${who(me)}${esc(t)}</p>`,
    wr=t=>{if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${esc(t)}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}<b>${esc(m[1])}:</b> ${esc(m[2])}</p>`:bub(t)},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
-  const msgs=[bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.'),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
-  const body=$('sheetBody'),st=CH.typing||CH.busy?'מקליד…':'מחובר';let c=$('chat');
+  const nm=String(typeof S==='object'&&S&&S.name||'').trim().split(/\s+/)[0],hi=/^[\p{L}'\u05f3-]{2,20}$/u.test(nm)?'היי '+nm+'!':'היי!'; // the customer's first name, when they gave one at sign-up
+  const msgs=[bub(hi+' כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.'),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
+  const body=$('sheetBody'),real=x=>x&&x[2]!=='side',st=CH.typing||CH.busy?'מקליד…':!CH.ai&&q&&!CH.done&&real(q)?'שאלה '+QS.slice(0,n+1).filter(real).length+' מתוך '+QS.filter(real).length:'מחובר'; // the fixed script says how far along the customer is; a question asked again is not counted twice. The AI chat's length isn't known ahead, so it says מחובר
+ let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
    body.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small id="chst">${st}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
    <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
