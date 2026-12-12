@@ -59,7 +59,7 @@ function seatSkip(){const QS=CH.qs,f=QS.findIndex(q=>q[2]==='food');if(f<0||f>=C
 // "רוב האורחים יושבים" seats everyone, so the chat says that in their words, not "כולם יושבים" (UX round 25)
 const MOST_SAT='הבנתי שרוב האורחים יושבים, אז נכין כיסא לכל אחד.';
 const mostSat=()=>/רוב(?:ם| האורחים| האנשים| המוזמנים)? יושבים/.test(CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . '));
-const MOST_STOOD='הבנתי שרוב האורחים עומדים.'; // "רובם יעמדו" at a team evening is not a reception, so it is not called one (UX round 26)
+const MOST_STOOD='הבנתי שהרבה מהאורחים יעמדו. נכין ישיבה לרוב האורחים, ויהיה גם מקום לעמוד.'; // "רובם יעמדו" at a team evening is not a reception, so it is not called one (UX round 26)
 const saidRecep=()=>/קבלת פנים|קוקטייל|cocktail|reception/i.test(CH.a.filter((a,i)=>['kind','holiday','when','food','ai'].includes((CH.qs[i]||[])[2])).join(' . '));
 // a seating answer typed in the customer's own words is said back, so a wrong reading shows at once (UX round 27); a tapped answer needs no echo
 function seatEcho(v,i){const q=CH.qs[i];if(!q||(q[1]||[]).includes(v))return;const s=seatingOf(v);if(!s)return;const say=s==='full'?(/רוב/.test(v)?MOST_SAT:SAID.seating.full[1]):s==='mixed'?SAID.seating.mixed[1]:/קבלת פנים|קוקטייל|cocktail|reception/i.test(v)||saidRecep()?SAID.seating.standing[1]:MOST_STOOD;CH.reply[i]=[say,CH.reply[i]].filter(Boolean).join(' ')}

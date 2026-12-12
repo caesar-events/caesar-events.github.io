@@ -378,14 +378,15 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   ok('company styles: business first, engine and spec');}
  // 6i. UX round 4: a reception that is mostly standing, seating said in earlier words, a typed date, and an answer for each part of the customer's request
  {const so=vm.runInContext('seatingOf',c.ctx);
-  for(const [t,want] of [['הילדים יושבים בשולחן משלהם, המבוגרים רובם עומדים','mixed'],['המבוגרים עומדים והילדים ישבו על פופים','mixed'],['קבלת פנים, חלק גדול עומדים','standing'],['קוקטייל, רובם עומדים','standing'],['חלק יושבים וחלק עומדים','mixed'],['שילוב ישיבה ועמידה','mixed'],['רק עמידה','standing']])assert.equal(so(t),want,'seatingOf('+t+')');
-  assert.ok(vm.runInContext('Q.seating[1]',c.ctx).includes('קבלת פנים, חלק גדול עומדים'),'the reception chip');
+  for(const [t,want] of [['הילדים יושבים בשולחן משלהם, המבוגרים רובם עומדים','mixed'],['המבוגרים עומדים והילדים ישבו על פופים','mixed'],['קבלת פנים עם מקום לעמידה','standing'],['קוקטייל, רובם עומדים','standing'],['חלק יושבים וחלק עומדים','mixed'],['שילוב ישיבה ועמידה','mixed'],['רק עמידה','standing']])assert.equal(so(t),want,'seatingOf('+t+')');
+  assert.ok(vm.runInContext('Q.seating[1]',c.ctx).includes('קבלת פנים עם מקום לעמידה'),'the reception chip');
+  assert.ok(!vm.runInContext('JSON.stringify([Q.seating,SAID.seating])',c.ctx).includes('חלק גדול עומדים'),'the reception chip promises room to stand, not mostly standing: seating stays 70%');
   assert.equal(vm.runInContext('settingOf',c.ctx)('קבלת פנים בערב'),'','"קבלת פנים" says nothing about inside or outside');
   // the fixed script: "קוקטייל" in the first sentence answers the seating question
   const s1=run('?live=1&chat=script',()=>null);s1.ctx.S.guests=40;s1.ctx.openChat();await idle(s1);
   await s1.ctx.answer('מסיבת גיוס בקיץ בערב בחוץ, קוקטייל עם כיבוד קל');await idle(s1);
   assert.equal(s1.ctx.CH.qs[s1.ctx.CH.a.length][2],'style','seating is not asked after "קוקטייל"');
-  assert.ok(Object.values(plain(s1.ctx.CH.auto)).includes('הבנתי שזו קבלת פנים וחלק גדול מהאורחים עומדים.'),'the chat says what it understood about seating');
+  assert.ok(Object.values(plain(s1.ctx.CH.auto)).includes('הבנתי שזו קבלת פנים. נכין ישיבה לרוב האורחים, ויהיה גם מקום לעמוד.'),'the chat says what it understood about seating');
   // the AI chat: the same words reach the event profile
   const s2=run('?live=1&chatfn=advise-next',b=>b.chat&&b.turns.filter(t=>t.by==='ai').length<1?{ok:true,ask:'מה עוד?',options:['בר','לא צריך']}:{done:true,chair:'ch-byron',table:'tb-knight',extras:['bar'],cloth:false,layout:'long',style:'כפרי',wish:'',profile:{},reason:'r'});
   s2.ctx.S.guests=40;s2.ctx.openChat();await idle(s2);
@@ -408,7 +409,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  // 6i2. UX round 16: the example at the last question fits the style and the seating
  {const w0=html.indexOf('const STYLES={'),RS=vm.runInNewContext(html.slice(w0,html.indexOf('\n};',w0)+3).replace('const STYLES=','STYLES=')+';STYLES',{}); // the page's own styles
   const wq=async(ans)=>{const s=run('?live=1&chat=script',()=>null);s.ctx.STYLES=RS;s.ctx.S.guests=40;s.ctx.openChat();await idle(s);for(const a of ans){await s.ctx.answer(a);await idle(s)}const q=s.ctx.CH.qs[s.ctx.CH.a.length];return q&&q[2]==='wish'?q[0]:''};
-  const stand=await wq(['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','רק כיבוד קל','קבלת פנים, חלק גדול עומדים','יווני']);
+  const stand=await wq(['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','רק כיבוד קל','קבלת פנים עם מקום לעמידה','יווני']);
   assert.ok(/שולחנות בר גבוהים/.test(stand)&&!/אבירים/.test(stand),'many standing: high bar tables, not a knights table: '+stand);
   const greek=await wq(['ברית','קיץ, ביום','בפנים','מזנון','כולם סביב שולחנות','יווני']);
   assert.ok(/פופים/.test(greek)&&!/אבירים/.test(greek),'Greek, all seated (oval tables): no knights table in the example: '+greek);
