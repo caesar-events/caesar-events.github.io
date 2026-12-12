@@ -357,6 +357,29 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 @keyframes cgoin{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.styc.cgo{animation:none}}
 
+/* design round 22: motion polish (Noam's quality push). Small, quick moves that show cause and effect; every one is switched off by the reduced-motion rule in index.html.
+   chat: each new bubble grows in from its own side (the studio from the right, the customer from the left); bubbles are only ever added, never redrawn, so each animates once */
+#chat .cb{animation:cb-in .26s cubic-bezier(.2,.9,.3,1.15) backwards;transform-origin:100% 100%}
+#chat .cb.me{transform-origin:0 100%}
+@keyframes cb-in{from{opacity:0;transform:translateY(8px) scale(.94)}}
+/* the typing bubble fades in, so the studio's turn reads as a beat, not a jump */
+#chdots .cb.dots{animation:cb-fade .2s ease-out backwards}
+@keyframes cb-fade{from{opacity:0}}
+/* the answer buttons follow the question in a short wave instead of all at once (redrawn only when the question changes) */
+#chctl .styc:not(.cgo) .chipb{animation:chip-in .3s var(--ease) backwards}
+#chctl .styc .chipb:nth-child(2){animation-delay:.04s}#chctl .styc .chipb:nth-child(3){animation-delay:.08s}#chctl .styc .chipb:nth-child(4){animation-delay:.12s}#chctl .styc .chipb:nth-child(n+5){animation-delay:.16s}
+@keyframes chip-in{from{opacity:0;transform:translateY(6px)}}
+/* a product row that opens its picture gives a light press; an engine-added row that opens nothing no longer fades as if it did */
+button.itm:active{opacity:.85;transform:scale(.985)}
+div.itm:active{opacity:1;transform:none}
+/* the toast rises with a slight grow, like a native notice */
+.toast{transform:translateY(10px) scale(.96);transition:opacity .2s,transform .28s var(--ease)}
+.toast.on{transform:none}
+/* the "preparing your event" list: a finished step gets a white check that pops in, so progress reads at a glance and not only by colour */
+.prog li{transition:color .25s}
+.prog li.done::before{background:var(--c-gold-press) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.3l3 3 6-6.4' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;animation:prog-done .34s cubic-bezier(.2,1.4,.4,1)}
+@keyframes prog-done{from{transform:scale(.4);opacity:.4}}
+
 /* Accessibility helpers (UX round 7) */
 #sheetBody:focus{outline:none} /* the dialog itself takes focus only to be announced */
 .vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0} /* read by screen readers, not shown */
@@ -518,3 +541,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* design round 20 (accessibility): the privacy link on the opening screen has a full 44px tap height; a link inside a sentence (sign-up note, privacy note) gets a taller tap area through vertical padding, which an inline box adds without moving the lines */
 .lnk.inl{padding-block:12px}
 .hero .fine .lnk.inl{display:flex;align-items:center;min-height:var(--h-touch);margin-top:0;padding-block:0}
+/* design round 21: product pictures in the add-on list and the spec rows sit on a white tile with a thin line, so a back-office photo shot on white (bins, fans, heaters) no longer shows as a white box inside a grey tile; the cut-out photos look the same on white */
+.list .itm img,.list .itm .gl,.row img,.row .gl{background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line)}
+/* the "typing" dots in the chat are a small bubble the size of the three dots, not a bar across the whole chat */
+.cb.dots{width:fit-content}
