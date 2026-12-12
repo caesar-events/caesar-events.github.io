@@ -1,10 +1,11 @@
 // Run: node --experimental-strip-types tests/visualize-handler.test.mts
-// The picture function (supabase/functions/visualize/index.ts) run in Node against an in-memory database and storage
+// The picture functions (supabase/functions/visualize/index.ts and pano/index.ts) run in Node against an in-memory database and storage
 // (tools/fake-supabase.mts), with the picture engine (Google Gemini) and Caesar's photo site answered here.
 // Each picture costs money, so this checks the guards around the engine: only a signed-up, verified customer gets
 // a picture; the daily limits per customer and overall hold, also for requests sent side by side; the test copy
 // (visualize-next) counts apart from live; a customer reads only their own pictures; product photos are fetched
 // only from Caesar's site; customer text loses addresses before it reaches the engine.
+// The panorama function (supabase/functions/pano/index.ts) shares the same table and limits, so it is checked here too.
 import assert from 'node:assert/strict';
 import { db, resetDb, uuid, type Row } from '../tools/fake-supabase.mts';
 import { makeTicket } from '../supabase/functions/visualize/ticket.ts';
@@ -49,10 +50,14 @@ function reset(env: Record<string, string> = {}) {
 }
 reset();
 await import('../supabase/functions/visualize/index.ts');
-assert.ok(handler!, 'index.ts registered its handler');
+const handlers: Record<string, (req: Request) => Promise<Response>> = { visualize: handler! };
+await import('../supabase/functions/pano/index.ts');
+handlers.pano = handler!;
+assert.ok(handlers.visualize && handlers.pano && handlers.visualize !== handlers.pano, 'both functions registered their handler');
 
-const call = async (body: unknown, o: { next?: boolean; raw?: string } = {}) => {
-  const r = await handler(new Request('https://fake.supabase.co/functions/v1/' + (o.next ? 'visualize-next' : 'visualize'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: o.raw ?? JSON.stringify(body) }));
+const call = async (body: unknown, o: { next?: boolean; raw?: string; fn?: 'visualize' | 'pano' } = {}) => {
+  const fn = o.fn || 'visualize';
+  const r = await handlers[fn](new Request('https://fake.supabase.co/functions/v1/' + fn + (o.next ? '-next' : ''), { method: 'POST', headers: { 'content-type': 'application/json' }, body: o.raw ?? JSON.stringify(body) }));
   return { status: r.status, body: await r.json() };
 };
 async function customer(verified = true) {
@@ -228,6 +233,51 @@ await t('with no engine key no money is spent: the stand-in answers and nothing 
   const r = await call(scene(c.ticket));
   assert.equal(r.status, 200); assert.equal(r.body.provider, 'mock');
   assert.equal(calls.length, 0); assert.equal(rows().length, 0);
+});
+
+// ---- the panorama (supabase/functions/pano), the same money guards ----
+const pano = (ticket: string, source: string, next = false) => call({ ticket, source }, { fn: 'pano', next });
+await t('panorama: only a verified customer, only from their own picture, with a UUID source', async () => {
+  const a = await customer(), b = await customer(false), pic = uuid();
+  db.files.set('viz/' + a.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  assert.equal((await pano(b.ticket, pic)).status, 401, 'unverified');
+  assert.equal((await pano('nope', pic)).status, 401);
+  assert.equal((await pano(a.ticket, '../' + a.id + '/' + pic)).body.error, 'source');
+  db.tables.profiles.find((p) => p.id === b.id)!.verified = true;
+  const r = await pano(b.ticket, pic); // b asks for a's picture
+  assert.equal(r.status, 404); assert.equal(r.body.error, 'no picture');
+  assert.equal(calls.length, 0); assert.equal(rows().length, 0, 'no slot taken without a picture');
+});
+await t('panorama: made once, stored in the own folder, then returned without a new slot', async () => {
+  const c = await customer(), pic = uuid();
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  const r = await pano(c.ticket, pic);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(db.files.has('viz/' + c.id + '/' + pic + '-pano.jpg'));
+  assert.deepEqual(rows().map((x) => [x.who, x.provider, x.ok]), [['user:' + c.id, 'gemini:pano', true]]);
+  const again = await pano(c.ticket, pic);
+  assert.equal(again.body.stored, true); assert.equal(pictureCalls().length, 1); assert.equal(rows().length, 1);
+});
+await t('panorama: shares the daily limit with pictures, live and test counted apart', async () => {
+  const c = await customer(), pic = uuid();
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  fill('user:' + c.id, 15);
+  const r = await pano(c.ticket, pic);
+  assert.equal(r.status, 429); assert.equal(rows().length, 15, 'the refused slot is removed'); assert.equal(pictureCalls().length, 0);
+  assert.equal((await pano(c.ticket, pic, true)).status, 200, 'the test copy counts apart');
+  db.tables.visualizations = []; for (let i = 0; i < 500; i++) fill('user:' + uuid(), 1);
+  db.files.delete('viz/' + c.id + '/' + pic + '-pano.jpg');
+  assert.equal((await pano(c.ticket, pic)).status, 429, 'the overall live limit holds');
+});
+await t('panorama: a failed engine call still counts; with no engine key it is switched off', async () => {
+  const c = await customer(), pic = uuid();
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  engine = 'down';
+  assert.equal((await pano(c.ticket, pic)).status, 502);
+  assert.deepEqual(rows().map((x) => x.ok), [false]);
+  reset({ GEMINI_API_KEY: '' });
+  const d = await customer();
+  assert.equal((await pano(d.ticket, uuid())).status, 503); assert.equal(calls.length, 0);
 });
 
 console.log('visualize-handler: ' + n + ' passed');
