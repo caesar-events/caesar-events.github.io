@@ -1,11 +1,14 @@
 // Back office for Caesar's staff: usage figures, AI costs, customer specs, and the catalog
-// (add, edit, hide or delete products, with a picture, name and measurements).
+// (add, edit, hide or delete products, with a picture, name, measurements and price; prices and pictures also from a file, import.ts).
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
 import { extrasOf } from "./extras.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
+import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
+import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
+import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -28,7 +31,8 @@ async function digest(text: string) {
 }
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const KINDS = ["chair", "table", "extra"];
-const COLS = "id,kind,name,short_name,description,width_m,depth_m,height_m,image_url,sprite_key,active,sort,updated_at";
+const COLS = "id,kind,name,short_name,description,width_m,depth_m,height_m,image_url,sprite_key,active,sort,updated_at,price_ils";
+const STORE_HOST = (() => { try { return new URL(Deno.env.get("SUPABASE_URL") || "").hostname; } catch { return ""; } })();
 
 // Rep follow-up (track.ts) is on once public.order_followups exists. Until then it is looked up again
 // at most once a minute, so the controls appear soon after the migration runs, with no redeploy.
@@ -52,6 +56,11 @@ function clean(f: Record<string, unknown>, creating: boolean): Record<string, un
     const v = Number(f[k]); if (!(v > 0 && v <= 20)) return "size"; set[k] = Math.round(v * 100) / 100;
   }
   if ("active" in f) set.active = f.active === true;
+  if ("price_ils" in f) {
+    // in shekels before VAT; empty is 0, which the app shows as "the rep gives the price"
+    const v = f.price_ils === null || f.price_ils === "" ? 0 : Number(f.price_ils);
+    if (!(v >= 0 && v <= PRICE_MAX)) return "price"; set.price_ils = Math.round(v * 100) / 100;
+  }
   if (creating) { const k = text(f.kind, 10); if (!KINDS.includes(k)) return "kind"; set.kind = k; }
   return set;
 }
@@ -63,6 +72,51 @@ async function savePicture(id: string, b64: unknown, mime: unknown) {
   const up = await db.storage.from("products").upload(path, Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { contentType: type });
   if (up.error) { console.error("picture failed", up.error.message); return null; }
   return db.storage.from("products").getPublicUrl(path).data.publicUrl;
+}
+
+// The database and storage calls behind "delete this customer" (forget.ts). Each returns null when done, else the error.
+const err = (r: { error: { message?: string } | null }) => (r.error ? String(r.error.message || "error") : null);
+const forgetDeps: ForgetDeps = {
+  ownerOf: async (id) => (await db.from("orders").select("user_id").eq("id", id).maybeSingle()).data?.user_id ?? null,
+  // ilike for any case; % _ \ are escaped so the email matches only itself, and the exact match is checked again here
+  ownersByEmail: async (email) => ((await db.from("profiles").select("id,email").ilike("email", email.replace(/[\\%_]/g, (c) => "\\" + c)).limit(3)).data || [])
+    .filter((p: { email: string }) => sameEmail(p.email, email)).map((p: { id: string }) => p.id),
+  profileOf: async (uid) => { const r = await db.from("profiles").select("email").eq("id", uid).maybeSingle(); return r.data ? { email: String(r.data.email || "") } : null; },
+  ordersOf: async (uid) => (await db.from("orders").select("id,visualization_url,created_at").eq("user_id", uid)).data || [],
+  folder: async (uid) => ((await db.storage.from("viz").list(uid, { limit: 1000 })).data || []).map((f: { name: string }) => f.name),
+  removeFiles: async (paths) => err(await db.storage.from("viz").remove(paths)),
+  deleteEvents: async (uid) => err(await db.from("events").delete().eq("user_id", uid)),
+  deleteOrders: async (uid) => err(await db.from("orders").delete().eq("user_id", uid)),
+  deleteCodes: async (email) => err(await db.from("email_codes").delete().eq("email", email)),
+  deleteUser: async (uid) => { const r = await db.auth.admin.deleteUser(uid); return r.error ? String(r.error.message || "error") : null; },
+};
+
+// Every file in the viz storage with its upload time: the top level (old pictures) and each customer's folder.
+// Capped so one call stays short; whatever is past the cap is handled on the next run.
+async function vizFiles(maxFolders = 3000): Promise<StoredFile[] | null> {
+  type Item = { name: string; id: string | null; created_at: string | null };
+  const list = async (prefix: string): Promise<Item[] | null> => {
+    const out: Item[] = [];
+    for (let offset = 0; offset < 20000; offset += 1000) {
+      const r = await db.storage.from("viz").list(prefix, { limit: 1000, offset, sortBy: { column: "name", order: "asc" } });
+      if (r.error) return null;
+      out.push(...(r.data as Item[]));
+      if ((r.data || []).length < 1000) break;
+    }
+    return out;
+  };
+  const top = await list("");
+  if (!top) return null;
+  const files: StoredFile[] = [];
+  let folders = 0;
+  for (const it of top) {
+    if (it.id && it.created_at) { files.push({ path: it.name, created_at: it.created_at }); continue; }
+    if (it.id || ++folders > maxFolders) continue;
+    const inner = await list(it.name);
+    if (!inner) return null;
+    for (const f of inner) if (f.id && f.created_at) files.push({ path: `${it.name}/${f.name}`, created_at: f.created_at });
+  }
+  return files;
 }
 
 Deno.serve(async (req: Request) => {
@@ -141,6 +195,60 @@ Deno.serve(async (req: Request) => {
       if (r.error) return json({ error: r.error.code === "23503" ? "not found" : "server" }, r.error.code === "23503" ? 404 : 500);
       return json({ ok: true, track: r.data?.[0] || {} });
     }
+    if (b.action === "customer_forget") {
+      // At most FORGET_PER_HOUR tries an hour from the whole back office, so a leaked code can't empty the list.
+      // The try is written down first and then counted, own row included, so requests sent together can't all pass.
+      const mine = await db.from("events").insert({ session: "-", name: "admin_forget", source, props: { pending: true } }).select("id").single();
+      if (mine.error || !mine.data) return json({ error: "server" }, 500);
+      const recent = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_forget").gte("at", hourAgo);
+      if (recent.error || (recent.count ?? 0) > FORGET_PER_HOUR) {
+        await db.from("events").delete().eq("id", mine.data.id);
+        return recent.error ? json({ error: "server" }, 500) : json({ error: "busy" }, 429);
+      }
+      const r = await forgetCustomer(forgetDeps, b.id, b.email);
+      await db.from("events").update({ props: r.ok ? { orders: r.orders, files: r.files } : { error: r.error, done: r.done } }).eq("id", mine.data.id);
+      if (!r.ok) {
+        if (r.error === "server") console.error("customer_forget stopped after", (r.done || []).join(","));
+        return json({ error: r.error, done: r.done }, r.error === "input" || r.error === "confirm" ? 400 : r.error === "not found" ? 404 : 500);
+      }
+      return json({ ok: true, orders: r.orders, files: r.files });
+    }
+    if (b.action === "pictures_sweep") {
+      // Without run: how many old pictures there are. With run: delete them.
+      // Each call is written down first and then counted, own row included: a count at most once a minute, a delete
+      // at most once an hour, so a leaked code can't make the function list or delete in a loop.
+      const run = b.run === true;
+      const mine = await db.from("events").insert({ session: "-", name: "admin_sweep", source, props: { run, pending: true } }).select("id").single();
+      if (mine.error || !mine.data) return json({ error: "server" }, 500);
+      const since = new Date(Date.now() - (run ? 3600 : 60) * 1000).toISOString();
+      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_sweep").gte("at", since);
+      if (run) q = q.eq("props->>run", "true");
+      const recent = await q;
+      if (recent.error || (recent.count ?? 0) > 1) {
+        await db.from("events").delete().eq("id", mine.data.id);
+        return recent.error ? json({ error: "server" }, 500) : json({ error: "busy" }, 429);
+      }
+      const files = await vizFiles();
+      const specs = files && await specsFor(files, async (by, ids) => {
+        const r = await db.from("orders").select("id,visualization_url,created_at").in(by, ids);
+        return r.error ? null : (r.data || []) as SpecRef[];
+      });
+      if (!files || !specs) return json({ error: "server" }, 500);
+      const { orphans, sent } = oldPictures(files, specs, Date.now());
+      if (!run) {
+        await db.from("events").update({ props: { run, orphans: orphans.length, sent: sent.length } }).eq("id", mine.data.id);
+        return json({ ok: true, orphans: orphans.length, sent: sent.length });
+      }
+      const all = orphans.concat(sent);
+      let removed = 0;
+      for (let i = 0; i < all.length; i += 100) {
+        const r = await db.storage.from("viz").remove(all.slice(i, i + 100));
+        if (r.error) break;
+        removed += Math.min(100, all.length - i);
+      }
+      await db.from("events").update({ props: { run, orphans: orphans.length, sent: sent.length, removed } }).eq("id", mine.data.id);
+      return removed === all.length ? json({ ok: true, removed }) : json({ error: "storage", removed }, 500);
+    }
     if (b.action === "products") {
       const r = await db.from("products").select(COLS).order("sort");
       return r.error ? json({ error: "server" }, 500) : json({ ok: true, products: r.data });
@@ -163,6 +271,24 @@ Deno.serve(async (req: Request) => {
       set.updated_at = new Date().toISOString();
       const r = await db.from("products").update(set).eq("id", id).select(COLS);
       return r.error || !r.data?.length ? json({ error: "not found" }, 404) : json({ ok: true, product: r.data[0] });
+    }
+    if (b.action === "products_template" || b.action === "products_import") {
+      const all = await db.from("products").select("id,name,price_ils,image_url").order("sort");
+      if (all.error) return json({ error: "server" }, 500);
+      const products = (all.data || []) as Product[];
+      if (b.action === "products_template") return json({ ok: true, csv: templateCsv(products) });
+      const plan = planImport(typeof b.csv === "string" ? b.csv : "", products, STORE_HOST);
+      if ("error" in plan) return json({ error: plan.error }, 400);
+      const report = { changes: plan.changes, problems: plan.problems, unchanged: plan.unchanged, rows: plan.rows };
+      // the dry run, or a file with a problem: nothing is written
+      if (b.dry_run !== false || plan.problems.length) return json({ ok: true, dry_run: true, ...report });
+      const at = new Date().toISOString(), done: string[] = [], failed: string[] = [];
+      for (const [id, set] of Object.entries(plan.updates)) {
+        const r = await db.from("products").update({ ...set, updated_at: at }).eq("id", id).select("id");
+        (r.error || !r.data?.length ? failed : done).push(id);
+      }
+      if (failed.length) console.error("products_import failed for", failed.join(","));
+      return json({ ok: !failed.length, dry_run: false, ...report, updated: done.length, failed });
     }
     if (b.action === "product_delete") {
       // only products that were added here can be deleted for good; the built-in ones are switched off instead

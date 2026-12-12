@@ -163,6 +163,9 @@
     "cup": 2,
     "napkin": 1
   },
+  "cutlery": "separate",
+  "cutlery_set_per_diner": 1,
+  "cutlery_note": "A question for Caesar: forks and knives as separate lines (\"separate\", today) or as one cutlery set (\"set\": one line of cutlery-set, cutlery_set_per_diner sets per diner, in place of every fork and knife line).",
   "tableware_none": {
     "cup": 2,
     "napkin": 1

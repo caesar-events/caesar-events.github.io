@@ -344,7 +344,6 @@ await t('customer name: optional, on top of the rep email and in the crm', async
   assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:') && !repEmail(spec,'').html.includes('שם: '));
 });
 
-console.log(`deliver: ${n} tests passed`);
 
 // every quantity in the emails reads the same way: a number and its word, never "× 4" next to "42 סטים"
 {
@@ -393,3 +392,41 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   assert.ok(ADMIN_PAGE.startsWith('https://')&&!ADMIN_PAGE.includes('?'));
   assert.ok(!c.includes('admin.html'));
 }
+
+await t('plain-text copy goes with both mails: the rep reads the call-back line first, the customer gets the grouped tableware', async()=>{
+  const s={...spec,note:'שורה ראשונה\nהציוד‮ שלי',customer:{...spec.customer,name:'דנה'},test:true,
+    lines:[...spec.lines,{id:'pl',name:'צלחת',q:33,group:'tableware',origin:'auto'},{id:'fk',name:'מזלג',q:33,group:'tableware',origin:'auto'}]};
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),s);
+  const rep=calls.find(c=>c.b.to[0]==='rep@example.com'), cust=calls.find(c=>c.b.to[0]==='cust@example.com');
+  for (const c of [rep,cust]) { assert.equal(typeof c.b.text,'string'); assert.ok(!/<[a-z]/i.test(c.b.text),'no HTML in the text copy'); assert.ok(!/\n{3,}/.test(c.b.text)); assert.ok(c.b.text.startsWith('בדיקה בלבד')); }
+  const r=rep.b.text;
+  assert.ok(r.includes('לחזור לדנה: 0501234567') && r.includes('וואטסאפ: https://wa.me/972501234567'));
+  assert.ok(r.indexOf('לחזור לדנה')<r.indexOf('הציוד'), 'the call-back line comes before the list');
+  assert.ok(r.includes('- מזנון: יחידה אחת (נוסף אוטומטית)') && r.includes('- צלחת: 33 יחידות (נוסף אוטומטית)'), 'the rep sees every piece');
+  assert.ok(r.includes(`${ADMIN_PAGE}#K-111111`) && r.includes('spec-K-111111.json'));
+  assert.ok(r.includes(CUSTOMER_WORDS+'\n> שורה ראשונה\n> הציוד שלי'), 'the customer words are quoted line by line, direction marks dropped');
+  assert.ok(!r.includes('‮'));
+  assert.ok(r.includes('ההדמיה שהלקוח ראה מצורפת כקובץ'));
+  const c=cust.b.text;
+  assert.ok(c.includes('- כלי אוכל לאורחים: 33 סטים (הוספנו)') && !c.includes('- צלחת'), 'tableware is one line for the customer, as on the spec screen');
+  assert.ok(!c.includes('נוסף אוטומטית') && !c.includes('להתקשר') && !c.includes(ADMIN_PAGE), 'no rep words in the customer copy');
+  assert.ok(c.includes('מספר בקשה: K-111111'));
+  assert.ok(rep.b.html.includes('spec-K-111111.json'), 'the HTML names the real attachment too');
+});
+
+await t('plain text: the signed link stands in when the picture file is not readable, and nothing is said without a picture', async()=>{
+  const d:any=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok); d.vizFile=async()=>null;
+  await deliver(d,spec);
+  for (const x of calls) assert.ok(x.b.text.includes('https://x/viz.jpg'));
+  reset();
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,viz:''});
+  for (const x of calls) assert.ok(!x.b.text.includes('ההדמיה'));
+});
+
+await t('plain text: a style typed with a line break stays on its one line', async()=>{
+  reset();
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,style:'כפרי\nמזויף: שורה'});
+  for (const x of calls) { assert.ok(x.b.text.includes('סגנון: כפרי מזויף: שורה')); assert.ok(!/\nמזויף/.test(x.b.text)); }
+});
+
+console.log(`deliver: ${n} tests passed`);

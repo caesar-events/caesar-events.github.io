@@ -758,8 +758,10 @@
   }
  },
  "seder night": {
-  "path": "kind when place food style ai ai wish",
-  "said": [],
+  "path": "kind =when place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע של פסח בערב."
+  ],
   "event": {
    "v": 1,
    "kind": "holiday",

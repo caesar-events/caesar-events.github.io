@@ -183,7 +183,17 @@
       const ware = ev.food === 'none' && R.tableware_none ? R.tableware_none
         : ev.food === 'light' && R.tableware_light ? R.tableware_light : R.tableware;
       tablewareSet = ware === R.tableware_none ? 'none' : ware === R.tableware_light ? 'light' : 'full';
+      // forks and knives: separate lines (today), or one cutlery-set line in their place when rules.cutlery is "set" (a question for Caesar)
+      const asSet = R.cutlery === 'set' && CAT['cutlery-set'];
+      let setDone = false;
       for (const [w, n] of Object.entries(ware)) {
+        if (asSet && (w === 'fork' || w === 'knife')) {
+          if (setDone) continue;
+          setDone = true;
+          const k = Math.max(1, Math.round(Number(R.cutlery_set_per_diner) || 1));
+          add('cutlery-set', diners * k, `${k} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.cutlery-set', { optional: !autoWare });
+          continue;
+        }
         const id = kids && KR.tableware_swap[w] || w;
         add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: !autoWare });
       }
