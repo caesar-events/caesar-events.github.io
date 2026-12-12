@@ -5,14 +5,14 @@ const KINDS=[
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|army|enlist/i},
  {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|יומולדת|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day/i},
- {id:'family',n:'אירוח משפחתי',r:/משפח|אירוח|ארוחת|בחצר|family|dinner/i},
+ {id:'family',n:'אירוח משפחתי',r:/יום[\s-]+ה?נישואי|anniversary|משפח|אירוח|ארוחת|בחצר|family|dinner/i},
  {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|עלי[י]?ה לתורה|mitz?vah?/i},
  {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|mimouna/i},
  {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים|רוקות|bachelor/i},
  {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
- {id:'wedding',n:'חתונה קטנה',r:/חתונ|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement/i},
+ {id:'wedding',n:'חתונה קטנה',r:/^(?![^]*(?:יום[\s-]+ה?נישואי|anniversary))[^]*?(?:חתונ|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement)/i},
  {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת(?!י)|עובדים|(?:^|[^א-ת])[הלב]?כנס(?:ים)?(?:$|[^א-ת])|השקת|השקה|צוות|company|corporate|office|team|product launch/i},
- {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence/i},
+ {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|(?:^|[^א-ת])[בלה]{0,2}סוכה(?:$|[^א-ת])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence/i},
 ];
 const KIND_IDS=KINDS.map(k=>k.id);
 // Which holiday, when the event is a holiday: the season it falls in fills in the season when the customer did not say it.
