@@ -205,7 +205,7 @@ t('a + or ✓ tap marks the changed row with .just for one animation, and every 
 });
 t('a product picture in the list gets .ld once it loads or fails, from one listener set before the first draw', () => {
   const i = html.indexOf("document.addEventListener('load',ld,true)"), r = html.indexOf('render();');
-  assert.ok(i > 0 && i < html.indexOf('const VAT=') && has(html, "document.addEventListener('error',ld,true)"));
+  assert.ok(i > 0 && i < html.indexOf('function render(){') && has(html, "document.addEventListener('error',ld,true)"));
   const src = html.slice(html.lastIndexOf('if(typeof document', i), html.indexOf('}', html.indexOf("'error',ld,true)")) + 1);
   const h = {}; new Function('document', src)({ addEventListener: (k, fn) => { h[k] = fn; } });
   const img = (inList) => { const c = new Set(); return { tagName: 'IMG', closest: () => inList ? {} : null, classList: { add: x => c.add(x) }, c }; };
