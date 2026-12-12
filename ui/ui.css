@@ -545,3 +545,8 @@ div.itm:active{opacity:1;transform:none}
 .list .itm img,.list .itm .gl,.row img,.row .gl{background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line)}
 /* the "typing" dots in the chat are a small bubble the size of the three dots, not a bar across the whole chat */
 .cb.dots{width:fit-content}
+
+/* sign-up fields that hold Latin text (UI design, round 27): an email or phone typed into a right-to-left field jumps
+   around as it is typed ("noam." shows as ".noam"). They read left to right, kept aligned with the Hebrew labels. */
+#em,#ph,#code{direction:ltr;text-align:right}
+#em::placeholder,#ph::placeholder,#code::placeholder{direction:ltr}
