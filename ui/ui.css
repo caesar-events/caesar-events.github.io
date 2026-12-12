@@ -515,3 +515,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* the sent screen: the first next step carries the class "done", which also matched the screen's own centring rule, so its text sat in the middle away from its dot; the sent spec's rows read from the right as they do on the spec screen */
 .next li.done{text-align:start}
 .done .rows{text-align:start}
+/* design round 20 (accessibility): the privacy link on the opening screen has a full 44px tap height; a link inside a sentence (sign-up note, privacy note) gets a taller tap area through vertical padding, which an inline box adds without moving the lines */
+.lnk.inl{padding-block:12px}
+.hero .fine .lnk.inl{display:flex;align-items:center;min-height:var(--h-touch);margin-top:0;padding-block:0}

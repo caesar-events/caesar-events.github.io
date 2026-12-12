@@ -162,6 +162,10 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 /* design round 19: on a phone the spec card's text and lines run the full card width when there is no picture (they took only as much as the longest line), and the filter's label has room before its list */
 @media(max-width:720px){.og{align-items:stretch}}
 .flt select{margin-inline-start:8px}
+/* design round 20 (accessibility): every control has a 44px tap height on a phone too: the spec status list, the "replace picture" link and the "shown to customers" tick */
+.ord header select{min-height:var(--h-touch)}
+.fl{display:inline-flex;align-items:center;min-height:var(--h-touch);margin-top:0}
+.tg{min-height:var(--h-touch)}
 /* design round 14: always light (a phone's forced dark mode leaves this page alone), and large text on a small phone */
 :root{color-scheme:only light}
 @media screen{
