@@ -176,4 +176,9 @@ t('the list screen puts fans, heaters and bins with the add-ons, and the "עוד
   assert.ok(has(cut('function specCount(){', '\nfunction downloadSpec'), 'for(const id of ENG_X)if(engQ(id)>0)shown.add(id);'));
 });
 
+t('the drinks bar card does not say "one serving station" next to a count of 3 (UX round 26)', () => {
+  const d = line(/Object\.defineProperties\(P\.bar,.*?\n/);
+  assert.ok(!has(d, 'עמדת הגשה אחת') && has(d, 'עמדת הגשה'), d);
+});
+
 console.log(n + ' tests passed');

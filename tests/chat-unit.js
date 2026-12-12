@@ -104,6 +104,18 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   await f5.ctx.answer('יום הולדת 40, בקיץ בערב בחוץ, בופה, כולם יושבים');await idle(f5);
   assert.ok(Object.values(f5.ctx.CH.auto||{}).includes('הבנתי שכולם יושבים סביב שולחנות.'),'"כולם יושבים" keeps its line');}
  ok('"most guests sit" up front is confirmed in their words');
+ // 4c. UX round 26: "רובם יעמדו" at a team evening is confirmed as most guests standing, not called a reception; "קבלת פנים" keeps its line
+ {const f6=run('?live=1&chat=script',b=>null);f6.ctx.S.guests=60;f6.ctx.openChat();await idle(f6);
+  await f6.ctx.answer('ערב גיבוש לצוות, בחוץ בינואר בערב, רובם יעמדו עם בר משקאות');await idle(f6);
+  const nx=()=>f6.ctx.CH.qs[f6.ctx.CH.a.length];for(let i=0;i<8&&nx()&&nx()[2]!=='style';i++){await f6.ctx.answer(nx()[1][nx()[1].length-1]);await idle(f6)}
+  const auto=Object.values(f6.ctx.CH.auto||{});
+  assert.ok(auto.includes(vm.runInContext('MOST_STOOD',f6.ctx)),'the chat confirms most guests stand: '+auto.join(' | '));
+  assert.ok(!auto.some(t=>/קבלת פנים/.test(t)),'not called a reception');
+  const f7=run('?live=1&chat=script',b=>null);f7.ctx.S.guests=60;f7.ctx.openChat();await idle(f7);
+  await f7.ctx.answer('קבלת פנים לחברה, בחוץ בינואר בערב');await idle(f7);
+  for(let i=0;i<8&&f7.ctx.CH.qs[f7.ctx.CH.a.length]&&f7.ctx.CH.qs[f7.ctx.CH.a.length][2]!=='style';i++){const q=f7.ctx.CH.qs[f7.ctx.CH.a.length];await f7.ctx.answer(q[1][q[1].length-1]);await idle(f7)}
+  assert.ok(Object.values(f7.ctx.CH.auto||{}).some(t=>/קבלת פנים/.test(t)),'"קבלת פנים" keeps its line: '+Object.values(f7.ctx.CH.auto||{}).join(' | '));}
+ ok('"most guests stand" up front is confirmed in their words');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
