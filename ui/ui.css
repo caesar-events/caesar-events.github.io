@@ -329,6 +329,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .chipb.stc .stp{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:clamp(64px,11vh,92px);padding:4px 6px 0;border-radius:var(--r-sm);background:var(--c-page);overflow:hidden}
 .styc.pics{grid-template-columns:repeat(2,minmax(0,1fr))}
 .styc .chipb.stc{min-width:0}
+/* design round 17: "תבחרו בשבילנו" under the style cards is a quiet chip centred under the 2x2 grid, not a fifth card */
+.styc.pickfor{justify-content:center;margin-top:0}
 .chipb.stc .stp img{height:100%;width:0;min-width:0;object-fit:contain;background:none;border-radius:0}
 .chipb.stc .stp .sc{flex:2 1 0;height:92%}
 .chipb.stc .stp .st{flex:3 1 0}
