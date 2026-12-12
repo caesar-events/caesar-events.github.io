@@ -94,7 +94,7 @@ function wishedOf(t){t=String(t||'').split(/[.,;!?\n]|\s(?=ו?(?:גם|אבל)\s)
 function clothWish(t){t=String(t||'').split(/[.,;!?\n]|\s(?=ו?(?:גם|אבל)\s)/).filter(p=>!/(?:^|\s)(?:לא|בלי|ללא|אין|no|without|don'?t)\s/i.test(p)).join(' . '); // "מפות בצבע תכלת": the tablecloths go in the spec; a colour the builder has is set, any other goes to the representative
   const pl=/(?:^|[^א-ת])[הבולמשכ]?מפות(?:$|[^א-ת])|tablecloths?/i.test(t),sg=/(?:^|[^א-ת])[הבולמשכ]?מפה(?:$|[^א-ת])/.test(t)&&!/מפה\s+של\s+(?!ה?שולחן)/.test(t);if(!pl&&!sg)return null; // "מפה" is also a map: alone it needs a table, cloth or colour next to it
   const c=[['white',/לבנ|white/i],['sand',/(?:^|[^א-ת])חול(?:$|[^א-ת])|בז'?|שמנת|sand|beige|cream/i],['sage',/ירוק|ירוקות|מרווה|sage|green/i],['blue',/(?:^|[^א-ת])כחול|navy|(?:^|[^a-z])blue/i],['pink',/ורוד|pink|blush/i],['black',/שחור|black/i]].filter(([,r])=>r.test(t)).map(([k])=>k);
-  const other=/תכלת|טורקיז|זהב|זהוב|כסף|כסוף|אדום|אדומות|בורדו|צהוב|סגול|לילך|אפור|כתום|חום|חומות|שקוף|צבעונ|light blue|gold|silver|red|yellow|purple|lilac|grey|gray|orange|brown|colou?r/i.test(t);
+  const other=/תכלת|טורקיז|זהב|זהוב|אדום|אדומות|בורדו|צהוב|סגול|לילך|אפור|כתום|חום|חומות|שקוף|צבעונ|light blue|gold|silver|red|yellow|purple|lilac|grey|gray|orange|brown|colou?r/i.test(t)||/כסו?[פף]/.test(t)&&!/(?:עול\S*|כמה|יותר|פחות)\s+כסף/.test(t)&&(pl||/שולחן|שולחנות|בצבע/.test(t)); // "כסף" is also money: a colour only next to tablecloths or a table
   if(!pl&&!c.length&&!other&&!/שולחן|שולחנות|(?:^|[^א-ת])בד(?:$|[^א-ת])|table/i.test(t))return null; // "המפה של האולם", "שלחתי מפה": a map
   return {color:c.length===1&&!other?c[0]:'',other:other||c.length>1}}
 function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one

@@ -17,14 +17,15 @@ const guestsIn=t=>{t=String(t); // a guest count, not "a table for twelve": a wo
   if((x=t.match(new RegExp('(\\d{1,4})\\s*(?:-|–|עד|to)\\s*(\\d{1,4})\\s*(?:'+GW+')','i')))&&+x[2]>+x[1]&&!PIECE.test(wordBefore(t,x.index)))return +x[2]; // "40-50 איש": the higher number, the representative checks
   if((x=t.match(CHANGETO)))return numOf(x[1]||x[2]); // "תוריד ל-20 אורחים", "תעדכן את מספר האורחים ל-50"
   const a=t.match(ARRIVE);if(a)return numOf(a[1]);const m=t.match(/([\dא-תa-z ]{1,30}?)\s*\+?\s*(?:אורחים|מוזמנים|guests)/i);if(m){const ds=m[1].match(/\d{1,4}/g);return ds?+ds[ds.length-1]:numOf(m[1])} // "יום הולדת 40 עם 70 אורחים": the number next to the word
-  for(const x of t.matchAll(/(\d{2,4})\+?\s*(?:איש|אנשים|ילדים|ילדות|חברים|חברות|משתתפים|עובדים|מבוגרים|people|ppl|adults|kids|children|friends)/gi)){const pre=t.slice(0,x.index); // "ל-60 ילדים" is a count; "שולחן ל-12 איש" and "40-60 איש" are not
+  for(const x of t.matchAll(/(\d{2,4}|\d(?=\s*(?:איש|אנשים|people|ppl)))\+?\s*(?:איש|אנשים|ילדים|ילדות|חברים|חברות|משתתפים|עובדים|מבוגרים|people|ppl|adults|kids|children|friends)/gi)){const pre=t.slice(0,x.index); // "ל-60 ילדים" is a count; "שולחן ל-12 איש" and "40-60 איש" are not
    if(/\d\s*-?\s*$/.test(pre)||PIECE.test((pre.replace(/\s*(?:ל|for)?\s*-?\s*$/i,'').match(/(\S+)$/)||['',''])[1])||(/[ל\-]$/.test(pre)&&!/(?:^|[^א-ת])[לכ]-?$/.test(pre)))continue;return +x[1]}
   for(const x of t.matchAll(/((?:[א-תa-z]+\s+){0,3}[א-תa-z]+)\s+(?:איש|אנשים|people|friends)(?![א-תa-z])/gi)){const w=x[1].split(/\s+/),i=w.findIndex(v=>numOf(v)>0);if(i<0||(i>0&&PIECE.test(w[i-1]))||(i>1&&!/^מי?צו/.test(w[i-1])&&PIECE.test(w[i-2]))||(i===0&&PIECE.test((t.slice(0,x.index).match(/(\S+)\s*$/)||['',''])[1])))continue;return numOf(w.slice(i).join(' '))} // "לשלושים איש", "for fifty people"
   return 0}; // "60 ילדים" is a count; "10 משפחות" is not a number of guests, so it is left to the counter
 const changedGuests=()=>changedTo(guestsIn,true);
 const wishGuests=a=>{const m=a&&a!==NOSKIP?String(a).match(ARRIVE)||String(a).match(CHANGETO):null;return m?guestsIn(a):0}; // "יגיעו 60 בסוף" at the last question; "פופים ל-20 ילדים" there is a request, not the count
 // a count typed in one of the fixed answers takes over at once, and the chat says what it understood
-function guestsNow(v,i){const n=guestsIn(v);if(!n||n===S.guests||n<MING)return;const say=n>MAXG?`הבנתי שיגיעו בערך ${n} אורחים. נבנה רשימה ל-${MAXG}, ונציג של קיסר ישלים את השאר.`:`הבנתי שיגיעו ${n} אורחים, ועדכנתי את המספר.`;
+function guestsNow(v,i){const n=guestsIn(v);if(n>0&&n<MING){CH.few=n;if(S.guests!==MING){S.guests=MING;S.big=0;stash()}CH.reply[i]=[CH.reply[i],`הבנתי שיגיעו ${n} אורחים. הרשימה מתחילה מ-${MING} אורחים, ונציג של קיסר יתאים אותה.`].filter(Boolean).join(' ');return} // "יום הולדת ל-6 איש": the list starts at the minimum and the representative hears the real count
+  if(!n||n===S.guests)return;const say=n>MAXG?`הבנתי שיגיעו בערך ${n} אורחים. נבנה רשימה ל-${MAXG}, ונציג של קיסר ישלים את השאר.`:`הבנתי שיגיעו ${n} אורחים, ועדכנתי את המספר.`;
   if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}stash();CH.reply[i]=[CH.reply[i],say].filter(Boolean).join(' ');
   if(S.scr==='guests'&&typeof $==='function'&&$('gnum')){$('gnum').textContent=S.guests;if($('g'))$('g').value=S.guests;if($('gsub')&&typeof gsubText==='function')$('gsub').textContent=gsubText()}} // the guests page behind the chat shows the new count too
 // a correction of the place or the time in a later answer ("בעצם זה בפנים") is said back, so the customer sees it was taken
@@ -88,7 +89,7 @@ function resumeChat(){
   setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button');if(f&&typeof f.focus==='function'){CH.kb='btn';f.focus({preventScroll:true})}},90); // after the dialog takes focus: on the first answer of the current question
   return true;
 }
-function openChat(){if(resumeChat())return;CH.fin=false;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+function openChat(){if(resumeChat())return;CH.fin=false;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.few=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -214,11 +215,11 @@ function wishReplies(){
   const x=S.pick.x||{},sp=(()=>{try{return typeof specNow==='function'&&window.CaesarSpec?specNow():null}catch(e){return null}})(),line=re=>!!sp&&sp.lines.some(l=>re.test(l.id)&&(l.q||l.qty||1)>0);
   const CHECK=[[/אבירים|knight/i,()=>S.pick.table==='tb-knight'],[/עגול|round table/i,()=>S.pick.table==='tb-round'],[/אלון|\boak\b/i,()=>S.pick.table==='tb-oak'],[/שולחן (?:אחד )?ארוך|שולחנות מחוברים|long table/i,()=>S.layout==='long'],
    [/שולחנות? בר|שולחנות? גבוה|כיסאות בר|כסאות בר|סטנדים|bar tables?|high tables?|bar stools?/i,()=>!!x.hibar||S.layout==='bar'],[{test:s=>/בר משקאות|(?:^|\s)בר(?:\s|$)(?!מצו)|drinks? bar|\bbar\b(?! (?:tables?|stools?|mitz))/i.test(s.replace(/(?:שולחנו?ת?|כיסאות|כסאות)\s+בר|בר גבוה/g,' '))},()=>!!x.bar||line(/^bar(?!stool)/)],[/פינת (?:ישיבה|טרקלין)|לאונג|ספה|ספות|lounge|sofas?|couch/i,()=>!!x.sofa],[/כורס|armchair/i,()=>!!x.arm],[/פוף|פופים|pouf/i,()=>!!x.pouf],[/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,()=>!!x.bed],[/שולחנו?ת? קפה|coffee tables?/i,()=>!!x.coffee],[/דלפק|\bcounter\b/i,()=>!!x.counter],
-   [/שמשי|צל(?:\s|$)|umbrella|shade/i,()=>!!x.umb||line(/^umb/)],[{test:s=>!!clothWish(s)},()=>!!S.add.cloth],[/מאוורר|\bfans?\b/i,()=>line(/^fan/)],[/חימום|מחמם|תנור|heater|heating/i,()=>line(/^heater/)],[/פח(?:ים)?(?:\s|$)|\bbins?\b|trash/i,()=>line(/^bin/)],[/מזנון|buffet/i,()=>!!sp&&sp.lines.some(l=>l.group==='buffet')]];
+   [/שמשי|צל(?:\s|$)|umbrella|shade/i,()=>sp?line(/^umb/):!!x.umb],[{test:s=>!!clothWish(s)},()=>!!S.add.cloth],[/מאוורר|\bfans?\b/i,()=>line(/^fan/)],[/חימום|מחמם|תנור|heater|heating/i,()=>line(/^heater/)],[/פח(?:ים)?(?:\s|$)|\bbins?\b|trash/i,()=>line(/^bin/)],[/מזנון|buffet/i,()=>!!sp&&sp.lines.some(l=>l.group==='buffet')]];
   const ev=S.event||{},said=(fn,k)=>{const v=fn(unsaid(p0));return !!v&&v===ev[k]};let p0='',chg=false;
-  const REP=': העברתי לנציג, והוא יחזור אליכם על זה.',r=wishParts(S.note).map(p=>{p0=p;
+  const REP=': העברתי לנציג, והוא יחזור אליכם על זה.',r=wishParts(S.note.replace(/(?:^|[.]\s*)מספר האורחים שנכתב בשיחה: \d+/,'')).map(p=>{p0=p;
    const ak=askOf(p);p=p.replace(/^שאלה מהשיחה:\s*/,'');if(ak)return {t:`${p}: ${ak[2]}`};
-   {const gn=wishGuests(p);if(gn>MAXG&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};if(gn>=MING&&gn===S.guests)return {t:`${p}: עדכנתי ל-${gn} אורחים.`}} // "יגיעו 60 בסוף" at the last question
+   {const gn=wishGuests(p);if(gn>MAXG&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};if(gn>=MING&&gn===S.guests)return {t:`${p}: עדכנתי ל-${gn} אורחים.`};if(gn>0&&gn<MING)return {t:`${p}: הרשימה מתחילה מ-${MING} אורחים, והנציג יתאים אותה ל-${gn}.`}} // "יגיעו 60 בסוף" at the last question
    if(CHANGE.test(p))chg=true; // "בעצם בחורף ובפנים": the part after a correction is the same correction
    if(chg||/^ו?לא\s/.test(p)){const n=/אורח|איש|אנשים|מוזמנ|guest|people|יגיעו|יהיו/i.test(p)?numOf(p):0;
     if(n&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};
@@ -233,7 +234,7 @@ function wishReplies(){
   return out.map(x=>!x.rep?x.t:isQ(x.p)?`העברתי לנציג את השאלה: ${x.p.replace(/^ו?שאלה\s*:\s*/,'')} הוא יחזור אליכם על זה.`:x.p+REP)} // a question reads as one, with no "?:"
 function finishChat(d){
   const Q='שאלה מהשיחה: ',wq=S.note&&!S.note.startsWith(Q)&&wishParts(S.note).length===1&&(askOf(S.note)||/[?？]\s*$/.test(S.note)); // a wish that is only a question is marked as one too
-  S.note=[wq?Q+S.note:S.note,...(CH.side||[]).map(s=>Q+s)].map(s=>String(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).reduce((a,s)=>a?a+(/[.?!？]$/.test(a)?' ':'. ')+s:s,'').slice(0,300); // a price or delivery question asked during the chat reaches the representative with the order
+  S.note=[wq?Q+S.note:S.note,...(CH.side||[]).map(s=>Q+s),CH.few?`מספר האורחים שנכתב בשיחה: ${CH.few}`:''].map(s=>String(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).reduce((a,s)=>a?a+(/[.?!？]$/.test(a)?' ':'. ')+s:s,'').slice(0,300); // a price or delivery question asked during the chat reaches the representative with the order
   const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true;
   const wl=wishedOf(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . ')).filter(e=>EXTRAS.includes(e));for(const e of wl)if(e!=='bar')x[e]=true; // "פופים לילדים": what the customer asked for in words is in the pick, also when the rules or the AI left it out // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';if(S.layout==='long'&&P[d.table].q==='round')S.layout=''; // round tables can't be joined end to end: regular rows
@@ -243,10 +244,10 @@ function finishChat(d){
   {const cw=clothWish(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . '));if(cw){S.add.cloth=true;if(cw.color)S.col.cloth=cw.color}} // "מפות בצבע תכלת" in the customer's words: the tablecloths are in the pick, the colour too when the builder has it
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||(choseStyle()?'':ansOf('style'))||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
-  const g=changedGuests()||wishGuests(ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0} // "בעצם יגיעו מאה ועשרים איש"
+  const g=changedGuests()||wishGuests(ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0}else if(g>0){S.guests=MING;S.big=0;if(CH.few!==g){CH.few=g;S.note=[S.note,`מספר האורחים שנכתב בשיחה: ${g}`].filter(Boolean).join('. ').slice(0,300)}} // "בעצם יגיעו מאה ועשרים איש"
   S.event=eventProfile(CH.read);const dt=dateIn(CH.a.join(' . '));if(dt){S.date=dt;S.dateChat=true} // a date typed in the chat fills the order form's date
   stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length,date:!!dt});
-  CH.busy=false;CH.fin=true;if(S.note&&chatOpen()){CH.done=wishReplies();drawChat();return} // the customer wrote a request: say what happened to each part, then they go on
+  CH.busy=false;CH.fin=true;if(S.note&&chatOpen()){const d=wishReplies();if(d&&d.length){CH.done=d;drawChat();return}} // the customer wrote a request: say what happened to each part, then they go on
   chatGoOn();
 }
 function chatGoOn(){CH.done=null;const was=chatOpen();closeSheet();if(was&&S.scr==='guests')analyze();else keep()} // straight on to the event picture
