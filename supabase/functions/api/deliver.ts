@@ -287,6 +287,13 @@ ${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p
   return { subject, html };
 }
 
+// The delivery log keeps a status code and a short reason only (privacy item 5): the mail service's full error text
+// can repeat the customer's address or the mail itself. Resend's error name ("validation_error") is enough to act on.
+export function shortReason(body: string): string {
+  try { const n = String((JSON.parse(body) as Record<string, unknown>)?.name ?? ""); return /^[a-z_]{1,40}$/.test(n) ? n : ""; } catch { return ""; }
+}
+export const errName = (e: unknown) => { const n = e instanceof Error ? e.name : ""; return /^[A-Za-z]{1,30}$/.test(n) ? n : "error"; };
+
 // One mail through Resend, with one more try when the service is busy or briefly down.
 async function sendMail(d: Deps, msg: Record<string, unknown>): Promise<{ ok: boolean; detail: string }> {
   const key = d.env("RESEND_API_KEY") || "";
@@ -301,10 +308,10 @@ async function sendMail(d: Deps, msg: Record<string, unknown>): Promise<{ ok: bo
       });
       const body = await r.text();
       if (r.ok) { let id = ""; try { id = String(JSON.parse(body).id || ""); } catch { /* keep empty */ } return { ok: true, detail: "sent " + id }; }
-      const detail = `refused ${r.status}: ${body.slice(0, 160)}`;
+      const why = shortReason(body), detail = `refused ${r.status}` + (why ? " " + why : "");
       if (attempt === 2 || !(r.status === 429 || r.status >= 500)) return { ok: false, detail };
     } catch (e) {
-      if (attempt === 2) return { ok: false, detail: "failed: " + String(e).slice(0, 160) };
+      if (attempt === 2) return { ok: false, detail: "failed: " + errName(e) };
     }
     await (d.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))))(1500);
   }
@@ -324,7 +331,7 @@ async function toCrm(d: Deps, s: Spec, now = Date.now()): Promise<{ ok: boolean;
     for (let i = 0; i < 2 && !r?.ok; i++) { // one more try when their server is busy or down for a moment; a 4xx is final
       if (i) { if (r && r.status < 500 && r.status !== 429) break; await (d.sleep || ((ms) => new Promise((res) => setTimeout(res, ms))))(1500); }
       try { r = await d.fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(8000) }); err = ""; }
-      catch (e) { r = null; err = String(e).slice(0, 160); }
+      catch (e) { r = null; err = errName(e); }
     }
     if (!r) return { ok: false, detail: "failed: " + err };
     if (!r.ok) return { ok: false, detail: `refused ${r.status}` };
@@ -332,7 +339,7 @@ async function toCrm(d: Deps, s: Spec, now = Date.now()): Promise<{ ok: boolean;
     const ref = String(j?.id ?? j?.ref ?? "sent").slice(0, 80) || "sent";
     await d.setCrmRef(s.orderId, ref);
     return { ok: true, detail: "crm ref " + ref };
-  } catch (e) { return { ok: false, detail: "failed: " + String(e).slice(0, 160) }; }
+  } catch (e) { return { ok: false, detail: "failed: " + errName(e) }; }
 }
 
 // Sends the spec on every channel asked for (all three by default) and logs each result. Never throws.
