@@ -1,0 +1,28 @@
+// Privacy item 3: on a shared phone the spec screen shows whose details the spec goes with, and "לא אתם?" forgets them.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+const pick = (re) => { const m = html.match(re); assert.ok(m, "found " + re); return m[0]; };
+const code = [pick(/function dropTicket\(\)\{[^\n]*\}/), pick(/function notMe\(\)\{[^\n]*\}/)].join("\n");
+const store = { ks_me: '{"u":"a@b.co","p":"050","t":"T"}' }, calls = [];
+const env = {
+  TICKET: "T", S: { user: "a@b.co", phone: "050", name: "דנה", back: "" },
+  localStorage: { removeItem: (k) => delete store[k] },
+  stash: () => calls.push("stash"), go: (s) => calls.push("go:" + s),
+};
+new Function("env", `with(env){${code}\nnotMe();}`)(env);
+assert.equal(env.TICKET, "");
+assert.equal(env.S.user, null);
+assert.equal(env.S.phone, "");
+assert.equal(env.S.name, "");
+assert.equal(store.ks_me, undefined, "the remembered sign-up is gone from this phone");
+assert.equal(env.S.back, "checkout", "after the new sign-up the customer is back on the spec screen");
+assert.deepEqual(calls, ["stash", "go:join"]);
+// the line on the spec screen: only for a signed-up customer, escaped, and the address and phone read left to right
+const line = pick(/\$\{signedUp\(\)&&S\.user\?`<p class="cap who">[^\n]*/);
+assert.match(line, /<bdi dir="ltr">\$\{esc\(S\.phone\|\|''\)\}<\/bdi>/);
+assert.match(line, /<bdi dir="ltr">\$\{esc\(S\.user\)\}<\/bdi>/);
+assert.match(line, /onclick="notMe\(\)">לא אתם\?<\/button>/);
+assert.ok(html.indexOf('class="cap who"') < html.indexOf('id="swipe"'), "shown above the send bar");
+console.log("not-me: the spec screen shows whose details go with the spec, and \"לא אתם?\" forgets them");

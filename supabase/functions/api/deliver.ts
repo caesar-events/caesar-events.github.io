@@ -266,8 +266,8 @@ ${s.assumptions && s.assumptions.length ? `<h2 style="font-size:17px;margin:0 0 
 ${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד. התמונה מצורפת גם כקובץ.</p>` : ""}
 ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
 <p style="margin:0 0 12px"><a href="${ADMIN_PAGE}#${esc(s.no)}">לסמן בעמוד הניהול שנשלחה הצעת מחיר</a></p>
-<p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`, `לחזור ל${s.customer.name || "לקוח"}: ${s.customer.phone} · ${[kindText(s), `${s.guests} אורחים`, dayText(s.date)].filter(Boolean).join(" · ")}`);
-  return { subject, html };
+<p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec-${esc(s.no)}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`, `לחזור ל${s.customer.name || "לקוח"}: ${s.customer.phone} · ${[kindText(s), `${s.guests} אורחים`, dayText(s.date)].filter(Boolean).join(" · ")}`);
+  return { subject, html, text: repText(s, picture, now) };
 }
 
 export function customerEmail(s: Spec, picture: string) {
@@ -284,7 +284,70 @@ ${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>
 <p style="margin:0 0 18px">נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${esc(s.customer.phone)}.</p>
 <p style="margin:0;color:#6B6863;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.</p>`, `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר. מספר בקשה ${s.no}.`);
-  return { subject, html };
+  return { subject, html, text: customerText(s, picture) };
+}
+
+// Plain-text copies of both mails, sent next to the HTML (Resend's "text"). Mail apps that show no HTML, watches and
+// spam filters read this one, and a new sending domain is trusted sooner with both. Built from the spec, not from the
+// HTML, so it reads as a short letter. The customer's own words are quoted line by line ("> "), so nothing they typed
+// can look like a heading of the mail.
+const BIDI = /[\u202A-\u202E\u2066-\u2069\u200E\u200F]/g; // direction marks a customer could type to flip a line
+const plain = (v: unknown) => String(v ?? "").replace(BIDI, "").replace(/\r/g, "");
+const oneLine = (v: unknown) => plain(v).replace(/\s*\n\s*/g, " ").trim();
+const quoted = (v: unknown) => plain(v).trim().split("\n").map((l) => "> " + l.trim()).join("\n");
+const GAP = "\u2063"; // a blank line between parts; empty parts are dropped, so a missing name never leaves a hole
+const lines = (...parts: (string | false | null | undefined | 0)[]) =>
+  parts.filter((x): x is string => typeof x === "string" && x !== "").join("\n").replace(/\u2063/g, "").replace(/\n{3,}/g, "\n\n").trim();
+function itemText(list: Line[], forRep: boolean, sample = false) {
+  return list.map((l) => {
+    const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : "הוספנו") : "", l.optional ? (forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם") : ""].filter(Boolean);
+    const why = l.reason ? (forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))) : "";
+    return lines(`- ${oneLine(nameText(l))}: ${qtyText(l)}${tags.length ? ` (${tags.join(", ")})` : ""}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE}`);
+  }).join("\n");
+}
+// the picture in words: attached (cid), a link when the file could not be read, or nothing
+const pictureText = (picture: string, cid: string, link: string) => !picture ? "" : picture.startsWith("cid:") ? cid : link + " " + picture;
+
+export function repText(s: Spec, picture: string, now = Date.now()) {
+  const days = daysUntil(s.date, now), until = untilText(days), wa = waLink(s.customer.phone), auto = s.lines.filter((l) => l.origin === "auto").length;
+  const notes = appNoteLines(s), dt = detailsText(s.details), who = s.customer.name ? oneLine(s.customer.name) : "";
+  return lines(
+    s.test && "בדיקה בלבד: המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.\n",
+    `קיסר אירועים · מפרט חדש ${s.no} מחכה להצעת מחיר`, GAP,
+    `לחזור ל${who || "לקוח"}: ${s.customer.phone}`, wa && `וואטסאפ: ${wa}`,
+    [kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area, until].filter(Boolean).join(" · "),
+    s.repeat && repeatText(s.repeat), dt, GAP,
+    notes.length > 0 && APP_WORDS, ...notes.map((t) => "- " + t), notes.length > 0 && GAP,
+    s.note && CUSTOMER_WORDS, s.note && quoted(s.note), s.note && GAP,
+    s.overMax && `אירוע של ${s.guests} אורחים, מעל 100. הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.\n`,
+    "הלקוח", who && "שם: " + who, `מייל: ${oneLine(s.customer.email)}`, `טלפון: ${s.customer.phone}`,
+    s.downloads?.count ? `הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.` : "",
+    s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון.", GAP,
+    "האירוע", `תאריך: ${dayText(s.date)}${until ? ` (${until})` : ""}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${s.guests}`,
+    kindText(s) && "סוג האירוע: " + kindText(s), s.style && "סגנון: " + s.style, GAP,
+    s.unchecked && "הרשימה לא נבדקה מול כללי הכמויות. היא הגיעה מגרסה ישנה של האפליקציה, וכדאי לבדוק את הכמויות לפני ההצעה.",
+    `הציוד${auto ? ` (${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)` : ""}`, itemText(s.lines, true), GAP,
+    (s.removed || []).length > 0 && "מה שהלקוח הוריד: " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
+    (s.assumptions || []).length > 0 && lines("הנחות של המערכת שכדאי לבדוק:", ...(s.assumptions || []).map((a) => "- " + oneLine(a))) + "\n",
+    pictureText(picture, "ההדמיה שהלקוח ראה מצורפת כקובץ (להמחשה בלבד, העיצוב על השולחנות לא כלול בציוד).", "ההדמיה שהלקוח ראה:"),
+    s.plan && "תרשים הושבה פשוט מצורף כקובץ. " + PLAN_WORDS, GAP,
+    `לסמן בעמוד הניהול שנשלחה הצעת מחיר: ${ADMIN_PAGE}#${s.no}`,
+    `המפרט מצורף גם כקובץ spec-${s.no}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.`,
+  );
+}
+
+export function customerText(s: Spec, picture: string) {
+  return lines(
+    s.test && "בדיקה בלבד.\n",
+    "קיסר אירועים · המפרט שלכם אצלנו", GAP, warm(s.style || "", s.guests), GAP,
+    "הציוד, ולמה הוא ברשימה", itemText(customerLines(s.lines), false, !!s.app?.sample), GAP,
+    (s.removed || []).length > 0 && "מה שהורדנו לבקשתכם: " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
+    s.note && "הבקשה שלכם:", s.note && quoted(s.note), s.note && GAP,
+    "פרטי האירוע", `תאריך: ${dateText(s.date)}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${s.guests}`, s.style && "סגנון: " + s.style, `מספר בקשה: ${s.no}`, GAP,
+    pictureText(picture, "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.", "ההדמיה:"), GAP,
+    `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${s.customer.phone}.`, GAP,
+    "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.",
+  );
 }
 
 // The delivery log keeps a status code and a short reason only (privacy item 5): the mail service's full error text
@@ -369,14 +432,14 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
     const m = repEmail(s, picture, now);
     const spec = { filename: `spec-${s.no}.json`, content: b64(new TextEncoder().encode(JSON.stringify(crmPayload(s, now), null, 2))) };
     const plan = s.plan ? [{ filename: `seating-plan-${s.no}.png`, content: s.plan }] : [];
-    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, attachments: [...inline, ...attachments, ...plan, spec] });
+    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, text: m.text, attachments: [...inline, ...attachments, ...plan, spec] });
     return { channel: "rep_mail" as Channel, ...r };
   })());
   if (want("customer_mail")) jobs.push((async () => {
     if (!isMail(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "no customer email" };
     if (d.allow && !d.allow(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "test server: address not on the test list, not sent" };
     const m = customerEmail(s, picture);
-    const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, attachments: attachments.length ? [...inline, ...attachments] : undefined });
+    const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, text: m.text, attachments: attachments.length ? [...inline, ...attachments] : undefined });
     return { channel: "customer_mail" as Channel, ...r };
   })());
   if (want("crm")) jobs.push(toCrm(d, s, now).then((r) => ({ channel: "crm" as Channel, ...r })));
@@ -384,7 +447,7 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
   const out = { rep_mail: false, customer_mail: false, crm: false } as Record<Channel, boolean>;
   for (const r of results) {
     out[r.channel] = r.ok;
-    try { await d.log(s.orderId, r); } catch (e) { console.error("delivery log failed", String(e)); }
+    try { await d.log(s.orderId, r); } catch (e) { console.error("delivery log failed", errName(e)); }
     if (!r.ok) console.error("delivery", r.channel, s.no, r.detail);
   }
   return out;
