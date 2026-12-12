@@ -7,7 +7,7 @@ if (found.length !== 2) throw new Error('expected 2 host checks in index.html, f
 if (found[0] !== found[1]) throw new Error('the two host checks differ: ' + found.join(' vs '));
 const re = eval(found[0]);
 const live = ['caesar-events.github.io', 'caesarevents.co.il', 'app.caesarevents.co.il'];
-const demo = ['htmlpreview.github.io', 'raw.githack.com', 'noamhomri251211.github.io', 'evil-caesar-events.github.io', 'caesarevents.co.il.example.com', 'localhost'];
+const demo = ['htmlpreview.github.io', 'raw.githack.com', 'noamhomri251211.github.io', 'evil-caesar-events.github.io', 'caesarevents.co.il.example.com', 'keisar.evil.example', 'keisar-studio.netlify.app', 'localhost'];
 for (const h of live) if (!re.test(h)) throw new Error('should be live: ' + h);
 for (const h of demo) if (re.test(h)) throw new Error('should not be live: ' + h);
 console.log(`ok live host check (${live.length} live, ${demo.length} not)`);

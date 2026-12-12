@@ -324,7 +324,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     s.downloads?.count ? `הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.` : "",
     s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון.", GAP,
     "האירוע", `תאריך: ${dayText(s.date)}${until ? ` (${until})` : ""}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${s.guests}`,
-    kindText(s) && "סוג האירוע: " + kindText(s), s.style && "סגנון: " + s.style, GAP,
+    kindText(s) && "סוג האירוע: " + kindText(s), s.style && "סגנון: " + oneLine(s.style), GAP,
     s.unchecked && "הרשימה לא נבדקה מול כללי הכמויות. היא הגיעה מגרסה ישנה של האפליקציה, וכדאי לבדוק את הכמויות לפני ההצעה.",
     `הציוד${auto ? ` (${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)` : ""}`, itemText(s.lines, true), GAP,
     (s.removed || []).length > 0 && "מה שהלקוח הוריד: " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
@@ -339,11 +339,11 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
 export function customerText(s: Spec, picture: string) {
   return lines(
     s.test && "בדיקה בלבד.\n",
-    "קיסר אירועים · המפרט שלכם אצלנו", GAP, warm(s.style || "", s.guests), GAP,
+    "קיסר אירועים · המפרט שלכם אצלנו", GAP, oneLine(warm(s.style || "", s.guests)), GAP,
     "הציוד, ולמה הוא ברשימה", itemText(customerLines(s.lines), false, !!s.app?.sample), GAP,
     (s.removed || []).length > 0 && "מה שהורדנו לבקשתכם: " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
     s.note && "הבקשה שלכם:", s.note && quoted(s.note), s.note && GAP,
-    "פרטי האירוע", `תאריך: ${dateText(s.date)}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${s.guests}`, s.style && "סגנון: " + s.style, `מספר בקשה: ${s.no}`, GAP,
+    "פרטי האירוע", `תאריך: ${dateText(s.date)}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${s.guests}`, s.style && "סגנון: " + oneLine(s.style), `מספר בקשה: ${s.no}`, GAP,
     pictureText(picture, "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.", "ההדמיה:"), GAP,
     `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${s.customer.phone}.`, GAP,
     "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.",
