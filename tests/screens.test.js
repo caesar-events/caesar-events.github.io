@@ -121,6 +121,11 @@ t('a photo the server can\'t use: another photo or go on without a picture, neve
   assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">צילום אחר</button>`) && btn(h, 'להמשיך בלי הדמיה'));
   assert.ok(!btn(h, 'לנסות שוב') && !btn(h, 'תרשים הושבה'), 'no retry that fails the same way, and two buttons only');
 });
+t('a photo the server can\'t use while an older picture is still shown: the same way forward, no update button and no 360', () => {
+  const { h } = result({ VZ: { ...PIC, key: 'old', err: 'אי אפשר להכין הדמיה מהצילום הזה. נסו צילום אחר של המקום.', code: 422 } });
+  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">צילום אחר</button>`) && btn(h, 'להמשיך בלי הדמיה'));
+  assert.ok(!btn(h, 'לעדכן את ההדמיה') && !btn(h, 'לנסות שוב') && !has(h, 'vpano'));
+});
 t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
   const err = 'נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.';
   for (const VZ of [{ err, code: 429 }, { ...PIC, err, code: 429 }]) {
