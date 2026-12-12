@@ -170,6 +170,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(plain(f.ctx.S.event).setting,want,seen+': setting');
   assert.equal(f.calls.filter(x=>x.u).length,3,'one photo reading, one failed chat turn, one fallback pick');
  }
+ // A photo that could not be read (no seats counted, an error, no answer) says nothing about the place: the question is asked and nothing is "seen"
+ for(const [name,size] of [['no seats counted',{ok:true,seated:0,indoor:false,setting:'outdoor'}],['a failed reading',{ok:false}],['no answer',null],['an odd setting',{ok:true,seated:60,setting:'unclear'}]]){
+  const f=run('?live=1',b=>b.size?size:b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{}});
+  f.ctx.S.guests=30;f.ctx.S.photo='blob:mine';f.ctx.openChat();await idle(f);
+  for(const a of ['חגיגה לסבתא','בחורף, בערב']){await f.ctx.answer(a);await idle(f)}
+  const html=f.els.view();assert.ok(html.includes('האירוע בחוץ או בפנים?'),name+': the place question is asked');assert.ok(!html.includes('ראיתי בתמונה'),name+': nothing is said about the photo');
+  assert.equal(f.ctx.S.capSet||'','',name+': no place is taken from the photo')}
  {const f=run('?live=1',b=>b.size?{ok:true,seated:80,indoor:false,setting:'outdoor'}:null);f.ctx.S.guests=50;f.ctx.S.photo='blob:mine';f.ctx.openChat();await idle(f); // UX round 15: the customer wrote "באולם", the photo reads outdoors
   await f.ctx.answer('חינה לבת שלי באולם קטן, בערב, יהיה מזנון');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);const html=f.els.view();
   assert.ok(!html.includes('ראיתי בתמונה שהאירוע בחוץ.'),'the chat does not say the opposite of the customer');const q=f.ctx.CH.qs[f.ctx.CH.a.length];
