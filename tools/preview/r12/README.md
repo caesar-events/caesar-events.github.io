@@ -1,0 +1,1 @@
+Preview only. mail-rep.html and mail-customer.html are the rep and customer emails from supabase/functions/api/deliver.ts (repEmail, customerEmail), rendered with a made-up sample order (no real customer). The event picture is assets/venue.jpg in place of the attached picture. Nothing here is sent anywhere.
