@@ -1029,9 +1029,10 @@ async function pano(){
     const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
   if(PN.id===VZ.id&&PN.img)return show();
   PN.busy=true;
-  try{const r=await fetch(PANO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,source:VZ.id})}),d=await r.json();
+  try{const r=await fetch(PANO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,source:VZ.id})}),d=await r.json().catch(()=>({})); // a gateway error page is not JSON: still a server answer, not a lost connection
     if(r.ok&&d.image){PN.id=VZ.id;PN.img=`data:${d.mime};base64,${d.image}`;show()}
-    else{panoClose();toast(r.status===429?'נגמרו ההדמיות להיום. אפשר לנסות שוב מחר.':'המבט מסביב לא נוצר הפעם. נסו שוב.')}
+    else if(r.status===401){panoClose();PN.busy=false;stash();return reJoin(S.scr)} // a sign-up from before email codes: verify the email again, nothing chosen is lost
+    else{panoClose();toast(r.status===429?'נגמרו ההדמיות להיום. אפשר לנסות שוב מחר.':r.status===404?'המבט מסביב לא זמין להדמיה הזו. אפשר ליצור הדמיה נוספת ולנסות ממנה.':'המבט מסביב לא נוצר הפעם. נסו שוב.')} // 404: the stored picture is gone, so trying again would not help
   }catch(e){panoClose();toast('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.')}
   PN.busy=false;
 }
