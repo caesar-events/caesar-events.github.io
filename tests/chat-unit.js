@@ -147,6 +147,11 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const [t,want] of [['כל אחד לוקח לבד','buffet'],['פיצות','buffet'],['עמדת סושי','buffet'],['שף שמגיש לשולחנות','served'],['ארוחת בוקר','']])assert.equal(W.foodOf(t),want,'foodOf('+t+')');
   for(const [t,want] of [['רובם ישבו','full'],['הנשים יושבות ליד הגברים','full'],['הילדים יושבים בשולחן משלהם','mixed']])assert.equal(W.seatingOf(t),want,'seatingOf('+t+')');}
  ok('"חוגגים בסלון" is indoors, "פיצות" is a buffet, "רובם ישבו" is everyone seated');
+ // 4g. UX round 30: "מהחוף" read as nothing; a second group that doesn't sit is mixed, two groups that both sit are everyone
+ {const W=require(path.join(__dirname,'..','chat','words.js'));
+  for(const [t,want] of [['מהחוף','outdoor'],['ומהגג','outdoor'],['מטבעות זהב באולם','indoor']])assert.equal(W.settingOf(t),want,'settingOf('+t+')');
+  for(const [t,want] of [['ההורים יושבים והילדים בגינה','mixed'],['המבוגרים והילדים יושבים','full'],['המבוגרים יושבים והילדים גם יושבים','full'],['הילדים יושבים בשולחן משלהם','mixed'],['הילדים יושבים','']])assert.equal(W.seatingOf(t),want,'seatingOf('+t+')');}
+ ok('"מהחוף" is outdoors, "ההורים יושבים והילדים בגינה" is mixed, "המבוגרים והילדים יושבים" is everyone seated');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
