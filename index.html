@@ -1142,7 +1142,8 @@ join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד ב
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)"></label>
- <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()">מקום לדוגמה</button></div>`,
+ <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()">מקום לדוגמה</button></div>
+ <div class="stack"><button class="lnk" onclick="go('home')">חזרה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
  <div class="gshot">${shot('empty')}</div>
  <div class="count"><button aria-label="אורח אחד פחות" ${S.guests<=MING?'disabled':''} data-step="-1" onclick="setGuests(-1)">−</button><b id="gnum">${S.guests}</b><button aria-label="אורח אחד יותר" ${S.guests>=MAXG?'disabled':''} data-step="1" onclick="setGuests(1)">+</button></div>
@@ -1152,7 +1153,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy">עכשיו כמה שאלות קצרות על האירוע: מה חוגגים, מתי, איפה ואיך מגישים. לפי התשובות נבנה רשימת ציוד מדויקת.</p>
- <div class="stack"><button class="btn" id="gochat" onclick="needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button></div>`}`,
+ <div class="stack"><button class="btn" id="gochat" onclick="needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`,
 scan:()=>`<h2>רגע, מסדרים.</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
  <ul class="prog" id="prog"><li>${VZ.on?'קוראים את הצילום':'מזהים את הרצפה'}</li><li>${VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות'}</li><li>מכינים רשימת ציוד</li></ul>`,
@@ -1167,7 +1168,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  <h3 class="cat"><span>שולחנות</span><small>בוחרים אחד</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
  <h3 class="cat"><span>להוסיף לאירוע</span></h3><div class="list">${(L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl))).map(id=>ENG_X.includes(id)?engRow(id):row(id)).join('')}</div>
  ${(()=>{const x=specCount().extra,k=x.length,ex=heAnd(x.slice(0,3).map(esc));return !k?'':`<p class="more">${k===1?`במפרט יש עוד פריט אחד שהוספנו לפי סוג האירוע: ${ex}. בשלב הבא תראו למה הוא שם.`:k<=3?`במפרט יש עוד ${k===2?'שני':k} פריטים שהוספנו לפי סוג האירוע: ${ex}. בשלב הבא תראו למה הם שם.`:`במפרט יש עוד ${k} פריטים שהוספנו לפי סוג האירוע, כמו ${ex}. את כולם, ולמה הם שם, תראו בשלב הבא.`}</p>`})()}
- <button class="cartbar" onclick="go('checkout')"><span class="n">${specCount().all||lines().length}</span><span class="t">לשליחה לנציג</span><b aria-hidden="true">‹</b></button>`},
+ ${(()=>{const k=specCount().all||lines().length,w=k===1?'פריט במפרט':'פריטים במפרט';return `<button class="cartbar" aria-label="${k} ${w}, לבדיקה ולשליחה לנציג" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
  const t=totals();
  const A=S.add,g=S.guests,row=l=>{const x=P[l.id];if(!x)return window.CaesarSpec?CaesarSpec.rowHTML(l,l.img||''):''; // an engine line for an item the app's own list doesn't carry (bins, buffets, fans…)
@@ -1379,7 +1380,16 @@ async function analyze(){
 function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
 function resetAll(){if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
   if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
-function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!==S.scr){track('screen_'+s);if($('toast')&&!$('toast').dataset.k)hideToast()}S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!=='home')backGuard();if(s!==S.scr){track('screen_'+s);if($('toast')&&!$('toast').dataset.k)hideToast()}S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+// UX round 33: the phone's own back button steps back one screen (or closes an open sheet) instead of leaving the site.
+// One extra history entry is kept while the customer is past the home screen; each back press is caught, the entry is put back, and the app steps back itself.
+const BACK_TO={photo:'home',guests:'photo',result:'guests',checkout:'result'};
+function backGuard(){try{if(!(history.state&&history.state.ks))history.pushState({ks:1},'')}catch(e){}}
+function stepBack(){const sh=$('sheet').classList.contains('open');if(!sh&&S.scr==='home')return; // on the home screen the next back leaves the site, as expected
+  const to=sh||S.busy||S.scr==='join'?'':BACK_TO[S.scr];if(to!=='home')backGuard();
+  if(sh){if(typeof CH==='object'&&CH.done&&typeof chatOpen==='function'&&chatOpen())return chatGoOn();if(!(typeof CH==='object'&&CH.busy))closeSheet();return}
+  if(S.busy)return;if(S.scr==='join')return joinBack();if(to)go(to)} // the scan and the sent screen stay put
+if(typeof addEventListener==='function')addEventListener('popstate',stepBack);
 function render(){stash();$('scr').innerHTML=V[S.scr]();{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
 const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
