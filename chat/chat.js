@@ -25,7 +25,8 @@ const guestsIn=t=>{t=String(t).replace(/(\d),(\d{3})(?!\d)/g,'$1$2').replace(/(^
   return 0}; // "60 ילדים" is a count; "10 משפחות" is not a number of guests, so it is left to the counter
 const relOf=t=>{const m=String(t||'').match(RELG);if(!m)return 0;const n=numOf(m[2]);return n?(/^(?:תוריד|תורידו|להוריד|פחות|minus|remove)/i.test(m[1])?-n:n):0}; // "תוריד 10 אורחים" is -10, "עוד 10 אורחים" is +10
 const changedGuests=()=>changedTo(guestsIn,true);
-const wishGuests=a=>{const m=a&&a!==NOSKIP?String(a).match(ARRIVE)||String(a).match(CHANGETO):null;return m?guestsIn(a):0}; // "יגיעו 60 בסוף" at the last question; "פופים ל-20 ילדים" there is a request, not the count
+const ARRIVE_N=/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s[^,.]*?\d{1,4}\s*(?:אורחים|איש|אנשים|מוזמנים|guests|people)/i; // "יגיעו מחר בשעה 18 בערך 50 איש": an hour first, then the count with its word
+const wishGuests=a=>{const m=a&&a!==NOSKIP?String(a).match(ARRIVE)||String(a).match(CHANGETO)||String(a).match(ARRIVE_N):null;return m?guestsIn(a):0}; // "יגיעו 60 בסוף" at the last question; "פופים ל-20 ילדים" there is a request, not the count
 // a count typed in one of the fixed answers takes over at once, and the chat says what it understood
 function guestsNow(v,i){const n=guestsIn(v);if(n>0&&n<MING){CH.few=n;if(S.guests!==MING){S.guests=MING;S.big=0;stash()}CH.reply[i]=[CH.reply[i],`הבנתי שיגיעו ${n} אורחים. הרשימה מתחילה מ-${MING} אורחים, ונציג של קיסר יתאים אותה.`].filter(Boolean).join(' ');return} // "יום הולדת ל-6 איש": the list starts at the minimum and the representative hears the real count
   if(!n||n===S.guests)return;const say=n>MAXG?`הבנתי שיגיעו בערך ${n} אורחים. נבנה רשימה ל-${MAXG}, ונציג של קיסר ישלים את השאר.`:`הבנתי שיגיעו ${n} אורחים, ועדכנתי את המספר.`;
