@@ -89,6 +89,14 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.notEqual((nx()||[])[2],'seating','the seating question is not asked after "רובם יעמדו"');
   assert.equal(vm.runInContext('seatSaid()',f3.ctx),'standing');}
  ok('future-tense standing said up front skips seating');
+  // 3e. UX round 23: "רוב האנשים יושבים" (and "רוב המוזמנים") said up front answers the seating question too
+  for(const [said,want] of [['יומולדת 40, בקיץ בערב בחוץ, בופה, רוב האנשים יושבים','full'],['יום הולדת, בקיץ בערב, בופה, רוב המוזמנים עומדים','standing']]){
+   const f4=run('?live=1&chat=script',b=>null);f4.ctx.S.guests=40;f4.ctx.openChat();await idle(f4);
+   await f4.ctx.answer(said);await idle(f4);
+   const nx=()=>f4.ctx.CH.qs[f4.ctx.CH.a.length];for(let i=0;i<8&&nx()&&!['seating','style'].includes(nx()[2]);i++){await f4.ctx.answer(nx()[1][0]);await idle(f4)}
+   assert.notEqual((nx()||[])[2],'seating','the seating question is not asked after: '+said);
+   assert.equal(vm.runInContext('seatSaid()',f4.ctx),want,said);}
+  ok('"most of the people" said up front skips seating');
  // 4. Seating words: only the customer's own words, mixed before standing
  const so=vm.runInContext('seatingOf',c.ctx);
  for(const [t,want] of [['שילוב ישיבה ועמידה','mixed'],['חלק יושבים וחלק עומדים','mixed'],['כולם סביב שולחנות','full'],['קוקטייל, רובם עומדים','standing'],['שולחן ארוך אחד','']])assert.equal(so(t),want,'seatingOf('+t+')');
