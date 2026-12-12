@@ -1197,7 +1197,7 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
  <ol class="next"><li class="done"><b>המפרט נשלח</b>עכשיו</li><li class="on"><b>נציג מכין הצעת מחיר</b>וחוזר אליכם במייל או בטלפון</li><li><b>מאשרים את ההצעה</b>ורק אז ההזמנה נסגרת</li><li><b>${esc(o.dateText)}</b>האירוע שלכם</li></ol>
  <p class="cap" style="margin-bottom:18px">${o.saved?(o.delivered?'<b>המפרט הגיע לנציג של קיסר אירועים.</b>':'<b>המפרט נשמר אצל קיסר אירועים.</b>')+' נציג יחזור אליכם עם הצעת מחיר.'+(o.mailed?' שלחנו אליכם למייל את ההדמיה ואת המפרט.':''):'<b>זה דמו.</b> המפרט לא נשלח לאף אחד.'}</p>
- ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${o.spec.lines.map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?src(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
+ ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${CaesarSpec.forCustomerLines(o.spec.lines).map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?src(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <button class="btn dark" onclick="resetAll()">אירוע חדש</button></div>`}
 };
 const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','bed','cloth','dish','crew'];
