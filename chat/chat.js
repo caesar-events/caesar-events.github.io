@@ -115,7 +115,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    wr=t=>{if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${esc(t)}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}<b>${esc(m[1])}:</b> ${esc(m[2])}</p>`:bub(t)},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const msgs=[bub('היי! כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.'),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
-  const body=$('sheetBody'),st=CH.typing||CH.busy?'מקליד…':'מחובר';let c=$('chat');
+  const body=$('sheetBody'),st=CH.typing||CH.busy?'מקליד…':chatStep(QS,n);let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
    body.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small id="chst">${st}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
    <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
@@ -162,6 +162,10 @@ const askOf=t=>ASKS.find(([r])=>r.test(String(t||'')))||null;
 const OTHERQ=[0,'השאלה שלכם תגיע לנציג עם המפרט, והוא יענה עליה. בינתיים בחרו את מה שהכי קרוב.']; // any other question (a message ending in "?" that answers nothing)
 const NOIDEA=/^(?:אני\s+)?(?:לא\s+(?:יודע|יודעת|יודעים|בטוח|בטוחה|בטוחים)|עוד\s+לא\s+(?:החלטנו|החלטתי|יודע|יודעים)|אין\s+לי\s+מושג|לא\s+משנה|don'?t\s+know|not\s+sure|no\s+idea)/i;
 const PICKFOR='תבחרו בשבילנו',CHOOSE=/תבחרו\s+(?:אתם|בשבילנו|בשבילי|לנו|לי)|תבחר\s+(?:אתה|בשבילנו|בשבילי)|מה\s+ש(?:תמליצו|אתם\s+ממליצים|תמליץ|אתה\s+ממליץ)|תפתיעו|תפתיע\s+אותי|you\s+(?:choose|pick|decide)|surprise\s+(?:me|us)/i; // "you choose" at the style question: we pick, and the question is not asked again
+// UX round 32: a short warm word after the event kind, and the header says how far along the questions are instead of "מחובר"
+const KIND_ACK={birthday:'יום הולדת, איזה כיף.',company:'מעולה.',family:'נשמע נהדר.',holiday:'נשמע נהדר.'};
+function kindAck(v,i){if(!CH.reply||CH.reply[i])return;const k=kindOf(v);if(k)CH.reply[i]=KIND_ACK[k.id]||'מזל טוב!'}
+const chatStep=(QS,n)=>{const real=QS.filter(q=>q[2]!=='side'),at=QS.slice(0,n+1).filter(q=>q[2]!=='side').length;return n>=QS.length||!real.length?'סיימנו':`שאלה ${Math.min(at,real.length)} מתוך ${real.length}`};
 const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\d|[.\/]\d|\s*\+?\s*(?:איש|אורחים|אנשים|ילדים|משתתפים|מוזמנים|guests|people))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question ("יום הולדת 03/01/2027" is a date, not an age)
 const PICKSAY='אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע. אפשר להחליף אותו בשלב הבא.'; // the list then names the style we picked, so the chat says we pick one (UX round 27)
 const choseStyle=()=>{const a=ansOf('style');return!!a&&!styleKeyOf(a)&&(NOIDEA.test(a)||CHOOSE.test(a))}; // the customer left the style to us, so their words are not a style name
@@ -184,7 +188,7 @@ function sideTurn(v,q){ // true when the chat answers and asks the same question
   CH.re[q[2]]=re+1;CH.qs.splice(n,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n]=say;CH.a.push(v.slice(0,300));nextQ();return true}
 async function answer(v){
   if(CH.ai)return answerAI(v);
-  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1)}
+  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}
   const just=QS[CH.a.length-1][2];if(just==='seating')seatEcho(v,CH.a.length-1);seatSkip();
   if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`${!S.photo&&S.sample?'המקום לדוגמה':'המקום שצילמתם'} נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,...(/עגול|round/i.test(CH.a.join(' '))?[]:[LAY.long]),'להשאיר שולחנות רגילים'],'lay'])}
   autoFill();seatSkip();if(QS[CH.a.length]===Q.wish)QS[CH.a.length]=wishQ();if(CH.a.length<QS.length)return nextQ();
@@ -198,7 +202,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   v=(v||'').trim();const q=CH.qs[CH.a.length];if(!v||CH.busy||CH.typing||!q)return;
   if(q[2]==='guests'&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG);return}
   if(sideTurn(v,q))return;
-  CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1)}autoFill();CH.typing=true;drawChat();
+  CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}autoFill();CH.typing=true;drawChat();
   if(q[2]==='guests'){S.guests=guestsFrom(v);stash()}
   const run=CH.run;
   if(q[2]==='wish'){ // the last word is the customer's; if they wrote something, the AI picks again with it in mind
