@@ -194,7 +194,8 @@ const backSrc = cut('const BACK_TO=', '\nfunction render(){');
 function backer(scr, o = {}) {
   const log = [], hist = { state: null, pushes: 0, pushState(st) { this.state = st; this.pushes++; } };
   const S = { scr, busy: !!o.busy }, sheet = { open: !!o.sheet };
-  const $ = id => id === 'sheet' ? { classList: { contains: c => c === 'open' && sheet.open } } : null;
+  const lay = o.layer ? { id: o.layer, remove() { log.push('remove ' + this.id); lay.gone = true; } } : null;
+  const $ = id => id === 'sheet' ? { classList: { contains: c => c === 'open' && sheet.open } } : lay && !lay.gone && id === lay.id ? lay : null;
   const CH = { done: o.done || null, busy: !!o.chatBusy };
   const f = new Function('S', '$', 'history', 'CH', 'chatOpen', 'chatGoOn', 'closeSheet', 'joinBack', 'go', 'addEventListener',
     backSrc.replace(/^const BACK_TO=/, 'var BACK_TO=') + '\nreturn {stepBack, backGuard};');
@@ -217,6 +218,10 @@ t('back on sign-up uses its own way back; the scan, the sent screen and home sta
   for (const s of ['scan', 'done']) { const b = backer(s); assert.deepEqual(b.back(), []); assert.equal(b.hist.pushes, 1, s + ' keeps the guard'); }
   const h = backer('home'); assert.deepEqual(h.back(), []); assert.equal(h.hist.pushes, 0);
   assert.deepEqual(backer('result', { busy: true }).back(), []);
+});
+t('back closes a full-screen layer (picture, 360 view, seating plan) first and stays on the same screen', () => {
+  for (const id of ['vzv', 'pano', 'planv']) { const b = backer('result', { layer: id, sheet: true }); assert.deepEqual(b.back(), ['remove ' + id], id); assert.equal(b.S.scr, 'result', id); assert.equal(b.hist.pushes, 1, id + ' keeps the guard'); }
+  assert.ok(/lay\.id==='vzv'&&typeof vizClose==='function'\)vizClose\(\);else if\(lay\.id==='pano'&&typeof panoClose==='function'\)panoClose\(\)/.test(backSrc), 'uses the viz close functions when they exist');
 });
 t('every screen change past home puts the guard in place, and the photo and guests screens have a visible way back', () => {
   assert.ok(/function go\(s\)\{[^\n]*if\(s!=='home'\)backGuard\(\)/.test(html));
