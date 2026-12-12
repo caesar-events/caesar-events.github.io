@@ -1,7 +1,7 @@
 // Folder chat/: words.js reads what the customer typed (kinds of event, holidays, numbers, dates, season, time, place, food, seating, changes of mind, the parts of a request). No page, no screen.
 // Caesar's kinds of event, most common first. r: what points to it in a typed answer (checked in this order).
 const KINDS=[
- {id:'brit',n:'ברית / בריתה',r:/ברית|בירת (?:ל|מילה)|זבד|שמחת בת|brit|bris/i},
+ {id:'brit',n:'ברית / בריתה',r:/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|brit|bris/i},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|army|enlist/i},
  {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|יומולדת|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day/i},
@@ -10,7 +10,7 @@ const KINDS=[
  {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|mimouna/i},
  {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים|רוקות|bachelor/i},
  {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
- {id:'wedding',n:'חתונה קטנה',r:/חתונ|חתנוה|חתונא|אירוסין|נישואי|wedding|engagement/i},
+ {id:'wedding',n:'חתונה קטנה',r:/חתונ|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement/i},
  {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת(?!י)|עובדים|(?:^|[^א-ת])[הלב]?כנס(?:ים)?(?:$|[^א-ת])|השקת|השקה|צוות|company|corporate|office|team|product launch/i},
  {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence/i},
 ];
@@ -39,7 +39,8 @@ function relSeason(t,now){t=String(t||'').toLowerCase();const N={'חודש':1,'�
   else if(/^\s*(?:היום|הערב|today|tonight)(?:\s|$)|מחר|מחרתיים|השבוע|בשבוע הבא|בסופ"ש|בסוף השבוע|בשבת הקרובה|בשבת הבאה|השבת הזאת|(?:^|\s)בשבת(?:\s|$)|(?:^|\s)ביום שישי(?:\s|$)|^\s*ב?יום (?:ראשון|שני|שלישי|רביעי|חמישי|שישי)\s*(?:$|,|\.|בבוקר|בצהריים|אחה"צ|אחר הצהריים|בערב|בלילה|הקרוב|הבא)|החודש|tomorrow|this week|next week|this weekend/.test(t))m=0;else if(/בחודש הבא|next month/.test(t))m=1;
   if(m<0||m>12)return '';const d=now||new Date(),mo=(d.getMonth()+Math.round(m))%12+1;return mo>=6&&mo<=8?'summer':mo===12||mo<=2?'winter':'mid'}
 function dateSeason(t){const m=+(dateIn(t).slice(5,7)||0);return !m?'':m>=6&&m<=8?'summer':m===12||m<=2?'winter':'mid'} // a typed date: "3/1/2027" is winter
-const timeAt=t=>/ערב|לילה|שקיעה|evening|night|dinner|sunset/.test(t)?'evening':/בוקר|(?:^|[^א-ת])בבקר(?:$|[^א-ת])|בראנץ|morning|brunch/.test(t)?'morning':/יום|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':'';
+const timeAt=t=>/ערב|לילה|שקיעה|evening|night|dinner|sunset/.test(t)?'evening':/בוקר|(?:^|[^א-ת])בבקר(?:$|[^א-ת])|בראנץ|morning|brunch/.test(t)?'morning':/יום|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':hourTime(t);
+function hourTime(t){const m=String(t).match(/(?:^|[^\d:])(\d{1,2}):(00|15|30|45)(?![\d:])|בשעה\s*(\d{1,2})(?![\d.:/])/);if(!m)return '';const h=+(m[1]||m[3]);return h>23||h<5||(m[3]&&h<=12)?'':h>=16?'evening':h<11?'morning':'day'} // "ב-20:00", "מ-17:00 עד 22:00": the first hour says the time of day
 // "ערב גיבוש" / "ערב חברה" names the event, not the hour: when another time word is there ("ערב גיבוש בצהריים"), that one decides (UX round 13).
 const EVE_NAME=/ערב[ -](?:גיבוש|חברה|צוות|עובדים|הוקרה|נשים|רווקות|רווקים|שירה|פתיחה|השקה|התרמה|מחזור|בוגרים|חברים|כיף)/g;
 const timeOf=t=>{t=String(t||'').toLowerCase();const u=t.replace(EVE_NAME,' ');if(u===t)return timeAt(t);
@@ -48,8 +49,8 @@ const settingOf=t=>(t=String(t||'').toLowerCase().replace(/קבלת[- ]פנים/
 const foodOf=t=>(t=String(t||'').toLowerCase(),/no food|בלי אוכל|אין אוכל|לא מגישים|בלי כיבוד/.test(t)&&!/(?:רק|אבל|only|just|but)\s+(?:\S+\s+){0,2}\S*(?:מזנו|בופה|buffet|כיבוד|עוגה|נשנוש|snack|finger)/.test(t)?'none':/מזנו|מיזנון|בופה|בופיה|בופֶה|עמדות|דוכנ|על האש|מנגל|כל אחד מביא|כל אחת מביאה|potluck|ברביקיו|פוד ?טראק|משאית אוכל|buffet|stations|bbq|barbecue|grill|food ?trucks?/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|לשולחן|מנות|צלחות|מלצר|served|plated|waiter/.test(t)?'served':/כיבוד|(^|[^א-ת])קל([^א-ת]|$)|עוגה|עוגות|קינוח|מתוקים|פינגר|נשנוש|חטיפ|finger|snack|light food|light bites/.test(t)?'light':'');
 // Numbers as customers type them: digits, or words ("מאה ועשרים", "שלושים וחמש", "a hundred and twenty").
 const NUMW={אחד:1,אחת:1,שניים:2,שתיים:2,שני:2,שתי:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,שש:6,שישה:6,שבע:7,שבעה:7,שמונה:8,תשע:9,תשעה:9,עשר:10,עשרה:10,
- עשרים:20,שלושים:30,ארבעים:40,חמישים:50,שישים:60,שבעים:70,שמונים:80,תשעים:90,מאה:100,מאתיים:200,
- one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100};
+ עשרים:20,שלושים:30,ארבעים:40,חמישים:50,שישים:60,שבעים:70,שמונים:80,תשעים:90,מאה:100,מאתיים:200,תריסר:12,
+ one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,dozen:12};
 function numOf(t){t=String(t||'').toLowerCase();const d=t.match(/\d{1,4}/);if(d)return +d[0];
  let n=0,last=0,any=false;for(let w of t.split(/[^a-zא-ת]+/)){if(w.length>2&&/^[ולב]/.test(w)&&NUMW[w.slice(1)]!=null)w=w.slice(1);
   if(w==='מאות'||(w==='hundred'&&last&&last<10)){n+=last*99;last=0;continue}const v=NUMW[w];if(v==null){if(any&&w!=='and'&&w!=='a'&&w!=='')break;continue}any=true;n+=v;last=v}
@@ -64,6 +65,7 @@ function dateIn(t,now){t=String(t||'').toLowerCase();now=now||new Date();let d=0
   const mi=w=>{const i=MONTHS.findIndex(r=>new RegExp('^(?:'+r+')').test(w));return i>=0?i+1:MONTHS_EN.indexOf(w.slice(0,3))+1};
   if((x=t.match(/(?:^|[^\d.\/])(\d{1,2})\s*(?:ב|ל|of\s+)?-?\s*(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר|jan\w*|feb\w*|mar\w*|apr\w*|may|jun\w*|jul\w*|aug\w*|sep\w*|oct\w*|nov\w*|dec\w*)(?:\s*,?\s*(20\d\d))?/))){d=+x[1];m=mi(x[2]);y=+x[3]||0}
   else if((x=t.match(/(?:^|[^\d.\/])(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|20\d\d))?(?![\d\/.])/))||(x=t.match(/(?:^|[^\d.\/])(\d{1,2})\.(\d{1,2})\.(\d{2}|20\d\d)(?![\d.])/))){d=+x[1];m=+x[2];y=x[3]?+(x[3].length===2?'20'+x[3]:x[3]):0} // numbers only with a slash or with a year: "2.2" in "שולחן 2.2 מטר" is no date
+  else if((x=t.match(/(?:^|[^א-ת\d.\/])(?:ב|בתאריך|לתאריך)\s*-?\s*(\d{1,2})\.(\d{1,2})(?![\d.])(?!\s*(?:מטר|מ['׳]|ס["״]מ|ק["״]מ|קילומטר|קמ(?![א-ת])|שעות|שעה|בערב|בבוקר|בצהריים|בלילה|m\b|cm\b|km\b|am\b|pm\b))/))&&+x[2]>=1&&+x[2]<=12){d=+x[1];m=+x[2]} // "חתונה ב-15.8": a day and a month after ב-
   else if((x=t.match(/^\s*(\d{1,2})\.(\d{1,2})\s*$/))&&+x[1]<=31&&+x[2]>=1&&+x[2]<=12){d=+x[1];m=+x[2]} // the whole answer is "15.3": a date
   else if((x=t.match(DATE_WORDS))){d=numOf(x[1]);m=mi(x[2]);y=+x[3]||0} // "בעשרים ושניים ביוני", "שמונה עשר ביולי"
   if(!d||!m||m>12||d>31)return '';

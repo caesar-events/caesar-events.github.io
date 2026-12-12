@@ -17,6 +17,12 @@ t('the ✓ and ✕ marks are hidden from screen readers', () => {
   assert.ok(html.includes('content:"✓"/"";') && html.includes('content:"✕"/"";'));
 });
 
+t('the drawn icons on product rows and cards are hidden from screen readers (design round 20 audit)', () => {
+  assert.ok(!/<span class="gl">/.test(html) && !/<span class="gl">/.test(spec), 'every span.gl carries aria-hidden');
+  assert.equal((html.match(/<span class="gl" aria-hidden="true">/g) || []).length, 2);
+  assert.ok(spec.includes('<span class="gl" aria-hidden="true"></span>'));
+});
+
 // pull a function out of the page by name, up to its matching closing brace
 const grab = (name) => { const i = html.indexOf(`function ${name}(`); assert.ok(i >= 0, name); let d = 0;
   for (let j = html.indexOf('{', i); j < html.length; j++) { if (html[j] === '{') d++; else if (html[j] === '}' && !--d) return html.slice(i, j + 1); } };
