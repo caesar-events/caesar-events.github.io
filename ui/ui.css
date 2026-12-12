@@ -561,3 +561,10 @@ div.itm:active{opacity:1;transform:none}
 .tile b,.mini b,.rot,.calc b{font-size:var(--t-xl)}
 .sheet h4,.bar .sum b{font-size:var(--t-2xl)}
 .totals .big{font-size:var(--t-3xl)}
+/* design round 32: one button system.
+   Primary (gold): .btn, .vb.go, .vzb.go, .arb.  Dark: .btn.dark, .vb.  Secondary (white with a line): .vb.alt, .alt .lnk, .b3d.  Text: .lnk, .chipb.ghost.
+   Every kind presses the same way (a little smaller, a shade darker) and is disabled the same way (faded, flat, no press).
+   Fixes: a gold "go" button went black when pressed (it took the dark button's press colour); the AR button had square-ish corners. */
+.vb.go:active,.vzb.go:active,.arb:active{background:var(--c-gold-press);transform:scale(.98)}
+.arb{border-radius:var(--r-pill)}
+.btn:disabled,.vb:disabled,.b3d:disabled,.arb:disabled,.chipb:disabled,.alt .lnk:disabled{opacity:.4;box-shadow:none;transform:none;cursor:default;pointer-events:none}
