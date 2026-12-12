@@ -4,6 +4,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
+import { extrasOf } from "./extras.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -91,6 +92,11 @@ Deno.serve(async (req: Request) => {
       const p = ids.length ? await db.from("profiles").select("id,email,phone").in("id", ids) : { data: [], error: null };
       if (p.error) return json({ error: "server" }, 500);
       const who = new Map((p.data || []).map((x) => [x.id, x]));
+      // the event type, holiday and chat answers are on the "order" event; the name is in the customer's sign-up
+      const oids = (o.data || []).map((x) => String(x.id));
+      const ev = oids.length ? await db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : { data: [] };
+      const propsOf = new Map(((ev.data || []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
+      const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u) => u.data?.user?.user_metadata?.name).catch(() => "")] as const)));
       const out = [];
       for (const x of o.data || []) {
         let picture = "";
@@ -98,7 +104,7 @@ Deno.serve(async (req: Request) => {
           picture = (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "";
           if (picture) break;
         }
-        out.push({ ...x, picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined });
+        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id)), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined });
       }
       return json({ ok: true, orders: out });
     }

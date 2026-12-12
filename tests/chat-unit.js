@@ -491,8 +491,21 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נמשיך'),'"skip" gets a kind word');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
   assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');
   h=await go('בר מצווה',{style:'דלג'});{const x=h.ctx.S.pick.x;assert.ok(!x.sofa&&!x.arm&&!x.coffee&&!x.hibar,'a skipped style adds no lounge corner: '+Object.keys(x).join(','))}
-  h=await go('בר מצווה',{style:'בוהו שיק'});{const x=h.ctx.S.pick.x;assert.ok(x.sofa&&x.arm&&x.coffee,'a style the customer picked keeps its lounge: '+Object.keys(x).join(','))}}
- ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask');
+  h=await go('בר מצווה',{style:'בוהו שיק'});{const x=h.ctx.S.pick.x;assert.ok(x.sofa&&x.arm&&x.coffee,'a style the customer picked keeps its lounge: '+Object.keys(x).join(','))}
+  for(const st of ['לא יודע, תבחרו אתם','תבחרו בשבילנו','מה שתמליצו']){h=await go('בר מצווה',{style:st});const v=h.els.chat.innerHTML;
+   assert.equal(v.split('איזה סגנון אתם רוצים?').length-1,1,'"'+st+'" at style: the style question is not asked twice');
+   assert.ok(v.includes('אין בעיה. נתחיל משולחן וכיסא שמתאימים לרוב האירועים'),'"'+st+'" gets the "we choose" reply');assert.ok(!v.includes('בחרו את מה שהכי קרוב'),'and the choice is not sent back to the customer');
+   const x=h.ctx.S.pick.x;assert.ok(!x.sofa&&!x.arm&&!x.coffee,'"'+st+'" adds no lounge corner: '+Object.keys(x).join(','));assert.ok(h.ctx.S.pick.chair&&h.ctx.S.pick.table,'a default chair and table');assert.notEqual(h.ctx.S.style,st,'the words are not shown as a style name')}
+  h=await go('בר מצווה',{style:'לא יודע, אולי בוהו'});assert.ok(h.ctx.S.pick.x.sofa,'"don\'t know, maybe boho" still picks boho');
+  h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('בר מצווה');await idle(h);
+  for(let i=0;i<8&&h.ctx.CH.qs[h.ctx.CH.a.length][2]!=='style';i++){await h.ctx.answer(h.ctx.CH.qs[h.ctx.CH.a.length][1][0]);await idle(h)}
+  assert.ok(h.els.chctl.innerHTML.includes('תבחרו בשבילנו'),'a "תבחרו בשבילנו" chip under the style cards');
+  h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת 40');await idle(h);
+  assert.ok(h.els.chat.innerHTML.includes('יום הולדת 40, איזה כיף.'),'"יום הולדת 40" gets a warm word');assert.equal(h.ctx.S.guests,30,'and 40 is not read as the guest count');
+  {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-12T12:00:00');
+   assert.equal(W.foodOf('כל אחד מביא משהו'),'buffet','a potluck is food on a table');assert.equal(W.seatingOf('רובם יעמדו'),'standing');assert.equal(W.kindOf('יום הולדט').id,'birthday','a typo in "הולדת"');
+   assert.deepEqual(['יום שישי בצהריים','ביום שני בערב','יום רביעי','יום שני של החג'].map(t=>W.relSeason(t,now)),['winter','winter','winter',''],'a bare weekday is this week; "the second day of the holiday" is not');}}
+ ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask, "you choose" at style');
  // 6s. Extras the customer asked for in words are marked as theirs (S.xWish, sent to the engine as "asked"), so the list says "לפי מה שביקשתם"
  {const W=require(path.join(__dirname,'..','chat','words.js'));
   assert.deepEqual(W.wishedOf("פינת לאונג' לנוער"),['sofa','arm','coffee']);assert.deepEqual(W.wishedOf('חלק יושבים וחלק עומדים'),[],'a seating answer asks for nothing');
@@ -518,6 +531,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(h.ctx.S.pick.x.pouf,true,'the poufs are in the pick');assert.equal(h.ctx.S.xWish.pouf,true,'and marked as asked for');
   const done=plain(h.ctx.CH.done);assert.ok(done.includes('פופים לילדים: נכנס למפרט.'),'the poufs get their own line: '+done.join(' | '));
   assert.ok(done.includes('העברתי לנציג את השאלה: אתם מגיעים גם להרכבה? הוא יחזור אליכם על זה.'),'the question reads as one: '+done.join(' | '));
+  for(const w of ['לא, זהו','תודה רבה!','no thanks','לא, תודה, זה הכל בינתיים']){h=await go('יום הולדת',{wish:w});assert.equal(h.ctx.S.note,'','"'+w+'" at the wish question asks for nothing');assert.ok(!plain(h.ctx.CH.done||[]).some(l=>l.includes('העברתי לנציג')),'and nothing goes to the representative: '+w)}
+  h=await go('יום הולדת',{wish:'לא צריך צל'});assert.equal(h.ctx.S.note,'לא צריך צל','a real "no" wish still reaches the representative');
+  {const W=require(path.join(__dirname,'..','chat','words.js'));assert.equal(W.seatingOf('30 יושבים ו-20 עומדים'),'mixed');assert.equal(W.seatingOf('רובם עומדים וחלק יושבים'),'standing');
+   assert.equal(W.relSeason('הערב',new Date('2026-07-10T12:00:00')),'summer','"הערב" is tonight');assert.equal(W.relSeason('בשעות הערב',new Date('2026-07-10T12:00:00')),'','"בשעות הערב" says no date')}
   h=await go('יום הולדת',{wish:'שולחנות בר גבוהים ושמשיות'});{const d=plain(h.ctx.CH.done);assert.ok(d.includes('שולחנות בר גבוהים: נכנס למפרט.'),'"שולחנות בר" is the high tables, not a drinks bar: '+d.join(' | '))}
   h=await go('יום הולדת',{when:'15.3'});assert.equal(h.ctx.S.event.season,'mid','a bare "15.3" at the date question is March');
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.equal(W.settingOf('בווילה עם בריכה'),'outdoor');assert.equal(W.settingOf('במסעדה'),'indoor');assert.equal(W.settingOf('בגן אירועים'),'outdoor');
@@ -528,6 +545,14 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.equal(W.timeOf('ערב גיבוש לחברה, בחמישי בצהריים'),'day');assert.equal(W.timeOf('ערב חברה'),'evening');assert.equal(W.timeOf('ערב חברה ביום שישי'),'evening','a weekday is no hour');
    const hw=run('?live=1&chat=script',()=>null);hw.ctx.S.guests=80;hw.ctx.openChat();await idle(hw);await hw.ctx.answer('ערב גיבוש לחברה, בחמישי בצהריים');await idle(hw);
    const q=hw.ctx.CH.qs[hw.ctx.CH.a.length];assert.equal(q[2],'when');assert.ok(q[1].length&&q[1].every(o=>!/בערב/.test(o)),'noon keeps only daytime chips: '+q[1].join(' | '));}
+  {const lay=async first=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];Object.assign(h.ctx.S,{guests:40,capG:10,capFor:null,photo:null});h.ctx.openChat();await idle(h);
+    await h.ctx.answer(first);await idle(h);for(let i=0;i<16&&next()&&next()[2]!=='lay';i++){await h.ctx.answer(next()[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):next()[1][0]);await idle(h)}return next()};
+   const LONG=vm.runInContext('LAY.long',run('?live=1&chat=script',()=>null).ctx);
+   let q=await lay('יום הולדת');assert.ok(q&&q[2]==='lay'&&[...q[1]].includes(LONG),'a small place offers one long table');
+   q=await lay('חתונה, עם שולחנות עגולים');assert.ok(q&&q[2]==='lay'&&![...q[1]].includes(LONG),'after "שולחנות עגולים" the long table is not offered: '+(q&&[...q[1]].join(' / ')))}
+  {const c=run('?live=1&chatfn=advise-next',b=>b.finish||b.chat?{done:true,chair:'ch-nap',table:'tb-round',extras:[],cloth:true,layout:'long',style:'קלאסי',wish:'',profile:{kind:'wedding',seating:'full'},reason:'r'}:null);
+   c.ctx.S.guests=50;c.ctx.openChat();await idle(c);for(let i=0;i<12&&!c.ctx.CH.fin&&c.ctx.CH.qs[c.ctx.CH.a.length];i++){const q=c.ctx.CH.qs[c.ctx.CH.a.length];await c.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',c.ctx):q[1][0]);await idle(c)}
+   assert.equal(c.ctx.S.pick.table,'tb-round');assert.equal(c.ctx.S.layout,'','round tables are not joined into one long table, even when the AI says "long"');assert.equal(c.ctx.S.event.layout,'rows')}
   h=await go('חינה',{place:'דלג'});assert.ok(h.els.chat.innerHTML.includes('עוד כמה שאלות קצרות'),'several questions left');
   const hs=run('?live=1&chat=script',()=>null),C=()=>hs.ctx.CH,nx=()=>C().qs[C().a.length];hs.ctx.S.guests=30;hs.ctx.openChat();await idle(hs);await hs.ctx.answer('חינה');await idle(hs);
   for(let i=0;i<16&&nx()&&C().qs.length-C().a.length>2;i++){await hs.ctx.answer(nx()[1][0]);await idle(hs)}

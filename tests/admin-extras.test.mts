@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { detailsText, extrasOf } from '../supabase/functions/admin/extras.ts';
+import { detailsText as mailDetails } from '../supabase/functions/api/deliver.ts';
+let n = 0; const t = (name: string, f: () => void) => { f(); n++; };
+const d = { season: 'summer', time: 'evening', setting: 'outdoor', food: 'buffet', seating: 'mixed' };
+t('the back office words the chat answers like the rep email', () => {
+  assert.equal(detailsText(d), mailDetails(d));
+  for (const food of ['buffet', 'served', 'light', 'none']) assert.equal(detailsText({ food }), mailDetails({ food }));
+});
+t('unknown codes and markup do not get through', () => {
+  assert.equal(detailsText({ season: '<b>x</b>', food: 'pizza' }), '');
+  const e = extrasOf({ kind: 'יום הולדת<script>', holiday: 5, details: d }, 'דנה');
+  assert.ok(!e.kind.includes('<'));
+  assert.equal(e.holiday, '');
+  assert.equal(e.name, 'דנה');
+  assert.deepEqual(extrasOf(null, undefined), { kind: '', holiday: '', details: '', name: '' });
+});
+t('the admin page shows the event type, name, chat answers, weekday and the to-confirm mark', () => {
+  const h = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  for (const s of ['o.kind', 'o.name', 'o.details', 'מה סיפרו בשיחה', 'l.optional', 'הצעה, לאשר עם הלקוח', 'DAYS[w]']) assert.ok(h.includes(s), s);
+  const a = readFileSync(new URL('../supabase/functions/admin/index.ts', import.meta.url), 'utf8');
+  assert.ok(a.includes('extrasOf(') && a.includes('"props->>order_id"'));
+});
+t('a link from the rep email opens that spec after the code', () => {
+  const h = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  assert.ok(h.includes("/^#(K-[0-9A-F]{6})$/.exec(location.hash)"), 'only a spec number is taken from the address');
+  assert.ok(h.includes('id="o-${esc(o.no)}"') && h.includes("$('o-'+HASH)"));
+});
+console.log(`${n} tests passed`);

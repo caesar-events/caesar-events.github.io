@@ -1,0 +1,65 @@
+// Run: node tests/engine-ratios.test.js   (no dependencies)
+// The counts follow rules.json, whatever its numbers are: when Noam or the CEO changes a ratio, a table size or the
+// small-event limit, this test follows the new number instead of breaking, and still catches the engine counting wrong.
+const assert = require('assert');
+const path = require('path');
+const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
+const R = require('../engine/rules.json');
+E.use(R, require('../engine/catalog.json'));
+const up = Math.ceil, rt = R.ratios;
+const qty = (o, re) => o.lines.filter(l => re.test(l.id)).reduce((s, l) => s + l.qty, 0);
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
+
+t('high ratios: buffets, bars, bins, umbrellas, fans and heaters at every guest count from 1 to 100', () => {
+  for (let g = 1; g <= 100; g++) {
+    const day = E.compute({ guests: g, event: { kind: 'family', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'day' } });
+    assert.equal(qty(day, /^buffet/), up(g / rt.buffet.per), `buffets for ${g}`);
+    assert.equal(qty(day, /^bar(-|$)/), 0, `no bar at a family meal (${g})`);    // skip_kinds
+    assert.equal(qty(day, /^umb/), up(g / rt.umb.per), `umbrellas for ${g}`);
+    assert.equal(qty(day, /^fan/), up(g / rt.fan.per), `fans for ${g}`);
+    assert.equal(qty(day, /^heat/), 0);
+    assert.equal(qty(day, /^bin$/), Math.max(up(g / rt.bin.per), up(g / rt.buffet.per)), `bins for ${g}`);
+    const night = E.compute({ guests: g, event: { kind: 'company', food: 'buffet', setting: 'outdoor', season: 'winter', time: 'evening' } });
+    assert.equal(qty(night, /^bar(-|$)/), up(g / rt.bar.per), `bars for ${g}`);
+    assert.equal(qty(night, /^heat/), up(g / rt.heater.per), `heaters for ${g}`);
+    assert.equal(qty(night, /^umb/), 0); assert.equal(qty(night, /^fan/), 0);
+    assert.equal(qty(night, /^bin$/), Math.max(up(g / rt.bin.per), up(g / rt.buffet.per) + up(g / rt.bar.per)), `bins with bars for ${g}`);
+  }
+});
+
+t('small events: everyone sits up to the limit, the share applies one guest above it, and a few left over still sit', () => {
+  const max = R.small_full_seating_max;
+  for (const kind of ['family', 'company', 'birthday']) {
+    const at = E.compute({ guests: max, event: { kind } });
+    assert.equal(at.seated, max, `${kind} ${max}`); assert.equal(at.alt, 0);
+    assert.ok(at.assumptions.some(a => a.includes(String(max))), 'says why everyone sits');
+    const above = E.compute({ guests: max + 1, event: { kind } });
+    const pct = R.seat_pct[R.kind_profile[kind]];
+    let seated = up((max + 1) * pct / 100); if (max + 1 - seated < R.alt_min) seated = max + 1;
+    assert.equal(above.seated, seated, `${kind} ${max + 1}`);
+    // "most stand" or "some sit, some stand" keeps the share even in a small event
+    assert.ok(E.compute({ guests: max, event: { kind, seating: 'mixed' } }).alt > 0, `${kind} mixed ${max}`);
+  }
+  for (let g = 1; g <= 100; g++) {
+    const o = E.compute({ guests: g, event: { kind: 'company' } });
+    assert.ok(o.alt === 0 || o.alt >= R.alt_min, `never fewer than ${R.alt_min} away from the tables (${g})`);
+  }
+});
+
+t('every table type: tables follow its seats per table, round tables bring their own cloth, the rest only when needed', () => {
+  for (const [table, per] of Object.entries(R.per_table)) for (const g of [6, 30, 47, 100]) {
+    const o = E.compute({ guests: g, table, event: { kind: 'wedding' } });     // a wedding seats everyone
+    assert.equal(o.seated, g);
+    assert.equal(qty(o, new RegExp('^' + table + '$')), up(g / per), `${table} for ${g}`);
+    const cloths = qty(o, /^tablecloth$/);
+    if ((R.cloth_included || []).includes(table)) assert.equal(cloths, 0, `${table} comes with its cloth`);
+    else if ((R.cloth_needed || []).includes(table)) assert.equal(cloths, up(g / per), `${table} needs a cloth each`);
+    else assert.equal(cloths, 0, `${table} goes out bare`);
+  }
+  const long = E.compute({ guests: 24, table: 'tb-oak', event: { kind: 'wedding', layout: 'long' } });
+  assert.ok(long.lines.find(l => l.id === 'tb-oak').reason.includes('שולחן ארוך'), 'a long table says so');
+  const bar = E.compute({ guests: 40, event: { kind: 'company', layout: 'bar' } });
+  assert.equal(bar.seated, 0); assert.equal(qty(bar, /^hibar$/), up(40 / R.bar_table.per));
+});
+
+console.log(n, 'tests passed');
