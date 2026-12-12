@@ -569,3 +569,10 @@ div.itm:active{opacity:1;transform:none}
 .toast[data-k=warn]::before{content:"!";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-inline-end:8px;vertical-align:-3px;background:#fff;color:#6B2A20;font-size:var(--t-xs);font-weight:var(--w-black);line-height:1}
 /* design round 30: the last small text left off the type scale: the "who" link in the spec caption (#222), the zoom pill on the picture and the note under the full-screen picture, all on the small size like the panorama note */
 .cap.who .lnk,.vzm,#vzv .pn{font-size:var(--t-xs)}
+/* design round 32: one button system.
+   Primary (gold): .btn, .vb.go, .vzb.go, .arb.  Dark: .btn.dark, .vb.  Secondary (white with a line): .vb.alt, .alt .lnk, .b3d.  Text: .lnk, .chipb.ghost.
+   Every kind presses the same way (a little smaller, a shade darker) and is disabled the same way (faded, flat, no press).
+   Fixes: a gold "go" button went black when pressed (it took the dark button's press colour); the AR button had square-ish corners. */
+.vb.go:active,.vzb.go:active,.arb:active{background:var(--c-gold-press);transform:scale(.98)}
+.arb{border-radius:var(--r-pill)}
+.btn:disabled,.vb:disabled,.b3d:disabled,.arb:disabled,.chipb:disabled,.alt .lnk:disabled{opacity:.4;box-shadow:none;transform:none;cursor:default;pointer-events:none}
