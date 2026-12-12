@@ -423,4 +423,10 @@ await t('plain text: the signed link stands in when the picture file is not read
   for (const x of calls) assert.ok(!x.b.text.includes('ההדמיה'));
 });
 
+await t('plain text: a style typed with a line break stays on its one line', async()=>{
+  reset();
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,style:'כפרי\nמזויף: שורה'});
+  for (const x of calls) { assert.ok(x.b.text.includes('סגנון: כפרי מזויף: שורה')); assert.ok(!/\nמזויף/.test(x.b.text)); }
+});
+
 console.log(`deliver: ${n} tests passed`);
