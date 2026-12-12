@@ -134,7 +134,7 @@
   }
   // A ready row, for screens that have no row renderer of their own.
   function rowHTML(l, img) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<span class="gl"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${roomNote(l)}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${roomNote(l)}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
