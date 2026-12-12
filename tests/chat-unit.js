@@ -93,6 +93,17 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  const so=vm.runInContext('seatingOf',c.ctx);
  for(const [t,want] of [['שילוב ישיבה ועמידה','mixed'],['חלק יושבים וחלק עומדים','mixed'],['כולם סביב שולחנות','full'],['קוקטייל, רובם עומדים','standing'],['שולחן ארוך אחד','']])assert.equal(so(t),want,'seatingOf('+t+')');
  ok('seating words');
+ // 4b. UX round 25: "רוב האורחים יושבים" said up front seats everyone, and the chat says "רוב", not "כולם"
+ {const f4=run('?live=1&chat=script',b=>null);f4.ctx.S.guests=30;f4.ctx.openChat();await idle(f4);
+  await f4.ctx.answer('יום הולדת 40, בקיץ בערב בחוץ, בופה, רוב האורחים יושבים');await idle(f4);
+  const auto=Object.values(f4.ctx.CH.auto||{});
+  assert.ok(auto.includes(vm.runInContext('MOST_SAT',f4.ctx)),'the chat confirms most guests sit: '+auto.join(' | '));
+  assert.ok(!auto.some(t=>/כולם יושבים/.test(t)),'not "כולם יושבים"');
+  assert.equal(vm.runInContext('seatSaid()',f4.ctx),'full');
+  const f5=run('?live=1&chat=script',b=>null);f5.ctx.S.guests=30;f5.ctx.openChat();await idle(f5);
+  await f5.ctx.answer('יום הולדת 40, בקיץ בערב בחוץ, בופה, כולם יושבים');await idle(f5);
+  assert.ok(Object.values(f5.ctx.CH.auto||{}).includes('הבנתי שכולם יושבים סביב שולחנות.'),'"כולם יושבים" keeps its line');}
+ ok('"most guests sit" up front is confirmed in their words');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
