@@ -1,7 +1,7 @@
 // Folder chat/: words.js reads what the customer typed (kinds of event, holidays, numbers, dates, season, time, place, food, seating, changes of mind, the parts of a request). No page, no screen.
 // Caesar's kinds of event, most common first. r: what points to it in a typed answer (checked in this order).
 const KINDS=[
- {id:'brit',n:'ברית / בריתה',r:/ברית|זבד|שמחת בת|brit|bris/i},
+ {id:'brit',n:'ברית / בריתה',r:/ברית|בירת (?:ל|מילה)|זבד|שמחת בת|brit|bris/i},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|army|enlist/i},
  {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|יומולדת|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day/i},
@@ -31,7 +31,7 @@ const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id===
 const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
 function styleKeyOf(t){t=String(t||'').toLowerCase();return Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)))||null} // a style named in words (a function, so styleOf above can use it too)
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
-const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|summer|יוני|יולי|אוגוסט|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|winter|דצמבר|ינואר|פברואר|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':dateSeason(t)||relSeason(t));
+const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|summer/.test(t)&&/חורף|winter/.test(t)?'':/קיץ|קייץ|summer|יוני|יולי|אוגוסט|\bjune\b|\bjuly\b|\baugust\b|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|winter|דצמבר|ינואר|פברואר|\bdecember\b|\bjanuary\b|\bfebruary\b|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|\bmarch\b|\bapril\b|\bseptember\b|\boctober\b|\bnovember\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':dateSeason(t)||relSeason(t));
 // "בעוד חודשיים", "בשבוע הבא", "מחר": the season counted from today
 function relSeason(t,now){t=String(t||'').toLowerCase();const N={'חודש':1,'חודשיים':2,'שלושה חודשים':3,'ארבעה חודשים':4,'חמישה חודשים':5,'חצי שנה':6};
   let m=-1;const a=t.match(/(?:בעוד|עוד|in)\s+(חודשיים|חודש|חצי שנה|(?:שלושה|ארבעה|חמישה) חודשים|(\d{1,2})\s*(?:חודשים|months?)|(?:a|one) month|two months|שבועיים|שבוע|(\d{1,2})\s*(?:שבועות|weeks?)|a week|two weeks)/);
@@ -44,14 +44,14 @@ const timeAt=t=>/ערב|לילה|evening|night|dinner/.test(t)?'evening':/בוק
 const EVE_NAME=/ערב[ -](?:גיבוש|חברה|צוות|עובדים|הוקרה|נשים|רווקות|רווקים|שירה|פתיחה|השקה|התרמה|מחזור|בוגרים|חברים|כיף)/g;
 const timeOf=t=>{t=String(t||'').toLowerCase();const u=t.replace(EVE_NAME,' ');if(u===t)return timeAt(t);
  return /לילה|בערב|evening|night|dinner/.test(u)?'evening':/בוקר|בראנץ|morning|brunch/.test(u)?'morning':/צהר|noon|afternoon|lunch|במהלך היום|באמצע היום/.test(u)?'day':timeAt(t)}; // a bare "ביום שישי" is a day of the week, so it doesn't count here
-const settingOf=t=>(t=String(t||'').toLowerCase().replace(/קבלת[- ]פנים/g,' '),/גם וגם|שניהם|\bboth\b/.test(t)||(/חוץ|חצר|גינה|outside|outdoor|garden|yard/.test(t)&&/פנים|סלון|אולם|inside|indoor|\bhall\b/.test(t))?'both':/חוץ|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח|פארק|טבע|יער|שדה|פרגולה|בריכה|גן אירועים|outside|outdoor|garden|yard|roof|balcony|terrace|beach|park/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור|מסעדה|מועדון|משרד|בית קפה|inside|indoor|\bhall\b|living room/.test(t)?'indoor':'');
-const foodOf=t=>(t=String(t||'').toLowerCase(),/no food|בלי אוכל|אין אוכל|לא מגישים|בלי כיבוד/.test(t)?'none':/מזנון|מיזנון|בופה|בופיה|בופֶה|עמדות|דוכנ|על האש|מנגל|כל אחד מביא|כל אחת מביאה|potluck|ברביקיו|buffet|stations|bbq|barbecue|grill/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|לשולחן|מנות|צלחות|מלצר|served|plated|waiter/.test(t)?'served':/כיבוד|(^|[^א-ת])קל([^א-ת]|$)|עוגה|עוגות|קינוח|מתוקים|פינגר|נשנוש|חטיפ|finger|snack|light food|light bites/.test(t)?'light':'');
+const settingOf=t=>(t=String(t||'').toLowerCase().replace(/קבלת[- ]פנים/g,' '),/גם וגם|שניהם|\bboth\b/.test(t)||(/חוץ|חוצ|חצר|גינה|outside|outdoor|garden|yard/.test(t)&&/פנים|סלון|אולם|inside|indoor|\bhall\b/.test(t))?'both':/חוץ|חוצ(?:$|[^א-ת])|חצר|גינה|דשא|מרפסת|גג|רחבה|חוף|פתוח|פארק|טבע|יער|שדה|פרגולה|בריכה|גן אירועים|outside|outdoor|garden|yard|roof|balcony|terrace|beach|park/.test(t)?'outdoor':/פנים|סלון|אולם|בבית|סגור|מסעדה|מועדון|משרד|בית קפה|inside|indoor|\bhall\b|living room/.test(t)?'indoor':'');
+const foodOf=t=>(t=String(t||'').toLowerCase(),/no food|בלי אוכל|אין אוכל|לא מגישים|בלי כיבוד/.test(t)?'none':/מזנו|מיזנון|בופה|בופיה|בופֶה|עמדות|דוכנ|על האש|מנגל|כל אחד מביא|כל אחת מביאה|potluck|ברביקיו|buffet|stations|bbq|barbecue|grill/.test(t)?'buffet':/הגשה|מוגש|לשולחנות|לשולחן|מנות|צלחות|מלצר|served|plated|waiter/.test(t)?'served':/כיבוד|(^|[^א-ת])קל([^א-ת]|$)|עוגה|עוגות|קינוח|מתוקים|פינגר|נשנוש|חטיפ|finger|snack|light food|light bites/.test(t)?'light':'');
 // Numbers as customers type them: digits, or words ("מאה ועשרים", "שלושים וחמש", "a hundred and twenty").
 const NUMW={אחד:1,אחת:1,שניים:2,שתיים:2,שני:2,שתי:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,שש:6,שישה:6,שבע:7,שבעה:7,שמונה:8,תשע:9,תשעה:9,עשר:10,עשרה:10,
  עשרים:20,שלושים:30,ארבעים:40,חמישים:50,שישים:60,שבעים:70,שמונים:80,תשעים:90,מאה:100,מאתיים:200,
  one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100};
 function numOf(t){t=String(t||'').toLowerCase();const d=t.match(/\d{1,4}/);if(d)return +d[0];
- let n=0,last=0,any=false;for(let w of t.split(/[^a-zא-ת]+/)){if(w.length>2&&w[0]==='ו'&&NUMW[w.slice(1)]!=null)w=w.slice(1);
+ let n=0,last=0,any=false;for(let w of t.split(/[^a-zא-ת]+/)){if(w.length>2&&/^[ולב]/.test(w)&&NUMW[w.slice(1)]!=null)w=w.slice(1);
   if(w==='מאות'||(w==='hundred'&&last&&last<10)){n+=last*99;last=0;continue}const v=NUMW[w];if(v==null){if(any&&w!=='and'&&w!=='a'&&w!=='')break;continue}any=true;n+=v;last=v}
  return any?n:0}
 // The customer may change their mind later in the chat ("בעצם בפנים, לא בחוץ"): the latest such answer wins.
