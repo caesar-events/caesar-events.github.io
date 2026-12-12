@@ -518,7 +518,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   {const W=require(path.join(__dirname,'..','chat','words.js'));
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
    assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');
-   assert.equal(W.numOf('לשלושים'),30,'a number word with ל');}
+   assert.equal(W.numOf('לשלושים'),30,'a number word with ל');
+   assert.deepEqual(['קידוש בבית כנסת','התכנסות משפחתית','ערב חברתי','כנס מכירות','השקת מוצר לחברה','חברת הייטק'].map(t=>(W.kindOf(t)||{}).id||''),['','family','','company','company','company'],'"כנסת", "התכנסות" and "חברתי" are not a company event; a launch is');}
   {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);
    assert.deepEqual(['יום הולדת לשלושים איש','birthday for fifty people','בר מצווה לשלושים איש','שולחן לשמונה איש','שולחן ל-12 איש','פופים ל-20 ילדים','ספות לעשרה אנשים','פינה לחמישה אנשים','צל לשלושים איש בערך'].map(g),[30,50,30,0,0,0,0,0,0],'a guest count in words; a count for one piece or a table is not one');}
   for(const w of ['פופים ל-20 ילדים','ספות לעשרה אנשים','פינה לחמישה אנשים','צל לשלושים איש בערך']){h=await go('יום הולדת ל-60 איש',{wish:w});assert.equal(h.ctx.S.guests,60,'"'+w+'" at the last question is a request, and the guests stay 60')}
