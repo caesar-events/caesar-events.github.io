@@ -1,5 +1,5 @@
 // Back office for Caesar's staff: usage figures, AI costs, customer specs, and the catalog
-// (add, edit, hide or delete products, with a picture, name and measurements).
+// (add, edit, hide or delete products, with a picture, name, measurements and price; prices and pictures also from a file, import.ts).
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
@@ -7,6 +7,7 @@ import { vizPaths } from "./viz.ts";
 import { extrasOf } from "./extras.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
+import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -29,7 +30,8 @@ async function digest(text: string) {
 }
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const KINDS = ["chair", "table", "extra"];
-const COLS = "id,kind,name,short_name,description,width_m,depth_m,height_m,image_url,sprite_key,active,sort,updated_at";
+const COLS = "id,kind,name,short_name,description,width_m,depth_m,height_m,image_url,sprite_key,active,sort,updated_at,price_ils";
+const STORE_HOST = (() => { try { return new URL(Deno.env.get("SUPABASE_URL") || "").hostname; } catch { return ""; } })();
 
 // Rep follow-up (track.ts) is on once public.order_followups exists. Until then it is looked up again
 // at most once a minute, so the controls appear soon after the migration runs, with no redeploy.
@@ -53,6 +55,11 @@ function clean(f: Record<string, unknown>, creating: boolean): Record<string, un
     const v = Number(f[k]); if (!(v > 0 && v <= 20)) return "size"; set[k] = Math.round(v * 100) / 100;
   }
   if ("active" in f) set.active = f.active === true;
+  if ("price_ils" in f) {
+    // in shekels before VAT; empty is 0, which the app shows as "the rep gives the price"
+    const v = f.price_ils === null || f.price_ils === "" ? 0 : Number(f.price_ils);
+    if (!(v >= 0 && v <= PRICE_MAX)) return "price"; set.price_ils = Math.round(v * 100) / 100;
+  }
   if (creating) { const k = text(f.kind, 10); if (!KINDS.includes(k)) return "kind"; set.kind = k; }
   return set;
 }
@@ -199,6 +206,24 @@ Deno.serve(async (req: Request) => {
       set.updated_at = new Date().toISOString();
       const r = await db.from("products").update(set).eq("id", id).select(COLS);
       return r.error || !r.data?.length ? json({ error: "not found" }, 404) : json({ ok: true, product: r.data[0] });
+    }
+    if (b.action === "products_template" || b.action === "products_import") {
+      const all = await db.from("products").select("id,name,price_ils,image_url").order("sort");
+      if (all.error) return json({ error: "server" }, 500);
+      const products = (all.data || []) as Product[];
+      if (b.action === "products_template") return json({ ok: true, csv: templateCsv(products) });
+      const plan = planImport(typeof b.csv === "string" ? b.csv : "", products, STORE_HOST);
+      if ("error" in plan) return json({ error: plan.error }, 400);
+      const report = { changes: plan.changes, problems: plan.problems, unchanged: plan.unchanged, rows: plan.rows };
+      // the dry run, or a file with a problem: nothing is written
+      if (b.dry_run !== false || plan.problems.length) return json({ ok: true, dry_run: true, ...report });
+      const at = new Date().toISOString(), done: string[] = [], failed: string[] = [];
+      for (const [id, set] of Object.entries(plan.updates)) {
+        const r = await db.from("products").update({ ...set, updated_at: at }).eq("id", id).select("id");
+        (r.error || !r.data?.length ? failed : done).push(id);
+      }
+      if (failed.length) console.error("products_import failed for", failed.join(","));
+      return json({ ok: !failed.length, dry_run: false, ...report, updated: done.length, failed });
     }
     if (b.action === "product_delete") {
       // only products that were added here can be deleted for good; the built-in ones are switched off instead
