@@ -34,6 +34,7 @@ const ANSWERS = {
   admin_deliveries: { setup: { mail: true, rep: true, crm: false }, deliveries: { o1: { rep_mail: { ok: true }, customer_mail: { ok: true } }, o2: { rep_mail: { ok: false, detail: 'דוגמה' } } } } };
 f.onload = () => {
   const win = f.contentWindow, doc = f.contentDocument;
+  doc.documentElement.style.display = ''; // the page hides itself in any frame; this preview is the same site
   win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action;
     return new Response(JSON.stringify(ANSWERS[a] || { ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
   doc.getElementById('code').value = 'preview';
