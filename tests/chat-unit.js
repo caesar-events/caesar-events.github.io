@@ -371,7 +371,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   const s1=run('?live=1&chat=script',()=>null);s1.ctx.S.guests=40;s1.ctx.openChat();await idle(s1);
   await s1.ctx.answer('מסיבת גיוס בקיץ בערב בחוץ, קוקטייל עם כיבוד קל');await idle(s1);
   assert.equal(s1.ctx.CH.qs[s1.ctx.CH.a.length][2],'style','seating is not asked after "קוקטייל"');
-  assert.ok(Object.values(plain(s1.ctx.CH.auto)).includes('הבנתי שזו קבלת פנים. נכין ישיבה לרוב האורחים, ויהיה מקום לעמידה וליד שולחנות בר.'),'the chat says what it understood about seating');
+  assert.ok(Object.values(plain(s1.ctx.CH.auto)).includes('הבנתי שזו קבלת פנים. נכין ישיבה לרוב האורחים, ויהיה גם מקום לעמוד.'),'the chat says what it understood about seating');
   // the AI chat: the same words reach the event profile
   const s2=run('?live=1&chatfn=advise-next',b=>b.chat&&b.turns.filter(t=>t.by==='ai').length<1?{ok:true,ask:'מה עוד?',options:['בר','לא צריך']}:{done:true,chair:'ch-byron',table:'tb-knight',extras:['bar'],cloth:false,layout:'long',style:'כפרי',wish:'',profile:{},reason:'r'});
   s2.ctx.S.guests=40;s2.ctx.openChat();await idle(s2);
