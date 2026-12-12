@@ -24,9 +24,13 @@ export const db = {
   files: new Map<string, Uint8Array>(),
   failOn: {} as { table?: string; op?: string },
   keys: {} as Record<string, string>, // the unique column per table for insert/upsert (default id)
+  serial: {} as Record<string, number>, // tables whose id is a growing number, like a bigint identity column: the last id given
 };
+// the next id of a serial table (for rows a test puts in by hand)
+export const nextId = (table: string) => (db.serial[table] = (db.serial[table] || 0) + 1);
 export function resetDb(tables: Record<string, Row[]> = {}) {
   db.tables = tables; db.users = []; db.files = new Map(); db.failOn = {};
+  for (const k of Object.keys(db.serial)) db.serial[k] = 0;
 }
 export const uuid = () => crypto.randomUUID();
 const field = (r: Row, k: string) => { const m = k.match(/^(\w+)->>(\w+)$/); return m ? (r[m[1]]?.[m[2]] == null ? undefined : String(r[m[1]][m[2]])) : r[k]; };
@@ -47,7 +51,7 @@ function query(table: string) {
         const had = t().find((r) => p[key] !== undefined && r[key] === p[key]);
         if (had && st.op === 'insert') return { data: null, error: { code: '23505', message: 'duplicate key' } };
         if (had) { Object.assign(had, p); rows.push(had); continue; }
-        const r = { id: uuid(), at: now, created_at: now, ...p };
+        const r = { id: table in db.serial ? nextId(table) : uuid(), at: now, created_at: now, ...p };
         t().push(r); rows.push(r);
       }
     } else if (st.op === 'update') { rows = t().filter(match); for (const r of rows) Object.assign(r, st.payload); }
@@ -75,6 +79,7 @@ function query(table: string) {
     in: (k: string, v: any[]) => where((r) => v.map(String).includes(String(field(r, k)))),
     gte: (k: string, v: any) => where((r) => field(r, k) >= v),
     lt: (k: string, v: any) => where((r) => field(r, k) < v),
+    lte: (k: string, v: any) => where((r) => field(r, k) <= v),
     like: (k: string, p: string) => where((r) => likeRe(p).test(String(field(r, k) ?? ''))),
     ilike: (k: string, p: string) => where((r) => likeRe(p, 'i').test(String(field(r, k) ?? ''))),
     not(k: string, op: string, v: any) {
