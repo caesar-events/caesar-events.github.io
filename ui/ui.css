@@ -496,5 +496,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 @container (max-width:16em){.hero.dark .hin{padding-inline:16px}}
 /* the swipe label on a very narrow screen keeps clear of the rounded end */
 @container (max-width:16em){.swipe .lab{padding-left:14px;padding-right:58px;font-size:min(15px,8.5cqi)}}
+/* design round 17: spec rows on a very narrow screen (zoom): the name gets the width and the amount goes under it; at 160px the name was one letter per line */
+@container (max-width:16em){.row{grid-template-columns:32px minmax(0,1fr);row-gap:6px;gap:10px}.row img,.row .gl{width:32px;height:32px;padding:2px}.row .tot{grid-column:2;max-width:none;text-align:start}.row .tot:has(.spec-opt){align-items:flex-start}}
 /* the guest slider may shrink instead of pushing its numbers off the screen */
 .slide input{min-width:0}
