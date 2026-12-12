@@ -587,3 +587,14 @@ div.itm:active{opacity:1;transform:none}
 .vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
 [aria-busy="true"]:disabled{opacity:1}
 @media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
+
+/* ── Spacing pass at 360 and 430 (round 36) ─────────────────────────────
+   Guests: the explainer line was the only right-aligned text on a centred
+   screen, and the slider left a 70px hole above "more than 100 guests".
+   Sign-up: the inline "what we keep" link is a button, so its 12px touch
+   padding made its line 24px taller than the line above it. The negative
+   margin keeps the 44px tap area but lets the lines sit evenly. */
+.gwhy{text-align:center}
+.slide:has(+.gbig){margin-bottom:var(--s-2)}
+.gshot{margin-top:var(--s-2)}
+.demonote .lnk.inl{margin-block:-12px}
