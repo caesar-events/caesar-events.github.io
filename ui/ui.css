@@ -561,3 +561,14 @@ div.itm:active{opacity:1;transform:none}
 .tile b,.mini b,.rot,.calc b{font-size:var(--t-xl)}
 .sheet h4,.bar .sum b{font-size:var(--t-2xl)}
 .totals .big{font-size:var(--t-3xl)}
+/* design round 33: loading states the same on every button kind.
+   The spinner (aria-busy) now also works on the AR button and the white "3D" button, takes the button's own text colour
+   (it was white on the white secondary button, so it could not be seen), and a busy button is never faded even if it is also disabled.
+   With reduced motion the ring stays still. Other loading states already match: the arranging screen's gold step circles,
+   the picture wait card, the chat typing dots, and pictures that fade in (#257). */
+.b3d[aria-busy="true"],.arb[aria-busy="true"]{position:relative;color:transparent!important;pointer-events:none}
+.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;border:2.5px solid;animation:ui-spin .7s linear infinite}
+.vb.alt[aria-busy="true"]::after,.b3d[aria-busy="true"]::after{border-color:var(--c-ink) var(--c-ink) var(--c-ink) transparent}
+.vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
+[aria-busy="true"]:disabled{opacity:1}
+@media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
