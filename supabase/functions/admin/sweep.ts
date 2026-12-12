@@ -37,3 +37,31 @@ export function oldPictures(files: StoredFile[], specs: SpecRef[], now: number):
   }
   return { orphans, sent };
 }
+
+// Only the specs the files name are looked up, a batch at a time (the database API returns at most 1000 rows a call),
+// so a spec is never missed because the list of all specs was cut short.
+export function idsInNames(files: StoredFile[]): { viz: string[]; orders: string[] } {
+  const viz = new Set<string>(), orders = new Set<string>();
+  for (const f of files) {
+    const v = VIZ_FILE.exec(f.path);
+    if (v) { viz.add(v[2]); continue; }
+    const p = PLAN_FILE.exec(f.path);
+    if (p) orders.add(p[2]);
+  }
+  return { viz: [...viz], orders: [...orders] };
+}
+export async function specsFor(
+  files: StoredFile[],
+  fetch: (by: "visualization_url" | "id", ids: string[]) => Promise<SpecRef[] | null>,
+  batch = 200,
+): Promise<SpecRef[] | null> {
+  const { viz, orders } = idsInNames(files), out: SpecRef[] = [];
+  for (const [by, ids] of [["visualization_url", viz], ["id", orders]] as const) {
+    for (let i = 0; i < ids.length; i += batch) {
+      const got = await fetch(by, ids.slice(i, i + batch));
+      if (!got) return null;
+      out.push(...got);
+    }
+  }
+  return out;
+}

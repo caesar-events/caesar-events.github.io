@@ -337,7 +337,7 @@ async function sweep(run,btn){btn.disabled=true;const n=$('sw-n');n.textContent=
     if(run){n.textContent=`נמחקו ${d.removed} תמונות.`;btn.remove();return}
     const tot=d.orphans+d.sent;n.textContent=tot?`${d.orphans} תמונות של ניסיונות שלא נשלחו, ו-${d.sent} תמונות של מפרטים מלפני יותר משנה.`:'אין תמונות שעברו את הזמן.';
     btn.parentNode.querySelector('.danger')?.remove();if(tot)btn.insertAdjacentHTML('afterend',`<button class="danger sm" onclick="sweep(true,this)">למחוק ${tot} תמונות</button>`)}
-  catch(e){n.textContent=e.message==='busy'?'כבר נמחקו תמונות בשעה האחרונה. נסו שוב בעוד שעה.':e.message==='storage'?'חלק מהתמונות לא נמחקו. נסו שוב בעוד שעה.':why(e)}btn.disabled=false}
+  catch(e){n.textContent=e.message==='busy'?(run?'כבר נמחקו תמונות בשעה האחרונה. נסו שוב בעוד שעה.':'רק בדיקה אחת בדקה. נסו שוב בעוד דקה.'):e.message==='storage'?'חלק מהתמונות לא נמחקו. נסו שוב בעוד שעה.':why(e)}btn.disabled=false}
 async function setStatus(id,el){el.disabled=true;try{await call('order_status',{id,status:el.value});say('המצב עודכן.','ok')}catch(e){say(why(e),'bad')}el.disabled=false}
 const KIND={chair:'כיסא',table:'שולחן',extra:'תוספת (לאונג׳, בר וכו׳)',addon:'שירות'};
 const pic=p=>p.image_url||(p.sprite_key?`assets/products/f-${p.sprite_key}${p.kind==='chair'&&!/-q$/.test(p.sprite_key)?'-q':''}-sun.webp`:'');

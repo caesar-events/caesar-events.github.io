@@ -7,7 +7,7 @@ import { vizPaths } from "./viz.ts";
 import { extrasOf } from "./extras.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
-import { oldPictures, type SpecRef, type StoredFile } from "./sweep.ts";
+import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -207,15 +207,31 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, orders: r.orders, files: r.files });
     }
     if (b.action === "pictures_sweep") {
-      // Without run: how many old pictures there are. With run: delete them (at most one run an hour).
+      // Without run: how many old pictures there are. With run: delete them.
+      // Each call is written down first and then counted, own row included: a count at most once a minute, a delete
+      // at most once an hour, so a leaked code can't make the function list or delete in a loop.
+      const run = b.run === true;
+      const mine = await db.from("events").insert({ session: "-", name: "admin_sweep", source, props: { run, pending: true } }).select("id").single();
+      if (mine.error || !mine.data) return json({ error: "server" }, 500);
+      const since = new Date(Date.now() - (run ? 3600 : 60) * 1000).toISOString();
+      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_sweep").gte("at", since);
+      if (run) q = q.eq("props->>run", "true");
+      const recent = await q;
+      if (recent.error || (recent.count ?? 0) > 1) {
+        await db.from("events").delete().eq("id", mine.data.id);
+        return recent.error ? json({ error: "server" }, 500) : json({ error: "busy" }, 429);
+      }
       const files = await vizFiles();
-      const specs = await db.from("orders").select("id,visualization_url,created_at").limit(50000);
-      if (!files || specs.error) return json({ error: "server" }, 500);
-      const { orphans, sent } = oldPictures(files, (specs.data || []) as SpecRef[], Date.now());
-      if (b.run !== true) return json({ ok: true, orphans: orphans.length, sent: sent.length });
-      const recent = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_sweep").gte("at", hourAgo);
-      if (recent.error) return json({ error: "server" }, 500);
-      if ((recent.count ?? 0) > 0) return json({ error: "busy" }, 429);
+      const specs = files && await specsFor(files, async (by, ids) => {
+        const r = await db.from("orders").select("id,visualization_url,created_at").in(by, ids);
+        return r.error ? null : (r.data || []) as SpecRef[];
+      });
+      if (!files || !specs) return json({ error: "server" }, 500);
+      const { orphans, sent } = oldPictures(files, specs, Date.now());
+      if (!run) {
+        await db.from("events").update({ props: { run, orphans: orphans.length, sent: sent.length } }).eq("id", mine.data.id);
+        return json({ ok: true, orphans: orphans.length, sent: sent.length });
+      }
       const all = orphans.concat(sent);
       let removed = 0;
       for (let i = 0; i < all.length; i += 100) {
@@ -223,7 +239,7 @@ Deno.serve(async (req: Request) => {
         if (r.error) break;
         removed += Math.min(100, all.length - i);
       }
-      await db.from("events").insert({ session: "-", name: "admin_sweep", source, props: { orphans: orphans.length, sent: sent.length, removed } });
+      await db.from("events").update({ props: { run, orphans: orphans.length, sent: sent.length, removed } }).eq("id", mine.data.id);
       return removed === all.length ? json({ ok: true, removed }) : json({ error: "storage", removed }, 500);
     }
     if (b.action === "products") {

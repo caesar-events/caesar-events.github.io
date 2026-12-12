@@ -1,7 +1,7 @@
 // Old pictures in storage (supabase/functions/admin/sweep.ts).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { oldPictures } from "../supabase/functions/admin/sweep.ts";
+import { oldPictures, specsFor, idsInNames } from "../supabase/functions/admin/sweep.ts";
 
 let n = 0;
 const t = (name: string, fn: () => void) => { try { fn(); n++; } catch (e) { console.error("FAIL: " + name); throw e; } };
@@ -39,9 +39,29 @@ t("names it can't read, and bad dates, are left alone", () => {
 });
 t("the back office counts first and deletes only on a second press, once an hour", () => {
   const idx = readFileSync(new URL("../supabase/functions/admin/index.ts", import.meta.url), "utf8");
-  assert.match(idx, /if \(b\.run !== true\) return json\(\{ ok: true, orphans: orphans\.length, sent: sent\.length \}\)/);
-  assert.match(idx, /eq\("name", "admin_sweep"\)\.gte\("at", hourAgo\)/);
+  assert.match(idx, /if \(!run\) \{[\s\S]*?return json\(\{ ok: true, orphans: orphans\.length, sent: sent\.length \}\)/);
+  assert.match(idx, /insert\(\{ session: "-", name: "admin_sweep", source, props: \{ run, pending: true \} \}\)[\s\S]*\(run \? 3600 : 60\)[\s\S]*count \?\? 0\) > 1/);
+  assert.ok(!/limit\(50000\)/.test(idx), "no single query for all specs");
   const page = readFileSync(new URL("../admin.html", import.meta.url), "utf8");
   assert.match(page, /call\('pictures_sweep',run\?\{run:true\}:\{\}\)/);
 });
+await (async () => {
+  // specs looked up a batch at a time, only those the files name; a spec in the second batch still keeps its pictures
+  const files = Array.from({ length: 5 }, (_, i) => ({ path: `${UID}/aaaaaaaa-0000-4000-8000-00000000001${i}.jpg`, created_at: ago(100) }))
+    .concat([{ path: `${UID}/plan-${O1}.png`, created_at: ago(100) }, { path: "notes.txt", created_at: ago(100) }]);
+  assert.deepEqual(idsInNames(files).orders, [O1]);
+  assert.equal(idsInNames(files).viz.length, 5);
+  const calls: string[] = [];
+  const specs = await specsFor(files, async (by, ids) => {
+    calls.push(`${by}:${ids.length}`);
+    return ids.filter((id) => id.endsWith("14") || id === O1).map((id) => ({ id: by === "id" ? id : "o-" + id, visualization_url: by === "id" ? null : id, created_at: ago(20) }));
+  }, 2);
+  assert.deepEqual(calls, ["visualization_url:2", "visualization_url:2", "visualization_url:1", "id:1"]);
+  const r = oldPictures(files, specs!, NOW);
+  assert.equal(r.orphans.length, 4);
+  assert.ok(!r.orphans.some((p) => p.includes("00000000001") && p.endsWith("14.jpg")));
+  assert.ok(!r.orphans.some((p) => p.includes("plan-")));
+  assert.equal(await specsFor(files, async () => null), null);
+  n++;
+})();
 console.log(`admin-sweep: ${n} passed`);
