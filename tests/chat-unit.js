@@ -510,7 +510,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');
    assert.equal(W.numOf('לשלושים'),30,'a number word with ל');}
   {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);
-   assert.deepEqual(['יום הולדת לשלושים איש','birthday for fifty people','שולחן לשמונה איש','שולחן ל-12 איש'].map(g),[30,50,0,0],'a guest count in words; a table size is not one');}
+   assert.deepEqual(['יום הולדת לשלושים איש','birthday for fifty people','בר מצווה לשלושים איש','שולחן לשמונה איש','שולחן ל-12 איש','פופים ל-20 ילדים','ספות לעשרה אנשים','פינה לחמישה אנשים','צל לשלושים איש בערך'].map(g),[30,50,30,0,0,0,0,0,0],'a guest count in words; a count for one piece or a table is not one');}
+  for(const w of ['פופים ל-20 ילדים','ספות לעשרה אנשים','פינה לחמישה אנשים','צל לשלושים איש בערך']){h=await go('יום הולדת ל-60 איש',{wish:w});assert.equal(h.ctx.S.guests,60,'"'+w+'" at the last question is a request, and the guests stay 60')}
   h=await go('יום הולדת',{wish:'יגיעו 60 בסוף'});assert.equal(h.ctx.S.guests,60,'a count at the last question updates the guests');assert.ok(plain(h.ctx.CH.done||[]).includes('יגיעו 60 בסוף: עדכנתי ל-60 אורחים.'),'and is said back, not sent to the representative: '+plain(h.ctx.CH.done||[]).join(' | '));
   h=await go('יום הולדת',{when:'בקיץ או בחורף, עוד לא יודעים'});assert.ok(h.els.chat.innerHTML.includes('אין בעיה. בחרו את מה שהכי קרוב'),'"עוד לא יודעים" inside an answer is a "don\'t know"');assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'));
   h=await go('WEDDING 100 GUESTS',{style:'דלג'});assert.equal(h.ctx.S.pick.table,'tb-round','an English "wedding" with no style gets the wedding default');}}

@@ -7,13 +7,16 @@
 const ADVISE='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]chatfn=advise-next(&|$)/.test(location.search)?'advise-next':'advise');
 // a correction ("בעצם בפנים") in a later answer wins over the answer it corrects: always in the AI's and the wish answers, and in any answer after question k
 function changedTo(fn,keepNo,k){const at=k?CH.qs.findIndex(q=>q[2]===k):-1;for(let i=CH.a.length-1;i>=0;i--){const q=CH.qs[i];if(!q||!CHANGE.test(CH.a[i])||!(['ai','wish'].includes(q[2])||(at>=0&&i>at&&at<CH.a.length)))continue;const v=fn(keepNo?CH.a[i]:unsaid(CH.a[i]));if(v)return v}return ''}
+const PIECE=/^(?:שולחן|שולחנ\S*|table|tables|פופים|פוף|ספות|ספה|פינה|פינת|צל|לאונג'?|בר|כיסאות|כסאות|sofas?|poufs?|lounge|corner|chairs?|seats?)$/i; // "ספות לעשרה אנשים": the count is for one piece, not the event
+const ARRIVE=/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s+([^,.]{1,25}?)(?=\s*(?:אורחים|איש|אנשים|מוזמנים|ילדים|ילדות|חברים|חברות|guests|people|kids|children|friends)|[,.]|$)/i;
 const guestsIn=t=>{t=String(t); // a guest count, not "a table for twelve": a word for guests, or a verb such as יגיעו before the number
-  const m=t.match(/(?:יגיעו|יהיו|נהיה|יבואו|מגיעים|will be|we'?ll be|coming)\s+([^,.]{1,25}?)(?=\s*(?:אורחים|איש|אנשים|מוזמנים|ילדים|ילדות|חברים|חברות|guests|people|kids|children|friends)|[,.]|$)/i)||t.match(/([\dא-תa-z ]{1,30}?)\s*(?:אורחים|מוזמנים|guests)/i);if(m)return numOf(m[1]);
+  const m=t.match(ARRIVE)||t.match(/([\dא-תa-z ]{1,30}?)\s*(?:אורחים|מוזמנים|guests)/i);if(m)return numOf(m[1]);
   for(const x of t.matchAll(/(\d{2,4})\s*(?:איש|אנשים|ילדים|ילדות|חברים|חברות|people|kids|children|friends)/gi)){const pre=t.slice(0,x.index); // "ל-60 ילדים" is a count; "שולחן ל-12 איש" and "40-60 איש" are not
-   if(/\d\s*-?\s*$/.test(pre)||/(?:שולחן|שולחנ\S*|table)\s*(?:ל|for)?\s*-?\s*$/i.test(pre)||(/[ל\-]$/.test(pre)&&!/(?:^|[^א-ת])ל-?$/.test(pre)))continue;return +x[1]}
-  for(const x of t.matchAll(/((?:[א-תa-z]+\s+){0,3}[א-תa-z]+)\s+(?:איש|אנשים|people|friends)(?![א-תa-z])/gi)){if(/שולחן|שולחנ|table/i.test(x[1]))continue;const n=numOf(x[1]);if(n)return n} // "לשלושים איש", "for fifty people"
+   if(/\d\s*-?\s*$/.test(pre)||PIECE.test((pre.replace(/\s*(?:ל|for)?\s*-?\s*$/i,'').match(/(\S+)$/)||['',''])[1])||(/[ל\-]$/.test(pre)&&!/(?:^|[^א-ת])ל-?$/.test(pre)))continue;return +x[1]}
+  for(const x of t.matchAll(/((?:[א-תa-z]+\s+){0,3}[א-תa-z]+)\s+(?:איש|אנשים|people|friends)(?![א-תa-z])/gi)){const w=x[1].split(/\s+/),i=w.findIndex(v=>numOf(v)>0);if(i<0||(i>0&&PIECE.test(w[i-1]))||(i>1&&!/^מי?צו/.test(w[i-1])&&PIECE.test(w[i-2]))||(i===0&&PIECE.test((t.slice(0,x.index).match(/(\S+)\s*$/)||['',''])[1])))continue;return numOf(w.slice(i).join(' '))} // "לשלושים איש", "for fifty people"
   return 0}; // "60 ילדים" is a count; "10 משפחות" is not a number of guests, so it is left to the counter
 const changedGuests=()=>changedTo(guestsIn,true);
+const wishGuests=a=>{const m=a&&a!==NOSKIP?String(a).match(ARRIVE):null;return m?numOf(m[1]):0}; // "יגיעו 60 בסוף" at the last question; "פופים ל-20 ילדים" there is a request, not the count
 // a count typed in one of the fixed answers takes over at once, and the chat says what it understood
 function guestsNow(v,i){const n=guestsIn(v);if(!n||n===S.guests||n<MING)return;const say=n>MAXG?`הבנתי שיגיעו בערך ${n} אורחים. נבנה רשימה ל-${MAXG}, ונציג של קיסר ישלים את השאר.`:`הבנתי שיגיעו ${n} אורחים, ועדכנתי את המספר.`;
   if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}stash();CH.reply[i]=[CH.reply[i],say].filter(Boolean).join(' ');
@@ -201,7 +204,7 @@ function wishReplies(){
   const ev=S.event||{},said=(fn,k)=>{const v=fn(unsaid(p0));return !!v&&v===ev[k]};let p0='',chg=false;
   const REP=': העברתי לנציג, והוא יחזור אליכם על זה.',r=wishParts(S.note).map(p=>{p0=p;
    const ak=askOf(p);p=p.replace(/^שאלה מהשיחה:\s*/,'');if(ak)return {t:`${p}: ${ak[2]}`};
-   {const gn=guestsIn(p);if(gn>MAXG&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};if(gn>=MING&&gn===S.guests)return {t:`${p}: עדכנתי ל-${gn} אורחים.`}} // "יגיעו 60 בסוף" at the last question
+   {const gn=wishGuests(p);if(gn>MAXG&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};if(gn>=MING&&gn===S.guests)return {t:`${p}: עדכנתי ל-${gn} אורחים.`}} // "יגיעו 60 בסוף" at the last question
    if(CHANGE.test(p))chg=true; // "בעצם בחורף ובפנים": the part after a correction is the same correction
    if(chg||/^ו?לא\s/.test(p)){const n=/אורח|איש|אנשים|מוזמנ|guest|people|יגיעו|יהיו/i.test(p)?numOf(p):0;
     if(n&&S.big)return {t:`${p}: יותר מ-${MAXG} אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.`};
@@ -224,7 +227,7 @@ function finishChat(d){
  S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||(choseStyle()?'':ansOf('style'))||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
-  const g=changedGuests()||guestsIn(ansOf('wish')===NOSKIP?'':ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0} // "בעצם יגיעו מאה ועשרים איש"
+  const g=changedGuests()||wishGuests(ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0} // "בעצם יגיעו מאה ועשרים איש"
   S.event=eventProfile(CH.read);const dt=dateIn(CH.a.join(' . '));if(dt){S.date=dt;S.dateChat=true} // a date typed in the chat fills the order form's date
   stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length,date:!!dt});
   CH.busy=false;CH.fin=true;if(S.note&&chatOpen()){CH.done=wishReplies();drawChat();return} // the customer wrote a request: say what happened to each part, then they go on
