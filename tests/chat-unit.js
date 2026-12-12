@@ -542,6 +542,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(h.els.chctl.innerHTML.includes('תבחרו בשבילנו'),'a "תבחרו בשבילנו" chip under the style cards');
   h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת 40');await idle(h);
   assert.ok(h.els.chat.innerHTML.includes('יום הולדת 40, איזה כיף.'),'"יום הולדת 40" gets a warm word');assert.equal(h.ctx.S.guests,30,'and 40 is not read as the guest count');
+  for(const t of ['יום הולדת 03/01/2027','יום הולדת 12.12 בערב']){h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer(t);await idle(h);
+   assert.ok(!h.els.chat.innerHTML.includes('איזה כיף'),'"'+t+'" is a date, not an age')}
   {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-12T12:00:00');
    assert.equal(W.foodOf('כל אחד מביא משהו'),'buffet','a potluck is food on a table');assert.equal(W.seatingOf('רובם יעמדו'),'standing');assert.equal(W.kindOf('יום הולדט').id,'birthday','a typo in "הולדת"');
    assert.deepEqual(['יום שישי בצהריים','ביום שני בערב','יום רביעי','יום שני של החג'].map(t=>W.relSeason(t,now)),['winter','winter','winter',''],'a bare weekday is this week; "the second day of the holiday" is not');
