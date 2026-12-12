@@ -54,7 +54,7 @@ t('the step never goes back while the customer answers the questions', () => {
 // ---- the result screen's picture (shot('toggle') with a picture engine connected) ------------------------------
 const shotSrc = cut('function shot(mode){', '\n// Find where the floor ends');
 const baseImgSrc = line(/const baseImg=\(\)=>.*;\n/), panoOkSrc = line(/function panoOk\(\)\{.*\n/);
-const vstepSrc = line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/);
+const vstepSrc = line(/const VSLOW=.*\n/) + line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/);
 function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
   const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
@@ -89,7 +89,7 @@ t('a finished picture: the picture, compare with the photo, save, another pictur
   assert.ok(has(h, 'class="vcmp" role="group"') && has(h, '<img class="vph" src="assets/venue.jpg" alt="תמונה לדוגמה">'), 'compare with the sample photo');
   assert.equal((h.match(/<div class="vcmp"[^]*?<\/div>/)[0].match(/<button/g) || []).length, 2, 'two states, not a slider');
   assert.ok(has(h, 'aria-pressed="true" onclick="cmp(0)">ההדמיה'), 'the picture is the one shown first');
-  assert.ok(btn(h, 'לשמור תמונה') && btn(h, 'הדמיה נוספת'));
+  assert.ok(btn(h, 'לשמור או לשתף') && btn(h, 'הדמיה נוספת'));
   assert.ok(has(h, 'class="vpano"') && has(h, 'מבט מסביב 360°'), '360 after a saved picture');
   assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="הצילום שלכם"'), 'compare names the customer\'s own photo');
 });
