@@ -30,7 +30,7 @@ t('an action sits under the sentence', () => { assert.ok(N('t', 'b', 'prob', '<b
 t('a photo that can\'t be used is told on the photo screen, and a new photo clears it', () => {
   assert.ok(/PHOTO_ERR=\{t:'התמונה לא נפתחה'/.test(html) && /PHOTO_ERR=\{t:'לא מצאנו רצפה פנויה בתמונה'/.test(html));
   assert.ok(/photo:\(\)=>`[^`]*\$\{PHOTO_ERR\?notice\(/.test(html)); assert.ok(html.includes('PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL'));
-  assert.ok(html.includes(`PHOTO_ERR.again?\`<button class="vb vzb go" onclick="$('fgal').click()">לנסות תמונה אחרת</button>\``), 'no free floor offers another picture');
+  assert.ok(html.includes(`PHOTO_ERR.again?\`<button class="vb vzb go" onclick="$('\${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>\``), 'no free floor offers another picture');
   assert.ok(html.includes("plan.reason&&plan.reason.length<=90?plan.reason:"), 'a long sentence from the AI falls back to ours');
 });
 t('the daily image limit goes on to the spec without a picture, not to try again', () => {

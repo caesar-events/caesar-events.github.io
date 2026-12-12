@@ -120,12 +120,19 @@ t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
 
 // ---- the photo screen and the offline strip ------------------------------------------------------------------
 const photoSrc = cut('photo:()=>`', ',\nguests:()=>').replace(/^photo:/, '');
-const photoScreen = err => new Function('PHOTO_ERR', esc + NI + 'const ANN=new Set();' + noticeSrc + 'return (' + photoSrc + ')();')(err);
+const photoScreen = (err, desk = false) => new Function('PHOTO_ERR', 'DESK', esc + NI + 'const ANN=new Set();' + noticeSrc + 'return (' + photoSrc + ')();')(err, desk);
 t('the photo screen: camera, gallery and sample; a photo that can\'t be used shows its problem and another try', () => {
   const ok = photoScreen(null); assert.ok(has(ok, 'לפתוח מצלמה') && has(ok, 'מהגלריה') && has(ok, 'מקום לדוגמה') && !has(ok, 'notice'));
   const bad = photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'נסו לצלם מהפינה.', again: true });
   assert.ok(has(bad, 'class="notice prob" role="alert"') && has(bad, '<b>לא מצאנו רצפה פנויה בתמונה</b>') && btn(bad, 'לנסות תמונה אחרת'));
   assert.ok(!btn(photoScreen({ t: 'התמונה לא נפתחה', b: 'x' }), 'לנסות תמונה אחרת'), 'another try only where it helps');
+});
+t('on a computer with no camera the photo screen says pick a photo, with one button and no second gallery link', () => {
+  const d = photoScreen(null, true);
+  assert.ok(has(d, '<b>לבחור תמונה</b>') && has(d, 'בחרו תמונה של המקום') && !has(d, 'לפתוח מצלמה') && !has(d, 'מהגלריה') && has(d, 'מקום לדוגמה'));
+  const bad = photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'x', again: true }, true);
+  assert.ok(has(bad, `$('fcam').click()`), 'another try opens the one picker that is on the page');
+  assert.ok(has(photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'x', again: true }), `$('fgal').click()`), 'the phone keeps the gallery for another try');
 });
 t('the offline strip shows while the connection is gone and hides when it is back', () => {
   const b = { hidden: true }, offbar = new Function('$', line(/const offbar=on=>\{.*?\};/) + 'return offbar;')(() => b);
