@@ -110,6 +110,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .fg summary{cursor:pointer;color:var(--c-mute);font-weight:600;min-height:var(--h-touch);display:flex;align-items:center}
 .fg form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.fg form p{flex-basis:100%;margin:0}
 .fg label{display:flex;flex-direction:column;gap:4px;flex:1 1 220px;font-weight:600}
+.sw summary{cursor:pointer;font-weight:700}.sw button{margin-inline-end:8px}
 button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 /* rep follow-up (shown once the order_followups table exists on the server) */
 .ord .tr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:12px 16px;border-top:1px solid var(--c-line)}
@@ -303,6 +304,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc');
   if(orders.length)loadDeliveries(orders.map(o=>o.id));
   $('orders').insertAdjacentHTML('beforeend',`<details class="card fg"><summary>מחיקת לקוח שהמפרט שלו כבר לא ברשימה</summary><form onsubmit="forget(event,'')"><p><small>למשל אם מחיקה נעצרה באמצע. זה מוחק את החשבון, הטלפון, המייל וההדמיות של הלקוח עם המייל הזה. אי אפשר לבטל את זה.</small></p><label>המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`);
+  $('orders').insertAdjacentHTML('beforeend',`<details class="card sw"><summary>תמונות ישנות באחסון</summary><p><small>תמונות של לקוחות שניסו ולא שלחו נשמרות 30 יום. תמונות של מפרט שנשלח נשמרות שנה. כאן אפשר לבדוק כמה עברו את הזמן ולמחוק אותן.</small></p><p id="sw-n"></p><button class="sm" onclick="sweep(false,this)">לבדוק כמה</button></details>`);
   const hit=HASH&&$('o-'+HASH);if(hit){hit.scrollIntoView({block:'start'});hit.querySelector('select').focus({preventScroll:true})}}
 // Where each spec got to: the rep's inbox, the customer's inbox, the CRM. Kept by the app's own server (api).
 const APP_API=API.replace(/\/admin$/,'/'+(/^api(-next)?$/.test(new URLSearchParams(location.search).get('api')||'')?new URLSearchParams(location.search).get('api'):'api'));
@@ -329,6 +331,13 @@ const FG={confirm:'המייל שהוקלד לא תואם את המייל של ה
 async function forget(ev,id){ev.preventDefault();const f=ev.target,btn=f.querySelector('button');btn.disabled=true;say('מוחק…');
   try{const d=await call('customer_forget',{id,email:f.email.value});await loadOrders();say(`הלקוח נמחק: ${d.orders} מפרטים ו-${d.files} תמונות.`,'ok')}
   catch(e){say(FG[e.message]||(e.message==='server'?'המחיקה נעצרה באמצע וחלק מהפרטים כבר נמחקו. לחצו שוב על "למחוק את הלקוח" כדי להשלים.':why(e)),'bad');btn.disabled=false}}
+// Old pictures: first a count, then a second button that deletes exactly those (the server allows one run an hour)
+async function sweep(run,btn){btn.disabled=true;const n=$('sw-n');n.textContent=run?'מוחק…':'בודק…';
+  try{const d=await call('pictures_sweep',run?{run:true}:{});
+    if(run){n.textContent=`נמחקו ${d.removed} תמונות.`;btn.remove();return}
+    const tot=d.orphans+d.sent;n.textContent=tot?`${d.orphans} תמונות של ניסיונות שלא נשלחו, ו-${d.sent} תמונות של מפרטים מלפני יותר משנה.`:'אין תמונות שעברו את הזמן.';
+    btn.parentNode.querySelector('.danger')?.remove();if(tot)btn.insertAdjacentHTML('afterend',`<button class="danger sm" onclick="sweep(true,this)">למחוק ${tot} תמונות</button>`)}
+  catch(e){n.textContent=e.message==='busy'?(run?'כבר נמחקו תמונות בשעה האחרונה. נסו שוב בעוד שעה.':'רק בדיקה אחת בדקה. נסו שוב בעוד דקה.'):e.message==='storage'?'חלק מהתמונות לא נמחקו. נסו שוב בעוד שעה.':why(e)}btn.disabled=false}
 async function setStatus(id,el){el.disabled=true;try{await call('order_status',{id,status:el.value});say('המצב עודכן.','ok')}catch(e){say(why(e),'bad')}el.disabled=false}
 const KIND={chair:'כיסא',table:'שולחן',extra:'תוספת (לאונג׳, בר וכו׳)',addon:'שירות'};
 const pic=p=>p.image_url||(p.sprite_key?`assets/products/f-${p.sprite_key}${p.kind==='chair'&&!/-q$/.test(p.sprite_key)?'-q':''}-sun.webp`:'');
