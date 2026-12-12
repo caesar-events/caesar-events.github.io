@@ -48,7 +48,7 @@ function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=
   if(q[2]==='seating'&&SAID.seating[seatSaid()]){const x=SAID.seating[seatSaid()];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
   if(q[2]==='style'&&q[1]===Q.style[1]&&(kindOf(ansOf('kind'))||{}).id==='company')CH.qs[n]=[q[0],STYLE_WORK,'style']; // a company event sees the business styles first
   if(q[2]==='when'){const h=holidayNow(),se=seasonOf(t)||(h?h.season:''),ti=timeOf(t);
-   const sx=se==='mid'&&midWord(t)||SAID.season[se]; // a holiday already says when, so it is named instead of a season: "הבנתי שהאירוע של שבועות בבוקר."
+   const sx=se==='mid'&&(midWord(t)||(h&&!seasonOf(t)&&midWord(h.mid)))||SAID.season[se]; // a holiday already says when, so it is named instead of a season: "הבנתי שהאירוע של שבועות בבוקר."
    if(se&&ti){CH.auto[n]=h&&!seasonOf(t)?`הבנתי שהאירוע של ${h.n} ${SAID.time[ti]}.`:`הבנתי ש${theKind()} ${dateWords(dateIn(t))||sx[1]}, ${SAID.time[ti]}.`;CH.a.push(sx[0]+', '+SAID.time[ti]);continue}
    if(se||ti){const o=Q.when[1].filter(o=>se?seasonOf(o)===se:timeOf(o)===(ti==='morning'?'day':ti)).map(o=>sx?o.replace(SAID.season.mid[0],sx[0]):o);if(o.length&&o.length<Q.when[1].length)CH.qs[n]=[q[0],o,'when']}} // only the times that fit what they said
   return}}
