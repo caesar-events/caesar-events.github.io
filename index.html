@@ -550,11 +550,15 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <p class="live-only">מעלים תמונה של החצר או האולם, עונים על כמה שאלות קצרות ורואים את הריהוט אצלכם במקום. בסוף שולחים את הרשימה לנציג, והוא חוזר אליכם עם הצעת מחיר.</p>
     <div class="note live-only">השליחה לנציג בלי עלות ובלי התחייבות.</div>
   </aside>
-  <div class="phone">
+  <div class="phone home">
     <div class="top"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><span class="pill">דמו</span></div>
     <div class="stepbar" id="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
     <div class="offbar" id="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.</div>
-    <main class="scr" id="scr"></main>
+    <main class="scr" id="scr"><!-- the home screen as plain HTML, so it shows at once on a slow connection; render() draws the same screen when the scripts are in (tests/screens.test.js checks the two match) --><div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
+ <h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
+ <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
+ <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
+ <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p></div></div></main>
     <div class="toast" id="toast" role="status"></div>
     <div class="sheet" id="sheet" aria-hidden="true" inert onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-modal="true" tabindex="-1" aria-label="פרטים"></div></div>
   </div>
