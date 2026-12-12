@@ -154,7 +154,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  ok('"מהחוף" is outdoors, "ההורים יושבים והילדים בגינה" is mixed, "המבוגרים והילדים יושבים" is everyone seated');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
- for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
+ for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['שבע ברכות לזוג','wedding'],['שבע-ברכות בגינה','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
  ok('kind matching');
  // 6. The customer's photo plainly shows the place: the chat does not ask outdoors or indoors, and says what it saw
  for(const [seen,want,shown] of [['outdoor','outdoor','ראיתי בתמונה שהאירוע בחוץ.'],['indoor','indoor','ראיתי בתמונה שהאירוע בפנים.'],['','indoor',null]]){
