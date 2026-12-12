@@ -497,6 +497,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.ok(v.includes('אין בעיה. נתחיל משולחן וכיסא שמתאימים לרוב האירועים'),'"'+st+'" gets the "we choose" reply');assert.ok(!v.includes('בחרו את מה שהכי קרוב'),'and the choice is not sent back to the customer');
    const x=h.ctx.S.pick.x;assert.ok(!x.sofa&&!x.arm&&!x.coffee,'"'+st+'" adds no lounge corner: '+Object.keys(x).join(','));assert.ok(h.ctx.S.pick.chair&&h.ctx.S.pick.table,'a default chair and table');assert.notEqual(h.ctx.S.style,st,'the words are not shown as a style name')}
   h=await go('בר מצווה',{style:'לא יודע, אולי בוהו'});assert.ok(h.ctx.S.pick.x.sofa,'"don\'t know, maybe boho" still picks boho');
+  for(const [w,se] of [['בחנוכה','winter'],['בפסח בצהריים','mid']]){h=await go('יום הולדת',{when:w});assert.equal(h.ctx.S.event.season,se,'"'+w+'" at the when question tells the season');assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"'+w+'" is understood')}
   h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('בר מצווה');await idle(h);
   for(let i=0;i<8&&h.ctx.CH.qs[h.ctx.CH.a.length][2]!=='style';i++){await h.ctx.answer(h.ctx.CH.qs[h.ctx.CH.a.length][1][0]);await idle(h)}
   assert.ok(h.els.chctl.innerHTML.includes('תבחרו בשבילנו'),'a "תבחרו בשבילנו" chip under the style cards');
@@ -515,7 +516,6 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const w of ['פופים ל-20 ילדים','ספות לעשרה אנשים','פינה לחמישה אנשים','צל לשלושים איש בערך']){h=await go('יום הולדת ל-60 איש',{wish:w});assert.equal(h.ctx.S.guests,60,'"'+w+'" at the last question is a request, and the guests stay 60')}
   h=await go('יום הולדת',{wish:'יגיעו 60 בסוף'});assert.equal(h.ctx.S.guests,60,'a count at the last question updates the guests');assert.ok(plain(h.ctx.CH.done||[]).includes('יגיעו 60 בסוף: עדכנתי ל-60 אורחים.'),'and is said back, not sent to the representative: '+plain(h.ctx.CH.done||[]).join(' | '));
   h=await go('יום הולדת',{when:'בקיץ או בחורף, עוד לא יודעים'});assert.ok(h.els.chat.innerHTML.includes('אין בעיה. בחרו את מה שהכי קרוב'),'"עוד לא יודעים" inside an answer is a "don\'t know"');assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'));
-  for(const [w,se] of [['בחנוכה','winter'],['בפסח בצהריים','mid']]){h=await go('יום הולדת',{when:w});assert.equal(h.ctx.S.event.season,se,'"'+w+'" at the when question tells the season');assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"'+w+'" is understood')}
   h=await go('WEDDING 100 GUESTS',{style:'דלג'});assert.equal(h.ctx.S.pick.table,'tb-round','an English "wedding" with no style gets the wedding default');}}
  ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask, "you choose" at style');
  // 6s. Extras the customer asked for in words are marked as theirs (S.xWish, sent to the engine as "asked"), so the list says "לפי מה שביקשתם"
