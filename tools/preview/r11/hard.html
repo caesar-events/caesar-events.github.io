@@ -22,10 +22,10 @@ function audit(D){const W=D.defaultView,out=[],seen=new Set(),vis=e=>{const cs=W
     const t=(e.tagName==='INPUT'&&/checkbox|radio|file/.test(e.type)&&e.closest('label'))?e.closest('label'):e,r=t.getBoundingClientRect(),inl=t.tagName==='A'&&W.getComputedStyle(t).display==='inline';
     if(vis(t)&&(r.width<44||r.height<44))add(inl?'TARGET(inline link)':'TARGET',Math.round(r.width)+'x'+Math.round(r.height)+' '+tag+' · '+n.slice(0,24))}
   for(const i of D.querySelectorAll('img')){if(!vis(i))continue;if(!i.hasAttribute('alt'))add('IMG no alt',(i.getAttribute('src')||'').split('/').pop().slice(0,30))}
-  for(const s of D.querySelectorAll('button svg,a svg,[role=button] svg')){if(!vis(s))continue;if(s.getAttribute('aria-hidden')!=='true'&&!s.closest('[aria-hidden=true]')&&!s.getAttribute('role'))add('SVG not hidden','in '+nm(s.closest('button,a,[role=button]')).slice(0,24))}
+  for(const s of D.querySelectorAll('button svg,a svg,[role=button] svg,label svg')){if(!vis(s))continue;if(s.getAttribute('aria-hidden')!=='true'&&!s.closest('[aria-hidden=true]')&&!s.getAttribute('role'))add('SVG not hidden','in '+nm(s.closest('button,a,[role=button],label')).slice(0,24))}
   const tw=D.createTreeWalker(D.body,4);let x;const arr=/[‹›←→«»❮❯]/;while(x=tw.nextNode()){const v=x.nodeValue;if(!v.trim()||!x.parentElement||!vis(x.parentElement)||x.parentElement.closest('script,style'))continue;
     if(arr.test(v))add('ARROW char',JSON.stringify(v.trim().slice(0,20))+' in '+(x.parentElement.className||x.parentElement.tagName).toString().slice(0,16));
-    if(/[֐-׿]/.test(v)&&/\d[\d.,:\/×x\-–]*\d|\d/.test(v)&&!x.parentElement.closest('bdi,[dir],input,textarea,select'))add('NUM in Hebrew',JSON.stringify(v.trim().replace(/\s+/g,' ').slice(0,46)))}
+    if(/[֐-׿]/.test(v)&&/\d[\d.,:\/×x\-–]*\d|\d/.test(v)&&!x.parentElement.closest('bdi,[dir=ltr],[dir=auto],input,textarea,select'))add('NUM in Hebrew',JSON.stringify(v.trim().replace(/\s+/g,' ').slice(0,46)))}
   for(const e of D.querySelectorAll('button,a,[role=button],.back,[class*=arrow],[class*=chev]')){if(!vis(e))continue;const s=e.querySelector('svg');if(!s)continue;const cs=W.getComputedStyle(s),tr=cs.transform;const n=nm(e);if(/חזרה|הבא|המשך|לשלוח|קודם|‹|›|back|next/i.test(n)||/back|arrow|chev|next/.test(e.className))add('ICON btn',n.slice(0,24)+' · transform '+(tr==='none'?'none':tr.slice(0,26))+' · scaleX? '+(/matrix\(-1/.test(tr)?'mirrored':'no'))}
   return out}
 function report(D){const W=D.defaultView,vw=W.innerWidth,vh=W.innerHeight,out=[];
