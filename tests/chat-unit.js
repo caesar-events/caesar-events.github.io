@@ -152,6 +152,11 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const [t,want] of [['מהחוף','outdoor'],['ומהגג','outdoor'],['מטבעות זהב באולם','indoor']])assert.equal(W.settingOf(t),want,'settingOf('+t+')');
   for(const [t,want] of [['ההורים יושבים והילדים בגינה','mixed'],['המבוגרים והילדים יושבים','full'],['המבוגרים יושבים והילדים גם יושבים','full'],['הילדים יושבים בשולחן משלהם','mixed'],['הילדים יושבים','']])assert.equal(W.seatingOf(t),want,'seatingOf('+t+')');}
  ok('"מהחוף" is outdoors, "ההורים יושבים והילדים בגינה" is mixed, "המבוגרים והילדים יושבים" is everyone seated');
+ // 4h. UX round 31: a number of seats is read against the guest count; dancing after the meal is not standing; "מטבע" is not nature
+ {const W=require(path.join(__dirname,'..','chat','words.js'));
+  for(const [t,g,want] of [['בערך 20 יושבים',100,'standing'],['50 יושבים',100,'mixed'],['כיסאות ל-90',100,'full'],['10 יושבים בשולחן',100,''],['8 כיסאות לשולחן',100,''],['בערך 20 יושבים',0,''],['המבוגרים והילדים יושבים לאכול ואחר כך רוקדים',0,'full'],['המבוגרים יושבים והילדים רוקדים',0,'mixed']])assert.equal(W.seatingOf(t,g),want,'seatingOf('+t+','+g+')');
+  for(const [t,want] of [['תשלום בכל מטבע',''],['מהטבע','outdoor']])assert.equal(W.settingOf(t),want,'settingOf('+t+')');}
+ ok('"בערך 20 יושבים" of 100 is mostly standing, "10 יושבים בשולחן" is per table, dancing after the meal is still seated');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
