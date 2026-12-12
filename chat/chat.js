@@ -198,7 +198,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
 }
 // the example at the last question fits the event: a knights table only where the style has one, high bar tables where many stand (UX round 16)
 function wishQ(){const sk=styleKeyOf(ansOf('style')),tb=sk&&STYLES[sk]?STYLES[sk].table:'',st=['mixed','standing'].includes(seatSaid()||seatingOf(ansOf('seating')));
-  const ex=st?'עוד שולחנות בר גבוהים, או פינת ישיבה ליד הבר':!tb||tb==='tb-knight'?'שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר':'פינת ישיבה ליד הבר, או מפות בצבע שאתם אוהבים';
+  const ex=st?'עוד שולחנות בר גבוהים, או פינת ישיבה ליד הבר':!tb||tb==='tb-knight'?'שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר':'פינת ישיבה ליד הבר, או פופים לילדים';
   return [`רוצים להוסיף משהו במילים שלכם? למשל: ${ex}.`,Q.wish[1],'wish']}
 function wishReplies(){
   const x=S.pick.x||{},sp=(()=>{try{return typeof specNow==='function'&&window.CaesarSpec?specNow():null}catch(e){return null}})(),line=re=>!!sp&&sp.lines.some(l=>re.test(l.id)&&(l.q||l.qty||1)>0);

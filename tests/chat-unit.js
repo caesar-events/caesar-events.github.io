@@ -310,7 +310,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   const stand=await wq(['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','רק כיבוד קל','קבלת פנים, חלק גדול עומדים','יווני']);
   assert.ok(/שולחנות בר גבוהים/.test(stand)&&!/אבירים/.test(stand),'many standing: high bar tables, not a knights table: '+stand);
   const greek=await wq(['ברית','קיץ, ביום','בפנים','מזנון','כולם סביב שולחנות','יווני']);
-  assert.ok(/מפות/.test(greek)&&!/אבירים/.test(greek),'Greek, all seated (oval tables): no knights table in the example: '+greek);
+  assert.ok(/פופים/.test(greek)&&!/אבירים/.test(greek),'Greek, all seated (oval tables): no knights table in the example: '+greek);
   const cls=await wq(['ברית','קיץ, ביום','בפנים','מזנון','כולם סביב שולחנות','קלאסי']);
   assert.ok(/שולחן אבירים ארוך/.test(cls),'classic, all seated: the knights table stays: '+cls);
   ok('the wish example fits the style and the seating');}
