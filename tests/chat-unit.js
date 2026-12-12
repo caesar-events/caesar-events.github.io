@@ -314,6 +314,16 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   for(const a of ['ברית','קיץ, ביום','בפנים','הגשה לשולחנות','כפרי',vm.runInContext('NOSKIP',s3.ctx)]){await s3.ctx.answer(a);await idle(s3)}
   assert.ok(!s3.ctx.CH.done&&!s3.els.sheet.classList.contains('open'),'without a request the chat closes by itself');
   ok('reception chip, seating from earlier words, typed date, an answer for each request');}
+ // 6i2. UX round 16: the example at the last question fits the style and the seating
+ {const w0=html.indexOf('const STYLES={'),RS=vm.runInNewContext(html.slice(w0,html.indexOf('\n};',w0)+3).replace('const STYLES=','STYLES=')+';STYLES',{}); // the page's own styles
+  const wq=async(ans)=>{const s=run('?live=1&chat=script',()=>null);s.ctx.STYLES=RS;s.ctx.S.guests=40;s.ctx.openChat();await idle(s);for(const a of ans){await s.ctx.answer(a);await idle(s)}const q=s.ctx.CH.qs[s.ctx.CH.a.length];return q&&q[2]==='wish'?q[0]:''};
+  const stand=await wq(['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','רק כיבוד קל','קבלת פנים, חלק גדול עומדים','יווני']);
+  assert.ok(/שולחנות בר גבוהים/.test(stand)&&!/אבירים/.test(stand),'many standing: high bar tables, not a knights table: '+stand);
+  const greek=await wq(['ברית','קיץ, ביום','בפנים','מזנון','כולם סביב שולחנות','יווני']);
+  assert.ok(/פופים/.test(greek)&&!/אבירים/.test(greek),'Greek, all seated (oval tables): no knights table in the example: '+greek);
+  const cls=await wq(['ברית','קיץ, ביום','בפנים','מזנון','כולם סביב שולחנות','קלאסי']);
+  assert.ok(/שולחן אבירים ארוך/.test(cls),'classic, all seated: the knights table stays: '+cls);
+  ok('the wish example fits the style and the seating');}
  // 6j. UX round 5: a request is split on "ו" too, and only what really went in is "נכנס למפרט"; a typed date is said back as a date
  {const wp=vm.runInContext('wishParts',c.ctx);
   for(const [t,want] of [["צריך תנורי חימום ועמדת די ג'יי",['תנורי חימום',"עמדת די ג'יי"]],['בעצם בפנים, לא בחוץ',['בעצם בפנים, לא בחוץ']],['בעצם יגיעו מאה ועשרים איש',['בעצם יגיעו מאה ועשרים איש']],
