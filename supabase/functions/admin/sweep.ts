@@ -53,7 +53,7 @@ export function idsInNames(files: StoredFile[]): { viz: string[]; orders: string
 export async function specsFor(
   files: StoredFile[],
   fetch: (by: "visualization_url" | "id", ids: string[]) => Promise<SpecRef[] | null>,
-  batch = 200,
+  batch = 100, // ids per in(): 100 uuids keep the URL near 4 KB, well under gateway limits
 ): Promise<SpecRef[] | null> {
   const { viz, orders } = idsInNames(files), out: SpecRef[] = [];
   for (const [by, ids] of [["visualization_url", viz], ["id", orders]] as const) {

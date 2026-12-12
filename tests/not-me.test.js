@@ -23,6 +23,6 @@ assert.deepEqual(calls, ["stash", "go:join"]);
 const line = pick(/\$\{signedUp\(\)&&S\.user\?`<p class="cap who">[^\n]*/);
 assert.match(line, /<bdi dir="ltr">\$\{esc\(S\.phone\|\|''\)\}<\/bdi>/);
 assert.match(line, /<bdi dir="ltr">\$\{esc\(S\.user\)\}<\/bdi>/);
-assert.match(line, /onclick="notMe\(\)">לא אתם\?<\/button>/);
+assert.match(line, /onclick="notMe\(\)">לא אתם\? החלפת פרטים<\/button>/);
 assert.ok(html.indexOf('class="cap who"') < html.indexOf('id="swipe"'), "shown above the send bar");
 console.log("not-me: the spec screen shows whose details go with the spec, and \"לא אתם?\" forgets them");
