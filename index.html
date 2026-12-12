@@ -584,13 +584,16 @@ const P={
  bed:{n:'מיטת בריכה לבנה לונה',d:'מיטת שיזוף מעוצבת, 1.93 מ׳',s:'מיטת בריכה',p:180,q:'bed'},
  sofa:{n:'ספה מודולרית מייזי שמנת',d:'שלושה מושבים, בד בהיר',s:'ספה',p:320,q:'sofa'},
  hibar:{n:'שולחן בר מילאנו עם 2 כיסאות בר',d:'שולחן עגול גבוה מאלון וכיסאות קרוס בר',s:'שולחן בר',p:240,q:'hibar'},
- bar:{n:'בר משקאות כפרי',d:'עץ כפרי, עמדת הגשה אחת',s:'בר',p:450,q:'bar'},
+ bar:{s:'בר',p:450,q:'bar'}, // n and d follow the engine's bar model (below, after engQ)
  cloth:{n:'מפה לשולחן',d:'מפה לכל שולחן, בצבע לבחירה',s:'מפות',p:25,q:'oval-c'},
- dish:{n:'סט כלים לסועד',d:'סט לכל אורח ועוד 5% רזרבה',s:'כלי אוכל',p:14},
+ dish:{s:'כלי אוכל',p:14}, // n and d follow the engine's tableware set (below, after engQ)
  crew:{n:'צוות סידור במקום',d:'נושאים את הציוד מהמשאית ומסדרים לפי התמונה',s:'צוות סידור'}
 };
 // The setup crew costs 15 per guest and never less than 800. The customer sees only the total, never the per-guest rate.
-const priceOf=id=>id==='crew'?(15*S.guests<=800?800:Math.ceil(15*S.guests/250)*250):P[id].p; // above the minimum the price climbs in steps of 250
+// The tableware card's price is for the set the engine lists: a light-refreshments set (or cups and napkins only) costs its share of the full set,
+// by the number of pieces per guest in rules.json. Our assumption until Caesar prices the light set (known-issues item 33).
+const setShare=()=>{const R=window.CaesarEngine&&CaesarEngine.rules,t=(typeof engOut==='function'&&engOut()||{}).tableware_set;if(!R||!t||t==='full')return 1;const n=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0),f=n(R.tableware),s=n(t==='light'?R.tableware_light:R.tableware_none);return f>0&&s>0&&s<f?s/f:1};
+const priceOf=id=>id==='crew'?(15*S.guests<=800?800:Math.ceil(15*S.guests/250)*250):id==='dish'?Math.round(P.dish.p*setShare()*100)/100:P[id].p; // above the minimum the price climbs in steps of 250
 const CHAIRS=['ch-byron','ch-zigi','ch-rio','ch-louis','ch-nap','ch-napgold','ch-napwal','ch-napblk'],TABLES=['tb-oak','tb-x','tb-knight','tb-oval','tb-round'],EXTRAS=['sofa','bar','hibar','sofam','arm','coffee','umb','pouf','counter','bed'];
 // The lounge pieces added later: [floor width used for placing in meters, drawn width in meters, where it stands when the photo could not be read]
 const MORE={sofam:[2,2,[70,47,18]],arm:[1.8,1.8,[30,47,15]],coffee:[1.2,1.2,[20,53,9]],umb:[1.4,2.7,[12,60,20]],pouf:[1,1,[60,54,8]],counter:[2,2,[50,44,16]],bed:[1.9,1.9,[82,60,16]]};
@@ -697,7 +700,11 @@ const twOpt=()=>{const o=!S.dishOff&&!S.add.dish&&engOut();return!!(o&&o.lines&&
 const dishOn=()=>!S.dishOff&&(!!S.add.dish||engTw()||twOpt());
 const dishQ=()=>nSets(); // one set per guest plus the 5% spare, the same number the spec shows
 const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&(S.layout!=='long'||/round|louis-1/.test(S.pick&&S.pick.table||''))&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz/viz.js says the same to the picture server)
-const engQ=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return l?l.qty:0}; // the engine's count for one item, 0 when it has none // the engine's count for one item, 0 when it has none
+const isDrinksBar=id=>/^bar(-|$)/.test(id)&&!/^barstool/.test(id); // the screen's one bar stands for the engine's drinks bar in the style's model (bar-white, bar-greek...)
+const engQ=id=>{const o=engOut(),ls=o&&o.lines||[];if(id==='bar')return ls.filter(l=>isDrinksBar(l.id)).reduce((a,l)=>a+l.qty,0);const l=ls.find(l=>l.id===id);return l?l.qty:0};
+// the bar and tableware cards read as what the engine lists: the style's bar model, and the light set at light refreshments (UX night pass 12.12)
+Object.defineProperties(P.bar,{n:{set(){},get(){const o=engOut(),l=o&&o.lines&&o.lines.find(l=>isDrinksBar(l.id));return l&&l.id!=='bar'&&l.name?l.name:'בר משקאות כפרי'}},d:{set(){},get(){const o=engOut(),l=o&&o.lines&&o.lines.find(l=>isDrinksBar(l.id));return l&&l.id!=='bar'?'עמדת הגשה אחת, בדגם שמתאים לסגנון':'עץ כפרי, עמדת הגשה אחת'}}});
+Object.defineProperties(P.dish,{n:{set(){},get(){const t=(engOut()||{}).tableware_set;return t==='light'?'סט כיבוד קל לסועד':t==='none'?'כוסות ומפיות לסועד':'סט כלים לסועד'}},d:{set(){},get(){const t=(engOut()||{}).tableware_set;return t==='light'?'צלחת קטנה, מזלג, 2 כוסות ומפית לכל אורח ועוד 5% רזרבה':t==='none'?'2 כוסות ומפית לכל אורח ועוד 5% רזרבה':'סט לכל אורח ועוד 5% רזרבה'}}}); // the engine's count for one item, 0 when it has none // the engine's count for one item, 0 when it has none
 const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.tables:Math.ceil(S.guests/SEATS)},nBar=()=>Math.ceil(S.guests/4);
 // guests screen line: when only part of the guests sit (the CEO's ratios), say so, so 7 tables for 100 doesn't read as a mistake
 const tblN=n=>n==1?'שולחן אחד':n+' שולחנות'; // "שולחן אחד", never "1 שולחנות"
@@ -1399,7 +1406,7 @@ function specNow(o){
 }
 // what the spec holds beyond what the result screen shows (buffets, bins, a reception table: the engine adds them by event kind)
 function specCount(){try{const sp=specNow();if(!sp.engine)return{all:0,extra:[]};const shown=new Set(lines().map(l=>l.id)),same=CaesarSpec.SAME_AS_SCREEN||{};for(const id of ADDS)if(isOn(id))shown.add(id);
-  const onScreen=l=>shown.has(l.id)||shown.has(same[l.id])||(l.group==='tableware'&&shown.has('dish')); // the screen's cloth and tableware add-ons are the spec's tablecloth and tableware lines
+  const onScreen=l=>shown.has(l.id)||shown.has(same[l.id])||(l.group==='tableware'&&shown.has('dish'))||(/^bar(-|$)/.test(l.id)&&shown.has('bar')); // the screen's one bar is the engine's drinks bar in the style's model // the screen's cloth and tableware add-ons are the spec's tablecloth and tableware lines
   const ls=window.CaesarSpec&&CaesarSpec.forCustomerLines?CaesarSpec.forCustomerLines(sp.lines):sp.lines; // the same lines the spec screen shows (tableware as one line)
   const extra=ls.filter(l=>!onScreen(l)&&!l.optional).map(l=>l.name||(P[l.id]&&P[l.id].n)||l.id);return{all:ls.length,extra}}catch(e){return{all:0,extra:[]}}}
 function downloadSpec(spec){if(!window.CaesarSpec)return;const how=CaesarSpec.download(spec||specNow(S.order));track('spec_download',{how,screen:S.scr})}

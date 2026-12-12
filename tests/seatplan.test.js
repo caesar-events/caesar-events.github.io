@@ -120,7 +120,7 @@ t('the note on table numbers is a line of its own, never split with its last wor
 t('bars: a bar table the style picked is not counted as a drinks bar; the label has the spec\'s counts', () => {
   // the UX finding (round 6 and 7): a Milano bar table from the style (rule "want") was drawn and counted as a third bar
   for (const [kind, extra] of [['bat_mitzvah', {}], ['holiday', { holiday: 'hanukkah', season: 'winter', setting: 'indoor', food: 'served' }], ['brit', { time: 'day' }]]) {
-    const o = E.compute({ guests: 40, event: ev(kind, Object.assign({ style: 'יווני', layout: 'rows' }, extra)), table: 'tb-oval', chair: 'ch-nap', want: ['hibar', 'bar'], mine: [] });
+    const o = E.compute({ guests: 40, event: ev(kind, Object.assign({ style: 'יווני', layout: 'rows' }, extra)), table: 'tb-oval', chair: 'ch-nap', want: ['hibar', 'bar'], mine: ['hibar'] });   // the customer's own bar table (one nobody picked stays out when everyone sits, 12.12)
     const r = S.svg(o, { guests: 40, layout: 'rows' });
     clean(r.svg);
     const drinks = o.lines.filter(l => /^bar(-|$)/.test(l.id)).reduce((a, l) => a + l.qty, 0);

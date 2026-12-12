@@ -105,17 +105,21 @@ t('UX round 3: a small event where most stand is not given a chair each', () => 
 t('UX round 3: a bar the customer picked counts toward a bar per 20', () => {
   const o = E.compute({ guests: 30, event: { kind: 'company', style: 'קלאסי', food: 'buffet' }, want: ['bar'] });
   const bars = o.lines.filter(l => /^bar(-|$)/.test(l.id));
-  assert.equal(bars.reduce((a, l) => a + l.qty, 0), 2); assert.deepEqual(bars.map(l => l.id), ['bar']);
-  assert.ok(bars[0].reason.includes('בדגם שבחרתם'));
+  // night pass 12.12: the builder's one generic bar takes the style's model, so a classic event gets the white bar, still counted once
+  assert.equal(bars.reduce((a, l) => a + l.qty, 0), 2); assert.deepEqual(bars.map(l => l.id), ['bar-white']);
+  assert.ok(bars[0].reason.includes('כמו שבחרתם')); assert.equal(bars[0].origin, 'picked');
   const n = E.compute({ guests: 30, event: { kind: 'company', style: 'קלאסי', food: 'buffet' } });
   assert.equal(qty(n, 'bar-white'), 2); assert.equal(qty(n, 'bar'), 0);
-  // UX round 5: a bar the style turned on (in want, not in mine) is the model on screen, not the style map's
+  // UX night pass 12.12 (replaces round 5): a bar on screen that nobody picked follows the style too, and says nothing of a pick
   const s = E.compute({ guests: 30, event: { kind: 'company', style: 'עסקי נקי', food: 'light' }, want: ['bar'], mine: [] });
-  assert.equal(qty(s, 'bar'), 2); assert.equal(qty(s, 'bar-white'), 0);
-  const sb = s.lines.find(l => l.id === 'bar');
-  assert.equal(sb.origin, 'auto'); assert.ok(sb.reason.includes('בדגם שבתמונה')); assert.ok(!sb.reason.includes('שבחרתם'));
+  assert.equal(qty(s, 'bar'), 0); assert.equal(qty(s, 'bar-white'), 2);
+  const sb = s.lines.find(l => l.id === 'bar-white');
+  assert.equal(sb.origin, 'auto'); assert.ok(!sb.reason.includes('שבחרתם')); assert.ok(!sb.reason.includes('שבתמונה'));
   const m = E.compute({ guests: 30, event: { kind: 'company', style: 'עסקי נקי', food: 'light' }, want: ['bar'], mine: ['bar'] });
-  assert.equal(qty(m, 'bar'), 2); assert.equal(qty(m, 'bar-white'), 0);
+  assert.equal(qty(m, 'bar'), 0); assert.equal(qty(m, 'bar-white'), 2);
+  // a specific model the customer picked is kept
+  const k = E.compute({ guests: 30, event: { kind: 'company', style: 'יווני', food: 'buffet' }, want: ['bar-black'], mine: ['bar-black'] });
+  assert.equal(qty(k, 'bar-black'), 2); assert.equal(qty(k, 'bar-greek'), 0);
 });
 t('UX round 3: light refreshments get a small optional set, and one buffet', () => {
   const o = E.compute({ guests: 30, event: { kind: 'company', food: 'light' } });
@@ -255,6 +259,45 @@ t("kids' event: a written age decides, and kids who come with grown-ups don't ma
   assert.equal(kids('mitzvah', 'בר מצווה לילדים'), false);            // only the kinds rules.json names
   const o = E.compute({ guests: 30, event: { kind: 'birthday', food: 'buffet', kind_text: 'יום הולדת 40 עם הילדים' } });
   assert.ok(!o.lines.find(l => /שתייה קלה בלבד/.test(l.reason)));
+});
+
+t('UX night pass 12.12: the bars follow the style, not the builder\'s one rustic bar that is on by default', () => {
+  const def = { want: ['sofa', 'bar', 'hibar'], mine: [], asked: [] };   // the builder's defaults, nothing tapped
+  for (const [style, model] of [['קלאסי', 'bar-white'], ['יווני', 'bar-greek'], ['לבן נקי', 'bar-white'], ['כפרי', 'bar'], ['', 'bar']]) {
+    const o = E.compute(Object.assign({ guests: 60, event: { kind: 'wedding', style, food: 'buffet' } }, def));
+    const bars = o.lines.filter(l => /^bar(-|$)/.test(l.id));
+    assert.deepEqual(bars.map(l => l.id), [model], style + ': one bar model, the style\'s');
+    assert.equal(bars[0].qty, 3, style + ': a bar per 20 guests');
+  }
+  // a family meal has no bar in the CEO kits: the default bar on screen adds none; one the customer tapped comes once, in the style's model
+  const f = E.compute(Object.assign({ guests: 40, event: { kind: 'family', style: 'יווני', food: 'served' } }, def));
+  assert.equal(f.lines.filter(l => /^bar(-|$)/.test(l.id)).length, 0);
+  const fm = E.compute({ guests: 40, event: { kind: 'family', style: 'יווני', food: 'served' }, want: ['bar'], mine: ['bar'] });
+  assert.deepEqual(fm.lines.filter(l => /^bar(-|$)/.test(l.id)).map(l => [l.id, l.qty, l.origin]), [['bar-greek', 1, 'picked']]);
+});
+t('UX night pass 12.12: no high bar table at a meal where everyone sits, unless the customer picked or asked for it', () => {
+  const def = { want: ['sofa', 'bar', 'hibar'], mine: [], asked: [] };
+  const o = E.compute(Object.assign({ guests: 60, event: { kind: 'wedding', style: 'קלאסי', food: 'served', seating: 'full' } }, def));
+  assert.equal(o.alt, 0); assert.equal(qty(o, 'hibar'), 0); assert.equal(qty(o, 'barstool-cross'), 0);
+  const small = E.compute(Object.assign({ guests: 20, event: { kind: 'birthday', style: 'כפרי' } }, def));   // a small event seats everyone
+  assert.equal(small.alt, 0); assert.equal(qty(small, 'hibar'), 0);
+  const mine = E.compute({ guests: 60, event: { kind: 'wedding', food: 'served', seating: 'full' }, want: ['hibar'], mine: ['hibar'] });
+  assert.equal(qty(mine, 'hibar'), 1);
+  const asked = E.compute({ guests: 60, event: { kind: 'wedding', food: 'served', seating: 'full' }, want: ['hibar'], mine: [], asked: ['hibar'] });
+  assert.equal(qty(asked, 'hibar'), 1);
+  // guests who stand still get bar tables by the rule, and a standing event gets them on the floor
+  const mixed = E.compute(Object.assign({ guests: 60, event: { kind: 'wedding', food: 'buffet', seating: 'mixed' } }, def));
+  assert.ok(mixed.alt > 0 && qty(mixed, 'hibar') === Math.ceil(mixed.alt / 10));
+  const stand = E.compute(Object.assign({ guests: 60, event: { kind: 'birthday', layout: 'bar' } }, def));
+  assert.equal(qty(stand, 'hibar'), 6);
+});
+t('UX night pass 12.12: light refreshments at a brit use the light set, and the output says which set', () => {
+  const o = E.compute({ guests: 60, event: { kind: 'brit', food: 'light' }, want: ['sofa', 'bar', 'hibar'], mine: [] });
+  assert.equal(o.tableware_set, 'light');
+  assert.equal(qty(o, 'plate'), 63); assert.equal(qty(o, 'fork'), 63); assert.equal(qty(o, 'knife'), 0); assert.equal(qty(o, 'cup'), 126);
+  assert.equal(E.compute({ guests: 60, event: { kind: 'brit', food: 'served' } }).tableware_set, 'full');
+  assert.equal(E.compute({ guests: 60, event: { kind: 'company', food: 'none' } }).tableware_set, 'none');
+  assert.equal(E.compute({ guests: 60, event: { kind: 'brit', food: 'light' }, tableware: 'no' }).tableware_set, null);
 });
 
 console.log(n, 'tests passed');
