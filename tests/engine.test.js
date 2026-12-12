@@ -310,4 +310,22 @@ t("kids' event: a date after 'יום הולדת' is not an age (chat team, 12.12
   assert.equal(kids('יום הולדת 03/01 לאבא'), false);
 });
 
+t('rules not covered before (12.12 morning): max guests, served meal seats all, small-event cut-off, tableware by food', () => {
+  // over 100 guests goes to the rep; exactly 100 does not
+  assert.equal(E.compute({ guests: 101, event: { kind: 'company' } }).over_max, true);
+  assert.equal(E.compute({ guests: 100, event: { kind: 'company' } }).over_max, false);
+  assert.ok(E.compute({ guests: 101, event: { kind: 'company' } }).assumptions.some(a => a.includes('בקשה גדולה יותר עוברת לנציג')));
+  // a served meal with no seating answer seats everyone; a stated mix still wins
+  const served = E.compute({ guests: 80, event: { kind: 'company', food: 'served' } });
+  assert.equal(served.seat_pct, 100); assert.equal(served.seated, 80); assert.equal(served.alt, 0);
+  assert.equal(E.compute({ guests: 80, event: { kind: 'company', food: 'served', seating: 'mixed' } }).seat_pct < 100, true);
+  // up to 30 guests everyone sits; 31 goes back to the profile share; a stated mix is kept at 30
+  assert.equal(E.compute({ guests: 30, event: { kind: 'company' } }).seated, 30);
+  assert.equal(E.compute({ guests: 31, event: { kind: 'company' } }).seated < 31, true);
+  assert.equal(E.compute({ guests: 30, event: { kind: 'company', seating: 'mixed' } }).seated < 30, true);
+  // a served meal brings the full tableware set without asking
+  const ware = E.compute({ guests: 80, event: { kind: 'company', food: 'served' } });
+  assert.equal(ware.tableware_set, 'full'); assert.ok(qty(ware, 'plate') > 0);
+});
+
 console.log(n, 'tests passed');
