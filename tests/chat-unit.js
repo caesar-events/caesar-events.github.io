@@ -491,8 +491,18 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נמשיך'),'"skip" gets a kind word');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
   assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');
   h=await go('בר מצווה',{style:'דלג'});{const x=h.ctx.S.pick.x;assert.ok(!x.sofa&&!x.arm&&!x.coffee&&!x.hibar,'a skipped style adds no lounge corner: '+Object.keys(x).join(','))}
-  h=await go('בר מצווה',{style:'בוהו שיק'});{const x=h.ctx.S.pick.x;assert.ok(x.sofa&&x.arm&&x.coffee,'a style the customer picked keeps its lounge: '+Object.keys(x).join(','))}}
- ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask');
+  h=await go('בר מצווה',{style:'בוהו שיק'});{const x=h.ctx.S.pick.x;assert.ok(x.sofa&&x.arm&&x.coffee,'a style the customer picked keeps its lounge: '+Object.keys(x).join(','))}
+  for(const st of ['לא יודע, תבחרו אתם','תבחרו בשבילנו','מה שתמליצו']){h=await go('בר מצווה',{style:st});const v=h.els.chat.innerHTML;
+   assert.equal(v.split('איזה סגנון אתם רוצים?').length-1,1,'"'+st+'" at style: the style question is not asked twice');
+   assert.ok(v.includes('אין בעיה. נתחיל משולחן וכיסא שמתאימים לרוב האירועים'),'"'+st+'" gets the "we choose" reply');assert.ok(!v.includes('בחרו את מה שהכי קרוב'),'and the choice is not sent back to the customer');
+   const x=h.ctx.S.pick.x;assert.ok(!x.sofa&&!x.arm&&!x.coffee,'"'+st+'" adds no lounge corner: '+Object.keys(x).join(','));assert.ok(h.ctx.S.pick.chair&&h.ctx.S.pick.table,'a default chair and table');assert.notEqual(h.ctx.S.style,st,'the words are not shown as a style name')}
+  h=await go('בר מצווה',{style:'לא יודע, אולי בוהו'});assert.ok(h.ctx.S.pick.x.sofa,'"don\'t know, maybe boho" still picks boho');
+  h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('בר מצווה');await idle(h);
+  for(let i=0;i<8&&h.ctx.CH.qs[h.ctx.CH.a.length][2]!=='style';i++){await h.ctx.answer(h.ctx.CH.qs[h.ctx.CH.a.length][1][0]);await idle(h)}
+  assert.ok(h.els.chctl.innerHTML.includes('תבחרו בשבילנו'),'a "תבחרו בשבילנו" chip under the style cards');
+  h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת 40');await idle(h);
+  assert.ok(h.els.chat.innerHTML.includes('יום הולדת 40, איזה כיף.'),'"יום הולדת 40" gets a warm word');assert.equal(h.ctx.S.guests,30,'and 40 is not read as the guest count');}
+ ok('messy answers round 2: typo, relative dates, park and bbq, skip and one re-ask, "you choose" at style');
  // 6s. Extras the customer asked for in words are marked as theirs (S.xWish, sent to the engine as "asked"), so the list says "לפי מה שביקשתם"
  {const W=require(path.join(__dirname,'..','chat','words.js'));
   assert.deepEqual(W.wishedOf("פינת לאונג' לנוער"),['sofa','arm','coffee']);assert.deepEqual(W.wishedOf('חלק יושבים וחלק עומדים'),[],'a seating answer asks for nothing');
