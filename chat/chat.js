@@ -214,11 +214,12 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
 function wishQ(){const sk=styleKeyOf(ansOf('style')),tb=sk&&STYLES[sk]?STYLES[sk].table:'',st=['mixed','standing'].includes(seatSaid()||seatingOf(ansOf('seating')));
   const ex=st?'עוד שולחנות בר גבוהים, או פינת ישיבה ליד הבר':!tb||tb==='tb-knight'?'שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר':'פינת ישיבה ליד הבר, או פופים לילדים';
   return [`רוצים להוסיף משהו במילים שלכם? למשל: ${ex}.`,Q.wish[1],'wish']}
+const WISH_NOT=/(?:^|\s)(?:ו?(?:לא|בלי|ללא|אין)|no|without|don'?t)\s|(?:^|\s)(?:ו?יש\s+(?:לנו\s+|כבר\s+){0,2}(?!צורך|ל)(?=\S)|we\s+(?:already\s+)?(?:have|got)\s|we'?ve\s+got\s)/i; // a part that says they don't need a piece, or already have it
 function wishReplies(){
   const x=S.pick.x||{},sp=(()=>{try{return typeof specNow==='function'&&window.CaesarSpec?specNow():null}catch(e){return null}})(),line=re=>!!sp&&sp.lines.some(l=>re.test(l.id)&&(l.q||l.qty||1)>0);
   const CHECK=[[/אבירים|knight/i,()=>S.pick.table==='tb-knight'],[/עגול|round table/i,()=>S.pick.table==='tb-round'],[/אלון|\boak\b/i,()=>S.pick.table==='tb-oak'],[/שולחן (?:אחד )?ארוך|שולחנות מחוברים|long table/i,()=>S.layout==='long'],
    [/שולחנות? בר|שולחנות? גבוה|כיסאות בר|כסאות בר|סטנדים|bar tables?|high tables?|bar stools?/i,()=>!!x.hibar||S.layout==='bar'],[{test:s=>/בר משקאות|(?:^|\s)[לו]?בר(?:\s|$)(?!מצו)|(?:^|\s)[לו]?ברים(?:\s|$)|drinks? bar|\bbars?\b(?! (?:tables?|stools?|mitz))/i.test(s.replace(/(?:שולחנו?ת?|כיסאות|כסאות)\s+בר|בר גבוה/g,' '))},()=>!!x.bar||line(/^bar(?!stool)/)],[/פינת (?:ישיבה|טרקלין)|לאונג|ספה|ספות|lounge|sofas?|couch/i,()=>!!x.sofa],[/כורס|armchair/i,()=>!!x.arm],[/פוף|פופים|pouf/i,()=>!!x.pouf],[/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,()=>!!x.bed],[/שולחנו?ת? קפה|coffee tables?/i,()=>!!x.coffee],[/דלפק|\bcounter\b/i,()=>!!x.counter],
-   [/שמשי|צל(?:\s|$)|umbrella|shade/i,()=>sp?line(/^umb/):!!x.umb],[{test:s=>!!clothWish(s)},()=>!!S.add.cloth],[/מאוורר|\bfans?\b/i,()=>line(/^fan/)],[/חימום|מחמם|תנור|heater|heating/i,()=>line(/^heater/)],[/פח(?:ים|י)?(?:\s|$)|אשפה|\bbins?\b|trash|garbage/i,()=>line(/^bin/)],[/מזנון|buffet/i,()=>!!sp&&sp.lines.some(l=>l.group==='buffet')]];
+   [/שמשי|צל(?:\s|$)|umbrella|shade/i,()=>sp?line(/^umb/):!!x.umb],[{test:s=>!!clothWish(s)},()=>!!S.add.cloth],[/מאוורר|\bfans?\b/i,()=>line(/^fan/)],[/חימום|מחמם|מחממ|תנור|heater|heating/i,()=>line(/^heater/)],[/פח(?:ים|י)?(?:\s|$)|אשפה|\bbins?\b|trash|garbage/i,()=>line(/^bin/)],[/מזנון|buffet/i,()=>!!sp&&sp.lines.some(l=>l.group==='buffet')]];
   const ev=S.event||{},said=(fn,k)=>{const v=fn(unsaid(p0));return !!v&&v===ev[k]};let p0='',chg=false;
   const REP=': העברתי לנציג, והוא יחזור אליכם על זה.',r=wishParts(S.note.replace(/(?:^|[.]\s*)מספר האורחים שנכתב בשיחה: \d+/,'')).map(p=>{p0=p;
    const ak=askOf(p);p=p.replace(/^שאלה מהשיחה:\s*/,'');if(ak)return {t:`${p}: ${ak[2]}`};
@@ -230,6 +231,7 @@ function wishReplies(){
     if(said(settingOf,'setting')||said(foodOf,'food')||said(timeOf,'time')||said(seasonOf,'season'))return {t:`${p}: עדכנתי את זה באירוע.`}}
    {const cw=clothWish(p);if(cw&&S.add.cloth&&cw.other)return {t:`${p}: המפות נכנסו למפרט, ואת הצבע העברתי לנציג.`}} // the colour is the request; the tablecloths are already in
    const hit=CHECK.filter(([r])=>r.test(p)).concat(CHAIRS.filter(c=>P[c]&&P[c].n&&p.includes(P[c].n.split(' ')[0])).map(c=>[0,()=>S.pick.chair===c]));
+   if(hit.length&&WISH_NOT.test(p))return sp&&hit.every(([,f])=>!f())?{t:`${p}: זה לא במפרט.`}:{p,rep:true}; // "בלי מאווררים", "יש לנו צל": a piece they don't want is never "in the spec"; "not in it" only when the spec was read, otherwise the representative hears
    return hit.length&&hit.every(([,f])=>f())?{t:`${p}: נכנס למפרט.`}:{p,rep:true,why:!hit.length&&WISH_WHO.test(p)}});
   // "הרבה אורחים מבוגרים, חשוב כיסאות נוחים" is one request: a part that only says who is coming is the reason for the part next to it, so the two are one line to the representative.
   // Separate items ("בר משקאות, תאורה צבעונית") keep a line each.
