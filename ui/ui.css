@@ -561,3 +561,5 @@ div.itm:active{opacity:1;transform:none}
 .tile b,.mini b,.rot,.calc b{font-size:var(--t-xl)}
 .sheet h4,.bar .sum b{font-size:var(--t-2xl)}
 .totals .big{font-size:var(--t-3xl)}
+/* design round 30: the last small text left off the type scale: the "who" link in the spec caption (#222), the zoom pill on the picture and the note under the full-screen picture, all on the small size like the panorama note */
+.cap.who .lnk,.vzm,#vzv .pn{font-size:var(--t-xs)}
