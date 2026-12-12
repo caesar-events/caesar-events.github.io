@@ -159,6 +159,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
+ {const T=vm.runInContext('THE_KIND',c.ctx),the=t=>{const f=T[id(t)];return typeof f==='function'?f(t):f};for(const [t,want,w] of [['קריאת שם לבת','brit','קריאת השם'],['פדיון הבן','brit','פדיון הבן'],['ברית','brit','הברית'],['מסיבת רווקים','bachelorette','מסיבת הרווקים'],['bachelor party','bachelorette','מסיבת הרווקים'],['מסיבת רווקות','bachelorette','מסיבת הרווקות'],['bachelorette party','bachelorette','מסיבת הרווקות']]){assert.equal(id(t),want,'kindOf('+t+')');assert.equal(the(t),w,'the kind said back for '+t)}}
  {const so=vm.runInContext('seatingOf',c.ctx);for(const [t,w] of [['רובם על הרגליים','standing'],['כולם על הרגליים','standing'],['חצי יושבים חצי על הרגליים','mixed']])assert.equal(so(t),w,'seatingOf('+t+')');assert.equal(id('יומולת לבן שלי'),'birthday','a birthday typo')}
  ok('kind matching');
  // 6. The customer's photo plainly shows the place: the chat does not ask outdoors or indoors, and says what it saw
