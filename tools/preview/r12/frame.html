@@ -1,0 +1,4 @@
+<!doctype html><html><head><meta charset="utf-8"><title>mail frame</title></head><body style="margin:0;background:#ddd">
+<!-- Preview only: shows one rendered mail in a frame of the given width, like a phone's mail app (?f=mail-rep.html&w=375&scroll=0) -->
+<iframe id="f" style="border:0;background:#fff;display:block"></iframe>
+<script>const q=new URLSearchParams(location.search),f=document.getElementById('f');f.width=q.get('w')||375;f.height=q.get('h')||812;f.src=(q.get('f')||'mail-rep.html').replace(/[^a-z.-]/g,'');f.onload=()=>{const y=+q.get('scroll')||0;f.contentWindow.scrollTo(0,y)}</script></body></html>
