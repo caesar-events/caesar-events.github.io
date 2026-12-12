@@ -107,6 +107,13 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .ord .tr label{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;font-size:var(--t-sm);font-weight:600}.ord .tr .w{flex-basis:100%}
 .due{align-self:flex-start;font-style:normal;font-size:var(--t-xs);font-weight:700;border-radius:var(--r-pill);padding:2px 10px;margin-top:4px}.due.today{color:var(--c-gold-deep);background:var(--c-gold-soft)}.due.overdue{color:var(--c-warn);background:#F8E9E5}
 .flt{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px}.flt label{font-size:var(--t-sm);font-weight:600}
+/* design round 18: the follow-up form reads as the reps' own area (a small title, a quiet tint), and on a phone the short fields go two to a row */
+.ord .tr{background:#FCFAF7;row-gap:10px}
+.ord .tr::before{content:"מעקב נציגים";flex-basis:100%;font-size:var(--t-xs);font-weight:800;color:var(--c-gold-deep);letter-spacing:.02em}
+.ord .tr label{flex:1 1 120px;min-width:0}.ord .tr label input,.ord .tr label select{width:100%}
+.ord .tr input[type=date]{direction:rtl;text-align:start}
+.ord .tr .q{margin-inline-start:auto}
+.due{display:inline-block}
 .dv-auto{font-style:normal;font-size:11.5px;font-weight:700;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap}
 .dv-why{display:block;color:var(--c-mute);font-size:var(--t-xs)}
 .ord footer{display:flex;flex-direction:column;gap:10px;padding:12px 16px 14px;background:#FAF8F4;border-top:1px solid var(--c-line);font-size:var(--t-sm);color:var(--c-mute)}
