@@ -1205,7 +1205,7 @@ join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד ב
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)"></label>
- <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()">מקום לדוגמה</button></div>
+ <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue.jpg" alt="" width="56" height="56" decoding="async">מקום לדוגמה</button></div>
  <div class="stack"><button class="lnk" onclick="go('home')">חזרה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
  <div class="gshot">${shot('empty')}</div>
@@ -1292,7 +1292,7 @@ function load3d(){return m3ready||(m3ready=import('./viz/model-viewer.min.js').c
 // The models are real files on the site (m-<name>.glb, and m-<name>.usdz for iPhone): the phone's AR viewer is a
 // separate app that fetches the model by its address, so an in-page "blob" address cannot work there.
 async function open3d(id){
-  const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id])return;btn.disabled=true;btn.textContent='טוען…';
+  const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id]||btn.getAttribute('aria-busy')==='true')return;btn.setAttribute('aria-busy','true');btn.textContent='טוען…'; // aria-busy, not disabled: the design shows a spinner on it, and a second tap is ignored here
   try{await load3d();const k=M3[id],base=new URL('viz/models/m-'+k,location.href).href;
     if(!document.querySelector('#sheetBody .big'))return;
     box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">ראה אצלך במקום</button></model-viewer>`;
@@ -1300,7 +1300,7 @@ async function open3d(id){
     const say=()=>{note.textContent=mv.canActivateAR?'דגם להמחשה בגודל אמיתי. סובבו באצבע, או לחצו על הכפתור כדי להניח אותו על הרצפה דרך המצלמה.':'דגם להמחשה בגודל אמיתי. סובבו באצבע. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.'};
     mv.addEventListener('load',say);setTimeout(say,2500);
     mv.addEventListener('ar-status',e=>{if(e.detail&&e.detail.status==='failed')toast('המצלמה לא נפתחה. נסו שוב, או פתחו את הדף בספארי או בכרום.','warn')});
-  }catch(e){btn.disabled=false;btn.textContent='לראות בתלת־ממד';toast('התלת־ממד לא נטען. נסו שוב.','warn')}
+  }catch(e){btn.removeAttribute('aria-busy');btn.textContent='לראות בתלת־ממד';toast('התלת־ממד לא נטען. נסו שוב.','warn')}
 }
 // How many, in the piece's own unit ("זוג אחד", "4 זוגות"), the same words as the spec screen and the download page (UX round 9)
 function unitQty(id,q){const L=engOut(),l=L&&(L.lines||[]).find(x=>x.id===id);return window.CaesarSpec?esc(CaesarSpec.qtyText({id,q,unit:l&&l.unit||''})):q>1?q+' יחידות':'יחידה אחת'}

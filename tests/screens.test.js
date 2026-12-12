@@ -281,4 +281,8 @@ t('end screen: a real order shows its number; the demo says once that nothing wa
   assert.ok(done.includes('${o.saved?`<p class="cap"'), 'the rep line shows only for a saved order');
   assert.equal(done.split('לא נשלח לאף אחד').length, 2, 'the demo says it once');
 });
+t('the 3D button shows it is loading with aria-busy, not disabled, and ignores a second tap', () => {
+  const f = cut('async function open3d(id){', '\n}\n');
+  assert.ok(/btn\.getAttribute\('aria-busy'\)==='true'\)return;btn\.setAttribute\('aria-busy','true'\)/.test(f) && /catch\(e\)\{btn\.removeAttribute\('aria-busy'\)/.test(f) && !/btn\.disabled/.test(f));
+});
 console.log(n + ' tests passed');
