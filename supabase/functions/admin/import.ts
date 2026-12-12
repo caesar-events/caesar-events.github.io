@@ -97,7 +97,7 @@ export function planImport(text: string, products: Product[], storeHost: string)
       if (!pictureOk(img, storeHost)) return bad("כתובת התמונה צריכה להתחיל ב-https ולהיות באתר של קיסר או במאגר התמונות של האפליקציה");
       if (p.image_url !== img) { set.image_url = img; mine.push({ id, name: p.name, field: "image_url", from: p.image_url || "", to: img }); }
     }
-    const name = cell("name");
+    const name = cell("name").replace(/^'(?=[=+\-@])/, "");
     if (name) {
       if (name.length < 2 || name.length > 80) return bad("שם מוצר צריך להיות בין 2 ל-80 תווים");
       if (p.name !== name) { set.name = name; set.short_name = name.split(" ").slice(0, 2).join(" "); mine.push({ id, name: p.name, field: "name", from: p.name, to: name }); }
@@ -110,7 +110,10 @@ export function planImport(text: string, products: Product[], storeHost: string)
 }
 
 // The template file: today's catalog, one row per product, ready to fill in Excel.
+// A text cell that starts with = + - @ (or a tab or CR) would run as a formula when Excel opens the file, so it gets a leading ';
+// planImport drops that ' again when the file comes back.
+const FORMULA = /^[=+\-@\t\r]/;
 export function templateCsv(products: Product[]): string {
-  const q = (v: unknown) => { const s = v == null ? "" : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const q = (v: unknown) => { let s = v == null ? "" : String(v); if (typeof v === "string" && FORMULA.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return "﻿" + ["מזהה,שם,מחיר,תמונה", ...products.map((p) => [p.id, p.name, p.price_ils ?? 0, p.image_url || ""].map(q).join(","))].join("\r\n") + "\r\n";
 }

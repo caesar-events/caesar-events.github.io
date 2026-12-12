@@ -1,11 +1,11 @@
 // Folder chat/: words.js reads what the customer typed (kinds of event, holidays, numbers, dates, season, time, place, food, seating, changes of mind, the parts of a request). No page, no screen.
 // Caesar's kinds of event, most common first. r: what points to it in a typed answer (checked in this order).
 const KINDS=[
- {id:'brit',n:'ברית / בריתה',r:/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|brit|bris/i},
+ {id:'brit',n:'ברית / בריתה',r:/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony/i},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|army|enlist/i},
  {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day/i},
- {id:'family',n:'אירוח משפחתי',r:/משפח|אירוח|ארוחת|בחצר|family|dinner/i},
+ {id:'family',n:'אירוח משפחתי',r:/משפח|אירוח|ארוחת|סעודת|בחצר|family|dinner/i},
  {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|עלי[י]?ה לתורה|mitz?vah?/i},
  {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|mimouna/i},
  {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים|רוקות|bachelor/i},
@@ -44,7 +44,8 @@ function hourTime(t){const ap=String(t).match(/(?:^|[^\d:])(\d{1,2})(?::[0-5]\d)
   const m=String(t).match(/(?:^|[^\d:])(\d{1,2}):(00|15|30|45)(?![\d:])|בשעה\s*(\d{1,2})(?![\d.:/])/);if(!m)return '';const h=+(m[1]||m[3]);return h>23||h<5||(m[3]&&h<=12)?'':h>=16?'evening':h<11?'morning':'day'} // "ב-20:00", "מ-17:00 עד 22:00": the first hour says the time of day
 // "ערב גיבוש" / "ערב חברה" names the event, not the hour: when another time word is there ("ערב גיבוש בצהריים"), that one decides (UX round 13).
 const EVE_NAME=/ערב[ -](?:גיבוש|חברה|צוות|עובדים|הוקרה|נשים|רווקות|רווקים|שירה|פתיחה|השקה|התרמה|מחזור|בוגרים|חברים|כיף)/g;
-const timeOf=t=>{t=String(t||'').toLowerCase();const u=t.replace(EVE_NAME,' ');if(u===t)return timeAt(t);
+const timeOf=t=>{t=String(t||'').toLowerCase().replace(/(?:^|[^א-ת])[בו]?(?:מוצאי|מוצ["״']?ש|ליל)(?=\s|$)/g,' בערב'); // "במוצאי שבת", "מוצ\"ש", "בליל שישי" are evenings
+ const u=t.replace(EVE_NAME,' ');if(u===t)return timeAt(t);
  return /לילה|בערב|שקיעה|evening|night|dinner|sunset/.test(u)?'evening':/בוקר|בראנץ|morning|brunch/.test(u)?'morning':/צהר|noon|afternoon|lunch|במהלך היום|באמצע היום/.test(u)?'day':timeAt(t)}; // a bare "ביום שישי" is a day of the week, so it doesn't count here
 // Short outdoor words only as whole words, so "חוגגים" (גג), "חופה" (חוף), "טבעי" (טבע) don't read as outdoors.
 const OUT_WORD=/(?:^|[^א-ת])(?:[ובלהמש]{1,3}|על ה?|ליד ה?)?(?:גג|גגות|חוף|חופים|טבע|יער)(?:$|[^א-ת])/;
