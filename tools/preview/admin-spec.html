@@ -11,7 +11,7 @@ const w = +new URLSearchParams(location.search).get('w'); const f = document.get
 if (w) f.style.width = w + 'px';
 const today = new Date().toISOString().slice(0, 10), inDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const ORDERS = [
-  { id: 'o1', no: 'K-1A2B3C', name: 'דנה לוי', created_at: new Date(Date.now() - 2 * 36e5).toISOString(), status: 'new', picture: '../../assets/venue.jpg',
+  { id: 'o1', no: 'K-1A2B3C', name: 'דנה לוי', created_at: new Date(Date.now() - 2 * 36e5).toISOString(), status: 'new', picture: 'assets/venue.jpg',
     kind: 'חתונה', holiday: '', event_date: inDays(9), guests: 120, style: 'כפרי, עץ טבעי', address: 'מושב בית יצחק, חצר פרטית', area: 'sharon',
     details: 'האירוע בחצר עם דשא. רוב האורחים יושבים לארוחה, יש גם עמדת בר.', note: 'אפשר מפות בצבע חול? ואם יש, גם כיסאות עם ריפוד.',
     email: 'dana@example.com', phone: '050-1234567', track: { handler: '', follow_up: '', callback_on: today, rep_note: '' },
