@@ -145,9 +145,9 @@ const engSrc = cut('const ENG_X=', '\nconst ITEM_PRICES');
 function engList(o = {}) {
   const S = { pick: { x: Object.assign({}, o.x) }, advice: '' }, lines = o.lines || [];
   const CaesarEngine = { catalog: { fan: { name: 'מאוורר', img: 'https://caesarevents.com/f.jpg' }, heater: { name: 'פטריית חימום', img: 'https://caesarevents.com/h.png' }, bin: { name: 'פח אשפה דקורטיבי מעץ', img: '' } } };
-  const env = { S, ENG_OK: o.ok !== false, engOut: () => ({ lines: lines.filter(l => S.pick.x[l.id] !== false) }), unitQty: (id, q) => q + ' יחידות', closeSheet() {}, describe: () => '', keep() { env.kept++; }, kept: 0 };
+  const env = { S, ENG_OK: o.ok !== false, engOut: () => ({ lines: lines.filter(l => S.pick.x[l.id] !== false) }), unitQty: (id, q) => q + ' יחידות', closeSheet() {}, describe: () => '', keep() { env.kept++; }, kept: 0, just: [], justRow(id) { env.just.push(id); } };
   env.engQ = id => { const l = env.engOut().lines.find(l => l.id === id); return l ? l.qty : 0; };
-  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep}=env;' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
+  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
   return Object.assign(f(env, CaesarEngine), { S, env });
 }
 const FAN = { id: 'fan', qty: 3, origin: 'auto', reason: 'מאוורר לכל 10 אורחים' };
@@ -159,7 +159,8 @@ t('a fan the engine added shows on the list, on, with "הוספנו" and a butto
 });
 t('taking a fan off sends it to the engine as "off", and the row stays so it can be put back', () => {
   const e = engList({ lines: [FAN] }); e.engToggle('fan');
-  assert.equal(e.S.pick.x.fan, false); assert.equal(e.env.kept, 1);
+  assert.equal(e.S.pick.x.fan, false); assert.equal(e.env.kept, 1); assert.deepEqual(e.env.just, ['fan'], 'the changed row is marked for its animation');
+  assert.ok(has(e.engRow('fan'), 'data-id="fan"'), 'the row carries its id');
   assert.ok(e.engShow('fan'), 'still on the screen'); const h = e.engRow('fan');
   assert.ok(has(h, 'class="it"') && has(h, 'aria-label="להוסיף מאוורר"') && has(h, '+') && has(h, 'הוצאתם מהרשימה') && !has(h, 'הוספנו'), h);
 });
@@ -180,6 +181,35 @@ t('the list screen puts fans, heaters and bins with the add-ons, and the "עוד
 t('the drinks bar card does not say "one serving station" next to a count of 3 (UX round 26)', () => {
   const d = line(/Object\.defineProperties\(P\.bar,.*?\n/);
   assert.ok(!has(d, 'עמדת הגשה אחת') && has(d, 'עמדת הגשה'), d);
+});
+
+// ---- hooks for the design team (UX round 35): error toasts, the changed row, pictures that finished loading ----
+t('error toasts carry "warn" so they look different from "done"; a warn toast does not follow the customer to the next screen', () => {
+  const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
+  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'יש שם כבר רהיט', 'התלת־ממד לא נטען', 'המצלמה לא נפתחה', 'לא הצלחנו לפתוח את הקובץ', 'לא הצלחנו לשמור את התמונה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
+    let i = all.indexOf(m); assert.ok(i > 0, m);
+    while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
+  }
+  assert.ok(has(html, "toast(VZ.err,'warn')"));
+  for (const m of ['חזרנו לסידור המקורי', 'החיבור חזר, אפשר להמשיך.', 'עדכנו ל-']) { const i = html.indexOf(m); assert.ok(!html.slice(i, html.indexOf(';', i)).includes("'warn'"), 'not an error: ' + m); }
+  assert.ok(has(cut('function go(s){', '\n'), "!['on','off'].includes($('toast').dataset.k)"), 'go() hides a warn toast');
+});
+t('a + or ✓ tap marks the changed row with .just for one animation, and every list row carries data-id', () => {
+  assert.ok(has(cut('function choose(id){', '\n}\n'), 'justRow(id);'));
+  const f = new Function('document', 'setTimeout', cut('function justRow(id){', '\n') + '\nreturn justRow;');
+  const cls = new Set(), ls = {}, row = { classList: { add: c => cls.add(c), remove: c => cls.delete(c) }, addEventListener: (k, fn) => { ls[k] = fn; } };
+  let asked = ''; const justRow = f({ querySelector: q => { asked = q; return row; } }, () => {});
+  justRow('umb'); assert.equal(asked, '.it[data-id="umb"]'); assert.ok(cls.has('just')); ls.animationend(); assert.ok(!cls.has('just'), 'removed when the animation ends');
+  f({ querySelector: () => null }, () => {})('x');
+  assert.ok(has(html, `<div class="it\${sel?' on':''}" data-id="\${id}"><button class="itm"`));
+});
+t('a product picture in the list gets .ld once it loads or fails, from one listener set before the first draw', () => {
+  const i = html.indexOf("document.addEventListener('load',ld,true)"), r = html.indexOf('render();');
+  assert.ok(i > 0 && i < html.indexOf('const VAT=') && has(html, "document.addEventListener('error',ld,true)"));
+  const src = html.slice(html.lastIndexOf('if(typeof document', i), html.indexOf('}', html.indexOf("'error',ld,true)")) + 1);
+  const h = {}; new Function('document', src)({ addEventListener: (k, fn) => { h[k] = fn; } });
+  const img = (inList) => { const c = new Set(); return { tagName: 'IMG', closest: () => inList ? {} : null, classList: { add: x => c.add(x) }, c }; };
+  const a = img(true), b = img(false); h.load({ target: a }); h.error({ target: b }); assert.ok(a.c.has('ld') && !b.c.has('ld'));
 });
 
 console.log(n + ' tests passed');
