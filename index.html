@@ -1088,14 +1088,6 @@ async function recover(id,key,tries){
   }
   S.job='';if(!got){S.vid='';if(tries>1)VZ.err='ההדמיה לא הגיעה הפעם. נסו שוב.'}stash();VZ.busy=false;if(S.scr==='result')keep();
 }
-// viz: the line under the picture that leads to the equipment list, so the picture and the list read as one thing.
-// Only for a finished picture that matches what is chosen now; the count is the one the send bar shows.
-function vizListLine(){if(!VZ.on||VZ.busy||!vizShown())return'';const n=specCount().all||lines().length;if(!n)return'';
-  return `<button class="vlist" onclick="toList()">מה יש בתמונה: <b>${n===1?'פריט אחד':n+' פריטים'}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`}
-function toList(){const sc=$('scr'),h=sc&&sc.querySelector('h3.cat');if(!h)return; // the first list heading: chairs, or the add-ons with bar tables
-  const st=sc.querySelector('.stick'),pin=st&&getComputedStyle(st).position==='sticky'?st.offsetHeight-10:0; // a pinned picture covers the top (it sits at top:-10px)
-  sc.scrollTo({top:Math.max(0,h.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-pin-8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-  h.setAttribute('tabindex','-1');h.focus({preventScroll:true})} // keyboard and screen reader land on the list too
 async function saveViz(){ // hand the picture to the phone's share sheet (save to photos, WhatsApp...) or download it
   try{const b=await(await fetch(VZ.img)).blob(),f=new File([b],'keisar-event.jpg',{type:b.type||'image/jpeg'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ההדמיה של האירוע'});return}
@@ -1427,6 +1419,14 @@ function specNow(o){
   return{...base,lines:C?C.annotate(lines(),ctx):lines()};
 }
 // what the spec holds beyond what the result screen shows (buffets, bins, a reception table: the engine adds them by event kind)
+// viz: the line under the picture that leads to the equipment list, so the picture and the list read as one thing.
+// Only for a finished picture that matches what is chosen now; the count is the one the send bar shows.
+function vizListLine(){if(!VZ.on||VZ.busy||!vizShown())return'';const n=specCount().all||lines().length;if(!n)return'';
+  return `<button class="vlist" onclick="toList()">מה יש בתמונה: <b>${n===1?'פריט אחד':n+' פריטים'}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`}
+function toList(){const sc=$('scr'),h=sc&&sc.querySelector('h3.cat');if(!h)return; // the first list heading: chairs, or the add-ons with bar tables
+  const st=sc.querySelector('.stick'),pin=st&&getComputedStyle(st).position==='sticky'?st.offsetHeight-10:0; // a pinned picture covers the top (it sits at top:-10px)
+  sc.scrollTo({top:Math.max(0,h.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-pin-8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  h.setAttribute('tabindex','-1');h.focus({preventScroll:true})} // keyboard and screen reader land on the list too
 function specCount(){try{const sp=specNow();if(!sp.engine)return{all:0,extra:[]};const shown=new Set(lines().map(l=>l.id)),same=CaesarSpec.SAME_AS_SCREEN||{};for(const id of ADDS)if(isOn(id))shown.add(id);for(const id of ENG_X)if(engQ(id)>0)shown.add(id);
   const onScreen=l=>shown.has(l.id)||shown.has(same[l.id])||(l.group==='tableware'&&shown.has('dish'))||(/^bar(-|$)/.test(l.id)&&shown.has('bar')); // the screen's one bar is the engine's drinks bar in the style's model // the screen's cloth and tableware add-ons are the spec's tablecloth and tableware lines
   const ls=window.CaesarSpec&&CaesarSpec.forCustomerLines?CaesarSpec.forCustomerLines(sp.lines):sp.lines; // the same lines the spec screen shows (tableware as one line)
