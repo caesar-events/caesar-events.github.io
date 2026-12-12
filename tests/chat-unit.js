@@ -82,6 +82,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  assert.ok(!f2.ctx.CH.qs.slice(f2.ctx.CH.a.length).some(q=>q[2]==='seating')&&!f2.ctx.CH.qs.some((q,i)=>q[2]==='seating'&&i<f2.ctx.CH.a.length),'no seating question when served food was said up front');
  assert.equal(plain(f2.ctx.S.event).food,'served');
  ok('served food said up front also skips seating');
+ // 3d. UX round 19: "רובם יעמדו" said up front answers the seating question, like "רובם עומדים"
+ {const f3=run('?live=1&chat=script',b=>null);f3.ctx.S.guests=60;f3.ctx.openChat();await idle(f3);
+  await f3.ctx.answer('ברית לבן שלנו, באביב בבוקר, כיבוד קל, רובם יעמדו');await idle(f3);
+  const nx=()=>f3.ctx.CH.qs[f3.ctx.CH.a.length];for(let i=0;i<8&&nx()&&!['seating','style'].includes(nx()[2]);i++){await f3.ctx.answer(nx()[1][0]);await idle(f3)}
+  assert.notEqual((nx()||[])[2],'seating','the seating question is not asked after "רובם יעמדו"');
+  assert.equal(vm.runInContext('seatSaid()',f3.ctx),'standing');}
+ ok('future-tense standing said up front skips seating');
  // 4. Seating words: only the customer's own words, mixed before standing
  const so=vm.runInContext('seatingOf',c.ctx);
  for(const [t,want] of [['שילוב ישיבה ועמידה','mixed'],['חלק יושבים וחלק עומדים','mixed'],['כולם סביב שולחנות','full'],['קוקטייל, רובם עומדים','standing'],['שולחן ארוך אחד','']])assert.equal(so(t),want,'seatingOf('+t+')');
@@ -598,6 +605,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
     await h.ctx.answer(first);await idle(h);for(let i=0;i<16&&next()&&next()[2]!=='lay';i++){await h.ctx.answer(next()[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):next()[1][0]);await idle(h)}return next()};
    const LONG=vm.runInContext('LAY.long',run('?live=1&chat=script',()=>null).ctx);
    let q=await lay('יום הולדת');assert.ok(q&&q[2]==='lay'&&[...q[1]].includes(LONG),'a small place offers one long table');
+   {const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];Object.assign(h.ctx.S,{guests:40,capG:10,capFor:null,photo:null,sample:true});h.ctx.openChat();await idle(h); // UX round 19: no photo on the sample place, so the question names the sample place
+    await h.ctx.answer('יום הולדת');await idle(h);for(let i=0;i<16&&next()&&next()[2]!=='lay';i++){await h.ctx.answer(next()[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):next()[1][0]);await idle(h)}
+    const sq=next();assert.ok(sq&&sq[2]==='lay'&&sq[0].startsWith('המקום לדוגמה נראה לי קטן'),'sample place wording: '+(sq&&sq[0]));
+    assert.ok(!html.includes('לא נכנס במקום שצילמתם')&&html.includes("'במקום לדוגמה'"),'the item card names the sample place too');}
    q=await lay('חתונה, עם שולחנות עגולים');assert.ok(q&&q[2]==='lay'&&![...q[1]].includes(LONG),'after "שולחנות עגולים" the long table is not offered: '+(q&&[...q[1]].join(' / ')))}
   {const c=run('?live=1&chatfn=advise-next',b=>b.finish||b.chat?{done:true,chair:'ch-nap',table:'tb-round',extras:[],cloth:true,layout:'long',style:'קלאסי',wish:'',profile:{kind:'wedding',seating:'full'},reason:'r'}:null);
    c.ctx.S.guests=50;c.ctx.openChat();await idle(c);for(let i=0;i<12&&!c.ctx.CH.fin&&c.ctx.CH.qs[c.ctx.CH.a.length];i++){const q=c.ctx.CH.qs[c.ctx.CH.a.length];await c.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',c.ctx):q[1][0]);await idle(c)}
