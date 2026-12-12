@@ -310,4 +310,13 @@ t('the page carries the home screen as plain HTML, the same as the one render() 
   assert.equal(m[1], drawn, 'the plain HTML matches what render() draws; change both together');
   assert.ok(html.includes('<div class="phone home">'), 'the frame starts in its home look, as render() sets it');
 });
+t('a tap on the plain home screen before the scripts are in is kept, shown, and carried out once the app is ready', () => {
+  const src = html.match(/<\/main>\n    <script>([^<]*)<\/script>/)[1];
+  const b = { a: {}, setAttribute(k, v) { this.a[k] = v }, textContent: 'בואו נתחיל' };
+  const r = new Function('document', src + '\ngo("photo");return {EARLY,b:arguments[0].b};')({ querySelector: q => q === '#scr .cta' ? b : null, b });
+  assert.equal(r.EARLY, 'photo', 'the tap is kept');
+  assert.equal(b.a['aria-busy'], 'true', 'the button says it is busy');
+  assert.equal(b.textContent, 'רגע, טוענים…', 'and shows it is loading');
+  assert.ok(html.includes("render();checkTicket();if(S.scr==='home'){if(EARLY==='photo')go('photo');else if(EARLY==='privacy')openPrivacy()}"), 'the app goes on from the tap');
+});
 console.log(n + ' tests passed');

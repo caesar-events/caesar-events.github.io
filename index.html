@@ -559,6 +559,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
  <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
  <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p></div></div></main>
+    <script>/* a tap on the plain home screen before the app is in is kept: the button says so, and the app goes on from there once it is ready */var EARLY="";function go(to){EARLY=to;var b=document.querySelector("#scr .cta");if(b){b.setAttribute("aria-busy","true");b.textContent="רגע, טוענים…"}}function openPrivacy(e){EARLY="privacy"}</script>
     <div class="toast" id="toast" role="status"></div>
     <div class="sheet" id="sheet" aria-hidden="true" inert onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-modal="true" tabindex="-1" aria-label="פרטים"></div></div>
   </div>
@@ -1550,7 +1551,7 @@ async function placeOrder(){
   if(window.CaesarSpec)S.order.spec=specNow(S.order);
   go('done');
 }
-render();checkTicket();
+render();checkTicket();if(S.scr==='home'){if(EARLY==='photo')go('photo');else if(EARLY==='privacy')openPrivacy()} // a tap made before the scripts were in
 // warm the cache so swapping a chair or a table is instant: after the page has loaded, a few pictures at a time, and not at all on a slow or data-saving connection
 addEventListener('load',()=>setTimeout(()=>loadChat().catch(()=>{}),300)); // the chat, right after the first screen
 const warm=[];addEventListener('load',()=>{const cn=navigator.connection||{};if(cn.saveData||/(^|-)(2g|3g)$/.test(cn.effectiveType||''))return;
