@@ -1,9 +1,9 @@
 <!DOCTYPE html><html lang="he" dir="ltr"><head><meta charset="utf-8"><title>טלפונים קשים</title>
-<style>body{margin:0;background:#ddd;font:12px monospace;display:flex;gap:12px;align-items:flex-start;padding:8px}iframe{border:0;display:block;background:#fff;flex:none}pre{margin:0;white-space:pre-wrap;max-width:420px}</style></head><body>
+<style>body{margin:0;background:#ddd;font:12px monospace;display:flex;gap:12px;align-items:flex-start;padding:8px}iframe{border:0;display:block;background:#fff;flex:none}pre{margin:0;white-space:pre-wrap;max-width:640px}</style></head><body>
 <iframe id="f" title="האפליקציה" aria-hidden="true"></iframe><pre id="r">loading…</pre>
 <script>
 // Preview only, nothing is sent and no server is called. Puts one screen into a hard phone setup and lists controls that are cut off.
-// ?ref=<commit>&w=320&h=568&scr=home|join|photo|guests|chat|result|checkout|done|admin&adm=stats|orders|catalog|costs (admin with sample data, no server)&trk=1 (orders with rep follow-up); scr=done shows the sent screen with a sample order&big=1 (text 200%)&kb=1 (focus the chat box)&pano=1&cmp=1&scroll=<px>&photo=<abs url>
+// ?ref=<commit>&w=320&h=568&scr=home|join|photo|guests|chat|result|checkout|done|admin&adm=stats|orders|catalog|costs (admin with sample data, no server)&trk=1 (orders with rep follow-up); scr=done shows the sent screen with a sample order&big=1 (text 200%)&kb=1 (focus the chat box)&pano=1&cmp=1&scroll=<px>&photo=<abs url>&a11y=1 (screen-reader names, 44px targets, arrows, numbers in Hebrew text)
 const q=new URLSearchParams(location.search),f=document.getElementById('f'),R=document.getElementById('r'),w=ms=>new Promise(r=>setTimeout(r,ms));
 f.width=q.get('w')||320;f.height=q.get('h')||568;const scr=q.get('scr')||'home';
 const ref=q.get('ref'),base=ref?`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`:'../../../';
@@ -13,6 +13,21 @@ function bump(D){ // stand-in for the phone's own text size at 200%: doubles eve
   for(const e of all){const p=e.parentElement,fs=parseFloat(W.getComputedStyle(e).fontSize);
     const inh=p&&p.dataset.bz&&Math.abs(parseFloat(W.getComputedStyle(p).fontSize)-fs)<.1;todo.push([e,fs,inh])}
   for(const [e,fs,inh] of todo){e.dataset.bz=1;if(!inh&&!(e.parentElement&&e.parentElement.dataset.bz&&e.style.fontSize))e.style.setProperty('font-size',(fs*2)+'px','important')}}
+function audit(D){const W=D.defaultView,out=[],seen=new Set(),vis=e=>{const cs=W.getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||e.closest('[hidden],[aria-hidden=true]'))return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
+  const nm=e=>{let n=e.getAttribute('aria-label')||'';const lb=e.getAttribute('aria-labelledby');if(!n&&lb)n=lb.split(' ').map(i=>(D.getElementById(i)||{}).textContent||'').join(' ');if(!n&&e.labels&&e.labels.length)n=[...e.labels].map(l=>l.textContent).join(' ');if(!n)n=(e.innerText||e.textContent||'');if(!n){const i=e.querySelector('img[alt]');if(i)n=i.alt}if(!n)n=e.title||e.placeholder||'';return n.trim().replace(/\s+/g,' ')};
+  const add=(k,t)=>{const x=k+' '+t;if(!seen.has(x)){seen.add(x);out.push(x)}};
+  for(const e of D.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,[role=button],[role=radio],[role=tab],[tabindex]:not([tabindex="-1"])')){if(!vis(e)&&!(e.tagName==='INPUT'&&e.closest('label')&&vis(e.closest('label'))))continue;
+    const n=nm(e),tag=e.tagName.toLowerCase()+(e.id?'#'+e.id:e.className&&typeof e.className==='string'?'.'+e.className.split(' ')[0]:'');
+    if(!n)add('NONAME',tag);
+    const t=(e.tagName==='INPUT'&&/checkbox|radio|file/.test(e.type)&&e.closest('label'))?e.closest('label'):e,r=t.getBoundingClientRect(),inl=t.tagName==='A'&&W.getComputedStyle(t).display==='inline';
+    if(vis(t)&&(r.width<44||r.height<44))add(inl?'TARGET(inline link)':'TARGET',Math.round(r.width)+'x'+Math.round(r.height)+' '+tag+' · '+n.slice(0,24))}
+  for(const i of D.querySelectorAll('img')){if(!vis(i))continue;if(!i.hasAttribute('alt'))add('IMG no alt',(i.getAttribute('src')||'').split('/').pop().slice(0,30))}
+  for(const s of D.querySelectorAll('button svg,a svg,[role=button] svg')){if(!vis(s))continue;if(s.getAttribute('aria-hidden')!=='true'&&!s.closest('[aria-hidden=true]')&&!s.getAttribute('role'))add('SVG not hidden','in '+nm(s.closest('button,a,[role=button]')).slice(0,24))}
+  const tw=D.createTreeWalker(D.body,4);let x;const arr=/[‹›←→«»❮❯]/;while(x=tw.nextNode()){const v=x.nodeValue;if(!v.trim()||!x.parentElement||!vis(x.parentElement)||x.parentElement.closest('script,style'))continue;
+    if(arr.test(v))add('ARROW char',JSON.stringify(v.trim().slice(0,20))+' in '+(x.parentElement.className||x.parentElement.tagName).toString().slice(0,16));
+    if(/[֐-׿]/.test(v)&&/\d[\d.,:\/×x\-–]*\d|\d/.test(v)&&!x.parentElement.closest('bdi,[dir],input,textarea,select'))add('NUM in Hebrew',JSON.stringify(v.trim().replace(/\s+/g,' ').slice(0,46)))}
+  for(const e of D.querySelectorAll('button,a,[role=button],.back,[class*=arrow],[class*=chev]')){if(!vis(e))continue;const s=e.querySelector('svg');if(!s)continue;const cs=W.getComputedStyle(s),tr=cs.transform;const n=nm(e);if(/חזרה|הבא|המשך|לשלוח|קודם|‹|›|back|next/i.test(n)||/back|arrow|chev|next/.test(e.className))add('ICON btn',n.slice(0,24)+' · transform '+(tr==='none'?'none':tr.slice(0,26))+' · scaleX? '+(/matrix\(-1/.test(tr)?'mirrored':'no'))}
+  return out}
 function report(D){const W=D.defaultView,vw=W.innerWidth,vh=W.innerHeight,out=[];
   const de=D.scrollingElement||D.documentElement;if(de.scrollWidth>vw+1)out.push('PAGE scrolls sideways: '+de.scrollWidth+' > '+vw);
   const sc=D.getElementById('scr');if(sc&&sc.scrollWidth>sc.clientWidth+1){out.push('#scr scrolls sideways: '+sc.scrollWidth+' > '+sc.clientWidth);const sr=sc.getBoundingClientRect();[...sc.querySelectorAll('*')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<sr.left-1||r.right>sr.right+1)&&!e.closest('.rail,[class*=rail]')}).filter((e,i,a)=>!a.some(o=>o!==e&&o.contains(e))).slice(0,4).forEach(e=>{const r=e.getBoundingClientRect();let pth=[],a=e;while(a&&a!==sc){pth.push((a.className&&a.className.toString().split(' ')[0])||a.tagName);a=a.parentElement}out.push('  wide: '+pth.slice(0,6).join('<')+' '+Math.round(r.left)+'..'+Math.round(r.right))})}
@@ -26,6 +41,7 @@ function report(D){const W=D.defaultView,vw=W.innerWidth,vh=W.innerHeight,out=[]
     for(let p=e.parentElement;p&&p!==D.body;p=p.parentElement){const pc=W.getComputedStyle(p),oy=pc.overflowY,ox=pc.overflowX;if(/hidden|clip/.test(oy+ox)){const pr=p.getBoundingClientRect();if(r.bottom>pr.bottom+1||r.top<pr.top-1||(/hidden|clip/.test(ox)&&!inRail(e)&&(r.right>pr.right+1||r.left<pr.left-1))){out.push('HIDDEN by '+(p.id||p.className||p.tagName).toString().slice(0,18)+' · '+name);break}}if(/auto|scroll/.test(oy))break}
     if(r.height&&r.height<24&&e.tagName!=='LABEL')out.push('SMALL '+Math.round(r.width)+'x'+Math.round(r.height)+' · '+name)}
   const fixed=[...D.querySelectorAll('body *')].filter(e=>/fixed|sticky/.test(W.getComputedStyle(e).position)&&e.getBoundingClientRect().height>0).map(e=>{const r=e.getBoundingClientRect();return (e.id||e.className||e.tagName).toString().slice(0,20)+' '+Math.round(r.top)+'..'+Math.round(r.bottom)});
+  if(q.get('a11y')){const a=audit(D);out.push(...(a.length?['--- a11y ('+a.length+')',...a]:['--- a11y: nothing found']))}
   R.textContent=`${scr} ${vw}x${vh}${q.get('big')?' text200%':''}${q.get('kb')?' keyboard':''}\n`+(out.length?out.join('\n'):'no cut controls found')+'\nfixed/sticky: '+fixed.join(' | ');}
 f.onload=async()=>{const W=f.contentWindow,D=W.document;if(scr==='admin')D.documentElement.style.display=''; // preview only: admin hides itself inside any frame (#141); the harness frame is the same site, so it shows it again here
   D.documentElement.style.scrollbarWidth='none';const E=c=>{const s=D.createElement("script");s.textContent=c;D.body.appendChild(s);s.remove()};await w(800);
