@@ -54,12 +54,13 @@ t('the step never goes back while the customer answers the questions', () => {
 // ---- the result screen's picture (shot('toggle') with a picture engine connected) ------------------------------
 const shotSrc = cut('function shot(mode){', '\n// Find where the floor ends');
 const baseImgSrc = line(/const baseImg=\(\)=>.*;\n/), panoOkSrc = line(/function panoOk\(\)\{.*\n/);
+const vstepSrc = line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/);
 function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
   const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
   const f = new Function('env', esc + NI + 'const ANN=new Set();' + noticeSrc +
-    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"";' +
-    baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
+    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
+    vstepSrc + baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
   const h = f(env); return { h, env };
 }
 const has = (h, s) => h.includes(s), btn = (h, label) => new RegExp('<button[^>]*>(?:<svg[\\s\\S]*?</svg>)?' + label + '</button>').test(h);
@@ -70,6 +71,10 @@ t('before a picture: the photo waits in the picture frame with one button to mak
   assert.ok(has(h, '<div class="shot vz"><img src="assets/venue.jpg"'), 'the sample photo in the frame');
   assert.ok(btn(h, 'צור הדמיה לאירוע')); assert.ok(!has(h, 'vcmp') && !has(h, 'vpano') && !has(h, 'vwait'), 'no compare, no 360, no wait');
   assert.ok(has(result({ S: { photo: 'blob:me' } }).h, '<img src="blob:me" alt="התמונה שלכם">'), "the customer's own photo when there is one");
+});
+t('while the picture is being made, a line says what this stage is about, quiet for screen readers', () => {
+  const r = result({ VZ: { busy: true, t0: Date.now() } });
+  assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את הצילום של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
 });
 t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
@@ -219,7 +224,8 @@ const backSrc = cut('const BACK_TO=', '\nfunction render(){');
 function backer(scr, o = {}) {
   const log = [], hist = { state: null, pushes: 0, pushState(st) { this.state = st; this.pushes++; } };
   const S = { scr, busy: !!o.busy }, sheet = { open: !!o.sheet };
-  const $ = id => id === 'sheet' ? { classList: { contains: c => c === 'open' && sheet.open } } : null;
+  const lay = o.layer ? { id: o.layer, remove() { log.push('remove ' + this.id); lay.gone = true; } } : null;
+  const $ = id => id === 'sheet' ? { classList: { contains: c => c === 'open' && sheet.open } } : lay && !lay.gone && id === lay.id ? lay : null;
   const CH = { done: o.done || null, busy: !!o.chatBusy };
   const f = new Function('S', '$', 'history', 'CH', 'chatOpen', 'chatGoOn', 'closeSheet', 'joinBack', 'go', 'addEventListener',
     backSrc.replace(/^const BACK_TO=/, 'var BACK_TO=') + '\nreturn {stepBack, backGuard};');
@@ -242,6 +248,10 @@ t('back on sign-up uses its own way back; the scan, the sent screen and home sta
   for (const s of ['scan', 'done']) { const b = backer(s); assert.deepEqual(b.back(), []); assert.equal(b.hist.pushes, 1, s + ' keeps the guard'); }
   const h = backer('home'); assert.deepEqual(h.back(), []); assert.equal(h.hist.pushes, 0);
   assert.deepEqual(backer('result', { busy: true }).back(), []);
+});
+t('back closes a full-screen layer (picture, 360 view, seating plan) first and stays on the same screen', () => {
+  for (const id of ['vzv', 'pano', 'planv']) { const b = backer('result', { layer: id, sheet: true }); assert.deepEqual(b.back(), ['remove ' + id], id); assert.equal(b.S.scr, 'result', id); assert.equal(b.hist.pushes, 1, id + ' keeps the guard'); }
+  assert.ok(/lay\.id==='vzv'&&typeof vizClose==='function'\)vizClose\(\);else if\(lay\.id==='pano'&&typeof panoClose==='function'\)panoClose\(\)/.test(backSrc), 'uses the viz close functions when they exist');
 });
 t('every screen change past home puts the guard in place, and the photo and guests screens have a visible way back', () => {
   assert.ok(/function go\(s\)\{[^\n]*if\(s!=='home'\)backGuard\(\)/.test(html));
