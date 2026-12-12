@@ -40,7 +40,8 @@ function relSeason(t,now){t=String(t||'').toLowerCase();const N={'חודש':1,'�
   if(m<0||m>12)return '';const d=now||new Date(),mo=(d.getMonth()+Math.round(m))%12+1;return mo>=6&&mo<=8?'summer':mo===12||mo<=2?'winter':'mid'}
 function dateSeason(t){const m=+(dateIn(t).slice(5,7)||0);return !m?'':m>=6&&m<=8?'summer':m===12||m<=2?'winter':'mid'} // a typed date: "3/1/2027" is winter
 const timeAt=t=>/ערב|לילה|שקיעה|evening|night|dinner|sunset/.test(t)?'evening':/בוקר|(?:^|[^א-ת])בבקר(?:$|[^א-ת])|בראנץ|morning|brunch/.test(t)?'morning':/יום|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':hourTime(t);
-function hourTime(t){const m=String(t).match(/(?:^|[^\d:])(\d{1,2}):(00|15|30|45)(?![\d:])|בשעה\s*(\d{1,2})(?![\d.:/])/);if(!m)return '';const h=+(m[1]||m[3]);return h>23||h<5||(m[3]&&h<=12)?'':h>=16?'evening':h<11?'morning':'day'} // "ב-20:00", "מ-17:00 עד 22:00": the first hour says the time of day
+function hourTime(t){const ap=String(t).match(/(?:^|[^\d:])(\d{1,2})(?::[0-5]\d)?\s*([ap])\.?m\b\.?/i);if(ap){let h=+ap[1]%12;if(/p/i.test(ap[2]))h+=12;return h<5||+ap[1]>12?'':h>=16?'evening':h<11?'morning':'day'} // "at 8pm", "10:30 PM", "9 am"
+  const m=String(t).match(/(?:^|[^\d:])(\d{1,2}):(00|15|30|45)(?![\d:])|בשעה\s*(\d{1,2})(?![\d.:/])/);if(!m)return '';const h=+(m[1]||m[3]);return h>23||h<5||(m[3]&&h<=12)?'':h>=16?'evening':h<11?'morning':'day'} // "ב-20:00", "מ-17:00 עד 22:00": the first hour says the time of day
 // "ערב גיבוש" / "ערב חברה" names the event, not the hour: when another time word is there ("ערב גיבוש בצהריים"), that one decides (UX round 13).
 const EVE_NAME=/ערב[ -](?:גיבוש|חברה|צוות|עובדים|הוקרה|נשים|רווקות|רווקים|שירה|פתיחה|השקה|התרמה|מחזור|בוגרים|חברים|כיף)/g;
 const timeOf=t=>{t=String(t||'').toLowerCase();const u=t.replace(EVE_NAME,' ');if(u===t)return timeAt(t);
@@ -99,8 +100,8 @@ function clothWish(t){t=String(t||'').split(/[.,;!?\n]|\s(?=ו?(?:גם|אבל)\s
   const other=/תכלת|טורקיז|זהב|זהוב|אדום|אדומות|בורדו|צהוב|סגול|לילך|אפור|כתום|חום|חומות|שקוף|צבעונ|light blue|gold|silver|red|yellow|purple|lilac|grey|gray|orange|brown|colou?r/i.test(t)||/כסו?[פף]/.test(t)&&!/(?:עול\S*|כמה|יותר|פחות)\s+כסף/.test(t)&&(pl||/שולחן|שולחנות|בצבע/.test(t)); // "כסף" is also money: a colour only next to tablecloths or a table
   if(!pl&&!c.length&&!other&&!/שולחן|שולחנות|(?:^|[^א-ת])בד(?:$|[^א-ת])|table/i.test(t))return null; // "המפה של האולם", "שלחתי מפה": a map
   return {color:c.length===1&&!other?c[0]:'',other:other||c.length>1}}
-function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one
-  const out=[];for(let p of String(t||'').replace(/\s+(?=שאלה מהשיחה:)/g,'\n').split(/[,;\n]+|\.(?!\d)|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
+function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two parts; "בעצם בפנים, לא בחוץ" is one; a dot inside a link or an email address does not split it
+  const out=[];for(let p of String(t||'').replace(/\s+(?=שאלה מהשיחה:)/g,'\n').split(/[,;\n]+|\.(?![\da-z])|\s+(?:וגם|ועוד|also)\s+|\s+and\s+(?![a-z]*(?:one|two|three|four|five|six|seven|eight|nine|ten|teen|ty)\b)/i)){
    for(const [k,w] of p.trim().split(/\s+(?=ו[א-ת]{2})/).entries()){let x=w.trim();if(!x)continue;
     if((VAV_WORD.test(x)||VAV_WHO.test(x)||NUMW[x.split(/\s/)[0].slice(1)]!=null)&&out.length&&k>0){out[out.length-1]+=' '+x;continue} // "שולחן ורוד" and "מאה ועשרים" stay one part
     if(/^ו?לא\s/.test(x)&&out.length){out[out.length-1]+=', '+x;continue} // "לא בחוץ" belongs to the part before it

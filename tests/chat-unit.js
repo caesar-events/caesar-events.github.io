@@ -552,6 +552,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
    assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');
    assert.equal(W.numOf('לשלושים'),30,'a number word with ל');
+   assert.deepEqual(['summer at 8pm','10:30 PM','9 am','12pm','1am'].map(W.timeOf),['evening','evening','morning','day',''],'English am/pm hours');
+   assert.deepEqual([W.wishParts('כמו בתמונה https://example.com/a.jpg').length,W.wishParts('שלחו לי ל-a@b.com').length,W.wishParts('בר.מאווררים').length],[1,1,2],'a link or an email address stays one part; a Hebrew full stop still splits');
    assert.deepEqual(['קידוש בבית כנסת','התכנסות משפחתית','ערב חברתי','כנס מכירות','השקת מוצר לחברה','חברת הייטק'].map(t=>(W.kindOf(t)||{}).id||''),['','family','','company','company','company'],'"כנסת", "התכנסות" and "חברתי" are not a company event; a launch is');}
   {const g=vm.runInContext('guestsIn',run('?live=1&chat=script',()=>null).ctx);
    assert.deepEqual(['יום הולדת לשלושים איש','birthday for fifty people','בר מצווה לשלושים איש','שולחן לשמונה איש','שולחן ל-12 איש','פופים ל-20 ילדים','ספות לעשרה אנשים','פינה לחמישה אנשים','צל לשלושים איש בערך'].map(g),[30,50,30,0,0,0,0,0,0],'a guest count in words; a count for one piece or a table is not one');}
