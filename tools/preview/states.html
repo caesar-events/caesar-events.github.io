@@ -4,7 +4,7 @@
 .bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px}
 iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}</style></head>
 <body>
-<div class="bar"><label for="s">מצב:</label><select id="s"></select><label><input type="checkbox" id="desk"> מחשב (‎.hosted‎, 1280)</label></div>
+<div class="bar"><label for="s">מצב:</label><select id="s"></select><label><input type="checkbox" id="desk"> מחשב (‎.hosted‎, 1280)</label><output id="e"></output></div>
 <iframe id="f" title="האפליקציה"></iframe>
 <script>
 // Preview only (design, 13.12.2026). Loads the DEMO app (no ?live=1: nothing reaches a server, nothing costs money) and forces one
@@ -33,7 +33,7 @@ const STATES = {
 const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk');
 for (const k of Object.keys(STATES)) s.add(new Option(k, k));
 let want = null;
-function run() { try { const w = f.contentWindow; if (desk.checked) w.document.documentElement.classList.add('hosted'); w.eval(want); } catch (e) { console.log(e); } }
+function run() { try { const w = f.contentWindow; if (desk.checked) w.document.documentElement.classList.add('hosted'); w.eval(want); document.getElementById('e').textContent = ''; } catch (e) { document.getElementById('e').textContent = String(e); } }
 f.addEventListener('load', () => setTimeout(run, 400));
 function show() { want = STATES[s.value]; document.body.style.setProperty('--w', desk.checked ? '1280px' : '390px'); f.src = '../../index.html?x=' + Date.now(); }
 s.addEventListener('change', show); desk.addEventListener('change', show);
