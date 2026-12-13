@@ -18,7 +18,7 @@ t('unknown codes and markup do not get through', () => {
 });
 t('the admin page shows the event type, name, chat answers, weekday and the to-confirm mark', () => {
   const h = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
-  for (const s of ['o.kind', 'o.name', 'o.details', 'מה סיפרו בשיחה', 'l.optional', 'הצעה, לאשר עם הלקוח', 'DAYS[w]']) assert.ok(h.includes(s), s);
+  for (const s of ['o.kind', 'o.name', 'o.details', 'מה סיפרו בשיחה', 'l.optional', 'המלצה, לאשר עם הלקוח', 'DAYS[w]']) assert.ok(h.includes(s), s);
   const a = readFileSync(new URL('../supabase/functions/admin/index.ts', import.meta.url), 'utf8');
   assert.ok(a.includes('extrasOf(') && a.includes('"props->>order_id"'));
 });
