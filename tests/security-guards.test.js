@@ -38,8 +38,9 @@ for (const f of ['visualize/index.ts', 'pano/index.ts']) {
 {
   const g = /async function adminOk[\s\S]*?\n}\n/.exec(api)?.[0] || '';
   assert.ok(/const ADMIN_STRONG = (2[4-9]|[3-9]\d)\b/.test(api), 'api: ADMIN_STRONG must be 24 or more');
-  assert.ok(/>= ADMIN_FAILS_ALL\) \{\s*if \(right && code\.length >= ADMIN_STRONG\) return null;\s*return json\(\{ error: "locked" \}, 429\);/.test(g), 'api: shared admin lock lets only a long right code through');
-  assert.ok(g.indexOf('>= 8) return json({ error: "locked" }') < g.indexOf('ADMIN_FAILS_ALL'), 'api: the per-caller lock comes before the shared one');
+  assert.ok(/>= ADMIN_FAILS_ALL\) \{\s*if \(right && code\.length >= ADMIN_STRONG\) return null;\s*return await locked\(\);/.test(g), 'api: shared admin lock lets only a long right code through');
+  const perCaller = g.indexOf('- own >= 8) return await locked()');
+  assert.ok(perCaller > 0 && perCaller < g.indexOf('>= ADMIN_FAILS_ALL'), 'api: the per-caller lock comes before the shared one');
 }
 // 6. Each fix above is wired into the request handler, not only into its helper (a helper with its own tests is no
 //    guard if the handler stops calling it). Found by undoing each fix in turn and running every test (Dec 11 2026).

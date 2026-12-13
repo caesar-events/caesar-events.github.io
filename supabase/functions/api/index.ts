@@ -434,21 +434,31 @@ async function adminOk(req: Request) {
   if (code.length < 8) return json({ error: "disabled" }, 503);
   const source = "d:" + (await hmac("ip:" + clientIp(req))).slice(0, 16);
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+  const right = (await hmac("code:" + (req.headers.get("x-admin-code") || ""))) === (await hmac("code:" + code));
+  // A wrong code is written down first and then counted, its own row left out of the count, so wrong codes sent
+  // together are held to the same caps as codes sent one by one. A try that is locked out takes its row back.
+  let mine = "";
+  if (!right) {
+    const ins = await db.from("events").insert({ session: "-", name: "admin_fail", source }).select("id").single();
+    if (ins.error || !ins.data) return json({ error: "locked" }, 429);
+    mine = ins.data.id;
+  }
+  const own = mine ? 1 : 0;
+  const locked = async () => {
+    if (mine) await db.from("events").delete().eq("id", mine);
+    return json({ error: "locked" }, 429);
+  };
   const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
-  if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
+  if (fails.error || (fails.count ?? 0) - own >= 8) return await locked();
   // Wrong codes are also capped for everyone together, so a caller with many addresses still gets few guesses.
   // With a long random code (ADMIN_STRONG characters or more) guessing is hopeless, so the right code still opens the
   // back office when that shared cap is full: a stranger's wrong guesses can't lock Caesar's staff out (review item 10).
   const all = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_fail").like("source", "d:%").gte("at", hourAgo);
-  const right = (await hmac("code:" + (req.headers.get("x-admin-code") || ""))) === (await hmac("code:" + code));
-  if (all.error || (all.count ?? 0) >= ADMIN_FAILS_ALL) {
+  if (all.error || (all.count ?? 0) - own >= ADMIN_FAILS_ALL) {
     if (right && code.length >= ADMIN_STRONG) return null;
-    return json({ error: "locked" }, 429);
+    return await locked();
   }
-  if (!right) {
-    await db.from("events").insert({ session: "-", name: "admin_fail", source });
-    return json({ error: "code" }, 401);
-  }
+  if (!right) return json({ error: "code" }, 401);
   return null;
 }
 async function adminDeliveries(b: Record<string, unknown>) {

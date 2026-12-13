@@ -1808,7 +1808,7 @@
  "script company cocktail said": {
   "path": "kind when place food =seating style wish",
   "said": [
-   "הבנתי שזו קבלת פנים וחלק גדול מהאורחים עומדים."
+   "הבנתי שזו קבלת פנים. נכין ישיבה לרוב האורחים, ויהיה גם מקום לעמוד."
   ],
   "event": {
    "v": 1,
@@ -2126,7 +2126,7 @@
  "script reception bat mitzvah": {
   "path": "kind when place food =seating style wish",
   "said": [
-   "הבנתי שזו קבלת פנים וחלק גדול מהאורחים עומדים."
+   "הבנתי שזו קבלת פנים. נכין ישיבה לרוב האורחים, ויהיה גם מקום לעמוד."
   ],
   "event": {
    "v": 1,

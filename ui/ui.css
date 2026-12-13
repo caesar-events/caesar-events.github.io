@@ -587,3 +587,35 @@ div.itm:active{opacity:1;transform:none}
 .vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
 [aria-busy="true"]:disabled{opacity:1}
 @media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
+/* sign-up fields that hold Latin text (UI design, round 27): an email or phone typed into a right-to-left field jumps
+   around as it is typed ("noam." shows as ".noam"). They read left to right, kept aligned with the Hebrew labels. */
+#em,#ph,#code{direction:ltr;text-align:right}
+#em::placeholder,#ph::placeholder,#code::placeholder{direction:ltr}
+/* design round 34 (spacing pass at 360 and 430): in the side-scrolling product cards, the count ("32 יחידות") sits on the card's bottom line,
+   so cards next to each other line up even when one name wraps to two lines and the other doesn't. */
+.rail .it,.duo .it{display:flex;flex-direction:column}
+.rail .itm,.duo .itm{flex:1 1 auto}
+.rail .tx,.duo .tx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+.rail .tx .pr,.duo .tx .pr{margin-top:auto;padding-top:4px}
+
+/* ── Spacing pass at 360 and 430 (round 36) ─────────────────────────────
+   Guests: the explainer line was the only right-aligned text on a centred
+   screen, and the slider left a 70px hole above "more than 100 guests".
+   Sign-up: the inline "what we keep" link is a button, so its 12px touch
+   padding made its line 24px taller than the line above it. The negative
+   margin keeps the 44px tap area but lets the lines sit evenly. */
+.gwhy{text-align:center}
+.slide:has(+.gbig){margin-bottom:var(--s-2)}
+.gshot{margin-top:var(--s-2)}
+.demonote .lnk.inl{margin-block:-12px}
+
+/* ── Viz list line on the type scale (round 37, after #229) ─────────────
+   "מה בתמונה: N פריטים" under the picture: scale size and weight, the arrow
+   in gold so the line reads as a way forward, and the same press feedback
+   as the other text links. */
+.vlist{font-size:var(--t-sm);font-weight:var(--w-med);color:var(--c-mute)}
+.vlist b{color:var(--c-ink);font-weight:var(--w-semi)}
+.vlist svg{color:var(--c-gold-deep);transition:transform .15s ease-out}
+.vlist:active{color:var(--c-ink)}
+.vlist:active svg{transform:translateX(-3px)}
+@media(prefers-reduced-motion:reduce){.vlist svg{transition:none}.vlist:active svg{transform:none}}
