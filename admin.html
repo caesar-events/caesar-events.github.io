@@ -432,7 +432,7 @@ const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni"
 // A tab that didn't load says what happened in its own words (UX 13.12), not why(), which already ends in "נסו שוב" beside the button.
 // No button where pressing it would only fail again: too many tries (429), a wrong code (401, the code field is the way on),
 // the test copy (403) and a server with no admin code yet (503).
-const failText=e=>e.status===429?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.':e.status===401||e.status===503||(e.status===403&&TEST_COPY)?why(e):e.status?'השרת לא הצליח לטעון את המידע.':'אין חיבור, ולכן המידע לא נטען.';
+const failText=e=>e.status===429?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.':e.status===401||e.status===503||(e.status===403&&TEST_COPY)?why(e):e.status===403?'אין הרשאה לראות את זה.':e.status?'השרת לא הצליח לטעון את המידע.':'אין חיבור, ולכן המידע לא נטען.';
 const failRetry=e=>![401,403,429,503].includes(e.status);
 // design 13.12: without a connection a strip says so above the tabs (the tabs move down under it); when it comes back, a short notice
 function net(){const b=$('offbar'),off=navigator.onLine===false;b.hidden=!off;document.documentElement.style.setProperty('--ob',off?b.offsetHeight+'px':'0px')}
