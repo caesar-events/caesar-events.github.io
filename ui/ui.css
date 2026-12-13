@@ -686,7 +686,8 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .toast{inset-inline:max(32px,(100% - 560px) / 2)}
   /* sheets and the chat open as a centred window, as on a computer */
   .hosted .phone:not(.home) .sheet{justify-content:center;align-items:center;padding:24px}
-  .hosted .phone:not(.home) .sheet>div{max-width:640px;border-radius:var(--r-xl)}
+  .hosted .phone:not(.home) .sheet>div{max-width:640px;border-radius:var(--r-xl);opacity:0;visibility:hidden;transform:translateY(16px) scale(.98);transition:transform .28s var(--ease),opacity .2s,visibility 0s .28s}
+  .hosted .phone:not(.home) .sheet.open>div{opacity:1;visibility:visible;transform:none;transition:transform .32s var(--ease),opacity .2s}
   .hosted .phone:not(.home) .sheet>div.full{max-width:720px;height:min(780px,100%)}
   .hosted .phone:not(.home) .tile{aspect-ratio:16/10}
   /* chairs and tables: a grid of cards instead of a sideways rail */
@@ -702,3 +703,4 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .scr:has(>.stick) .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
   .hosted .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
 }
+@media (min-width:1100px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .sheet>div,.hosted .phone:not(.home) .sheet.open>div{transition:none;transform:none}}
