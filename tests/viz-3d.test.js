@@ -57,7 +57,7 @@ function load({ webgl = true } = {}) {
     const api = load();
     await api.open3d('tb-oak');
     assert.ok(env.box.innerHTML.includes('<model-viewer'));
-    const note = env.page[0]; assert.equal(note.text, 'טוענים את הדגם…');
+    const note = env.page[0]; assert.equal(note.text, 'טוענים את התצוגה בתלת־ממד…');
     env.mv.fire('load'); assert.ok(note.text.startsWith('דגם להמחשה בגודל אמיתי'));
   });
   await t('a slow model says it is still coming after 15 seconds, and not once it has loaded', async () => {
@@ -70,7 +70,7 @@ function load({ webgl = true } = {}) {
     const api = load(); await api.open3d('tb-oak');
     env.mv.fire('error', { detail: { type: 'loadfailure' } });
     assert.equal(env.box.innerHTML, '<img class="th">'); assert.ok(!env.box.classes.has('m3'));
-    const again = env.page[1]; assert.equal(again.attrs.id, 'b3d'); assert.ok(again.text.includes('לנסות שוב'));
+    const again = env.page[1]; assert.equal(again.attrs.id, 'b3d'); assert.equal(again.text, 'לנסות לטעון שוב');
     assert.equal(again.attrs.onclick, "open3d('tb-oak')");
   });
   await t('a phone that lost 3D memory gets the plain line, and later items are not offered 3D again', async () => {
