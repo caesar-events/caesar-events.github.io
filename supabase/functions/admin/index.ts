@@ -141,19 +141,25 @@ async function healthReport(test: boolean, hoursIn: number) {
   const dl = await db.from("spec_deliveries").select("order_id,channel,at").eq("ok", false).gte("at", since).limit(500);
   const od = await db.from("orders").select("id,note,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
   const mine = (note: unknown) => isTestNote(note) === test;
+  type Row = Record<string, unknown>;
   let failed: { count: number; by_channel: Record<string, number> } | null = null;
   if (!dl.error) {
-    const ids = [...new Set((dl.data || []).map((r) => String(r.order_id)))];
-    const notes = ids.length ? await db.from("orders").select("id,note").in("id", ids) : { data: [], error: null };
+    const ids = [...new Set(((dl.data || []) as Row[]).map((r) => String(r.order_id)))];
+    // order ids go in the request address, so they are read 100 at a time (hundreds of failures would pass its length limit)
+    const notes: { data: Row[]; error: unknown } = { data: [], error: null };
+    for (let i = 0; i < ids.length && !notes.error; i += 100) {
+      const part = await db.from("orders").select("id,note").in("id", ids.slice(i, i + 100));
+      if (part.error) notes.error = part.error; else notes.data.push(...((part.data || []) as Row[]));
+    }
     if (!notes.error) {
-      const keep = new Set((notes.data || []).filter((o) => mine(o.note)).map((o) => String(o.id)));
-      const rows = (dl.data || []).filter((r) => keep.has(String(r.order_id)));
+      const keep = new Set(notes.data.filter((o: Row) => mine(o.note)).map((o: Row) => String(o.id)));
+      const rows = ((dl.data || []) as Row[]).filter((r: Row) => keep.has(String(r.order_id)));
       const by_channel: Record<string, number> = {};
       for (const r of rows) by_channel[String(r.channel)] = (by_channel[String(r.channel)] || 0) + 1;
       failed = { count: rows.length, by_channel };
     }
   }
-  const specs = od.error ? null : (od.data || []).filter((o) => mine(o.note));
+  const specs = od.error ? null : ((od.data || []) as Row[]).filter((o: Row) => mine(o.note));
   return { ok: true, test, hours, client_errors: errors, failed_deliveries: failed, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null };
 }
 
