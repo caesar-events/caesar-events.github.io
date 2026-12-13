@@ -257,7 +257,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
     assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
     assert.ok(both.includes('onclick="openPrivacy()">פרטיות</button>'), 'the privacy link is on the resume screen too');
-    assert.ok(html.includes("'פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת.") && html.includes("'הצילום נשמר רק עד שסוגרים את הלשונית, ולא נשמר עם האירוע ל-7 ימים.'"), 'the notice says what the phone keeps and for how long');
+    assert.ok(html.includes("'פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת.") && html.includes("'התמונה נשמרת רק עד שסוגרים את הלשונית, ולא נשמרת עם האירוע ל-7 ימים.'"), 'the notice says what the phone keeps and for how long');
   });
   t('the kept event is forgotten when it is sent, on "start over", and on "not you?", and offered only on the home screen', () => {
     assert.ok(cut('function resetAll(){', '\n').startsWith('function resetAll(){dropEv();'));
@@ -337,7 +337,7 @@ t('before a picture: the photo waits in the picture frame with one button to mak
 });
 t('while the picture is being made, a line says what this stage is about, quiet for screen readers', () => {
   const r = result({ VZ: { busy: true, t0: Date.now() } });
-  assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את הצילום של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
+  assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את התמונה של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
 });
 t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
@@ -354,7 +354,7 @@ t('a finished picture: the picture, compare with the photo, save, another pictur
   assert.ok(has(h, 'aria-pressed="true" onclick="cmp(0)">ההדמיה'), 'the picture is the one shown first');
   assert.ok(btn(h, 'לשמור או לשתף') && btn(h, 'הדמיה נוספת'));
   assert.ok(has(h, 'class="vpano"') && has(h, 'מבט מסביב 360°'), '360 after a saved picture');
-  assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="הצילום שלכם"'), 'compare names the customer\'s own photo');
+  assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="התמונה שלכם"'), 'compare names the customer\'s own photo');
 });
 t('360 shows only for a picture the live server stored', () => {
   assert.ok(!has(result({ VZ: { ...PIC, id: '' } }).h, 'vpano'), 'no stored picture id');
@@ -385,13 +385,13 @@ t('a second failure in a row: try again, or go on without a picture', () => {
   assert.ok(btn(two, 'לנסות שוב') && has(two, `<button class="vb alt" onclick="go('checkout')">להמשיך בלי הדמיה</button>`));
 });
 t('a photo the server can\'t use: another photo or go on without a picture, never "try again"', () => {
-  const { h } = result({ VZ: { err: 'אי אפשר להכין הדמיה מהצילום הזה. אם רואים בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.', code: 422 }, plan: {} });
-  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">צילום אחר</button>`) && btn(h, 'להמשיך בלי הדמיה'));
+  const { h } = result({ VZ: { err: 'אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.', code: 422 }, plan: {} });
+  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">תמונה אחרת</button>`) && btn(h, 'להמשיך בלי הדמיה'));
   assert.ok(!btn(h, 'לנסות שוב') && !btn(h, 'תרשים הושבה'), 'no retry that fails the same way, and two buttons only');
 });
 t('a photo the server can\'t use while an older picture is still shown: the same way forward, no update button and no 360', () => {
-  const { h } = result({ VZ: { ...PIC, key: 'old', err: 'אי אפשר להכין הדמיה מהצילום הזה. נסו צילום אחר של המקום.', code: 422 } });
-  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">צילום אחר</button>`) && btn(h, 'להמשיך בלי הדמיה'));
+  const { h } = result({ VZ: { ...PIC, key: 'old', err: 'אי אפשר להכין הדמיה מהתמונה הזו. נסו תמונה אחרת של המקום.', code: 422 } });
+  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">תמונה אחרת</button>`) && btn(h, 'להמשיך בלי הדמיה'));
   assert.ok(!btn(h, 'לעדכן את ההדמיה') && !btn(h, 'לנסות שוב') && !has(h, 'vpano'));
 });
 t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
@@ -413,8 +413,8 @@ t('the photo screen: camera, gallery and sample; a photo that can\'t be used sho
   assert.ok(!btn(photoScreen({ t: 'התמונה לא נפתחה', b: 'x' }), 'לנסות תמונה אחרת'), 'another try only where it helps');
 });
 t('the photo screen says when the photo leaves the phone (UX round 64)', () => {
-  assert.ok(has(photoScreen(null, false, true), 'היא נשארת רק בטלפון עד שתמסרו מייל וטלפון.'));
-  assert.ok(has(photoScreen(null), 'בדמו היא לא יוצאת מהטלפון.'));
+  assert.ok(has(photoScreen(null, false, true), 'היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.'));
+  assert.ok(has(photoScreen(null), 'בדמו היא לא יוצאת מהמכשיר הזה.'));
 });
 t('on a computer with no camera the photo screen says pick a photo, with one button and no second gallery link', () => {
   const d = photoScreen(null, true);

@@ -834,3 +834,5 @@ div.itm:active{opacity:1;transform:none}
 .mini .g button{position:relative}
 .mini .g button::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 :is(h1,h2)[tabindex="-1"]:focus{outline:none}
+/* design 13.12 (states): from tablet width a notice's main button sizes to its words; full width in a wide card read as a page-level button */
+@media(min-width:640px) and (max-width:860px){.notice .na .btn{width:auto;min-width:220px}}
