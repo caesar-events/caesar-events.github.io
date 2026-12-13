@@ -36,7 +36,9 @@ async function drive([name,mode,guests,photo,first,ans,fin]){
   const next=()=>h.ctx.CH.qs[h.ctx.CH.a.length];
   await h.ctx.answer(first);await idle(h);
   const seen={};const pickA=(t,d)=>{const v=ans[t];if(!Array.isArray(v))return v||d;seen[t]=(seen[t]||0)+1;return v[Math.min(seen[t],v.length)-1]}; // a list answers the same question in turn (the second item answers it when it is asked again)
+  let ideas=null; // the idea chips at the last question (quick replies, 13.12)
   for(let i=0;i<14&&next();i++){const q=next(),t=q[2];
+   if(t==='wish'&&!ideas)ideas=plain(vm.runInContext('wishEx()',h.ctx));
    const a=t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):t==='ai'?(ans.ai||'שולחנות רגילים'):pickA(t,q[1][0]);
    await h.ctx.answer(a);await idle(h)}
   assert.ok(!next()&&h.ctx.S.event,name+': the chat did not finish');
@@ -47,6 +49,7 @@ async function drive([name,mode,guests,photo,first,ans,fin]){
   const got={path:path_.join(' '),said:Object.values(auto),
    event:Object.fromEntries(Object.entries(ev).filter(([k,v])=>k!=='answers'&&v!==''&&v!==null&&v!==undefined&&!(Array.isArray(v)&&!v.length))),
    style:S.style||'',pick:[S.pick.chair,S.pick.table].join('+'),
+   ...(ideas?{ideas}:{}),
    server:last?last.by:'',
    ...(S.date?{date:S.date}:{}),...(/^date /.test(name)?{chat:Object.values(plain(CH.reply||{})).filter(Boolean)}:{}), // the date customers keep what the chat said back
    ...(S.big?{big:S.big}:{}),...(CH.done?{replies:plain(CH.done)}:{}),
