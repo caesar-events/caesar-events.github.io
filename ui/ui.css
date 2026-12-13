@@ -666,3 +666,37 @@ div.itm:active{opacity:1;transform:none}
 /* design round 42: the line under each screen's title and the paragraph on the computer's side panel
    do not end on a single word alone (this line missed the round 40 merge) */
 .sub,.pitch p{text-wrap:pretty}
+
+/* ===== Computer, on Caesar's site (1100px and up) =====
+   Customers who open the link from Caesar's website on a computer. The home screen keeps the note beside the card.
+   From the photo screen on, the card takes the screen: forms sit in one centred column, like a checkout page, and the
+   result screen splits in two, the picture pinned on the start side and the list beside it. The chair and table rails
+   become a grid (a sideways rail is awkward with a mouse). Only .hosted at 1100px and up: phones, tablets, the demo
+   and smaller computers are untouched. */
+@media (min-width:1100px){
+  .hosted .stage:has(>.phone:not(.home)){grid-template-columns:minmax(0,1fr);gap:0;max-width:1168px}
+  .hosted .stage:has(>.phone:not(.home))>.pitch{display:none}
+  .hosted .phone:not(.home){height:100%}
+  .hosted .phone:not(.home) .top{padding-inline:32px}
+  .hosted .phone:not(.home) .stepbar{width:min(560px,100% - 64px);margin-inline:auto;padding-inline:0}
+  /* one centred column; the sheets, toasts and send bar keep to it */
+  .hosted .phone:not(.home) .scr{--col:560px;padding-inline:max(32px,(100% - var(--col)) / 2)}
+  .hosted .phone:not(.home) .scr:has(>.backb),.hosted .phone:not(.home) .scr:has(>.done){--col:640px}
+  .hosted .phone:not(.home) .bar{margin-inline:-16px;padding-inline:16px}
+  .hosted .phone:not(.home) .toast{inset-inline:max(32px,(100% - 560px) / 2)}
+  .hosted .phone:not(.home) .sheet{justify-content:center}
+  .hosted .phone:not(.home) .sheet>div{max-width:640px}
+  .hosted .phone:not(.home) .sheet>div.full{max-width:720px;border-radius:var(--r-xl) var(--r-xl) 0 0;height:calc(100% - 24px);margin-top:auto}
+  /* chairs and tables: a grid of cards instead of a sideways rail */
+  .hosted .phone:not(.home) .rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;scroll-snap-type:none;margin-inline:0;padding-inline:0}
+  .hosted .phone:not(.home) .rail .it{flex:none;min-width:0}
+  /* result: the picture pinned on the start side, the list beside it */
+  .hosted .phone:not(.home) .scr:has(>.stick){--col:1056px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:40px;align-content:start}
+  .hosted .phone:not(.home) .scr:has(>.stick)>*{grid-column:2;min-width:0}
+  .hosted .phone:not(.home) .scr>.stick{grid-column:1;grid-row:1 / span 40;align-self:start;position:sticky;top:0;padding-top:8px}
+  .hosted .phone:not(.home) .stick .shot,.hosted .phone:not(.home) .stick.mini .shot{width:100%;transition:none}
+  .hosted .phone:not(.home) .stick .shot.vz{width:fit-content}
+  .hosted .phone:not(.home) .stick .shot.vz img{max-height:min(calc(100cqh - 190px),640px)}
+  .hosted .phone:not(.home) .scr:has(>.stick) .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+  .hosted .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
+}
