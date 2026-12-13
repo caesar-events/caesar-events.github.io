@@ -40,9 +40,9 @@ export type Spec = {
   downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
 };
 export type Repeat = { count: number; no: string; at: string; eventDate: string };
-export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string; lang?: string; callback?: string[] };
+export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string; lang?: string; callback?: string[]; fallback?: string };
 // The chat's answers in the rep's words (codes from the app's eventProfile; anything else is dropped by the api)
-const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback">, Record<string, string>> = {
+const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallback">, Record<string, string>> = {
   season: { summer: "קיץ", mid: "אביב או סתיו", winter: "חורף" },
   time: { morning: "בבוקר", day: "ביום", evening: "בערב" },
   setting: { outdoor: "בחוץ", indoor: "בפנים", both: "בחוץ ובפנים" },
@@ -153,6 +153,11 @@ const LAYOUT_NAMES: Record<string, string> = { long: "שולחן אחד ארוך
 const LANG_NAMES: Record<string, string> = { en: "באנגלית", ru: "ברוסית", ar: "בערבית" };
 const CALLBACK_NAMES: Record<string, string> = { human: "בקשה לדבר עם נציג", upset: "הלקוח כתב בכעס", complaint: "תלונה", order: "הזמנה קיימת", cancel: "ביטול או החזר כספי" };
 export const CALLBACK_IDS = Object.keys(CALLBACK_NAMES);
+// The smart chat could not answer and the customer went on with the fixed questions (fallback, 13.12): the rep checks the
+// details on the call, since the chat asked fewer follow-up questions.
+const FALLBACK_NAMES: Record<string, string> = { slow: "הצ'אט החכם לא ענה בזמן", down: "הצ'אט החכם לא היה זמין", cap: "הצ'אט החכם הגיע למכסה היומית", offline: "החיבור של הלקוח נפל באמצע השיחה", cut: "תשובה של הצ'אט החכם נקטעה" };
+export const FALLBACK_IDS = Object.keys(FALLBACK_NAMES);
+export function fallbackText(d?: Details) { const f = own(FALLBACK_NAMES, d?.fallback); return f ? `${f}, והלקוח המשיך בשאלות הקבועות. כדאי לוודא את הפרטים בשיחה.` : ""; }
 export function langText(d?: Details) { const l = own(LANG_NAMES, d?.lang); return l ? `הלקוח כתב בשיחה ${l}. כדאי לחזור אליו ${l}.` : ""; }
 // the call-back ids the CRM gets: known ids only, each once, at most 5 (the same filter as the api's)
 const callbackIds = (d?: Details) => { const c = [...new Set((Array.isArray(d?.callback) ? d!.callback : []).filter((k) => typeof k === "string" && Object.hasOwn(CALLBACK_NAMES, k)))].slice(0, 5); return c.length ? c : null; };
@@ -165,7 +170,7 @@ export function repSummary(s: Spec) {
   const how = [detailsText(s.details), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
   const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
   if (n.few > 0 && n.few < s.guests) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
-  return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details) };
+  return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details), fallback: fallbackText(s.details) };
 }
 export const ASKS_WORDS = "לענות ללקוח על מה ששאל בשיחה:";
 
@@ -236,7 +241,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone, whatsapp: wa || null,
       repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate } : null },
     event: { date: s.date, weekday: weekday(s.date) || null, days_until: daysUntil(s.date, now), address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, guests_said: s.app?.big && s.app.big > s.guests ? s.app.big : null, date_soft: softDate(s), over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
-      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: own(LANG_NAMES, s.details?.lang) ? s.details!.lang! : null, callback: callbackIds(s.details) },
+      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: own(LANG_NAMES, s.details?.lang) ? s.details!.lang! : null, callback: callbackIds(s.details), fallback: own(FALLBACK_NAMES, s.details?.fallback) ? s.details!.fallback! : null },
       // the rep's short summary, as on top of the rep mail: how it runs, the style, what to answer the customer, and the request alone
       summary: repSummary(s) },
     lines: s.lines.map((l) => ({
@@ -329,7 +334,7 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const html = wrap(`${mailHeader("קיסר אירועים · מפרט מהאפליקציה", true)}
 ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="white-space:nowrap;color:#8a3b12">${esc(until)}</b>` : ` · <span style="white-space:nowrap">${esc(until)}</span>`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${sum.callback ? `<br><b>${esc(sum.callback)}</b>` : ""}${sum.lang ? `<br><b>${esc(sum.lang)}</b>` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="white-space:nowrap;color:#8a3b12">${esc(until)}</b>` : ` · <span style="white-space:nowrap">${esc(until)}</span>`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${sum.callback ? `<br><b>${esc(sum.callback)}</b>` : ""}${sum.lang ? `<br><b>${esc(sum.lang)}</b>` : ""}${sum.fallback ? `<br>${esc(sum.fallback)}` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}</p>
 ${tel ? `<table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:-8px 0 18px"><tr>${button("tel:" + tel, "להתקשר", true)}${wa ? button(wa, "וואטסאפ", false) : ""}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>` : ""}
 ${appNoteLines(s).length ? `<div style="margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${APP_WORDS}</div>${appNoteLines(s).map((t) => `<div>${esc(t)}</div>`).join("")}</div>` : ""}
 ${sum.wish ? `<div style="margin:0 0 18px;padding:10px 14px;border-right:4px solid #B18E66;background:#fff;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(sum.wish)}</div></div>` : ""}
@@ -398,7 +403,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     `קיסר אירועים · מפרט חדש ${s.no} מחכה להצעת מחיר`, GAP,
     `לחזור ל${who || "לקוח"}: ${s.customer.phone}`,
     [kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area, until].filter(Boolean).join(" · "), wa && `וואטסאפ: ${wa}`,
-    s.repeat && repeatText(s.repeat), sum.callback, sum.lang, sum.how, sum.style && "סגנון: " + oneLine(sum.style),
+    s.repeat && repeatText(s.repeat), sum.callback, sum.lang, sum.fallback, sum.how, sum.style && "סגנון: " + oneLine(sum.style),
     sum.asks.length > 0 && ASKS_WORDS, ...sum.asks.map((q) => "- " + oneLine(q)), GAP,
     notes.length > 0 && APP_WORDS, ...notes.map((t) => "- " + t), notes.length > 0 && GAP,
     sum.wish && CUSTOMER_WORDS, sum.wish && quoted(sum.wish), sum.wish && GAP,

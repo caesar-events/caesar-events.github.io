@@ -27,9 +27,13 @@ t('the back office line adds the chat language and a call-back request (13.12)',
   assert.equal(detailsText({ season: 'summer', lang: 'xx', callback: ['<b>'] }), 'קיץ');
   assert.equal(detailsText({ season: 'summer' }), mailDetails({ season: 'summer' }));
 });
+t('the back office line says when the smart chat fell back (chat fallback 13.12)', () => {
+  for (const id of ['slow', 'cap', 'down', 'offline', 'cut']) assert.equal(detailsText({ season: 'summer', fallback: id }), "קיץ · הצ'אט החכם לא ענה", id);
+  for (const k of ['nope', 'constructor', '__proto__']) assert.equal(detailsText({ season: 'summer', fallback: k }), 'קיץ', k);
+});
 t('keys like "constructor" give no word in the back office (code review 13.12)', () => {
   for (const k of ['constructor', '__proto__', 'toString', 'valueOf']) {
-    const o = { season: k, time: k, setting: k, food: k, seating: k, lang: k, callback: [k] };
+    const o = { season: k, time: k, setting: k, food: k, seating: k, lang: k, callback: [k], fallback: k };
     assert.equal(detailsText(o), '', k);
     assert.ok(!/native code|function/.test(extrasOf({ details: o }, k).details), k);
   }

@@ -30,6 +30,9 @@ const THE_KIND={brit:t=>/קריאת (?:ה)?שם|naming ceremony/i.test(t)?'קר�
 // What the chat says, for a customer who writes in English, Russian or Arabic (13.12). The keys are the Hebrew the chat uses;
 // the customer reads the translation, while answers, the spec and the rep's note stay Hebrew. A line that is not here stays Hebrew.
 const TR={
+ // the warm word after the kind of event (KIND_ACK in chat.js)
+ 'יום הולדת, איזה כיף.':['A birthday, how fun.','День рождения, как здорово.','عيد ميلاد، ما أجمل ذلك.'],'מעולה.':['Great.','Отлично.','ممتاز.'],
+ 'נשמע נהדר.':['Sounds wonderful.','Звучит чудесно.','يبدو رائعًا.'],'מזל טוב!':['Congratulations!','Поздравляем!','مبروك!'],
  'כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.':['A few short questions and I\'ll match equipment to your event.','Несколько коротких вопросов, и я подберу оборудование для вашего мероприятия.','بعض الأسئلة القصيرة وسأختار لكم المعدات المناسبة لمناسبتكم.'],
  'איזה אירוע אתם מתכננים?':['What event are you planning?','Какое мероприятие вы планируете?','ما المناسبة التي تخططون لها؟'],
  'כמה אורחים מגיעים?':['How many guests are coming?','Сколько будет гостей?','كم عدد الضيوف؟'],
@@ -103,6 +106,10 @@ const TR={
  // real-questions pass (13.12): lines that showed in Hebrew inside an English, Russian or Arabic chat, and the off-topic answer
  'לא הבנתי עד הסוף.':['I didn\'t quite get that.','Я не совсем понял.','لم أفهم تمامًا.'],
  'בזה אני לא יכול לעזור.':['I can\'t help with that.','С этим я не помогу.','لا أستطيع المساعدة في ذلك.'],
+ 'העוזר החכם לא עונה כרגע, אז נמשיך בשאלות קצרות.':["The smart assistant isn't answering right now, so let's go on with a few short questions.",'Умный помощник сейчас не отвечает, поэтому продолжим с короткими вопросами.','المساعد الذكي لا يجيب الآن، لذلك نكمل بأسئلة قصيرة.'],
+ 'כל מה שעניתם נשמר.':['Everything you answered is saved.','Всё, что вы ответили, сохранено.','كل ما أجبتم عليه محفوظ.'],
+ 'נראה שהחיבור לאינטרנט נפל.':['It looks like the internet connection dropped.','Похоже, пропало подключение к интернету.','يبدو أن الاتصال بالإنترنت انقطع.'],
+ 'נמשיך בשאלות קצרות, וכל מה שעניתם נשמר.':["Let's go on with a few short questions, and everything you answered is saved.",'Продолжим с короткими вопросами, и всё, что вы ответили, сохранено.','نكمل بأسئلة قصيرة، وكل ما أجبتم عليه محفوظ.'],
  'אני כאן כדי להתאים לכם ציוד לאירוע, אז נמשיך עם זה.':['I\'m here to match equipment to your event, so let\'s carry on with that.','Я здесь, чтобы подобрать оборудование для вашего мероприятия, так что продолжим.','أنا هنا لأختار لكم معدات لمناسبتكم، فلنكمل بذلك.'],
  // the field and the header
  'כתבו כאן בקצרה מה חשוב לכם':['Write briefly what matters to you','Коротко напишите, что для вас важно','اكتبوا هنا باختصار ما يهمكم'],'או כתבו במילים שלכם':['Or write in your own words','Или напишите своими словами','أو اكتبوا بكلماتكم'],
