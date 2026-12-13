@@ -16,7 +16,7 @@ const FIX=Date.parse('2026-12-13T10:00:00Z'),T0=Date.now();class FixedDate exten
   STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{sofa:true,hibar:true,arm:true,coffee:true},cloth:false}},
   COLORS:{white:1},S:{scr:'home',guests:30,photo:null,pick:{},add:{},col:{},style:'',note:'',layout:''},
   fetch:async(u,o)=>{const body=JSON.parse(o.body);calls.push({u:u.split('/').pop(),finish:!!body.finish,by:(body.turns||[]).map(t=>t.by).join(','),answers:(body.answers||[]).length});const r=stub(body);return{ok:!!r,json:async()=>r}}};
- vm.createContext(ctx);vm.runInContext(src+';this.CH=CH;this.answer=answer;this.openChat=openChat;',ctx);
+ vm.createContext(ctx);vm.runInContext(src+';this.CH=CH;this.answer=answer;this.openChat=openChat;this.seenNow=seenNow;',ctx);
  return {ctx,calls,els};
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -890,6 +890,25 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const g2=run('?live=1&chat=script',b=>null);g2.ctx.S.guests=30;g2.ctx.S.name='a@b.co';g2.ctx.openChat();await idle(g2);
   assert.ok(g2.els.chat.innerHTML.includes('היי! כמה שאלות קצרות'),'a "name" that is not a name is left out');
   ok('chat greets by first name');}
+ {// UX friction 13.12, item 3: events booked for a day show "יש לי תאריך" first; others keep it after the season chips
+  for(const [kind,first] of [['בר / בת מצווה',true],['חתונה',true],['ברית',true],['חינה',true],['יום הולדת',false],['אירוע חברה',false]]){
+   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer(kind);await idle(g);
+   while(g.ctx.CH.qs[g.ctx.CH.a.length][2]!=='when'){assert.ok(g.ctx.CH.a.length<4,kind+': reaches the date question');await g.ctx.answer(g.ctx.CH.qs[g.ctx.CH.a.length][1][0]);await idle(g)}
+   const h=g.els.chctl.innerHTML,d=h.indexOf('dpick'),c=h.indexOf('תשובות מוכנות');
+   assert.ok(d>=0&&c>=0,kind+': both the date chip and the season chips are there');assert.equal(d<c,first,kind+(first?': the date chip comes first':': the season chips come first'));
+  }
+  ok('fixed-date events show "יש לי תאריך" first');}
+ {// a photo that shows the place: the place question is left out of the total from the first question, so the header goes 1, 2, 3 of 6
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.photo='p';g.ctx.S.capFor='p';g.ctx.S.capSet='indoor';g.ctx.openChat();await idle(g);
+  assert.equal(g.els.chst.textContent,'שאלה 1 מתוך 6','the photo answers the place, so it is not counted');
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 6');
+  await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the photo');assert.equal(g.els.chst.textContent,'שאלה 3 מתוך 6','no jump from 2 to 4');
+  // the photo is still being read when the chat opens, and the reading comes back during the second question
+  const w=run('?live=1&chat=script',b=>null);w.ctx.S.guests=30;w.ctx.S.photo='p';const f0=w.ctx.fetch;w.ctx.fetch=(u,o)=>JSON.parse(o.body).size?new Promise(()=>{}):f0(u,o);w.ctx.openChat(); /* the photo reading does not answer yet */await idle(w);
+  assert.equal(w.els.chst.textContent,'שאלה 1 מתוך 6','a photo being read counts the place as answered');
+  await w.ctx.answer('יום הולדת');await idle(w);w.ctx.S.capFor='p';w.ctx.S.capSet='indoor';w.ctx.seenNow();
+  await w.ctx.answer('קיץ, בערב');await idle(w);assert.ok(w.ctx.CH.auto[2],'the place came from the late reading');assert.equal(w.els.chst.textContent,'שאלה 3 מתוך 6','the total stays 6 when the reading comes late');
+  ok('a photo that shows the place keeps the question count steady');}
  {// viz on #486: Enter while the studio still types keeps the words and says to wait, once per wait
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);
   await g.ctx.answer('יום הולדת');assert.ok(g.ctx.CH.typing,'the studio types the next question');const n=g.ctx.CH.a.length;

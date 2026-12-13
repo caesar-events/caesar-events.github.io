@@ -77,6 +77,12 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
     if (await goOn.isVisible() || await bar.first().isVisible()) break;
     const chipB = chat.getByRole("button", { name: "יש לי תאריך", exact: true });
     if (dateChip && !usedDate && await chipB.isVisible().catch(() => false)) {
+      // events booked for a day (bar mitzvah, wedding, brit, henna) show the date chip above the season chips (UX friction 13.12)
+      const order = await page.evaluate(() => { const me = document.querySelector("#chat .cb.me"), d = document.querySelector("#chctl .dpick"), g = document.querySelector('#chctl [role="group"][aria-label="תשובות מוכנות"]');
+        return { kind: me ? me.textContent : "", first: !!d && !!g && d.getBoundingClientRect().top < g.getBoundingClientRect().top }; });
+      const fixed = /מצווה|חתונה|ברית|חינה/.test(order.kind);
+      if (order.first !== fixed) await fail(page, `${how}: the date chip should come ${fixed ? "first" : "after the season chips"} for "${order.kind}"`);
+      step(`${how}: date chip ${fixed ? "first" : "after the seasons"} for this event`);
       await chipB.click();
       // with no date chosen yet nothing is sent, and a short line says why
       await chat.locator("#cdrow").getByRole("button", { name: "בערב", exact: true }).click();
