@@ -58,7 +58,7 @@ Two steps, because one step kept leaving the venue's own furniture in the pictur
 | Pictures per day, whole site | 500 | `ALL_PER_DAY` |
 | Request size | 14 MB body, 6 MB photo, 900 KB per product photo, 12 product photos | `MAX_BODY`, `MAX_PIC`, `MAX_REF`, `MAX_REFS` |
 | Product photos fetched by the server | only from `caesarevents.com`, at most 4 MB each | `PHOTO_HOSTS`, `MAX_FETCHED` |
-| Same thing twice | A job id that already has a stored picture is answered from storage (`stored: true`), never made again. A 360° still being made (its pending row is named `gemini:pano:pending:<picture>`) answers a second ask with **202** `{pending:true}`; the phone then asks with `wait:true`, which only picks it up (409 if that run failed, so nothing new is paid for by itself). | `IN_FLIGHT_MS` (180 s) in `pano/index.ts` |
+| Same thing twice | A job id that already has a stored picture is answered from storage (`stored: true`), never made again. A 360° still being made (its pending row is named `gemini:pano:pending:<picture>`) answers a second ask with **202** `{pending:true}`; the phone then asks with `wait:true`, which only picks it up (409 if that run failed, so nothing new is paid for by itself). | `IN_FLIGHT_MS` (180 s) in `pano/index.ts` All engine tries of one 360 end within 165 s, inside the 180 s window. Known rare gap: two asks in the very same moment can both pay; a unique index on pending 360 rows closes it (live-DB change, go-live bundle). |
 
 The slot is claimed in the `visualizations` table **before** the model is called, and settled afterwards with its time and `ok`, so two quick requests can't both pass the limit. `tests/smoke-paths.test.mjs` checks that the smoke check expects the same limits as the code.
 

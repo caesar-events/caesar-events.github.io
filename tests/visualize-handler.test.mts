@@ -309,7 +309,7 @@ await t('panorama: the test copy has its own higher limit of 30 a day, the live 
   fill('user:' + c.id, 15);
   assert.equal((await pano(c.ticket, pic)).status, 429, 'live stays at 15');
 });
-await t('panorama: a second ask while the first is still being made waits for it and pays nothing (viz-robustness.md)', async () => {
+await t('panorama: a second ask while the first is still being made waits for it and pays nothing (second ask after the first reached the engine)', async () => {
   const c = await customer(), pic = uuid(), who = 'user:' + c.id;
   db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
   db.tables.visualizations.push({ id: nextId('visualizations'), who, provider: 'gemini:pano:pending:' + pic, ms: 0, ok: false, at: new Date(Date.now() - 60e3).toISOString() });
@@ -328,6 +328,15 @@ await t('panorama: a pending row older than the longest run no longer blocks (a 
   const r = await pano(c.ticket, pic);
   assert.equal(r.status, 200); assert.equal(pictureCalls().length, 1);
   assert.equal(rows('user:' + c.id).at(-1)!.provider, 'gemini:pano', 'the finished row no longer reads as in flight');
+});
+await t('panorama: if the in-flight lookup fails, nothing is paid and the slot is handed back', async () => {
+  const c = await customer(), pic = uuid(), who = 'user:' + c.id;
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  db.failOn = { table: 'visualizations', op: 'select' };
+  const r = await pano(c.ticket, pic);
+  db.failOn = {};
+  assert.equal(r.status, 503); assert.equal(pictureCalls().length, 0, 'no engine call');
+  assert.equal(rows(who).length, 0, 'its own slot was handed back');
 });
 await t('a second ask that comes while the engine is working makes no second picture', async () => {
   const c = await customer(), pic = uuid();

@@ -382,8 +382,10 @@ Deno.serve(async (req: Request) => {
   const aspect = ASPECTS.includes(b.aspect as string) ? b.aspect as string : "";
   const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : crypto.randomUUID();
   const provider = pick();
-  // A job the phone already has a stored picture for is never made again: the same request sent twice (a resend after a
-  // dropped connection, a double tap that got past the phone) is answered from storage and uses no picture of the day.
+  // A job the phone already has a stored picture for is never made again: the same request sent again after the first
+  // finished (a resend after a dropped connection) is answered from storage and uses no picture of the day. A second
+  // send while the first is still running is not covered here (nothing is stored yet); the phone never sends one, since
+  // its button stays busy until the answer comes.
   if (job === b.job && provider.name !== "mock") {
     const have = await db.storage.from("viz").download(own(job));
     if (!have.error && have.data) return json(b.clear === true ? { id: job, cleared: true, provider: "stored" } : { id: job, stored: true, provider: "stored" });
