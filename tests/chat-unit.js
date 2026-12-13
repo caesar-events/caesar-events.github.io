@@ -915,6 +915,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const a=run('?live=1&chat=script',b=>null);a.ctx.S.guests=30;a.ctx.S.sample=true;a.ctx.snapIn=Object.assign(JSON.parse(txt),{mode:'ai'});assert.equal(ev(a,'chatLoad(snapIn)'),false,'another chat mode: start again');
   const f=run('?live=1&chat=script',b=>null);f.ctx.S.guests=30;f.ctx.S.photo='blob:a';f.ctx.openChat();await idle(f);await f.ctx.answer('חתונה');await idle(f);const fs=JSON.stringify(ev(f,'chatSnap()'));
   const f2=run('?live=1&chat=script',b=>null);f2.ctx.S.guests=30;f2.ctx.S.photo='blob:b';f2.ctx.snapIn=JSON.parse(fs);assert.equal(ev(f2,'chatLoad(snapIn)'),true,'the same photo comes back under a new address after a reload: kept');f2.ctx.openChat();await idle(f2);assert.equal(f2.ctx.CH.a.length,1);
+  {const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.photo='blob:b';const sn=JSON.parse(fs);sn.qs[0]=[sn.qs[0][0],'x'];g.ctx.snapIn=sn;assert.equal(ev(g,'chatLoad(snapIn)'),false,'a question without its answer list is dropped (the same snapshot loads when whole)')}
   for(const bad of ['null','({})','({v:1,a:[],qs:[]})','({v:1,a:[1,2],qs:[1]})'])assert.equal(ev(a,'chatLoad('+bad+')'),false,'a broken snapshot is dropped: '+bad);
   ok('a chat left midway comes back after a reload, from the same question');}
  {// messy-input round (13.12): a second "don't know" or empty answer goes on, never a third ask; a bare yes at the wish asks what, once

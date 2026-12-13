@@ -53,6 +53,10 @@ const ORDERS_PER_DAY = 5, ORDERS_PER_DAY_NEXT = 20; // specs per customer in 24 
 // specs from everyone in 24 hours: far above a real day, low enough that a script making accounts cannot flood the rep and the CRM (review item 8)
 const ORDERS_ALL_DAY = 200, ORDERS_ALL_DAY_NEXT = 60;
 const EVENTS_PER_HOUR = 300, EVENTS_PER_MINUTE_ALL = 300; // usage events per caller, and from everyone together
+// The screens' error reports (index.html sends at most 5 a visit) have their own, smaller allowance, apart from the usage
+// events: a flood of usage events must not hide the errors, and a storm of errors must not stop the usage counts. Past 60
+// a minute from everyone the rest of that minute is dropped, so the back office still sees a sample of every storm.
+const ERROR_EVENTS = ["client_error", "client_error_next"], ERRORS_PER_HOUR = 30, ERRORS_PER_MINUTE_ALL = 60;
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
 const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next"]);
@@ -458,10 +462,17 @@ async function track(b: Record<string, unknown>, req: Request) {
   // the caller is kept as "e:" and a hash, so one phone (or script) can't fill the table
   const source = "e:" + (await caller(req)).slice(2);
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString(), minuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
-  const own = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).gte("at", hourAgo);
-  if (own.error || (own.count ?? 0) >= EVENTS_PER_HOUR) return json({ error: "limit" }, 429);
-  const all = await db.from("events").select("id", { count: "exact", head: true }).like("source", "e:%").gte("at", minuteAgo);
-  if (all.error || (all.count ?? 0) >= EVENTS_PER_MINUTE_ALL) return json({ error: "limit" }, 429);
+  const isErr = ERROR_EVENTS.includes(name);
+  // each pool counts only its own rows: error reports, or every other usage event
+  const count = (since: string, mine: boolean) => {
+    let q = db.from("events").select("id", { count: "exact", head: true }).gte("at", since);
+    q = mine ? q.eq("source", source) : q.like("source", "e:%");
+    return isErr ? q.in("name", ERROR_EVENTS) : q.not("name", "like", "client_error%");
+  };
+  const own = await count(hourAgo, true);
+  if (own.error || (own.count ?? 0) >= (isErr ? ERRORS_PER_HOUR : EVENTS_PER_HOUR)) return json({ error: "limit" }, 429);
+  const all = await count(minuteAgo, false);
+  if (all.error || (all.count ?? 0) >= (isErr ? ERRORS_PER_MINUTE_ALL : EVENTS_PER_MINUTE_ALL)) return json({ error: "limit" }, 429);
   await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name, props, source });
   return json({ ok: true });
 }

@@ -207,7 +207,9 @@ export function crmPayload(s: Spec, now = Date.now()) {
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone, whatsapp: wa || null,
       repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate } : null },
     event: { date: s.date, weekday: weekday(s.date) || null, days_until: daysUntil(s.date, now), address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
-      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null } },
+      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null },
+      // the rep's short summary, as on top of the rep mail: how it runs, the style, what to answer the customer, and the request alone
+      summary: repSummary(s) },
     lines: s.lines.map((l) => ({
       id: l.id, name: l.name, qty: l.q, unit: l.unit || null, group: l.group || null, color: l.color || null, reason: l.reason || null,
       origin: l.origin === "auto" ? "auto" : "picked", optional: !!l.optional, rule: l.rule || null,
@@ -215,7 +217,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
     removed: s.removed || [],
     assumptions: s.assumptions || [],
     // lines_checked: the server recomputed the list with the quantity engine. customer_typed: the fields that are the customer's own words.
-    app_notes: appNoteLines(s), lines_checked: !s.unchecked, customer_typed: ["customer.name", "event.address", "event.note"],
+    app_notes: appNoteLines(s), lines_checked: !s.unchecked, customer_typed: ["customer.name", "event.address", "event.note", "event.summary.asks", "event.summary.wish"],
     downloads: { count: s.downloads?.count || 0, last_at: s.downloads?.at || null },
     visualization: s.viz ? { id: s.viz } : null,
   };

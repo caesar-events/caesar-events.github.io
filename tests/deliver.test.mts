@@ -262,6 +262,9 @@ await t('rep summary: questions from the chat go on top for the rep to answer, t
   assert.ok(repEmail({...spec,note:'שאלה מהשיחה: <b>מחיר</b>?'},'').html.includes('&lt;b&gt;מחיר&lt;/b&gt;?'));
   // the customer's mail and the CRM file keep the note as it was sent
   assert.equal(crmPayload(s).event.note,note);
+  // the CRM file carries the same summary as the rep mail, next to the note as it was sent
+  assert.deepEqual(crmPayload(s).event.summary,repSummary(s));assert.deepEqual(crmPayload(s).event.summary.asks.slice(0,1),['"כמה עולה המשלוח?"']);
+  assert.deepEqual(crmPayload(spec).event.summary.asks,[]);
 });
 
 // a PNG header of the given size, padded: what the app's seating diagram looks like to the server
@@ -403,7 +406,7 @@ await t('customer name: optional, on top of the rep email and in the crm', async
   assert.ok(old.includes('לא נבדקה מול כללי הכמויות') && old.indexOf('לא נבדקה')<old.indexOf('<h2 style="font-size:17px;margin:0 0 6px">הציוד'));
   assert.equal(crmPayload({...forged,unchecked:true}).lines_checked,false);
   assert.equal(crmPayload(forged).lines_checked,true);
-  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note']);
+  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish']);
 }
 
 await t('a piece with no floor in the photo: the customer copy says the rep checks it, the rep copy keeps the app\'s own note', ()=>{
