@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>מצבי טעינה, ריק ושגיאה</title>
+<style>html,body{height:100%;margin:0}body{font-family:Heebo,Arial,sans-serif;background:#ddd;display:flex;flex-direction:column;align-items:center}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px}
+iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}</style></head>
+<body>
+<div class="bar"><label for="s">מצב:</label><select id="s"></select><label><input type="checkbox" id="desk"> מחשב (‎.hosted‎, 1280)</label></div>
+<iframe id="f" title="האפליקציה"></iframe>
+<script>
+// Preview only (design, 13.12.2026). Loads the DEMO app (no ?live=1: nothing reaches a server, nothing costs money) and forces one
+// loading, empty or error state, so its look can be checked against docs/style-guide.md. The app itself is not changed by this page.
+const STATES = {
+  'בלי חיבור (הפס העליון)': `go('guests');offbar(false)`,
+  'החיבור חזר (הודעה)': `go('guests');offbar(true);toast('החיבור חזר, אפשר להמשיך.','on')`,
+  'הודעת שגיאה קופצת (אזהרה)': `go('guests');toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn')`,
+  'צילום: התמונה לא נפתחה': `PHOTO_ERR={t:'התמונה לא נפתחה',b:'נסו תמונת JPG או PNG.'};go('photo')`,
+  'צילום: לא מצאנו רצפה פנויה': `PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:'נסו צילום רחב יותר של המקום, מגובה העיניים.',again:1};go('photo')`,
+  'צילום: פותחים את התמונה': `go('photo');toast('פותחים את התמונה…')`,
+  'קריאת הצילום: לוקח זמן': `go('scan');setTimeout(()=>{const p=$('prog');if(p&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},50)`,
+  'הדמיה: בהכנה': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result')`,
+  'הדמיה: לוקח יותר זמן': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now()-50000;go('result')`,
+  'הדמיה: לא נוצרה': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=1;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
+  'הדמיה: לא נוצרה פעמיים': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=2;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
+  'הדמיה: בלי חיבור': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=0;VZ.fails=1;VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.';go('result')`,
+  'הדמיה: צילום שאי אפשר להשתמש בו': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=422;VZ.err='אי אפשר להכין הדמיה מהצילום הזה. אם רואים בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.';go('result')`,
+  'הדמיה: נגמרו להיום': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=429;VZ.err='נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.';go('result')`,
+  'מפרט: חסרה כתובת': `S.made=true;go('checkout');setTimeout(placeOrder,50)`,
+  'מפרט: נשלח עכשיו (שולחים…)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>sendState(1),50)`,
+  'מפרט: לא נשלח (בלי חיבור)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('אין חיבור לאינטרנט, אז המפרט עוד לא נשלח. כל מה שבחרתם שמור, נסו שוב כשיש רשת.'),50)`,
+  'מפרט: לא נשלח (שרת)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('המפרט לא נשלח הפעם. כל מה שבחרתם שמור, נסו שוב בעוד רגע.'),50)`,
+  'שיחה: מקליד': `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},300)`,
+};
+const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk');
+for (const k of Object.keys(STATES)) s.add(new Option(k, k));
+let want = null;
+function run() { try { const w = f.contentWindow; if (desk.checked) w.document.documentElement.classList.add('hosted'); w.eval(want); } catch (e) { console.log(e); } }
+f.addEventListener('load', () => setTimeout(run, 400));
+function show() { want = STATES[s.value]; document.body.style.setProperty('--w', desk.checked ? '1280px' : '390px'); f.src = '../../index.html?x=' + Date.now(); }
+s.addEventListener('change', show); desk.addEventListener('change', show);
+const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true;
+show();
+</script>
+</body></html>
