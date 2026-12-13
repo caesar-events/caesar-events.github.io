@@ -28,7 +28,7 @@ function load(state) {
     VZ: { img: 'data:image/jpeg;base64,AAAA', busy: false }, CMP: 0, S: { photo: '' },
     $: (id) => (id === 'vzv' ? G.open : null),
     document: { createElement: (tg) => { const o = el(tg); o.kids['.zs'] = el('.zs'); o.kids['.zs'].kids.img = el('img'); return o; },
-      body: { appendChild(o) { G.open = o; } }, querySelector: () => zoomBtn },
+      body: { appendChild(o) { G.open = o; } }, querySelector: () => zoomBtn, get activeElement() { return G.focus; } },
     addEventListener: (k) => { if (k === 'resize') G.resize++; }, removeEventListener: (k) => { if (k === 'resize') G.resize--; },
   }, state);
   const api = new Function(...Object.keys(env), src + '\nreturn {vizOpen, vizClose, VV};')(...Object.values(env));
@@ -78,12 +78,14 @@ t('✕ and Esc close it, stop listening for resize, and give focus back to הג�
   let r = load({}); r.api.vizOpen(); assert.equal(G.resize, 1);
   G.open.kids['.px'].onclick(); assert.equal(G.open, null); assert.equal(G.resize, 0); assert.equal(r.zoomBtn.focused, 1);
   r = load({}); r.api.vizOpen();
-  let prevented = 0; G.open.onkeydown({ key: 'Escape', preventDefault: () => prevented++ });
-  assert.equal(G.open, null); assert.equal(prevented, 1);
+  let prevented = 0, stopped = 0; G.open.onkeydown({ key: 'Escape', preventDefault: () => prevented++, stopPropagation: () => stopped++ });
+  assert.equal(G.open, null); assert.equal(prevented, 1); assert.equal(stopped, 1, 'Esc stops here, so a sheet beneath stays open');
 });
-t('Tab stays on the close button while it is open', () => {
-  load({}).api.vizOpen(); const x = G.open.kids['.px']; let p = 0;
-  G.open.onkeydown({ key: 'Tab', preventDefault: () => p++ }); assert.equal(p, 1); assert.equal(x.focused, 2);
+t('Tab stays inside while it is open: between the close button and the picture, which takes focus so the arrows move a zoomed picture', () => {
+  load({}).api.vizOpen(); const x = G.open.kids['.px'], z = sc(); let p = 0;
+  assert.equal(G.focus, x); assert.ok(/<div class="zs" tabindex="0">/.test(G.open.innerHTML));
+  G.open.onkeydown({ key: 'Tab', preventDefault: () => p++ }); assert.equal(p, 1); assert.equal(G.focus, z);
+  G.open.onkeydown({ key: 'Tab', shiftKey: true, preventDefault: () => p++ }); assert.equal(p, 2); assert.equal(G.focus, x);
 });
 t('the full-screen styles sit in the viz-view block', () => {
   const css = html.match(/\/\* viz-view:[\s\S]*?\/\* \/viz-view \*\//); assert.ok(css, 'viz-view block');

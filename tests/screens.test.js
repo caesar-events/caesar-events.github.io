@@ -39,6 +39,14 @@ t('going back to the home screen hides the step bar again', () => {
   const s = stepper(); s.go('photo'); s.go('result'); assert.equal(s.go('home').hidden, true, 'home after the result');
   s.go('guests'); assert.equal(s.go('home').hidden, true, 'home after the guests');
 });
+// ---- UX round 39: a missing date says why the rep needs it ----
+t('a missing event date says why it is needed', () => {
+  assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
+});
+t('right above the send bar, the order screen says sending costs nothing and commits to nothing', () => {
+  const co = cut('checkout:()=>', '\ndone:()=>');
+  assert.ok(co.includes('השליחה בלי עלות ובלי התחייבות.</p>\n <div class="bar">'));
+});
 t('a screen with no step (privacy, unknown) hides the step bar', () => {
   const s = stepper(); s.go('photo'); assert.equal(s.go('nowhere').hidden, true);
 });
