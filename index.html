@@ -1188,8 +1188,8 @@ function panoClose(){const o=$('pano');if(o){o.remove();dlgBack(o)}}
 async function pano(){
   if(PN.busy||!VZ.id)return;panoClose();
   const o=document.createElement('div');o.id='pano';o.setAttribute('role','dialog');o.setAttribute('aria-label','מבט מסביב על האירוע');
-  o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="pw" role="status"><b>מכינים מבט מסביב</b><small>כחצי דקה. האפשרות עדיין בניסוי.</small></div>';document.body.appendChild(o);dlg(o,panoClose);
-  const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="ps" tabindex="0"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להביט סביב. מה שלא נראה בתמונה הוא הערכה של ההדמיה.</p>';
+  o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירת המבט מסביב">✕</button><div class="pw" role="status"><b>מכינים מבט מסביב</b><small>כחצי דקה. האפשרות עדיין בניסוי.</small></div>';document.body.appendChild(o);dlg(o,panoClose);
+  const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירת המבט מסביב">✕</button><div class="ps" tabindex="0"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להסתכל מסביב. מה שלא נראה בתמונה שלכם, ההדמיה משלימה להמחשה.</p>';
     dlg(o,panoClose);const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
   if(PN.id===VZ.id&&PN.img)return show();
   PN.busy=true;const slow=setTimeout(()=>{const w=$('pano')&&$('pano').querySelector('.pw small');if(w)w.textContent=VSLOW},45000); // past the half minute it promised, it says so honestly
@@ -1200,7 +1200,7 @@ async function pano(){
     if(r.status===202){if($('pano')){panoClose();toast('המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.')}} // closed while waiting: nothing to say, opening it again picks it up
     else if(r.ok&&d.image){PN.id=VZ.id;PN.img=`data:${d.mime};base64,${d.image}`;show()}
     else if(r.status===401){clearTimeout(slow);panoClose();PN.busy=false;stash();return reJoin(S.scr)} // a sign-up from before email codes: verify the email again, nothing chosen is lost
-    else{panoClose();toast(r.status===429?'נגמרו ההדמיות להיום. אפשר לנסות שוב מחר.':r.status===404?'המבט מסביב לא זמין להדמיה הזו. אפשר ליצור הדמיה נוספת ולנסות ממנה.':'המבט מסביב לא נוצר הפעם. נסו שוב.','warn')} // 404: the stored picture is gone, so trying again would not help
+    else{panoClose();toast(r.status===429?'המבט מסביב נספר כהדמיה, וההדמיות של היום נגמרו. ההדמיה שיש לכם נשארת, ואפשר לנסות שוב מחר.':r.status===404?'המבט מסביב לא זמין להדמיה הזו. אפשר ליצור הדמיה נוספת ולנסות ממנה.':'המבט מסביב לא נוצר הפעם. נסו שוב.','warn')} // 404: the stored picture is gone, so trying again would not help
   }catch(e){panoClose();toast(e&&e.name==='TimeoutError'?'המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.':'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.','warn')} // a dropped wait: the server goes on and keeps the panorama, and opening it again brings it back without using another picture of the day
   clearTimeout(slow);PN.busy=false;
 }
@@ -1443,8 +1443,12 @@ function load3d(){return m3ready||(m3ready=import('./viz/model-viewer.min.js').c
 // separate app that fetches the model by its address, so an in-page "blob" address cannot work there.
 // A phone or computer that cannot draw 3D (no WebGL: some old phones, a locked-down work computer, a browser with it
 // switched off) never loads the viewer: the button says so and the item's picture stays. Asked once and kept.
-let HAS3D;function has3d(){if(HAS3D===undefined){try{const c=document.createElement('canvas');HAS3D=!!(c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){HAS3D=false}}return HAS3D}
+let HAS3D;function has3d(){if(HAS3D===undefined){try{const c=document.createElement('canvas');const g=c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl');HAS3D=!!g;try{const x=g&&g.getExtension&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}catch(e){HAS3D=false}}return HAS3D} // the test drawing surface is let go at once, so an old phone keeps its 3D memory for the model
 const M3_NO='התצוגה בתלת־ממד לא עובדת במכשיר הזה. אפשר לראות את הפריט בתמונה.',M3_SLOW='התצוגה עדיין נטענת. ברשת איטית זה לוקח קצת יותר זמן.';
+// What the line under the model says (UX 13.12, 3D and AR walk). A phone whose browser can't open the camera view is told so plainly:
+// "open it on a phone" is wrong on a phone. Inside an app's own browser (WhatsApp, Instagram, Facebook) the camera view needs Safari or Chrome.
+const INAPP=()=>typeof navigator!=='undefined'&&/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|Snapchat/i.test(navigator.userAgent||'');
+const M3_HINT=(ar,desk,inapp)=>'דגם להמחשה בגודל אמיתי. '+(ar?'סובבו באצבע, או לחצו על הכפתור כדי להניח אותו על הרצפה דרך המצלמה.':desk?'גררו כדי לסובב. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.':inapp?'סובבו באצבע. כדי להניח אותו אצלכם דרך המצלמה, פתחו את הדף בספארי או בכרום.':'סובבו באצבע. במכשיר הזה אי אפשר להניח אותו דרך המצלמה.');
 async function open3d(id){
   const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id]||!btn)return;
   if(!has3d()){const no=document.createElement('p');no.className='m3n';no.setAttribute('role','status');no.textContent=M3_NO;btn.replaceWith(no);return}
@@ -1453,7 +1457,7 @@ async function open3d(id){
     if(!document.querySelector('#sheetBody .big'))return;
     box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">לראות אצלכם במקום</button></model-viewer>`;
     const mv=box.querySelector('model-viewer'),note=document.createElement('p');note.className='m3n';note.setAttribute('role','status');note.textContent='טוענים את התצוגה בתלת־ממד…';btn.replaceWith(note);
-    const say=()=>{note.textContent=mv.canActivateAR?'דגם להמחשה בגודל אמיתי. סובבו באצבע, או לחצו על הכפתור כדי להניח אותו על הרצפה דרך המצלמה.':((typeof DESK!=='undefined'&&DESK)?'דגם להמחשה בגודל אמיתי. גררו כדי לסובב. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.':'דגם להמחשה בגודל אמיתי. סובבו באצבע. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.')};
+    const say=()=>{note.textContent=M3_HINT(!!mv.canActivateAR,typeof DESK!=='undefined'&&DESK,INAPP())};
     let loaded=false;const slow=setTimeout(()=>{if(!loaded&&note.isConnected)note.textContent=M3_SLOW},15000);
     mv.addEventListener('load',()=>{loaded=true;clearTimeout(slow);say();setTimeout(say,2500)}); // the camera button's answer can come a moment after the model
     // The model didn't arrive (connection dropped) or the phone ran out of memory for 3D: the item's picture comes back,
@@ -1462,15 +1466,15 @@ async function open3d(id){
       box.classList.remove('m3');box.innerHTML=thumb(id);
       if(lost){HAS3D=false;note.textContent=M3_NO;return}
       const again=document.createElement('button');again.id='b3d';again.className='b3d';again.setAttribute('onclick',`open3d('${id}')`);again.textContent='לנסות לטעון שוב';note.replaceWith(again)});
-    mv.addEventListener('ar-status',e=>{if(e.detail&&e.detail.status==='failed')toast('המצלמה לא נפתחה. נסו שוב, או פתחו את הדף בספארי או בכרום.','warn')});
-  }catch(e){btn.removeAttribute('aria-busy');btn.textContent='לראות בתלת־ממד';toast('התלת־ממד לא נטען. נסו שוב.','warn')}
+    mv.addEventListener('ar-status',e=>{if(e.detail&&e.detail.status==='failed')toast(INAPP()?'המצלמה לא נפתחה כאן. פתחו את הדף בספארי או בכרום ונסו שוב. בינתיים אפשר לסובב את הדגם.':'המצלמה לא נפתחה. אם לא אישרתם גישה למצלמה, אפשר לאשר אותה בהגדרות הדפדפן ולנסות שוב. בינתיים אפשר לסובב את הדגם.','warn')});
+  }catch(e){btn.removeAttribute('aria-busy');btn.textContent='לראות בתלת־ממד';toast('התצוגה בתלת־ממד לא נטענה. נסו שוב.','warn')}
 }
 // How many, in the piece's own unit ("זוג אחד", "4 זוגות"), the same words as the spec screen and the download page (UX round 9)
 function unitQty(id,q){const L=engOut(),l=L&&(L.lines||[]).find(x=>x.id===id);return window.CaesarSpec?esc(CaesarSpec.qtyText({id,q,unit:l&&l.unit||''})):q>1?q+' יחידות':'יחידה אחת'}
 function openItem(id){
   const x=P[id],q=qtyOf(id),sel=isOn(id),single=CHAIRS.includes(id)||TABLES.includes(id),no=EXTRAS.includes(id)&&!fits(id),tot=priceTxt(priceOf(id)*q);
   $('sheetBody').innerHTML=`<div class="grab"></div><div class="big">${thumb(id)}</div><h4>${esc(x.n)}</h4><p>${esc(x.d)}</p>
-   ${M3[id]?`<button id="b3d" class="b3d" onclick="open3d('${id}')">לראות בתלת־ממד ואצלכם במקום</button>`:''}
+   ${M3[id]&&has3d()?`<button id="b3d" class="b3d" onclick="open3d('${id}')">לראות בתלת־ממד ואצלכם במקום</button>`:''}
    <div class="calc"><span>${ITEM_PRICES?(q>1&&priceOf(id)>0?q+' יחידות × '+nis(priceOf(id)):q>1?q+' יחידות':'יחידה אחת'):unitQty(id,q)}</span><b>${ITEM_PRICES?tot:''}</b></div>
    ${no?'<button class="btn" disabled>לא נכנס '+shotPlace()+'</button>':single?(sel?'<button class="btn" disabled>נבחר לאירוע</button>':`<button class="btn" onclick="choose('${id}')">לבחור${ITEM_PRICES?' · '+tot:''}</button>`):(sel?`<button class="btn dark" onclick="choose('${id}')">להסיר מהאירוע</button>`:`<button class="btn" onclick="choose('${id}')">להוסיף${ITEM_PRICES?' · '+tot:''}</button>`)}`;
   $('sheet').classList.add('open');
