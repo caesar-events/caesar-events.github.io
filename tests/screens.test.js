@@ -48,6 +48,11 @@ t('sign-up says where the customer goes next: the questions, the list, or sendin
   assert.ok(!/ואז/.test(say('photo')) && say('photo').includes('התמונה ומספר האורחים נשמרים.'), 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });
+// ---- UX round 44: missing tablecloths say they can be added ----
+t('the not-included list says tablecloths can be added on the screen before', () => {
+  const co = cut('checkout:()=>', '\ndone:()=>');
+  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> אפשר להוסיף מפות במסך הקודם.</span>`:heAnd(missing)"));
+});
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
   assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
