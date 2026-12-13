@@ -694,6 +694,8 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {const W=require(path.join(__dirname,'..','chat','words.js'));
   assert.deepEqual(W.wishedOf("פינת לאונג' לנוער"),['sofa','arm','coffee']);assert.deepEqual(W.wishedOf('חלק יושבים וחלק עומדים'),[],'a seating answer asks for nothing');
   assert.deepEqual(W.wishedOf('בר משקאות ושמשיות'),['bar','umb']);
+  // the yard size in meters is not an umbrella (engine review of #394): only מטריה/מטרייה/מטריות/מטריוֹת are
+  assert.deepEqual(['החצר בגודל 80 מטרים','שטח של 100 מטר','מטריצה'].map(t=>W.wishedOf(t).length),[0,0,0]);assert.deepEqual(['מטריות','מטרייה גדולה','והמטריה'].map(t=>W.wishedOf(t)),[['umb'],['umb'],['umb']]);
   assert.deepEqual(['צלחות וכוסות','מצלמה','בצלאל','הוספה של כיסאות','encounter'].map(t=>W.wishedOf(t).length),[0,0,0,0,0],'a word that only contains צל, ספה or counter asks for nothing');
   assert.deepEqual(['קצת צל','שיהיה צל לאורחים','ספה ושתי כורסאות'].map(W.wishedOf),[['umb'],['umb'],['sofa','arm']]);
   assert.deepEqual(['לא צריך צל, זה בערב','בלי ספות','no bar please'].map(t=>W.wishedOf(t).length),[0,0,0],'a piece the customer says no to is not a wish');assert.deepEqual(W.wishedOf('בלי ספות, אבל פופים לילדים'),['pouf']);assert.deepEqual(W.wishedOf('אנחנו לא בטוחים, אולי לאונג'),['sofa','arm','coffee'],'a "לא" in another part does not cancel the wish');
@@ -806,7 +808,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   {const u=run('?live=1&chat=script',()=>null);u.ctx.window={CaesarSpec:{}};u.ctx.specNow=()=>({lines:[{id:'fan',qty:4}]});Object.assign(u.ctx.S,{note:'בלי שמשיות',pick:{chair:'ch-byron',table:'tb-oak',x:{umb:false}},event:{setting:'outdoor'}});
    assert.deepEqual(plain(vm.runInContext('wishReplies()',u.ctx)),['בלי שמשיות: השמשיות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.'],'the customer is told the umbrellas are out and how to put them back')}
   // "מטריות" is the everyday word for umbrellas (UX 13.12): it takes them off and gets the same answer, not "העברתי לנציג"
-  {const of=vm.runInContext('offOf',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual([...of('פופים לילדים ובלי מטריות')],['umb']);assert.deepEqual([...of('לא צריך מטריה')],['umb']);assert.deepEqual([...of('אולי בלי מטריות')],[])}
+  {const of=vm.runInContext('offOf',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual([...of('פופים לילדים ובלי מטריות')],['umb']);assert.deepEqual([...of('לא צריך מטריה')],['umb']);assert.deepEqual([...of('בלי מטרים')],[]);assert.deepEqual([...of('אולי בלי מטריות')],[])}
   {const u=run('?live=1&chat=script',()=>null);u.ctx.window={CaesarSpec:{}};u.ctx.specNow=()=>({lines:[{id:'pouf',qty:6}]});Object.assign(u.ctx.S,{note:'פופים לילדים ובלי מטריות',pick:{chair:'ch-byron',table:'tb-oak',x:{pouf:true,umb:false}},event:{setting:'outdoor',time:'evening'}});
    assert.ok(plain(vm.runInContext('wishReplies()',u.ctx)).includes('בלי מטריות: השמשיות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.'),JSON.stringify(plain(vm.runInContext('wishReplies()',u.ctx))))}
   {h=await go('יום הולדת',{wish:'פופים לילדים ובלי מטריות'});assert.equal(h.ctx.S.pick.x.umb,false,'umbrellas off for "בלי מטריות"')}
