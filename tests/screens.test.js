@@ -88,6 +88,7 @@ t('a long photo reading shows a calm line under the steps, and it goes once the 
     assert.equal(els.scanslow, undefined, 'the line goes once the reading is done');
     assert.ok(!timers.some(x => x.ms === 6000), 'and the timer is cleared');
   }).then(() => { while (timers.length) timers.shift().f(); return run; });
+});
 // ---- UX round 47: the send bar says the spec is on its way ----
 t('while the spec is on its way the send bar says so and the knob stays at the end; a failure puts it back', () => {
   const src = cut('function sendState(on){', '\nasync function placeOrder(){');
