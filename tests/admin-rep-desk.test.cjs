@@ -18,7 +18,7 @@ eq(ctx.repMatch(ctx.repKey({ no: 'K-AAAAAA', name: '', phone: '' }), 'דנה'), 
 eq([ctx.urgentOf('new', 0, '', true), ctx.urgentOf('new', 7, '', true), ctx.urgentOf('new', 8, '', true), ctx.urgentOf('new', -1, '', true), ctx.urgentOf('confirmed', 2, '', true), ctx.urgentOf('new', 2, 'in_talk', true), ctx.urgentOf('new', 2, 'no_answer', true), ctx.urgentOf('new', 2, 'in_talk', false)],
   [true, true, false, false, false, false, false, true]);
 eq([ctx.urgentText(3, true), ctx.urgentText(3, false), ctx.urgentText(0, true), ctx.urgentText(1, false), ctx.urgentText(2, false)],
-  ['האירוע בעוד 3 ימים ועוד לא דיברו', 'האירוע בעוד 3 ימים', 'האירוע היום ועוד לא דיברו', 'האירוע מחר', 'האירוע מחרתיים']);
+  ['האירוע בעוד 3 ימים ועוד לא דיברו', 'האירוע בעוד 3 ימים ועוד מחכה להצעת מחיר', 'האירוע היום ועוד לא דיברו', 'האירוע מחר ועוד מחכה להצעת מחיר', 'האירוע בעוד יומיים ועוד מחכה להצעת מחיר']);
 // 4. the opening line, singular and plural
 eq([ctx.defLine(1), ctx.defLine(12)], ['מוצג מפרט אחד שמחכה להצעת מחיר.', 'מוצגים 12 מפרטים שמחכים להצעת מחיר, האירוע הקרוב ראשון.']);
 // the phone list: "urgent" filters, a typed search looks through every spec whatever the filter, and says so when nothing matches

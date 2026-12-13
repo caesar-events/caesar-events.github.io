@@ -511,7 +511,7 @@ const digits=v=>String(v||'').replace(/\D/g,'');
 function repKey(o){const d=digits(o.phone),no=String(o.no||'');return[no,no.replace(/^k-/i,''),o.name||'',d,d.startsWith('972')?'0'+d.slice(3):''].join(' ').toLowerCase()}
 function repMatch(key,q){q=String(q||'').trim().toLowerCase().replace(/\s+/g,' ');if(!q)return true;const d=q.replace(/[\s\-+().]/g,'');return /^\d+$/.test(d)?key.replace(/ /g,'').includes(d)||key.includes(d):key.includes(q)}
 const urgentOf=(s,n,fu,tr)=>s==='new'&&n>=0&&n<=7&&(!tr||!fu);
-function urgentText(n,tr){const w=n===0?'האירוע היום':n===1?'האירוע מחר':n===2?'האירוע מחרתיים':`האירוע בעוד ${n} ימים`;return tr?w+' ועוד לא דיברו':w}
+function urgentText(n,tr){const w=n===0?'האירוע היום':n===1?'האירוע מחר':n===2?'האירוע בעוד יומיים':`האירוע בעוד ${n} ימים`;return w+(tr?' ועוד לא דיברו':' ועוד מחכה להצעת מחיר')}
 function defLine(n){return n===1?'מוצג מפרט אחד שמחכה להצעת מחיר.':`מוצגים ${n} מפרטים שמחכים להצעת מחיר, האירוע הקרוב ראשון.`}
 function searchNone(){const q=DK.q.trim(),none=!!q&&![...document.querySelectorAll('#orders .ord')].some(a=>repMatch(a.dataset.q||'',q));for(const e of document.querySelectorAll('#orders .osn'))e.hidden=!none;return none}
 function repSearch(v){DK.q=String(v||'');for(const id of['osq','dkq']){const el=$(id);if(el&&el.value!==DK.q)el.value=DK.q}deskFilter();filt()}
