@@ -220,4 +220,29 @@ await t('the test copy (admin-next) shows only test specs and changes nothing th
   assert.equal((await send({ action: 'orders' }, { ...next, code: 'wrong-code-000' })).status, 401);
 });
 
+await t('orders_new (UX round 63): only ids and times newer than asked, no guard rows for a right code, wrong codes still counted and locked', async () => {
+  const at = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
+  db.tables.orders.push({ id: uuid(), created_at: at(30), note: '', user_id: 'u1' }, { id: uuid(), created_at: at(5), note: '', user_id: 'u1' }, { id: uuid(), created_at: at(1), note: '', user_id: 'u2' });
+  let r = await send({ action: 'orders_new', after: at(10) });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.orders.length, 2);
+  assert.deepEqual(Object.keys(r.body.orders[0]).sort(), ['created_at', 'id']);
+  assert.ok(r.body.orders[0].created_at > r.body.orders[1].created_at, 'newest first');
+  assert.equal(db.tables.events.length, 0, 'a right code writes nothing');
+  assert.equal((await send({ action: 'orders_new', after: 'yesterday' })).status, 400);
+  r = await send({ action: 'orders_new', after: at(10) }, { code: 'wrong-code-12345' });
+  assert.equal(r.status, 401); assert.equal(fails().length, 1, 'a wrong code is counted');
+  fill(7, { name: 'admin_fail', source: fails()[0].source }, 1);
+  assert.equal((await send({ action: 'orders_new', after: at(10) })).status, 429, 'locked after 8, right code or not');
+  assert.equal((await send({ action: 'orders' })).status, 429, 'and the other actions see the same count');
+});
+
+await t('orders_new on the test copy sees test specs only', async () => {
+  const at = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
+  db.tables.orders.push({ id: uuid(), created_at: at(2), note: '', user_id: 'u1' }, { id: uuid(), created_at: at(1), note: '[בדיקה] test', user_id: 'u1' });
+  const r = await send({ action: 'orders_new', after: at(10) }, { fn: 'admin-next' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.orders.length, 1);
+});
+
 console.log(`admin-handler: ${n} passed`);

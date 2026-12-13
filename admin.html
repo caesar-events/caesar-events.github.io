@@ -140,6 +140,9 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 @media(max-width:1099.98px){.ord:not(.open) .obody{display:none}}
 @media(min-width:1100px){.ox{display:none}}
 @media print{.ox{display:none!important}.ord .obody{display:block!important}}
+/* UX round 63: the line that says new specs came in (design to restyle) */
+#onew{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:10px 14px;border-radius:var(--r-md);background:var(--c-gold-soft);color:var(--c-ink);font-weight:600}
+@media print{#onew{display:none!important}}
 .ev .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
 
 /* catalog */
@@ -429,7 +432,17 @@ const evKey=d=>!d?'3':window.TODAY&&d<window.TODAY?'2'+d:'1'+d;
 function phoneSort(v){DK.sort=v;if($('dks'))$('dks').value=v;if($('ofs'))$('ofs').value=v;const as=[...document.querySelectorAll('#orders>.ord')];if(!as.length)return;const at=as[0].previousElementSibling;
   as.sort((x,y)=>v==='event'?evKey(x.dataset.ev||'').localeCompare(evKey(y.dataset.ev||'')):(y.dataset.at||'').localeCompare(x.dataset.at||''));at.after(...as);deskSort()}
 function tomorrow(b){const a=b.closest('.ord'),f=a&&a.querySelector('form.tr');if(!f||!window.TODAY)return;f.callback_on.value=new Date(Date.parse(window.TODAY+'T12:00:00Z')+864e5).toISOString().slice(0,10);f.follow_up.value='no_answer';f.dataset.msg='נשמר: לא ענו, לחזור מחר.';f.requestSubmit()}
-async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res.tracking,TODAY=res.today||'';window.TODAY=TODAY;if(SEEN===null)SEEN=seenGet();const fresh=o=>!!SEEN&&String(o.created_at||'')>SEEN,nFresh=orders.filter(fresh).length;
+// UX round 63: new specs show up without a reload. While the specs tab is open and the browser tab visible, the page asks the light
+// orders_new at most once a minute for anything newer than the newest it shows, and only says so: the rep taps to see them, so a form
+// they are typing in is never redrawn under them. An old server (no orders_new) or any failure stops the asking quietly.
+let NEWEST='',NEW_AT=0,NEW_OFF=false,NEW_T=0;
+async function newCheck(){if(NEW_OFF||!CODE||!NEWEST||document.hidden||$('orders').hidden||Date.now()-NEW_AT<55e3)return;NEW_AT=Date.now();
+  let d;try{d=await call('orders_new',{after:NEWEST})}catch(e){NEW_OFF=e.status!==429&&e.status!==undefined;return}
+  const k=(d.orders||[]).length;if(!k)return;let el=$('onew');
+  if(!el){el=document.createElement('div');el.id='onew';el.setAttribute('role','status');$('orders').prepend(el)}
+  el.innerHTML=`<span>${k===1?'הגיע מפרט חדש.':k>=20?'הגיעו מפרטים חדשים.':`הגיעו ${k} מפרטים חדשים.`}</span><button type="button" class="sm" onclick="loadOrders().catch(e=>say(why(e),'bad'))">להציג</button>`}
+function newWatch(){if(NEW_T)return;NEW_T=setInterval(newCheck,60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newCheck()})}
+async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res.tracking,TODAY=res.today||'';window.TODAY=TODAY;if(SEEN===null)SEEN=seenGet()||String((orders[0]||{}).created_at||'');NEWEST=String((orders[0]||{}).created_at||NEWEST);NEW_AT=Date.now();newWatch();const fresh=o=>!!SEEN&&String(o.created_at||'')>SEEN,nFresh=orders.filter(fresh).length;
   const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[],nDue=TR?orders.filter(o=>dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled').length:0;
   const when=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),day=d=>{const[y,m,x]=String(d||'').split('-'),w=x?new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay():-1;return x?`${w>=0?DAYS[w]+' ':''}${+x}.${+m}.${y}`:''},later=o=>TR&&o.status!=='paid'&&o.status!=='cancelled'?`<button type="button" class="pr tm" onclick="tomorrow(this)">לא ענו, לנסות מחר</button>`:'',wa=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
   $('orders').innerHTML=orders.length?`<p><small>${countLine(orders.filter(o=>o.status==='new').length,TR?nDue:-1)}${nFresh?' '+freshLine(nFresh):''}</small></p>`
