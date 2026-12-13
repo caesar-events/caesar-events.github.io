@@ -25,14 +25,14 @@ const RULES = [
   { bad: /כלים ותאורה/, use: '(פרחים, נרות ותאורה)', why: 'tableware is a catalog group, so it is equipment' },
   { bad: /צוות (?:הרכבה|התקנה|סבלים)/, use: 'צוות הקמה', why: 'one term for the setup crew (13.12)' },
   { bad: /(?:מקום|אולם|חצר) (?:ה)?דוגמה/, use: 'במקום לדוגמה', why: 'one name for the sample venue' },
-  { bad: /דוגמא/, use: 'דוגמה', why: 'spelling' },
+  { bad: /דוגמא(?!ות)/, use: 'דוגמה', why: 'spelling' },
   // tone (docs/ux-glossary.md, "טון"): plain spoken Hebrew, no office or legal words, no blame, no promises
-  { bad: /(?<![א-ת])(?:אנא|נא ל|הנכם|הינכם|הינו|הינה|בזאת|לעיל|הנ"ל|כמו כן)(?![א-ת])/, use: 'מילים פשוטות', why: 'tone: no office or legal Hebrew', skip: PARSERS },
+  { bad: /(?<![א-ת])(?:אנא|הנכם|הינכם|הינו|הינה|בזאת|לעיל|הנ"ל|כמו כן)(?![א-ת])|(?<![א-ת])נא ל(?=[א-ת])/, use: 'מילים פשוטות', why: 'tone: no office or legal Hebrew', skip: PARSERS },
   { bad: /(?<![א-ת])ללא(?![א-ת])/, use: 'בלי', why: 'tone: the spoken word', skip: PARSERS },
   { bad: /לקוח(?:ה)? יקר|משתמש יקר/, use: 'פנייה בלי תואר', why: 'tone: no form-letter openings' },
   { bad: /(?<![א-ת])(?:אופס|שגיאה|אירעה|בעיה טכנית|תקלה טכנית)/, use: 'מה קרה ומה לעשות', why: 'tone: an error says what happened and what to do next', skip: PARSERS },
   { bad: /(?<![א-ת])בטא(?![א-ת])/, use: 'עדיין בניסוי', why: 'tone: no product jargon' },
-  { bad: /מחיר(?:ה)? (?:ה)?סופי|מובטח|(?<![א-ת])(?:ב)?חינם/, use: 'הנציג שולח הצעת מחיר', why: 'no promise Caesar has not made (ceo-questions 10, 23)' },
+  { bad: /מחיר(?:ה)? (?:ה)?סופי|(?<!לא )מובטח|(?<![א-ת])(?:ב)?חינם/, use: 'הנציג שולח הצעת מחיר', why: 'no promise Caesar has not made (ceo-questions 10, 23)' },
 ];
 // Every word the rules ask for is in the glossary, so the two never drift apart
 const GLOSSARY = fs.readFileSync(path.join(ROOT, 'docs', 'ux-glossary.md'), 'utf8');
