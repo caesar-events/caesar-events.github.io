@@ -123,7 +123,10 @@
       chairs = up(seated * spare);
       add(table, tables, `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`, 'per_table.' + table);
       add(chair, chairs, `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד ${R.spare_pct}% רזרבה`, 'spare_pct');
-      if (layout === 'long') lines.find(l => l.id === table) && (lines.find(l => l.id === table).reason += ', מחוברים לשולחן ארוך אחד');
+      // round tables can't be joined end to end (rules.round_tables): with a long-table request they stay in regular rows, and the note says so
+      const round = (R.round_tables || []).includes(table), tl = lines.find(l => l.id === table);
+      if (layout === 'long' && tl && !round) tl.reason += ', מחוברים לשולחן ארוך אחד';
+      if (layout === 'long' && tl && round) assumptions.push('שולחנות עגולים לא מתחברים לשולחן ארוך, אז הם מסודרים בשורות רגילות.');
     }
 
     // 3. the guests who are not at a dining table: lounge corners and high bar tables
