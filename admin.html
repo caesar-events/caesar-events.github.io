@@ -101,6 +101,8 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .oi img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-sm);background:var(--c-page)}.ob{flex:1;min-width:0}
 .ord p{margin:0 0 10px}.ord .ev b{font-weight:800}
 .ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
+/* What the customer asked in the chat: a question waiting for the rep, so it gets an outline instead of the soft fill of a plain note (design, 13.12.2026). */
+.ord .nt.ask{background:#fff;border:1px solid var(--c-gold);border-inline-start-width:4px}
 .ord ul{list-style:none;margin:0;padding:0}
 .ord li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--c-line);font-size:var(--t-sm)}
 .ord li b{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
@@ -257,7 +259,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .og{display:block;padding:10px 0 0}
  .oi{display:block;width:auto;margin:0 0 10px;break-inside:avoid}.oi img{width:auto;max-width:100%;max-height:8cm;aspect-ratio:auto;object-fit:contain;margin:0 auto;border:1px solid #888;border-radius:6px}
  .ord .ev{font-size:11.5pt;margin:0 0 8px}.ord .ev small{color:#000}
- .ord .nt{background:none;border:1px solid #888;border-inline-start:3pt solid #000;border-radius:4px;padding:6px 10px;margin:0 0 10px}.ord .nt small{color:#000}
+ .ord .nt{background:none;border:1px solid #888;border-inline-start:3pt solid #000;border-radius:4px;padding:6px 10px;margin:0 0 10px}.ord .nt small{color:#000}.ord .nt.ask{border-color:#888;border-inline-start-color:#000}
  .ord ul{columns:2;column-gap:24px;column-rule:1px solid #ccc;border-top:1px solid #000}
  .ord li{break-inside:avoid;padding:4px 0;border-top:0;border-bottom:1px solid #ccc;font-size:10pt}.ord li b{font-size:10.5pt}
  .dv-auto{background:none;color:#000;border:1px solid #000;padding:0 5px;font-size:8pt}.dv-why{color:#444;font-size:8.5pt}
@@ -451,7 +453,7 @@ const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni"
 // A tab that didn't load says what happened in its own words (UX 13.12), not why(), which already ends in "נסו שוב" beside the button.
 // No button where pressing it would only fail again: too many tries (429), a wrong code (401, the code field is the way on),
 // the test copy (403) and a server with no admin code yet (503).
-const failText=e=>e.status===429?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.':e.status===401||e.status===503||(e.status===403&&TEST_COPY)?why(e):e.status?'השרת לא הצליח לטעון את המידע.':'אין חיבור, ולכן המידע לא נטען.';
+const failText=e=>e.status===429?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.':e.status===401||e.status===503||(e.status===403&&TEST_COPY)?why(e):e.status===403?'אין הרשאה לראות את זה.':e.status?'השרת לא הצליח לטעון את המידע.':'אין חיבור, ולכן המידע לא נטען.';
 const failRetry=e=>![401,403,429,503].includes(e.status);
 // design 13.12: without a connection a strip says so above the tabs (the tabs move down under it); when it comes back, a short notice
 function net(){const b=$('offbar'),off=navigator.onLine===false;b.hidden=!off;document.documentElement.style.setProperty('--ob',off?b.offsetHeight+'px':'0px')}

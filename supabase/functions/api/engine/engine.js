@@ -123,7 +123,10 @@
       chairs = up(seated * spare);
       add(table, tables, `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`, 'per_table.' + table);
       add(chair, chairs, `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד ${R.spare_pct}% רזרבה`, 'spare_pct');
-      if (layout === 'long') lines.find(l => l.id === table) && (lines.find(l => l.id === table).reason += ', מחוברים לשולחן ארוך אחד');
+      // round tables can't be joined end to end (rules.round_tables): with a long-table request they stay in regular rows, and the note says so
+      const round = (R.round_tables || []).includes(table), tl = lines.find(l => l.id === table);
+      if (layout === 'long' && tl && !round) tl.reason += ', מחוברים לשולחן ארוך אחד';
+      if (layout === 'long' && tl && round) assumptions.push('שולחנות עגולים לא מתחברים לשולחן ארוך, אז הם מסודרים בשורות רגילות.');
     }
 
     // 3. the guests who are not at a dining table: lounge corners and high bar tables
@@ -240,8 +243,19 @@
 
     const order = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
     lines.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    // over max_guests: one line that the rep sizes the large items on the list with the customer (rules.large_note, UX copy)
+    let large_note = '';
+    const ln = R.large_note;
+    // big: the number the customer typed over the guest counter's top (index.html S.big; guests itself stays at the top, 100)
+    const big = Math.round(+input.big || 0), overAsked = over_max || (!!R.max_guests && big > R.max_guests);
+    if (overAsked && ln && ln.text) {
+      const on = id => lines.some(l => l.qty > 0 && (l.id === id || l.id.startsWith(id + '-')));
+      const names = (ln.items || []).filter(it => (it.ids || []).some(on)).map(it => it.name);
+      const join = names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' ו' + names[names.length - 1];
+      if (names.length) large_note = ln.text.replace('{max}', String(R.max_guests)).replace('{items}', join);
+    }
     return {
-      v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
+      v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct, large_note,
       event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
       per_table: per, tables, chairs, diners: up(guests * spare), tableware_set: tablewareSet,
       lines, removed, assumptions: assumptions.concat((R.pending || []).filter(p => !(over_max && p.includes(R.max_guests + ' אורחים')))) // over the limit, the line above already says it
