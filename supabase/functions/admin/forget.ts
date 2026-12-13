@@ -1,7 +1,8 @@
 // "Delete this customer" in the back office (privacy pass item 8): when a customer asks Caesar to delete their data.
 // It removes, in this order:
 //   1. their pictures in the private viz storage (their own folder, plus the old top-level picture of an old order),
-//   2. their app events (the "order" event carries the chat's answers),
+//   2. their app events (the "order" event carries the chat's answers), and the events of the same phone sessions sent
+//      before they signed up (no account on them yet, only the session),
 //   3. their specs (orders); the delivery log and the rep follow-up go with them (on delete cascade),
 //   4. any sign-up code still waiting for their email,
 //   5. their sign-in account; their profile (email, phone) goes with it (on delete cascade).
@@ -15,13 +16,14 @@ import { vizPaths } from "./viz.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const FORGET_PER_HOUR = 10;
+export const REMOVE_BATCH = 1000;
 
 export type ForgetDeps = {
   ownerOf(orderId: string): Promise<string | null>;                       // the customer (user id) of a spec
   ownersByEmail(email: string): Promise<string[]>;                         // user ids whose profile has this email (any case)
   profileOf(uid: string): Promise<{ email: string } | null>;
   ordersOf(uid: string): Promise<{ id: string; visualization_url: string | null; created_at: string }[]>;
-  folder(uid: string): Promise<string[]>;                                  // file names in viz/<uid>/
+  folder(uid: string): Promise<string[]>;                                  // every file name in viz/<uid>/ (all pages)
   removeFiles(paths: string[]): Promise<string | null>;                    // null = done, else the error
   deleteEvents(uid: string): Promise<string | null>;
   deleteOrders(uid: string): Promise<string | null>;
@@ -53,7 +55,8 @@ export async function forgetCustomer(d: ForgetDeps, orderId: unknown, typedEmail
   for (const name of await d.folder(uid)) if (/^[\w.-]{1,120}$/.test(name)) paths.add(`${uid}/${name}`);
   for (const o of orders) for (const p of vizPaths(o.visualization_url, uid, o.created_at)) paths.add(p);
   const files = [...paths];
-  if (files.length) { const e = await d.removeFiles(files); if (e) return { ok: false, error: "storage" }; }
+  // storage removes at most 1000 paths a call, so a customer with more files is cleared in batches
+  for (let i = 0; i < files.length; i += REMOVE_BATCH) { const e = await d.removeFiles(files.slice(i, i + REMOVE_BATCH)); if (e) return { ok: false, error: "storage" }; }
 
   const done = ["pictures"];
   for (const [step, run] of [

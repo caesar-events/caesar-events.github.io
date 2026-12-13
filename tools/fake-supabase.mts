@@ -30,13 +30,27 @@ export const db = {
   unique: {} as Record<string, (a: Row, b: Row) => boolean>, // a unique index a test turns on: true when two rows may not both be in the table (Postgres answers 23505)
   latency: 0, // ms each query waits before it runs, like a network round trip; lets tests send requests side by side
   serial: {} as Record<string, number>, // tables whose id is a growing number, like a bigint identity column: the last id given
+  // foreign keys a test turns on, like the live database's: deleting a parent row (a table's row by id, or a sign-in user,
+  // parent "users") removes the child rows (cascade) or is refused with 23503 while any remain (restrict)
+  refs: [] as { table: string; col: string; parent: string; onDelete: 'cascade' | 'restrict' }[],
 };
+// a parent's rows are going: refuse (restrict) or remove the child rows (cascade). Returns the refusal, or null.
+function dropChildren(parent: string, ids: string[]): { code: string; message: string } | null {
+  const mine = db.refs.filter((r) => r.parent === parent), hit = (r: { table: string; col: string }) => (x: Row) => ids.includes(String(x[r.col]));
+  for (const r of mine) if (r.onDelete === 'restrict' && (db.tables[r.table] || []).some(hit(r))) return { code: '23503', message: 'violates foreign key constraint on ' + r.table };
+  for (const r of mine) if (r.onDelete === 'cascade' && db.tables[r.table]) {
+    const gone = db.tables[r.table].filter(hit(r)).map((x) => String(x.id ?? x[r.col]));
+    db.tables[r.table] = db.tables[r.table].filter((x) => !hit(r)(x));
+    const deeper = dropChildren(r.table, gone); if (deeper) return deeper;
+  }
+  return null;
+}
 // the next id of a serial table (for rows a test puts in by hand)
 export const nextId = (table: string) => (db.serial[table] = (db.serial[table] || 0) + 1);
 export function resetDb(tables: Record<string, Row[]> = {}) {
   db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {}; db.latency = 0; db.unique = {};
   for (const k of Object.keys(db.serial)) db.serial[k] = 0;
-  db.rpcs = {}; db.rpcCalls = [];
+  db.rpcs = {}; db.rpcCalls = []; db.refs = [];
 }
 export const uuid = () => crypto.randomUUID();
 let lastStamp = 0;
@@ -64,7 +78,12 @@ function query(table: string) {
         t().push(r); rows.push(r);
       }
     } else if (st.op === 'update') { rows = t().filter(match); for (const r of rows) Object.assign(r, st.payload); }
-    else if (st.op === 'delete') { rows = t().filter(match); db.tables[table] = t().filter((r) => !match(r)); }
+    else if (st.op === 'delete') {
+      rows = t().filter(match);
+      const refused = dropChildren(table, rows.map((r) => String(r.id)));
+      if (refused) return { data: null, error: refused, count: null };
+      db.tables[table] = t().filter((r) => !match(r));
+    }
     else rows = t().filter(match);
     if (st.order) rows = [...rows].sort((a, c) => (a[st.order.col] < c[st.order.col] ? -1 : 1) * (st.order.asc ? 1 : -1));
     const all = rows.length;
@@ -84,6 +103,7 @@ function query(table: string) {
     update(p: any) { st.op = 'update'; st.payload = p; return b; },
     delete() { st.op = 'delete'; return b; },
     eq: (k: string, v: any) => where((r) => String(field(r, k)) === String(v)),
+    is: (k: string, v: any) => where((r) => (field(r, k) ?? null) === v),
     neq: (k: string, v: any) => where((r) => String(field(r, k)) !== String(v)),
     in: (k: string, v: any[]) => where((r) => v.map(String).includes(String(field(r, k)))),
     gte: (k: string, v: any) => where((r) => field(r, k) >= v),
@@ -136,7 +156,11 @@ function query(table: string) {
   auth: { admin: {
     createUser: async (o: Row) => { const u = { id: uuid(), email: o.email, user_metadata: o.user_metadata || {} }; db.users.push(u); return { data: { user: u }, error: null }; },
     getUserById: async (id: string) => { const u = db.users.find((x) => x.id === id); return u ? { data: { user: u }, error: null } : { data: { user: null }, error: { message: 'no user' } }; },
-    deleteUser: async (id: string) => { db.users = db.users.filter((x) => x.id !== id); return { data: {}, error: null }; },
+    deleteUser: async (id: string) => {
+      const refused = dropChildren('users', [id]);
+      if (refused) return { data: null, error: refused };
+      db.users = db.users.filter((x) => x.id !== id); return { data: {}, error: null };
+    },
     updateUserById: async (id: string, o: Row) => { const u = db.users.find((x) => x.id === id); if (u) Object.assign(u, o); return { data: { user: u }, error: null }; },
   } },
 });

@@ -89,9 +89,27 @@ const forgetDeps: ForgetDeps = {
     .filter((p: { email: string }) => sameEmail(p.email, email)).map((p: { id: string }) => p.id),
   profileOf: async (uid) => { const r = await db.from("profiles").select("email").eq("id", uid).maybeSingle(); return r.data ? { email: String(r.data.email || "") } : null; },
   ordersOf: async (uid) => (await db.from("orders").select("id,visualization_url,created_at").eq("user_id", uid)).data || [],
-  folder: async (uid) => ((await db.storage.from("viz").list(uid, { limit: 1000 })).data || []).map((f: { name: string }) => f.name),
+  // storage lists 1000 names a page; a customer who made many pictures over a year can have more, so read every page
+  folder: async (uid) => {
+    const names: string[] = [];
+    for (let page = 0; page < 50; page++) {
+      const got = (await db.storage.from("viz").list(uid, { limit: 1000, offset: page * 1000 })).data || [];
+      names.push(...got.map((f: { name: string }) => f.name));
+      if (got.length < 1000) break;
+    }
+    return names;
+  },
   removeFiles: async (paths) => err(await db.storage.from("viz").remove(paths)),
-  deleteEvents: async (uid) => err(await db.from("events").delete().eq("user_id", uid)),
+  // their own events, then the events their phone sent in the same sessions before they signed up (only the session ties
+  // those to them; a row with someone else's account on it is never touched, and the shared "-" session is left out)
+  deleteEvents: async (uid) => {
+    const s = await db.from("events").select("session").eq("user_id", uid).neq("session", "-").limit(1000);
+    if (s.error) return err(s);
+    const sessions = [...new Set(((s.data || []) as { session: string | null }[]).map((r) => String(r.session || "")).filter((x) => x && x !== "-"))];
+    const mine = err(await db.from("events").delete().eq("user_id", uid));
+    if (mine || !sessions.length) return mine;
+    return err(await db.from("events").delete().in("session", sessions).is("user_id", null));
+  },
   deleteOrders: async (uid) => err(await db.from("orders").delete().eq("user_id", uid)),
   deleteCodes: async (email) => err(await db.from("email_codes").delete().eq("email", email)),
   deleteUser: async (uid) => { const r = await db.auth.admin.deleteUser(uid); return r.error ? String(r.error.message || "error") : null; },

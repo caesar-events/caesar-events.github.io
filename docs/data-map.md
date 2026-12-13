@@ -57,6 +57,6 @@ Row-level security is on for every table. The only table a page reads directly i
 ## Requests to see, fix or delete
 
 - **See or fix:** the back office shows a customer's specs, email and phone.
-- **Delete:** the back office "forget a customer" action removes the account, the profile, their specs and their pictures. It asks for the customer's email to be typed again.
+- **Delete:** the back office "forget a customer" action removes the account, the profile, their specs (with their delivery log and rep follow-up), every picture in their folder (all pages), any waiting sign-up code, their usage events, and the events their phone sent in the same sessions before they signed up. It asks for the customer's email to be typed again. It keeps the picture-count rows (`visualizations`, account id only) and a count-only record of the delete. `tests/forget-e2e.test.mts` checks all of this against the live foreign keys. A nightly backup made before the delete still holds the customer until it ages out (30 days), so a restore from it means running the delete again.
 - **Not reached by delete:** mail already sent (the recipients' inboxes), the CRM copy, and backups until they age out after 30 days.
 - **Who answers:** the person who answers requests and their email are Caesar's to name (a blank in the notice).
