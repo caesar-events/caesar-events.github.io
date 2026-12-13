@@ -140,7 +140,7 @@ function chatSnap(){
   for(const k of SNAP)o[k]=CH[k];
   try{return JSON.parse(JSON.stringify(o))}catch(e){return null}}
 function chatLoad(o){
-  if(!o||o.v!==1||!Array.isArray(o.a)||!Array.isArray(o.qs)||!o.a.length||o.a.length>o.qs.length)return false;
+  if(!o||o.v!==1||!Array.isArray(o.a)||!Array.isArray(o.qs)||!o.a.length||o.a.length>o.qs.length||!o.qs.every(q=>Array.isArray(q)&&Array.isArray(q[1])))return false; // every question needs its answer list, or drawChat would throw on a damaged snapshot (code review)
   if(o.pic!==picKey()||o.mode!==chatKey().split('|').pop())return false; // another picture kind or another chat mode (the customer signed out, or the demo): start again
   const known=[...Object.values(Q),...AIQ],same=q=>known.find(k=>JSON.stringify(k)===JSON.stringify(q))||q; // the fixed questions are compared by identity further on
   for(const k of SNAP)if(k in o)CH[k]=o[k];
