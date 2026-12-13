@@ -34,7 +34,7 @@ t('the 31st guest keeps the 30 seats and gets a bar table, not a lounge corner',
   assert.equal(b.alt, 1);
   assert.equal(grp(b, 'lounge'), 0);
   assert.ok(b.lines.some(l => l.id === R.bar_table.table));
-  assert.ok(b.assumptions.some(x => /אורח נוסף לא יוריד כיסאות/.test(x)));
+  assert.ok(b.assumptions.some(x => /לא פחות ממה שהיה יושב באירוע קטן יותר/.test(x)));
 });
 
 t('a bar mitzvah of 100 seats the 99 of a bar mitzvah of 99', () => {
