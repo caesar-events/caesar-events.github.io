@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>מסך אחד בשלושה גדלי טלפון</title>
+<style>body{font-family:Heebo,Arial,sans-serif;background:#ddd;margin:0;padding:10px}.top{font-size:13px;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}figure{margin:0}figcaption{font-size:12px;margin:0 0 4px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block}</style></head>
+<body>
+<div class="top"><label for="s">מסך:</label><select id="s"></select></div>
+<div class="row" id="row"></div>
+<script>
+// Preview only (design, 13.12.2026). The same DEMO screen (no ?live=1: nothing reaches a server, nothing costs money) in three phone
+// sizes side by side: a small phone (iPhone SE, 320x568 and 375x667) and a common one (390x844). ?s=<key> opens a screen directly.
+const SIZES=[[320,568,'טלפון קטן מאוד 320×568'],[375,667,'אייפון SE ‏375×667'],[390,844,'טלפון רגיל 390×844']];
+const STATES={
+  guests:['מסך האורחים',`go('guests')`],
+  item:['גיליון מוצר (עם ✕)',`go('guests');setTimeout(function(){openItem('tb-oak')},400)`],
+};
+const s=document.getElementById('s'),row=document.getElementById('row');
+for(const k in STATES)s.add(new Option(STATES[k][0],k));
+const q=new URLSearchParams(location.search).get('s');if(STATES[q])s.value=q;
+let html=null;
+async function show(){
+  if(!html)html=await(await fetch('../../index.html')).text();
+  const base=new URL('../../',location.href).href,run=`<script>setTimeout(function(){try{${STATES[s.value][1]}}catch(e){document.title='ERR '+e}},700)<\/script>`;
+  row.textContent='';
+  for(const [w,h,t] of SIZES){const fg=document.createElement('figure'),c=document.createElement('figcaption'),f=document.createElement('iframe');
+    c.textContent=t;f.width=w;f.height=h;f.title=t;f.srcdoc=html.replace('<head>','<head><base href="'+base+'">').replace('</body>',run+'</body>');fg.append(c,f);row.append(fg)}
+}
+s.onchange=show;show();
+</script>
+</body></html>
