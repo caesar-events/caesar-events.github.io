@@ -31,11 +31,11 @@ a{color:#7E6039}
 a{color:#D9BC95}
 }`;
 
-// Heebo, the app's font, for the mail apps that load web fonts (Apple Mail on iPhone and Mac, Outlook for Mac and
-// iOS). Gmail and Outlook.com skip it and use Arial, which the font list falls back to. Outlook for Windows would fall
-// back to Times New Roman once a web font is named, so it gets Arial on every element instead (the <!--[if mso]> style).
+// The mail loads no web font: a font link would have every customer's mail app call an outside server when the mail
+// is opened (code review, 13.12). Heebo shows where it is installed; everyone else gets Arial, which reads close in
+// Hebrew. Outlook for Windows would fall back to Times New Roman once a font it lacks is named, so it gets Arial on
+// every element instead (the <!--[if mso]> style).
 export const FONT = "Heebo,Arial,Helvetica,sans-serif";
-const FONT_LINK = `<!--[if !mso]><!--><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700&display=swap" rel="stylesheet"><!--<![endif]-->`;
 const MSO = `<!--[if mso]><style>body,table,td,div,p,a,span,h1,h2,li{font-family:Arial,Helvetica,sans-serif!important}table{border-collapse:collapse}</style><![endif]-->`;
 // invisible characters after the hidden first line, so the inbox list shows that line alone, not the mail's text after it
 const PREVIEW_PAD = "&#847;&zwnj;&nbsp;".repeat(60);
@@ -43,7 +43,7 @@ const PREVIEW_PAD = "&#847;&zwnj;&nbsp;".repeat(60);
 // the whole mail: page, card, and the hidden first line inbox lists show under the subject
 export function mailShell(inner: string, preview = "", width = 600): string {
   const hidden = preview ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#ffffff;mso-hide:all">${preview}${PREVIEW_PAD}</div>` : "";
-  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${FONT_LINK}<style>${DARK}</style>${MSO}</head>`
+  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${DARK}</style>${MSO}</head>`
     + `<body dir="rtl" style="margin:0;padding:0;background:${PAGE};-webkit-text-size-adjust:100%">${hidden}`
     + `<table role="presentation" class="cz-page" dir="rtl" width="100%" cellpadding="0" cellspacing="0" bgcolor="${PAGE}" style="background:${PAGE};border-collapse:collapse"><tr><td align="center" style="padding:16px 8px">`
     + `<!--[if mso]><table role="presentation" width="${width}" align="center" cellpadding="0" cellspacing="0"><tr><td dir="rtl" bgcolor="${CARD}" style="padding:20px 18px;background:${CARD};text-align:right"><![endif]-->`
@@ -56,6 +56,7 @@ export function mailShell(inner: string, preview = "", width = 600): string {
 // card's inner width there (600 less the 18px sides). Everywhere else the style makes it fill the card.
 // When pictures are blocked (Outlook by default, Gmail when asked), the alt text shows in the mail's font and grey on
 // a soft gold box, so the space reads as a picture that hasn't loaded rather than a broken one.
+// src and alt must already be escaped (esc()): they go into the attribute as they are.
 export function mailPicture(src: string, alt: string, radius = 14): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 8px"><tr><td align="center">`
     + `<img src="${src}" alt="${alt}" width="${600 - 36 - 2}" style="display:block;width:100%;max-width:100%;height:auto;margin:0 auto;border:0;border-radius:${radius}px;background:#F3ECE2;font-family:${FONT};font-size:14px;line-height:1.4;color:#6B6863;text-align:center"></td></tr></table>`;
