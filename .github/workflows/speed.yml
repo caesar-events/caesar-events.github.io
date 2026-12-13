@@ -26,10 +26,16 @@ jobs:
         run: python3 -m http.server 8080 >/dev/null 2>&1 &
       - name: Lighthouse, mobile
         run: |
+          # the runner's own Google Chrome; Lighthouse sometimes misses the first paint, so each page gets up to three tries
+          CHROME="$(command -v google-chrome || node -e "console.log(require('playwright').chromium.executablePath())")"
           for p in index admin brief; do
-            npx lighthouse "http://localhost:8080/$p.html" --quiet --output=json --output-path="lh-$p.json" \
-              --form-factor=mobile --throttling-method=simulate --only-categories=performance,accessibility,best-practices,seo \
-              --chrome-flags="--headless=new --no-sandbox" --chrome-path="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+            for t in 1 2 3; do
+              npx lighthouse "http://localhost:8080/$p.html" --quiet --output=json --output-path="lh-$p.json" \
+                --form-factor=mobile --throttling-method=simulate --only-categories=performance,accessibility,best-practices,seo \
+                --chrome-flags="--headless=new --no-sandbox --window-size=412,823" --chrome-path="$CHROME" \
+                && ! grep -q '"runtimeError"' "lh-$p.json" && break
+              echo "Lighthouse try $t on $p.html did not finish cleanly"
+            done
           done
           node tools/perf/summary.mjs lh-index.json lh-admin.json lh-brief.json
       - name: Every step of the customer flow on a slow phone

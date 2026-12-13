@@ -24,6 +24,9 @@ cdp.on("Network.loadingFinished", (e) => { bytes += e.encodedDataLength || 0; fi
 const rows = [], issues = new Map();
 const kb = (b) => Math.round(b / 1024) + " KB";
 async function axe(screen) {
+  // let fade-ins finish first, or axe reads a half-faded colour as poor contrast
+  await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 3000))]));
+  await page.waitForTimeout(300);
   if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ path: axePath });
   const r = await page.evaluate(() => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] }));
   for (const v of r.violations) {

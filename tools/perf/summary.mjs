@@ -1,7 +1,7 @@
 // Prints a short reading of Lighthouse JSON reports: scores, load times, the heaviest files, and every failed accessibility
 // check with the elements it named. Used by the speed workflow (.github/workflows/speed.yml); the log is the report.
 // Run: node tools/perf/summary.mjs report1.json [report2.json ...]   Exit code 1 when a page falls under the floors below.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 // Floors the CI holds a page to (mobile, simulated slow 4G). Raise them as the pages get faster; never lower them quietly.
 const FLOOR = { performance: 0, accessibility: 0 };
@@ -10,6 +10,7 @@ const kb = (b) => Math.round(b / 1024) + " KB";
 const ms = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + " s" : Math.round(v) + " ms");
 
 for (const f of process.argv.slice(2)) {
+  if (!existsSync(f)) { console.log(`\n=== ${f}: Lighthouse wrote no report`); bad = true; continue; }
   const r = JSON.parse(readFileSync(f, "utf8"));
   const a = r.audits, c = r.categories;
   const score = (k) => Math.round((c[k]?.score ?? 0) * 100);
