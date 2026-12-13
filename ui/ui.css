@@ -780,3 +780,7 @@ div.itm:active{opacity:1;transform:none}
 .phone:not(:has(.cartbar,.swipe)) .toast{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 /* design 13.12 (states): problem and wait lines never leave one word alone on the last line */
 .notice p,.vwait .vst,.vwait small,.toast{text-wrap:pretty}
+/* design 13.12 (states): the links inside "what's not included" keep their 44px tap area without pushing their line apart (same as .demonote) */
+.inc .lnk.inl{margin-block:-12px}
+/* design 13.12 (states): while the spec is sending, the bar says so in words; the label used to fade out with the swipe, leaving a gold bar and a spinner with nothing to read */
+.swipe:has(#knob[aria-busy=true]) .lab{opacity:1;color:var(--c-ink);padding-right:18px;padding-left:62px}
