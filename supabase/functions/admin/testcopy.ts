@@ -10,7 +10,7 @@ export const isTestCopy = (url: string) => {
 };
 export const isTestNote = (note: unknown) => typeof note === "string" && note.startsWith(TEST_NOTE);
 
-// Why the test copy turns an action down, or "" when it may run. order_status and order_track also need a test spec
+// Why the test copy turns an action down, or "" when it may run. Anything not named here is turned down. order_status and order_track also need a test spec
 // (checked against the order itself in index.ts).
 export function testCopyRefusal(b: Record<string, unknown>): string {
   switch (b.action) {
@@ -20,6 +20,6 @@ export function testCopyRefusal(b: Record<string, unknown>): string {
     case "pictures_sweep": return b.run === true ? "the test copy deletes no pictures" : "";
     case "customer_forget": return "the test copy deletes no customer";
     case "product_create": case "product_update": case "product_delete": return "the test copy changes no products";
-    default: return "";
+    default: return "the test copy does not know this action"; // a new action is refused here until someone adds it on purpose
   }
 }

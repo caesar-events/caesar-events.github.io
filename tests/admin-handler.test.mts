@@ -214,6 +214,8 @@ await t('the test copy (admin-next) shows only test specs and changes nothing th
   }
   assert.equal(JSON.stringify(db.tables), before, 'nothing changed');
   assert.equal((await send({ action: 'products' }, next)).status, 200, 'reading the catalog is fine');
+  assert.equal((await send({ action: 'some_new_write' }, next)).status, 403, 'an action the test copy does not know is turned down');
+  assert.equal((await send({ action: 'some_new_write' })).status, 400, 'the real back office still says unknown action');
   // a wrong code is still a wrong code
   assert.equal((await send({ action: 'orders' }, { ...next, code: 'wrong-code-000' })).status, 401);
 });
