@@ -176,13 +176,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   await f.ctx.answer('15 באוגוסט בערב');await idle(f);const q=f.ctx.CH.qs[f.ctx.CH.a.length];assert.ok(q&&q[2]!=='side'&&q[2]!=='when','a typed date is taken, not asked again: '+(q&&q[2]));
   assert.equal(f.ctx.eventProfile().season,'summer','15 August is summer');assert.equal(f.ctx.eventProfile().time,'evening');}
  ok('the when question invites a typed date, and a date answers it');
- // 4k. UX round 43: a typed date is said back ("15 באוגוסט, רשמתי."); a ready answer and a line with no date are not
+ // 4k. UX round 43: a typed date is said back ("15 באוגוסט, בערב, רשמתי." with the time since 13.12); a ready answer and a line with no date are not
  {const spec=require(path.join(__dirname,'..','spec','spec.js'));const said=async(t,withSpec=true)=>{const f=run('?live=1&chat=script',()=>null);if(withSpec)f.ctx.CaesarSpec=spec;f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);await f.ctx.answer(t);await idle(f);return f};
-  let f=await said('15 באוגוסט בערב');assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, רשמתי.'),'a typed date is said back');
+  let f=await said('15 באוגוסט בערב');assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.'),'a typed date is said back, with the time of day');
   f=await said('ב-3 במרץ');assert.ok(f.els.chat.innerHTML.includes('3 במרץ, רשמתי.'),'another date is said back');
   f=await said('קיץ, בערב');assert.ok(!f.els.chat.innerHTML.includes('רשמתי'),'a ready answer is not said back');
   f=await said('בקיץ, בערב');assert.ok(!f.els.chat.innerHTML.includes('רשמתי'),'no date, nothing said back');
-  f=await said('15 באוגוסט בערב',false);assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, רשמתי.')&&f.ctx.CH.a.length>=2,'without the spec file the chat still goes on, and says the date back with its own reader');}
+  f=await said('15 באוגוסט בערב',false);assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.')&&f.ctx.CH.a.length>=2,'without the spec file the chat still goes on, and says the date back with its own reader');}
  ok('a date typed in the chat is said back');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
@@ -932,15 +932,15 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   h=await go({when:['20.12.2030','חורף, בערב']});assert.ok(said(h).includes('20 בדצמבר 2030 רחוק יותר משנתיים, ואת התאריך תסגרו עם הנציג.'),'a date more than two years ahead goes to the rep: '+said(h));assert.ok(!h.ctx.S.date);assert.equal(h.ctx.S.event.season,'winter','and the season comes from the second answer');
   h=await go({when:['אחרי החגים','באוקטובר, בערב']});assert.ok(said(h).includes('באיזה חודש בערך?'),'"אחרי החגים" asks for the month: '+said(h));assert.equal(h.ctx.S.event.time,'evening');
   h=await go({when:['בשנה הבאה','לא יודע']});assert.ok(said(h).includes('באיזה חודש בערך?'),'"בשנה הבאה" asks for the month');assert.equal(whens(h),1,'and asks only once more');
-  h=await go({when:'כ"ה בכסלו בערב'});assert.equal(h.ctx.S.date,'2027-12-25','a Hebrew calendar date fills the order form');assert.ok(said(h).includes('25 בדצמבר, רשמתי.'),'and is said back in the order form\'s calendar');
-  h=await go({when:'15.8 בערב'});assert.equal(h.ctx.S.date,'2027-08-15');assert.ok(said(h).includes('15 באוגוסט, רשמתי.'),'what is said back is what the order form gets');
+  h=await go({when:'כ"ה בכסלו בערב'});assert.equal(h.ctx.S.date,'2027-12-25','a Hebrew calendar date fills the order form');assert.ok(said(h).includes('25 בדצמבר, בערב, רשמתי.'),'and is said back in the order form\'s calendar');
+  h=await go({when:'15.8 בערב'});assert.equal(h.ctx.S.date,'2027-08-15');assert.ok(said(h).includes('15 באוגוסט, בערב, רשמתי.'),'what is said back is what the order form gets');
   // the date chip (UX 13.12): the phone's own date picker at the when question, answered as words
   {const g=run('?live=1&chat=script',b=>null),E=g.els,C=()=>g.ctx.CH,nx=()=>C().qs[C().a.length];g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer('יום הולדת');await idle(g);
    assert.equal(nx()[2],'when');assert.ok(E.chctl.innerHTML.includes('>יש לי תאריך</button>')&&E.chctl.innerHTML.includes('type="date" min="2026-12-13" max="2028-12-13"'),'the when question offers the date picker, from today to two years ahead');
    E.cdt={value:'',focus(){this.f=1}};g.ctx.dateGo('evening');await idle(g);assert.equal(nx()[2],'when','no date picked: nothing is sent');assert.ok(E.cdt.f,'and the picker gets focus');
    E.cdt={value:'2029-03-01',focus(){}};g.ctx.dateGo('evening');await idle(g);assert.equal(nx()[2],'when','a date outside the window is not sent');
    E.cdt={value:'2027-08-15',focus(){}};g.ctx.dateGo('evening');await idle(g);assert.equal(C().a[C().a.length-1],'15 באוגוסט 2027, בערב','the pick goes in as words');
-   assert.ok(E.chat.innerHTML.includes('15 באוגוסט, רשמתי.'),'and is said back');assert.equal(nx()[2],'place','the chat goes on');assert.ok(!E.chctl.innerHTML.includes('יש לי תאריך'),'the picker is only at the when question');
+   assert.ok(E.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.'),'and is said back with the time (UX)');assert.equal(nx()[2],'place','the chat goes on');assert.ok(!E.chctl.innerHTML.includes('יש לי תאריך'),'the picker is only at the when question');
    for(const a of ['בפנים','מזנון','כולם יושבים','כפרי'])await g.ctx.answer(a),await idle(g);while(nx())await g.ctx.answer(vm.runInContext('NOSKIP',g.ctx)),await idle(g);
    assert.equal(g.ctx.S.date,'2027-08-15','the order form gets the date');assert.equal(g.ctx.S.event.season,'summer');assert.equal(g.ctx.S.event.time,'evening');
    assert.equal(vm.runInContext("dateText('2026-12-20','day')",g.ctx),'20 בדצמבר, ביום','this year\'s date needs no year');
