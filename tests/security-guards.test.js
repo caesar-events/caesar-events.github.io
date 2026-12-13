@@ -57,7 +57,7 @@ for (const f of ['visualize/index.ts', 'pano/index.ts']) {
   // #48: api's open "event" action refuses the server's own names
   assert.ok(/if \([^\n]*\|\| SERVER_EVENTS\.has\(name\) \|\|[^\n]*\) return json\(\{ error: "event" \}, 400\);/.test(api), 'api: the event action no longer refuses SERVER_EVENTS');
   // #52: in engine mode the rep's lines come from the server's own engine run on the cleaned input
-  assert.ok(/if \(o\.engine === 1\) \{[\s\S]{0,900}?const c = checkLines\(ENGINE, cleanInput\(o\.engine_input, guests\), asked\);[\s\S]{0,200}?lines = c\.lines; removed = c\.removed; assumptions = c\.assumptions; checked = c\.checked;/.test(api), 'api: engine-mode lines are not the server\'s own engine run');
+  assert.ok(/if \(o\.engine === 1\) \{[\s\S]{0,900}?const c = checkLines\(ENGINE, cleanInput\(o\.engine_input, guests(?:, date)?\), asked\);[\s\S]{0,200}?lines = c\.lines; removed = c\.removed; assumptions = c\.assumptions; checked = c\.checked;/.test(api), 'api: engine-mode lines are not the server\'s own engine run');
   assert.ok(/const eventType = kindName\(ev\.kind_name\), holiday = holidayName\(ev\.holiday_name\);/.test(api), 'api: event kind or holiday reaches the rep as free text');
   // #55: the all-orders daily cap stands, counts every customer's orders, and refuses with 429
   assert.ok(/const ORDERS_ALL_DAY = \d+, ORDERS_ALL_DAY_NEXT = \d+;/.test(api), 'api: all-orders caps missing');

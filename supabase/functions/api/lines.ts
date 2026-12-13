@@ -35,7 +35,8 @@ export const holidayName = (v: unknown) => { const t = str(v, 40); return HOLIDA
 
 // The engine input, cut down to what the engine reads. Strings are bounded; nothing here is ever shown to the rep:
 // the engine writes its reasons from rules.json and catalog.json, with numbers only.
-export function cleanInput(v: unknown, guests: number): Record<string, unknown> | null {
+// date: the order's own event date (YYYY-MM-DD); the engine takes the season from it (rules.season_by_month).
+export function cleanInput(v: unknown, guests: number, date = ""): Record<string, unknown> | null {
   if (!v || typeof v !== "object") return null;
   const i = v as Record<string, unknown>, ev0 = (i.event && typeof i.event === "object" ? i.event : {}) as Record<string, unknown>;
   const event: Record<string, string> = {};
@@ -44,7 +45,7 @@ export function cleanInput(v: unknown, guests: number): Record<string, unknown> 
   const kt = str(ev0.kind_text, 120); if (kt) event.kind_text = kt;
   const table = str(i.table, 40), chair = str(i.chair, 40);
   return {
-    guests, event, table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
+    guests, event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
     off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked),
