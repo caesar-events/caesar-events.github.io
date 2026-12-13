@@ -78,6 +78,8 @@ async function src(path) { if (!cache[path]) cache[path] = await (await fetch(pa
 function load(html, base, pre) {
   return new Promise(res => { f.onload = () => res(); f.srcdoc = html.replace('<head>', '<head><base href="' + base + '">' + (pre || '')).replace('</body>', '<script>' + AUDIT + '<\/script></body>'); });
 }
+// The app's CSP blocks eval, so steps go in as inline scripts (allowed there).
+const inj = (win, code) => { const sc = win.document.createElement('script'); sc.textContent = 'try{' + code + '}catch(e){window.__ERR=String(e)}'; win.document.body.appendChild(sc); if (win.__ERR) { const e = win.__ERR; win.__ERR = 0; throw new Error(e); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function run() {
   out.innerHTML = ''; const w = +document.getElementById('w').value, page = document.getElementById('pg').value, hosted = document.getElementById('hosted').checked;
@@ -90,7 +92,7 @@ async function run() {
     await load(html, base, hosted ? '<script>document.documentElement.classList.add("hosted")<\/script>' : '');
     await wait(900);
     const win = f.contentWindow;
-    try { if (code) win.eval(code); } catch (e) { results.push({ label, err: String(e) }); continue; }
+    try { if (code) inj(win, code); } catch (e) { results.push({ label, err: String(e) }); continue; }
     await wait(900);
     try { results.push({ label, ...win.__AUDIT() }); } catch (e) { results.push({ label, err: String(e) }); }
   }
@@ -102,10 +104,10 @@ async function runAdmin(w) {
   await new Promise(res => { f.onload = res; f.removeAttribute('srcdoc'); f.src = 'admin-spec.html?w=' + w; });
   await wait(2500);
   const win = f.contentWindow.document.getElementById('f').contentWindow;
-  win.eval(AUDIT);
+  inj(win, AUDIT);
   for (const [label, code] of ADMIN_STEPS) {
     st.textContent = 'בודק: ' + label + '…';
-    try { win.eval(code); } catch (e) { results.push({ label, err: String(e) }); continue; }
+    try { inj(win, code); } catch (e) { results.push({ label, err: String(e) }); continue; }
     await wait(1500);
     try { results.push({ label, ...win.__AUDIT() }); } catch (e) { results.push({ label, err: String(e) }); }
   }
