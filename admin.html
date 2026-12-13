@@ -87,7 +87,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .empty span{width:44px;height:44px;border-radius:50%;background:var(--c-gold-soft);display:grid;place-items:center;margin-bottom:4px}
 .empty svg{width:22px;height:22px;fill:none;stroke:var(--c-gold-deep);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .empty b{font-size:16px;font-weight:700}.empty p{margin:0;max-width:30ch;font-size:14px;line-height:1.5;color:var(--c-mute)}
-#msg:empty{display:none}#msg.bad{background:var(--c-warn);color:#fff}#msg.ok{background:var(--c-ok);color:#fff}
+#msg:empty{display:none}#msg .mback{min-height:0;padding:0 4px;margin-inline-start:6px;background:none;border:0;box-shadow:none;color:inherit;font-weight:700;text-decoration:underline} /* UX item 3: "לחזור" in the moved-on message (design to restyle) */#msg.bad{background:var(--c-warn);color:#fff}#msg.ok{background:var(--c-ok);color:#fff}
 #gmsg.bad{color:var(--c-warn)}#gmsg:empty{display:none}
 
 /* a spec card */
@@ -549,6 +549,16 @@ function deskPick(id,focus,scroll){DK.sel=id;for(const a of document.querySelect
   const a=document.querySelector('#orders .ord.sel');if(a&&focus)a._row.querySelector('button').focus();
   if(a&&scroll&&matchMedia('(min-width:1100px)').matches){const t=$('orders').getBoundingClientRect().top;if(t<0)scrollBy({top:t-72})}}
 function deskSync(a){if(a)deskRow(a);deskCount();deskFilter()}
+// UX item 3 (13.12): after a status change or "לא ענו, לנסות מחר", the next spec in the list as it shows now opens, with a way back.
+// The next one is worked out before the list refreshes, since the spec just handled may leave the current filter.
+let PREV=null;const wide=()=>matchMedia('(min-width:1100px)').matches;
+function nextOf(a){const all=wide()?[...document.querySelectorAll('.olist ol li')].map(r=>({r,a:document.querySelector(`#orders .ord[data-oid="${r.dataset.oid}"]`)})).map(x=>({a:x.a,on:!x.r.hidden})):[...document.querySelectorAll('#orders>.ord')].map(x=>({a:x,on:!x.hidden}));
+  const k=all.findIndex(x=>x.a===a);return k<0?null:(all.slice(k+1).find(x=>x.on&&x.a)||{}).a||null}
+function setOpen(a,on){a.classList.toggle('open',on);const b=a.querySelector('.ox');if(b){b.setAttribute('aria-expanded',on);const t=b.querySelector('b');if(t)t.textContent=on?'לסגור':'לפתוח את המפרט'}}
+function showSpec(a){if(wide()){deskPick(a.dataset.oid,true,true);return}for(const x of document.querySelectorAll('#orders>.ord.open'))if(x!==a)setOpen(x,false);setOpen(a,true);a.scrollIntoView({block:'start'})}
+function moveOn(a,nx,msg){if(!nx){say(msg+' סיימתם את כל המפרטים ברשימה הזו.','ok');return}PREV=a;showSpec(nx);say(msg+' עברנו למפרט הבא.','ok');
+  $('msg').insertAdjacentHTML('beforeend',' <button type="button" class="mback" onclick="goBack()">לחזור</button>');clearTimeout(sayT);sayT=setTimeout(()=>say(''),8000)}
+function goBack(){const a=PREV;PREV=null;say('');if(a&&a.isConnected){if(a.hidden||(a._row&&a._row.hidden&&wide()))showAll();showSpec(a)}}
 function deskFail(id,bad){DK.fail[id]=bad;const a=document.querySelector(`#orders .ord[data-oid="${id}"]`);if(a)deskSync(a)}
 function deskList(orders,TR,TODAY,day){const sec=$('orders');if(!orders.length)return;
   const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[];
@@ -580,7 +590,7 @@ function fold(b){const a=b.closest('.ord'),on=!a.classList.contains('open');a.cl
 const evKey=d=>!d?'3':window.TODAY&&d<window.TODAY?'2'+d:'1'+d;
 function phoneSort(v){DK.sort=v;if($('dks'))$('dks').value=v;if($('ofs'))$('ofs').value=v;const as=[...document.querySelectorAll('#orders>.ord')];if(!as.length)return;const at=as[0].previousElementSibling;
   as.sort((x,y)=>v==='event'?evKey(x.dataset.ev||'').localeCompare(evKey(y.dataset.ev||'')):(y.dataset.at||'').localeCompare(x.dataset.at||''));at.after(...as);deskSort()}
-function tomorrow(b){const a=b.closest('.ord'),f=a&&a.querySelector('form.tr');if(!f||!window.TODAY)return;f.callback_on.value=new Date(Date.parse(window.TODAY+'T12:00:00Z')+864e5).toISOString().slice(0,10);f.follow_up.value='no_answer';f.dataset.msg='נשמר: לא ענו, לחזור מחר.';f.requestSubmit()}
+function tomorrow(b){const a=b.closest('.ord'),f=a&&a.querySelector('form.tr');if(!f||!window.TODAY)return;f.callback_on.value=new Date(Date.parse(window.TODAY+'T12:00:00Z')+864e5).toISOString().slice(0,10);f.follow_up.value='no_answer';f.dataset.msg='נשמר: לא ענו, לחזור מחר.';f.dataset.next='1';f.requestSubmit()}
 // UX round 63: new specs show up without a reload. While the specs tab is open and the browser tab visible, the page asks the light
 // orders_new at most once a minute for anything newer than the newest it shows, and only says so: the rep taps to see them, so a form
 // they are typing in is never redrawn under them. Every 5 minutes after half an hour with nothing new. Calls never overlap, and the
@@ -639,11 +649,11 @@ async function loadDeliveries(ids){
       +(x.rep_mail&&x.rep_mail.ok?'':' <button class="q sm" onclick="resend(\''+id+'\',this)">לשלוח שוב לנציג</button>')}
 }
 async function resend(id,btn){btn.disabled=true;try{const r=await appCall('admin_redeliver',{id,channels:['rep_mail']});say(r.sent.rep_mail?'המפרט נשלח לנציג.':'גם הפעם לא נשלח. הסיבה מופיעה כשמצביעים על "לא נשלח".',r.sent.rep_mail?'ok':'bad');await loadDeliveries([id])}catch(e){say(why(e),'bad')}btn.disabled=false}
-async function saveTrack(ev,id){ev.preventDefault();const f=ev.target,b=f.querySelector('button'),fields=Object.fromEntries(new FormData(f));b.disabled=true;
+async function saveTrack(ev,id){ev.preventDefault();const f=ev.target,b=f.querySelector('button'),fields=Object.fromEntries(new FormData(f));b.disabled=true;const nx=f.dataset.next?nextOf(f.closest('.ord')):null;
   try{const r=await call('order_track',{id,fields}),t=r.track||{},a=f.closest('.ord'),done=/^(paid|cancelled)$/.test(a.querySelector('header select').value),dd=v=>{const[y,m,x]=String(v).slice(0,10).split('-');return`${DAYS[new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay()]} ${+x}.${+m}${+y===new Date().getFullYear()?'':'.'+y}`};
     a.dataset.h=t.handler||'';a.dataset.fu=t.follow_up||'';a.dataset.due=dueOf(t.callback_on,window.TODAY)&&!done?'1':'';const sl=a.querySelector('.dslot');if(sl)sl.innerHTML=done?'':dueTag(t.callback_on,window.TODAY,dd);
-    const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);deskSync(a);say(f.dataset.msg||'המעקב נשמר.','ok');delete f.dataset.msg}
-  catch(e){delete f.dataset.msg;say(e.status===409?'המעקב עוד לא הופעל בשרת.':e.status===400&&e.message==='callback_on'?'תאריך החזרה לא תקין: אפשר מאתמול ועד שנה קדימה.':why(e),'bad')}b.disabled=false}
+    const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);deskSync(a);if(f.dataset.next)moveOn(a,nx,f.dataset.msg||'המעקב נשמר.');else say(f.dataset.msg||'המעקב נשמר.','ok');delete f.dataset.msg;delete f.dataset.next}
+  catch(e){delete f.dataset.msg;delete f.dataset.next;say(e.status===409?'המעקב עוד לא הופעל בשרת.':e.status===400&&e.message==='callback_on'?'תאריך החזרה לא תקין: אפשר מאתמול ועד שנה קדימה.':why(e),'bad')}b.disabled=false}
 // Delete a customer who asked for it: the server checks the typed email against their account and removes everything it holds
 const FG={confirm:'המייל שהוקלד לא תואם את המייל של הלקוח. שום דבר לא נמחק.',storage:'ההדמיות לא נמחקו, ולכן שום דבר לא נמחק. נסו שוב.','not found':'לא נמצא לקוח עם המייל הזה. אולי הוא כבר נמחק.',busy:'נמחקו כבר הרבה לקוחות בשעה האחרונה. נסו שוב בעוד שעה.'};
 async function forget(ev,id){ev.preventDefault();const f=ev.target,btn=f.querySelector('button');btn.disabled=true;say('מוחק…');
@@ -656,7 +666,7 @@ async function sweep(run,btn){btn.disabled=true;const n=$('sw-n');n.textContent=
     const tot=d.orphans+d.sent;n.textContent=tot?`${d.orphans} תמונות של ניסיונות שלא נשלחו, ו-${d.sent} תמונות של מפרטים מלפני יותר משנה.`:'אין תמונות שעברו את הזמן.';
     btn.parentNode.querySelector('.danger')?.remove();if(tot)btn.insertAdjacentHTML('afterend',`<button class="danger sm" onclick="sweep(true,this)">למחוק ${tot} תמונות</button>`)}
   catch(e){n.textContent=e.message==='busy'?(run?'כבר נמחקו תמונות בשעה האחרונה. נסו שוב בעוד שעה.':'רק בדיקה אחת בדקה. נסו שוב בעוד דקה.'):e.message==='storage'?'חלק מהתמונות לא נמחקו. נסו שוב בעוד שעה.':why(e)}btn.disabled=false}
-async function setStatus(id,el){el.disabled=true;try{await call('order_status',{id,status:el.value});say('המצב עודכן.','ok')}catch(e){say(why(e),'bad')}el.disabled=false}
+async function setStatus(id,el){el.disabled=true;const a=el.closest('.ord'),nx=a&&el.value!=='new'?nextOf(a):null;try{await call('order_status',{id,status:el.value});if(a&&el.value!=='new'){deskSync(a);moveOn(a,nx,'המצב עודכן.')}else say('המצב עודכן.','ok')}catch(e){say(why(e),'bad')}el.disabled=false}
 const KIND={chair:'כיסא',table:'שולחן',extra:'תוספת (לאונג׳, בר וכו׳)',addon:'שירות'};
 const pic=p=>p.image_url||(p.sprite_key?`assets/products/f-${p.sprite_key}${p.kind==='chair'&&!/-q$/.test(p.sprite_key)?'-q':''}-sun.webp`:'');
 // shrink a chosen photo in the browser before it is sent: at most 1000 px, JPEG
