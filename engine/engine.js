@@ -82,11 +82,29 @@
     if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
     // small events seat everyone (CEO kits), unless the customer said that most stand or that it's a mix
-    if (guests <= (R.small_full_seating_max || 0) && pct < 100 && layout !== 'bar' && !['standing', 'mixed'].includes(ev.seating)) {
+    const basePct = pct;
+    const smallAll = n => n <= (R.small_full_seating_max || 0) && layout !== 'bar' && !['standing', 'mixed'].includes(ev.seating);
+    // seated at a size n by the rules alone: the share, everyone at a small event, and everyone when fewer than alt_min would stand
+    const rawSeated = n => {
+      if (layout === 'bar') return 0;
+      const s = smallAll(n) ? n : up(n * basePct / 100);
+      return n - s > 0 && n - s < (R.alt_min || 0) ? n : s;
+    };
+    if (smallAll(guests) && pct < 100) {
       pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ"ל.`);
     }
-    let seated = layout === 'bar' ? 0 : up(guests * pct / 100);
-    if (layout !== 'bar' && guests - seated > 0 && guests - seated < (R.alt_min || 0)) seated = guests;
+    // (13.12, coordinator's call after the sanity sweep) one more guest never takes chairs away: at least as many sit as at any
+    // smaller size. Without it 31 guests seated 22 where 30 seated 30, and a bar mitzvah of 100 seated 95 where 99 seated 99.
+    // The few who then stand (under alt_min) get bar tables, not a lounge corner (section 3).
+    let seated = rawSeated(guests);
+    if (R.seat_never_drops && layout !== 'bar' && basePct < 100) {
+      let most = 0;
+      for (let n = 1; n < guests; n++) most = Math.max(most, rawSeated(n));
+      if (most > seated) {
+        seated = Math.min(guests, most);
+        assumptions.push(`ליד שולחנות יושבים ${seated} אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.`);
+      }
+    }
     const alt = guests - seated;
     if (ev.seating === 'mixed' && layout !== 'bar') assumptions.push(alt > 0
       ? `הנחנו שכ-${seated} מתוך ${guests} האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.`
@@ -116,7 +134,9 @@
       const extra = up(guests / bt.stools_per) - n * bt.stools_included;
       if (extra > 0) add(bt.stool, extra, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
     } else if (alt > 0) {
-      const corners = up(alt / lc.per);
+      // fewer than alt_min standing (only after seat_never_drops): bar tables only. With next_at, a new corner only when at
+      // least next_at are left over past the last full corner (25 away: 1 corner, 30: 2), so one guest doesn't add a sofa
+      const corners = alt < (R.alt_min || 0) ? 0 : lc.next_at ? Math.max(1, Math.floor(alt / lc.per) + (alt % lc.per >= lc.next_at ? 1 : 0)) : up(alt / lc.per);
       const sw = lc.swap || {}, isCorner = id => id in lc.items || Object.values(sw).some(a => a.includes(id));
       const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(isCorner);
       const items = {};   // a wanted model of the same piece replaces the corner's default (e.g. sofa instead of sofam)

@@ -4,5 +4,6 @@
 <body>
 <p>האפליקציה במסך טלפון ברוחב 375 (אייפון רגיל). מה שכתוב אחרי סימן השאלה בכתובת עובר לאפליקציה.</p>
 <iframe id="f" width="375" height="812" title="האפליקציה"></iframe>
-<script>document.getElementById('f').src='../../index.html'+location.search;</script>
+<script>// UX 13.12: ?w=360 shows a narrow Android width; the other params go on to the app
+const q=new URLSearchParams(location.search),w=+q.get('w');q.delete('w');const f=document.getElementById('f');if(w>=300&&w<=430){f.width=w;document.querySelector('p').textContent='האפליקציה במסך טלפון ברוחב '+w+'.'}f.src='../../index.html'+(q.toString()?'?'+q:'');</script>
 </body></html>
