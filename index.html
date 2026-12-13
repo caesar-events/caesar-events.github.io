@@ -115,6 +115,8 @@ label.lnk{display:block}
 .count b{min-width:2.9ch!important;font-size:76px;font-weight:800;letter-spacing:-.04em;line-height:1;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}
 .count button,.mini .g button{border:0;background:var(--stage);border-radius:50%;font-weight:500;color:var(--ink);line-height:1;display:grid;place-items:center}
 .count button{width:56px;height:56px;font-size:28px}
+.count b.gup{animation:gup .12s ease-out}.count b.gdn{animation:gdn .12s ease-out} /* the new guest number comes in from below on +, from above on − */
+@keyframes gup{from{transform:translateY(35%);opacity:0}}@keyframes gdn{from{transform:translateY(-35%);opacity:0}}
 .slide{display:flex;align-items:center;gap:12px;margin:0 0 26px;color:var(--mute);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .slide input{flex:1;accent-color:var(--accent);height:32px}
 .mini{display:flex;align-items:center;justify-content:space-between;margin:14px 0 2px}
@@ -185,6 +187,8 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .tick{width:84px;height:84px;border-radius:50%;background:var(--accent);margin:0 auto 18px;display:grid;place-items:center;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
 .tick svg{width:44px;height:44px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
+.tick path{stroke-dasharray:36;animation:vdraw .4s .32s ease-out both} /* the V draws itself after the pop; under reduced motion it is simply there */
+@keyframes vdraw{from{stroke-dashoffset:36}}
 .recap{background:var(--stage);border-radius:22px;padding:6px 18px;margin:8px 0 14px;text-align:start}
 .recap div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
 .recap div:last-child{border:0}
@@ -192,6 +196,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .scr.enter>*:not(.hero):not(.bar){animation:enter .38s cubic-bezier(.2,.8,.2,1) both}
 .scr.enter>*:nth-child(2){animation-delay:.04s}.scr.enter>*:nth-child(3){animation-delay:.08s}.scr.enter>*:nth-child(n+4){animation-delay:.12s}
 @keyframes enter{from{opacity:0;transform:translateY(10px)}}
+#cklist .row.stg{animation:rowin .26s calc(var(--i)*30ms) ease-out both}@keyframes rowin{from{opacity:0;transform:translateY(6px)}}
 .scr.enter>.stick{animation-name:fade}
 @keyframes fade{from{opacity:0}}
 .hbg{animation:drift 16s ease-out both}
@@ -1072,6 +1077,7 @@ const endDrag=()=>{if(!drag)return;const d=drag,key=d.g.dataset.g;drag=null;d.g.
 document.addEventListener('input',e=>{const id=e.target&&e.target.id,t=$('toast');if(!t||!t.textContent||!e.target.value||!e.target.value.trim())return;
   if((id==='em'&&/מייל/.test(t.textContent))||(id==='ph'&&/טלפון/.test(t.textContent)))hideToast()});
 let sw=null,swLast=0,sendArm=0;
+const buzz=()=>{try{if(navigator.vibrate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)navigator.vibrate(12)}catch(_){}}; // a short buzz when the swipe sends, where the phone supports it (not on iPhone)
 // A tap on the knob, which is also how VoiceOver and other screen readers press it, asks for one more tap within 6 seconds,
 // so a stray tap still sends nothing; a press from the keyboard (event.detail 0) sends at once, as before.
 function sendTap(e){const drag=e.detail>0&&swLast>=6;swLast=0;if(S.scr!=='checkout'||S.busy||drag)return;
@@ -1085,7 +1091,7 @@ document.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.c
   k.style.transition='none';e.preventDefault()});
 document.addEventListener('pointermove',e=>{if(!sw)return;sw.d=Math.min(sw.max,Math.max(0,sw.sx-e.clientX));sw.k.style.transform=`translateX(${-sw.d}px)`;sw.k.parentElement.style.setProperty('--p',(sw.d/sw.max).toFixed(3))});
 const endSw=()=>{if(!sw)return;const v=sw;sw=null;v.k.style.transition='';
-  swLast=v.d;if(v.d>v.max*.85)placeOrder();// a short tap is handled by sendTap, so it is not answered twice
+  swLast=v.d;if(v.d>v.max*.85){buzz();placeOrder()}// a short tap is handled by sendTap, so it is not answered twice
   const k=$('knob');if(k&&!S.busy){k.style.transform='';k.parentElement.style.setProperty('--p',0)}}; // while the spec is on its way the knob stays at the end (sendState)
 document.addEventListener('pointerup',endSw);document.addEventListener('pointercancel',endSw);
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
@@ -1551,7 +1557,7 @@ function setPick(k,v){const b=totals().total;if(k==='x'){S.pick.x[v]=!isOn(v);(S
 function setAdd(k){const b=totals().total;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 // Flow length (UX round 66): round counts in one tap instead of dragging the slider; + and − fine-tune. Only counts the place takes are offered.
 function guestChips(){const v=[20,40,60,80,100].filter(n=>n>=MING&&n<=cap());return v.length<2?'':`<div class="chipsrow gq" role="group" aria-label="מספר אורחים מהיר">${v.map(n=>`<button class="chipb" aria-pressed="${S.guests===n}" onclick="setGuests(${n}-S.guests)">${n}</button>`).join('')}</div>`}
-function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
+function setGuests(d){const b=totals().total;S.guests=clampG(S.guests+d);if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep();const n=$('gnum');if(n&&d)n.classList.add(d>0?'gup':'gdn')}
 // the customer took no photo on the sample place, so the words name the sample place (UX round 19)
 const shotPlace=()=>!S.photo&&S.sample?'במקום לדוגמה':'במקום שצילמתם';
 function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.sample=true;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.fit=100;go('guests')}
@@ -1611,7 +1617,8 @@ async function analyze(){
 function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
 function resetAll(){dropEv();CHAT_PEND=null;if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
   if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',areaMine:false,areaAuto:false,photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
-function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+let CK_STAG=false;
+function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');if(s==='checkout'&&!CK_STAG){CK_STAG=true;document.querySelectorAll('#cklist .row').forEach((r,i)=>{if(i<8){r.style.setProperty('--i',i);r.classList.add('stg')}})}} // the first visit to the spec: its first 8 rows come in one after another
 // UX round 33: the phone's own back button steps back one screen (or closes an open sheet) instead of leaving the site.
 // One extra history entry is kept while the customer is past the home screen; each back press is caught, the entry is put back, and the app steps back itself.
 // On the sent screen back starts a new event on the home screen.
