@@ -11,6 +11,21 @@
 
    Other teams: use the tokens (var(--…)) and the component classes below
    rather than new colours. A busy button: add aria-busy="true".
+
+   How this file is laid out
+   PART 1, the components, one section each: tokens (:root), base, type,
+   buttons and text links, chips, cards, product cards and their pictures,
+   fields, guests, the picture, bottom bars, sheet / chat / toast, waiting
+   states, confirmation, the opening page, spec pieces, step bar, style
+   choices, logo, the light opening page.
+   PART 2, later refinements, in this order: tap targets, landscape phones,
+   small phone fixes, style cards and the privacy sheet, motion, accessibility
+   helpers, notices and waiting, tablet and computer, the event picture
+   (compare, 360 view), hard phones and large text, type scale, one button
+   system and loading states, side-scrolling cards, the line under the
+   picture, the just-changed card, the sample venue thumbnail, later fixes.
+   Each selector has one rule per screen size, except three that stay in
+   two places because joining them would change the look (marked "kept apart").
    ===================================================================== */
 
 :root{
@@ -56,11 +71,15 @@
   --font:var(--font-ui);
 }
 
+/* Contrast (WCAG AA): gold #B18E66 is 3:1 on white and under 3:1 on the page grey and cream,
+   so gold is for fills under dark text only. Gold words use --c-gold-deep (5.8:1 on white);
+   selected and focus marks use --c-gold-press (3.2:1 or more on every light background). */
+
 /* ---------- base ---------- */
 body{font-family:var(--font-ui);font-size:var(--t-md);line-height:1.5;color:var(--c-ink);background:var(--c-page)}
 .phone,.scr,.stick{background:var(--c-page)}
 :focus-visible{outline:3px solid var(--c-gold-deep);outline-offset:2px}
-/* design round 17: on dark surfaces (the compare pill, the before/after chips on the photo, the swipe bar) the focus ring is light gold, 9.8:1 on ink; the deep gold one was 2.8:1 there. The photo chips also get a dark halo, since the photo behind them can be anything. */
+/* On dark surfaces (the compare pill, the before/after chips on the photo, the swipe bar) the focus ring is light gold, 9.8:1 on ink; the deep gold one was 2.8:1 there. The photo chips also get a dark halo, since the photo behind them can be anything. */
 .vcmp button:focus-visible,.swipe :focus-visible,.ba:focus-visible{outline-color:var(--c-gold-light)}
 .ba:focus-visible{box-shadow:0 0 0 7px rgba(20,19,21,.55)}
 ::selection{background:var(--c-gold-soft)}
@@ -75,8 +94,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .cat{font-size:var(--t-xl);font-weight:var(--w-black);margin:var(--s-8) 0 var(--s-3);gap:var(--s-2)}
 .cat small{font-size:var(--t-xs);font-weight:var(--w-med);color:var(--c-mute)}
 .cat span::before{width:4px;border-radius:4px;background:var(--c-gold)}
-.brand{font-weight:var(--w-black);font-size:var(--t-lg);letter-spacing:0}
-.brand i{color:var(--c-gold-deep)}
+.brand{font-weight:var(--w-black);font-size:var(--t-lg);letter-spacing:0;display:flex;align-items:center;gap:var(--s-2);flex-wrap:wrap;row-gap:2px;min-width:0}
 .pill{background:var(--c-paper);color:var(--c-mute);box-shadow:var(--sh-card);font-weight:var(--w-semi)}
 .top{padding:var(--s-4) 22px var(--s-1)}
 
@@ -110,6 +128,8 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .btn.dark[aria-busy="true"]::after,.vb[aria-busy="true"]::after{border-color:#fff #fff #fff transparent}
 @keyframes ui-spin{to{transform:rotate(360deg)}}
 
+/* Text links: the privacy link on the opening screen has a full 44px tap height; a link inside a sentence (sign-up note, privacy note) gets a taller tap area through vertical padding, which an inline box adds without moving the lines */
+.lnk.inl{padding-block:12px}
 /* ---------- chips ---------- */
 .chipb{min-height:var(--h-touch);padding:0 var(--s-4);border-radius:var(--r-pill);background:var(--c-paper);color:var(--c-ink);
   box-shadow:inset 0 0 0 1.5px var(--c-line);font-weight:var(--w-semi);font-size:var(--t-sm)}
@@ -134,7 +154,6 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .tile b{font-weight:var(--w-bold)}
 
 /* product cards in a sideways rail */
-.rail .it,.duo .it{background:var(--c-paper);border-radius:var(--r-lg);border:2px solid transparent;box-shadow:var(--sh-card);padding:var(--s-2) var(--s-2) var(--s-3)}
 .rail .it.on,.duo .it.on{border-color:var(--c-gold-press);box-shadow:0 0 0 4px var(--c-gold-soft)}
 .rail .itm img,.duo .itm img{border-radius:var(--r-md);background:var(--c-page)}
 .itm b{font-weight:var(--w-bold);font-size:var(--t-md)}
@@ -146,6 +165,20 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .it{border-bottom-color:var(--c-line)}
 .bdg{background:var(--c-ink);color:#fff;font-weight:var(--w-semi);border-radius:var(--r-pill)}
 
+/* result screen: tableware the engine suggests, in the spec's words ("הוספנו", "לאישורכם") */
+.it .twb{display:flex;gap:var(--s-1);margin-top:4px}
+.it .twb .spec-badge{font-size:var(--t-xs);padding:1px 8px;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
+.it .twb .spec-opt{background:transparent;border:1px solid currentColor}
+
+/* List pictures fade in on first load (with UX #283).
+   UX #283 marks a list picture .ld when it loads or fails, and marks one
+   that loaded before right after each redraw, before paint. So only a
+   picture seen for the first time fades in; a tap never makes the list
+   blink. If a load is ever missed, the picture still shows after 3s. */
+.itm img,.row img{transition:opacity .25s ease-out}
+.itm img:not(.ld),.row img:not(.ld){opacity:0;animation:ldsafe 0s 3s forwards}
+@keyframes ldsafe{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.itm img,.row img{transition:none}}
 /* the plus / tick on each product */
 .pk,.rail .pk,.duo .pk{width:var(--h-touch);height:var(--h-touch);border-radius:50%;background:var(--c-gold-soft);color:var(--c-gold-deep);font-weight:var(--w-semi)}
 .rail .pk,.duo .pk{background:var(--c-paper);box-shadow:0 6px 14px -6px rgba(31,31,31,.45)}
@@ -155,7 +188,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .sw button[aria-checked=true]::after{box-shadow:0 0 0 2px var(--c-gold-deep)}
 
 /* checkout rows and tick boxes */
-.row{border-bottom-color:var(--c-line)}
+.row{border-bottom-color:var(--c-line);grid-template-columns:44px minmax(0,1fr) auto}
 .row .nm{font-weight:var(--w-semi)}
 .addon{background:var(--c-paper);border-radius:var(--r-md);box-shadow:var(--sh-card)}
 .addon[aria-pressed="true"]{border-color:var(--c-gold-press);background:var(--c-gold-soft)}
@@ -172,15 +205,33 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .f input::placeholder,.f textarea::placeholder,.cin input::placeholder,.sty input::placeholder{color:#6F6B65}
 .err{color:var(--c-warn);font-weight:var(--w-semi)}
 
+/* Number boxes: no up/down arrows (they are tiny on a phone; the keyboard opens with digits) */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+/* Sign-up fields that hold Latin text: an email or phone typed into a right-to-left field jumps
+   around as it is typed ("noam." shows as ".noam"). They read left to right, kept aligned with the Hebrew labels. */
+#em,#ph,#code{direction:ltr;text-align:right}
+#em::placeholder,#ph::placeholder,#code::placeholder{direction:ltr}
 /* ---------- guests ---------- */
 .count b{font-weight:var(--w-black);letter-spacing:-.03em}
 .count button{background:var(--c-paper);box-shadow:var(--sh-card);color:var(--c-ink)}
-.count button:disabled{opacity:.35;box-shadow:none;cursor:default}   /* design round 16: at 10 or at the top the − / + looks off, not live */
+.count button:disabled{opacity:.35;box-shadow:none;cursor:default}   /* at 10 or at the top the − / + looks off, not live */
 .gsub{color:var(--c-mute)}
 .slide input::-webkit-slider-runnable-track{background:var(--c-line-strong)}
 .slide input::-moz-range-track{background:var(--c-line-strong)}
 .slide input::-webkit-slider-thumb{background:var(--c-gold)}
 .slide input::-moz-range-thumb{background:var(--c-gold)}
+
+/* Guests and sign-up spacing (checked at 360 and 430).
+   Guests: the explainer line was the only right-aligned text on a centred
+   screen, and the slider left a 70px hole above "more than 100 guests".
+   Sign-up: the inline "what we keep" link is a button, so its 12px touch
+   padding made its line 24px taller than the line above it. The negative
+   margin keeps the 44px tap area but lets the lines sit evenly. */
+.slide:has(+.gbig){margin-bottom:var(--s-2)}
+.gshot{margin-top:var(--s-2)}
+.demonote .lnk.inl{margin-block:-12px}
 
 /* ---------- the picture ---------- */
 .shot{border-radius:var(--r-lg);box-shadow:0 18px 40px -24px rgba(31,31,31,.6)}
@@ -194,7 +245,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .bar{background:rgba(246,246,246,.94);border-top-color:var(--c-line)}
 .swipe{background:var(--c-ink)}
 .swipe::before{background:var(--c-gold)}
-.knob{background:var(--c-gold);color:var(--c-on-gold)}
+.knob{background:var(--c-gold);color:var(--c-on-gold);top:calc(50% - 25px)}
 
 /* ---------- sheet, chat, toast ---------- */
 .sheet.open{background:var(--c-scrim)}
@@ -207,31 +258,56 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .cb.me,#sheetBody .cb.me{background:var(--c-gold-soft);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-line);font-weight:var(--w-reg)} /* the customer's past answers are quiet messages, not gold buttons: only what can be tapped is gold (ink on gold-soft 14:1) */
 .cin .snd{background:var(--c-gold);color:var(--c-on-gold)}
 .full .cin input{background:var(--c-page);box-shadow:none}
-.toast{background:var(--c-ink);border-radius:14px;font-weight:var(--w-med);box-shadow:var(--sh-float)}
+.toast{background:var(--c-ink);border-radius:14px;font-weight:var(--w-med);box-shadow:var(--sh-float);transform:translateY(10px) scale(.96);transition:opacity .2s,transform .28s var(--ease)}
 
+/* Connection notices: a small dot says which kind it is (red: no connection, green: back online) */
+.toast[data-k=off]::before,.toast[data-k=on]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:8px;vertical-align:middle;background:#E8836B}
+.toast[data-k=on]::before{background:#5FC296}
+/* chat: what happened to each part of the customer's own request, then one clear way on */
+.cb.wr{position:relative;padding-inline-start:40px;max-width:90%;line-height:1.45;text-wrap:pretty}
+.cb.wr b{font-weight:var(--w-bold);color:var(--c-ink)}
+.cb.wr::before{content:"";position:absolute;inset-inline-start:12px;top:11px;width:20px;height:20px;border-radius:50%;background:var(--c-gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.3l3 3 6-6.4' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
+.cb.wr.rep::before{background:var(--c-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M14 10H6m3.2-3.4L5.8 10l3.4 3.4' fill='none' stroke='%237E6039' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;box-shadow:inset 0 0 0 1.5px var(--c-gold)}
+.styc.cgo{display:block;margin:var(--s-3) 0 0;animation:cgoin .25s ease-out}
+.styc.cgo .btn{width:100%}
+@keyframes cgoin{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.styc.cgo{animation:none}}
+
+/* the "typing" dots in the chat are a small bubble the size of the three dots, not a bar across the whole chat */
+.cb.dots{width:fit-content}
+
+/* Error toast: toast(text,'warn') for something that went wrong, so it doesn't look like plain info.
+   Deep brick red with white text (10.6:1) and a round "!" mark; no effect until a caller passes 'warn' (UX). */
+.toast[data-k=warn]{background:#6B2A20;box-shadow:0 10px 28px -10px rgba(107,42,32,.55)}
+.toast[data-k=warn]::before{content:"!";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-inline-end:8px;vertical-align:-3px;background:#fff;color:#6B2A20;font-size:var(--t-xs);font-weight:var(--w-black);line-height:1}
 /* ---------- waiting states: one spinner, one bar, one colour ---------- */
 .prog li.on::before{border-color:var(--c-gold-press);border-top-color:transparent}
 .prog li.done::before{background:var(--c-gold-press);border-color:var(--c-gold-press)}
 .cb.dots i{background:var(--c-gold-deep)}
-.vwait i::after{background:var(--c-gold-light)}
+.vwait i::after{background:var(--c-gold)!important}
 .scanline{background:linear-gradient(180deg,transparent 46%,rgba(177,142,102,.7) 50%,transparent 54%)}
 .trk i.d,.trk i.a::after{background:var(--c-gold)}
 /* placeholder block for anything still loading: <div class="skel"></div> */
 .skel{border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite;min-height:1em}
 @keyframes ui-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 
+/* Picture wait: the line that names each stage of the picture wait (#226) uses the small type size and the ink colour on the white card, so it reads as the main line under the title, above the grey time note */
+.vwait .vst{font-size:var(--t-xs);font-weight:var(--w-semi);color:var(--c-ink)}
 /* ---------- confirmation ---------- */
 .tick{background:var(--c-gold);box-shadow:0 0 0 8px var(--c-gold-soft)}
 .tick svg{stroke:var(--c-on-gold)}
 .next li.done::before,.next li.on::before{background:var(--c-gold)}
 .next li.on::before{box-shadow:0 0 0 4px var(--c-gold-soft)}
 
+/* the sent screen: the first next step carries the class "done", which also matched the screen's own centring rule, so its text sat in the middle away from its dot; the sent spec's rows read from the right as they do on the spec screen */
+.next li.done{text-align:start}
+.done .rows{text-align:start}
 /* ---------- opening page: warm charcoal and Caesar gold ---------- */
-.hero.dark,.hero.dark.plain{background:radial-gradient(120% 80% at 50% 45%,#2A2520 0,#1C1A1B 55%,#141315 100%)}
+.hero.dark,.hero.dark.plain{background:radial-gradient(130% 70% at 50% 0%,#FFFFFF 0,var(--c-page) 55%,#EDE7DB 100%)}
 .hero.dark h1{font-weight:var(--w-black);letter-spacing:-.02em}
-.hero.dark h1 em,.hin .brand i{color:var(--c-gold-light)}
-.say li::before{border-color:rgba(224,195,156,.6);color:var(--c-gold-light)}
-.cta,.hero.dark .cta{background:var(--c-gold);color:var(--c-on-gold);min-height:58px;font-size:var(--t-lg);box-shadow:0 14px 36px -10px rgba(177,142,102,.7),0 0 0 6px rgba(255,255,255,.08)}
+.hero.dark h1 em,.hin .brand i{color:var(--c-gold-deep)}
+.say li::before{border-color:var(--c-gold);color:var(--c-gold-deep)}
+.cta,.hero.dark .cta{background:var(--c-gold);color:var(--c-on-gold);min-height:58px;font-size:var(--t-lg);box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
 .cta:active{background:var(--c-gold-press)}
 
 /* ---------- spec page pieces (spec/spec.js) ---------- */
@@ -247,7 +323,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 @media (prefers-reduced-motion:reduce){.skel,.btn[aria-busy="true"]::after{animation:none!important}}
 .cta{width:auto}
 .hin .fine{max-width:none;text-wrap:balance}
-.hin p{text-wrap:balance}
+.hin p{text-wrap:balance;opacity:1}
 
 /* ---------- step bar: how far along the customer is ---------- */
 .stepbar{display:flex;gap:4px;padding:0 22px var(--s-2)}
@@ -257,45 +333,46 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .phone.home .stepbar{display:none}
 
 /* ---------- style choices with a picture ---------- */
-.styc.pics{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+.styc.pics{display:grid;gap:var(--s-2);grid-template-columns:repeat(2,minmax(0,1fr))}
 .styc .chipb.stc,.full .styc .chipb.stc{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:8px 8px 10px;border-radius:var(--r-md);font-size:var(--t-sm)}
 .chipb.stc img{width:100%;height:clamp(64px,11vh,92px);object-fit:contain;border-radius:var(--r-sm);background:var(--c-page)}
 .chat{scrollbar-width:none}.chat::-webkit-scrollbar{display:none}
 .chipb.stc:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.stepbar i{transition:none}}
 
+/* style chips show a chair and a table */
+.chipb.stc .stp{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:clamp(64px,11vh,92px);padding:4px 6px 0;border-radius:var(--r-sm);background:var(--c-page);overflow:hidden}
+.styc .chipb.stc{min-width:0}
 /* ---------- Caesar logo at the top ----------
    The logo is Caesar's own (from caesarevents.com), with its grey
    background taken out so it sits on the light page. */
-.brand{display:flex;align-items:center;gap:var(--s-2)}
 .brand .logo{display:block;height:28px;width:auto}
 .brand i{font-size:var(--t-sm);font-weight:var(--w-bold);line-height:1.2;color:var(--c-gold-deep);padding-inline-start:var(--s-2);border-inline-start:1px solid var(--c-line-strong)}
 
 /* ---------- opening page: light, like caesarevents.com ---------- */
-.hero.dark,.hero.dark.plain{background:radial-gradient(130% 70% at 50% 0%,#FFFFFF 0,var(--c-page) 55%,#EDE7DB 100%)}
 .hero.dark .hin{color:var(--c-ink)}
 .hin .brand .logo{height:34px}
-.hin .brand i,.hero.dark h1 em{color:var(--c-gold-deep)}
 .say li{opacity:1}
-.say li::before{border-color:var(--c-gold);color:var(--c-gold-deep)}
-.hin p{opacity:1}
 .hero.dark .fine{color:var(--c-mute);opacity:1}
-.cta,.hero.dark .cta{box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
 
-/* Accessibility pass (Dec 11): every tap target at least 44px, per Apple and Android guidance */
+/* Returning customer (UX #262): the "welcome back" line for a returning customer is a small soft-gold pill above the headline,
+   so it reads as a warm hello, not as part of the title. A long name wraps inside the pill. Contrast of the gold text on its pill is about 5.5:1. */
+.hin .hi{width:fit-content;max-width:100%;margin:0 auto var(--s-3);padding:6px 14px;border-radius:var(--r-pill);background:var(--c-gold-soft);color:var(--c-gold-deep);font-size:var(--t-sm);font-weight:var(--w-semi);line-height:1.35;overflow-wrap:anywhere}
+
+/* =====================================================================
+   PART 2: later refinements on top of the components above
+   Grouped by subject, but ORDER MATTERS from here on: a block may override a
+   rule above it on purpose. Before moving a rule up, check that nothing
+   between its old and new place sets the same property on the same element.
+   ===================================================================== */
+
+/* Tap targets: every tap target at least 44px, per Apple and Android guidance */
 .chipb,.ba{min-height:var(--h-touch)}
 .pk{min-width:var(--h-touch);min-height:var(--h-touch)}
 
-/* Connection notices: a small dot says which kind it is (red: no connection, green: back online) */
-.toast[data-k=off]::before,.toast[data-k=on]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:8px;vertical-align:middle;background:#E8836B}
-.toast[data-k=on]::before{background:#5FC296}
 /* More than 100 guests: once a number is set, the link becomes a gold note so the customer sees it was saved */
 .gbig.on{width:fit-content;text-decoration:none;background:var(--c-gold-soft);color:var(--c-gold-deep);font-weight:var(--w-semi);border-radius:var(--r-pill);padding:0 var(--s-4)}
-/* Number boxes: no up/down arrows (they are tiny on a phone; the keyboard opens with digits) */
-input[type=number]{-moz-appearance:textfield;appearance:textfield}
-input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-
-/* Landscape on a phone (Dec 11): the app works sideways, so there is no "rotate your phone" wall.
+/* Landscape on a phone: the app works sideways, so there is no "rotate your phone" wall.
    The column stays phone-width in the middle, also on big phones that are wider than 860px sideways. */
 @media (orientation:landscape) and (max-height:500px) and (max-width:1000px){
   .rot{display:none!important}
@@ -313,28 +390,20 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   .shot.vz img{max-height:300px}
 }
 
-/* visual pass at 375 (11.12) */
+/* Small fixes from the first check on a 375px phone: helper photos, the gold "go" chip, the guests note, spec options */
 .cav img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .cav:has(img){background:#fff;box-shadow:inset 0 0 0 1px var(--c-line)}
 .chipb.go,.full .styc .chipb.go{background:var(--c-gold);color:var(--c-on-gold);box-shadow:none;font-weight:var(--w-bold)}
 .chipb.go:active{background:var(--c-gold-deep)}
-.gwhy{margin-bottom:var(--s-5)}
+.gwhy{margin-bottom:var(--s-5);text-align:center}
 .row .tot:has(.spec-opt){display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-1)}
 .row .spec-r{text-wrap:pretty}
-/* result screen: tableware the engine suggests, in the spec's words ("הוספנו", "לאישורכם") */
-.it .twb{display:flex;gap:var(--s-1);margin-top:4px}
-.it .twb .spec-badge{font-size:var(--t-xs);padding:1px 8px;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
-.it .twb .spec-opt{background:transparent;border:1px solid currentColor}
-
-/* round 3 (11.12): style chips show chair + table; privacy notice as a readable sheet */
-.chipb.stc .stp{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:clamp(64px,11vh,92px);padding:4px 6px 0;border-radius:var(--r-sm);background:var(--c-page);overflow:hidden}
-.styc.pics{grid-template-columns:repeat(2,minmax(0,1fr))}
-.styc .chipb.stc{min-width:0}
-/* design round 17: "תבחרו בשבילנו" under the style cards is a quiet chip centred under the 2x2 grid, not a fifth card */
+/* Style cards: "תבחרו בשבילנו" under the style cards is a quiet chip centred under the 2x2 grid, not a fifth card */
 .styc.pickfor{justify-content:center;margin-top:0}
 .chipb.stc .stp img{height:100%;width:0;min-width:0;object-fit:contain;background:none;border-radius:0}
 .chipb.stc .stp .sc{flex:2 1 0;height:92%}
 .chipb.stc .stp .st{flex:3 1 0}
+/* the privacy notice reads as a sheet of short sections */
 .prv h4{margin-bottom:var(--s-1)}
 .prv .prv-d{margin:0 0 var(--s-4);font-size:var(--t-sm);color:var(--c-gold-deep)}
 .prv-s{margin:0 0 var(--s-3);padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--c-page);box-shadow:inset 0 0 0 1px var(--c-line)}
@@ -347,17 +416,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .prv .prv-tip{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-mute)}
 .prv-go{position:sticky;bottom:-26px;margin-bottom:-26px;padding:var(--s-3) 0 26px;background:linear-gradient(to bottom,transparent,var(--c-paper) 30%)}
 .prv-go .btn{width:100%}
-/* chat: what happened to each part of the customer's own request, then one clear way on */
-.cb.wr{position:relative;padding-inline-start:40px;max-width:90%;line-height:1.45;text-wrap:pretty}
-.cb.wr b{font-weight:var(--w-bold);color:var(--c-ink)}
-.cb.wr::before{content:"";position:absolute;inset-inline-start:12px;top:11px;width:20px;height:20px;border-radius:50%;background:var(--c-gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.3l3 3 6-6.4' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
-.cb.wr.rep::before{background:var(--c-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M14 10H6m3.2-3.4L5.8 10l3.4 3.4' fill='none' stroke='%237E6039' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;box-shadow:inset 0 0 0 1.5px var(--c-gold)}
-.styc.cgo{display:block;margin:var(--s-3) 0 0;animation:cgoin .25s ease-out}
-.styc.cgo .btn{width:100%}
-@keyframes cgoin{from{opacity:0;transform:translateY(6px)}}
-@media (prefers-reduced-motion:reduce){.styc.cgo{animation:none}}
-
-/* design round 22: motion polish (Noam's quality push). Small, quick moves that show cause and effect; every one is switched off by the reduced-motion rule in index.html.
+/* Motion. Small, quick moves that show cause and effect; every one is switched off by the reduced-motion rule in index.html.
    chat: each new bubble grows in from its own side (the studio from the right, the customer from the left); bubbles are only ever added, never redrawn, so each animates once */
 #chat .cb{animation:cb-in .26s cubic-bezier(.2,.9,.3,1.15) backwards;transform-origin:100% 100%}
 #chat .cb.me{transform-origin:0 100%}
@@ -373,22 +432,18 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 button.itm:active{opacity:.85;transform:scale(.985)}
 div.itm:active{opacity:1;transform:none}
 /* the toast rises with a slight grow, like a native notice */
-.toast{transform:translateY(10px) scale(.96);transition:opacity .2s,transform .28s var(--ease)}
 .toast.on{transform:none}
 /* the "preparing your event" list: a finished step gets a white check that pops in, so progress reads at a glance and not only by colour */
 .prog li{transition:color .25s}
+/* kept apart from the waiting-states rule above: the sent screen's step rule sits between them */
 .prog li.done::before{background:var(--c-gold-press) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.3l3 3 6-6.4' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;animation:prog-done .34s cubic-bezier(.2,1.4,.4,1)}
 @keyframes prog-done{from{transform:scale(.4);opacity:.4}}
 
-/* Accessibility helpers (UX round 7) */
+/* Accessibility helpers */
 #sheetBody:focus{outline:none} /* the dialog itself takes focus only to be announced */
 .vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0} /* read by screen readers, not shown */
 #chctl{display:contents} /* the chat answers sit in the sheet as before */
-/* Contrast (Dec 11, WCAG AA): gold #B18E66 is 3:1 on white and under 3:1 on the page grey and cream,
-   so gold is for fills under dark text only. Gold words use --c-gold-deep (5.8:1 on white);
-   selected and focus marks use --c-gold-press (3.2:1 or more on every light background). */
-
-/* ---------- When things go wrong or wait (design round 9) ----------
+/* ---------- When things go wrong or wait ----------
    One notice for every such moment: an icon, what happened in a few words, one sentence on what to do,
    and the action. It stays until it's handled (a toast leaves while the problem stays).
    Information is gold, a problem is warm red (never alarm red), waiting is calm and light. */
@@ -414,9 +469,8 @@ div.itm:active{opacity:1;transform:none}
 .vwait b{font-size:var(--t-lg)}
 .vwait small{font-size:var(--t-xs);opacity:1;color:var(--c-mute);line-height:1.45}
 .vwait i{background:var(--c-gold-soft)!important}
-.vwait i::after{background:var(--c-gold)!important}
 
-/* ===== Tablet and computer (design round 10) =====
+/* ===== Tablet and computer =====
    768: the phone layout used to stretch edge to edge (a camera box 700px wide, a slider across the whole screen).
    Content now sits in one centred column of up to 600px; strips that bleed to the edge (sticky bars, rails, the hero)
    still reach it, so the phone layout under 640px is unchanged. */
@@ -424,7 +478,7 @@ div.itm:active{opacity:1;transform:none}
   :root{--pad:max(22px,calc((100vw - 600px) / 2))}
   .top,.stepbar,.scr{padding-inline:var(--pad)}
   .bar,.stick,.rail{margin-inline:calc(var(--pad) * -1);padding-inline:var(--pad)}
-  .rail{scroll-padding-inline:var(--pad)}   /* round 15: the picked card snaps to the column's edge, not the screen's */
+  .rail{scroll-padding-inline:var(--pad)}   /* the picked card snaps to the column's edge, not the screen's */
   .hero{margin-inline:calc(var(--pad) * -1)}
   .toast{inset-inline:var(--pad)}
   .sheet{justify-content:center}
@@ -439,7 +493,7 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone{border-radius:var(--r-xl,28px);box-shadow:0 0 0 1px var(--c-line),0 40px 80px -40px rgba(31,31,31,.35)}
 }
 
-/* ===== The event picture (design round 11) =====
+/* ===== The event picture =====
    The picture keeps its own shape: a width the browser can measure (the screen's column) instead of a percentage of a
    box that shrinks to the picture, which cut a landscape picture down to a portrait strip. The photo waits in the same
    frame, the new picture fades in once, and the two buttons under it stay on one line each. */
@@ -451,7 +505,7 @@ div.itm:active{opacity:1;transform:none}
 .vact .vb.alt:only-child{flex:0 1 auto;margin-inline:auto;padding-inline:22px}
 .vact .vb.alt{margin-block:0}   /* the link-row rule .alt adds a top margin; here it made the save button 12px taller than its pair */
 
-/* ===== The event picture: compare with the photo, 360 view (design round 12) =====
+/* ===== The event picture: compare with the photo, 360 view =====
    Viz asked for two states, not a drag slider: a big event lifts the camera and the engine picks the nearest
    standard frame, so the photo never lies exactly under the picture. The photo fades in over the picture,
    inside the picture's own frame, and is never shown bigger than the picture. */
@@ -459,9 +513,8 @@ div.itm:active{opacity:1;transform:none}
   background:var(--c-ink);opacity:0;transition:opacity .35s var(--ease);pointer-events:none;animation:none}
 .shot.vz.cmp .vph{opacity:1}
 .shot.vz .vtag{transition:opacity .2s}.shot.vz.cmp .vtag{opacity:0}
-.vcmp{position:absolute;inset:auto 0 12px;z-index:3100;width:max-content;margin-inline:auto;display:flex;padding:3px;border-radius:var(--r-pill);
-  background:rgba(20,19,21,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.vcmp button{position:relative;min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);background:none;color:#fff;font:inherit;font-size:var(--t-xs);font-weight:var(--w-semi);white-space:nowrap}
+.vcmp{position:absolute;inset:auto 0 12px;z-index:3100;width:max-content;margin-inline:auto;display:flex;padding:3px;background:rgba(20,19,21,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;border-radius:22px}
+.vcmp button{position:relative;min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);background:none;color:#fff;font:inherit;font-size:var(--t-xs);font-weight:var(--w-semi);flex:1 1 auto;overflow-wrap:normal;white-space:normal;line-height:1.15;padding-block:4px}
 .vcmp button::before{content:"";position:absolute;inset:-4px 0}   /* a 44px target */
 .vcmp button[aria-pressed="true"]{background:#fff;color:var(--c-ink)}
 .vpano{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:var(--h-touch);margin:8px 0 0;padding:6px 12px;border:0;background:none;color:var(--c-ink);font:inherit;text-align:start}
@@ -471,7 +524,7 @@ div.itm:active{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.shot.vz .vph{transition:none}}
 .vpano:disabled{opacity:.5}
 
-/* design round 13: hard phones (320 wide, system text at 200%, open keyboard)
+/* Hard phones (320 wide, system text at 200%, open keyboard)
    opening page: when the words don't fit, the page scrolls instead of hiding the start button.
    The logo sits in the flow; an empty block of the same height under the words keeps them centred. */
 .hero.dark.plain .hin{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain}
@@ -484,8 +537,6 @@ div.itm:active{opacity:1;transform:none}
 .alt,.vact{flex-wrap:wrap}
 .alt .lnk,.vact .vb{flex:1 1 max-content;white-space:normal;text-align:center}
 /* compare switch on the picture: never wider than the picture */
-.vcmp{max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;border-radius:22px}
-.vcmp button{flex:1 1 auto;overflow-wrap:normal;white-space:normal;line-height:1.15;padding-block:4px}
 /* item rows: the words column may shrink below its longest word; with large text the words move under the photo */
 .itm .tx{grid-template-columns:minmax(0,1fr)}
 .list .itm{flex-wrap:wrap}
@@ -499,14 +550,12 @@ div.itm:active{opacity:1;transform:none}
 /* chair and table cards: with large text a card grows to fit its words (one card per view) instead of breaking them */
 .rail .it{flex-basis:max(47%,8em)}
 /* spec rows: a long name breaks inside its column, and the badges column never pushes the row past the screen */
-.row{grid-template-columns:44px minmax(0,1fr) auto}
 .row .tot{max-width:36cqw;text-align:center}
 .row .tot .spec-badge{display:inline-block;white-space:normal;overflow-wrap:normal}
 /* swipe to send: when the words take two lines the bar grows instead of hiding the second line */
-.swipe{height:auto;min-height:58px}
+.swipe{height:auto;min-height:58px} /* kept apart from the bottom-bars rule: the loading-block rule sits between them */
 .swipe .lab{position:relative;min-height:58px;padding:6px 18px 6px 0;padding-right:62px;line-height:1.2;text-align:center}
-.knob{top:calc(50% - 25px)}
-/* design round 14: large text and zoom on a small phone */
+/* Large text and zoom on a small phone */
 /* the event picture: when the photo scrolls with the list (short screen for the text size) it can use the full width */
 @container (max-height:26em){.stick .shot,.stick.mini .shot{width:min(100%,30em)}}
 /* "לשליחה לנציג" stays on one line: the arrow goes first, then the count, before the words would wrap */
@@ -522,31 +571,21 @@ div.itm:active{opacity:1;transform:none}
  .hero.dark h1,.hin h1{font-size:min(38px,16cqi)}
 }
 /* the logo line on a narrow screen: "סטודיו" goes under the logo instead of pushing the page sideways */
-.brand{flex-wrap:wrap;row-gap:2px;min-width:0}
 .brand img{max-width:100%}
 @container (max-width:16em){.hero.dark .hin{padding-inline:16px}}
 /* the swipe label on a very narrow screen keeps clear of the rounded end */
 @container (max-width:16em){.swipe .lab{padding-left:14px;padding-right:58px;font-size:min(15px,8.5cqi)}}
-/* design round 17: spec rows on a very narrow screen (zoom): the picture, the name and the amount stack, so the name gets the full width; at 160px the name was one letter per line */
+/* Spec rows on a very narrow screen (zoom): the picture, the name and the amount stack, so the name gets the full width; at 160px the name was one letter per line */
 @container (max-width:16em){.rows{padding-inline:10px}.row{grid-template-columns:minmax(0,1fr);gap:6px}.row img,.row .gl{width:36px;height:36px;padding:2px}.row .tot{max-width:none;text-align:start}.row .tot:empty{display:none}.row .tot:has(.spec-opt){align-items:flex-start}}
 /* the guest slider may shrink instead of pushing its numbers off the screen */
 .slide input{min-width:0}
-/* design round 18 (CEO pass at 375): the privacy link on the opening screen sits on its own line instead of running on from the sentence, with a tap area of at least 24px */
-.hero .fine .lnk.inl{display:block;width:fit-content;margin:8px auto 0;min-height:24px;padding-inline:6px}
+/* The privacy link on the opening screen sits on its own line instead of running on from the sentence, with a tap area of at least 24px */
+.hero .fine .lnk.inl{width:fit-content;margin:8px auto 0;padding-inline:6px;display:flex;align-items:center;min-height:var(--h-touch);margin-top:0;padding-block:0}
 /* the two photo-screen buttons (gallery / sample place) share the row evenly; at large text they still wrap to a line each */
-.alt .lnk{flex-basis:9em}
-/* the sent screen: the first next step carries the class "done", which also matched the screen's own centring rule, so its text sat in the middle away from its dot; the sent spec's rows read from the right as they do on the spec screen */
-.next li.done{text-align:start}
-.done .rows{text-align:start}
-/* design round 20 (accessibility): the privacy link on the opening screen has a full 44px tap height; a link inside a sentence (sign-up note, privacy note) gets a taller tap area through vertical padding, which an inline box adds without moving the lines */
-.lnk.inl{padding-block:12px}
-.hero .fine .lnk.inl{display:flex;align-items:center;min-height:var(--h-touch);margin-top:0;padding-block:0}
-/* design round 21: product pictures in the add-on list and the spec rows sit on a white tile with a thin line, so a back-office photo shot on white (bins, fans, heaters) no longer shows as a white box inside a grey tile; the cut-out photos look the same on white */
+.alt .lnk{flex-basis:9em} /* kept apart: it refines the button-pairs rule above */
+/* Product pictures in the add-on list and the spec rows sit on a white tile with a thin line, so a back-office photo shot on white (bins, fans, heaters) no longer shows as a white box inside a grey tile; the cut-out photos look the same on white */
 .list .itm img,.list .itm .gl,.row img,.row .gl{background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line)}
-/* the "typing" dots in the chat are a small bubble the size of the three dots, not a bar across the whole chat */
-.cb.dots{width:fit-content}
-
-/* ---- type scale (UI design, round 25): every text size on the 7 tokens above.
+/* ---- type scale: every text size on the 7 tokens above.
    Before this block the screens used 27 sizes (11 to 30px, many half a pixel apart).
    Left as they are on purpose: badges at 11px (.pill .bdg .beta), form fields at 16px (below 16px iPhone zooms in),
    icon glyphs on round buttons (.pk .px .count button .mini .g button), and the big display numbers and hero titles. */
@@ -561,22 +600,16 @@ div.itm:active{opacity:1;transform:none}
 .tile b,.mini b,.rot,.calc b{font-size:var(--t-xl)}
 .sheet h4,.bar .sum b{font-size:var(--t-2xl)}
 .totals .big{font-size:var(--t-3xl)}
-/* design round 28: the line that names each stage of the picture wait (#226) uses the small type size and the ink colour on the white card, so it reads as the main line under the title, above the grey time note */
-.vwait .vst{font-size:var(--t-xs);font-weight:var(--w-semi);color:var(--c-ink)}
-/* error toast (UI design, round 26): toast(text,'warn') for something that went wrong, so it doesn't look like plain info.
-   Deep brick red with white text (10.6:1) and a round "!" mark; no effect until a caller passes 'warn' (UX). */
-.toast[data-k=warn]{background:#6B2A20;box-shadow:0 10px 28px -10px rgba(107,42,32,.55)}
-.toast[data-k=warn]::before{content:"!";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-inline-end:8px;vertical-align:-3px;background:#fff;color:#6B2A20;font-size:var(--t-xs);font-weight:var(--w-black);line-height:1}
-/* design round 30: the last small text left off the type scale: the "who" link in the spec caption (#222), the zoom pill on the picture and the note under the full-screen picture, all on the small size like the panorama note */
+/* Type scale, the last small text left off the type scale: the "who" link in the spec caption (#222), the zoom pill on the picture and the note under the full-screen picture, all on the small size like the panorama note */
 .cap.who .lnk,.vzm,#vzv .pn{font-size:var(--t-xs)}
-/* design round 32: one button system.
+/* One button system.
    Primary (gold): .btn, .vb.go, .vzb.go, .arb.  Dark: .btn.dark, .vb.  Secondary (white with a line): .vb.alt, .alt .lnk, .b3d.  Text: .lnk, .chipb.ghost.
    Every kind presses the same way (a little smaller, a shade darker) and is disabled the same way (faded, flat, no press).
    Fixes: a gold "go" button went black when pressed (it took the dark button's press colour); the AR button had square-ish corners. */
 .vb.go:active,.vzb.go:active,.arb:active{background:var(--c-gold-press);transform:scale(.98)}
 .arb{border-radius:var(--r-pill)}
 .btn:disabled,.vb:disabled,.b3d:disabled,.arb:disabled,.chipb:disabled,.alt .lnk:disabled{opacity:.4;box-shadow:none;transform:none;cursor:default;pointer-events:none}
-/* design round 33: loading states the same on every button kind.
+/* Loading states the same on every button kind.
    The spinner (aria-busy) now also works on the AR button and the white "3D" button, takes the button's own text colour
    (it was white on the white secondary button, so it could not be seen), and a busy button is never faded even if it is also disabled.
    With reduced motion the ring stays still. Other loading states already match: the arranging screen's gold step circles,
@@ -587,29 +620,14 @@ div.itm:active{opacity:1;transform:none}
 .vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
 [aria-busy="true"]:disabled{opacity:1}
 @media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
-/* sign-up fields that hold Latin text (UI design, round 27): an email or phone typed into a right-to-left field jumps
-   around as it is typed ("noam." shows as ".noam"). They read left to right, kept aligned with the Hebrew labels. */
-#em,#ph,#code{direction:ltr;text-align:right}
-#em::placeholder,#ph::placeholder,#code::placeholder{direction:ltr}
-/* design round 34 (spacing pass at 360 and 430): in the side-scrolling product cards, the count ("32 יחידות") sits on the card's bottom line,
+/* Side-scrolling product cards: the count ("32 יחידות") sits on the card's bottom line,
    so cards next to each other line up even when one name wraps to two lines and the other doesn't. */
-.rail .it,.duo .it{display:flex;flex-direction:column}
+.rail .it,.duo .it{background:var(--c-paper);border-radius:var(--r-lg);border:2px solid transparent;box-shadow:var(--sh-card);padding:var(--s-2) var(--s-2) var(--s-3);display:flex;flex-direction:column}
 .rail .itm,.duo .itm{flex:1 1 auto}
 .rail .tx,.duo .tx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
 .rail .tx .pr,.duo .tx .pr{margin-top:auto;padding-top:4px}
 
-/* ── Spacing pass at 360 and 430 (round 36) ─────────────────────────────
-   Guests: the explainer line was the only right-aligned text on a centred
-   screen, and the slider left a 70px hole above "more than 100 guests".
-   Sign-up: the inline "what we keep" link is a button, so its 12px touch
-   padding made its line 24px taller than the line above it. The negative
-   margin keeps the 44px tap area but lets the lines sit evenly. */
-.gwhy{text-align:center}
-.slide:has(+.gbig){margin-bottom:var(--s-2)}
-.gshot{margin-top:var(--s-2)}
-.demonote .lnk.inl{margin-block:-12px}
-
-/* ── Viz list line on the type scale (round 37, after #229) ─────────────
+/* The line listing what is in the picture (after #229).
    "מה בתמונה: N פריטים" under the picture: scale size and weight, the arrow
    in gold so the line reads as a way forward, and the same press feedback
    as the other text links. */
@@ -619,16 +637,12 @@ div.itm:active{opacity:1;transform:none}
 .vlist:active{color:var(--c-ink)}
 .vlist:active svg{transform:translateX(-3px)}
 @media(prefers-reduced-motion:reduce){.vlist svg{transition:none}.vlist:active svg{transform:none}}
-/* design round 31 (hooks from UX #246): a list card that a + / ✓ tap just changed gets one soft gold ring that grows and fades, so the eye finds what changed;
-   nothing moves with reduced motion. The picture fade-in is left out for now: render() rebuilds every <img>, so it would blink on each tap (spec review 13.12). */
+/* Just-changed card (UX #246): a list card that a + / ✓ tap just changed gets one soft gold ring that grows and fades, so the eye finds what changed;
+   nothing moves with reduced motion. The first-load fade-in of list pictures is under product cards above. */
 .it.just{animation:itjust .9s ease-out}
 @keyframes itjust{0%{box-shadow:0 0 0 0 rgba(177,142,102,.55),var(--sh-card)}100%{box-shadow:0 0 0 12px rgba(177,142,102,0),var(--sh-card)}}
 @media(prefers-reduced-motion:reduce){.it.just{animation:none;box-shadow:0 0 0 2px var(--c-gold),var(--sh-card)}}
-/* design round 35 (UX #262): the "welcome back" line for a returning customer is a small soft-gold pill above the headline,
-   so it reads as a warm hello, not as part of the title. A long name wraps inside the pill. Contrast of the gold text on its pill is about 5.5:1. */
-.hin .hi{width:fit-content;max-width:100%;margin:0 auto var(--s-3);padding:6px 14px;border-radius:var(--r-pill);background:var(--c-gold-soft);color:var(--c-gold-deep);font-size:var(--t-sm);font-weight:var(--w-semi);line-height:1.35;overflow-wrap:anywhere}
-
-/* ── Sample venue thumbnail (round 38, for UX #272) ──────────────────────
+/* Sample venue thumbnail (UX #272).
    UX put a small picture of the sample venue inside the "מקום לדוגמה"
    button on the photo screen. Shown as a 32px round photo beside the
    words, so the button reads as "try it with this place" at a glance
@@ -636,16 +650,7 @@ div.itm:active{opacity:1;transform:none}
 .alt .lnk:has(.sample-thumb){display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding-inline:var(--s-2) var(--s-4)}
 .sample-thumb{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c-paper),0 0 0 3px var(--c-gold-light)}
 
-/* ── List pictures fade in on first load (round 39, needs UX #283) ───────
-   UX #283 marks a list picture .ld when it loads or fails, and marks one
-   that loaded before right after each redraw, before paint. So only a
-   picture seen for the first time fades in; a tap never makes the list
-   blink. If a load is ever missed, the picture still shows after 3s. */
-.itm img,.row img{transition:opacity .25s ease-out}
-.itm img:not(.ld),.row img:not(.ld){opacity:0;animation:ldsafe 0s 3s forwards}
-@keyframes ldsafe{to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.itm img,.row img{transition:none}}
-/* design round 40 (quality pass at 375, 768 and 1280):
+/* Later fixes found at 375, 768 and 1280:
    - the waiting list: a finished step carries the class "done", which also matched the sent screen's own rule (centred, 28px on top),
      so the gap under a finished step was twice the gap under the others; the steps keep one even gap and start at the right
    - the sent screen: the line about the rep under the next steps reads from the right like the steps above it, not centred
