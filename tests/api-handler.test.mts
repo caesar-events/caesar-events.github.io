@@ -188,6 +188,19 @@ await t('the engine list is the server\'s own run, not the phone\'s lines', asyn
   assert.ok(!JSON.stringify(lines).includes('מחיר 0'), 'no wording from the phone');
   assert.ok(lines.find((l: Row) => l.id === 'tb-oak').q > 1, 'the table count is computed');
 });
+await t('the event date decides the season the rep and the CRM read, not the chat\'s word', async () => {
+  const tk = await signUp('a@b.co'); sent = [];
+  const y = new Date().getUTCFullYear() + 1, ev = { kind: 'mitzvah', season: 'summer', time: 'evening', setting: 'outdoor', layout: 'rows', style: 'יווני' };
+  const input = { guests: 40, event: ev, table: 'tb-oak', chair: 'ch-louis', cloth: 'style', tableware: 'ask', off: [], want: [], mine: [] };
+  const r = await call({ action: 'order', ticket: tk, order: legacyOrder({ engine: 1, engine_input: input, event: ev, event_date: `${y}-12-20` }) });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const ids = db.tables.orders[0].lines.map((l: Row) => l.id);
+  assert.ok(ids.includes('heater') && !ids.includes('fan'), 'a December event outside gets heaters, not fans: ' + ids);
+  const rep = JSON.stringify(mailsTo('rep@caesar.test')[0].body);
+  assert.ok(rep.includes('חורף, בערב') && !rep.includes('קיץ, בערב'), 'the rep reads the season of the date');
+  assert.ok(rep.includes('לפי תאריך האירוע'), 'and the engine\'s note that the chat said otherwise');
+  assert.ok(!rep.includes('ערב קיץ'), 'no summer words in the style line');
+});
 await t('bad guests, area, address or date are refused and nothing is sent', async () => {
   const tk = await signUp('a@b.co'); sent = [];
   for (const [bad, err] of [[{ guests: 5 }, 'guests'], [{ guests: 500 }, 'guests'], [{ area: 'mars' }, 'area'], [{ address: 'x' }, 'address'], [{ event_date: '2020-01-01' }, 'date'], [{ lines: [{ id: 'nope' }] }, 'lines']] as const)

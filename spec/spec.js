@@ -107,12 +107,18 @@
     const q = (lines || []).filter((l) => l.group === 'tableware').map((l) => Number(l.q != null ? l.q : l.qty)).filter((n) => n > 0);
     return q.length ? Math.min(...q) : 0;
   }
+  // The grouped line has the name the event screen gives the tableware add-on (index.html P.dish), so the customer sees one
+  // item, not two: a meal set, the light-refreshments set (plate, fork, cups, napkin) or cups and napkins only.
+  function setName(tw) {
+    const has = (id) => tw.some((l) => l.id === id);
+    return !has('plate') ? 'כוסות ומפיות לסועד' : has('knife') || has('cutlery-set') || !has('fork') ? 'סט כלים לסועד' : 'סט כיבוד קל לסועד';
+  }
   function forCustomerLines(lines) {
     const tw = (lines || []).filter((l) => l.group === 'tableware');
     if (tw.length < 2) return lines || [];
     // one number for the whole set: diners and the spare (every set has at least one piece per diner, like the napkin),
     // the same number the event screen shows for the tableware add-on
-    const one = { id: 'tableware', name: 'כלי אוכל לאורחים', q: tw.length, sets: setsOf(tw), unit: '', group: 'tableware',
+    const one = { id: 'tableware', name: setName(tw), q: tw.length, sets: setsOf(tw), unit: '', group: 'tableware',
       origin: tw.every((l) => l.origin === 'auto') ? 'auto' : 'picked', optional: tw.some((l) => l.optional),
       img: (tw.find((l) => l.img) || {}).img || '', color: '', rule: '',
       reason: tw.map((l) => `${shortName(l.name)} ${l.q}`).join(', '), items: tw };
@@ -299,7 +305,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
     return '';
   }
 
-  const api = { ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

@@ -31,6 +31,11 @@ t('code mail is Hebrew and carries the code', () => {
   assert.ok(m.subject.includes('012345') && m.html.includes('012345') && m.text.includes('012345'));
   assert.ok(m.html.includes('dir="rtl"'));
 });
+t('code mail: the code opens the subject (a phone notification cuts the end) and the mail says what to do with it', () => {
+  const m = codeEmail('012345');
+  assert.ok(m.subject.startsWith('012345 '));
+  assert.ok(m.html.includes('הקלידו אותו באפליקציה') && m.text.includes('הקלידו אותו באפליקציה'));
+});
 
 // A store that behaves like the database: reads and the conditional update each take a moment, and the update
 // changes the row only while tries still equals the number read and is under MAX_TRIES.

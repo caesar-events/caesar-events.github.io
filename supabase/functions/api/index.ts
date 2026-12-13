@@ -355,7 +355,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
   let lines: Record<string, unknown>[] = [];
   let removed: { id: string; name: string; reason: string }[] = [], assumptions: string[] = [];
-  let checked = true;
+  let checked = true, dateSeason = "";
   if (o.engine === 1) {
     // The quantity engine's list (contract.md v1). The server runs the engine itself on the input the phone sends
     // (lines.ts), so every name, quantity, reason and "added automatically" the rep reads is the system's own, never
@@ -363,7 +363,7 @@ async function order(b: Record<string, unknown>, source: string) {
     // No prices ride on these lines: a rep reads the spec and writes the quote.
     const c = checkLines(ENGINE, cleanInput(o.engine_input, guests, date), asked);
     if ("error" in c) return json({ error: c.error }, 400);
-    lines = c.lines; removed = c.removed; assumptions = c.assumptions; checked = c.checked;
+    lines = c.lines; removed = c.removed; assumptions = c.assumptions; checked = c.checked; dateSeason = c.season || "";
   } else {
     const { data: products, error } = await db.from("products").select("id,kind,name").eq("active", true);
     if (error || !products) return json({ error: "server" }, 500);
@@ -389,7 +389,8 @@ async function order(b: Record<string, unknown>, source: string) {
   const eventType = kindName(ev.kind_name), holiday = holidayName(ev.holiday_name);
   // what the chat learned, for the rep: only the app's known codes pass
   const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : undefined);
-  const details = { season: pick(ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]) };
+  // the event date decides the season, as in the engine (13.12); the chat's word only when no date reached the engine
+  const details = { season: pick(dateSeason || ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]) };
   const pay = o.pay_method === "visa" ? "visa" : "apple";
   const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
   // no prices: the money columns stay at zero until a rep writes a quote
