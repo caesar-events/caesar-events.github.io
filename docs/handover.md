@@ -3,7 +3,7 @@
 **עברית למטה · English below**
 
 Written by the code team on 11.12.2026 and brought up to date on 13.12.2026 (integration 09b8ae2), for a developer who picks this up without having been part of the work.
-Secret names only, never values. The team contract (the data the engine, chat, spec and visualization pass to each other) is in `docs/contract.md`; the CRM payload is in `docs/crm.md`; the history of the folder moves is in `docs/structure.md`.
+Secret names only, never values. The team contract (the data the engine, chat, spec and visualization pass to each other) is in `docs/contract.md`; the CRM payload is in `docs/crm.md`; the history of the folder moves is in `docs/structure.md`; the look (colours, type, spacing, components, motion) is in `docs/style-guide.md`.
 
 ---
 
