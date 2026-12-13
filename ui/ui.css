@@ -619,3 +619,8 @@ div.itm:active{opacity:1;transform:none}
 .vlist:active{color:var(--c-ink)}
 .vlist:active svg{transform:translateX(-3px)}
 @media(prefers-reduced-motion:reduce){.vlist svg{transition:none}.vlist:active svg{transform:none}}
+/* design round 31 (hooks from UX #246): a list card that a + / ✓ tap just changed gets one soft gold ring that grows and fades, so the eye finds what changed;
+   nothing moves with reduced motion. The picture fade-in is left out for now: render() rebuilds every <img>, so it would blink on each tap (spec review 13.12). */
+.it.just{animation:itjust .9s ease-out}
+@keyframes itjust{0%{box-shadow:0 0 0 0 rgba(177,142,102,.55),var(--sh-card)}100%{box-shadow:0 0 0 12px rgba(177,142,102,0),var(--sh-card)}}
+@media(prefers-reduced-motion:reduce){.it.just{animation:none;box-shadow:0 0 0 2px var(--c-gold),var(--sh-card)}}
