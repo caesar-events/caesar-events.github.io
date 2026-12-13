@@ -66,3 +66,14 @@ console.log(`flow length: ${n} tests passed`);
   require('assert').ok(/r\.status===409\?'הקוד הקודם שהקלדתם עוד בבדיקה\./.test(src), '409 on the code check is explained');
   console.log('ok code check 409 wording');
 }
+{ // glossary (docs/ux-glossary.md): one name per thing in customer copy
+  const fs2 = require('fs'), p2 = require('path'), a2 = require('assert');
+  const src = fs2.readFileSync(p2.join(__dirname, '..', 'index.html'), 'utf8');
+  const admin = fs2.readFileSync(p2.join(__dirname, '..', 'admin.html'), 'utf8');
+  a2.ok(!src.includes('צילום'), 'the customer photo is "תמונה", never "צילום"');
+  a2.ok(!src.includes('החלל'), 'the venue is "המקום", never "החלל"');
+  a2.ok(!src.includes('ההזמנה לא תישלח'), 'what is sent is the spec, not the order');
+  a2.ok(admin.includes("confirmed:'נשלחה הצעת מחיר'") && !admin.includes("'נשלחה הצעה'") && !admin.includes("'מחכים להצעה'"), 'rep statuses say "הצעת מחיר"');
+  a2.ok(admin.includes('המלצה, לאשר עם הלקוח') && !admin.includes('>הצעה, לאשר'), 'an optional line is a recommendation, not a quote');
+  console.log('ok glossary');
+}
