@@ -1,10 +1,10 @@
 # Sends the test copies requests that must be refused before anything costs money (tools/abuse-probe.mjs).
-# No model call, no mail, no database row. Runs when the probe changes, or by hand.
+# No model call, no mail, no database row. Then tools/rls-probe.mjs: what the public key can do in the database. Runs when the probe changes, or by hand.
 name: abuse-probe
 on:
   workflow_dispatch:
   pull_request:
-    paths: [tools/abuse-probe.mjs, .github/workflows/abuse-probe.yml]
+    paths: [tools/abuse-probe.mjs, tools/rls-probe.mjs, .github/workflows/abuse-probe.yml]
 permissions:
   contents: read
 jobs:
@@ -16,3 +16,5 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/abuse-probe.mjs
+      - run: node tools/rls-probe.mjs
+        if: always()

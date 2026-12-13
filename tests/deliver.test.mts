@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -228,6 +228,40 @@ await t('rep email: the customer\'s request appears once, in its own block; the 
   assert.equal(m.html.split('שולחן אבירים ארוך').length-1,1);
   assert.ok(m.html.includes('לחזור לדנה:') && !m.html.includes('בקשה מיוחדת'));
   assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:'));
+});
+
+await t('rep summary: questions from the chat go on top for the rep to answer, the request alone stays in the customer block', ()=>{
+  // the note as chat/chat.js joins it: the request, each question asked in the chat, a guest count under the minimum
+  const note='שולחן אבירים במרכז. שאלה מהשיחה: כמה עולה המשלוח? שאלה מהשיחה: אפשר להביא ביום שישי? מספר האורחים שנכתב בשיחה: 8';
+  assert.deepEqual(noteParts(note),{wish:'שולחן אבירים במרכז',asks:['כמה עולה המשלוח?','אפשר להביא ביום שישי?'],few:8});
+  assert.deepEqual(noteParts('שאלה מהשיחה: יש גם אוהלים?'),{wish:'',asks:['יש גם אוהלים?'],few:0});
+  assert.deepEqual(noteParts('רק בקשה רגילה.'),{wish:'רק בקשה רגילה.',asks:[],few:0});
+  assert.deepEqual(noteParts(''),{wish:'',asks:[],few:0});
+  const s={...spec,guests:10,style:'בוהו',layout:'long',note,details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
+  const sum=repSummary(s);
+  assert.equal(sum.how,'קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים · שולחן אחד ארוך');
+  assert.deepEqual(sum.asks,['"כמה עולה המשלוח?"','"אפשר להביא ביום שישי?"','בשיחה נכתב שיגיעו 8 אורחים. המפרט בנוי ל-10.']);
+  assert.equal(repSummary({...s,layout:'bar'}).how.endsWith('שולחנות בר גבוהים'),true);
+  // the note is free text: a typed count is a system line only when it is below what the spec is built for (chat.js sets it that way)
+  assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 500'}).asks,[]);
+  assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 10'}).asks,[]);
+  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top), said=m.indexOf(CUSTOMER_WORDS);
+  // everything in the top box: how it runs, the style, then what to answer; each question shows once
+  for(const x of ['שולחן אחד ארוך','סגנון: בוהו',ASKS_WORDS,'כמה עולה המשלוח?','בשיחה נכתב שיגיעו 8 אורחים']) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
+  assert.equal(m.split('כמה עולה המשלוח?').length-1,1);
+  assert.ok(!m.includes('שאלה מהשיחה') && !m.includes('מספר האורחים שנכתב בשיחה'));
+  assert.ok(said>box && m.indexOf('שולחן אבירים במרכז')>said);
+  // the plain-text copy says the same, in the same order
+  const tx=repText(s,'');
+  assert.ok(tx.indexOf(ASKS_WORDS)>0 && tx.indexOf(ASKS_WORDS)<tx.indexOf(CUSTOMER_WORDS) && tx.includes('- "אפשר להביא ביום שישי?"') && !tx.includes('שאלה מהשיחה'));
+  // only questions: no customer block at all; no questions: no answer line
+  const q=repEmail({...spec,note:'שאלה מהשיחה: יש גם אוהלים?'},'').html;
+  assert.ok(q.includes('יש גם אוהלים?') && !q.includes(CUSTOMER_WORDS));
+  assert.ok(!repEmail({...spec,note:'שולחן אבירים'},'').html.includes(ASKS_WORDS));
+  // a question is the customer's own text: escaped like the rest
+  assert.ok(repEmail({...spec,note:'שאלה מהשיחה: <b>מחיר</b>?'},'').html.includes('&lt;b&gt;מחיר&lt;/b&gt;?'));
+  // the customer's mail and the CRM file keep the note as it was sent
+  assert.equal(crmPayload(s).event.note,note);
 });
 
 // a PNG header of the given size, padded: what the app's seating diagram looks like to the server

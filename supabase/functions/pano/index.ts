@@ -10,7 +10,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
-import { health, isHealth } from "./health.ts";
+import { fnError, health, isHealth } from "./health.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
       const outMime = img.mimeType || img.mime_type || "image/png";
       const ms = Date.now() - t;
       const after = (async () => {
-        try { await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)), { contentType: outMime, upsert: true }); } catch (e) { console.error("pano store failed", String(e)); }
+        try { await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)), { contentType: outMime, upsert: true }); } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", String(e)); }
         await settle(ms, true);
       })();
       // deno-lint-ignore no-explicit-any
@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
       if (rt?.waitUntil) rt.waitUntil(after); else await after;
       console.log("pano ok", ar || "default", ms, "ms");
       return json({ image: img.data, mime: outMime, shape: ar || "default" });
-    } catch (e) { console.error("pano failed", String(e)); }
+    } catch (e) { console.error("pano failed", String(e)); await fnError(req, db, "pano", e); }
   }
   await settle(Date.now() - t, false);
   return json({ error: "provider failed" }, 502);

@@ -30,17 +30,21 @@ const STATES = {
   'מפרט: נשלח עכשיו (שולחים…)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>sendState(1),50)`,
   'מפרט: לא נשלח (בלי חיבור)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('אין חיבור לאינטרנט. כל מה שבחרתם שמור, נסו שוב כשיש רשת.'),50)`,
   'מפרט: לא נשלח (שרת)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('כל מה שבחרתם שמור. נסו שוב בעוד רגע.'),50)`,
+  'נשלח: מסך הסיום': `S.made=true;S.phone='050-1234567';S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות'};go('done')`,
+  'נשלח: שאלות נפוצות': `S.made=true;S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות'};go('done');setTimeout(()=>{if(typeof openFaq==='function')openFaq()},300)`,
   'שיחה: מקליד': `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},300)`,
 };
 const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk'), wsel = document.getElementById('w'), out = document.getElementById('e');
 for (const k of Object.keys(STATES)) s.add(new Option(k, k));
 // The state is put into the app's own page (not reached from here across frames), so it works however the host serves the frame.
 let html = null;
+// ?at=<commit> shows another branch's app (another team's PR) with these states, from the same test-link host.
+const AT = (new URLSearchParams(location.search).get('at') || '').replace(/[^0-9a-f]/gi, '').slice(0, 40);
 async function show() {
   if (desk.checked && wsel.value === '375') wsel.value = '1280';
   document.body.style.setProperty('--w', wsel.value + 'px');
-  if (!html) { out.textContent = 'טוען…'; html = await (await fetch('../../index.html')).text(); out.textContent = ''; }
-  const base = new URL('../../', location.href).href;
+  if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
+  const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
   const run = `<script>${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
   f.srcdoc = html.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
 }

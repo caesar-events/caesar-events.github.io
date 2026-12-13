@@ -87,5 +87,7 @@ console.log(`flow length: ${n} tests passed`);
   a2.ok(!src.includes('ההזמנה לא תישלח'), 'what is sent is the spec, not the order');
   a2.ok(admin.includes("confirmed:'נשלחה הצעת מחיר'") && !admin.includes("'נשלחה הצעה'") && !admin.includes("'מחכים להצעה'"), 'rep statuses say "הצעת מחיר"');
   a2.ok(admin.includes('המלצה, לאשר עם הלקוח') && !admin.includes('>הצעה, לאשר'), 'an optional line is a recommendation, not a quote');
+  a2.ok(!src.includes('מספר הזמנה'), 'the sent spec has a request number, not an order number');
+  a2.ok(src.includes('>לנסות במקום לדוגמה<'), 'the sample venue reads as a way to try, not as an example picture');
   console.log('ok glossary');
 }
