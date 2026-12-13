@@ -39,10 +39,10 @@ jobs:
           node-version: 22
       - run: node tools/catalog-health.mjs | tee -a "$GITHUB_STEP_SUMMARY"
   e2e:
-    # The customer flow in a headless phone browser (tools/e2e/flow.mjs). Demo mode, every outside request blocked:
+    # The customer flow on 360, 390 and 414 px phones, the resume flow and the rep page, in headless Chromium (tools/e2e/flow.mjs). Every outside request is blocked or answered by fake replies in the script:
     # it never reaches the server functions, so it costs nothing and needs no secrets.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -82,11 +82,29 @@
     if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
     // small events seat everyone (CEO kits), unless the customer said that most stand or that it's a mix
-    if (guests <= (R.small_full_seating_max || 0) && pct < 100 && layout !== 'bar' && !['standing', 'mixed'].includes(ev.seating)) {
+    const basePct = pct;
+    const smallAll = n => n <= (R.small_full_seating_max || 0) && layout !== 'bar' && !['standing', 'mixed'].includes(ev.seating);
+    // seated at a size n by the rules alone: the share, everyone at a small event, and everyone when fewer than alt_min would stand
+    const rawSeated = n => {
+      if (layout === 'bar') return 0;
+      const s = smallAll(n) ? n : up(n * basePct / 100);
+      return n - s > 0 && n - s < (R.alt_min || 0) ? n : s;
+    };
+    if (smallAll(guests) && pct < 100) {
       pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ"ל.`);
     }
-    let seated = layout === 'bar' ? 0 : up(guests * pct / 100);
-    if (layout !== 'bar' && guests - seated > 0 && guests - seated < (R.alt_min || 0)) seated = guests;
+    // (13.12, coordinator's call after the sanity sweep) one more guest never takes chairs away: at least as many sit as at any
+    // smaller size. Without it 31 guests seated 22 where 30 seated 30, and a bar mitzvah of 100 seated 95 where 99 seated 99.
+    // The few who then stand (under alt_min) get bar tables, not a lounge corner (section 3).
+    let seated = rawSeated(guests);
+    if (R.seat_never_drops && layout !== 'bar' && basePct < 100) {
+      let most = 0;
+      for (let n = 1; n < guests; n++) most = Math.max(most, rawSeated(n));
+      if (most > seated) {
+        seated = Math.min(guests, most);
+        assumptions.push(`ליד שולחנות יושבים ${seated} אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.`);
+      }
+    }
     const alt = guests - seated;
     if (ev.seating === 'mixed' && layout !== 'bar') assumptions.push(alt > 0
       ? `הנחנו שכ-${seated} מתוך ${guests} האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.`
@@ -105,7 +123,10 @@
       chairs = up(seated * spare);
       add(table, tables, `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`, 'per_table.' + table);
       add(chair, chairs, `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד ${R.spare_pct}% רזרבה`, 'spare_pct');
-      if (layout === 'long') lines.find(l => l.id === table) && (lines.find(l => l.id === table).reason += ', מחוברים לשולחן ארוך אחד');
+      // round tables can't be joined end to end (rules.round_tables): with a long-table request they stay in regular rows, and the note says so
+      const round = (R.round_tables || []).includes(table), tl = lines.find(l => l.id === table);
+      if (layout === 'long' && tl && !round) tl.reason += ', מחוברים לשולחן ארוך אחד';
+      if (layout === 'long' && tl && round) assumptions.push('שולחנות עגולים לא מתחברים לשולחן ארוך, אז הם מסודרים בשורות רגילות.');
     }
 
     // 3. the guests who are not at a dining table: lounge corners and high bar tables
@@ -116,7 +137,9 @@
       const extra = up(guests / bt.stools_per) - n * bt.stools_included;
       if (extra > 0) add(bt.stool, extra, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
     } else if (alt > 0) {
-      const corners = up(alt / lc.per);
+      // fewer than alt_min standing (only after seat_never_drops): bar tables only. With next_at, a new corner only when at
+      // least next_at are left over past the last full corner (25 away: 1 corner, 30: 2), so one guest doesn't add a sofa
+      const corners = alt < (R.alt_min || 0) ? 0 : lc.next_at ? Math.max(1, Math.floor(alt / lc.per) + (alt % lc.per >= lc.next_at ? 1 : 0)) : up(alt / lc.per);
       const sw = lc.swap || {}, isCorner = id => id in lc.items || Object.values(sw).some(a => a.includes(id));
       const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(isCorner);
       const items = {};   // a wanted model of the same piece replaces the corner's default (e.g. sofa instead of sofam)
@@ -220,8 +243,19 @@
 
     const order = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
     lines.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    // over max_guests: one line that the rep sizes the large items on the list with the customer (rules.large_note, UX copy)
+    let large_note = '';
+    const ln = R.large_note;
+    // big: the number the customer typed over the guest counter's top (index.html S.big; guests itself stays at the top, 100)
+    const big = Math.round(+input.big || 0), overAsked = over_max || (!!R.max_guests && big > R.max_guests);
+    if (overAsked && ln && ln.text) {
+      const on = id => lines.some(l => l.qty > 0 && (l.id === id || l.id.startsWith(id + '-')));
+      const names = (ln.items || []).filter(it => (it.ids || []).some(on)).map(it => it.name);
+      const join = names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' ו' + names[names.length - 1];
+      if (names.length) large_note = ln.text.replace('{max}', String(R.max_guests)).replace('{items}', join);
+    }
     return {
-      v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
+      v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct, large_note,
       event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
       per_table: per, tables, chairs, diners: up(guests * spare), tableware_set: tablewareSet,
       lines, removed, assumptions: assumptions.concat((R.pending || []).filter(p => !(over_max && p.includes(R.max_guests + ' אורחים')))) // over the limit, the line above already says it
