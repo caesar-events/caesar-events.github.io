@@ -1,4 +1,4 @@
-// 124 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
+// 140 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
 // what the chat says it understood, the event profile, and the quantity engine's list. The expected results are in
 // tools/chat-regression.json. After a deliberate change: node tests/chat-regression.js --update, then read the diff.
 // The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
@@ -10,7 +10,8 @@ function run(search,stub){
  const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});
  const els={sheet:el(),sheetBody:el(),chat:el(),cti:el()};
  const P={'ch-byron':{n:'ביירון'},'ch-napblk':{n:'נפוליאון שחור'},'tb-x':{n:'איקס',q:'rect'},'ch-nap':{n:'נפוליאון'},'tb-oak':{n:'אלון',q:'rect'},'tb-knight':{n:'אבירים',q:'rect'},'tb-round':{n:'עגול',q:'round'},'tb-oval':{n:'אובלי',q:'rect'},'tb-louis-160':{n:'לואי 160',q:'rect'},'tb-louis-120':{n:'לואי 120',q:'rect'}};
- const ctx={console,setTimeout:(f)=>setTimeout(f,1),Promise,JSON,Math,Object,Array,String,Number,RegExp,Date,AbortSignal:{timeout:()=>undefined},
+const FIX=Date.parse('2026-12-13T10:00:00Z'),T0=Date.now();class FixedDate extends Date{constructor(...a){if(a.length)super(...a);else super(FixedDate.now())}static now(){return FIX+Date.now()-T0}} // a fixed clock (13.12.2026), so the dates in these customers never age out of the two-year window
+ const ctx={console,setTimeout:(f)=>setTimeout(f,1),Promise,JSON,Math,Object,Array,String,Number,RegExp,Date:FixedDate,AbortSignal:{timeout:()=>undefined},
   location:{search},matchMedia:()=>({matches:true}),$:id=>els[id],esc:s=>String(s),src:k=>k,toast:t=>calls.push({toast:t}),track:(n,p)=>calls.push({track:n,p}),stash(){},keep(){},analyze(){},
   closeSheet(){els.sheet.classList.remove('open');els.sheetBody.classList.remove('full')},nBar:()=>5,jpegOf:async()=>'x',
   LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap','ch-napblk'],TABLES:['tb-oak','tb-knight','tb-round','tb-x','tb-oval','tb-louis-160','tb-louis-120'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee'],
@@ -70,9 +71,9 @@ const C=[
  ['ai changes mind','ai',40,'','אירוח משפחתי',{when:'קיץ, ביום',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי',ai:'בעצם בפנים, לא בחוץ',wish:'בעצם יגיעו מאה ועשרים איש'}],
  ['script company served indoors','script',90,'','אירוע חברה',{when:'חורף, בערב',place:'בפנים',food:'הגשה לשולחנות',seating:'כולם סביב שולחנות',style:'עסקי נקי'}],
  ['company cocktail roof','ai',60,'','ערב חברה, קבלת פנים בערב על הגג',{when:'קיץ, בערב',food:'רק כיבוד קל',style:'מודרני'}],
- ['company with a date','ai',80,'','אירוע חברה ב-15 במאי 2030 בערב בחוץ עם מזנון',{style:'עסקי נקי'}],
- ['december date, says summer','ai',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',place:'בחוץ, בחצר או בגינה'}], // decision 13.12: checked once, the date stands: heaters, no fans
- ['december date, then says the date was wrong','script',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר',place:'בחוץ, בחצר או בגינה'}], // "עוד לא יודעים" at the date: summer, no date, date_off for the engine,
+ ['company with a date','ai',80,'','אירוע חברה ב-15 במאי 2027 בערב בחוץ עם מזנון',{style:'עסקי נקי'}],
+ ['december date, says summer','ai',60,'','בר מצווה ב-20 בדצמבר 2027',{when:'בקיץ, בערב',place:'בחוץ, בחצר או בגינה'}], // decision 13.12: checked once, the date stands: heaters, no fans
+ ['december date, then says the date was wrong','script',60,'','בר מצווה ב-20 בדצמבר 2027',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר',place:'בחוץ, בחצר או בגינה'}], // "עוד לא יודעים" at the date: summer, no date, date_off for the engine,
  // round 64: the kinds, seasons and places the set had least of
  ['bachelorette, rare words','ai',25,'','מסיבת רווקה לחברה הכי טובה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל'}],
  ['bridal shower in English','script',20,'','bridal shower on the roof, summer evening, just drinks and snacks',{}],
@@ -82,7 +83,7 @@ const C=[
  ['toast, winter morning','script',30,'','הרמת כוס',{when:'חורף, ביום',place:'בפנים',food:'אין אוכל'}],
  ['purim party outdoors','ai',45,'','מסיבת פורים בחצר',{food:'מזנון',style:'בוהו שיק'}],
  ['rosh hashana dinner','script',24,'','ארוחת ראש השנה עם כל המשפחה',{place:'גם וגם',food:'הגשה לשולחנות'}],
- ['winter morning brit, date','ai',35,'','ברית ב-14 בינואר 2031 בבוקר',{place:'בפנים',food:'מזנון'}],
+ ['winter morning brit, date','ai',35,'','ברית ב-14 בינואר 2028 בבוקר',{place:'בפנים',food:'מזנון'}],
  ['october wedding garden','ai',90,'','חתונה קטנה באוקטובר בגינה',{when:'בערב',food:'הגשה לשולחנות',style:'כפרי'}],
  ['company free request','ai',70,'','אירוע חברה',{when:'אביב או סתיו, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'עסקי נקי',wish:'שולחן ארוך לכולם, בר משקאות, ותאורה צבעונית'}],
  ['script company cocktail said','script',50,'','אירוע חברה, קוקטייל בערב',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',style:'מודרני'}],
@@ -93,7 +94,7 @@ const C=[
  ['script hanukkah','script',30,'','חנוכה',{when:'בערב',place:'בפנים',food:'הגשה לשולחנות',seating:'כולם סביב שולחנות',style:'קלאסי'}],
  ['script holiday tap pesach','script',24,'','חג',{holiday:'פסח',when:'אביב או סתיו, בערב',place:'בפנים',food:'הגשה לשולחנות',seating:'כולם סביב שולחנות',style:'קלאסי'}],
  ['script reception bat mitzvah','script',70,'','בת מצווה, קבלת פנים בערב',{when:'קיץ, בערב',place:'גם וגם',food:'מזנון',style:'בוהו שיק'}],
- ['brit with a date and request','ai',40,'','ברית ב-3/1/2030 בבוקר בבית',{food:'מזנון',style:'קלאסי',wish:'שולחן אבירים לסנדק, ומאווררים'}],
+ ['brit with a date and request','ai',40,'','ברית ב-3/1/2028 בבוקר בבית',{food:'מזנון',style:'קלאסי',wish:'שולחן אבירים לסנדק, ומאווררים'}],
  ['retirement on the roof','ai',35,'','מסיבת פרישה לאבא שלי בצהריים על הגג',{when:'קיץ, ביום',food:'מזנון',style:'כפרי'}],
  // 30 more (Dec 11, engine): the cases from UX rounds 7 and 8, and every CEO questionnaire rule no customer above reached (see the coverage note in the engine's report)
  ['wedding outdoor evening, style umbrella','ai',90,'','חתונה קטנה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'הגשה לשולחנות',style:'כפרי'},{extras:['umb']}],
@@ -160,8 +161,26 @@ const C=[
  ['messy idk english','script',30,'','birthday',{side:'idk',when:'idk',place:'idk',food:'idk',seating:'idk',style:'whatever',wish:'no',unsure:1}],
  ['messy kind dont know','script',30,'','לא יודע',{when:'קיץ בערב',place:'בחוץ',food:'מזנון',seating:'כולם יושבים',style:'כפרי'}],
  ['messy short answers','script',30,'','ברית',{when:'קיץ',place:'חוץ',food:'בופה',seating:'יושבים',style:'כפרי',wish:'כן'}],
+
+ // dates (decision 13.12: the date decides the season): each way of writing one gets a sane date, a season, or one calm question
+ ['date 20.12','script',30,'','יום הולדת',{when:'20.12 בערב',place:'בפנים'}],
+ ['date ה-20 לדצמבר','script',30,'','יום הולדת',{when:'ה-20 לדצמבר, בערב',place:'בפנים'}],
+ ['date in words','script',30,'','יום הולדת',{when:'עשרים בדצמבר בערב',place:'בפנים'}],
+ ['date month first','script',30,'','יום הולדת',{when:'דצמבר 20 בערב',place:'בפנים'}],
+ ['date in english','script',30,'','birthday party',{when:'20th of december, evening',place:'בפנים'}],
+ ['date iso','script',30,'','יום הולדת',{when:'2027-06-10 בערב',place:'בחוץ, בחצר או בגינה'}],
+ ['date then a time word','script',30,'','יום הולדת',{when:'15.8 בערב',place:'בחוץ, בחצר או בגינה'}],
+ ['date next week','script',30,'','יום הולדת',{when:'שבוע הבא בערב',place:'בפנים'}],
+ ['date in a month','script',30,'','יום הולדת',{when:'בעוד חודש, בצהריים',place:'בפנים'}],
+ ['date at hanukkah','script',30,'','יום הולדת',{when:'בחנוכה, בערב',place:'בפנים'}],
+ ['date after the holidays','script',30,'','יום הולדת',{when:['אחרי החגים','באפריל, בערב'],place:'בחוץ, בחצר או בגינה'}],
+ ['date hebrew calendar','script',30,'','יום הולדת',{when:'כ"ה בכסלו בערב',place:'בפנים'}],
+ ['date tu beav wedding','script',60,'','חתונה קטנה',{when:'בט"ו באב בערב',place:'בחוץ, בחצר או בגינה'}],
+ ['date in the past','script',30,'','יום הולדת',{when:['15.3.2025 בערב','15.3.2027 בערב'],place:'בפנים'}],
+ ['date past twice','script',30,'','יום הולדת',{when:'ב-15 במרץ 2024 בערב',place:'בפנים'}],
+ ['date more than two years ahead','script',30,'','יום הולדת',{when:['20.12.2030','חורף, בערב'],place:'בפנים'}],
 ];
-assert.equal(C.length,124);
+assert.equal(C.length,140);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){
@@ -169,8 +188,9 @@ assert.equal(C.length,124);
   h.ctx.S.guests=guests;h.ctx.S.photo=photo?'blob:p':null;h.ctx.openChat();await idle(h);await wait(20);
   const next=()=>h.ctx.CH.qs[h.ctx.CH.a.length];
   await h.ctx.answer(first);await idle(h);
+  const seen={};const pickA=(t,d)=>{const v=ans[t];if(!Array.isArray(v))return v||d;seen[t]=(seen[t]||0)+1;return v[Math.min(seen[t],v.length)-1]}; // a list answers the same question in turn (the second item answers it when it is asked again)
   for(let i=0;i<14&&next();i++){const q=next(),t=q[2];
-   const a=t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):t==='ai'?(ans.ai||'שולחנות רגילים'):(ans[t]||q[1][0]);
+   const a=t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):t==='ai'?(ans.ai||'שולחנות רגילים'):pickA(t,q[1][0]);
    await h.ctx.answer(a);await idle(h)}
   assert.ok(!next()&&h.ctx.S.event,name+': the chat did not finish');
   const CH=h.ctx.CH,auto=plain(CH.auto),S=h.ctx.S,ev=plain(S.event);
@@ -181,7 +201,8 @@ assert.equal(C.length,124);
    event:Object.fromEntries(Object.entries(ev).filter(([k,v])=>k!=='answers'&&v!==''&&v!==null&&v!==undefined&&!(Array.isArray(v)&&!v.length))),
    style:S.style||'',pick:[S.pick.chair,S.pick.table].join('+'),
    server:last?last.by:'',
-   ...(S.date?{date:S.date}:{}),...(S.big?{big:S.big}:{}),...(CH.done?{replies:plain(CH.done)}:{}),
+   ...(S.date?{date:S.date}:{}),...(/^date /.test(name)?{chat:Object.values(plain(CH.reply||{})).filter(Boolean)}:{}), // the date customers keep what the chat said back
+   ...(S.big?{big:S.big}:{}),...(CH.done?{replies:plain(CH.done)}:{}),
    engine:{type:o.event_type,unknown:o.assumptions.filter(a=>/לא ידוע/.test(a)).length,lines:o.lines.filter(l=>l.qty>0).map(l=>l.id+':'+l.qty).sort(),assume:o.assumptions}};
   if(!ans.unsure)assert.equal(got[name].engine.unknown,0,name+': the engine guessed: '+o.assumptions.join(' | '));
  }
