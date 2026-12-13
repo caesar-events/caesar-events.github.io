@@ -111,6 +111,35 @@ export const kindText = (s: Pick<Spec, "eventType" | "holiday">) => {
 };
 const nameText = (l: Line) => l.name + (l.color && COLOR_NAMES[l.color] ? " · " + COLOR_NAMES[l.color] : "");
 
+// The app joins three things into the order's note (chat/chat.js): the customer's own request, each question they asked
+// during the chat ("שאלה מהשיחה: ..."), and a guest count they typed below the app's minimum. The rep mail shows the
+// questions on top, where the rep sees what to answer, and the request alone in the customer's block below.
+const ASKED = "שאלה מהשיחה:", FEW = "מספר האורחים שנכתב בשיחה:";
+export function noteParts(note: string) {
+  const parts = String(note || "").split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:)/);
+  const wish: string[] = [], asks: string[] = [];
+  let few = 0;
+  parts.forEach((p, i) => {
+    const t = (i < parts.length - 1 ? p.trim().replace(/\.$/, "") : p).trim(); // the app put ". " between parts
+    if (t.startsWith(ASKED)) { const q = t.slice(ASKED.length).trim(); if (q && !asks.includes(q)) asks.push(q); }
+    else if (t.startsWith(FEW)) { const n = parseInt(t.slice(FEW.length).trim(), 10); if (n > 0) few = n; }
+    else if (t) wish.push(t);
+  });
+  return { wish: wish.join(" "), asks, few };
+}
+// How the tables stand, when the customer chose something other than the usual rows.
+const LAYOUT_NAMES: Record<string, string> = { long: "שולחן אחד ארוך", bar: "שולחנות בר גבוהים" };
+// The short summary at the top of the rep mail: what the event is, how it runs, the style, and what the customer asked
+// in the chat that needs the rep's answer. Built only from what the order already holds; no model is asked.
+export function repSummary(s: Spec) {
+  const n = noteParts(s.note);
+  const how = [detailsText(s.details), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
+  const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
+  if (n.few) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
+  return { how, style: s.style || "", asks, wish: n.wish };
+}
+export const ASKS_WORDS = "לענות ללקוח על מה ששאל בשיחה:";
+
 // Above anything the customer typed, so a rep never reads it as the system's words.
 export const CUSTOMER_WORDS = "מה שהלקוח כתב, במילים שלו (לא נבדק על ידי המערכת):";
 
@@ -264,15 +293,15 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const waA = wa ? ` · <a href="${esc(wa)}">וואטסאפ</a>` : "";
   const auto = s.lines.filter((l) => l.origin === "auto").length;
   const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area, s.repeat ? "לקוח חוזר" : ""].filter(Boolean).join(" · ");
-  const dt = detailsText(s.details);
+  const sum = repSummary(s);
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
   const html = wrap(`${mailHeader("קיסר אירועים · מפרט מהאפליקציה", true)}
 ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${dt ? "<br>" + esc(dt) : ""}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}</p>
 ${tel ? `<table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:-8px 0 18px"><tr>${button("tel:" + tel, "להתקשר", true)}${wa ? button(wa, "וואטסאפ", false) : ""}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>` : ""}
 ${appNoteLines(s).length ? `<div style="margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${APP_WORDS}</div>${appNoteLines(s).map((t) => `<div>${esc(t)}</div>`).join("")}</div>` : ""}
-${s.note ? `<div style="margin:0 0 18px;padding:10px 14px;border-right:4px solid #B18E66;background:#fff;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(s.note)}</div></div>` : ""}
+${sum.wish ? `<div style="margin:0 0 18px;padding:10px 14px;border-right:4px solid #B18E66;background:#fff;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(sum.wish)}</div></div>` : ""}
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 <h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
 <p style="margin:0 0 18px">${s.customer.name ? "שם: " + esc(s.customer.name) + "<br>" : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}<br>${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}<span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
@@ -331,15 +360,16 @@ const pictureText = (picture: string, cid: string, link: string) => !picture ? "
 
 export function repText(s: Spec, picture: string, now = Date.now()) {
   const days = daysUntil(s.date, now), until = untilText(days), wa = waLink(s.customer.phone), auto = s.lines.filter((l) => l.origin === "auto").length;
-  const notes = appNoteLines(s), dt = detailsText(s.details), who = s.customer.name ? oneLine(s.customer.name) : "";
+  const notes = appNoteLines(s), sum = repSummary(s), who = s.customer.name ? oneLine(s.customer.name) : "";
   return lines(
     s.test && "בדיקה בלבד: המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.\n",
     `קיסר אירועים · מפרט חדש ${s.no} מחכה להצעת מחיר`, GAP,
     `לחזור ל${who || "לקוח"}: ${s.customer.phone}`, wa && `וואטסאפ: ${wa}`,
     [kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area, until].filter(Boolean).join(" · "),
-    s.repeat && repeatText(s.repeat), dt, GAP,
+    s.repeat && repeatText(s.repeat), sum.how, sum.style && "סגנון: " + oneLine(sum.style),
+    sum.asks.length > 0 && ASKS_WORDS, ...sum.asks.map((q) => "- " + oneLine(q)), GAP,
     notes.length > 0 && APP_WORDS, ...notes.map((t) => "- " + t), notes.length > 0 && GAP,
-    s.note && CUSTOMER_WORDS, s.note && quoted(s.note), s.note && GAP,
+    sum.wish && CUSTOMER_WORDS, sum.wish && quoted(sum.wish), sum.wish && GAP,
     s.overMax && `אירוע של ${s.guests} אורחים, מעל 100. הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.\n`,
     "הלקוח", who && "שם: " + who, `מייל: ${oneLine(s.customer.email)}`, `טלפון: ${s.customer.phone}`,
     s.downloads?.count ? `הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.` : "",

@@ -11,7 +11,7 @@ const picture = "../../../../share.jpg"; // in a real mail the picture travels i
 const spec: any = {
   orderId: "00000000-0000-0000-0000-000000000000", no: "K-104208", guests: 60, date: "2027-01-21",
   address: "רחוב הדוגמה 1, עיר לדוגמה", area: "sharon", areaName: "השרון", style: "בוהו", layout: "", eventType: "יום הולדת",
-  note: "נשמח לפינת ישיבה נמוכה ליד הבר.\nאפשר להגיע להקים מהצהריים.", viz: "x",
+  note: "נשמח לפינת ישיבה נמוכה ליד הבר.\nאפשר להגיע להקים מהצהריים. שאלה מהשיחה: אפשר לקבל את הציוד כבר ביום חמישי?", viz: "x",
   customer: { email: "customer@example.com", phone: "050-0000000", verified: true, name: "דנה" },
   details: { season: "חורף", time: "בערב", setting: "בחוץ", food: "מזנון", seating: "חלק יושבים וחלק עומדים" },
   lines: [
