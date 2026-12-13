@@ -27,10 +27,8 @@ const RULES = [
 // merged (the test says when a line here no longer matches anything).
 const KNOWN = [
   ['chat/chat.js', 'מתאים לכם ריהוט', 'chat: the opening line'],
-  ['supabase/functions/api/deliver.ts', 'בדקה את הריהוט', 'spec: the sample-venue rep line'],
   ['supabase/functions/api/deliver.ts', 'לפי הצילום', 'spec: the rep summary'],
   ['supabase/functions/api/deliver.ts', 'הצעה, לאשר', 'spec #366'],
-  ['supabase/functions/api/deliver.ts', 'כלים ותאורה', 'spec #366'],
   ['spec/spec.js', 'כלים ותאורה', 'spec: the spec page picture note'],
 ];
 const isKnown = (f, rule, text) => KNOWN.find(([kf, words]) => kf === f && text.includes(words) && rule.bad.test(words));
