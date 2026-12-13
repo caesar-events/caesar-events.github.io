@@ -71,6 +71,25 @@ await t('a question with fewer than two buttons gets the standard ones, and fore
   assert.equal(r.body.ask, 'כמה שולחנות מתאימים לכם?');
   assert.deepEqual(r.body.options, ['שולחנות רגילים', 'שולחן ארוך אחד', 'שילוב ישיבה ועמידה']);
 });
+await t('every model call logs the tokens Google counted, and nothing of the text', async () => {
+  const c = await customer();
+  usage = { promptTokenCount: 2810, candidatesTokenCount: 41, cachedContentTokenCount: 1024, totalTokenCount: 2851 };
+  answers = [{ ask: 'איך תרצו להושיב את כולם?', options: ['שולחנות רגילים', 'שולחן ארוך'] }];
+  await chat(c.ticket, [...APP, { q: 'משהו נוסף?', a: 'סוד של הלקוח', by: 'app' }]);
+  const row = db.tables.events.find((e) => e.name === 'chat_turn')!;
+  assert.deepEqual([row.props.tin, row.props.tout, row.props.tcache], [2810, 41, 1024]);
+  assert.ok(!JSON.stringify(row).includes('סוד'), 'the customer\'s words are not logged');
+  usage = { promptTokenCount: 'x' };
+  answers = [{ ask: 'שאלה אחרת לגמרי על המקום שלכם?', options: ['כן', 'לא'] }];
+  await chat(c.ticket);
+  const r2 = db.tables.events.filter((e) => e.name === 'chat_turn')[1];
+  assert.deepEqual([r2.props.tin, r2.props.tout, r2.props.tcache], [0, 0, 0], 'a missing or odd count is 0, never text');
+  usage = { promptTokenCount: 1200, candidatesTokenCount: 90 };
+  answers = [done()];
+  await call({ ticket: c.ticket, guests: 40, answers: [{ q: 'א?', a: 'ב' }] });
+  const r3 = db.tables.events.find((e) => e.name === 'advise' && e.props.tin)!;
+  assert.deepEqual([r3.props.tin, r3.props.tout], [1200, 90], 'the one-shot picker logs them too');
+});
 await t('a finished choice is checked against the catalog, keeps the event profile, and is written down', async () => {
   const c = await customer();
   answers = [done({ extras: ['bar', 'bar', 'nope', 'old'], cloth_color: 'gold', layout: 'sideways', profile: { kind: 'brit', time: 'day', food: 'pizza' } })];
@@ -136,26 +155,6 @@ await t('the one-shot picker needs answers, skips a model that picks nothing rea
   const d = await customer();
   answers = [503, 503, 503];
   assert.equal((await call({ ticket: d.ticket, guests: 40, answers: [{ q: 'א?', a: 'ב' }] })).status, 502);
-});
-
-await t('every model call logs the tokens Google counted, and nothing of the text', async () => {
-  const c = await customer();
-  usage = { promptTokenCount: 2810, candidatesTokenCount: 41, cachedContentTokenCount: 1024, totalTokenCount: 2851 };
-  answers = [{ ask: 'איך תרצו להושיב את כולם?', options: ['שולחנות רגילים', 'שולחן ארוך'] }];
-  await chat(c.ticket, [...APP, { q: 'משהו נוסף?', a: 'סוד של הלקוח', by: 'app' }]);
-  const row = db.tables.events.find((e) => e.name === 'chat_turn')!;
-  assert.deepEqual([row.props.tin, row.props.tout, row.props.tcache], [2810, 41, 1024]);
-  assert.ok(!JSON.stringify(row).includes('סוד'), 'the customer\'s words are not logged');
-  usage = { promptTokenCount: 'x' };
-  answers = [{ ask: 'שאלה אחרת לגמרי על המקום שלכם?', options: ['כן', 'לא'] }];
-  await chat(c.ticket);
-  const r2 = db.tables.events.filter((e) => e.name === 'chat_turn')[1];
-  assert.deepEqual([r2.props.tin, r2.props.tout, r2.props.tcache], [0, 0, 0], 'a missing or odd count is 0, never text');
-  usage = { promptTokenCount: 1200, candidatesTokenCount: 90 };
-  answers = [done()];
-  await call({ ticket: c.ticket, guests: 40, answers: [{ q: 'א?', a: 'ב' }] });
-  const r3 = db.tables.events.find((e) => e.name === 'advise' && e.props.tin)!;
-  assert.deepEqual([r3.props.tin, r3.props.tout], [1200, 90], 'the one-shot picker logs them too');
 });
 
 console.log(`${n} tests passed`);
