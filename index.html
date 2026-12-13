@@ -997,7 +997,7 @@ document.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.c
 document.addEventListener('pointermove',e=>{if(!sw)return;sw.d=Math.min(sw.max,Math.max(0,sw.sx-e.clientX));sw.k.style.transform=`translateX(${-sw.d}px)`;sw.k.parentElement.style.setProperty('--p',(sw.d/sw.max).toFixed(3))});
 const endSw=()=>{if(!sw)return;const v=sw;sw=null;v.k.style.transition='';
   swLast=v.d;if(v.d>v.max*.85)placeOrder();// a short tap is handled by sendTap, so it is not answered twice
-  const k=$('knob');if(k){k.style.transform='';k.parentElement.style.setProperty('--p',0)}};
+  const k=$('knob');if(k&&!S.busy){k.style.transform='';k.parentElement.style.setProperty('--p',0)}}; // while the spec is on its way the knob stays at the end (sendState)
 document.addEventListener('pointerup',endSw);document.addEventListener('pointercancel',endSw);
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 function resetMoves(){S.mv={};keep();toast('חזרנו לסידור המקורי')}
@@ -1534,6 +1534,11 @@ function specCount(){try{const sp=specNow();if(!sp.engine)return{all:0,extra:[]}
   const ls=window.CaesarSpec&&CaesarSpec.forCustomerLines?CaesarSpec.forCustomerLines(sp.lines):sp.lines; // the same lines the spec screen shows (tableware as one line)
   const extra=ls.filter(l=>!onScreen(l)&&!l.optional).map(l=>l.name||(P[l.id]&&P[l.id].n)||l.id);return{all:ls.length,extra}}catch(e){return{all:0,extra:[]}}}
 function downloadSpec(spec){if(!window.CaesarSpec)return;const how=CaesarSpec.download(spec||specNow(S.order));track('spec_download',{how,screen:S.scr})}
+// While the spec is on its way (the picture it waits for, the seating diagram, the network: several seconds on a live phone), the send bar says so,
+// the knob stays at the end of the track and screen readers hear it is busy; a failure puts the bar back as it was.
+function sendState(on){const k=$('knob'),bar=k&&k.parentElement,l=bar&&bar.querySelector('.lab');if(!k)return;
+  if(on){k.style.transform=`translateX(${-Math.max(0,bar.getBoundingClientRect().width-k.offsetWidth-8)}px)`;bar.style.setProperty('--p',1);k.setAttribute('aria-busy','true');k.setAttribute('aria-label','שולחים לנציג');if(l)l.textContent='שולחים לנציג…'}
+  else{k.style.transform='';bar.style.setProperty('--p',0);k.removeAttribute('aria-busy');k.setAttribute('aria-label','לשלוח לנציג');if(l)l.textContent='החליקו כדי לשלוח לנציג'}}
 async function placeOrder(){
   if(S.scr!=='checkout'||S.busy)return; // an order can only be placed once, from the order screen
   const addr=S.addr.trim(),fail=(m,id)=>{const e=$('cerr');e.textContent=m;$(id).insertAdjacentElement('afterend',e);$(id).focus();$(id).scrollIntoView({block:'center'})};
@@ -1541,17 +1546,17 @@ async function placeOrder(){
   if(!S.date)return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');
   if(S.date<today())return fail('התאריך כבר עבר. בחרו תאריך מהיום והלאה.','date');
   if(LIVE&&VZ.busy){ // the picture is still being made: wait for it up to 25 seconds so it goes with the spec, never longer
-    S.busy=true;toast('מצרפים את ההדמיה למפרט, עוד רגע…');const t0=Date.now();
+    S.busy=true;sendState(1);toast('מצרפים את ההדמיה למפרט, עוד רגע…');const t0=Date.now();
     while(VZ.busy&&Date.now()-t0<25000)await new Promise(r=>setTimeout(r,500));
     S.busy=false;if(S.scr!=='checkout')return;
   }
   const c=pictured(),p=S.pick,[y,m,d]=S.date.split('-'),nx=new Date(+y,+m-1,+d+1);
   S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]==1?'שולחן אחד':c[p.table]+' שולחנות'}, ${c[p.chair]==1?'כיסא אחד':c[p.chair]+' כיסאות'}${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות סידור':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
-    S.busy=true;const png=await Promise.race([planPng(),new Promise(r=>setTimeout(r,3000))]).catch(()=>undefined)||undefined; // the seating diagram goes to the rep as a picture; without it the spec still goes
+    S.busy=true;sendState(1);const png=await Promise.race([planPng(),new Promise(r=>setTimeout(r,3000))]).catch(()=>undefined)||undefined; // the seating diagram goes to the rep as a picture; without it the spec still goes
     let r=null;try{r=await CaesarOrder.send((b,sg)=>call('order',b,sg),{guests:S.guests,name:S.name||undefined,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:(S.note||'').trim()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,plan_png:png,...(sp=>({engine:sp.engine?1:undefined,engine_input:sp.engine?engineIn():undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:l.color||(S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined),reason:l.reason,origin:l.origin}))}))(specNow())},{onRetry:()=>toast('החיבור איטי. מנסים שוב, ההזמנה לא תישלח פעמיים.','warn')})}catch(e){}S.busy=false;
     if(r&&r.status===401){S.order=null;TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){};S.back='checkout';toast('רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join');return} // a sign-up from before email codes
-    if(!r||!r.ok||!(r.d.no||r.d.order_id)){S.order=null;return fail(!r||!r.status?'אין חיבור לאינטרנט, אז המפרט עוד לא נשלח. כל מה שבחרתם שמור, נסו שוב כשיש רשת.':r.status===429?'נשלחו היום הרבה מפרטים מהמכשיר הזה. נסו שוב מחר.':'המפרט לא נשלח הפעם. כל מה שבחרתם שמור, נסו שוב בעוד רגע.','addr')}
+    if(!r||!r.ok||!(r.d.no||r.d.order_id)){S.order=null;sendState(0);return fail(!r||!r.status?'אין חיבור לאינטרנט, אז המפרט עוד לא נשלח. כל מה שבחרתם שמור, נסו שוב כשיש רשת.':r.status===429?'נשלחו היום הרבה מפרטים מהמכשיר הזה. נסו שוב מחר.':'המפרט לא נשלח הפעם. כל מה שבחרתם שמור, נסו שוב בעוד רגע.','addr')}
     S.order.no=r.d.no||r.d.order_id;S.order.total=r.d.total||S.order.total;S.order.saved=true;S.order.mailed=!!r.d.mailed;S.order.delivered=!!r.d.delivered}
   if(window.CaesarSpec)S.order.spec=specNow(S.order);
   go('done');

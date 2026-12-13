@@ -68,6 +68,25 @@ t('an empty date field recalls the season from the chat and asks for the day', (
   const co = cut('checkout:()=>', '\ndone:()=>');
   assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+esc(dateHint())+'</small>':''}"), 'shown only while the date is empty');
 });
+// ---- UX round 47: the send bar says the spec is on its way ----
+t('while the spec is on its way the send bar says so and the knob stays at the end; a failure puts it back', () => {
+  const src = cut('function sendState(on){', '\nasync function placeOrder(){');
+  const attrs = {}, props = {}, lab = { textContent: 'החליקו כדי לשלוח לנציג' };
+  const bar = { style: { setProperty(k, v) { props[k] = v; } }, getBoundingClientRect: () => ({ width: 340 }), querySelector: q => (q === '.lab' ? lab : null) };
+  const knob = { offsetWidth: 56, style: {}, parentElement: bar, setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; } };
+  const sendState = new Function('$', src + '\nreturn sendState;')(k => (k === 'knob' ? knob : null));
+  sendState(1);
+  assert.equal(lab.textContent, 'שולחים לנציג…'); assert.equal(attrs['aria-busy'], 'true'); assert.equal(attrs['aria-label'], 'שולחים לנציג');
+  assert.equal(knob.style.transform, 'translateX(-276px)', 'the knob sits at the end of the track'); assert.equal(props['--p'], 1);
+  sendState(0);
+  assert.equal(lab.textContent, 'החליקו כדי לשלוח לנציג'); assert.equal(attrs['aria-busy'], undefined); assert.equal(attrs['aria-label'], 'לשלוח לנציג');
+  assert.equal(knob.style.transform, ''); assert.equal(props['--p'], 0);
+  assert.doesNotThrow(() => new Function('$', src + '\nreturn sendState;')(() => null)(1), 'no send bar on screen: nothing to do');
+  const po = cut('async function placeOrder(){', '\nrender();checkTicket();');
+  assert.equal((po.match(/S\.busy=true;sendState\(1\);/g) || []).length, 2, 'both waits (the picture, the send) show it');
+  assert.ok(po.includes('S.order=null;sendState(0);return fail('), 'a failed send puts the bar back');
+  assert.ok(html.includes("const k=$('knob');if(k&&!S.busy){k.style.transform=''"), 'letting go of the knob does not pull it back while sending');
+});
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
   assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
