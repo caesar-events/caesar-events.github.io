@@ -45,7 +45,7 @@ t('sign-up says where the customer goes next: the questions, the list, or sendin
   const say = back => new Function('S', 'return ' + m[1])({ back });
   assert.ok(say('chat').includes('ואז ממשיכים לשאלות על האירוע.'), 'from the questions button');
   assert.ok(say('analyze').includes('ואז רואים את רשימת הציוד.'), 'from the general list');
-  assert.ok(!/ואז/.test(say('photo')) && say('photo').includes('התמונה ומספר האורחים נשמרים.'), 'any other way in');
+  assert.ok(!/ואז/.test(say('photo')) && say('photo').includes('התמונה ומספר האורחים מחכים לכם.'), 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });
 // ---- UX round 44: missing tablecloths say they can be added ----
@@ -253,14 +253,14 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
     assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
     assert.ok(both.includes('onclick="openPrivacy()">פרטיות</button>'), 'the privacy link is on the resume screen too');
-    assert.ok(html.includes('גם פרטי האירוע והתשובות שכתבתם בשיחה, בלי הצילום ובלי הכתובת, נשמרים בדפדפן 7 ימים'));
+    assert.ok(html.includes("'פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת.") && html.includes("'הצילום לא נשמר בטלפון.'"), 'the notice says what the phone keeps and for how long');
   });
   t('the kept event is forgotten when it is sent, on "start over", and on "not you?", and offered only on the home screen', () => {
     assert.ok(cut('function resetAll(){', '\n').startsWith('function resetAll(){dropEv();'));
     assert.ok(line(/function notMe\(\)\{.*\n/).includes('dropEv();'));
     assert.ok(html.includes("dropEv();go('done');"));
     assert.ok(html.includes("if(S.scr==='home'&&(BACK=loadEv(Date.now())))render();"));
-    assert.ok(html.includes('נשמרים בדפדפן 7 ימים'), 'the privacy notice says so');
+    assert.ok(html.includes('והתשובות בשיחה, 7 ימים,'), 'the privacy notice says so');
   });
 }
 
@@ -296,7 +296,7 @@ t('a missing event date says why it is needed', () => {
 });
 t('right above the send bar, the order screen says sending costs nothing and commits to nothing', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes('השליחה בלי עלות ובלי התחייבות.</p>\n <div class="bar">'));
+  assert.ok(co.includes(`השליחה בלי עלות ובלי התחייבות.\${LIVE?' המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button>':''}</p>\n <div class="bar">`));
 });
 t('a screen with no step (privacy, unknown) hides the step bar', () => {
   const s = stepper(); s.go('photo'); assert.equal(s.go('nowhere').hidden, true);
@@ -401,12 +401,16 @@ t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
 
 // ---- the photo screen and the offline strip ------------------------------------------------------------------
 const photoSrc = cut('photo:()=>`', ',\nguests:()=>').replace(/^photo:/, '');
-const photoScreen = (err, desk = false) => new Function('PHOTO_ERR', 'DESK', esc + NI + 'const ANN=new Set();' + noticeSrc + 'return (' + photoSrc + ')();')(err, desk);
+const photoScreen = (err, desk = false, live = false) => new Function('PHOTO_ERR', 'DESK', 'LIVE', esc + NI + 'const ANN=new Set();' + noticeSrc + 'return (' + photoSrc + ')();')(err, desk, live);
 t('the photo screen: camera, gallery and sample; a photo that can\'t be used shows its problem and another try', () => {
   const ok = photoScreen(null); assert.ok(has(ok, 'לפתוח מצלמה') && has(ok, 'מהגלריה') && has(ok, 'מקום לדוגמה') && !has(ok, 'notice'));
   const bad = photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'נסו לצלם מהפינה.', again: true });
   assert.ok(has(bad, 'class="notice prob" role="alert"') && has(bad, '<b>לא מצאנו רצפה פנויה בתמונה</b>') && btn(bad, 'לנסות תמונה אחרת'));
   assert.ok(!btn(photoScreen({ t: 'התמונה לא נפתחה', b: 'x' }), 'לנסות תמונה אחרת'), 'another try only where it helps');
+});
+t('the photo screen says when the photo leaves the phone (UX round 64)', () => {
+  assert.ok(has(photoScreen(null, false, true), 'היא נשארת רק בטלפון עד שתמסרו מייל וטלפון.'));
+  assert.ok(has(photoScreen(null), 'בדמו היא לא יוצאת מהטלפון.'));
 });
 t('on a computer with no camera the photo screen says pick a photo, with one button and no second gallery link', () => {
   const d = photoScreen(null, true);
