@@ -655,7 +655,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.equal(W.holidayOf('בסדר, בערב'),null,'"בסדר" is not the seder');
   {const W=require(path.join(__dirname,'..','chat','words.js'));
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
-   assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');
+   assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');assert.deepEqual(['בחופש הגדול אחר הצהריים','בחופש גדול','חופשה בצפון'].map(W.seasonOf),['summer','summer',''],'"החופש הגדול" is the summer break');
    assert.equal(W.numOf('לשלושים'),30,'a number word with ל');
    assert.deepEqual(['80% יושבים','50% עומדים','20% יושבים','מעט יושבים','150% יושבים'].map(W.seatingOf),['full','mixed','standing','standing',''],'a share of seated guests, and a few seated');
    assert.deepEqual(['summer at 8pm','10:30 PM','9 am','12pm','1am'].map(W.timeOf),['evening','evening','morning','day',''],'English am/pm hours');
