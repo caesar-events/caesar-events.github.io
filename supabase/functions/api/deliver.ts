@@ -135,7 +135,7 @@ export function repSummary(s: Spec) {
   const n = noteParts(s.note);
   const how = [detailsText(s.details), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
   const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
-  if (n.few) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
+  if (n.few > 0 && n.few < s.guests) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
   return { how, style: s.style || "", asks, wish: n.wish };
 }
 export const ASKS_WORDS = "לענות ללקוח על מה ששאל בשיחה:";

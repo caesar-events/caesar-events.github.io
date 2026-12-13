@@ -242,6 +242,9 @@ await t('rep summary: questions from the chat go on top for the rep to answer, t
   assert.equal(sum.how,'קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים · שולחן אחד ארוך');
   assert.deepEqual(sum.asks,['"כמה עולה המשלוח?"','"אפשר להביא ביום שישי?"','בשיחה נכתב שיגיעו 8 אורחים. המפרט בנוי ל-10.']);
   assert.equal(repSummary({...s,layout:'bar'}).how.endsWith('שולחנות בר גבוהים'),true);
+  // the note is free text: a typed count is a system line only when it is below what the spec is built for (chat.js sets it that way)
+  assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 500'}).asks,[]);
+  assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 10'}).asks,[]);
   const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top), said=m.indexOf(CUSTOMER_WORDS);
   // everything in the top box: how it runs, the style, then what to answer; each question shows once
   for(const x of ['שולחן אחד ארוך','סגנון: בוהו',ASKS_WORDS,'כמה עולה המשלוח?','בשיחה נכתב שיגיעו 8 אורחים']) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
