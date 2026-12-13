@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, REPLY_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, REPLY_WORDS, NEXT_WORDS, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -455,6 +455,27 @@ await t('deliver: the reply line goes out only with a rep address, which is also
   await deliver(mk({RESEND_API_KEY:'k'},ok),spec);
   const d=calls.find(x=>x.b.to[0]==='cust@example.com');
   assert.ok(d && !d.b.reply_to && !d.b.html.includes(REPLY_WORDS) && !d.b.text.includes(REPLY_WORDS));
+});
+
+await t('customer mail: the subject says it arrived and for which date, the next step comes right under the title, before the list', ()=>{
+  const m=customerEmail(spec,'cid:'+PICTURE_CID,true);
+  assert.ok(m.subject.startsWith('קיבלנו את המפרט לאירוע ב-') && m.subject.endsWith('בקשה '+spec.no));
+  const h=m.html.indexOf('</h1>'), nx=m.html.indexOf(NEXT_WORDS,h), list=m.html.indexOf('הציוד, ולמה');
+  assert.ok(h>0 && nx>h && nx<list, 'next step between the title and the list');
+  assert.equal(m.html.slice(h).split(NEXT_WORDS).length, 2, 'said once in the body (the inbox preview line says it too)');
+  assert.ok(m.text.indexOf(NEXT_WORDS) < m.text.indexOf('הציוד, ולמה'));
+  assert.ok(m.html.includes('עוד לא הזמנה') && m.text.includes('עוד לא הזמנה'));
+});
+
+await t('picture from a link: no mail says it is attached, and both carry an open link', ()=>{
+  const link='https://example.supabase.co/storage/v1/object/sign/viz/a.jpg?token=x';
+  for (const m of [customerEmail(spec,link,false), repEmail(spec,link)]) {
+    assert.ok(!m.html.includes('מצורפת גם כקובץ') && !m.html.includes('התמונה מצורפת'));
+    assert.ok(m.html.includes('לפתוח את ההדמיה') && m.html.includes('href="'+link.replace('&','&amp;')+'"'));
+  }
+  assert.ok(customerEmail(spec,'cid:'+PICTURE_CID).html.includes('מצורפת גם כקובץ'));
+  assert.ok(repEmail(spec,'cid:'+PICTURE_CID).html.includes('התמונה מצורפת גם כקובץ'));
+  assert.ok(!customerEmail(spec,'cid:'+PICTURE_CID).html.includes('לפתוח את ההדמיה'));
 });
 
 console.log(`deliver: ${n} tests passed`);
