@@ -9,7 +9,24 @@ assert.equal(c(1, -1), 'מפרט אחד מחכה להצעת מחיר.');
 assert.equal(c(3, -1), '3 מפרטים מחכים להצעת מחיר.');
 assert.equal(c(0, -1), 'אין מפרטים שמחכים להצעת מחיר.');
 assert.equal(c(1, 0), 'מפרט אחד מחכה להצעת מחיר.', 'no follow-up words when nobody is due');
-assert.equal(c(2, 1), '2 מפרטים מחכים להצעת מחיר. יש מפרט אחד שצריך לחזור אליו היום, או שהתאריך שלו כבר עבר.');
-assert.equal(c(5, 3), '5 מפרטים מחכים להצעת מחיר. יש 3 מפרטים שצריך לחזור אליהם היום, או שהתאריך שלהם כבר עבר.');
+assert.equal(c(2, 1), '2 מפרטים מחכים להצעת מחיר. יש מפרט אחד שצריך לחזור אליו היום, או שמועד החזרה כבר עבר.');
+assert.equal(c(5, 3), '5 מפרטים מחכים להצעת מחיר. יש 3 מפרטים שצריך לחזור אליהם היום, או שמועד החזרה כבר עבר.');
 assert.ok(!/\$\{[^}]*\} מפרטים מחכים להצעת מחיר\.\$\{TR/.test(html), 'the old plural-only line is gone');
 console.log('ok admin count line (6 cases)');
+// UX round 68: one meaning of "new" per card. The status reads as what is owed, "new" is only "since last visit";
+// a follow-up date shows its year only when it isn't this year, like the event line.
+assert.ok(/new:'מחכה להצעת מחיר'/.test(html) && !/חדש, מחכה להצעה/.test(html), 'status label is "מחכה להצעת מחיר"');
+assert.ok(html.includes('>רק מה שמחכה להצעת מחיר<') && !html.includes('רק חדשים שמחכים להצעה'), 'filter matches the status label');
+{
+  const dm = html.match(/day=d=>\{const\[y,m,x\]=String\(d\|\|''\)\.split\('-'\)[\s\S]*?`:''\}/);
+  assert.ok(dm, 'day() is in admin.html');
+  const cx = { DAYS: ["יום א'", "יום ב'", "יום ג'", "יום ד'", "יום ה'", "יום ו'", 'שבת'] }; vm.createContext(cx);
+  vm.runInContext('var ' + dm[0], cx);
+  const y = new Date().getFullYear();
+  assert.ok(!cx.day(`${y}-12-11`).includes('.' + y), 'this year: no year');
+  assert.ok(cx.day(`${y + 1}-01-05`).endsWith('.' + (y + 1)), 'next year: year shown');
+}
+console.log('ok admin status words and dates');
+// the delivery line says what we know (the mail service took it), not that it arrived
+assert.ok(html.includes("rep_mail:'מייל לנציג',customer_mail:'מייל ללקוח'") && html.includes("x[k].ok?'נשלח':'לא נשלח'"), 'delivery line: "מייל לנציג: נשלח"');
+console.log('ok admin delivery words');
