@@ -56,8 +56,8 @@ else {
   if (r.status !== 200 || !d || !d.ok) fail(`problems report: HTTP ${r.status}${d?.error ? " (" + d.error + ")" : ""}`);
   else {
     const e = d.client_errors, fd = d.failed_deliveries, se = d.server_errors;
-    console.log(`last ${d.hours} h: ${d.specs ?? "?"} specs (last ${d.last_spec_at || "none"}), ${e ? e.count : "?"} screen errors, ${se ? se.count : "?"} server errors, ${fd ? fd.count : "?"} failed deliveries`);
-    for (const x of se?.top || []) console.log(`     ${String(x.n).padStart(3)}x server ${x.fn} ${x.w}: ${x.m}`);
+    console.log(`last ${d.hours} h: ${d.specs ?? "?"} specs (last ${d.last_spec_at || "none"}), ${e ? e.count : "?"} screen errors, ${se ? se.count : "?"} server errors${se?.busy ? ` (+${se.busy} busy model)` : ""}, ${fd ? fd.count : "?"} failed deliveries`);
+    for (const x of se?.top || []) console.log(`     ${String(x.n).padStart(3)}x server ${x.fn} ${x.w}${x.busy ? " (busy)" : ""}: ${x.m}`);
     for (const x of e?.top || []) console.log(`     ${String(x.n).padStart(3)}x ${x.k} ${x.m}${x.w ? " @ " + x.w : ""}${x.s ? " [" + x.s + "]" : ""}`);
     if (fd && fd.count) fail(`specs that didn't arrive: ${Object.entries(fd.by_channel).map(([c, n]) => `${c} ${n}`).join(", ")} (back office: deliveries, send again)`);
     if (e && e.count > MAX_ERRORS) fail(`${e.count} screen errors in ${d.hours} h (more than ${MAX_ERRORS})`);

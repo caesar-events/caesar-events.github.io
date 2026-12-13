@@ -286,6 +286,27 @@ await t('one caller is capped on usage events, and everyone together a minute', 
   for (let i = 0; i < 300; i++) db.tables.events.push({ id: uuid(), name: 'screen_view', source: 'e:other' + i, at: new Date().toISOString() });
   assert.equal((await call({ action: 'event', name: 'screen_view', session: 's1' }, { ip: '10.4.4.6' })).status, 429, 'a flood from many callers is capped too');
 });
+await t('screen error reports keep their own allowance: a usage flood does not hide them, and an error storm keeps a sample', async () => {
+  db.tables.events = [];
+  const now = () => new Date().toISOString();
+  for (let i = 0; i < 300; i++) db.tables.events.push({ id: uuid(), name: 'screen_view', source: 'e:flood' + i, at: now() });
+  assert.equal((await call({ action: 'event', name: 'screen_view', session: 's1' }, { ip: '10.4.5.1' })).status, 429, 'usage events are capped');
+  assert.equal((await call({ action: 'event', name: 'client_error', session: 's1', props: { k: 'js', m: 'x' } }, { ip: '10.4.5.1' })).status, 200, 'an error report still goes through the flood');
+  assert.equal((await call({ action: 'event', name: 'client_error_next', session: 's2', props: { k: 'js' } }, { ip: '10.4.5.2' })).status, 200);
+  // a storm of errors: 60 a minute from everyone are kept, the rest of the minute is dropped
+  db.tables.events = [];
+  for (let i = 0; i < 59; i++) db.tables.events.push({ id: uuid(), name: 'client_error', source: 'e:storm' + i, at: now() });
+  assert.equal((await call({ action: 'event', name: 'client_error', session: 's3' }, { ip: '10.4.5.3' })).status, 200, 'the 60th is kept');
+  assert.equal((await call({ action: 'event', name: 'client_error', session: 's4' }, { ip: '10.4.5.4' })).status, 429, 'the 61st that minute is dropped');
+  assert.equal((await call({ action: 'event', name: 'screen_view', session: 's4' }, { ip: '10.4.5.4' })).status, 200, 'and the error storm does not stop the usage counts');
+  // one caller: 30 error reports an hour, whatever its usage events
+  db.tables.events = [];
+  await call({ action: 'event', name: 'client_error', session: 's5' }, { ip: '10.4.5.5' });
+  const source = db.tables.events[0].source, tenMinAgo = new Date(Date.now() - 10 * 60000).toISOString();
+  for (let i = 0; i < 29; i++) db.tables.events.push({ id: uuid(), name: 'client_error', source, at: tenMinAgo });
+  assert.equal((await call({ action: 'event', name: 'client_error', session: 's5' }, { ip: '10.4.5.5' })).status, 429, '30 an hour from one caller');
+  assert.equal((await call({ action: 'event', name: 'screen_view', session: 's5' }, { ip: '10.4.5.5' })).status, 200, 'its usage events are not used up by its errors');
+});
 
 // ---- back office ----
 await t('a wrong back-office code is counted and the caller is locked after 8', async () => {

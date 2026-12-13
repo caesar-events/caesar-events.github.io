@@ -141,15 +141,18 @@ async function healthReport(test: boolean, hoursIn: number) {
   }
   // the functions' own failures (health.ts fnError), grouped like the screens' errors
   const fe = await db.from("events").select("props,at").eq("name", test ? "fn_error_next" : "fn_error").gte("at", since).order("at", { ascending: false }).limit(500);
-  let fnErrors: { count: number; top: { fn: string; w: string; m: string; n: number; last: string }[] } | null = null;
+  // count leaves out "busy" ones (a slow or overloaded model, health.ts BUSY): those are in busy and in top, marked
+  let fnErrors: { count: number; busy: number; top: { fn: string; w: string; m: string; n: number; last: string; busy?: boolean }[] } | null = null;
   if (!fe.error) {
-    const by = new Map<string, { fn: string; w: string; m: string; n: number; last: string }>();
+    const by = new Map<string, { fn: string; w: string; m: string; n: number; last: string; busy?: boolean }>();
+    let busy = 0;
     for (const r of fe.data || []) {
-      const p = (r.props || {}) as Record<string, unknown>, fn = text(p.fn, 30), w = text(p.w, 60), m = text(p.m, 160);
-      const key = fn + "|" + w + "|" + m, x = by.get(key);
-      if (x) x.n++; else by.set(key, { fn, w, m, n: 1, last: String(r.at) });
+      const p = (r.props || {}) as Record<string, unknown>, fn = text(p.fn, 30), w = text(p.w, 60), m = text(p.m, 160), b = p.busy === true;
+      if (b) busy++;
+      const key = fn + "|" + w + "|" + m + "|" + b, x = by.get(key);
+      if (x) x.n++; else by.set(key, { fn, w, m, n: 1, last: String(r.at), ...(b ? { busy: true } : {}) });
     }
-    fnErrors = { count: (fe.data || []).length, top: [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
+    fnErrors = { count: (fe.data || []).length - busy, busy, top: [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
   }
   const dl = await db.from("spec_deliveries").select("order_id,channel,at").eq("ok", false).gte("at", since).limit(500);
   const od = await db.from("orders").select("id,note,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1000);

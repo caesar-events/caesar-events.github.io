@@ -30,6 +30,10 @@ type Sink = { from: (t: string) => { insert: (row: Record<string, unknown>) => P
 let errWindow = 0, errCount = 0;
 export const cleanErr = (v: unknown) =>
   String(v instanceof Error ? v.message || v.name : v ?? "").replace(/[^\s@'"<>]+@[^\s@'"<>]+/g, "@").replace(/\d{5,}/g, "#").replace(/https?:\/\/[^\s/]+/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
+// A provider that is overloaded (429, 503, 504, "overloaded", "exhausted", "unavailable") or a call of ours that ran out of
+// time is marked busy: on a busy day the picture and chat models can be slow for an hour without anything being broken.
+// The back office shows busy failures apart, and the monitor doesn't count them toward its limit.
+export const BUSY = /\b(429|503|504)\b|overload|exhausted|unavailable|time ?out|timed out|aborted/i;
 export async function fnError(req: Request | string, store: Sink, where: string, e: unknown) {
   try {
     const now = Date.now();
@@ -37,7 +41,8 @@ export async function fnError(req: Request | string, store: Sink, where: string,
     if (++errCount > 20) return;
     const path = typeof req === "string" ? req : new URL(req.url).pathname;
     const fn = path.replace(/\/+$/, "").split("/").pop() || "";
-    const r = await store.from("events").insert({ session: "-", name: fn.endsWith("-next") ? "fn_error_next" : "fn_error", source: "fn", props: { fn, w: cleanErr(where).slice(0, 60), m: cleanErr(e) } });
+    const m = cleanErr(e);
+    const r = await store.from("events").insert({ session: "-", name: fn.endsWith("-next") ? "fn_error_next" : "fn_error", source: "fn", props: { fn, w: cleanErr(where).slice(0, 60), m, ...(BUSY.test(m) ? { busy: true } : {}) } });
     if (r && r.error) console.error("fn_error not written", cleanErr((r.error as { message?: string }).message));
   } catch { /* reporting never breaks the function */ }
 }
