@@ -377,7 +377,7 @@ async function phoneChat(browser, w, ios) {
   // while the studio "types" the next line, the field stays (empty and focused), so a phone keeps its keyboard and the chat does not jump
   const typing = await page.evaluate(() => ({ focus: document.activeElement && document.activeElement.id, value: (document.querySelector("#cti") || {}).value, chips: document.querySelectorAll("#chctl .chipb:not(.snd)").length }));
   if (typing.focus !== "cti" || typing.value !== "") await fail(page, `${how}: while the studio types, the field lost the keyboard or kept the sent words (${JSON.stringify(typing)})`);
-  await page.waitForFunction(() => !document.querySelector("#chctl.wait"), null, { timeout: chatWait + 3000 });
+  await page.locator("#chctl.wait").waitFor({ state: "detached", timeout: chatWait + 3000 });
   await page.waitForTimeout(200);
   const after = await vis("after sending with the keyboard open");
   if (after.focus !== "cti") await fail(page, `${how}: the next question took the keyboard away (focus ${after.focus})`);
