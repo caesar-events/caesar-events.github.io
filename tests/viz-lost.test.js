@@ -37,7 +37,7 @@ function env({ answers = [], key = 'K', S = {}, VZ = {} } = {}) {
   await t('back on the page: a quiet look with its own wording, and the picture is shown', async () => {
     const e = env({ answers: ['pic'], S: { job: '', lost: { id: 'j1', key: 'K' } } });
     const p = e.lostCheck(), backSeen = e.VZ.back; await p; // set before the first look, so the waiting box shows it
-    assert.equal(backSeen, true, '"חזרתם. בודקים אם ההדמיה מוכנה…" while it looks');
+    assert.equal(backSeen, true, '"בודקים אם ההדמיה כבר מוכנה…" while it looks');
     assert.deepEqual(e.asked, ['j1']); assert.equal(e.VZ.img, 'data:image/jpeg;base64,IMG'); assert.equal(e.S.lost, '');
     assert.equal(e.VZ.back, false);
   });
@@ -66,7 +66,8 @@ function env({ answers = [], key = 'K', S = {}, VZ = {} } = {}) {
     assert.ok(/addEventListener\('online',\(\)=>\{[^\n]*lostCheck\(\)\}\)/.test(html));
     assert.ok(html.includes('else if(o.vid)recover(o.vid,o.vidKey,1);else lostCheck()'));
     assert.ok(/var KEEP=\[[^\]]*'lost'\]/.test(html), 'the name survives a reload of the tab');
-    assert.ok(html.includes("<b>${VZ.back?'חזרתם. בודקים אם ההדמיה מוכנה…':'מכינים את ההדמיה'}</b>"));
+    assert.ok(html.includes("${VZ.back?'<b>בודקים אם ההדמיה כבר מוכנה…</b><small>זה לוקח כמה שניות.</small>':`<b>מכינים את ההדמיה</b>"), 'a quiet look: its own line, no making steps or making time');
+    assert.ok(!html.includes('חזרתם.'), 'not "you are back": the same box shows on online and after a reload');
   });
   console.log(n + ' tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
