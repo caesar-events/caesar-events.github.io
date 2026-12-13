@@ -72,7 +72,9 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     }
     if (!lines.length) return { error: "lines" };
     const removed = (out.removed || []).slice(0, 20).map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
-    const season = out.season_from === "date" && ["summer", "winter", "mid"].includes(String(out.season)) ? String(out.season) : undefined;
+    // the season the engine worked out itself (from the event date, or from the holiday when no date or season was said, #344),
+    // so the rep and the CRM read the season the list was built for, not the one the chat answer guessed
+    const season = (out.season_from === "date" || out.season_from === "holiday") && ["summer", "winter", "mid"].includes(String(out.season)) ? String(out.season) : undefined;
     return { lines, removed, assumptions: (out.assumptions || []).slice(0, 10).map((a) => str(a, 200)).filter(Boolean), checked: true, season };
   }
   // An older phone: its ids and quantities stand (the rep sees they were not checked), every word is the catalog's.
