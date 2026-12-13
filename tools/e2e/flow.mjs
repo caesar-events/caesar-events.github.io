@@ -33,9 +33,11 @@ async function run(browser, how) {
   await page.goto(BASE + "/index.html");
   await see("home screen", page.getByRole("button", { name: "בואו נתחיל" }));
   await page.getByRole("button", { name: "בואו נתחיל" }).click();
-  await see("photo screen", page.getByRole("heading", { name: "בחרו תמונה של המקום" }));
+  // a phone says "צלמו את המקום", a computer "בחרו תמונה של המקום"
+  await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
 
-  if (how === "upload") await page.locator("#fcam").setInputFiles("assets/venue.jpg");
+  // on a phone the gallery link (#fgal) is how a saved photo comes in; a computer has only #fcam
+  if (how === "upload") await page.locator((await page.locator("#fgal").count()) ? "#fgal" : "#fcam").setInputFiles("assets/venue.jpg");
   else await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
   await see("guests screen", page.getByRole("heading", { name: "כמה אורחים?" }), 30000);
   await page.getByRole("button", { name: "אורח אחד יותר" }).click();
