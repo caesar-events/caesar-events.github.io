@@ -56,11 +56,22 @@ assert.equal(git("worktree", "list"), trees, "a dry run added a git worktree");
 assert.equal(git("status", "--porcelain"), status, "a dry run changed files");
 
 // 2. a real run whose checks fail stops before step 1 and changes nothing
-const r2 = go(["--commit", "0000000", "--caesar-dir", caesar, "--products", join(caesar, "products.md"), "--log-dir", logs]);
+const goPiped = (args, input = "") => spawnSync("node", ["tools/launch/launch.mjs", ...args], { env: { ...env, CAESAR_LAUNCH_TEST_PIPED_ANSWERS: "1" }, input, encoding: "utf8" });
+const r2 = goPiped(["--commit", "0000000", "--caesar-dir", caesar, "--products", join(caesar, "products.md"), "--log-dir", logs]);
 assert.equal(r2.status, 1);
 assert.match(r2.stdout, /check\(s\) failed: nothing was changed/);
 assert.doesNotMatch(r2.stdout, /== Step/);
 assert.ok(!existsSync(calls), "a stopped run ran: " + (existsSync(calls) ? readFileSync(calls, "utf8") : ""));
+
+// 2b. a real run with answers piped in (`yes | launch.sh`) is refused before any check or step, and so is a real rollback
+const yeses = "yes\n".repeat(50), logs2 = join(tmp, "logs-piped");
+for (const args of [[...common.slice(0, -1), logs2], ["rollback", "secrets", "--log-dir", logs2]]) {
+  const r = go(args, yeses);
+  assert.equal(r.status, 1, args.join(" "));
+  assert.match(r.stdout, /answers here are piped in\. Nothing was changed\.[\s\S]*שום דבר לא השתנה/);
+  assert.doesNotMatch(r.stdout, /== Step|ok   /);
+  assert.ok(!existsSync(calls) && !existsSync(logs2), "a refused run touched something");
+}
 
 // 3. rollbacks: the list, and a dry rollback that touches nothing
 assert.equal(go(["rollback", "help"]).status, 0);

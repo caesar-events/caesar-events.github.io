@@ -404,7 +404,7 @@ const ROLLBACKS = {
     if (DRY) return note("(dry run) would run: drop index concurrently if exists public.events_name_at_idx;");
     await sql("drop index concurrently if exists public.events_name_at_idx"); ok("index dropped");
   }],
-  backup: ["מבטלים את הגיבוי היומי ומוחקים את שני המפתחות מ-GitHub.", async () => {
+  backup: ["מבטלים את הגיבוי היומי ומוחקים את שני המפתחות מ-GitHub. הגיבויים המוצפנים שכבר נעשו נשארים, ובלי BACKUP_KEY אי אפשר לפתוח אותם: לשמור אותו קודם.", async () => {
     run("gh", ["workflow", "disable", "backup.yml"]);
     run("gh", ["secret", "delete", "SUPABASE_SERVICE_ROLE_KEY"]); run("gh", ["secret", "delete", "BACKUP_KEY"]);
   }],
@@ -457,15 +457,27 @@ async function preflight() {
 }
 
 // ---- main
+// A real run needs a person at a terminal: answers piped in (`yes | launch.sh`, a pasted block) would pass every ⛔ step unread.
+// Only the script's own test may pipe answers, through this variable; a dry run asks nothing, so it may run anywhere.
+const PIPED_OK = process.env.CAESAR_LAUNCH_TEST_PIPED_ANSWERS === "1";
+function needTerminal() {
+  if (DRY || process.stdin.isTTY || PIPED_OK) return;
+  console.log("FAIL a real run reads every answer from a person at the keyboard, and the answers here are piped in. Nothing was changed.");
+  console.log("     הסקריפט לא ממשיך כשהתשובות מגיעות מקובץ או מצינור: כל צעד מחכה למישהו שקורא אותו וכותב yes. שום דבר לא השתנה.");
+  process.exit(1);
+}
 async function main() {
   if (argv[0] === "rollback") {
     const what = argv[1], fn = ROLLBACKS[what];
     if (!fn) { console.log("usage: node tools/launch/launch.mjs rollback " + Object.keys(ROLLBACKS).join("|") + " [--dry-run]"); process.exit(what === "help" ? 0 : 2); }
+    needTerminal();
     if (!DRY) { mkdirSync(LOG_DIR, { recursive: true }); logFile = join(LOG_DIR, "log.txt"); }
     await askYes({ id: "rollback " + what, he: fn[0], rollback: "—" });
     await fn[1](argv[2]);
     return;
   }
+  needTerminal();
+
   COMMIT = opt("--commit") ? (() => { try { return git("rev-parse", "--verify", opt("--commit") + "^{commit}"); } catch { return ""; } })() : "";
   if (!DRY) { mkdirSync(LOG_DIR, { recursive: true }); logFile = join(LOG_DIR, "log.txt"); log(`\n==== launch ${new Date().toISOString()} commit ${COMMIT}`); }
   else log("DRY RUN: nothing is written, no command outside git and node runs, no request leaves this computer.");

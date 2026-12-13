@@ -14,7 +14,9 @@ Needs a computer that reaches supabase.co, Node 22+, the Supabase CLI (logged in
 ```sh
 sh tools/launch/launch.sh --commit <launch commit> --hour 2027-01-01T10:00:00+02:00
 ```
-If a check fails before the first step, nothing has changed. After a stop, go on with `--from <step>`. The log, the old-tickets copy, the secrets' digests and the site merge's sha are kept in `~/caesar-launch/` (`--log-dir`).
+**The secrets step makes the old live site start mailing real customers from Caesar's address** (MAIL_FROM is shared with it), so say yes there only when the rest of the day is ready to follow.
+
+Run it at a terminal: every answer is read from the keyboard, and answers piped in (`yes | launch.sh`, a pasted block) are refused before anything runs. If a check fails before the first step, nothing has changed. After a stop, go on with `--from <step>`. The log, the old-tickets copy, the secrets' digests and the site merge's sha are kept in `~/caesar-launch/` (`--log-dir`).
 
 | Step | What it does | Rollback |
 |---|---|---|
