@@ -156,6 +156,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ox[aria-expanded=true] b::after{transform:translateY(2px) rotate(135deg)}
 .ox:active,.ord.open .ox{background:var(--c-gold-soft);box-shadow:none}
 @media(prefers-reduced-motion:reduce){.ox,.ox b::after{transition:none}}
+@media(min-width:1100px){.ox{display:none}} /* the computer keeps the list and the whole spec beside it */
 .ct .pr.tm{background:none;box-shadow:none;color:var(--c-gold-deep);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .ct .pr.tm:active{background:var(--c-gold-soft)}
 @media(max-width:520px){.ord .ct-top .tm{flex-basis:100%;margin-top:-4px}}
