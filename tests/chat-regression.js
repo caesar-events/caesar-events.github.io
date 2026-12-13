@@ -1,4 +1,4 @@
-// 80 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
+// 100 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
 // what the chat says it understood, the event profile, and the quantity engine's list. The expected results are in
 // tools/chat-regression.json. After a deliberate change: node tests/chat-regression.js --update, then read the diff.
 // The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
@@ -113,8 +113,29 @@ const C=[
  ['toast without food','ai',40,'','הרמת כוסית בלי אוכל',{when:'חורף, בערב',place:'בפנים',style:'מודרני'}],
  ['bar mitzvah with a sofa corner','ai',80,'','בר מצווה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי'},{extras:['sofa','arm']}],
  ['script enlistment reception','script',60,'','מסיבת גיוס',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'קבלת פנים עם מקום לעמידה',style:'כפרי'}],
+ // 20 more (Dec 13, chat): the probe rounds' customers, the fixed ones first, in the words the probes used (no weekday or month without a year, so the list does not age)
+ ['probe closed balcony is indoors','script',20,'','ארוחת שישי משפחתית במרפסת סגורה',{when:'חורף בערב',food:'מנות',seating:'כולם סביב שולחנות',style:'קלאסי'}],
+ ['probe garden typo','script',30,'','יום הולדת בגנה',{when:'קיץ בערב',food:'מזנון',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ ['probe tu bishvat is a holiday','script',25,'','סדר ט"ו בשבט לחברים',{when:'חורף בערב',place:'בפנים',food:'פירות ויין',style:'בוהו'}],
+ ['probe lag baomer is a holiday','script',40,'','מדורת ל"ג בעומר בשכונה',{when:'אביב בערב',food:'על האש',style:'כפרי'}],
+ ['probe chuppah is a wedding','script',90,'','חופה בחוץ וקבלת פנים באולם',{when:'אביב בערב',food:'מנות',style:'קלאסי'}],
+ ['probe covered deck is not a chuppah','script',30,'','יום הולדת ברחבה מחופה',{when:'קיץ בערב',food:'מזנון',style:'כפרי'}],
+ ['probe no cloths on knights','ai',40,'','יום הולדת 60 לאמא בחצר',{when:'קיץ בערב',food:'מזנון',style:'כפרי',wish:'בלי מפות'},{table:'tb-knight',cloth:true}],
+ ['probe no cloths on round keeps them','ai',50,'','חתונה קטנה בגינה',{when:'קיץ בערב',food:'מנות',style:'קלאסי',wish:'בלי מפות'},{table:'tb-round',chair:'ch-nap',cloth:true}],
+ ['probe colour pair wish','script',30,'','יום הולדת לבת 16',{when:'אביב בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'בוהו',wish:'הכל בורוד ולבן'}],
+ ['probe not a buffet','script',70,'','בר מצווה, לא מזנון, הגשה לשולחנות',{when:'אביב בערב',place:'בפנים',style:'קלאסי'}],
+ ['probe corrects the place','script',30,'','יום הולדת בחצר',{when:'קיץ בערב',food:'מזנון. רגע, בעצם זה בפנים',style:'כפרי'}],
+ ['probe corrects the food','script',60,'','בר מצווה',{when:'אביב בערב',place:'בחוץ, בחצר או בגינה',food:'מנות, לא סליחה, מזנון',style:'כפרי'}],
+ ['probe guests in words','script',30,'','ברית לשלושים איש',{when:'חורף בבוקר',place:'בפנים',food:'כיבוד קל',style:'קלאסי'}],
+ ['probe guests range','script',40,'','יום הולדת ל-30 עד 40 איש בחצר',{when:'קיץ בערב',food:'מזנון',style:'כפרי'}],
+ ['probe kids and parents','script',45,'','יום הולדת 7, 30 ילדים ו-15 הורים',{when:'אביב בצהריים',place:'בחוץ, בחצר או בגינה',food:'כיבוד קל',style:'בוהו'}],
+ ['probe long story','script',50,'','אנחנו מתכננים לחגוג לאבא שלי 70 בחצר של הבית, יבואו בערך 50 איש, בעיקר משפחה',{when:'סתיו בערב',food:'מזנון',style:'כפרי'}],
+ ['probe question back','script',70,'','מה אתם ממליצים לבר מצווה?',{when:'אביב בערב',place:'גם וגם',food:'מזנון',style:'קלאסי'}],
+ ['probe meal in a sukkah','script',30,'','ארוחת חג בסוכה',{when:'סתיו בערב',food:'מנות',style:'כפרי'}],
+ ['probe capitals in English','script',30,'','BIRTHDAY PARTY IN THE GARDEN',{when:'Summer evening',food:'Buffet',style:'כפרי'}],
+ ['probe emoji','script',30,'','יום הולדת 🎉 בחצר',{when:'קיץ בערב',food:'מזנון',style:'כפרי'}],
 ];
-assert.equal(C.length,80);
+assert.equal(C.length,100);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){
