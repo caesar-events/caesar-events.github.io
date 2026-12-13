@@ -136,7 +136,7 @@
       ? `<p class="spec-why">הורדנו לבקשתכם: ${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
     if (!auto.length) return block(picked) + gone;
     return `<h3 class="lbl"><span>מה שבחרתם</span></h3>${block(picked)}`
-      + `<h3 class="lbl"><span>מה שהוספנו בשבילכם</span></h3><p class="spec-why">לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
+      + `<h3 class="lbl"><span>מה שהוספנו בשבילכם</span></h3><p class="spec-why">לפי מספר האורחים וסוג האירוע.${auto.some((l) => l.optional) ? ' פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם.' : ''} אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
@@ -287,9 +287,9 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
     const max = (ty + 2) + today.slice(4);
     return out && out >= today && out <= max ? out : '';
   }
-  // The line under the spec page's title: the event type, the day and the time of day ("בת מצווה · 20 בינואר · ערב").
+  // The line under the spec page's title: the event type, the day and the time of day ("בת מצווה · 20 בינואר · בערב").
   // s: { eventType, date (YYYY-MM-DD), time ('morning'|'day'|'evening') }; any of them may be missing.
-  const TIME_HE = { morning: 'בוקר', day: 'שעות היום', evening: 'ערב' };
+  const TIME_HE = { morning: 'בבוקר', day: 'ביום', evening: 'בערב' };
   // whenText is eventFacts' "בחורף, בערב": its first part is the season unless the customer gave only a time of day
   const seasonWord = w => { const f = String(w || '').split(', ')[0].trim(); return f && !/^(בבוקר|ביום|בערב)$/.test(f) ? txt(f, 20) : ''; };
   function headline(s) {
