@@ -168,6 +168,9 @@ export function repSummary(s: Spec) {
   return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details) };
 }
 export const ASKS_WORDS = "לענות ללקוח על מה ששאל בשיחה:";
+// UX 13.12 (rep audit): a rep who replies to the mail out of habit gets no answer when the address is not verified, so this
+// sits in the top block, next to the phone, and not in small grey type under the customer's details.
+export const UNVERIFIED_WORDS = "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון.";
 
 // Above anything the customer typed, so a rep never reads it as the system's words.
 export const CUSTOMER_WORDS = "מה שהלקוח כתב, במילים שלו (לא נבדק על ידי המערכת):";
@@ -329,14 +332,14 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const html = wrap(`${mailHeader("קיסר אירועים · מפרט מהאפליקציה", true)}
 ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${sum.callback ? `<br><b>${esc(sum.callback)}</b>` : ""}${sum.lang ? `<br><b>${esc(sum.lang)}</b>` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.customer.verified ? "" : `<br><b style="color:#8a3b12">${UNVERIFIED_WORDS}</b>`}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${sum.callback ? `<br><b>${esc(sum.callback)}</b>` : ""}${sum.lang ? `<br><b>${esc(sum.lang)}</b>` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}</p>
 ${tel ? `<table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:-8px 0 18px"><tr>${button("tel:" + tel, "להתקשר", true)}${wa ? button(wa, "וואטסאפ", false) : ""}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>` : ""}
 ${appNoteLines(s).length ? `<div style="margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${APP_WORDS}</div>${appNoteLines(s).map((t) => `<div>${esc(t)}</div>`).join("")}</div>` : ""}
 ${sum.wish ? `<div style="margin:0 0 18px;padding:10px 14px;border-right:4px solid #B18E66;background:#fff;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(sum.wish)}</div></div>` : ""}
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 ${mailTitle(`הלקוח`)}
 ${mailFacts([...(s.customer.name ? [["שם", esc(s.customer.name)]] as [string, string][] : []), ["מייל", `<a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a>`], ["טלפון", `<a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}`]]).replace('margin:0 0 18px', 'margin:0 0 6px')}
-<p style="margin:0 0 18px">${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}<span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
+<p style="margin:0 0 18px">${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}${s.customer.verified ? `<span style="color:#6B6863;font-size:13px">אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.</span>` : ""}</p>
 ${mailTitle(`האירוע`)}
 ${mailFacts([["תאריך", esc(dayText(s.date)) + (softDate(s) || until ? ` (${esc([softDate(s) ? "משוער, עוד לא סגור" : "", until].filter(Boolean).join(", "))})` : "")], ["כתובת", `${esc(s.address)} (${esc(s.areaName || s.area)})`], ["אורחים", esc(guestsRep(s).replace(/ אורחים/, ""))], ...(kindText(s) ? [["סוג האירוע", esc(kindText(s))]] as [string, string][] : []), ...(s.style ? [["סגנון", esc(s.style)]] as [string, string][] : [])])}
 ${s.unchecked ? `<p style="margin:0 0 12px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>הרשימה לא נבדקה מול כללי הכמויות.</b> היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח. כדאי לבדוק אותן לפני ההצעה.</p>` : ""}
@@ -398,6 +401,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     `קיסר אירועים · מפרט חדש ${s.no} מחכה להצעת מחיר`, GAP,
     `לחזור ל${who || "לקוח"}: ${s.customer.phone}`,
     [kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area, until].filter(Boolean).join(" · "), wa && `וואטסאפ: ${wa}`,
+    !s.customer.verified && UNVERIFIED_WORDS,
     s.repeat && repeatText(s.repeat), sum.callback, sum.lang, sum.how, sum.style && "סגנון: " + oneLine(sum.style),
     sum.asks.length > 0 && ASKS_WORDS, ...sum.asks.map((q) => "- " + oneLine(q)), GAP,
     notes.length > 0 && APP_WORDS, ...notes.map((t) => "- " + t), notes.length > 0 && GAP,
@@ -405,7 +409,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     s.overMax && `אירוע של ${s.guests} אורחים, מעל 100. הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.\n`,
     "הלקוח", who && "שם: " + who, `מייל: ${oneLine(s.customer.email)}`, `טלפון: ${s.customer.phone}`,
     s.downloads?.count ? `הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.` : "",
-    s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון.", GAP,
+    s.customer.verified && "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.", GAP,
     "האירוע", `תאריך: ${dayText(s.date)}${softDate(s) || until ? ` (${[softDate(s) ? "משוער, עוד לא סגור" : "", until].filter(Boolean).join(", ")})` : ""}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${guestsRep(s).replace(/ אורחים/, "")}`,
     kindText(s) && "סוג האירוע: " + kindText(s), s.style && "סגנון: " + oneLine(s.style), GAP,
     s.unchecked && "הרשימה לא נבדקה מול כללי הכמויות. היא הגיעה מגרסה ישנה של האפליקציה, וכדאי לבדוק את הכמויות לפני ההצעה.",

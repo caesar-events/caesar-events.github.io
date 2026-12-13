@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { waHello, CALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { waHello, CALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -55,6 +55,17 @@ await t('unverified customer: no reply-to on the rep mail, and the rep is told t
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.equal(calls[0].b.reply_to,undefined);
   assert.ok(calls[0].b.html.includes('עוד לא אומתה'));
+});
+
+await t('unverified customer: the warning sits in the top block next to the phone, once (UX rep audit 13.12)', ()=>{
+  const h=repEmail(spec,'').html, x=repText(spec,'');
+  assert.equal(h.split(UNVERIFIED_WORDS).length,2,'once in the html');
+  assert.ok(h.indexOf(UNVERIFIED_WORDS)<h.indexOf('>להתקשר<'),'above the call button');
+  assert.equal(x.split(UNVERIFIED_WORDS).length,2,'once in the text');
+  assert.ok(x.indexOf(UNVERIFIED_WORDS)<x.indexOf('\nהלקוח\n'),'above the customer section in the text');
+  const v={...spec,customer:{...spec.customer,verified:true}};
+  assert.ok(!repEmail(v,'').html.includes(UNVERIFIED_WORDS)&&!repText(v,'').includes(UNVERIFIED_WORDS),'not for a verified customer');
+  assert.ok(repEmail(v,'').html.includes('אפשר להשיב למייל הזה'),'a verified customer still gets the reply line');
 });
 
 await t('verified customer: reply-to is the customer', async()=>{
