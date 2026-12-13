@@ -193,6 +193,14 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .scr.enter>*:nth-child(2){animation-delay:.04s}.scr.enter>*:nth-child(3){animation-delay:.08s}.scr.enter>*:nth-child(n+4){animation-delay:.12s}
 @keyframes enter{from{opacity:0;transform:translateY(10px)}}
 .scr.enter>.stick{animation-name:fade}
+/* UX delight 9: moving between screens has a direction. In RTL the next step comes in from the left and a step back from the right,
+   short (180ms) so it reads as movement, not as waiting. The picture keeps its fade; reduced motion turns all of it off (global rule). */
+.scr{overflow-x:hidden} /* a sliding rail never shows a sideways scrollbar */
+.scr.enter.fwd>*:not(.hero):not(.bar):not(.stick){animation:efwd .18s cubic-bezier(.2,.8,.2,1) both}
+.scr.enter.bk>*:not(.hero):not(.bar):not(.stick){animation:ebk .18s cubic-bezier(.2,.8,.2,1) both}
+.scr.enter.fwd>*:nth-child(2),.scr.enter.bk>*:nth-child(2){animation-delay:.02s}.scr.enter.fwd>*:nth-child(3),.scr.enter.bk>*:nth-child(3){animation-delay:.04s}.scr.enter.fwd>*:nth-child(n+4),.scr.enter.bk>*:nth-child(n+4){animation-delay:.06s}
+@keyframes efwd{from{opacity:0;transform:translateX(-16px)}}
+@keyframes ebk{from{opacity:0;transform:translateX(16px)}}
 @keyframes fade{from{opacity:0}}
 .hbg{animation:drift 16s ease-out both}
 @keyframes drift{from{transform:scale(1.1)}}
@@ -1617,7 +1625,7 @@ async function analyze(){
 function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
 function resetAll(){dropEv();CHAT_PEND=null;if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
   if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',areaMine:false,areaAuto:false,photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
-function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter','fwd','bk');void el.offsetWidth;const dir=s===was?'':(STEPS[s]||0)>=(STEPS[was]||0)?'fwd':'bk';el.classList.add('enter');if(dir)el.classList.add(dir)} // UX delight 9: a step forward slides in from the left, a step back from the right (RTL)
 // UX round 33: the phone's own back button steps back one screen (or closes an open sheet) instead of leaving the site.
 // One extra history entry is kept while the customer is past the home screen; each back press is caught, the entry is put back, and the app steps back itself.
 // On the sent screen back starts a new event on the home screen.
