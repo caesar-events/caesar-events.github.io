@@ -34,6 +34,16 @@
     const want = (input.want || []).filter(id => CAT[id] && !off.has(id));
     const lines = [], removed = [], assumptions = [];
     const spare = 1 + (R.spare_pct || 0) / 100;
+    // (13.12) a known event date decides the season: rules.season_by_month (May to October summer, November to April winter).
+    // It wins over the season the customer answered, so a December event answered "summer" gets no fans.
+    let season_from = ev.season ? 'answer' : '';
+    const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof input.date === 'string' ? input.date : '');
+    const bym = R.season_by_month || {}, fromDate = dm && Object.keys(bym).find(k => (bym[k] || []).includes(+dm[2]));
+    if (fromDate) {
+      const SN = { summer: 'קיץ', winter: 'חורף', mid: 'אביב או סתיו' };
+      if (ev.season && ev.season !== fromDate) assumptions.push(`לפי תאריך האירוע (${+dm[3]}.${+dm[2]}) זה אירוע ${SN[fromDate] || fromDate}, ולא ${SN[ev.season] || ev.season} כמו שנאמר בשיחה.`);
+      ev.season = fromDate; season_from = 'date';
+    }
     // what the customer chose: the table and chair on screen, and the extras they tapped themselves (input.mine).
     // Extras the style or the AI turned on are shown on screen too, but count as added by us, not as the customer's pick.
     const mine = Array.isArray(input.mine) ? new Set(input.mine) : null;
@@ -203,7 +213,7 @@
     lines.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
     return {
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
-      event_type: ev.kind || '', guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
+      event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
       per_table: per, tables, chairs, diners: up(guests * spare), tableware_set: tablewareSet,
       lines, removed, assumptions: assumptions.concat(R.pending || [])
     };
