@@ -16,7 +16,7 @@ function run(answer) {
     $: (id) => (id === 'pano' && seen.open ? el : null),
     document: { createElement: () => { seen.open = true; return el; }, body: { appendChild() {} } },
     getComputedStyle: () => ({ direction: 'rtl' }),
-    panoClose: () => { seen.open = false; seen.closed++; },
+    panoClose: () => { seen.open = false; seen.closed++; }, dlg() {},
     toast: (s) => said.push(s), stash: () => seen.stashed++, reJoin: (back) => { seen.joined = back; },
     fetch: async () => (answer === 'offline' ? Promise.reject(new Error('net')) : answer),
   };

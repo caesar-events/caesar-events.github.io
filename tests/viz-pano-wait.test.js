@@ -14,7 +14,7 @@ function load(fetchImpl, { timeout = true } = {}) {
     open: null, toasts: [], timers: [], cleared: 0, sent: null,
     PN: { id: '', img: '', busy: false }, VZ: { id: 'v1' }, TICKET: 't', PANO: 'https://x/pano', VSLOW,
     document: { createElement: () => box, body: { appendChild: (o) => { env.open = o; } } },
-    $: (id) => (id === 'pano' ? env.open : null), panoClose: () => { env.open = null; },
+    $: (id) => (id === 'pano' ? env.open : null), panoClose: () => { env.open = null; }, dlg() {},
     toast: (m) => env.toasts.push(m), stash() {}, reJoin() {}, S: { scr: 'result' },
     setTimeout: (f, ms) => { env.timers.push({ f, ms }); return env.timers.length; }, clearTimeout: () => { env.cleared++; },
     AbortSignal: timeout ? { timeout: (ms) => ({ ms }) } : {},

@@ -1,5 +1,5 @@
 // A fake Supabase for running the edge functions (supabase/functions/*/index.ts) in Node, used by the handler tests
-// (tests/api-handler.test.mts, tests/visualize-handler.test.mts). Importing this file:
+// (tests/api-handler, visualize-handler, advise-handler and admin-handler .test.mts). Importing this file:
 //   - swaps the jsr: imports for an empty module and a fake createClient(), so index.ts loads in Node;
 //   - sets globalThis.__fakeSupabase to an in-memory database, storage and auth.admin with only what the functions use.
 // The test reads and changes the data through `db` (db.tables.<name> is an array of rows) and calls resetDb() between checks.
@@ -22,6 +22,7 @@ export const db = {
   tables: {} as Record<string, Row[]>,
   users: [] as Row[],
   files: new Map<string, Uint8Array>(),
+  fileAt: new Map<string, string>(), // upload time per stored file (bucket/path), for storage list()
   failOn: {} as { table?: string; op?: string },
   keys: {} as Record<string, string>, // the unique column per table for insert/upsert (default id)
   serial: {} as Record<string, number>, // tables whose id is a growing number, like a bigint identity column: the last id given
@@ -29,7 +30,7 @@ export const db = {
 // the next id of a serial table (for rows a test puts in by hand)
 export const nextId = (table: string) => (db.serial[table] = (db.serial[table] || 0) + 1);
 export function resetDb(tables: Record<string, Row[]> = {}) {
-  db.tables = tables; db.users = []; db.files = new Map(); db.failOn = {};
+  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {};
   for (const k of Object.keys(db.serial)) db.serial[k] = 0;
 }
 export const uuid = () => crypto.randomUUID();
@@ -98,13 +99,29 @@ function query(table: string) {
 (globalThis as any).__fakeSupabase = () => ({
   from: query,
   storage: { from: (bucket: string) => ({
-    upload: async (p: string, data: Uint8Array) => { db.files.set(bucket + '/' + p, data); return { data: { path: p }, error: null }; },
+    upload: async (p: string, data: Uint8Array) => { db.files.set(bucket + '/' + p, data); db.fileAt.set(bucket + '/' + p, new Date().toISOString()); return { data: { path: p }, error: null }; },
+    // one level, like Supabase: files ({name, id, created_at}) and folders ({name, id: null}) right under the prefix, sorted by name
+    list: async (prefix = '', o: { limit?: number; offset?: number } = {}) => {
+      if (db.failOn.table === 'storage') return { data: null, error: { message: 'boom' } };
+      const base = bucket + '/' + (prefix ? prefix.replace(/\/$/, '') + '/' : ''), seen = new Map<string, Row>();
+      for (const k of db.files.keys()) {
+        if (!k.startsWith(base)) continue;
+        const rest = k.slice(base.length), i = rest.indexOf('/');
+        if (i < 0) seen.set(rest, { name: rest, id: 'f-' + rest, created_at: db.fileAt.get(k) || new Date().toISOString() });
+        else if (!seen.has(rest.slice(0, i))) seen.set(rest.slice(0, i), { name: rest.slice(0, i), id: null, created_at: null });
+      }
+      const all = [...seen.values()].sort((a, c) => (a.name < c.name ? -1 : 1)), from = o.offset || 0;
+      return { data: all.slice(from, from + (o.limit ?? 100)), error: null };
+    },
+    remove: async (paths: string[]) => { for (const p of paths) { db.files.delete(bucket + '/' + p); db.fileAt.delete(bucket + '/' + p); } return { data: paths.map((name) => ({ name })), error: null }; },
+    getPublicUrl: (p: string) => ({ data: { publicUrl: 'https://fake.supabase.co/storage/v1/object/public/' + bucket + '/' + p } }),
     download: async (p: string) => db.files.has(bucket + '/' + p) ? { data: new Blob([db.files.get(bucket + '/' + p)!]), error: null } : { data: null, error: { message: 'not found' } },
     createSignedUrl: async (p: string) => db.files.has(bucket + '/' + p) ? { data: { signedUrl: 'https://signed.example/' + p }, error: null } : { data: null, error: { message: 'not found' } },
   }) },
   auth: { admin: {
     createUser: async (o: Row) => { const u = { id: uuid(), email: o.email, user_metadata: o.user_metadata || {} }; db.users.push(u); return { data: { user: u }, error: null }; },
     getUserById: async (id: string) => { const u = db.users.find((x) => x.id === id); return u ? { data: { user: u }, error: null } : { data: { user: null }, error: { message: 'no user' } }; },
+    deleteUser: async (id: string) => { db.users = db.users.filter((x) => x.id !== id); return { data: {}, error: null }; },
     updateUserById: async (id: string, o: Row) => { const u = db.users.find((x) => x.id === id); if (u) Object.assign(u, o); return { data: { user: u }, error: null }; },
   } },
 });

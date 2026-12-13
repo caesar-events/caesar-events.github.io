@@ -1059,13 +1059,19 @@ async function vizBody(job){
 // picture, opened full screen, and dragged sideways to look around. What the photo did not show is an estimate.
 const PANO='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(VIZ.endsWith('-next')?'pano-next':'pano'), // the test picture server keeps pictures in the customer's own folder, so it pairs with pano-next
   PN={id:'',img:'',busy:false};
-function panoClose(){const o=$('pano');if(o)o.remove()}
+// a full-screen layer (the 360 view, the seating diagram) works from a keyboard and a screen reader as the picture viewer does:
+// focus goes to its ✕, Tab stays inside it, Esc closes it, and closing puts focus back on the button that opened it
+function dlg(o,close){o.setAttribute('aria-modal','true');if(!o.dlgFrom)o.dlgFrom=document.activeElement;
+  o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Tab'){const f=[...o.querySelectorAll('button,[tabindex="0"]')];if(!f.length)return;e.preventDefault();const i=f.indexOf(document.activeElement);f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}};
+  const x=o.querySelector('.px');if(x&&x.focus)x.focus()}
+function dlgBack(o){const b=o&&o.dlgFrom;if(b&&b.isConnected&&b.focus)b.focus()}
+function panoClose(){const o=$('pano');if(o){o.remove();dlgBack(o)}}
 async function pano(){
   if(PN.busy||!VZ.id)return;panoClose();
   const o=document.createElement('div');o.id='pano';o.setAttribute('role','dialog');o.setAttribute('aria-label','מבט מסביב על האירוע');
-  o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="pw" role="status"><b>מכינים מבט מסביב</b><small>כחצי דקה. האפשרות עדיין בניסוי.</small></div>';document.body.appendChild(o);
-  const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="ps"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להביט סביב. מה שלא נראה בצילום הוא הערכה של ההדמיה</p>';
-    const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
+  o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="pw" role="status"><b>מכינים מבט מסביב</b><small>כחצי דקה. האפשרות עדיין בניסוי.</small></div>';document.body.appendChild(o);dlg(o,panoClose);
+  const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="ps" tabindex="0"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להביט סביב. מה שלא נראה בצילום הוא הערכה של ההדמיה</p>';
+    dlg(o,panoClose);const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
   if(PN.id===VZ.id&&PN.img)return show();
   PN.busy=true;const slow=setTimeout(()=>{const w=$('pano')&&$('pano').querySelector('.pw small');if(w)w.textContent=VSLOW},45000); // past the half minute it promised, it says so honestly
   try{const r=await fetch(PANO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,source:VZ.id}),signal:AbortSignal.timeout?AbortSignal.timeout(120000):undefined}),d=await r.json().catch(()=>({})); // a gateway error page is not JSON: still a server answer, not a lost connection
@@ -1132,7 +1138,7 @@ function vizClose(){const o=$('vzv');if(!o)return;o.remove();if(VV.rs)removeEven
 function vizOpen(){
   if(!VZ.img||VZ.busy||$('vzv'))return;
   const ph=!!CMP,o=document.createElement('div');o.id='vzv';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',ph?'הצילום במסך מלא':'ההדמיה במסך מלא');
-  o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="zs"><img alt=""></div><p class="pn">הקישו פעמיים או הרחיקו שתי אצבעות כדי להגדיל</p>';
+  o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="zs" tabindex="0"><img alt=""></div><p class="pn">הקישו פעמיים או הרחיקו שתי אצבעות כדי להגדיל</p>';
   document.body.appendChild(o);
   const sc=o.querySelector('.zs'),im=sc.querySelector('img'),x=o.querySelector('.px');VV.z=1;VV.p=null;VV.last=0;
   const zoom=(z,cx,cy)=>{ // cx,cy: the point in the frame that stays under the finger
@@ -1143,7 +1149,7 @@ function vizOpen(){
   const fit=()=>{const r=sc.getBoundingClientRect(),k=(im.naturalWidth/im.naturalHeight)||1.5;VV.base=Math.max(1,Math.min(r.width,r.height*k));zoom(VV.z)};
   im.onload=fit;VV.rs=fit;addEventListener('resize',fit);
   x.onclick=vizClose;
-  o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();vizClose()}else if(e.key==='Tab'){e.preventDefault();x.focus()}else if(e.key==='+'||e.key==='=')zoom(VV.z*1.5);else if(e.key==='-')zoom(VV.z/1.5)};
+  o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();vizClose()}else if(e.key==='Tab'){e.preventDefault();(document.activeElement===x?sc:x).focus()}else if(e.key==='+'||e.key==='=')zoom(VV.z*1.5);else if(e.key==='-')zoom(VV.z/1.5)};
   sc.onclick=e=>{const t=Date.now(),r=sc.getBoundingClientRect();if(t-VV.last<320){VV.last=0;zoom(VV.z>1?1:2.5,e.clientX-r.left,e.clientY-r.top)}else VV.last=t}; // two taps in a row: in, then back out
   sc.addEventListener('touchstart',e=>{if(e.touches.length===2){const[a,b]=e.touches;VV.p={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,z:VV.z}}},{passive:true});
   sc.addEventListener('touchmove',e=>{if(e.touches.length!==2||!VV.p)return;e.preventDefault();const[a,b]=e.touches,r=sc.getBoundingClientRect();
@@ -1341,18 +1347,21 @@ const fitIds=ids=>(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>S.pick.x&&S.
 const roomIds=ids=>(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>ids.includes(k)&&!fits(k)):[];
 const appNotes=ids=>{const a={big:S.big||undefined,nofit:fitIds(ids),tight:roomIds(ids)};if(!a.nofit.length)delete a.nofit;if(!a.tight.length)delete a.tight;if(!S.photo&&S.sample)a.sample=true;return a.big||a.nofit||a.tight?a:undefined}; // sample: no photo, the notes are about the sample place
 function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.guests;$('g2n').textContent=S.guests;$('g2m').disabled=S.guests<=MING;$('g2p').disabled=S.guests>=cap();const b=$('g2big');if(b){b.hidden=S.guests<MAXG;if(!S.big){b.classList.remove('on');b.textContent='יותר מ-100 אורחים?'}}}} // + stops at the top like on the guests screen, and at 100 the sheet offers "more than 100" too (UX round 9)
-// The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live.
+// The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live,
+// and only those four: the company's legal name, marketing, how long a spec is kept, and the address for requests. The picture periods (30 days, 12 months)
+// match the back office's pictures_sweep and the mail's 30-day picture link; the code and usage periods match supabase/migrations/20261213_retention.sql.
 const PRIVACY_DRAFT=true;
 function openPrivacy(){
   const ph=t=>t.replace(/\[[^\]]+\]/g,m=>`<mark class="ph">${m}</mark>`),
    sec=(t,x)=>`<section class="prv-s"><h5>${t}</h5>${Array.isArray(x)?`<ul>${x.map(l=>`<li>${ph(l)}</li>`).join('')}</ul>`:`<p>${ph(x)}</p>`}</section>`;
   $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>מה אנחנו שומרים ולמה</h4>${PRIVACY_DRAFT?'<p class="prv-d">טיוטה. החלקים המסומנים יושלמו על ידי קיסר אירועים.</p>':''}
+   ${sec('מי אנחנו','האפליקציה שייכת ל[שם החברה הרשום של קיסר אירועים ומספר ח.פ.], והיא אחראית על המידע שנשמר בה.')}
    ${sec('מה נשמר',['השם (אם כתבתם), המייל והטלפון שלכם.','פרטי האירוע: תאריך, כתובת ואזור, מספר אורחים, התשובות שלכם בשיחה ובקשה מיוחדת אם כתבתם.','הצילום של המקום שהעליתם וההדמיות שנוצרו ממנו.','רשימת הציוד שבניתם.','באילו מסכים עברתם באפליקציה, כדי שנוכל לשפר אותה.'])}
-   ${sec('למה','כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יוכל לחזור אליכם עם הצעת מחיר. [לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]')}
-   ${sec('מי רואה את זה',['נציגי קיסר אירועים.','הצילום והתשובות עוברים לשירות הבינה המלאכותית של Google, שמכין את ההדמיה ועוזר להתאים את הריהוט.','המיילים יוצאים דרך שירות דיוור (Resend), והמידע שמור אצל ספק אחסון (Supabase).','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
-   ${sec('כמה זמן','[לקביעת קיסר: למשל, עד שנה אחרי האירוע, ואז נמחק.]')}
-   ${sec('לראות או למחוק','רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו ל-[מייל לפניות של קיסר אירועים], ונטפל בזה.')}
-   ${sec('בטלפון שלכם','המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. אפשר למחוק אותם בניקוי נתוני האתר בדפדפן.')}
+   ${sec('למה',['כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יחזור אליכם עם הצעת מחיר.','אין חובה בחוק למסור את הפרטים, אבל בלי מייל וטלפון לא נוכל לשלוח לכם את המפרט ולחזור אליכם.','[לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]'])}
+   ${sec('מי רואה את זה',['נציגי קיסר אירועים.','הצילום, התשובות בשיחה והבקשה שכתבתם עוברים לשירות הבינה המלאכותית של Google, שמכין את ההדמיה ועוזר להתאים את הריהוט.','המיילים יוצאים דרך שירות דיוור (Resend), והמידע שמור אצל ספק אחסון (Supabase). חלק מהשירותים האלה שומרים מידע מחוץ לישראל.','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
+   ${sec('כמה זמן',['הצילום וההדמיות של מפרט שלא נשלח נמחקים אחרי 30 יום. הקישור להדמיה שבמייל פועל 30 יום.','הצילום וההדמיות של מפרט שנשלח נמחקים אחרי 12 חודשים.','המפרט, השם, המייל והטלפון נשמרים [לקביעת קיסר: למשל עד 24 חודשים אחרי האירוע], ואז נמחקים.','קוד ההרשמה נמחק אחרי יום, והמידע על המסכים שעברתם אחרי 13 חודשים.','המייל עם המפרט שנשלח אליכם ולנציג נשאר בתיבות המייל.'])}
+   ${sec('לראות, לתקן או למחוק','רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו ל-[מייל לפניות של קיסר אירועים]. אם תבקשו למחוק, נמחק את הפרטים, המפרטים והתמונות שלכם.')}
+   ${sec('בטלפון שלכם','השם, המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. במסך המפרט, "לא אתם? החלפת פרטים" מוחק אותם מהטלפון, ואפשר גם לנקות את נתוני האתר בדפדפן.')}
    <p class="prv-tip">עדיף לצלם את המקום בלי אנשים, כדי שאף אחד לא יופיע בתמונה שנשמרת.</p></div>
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
@@ -1472,7 +1481,8 @@ let VST=0;
 function vstep(){const s=(Date.now()-(VZ.t0||Date.now()))/1000;if(s>=(slowNet()?90:45))return VSLOW;let t=VSTEPS[0][1];for(const[a,w]of VSTEPS)if(s>=a)t=w;return t}
 function vstepRun(){if(VST)return;VST=setInterval(()=>{const e=document.querySelector('.vwait .vst');if(!VZ.busy||!e){clearInterval(VST);VST=0;return}const t=vstep();if(e.textContent!==t){e.textContent=t;if(t===VSLOW)e.removeAttribute('aria-hidden');e.classList.remove('nx');void e.offsetWidth;e.classList.add('nx')}},1000)} // one timer; it stops by itself when the picture comes or the screen changes, and the next render starts it again
 function planOpen(){const sp=seatPlan();if(!sp)return;let o=$('planv');if(o)o.remove();o=document.createElement('div');o.id='planv';o.setAttribute('role','dialog');o.setAttribute('aria-label','תרשים הושבה');
-  o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="pv">'+sp.svg+'</div>';o.onclick=e=>{if(e.target===o||e.target.closest('.px'))o.remove()};document.body.appendChild(o)}
+  o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="pv" tabindex="0">'+sp.svg+'</div>';o.onclick=e=>{if(e.target===o||e.target.closest('.px'))planClose()};document.body.appendChild(o);dlg(o,planClose)}
+function planClose(){const o=$('planv');if(o){o.remove();dlgBack(o)}}
 // the diagram as a PNG (base64, no prefix), about 1200 pixels wide; undefined when the phone cannot draw it
 function planPng(){return new Promise(res=>{const sp=seatPlan();if(!sp)return res(undefined); // the seating diagram as a PNG for the rep; a big event is tried smaller until it fits
   try{const im=new Image();im.onload=()=>{try{for(const k of CaesarSeatPlan.pngScales(sp.width,sp.height)){const c=document.createElement('canvas');c.width=Math.round(sp.width*k);c.height=Math.round(sp.height*k);
