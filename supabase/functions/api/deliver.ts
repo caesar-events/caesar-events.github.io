@@ -195,13 +195,13 @@ export function crmPayload(s: Spec, now = Date.now()) {
 // A few warm words that fit the event style the customer chose.
 export function warm(style: string, guests: number) {
   const s = style || "";
-  if (/יווני/.test(s)) return `לבן, כחול והרבה אור: אירוע יווני ל-${guests} אורחים שמרגיש כמו ערב קיץ על חוף הים. נשאר רק להרים כוסית.`;
+  if (/יווני/.test(s)) return `לבן, כחול והרבה אור: אירוע יווני ל-${guests} אורחים שמרגיש כמו חופשה על חוף הים. נשאר רק להרים כוסית.`;
   if (/בוהו/.test(s)) return `בוהו שיק במיטבו: עץ טבעי, בדים רכים ופינות ישיבה שמזמינות את ${guests} האורחים שלכם להישאר עוד קצת.`;
   if (/כפרי/.test(s)) return `אווירה כפרית וחמה: שולחנות עץ ארוכים, אור רך ו-${guests} אורחים סביב ארוחה אחת טובה.`;
   if (/עסקי/.test(s)) return `נקי ומסודר: אירוע חברה ל-${guests} אורחים שבו הכול עובד, ונשאר זמן לשיחות הטובות.`;
   if (/מודרני/.test(s)) return `מודרני ונקי: שחור, עץ ופינת לאונג׳ שבה ${guests} האורחים שלכם ירצו להישאר.`;
-  if (/קלאסי/.test(s)) return `קלאסי ואלגנטי: ערב שבו כל פרט במקום, ו-${guests} האורחים שלכם מרגישים שחשבתם עליהם.`;
-  return `האירוע שלכם מתחיל לקבל צורה: ${guests} אורחים, מקום אחד, וערב שכולם יזכרו.`;
+  if (/קלאסי/.test(s)) return `קלאסי ואלגנטי: אירוע שבו כל פרט במקום, ו-${guests} האורחים שלכם מרגישים שחשבתם עליהם.`;
+  return `האירוע שלכם מתחיל לקבל צורה: ${guests} אורחים, מקום אחד, ואירוע שכולם יזכרו.`;
 }
 
 // The customer's copy shows the tableware lines (plates, forks, cups...) as one line, as the app's spec screen does.

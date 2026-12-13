@@ -9,7 +9,8 @@ export type CheckedLine = {
   id: string; name: string; q: number; unit: string | null; group: string | null; optional: boolean; rule: string | null;
   color: string | null; reason: string | null; origin: "auto" | "picked"; checked: boolean;
 };
-export type Checked = { lines: CheckedLine[]; removed: { id: string; name: string; reason: string }[]; assumptions: string[]; checked: boolean };
+export type Checked = { lines: CheckedLine[]; removed: { id: string; name: string; reason: string }[]; assumptions: string[]; checked: boolean;
+  season?: string }; // the season the engine took from the event date (13.12), which the rep and the CRM read in place of the chat's word
 
 export const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "service", "textile", "tableware"];
 export const COLORS = ["white", "sand", "sage", "blue", "pink", "black"];
@@ -71,7 +72,8 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     }
     if (!lines.length) return { error: "lines" };
     const removed = (out.removed || []).slice(0, 20).map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
-    return { lines, removed, assumptions: (out.assumptions || []).slice(0, 10).map((a) => str(a, 200)).filter(Boolean), checked: true };
+    const season = out.season_from === "date" && ["summer", "winter", "mid"].includes(String(out.season)) ? String(out.season) : undefined;
+    return { lines, removed, assumptions: (out.assumptions || []).slice(0, 10).map((a) => str(a, 200)).filter(Boolean), checked: true, season };
   }
   // An older phone: its ids and quantities stand (the rep sees they were not checked), every word is the catalog's.
   const lines: CheckedLine[] = [];
