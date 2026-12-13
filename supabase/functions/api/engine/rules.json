@@ -41,6 +41,12 @@
   "cloth_needed": [
     "tb-oval"
   ],
+  "round_tables": [
+    "tb-round",
+    "tb-louis-160",
+    "tb-louis-120"
+  ],
+  "round_tables_note": "שולחנות עגולים לא מתחברים לשולחן ארוך. כשהלקוח ביקש שולחן ארוך ובחר שולחן עגול, השולחנות נשארים בשורות רגילות (החלטת הצוות, 12.12).",
   "defaults": {
     "table": "tb-oak",
     "chair": "ch-byron"

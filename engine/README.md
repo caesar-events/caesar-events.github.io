@@ -49,9 +49,10 @@ Every line carries `reason` (Hebrew, shown to the customer and rep) and `rule` (
 
 1. Edit the number in `rules.json` (e.g. `ratios.fan.per`). If it's in `kit_overrides`, change it there too, or `rules-from-brief.mjs` will keep the old value.
 2. `sh tools/sync-engine.sh`
-3. `sh tools/test.sh`. `tests/engine-samples.test.js` compares 32 written-out events with the CEO's kits and will fail on purpose if a kit no longer matches: decide whether the kit or the new number is right, and update the expected table only if the change is meant.
+3. `sh tools/test.sh`. `tests/engine-defaults.test.js` pins each default we ship with while Caesar hasn't answered (`caesar/assumptions-if-no-answer.md`, one test per item number): when an answer changes a default, the test for that item fails on purpose; update its number and the doc line together. `tests/engine-samples.test.js` compares 32 written-out events with the CEO's kits and will fail on purpose if a kit no longer matches: decide whether the kit or the new number is right, and update the expected table only if the change is meant.
 4. Update `docs/contract.md` if an output field or a note's wording changed, and `caesar/ceo-questions.md` if the change answers or raises a question for Caesar.
 5. Open a PR into `integration`. Another team reviews; the api test copy (`api-next`) must be redeployed after the merge.
+6. After that redeploy, `sh engine/check-deployed.sh` says whether `api-next` now runs this engine (read-only; `live` checks the live api after go-live).
 
 A new product: add it to `catalog.json` (id, group, name, img, `pictured`, sizes in metres), and to the live `products` table through `admin.html` or an SQL file in `supabase/sql/`. `node tools/catalog-health.mjs` lists what's missing.
 
@@ -66,4 +67,7 @@ node tests/engine-sweep.test.js      # ~100k random inputs: whole numbers, seats
 node tests/engine-edges.test.js      # 0–5000 guests, every day of two years, holidays, kids, mixed/standing
 node tests/engine-season.test.js     # the date beats the answer
 node tests/engine-ratios.test.js     # ratio items at their limits
+node tests/engine-defaults.test.js   # the defaults while Caesar hasn't answered, pinned per question number
+node tests/catalog-defaults.test.mjs # the same for prices, pictures and sizes (items 10, 11, 13, 17)
+sh engine/check-deployed.sh          # after a redeploy: does api-next answer this engine's stamp?
 ```
