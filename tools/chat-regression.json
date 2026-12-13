@@ -1714,7 +1714,7 @@
    "v": 1,
    "kind": "company",
    "kind_name": "אירוע חברה",
-   "kind_text": "אירוע חברה ב-15 במאי 2030 בערב בחוץ עם מזנון",
+   "kind_text": "אירוע חברה ב-15 במאי 2027 בערב בחוץ עם מזנון",
    "guests": 80,
    "season": "summer",
    "time": "evening",
@@ -1726,7 +1726,7 @@
   "style": "עסקי נקי",
   "pick": "ch-byron+tb-oak",
   "server": "app,app,app,app,app,ai,ai",
-  "date": "2030-05-15",
+  "date": "2027-05-15",
   "engine": {
    "type": "company",
    "unknown": 0,
@@ -1762,7 +1762,7 @@
    "v": 1,
    "kind": "mitzvah",
    "kind_name": "בר / בת מצווה",
-   "kind_text": "בר מצווה ב-20 בדצמבר 2030",
+   "kind_text": "בר מצווה ב-20 בדצמבר 2027",
    "guests": 60,
    "season": "winter",
    "time": "evening",
@@ -1774,7 +1774,7 @@
   "style": "יווני",
   "pick": "ch-byron+tb-oak",
   "server": "app,app,app,app,app,app,ai,ai",
-  "date": "2030-12-20",
+  "date": "2027-12-20",
   "engine": {
    "type": "mitzvah",
    "unknown": 0,
@@ -1805,7 +1805,7 @@
    "v": 1,
    "kind": "mitzvah",
    "kind_name": "בר / בת מצווה",
-   "kind_text": "בר מצווה ב-20 בדצמבר 2030",
+   "kind_text": "בר מצווה ב-20 בדצמבר 2027",
    "guests": 60,
    "season": "summer",
    "time": "evening",
@@ -2203,7 +2203,7 @@
    "v": 1,
    "kind": "brit",
    "kind_name": "ברית / בריתה",
-   "kind_text": "ברית ב-14 בינואר 2031 בבוקר",
+   "kind_text": "ברית ב-14 בינואר 2028 בבוקר",
    "guests": 35,
    "season": "winter",
    "time": "morning",
@@ -2215,7 +2215,7 @@
   "style": "יווני",
   "pick": "ch-byron+tb-oak",
   "server": "app,app,app,app,app,ai,ai",
-  "date": "2031-01-14",
+  "date": "2028-01-14",
   "engine": {
    "type": "brit",
    "unknown": 0,
@@ -2715,7 +2715,7 @@
    "v": 1,
    "kind": "brit",
    "kind_name": "ברית / בריתה",
-   "kind_text": "ברית ב-3/1/2030 בבוקר בבית",
+   "kind_text": "ברית ב-3/1/2028 בבוקר בבית",
    "guests": 40,
    "season": "winter",
    "time": "morning",
@@ -2728,7 +2728,7 @@
   "style": "קלאסי",
   "pick": "ch-byron+tb-oak",
   "server": "app,app,app,app,app,ai,ai,app",
-  "date": "2030-01-03",
+  "date": "2028-01-03",
   "replies": [
    "שולחן אבירים לסנדק: העברתי לנציג, והוא יחזור אליכם על זה.",
    "מאווררים: העברתי לנציג, והוא יחזור אליכם על זה."
@@ -5035,6 +5035,754 @@
     "ch-byron:32",
     "cup:64",
     "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date 20.12": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "date": "2026-12-20",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "20 בדצמבר, רשמתי."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date ה-20 לדצמבר": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "date": "2026-12-20",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "20 בדצמבר, רשמתי."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date in words": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "date": "2026-12-20",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "20 בדצמבר, רשמתי."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date month first": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "date": "2026-12-20",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "20 בדצמבר, רשמתי."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date in english": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "birthday party",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "date": "2026-12-20",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "20 בדצמבר, רשמתי."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date iso": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "date": "2027-06-10",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "10 ביוני, רשמתי."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date then a time word": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "date": "2027-08-15",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "15 באוגוסט, רשמתי."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date next week": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "chat": [
+   "יום הולדת, איזה כיף."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date in a month": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "day",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "chat": [
+   "יום הולדת, איזה כיף."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date at hanukkah": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "chat": [
+   "יום הולדת, איזה כיף."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date after the holidays": {
+  "path": "kind side when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "באיזה חודש בערך? אפשר לכתוב חודש, עונה או תאריך."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "heater:6",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date hebrew calendar": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "date": "2027-12-25",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "25 בדצמבר, רשמתי."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date tu beav wedding": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "wedding",
+   "kind_name": "חתונה קטנה",
+   "kind_text": "חתונה קטנה",
+   "guests": 60,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "קלאסי"
+  },
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
+  "server": "",
+  "date": "2027-08-18",
+  "chat": [
+   "מזל טוב!",
+   "18 באוגוסט, רשמתי."
+  ],
+  "engine": {
+   "type": "wedding",
+   "unknown": 0,
+   "lines": [
+    "bar-white:3",
+    "bin:12",
+    "buffet-classic-white:6",
+    "ch-nap:63",
+    "cup:126",
+    "fan:12",
+    "fork:126",
+    "knife:63",
+    "napkin:63",
+    "plate:189",
+    "reception:1",
+    "tb-round:8"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date in the past": {
+  "path": "kind side when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "date": "2027-03-15",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "15 במרץ 2025 כבר עבר. אולי התכוונתם לשנה אחרת?",
+   "15 במרץ, רשמתי."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date past twice": {
+  "path": "kind side when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "15 במרץ 2024 כבר עבר. אולי התכוונתם לשנה אחרת?"
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "date more than two years ahead": {
+  "path": "kind side when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "chat": [
+   "יום הולדת, איזה כיף.",
+   "20 בדצמבר 2030 רחוק יותר משנתיים, ואת התאריך תסגרו עם הנציג."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
     "fork:64",
     "knife:32",
     "napkin:32",
