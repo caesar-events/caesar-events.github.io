@@ -826,5 +826,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   }
   ok('chat answers reach the engine and the spec ('+runs+' combinations)');
  }else console.log('skipped: engine.js / spec.js not on this branch');
+ {// 4j. UX round 36: the chat greets by first name and the fixed script says which question this is
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.name='דנה כהן';g.ctx.openChat();await idle(g);
+  assert.ok(g.els.chat.innerHTML.includes('היי דנה! כמה שאלות קצרות'),'greets by first name');
+  assert.equal(g.els.chst.textContent,'שאלה 1 מתוך 7','the header says question 1 of 7');
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 7','then question 2 of 7');
+  const g2=run('?live=1&chat=script',b=>null);g2.ctx.S.guests=30;g2.ctx.S.name='a@b.co';g2.ctx.openChat();await idle(g2);
+  assert.ok(g2.els.chat.innerHTML.includes('היי! כמה שאלות קצרות'),'a "name" that is not a name is left out');
+  ok('chat greets by first name');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

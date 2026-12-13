@@ -289,4 +289,13 @@ t('the list screen send bar says what the number counts: "11 פריטים במפ
   assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}, לבדיקה ולשליחה לנציג"/.test(r));
 });
 
+// ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
+t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
+  const mk = (name, signed) => new Function('S', 'signedUp', esc + fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed)();
+  assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
+  assert.ok(!mk('דנה', false).includes('class="hi"'), 'not before sign-up');
+  assert.ok(!mk('a@b.co', true).includes('class="hi"') && !mk('', true).includes('class="hi"'), 'no greeting without a real name');
+  assert.ok(/<h2>\$\{firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\}<\/h2>/.test(html), 'the end screen thanks them by name');
+});
 console.log(n + ' tests passed');
