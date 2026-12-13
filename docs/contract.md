@@ -52,7 +52,7 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
                               // a lounge item in want swaps low seating back to the sofa corner, and a wanted
                               // model of a corner piece replaces its default (sofa for sofam). off wins over want.
   mine: ["sofam"],             // (version 1.3) the extras the customer tapped themselves. An extra in want but not in mine (the style or the AI turned it on) is origin "auto", reason "לפי הסגנון שבחרתם", and shows under "מה שהוספנו". A bar on screen sets the bar model either way (reason "בדגם שבחרתם" or "בדגם שבתמונה"). No mine = every want counts as picked (older callers).
-  fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it
+  fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it, except the seating itself (dining tables and their chairs; the high bar tables in layout bar), which stays
 }
 ```
 
