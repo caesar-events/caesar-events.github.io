@@ -1,0 +1,18 @@
+// UX wording on the rep page: errors say what happened and what to do, also on a phone.
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const h=fs.readFileSync(__dirname+'/../admin.html','utf8');
+const fn=h.match(/function dvWhy\(d\)\{[^\n]*\}/)[0];
+const ctx={};vm.createContext(ctx);vm.runInContext(fn+';this.dvWhy=dvWhy',ctx);
+assert.strictEqual(ctx.dvWhy('not configured: REP_EMAIL'),'עוד לא הוגדרה כתובת מייל לנציג.');
+assert.strictEqual(ctx.dvWhy('not configured: RESEND_API_KEY'),'שירות המייל עוד לא מחובר.');
+assert.match(ctx.dvWhy('failed: TimeoutError'),/שירות המייל לא קיבל/);
+assert.match(ctx.dvWhy('refused 500'),/שירות המייל לא קיבל/);
+assert.strictEqual(ctx.dvWhy(''),'נסו שוב בעוד כמה דקות.');
+assert.strictEqual(ctx.dvWhy(undefined),'נסו שוב בעוד כמה דקות.');
+assert.ok(!h.includes('מצביעים על'),'no hover-only advice');
+assert.ok(h.includes("'משהו השתבש אצלנו, והשינוי לא נשמר. נסו שוב בעוד רגע.'"));
+assert.ok(h.includes("empty:'הקובץ ריק. הורידו את הקובץ מכאן, מלאו אותו ונסו שוב.'"));
+assert.ok(h.includes("אפשר להעלות את אותו הקובץ שוב."));
+// resend reads the reason after the list is refreshed
+assert.match(h,/await loadDeliveries\(\[id\]\);if\(r\.sent\.rep_mail\)/);
+console.log('admin-rep-words ok');
