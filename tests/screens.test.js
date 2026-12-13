@@ -279,7 +279,11 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   });
   t('the demo sign-up no longer says "nothing is saved" next to "the photo and the guest count are kept"', () => {
     assert.ok(!html.includes('ושום דבר לא נשמר') && html.includes('דמו: אין כאן הרשמה אמיתית, והפרטים לא נשלחים לשום מקום.'));
-  });  t('on a computer, the live pitch next to the card says something the card does not (it repeated "האירוע שלכם, מתמונה אחת.")', () => {
+  });  t('a table that comes with its own cloth does not list "מפות" as not included (its link would find no row)', () => {
+    assert.ok(html.includes("missing=[!A.cloth&&!inSpec('textile')&&!(P[S.pick.table]||{}).cl&&'מפות',"));
+    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl))"), 'the list still hides the cloth row for that table');
+  });
+  t('on a computer, the live pitch next to the card says something the card does not (it repeated "האירוע שלכם, מתמונה אחת.")', () => {
     assert.ok(html.includes('<h1 class="live-only">רואים את הריהוט של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>'));
     assert.ok(!html.includes('ואירוע שלם בציוד של קיסר'));
   });
