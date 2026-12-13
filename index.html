@@ -819,6 +819,7 @@ function dateChanged(){if(S.scr!=='checkout'||!window.CaesarSpec||!$('cklist'))r
   const ch=ckChange(before,sp.lines);$('cklist').innerHTML=ckList(sp);ckLast=sp.lines;
   const u=$('ckupd');if(u&&ch)u.innerHTML=esc(ch.text)+(ch.add.length?` <button class="lnk inl" onclick="ckSee('${ch.add[0]}')">לראות ברשימה</button>`:'');
   for(const id of ch?ch.add:[]){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(r)r.classList.add('just')}
+  const pl=document.querySelector('#scr .splan'),np=pl&&seatPlan();if(np)pl.innerHTML=np.svg; // the seating sketch lists the extras too
   return true}
 function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(!r)return;r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   r.classList.remove('just');void r.offsetWidth;r.classList.add('just')}
