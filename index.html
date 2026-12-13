@@ -1068,9 +1068,9 @@ let sw=null,swLast=0,sendArm=0;
 function sendTap(e){const drag=e.detail>0&&swLast>=6;swLast=0;if(S.scr!=='checkout'||S.busy||drag)return;
   if(e.detail===0||(sendArm&&Date.now()-sendArm<6000)){sendArm=0;placeOrder();return}
   sendArm=Date.now();const k=$('knob'),l=k&&k.parentElement.querySelector('.lab');
-  if(l)l.textContent='הקישו שוב כדי לשלוח';if(k)k.setAttribute('aria-label','לשלוח לנציג, הקשה שנייה שולחת');
-  toast('הקישו שוב על העיגול כדי לשלוח לנציג.');
-  setTimeout(()=>{if(sendArm&&Date.now()-sendArm>=6000){sendArm=0;const k2=$('knob'),l2=k2&&k2.parentElement.querySelector('.lab');if(l2)l2.textContent='החליקו כדי לשלוח לנציג';if(k2)k2.setAttribute('aria-label','לשלוח לנציג')}},6100)}
+  if(l)l.textContent=(typeof DESK!=='undefined'&&DESK)?'לחצו שוב כדי לשלוח':'הקישו שוב כדי לשלוח';if(k)k.setAttribute('aria-label','לשלוח לנציג, הקשה שנייה שולחת');
+  toast((typeof DESK!=='undefined'&&DESK)?'לחצו שוב על העיגול כדי לשלוח לנציג.':'הקישו שוב על העיגול כדי לשלוח לנציג.');
+  setTimeout(()=>{if(sendArm&&Date.now()-sendArm>=6000){sendArm=0;const k2=$('knob'),l2=k2&&k2.parentElement.querySelector('.lab');if(l2)l2.textContent=((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג');if(k2)k2.setAttribute('aria-label','לשלוח לנציג')}},6100)}
 document.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.closest('.knob');if(!k)return;
   sw={k,max:k.parentElement.getBoundingClientRect().width-k.offsetWidth-8,sx:e.clientX,d:0};try{k.setPointerCapture(e.pointerId)}catch(_){}
   k.style.transition='none';e.preventDefault()});
@@ -1214,7 +1214,7 @@ async function saveViz(){ // hand the picture to the phone's share sheet (save t
     if(navigator.canShare&&navigator.canShare(sh)){await navigator.share(sh);return}
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:sh.title});return} // a phone that takes the picture but not words with it
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='keisar-event.jpg';document.body.appendChild(a);a.click();a.remove();
-  }catch(e){if(e&&e.name==='AbortError')return;toast('לא הצלחנו לשמור את התמונה. לחצו עליה לחיצה ארוכה ובחרו לשמור.','warn')}
+  }catch(e){if(e&&e.name==='AbortError')return;toast(((typeof DESK!=='undefined'&&DESK)?'לא הצלחנו לשמור את התמונה. לחצו עליה בכפתור הימני של העכבר ובחרו לשמור.':'לא הצלחנו לשמור את התמונה. לחצו עליה לחיצה ארוכה ובחרו לשמור.'),'warn')}
 }
 let CMP=0; // 1 while the customer looks at their own photo in place of the picture
 function cmp(v){CMP=v?1:0;const s=document.querySelector('#scr .shot.vz');if(!s)return;s.classList.toggle('cmp',!!CMP);s.querySelectorAll('.vcmp button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?!!CMP:!CMP)))} // no re-render, so the fade runs
@@ -1225,7 +1225,7 @@ function vizClose(){const o=$('vzv');if(!o)return;o.remove();if(VV.rs)removeEven
 function vizOpen(){
   if(!VZ.img||VZ.busy||$('vzv'))return;
   const ph=!!CMP,o=document.createElement('div');o.id='vzv';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',ph?'הצילום במסך מלא':'ההדמיה במסך מלא');
-  o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="zs" tabindex="0"><img alt=""></div><p class="pn">הקישו פעמיים או הרחיקו שתי אצבעות כדי להגדיל</p>';
+  o.innerHTML='<button class="px" aria-label="סגירה">✕</button><div class="zs" tabindex="0"><img alt=""></div><p class="pn">'+((typeof DESK!=='undefined'&&DESK)?'לחצו פעמיים כדי להגדיל, או השתמשו במקשי הפלוס והמינוס':'הקישו פעמיים או הרחיקו שתי אצבעות כדי להגדיל')+'</p>';
   document.body.appendChild(o);
   const sc=o.querySelector('.zs'),im=sc.querySelector('img'),x=o.querySelector('.px');VV.z=1;VV.p=null;VV.last=0;
   const zoom=(z,cx,cy)=>{ // cx,cy: the point in the frame that stays under the finger
@@ -1296,11 +1296,11 @@ join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד ב
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep();const e=$('em');if(e)e.focus({preventScroll:true})">מייל אחר או קוד חדש</button></div>`:`<h2>רגע לפני שממשיכים</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'מייל וטלפון, פעם אחת, '+(S.back==='chat'?'ואז ממשיכים לשאלות על האירוע. ':S.back==='analyze'?'ואז רואים את רשימת הציוד. ':'')+'כך נוכל להכין לכם הדמיה ולהעביר את המפרט לנציג. התמונה ומספר האורחים מחכים לכם.'}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
  <div class="card f"><label for="nm">שם <span class="opt">(לא חובה)</span></label><input id="nm" type="text" autocomplete="name" placeholder="איך הנציג יפנה אליכם" value="${esc(S.name||'')}" onkeydown="if(event.key==='Enter')$('em').focus()"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||S.mail||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="tel" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button><button class="lnk" onclick="joinBack()">חזרה</button></div>
- ${LIVE?'<p class="demonote">מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הצעת מחיר. המייל והטלפון נשמרים גם בטלפון הזה, כדי שלא תצטרכו להירשם שוב. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית, והפרטים לא נשלחים לשום מקום. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
+ ${LIVE?'<p class="demonote">מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הצעת מחיר. המייל והטלפון נשמרים גם במכשיר הזה, כדי שלא תצטרכו להירשם שוב. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית, והפרטים לא נשלחים לשום מקום. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)" oncancel="camCancel()"></label>
  <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue.jpg" alt="" width="56" height="56" decoding="async">מקום לדוגמה</button></div>
- <p class="fine">עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק בטלפון עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהטלפון.'} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>
+ <p class="fine">עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהמכשיר הזה.'} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>
  <div class="stack"><button class="lnk" onclick="go('home')">חזרה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
  <div class="gshot">${shot('empty')}</div>
@@ -1351,7 +1351,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.Caesa
  <p class="err" id="cerr" role="alert"></p>
  <div id="senderr"></div>
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.${LIVE?' המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button>':''}</p>
- <div class="bar"><div class="swipe" id="swipe"><span class="lab">החליקו כדי לשלוח לנציג</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
+ <div class="bar"><div class="swipe" id="swipe"><span class="lab">${DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'}</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
 done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25l8 8 16-18"/></svg></div>
  <h2>${firstName()?`תודה ${esc(firstName())}, המפרט נשלח`:'המפרט נשלח'}</h2><p class="sub">${o.saved?'בקשה מס׳ '+esc(o.no):'דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.'}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של האירוע"><span class="vtag">הדמיה להמחשה</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור או לשתף</button></div><p class="vnote" style="margin-bottom:16px">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:''}
  <div class="recap"><div><span>מתי</span><b>${esc(o.dateText)}</b></div><div><span>איפה</span><b>${esc(o.addr)}</b></div><div><span>מה</span><b>${esc(o.what)}</b></div></div>
@@ -1392,8 +1392,8 @@ async function open3d(id){
   try{await load3d();const k=M3[id],base=new URL('viz/models/m-'+k,location.href).href;
     if(!document.querySelector('#sheetBody .big'))return;
     box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">לראות אצלכם במקום</button></model-viewer>`;
-    const mv=box.querySelector('model-viewer'),note=document.createElement('p');note.className='m3n';note.textContent='דגם להמחשה בגודל אמיתי. סובבו באצבע.';btn.replaceWith(note);
-    const say=()=>{note.textContent=mv.canActivateAR?'דגם להמחשה בגודל אמיתי. סובבו באצבע, או לחצו על הכפתור כדי להניח אותו על הרצפה דרך המצלמה.':'דגם להמחשה בגודל אמיתי. סובבו באצבע. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.'};
+    const mv=box.querySelector('model-viewer'),note=document.createElement('p');note.className='m3n';note.textContent=(typeof DESK!=='undefined'&&DESK)?'דגם להמחשה בגודל אמיתי. גררו כדי לסובב.':'דגם להמחשה בגודל אמיתי. סובבו באצבע.';btn.replaceWith(note);
+    const say=()=>{note.textContent=mv.canActivateAR?'דגם להמחשה בגודל אמיתי. סובבו באצבע, או לחצו על הכפתור כדי להניח אותו על הרצפה דרך המצלמה.':((typeof DESK!=='undefined'&&DESK)?'דגם להמחשה בגודל אמיתי. גררו כדי לסובב. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.':'דגם להמחשה בגודל אמיתי. סובבו באצבע. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.')};
     mv.addEventListener('load',say);setTimeout(say,2500);
     mv.addEventListener('ar-status',e=>{if(e.detail&&e.detail.status==='failed')toast('המצלמה לא נפתחה. נסו שוב, או פתחו את הדף בספארי או בכרום.','warn')});
   }catch(e){btn.removeAttribute('aria-busy');btn.textContent='לראות בתלת־ממד';toast('התלת־ממד לא נטען. נסו שוב.','warn')}
@@ -1453,7 +1453,7 @@ function openPrivacy(){
    ${sec('מי רואה את זה',['נציגי קיסר אירועים.','שירות הבינה המלאכותית של Google, שמקבל את הצילום, התשובות בשיחה והבקשה כדי להכין את ההדמיה ולהתאים את הריהוט.','שירות המיילים (Resend) וספק האחסון (Supabase). חלק מהשירותים האלה שומרים מידע מחוץ לישראל.','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
    ${sec('כמה זמן',['הצילום וההדמיות של מפרט שלא נשלח נמחקים אחרי 30 יום. הקישור להדמיה שבמייל פועל 30 יום.','הצילום וההדמיות של מפרט שנשלח נמחקים אחרי 12 חודשים.','המפרט והפרטים שלכם נשמרים [לקביעת קיסר: למשל עד 24 חודשים אחרי האירוע], ואז נמחקים.','קוד ההרשמה נמחק אחרי יום, והמידע על המסכים אחרי 13 חודשים.','המייל עם המפרט נשאר בתיבת המייל שלכם ושל הנציג.'])}
    ${sec('לראות, לתקן או למחוק','כתבו לנו ל-[מייל לפניות של קיסר אירועים]. נגיד לכם מה שמור, נתקן, ואם תבקשו נמחק את הפרטים, המפרטים והתמונות שלכם.')}
-   ${sec('בטלפון שלכם',['השם, המייל והטלפון, כדי שלא תצטרכו להירשם שוב. "לא אתם? החלפת פרטים" במסך המפרט מוחק אותם.','פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת. "להתחיל אירוע חדש" במסך הפתיחה מוחק אותם.','הצילום נשמר רק עד שסוגרים את הלשונית, ולא נשמר עם האירוע ל-7 ימים.','אפשר גם לנקות את נתוני האתר בדפדפן.'])}
+   ${sec('במכשיר שלכם',['השם, המייל והטלפון, כדי שלא תצטרכו להירשם שוב. "לא אתם? החלפת פרטים" במסך המפרט מוחק אותם.','פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת. "להתחיל אירוע חדש" במסך הפתיחה מוחק אותם.','הצילום נשמר רק עד שסוגרים את הלשונית, ולא נשמר עם האירוע ל-7 ימים.','אפשר גם לנקות את נתוני האתר בדפדפן.'])}
    <p class="prv-tip">עדיף לצלם את המקום בלי אנשים, כדי שאף אחד לא יופיע בתמונה שנשמרת.</p></div>
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
@@ -1637,7 +1637,7 @@ function downloadSpec(spec){if(!window.CaesarSpec)return;const how=CaesarSpec.do
 // the knob stays at the end of the track and screen readers hear it is busy; a failure puts the bar back as it was.
 function sendState(on){const k=$('knob'),bar=k&&k.parentElement,l=bar&&bar.querySelector('.lab');if(!k)return;
   if(on){k.style.transform=`translateX(${-Math.max(0,bar.getBoundingClientRect().width-k.offsetWidth-8)}px)`;bar.style.setProperty('--p',1);k.setAttribute('aria-busy','true');k.setAttribute('aria-label','שולחים לנציג');if(l)l.textContent='שולחים לנציג…'}
-  else{k.style.transform='';bar.style.setProperty('--p',0);k.removeAttribute('aria-busy');k.setAttribute('aria-label','לשלוח לנציג');if(l)l.textContent='החליקו כדי לשלוח לנציג'}}
+  else{k.style.transform='';bar.style.setProperty('--p',0);k.removeAttribute('aria-busy');k.setAttribute('aria-label','לשלוח לנציג');if(l)l.textContent=((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}}
 // design 13.12: a send that failed is not a mistake in a field, so it shows as a notice by the send bar (not under the address, which #334 paints red)
 function SEND_FAIL(b){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=notice('המפרט עוד לא נשלח',b,'prob');e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 async function placeOrder(){
