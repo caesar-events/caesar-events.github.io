@@ -37,7 +37,9 @@
     // (13.12) a known event date decides the season: rules.season_by_month (May to October summer, November to April winter).
     // It wins over the season the customer answered, so a December event answered "summer" gets no fans.
     let season_from = ev.season ? 'answer' : '';
-    const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof input.date === 'string' ? input.date : '');
+    let dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof input.date === 'string' ? input.date : '');
+    // a day that doesn't exist (30 February, month 13) is no date: the season then comes from the answer or the holiday
+    if (dm) { const d = new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3])); if (d.getUTCMonth() !== +dm[2] - 1 || d.getUTCDate() !== +dm[3]) dm = null; }
     const bym = R.season_by_month || {}, fromDate = dm && Object.keys(bym).find(k => (bym[k] || []).includes(+dm[2]));
     if (fromDate) {
       const SN = { summer: 'קיץ', winter: 'חורף', mid: 'אביב או סתיו' };
@@ -86,7 +88,10 @@
     let seated = layout === 'bar' ? 0 : up(guests * pct / 100);
     if (layout !== 'bar' && guests - seated > 0 && guests - seated < (R.alt_min || 0)) seated = guests;
     const alt = guests - seated;
-    if (ev.seating === 'mixed' && layout !== 'bar') assumptions.push(`הנחנו שכ-${seated} מתוך ${guests} האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.`);
+    if (ev.seating === 'mixed' && layout !== 'bar') assumptions.push(alt > 0
+      ? `הנחנו שכ-${seated} מתוך ${guests} האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.`
+      // so few would stand that a chair for everyone is simpler: the note shouldn't say "10 of 10, because some stand"
+      : `חלק מהאורחים עומדים, אבל הם מעטים, אז יש כיסא ליד שולחן לכל ${guests} האורחים.`);
     const over_max = !!R.max_guests && guests > R.max_guests;
     if (over_max) assumptions.push(`קיסר עושה אירועים עד ${R.max_guests} אורחים. בקשה גדולה יותר עוברת לנציג.`);
 
@@ -219,7 +224,7 @@
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
       event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
       per_table: per, tables, chairs, diners: up(guests * spare), tableware_set: tablewareSet,
-      lines, removed, assumptions: assumptions.concat(R.pending || [])
+      lines, removed, assumptions: assumptions.concat((R.pending || []).filter(p => !(over_max && p.includes(R.max_guests + ' אורחים')))) // over the limit, the line above already says it
     };
   }
 
