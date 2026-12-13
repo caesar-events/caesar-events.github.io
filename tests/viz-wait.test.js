@@ -58,4 +58,13 @@ t('the line has its own small style block and is still under reduced motion', ()
   const css = html.match(/\/\* viz-view: loading \*\/[\s\S]*?\/\* \/viz-view: loading \*\//); assert.ok(css);
   assert.ok(/prefers-reduced-motion:reduce\)\{\.vwait \.vst\.nx\{animation:none\}/.test(css[0]));
 });
+t('the bar fills to 90% in 30 seconds and stops there; it promises no time', () => {
+  assert.ok(/animation:vfill 30s [^;}]*forwards\}@keyframes vfill\{to\{transform:scaleX\(\.9\)\}\}/.test(html));
+});
+t('the finishing bar shows only after a wait the customer saw, once, and never stays under reduced motion', () => {
+  assert.ok(/fin=fresh&&done&&VZ\.waited;VZ\.waited=VZ\.busy;/.test(html), 'shown only on the render where the picture just arrived after a drawn wait');
+  assert.ok(/\$\{wait\|\|\(fin\?'<div class="vwait done" aria-hidden="true">/.test(html), 'the finishing card is silent for screen readers and never shown with a wait');
+  assert.ok(/@media\(prefers-reduced-motion:reduce\)\{\.vwait\.done\{display:none\}\}/.test(html), 'with animations off the card would never fade, so it is not drawn');
+  assert.ok(/\.vwait\.done\{pointer-events:none;/.test(html), 'taps go through to the picture while it fades');
+});
 console.log(n + ' tests passed');
