@@ -641,17 +641,18 @@ const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body}),signal}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
 var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read before the first screen is drawn and overwrites it
-var KEEP=['back','big','guests','area','addr','date','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig'];
+var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
-  try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':S.scr==='guests'?'guests':'',sample:!S.photo};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
+  try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':S.scr==='guests'?'guests':S.scr==='join'?'join':'',sample:!S.photo};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
 }
+// UX round 49: a phone often reloads the tab while the customer is in their mail app copying the code, so the code screen, the email and the phone come back with it
 function stashPhoto(){if(!LIVE)return;const u=S.photo;try{sessionStorage.removeItem('ks_ph')}catch(e){}if(!u)return;jpegOf(u,1400).then(d=>{if(S.photo===u)try{sessionStorage.setItem('ks_ph',d)}catch(e){}}).catch(()=>{})}
 if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // after the app state exists
   try{const m=JSON.parse(localStorage.getItem('ks_me')||'null');if(m&&m.t&&m.u){TICKET=m.t;S.user=m.u;S.phone=m.p||'';S.name=m.n||'';if(S.scr==='home'&&firstName())render()}}catch(e){} // a returning customer is greeted by name on the first screen
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
     if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;S.sample=!!o.sample;
-      go(o.scr==='result'&&S.made?'result':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1)}}}catch(e){}
+      go(o.scr==='result'&&S.made?'result':o.scr==='join'&&!signedUp()?'join':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1)}}}catch(e){}
 },0)}
 // Names, prices and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app.
 if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=id,kind,name,description,price_ils,active,image_url,width_m,depth_m,height_m&order=sort',{headers:{apikey:'sb_publishable_194S1a54eAtumboQ1UBBrA_k11UDLzD'}}).then(r=>r.ok?r.json():[]).then(rows=>{
@@ -683,13 +684,13 @@ function dropTicket(){TICKET='';S.user=null;try{localStorage.removeItem('ks_me')
 function checkTicket(){if(!LIVE||!TICKET)return;const t=TICKET;fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:t,fetch:uuid()})}).then(r=>{if(r.status===401&&TICKET===t){dropTicket();stash()}}).catch(()=>{})}
 // A phone shared in a family or an office remembers the last sign-up. Before sending, the spec screen shows whose
 // details the spec goes with, and "not you?" forgets them on this phone and asks for a new sign-up (privacy item 3).
-function notMe(){dropTicket();S.name='';S.phone='';stash();S.back='checkout';go('join')}
+function notMe(){dropTicket();S.name='';S.phone='';S.mail='';S.verify=null;stash();S.back='checkout';go('join')}
 function reJoin(back){dropTicket();S.back=back;toast('רגע, צריך לאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join')} // a 401 that slipped past the check
 // One sign-up screen wherever it comes from, always with a way back to where the customer was. Nothing they chose is lost.
 function joinBack(){const b=S.back;S.back=null;S.verify=null;go(b==='chat'||b==='analyze'?'guests':b&&V[b]?b:'photo')}
 function needJoin(next){if(signedUp())return false;S.back=next;go('join');return true}
 function afterJoin(b){if(b==='chat'||b==='analyze'){go('guests');startClear();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
-async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phone=t;S.name=(($('nm')||{}).value||'').trim().slice(0,60);/* optional: the rep greets the customer by name */if(!v){toast('כתבו מייל, כדי שנוכל לשלוח לכם את המפרט','warn');$('em').focus();return}if(!t){S.user=null;toast('כתבו טלפון, כדי שהנציג יוכל לחזור אליכם','warn');$('ph').focus();return}
+async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.mail=v;S.phone=t;S.name=(($('nm')||{}).value||'').trim().slice(0,60);/* optional: the rep greets the customer by name */if(!v){toast('כתבו מייל, כדי שנוכל לשלוח לכם את המפרט','warn');$('em').focus();return}if(!t){S.user=null;toast('כתבו טלפון, כדי שהנציג יוכל לחזור אליכם','warn');$('ph').focus();return}
   if(LIVE){if(S.busy)return;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)){toast('המייל לא נראה שלם. בדקו אותו ונסו שוב.','warn');$('em').focus();return}
     if(!/^\+?\d{9,15}$/.test(t.replace(/[^\d+]/g,''))){toast('מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.','warn');$('ph').focus();return}
@@ -1213,7 +1214,7 @@ home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img 
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyCode()"></div>
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep()">מייל אחר או קוד חדש</button></div>`:`<h2>רגע לפני שממשיכים</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'מייל וטלפון, פעם אחת, '+(S.back==='chat'?'ואז ממשיכים לשאלות על האירוע. ':S.back==='analyze'?'ואז רואים את רשימת הציוד. ':'')+'כך נוכל להכין לכם הדמיה ולהעביר את המפרט לנציג. התמונה ומספר האורחים נשמרים.'}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
- <div class="card f"><label for="nm">שם <span class="opt">(לא חובה)</span></label><input id="nm" type="text" autocomplete="name" placeholder="איך הנציג יפנה אליכם" value="${esc(S.name||'')}" onkeydown="if(event.key==='Enter')$('em').focus()"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="tel" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
+ <div class="card f"><label for="nm">שם <span class="opt">(לא חובה)</span></label><input id="nm" type="text" autocomplete="name" placeholder="איך הנציג יפנה אליכם" value="${esc(S.name||'')}" onkeydown="if(event.key==='Enter')$('em').focus()"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||S.mail||'')}" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="tel" placeholder="050-0000000" value="${esc(S.phone||'')}" onkeydown="if(event.key==='Enter')join()"></div>
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button><button class="lnk" onclick="joinBack()">חזרה</button></div>
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}

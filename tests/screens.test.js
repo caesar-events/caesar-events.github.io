@@ -136,6 +136,34 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
     assert.equal(bad.timers[0].f, null); assert.deepEqual(bad.log, ['hide', 'keep'], 'a failed photo hides the line, then shows its error');
   });
 });
+// ---- UX round 49: a reload on the code screen (the customer went to copy the code from mail) keeps them there ----
+{
+  const keepSrc = cut('var KEEP=', '\n// UX round 49'), restoreSrc = cut('  try{const o=JSON.parse(SAVED', '\n},0)}');
+  const store = () => { const m = {}; return { m, getItem: k => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; };
+  const stashOf = (S, ss) => new Function('S', 'LIVE', 'sessionStorage', keepSrc + '\nstash();')(S, true, ss);
+  const restoreOf = (S, ss, signed) => { const went = []; new Function('S', 'SAVED', 'sessionStorage', 'go', 'signedUp', 'recover', 'CHAIRS', 'TABLES', 'MING', 'MAXG', 'KEEP', restoreSrc)(S, ss.getItem('ks_s'), ss, s => { went.push(s); S.scr = s; }, () => signed, () => {}, ['c1'], ['t1'], 10, 100, new Function(keepSrc + '\nreturn KEEP;')()); return went; };
+  const before = () => ({ scr: 'join', verify: 'dana@example.com', mail: 'dana@example.com', phone: '050-1234567', name: 'דנה', back: 'chat', guests: 40, pick: { chair: 'c1', table: 't1' }, photo: 'blob:x', made: false });
+  t('a reload on the code screen comes back to the code screen with the email, phone and where it was going', () => {
+    const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf(before(), ss);
+    const o = JSON.parse(ss.getItem('ks_s')); assert.equal(o.scr, 'join', 'the code screen is remembered');
+    const S = { scr: 'home', user: null, photo: null };
+    assert.deepEqual(restoreOf(S, ss, false), ['join']);
+    assert.equal(S.verify, 'dana@example.com'); assert.equal(S.phone, '050-1234567'); assert.equal(S.name, 'דנה'); assert.equal(S.back, 'chat'); assert.equal(S.guests, 40);
+    assert.equal(S.photo, 'data:image/jpeg;base64,abc', 'the photo comes back too');
+  });
+  t('a reload on the sign-up screen after the customer already signed up goes to the guests screen', () => {
+    const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf(before(), ss);
+    assert.deepEqual(restoreOf({ scr: 'home', user: 'dana@example.com', photo: null }, ss, true), ['guests']);
+  });
+  t('"another email or a new code" keeps the email typed before', () => {
+    assert.ok(cut('async function join(){', '\n').includes('S.mail=v;'), 'join() remembers the typed email');
+    assert.ok(cut('<label for="em">', '</div>').includes('value="${esc(S.user||S.mail||\'\')}"'), 'the email box shows it again');
+    const S = { user: 'a@b.co', mail: 'a@b.co', verify: 'a@b.co', phone: '050', name: 'דנה' };
+    new Function('S', 'dropTicket', 'stash', 'go', line(/function notMe\(\)\{.*\n/) + '\nnotMe();')(S, () => { S.user = null; }, () => {}, () => {});
+    assert.equal(S.user || S.mail || '', '', '"לא אתם?" leaves the email box empty for the next person'); assert.equal(S.verify, null);
+  });
+}
+
 // ---- UX round 50: the camera closes with no photo: once, a line names the gallery and the sample place ----
 {
   const src = line(/function camCancel\(\)\{.*\n/);
