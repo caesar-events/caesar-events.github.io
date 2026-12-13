@@ -627,3 +627,11 @@ div.itm:active{opacity:1;transform:none}
 /* design round 35 (UX #262): the "welcome back" line for a returning customer is a small soft-gold pill above the headline,
    so it reads as a warm hello, not as part of the title. A long name wraps inside the pill. Contrast of the gold text on its pill is about 5.5:1. */
 .hin .hi{width:fit-content;max-width:100%;margin:0 auto var(--s-3);padding:6px 14px;border-radius:var(--r-pill);background:var(--c-gold-soft);color:var(--c-gold-deep);font-size:var(--t-sm);font-weight:var(--w-semi);line-height:1.35;overflow-wrap:anywhere}
+
+/* ── Sample venue thumbnail (round 38, for UX #272) ──────────────────────
+   UX put a small picture of the sample venue inside the "מקום לדוגמה"
+   button on the photo screen. Shown as a 32px round photo beside the
+   words, so the button reads as "try it with this place" at a glance
+   without growing taller than the gallery button next to it. */
+.alt .lnk:has(.sample-thumb){display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding-inline:var(--s-2) var(--s-4)}
+.sample-thumb{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c-paper),0 0 0 3px var(--c-gold-light)}
