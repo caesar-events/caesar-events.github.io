@@ -48,6 +48,23 @@ t('sign-up says where the customer goes next: the questions, the list, or sendin
   assert.ok(!/ואז/.test(say('photo')) && say('photo').includes('התמונה ומספר האורחים נשמרים.'), 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });
+// ---- UX round 44: the demo checks the mail and phone like the real site; missing tablecloths can be added ----
+t('sign-up refuses a mail or phone that does not look whole, in the demo too', () => { // in the demo join() never waits, so it is done when the call returns
+  const src = cut('async function join(){', '\nconst firstName=');
+  const tryJoin = (em, ph) => {
+    const said = [], S = { back: 'chat' }, el = { em: { value: em, focus() {} }, ph: { value: ph, focus() {} } };
+    let joined = null;
+    new Function('S', '$', 'toast', 'LIVE', 'afterJoin', 'keep', 'call', 'localStorage', src + '\nreturn join();')(S, id => el[id], m => said.push(m), false, b => { joined = b; }, () => {}, () => null, { setItem() {} });
+    return { said, joined, S };
+  };
+  let r = tryJoin('a', '1'); assert.ok(r.said[0].startsWith('המייל לא נראה שלם') && r.joined === null, 'a mail with no @');
+  r = tryJoin('dana@mail.co.il', '1'); assert.ok(r.said[0].startsWith('מספר הטלפון לא נראה שלם') && r.joined === null, 'a phone of one digit');
+  r = tryJoin('dana@mail.co.il', '050-123 4567'); assert.deepEqual(r.said, []); assert.equal(r.joined, 'chat'); assert.equal(r.S.user, 'dana@mail.co.il');
+});
+t('the not-included list says tablecloths can be added on the screen before', () => {
+  const co = cut('checkout:()=>', '\ndone:()=>');
+  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> אפשר להוסיף מפות במסך הקודם.</span>`:heAnd(missing)"));
+});
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
   assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
