@@ -480,7 +480,7 @@ await t('customer name: optional, on top of the rep email and in the crm', async
   assert.ok(old.includes('לא נבדקה מול כללי הכמויות') && old.indexOf('לא נבדקה')<old.indexOf('3px solid #B18E66">הציוד'));
   assert.equal(crmPayload({...forged,unchecked:true}).lines_checked,false);
   assert.equal(crmPayload(forged).lines_checked,true);
-  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish']);
+  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish','event.chat.quotes','event.chat.turns']);
 }
 
 await t('a piece with no floor in the photo: the customer copy says the rep checks it, the rep copy keeps the app\'s own note', ()=>{

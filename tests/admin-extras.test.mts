@@ -14,7 +14,7 @@ t('unknown codes and markup do not get through', () => {
   assert.ok(!e.kind.includes('<'));
   assert.equal(e.holiday, '');
   assert.equal(e.name, 'דנה');
-  assert.deepEqual(extrasOf(null, undefined), { kind: '', holiday: '', details: '', name: '' });
+  assert.deepEqual(extrasOf(null, undefined), { kind: '', holiday: '', details: '', name: '', brief: [], quotes: [], chat: [] });
 });
 t('the admin page shows the event type, name, chat answers, weekday and the to-confirm mark', () => {
   const h = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
@@ -40,7 +40,7 @@ t('keys like "constructor" give no word in the back office (code review 13.12)',
 });
 t('a link from the rep email opens that spec after the code', () => {
   const h = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
-  assert.ok(h.includes("/^#(K-[0-9A-F]{6})$/.exec(location.hash)"), 'only a spec number is taken from the address');
+  assert.ok(h.includes("/^#(K-[0-9A-F]{6})(-chat)?$/.exec(location.hash)"), 'only a spec number (and -chat, the whole chat) is taken from the address');
   assert.ok(h.includes('id="o-${esc(o.no)}"') && h.includes("$('o-'+HASH)"));
 });
 console.log(`${n} tests passed`);

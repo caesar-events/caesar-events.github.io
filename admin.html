@@ -103,6 +103,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
 /* What the customer asked in the chat: a question waiting for the rep, so it gets an outline instead of the soft fill of a plain note (design, 13.12.2026). */
 .ord .nt.ask{background:#fff;border:1px solid var(--c-gold);border-inline-start-width:4px}
+.ord .nt .nq{display:block;margin-top:6px;font-weight:700;color:var(--c-gold-deep)}.ord .chl{margin:0 0 10px}.ord .chl summary{cursor:pointer;font-weight:700;color:var(--c-gold-deep);min-height:44px;display:flex;align-items:center}.ord .chl ol{margin:6px 0 0;padding-inline-start:20px}.ord .chl li{margin:0 0 8px}.ord .chl li small{display:block;color:var(--c-mute)}.ord .chl li bdi{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
 .ord ul{list-style:none;margin:0;padding:0}
 .ord li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--c-line);font-size:var(--t-sm)}
 .ord li b{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
@@ -431,7 +432,7 @@ const EI={doc:'<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z"/><
 const empty=(t,b,ic,inCard)=>`<div class="empty${inCard?' in':''}" role="status"><span aria-hidden="true"><svg viewBox="0 0 24 24">${EI[ic]}</svg></span><b>${esc(t)}</b>${b?`<p>${esc(b)}</p>`:''}</div>`;
 const why=e=>e.status===403&&TEST_COPY?'בגרסת הבדיקה אי אפשר לעשות את זה.':e.status===401?'הקוד שגוי.':e.status===429?'יותר מדי ניסיונות. נסו שוב בעוד שעה.':e.status===503?'הניהול עוד לא הופעל: חסר קוד ניהול בשרת.':e.status?'השרת לא הצליח. נסו שוב.':'אין חיבור. נסו שוב.';
 // The rep's email links here with the spec's number (admin.html#K-1A2B3C): after the code, open that spec
-const HASH=(/^#(K-[0-9A-F]{6})$/.exec(location.hash)||[])[1]||'';
+const HASHM=/^#(K-[0-9A-F]{6})(-chat)?$/.exec(location.hash)||[],HASH=HASHM[1]||'',HASH_CHAT=!!HASHM[2]; // #K-…-chat (the rep mail's link to the whole chat) opens the spec and its chat
 // the test copy says so in its title, so nobody takes it for the real back office (test specs are filed as cancelled, so the badge of how soon the event is shows for them too)
 // UX round 54: a rep who comes from the email's link sees that the spec opens right after the code
 if(HASH&&$('gtxt'))$('gtxt').textContent=`נכנסים עם קוד הניהול, ומפרט ${HASH} נפתח מיד אחרי.`;
@@ -504,6 +505,14 @@ function noteParts(note){const p=String(note||'').split(/\s*(?=שאלה מהשי
 // What the rep answers the customer: the chat questions, quoted, and the count they wrote when it is below what the list is built for.
 function askLines(o){const n=noteParts(o.note),a=n.asks.map(q=>'• "'+esc(q.replace(/\s+/g,' '))+'"');if(n.few>0&&n.few<+o.guests)a.push(`• בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${esc(o.guests)}.`);return a.length?`<p class="nt ask"><small>לענות ללקוח על מה ששאל בשיחה</small>${a.join('<br>')}</p>`:''}
 // The customer's own request, without the chat questions (they are in askLines, so each shows once).
+// What came up in the chat (rep brief, 13.12): worries and things outside the catalog in short Hebrew lines, up to three of the
+// customer's typed words with their language marked, and the whole chat one tap away, its lines in their own direction.
+const LANGM={en:'במקור באנגלית',ru:'במקור ברוסית',ar:'במקור בערבית'};
+// Under the same title as the desk's details block right above it, so the rep sees one name (UX 13.12); the title shows once.
+const SAID_T='מה סיפרו בשיחה';
+function briefBlock(o){const b=o.brief||[],q=o.quotes||[],c=o.chat||[];if(!b.length&&!q.length&&!c.length)return '';
+  const top=b.length||q.length?`<p class="nt">${o.details?'':`<small>${SAID_T}</small>`}${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח, כמו שכתב:</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${x.lang||'he'}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
+  return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">בחר מהכפתורים</i>'}</li>`).join('')}</ol></details>`:'')}
 function wishBlock(o){const w=noteParts(o.note).wish;return w?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(w)}</p>`:''}
 function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים להצעת מחיר.':nNew===1?'מפרט אחד מחכה להצעת מחיר.':`${nNew} מפרטים מחכים להצעת מחיר.`;
   const b=nDue<=0?'':nDue===1?' יש מפרט אחד שצריך לחזור אליו היום, או שמועד החזרה כבר עבר.':` יש ${nDue} מפרטים שצריך לחזור אליהם היום, או שמועד החזרה כבר עבר.`;return a+b}
@@ -619,6 +628,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:''}<b>${esc(day(o.event_date))}</b>${(o.status==='new'||TEST_COPY)&&soonText(o.event_date,TODAY)?` <i class="soon">${soonText(o.event_date,TODAY)}</i>`:''} · ${o.guests} אורחים${o.style?' · '+esc(o.style):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}</small></p>
    ${askLines(o)}
    ${o.details?`<p class="nt"><small>מה סיפרו בשיחה</small>${esc(o.details)}</p>`:''}
+   ${briefBlock(o)}
    ${wishBlock(o)}
    ${o.lines.some(l=>l.checked===false)?'<p class="nt"><small>הרשימה לא נבדקה מול כללי הכמויות</small>היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח.</p>':''}
    <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
@@ -632,7 +642,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
   if(orders.length)loadDeliveries(orders.map(o=>o.id));
   $('orders').insertAdjacentHTML('beforeend',`<details class="card fg"><summary>מחיקת לקוח שהמפרט שלו כבר לא ברשימה</summary><form onsubmit="forget(event,'')"><p><small>למשל אם מחיקה נעצרה באמצע. זה מוחק את החשבון, הטלפון, המייל וההדמיות של הלקוח עם המייל הזה. אי אפשר לבטל את זה.</small></p><label>המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`);
   $('orders').insertAdjacentHTML('beforeend',`<details class="card sw"><summary>תמונות ישנות באחסון</summary><p><small>תמונות של לקוחות שניסו ולא שלחו נשמרות 30 יום. תמונות של מפרט שנשלח נשמרות שנה. כאן אפשר לבדוק כמה עברו את הזמן ולמחוק אותן.</small></p><p id="sw-n"></p><button class="sm" onclick="sweep(false,this)">לבדוק כמה</button></details>`);
-  const hit=HASH&&$('o-'+HASH);if(hit){hit.scrollIntoView({block:'start'});hit.querySelector('select').focus({preventScroll:true})}}
+  const hit=HASH&&$('o-'+HASH);if(hit){const ch=HASH_CHAT&&$('chat-'+HASH);(ch||hit).scrollIntoView({block:'start'});(ch?ch.querySelector('summary'):hit.querySelector('select')).focus({preventScroll:true})}}
 // Where each spec got to: the rep's inbox, the customer's inbox, the CRM. Kept by the app's own server (api).
 const APP_API=API.replace(/\/admin(-next)?$/,'/'+(/^api(-next)?$/.test(new URLSearchParams(location.search).get('api')||'')?new URLSearchParams(location.search).get('api'):TEST_COPY?'api-next':'api')); // the test copy asks the test server unless ?api= names one
 const CH={rep_mail:'מייל לנציג',customer_mail:'מייל ללקוח',crm:'CRM'};
