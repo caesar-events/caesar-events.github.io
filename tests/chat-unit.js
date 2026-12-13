@@ -890,6 +890,14 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const g2=run('?live=1&chat=script',b=>null);g2.ctx.S.guests=30;g2.ctx.S.name='a@b.co';g2.ctx.openChat();await idle(g2);
   assert.ok(g2.els.chat.innerHTML.includes('היי! כמה שאלות קצרות'),'a "name" that is not a name is left out');
   ok('chat greets by first name');}
+ {// viz on #486: Enter while the studio still types keeps the words and says to wait, once per wait
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);
+  await g.ctx.answer('יום הולדת');assert.ok(g.ctx.CH.typing,'the studio types the next question');const n=g.ctx.CH.a.length;
+  await g.ctx.answer('בקיץ');await g.ctx.answer('בקיץ');const said=g.calls.filter(c=>c.toast==='רגע, עוד שנייה ואפשר לענות.').length;
+  assert.equal(g.ctx.CH.a.length,n,'nothing is sent while the studio types');assert.equal(said,1,'the wait line is said once');
+  await idle(g);await g.ctx.answer('קיץ, בערב');await idle(g);assert.equal(g.ctx.CH.a.length,n+1,'once the question is up, the answer goes');
+  await g.ctx.answer('בפנים');await g.ctx.answer('בפנים');assert.equal(g.calls.filter(c=>c.toast==='רגע, עוד שנייה ואפשר לענות.').length,2,'a later wait can say it again');
+  ok('Enter while the studio types: the words wait, with one short line');}
  {// UX 13.12: a question the sample venue already answers is not counted, so the header never jumps from 2 to 4
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.sample=true;g.ctx.openChat();await idle(g);
   assert.equal(g.els.chst.textContent,'שאלה 1 מתוך 6','the place the sample venue answers is left out of the total from the first question');
