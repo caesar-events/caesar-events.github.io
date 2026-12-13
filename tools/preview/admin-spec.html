@@ -28,6 +28,15 @@ const ORDERS = [
     kind: 'יום הולדת', holiday: '', event_date: inDays(30), guests: 40, style: '', address: 'תל אביב, גג בניין', area: 'center',
     details: '', note: '', email: 'someone@example.com', phone: '+44 7700 900123', track: { handler: 'יוסי', follow_up: 'in_talk', callback_on: inDays(-1), rep_note: 'ביקשו הצעה גם בלי הבר' },
     lines: [ { name: 'שולחן בר גבוה', q: 4, origin: 'auto', reason: 'אירוע קליל: שולחן בר לכל 10 אורחים' }, { name: 'שרפרף בר', q: 12, origin: 'picked', reason: '' } ] } ];
+// ?many=1 adds a busy day (14 more specs in every status), to judge how fast the computer list scans. Made-up data only.
+if (new URLSearchParams(location.search).get('many')) {
+  const N = ['נועה כהן', 'אבי מזרחי', '', 'מיכל ברק', 'יונתן לוי', 'שירה אדלר', '', 'רון שפירא', 'טל פרץ', 'הילה גולן', 'עומר דהן', '', 'ליאת נחום', 'גיל רוזן'];
+  const K = ['חתונה', 'בר / בת מצווה', 'יום הולדת', 'אירוע חברה', 'ברית', 'חינה'], S = ['new', 'confirmed', 'new', 'paid', 'confirmed', 'cancelled', 'new'];
+  N.forEach((name, k) => ORDERS.push({ id: 'm' + k, no: 'K-' + (700100 + k * 37), name, created_at: new Date(Date.now() - (5 + k * 7) * 36e5).toISOString(), status: S[k % S.length], picture: '',
+    kind: K[k % K.length], holiday: '', event_date: inDays(3 + k * 4), guests: 30 + k * 15, style: '', address: 'כתובת לדוגמה ' + (k + 1), area: 'center',
+    details: '', note: '', email: 'sample' + k + '@example.com', phone: '050-0000' + String(100 + k), track: { handler: k % 3 ? 'יוסי' : '', follow_up: '', callback_on: k % 4 ? inDays(k % 5 - 1) : '', rep_note: '' },
+    lines: [{ name: 'שולחן עץ אלון', q: Math.ceil((30 + k * 15) / 10), origin: 'picked', reason: '' }, { name: 'כיסא נייטיב עץ', q: 30 + k * 15, origin: 'picked', reason: '' }] }));
+}
 const ANSWERS = {
   stats: { stats: { days: 30, sessions: 50, joins: 12, orders: 2, realistic: 2, funnel: {}, top: [], by_day: [] } },
   products: { products: [] }, orders: { orders: ORDERS, tracking: true, today },
