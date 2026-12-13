@@ -673,7 +673,7 @@ const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body}),signal}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
 var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read before the first screen is drawn and overwrites it
-var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig','areaMine','areaAuto'];
+var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig','areaMine','areaAuto','lost'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
   try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':S.scr==='guests'?'guests':S.scr==='join'?'join':'',sample:!S.photo};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
   saveEv()}
@@ -695,7 +695,7 @@ if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // af
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
     if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;S.sample=!!o.sample;
-      go(o.scr==='result'&&S.made?'result':o.scr==='join'&&!signedUp()?'join':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1)}}}catch(e){}
+      go(o.scr==='result'&&S.made?'result':o.scr==='join'&&!signedUp()?'join':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1);else lostCheck()}}}catch(e){}
   if(S.scr==='home'&&(BACK=loadEv(Date.now())))render();
 },0)}
 // Names, prices and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app.
@@ -1170,13 +1170,14 @@ async function pano(){
 }
 async function realistic(again){ // again: the customer asked for another take of the same choices
   if(VZ.busy||(vizShown()&&!again))return;
+  const l=S.lost;if(!again&&l&&l.id&&l.key===vizKey()){await recover(l.id,l.key,2,'retry');if(VZ.busy||vizShown())return} // a picture that didn't arrive in time is looked for first: it is usually made and stored by now, and a new one would use another picture of the day
   const key=vizKey(),pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';ANN.clear();VZ.code=0;VZ.t0=Date.now();keep();let sent=false;
   try{
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little
     const body=await vizBody(job),sig=[S.photo||'sample',S.guests,S.layout||''].join('|');
     if(!again&&VZ.img&&VZ.id&&VZ.sig===sig)body.prev=VZ.id; // a small change to the same event: the picture on screen is updated, not composed again
     if(VZ.pv)body.preview=true; // the server keeps the full picture and the phone fetches a small copy (a sixth of the download)
-    S.job=job;S.jobKey=key;stash();sent=true;
+    S.job=job;S.jobKey=key;S.lost='';stash();sent=true;
     const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout?AbortSignal.timeout(170000):undefined}),d=await r.json(); // a hung request is dropped and the picture is picked up from the server instead
     if(r.ok&&!d.image&&d.stored&&d.id===job){const g=await pullViz(job);if(g.r&&g.r.ok&&g.d.image){d.image=g.d.image;d.mime=g.d.mime}else{VZ.busy=false;return recover(job,key,8)}} // made and stored: fetch the copy for the screen
     S.job='';
@@ -1198,15 +1199,21 @@ async function pullViz(id){const ask=async x=>{try{const r=await fetch(VIZ,{meth
   return ask({})}
 function uuid(){try{return crypto.randomUUID()}catch(e){return'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16))}}
 // Pick up a picture the server made (or is still making) for this event: after a dropped connection or a reload of the page.
-async function recover(id,key,tries){
-  if(VZ.busy||!id||!LIVE)return;VZ.busy=true;VZ.err='';ANN.clear();if(!VZ.t0||tries===1)VZ.t0=Date.now();if(S.scr==='result')keep();let got=false;
+// When it doesn't come in time (the phone was locked or in another app while it was made) its name is kept in S.lost, and it is
+// looked for again, without a word, when the page is seen again or the connection returns (how 'back'), and first thing when
+// the customer asks to try again (how 'retry'), before a new picture is composed.
+const LOST_MSG='ההדמיה עוד לא הגיעה. כשתנסו שוב, נבדוק קודם אם היא כבר מוכנה.';
+async function recover(id,key,tries,how){
+  if(VZ.busy||!id||!LIVE)return;VZ.busy=true;VZ.back=how==='back';VZ.err='';ANN.clear();if(!VZ.t0||tries===1||how)VZ.t0=Date.now();if(S.scr==='result')keep();let got=false;
   for(let i=0;i<tries&&!got;i++){
     const{r,d}=await pullViz(id);
     if(r&&r.ok&&d.image){VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true}else if(r&&r.status!==404)break;
     if(!got&&i<tries-1)await new Promise(r=>setTimeout(r,4000));
   }
-  S.job='';if(!got){S.vid='';if(tries>1)VZ.err='ההדמיה לא הגיעה הפעם. נסו שוב.'}vizFails();stash();VZ.busy=false;if(S.scr==='result')keep();
+  S.job='';if(got)S.lost='';else{S.vid='';if(tries>1){S.lost={id,key};VZ.err=LOST_MSG}}
+  if(!how)vizFails();stash();VZ.busy=VZ.back=false;if(S.scr==='result')keep(); // a quiet look again is not another failure
 }
+function lostCheck(){const l=S.lost;if(l&&l.id&&l.key===vizKey()&&!VZ.busy&&!vizShown())return recover(l.id,l.key,2,'back')}
 const SHARE_TXT='ההדמיה של האירוע שלי מקיסר אירועים\nhttps://caesar-events.github.io/'; // viz: the words that go with a shared picture
 async function saveViz(){ // hand the picture to the phone's share sheet (save to photos, WhatsApp...) or download it
   try{const b=await(await fetch(VZ.img)).blob(),f=new File([b],'keisar-event.jpg',{type:b.type||'image/jpeg'});
@@ -1253,7 +1260,7 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
     const cmpUI=done?`<img class="vph" src="${S.photo||'assets/venue.jpg'}" alt="${was}"><div class="vcmp" role="group" aria-label="השוואה"><button aria-pressed="${!!CMP}" onclick="cmp(1)">${was}</button><button aria-pressed="${!CMP}" onclick="cmp(0)">ההדמיה</button></div>`:''; // two states, not a slider: the picture's frame and camera can differ from the photo
     const panoB=done&&panoOk()?'<button class="vpano" onclick="pano()"'+(PN.busy?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v3m0 12v3"/><path d="M17 15.5l2 .8-.9 1.9"/></svg><span><b>מבט מסביב 360°</b><small>עדיין בניסוי. נספר כהדמיה אחת מתוך ההדמיות של היום.</small></span></button>':'';
     if(VZ.busy)vstepRun();
-    const wait=VZ.busy?`<div class="vwait" role="status"><div class="vwc"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b>${(v=>`<span class="vst"${v===VSLOW?'':' aria-hidden="true"'}>${v}</span>`)(vstep())}<small>${slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי':'בדרך כלל עד חצי דקה, באירוע גדול קצת יותר'}. אפשר להמשיך לשליחה בינתיים</small></div></div>`:'';
+    const wait=VZ.busy?`<div class="vwait" role="status"><div class="vwc"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>${VZ.back?'חזרתם. בודקים אם ההדמיה מוכנה…':'מכינים את ההדמיה'}</b>${(v=>`<span class="vst"${v===VSLOW?'':' aria-hidden="true"'}>${v}</span>`)(vstep())}<small>${slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי':'בדרך כלל עד חצי דקה, באירוע גדול קצת יותר'}. אפשר להמשיך לשליחה בינתיים</small></div></div>`:'';
     const act=VZ.busy?(seatPlan()?'<div class="vact"><button class="vb alt" onclick="planOpen()">תרשים הושבה בינתיים</button></div>':''):has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור או לשתף</button><button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>הדמיה נוספת</button></div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?'לעדכן את ההדמיה':'ליצור הדמיה לאירוע'}</button></div>`;
     const zoomB='<button class="vzm" onclick="vizOpen()" aria-label="להגדלה במסך מלא"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg>הגדלה</button>'; // viz: full screen with zoom
     const lim=VZ.code===429,bad=!VZ.busy&&!!VZ.err; // the daily limit can't be retried today, so its way forward is sending without a picture
@@ -1677,8 +1684,8 @@ function warmAll(){if(warmed)return;warmed=true;const cn=navigator.connection||{
 addEventListener('load',()=>{if(S.scr!=='home')warmAll()}); // a customer who comes back mid-way
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
 const offbar=on=>{const b=$('offbar');if(b)b.hidden=on}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays
-addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast('החיבור חזר, אפשר להמשיך.','on')});if(navigator.onLine===false)offbar(false);
-addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash()});
+addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast('החיבור חזר, אפשר להמשיך.','on');lostCheck()});if(navigator.onLine===false)offbar(false);
+addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash();else lostCheck()});
 </script>
 </body>
 </html>
