@@ -1076,7 +1076,7 @@ function blocked(key,x,y){ // would this spot put the piece on top of another on
   return false;
 }
 const endDrag=()=>{if(!drag)return;const d=drag,key=d.g.dataset.g;drag=null;d.g.classList.remove('drag');
-  if(d.moved&&d.x!==undefined){if(blocked(key,d.x,d.y)){keep();toast('יש שם כבר רהיט. נסו מקום פנוי.','warn')}else{S.mv[key]=[d.x,d.y];keep()}}};
+  if(d.moved&&d.x!==undefined){if(blocked(key,d.x,d.y)){keep();toast('המקום הזה תפוס. נסו לגרור למקום פנוי.','warn')}else{S.mv[key]=[d.x,d.y];keep()}}};
 // ---- swipe to order: the knob has to travel most of the track, so an order is never placed by a stray tap
 // a "write your email / phone" message goes once that field has something in it, so it is not read out after it is fixed
 document.addEventListener('input',e=>{const id=e.target&&e.target.id,t=$('toast');if(!t||!t.textContent||!e.target.value||!e.target.value.trim())return;
@@ -1619,7 +1619,7 @@ async function pickFile(inp){
     blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   }catch(e){}
   clearTimeout(slow);
-  if(!blob){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה',b:'נסו תמונת JPG או PNG.'};if(S.scr==='photo')keep();else toast('לא הצלחנו לפתוח את הקובץ. נסו תמונת JPG או PNG.','warn');return}
+  if(!blob){hideToast();ANN.clear();const dk=typeof DESK!=='undefined'&&DESK;PHOTO_ERR={t:'התמונה לא נפתחה',b:dk?'אפשר לבחור תמונה אחרת.':'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};if(S.scr==='photo')keep();else toast(dk?'לא הצלחנו לפתוח את התמונה הזו. אפשר לבחור תמונה אחרת.':'לא הצלחנו לפתוח את התמונה הזו. אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.','warn');return}
   PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
 }
 const SCAN_SLOW='עוד רגע. לפעמים קריאת התמונה לוקחת עד חצי דקה, ואין צורך לצלם שוב.';

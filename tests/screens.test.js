@@ -480,7 +480,7 @@ t('the drinks bar card does not say "one serving station" next to a count of 3 (
 // ---- hooks for the design team (UX round 35): error toasts, the changed row, pictures that finished loading ----
 t('error toasts carry "warn" so they look different from "done"; a warn toast does not follow the customer to the next screen', () => {
   const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
-  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'יש שם כבר רהיט', 'התלת־ממד לא נטען', 'המצלמה לא נפתחה', 'לא הצלחנו לפתוח את הקובץ', 'לא הצלחנו לשמור את התמונה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
+  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התלת־ממד לא נטען', 'המצלמה לא נפתחה', 'לא הצלחנו לפתוח את התמונה הזו', 'לא הצלחנו לשמור את התמונה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
     let i = all.indexOf(m); assert.ok(i > 0, m);
     while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
   }
