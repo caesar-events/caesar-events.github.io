@@ -181,7 +181,8 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   let f=await said('15 באוגוסט בערב');assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.'),'a typed date is said back, with the time of day');
   f=await said('ב-3 במרץ');assert.ok(f.els.chat.innerHTML.includes('3 במרץ, רשמתי.'),'another date is said back');
   f=await said('קיץ, בערב');assert.ok(!f.els.chat.innerHTML.includes('רשמתי'),'a ready answer is not said back');
-  f=await said('בקיץ, בערב');assert.ok(!f.els.chat.innerHTML.includes('רשמתי'),'no date, nothing said back');
+  f=await said('בקיץ, בערב');assert.ok(f.els.chat.innerHTML.includes('קיץ, בערב, רשמתי.'),'a season and a time typed are said back too (UX 13.12)');
+  f=await said('ביוני בערב, מזנון');assert.ok(f.els.chat.innerHTML.includes('יוני, בערב, רשמתי.'),'a month alone is said back with the time');
   f=await said('15 באוגוסט בערב',false);assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.')&&f.ctx.CH.a.length>=2,'without the spec file the chat still goes on, and says the date back with its own reader');}
  ok('a date typed in the chat is said back');
  // 5. Kind matching
@@ -804,6 +805,11 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   for(const [w,off] of [['בלי שמשיות',true],['אולי בלי שמשיות',false],['אפשר בלי שמשיות?',false]]){h=await go('יום הולדת',{wish:w});assert.equal(h.ctx.S.pick.x.umb===false,off,'umbrellas off for "'+w+'": '+JSON.stringify(plain(h.ctx.S.pick.x)));assert.ok(h.ctx.S.note.includes(w.replace(/\?$/,'')),'and the representative still reads it')}
   {const u=run('?live=1&chat=script',()=>null);u.ctx.window={CaesarSpec:{}};u.ctx.specNow=()=>({lines:[{id:'fan',qty:4}]});Object.assign(u.ctx.S,{note:'בלי שמשיות',pick:{chair:'ch-byron',table:'tb-oak',x:{umb:false}},event:{setting:'outdoor'}});
    assert.deepEqual(plain(vm.runInContext('wishReplies()',u.ctx)),['בלי שמשיות: השמשיות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.'],'the customer is told the umbrellas are out and how to put them back')}
+  // "מטריות" is the everyday word for umbrellas (UX 13.12): it takes them off and gets the same answer, not "העברתי לנציג"
+  {const of=vm.runInContext('offOf',run('?live=1&chat=script',()=>null).ctx);assert.deepEqual([...of('פופים לילדים ובלי מטריות')],['umb']);assert.deepEqual([...of('לא צריך מטריה')],['umb']);assert.deepEqual([...of('אולי בלי מטריות')],[])}
+  {const u=run('?live=1&chat=script',()=>null);u.ctx.window={CaesarSpec:{}};u.ctx.specNow=()=>({lines:[{id:'pouf',qty:6}]});Object.assign(u.ctx.S,{note:'פופים לילדים ובלי מטריות',pick:{chair:'ch-byron',table:'tb-oak',x:{pouf:true,umb:false}},event:{setting:'outdoor',time:'evening'}});
+   assert.ok(plain(vm.runInContext('wishReplies()',u.ctx)).includes('בלי מטריות: השמשיות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.'),JSON.stringify(plain(vm.runInContext('wishReplies()',u.ctx))))}
+  {h=await go('יום הולדת',{wish:'פופים לילדים ובלי מטריות'});assert.equal(h.ctx.S.pick.x.umb,false,'umbrellas off for "בלי מטריות"')}
   {const u=run('?live=1&chat=script',()=>null);u.ctx.window={CaesarSpec:{}};u.ctx.specNow=()=>({lines:[]});Object.assign(u.ctx.S,{note:'בלי מאווררים, לא צריך פחים',pick:{chair:'ch-byron',table:'tb-oak',x:{fan:false,bin:false}},event:{setting:'outdoor'}});
    assert.deepEqual(plain(vm.runInContext('wishReplies()',u.ctx)),['בלי מאווררים, לא צריך פחים: המאווררים והפחים לא ברשימה. אם תרצו, אפשר להוסיף אותם ברשימת הציוד.'],'fans and bins are masculine: "אותם"');
    u.ctx.S.note='בלי שמשיות, לא צריך תנורי חימום';u.ctx.S.pick.x={umb:false,heater:false};assert.deepEqual(plain(vm.runInContext('wishReplies()',u.ctx)),['בלי שמשיות, לא צריך תנורי חימום: השמשיות ותנורי החימום לא ברשימה. אם תרצו, אפשר להוסיף אותם ברשימת הציוד.'],'a mixed list takes "אותם"')}

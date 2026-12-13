@@ -133,7 +133,7 @@ function wishedOf(t){t=String(t||'').split(/[.,;!?\n]|\s(?=ו?(?:גם|אבל)\s)
   const o=[],on=(re,...ids)=>{if(re.test(t))for(const i of ids)if(!o.includes(i))o.push(i)};
   on(/לאונג|פינת ישיבה|פינת הסבה|lounge/i,'sofa','arm','coffee');on(/(?:^|[^א-ת])[הבולמשכ]?(?:ספה|ספות)(?:$|[^א-ת])|sofa|couch/i,'sofa');on(/כורס|armchair/i,'arm');on(/שולחן קפה|שולחנות קפה|coffee table/i,'coffee');
   on(/בר משקאות|בר שתייה|בר לשתייה|drinks? bar/i,'bar');on(/שולחנות? בר|שולחנות? גבוה|בר גבוה|high tables?|cocktail tables?/i,'hibar');
-  on(/שמשי|(?:^|[^א-ת])[הבולמשכ]?צל(?:$|[^א-ת])|shade|umbrella/i,'umb');on(/פוף|פופים|pouf/i,'pouf');on(/דלפק|\bcounter\b/i,'counter');on(/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,'bed');return o}
+  on(/שמשי|מטרי|(?:^|[^א-ת])[הבולמשכ]?צל(?:$|[^א-ת])|shade|umbrella/i,'umb');on(/פוף|פופים|pouf/i,'pouf');on(/דלפק|\bcounter\b/i,'counter');on(/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed/i,'bed');return o}
 function clothWish(t){t=String(t||'').split(/[.,;!?\n]|\s(?=ו?(?:גם|אבל)\s)/).filter(p=>!/(?:^|\s)(?:לא|בלי|ללא|אין|no|without|don'?t)\s/i.test(p)).join(' . '); // "מפות בצבע תכלת": the tablecloths go in the spec; a colour the builder has is set, any other goes to the representative
   const pl=/(?:^|[^א-ת])[הבולמשכ]?מפות(?:$|[^א-ת])|tablecloths?/i.test(t),sg=/(?:^|[^א-ת])[הבולמשכ]?מפה(?:$|[^א-ת])/.test(t)&&!/מפה\s+של\s+(?!ה?שולחן)/.test(t);if(!pl&&!sg)return null; // "מפה" is also a map: alone it needs a table, cloth or colour next to it
   const c=[['white',/לבנ|white/i],['sand',/(?:^|[^א-ת])חול(?:$|[^א-ת])|בז'?|שמנת|sand|beige|cream/i],['sage',/ירוק|ירוקות|מרווה|sage|green/i],['blue',/(?:^|[^א-ת])כחול|navy|(?:^|[^a-z])blue/i],['pink',/ורוד|pink|blush/i],['black',/שחור|black/i]].filter(([,r])=>r.test(t)).map(([k])=>k);
