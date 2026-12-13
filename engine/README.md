@@ -68,5 +68,6 @@ node tests/engine-edges.test.js      # 0–5000 guests, every day of two years, 
 node tests/engine-season.test.js     # the date beats the answer
 node tests/engine-ratios.test.js     # ratio items at their limits
 node tests/engine-defaults.test.js   # the defaults while Caesar hasn't answered, pinned per question number
+node tests/catalog-defaults.test.mjs # the same for prices, pictures and sizes (items 10, 11, 13, 17)
 sh engine/check-deployed.sh          # after a redeploy: does api-next answer this engine's stamp?
 ```
