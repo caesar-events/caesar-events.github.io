@@ -210,6 +210,10 @@
   "max_guests": 100,
   "small_full_seating_max": 30,
   "alt_min": 5,
+  "season_by_month": {
+    "summer": [5, 6, 7, 8, 9, 10],
+    "winter": [11, 12, 1, 2, 3, 4]
+  },
   "lounge_low": {
     "kinds": [
       "mitzvah",

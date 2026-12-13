@@ -357,7 +357,7 @@ async function order(b: Record<string, unknown>, source: string) {
     // (lines.ts), so every name, quantity, reason and "added automatically" the rep reads is the system's own, never
     // text from the browser. An older phone without engine_input gets catalog names only, marked as not checked.
     // No prices ride on these lines: a rep reads the spec and writes the quote.
-    const c = checkLines(ENGINE, cleanInput(o.engine_input, guests), asked);
+    const c = checkLines(ENGINE, cleanInput(o.engine_input, guests, date), asked);
     if ("error" in c) return json({ error: c.error }, 400);
     lines = c.lines; removed = c.removed; assumptions = c.assumptions; checked = c.checked;
   } else {
