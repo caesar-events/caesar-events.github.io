@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { CALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { waHello, CALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -389,7 +389,7 @@ await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and
   const s={...spec,repeat:{count:2,no:'K-AAAAAA',at:'2026-12-09T08:00:00Z',eventDate:'2026-12-24'},downloads:{count:1,at:'2026-12-10T08:00:00Z'}};
   const m=repEmail(s,'',now);
   assert.ok(m.subject.includes("יום ה' 24.12.2026") && m.subject.endsWith('לקוח חוזר'));
-  assert.ok(m.html.includes('href="https://wa.me/972501234567"'));
+  assert.ok(m.html.includes('href="https://wa.me/972501234567?text='));
   assert.ok(m.html.includes('בעוד 13 ימים') && m.html.includes('color:#8a3b12">בעוד 13 ימים'));
   assert.ok(m.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA נשלח ב-9.12.2026, לאירוע ב-24.12.2026 (2 מפרטים קודמים)'));
   assert.ok(m.html.includes('הלקוח הוריד את המפרט פעם אחת'));
@@ -551,3 +551,24 @@ await t('picture from a link: no mail says it is attached, and both carry an ope
 });
 
 console.log(`deliver: ${n} tests passed`);
+
+await t('outgoing words match the screens: rough date, over 100, event in the customer subject, WhatsApp first line', ()=>{
+  const now=Date.parse('2026-12-11T10:00:00Z');
+  const s:any={...spec,note:'התאריך משוער, עוד לא סגרנו יום. פינת ישיבה ליד הבר',eventType:'יום הולדת',customer:{...spec.customer,name:'דנה',verified:true}};
+  const r=repEmail(s,'',now), c=customerEmail(s,'');
+  assert.ok(r.subject.includes("יום ה' 24.12.2026 (משוער)") && c.subject.startsWith('קיבלנו את המפרט ליום הולדת ב-24.12.2026 (משוער)'));
+  assert.ok(r.html.includes('משוער, עוד לא סגור, בעוד 13 ימים'));
+  assert.ok(!c.html.includes('עוד לא סגרנו יום') && c.html.includes('פינת ישיבה ליד הבר') && c.text.includes('תאריך: יום ה\' 24.12.2026 (משוער)'));
+  assert.equal(repSummary(s).wish,'פינת ישיבה ליד הבר');
+  assert.equal(crmPayload(s,now).event.date_soft,true); assert.equal(crmPayload(spec,now).event.date_soft,false);
+  assert.equal(waHello(s),'שלום דנה, כאן קיסר אירועים, לגבי המפרט ששלחתם ליום הולדת (בקשה K-111111).');
+  assert.ok(r.html.includes('?text='+encodeURIComponent(waHello(s)).replace(/'/g,'&#39;')) || r.html.includes('?text='+encodeURIComponent(waHello(s))));
+  // the first three lines of the rep's plain text: phone, then the event line with guests and date
+  const top=repText(s,'',now).split('\n').filter(Boolean).slice(0,3).join('\n');
+  assert.ok(top.includes('0501234567') && top.includes('30 אורחים') && top.includes('24.12.2026'));
+  const big:any={...spec,guests:100,app:{big:150}};
+  assert.ok(repEmail(big,'',now).subject.includes('כ-150 אורחים (מפרט ל-100)'));
+  assert.ok(customerEmail(big,'').text.includes('אורחים: 100 מתוך כ-150') && customerEmail(big,'').text.includes('150'));
+  assert.equal(crmPayload(big,now).event.guests_said,150);
+  assert.ok(!repEmail({...spec,app:{sample:true,tight:['ספה']}},'',now).html.includes('ריהוט'));
+});
