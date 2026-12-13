@@ -4,4 +4,4 @@
 
 - What it walks: home → photo → guests → sign-up → chat → list → spec → sent, on 360, 390 and 414 px phones, once with the sample place and once with an uploaded photo; the resume flow; and the rep page's main actions.
 - Who runs it: the `e2e` job in `.github/workflows/tests.yml`, on every push and PR. On failure the job uploads screenshots (artifact `e2e-failure`).
-- Run it yourself: serve the repo root as CI does (`python3 -m http.server 8080`, or `node tools/perf/serve.mjs 8080`), install Playwright (`npm install --no-save playwright && npx playwright install chromium`), then `node tools/e2e/flow.mjs http://localhost:8080`.
+- Run it yourself: serve the repo root as CI does (`python3 -m http.server 8080`, or `node tools/perf/serve.mjs 8080`), install the pinned tools (`npm ci --ignore-scripts`, then `npx playwright install chromium`), then `node tools/e2e/flow.mjs http://localhost:8080`.
