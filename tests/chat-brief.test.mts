@@ -21,7 +21,7 @@ t('a weak topic (space, parking, noise, timing) counts only next to a worry word
   assert.deepEqual(chatBrief([T('המקום קטן ונעים')]).worries, []);
   assert.deepEqual(chatBrief([T('אני חוששת שהמקום קטן מדי')]).worries, ['המקום צפוף']);
   assert.deepEqual(chatBrief([T('I am not sure, what if they are late?')]).worries, ['זמנים']);
-  assert.deepEqual(chatBrief([T('אני קצת לחוץ מכל זה')]).worries, ['חשש שלא נאמר במה']);
+  assert.deepEqual(chatBrief([T('אני קצת לחוץ מכל זה')]).worries, ['חשש כללי, לשאול במה']);
 });
 t('ordinary words are not worries: no problem, a style "in the spirit of", dear guests, a stage of the evening, cold drinks', () => {
   const plain = ['אין בעיה, נמשיך', 'No problem at all', 'Без проблем', 'لا مشكلة', 'ברוח כפרית ובוהו', 'במהלך הערב נעשה טקס', 'במה מדובר בעצם?', 'משקה קר מהמקור',
@@ -82,7 +82,7 @@ t('no chat, no brief: the mail stays as it was', () => {
 });
 t('the CRM gets the brief and the whole chat, the customer\'s words marked as theirs', () => {
   const c = crmPayload({ ...spec, chat }) as any;
-  assert.deepEqual(c.event.chat.worries, ['מזג האוויר', 'חשש שלא נאמר במה']); assert.deepEqual(c.event.chat.outside, ['מוזיקה והגברה']);
+  assert.deepEqual(c.event.chat.worries, ['מזג האוויר', 'חשש כללי, לשאול במה']); assert.deepEqual(c.event.chat.outside, ['מוזיקה והגברה']);
   assert.equal(c.event.chat.turns.length, 3); assert.deepEqual(c.event.chat.turns[1], { q: 'משהו נוסף?', a: chat[1].a, typed: true }); assert.equal(c.event.chat.turns[0].typed, false);
   assert.ok(c.customer_typed.includes('event.chat.quotes') && c.customer_typed.includes('event.chat.turns'));
 });
@@ -105,6 +105,6 @@ t('the rep page: the brief under what the chat said, the whole chat behind one t
   assert.ok(h.includes('/^#(K-[0-9A-F]{6})(-chat)?$/.exec(location.hash)'), 'only a spec number, and -chat, are taken from the address');
   assert.ok(h.includes('id="chat-${esc(o.no)}"') && h.includes("HASH_CHAT&&o.no===HASH?' open':''") && h.includes("$('chat-'+HASH)"));
   assert.ok(h.includes('<bdi dir="auto">${esc(t.a)}</bdi>'), 'each answer keeps its own direction');
-  assert.ok(h.includes('במילים של הלקוח (לא נבדק על ידי המערכת):') && h.includes('מה עלה בשיחה'));
+  assert.ok(h.includes('במילים של הלקוח, כמו שכתב:') && h.includes('מה סיפרו בשיחה'));
 });
 console.log(`chat brief: ${n} tests passed`);

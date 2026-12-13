@@ -508,9 +508,11 @@ function askLines(o){const n=noteParts(o.note),a=n.asks.map(q=>'• "'+esc(q.rep
 // What came up in the chat (rep brief, 13.12): worries and things outside the catalog in short Hebrew lines, up to three of the
 // customer's typed words with their language marked, and the whole chat one tap away, its lines in their own direction.
 const LANGM={en:'במקור באנגלית',ru:'במקור ברוסית',ar:'במקור בערבית'};
+// Under the same title as the desk's details block right above it, so the rep sees one name (UX 13.12); the title shows once.
+const SAID_T='מה סיפרו בשיחה';
 function briefBlock(o){const b=o.brief||[],q=o.quotes||[],c=o.chat||[];if(!b.length&&!q.length&&!c.length)return '';
-  const top=b.length||q.length?`<p class="nt"><small>מה עלה בשיחה</small>${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח (לא נבדק על ידי המערכת):</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${x.lang||'he'}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
-  return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">תשובה מוכנה</i>'}</li>`).join('')}</ol></details>`:'')}
+  const top=b.length||q.length?`<p class="nt">${o.details?'':`<small>${SAID_T}</small>`}${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח, כמו שכתב:</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${x.lang||'he'}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
+  return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">בחר מהכפתורים</i>'}</li>`).join('')}</ol></details>`:'')}
 function wishBlock(o){const w=noteParts(o.note).wish;return w?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(w)}</p>`:''}
 function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים להצעת מחיר.':nNew===1?'מפרט אחד מחכה להצעת מחיר.':`${nNew} מפרטים מחכים להצעת מחיר.`;
   const b=nDue<=0?'':nDue===1?' יש מפרט אחד שצריך לחזור אליו היום, או שמועד החזרה כבר עבר.':` יש ${nDue} מפרטים שצריך לחזור אליהם היום, או שמועד החזרה כבר עבר.`;return a+b}

@@ -57,7 +57,7 @@ const WORRY: Topic[] = [
   { he: "רעש ושכנים", re: any(he("רעש|שכנים|שכנה"), en("noise|loud|neighbo"), "шум|сосед", "ضجيج|إزعاج|جيران") },
   { he: "זמנים", re: any(he("בזמן|איחור|יאחרו|מאחר|דחוף|זמן קצר|להספיק|יספיקו"), en("on time|late|urgent|in time|short notice"), "успе|опозд|срочн", "متأخر|عاجل|الوقت") },
 ];
-const GENERAL = "חשש שלא נאמר במה";
+const GENERAL = "חשש כללי, לשאול במה";
 // "no problem" in any of the four languages is the opposite of a worry, so it is taken out before the worry words are read
 const NO_WORRY = /אין בעי[הו]ת?|לא בעיה|בלי בעיה|לא בעייתי|\bno (?:problem|issue|worries)\b|not a problem|без проблем|нет проблем|не проблема|لا مشكلة|ما في مشكلة|مافي مشكلة/gi;
 

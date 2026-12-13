@@ -167,7 +167,7 @@ export function briefFor(chat: Turn[], note: string): Brief {
   return chatBrief(chat, n.wish, n.asks);
 }
 export const briefOf = (s: Spec) => briefFor(s.chat || [], s.note);
-export const BRIEF_WORDS = "מה עלה בשיחה", QUOTE_WORDS = "במילים של הלקוח (לא נבדק על ידי המערכת):";
+export const BRIEF_WORDS = "מה סיפרו בשיחה", QUOTE_WORDS = "במילים של הלקוח, כמו שכתב:";
 export const chatLink = (s: Spec) => `${adminPage(s.test)}#${s.no}-chat`;
 
 // Above anything the customer typed, so a rep never reads it as the system's words.
