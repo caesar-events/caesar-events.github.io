@@ -56,6 +56,12 @@ t('the spec page title line: event type, day, time of day', () => {
   assert.equal(CaesarSpec.headline({ date: '2027-03-05', time: 'morning' }), '5 במרץ · בוקר');
   assert.equal(CaesarSpec.headline({}), '');
   assert.equal(CaesarSpec.headline({ eventType: 'ברית', date: '2027-13-01' }), 'ברית');
+  // no day picked yet: the season from the chat stands in for it, never the time of day twice
+  assert.equal(CaesarSpec.headline({ eventType: 'אירוע חברה', time: 'evening', whenText: 'בחורף, בערב' }), 'אירוע חברה · בחורף · ערב');
+  assert.equal(CaesarSpec.headline({ eventType: 'אירוע חברה', time: 'evening', whenText: 'בערב' }), 'אירוע חברה · ערב');
+  assert.equal(CaesarSpec.headline({ eventType: 'יום הולדת', whenText: 'באביב או בסתיו' }), 'יום הולדת · באביב או בסתיו');
+  assert.equal(CaesarSpec.headline({ eventType: 'בת מצווה', date: '2027-01-20', time: 'evening', whenText: 'בקיץ, בערב' }), 'בת מצווה · 20 בינואר · ערב', 'a picked day wins over the season');
+  assert.ok(/\.\.\.eventFacts\(S\.event\)/.test(html), 'specNow passes whenText');
   assert.ok(html.includes('CaesarSpec.headline(SP)'), 'the spec page shows it');
   assert.ok(/eventType:S\.event&&S\.event\.kind_name\|\|'',date:S\.date\|\|'',time:S\.event&&S\.event\.time/.test(html), 'specNow passes the date and time');
 });
