@@ -220,8 +220,17 @@
 
     const order = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
     lines.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    // over max_guests: one line that the rep sizes the large items on the list with the customer (rules.large_note, UX copy)
+    let large_note = '';
+    const ln = R.large_note;
+    if (over_max && ln && ln.text) {
+      const on = id => lines.some(l => l.qty > 0 && (l.id === id || l.id.startsWith(id + '-')));
+      const names = (ln.items || []).filter(it => (it.ids || []).some(on)).map(it => it.name);
+      const join = names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' ו' + names[names.length - 1];
+      if (names.length) large_note = ln.text.replace('{max}', String(R.max_guests)).replace('{items}', join);
+    }
     return {
-      v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct,
+      v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct, large_note,
       event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
       per_table: per, tables, chairs, diners: up(guests * spare), tableware_set: tablewareSet,
       lines, removed, assumptions: assumptions.concat((R.pending || []).filter(p => !(over_max && p.includes(R.max_guests + ' אורחים')))) // over the limit, the line above already says it

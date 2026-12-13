@@ -1,0 +1,42 @@
+// Run: node tests/engine-large-note.test.js   (no dependencies)
+// Over 100 guests the customer still sees the full list, with one line that the rep will size the large items (rules.large_note).
+'use strict';
+const path = require('path'), assert = require('assert');
+const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
+const R = require('../engine/rules.json'), C = require('../engine/catalog.json');
+E.use(R, C);
+let n = 0; const t = (name, f) => { f(); n++; };
+const note = (guests, event) => E.compute({ guests, event: Object.assign({ kind: 'company' }, event) }).large_note;
+
+t('up to max_guests there is no line', () => {
+  assert.equal(R.max_guests, 100);
+  for (const g of [1, 30, 99, 100]) assert.equal(note(g, { setting: 'outdoor', season: 'summer', time: 'day', food: 'buffet' }), '');
+});
+
+t('over max_guests, a summer day outside: buffets, fans and umbrellas, in UX\'s words', () => {
+  assert.equal(note(101, { setting: 'outdoor', season: 'summer', time: 'day', food: 'buffet' }),
+    'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים, כמו מזנונים, מאווררים ושמשיות.');
+});
+
+t('names only what is on the list, in the set order', () => {
+  // winter evening outside: buffets and heaters, no fans or umbrellas
+  assert.equal(note(150, { setting: 'outdoor', season: 'winter', time: 'evening', food: 'buffet' }),
+    'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים, כמו מזנונים ופטריות חימום.');
+  // no food, indoors, spring: none of the large items, no line
+  assert.equal(note(120, { setting: 'indoor', season: 'mid', time: 'evening', food: 'none' }), '');
+  // one item alone has no "ו"
+  const one = note(120, { setting: 'indoor', season: 'mid', time: 'evening', food: 'buffet' });
+  assert.ok(one.endsWith('כמו מזנונים.'), one);
+});
+
+t('a model of an item counts (a retro fan is still a fan)', () => {
+  const o = E.compute({ guests: 120, event: { kind: 'company', setting: 'indoor', season: 'summer', food: 'none' }, want: ['fan-retro'] });
+  if (o.lines.some(l => l.id.startsWith('fan') && l.qty > 0)) assert.ok(o.large_note.includes('מאווררים'), o.large_note);
+});
+
+t('no large_note in rules turns the line off', () => {
+  const r = Object.assign({}, R); delete r.large_note; E.use(r, C);
+  try { assert.equal(note(150, { setting: 'outdoor', season: 'summer', time: 'day', food: 'buffet' }), ''); } finally { E.use(R, C); }
+});
+
+console.log(`all ${n} engine large-note tests passed`);

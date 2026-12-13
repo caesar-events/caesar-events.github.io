@@ -108,6 +108,7 @@ them as-is, and the order is this list.
   Food "light" uses the small set (1 plate, 1 fork, 2 cups, 1 napkin); food "none" (a toast) only cups and
   napkins (2 cups, 1 napkin), no plates or cutlery (team decision, 11.12).
 - Max 100 guests: output `over_max: true` above that, plus a Hebrew note; the chat should hand such requests to the rep.
+- `large_note` (string): empty unless guests are over 100; then one customer-facing line (UX copy) that the rep will size the large items on the list (buffets, fans, umbrellas, heaters, only those on the list). Show it as plain information on the list screen, not a warning. Rules: `large_note` in rules.json.
 - No tablecloth on oak, bar/café tables, buffets, bars; plate tables need one; default cloth linen.
 - `rules.kit_overrides` lists the numbers aligned to his kits on Noam's request; tools/rules-from-brief.mjs keeps them.
 - `rules.kits` holds the CEO's base packages (mitzvah 20, home 30, meal 50, company 100) for the chat to offer or

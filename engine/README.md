@@ -36,7 +36,7 @@ The CEO of Caesar Events answered a spec questionnaire (closed 11.12.2026). `too
 ## How a list is computed (`engine.js`, in order)
 
 0. **Season.** An exact date (`input.date`, YYYY-MM-DD, a real day) wins, then the customer's season answer, then the holiday's usual month. `season_from` says which.
-1. **Who sits.** The event kind gives a profile (`kind_profile`), the seating answer can override it (standing → reception, mixed → mixed), a served meal seats 100%, an event of 30 or fewer seats everyone, and if fewer than 5 would stand they get chairs too. Guests are clamped to 1..1000; over 100 sets `over_max` and a note for the rep.
+1. **Who sits.** The event kind gives a profile (`kind_profile`), the seating answer can override it (standing → reception, mixed → mixed), a served meal seats 100%, an event of 30 or fewer seats everyone, and if fewer than 5 would stand they get chairs too. Guests are clamped to 1..1000; over 100 sets `over_max`, a note for the rep, and `large_note`, one line for the customer that the rep will size the large items on the list.
 2. **Dining tables and chairs** for the seated guests, by the table's seats (`per_table`), plus `spare_pct`.
 3. **Guests who stand** get lounge corners and high bar tables with stools.
 4. **Ratio items:** buffets, bars, bins (at least one by each buffet and bar), reception, umbrellas (summer day outside), heaters (winter outside), fans (summer). Then what the customer picked or asked for, at least one of each.
