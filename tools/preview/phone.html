@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>האפליקציה במסך טלפון</title>
-<style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px 0}#cls{position:fixed;top:4px;left:4px;font:12px/1.4 monospace;background:#1F1F1F;color:#fff;padding:2px 8px;border-radius:6px}iframe{border:0;background:#fff;display:block;margin:0 auto;box-shadow:0 0 0 1px #bbb}</style></head>
+<style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px 0}#cls{position:fixed;top:4px;left:4px;max-width:max(160px,calc(50vw - 210px));font:12px/1.4 monospace;background:#1F1F1F;color:#fff;padding:2px 8px;border-radius:6px}iframe{border:0;background:#fff;display:block;margin:0 auto;box-shadow:0 0 0 1px #bbb}</style></head>
 <body>
 <iframe id="f" title="האפליקציה"></iframe>
 <script>
@@ -13,8 +13,10 @@ f.style.width = W + 'px'; f.style.height = H + 'px';
 f.src = '../../index.html' + (q.toString() ? '?' + q : '');
 if (CLS) f.addEventListener('load', () => {
   const o = document.createElement('output'); o.id = 'cls'; document.body.append(o);
-  let v = 0; const show = () => { o.textContent = 'CLS ' + v.toFixed(3); }; show();
-  try { new f.contentWindow.PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) v += e.value; show(); }).observe({ type: 'layout-shift', buffered: true }); } catch (e) { o.textContent = 'CLS: not measured here'; }
+  // the badge also names what moved last (tag.class, how far down in px), so a jump can be traced to its element
+  let v = 0, last = ''; const show = () => { o.textContent = 'CLS ' + v.toFixed(3) + last; }; show();
+  const name = n => !n || !n.tagName ? '?' : n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (typeof n.className === 'string' && n.className ? '.' + n.className.trim().split(/\s+/).join('.') : '');
+  try { new f.contentWindow.PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) { v += e.value; last = ' · ' + (e.sources || []).slice(0, 3).map(s => name(s.node) + ' ' + Math.round(s.currentRect.y - s.previousRect.y) + 'px').join(', '); } show(); }).observe({ type: 'layout-shift', buffered: true }); } catch (e) { o.textContent = 'CLS: not measured here'; }
 });
 </script>
 </body></html>
