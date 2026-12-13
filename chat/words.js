@@ -5,12 +5,12 @@ const KIDDUSH_GIRL=/קידוש\s+(?:ל|לכבוד\s+|ל?הולדת\s+)?ה?(?:ב�
 const KINDS=[
  {id:'brit',n:'ברית / בריתה',r:new RegExp(KIDDUSH_GIRL.source+'|'+/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony/.source,'i')},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
- {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|army|enlist/i},
+ {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|(?:^|[^א-ת])ו?(?:ל|מה|ב)?ה?צבא(?![א-ת])|army|enlist/i},
  {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day/i},
  {id:'family',n:'אירוח משפחתי',r:/יום[\s-]+ה?נישואי|anniversary|משפח|אירוח|ארוחת|סעודת|בחצר|family|dinner/i},
  {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|עלי[י]?ה לתורה|mitz?vah?/i},
- {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|mimouna/i},
- {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים|רוקות|bachelor/i},
+ {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|מופלט|mimouna/i},
+ {id:'bachelorette',n:'מסיבת רווקות',r:/רווק(?:ה|ות|ים)?(?![א-ת])|(?:^|[^א-ת])רוקות|bachelor|bridal\s*shower|(?:hen|stag)\s*(?:party|night|do)/i}, // "מסיבת רווקה" counts; "מפות ירוקות" does not
  {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
  {id:'wedding',n:'חתונה קטנה',r:/^(?![^]*(?:יום[\s-]+ה?נישואי|anniversary))[^]*?(?:חתונ|שבע[\s-]+ברכות|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement|(?:^|[^א-ת])ו?ש?(?:ב|ל|מה|ה|כ)?חופ[הת](?:$|[^א-ת])|chuppah|huppah)/i},
  {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת(?!י)|עובדים|(?:^|[^א-ת])[הלב]?כנס(?:ים)?(?:$|[^א-ת])|השקת|השקה|צוות|company|corporate|office|team|product launch/i},
@@ -31,7 +31,8 @@ const HOLIDAYS=[ // mid: the one word for a spring or autumn holiday, so the cha
 const holidayOf=t=>{t=String(t||'');return HOLIDAYS.find(h=>h.n===t)||HOLIDAYS.find(h=>h.r.test(t))||null};
 const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id==='family')]; // 'a meal in the yard' is family only when nothing more specific is said
 const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
-function styleKeyOf(t){t=String(t||'').toLowerCase();return Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)))||null} // a style named in words (a function, so styleOf above can use it too)
+function styleKeyOf(t){t=String(t||'').toLowerCase();const hit=weak=>Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>(weak||!STYLE_WEAK.includes(w))&&t.includes(w)));return hit(false)||hit(true)||null}
+const STYLE_WEAK=['לבן','white']; // a colour alone points to a style (לבן to יווני), but "שחור ולבן, נקי" or "כפרי עם הרבה לבן" names its style in another word, which wins // a style named in words (a function, so styleOf above can use it too)
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
 const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer/.test(t)&&/חורף|חורפ(?:$|[^א-ת])|winter/.test(t)?'':/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer|חופש\s+ה?גדול|יוני|יולי|אוגוסט|\bjune\b|\bjuly\b|\baugust\b|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|חורפ(?:$|[^א-ת])|winter|דצמבר|ינואר|פברואר|\bdecember\b|\bjanuary\b|\bfebruary\b|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|\bmarch\b|\bapril\b|\bseptember\b|\boctober\b|\bnovember\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':dateSeason(t)||relSeason(t));
 // "בעוד חודשיים", "בשבוע הבא", "מחר": the season counted from today

@@ -663,6 +663,10 @@ div.itm:active{opacity:1;transform:none}
 .splan svg{border:0;border-radius:0}
 .gwhy,.vnote{text-wrap:balance}
 
+/* design round 42: the line under each screen's title and the paragraph on the computer's side panel
+   do not end on a single word alone (this line missed the round 40 merge) */
+.sub,.pitch p{text-wrap:pretty}
+
 /* ---------- motion and feedback: quick, quiet, and off when the phone asks for less motion ----------
    press      every tappable thing answers the finger the same way: a small shrink, 0.12s
    choose     a picked card's gold ring and a picked chip's colour come in, they do not jump
@@ -701,9 +705,15 @@ div.itm:active{opacity:1;transform:none}
 .scr.enter .done>.next li:nth-child(4){animation-delay:.52s}
 .scr.enter .done>.next{animation:none}
 
+/* the send knob while the spec is on its way (aria-busy, UX #307): its arrow gives way to the same spinner the buttons use */
+.knob[aria-busy="true"]{cursor:default}
+.knob[aria-busy="true"] svg{opacity:0}
+.knob[aria-busy="true"]::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;border:2.5px solid var(--c-on-gold);border-left-color:transparent;animation:ui-spin .7s linear infinite}
+
 @media (prefers-reduced-motion:reduce){
   .chipb,.tile,.cta,.vb.alt,.alt .lnk,.b3d,.backb,.cx,.advc,.rail .it,.duo .it,.stepbar i::after{transition:none}
   .chipb:active,.tile:active,.backb:active,.cx:active,.cta:active,.vb.alt:active,.alt .lnk:active,.b3d:active{transform:none}
   .vwait i::before{animation:none;display:none}
+  .knob[aria-busy="true"]::after{animation:none}
   .scr.enter .tick path,.scr.enter .tick::after,.scr.enter .done>*,.scr.enter .done>.next li{animation:none}
 }
