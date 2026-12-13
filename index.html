@@ -753,8 +753,8 @@ function caesarList(){ // the full list for this event: lines with qty, reason a
   if(!ENG_OK)return null;return CaesarEngine.compute(engineIn())}
 // The engine's input. It also goes with the order: the server runs the same engine on it, so the rep reads the system's own list (supabase/functions/api/lines.ts).
 // (13.12) the event date, for the season (the engine: May to October summer, November to April winter): the order screen's date,
-// or else a date the customer said in the chat. A past date doesn't count.
-const engDate=()=>{let d=/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date:'';if(!d&&S.event&&window.CaesarSpec&&CaesarSpec.dateFromAnswers)try{d=CaesarSpec.dateFromAnswers(S.event.answers,today())}catch(e){d=''}return d&&d>=today()?d:''};
+// or else a date the customer said in the chat (not once they said that date was wrong: S.event.date_off, chat #337). A past date doesn't count.
+const engDate=()=>{let d=/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date:'';if(!d&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers)try{d=CaesarSpec.dateFromAnswers(S.event.answers,today())}catch(e){d=''}return d&&d>=today()?d:''};
 function engineIn(){const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
   return{guests:S.guests,date:engDate(),event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),tableware:twMode(),off,want,mine:Object.keys(S.xMine||{}),asked:Object.keys(S.xWish||{})}}
 window.caesarList=caesarList;
