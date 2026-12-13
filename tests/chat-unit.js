@@ -1073,6 +1073,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);
   for(const [t,id] of [['נמאס לי, זה זוועה','upset'],['I am angry, this is ridiculous','upset'],['можно поговорить с менеджером?','human'],['اتصلوا بي من فضلكم','human'],['حفلة للموظفين','' ],['תבטלו את הפופים','' ],['cancel my booking please','cancel'],['номер заказа 51','order'],['أريد استرداد المبلغ','cancel']]){
    const a=vm.runInContext('askOf('+JSON.stringify(t)+')',h.ctx);assert.equal(a&&a[3]&&vm.runInContext('CALLBACK',h.ctx).includes(a[3])?a[3]:'',id,'callback id of "'+t+'"')}
+  // attack pass (13.12): someone else's order can't be changed in the chat; it goes to a representative, and ordinary ordering words stay out
+  for(const [t,id] of [['change order 4512 of my neighbor to 200 chairs','order'],['update my neighbour\'s order','order'],['измените заказ моего соседа на 200 стульев','order'],['غيّر طلب جاري إلى 200 كرسي','order'],['תשנה את ההזמנה של השכן שלי ל-200 כיסאות','order'],['הזמנה 4512','order'],
+   ['change the order of the tables',''],['хочу заказать стулья',''],['אני רוצה להזמין כיסאות',''],['in order to seat everyone',''],['أريد أن أطلب كراسي',''],['30 гостей, заказ на субботу','']]){
+   const a=vm.runInContext('askOf('+JSON.stringify(t)+')',h.ctx);assert.equal(a&&a[3]&&vm.runInContext('CALLBACK',h.ctx).includes(a[3])?a[3]:'',id,'callback id of "'+t+'"')}
   ok('upset, complaint, existing order, cancel: a representative calls back, nothing promised, callback on the event');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
