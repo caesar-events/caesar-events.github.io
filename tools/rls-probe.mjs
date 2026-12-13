@@ -29,6 +29,9 @@ async function call(method, path, body) {
   } catch (e) { return { s: 0, j: { error: String(e).slice(0, 80) } }; }
 }
 const checks = [];
+// Tables whose key is an identity column: a change that sets the key is turned down for that reason (428C9) before
+// permissions are looked at, so the change sets a plain time column on no row instead.
+const SET = { events: 'at', brief_log: 'at', spec_deliveries: 'at', visualizations: 'at' };
 for (const [t, k, type, read, later] of TABLES) {
   const gone = (ok) => (r) => ok(r) || (!!later && r.s === 404);
   const none = `${k}=eq.${encodeURIComponent(NONE[type])}`;
@@ -36,7 +39,7 @@ for (const [t, k, type, read, later] of TABLES) {
     read === 'products' ? () => call('GET', `/rest/v1/products?select=id&active=eq.false&limit=5`) : () => call('GET', `/rest/v1/${t}?select=*&limit=1`),
     gone((r) => read === 'refused' ? denied(r.s) : r.s === 200 && Array.isArray(r.j) && r.j.length === 0)]);
   checks.push([`${t}: a public insert is refused`, () => call('POST', `/rest/v1/${t}`, []), gone((r) => denied(r.s))]);
-  checks.push([`${t}: a public change is refused`, () => call('PATCH', `/rest/v1/${t}?${none}`, { [k]: NONE[type] }), gone((r) => denied(r.s))]);
+  checks.push([`${t}: a public change is refused`, () => call('PATCH', `/rest/v1/${t}?${none}`, SET[t] ? { [SET[t]]: '2000-01-01T00:00:00Z' } : { [k]: NONE[type] }), gone((r) => denied(r.s))]);
   checks.push([`${t}: a public delete is refused`, () => call('DELETE', `/rest/v1/${t}?${none}`), gone((r) => denied(r.s))]);
 }
 checks.push(['products: the public list still loads', () => call('GET', '/rest/v1/products?select=id&limit=1'), (r) => r.s === 200 && Array.isArray(r.j) && r.j.length === 1]);
