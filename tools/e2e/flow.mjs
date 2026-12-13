@@ -55,7 +55,8 @@ function watch(page, how) {
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_FAILED|net::/.test(m.text())) errors.push(`${how}: console: ${m.text()}`); });
 }
 const seer = (page, how) => async (what, loc, t = 15000) => {
-  try { await loc.first().waitFor({ state: "visible", timeout: t }); } catch { await fail(page, `${how}: ${what} did not appear`); }
+  // any visible match counts (a page can also hold hidden copies of the same words, as the rep page's desk view does)
+  try { await loc.and(page.locator("*:visible")).first().waitFor({ state: "visible", timeout: t }); } catch { await fail(page, `${how}: ${what} did not appear`); }
   step(`${how}: ${what}`);
 };
 // nothing on the screen is wider than the phone (a sideways scroll on a phone means something is cut off)
