@@ -227,7 +227,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 @media(max-width:720px){.og{align-items:stretch}}
 /* design final QA (13.12): only the desk's one-line filter row gets this gap; under 1100px the labels stack and the grid gap spaces them, and the extra 8px pushed the sort list past the card edge at 360 */
 @media(min-width:1100px){.flt select{margin-inline-start:8px}}
-@media(max-width:400px){.flt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* the lists keep 16px text (a smaller size makes iPhone zoom in), so on a phone narrower than 440px each list gets its own full-width row instead of cutting its words */
+@media(max-width:440px){.flt{grid-template-columns:minmax(0,1fr)}}
 /* design round 20 (accessibility): every control has a 44px tap height on a phone too: the spec status list, the "replace picture" link and the "shown to customers" tick */
 .ord header select{min-height:var(--h-touch)}
 .fl{display:inline-flex;align-items:center;min-height:var(--h-touch);margin-top:0}
