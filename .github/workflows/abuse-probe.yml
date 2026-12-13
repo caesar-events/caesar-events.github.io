@@ -1,0 +1,18 @@
+# Sends the test copies requests that must be refused before anything costs money (tools/abuse-probe.mjs).
+# No model call, no mail, no database row. Runs when the probe changes, or by hand.
+name: abuse-probe
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [tools/abuse-probe.mjs, .github/workflows/abuse-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/abuse-probe.mjs

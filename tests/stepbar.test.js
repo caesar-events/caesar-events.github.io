@@ -17,4 +17,8 @@ assert.deepEqual(seen,[1,2,3,3,3,3,4,5],'the bar only moves forward: '+seen.join
 assert.equal(kids.filter(k=>k.classList.on).length,5,'step 5 lights all five parts');
 S.scr='home';assert.equal(at(),0,'and hides again on a screen with no step');
 has=false;S.scr='photo';assert.doesNotThrow(()=>ctx.stepbar(),'a page without the bar does not break');
-console.log('ok step bar: hidden with no step, never goes back (sign-up and chat are both step 3)');
+// With reduced motion the bar jumps: no fill, no gold that arrives late (the .on rules are more specific, so the reduce block names them)
+const css=fs.readFileSync(path.join(__dirname,'..','ui','ui.css'),'utf8');
+const reduce=[];for(const m of css.matchAll(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{/g)){let d=1,k=m.index+m[0].length;for(;k<css.length&&d;k++){if(css[k]==='{')d++;else if(css[k]==='}')d--}reduce.push(css.slice(m.index,k))}
+assert.ok(reduce.some(b=>/\.stepbar i\.on\s*,\s*\.stepbar i\.on::after\s*\{\s*transition:\s*none/.test(b)),'reduced motion turns off the .on step bar transitions');
+console.log('ok step bar: hidden with no step, never goes back (sign-up and chat are both step 3); still with reduced motion');

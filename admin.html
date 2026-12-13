@@ -235,7 +235,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 <h1><img src="assets/caesar-logo.png" alt="קיסר סטודיו"><span>ניהול</span></h1>
 </div>
 <div id="gate" class="card">
-  <p style="margin-top:0">נכנסים עם קוד הניהול.</p>
+  <p id="gtxt" style="margin-top:0">נכנסים עם קוד הניהול.</p>
   <form onsubmit="enter(event)">
     <input id="code" type="password" autocomplete="off" aria-label="קוד ניהול" placeholder="קוד ניהול">
     <button>כניסה</button>
@@ -274,6 +274,8 @@ const why=e=>e.status===403&&TEST_COPY?'בגרסת הבדיקה אי אפשר ל
 // The rep's email links here with the spec's number (admin.html#K-1A2B3C): after the code, open that spec
 const HASH=(/^#(K-[0-9A-F]{6})$/.exec(location.hash)||[])[1]||'';
 // the test copy says so in its title, so nobody takes it for the real back office (test specs are filed as cancelled, so the badge of how soon the event is shows for them too)
+// UX round 54: a rep who comes from the email's link sees that the spec opens right after the code
+if(HASH&&$('gtxt'))$('gtxt').textContent=`נכנסים עם קוד הניהול, ומפרט ${HASH} נפתח מיד אחרי.`;
 if(TEST_COPY){document.title+=' · גרסת בדיקה';const h=document.querySelector('h1 span');if(h)h.textContent+=' · גרסת בדיקה'}
 async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').textContent='בודקים…';
   try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;drawStats(d.stats);if(HASH)show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
@@ -281,14 +283,17 @@ async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').text
 function show(id,btn){for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
   say('טוען…');({stats:loadStats,orders:loadOrders,catalog:loadCatalog,costs:loadCosts})[id]().then(()=>say('')).catch(e=>say(why(e),'bad'))}
-const SCREENS=[['screen_join','פתחו הרשמה'],['screen_photo','נרשמו והגיעו לצילום'],['screen_guests','בחרו מספר אורחים'],['screen_result','ראו את המקום מרוהט'],['screen_checkout','פתחו את המפרט'],['screen_done','שלחו לנציג']];
+// UX round 54: the steps in the order the customer meets them now (sign-up moved to after the guests, Dec 11). A customer who is already signed up skips sign-up, so that one bar can be shorter than the next (round 55 says so under the bars)
+const SCREENS=[['screen_photo','הגיעו לצילום המקום'],['screen_guests','בחרו מספר אורחים'],['screen_join','הגיעו להרשמה'],['screen_result','ראו את המקום מרוהט'],['screen_checkout','פתחו את המפרט'],['screen_done','שלחו לנציג']];
+// a day in a bar reads like the rest of the page ("יום א' 13.12"), not as 2026-12-13
+const dShort=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${DAYS[new Date(Date.UTC(+m[1],+m[2]-1,+m[3],12)).getUTCDay()]} ${+m[3]}.${+m[2]}`:esc(d)};
 async function loadStats(){drawStats((await call('stats',{days:+($('days')?.value||30)})).stats)}
 function drawStats(s){const f=s.funnel||{},top=Math.max(1,...SCREENS.map(([k])=>f[k]||0)),NAMES=window.NAMES||{};
   $('stats').innerHTML=`<div style="margin-bottom:12px"><label>תקופה <select id="days" onchange="show('stats',document.querySelector('.tabs button'))">${[7,30,90].map(d=>`<option value="${d}" ${s.days==d?'selected':''}>${d} ימים אחרונים</option>`).join('')}</select></label></div>
-  <div class="kpis"><div class="kpi"><b>${s.sessions}</b><span>ביקורים</span></div><div class="kpi"><b>${s.joins}</b><span>הרשמות</span></div><div class="kpi"><b>${s.orders}</b><span>מפרטים שנשלחו</span></div><div class="kpi"><b>${s.sessions?Math.round(100*s.orders/s.sessions):0}%</b><span>מביקור למפרט</span></div><div class="kpi"><b>${s.realistic}</b><span>תמונות מציאותיות</span></div></div>
-  <h2>איפה נושרים בדרך</h2><div class="card">${SCREENS.map(([k,n])=>`<div class="bar"><span>${n}</span><i style="width:${100*(f[k]||0)/top}%"></i><em>${f[k]||0}</em></div>`).join('')}</div>
+  <div class="kpis"><div class="kpi"><b>${s.sessions}</b><span>ביקורים</span></div><div class="kpi"><b>${s.joins}</b><span>הרשמות</span></div><div class="kpi"><b>${s.orders}</b><span>מפרטים שנשלחו</span></div><div class="kpi"><b>${s.sessions?Math.round(100*s.orders/s.sessions):0}%</b><span>מביקור למפרט</span></div><div class="kpi"><b>${s.realistic}</b><span>הדמיות מציאותיות</span></div></div>
+  <h2>איפה נושרים בדרך</h2><div class="card">${SCREENS.map(([k,n])=>`<div class="bar"><span>${n}</span><i style="width:${100*(f[k]||0)/top}%"></i><em>${f[k]||0}</em></div>`).join('')}<small class="bsub">לקוחות שכבר נרשמו בעבר מדלגים על ההרשמה, ולכן שלב ההרשמה יכול לצאת קצר יותר מהשלב שאחריו.</small></div>
   <h2>המוצרים שנבחרו הכי הרבה</h2><div class="card">${(s.top||[]).length?s.top.map(t=>`<div class="bar"><span>${esc(NAMES[t.id]||t.id)}</span><i style="width:${100*t.n/s.top[0].n}%"></i><em>${t.n}</em></div>`).join(''):empty('עוד לא נשלחו מפרטים בתקופה הזאת','','chart',1)}</div>
-  <h2>מפרטים לפי יום</h2><div class="card">${(s.by_day||[]).length?s.by_day.map(d=>`<div class="bar"><span>${esc(d.d)}</span><i style="width:${100*d.n/Math.max(...s.by_day.map(x=>x.n))}%"></i><em>${d.n}</em></div>`).join(''):empty('עוד לא נשלחו מפרטים בתקופה הזאת','','chart',1)}</div>`}
+  <h2>מפרטים לפי יום</h2><div class="card">${(s.by_day||[]).length?s.by_day.map(d=>`<div class="bar"><span>${dShort(d.d)}</span><i style="width:${100*d.n/Math.max(...s.by_day.map(x=>x.n))}%"></i><em>${d.n}</em></div>`).join(''):empty('עוד לא נשלחו מפרטים בתקופה הזאת','','chart',1)}</div>`}
 // How soon the event is, as the rep's email says it (deliver.ts untilText, SOON_DAYS 14); '' past it or further off
 function soonText(d,t){d=String(d||'').slice(0,10);t=String(t||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d)||!/^\d{4}-\d\d-\d\d$/.test(t))return'';const n=Math.round((Date.parse(d+'T12:00:00Z')-Date.parse(t+'T12:00:00Z'))/864e5);return n<0||n>14?'':n===0?'היום':n===1?'מחר':n===2?'מחרתיים':`בעוד ${n} ימים`}
 // The spec's own print button: only that spec goes to paper
@@ -430,7 +435,7 @@ function drawCosts(c){const per=(a,b)=>b?ils(a/b):'אין נתונים',top=Math
    <button class="q" onclick="show('costs',document.querySelectorAll('.tabs button')[3])">לחשב</button></div>
   <p><small>החישוב הוא הערכה: מספר ההדמיות והשיחות שנעשו בפועל, כפול העלות ליחידה שמופיעה למעלה (אפשר לעדכן אותה לפי החשבון מגוגל). החיוב המדויק מופיע בחשבון Google.</small></p>
   <div class="kpis"><div class="kpi"><b>${ils(c.total_ils)}</b><span>סך הכול בתקופה</span></div><div class="kpi"><b>${c.images}</b><span>הדמיות</span></div><div class="kpi"><b>${c.chats}</b><span>שיחות התאמה</span></div><div class="kpi"><b>${per(c.total_ils,c.customers)}</b><span>ממוצע ללקוח רשום (${c.customers})</span></div><div class="kpi"><b>${per(c.total_ils,c.specs)}</b><span>עלות למפרט שנשלח (${c.specs})</span></div><div class="kpi"><b>${per(c.total_ils,c.by_day.length)}</b><span>ממוצע ליום פעיל</span></div></div>
-  <h2>לפי יום</h2><div class="card">${c.by_day.length?c.by_day.map(x=>`<div class="bar"><span>${esc(x.d)}</span><i style="width:${100*x.ils/top}%"></i><em>${ils(x.ils)}</em></div><small class="bsub">${x.images} הדמיות · ${x.chats} שיחות</small>`).join(''):empty('אין שימוש בתקופה הזאת','','chart',1)}</div>
+  <h2>לפי יום</h2><div class="card">${c.by_day.length?c.by_day.map(x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*x.ils/top}%"></i><em>${ils(x.ils)}</em></div><small class="bsub">${x.images} הדמיות · ${x.chats} שיחות</small>`).join(''):empty('אין שימוש בתקופה הזאת','','chart',1)}</div>
   <h2>לפי לקוח</h2><div class="card tw">${c.by_customer.length?`<table style="min-width:0"><thead><tr><th>לקוח</th><th>הדמיות</th><th>שיחות</th><th>עלות</th></tr></thead><tbody>${c.by_customer.map(x=>`<tr><td><bdi>${esc(x.who)}</bdi></td><td>${x.images}</td><td>${x.chats||0}</td><td>${ils(x.ils)}</td></tr>`).join('')}</tbody></table>`:empty('אין שימוש בתקופה הזאת','','chart',1)}</div>`}
 </script>
 </body>

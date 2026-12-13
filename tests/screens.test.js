@@ -51,7 +51,7 @@ t('sign-up says where the customer goes next: the questions, the list, or sendin
 // ---- UX round 44: missing tablecloths say they can be added ----
 t('the not-included list says tablecloths can be added on the screen before', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> אפשר להוסיף מפות במסך הקודם.</span>`:heAnd(missing)"));
+  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> <button class=\"lnk inl\" onclick=\"toItem('cloth')\">להוסיף מפות</button></span>`:heAnd(missing)"));
 });
 // ---- UX round 45: an empty date field recalls the season said in the chat ----
 t('an empty date field recalls the season from the chat and asks for the day', () => {
@@ -261,6 +261,32 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(html.includes("dropEv();go('done');"));
     assert.ok(html.includes("if(S.scr==='home'&&(BACK=loadEv(Date.now())))render();"));
     assert.ok(html.includes('נשמרים בדפדפן 7 ימים'), 'the privacy notice says so');
+  });
+}
+
+// ---- UX round 53: "מה לא כלול" takes the customer to the piece in the list, and the demo sign-up doesn't contradict itself ----
+{
+  const src = line(/function toItem\(id\)\{.*\n/);
+  t('"להוסיף צוות סידור" and "להוסיף מפות" open the list at that piece, lit up, with its button in focus', () => {
+    const co = cut('checkout:()=>', '\ndone:()=>');
+    assert.ok(co.includes(`<button class="lnk inl" onclick="toItem(\\'crew\\')">להוסיף צוות סידור</button>`), 'crew');
+    assert.ok(co.includes(`onclick="toItem('cloth')">להוסיף מפות</button>`), 'tablecloths');
+    assert.ok(!/במסך הקודם/.test(html), 'no "the screen before"');
+    const log = [], btn = { focus: o => log.push('focus:' + !!(o && o.preventScroll)) }, row = { scrollIntoView: o => log.push('scroll:' + o.block), querySelector: q => (log.push(q), btn) };
+    const doc = { querySelector: q => (log.push(q), row) };
+    new Function('go', 'document', 'justRow', src + '\ntoItem("crew");')(s => log.push('go:' + s), doc, id => log.push('just:' + id));
+    assert.deepEqual(log, ['go:result', '.it[data-id="crew"]', 'scroll:center', 'just:crew', '.pk', 'focus:true']);
+  });
+  t('the demo sign-up no longer says "nothing is saved" next to "the photo and the guest count are kept"', () => {
+    assert.ok(!html.includes('ושום דבר לא נשמר') && html.includes('דמו: אין כאן הרשמה אמיתית, והפרטים לא נשלחים לשום מקום.'));
+  });
+  t('a table that comes with its own cloth does not list "מפות" as not included (its link would find no row)', () => {
+    assert.ok(html.includes("missing=[!A.cloth&&!inSpec('textile')&&!(P[S.pick.table]||{}).cl&&'מפות',"));
+    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl))"), 'the list still hides the cloth row for that table');
+  });
+  t('on a computer, the live pitch next to the card says something the card does not (it repeated "האירוע שלכם, מתמונה אחת.")', () => {
+    assert.ok(html.includes('<h1 class="live-only">רואים את הריהוט של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>'));
+    assert.ok(!html.includes('ואירוע שלם בציוד של קיסר'));
   });
 }
 

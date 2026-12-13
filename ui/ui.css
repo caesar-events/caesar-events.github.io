@@ -667,6 +667,58 @@ div.itm:active{opacity:1;transform:none}
    do not end on a single word alone (this line missed the round 40 merge) */
 .sub,.pitch p{text-wrap:pretty}
 
+/* ---------- motion and feedback: quick, quiet, and off when the phone asks for less motion ----------
+   press      every tappable thing answers the finger the same way: a small shrink, 0.12s
+   choose     a picked card's gold ring and a picked chip's colour come in, they do not jump
+   step bar   a new step fills from the start side, like the bar is moving forward
+   waiting    a soft light runs along the bar while the picture is drawn, so a long wait never looks stuck
+   sent       the tick pops, the check draws itself, one ring goes out, then the text and the steps follow
+   Entrances on the sent screen run only when the screen opens (.scr.enter), never on an in-place update. */
+.chipb,.tile,.cta,.vb.alt,.alt .lnk,.b3d,.backb,.cx,.advc{transition:transform .12s var(--ease),background-color .15s,color .15s,box-shadow .15s}
+.chipb:active,.tile:active,.backb:active,.cx:active{transform:scale(.96)}
+.cta:active,.vb.alt:active,.alt .lnk:active,.b3d:active{transform:scale(.98)}
+.chipb.ghost:active{transform:none}
+.rail .it,.duo .it{transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+
+.stepbar i{position:relative;overflow:hidden;background:var(--c-line);transition:none}
+.stepbar i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c-gold);transform:scaleX(0);transform-origin:100% 50%;transition:transform .35s var(--ease),opacity 0s}
+.stepbar i.on{background:var(--c-gold);transition:background-color 0s .35s} /* the segment itself turns gold once the fill has run, so its rounded ends match the bar before this pass */
+.stepbar i.on::after{transform:none;opacity:0;transition:transform .35s var(--ease),opacity 0s .35s} /* and the fill steps aside, so only the segment itself shows at rest */
+
+.vwait i::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,transparent 0,rgba(255,255,255,.55) 50%,transparent 100%);transform:translateX(100%);animation:ui-sheen 1.6s ease-in-out infinite}
+@keyframes ui-sheen{to{transform:translateX(-100%)}}
+
+.tick{position:relative}
+.tick path{stroke-dasharray:36;stroke-dashoffset:0}
+.tick::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--accent);opacity:0;pointer-events:none}
+.scr.enter .tick path{animation:ui-draw .32s .22s cubic-bezier(.3,.7,.4,1) backwards}
+.scr.enter .tick::after{animation:ui-ring .7s .2s ease-out both}
+@keyframes ui-draw{from{stroke-dashoffset:36}}
+@keyframes ui-ring{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(1.55)}}
+.scr.enter .done>:not(.tick){animation:enter .36s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:.3s}
+.scr.enter .done>h2:not(.tick){animation-delay:.18s}
+.scr.enter .done>.sub:not(.tick){animation-delay:.22s}
+.scr.enter .done>.next li{animation:enter .32s cubic-bezier(.2,.8,.2,1) backwards}
+.scr.enter .done>.next li:nth-child(1){animation-delay:.34s}
+.scr.enter .done>.next li:nth-child(2){animation-delay:.4s}
+.scr.enter .done>.next li:nth-child(3){animation-delay:.46s}
+.scr.enter .done>.next li:nth-child(4){animation-delay:.52s}
+.scr.enter .done>.next{animation:none}
+
+/* the send knob while the spec is on its way (aria-busy, UX #307): its arrow gives way to the same spinner the buttons use */
+.knob[aria-busy="true"]{cursor:default}
+.knob[aria-busy="true"] svg{opacity:0}
+.knob[aria-busy="true"]::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;border:2.5px solid var(--c-on-gold);border-left-color:transparent;animation:ui-spin .7s linear infinite}
+
+@media (prefers-reduced-motion:reduce){
+  .chipb,.tile,.cta,.vb.alt,.alt .lnk,.b3d,.backb,.cx,.advc,.rail .it,.duo .it,.stepbar i::after{transition:none}
+  .chipb:active,.tile:active,.backb:active,.cx:active,.cta:active,.vb.alt:active,.alt .lnk:active,.b3d:active{transform:none}
+  .vwait i::before{animation:none;display:none}
+  .knob[aria-busy="true"]::after{animation:none}
+  .stepbar i.on,.stepbar i.on::after{transition:none} /* the .on rules are more specific than .stepbar i::after above */
+  .scr.enter .tick path,.scr.enter .tick::after,.scr.enter .done>*,.scr.enter .done>.next li{animation:none}
+}
+
 /* ===== Computer, on Caesar's site (1100px and up) =====
    Customers who open the link from Caesar's website on a computer. The home screen keeps the note beside the card.
    From the photo screen on, the card takes the screen: forms sit in one centred column, like a checkout page, and the
@@ -699,7 +751,7 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .scr>.stick{grid-column:1;grid-row:1 / span 40;align-self:start;position:sticky;top:0;padding-top:8px}
   .hosted .phone:not(.home) .stick .shot,.hosted .phone:not(.home) .stick.mini .shot{width:100%;transition:none}
   .hosted .phone:not(.home) .stick .shot.vz{width:fit-content}
-  .hosted .phone:not(.home) .stick .shot.vz img{max-height:min(calc(100cqh - 190px),640px)}
+  .hosted .phone:not(.home) .stick .shot.vz img{max-height:min(calc(100svh - 190px),640px)}
   .hosted .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
 }
 @media (min-width:1100px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .sheet>div,.hosted .phone:not(.home) .sheet.open>div{transition:none;transform:none}}

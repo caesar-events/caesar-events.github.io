@@ -3,7 +3,7 @@
 **עברית למטה · English below**
 
 Written by the code team on 11.12.2026 and brought up to date on 13.12.2026 (integration 09b8ae2), for a developer who picks this up without having been part of the work.
-Secret names only, never values. The team contract (the data the engine, chat, spec and visualization pass to each other) is in `docs/contract.md`; the CRM payload is in `docs/crm.md`; the history of the folder moves is in `docs/structure.md`.
+Secret names only, never values. The team contract (the data the engine, chat, spec and visualization pass to each other) is in `docs/contract.md`; the CRM payload is in `docs/crm.md`; the history of the folder moves is in `docs/structure.md`; the look (colours, type, spacing, components, motion) is in `docs/style-guide.md`.
 
 ---
 
@@ -73,7 +73,7 @@ models.js, before.jpg unused, kept until Noam says yes to deleting them
 
 | Function | Files | Notes |
 |---|---|---|
-| api | `index.ts` (every action: `join`, `verify`, `event`, `order`, `object`, `admin_deliveries`, `admin_redeliver`) · `verify.ts` (email codes) · `ticket.ts` (signed sign-up tickets) · `once.ts` (one order per click) · `lines.ts` (rebuilds the order lines with the server's engine) · `deliver.ts` (mail to the rep and customer, CRM webhook, delivery log) · `engine/` (copy of `engine/`, refreshed by `tools/sync-engine.sh`) | runs as `api` (live) and `api-next` (test); `-next` keeps its own counters and mails only test addresses |
+| api | `index.ts` (every action: `join`, `verify`, `event`, `order`, `object`, `admin_deliveries`, `admin_redeliver`) · `verify.ts` (email codes) · `ticket.ts` (signed sign-up tickets) · `once.ts` (one order per click) · `lines.ts` (rebuilds the order lines with the server's engine) · `deliver.ts` (mail to the rep and customer, CRM webhook, delivery log) · `mail.ts` (the look every mail shares: page, card, dark colours, buttons; previews in `tools/preview/mail`) · `engine/` (copy of `engine/`, refreshed by `tools/sync-engine.sh`) | runs as `api` (live) and `api-next` (test); `-next` keeps its own counters and mails only test addresses |
 | advise | `index.ts` (chat answers and end advice) · `limit.ts` (daily caps) · `ticket.ts` | its prompt repeats the seating words of `chat/words.js`; keep them in step |
 | visualize | `index.ts` (the furnished picture, with an optional seat check) · `words.ts` (product names to picture words) · `ticket.ts` | pictures are saved in the private `viz` bucket under the customer's folder |
 | pano | `index.ts` (360° from a saved picture) · `ticket.ts` | |
@@ -131,6 +131,7 @@ The service key also signs the sign-up tickets (`*/ticket.ts`), so rotating it s
 sh tools/test.sh          # or: npm test. Node 22.6+, installs nothing
 sh tools/smoke.sh next    # after a deploy: read-only check of the -next functions and site files (or: live)
 sh tools/sync-engine.sh   # after any change in engine/: copies it into supabase/functions/api/engine
+sh tools/coverage.sh      # which lines of the server functions and engine/ the tests run (fetches c8 with npx)
 ```
 
 Never push when `test.sh` prints "some tests failed". `tests/security-guards.test.js` fails if a security fix is undone; `tests/csp.test.js` fails if a page loads an outside script or talks to an address its security policy doesn't list.
@@ -139,10 +140,10 @@ Which test covers which server function (they run the real handler against `tool
 
 | Function | Tests |
 |---|---|
-| api | `api-handler`, `api-ticket`, `verify`, `once`, `lines`, `deliver`, `admin-viz` |
-| advise | `advise-handler`, `advise-limit`, `advise-ticket` |
+| api | `api-handler`, `api-spec-paths`, `api-ticket`, `verify`, `once`, `lines`, `deliver`, `admin-viz` |
+| advise | `advise-handler`, `advise-chat`, `advise-limit`, `advise-ticket` |
 | visualize, pano | `visualize-handler`, `ticket-viz`, `viz-words`, `viz-matrix` |
-| admin | `admin-handler`, `admin-forget`, `admin-sweep`, `admin-track`, `admin-extras`, `catalog-import` |
+| admin | `admin-handler`, `admin-actions`, `admin-forget`, `admin-sweep`, `admin-track`, `admin-extras`, `catalog-import` |
 | the pages | everything else in `tests/` (chat, engine, screens, spec, viz, security policy, accessibility) |
 
 To run one: `node --experimental-strip-types --no-warnings tests/api-handler.test.mts`.
