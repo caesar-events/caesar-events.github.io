@@ -562,6 +562,23 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
  <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
  <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p></div></div></main>
     <script>/* a tap on the plain home screen before the app is in is kept: the button says so, and the app goes on from there once it is ready */var EARLY="";function go(to){EARLY=to;var b=document.querySelector("#scr .cta");if(b){b.setAttribute("aria-busy","true");b.textContent="רגע, טוענים…"}}function openPrivacy(e){EARLY="privacy"}</script>
+    <script>/* light error reporting for launch day (docs/monitoring.md): a script error, an unhandled promise, or one of our
+       functions or the product list answering 5xx, timing out or not answering (while the phone is online) is sent to the api as a "client_error" usage event. Only on the
+       hosted app, at most 5 a visit, the same one once; no customer data (emails and long numbers are blanked). */
+    (function(){var q=location.search,live=/^caesar-events\.github\.io$|(^|\.)caesarevents\.co\.il$/.test(location.hostname)||/[?&]live=1(&|$)/.test(q);if(!live||!window.fetch)return;
+    var SB='https://kizbawgcjjyhyvwvudgg.supabase.co/',nx=/[?&]api=api-next(&|$)/.test(q),url=SB+'functions/v1/'+(nx?'api-next':'api'),f0=window.fetch.bind(window),seen={},n=0,sid=Math.random().toString(36).slice(2,12);
+    function clean(v){return String(v==null?'':v).replace(/[^\s@'"<>]+@[^\s@'"<>]+/g,'@').replace(/\d{5,}/g,'#').replace(/https?:\/\/[^\s\/]+/g,'').slice(0,160)}
+    function scr(){try{return S.scr}catch(e){return''}}
+    function report(k,m,w){try{m=clean(m);w=clean(w);var id=k+m+w;if(seen[id]||n>=5)return;seen[id]=1;n++;
+      f0(url,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'event',session:sid,name:nx?'client_error_next':'client_error',props:{k:k,m:m,w:w,s:scr(),on:navigator.onLine!==false}})}).catch(function(){})}catch(e){}}
+    window.reportError=report;
+    addEventListener('error',function(e){if(e&&e.message)report('js',e.message,(e.filename||'').split('?')[0]+':'+(e.lineno||0))});
+    addEventListener('unhandledrejection',function(e){var r=e&&e.reason;if(r&&(r.name==='AbortError'))return;report('promise',r&&(r.message||r),r&&r.stack?String(r.stack).split('\n')[1]:'')});
+    window.fetch=function(u,o){var p=f0(u,o),a=String(u&&u.url||u);if(a.indexOf(SB)!==0)return p;
+      var path=a.slice(SB.length).split('?')[0].split('/'),fn=path[0]==='functions'?path[2]:path[0]==='rest'?'rest '+path[2]:path[0],b=o&&typeof o.body==='string'?o.body.match(/"action":"(\w+)"/):null;
+      return p.then(function(r){if(r.status>=500)report('server',fn+' '+r.status,b?b[1]:'');return r},
+        function(x){if(!(x&&x.name==='AbortError')&&navigator.onLine!==false)report(x&&x.name==='TimeoutError'?'timeout':'network',fn,b?b[1]:'');throw x})};
+    })();</script>
     <div class="toast" id="toast" role="status"></div>
     <div class="sheet" id="sheet" aria-hidden="true" inert onclick="if(event.target===this)closeSheet()"><div id="sheetBody" role="dialog" aria-modal="true" tabindex="-1" aria-label="פרטים"></div></div>
   </div>

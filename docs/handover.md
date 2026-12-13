@@ -149,6 +149,8 @@ To run one: `node --experimental-strip-types --no-warnings tests/api-handler.tes
 
 **Speed and accessibility** (`.github/workflows/speed.yml`, on every pull request): Lighthouse on a simulated slow phone for `index.html`, `admin.html` and `brief.html`, then `tools/perf/steps.mjs` walks the whole customer flow on a throttled phone and runs axe-core on each screen. The job log is the report. It fails under the floors in `tools/perf/summary.mjs` or on a serious accessibility problem. Raise the floors as pages get faster; don't lower them quietly.
 
+**After go-live:** errors from the customer screens, a health check on every function, and a monitor every 15 minutes. See `docs/monitoring.md`.
+
 ### 5. Test copies (-next) and live
 
 - **Site:** `main` is live (GitHub Pages, caesar-events.github.io). `integration` is the shared test branch; teams open PRs into it and the engine team merges. Any commit can be opened at `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html` (demo), or with `?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next` against the test functions.

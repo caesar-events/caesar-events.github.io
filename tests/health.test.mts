@@ -1,0 +1,96 @@
+// Run: node --experimental-strip-types tests/health.test.mts
+// The launch-day monitor's server side (docs/monitoring.md): every function answers GET ?health=1 with whether the
+// database answers and which settings are set (never a value), 503 when it can't work; the back office's health_report
+// counts the screens' reported errors, failed deliveries and specs, with the test copy and the real one kept apart.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { db, resetDb, nextId, uuid } from '../tools/fake-supabase.mts';
+
+const FNS = ['api', 'advise', 'visualize', 'pano', 'admin'];
+// 1. one health.ts, copied into every function folder (each folder is deployed alone)
+const copy = (f: string) => readFileSync(new URL(`../supabase/functions/${f}/health.ts`, import.meta.url), 'utf8');
+for (const f of FNS) assert.equal(copy(f), copy('api'), f + '/health.ts is the same as api/health.ts');
+
+const SECRET = { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc-key-must-not-show', GEMINI_API_KEY: 'gemini-key-must-not-show',
+  RESEND_API_KEY: 'resend-key-must-not-show', REP_EMAIL: 'rep@example.com', REP_EMAIL_NEXT: 'rep-next@example.com', ADMIN_CODE: 'admin-code-must-not-show-1234' };
+const ENV: Record<string, string> = { ...SECRET };
+const handlers: Record<string, (req: Request) => Promise<Response>> = {};
+let loading = '';
+(globalThis as any).Deno = { env: { get: (k: string) => ENV[k] }, serve: (h: any) => { handlers[loading] = h; } };
+(globalThis as any).fetch = async (u: string) => { throw new Error('a health check calls nothing outside: ' + u); };
+db.serial.events = 0;
+resetDb({ events: [], orders: [], spec_deliveries: [], profiles: [] });
+for (const f of FNS) { loading = f; await import(`../supabase/functions/${f}/index.ts`); assert.ok(handlers[f], f + ' registered its handler'); }
+
+const get = async (f: string, name = f) => {
+  const r = await handlers[f](new Request(`https://fake.supabase.co/functions/v1/${name}?health=1`));
+  const raw = await r.text();
+  return { status: r.status, raw, body: JSON.parse(raw) };
+};
+const NEED: Record<string, string> = { api: 'RESEND_API_KEY', advise: 'GEMINI_API_KEY', visualize: 'GEMINI_API_KEY', pano: 'GEMINI_API_KEY', admin: 'ADMIN_CODE' };
+
+// 2. all set: 200, ok, the function's own name, and no value of any secret in the answer
+for (const f of FNS) {
+  const h = await get(f, f + '-next');
+  assert.equal(h.status, 200, f + ': healthy ' + h.raw); assert.equal(h.body.ok, true); assert.equal(h.body.db, true); assert.equal(h.body.fn, f + '-next');
+  assert.deepEqual(h.body.missing, []);
+  for (const v of Object.values(SECRET)) assert.ok(!h.raw.includes(v), f + ': the answer shows no secret value');
+  for (const v of Object.values(h.body.keys)) assert.equal(typeof v, 'boolean', f + ': settings are yes or no');
+}
+// 3. a missing setting: 503 and named
+for (const f of FNS) {
+  const was = ENV[NEED[f]]; delete ENV[NEED[f]];
+  const h = await get(f);
+  assert.equal(h.status, 503, f + ': unhealthy without ' + NEED[f]); assert.equal(h.body.ok, false); assert.ok(h.body.missing.length >= 1);
+  ENV[NEED[f]] = was;
+}
+// the live api today has no rep address: the check says so
+{ const was = ENV.REP_EMAIL; delete ENV.REP_EMAIL; const h = await get('api'); assert.equal(h.status, 503); assert.deepEqual(h.body.missing, ['rep']); assert.equal((await get('api', 'api-next')).status, 200, 'the test copy has its own rep'); ENV.REP_EMAIL = was; }
+// 4. the database not answering: 503, db false
+db.failOn = { table: 'events', op: 'select' };
+for (const f of FNS) { const h = await get(f); assert.equal(h.status, 503, f + ': database down'); assert.equal(h.body.db, false); }
+db.failOn = {};
+// 5. a plain GET still answers as before (the app reads it)
+{ const r = await handlers.advise(new Request('https://fake.supabase.co/functions/v1/advise')); assert.equal((await r.json()).enabled, true); }
+
+// 6. health_report on the back office
+const ago = (min: number) => new Date(Date.now() - min * 60e3).toISOString();
+const ev = (name: string, props: object, min: number) => db.tables.events.push({ id: nextId('events'), session: 's', name, source: 'e:x', props, at: ago(min) });
+const realO = uuid(), testO = uuid(), oldO = uuid();
+resetDb({
+  events: [], profiles: [],
+  orders: [{ id: realO, note: 'עם במה', created_at: ago(30) }, { id: testO, note: '[בדיקה] ניסיון', created_at: ago(20) }, { id: oldO, note: null, created_at: ago(60 * 30) }],
+  spec_deliveries: [
+    { id: 1, order_id: realO, channel: 'rep_mail', ok: false, at: ago(29) }, { id: 2, order_id: realO, channel: 'customer_mail', ok: true, at: ago(29) },
+    { id: 3, order_id: testO, channel: 'crm', ok: false, at: ago(19) }, { id: 4, order_id: oldO, channel: 'rep_mail', ok: false, at: ago(60 * 30) },
+  ],
+});
+for (let i = 0; i < 3; i++) ev('client_error', { k: 'server', m: 'advise 502', w: 'chat', s: 'guests' }, 10 + i);
+ev('client_error', { k: 'js', m: 'x is not defined', w: '/index.html:12', s: 'home' }, 5);
+ev('client_error', { k: 'js', m: 'old', w: '', s: '' }, 60 * 30);
+ev('client_error_next', { k: 'timeout', m: 'visualize-next', w: '', s: 'result' }, 3);
+const report = async (fn: string, body: object = {}) => {
+  const r = await handlers.admin(new Request('https://fake.supabase.co/functions/v1/' + fn, { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-code': SECRET.ADMIN_CODE, 'cf-connecting-ip': '10.0.0.9' }, body: JSON.stringify({ action: 'health_report', ...body }) }));
+  return { status: r.status, body: await r.json() };
+};
+{
+  const r = await report('admin');
+  assert.equal(r.status, 200); assert.equal(r.body.test, false); assert.equal(r.body.hours, 24);
+  assert.equal(r.body.client_errors.count, 4, 'the last 24 hours, real errors only');
+  assert.deepEqual(r.body.client_errors.top[0], { ...r.body.client_errors.top[0], k: 'server', m: 'advise 502', n: 3 }, 'grouped, most first');
+  assert.deepEqual(r.body.failed_deliveries, { count: 1, by_channel: { rep_mail: 1 } }, 'a real spec that did not reach the rep');
+  assert.equal(r.body.specs, 1); assert.equal(r.body.last_spec_at, db.tables.orders.find((o) => o.id === realO).created_at);
+}
+{
+  const r = await report('admin-next');
+  assert.equal(r.status, 200, 'the test copy may read it'); assert.equal(r.body.test, true);
+  assert.equal(r.body.client_errors.count, 1); assert.equal(r.body.client_errors.top[0].k, 'timeout');
+  assert.deepEqual(r.body.failed_deliveries, { count: 1, by_channel: { crm: 1 } }); assert.equal(r.body.specs, 1);
+}
+{ const r = await report('admin', { hours: 48 }); assert.equal(r.body.hours, 48); assert.equal(r.body.client_errors.count, 5); assert.equal(r.body.failed_deliveries.count, 2); }
+{ const r = await report('admin', { hours: 9999 }); assert.equal(r.body.hours, 24, 'out of range falls back to a day'); }
+{ // without the code: nothing
+  const r = await handlers.admin(new Request('https://fake.supabase.co/functions/v1/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.0.0.8' }, body: '{"action":"health_report"}' }));
+  assert.equal(r.status, 401);
+}
+console.log('health checks: 5 functions, health_report real and test copy');
