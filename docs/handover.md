@@ -116,7 +116,7 @@ Set in Supabase → Edge Functions → Secrets. `SUPABASE_URL` and `SUPABASE_SER
 
 | Function | Secrets |
 |---|---|
-| api | `ADMIN_CODE`, `MAIL_FROM`, `REP_EMAIL`, `RESEND_API_KEY`, `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_KEY`. The test copy reads the same names with `_NEXT` added (`MAIL_FROM_NEXT`, `RESEND_API_KEY_NEXT`, ...) plus `TEST_EMAILS_NEXT`; for `REP_EMAIL` and the CRM it reads only the `_NEXT` names, so a test spec never reaches a real rep (the `env()` helper in `api/index.ts`) |
+| api | `ADMIN_CODE`, `MAIL_FROM`, `REP_EMAIL`, `RESEND_API_KEY`, `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_KEY`. The test copy (`env()` in `api/index.ts`): for `REP_EMAIL` and the CRM it reads only `REP_EMAIL_NEXT`, `CRM_WEBHOOK_URL_NEXT`, `CRM_WEBHOOK_KEY_NEXT`, so a test spec never reaches a real rep; for `MAIL_FROM` and `RESEND_API_KEY` it reads the `_NEXT` name when set and **otherwise the live value**, so setting the live `MAIL_FROM` also changes the test copy's sender; it also reads `TEST_EMAILS_NEXT`. `ADMIN_CODE` is shared and has no `_NEXT` |
 | advise | `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL` |
 | visualize | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `VISUALIZE_PROVIDER`, `SEAT_CHECK` |
 | pano | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL` |
