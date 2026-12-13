@@ -21,7 +21,7 @@ t('a picture that arrives starts again from zero', () => {
   assert.equal(run({ err: '', code: 200, fails: 3 }), 0);
 });
 t('both ways a picture is made count once per attempt', () => {
-  const rz = html.match(/async function realistic\(again\)\{[\s\S]*?\n\}\n/)[0], rc = html.match(/async function recover\(id,key,tries\)\{[\s\S]*?\n\}\n/)[0];
+  const rz = html.match(/async function realistic\(again\)\{[\s\S]*?\n\}\n/)[0], rc = html.match(/async function recover\(id,key,tries,how\)\{[\s\S]*?\n\}\n/)[0];
   assert.equal((rz.match(/vizFails\(\)/g) || []).length, 1); assert.equal((rc.match(/vizFails\(\)/g) || []).length, 1);
   assert.ok(/return recover\(job,key,22\)\}[^\n]*\n\s*vizFails\(\)/.test(rz), 'a dropped request counts in recover(), not twice');
 });
