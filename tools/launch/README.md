@@ -23,17 +23,24 @@ Run it at a terminal: every answer is read from the keyboard, and answers piped 
 | checks | launch commit checked out and clean, LEGACY_BEFORE = `--hour`, ISSUE_V2 true, engine copy in sync, deploy lists, rollback copies' sha256, products SQL has 7 rows with rollbacks, tools and token, `sh tools/test.sh`, live versions = the rollback copies' | — |
 | old-tickets | local copy of the launch commit with ISSUE_V2 = false (`tools/launch-prep.mjs tickets old`); only ticket.ts may change | — |
 | signup ⛔ | public sign-up off (by hand in the dashboard), then `tools/rls-probe.mjs` must say so | switch it back on |
-| secrets ⛔ | saves the sha256 digests of MAIL_FROM, REP_EMAIL, ADMIN_CODE, sets the two addresses and a new 32-character ADMIN_CODE (shown once, never logged), checks each digest, smoke api | `rollback secrets` |
-| api-old ⛔ | deploy api from the old-tickets copy, read back, ticket.ts says false, smoke | `rollback api` (v7) |
-| viz-pano ⛔ | deploy visualize and pano, read back, both say 15 a day, smoke | `rollback visualize`, `rollback pano` |
-| advise ⛔ | deploy advise, read back, cap 1500, smoke | `rollback advise` (site first if it's live) |
-| api-v2 ⛔ | deploy api from the launch commit, ticket.ts says true, smoke | `rollback api-old` |
-| admin ⛔ | deploy admin, read back, smoke | `rollback admin` |
+| secrets ⛔ | saves the sha256 digests of MAIL_FROM, REP_EMAIL, ADMIN_CODE, sets the two addresses and a new 32-character ADMIN_CODE (shown once, never logged), checks each digest, then a plain GET of api (ok, mail on): the live api is still v7 here, which has no rep or verify_email fields, so the full smoke check would fail | `rollback secrets` |
+| api-old ⛔ | deploy api from the old-tickets copy, read back, ticket.ts says false, smoke; by hand: a small spec from Noam's address | `rollback api` (v7) |
+| viz-pano ⛔ | deploy visualize and pano, read back, both say 15 a day, smoke; by hand: one picture and its 360 | `rollback visualize`, `rollback pano` |
+| pano-index ⛔ | `yes` or `skip`: the unique index on pending 360 rows (`20261213_pano_pending_unique.sql`), only once pano handles a refused insert (23505; the script refuses otherwise) | `rollback pano-index` |
+| model ⛔ | `yes` or `skip`: only if the image model changes (e.g. Nano Banana 3). Saves whether GEMINI_IMAGE_MODEL was set and its digest, sets the new id, smoke; by hand: one picture and one 360, and the cost per picture in the back office. Shared: the old site and the -next copies switch at once | `rollback model` |
+| advise ⛔ | deploy advise, read back, cap 1500, smoke; by hand: one chat | `rollback advise` (site first if it's live) |
+| api-v2 ⛔ | deploy api from the launch commit, ticket.ts says true, smoke; by hand: sign in again, one picture, one chat | `rollback api-old` |
+| admin ⛔ | deploy admin, read back, smoke; by hand: the back office with the new code, a wrong code refused, the picture sweep only counted | `rollback admin` |
 | followups ⛔ | only with decision 6, else `skip`: the follow-up table, RLS checked | `rollback followups` (deletes notes) |
 | site ⛔ | merge the launch commit into main, wait until the live index.html is the launch commit's, apply the 7 product rows and check exactly 7 changed, smoke everything | `rollback site <merge sha>`, `rollback products` |
-| monitoring ⛔ | the events index, then `MONITOR_ADMIN_CODE` in GitHub | `rollback monitoring` |
+| first-spec ⛔ | `yes` or `skip`: one real spec from a phone to the real rep (an email to a real person; Noam tells the rep first), then cancelled in the back office | nothing to undo |
+| monitoring ⛔ | the events index, then `MONITOR_ADMIN_CODE` in GitHub | `rollback monitoring` (also deletes the GitHub secret) |
 | backup ⛔ | our free backup (`yes`) or Supabase Pro by hand (`skip`): two GitHub secrets, first run must be green | `rollback backup` |
 | cleanup ⛔ | nightly cleanup, after the first backup (it deletes for good): part 1, one sweep with its counts shown, a second yes, then the schedule | `rollback cleanup` |
+
+After each deploy the script prints the runbook's checks by hand and waits for `done`; any other answer stops it with that step's rollback, because a check nobody did counts as failed.
+
+**How long:** about 2 hours of steps with nobody waiting on anyone (launch rehearsal 13.12: checks 5 min, secrets 5, each deploy with read-back and smoke 3 to 4, the hand checks 20 in all, the site with GitHub Pages and the phone spec 30, the first backup run up to 15, cleanup 5), then the runbook's first hour of 15-minute checks. Book 3.5 hours.
 
 Every rollback is `node tools/launch/launch.mjs rollback <what>`; it asks yes first, and `--dry-run` shows what it would do. `rollback help` lists them.
 

@@ -9,7 +9,7 @@ const t = (name: string, fn: () => void) => { try { fn(); n++; } catch (e) { con
 const HOST = "kizbawgcjjyhyvwvudgg.supabase.co";
 const P: Product[] = [
   { id: "bar-white", name: "בר משקאות לבן", price_ils: 0, image_url: "https://caesarevents.com/a.jpg" },
-  { id: "plate", name: "צלחת לבנה", price_ils: 3.5, image_url: null },
+  { id: "plate", name: "צלחת לבנה", price_ils: 4, image_url: null },
   { id: "c-1234abcd", name: "שולחן חדש", price_ils: null, image_url: `https://${HOST}/storage/v1/object/public/products/c-1234abcd.jpg` },
 ];
 const plan = (csv: string) => { const r = planImport(csv, P, HOST); assert.ok(!("error" in r), JSON.stringify(r)); return r as Exclude<typeof r, { error: string }>; };
@@ -30,7 +30,7 @@ t("pictures only from Caesar's site or the app's own store, over https", () => {
     "https://u:p@caesarevents.com/x.jpg", `https://${HOST}/rest/v1/orders`, "javascript:alert(1)", "קישור"]) assert.ok(!pictureOk(bad, HOST), bad);
 });
 t("the dry run lists each change, with what it is today", () => {
-  const r = plan('מזהה,שם,מחיר,תמונה\nbar-white,בר משקאות לבן,"₪1,450",\nplate,צלחת לבנה,3.5,https://caesarevents.com/p.jpg\nc-1234abcd,,,\n');
+  const r = plan('מזהה,שם,מחיר,תמונה\nbar-white,בר משקאות לבן,"₪1,450",\nplate,צלחת לבנה,4,https://caesarevents.com/p.jpg\nc-1234abcd,,,\n');
   assert.equal(r.rows, 3); assert.equal(r.unchanged, 1); assert.deepEqual(r.problems, []);
   assert.deepEqual(r.changes.map((c) => [c.id, c.field, c.from, c.to]), [["bar-white", "price_ils", 0, 1450], ["plate", "image_url", "", "https://caesarevents.com/p.jpg"]]);
   assert.deepEqual(r.updates, { "bar-white": { price_ils: 1450 }, plate: { image_url: "https://caesarevents.com/p.jpg" } });
@@ -46,10 +46,17 @@ t("every problem row is named, with its line, and nothing from it is planned", (
   assert.deepEqual(r.problems.map((p) => p.line), [2, 3, 4, 5, 6]);
   assert.match(r.problems[0].reason, /אין מוצר/); assert.match(r.problems[3].reason, /כתובת התמונה/); assert.match(r.problems[4].reason, /חסר מזהה/);
   assert.deepEqual(r.updates, {});
-  const r2 = plan("מזהה,מחיר\nbar-white,200000\nplate,4\nplate,5\n");
+  const r2 = plan("מזהה,מחיר\nbar-white,200000\nplate,6\nplate,5\n");
   assert.deepEqual(r2.problems.map((p) => p.line), [2, 4]);
   assert.match(r2.problems[0].reason, /בין 0 ל-/); assert.match(r2.problems[1].reason, /יותר מפעם אחת/);
-  assert.deepEqual(r2.updates, { plate: { price_ils: 4 } }, "the dry run still shows the good rows; the server writes none while a problem stands");
+  assert.deepEqual(r2.updates, { plate: { price_ils: 6 } }, "the dry run still shows the good rows; the server writes none while a problem stands");
+});
+t("part shekels are a problem row, never rounded: the live column is whole shekels", () => {
+  const r = plan('מזהה,מחיר\nbar-white,"1,200.50"\nplate,12.4\n');
+  assert.deepEqual(r.problems.map((p) => p.line), [2, 3]);
+  assert.match(r.problems[0].reason, /כולל אגורות.*שקלים שלמים.*1200 או 1201/);
+  assert.match(r.problems[1].reason, /12 או 13/);
+  assert.deepEqual(r.updates, {});
 });
 t("a file the import can't use says why", () => {
   assert.deepEqual(planImport("", P, HOST), { error: "empty" });

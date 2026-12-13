@@ -10,7 +10,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
-import { fnError, health, isHealth } from "./health.ts";
+import { cleanErr, fnError, health, isHealth } from "./health.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -91,7 +91,22 @@ Deno.serve(async (req: Request) => {
   // The pending row names the picture, so a second ask for the same 360 while the first is still being made (the phone
   // gave up waiting, the page was reloaded, a second tab) waits for that one instead of paying for another (viz/README.md, "Same thing twice").
   const pending = "gemini:pano:pending:" + b.source;
-  const ins = await db.from("visualizations").insert({ who, provider: pending, ms: 0, ok: false }).select("id").single();
+  const claim = () => db.from("visualizations").insert({ who, provider: pending, ms: 0, ok: false }).select("id").single();
+  let ins = await claim();
+  // With the unique index on pending 360 rows (migration 20261213_pano_pending_unique.sql, launch step pano-index), a second
+  // claim for the same picture fails with Postgres code 23505. A row younger than IN_FLIGHT_MS is a 360 still being made:
+  // wait for it (202). An older one is a claim a crash left behind: it is renamed to gemini:pano:stale (it still counts
+  // toward the day, since the engine may have been paid) and the claim is tried once more.
+  if (ins.error?.code === "23505") {
+    const held = await db.from("visualizations").select("id, at").eq("who", who).eq("provider", pending).limit(1);
+    const row = held.data?.[0];
+    if (held.error || !row) return json({ error: "limit check failed" }, 503);
+    if (Date.parse(row.at) > Date.now() - IN_FLIGHT_MS) return json({ pending: true }, 202);
+    const stale = await db.from("visualizations").update({ provider: "gemini:pano:stale" }).eq("id", row.id).eq("provider", pending);
+    if (stale.error) return json({ error: "limit check failed" }, 503);
+    ins = await claim();
+    if (ins.error?.code === "23505") return json({ pending: true }, 202); // another ask claimed it in between
+  }
   if (ins.error || !ins.data) return json({ error: "limit check failed" }, 503);
   const slot = ins.data.id as number;
   const busySince = new Date(Date.now() - IN_FLIGHT_MS).toISOString();
@@ -144,7 +159,7 @@ Deno.serve(async (req: Request) => {
       const outMime = img.mimeType || img.mime_type || "image/png";
       const ms = Date.now() - t;
       const after = (async () => {
-        try { await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)), { contentType: outMime, upsert: true }); } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", String(e)); }
+        try { await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)), { contentType: outMime, upsert: true }); } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
         await settle(ms, true);
       })();
       // deno-lint-ignore no-explicit-any
@@ -152,7 +167,7 @@ Deno.serve(async (req: Request) => {
       if (rt?.waitUntil) rt.waitUntil(after); else await after;
       console.log("pano ok", ar || "default", ms, "ms");
       return json({ image: img.data, mime: outMime, shape: ar || "default" });
-    } catch (e) { console.error("pano failed", String(e)); await fnError(req, db, "pano", e); }
+    } catch (e) { console.error("pano failed", cleanErr(e)); await fnError(req, db, "pano", e); }
   }
   await settle(Date.now() - t, false);
   return json({ error: "provider failed" }, 502);

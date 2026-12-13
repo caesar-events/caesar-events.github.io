@@ -1,0 +1,5 @@
+[
+  {"id": "tb-oak", "kind": "table", "name": "שולחן עץ אלון ענק", "price_ils": 111, "active": true},
+  {"id": "ch-byron", "kind": "chair", "name": "כיסא ביירון", "price_ils": 11, "active": true},
+  {"id": "dish", "kind": "extra", "name": "סט כלים לסועד", "price_ils": 22, "active": true}
+]
