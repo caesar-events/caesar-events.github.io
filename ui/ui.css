@@ -587,3 +587,7 @@ div.itm:active{opacity:1;transform:none}
 .vb.go[aria-busy="true"]::after,.vzb.go[aria-busy="true"]::after,.arb[aria-busy="true"]::after{border-color:var(--c-on-gold) var(--c-on-gold) var(--c-on-gold) transparent}
 [aria-busy="true"]:disabled{opacity:1}
 @media (prefers-reduced-motion:reduce){.vb[aria-busy="true"]::after,.chipb[aria-busy="true"]::after,.b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{animation:none!important}}
+/* sign-up fields that hold Latin text (UI design, round 27): an email or phone typed into a right-to-left field jumps
+   around as it is typed ("noam." shows as ".noam"). They read left to right, kept aligned with the Hebrew labels. */
+#em,#ph,#code{direction:ltr;text-align:right}
+#em::placeholder,#ph::placeholder,#code::placeholder{direction:ltr}
