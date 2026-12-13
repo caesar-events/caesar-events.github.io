@@ -42,7 +42,7 @@ t('the code checks itself once 6 digits are in, once per code', () => {
 });
 
 // one-tap guest counts
-const chips = grab(/function guestChips\(\)\{[^\n]*\n/, 'guestChips');
+const chips = grab(/function guestChips\(fn='setGuests'\)\{[^\n]*\n/, 'guestChips');
 t('round guest counts in one tap, only what the place takes', () => {
   const c = { MING: 10, S: { guests: 40 }, capV: 100 }; vm.createContext(c);
   vm.runInContext(chips + ';this.cap=()=>this.capV;this.guestChips=guestChips;', c);
@@ -50,6 +50,7 @@ t('round guest counts in one tap, only what the place takes', () => {
   c.capV = 64; assert.equal((c.guestChips().match(/<button/g) || []).length, 3, 'a small place: 20, 40, 60');
   c.capV = 30; assert.equal(c.guestChips(), '', 'one chip is no choice');
   assert.ok(/\$\{guestChips\(\)\}/.test(html), 'on the guests screen');
+  assert.ok(/onclick="bumpGuests\(20-S\.guests\)">20</.test((c.capV=100,c.guestChips('bumpGuests'))) && /\$\{guestChips\('bumpGuests'\)\}/.test(html), 'and in the guests sheet on the result screen (UX 13.12 personas)');
 });
 console.log(`flow length: ${n} tests passed`);
 // the hand-picked area survives a tab reload (sessionStorage KEEP), so a later address keystroke can't overwrite it
@@ -88,6 +89,6 @@ console.log(`flow length: ${n} tests passed`);
   a2.ok(admin.includes("confirmed:'נשלחה הצעת מחיר'") && !admin.includes("'נשלחה הצעה'") && !admin.includes("'מחכים להצעה'"), 'rep statuses say "הצעת מחיר"');
   a2.ok(admin.includes('המלצה, לאשר עם הלקוח') && !admin.includes('>הצעה, לאשר'), 'an optional line is a recommendation, not a quote');
   a2.ok(!src.includes('מספר הזמנה'), 'the sent spec has a request number, not an order number');
-  a2.ok(src.includes('>לנסות במקום לדוגמה<'), 'the sample venue reads as a way to try, not as an example picture');
+  a2.ok(src.includes('>אין תמונה? להמשיך במקום לדוגמה<'), 'the sample venue reads as a way to go on without a photo, not as an example picture');
   console.log('ok glossary');
 }
