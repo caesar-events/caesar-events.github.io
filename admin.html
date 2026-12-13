@@ -15,6 +15,23 @@
 <style>/* the fonts come from our own site, so the page doesn't wait on Google */
 @font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/heebo-hebrew.woff2) format('woff2');unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F}
 @font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/heebo-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+
+/* design 13.12 (the rep's day on a computer, coordinator's ask): the status reads at a glance in a long list.
+   - every row has a coloured bar on its start side, in its status colour (gold waiting, blue quote sent, green closed, grey cancelled),
+     so the eye can run down the list by colour; closed and cancelled rows step back so open work stands out
+   - the chosen spec's status picker wears the same colour as its row (the waiting gold was there already) */
+@media(min-width:1100px){
+ .olist li[data-s] button::before{content:"";position:absolute;inset-block:12px;inset-inline-start:0;width:4px;border-radius:4px;background:var(--c-line-strong)}
+ .olist li[data-s=new] button::before{background:var(--c-gold)}
+ .olist li[data-s=confirmed] button::before{background:#4A7299}
+ .olist li[data-s=paid] button::before{background:var(--c-ok)}
+ .olist li[data-s=paid] .o2,.olist li[data-s=cancelled] .o2,.olist li[data-s=cancelled] .o1>span{color:var(--c-mute)}
+ .olist .os.s-cancelled{background:var(--c-page);color:var(--c-mute);text-decoration:line-through;text-decoration-thickness:1px}
+}
+.ord header select:has(option[value=confirmed]:checked){background-color:#EAF0F6;border-color:#4A7299;color:#2D4E6E}
+.ord header select:has(option[value=paid]:checked){background-color:#E8F3EC;border-color:var(--c-ok);color:var(--c-ok)}
+.ord header select:has(option[value=cancelled]:checked){color:var(--c-mute)}
+@media print{.ord header select:has(option:checked){background:none!important;border-color:#000!important;color:#000!important}}
 </style>
 <style>
 /* Admin page in the Caesar look (UI design team). Tokens copied from ui/ui.css so this page stands alone. */
@@ -451,7 +468,7 @@ const STS={new:'מחכה להצעת מחיר',confirmed:'נשלחה הצעת מ�
 function deskInfo(a){const s=a.querySelector('header select')?.value||'new',ev=a.dataset.ev||'',n=ev&&window.TODAY?Math.round((Date.parse(ev+'T12:00:00Z')-Date.parse(window.TODAY+'T12:00:00Z'))/864e5):99;
   return{s,open:s==='new'||s==='confirmed',due:!!a.dataset.due&&s!=='paid'&&s!=='cancelled',late:s!=='paid'&&s!=='cancelled'&&!!a.querySelector('.dslot .overdue'),lt:(a.querySelector('.dslot .overdue')||{}).textContent||'',week:n>=0&&n<=7&&s!=='cancelled',fail:!!DK.fail[a.dataset.oid],h:a.dataset.h||''}}
 function deskRow(a){const i=deskInfo(a),r=a._row;if(!r)return;
-  r.querySelector('.os').textContent=STS[i.s]||'';r.querySelector('.os').className='os s-'+i.s;r.classList.toggle('is-new',i.s==='new');
+  r.querySelector('.os').textContent=STS[i.s]||'';r.querySelector('.os').className='os s-'+i.s;r.classList.toggle('is-new',i.s==='new');r.dataset.s=i.s;
   const fl=[a.classList.contains('fresh')?'<i class="fn">חדש מאז הפעם הקודמת</i>':'',i.due&&!i.late?'<i class="fd">לחזור היום</i>':'',i.late?`<i class="fl8">${esc(i.lt)}</i>`:'',i.fail?'<i class="ff">לא הגיע לנציג</i>':'',i.h?`<i class="fh">${esc(i.h)}</i>`:''].join('');
   r.querySelector('.ofl').innerHTML=fl}
 function deskCount(){const as=[...document.querySelectorAll('#orders .ord')],c={all:as.length,new:0,due:0,week:0,fail:0};
