@@ -27,13 +27,14 @@ export const db = {
   fileAt: new Map<string, string>(), // upload time per stored file (bucket/path), for storage list()
   failOn: {} as { table?: string; op?: string },
   keys: {} as Record<string, string>, // the unique column per table for insert/upsert (default id)
+  unique: {} as Record<string, (a: Row, b: Row) => boolean>, // a unique index a test turns on: true when two rows may not both be in the table (Postgres answers 23505)
   latency: 0, // ms each query waits before it runs, like a network round trip; lets tests send requests side by side
   serial: {} as Record<string, number>, // tables whose id is a growing number, like a bigint identity column: the last id given
 };
 // the next id of a serial table (for rows a test puts in by hand)
 export const nextId = (table: string) => (db.serial[table] = (db.serial[table] || 0) + 1);
 export function resetDb(tables: Record<string, Row[]> = {}) {
-  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {}; db.latency = 0;
+  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {}; db.latency = 0; db.unique = {};
   for (const k of Object.keys(db.serial)) db.serial[k] = 0;
   db.rpcs = {}; db.rpcCalls = [];
 }
@@ -57,6 +58,7 @@ function query(table: string) {
         const key = db.keys[table] || 'id';
         const had = t().find((r) => p[key] !== undefined && r[key] === p[key]);
         if (had && st.op === 'insert') return { data: null, error: { code: '23505', message: 'duplicate key' } };
+        if (!had && db.unique[table] && t().some((r) => db.unique[table](r, p))) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
         if (had) { Object.assign(had, p); rows.push(had); continue; }
         const r = { id: table in db.serial ? nextId(table) : uuid(), at: now, created_at: now, ...p };
         t().push(r); rows.push(r);
