@@ -289,7 +289,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&"), 'the list still hides the cloth row for that table');
   });
   t('on a computer, the live pitch next to the card says something the card does not (it repeated "האירוע שלכם, מתמונה אחת.")', () => {
-    assert.ok(html.includes('<h1 class="live-only">רואים את הריהוט של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>'));
+    assert.ok(html.includes('<h1 class="live-only">רואים את הציוד של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>'));
     assert.ok(!html.includes('ואירוע שלם בציוד של קיסר'));
   });
 }
