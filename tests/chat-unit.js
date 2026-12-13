@@ -857,5 +857,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const g2=run('?live=1&chat=script',b=>null);g2.ctx.S.guests=30;g2.ctx.S.name='a@b.co';g2.ctx.openChat();await idle(g2);
   assert.ok(g2.els.chat.innerHTML.includes('היי! כמה שאלות קצרות'),'a "name" that is not a name is left out');
   ok('chat greets by first name');}
+ {// UX 13.12: a question the sample venue already answers is not counted, so the header never jumps from 2 to 4
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.sample=true;g.ctx.openChat();await idle(g);
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 7');
+  await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3 מתוך 6','the next question asked is the 3rd, of 6 asked');
+  ok('the question count skips the questions the chat filled in');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
