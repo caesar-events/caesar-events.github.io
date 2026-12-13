@@ -690,9 +690,9 @@ function joinBack(){const b=S.back;S.back=null;S.verify=null;go(b==='chat'||b===
 function needJoin(next){if(signedUp())return false;S.back=next;go('join');return true}
 function afterJoin(b){if(b==='chat'||b==='analyze'){go('guests');startClear();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
 async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.phone=t;S.name=(($('nm')||{}).value||'').trim().slice(0,60);/* optional: the rep greets the customer by name */if(!v){toast('כתבו מייל, כדי שנוכל לשלוח לכם את המפרט','warn');$('em').focus();return}if(!t){S.user=null;toast('כתבו טלפון, כדי שהנציג יוכל לחזור אליכם','warn');$('ph').focus();return}
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)){toast('המייל לא נראה שלם. בדקו אותו ונסו שוב.','warn');$('em').focus();return} // checked in the demo too, so a test run behaves like the real site
-  if(!/^\+?\d{9,15}$/.test(t.replace(/[^\d+]/g,''))){toast('מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.','warn');$('ph').focus();return}
   if(LIVE){if(S.busy)return;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)){toast('המייל לא נראה שלם. בדקו אותו ונסו שוב.','warn');$('em').focus();return}
+    if(!/^\+?\d{9,15}$/.test(t.replace(/[^\d+]/g,''))){toast('מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.','warn');$('ph').focus();return}
     S.busy=true;let r=null;try{r=await call('join',{email:v,phone:t})}catch(e){}S.busy=false;
     if(!r){toast('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.','warn');return}
     if(r.ok&&r.d.verify){S.verify=v;keep();return}
