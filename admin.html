@@ -345,7 +345,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 /* design 13.12 (the rep's day on a computer, coordinator's ask): the status reads at a glance in a long list.
    - every row has a coloured bar on its start side, in its status colour (gold waiting, blue quote sent, green closed, grey cancelled),
      so the eye can run down the list by colour; closed and cancelled rows step back so open work stands out
-   - the chosen spec's status picker wears the same colour as its row (the waiting gold was there already) */
+   - the chosen spec's status picker wears the same colour as its row (the waiting gold was there already)
+   - rows with no flags are a line shorter */
 @media(min-width:1100px){
  .olist li[data-s] button::before{content:"";position:absolute;inset-block:12px;inset-inline-start:0;width:4px;border-radius:4px;background:var(--c-line-strong)}
  .olist li[data-s=new] button::before{background:var(--c-gold)}
@@ -353,6 +354,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .olist li[data-s=paid] button::before{background:var(--c-ok)}
  .olist li[data-s=paid] .o2,.olist li[data-s=cancelled] .o2,.olist li[data-s=cancelled] .o1>span{color:var(--c-mute)}
  .olist .os.s-cancelled{background:var(--c-page);color:var(--c-mute);text-decoration:line-through;text-decoration-thickness:1px}
+ /* a row with no flags drops the empty flag line, so more specs fit on the screen */
+ .olist .ofl:empty{display:none}
 }
 .ord header select:has(option[value=confirmed]:checked){background-color:#EAF0F6;border-color:#4A7299;color:#2D4E6E}
 .ord header select:has(option[value=paid]:checked){background-color:#E8F3EC;border-color:var(--c-ok);color:var(--c-ok)}
