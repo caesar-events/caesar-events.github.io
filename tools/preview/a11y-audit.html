@@ -66,7 +66,7 @@ const APP_STEPS = [
   ['תוצאה: הדמיה לא נוצרה', `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=2;VZ.err='x';go('result')`],
   ['מפרט', `S.made=true;go('checkout')`],
   ['מפרט: לא נשלח', `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('כל מה שבחרתם שמור. נסו שוב בעוד רגע.'),50)`],
-  ['נשלח', `S.made=true;go('done')`],
+  ['נשלח', `S.made=true;S.order={no:'K-1A2B3C',saved:true,delivered:true,mailed:true,addr:'הרצל 1, תל אביב',dateText:'1 ביוני',what:'30 אורחים',spec:''};go('done')`],
   ['שיחה', `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},100)`],
 ];
 const ADMIN_STEPS = [['מבט על', `show('stats',document.querySelectorAll('.tabs button')[0])`], ['מפרטים', `show('orders',document.querySelectorAll('.tabs button')[1])`],
