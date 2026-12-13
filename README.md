@@ -28,9 +28,9 @@
 | `tools/` | `test.sh`, `smoke.sh` (בדיקה אחרי העלאה) ודפי עזר למפתחים |
 | `docs/` | החוזה בין הצוותים (`contract.md`), מבנה התיקיות (`structure.md`) |
 
-הקבצים עוברים לתיקיות האלה בהדרגה. המפה המלאה, קובץ אחר קובץ, נמצאת ב-`docs/structure.md`.
+כל הקבצים כבר בתיקיות האלה. המפה המלאה נמצאת ב-`docs/handover.md`, סעיף 1a.
 
-מפתח שמקבל את הפרויקט מתחיל ב-`docs/handover.md`: איך החלקים מתחברים, מסד הנתונים, שמות הסודות, העלאה ומה עוד פתוח.
+מפתח שמקבל את הפרויקט מתחיל ב-`docs/handover.md`: איך החלקים מתחברים, מפה של כל תיקייה וכל קובץ בשרת, מסד הנתונים, שמות הסודות, בדיקות, העלאה, חזרה לגרסה קודמת ומה עוד פתוח.
 
 ### איך מריצים את הבדיקות
 
@@ -57,7 +57,7 @@ sh tools/test.sh
 2. **איפה כל נושא:**
    - כמה ציוד לכל אירוע: `engine/rules.json`. רשימת המוצרים: `engine/catalog.json`. אחרי שינוי בתיקייה `engine/` מריצים `sh tools/sync-engine.sh`, כי השרת מחזיק עותק שלה.
    - שאלות הצ'אט: `chat/questions.js`. העיצוב: `ui/ui.css`. המפרט והשליחה לנציג: `spec/` ו-`supabase/functions/api/`.
-   - כל פונקציה בשרת בתיקייה משלה: `supabase/functions/<שם>/`. המפה המלאה: `docs/structure.md`.
+   - כל פונקציה בשרת בתיקייה משלה: `supabase/functions/<שם>/`. המפה המלאה: `docs/handover.md`, סעיף 1b.
 3. **העלאת גרסת בדיקה (`-next`):** ה-CLI של Supabase מעלה תיקייה בשם שלה, לכן מעתיקים אותה לשם עם `-next`:
    ```
    npx supabase login
@@ -103,9 +103,9 @@ Static site, no build step, no dependencies. Server code runs as Supabase Edge F
 | `tools/` | `test.sh`, `smoke.sh` (post-deploy check) and developer helper pages |
 | `docs/` | team contract (`contract.md`), folder plan (`structure.md`) |
 
-Files move into these folders step by step; `docs/structure.md` maps every file to its new home.
+Every file is already in these folders; the full map is in `docs/handover.md`, section 1a.
 
-A developer taking this over starts with `docs/handover.md`: how the parts fit, the database, secret names, deploying and what is still open.
+A developer taking this over starts with `docs/handover.md`: how the parts fit, a map of every folder and server file, the database, secret names, tests, deploying, rollbacks and what is still open.
 
 ### Running the tests
 
@@ -132,7 +132,7 @@ Needs Node 22.6+, installs nothing. `npm test` runs the same. On any failure it 
 2. **Where each subject lives:**
    - How much equipment each event gets: `engine/rules.json`. The product list: `engine/catalog.json`. After any change in `engine/`, run `sh tools/sync-engine.sh`, because the server keeps its own copy.
    - Chat questions: `chat/questions.js`. Styles: `ui/ui.css`. Spec and sending it to the rep: `spec/` and `supabase/functions/api/`.
-   - Each server function has its own folder, `supabase/functions/<name>/`. The full map is in `docs/structure.md`.
+   - Each server function has its own folder, `supabase/functions/<name>/`. The full map is in `docs/handover.md`, section 1b.
 3. **Deploying a test copy (`-next`):** the Supabase CLI deploys a folder under its own name, so copy it to a `-next` name first:
    ```
    npx supabase login

@@ -2,8 +2,8 @@
 
 **עברית למטה · English below**
 
-Written by the code team on 11.12.2026 for a developer who picks this up without having been part of the work.
-Secret names only, never values. Folder by folder detail is in `README.md` and `docs/structure.md`; the team contract (the data the engine, chat, spec and visualization pass to each other) is in `docs/contract.md`.
+Written by the code team on 11.12.2026 and brought up to date on 13.12.2026 (integration 09b8ae2), for a developer who picks this up without having been part of the work.
+Secret names only, never values. The team contract (the data the engine, chat, spec and visualization pass to each other) is in `docs/contract.md`; the CRM payload is in `docs/crm.md`; the history of the folder moves is in `docs/structure.md`.
 
 ---
 
@@ -46,6 +46,42 @@ A customer run: photo → guests → chat questions → sign-up (email code from
 
 The page runs **live** on `*.github.io`, on a host containing `keisar`, or with `?live=1`. Anywhere else (for example a raw.githack test link without `live=1`) it is a **demo**: nothing is sent or saved.
 
+### 1a. Folder map
+
+```
+index.html            the customer app; the screen flow is the script inside it
+admin.html            back office (talks to the admin function)
+brief.html            the CEO's quantity questionnaire (talks to the brief function)
+chat/                 words.js (reading what was typed) · questions.js (the fixed questions) · chat.js (the conversation)
+engine/               engine.js + rules.json + catalog.json: quantities from guests and answers
+spec/                 spec.js (the spec page and download) · order-send.js (sending the order)
+viz/                  viz.js (picture screen) · seatplan.js (seat plan) · model-viewer.min.js + models/ (3D)
+ui/ui.css             every style
+assets/               logo, fonts, icons, products/ (one picture per product)
+supabase/functions/   the six server functions, one folder each (table in section 1b)
+supabase/migrations/  database changes, by date (section 2)
+supabase/sql/         one-off SQL (the catalog load of 11.12)
+tests/                every test; tools/test.sh runs them all
+tools/                test.sh · smoke.sh/smoke.mjs (read-only check after a deploy) · sync-engine.sh ·
+                      fake-supabase.mts (the stand-in database the server tests use) · sweep.js ·
+                      rules-from-brief.mjs (turns the CEO's answers into rules.json) · preview/ (developer pages)
+docs/                 this file, contract.md, crm.md, structure.md
+models.js, before.jpg unused, kept until Noam says yes to deleting them
+```
+
+### 1b. The server functions, file by file
+
+| Function | Files | Notes |
+|---|---|---|
+| api | `index.ts` (every action: `join`, `verify`, `event`, `order`, `object`, `admin_deliveries`, `admin_redeliver`) · `verify.ts` (email codes) · `ticket.ts` (signed sign-up tickets) · `once.ts` (one order per click) · `lines.ts` (rebuilds the order lines with the server's engine) · `deliver.ts` (mail to the rep and customer, CRM webhook, delivery log) · `engine/` (copy of `engine/`, refreshed by `tools/sync-engine.sh`) | runs as `api` (live) and `api-next` (test); `-next` keeps its own counters and mails only test addresses |
+| advise | `index.ts` (chat answers and end advice) · `limit.ts` (daily caps) · `ticket.ts` | its prompt repeats the seating words of `chat/words.js`; keep them in step |
+| visualize | `index.ts` (the furnished picture, with an optional seat check) · `words.ts` (product names to picture words) · `ticket.ts` | pictures are saved in the private `viz` bucket under the customer's folder |
+| pano | `index.ts` (360° from a saved picture) · `ticket.ts` | |
+| admin | `index.ts` (actions `stats`, `costs`, `orders`, `order_status`, `order_track`, `customer_forget`, `pictures_sweep`, `products`, `product_create`, `product_update`, `product_delete`, `products_template`, `products_import`) · `forget.ts` (delete one customer on request) · `sweep.ts` (which old pictures to delete) · `import.ts` (prices and pictures from a CSV file) · `track.ts` (rep follow-ups) · `extras.ts` · `viz.ts` (picture paths) | live only; every call needs the `x-admin-code` header |
+| brief | `index.ts` | live only; the questionnaire is closed (11.12) |
+
+The four `ticket.ts` files must agree on the ticket format; `tests/ticket-viz.test.mts` and `tests/api-ticket.test.mts` check that.
+
 ### 2. Database and storage
 
 | Table | Written by | What it holds |
@@ -54,7 +90,8 @@ The page runs **live** on `*.github.io`, on a host containing `keisar`, or with 
 | `email_codes` | api | hashed sign-in codes, 10-minute life |
 | `events` | api, advise | usage counters (chat turns and the like), used for daily caps |
 | `orders` | api | each order sent to a rep |
-| `spec_deliveries` | api | every delivery attempt (rep email, customer email, CRM) |
+| `spec_deliveries` | api | every delivery attempt (rep email, customer email, CRM); the back office can resend from it |
+| `order_followups` | admin | the rep's follow-up notes per order. **Not on the live database yet** (migration 20261212, launch runbook step 5b) |
 | `visualizations` | visualize, pano | usage log for picture caps |
 | `products` | admin | the catalog the page reads (anon can read active rows only) |
 | `admins` | (by hand) | who may use the admin page |
@@ -62,7 +99,16 @@ The page runs **live** on `*.github.io`, on a host containing `keisar`, or with 
 
 Database functions: `admin_stats`, `admin_costs` (admin page), `brief_patch`, `brief_keep` (questionnaire), `is_admin`. None can be called by anonymous users.
 Buckets: `viz` (generated pictures, private), `brief` (questionnaire files, private), `products` (product pictures, public).
-Migrations: `supabase/migrations/`. One-off SQL: `supabase/sql/`.
+Migrations (`supabase/migrations/`), and whether each has run on the shared database:
+
+| File | What it does | On the database? |
+|---|---|---|
+| `20261211_spec_deliveries.sql` | the delivery log | yes |
+| `20261212_order_followups.sql` | rep follow-ups | no, launch day, Noam's yes |
+| `20261213_retention.sql` | nightly cleanup: sign-up codes after 1 day, delivery log after 90 days, usage after 13 months | no, launch day, Noam's yes (it deletes data) |
+
+Pictures in storage are not cleaned by SQL: the back office's `pictures_sweep` deletes pictures of unsent specs after 30 days and of sent specs after 12 months (`admin/sweep.ts`). The privacy notice in `index.html` quotes these periods, and `tests/privacy-notice.test.js` fails if they drift apart.
+One-off SQL: `supabase/sql/`.
 
 ### 3. Secret names each function reads
 
@@ -70,7 +116,7 @@ Set in Supabase → Edge Functions → Secrets. `SUPABASE_URL` and `SUPABASE_SER
 
 | Function | Secrets |
 |---|---|
-| api | `ADMIN_CODE`, `MAIL_FROM`, `REP_EMAIL`, `RESEND_API_KEY`, `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_KEY`; the test copy reads `MAIL_FROM_NEXT`, `REP_EMAIL_NEXT`, `RESEND_API_KEY_NEXT`, `TEST_EMAILS_NEXT`, `CRM_WEBHOOK_URL_NEXT` instead |
+| api | `ADMIN_CODE`, `MAIL_FROM`, `REP_EMAIL`, `RESEND_API_KEY`, `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_KEY`. The test copy (`env()` in `api/index.ts`): for `REP_EMAIL` and the CRM it reads only `REP_EMAIL_NEXT`, `CRM_WEBHOOK_URL_NEXT`, `CRM_WEBHOOK_KEY_NEXT`, so a test spec never reaches a real rep; for `MAIL_FROM` and `RESEND_API_KEY` it reads the `_NEXT` name when set and **otherwise the live value**, so setting the live `MAIL_FROM` also changes the test copy's sender; it also reads `TEST_EMAILS_NEXT`. `ADMIN_CODE` is shared and has no `_NEXT` |
 | advise | `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL` |
 | visualize | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `VISUALIZE_PROVIDER`, `SEAT_CHECK` |
 | pano | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL` |
@@ -88,6 +134,18 @@ sh tools/sync-engine.sh   # after any change in engine/: copies it into supabase
 ```
 
 Never push when `test.sh` prints "some tests failed". `tests/security-guards.test.js` fails if a security fix is undone; `tests/csp.test.js` fails if a page loads an outside script or talks to an address its security policy doesn't list.
+
+Which test covers which server function (they run the real handler against `tools/fake-supabase.mts`, with no network):
+
+| Function | Tests |
+|---|---|
+| api | `api-handler`, `api-ticket`, `verify`, `once`, `lines`, `deliver`, `admin-viz` |
+| advise | `advise-handler`, `advise-limit`, `advise-ticket` |
+| visualize, pano | `visualize-handler`, `ticket-viz`, `viz-words`, `viz-matrix` |
+| admin | `admin-handler`, `admin-forget`, `admin-sweep`, `admin-track`, `admin-extras`, `catalog-import` |
+| the pages | everything else in `tests/` (chat, engine, screens, spec, viz, security policy, accessibility) |
+
+To run one: `node --experimental-strip-types --no-warnings tests/api-handler.test.mts`.
 
 ### 5. Test copies (-next) and live
 
@@ -111,6 +169,14 @@ sh tools/smoke.sh next
 Replace `api` with the function's name. The deployed `api-next` carries a built-in test address that is not in git (it stays empty here on purpose); it has to be added again on every `api-next` deploy. The live names are deployed the same way without `-next`, on launch day only.
 The site goes live by merging the chosen `integration` commit into `main`; GitHub Pages serves it within minutes.
 
+### 6a. Rollbacks
+
+- **Site:** `main` before the go-live merge. The runbook names the commit to return to; reverting the merge on `main` brings the old site back within minutes.
+- **Functions:** a saved copy of each live function, as it ran before launch, is kept in the project folder (`caesar/rollback/` and `caesar/live-limit-15/`; ask Noam), not in this public repo. Deploy the copy under the live name, with JWT verification off as now. The table in the runbook ("Saved rollback copies") lists each copy, its version and a checksum.
+- **Database:** each launch SQL step has its undo next to it in the runbook (products SQL, follow-up table, nightly cleanup). The two database hardenings already run on 12.12 have their undo in `caesar/security-review.md`. Deleted rows don't come back: the free plan keeps no daily backups.
+- **Secrets:** wrong mail settings are fixed by changing the secret and resending stuck specs from the back office; no code rollback is needed.
+- **Order:** if `advise` is rolled back after the site went live, roll the site back first, because the new site needs the new `advise`.
+
 ### 7. Going live
 
 The step-by-step launch plan, with the order of steps, the checks after each and a saved rollback for each, is the go-live runbook: `caesar/go-live-runbook.md` in the project folder (ask Noam for it). In short: mail settings → api → visualize and pano → advise → admin → site, each checked with `tools/smoke.sh live` before the next.
@@ -125,6 +191,7 @@ The step-by-step launch plan, with the order of steps, the checks after each and
 | A long random `ADMIN_CODE` before launch | Noam |
 | Set `LEGACY_BEFORE` to the go-live hour in `api/index.ts` and `admin/viz.ts` | spec team, launch day |
 | Run the products SQL together with the go-live merge | engine team, Noam's yes |
+| Run the follow-up table and nightly cleanup migrations, and schedule the weekly picture sweep | launch day, Noam's yes |
 | A separate ticket signing secret (`TICKET_SECRET`), after launch | spec team |
 | Connect the CRM, or decide on a rep inbox | Noam, with Caesar's programmer |
 | Move the inline `onclick` handlers into script files, so the policy can drop `'unsafe-inline'` | UI team, after launch |
@@ -149,6 +216,10 @@ The step-by-step launch plan, with the order of steps, the checks after each and
   - `brief`: השאלון.
 - **שירותים בחוץ:** Google Gemini (צ'אט ותמונות), Resend (מיילים), CRM (עוד לא מחובר).
 - הדף רץ **באמת** בכתובת `github.io` או עם `?live=1`. בכל כתובת אחרת הוא **דמו** ולא שולח ולא שומר כלום.
+
+### מפת התיקיות והפונקציות
+
+סעיפים 1a ו-1b בחלק האנגלי מראים מה יש בכל תיקייה, ומה עושה כל קובץ בכל אחת משש הפונקציות בשרת.
 
 ### 2. מסד הנתונים והאחסון
 
@@ -178,6 +249,10 @@ The step-by-step launch plan, with the order of steps, the checks after each and
 - מעלים קודם את גרסת הבדיקה, ומריצים אחריה את `smoke.sh`.
 - ב-`api-next` יש כתובת בדיקה שלא שמורה ב-git. צריך להוסיף אותה מחדש בכל העלאה.
 - האתר עולה לאוויר כשממזגים את `integration` לתוך `main`.
+
+### חזרה לגרסה קודמת
+
+סעיף 6a בחלק האנגלי מסביר איך חוזרים אחורה בכל חלק: האתר, הפונקציות, מסד הנתונים והסודות. העותקים השמורים של הפונקציות החיות נמצאים בתיקיית הפרויקט (`caesar/rollback/`), לא במאגר הקוד הציבורי.
 
 ### 7. עלייה לאוויר
 
