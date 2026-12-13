@@ -784,3 +784,22 @@ div.itm:active{opacity:1;transform:none}
 .inc .lnk.inl{margin-block:-12px}
 /* design 13.12 (states): while the spec is sending, the bar says so in words; the label used to fade out with the swipe, leaving a gold bar and a spinner with nothing to read */
 .swipe:has(#knob[aria-busy=true]) .lab{opacity:1;color:var(--c-ink);padding-right:18px;padding-left:62px}
+
+/* design 13.12 (with UX #340): when the event date changes the season, the order list redraws and the line under the date
+   (#ckupd, "hint upd") says what changed; its "לראות ברשימה" link marks the new row with .just.
+   - the row gets the same soft gold ring as a just-changed product card, and a still ring with reduced motion
+   - the line stays in the page empty (so a screen reader hears it when it fills) and takes no room until then
+   - with text it reads in ink at medium weight, a little stronger than a plain hint, with a small gold mark; no warning colour */
+#cklist .row.just{animation:itjust .9s ease-out;border-radius:var(--r-md)}
+@media(prefers-reduced-motion:reduce){#cklist .row.just{animation:none;box-shadow:0 0 0 2px var(--c-gold)}}
+.hint.upd:empty{margin:0;padding:0}
+.f .hint.upd:not(:empty),.hint.upd:not(:empty){display:block;margin-top:6px;color:var(--c-ink);font-size:var(--t-sm);font-weight:var(--w-med);line-height:1.45;text-wrap:pretty}
+.hint.upd:not(:empty)::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:6px;vertical-align:middle;background:var(--c-gold)}
+
+/* design 13.12 (accessibility walk with UX #343):
+   - the guests − / + buttons look 36px but answer a 44px tap, like the zoom and compare buttons on the picture
+   - a screen title that gets focus when the screen changes (tabindex=-1) shows no ring: it is not something to press,
+     and a ring around a title after every step would read as a fault */
+.mini .g button{position:relative}
+.mini .g button::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+:is(h1,h2)[tabindex="-1"]:focus{outline:none}
