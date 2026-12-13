@@ -939,6 +939,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-13T12:00:00'),h0=run('?live=1&chat=script',()=>null),g=vm.runInContext('guestsIn',h0.ctx);
   assert.deepEqual(['בת מצווה, שלושים וחמש בנות','יום הולדת 40 לבעלי, הפתעה, בערך 50-60','נהיה בחצר של הדודה, בערך 45 איש, רובם משפחה','כנס קטן, מאה ומשהו משתתפים'].map(g),[35,60,45,100],'counts in words, a bare range after "בערך", and a verb with no number before the count');
   assert.deepEqual(['יום הולדת לשתי בנות','יום הולדת 6 עם שלושה ילדים','בערך 20-30 שנה'].map(g),[0,0,0],'"שתי בנות", "שלושה ילדים" and years are not a guest count');
+  assert.deepEqual(['בערך 19-21 בערב','בערך 10-12 בצהריים','בערך 1990-2000','בערך 8-10 שעות','בערך 20-22:00','around 7-9 pm'].map(g),[0,0,0,0,0,0],'clock hours and years in a range are not a guest count (code review of #368)');
   assert.deepEqual(['בעוד 10 ימים','בעוד 200 ימים','שבת בצהריים'].map(t=>W.relSeason(t,now)),['winter','summer','winter'],'days ahead and a Saturday noon give a season');
   assert.equal(W.dateIn('29 בפברואר',now),'2028-02-29','29 February with no year is the next leap year inside the window');
   assert.deepEqual(['בלובי','ברחוב'].map(W.settingOf),['indoor','outdoor']);
