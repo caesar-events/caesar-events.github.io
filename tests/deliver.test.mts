@@ -123,7 +123,7 @@ const eng:any={...spec,eventType:'ברית',lines:[{id:'lounge',name:'פינת �
 await t('engine lines: unit, optional, removed and assumptions reach the rep; rule ids only the crm', async()=>{
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},ok),eng,['rep_mail','crm']);
   const rm=calls.find(c=>c.url.includes('resend')).b.html, cp=calls.find(c=>c.url.includes('crm')).b;
-  for (const s of ['2 פינות','הצעה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע: ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
+  for (const s of ['2 פינות','המלצה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע: ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
   assert.ok(!rm.includes('alt.lounge'),'rule ids stay out of the rep email'); assert.equal(cp.lines[0].rule,'alt.lounge');
   assert.equal(cp.lines[0].optional,true); assert.equal(cp.lines[0].unit,'פינות'); assert.equal(cp.assumptions.length,1);
   assert.equal(cp.removed[0].name,'שמשייה'); assert.equal(cp.event.type,'ברית');

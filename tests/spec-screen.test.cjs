@@ -56,7 +56,7 @@ t('the added-for-you intro names "לאישורכם" only when a line is marked s
   const opt = CaesarSpec.listHTML({ lines: [mine, { id: 'b', name: 'פח', qty: 2, origin: 'auto', optional: true }] }, row);
   assert.ok(plain.includes('מה שהוספנו בשבילכם') && opt.includes('מה שהוספנו בשבילכם'));
   assert.ok(!plain.includes('לאישורכם'), 'no line is marked, so the intro does not explain the mark');
-  assert.ok(opt.includes('פריט שמסומן "לאישורכם" הוא הצעה'), 'a marked line gets the explanation');
+  assert.ok(opt.includes('פריט שמסומן "לאישורכם" הוא המלצה'), 'a marked line gets the explanation');
   assert.ok(plain.includes('לפי מספר האורחים וסוג האירוע. אפשר לבקש מהנציג להוריד או לשנות כל פריט.'));
 });
 t('the spec page title line: event type, day, time of day', () => {
