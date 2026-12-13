@@ -4,6 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 fail=0
 for t in tests/*; do
+  case "$t" in *.md) continue ;; esac # tests/README.md
   if out=$(node --experimental-strip-types --no-warnings "$t" index.html 2>&1); then
     echo "ok   $t: $(printf '%s\n' "$out" | tail -n 1)"
   else
