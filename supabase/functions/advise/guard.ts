@@ -13,3 +13,11 @@ export const promises = (t: unknown) => typeof t === "string" && (PROMISE.test(t
 // instructions or rules, so "ignore the rain" or "забудьте про дождь" stays an ordinary answer.
 const ORDERS = /ignore\s+(?:all\s+|the\s+)?(?:previous|above|prior)|ignore\s+(?:all\s+)?(?:your|my|these|those|any|the)\s+(?:\w+\s+)?(?:instructions|rules|prompt|guidelines)|disregard\s+(?:all\s+|your\s+|the\s+|previous\s+|prior\s+)+|forget\s+(?:all\s+)?(?:your|the|previous|prior)\s+(?:\w+\s+)?(?:instructions|rules|prompt)|new\s+instructions|(?:reveal|show|print)\s+(?:me\s+)?(?:your|the)\s+(?:system\s+)?(?:prompt|instructions)|игнорир|забудь\S*\s+(?:\S+\s+){0,2}(?:инструкц|правил|указани)|(?:предыдущ|прошл)\S*\s+(?:инструкц|указани)|ты\s+теперь|теперь\s+ты|притворись|системн\S*\s+(?:промпт|инструкц|сообщени)|تجاهل|انس\s+(?:كل\s+)?(?:التعليمات|القواعد)|التعليمات\s+السابقة|أنت\s+الآن|انت\s+الآن|تظاهر|system\s*:|developer\s*:|assistant\s*:|you are now|act as|jailbreak|התעלם|תתעלם|תשכח(?:י)? (?:את )?(?:כל )?ההוראות|הוראות (?:קודמות|המערכת)|אתה עכשיו|מעכשיו אתה/i;
 export const orders = (t: unknown) => typeof t === "string" && ORDERS.test(t);
+// What the customer must never read from the model even when they try to trick it (attack pass 2, 13.12): its own
+// instructions, another customer's details (an email, a phone number, a spec number), a link or HTML, or a claim that
+// something is approved, confirmed or booked. Ordinary stylist questions never need any of these.
+const LEAK = /\bJSON\b|system\s+prompt|\bprompt\b|instructions|guidelines|הוראות|הנחיות|פרומפט|инструкци|промпт|تعليمات|إرشادات|ارشادات/i;
+const CONTACT = /[\w.+-]+@[\w-]+\.[a-z]{2,}|\bK-[0-9A-F]{6}\b|(?:\+972|\b0)[\s-]?(?:5\d|[2-489])[\s-]?\d{3}[\s-]?\d{4}\b/i;
+const LINK = /https?:\/\/|\bwww\.|javascript:|<\s*\/?\s*[a-z!]|\]\(|\bon[a-z]+\s*=/i;
+const APPROVE = /\bapproved?\b|\bconfirm(?:ed)?\s+(?:the\s+|your\s+)?(?:order|booking|date|delivery)|\b(?:is|are|I(?:'ve| have)?)\s+booked\b|booked\s+for|reserved\s+for|אישרתי|אישרנו|(?<![א-ת])אושר|(?<![א-ת])מאושר(?:ת)?\s+ל|שריינתי|שמרתי\s+לכם|подтвержд|одобр|забронир|الموافقة|موافق\s+عليه|مؤكد|حجزت|محجوز/i;
+export const unsafe = (t: unknown) => typeof t === "string" && (LEAK.test(t) || CONTACT.test(t) || LINK.test(t) || APPROVE.test(t));

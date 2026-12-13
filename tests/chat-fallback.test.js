@@ -4,14 +4,14 @@
 // language, and S.event.fallback tells the rep card that the chat fell back. A stub stands in for the server
 // (tools/chat-harness.js): no server and no model is called.
 const assert=require('assert'),vm=require('vm');
-const {run,idle,plain}=require('../tools/chat-harness.js');
+const {run,idle,plain,unesc}=require('../tools/chat-harness.js');
 const FIXED={he:['יום הולדת לבן שלי','בקיץ, בערב','בחוץ, בגינה','מזנון','כפרי'],en:['birthday party for my son','in the summer, in the evening','outside in the garden','a buffet','rustic style'],
  ru:['день рождения сына','летом, вечером','на улице, в саду','фуршет','деревенский стиль'],ar:['حفلة عيد ميلاد لابني','في الصيف، في المساء','في الخارج، في الحديقة','بوفيه','ريفي']};
 const SEAT={he:'כולם יושבים',en:'everyone sits at tables',ru:'все сидят за столами',ar:'الجميع يجلسون إلى الطاولات'};
 const LINE={he:/העוזר החכם לא עונה כרגע/,en:/smart assistant isn't answering/,ru:/Умный помощник сейчас не отвечает/,ar:/المساعد الذكي لا يجيب/};
 const OFF={he:/החיבור לאינטרנט נפל/,en:/internet connection dropped/,ru:/пропало подключение/,ar:/الاتصال بالإنترنت انقطع/};
 const PICK={chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{}};
-const lines=h=>[...h.els.chat.innerHTML.matchAll(/<p class="cb(?: wr[^"]*)?">(.*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/^קיסר:\s*/,''));
+const lines=h=>[...h.els.chat.innerHTML.matchAll(/<p class="cb(?: wr[^"]*)?">(.*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/^קיסר:\s*/,'')).map(unesc);
 // fail: what the server does on the AI turn that fails; at: which AI turn fails (1 = the first, 2 = after one AI question)
 const CASES=[['slow',{$http:{fail:'timeout'}}],['down',{$http:{status:500}}],['down',null],['cap',{$http:{status:429}}],['offline',{$http:{fail:'offline'}}],['cut',{$http:{cut:true}}],['cut',{ok:true,ask:'  ',options:[]}],['cut',{foo:1}]];
 (async()=>{
