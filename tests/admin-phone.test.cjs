@@ -3,12 +3,13 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
 const grab = re => { const m = html.match(re); assert.ok(m, String(re)); return m[0]; };
-const code = [grab(/function filt\(\)\{[\s\S]*?\n  const e=\$\('ofe'\);if\(e\)e\.hidden=n>0\}/), grab(/function deskInfo\(a\)\{[\s\S]*?h:a\.dataset\.h\|\|''\}\}/)].join('\n');
+const code = [grab(/function filt\(\)\{[\s\S]*?\n  const none=searchNone\(\),e=\$\('ofe'\);if\(e\)e\.hidden=n>0\|\|none\}/), grab(/function deskInfo\(a\)\{[\s\S]*?hit:repMatch\(a\.dataset\.q\|\|'',DK\.q\)\}\}/),
+  grab(/function repMatch\(key,q\)\{[^\n]*\}/), grab(/const urgentOf=[^\n]*;/), grab(/function searchNone\(\)\{[^\n]*\}/)].join('\n');
 const card = (s, ev, o = {}) => ({ hidden: false, dataset: { ev, oid: o.id || ev + s, due: o.due || '', h: o.h || '' },
   querySelector: q => q === 'header select' ? { value: s } : q === '.dslot .overdue' ? null : null });
 const cards = [card('new', '2026-12-15'), card('confirmed', '2026-12-30', { due: '1', h: 'דנה' }), card('cancelled', '2026-12-16'), card('new', '2027-02-01', { id: 'x' })];
 const sel = { value: '' }, empty = { hidden: true };
-const ctx = { DK: { fail: { x: 1 } }, window: { TODAY: '2026-12-13' }, document: { querySelectorAll: () => cards }, $: id => id === 'ofl' ? sel : id === 'ofe' ? empty : null };
+const ctx = { DK: { fail: { x: 1 }, q: '', tr: false }, window: { TODAY: '2026-12-13' }, document: { querySelectorAll: q => q.includes('osn') ? [] : cards }, $: id => id === 'ofl' ? sel : id === 'ofe' ? empty : null };
 vm.createContext(ctx); vm.runInContext(code, ctx);
 const shown = v => { sel.value = v; ctx.filt(); return cards.map(c => !c.hidden); };
 assert.deepEqual(shown(''), [true, true, true, true]);

@@ -181,6 +181,57 @@ await t('a price, a discount or a delivery promise from the model never reaches 
   const one = await call({ ticket: d.ticket, guests: 40, answers: [{ q: 'איזה אירוע?', a: 'ברית' }] });
   assert.equal(one.status, 200, JSON.stringify(one.body));assert.ok(!/מחיר/.test(one.body.reason) && one.body.reason.includes('שולחן אלון'), 'the one-shot picker is checked too: ' + one.body.reason);
 });
+await t('a customer who writes in Russian, Arabic or English is asked in their language; the rep\'s fields stay Hebrew', async () => {
+  const c = await customer();
+  answers = [{ ask: 'Как вы хотите Ωрассадить гостей?', options: ['Только один'] }];
+  const r = await chat(c.ticket, APP, { lang: 'ru' });
+  assert.equal(r.body.ask, 'Как вы хотите рассадить гостей?', 'Cyrillic stays, Greek goes');
+  assert.deepEqual(r.body.options, ['Обычные столы', 'Один длинный стол', 'Часть сидят, часть стоят'], 'the standard buttons in Russian');
+  const p = promptOf(0);
+  assert.ok(p.includes('you always answer in Russian') && p.includes('The customer writes in Russian') && p.includes('"your question in Russian"'));
+  assert.ok(p.includes('The style, the wish and the profile still go in Hebrew'));
+  answers = [{ ask: 'كيف تريدون جلوس الضيوف؟', options: ['طاولات عادية', 'طاولة طويلة واحدة', 'Привет'] }];
+  const a = await chat(c.ticket, APP, { lang: 'ar' });
+  assert.equal(a.body.ask, 'كيف تريدون جلوس الضيوف؟', 'Arabic stays for an Arabic speaker');
+  assert.deepEqual(a.body.options, ['طاولات عادية', 'طاولة طويلة واحدة'], 'Cyrillic is taken out of an Arabic chat, and the empty button dropped');
+  answers = [{ ask: 'איך תרצו Привет להושיב?', options: ['כן', 'لا'] }];
+  const h = await chat(c.ticket, APP, { lang: 'fr' });
+  assert.equal(h.body.ask, 'איך תרצו להושיב?', 'an unknown language is Hebrew, and Cyrillic is taken out as before');
+  assert.ok(!promptOf(2).includes('The customer writes in') && promptOf(2).includes('you always answer in Hebrew'));
+  answers = [done({ reason: 'We picked a light oak table with Louis chairs for your brit.', wish: 'השולחן ליד הבר', style: 'כפרי' })];
+  const f = await chat(c.ticket, APP, { lang: 'en', finish: true });
+  assert.equal(f.body.reason, 'We picked a light oak table with Louis chairs for your brit.');
+  assert.equal(f.body.wish, 'השולחן ליד הבר', 'the wish is passed on as the model wrote it, for the Hebrew-speaking rep');
+  assert.ok(promptOf(3).includes('one warm English sentence'));
+});
+await t('a price in Russian or Arabic is caught too, and the plain sentence is in the customer\'s language', async () => {
+  const ok = ['Сколько свободного места у вас во дворе?', 'Поставить бар рядом со сценой?', 'Это стоит обсудить?', 'Нужна тень от солнца?', 'كم مساحة متاحة في الحديقة؟', 'هل تريدون ركن جلوس؟', 'Какая реакция гостей вам важна?', 'A good relationship with the venue?', 'Want a display table near the door?', 'Where will people play?'];
+  const hit = ['Цена 300 шекелей', 'Скидка 10%', 'Бесплатная доставка', 'Мебель в наличии', 'Бар стоит 200', 'Мы гарантируем', 'السعر 300 شيكل', 'خصم خاص', 'توصيل مجاني', 'الأثاث متوفر في هذا التاريخ',
+    'It is 300 shekels', 'Everything is in stock', 'We will ship it Sunday', 'You pay on the day', 'Chairs are on sale', 'Total 500 NIS',
+    'Всё привезут утром', 'Мы обещаем успеть', 'Сейчас акция на стулья', 'Это недорого', 'Стулья доступно на эту дату', 'Заплатите на месте',
+    'تخفيض خاص', 'الطاولة يكلف 200', 'الثمن مناسب', 'نوصل الأثاث', 'مع ضمان', 'تدفعون عند الوصول'];
+  assert.deepEqual(ok.filter(promises), [], 'free space, a stage and "worth discussing" are not money');
+  assert.deepEqual(hit.filter((x) => !promises(x)), []);
+  const c = await customer();
+  answers = [{ ask: 'Бар стоит 200, добавить?', options: ['Да', 'Нет'] }, done({ reason: 'Мы привезём всё бесплатно.' })];
+  const r = await chat(c.ticket, APP, { lang: 'ru' });
+  assert.equal(r.body.done, true, 'a Russian question with a price is replaced by a finish');
+  assert.equal(r.body.reason, 'Мы подобрали мебель, которая подходит вашему мероприятию и выбранному стилю.');
+  answers = [done({ done: undefined, reason: 'سعر خاص لكم!' })];
+  const one = await call({ ticket: c.ticket, guests: 40, lang: 'ar', answers: [{ q: 'איזה אירוע?', a: 'عيد ميلاد' }] });
+  assert.equal(one.body.reason, 'اخترنا لكم أثاثًا يناسب مناسبتكم والأسلوب الذي اخترتموه.', 'the one-shot picker too');
+  assert.ok(promptOf(calls.length - 1).includes('one warm sentence in Arabic'));
+});
+await t('a made-up language name like constructor or __proto__ is Hebrew (code review of #413)', async () => {
+  const c = await customer();
+  for (const [i, lang] of ['constructor', '__proto__', 'toString', 'valueOf', 'hasOwnProperty'].entries()) {
+    answers = [{ ask: 'איך תרצו Привет להושיב?', options: ['כן', 'לא'] }];
+    const r = await chat(c.ticket, APP, { lang });
+    assert.equal(r.body.ask, 'איך תרצו להושיב?', lang + ': Hebrew, and other scripts are still taken out');
+    const p = promptOf(calls.length - 1);
+    assert.ok(p.includes('you always answer in Hebrew') && !p.includes('native code') && !p.includes('The customer writes in'), lang);
+  }
+});
 await t('an answer that tries to give the model orders is marked as a quote, and the chat goes on', async () => {
   const c = await customer();
   answers = [{ ask: 'איך תרצו להושיב את כולם?', options: ['שולחנות רגילים', 'שולחן ארוך'] }];

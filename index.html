@@ -1136,10 +1136,12 @@ function placeOf(small){const u=S.photo||'assets/venue.jpg';if(PLACE.u!==u){PLAC
 const CLR={p:null},CHAIN=/[?&]chain=1/.test(location.search);
 // Test aid (address ends with ?chain=1): the picture just made becomes the venue photo, so the next event is set up in a place that already has furniture.
 async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו התמונה של המקום.');keep()}
+// A reload while the place is being emptied keeps S.clr but not S.clrOk; the picture still names S.clr as its base, so the
+// emptied photo the server stored is used rather than paid for again (viz/README.md, "Same thing twice"), and the photo goes with it as a fallback.
 function startClear(){
   if(!LIVE||!S.photo||!TICKET)return;const id=uuid();S.clr=id;S.clrOk=false;
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
-    if(r.ok&&S.clr===id){S.clrOk=true;stash()}}catch(e){}})();
+    if(S.clr===id){if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
 }
 // Everything the picture engine gets for the event as it is chosen right now.
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
@@ -1156,7 +1158,7 @@ async function vizBodyEngine(job){
   const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
     if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server
     try{return{...base,mime:'image/jpeg',data:await jpegOf(r.img,800,1)}}catch(e){return null}}))).filter(Boolean);
-  return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',
+  return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',
     refs,items:V.items,dining:V.dining&&!bar,reception:V.reception||undefined,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
 }
 async function vizBody(job){
@@ -1166,7 +1168,7 @@ async function vizBody(job){
     const bar=S.layout==='bar',want=[...(bar?[['hibar',P.hibar.q]]:[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')],[p.chair,P[p.chair].q]]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
     const refs=(await Promise.all(want.map(async([id,k])=>{try{return{name:nameOf(id),desc:(P[id].d||'').slice(0,120),qty:c[id]||1,mime:'image/jpeg',data:await jpegOf(P[id].img||src(k),800,1)}}catch(e){return null}}))).filter(Boolean);
     const items=[...(bar?[]:[`${c[p.table]} × ${P[p.table].n}${S.add.cloth?' ('+(cl?'עם מפה ':'')+'בצבע '+COLORS[S.col.cloth][0]+')':''}`,`${c[p.chair]} × ${P[p.chair].n}`]),...EXTRAS.filter(k=>c[k]).map(k=>c[k]+' × '+nameOf(k)),S.add.dish?`עריכת שולחן מלאה ל-${S.guests} סועדים`:''].filter(Boolean).join('; ');
-    return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
+    return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
 }
 // ---- Panorama (beta): a wide picture of the event as seen from the middle of it. Made on request from the event
 // picture, opened full screen, and dragged sideways to look around. What the photo did not show is an estimate.
@@ -1212,7 +1214,7 @@ async function realistic(again){ // again: the customer asked for another take o
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
     else if(r.status===422)VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
-    else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key}
+    else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
     stash();
   }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(VZ.err,'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
@@ -1241,13 +1243,14 @@ async function recover(id,key,tries,how){
   if(!how)vizFails();stash();VZ.busy=VZ.back=false;if(S.scr==='result')keep(); // a quiet look again is not another failure
 }
 function lostCheck(){const l=S.lost;if(l&&l.id&&l.key===vizKey()&&!VZ.busy&&!vizShown())return recover(l.id,l.key,2,'back')}
-const SHARE_TXT='ההדמיה של האירוע שלי מקיסר אירועים\nhttps://caesar-events.github.io/'; // viz: the words that go with a shared picture
+const SHARE_TXT='ככה ייראה האירוע שלנו, עם הציוד של קיסר אירועים\nhttps://caesar-events.github.io/'; // viz: the words that go with a shared picture
 async function saveViz(){ // hand the picture to the phone's share sheet (save to photos, WhatsApp...) or download it
   try{const b=await(await fetch(VZ.img)).blob(),f=new File([b],'keisar-event.jpg',{type:b.type||'image/jpeg'});
     const sh={files:[f],title:'ההדמיה של האירוע',text:SHARE_TXT}; // the caption goes with the picture (WhatsApp shows it under it); the picture itself stays a file, never a public link
     if(navigator.canShare&&navigator.canShare(sh)){await navigator.share(sh);return}
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:sh.title});return} // a phone that takes the picture but not words with it
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='keisar-event.jpg';document.body.appendChild(a);a.click();a.remove();
+    toast((typeof DESK!=='undefined'&&DESK)?'ההדמיה ירדה למחשב, לתיקיית ההורדות.':'ההדמיה ירדה לטלפון, לתיקיית ההורדות.'); // a download makes no sound or sheet, so say where it went
   }catch(e){if(e&&e.name==='AbortError')return;toast(((typeof DESK!=='undefined'&&DESK)?'לא הצלחנו לשמור את התמונה. לחצו עליה בכפתור הימני של העכבר ובחרו לשמור.':'לא הצלחנו לשמור את התמונה. לחצו עליה לחיצה ארוכה ובחרו לשמור.'),'warn')}
 }
 let CMP=0; // 1 while the customer looks at their own photo in place of the picture
@@ -1507,14 +1510,16 @@ function openPrivacy(){
   const ph=t=>t.replace(/\[[^\]]+\]/g,m=>`<mark class="ph">${m}</mark>`),
    sec=(t,x)=>`<section class="prv-s"><h5>${t}</h5>${Array.isArray(x)?`<ul>${x.map(l=>`<li>${ph(l)}</li>`).join('')}</ul>`:`<p>${ph(x)}</p>`}</section>`;
   $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>מה אנחנו שומרים ולמה</h4>${PRIVACY_DRAFT?'<p class="prv-d">טיוטה. החלקים המסומנים יושלמו על ידי קיסר אירועים.</p>':''}
-   ${sec('מי אנחנו','האפליקציה של [שם החברה הרשום של קיסר אירועים ומספר ח.פ.]. הם אחראים על המידע שנשמר בה.')}
-   ${sec('מה נשמר',['השם (אם כתבתם), המייל והטלפון.','פרטי האירוע: תאריך, כתובת, מספר אורחים, התשובות בשיחה ובקשה מיוחדת.','התמונה של המקום וההדמיות שנוצרו ממנה.','רשימת הציוד שבניתם.','באילו מסכים עברתם, כדי שנוכל לשפר את האפליקציה.'])}
-   ${sec('למה',['כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יחזור אליכם עם הצעת מחיר.','אין חובה בחוק למסור את הפרטים, אבל בלי מייל וטלפון לא נוכל לשלוח לכם את המפרט ולחזור אליכם.','[לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]'])}
-   ${sec('מי רואה את זה',['נציגי קיסר אירועים.','שירות הבינה המלאכותית של Google, שמקבל את התמונה, התשובות בשיחה והבקשה כדי להכין את ההדמיה ולהתאים את הריהוט.','שירות המיילים (Resend) וספק האחסון (Supabase). חלק מהשירותים האלה שומרים מידע מחוץ לישראל.','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
+   ${sec('מי אנחנו','האפליקציה של [שם החברה הרשום של קיסר אירועים, מספר ח.פ. וכתובת]. הם אחראים על המידע שנשמר בה, ואליהם פונים בכל שאלה עליו.')}
+   ${sec('מה נשמר',['השם (אם כתבתם), המייל והטלפון.','פרטי האירוע: תאריך, כתובת, מספר אורחים, התשובות בשיחה ובקשה מיוחדת.','גרסה של התמונה של המקום בלי מה שעומד בו כרגע, וההדמיות שנוצרו ממנה. התמונה המקורית שצילמתם לא נשמרת אצלנו.','רשימת הציוד שבניתם.','באילו מסכים עברתם, כדי שנוכל לשפר את האפליקציה.'])}
+   ${sec('למה',['כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יחזור אליכם עם הצעת מחיר. המידע לא משמש לשום מטרה אחרת.','אין חובה בחוק למסור את הפרטים, אבל בלי מייל וטלפון לא נוכל לשלוח לכם את המפרט ולחזור אליכם.','[לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]'])}
+   ${sec('מי רואה את זה',['נציגי קיסר אירועים [לאישור קיסר, רק אם מחברים את ה-CRM: ומערכת ניהול הלקוחות שלהם].','שירות הבינה המלאכותית של Google, שמקבל את התמונה, התשובות בשיחה והבקשה כדי להכין את ההדמיה ולהתאים את הציוד. [לאישור: Google לא משתמשת בהם כדי לאמן או לשפר את השירותים שלה.]','שירות המיילים (Resend), ששולח לכם ולנציג את המפרט.','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
+   ${sec('איפה זה נשמר',['במאגר של ספק האחסון Supabase, בשרתים בגרמניה, באיחוד האירופי.','Google ו-Resend מעבדים את המידע בשרתים שלהם, גם מחוץ לישראל.','רק השרת של האפליקציה, נציגים עם קוד גישה ומי שמתחזק את המערכת יכולים לקרוא את המידע. התמונות שמורות בתיקייה פרטית.'])}
    ${sec('כמה זמן',['התמונה וההדמיות של מפרט שלא נשלח נמחקים אחרי 30 יום. הקישור להדמיה שבמייל פועל 30 יום.','התמונה וההדמיות של מפרט שנשלח נמחקים אחרי 12 חודשים.','המפרט והפרטים שלכם נשמרים [לקביעת קיסר: למשל עד 24 חודשים אחרי האירוע], ואז נמחקים.','קוד ההרשמה נמחק אחרי יום, והמידע על המסכים אחרי 13 חודשים.','המייל עם המפרט נשאר בתיבת המייל שלכם ושל הנציג.'])}
-   ${sec('לראות, לתקן או למחוק','כתבו לנו ל-[מייל לפניות של קיסר אירועים]. נגיד לכם מה שמור, נתקן, ואם תבקשו נמחק את הפרטים, המפרטים והתמונות שלכם.')}
+   ${sec('הזכויות שלכם',['אפשר לבקש לראות את המידע שנשמר עליכם, לתקן אותו או למחוק אותו. כתבו לנו ל-[מייל לפניות של קיסר אירועים], [לאישור קיסר: ונענה בתוך 30 יום].','אם תבקשו, נמחק את הפרטים, המפרטים והתמונות שלכם. מייל שכבר נשלח נשאר בתיבה של מי שקיבל אותו.','אם לא קיבלתם מענה, אפשר לפנות לרשות להגנת הפרטיות.'])}
    ${sec('במכשיר שלכם',['השם, המייל והטלפון, כדי שלא תצטרכו להירשם שוב. "לא אתם? החלפת פרטים" במסך המפרט מוחק אותם.','פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת. "להתחיל אירוע חדש" במסך הפתיחה מוחק אותם.','התמונה נשמרת רק עד שסוגרים את הלשונית, ולא נשמרת עם האירוע ל-7 ימים.','אפשר גם לנקות את נתוני האתר בדפדפן.'])}
-   <p class="prv-tip">עדיף לצלם את המקום בלי אנשים, כדי שאף אחד לא יופיע בתמונה שנשמרת.</p></div>
+   <p class="prv-tip">עדיף לצלם את המקום בלי אנשים, כדי שאף אחד לא יופיע בתמונה שנשמרת.</p>
+   <p class="prv-d">${ph('עודכן לאחרונה: [תאריך עדכון ההודעה]')} · <a class="lnk inl" href="accessibility.html">הצהרת נגישות</a></p></div>
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
 const goChatText=()=>typeof CH==='object'&&CH.a.length&&!CH.fin&&!CH.done?'להמשיך בשיחה':'להמשיך לשאלות על האירוע'; // after a chat closed midway, the guests screen offers to go on with it
