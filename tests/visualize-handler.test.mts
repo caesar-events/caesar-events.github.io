@@ -22,6 +22,7 @@ let seenNext: { tables: number; chairs: number }[] = []; // when set, each count
 type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' = 'ok';
+let hold: Promise<void> | null = null;
 let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
@@ -32,6 +33,7 @@ let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tabl
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
+    if (hold) await hold; // a test can keep the engine "working" while a second request comes in
     if (engine === 'down') return new Response('overloaded', { status: 503 });
     if (engine === 'blocked') return new Response(JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }), { status: 200 });
     const data = pictureCalls().length > 1 ? PNG2 : PNG;
@@ -49,7 +51,7 @@ const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativ
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; seen = { tables: 0, chairs: 0 }; seenNext = [];
+  calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = [];
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test' }, env);
 }
@@ -306,6 +308,75 @@ await t('panorama: the test copy has its own higher limit of 30 a day, the live 
   assert.equal(r.status, 429, 'the 31st is not'); assert.equal(rows('next:user:' + c.id).length, 30, 'the refused slot is removed');
   fill('user:' + c.id, 15);
   assert.equal((await pano(c.ticket, pic)).status, 429, 'live stays at 15');
+});
+await t('panorama: a second ask while the first is still being made waits for it and pays nothing (second ask after the first reached the engine)', async () => {
+  const c = await customer(), pic = uuid(), who = 'user:' + c.id;
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  db.tables.visualizations.push({ id: nextId('visualizations'), who, provider: 'gemini:pano:pending:' + pic, ms: 0, ok: false, at: new Date(Date.now() - 60e3).toISOString() });
+  const r = await pano(c.ticket, pic);
+  assert.equal(r.status, 202); assert.equal(r.body.pending, true);
+  assert.equal(pictureCalls().length, 0, 'no second engine call');
+  assert.equal(rows(who).length, 1, 'its own slot was handed back');
+  const other = uuid(); db.files.set('viz/' + c.id + '/' + other + '.jpg', new Uint8Array(1000).fill(4));
+  assert.equal((await pano(c.ticket, other)).status, 200, 'another picture is not held up');
+});
+await t('panorama: a pending row older than the longest run no longer blocks (a crash), nor does one of another customer', async () => {
+  const c = await customer(), d = await customer(), pic = uuid();
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  db.tables.visualizations.push({ id: nextId('visualizations'), who: 'user:' + c.id, provider: 'gemini:pano:pending:' + pic, ms: 0, ok: false, at: new Date(Date.now() - 4 * 60e3).toISOString() });
+  db.tables.visualizations.push({ id: nextId('visualizations'), who: 'user:' + d.id, provider: 'gemini:pano:pending:' + pic, ms: 0, ok: false, at: new Date().toISOString() });
+  const r = await pano(c.ticket, pic);
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 1);
+  assert.equal(rows('user:' + c.id).at(-1)!.provider, 'gemini:pano', 'the finished row no longer reads as in flight');
+});
+await t('panorama: if the in-flight lookup fails, nothing is paid and the slot is handed back', async () => {
+  const c = await customer(), pic = uuid(), who = 'user:' + c.id;
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  db.failOn = { table: 'visualizations', op: 'select' };
+  const r = await pano(c.ticket, pic);
+  db.failOn = {};
+  assert.equal(r.status, 503); assert.equal(pictureCalls().length, 0, 'no engine call');
+  assert.equal(rows(who).length, 0, 'its own slot was handed back');
+});
+await t('a second ask that comes while the engine is working makes no second picture', async () => {
+  const c = await customer(), pic = uuid();
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  let go!: () => void; hold = new Promise((r) => { go = r; }); // the engine takes its time, as it does (about 30 s)
+  const first = pano(c.ticket, pic);
+  while (!pictureCalls().length) await new Promise((r) => setTimeout(r, 1));
+  const second = await pano(c.ticket, pic);
+  go(); const a = await first;
+  assert.deepEqual([a.status, second.status], [200, 202]);
+  assert.equal(pictureCalls().length, 1);
+});
+await t('panorama: a phone that waits only picks up; a failed run is not made again on its own', async () => {
+  const c = await customer(), pic = uuid(), who = 'user:' + c.id;
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  const wait = () => call({ ticket: c.ticket, source: pic, wait: true }, { fn: 'pano' });
+  db.tables.visualizations.push({ id: nextId('visualizations'), who, provider: 'gemini:pano:pending:' + pic, ms: 0, ok: false, at: new Date().toISOString() });
+  assert.equal((await wait()).status, 202, 'still being made');
+  db.tables.visualizations.at(-1)!.provider = 'gemini:pano'; // that run ended without a picture
+  const r = await wait();
+  assert.equal(r.status, 409); assert.equal(pictureCalls().length, 0); assert.equal(rows(who).length, 1, 'no new slot');
+  db.files.set('viz/' + c.id + '/' + pic + '-pano.jpg', new Uint8Array(1000).fill(8));
+  assert.equal((await wait()).status, 200, 'a stored 360 is handed over');
+});
+await t('a job that already has a stored picture is answered from storage, not made again (resend, double tap)', async () => {
+  const c = await customer(), body = scene(c.ticket);
+  assert.equal((await call(body)).status, 200);
+  const before = pictureCalls().length, rowsBefore = rows().length;
+  const again = await call(body);
+  assert.equal(again.status, 200); assert.equal(again.body.stored, true); assert.equal(again.body.id, body.job); assert.equal(again.body.provider, 'stored');
+  assert.equal(pictureCalls().length, before, 'no engine call'); assert.equal(rows().length, rowsBefore, 'no slot used');
+  const job = uuid(); assert.equal((await call({ ticket: c.ticket, clear: true, job, place: PLACE })).status, 200);
+  const n2 = pictureCalls().length, r2 = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
+  assert.equal(r2.body.cleared, true); assert.equal(pictureCalls().length, n2, 'the emptied photo is not made twice');
+});
+await t('a job id held by another customer does not count as stored for this one', async () => {
+  const a = await customer(), b = await customer(), body = scene(a.ticket);
+  db.files.set('viz/' + b.id + '/' + body.job + '.jpg', new Uint8Array(1000).fill(5));
+  const r = await call(body);
+  assert.equal(r.status, 200); assert.equal(r.body.image, PNG, 'their own picture was made');
 });
 await t('panorama: a failed engine call still counts; with no engine key it is switched off', async () => {
   const c = await customer(), pic = uuid();

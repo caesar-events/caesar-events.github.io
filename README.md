@@ -16,6 +16,7 @@
 | `index.html` | האפליקציה ללקוח. נשאר בשורש כי זו כתובת האתר |
 | `admin.html` | המשרד האחורי: שימוש, הזמנות, קטלוג |
 | `brief.html` | שאלון הכמויות למנכ"ל (קישור עם מפתח סודי). הנציג רואה מפרטים במייל ובדף הניהול |
+| `accessibility.html` | הצהרת הנגישות (טיוטה, עם ריקים לקיסר). מקושרת מהודעת הפרטיות |
 | `engine/` | מנוע הכמויות והכללים שלו (`rules.json`, `catalog.json`) |
 | `spec/` | דף המפרט, ההורדה ושליחת ההזמנה לנציג |
 | `viz/` | ההדמיה, תוכנית ההושבה ומודלי התלת־ממד |
@@ -91,6 +92,7 @@ Static site, no build step, no dependencies. Server code runs as Supabase Edge F
 | `index.html` | the customer app; stays at the root because it is the site address |
 | `admin.html` | back office: usage, orders, catalog |
 | `brief.html` | the CEO's quantity questionnaire (a link with a secret key). Reps see specs in their email and on the admin page |
+| `accessibility.html` | the accessibility statement (draft, with blanks for Caesar), linked from the privacy notice. `docs/data-map.md` lists where personal data lives |
 | `engine/` | quantity engine and its data (`rules.json`, `catalog.json`) |
 | `spec/` | spec page, download, sending the order to the rep |
 | `viz/` | visualization, seat plan, 3D models |

@@ -16,7 +16,7 @@ ok(/const fresh=o=>!!SEEN&&/.test(html), 'a first visit marks nothing');
 // closest event first: coming events by date, then past ones, then no date
 const ks = ['', '2026-12-10', '2026-12-20', '2026-12-14'].sort((a, b) => ctx.evKey(a).localeCompare(ctx.evKey(b)));
 assert.deepEqual(ks, ['2026-12-14', '2026-12-20', '2026-12-10', '']); n++;
-ok(/<select id="ofs" onchange="phoneSort\(this\.value\)">/.test(html) && /\$\('dks'\)\.onchange=e=>phoneSort\(e\.target\.value\)/.test(html), 'phone and computer sort stay in step');
+ok(/<select id="ofs" onchange="defOff\(\);phoneSort\(this\.value\)">/.test(html) && /\$\('dks'\)\.onchange=e=>\{defOff\(\);phoneSort\(e\.target\.value\)\}/.test(html), 'phone and computer sort stay in step');
 // folding: the button says what it does and tells a screen reader whether it's open
 const cl = new Set(); let label = 'לפתוח את המפרט'; const attrs = {};
 const b = { closest: () => ({ classList: { contains: c => cl.has(c), toggle: (c, on) => on ? cl.add(c) : cl.delete(c) } }), setAttribute: (k, v) => { attrs[k] = String(v); }, querySelector: () => ({ set textContent(v) { label = v; } }) };

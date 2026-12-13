@@ -22,6 +22,8 @@ const json = (body: unknown, status = 200) =>
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PER_PERSON_PER_DAY = 15, ALL_PER_DAY = 500; // per person: 15, as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"); was 120, then 30
+const IN_FLIGHT_MS = 180_000; // a 360 still being made blocks a second paid run for the same picture; longer than the function may run, so a row a crash left pending stops blocking
+const ENGINE_DEADLINE_MS = 165_000; // all engine tries together end before IN_FLIGHT_MS runs out, so a second ask can never start a paid run while the first is still running (code review 13.12)
 // The test copy (deployed as "<name>-next", so its address ends in -next) allows TEST_PER_PERSON_PER_DAY for testing;
 // any other address, the live function included, gets PER_PERSON_PER_DAY. Taken from the address, not a secret,
 // because secrets are shared with live and a deploy of this file as the live function must never raise the limit.
@@ -47,7 +49,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: !!key }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old" });
+  if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true, one_run_per_picture: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old" });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);
   let b: Record<string, unknown>;
@@ -69,6 +71,14 @@ Deno.serve(async (req: Request) => {
   const have = await db.storage.from("viz").download(own(b.source + "-pano.jpg"));
   if (!have.error && have.data) return json({ image: b64(new Uint8Array(await have.data.arrayBuffer())), mime: have.data.type || "image/jpeg", stored: true });
 
+  // A phone that was told to wait only picks the 360 up: if the run it waited for failed, nothing new is made (and paid)
+  // unless the customer asks again. Checked before the event picture is read, so a poll costs one small lookup.
+  if (b.wait === true) {
+    const busy = await db.from("visualizations").select("id").eq("who", who).eq("provider", "gemini:pano:pending:" + b.source).gte("at", new Date(Date.now() - IN_FLIGHT_MS).toISOString()).limit(1);
+    if (busy.error) return json({ error: "limit check failed" }, 503);
+    return (busy.data?.length ?? 0) > 0 ? json({ pending: true }, 202) : json({ error: "not made" }, 409);
+  }
+
   // The event picture is stored a moment after the phone gets it, so wait for it briefly.
   let src: Blob | null = null;
   for (let i = 0; i < 4 && !src; i++) {
@@ -78,9 +88,21 @@ Deno.serve(async (req: Request) => {
   if (!src) return json({ error: "no picture" }, 404);
 
   // The slot is claimed before the engine is called: a pending row first, then the count includes it.
-  const ins = await db.from("visualizations").insert({ who, provider: "gemini:pano:pending", ms: 0, ok: false }).select("id").single();
+  // The pending row names the picture, so a second ask for the same 360 while the first is still being made (the phone
+  // gave up waiting, the page was reloaded, a second tab) waits for that one instead of paying for another (viz/README.md, "Same thing twice").
+  const pending = "gemini:pano:pending:" + b.source;
+  const ins = await db.from("visualizations").insert({ who, provider: pending, ms: 0, ok: false }).select("id").single();
   if (ins.error || !ins.data) return json({ error: "limit check failed" }, 503);
   const slot = ins.data.id as number;
+  const busySince = new Date(Date.now() - IN_FLIGHT_MS).toISOString();
+  const first = await db.from("visualizations").select("id").eq("who", who).eq("provider", pending).gte("at", busySince).lt("id", slot).limit(1);
+  // Known rare gap: two asks in the very same moment can each look before the other's row is committed, and both pay.
+  // Closing it needs a unique index on (who, provider) for pending 360 rows, a change to the live database that waits
+  // for the go-live bundle (viz/README.md, "Same thing twice"). If the lookup itself fails, nothing is paid (fail closed).
+  if (first.error || (first.data?.length ?? 0) > 0) {
+    await db.from("visualizations").delete().eq("id", slot);
+    return first.error ? json({ error: "limit check failed" }, 503) : json({ pending: true }, 202);
+  }
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   // only rows up to this one's own id count, so requests sent together get the slots left in order; a rare race can let one more through (review 13.12)
   const [mine, all] = await Promise.all([
@@ -99,10 +121,13 @@ Deno.serve(async (req: Request) => {
   // widest shape first; if the engine refuses a shape, the next one is tried. A reply with no picture is still billed,
   // so only one more try follows it.
   let empty = 0;
+  const deadline = t + ENGINE_DEADLINE_MS;
   for (const ar of ["21:9", "16:9", ""]) {
+    if (Date.now() >= deadline - 1000) { console.error("pano deadline reached before shape", ar || "default"); break; }
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
+        signal: AbortSignal.timeout(deadline - Date.now()),
         headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: mime, data } }] }],
