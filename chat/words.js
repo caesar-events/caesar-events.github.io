@@ -5,12 +5,12 @@ const KIDDUSH_GIRL=/קידוש\s+(?:ל|לכבוד\s+|ל?הולדת\s+)?ה?(?:ב�
 const KINDS=[
  {id:'brit',n:'ברית / בריתה',r:new RegExp(KIDDUSH_GIRL.source+'|'+/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony/.source,'i')},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
- {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|army|enlist/i},
+ {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|(?:^|[^א-ת])ו?(?:ל|מה|ב)?ה?צבא(?![א-ת])|army|enlist/i},
  {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day/i},
  {id:'family',n:'אירוח משפחתי',r:/יום[\s-]+ה?נישואי|anniversary|משפח|אירוח|ארוחת|סעודת|בחצר|family|dinner/i},
  {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|עלי[י]?ה לתורה|mitz?vah?/i},
- {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|mimouna/i},
- {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים|רוקות|bachelor/i},
+ {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|מופלט|mimouna/i},
+ {id:'bachelorette',n:'מסיבת רווקות',r:/רווק(?:ה|ות|ים)?(?![א-ת])|(?:^|[^א-ת])רוקות|bachelor|bridal\s*shower|(?:hen|stag)\s*(?:party|night|do)/i}, // "מסיבת רווקה" counts; "מפות ירוקות" does not
  {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
  {id:'wedding',n:'חתונה קטנה',r:/^(?![^]*(?:יום[\s-]+ה?נישואי|anniversary))[^]*?(?:חתונ|שבע[\s-]+ברכות|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement|(?:^|[^א-ת])ו?ש?(?:ב|ל|מה|ה|כ)?חופ[הת](?:$|[^א-ת])|chuppah|huppah)/i},
  {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת(?!י)|עובדים|(?:^|[^א-ת])[הלב]?כנס(?:ים)?(?:$|[^א-ת])|השקת|השקה|צוות|company|corporate|office|team|product launch/i},
