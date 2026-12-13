@@ -28,7 +28,6 @@ const RULES = [
 const KNOWN = [
   ['index.html', 'צוות סידור', 'UX #411'],
   ['index.html', 'כלים ותאורה', 'UX #421'],
-  ['index.html', 'להתאים את הריהוט', 'code: the privacy notice'],
   ['supabase/functions/api/lines.ts', 'צוות סידור במקום', 'engine #412'],
   ['chat/chat.js', 'מתאים לכם ריהוט', 'chat: the opening line'],
   ['supabase/functions/api/deliver.ts', 'בדקה את הריהוט', 'spec: the sample-venue rep line'],

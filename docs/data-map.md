@@ -32,7 +32,7 @@ Row-level security is on for every table. The only table a page reads directly i
 
 | Bucket | What | Who can read | Kept |
 |---|---|---|---|
-| `viz` | The venue photo, the emptied photo, event pictures, the 360 view and the seating diagram, under `viz/<user id>/` | Server; Back office and the rep mail through signed links that work for 30 days | Unsent spec: 30 days. Sent spec: 12 months (back office sweep, `admin/sweep.ts`). Deleted with the customer on "forget" |
+| `viz` | The emptied venue photo, event pictures, their small copies, the 360 view and the seating diagram, under `viz/<user id>/`. The customer's original photo goes to the model in the request and is never stored | Server; Back office and the rep mail through signed links that work for 30 days | Unsent spec: 30 days. Sent spec: 12 months for its own picture and diagram; earlier picture versions and the emptied photo: 30 days (back office sweep, `admin/sweep.ts`). Deleted with the customer on "forget" |
 | `brief` | Files Caesar attached to the questionnaire | Server | Until the project ends |
 | `products` | Catalog pictures | Public | |
 
