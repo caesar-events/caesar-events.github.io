@@ -677,9 +677,9 @@ div.itm:active{opacity:1;transform:none}
 .rail .it,.duo .it{transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
 
 .stepbar i{position:relative;overflow:hidden;background:var(--c-line);transition:none}
-.stepbar i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c-gold);transform:scaleX(0);transform-origin:100% 50%;transition:transform .35s var(--ease)}
+.stepbar i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c-gold);transform:scaleX(0);transform-origin:100% 50%;transition:transform .35s var(--ease),opacity 0s}
 .stepbar i.on{background:var(--c-gold);transition:background-color 0s .35s} /* the segment itself turns gold once the fill has run, so its rounded ends match the bar before this pass */
-.stepbar i.on::after{transform:none}
+.stepbar i.on::after{transform:none;opacity:0;transition:transform .35s var(--ease),opacity 0s .35s} /* and the fill steps aside, so only the segment itself shows at rest */
 
 .vwait i::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,transparent 0,rgba(255,255,255,.55) 50%,transparent 100%);transform:translateX(100%);animation:ui-sheen 1.6s ease-in-out infinite}
 @keyframes ui-sheen{to{transform:translateX(-100%)}}
