@@ -148,7 +148,7 @@ Which test covers which server function (they run the real handler against `tool
 
 To run one: `node --experimental-strip-types --no-warnings tests/api-handler.test.mts`.
 
-**Speed and accessibility** (`.github/workflows/speed.yml`, on every pull request): Lighthouse on a simulated slow phone for `index.html`, `admin.html` and `brief.html`, then `tools/perf/steps.mjs` walks the whole customer flow on a throttled phone and runs axe-core on each screen. The job log is the report. It fails under the floors in `tools/perf/summary.mjs` or on a serious accessibility problem. Raise the floors as pages get faster; don't lower them quietly.
+**Speed and accessibility** (`.github/workflows/speed.yml`, on every pull request): Lighthouse on a simulated slow phone for `index.html`, `admin.html` and `brief.html`, then `tools/perf/steps.mjs` walks the whole customer flow on a throttled phone and runs axe-core on each screen. The job log is the report. Each page is measured three times and the floors in `tools/perf/summary.mjs` apply to the middle score, because the shared runner sometimes stalls one run. It fails under those floors or on a serious accessibility problem. Raise the floors as pages get faster; don't lower them quietly.
 
 **After go-live:** errors from the customer screens, a health check on every function, and a monitor every 15 minutes. See `docs/monitoring.md`.
 
