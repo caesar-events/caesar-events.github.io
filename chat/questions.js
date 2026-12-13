@@ -30,7 +30,7 @@ const THE_KIND={brit:t=>/קריאת (?:ה)?שם|naming ceremony/i.test(t)?'קר�
 // What the chat says, for a customer who writes in English, Russian or Arabic (13.12). The keys are the Hebrew the chat uses;
 // the customer reads the translation, while answers, the spec and the rep's note stay Hebrew. A line that is not here stays Hebrew.
 const TR={
- 'כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.':['A few short questions and I\'ll match furniture to your event.','Несколько коротких вопросов, и я подберу мебель для вашего мероприятия.','بعض الأسئلة القصيرة وسأختار لكم الأثاث المناسب لمناسبتكم.'],
+ 'כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.':['A few short questions and I\'ll match furniture to your event.','Несколько коротких вопросов, и я подберу оборудование для вашего мероприятия.','بعض الأسئلة القصيرة وسأختار لكم المعدات المناسبة لمناسبتكم.'],
  'איזה אירוע אתם מתכננים?':['What event are you planning?','Какое мероприятие вы планируете?','ما المناسبة التي تخططون لها؟'],
  'כמה אורחים מגיעים?':['How many guests are coming?','Сколько будет гостей?','كم عدد الضيوف؟'],
  'מתי האירוע? אפשר גם לכתוב תאריך, למשל 15 באוגוסט.':['When is the event? You can also write a date, for example August 15.','Когда мероприятие? Можно написать и дату, например 15 августа.','متى المناسبة؟ يمكنكم أيضًا كتابة تاريخ، مثلًا 15 أغسطس.'],
