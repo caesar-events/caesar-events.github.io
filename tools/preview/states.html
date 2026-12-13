@@ -33,8 +33,8 @@ const STATES = {
 const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk');
 for (const k of Object.keys(STATES)) s.add(new Option(k, k));
 let want = null;
-function run() { try { const w = f.contentWindow; if (desk.checked) w.document.documentElement.classList.add('hosted'); w.eval(want); document.getElementById('e').textContent = ''; } catch (e) { document.getElementById('e').textContent = String(e); } }
-f.addEventListener('load', () => setTimeout(run, 400));
+function run() { try { const w = f.contentWindow; if (desk.checked) w.document.documentElement.classList.add('hosted'); w.eval(want); setTimeout(() => { try { document.getElementById('e').textContent = 'מסך: ' + w.eval('S.scr'); } catch (e) {} }, 600); } catch (e) { document.getElementById('e').textContent = String(e); } }
+f.addEventListener('load', () => { if (want && f.contentWindow.location.href !== 'about:blank') setTimeout(run, 900); });
 function show() { want = STATES[s.value]; document.body.style.setProperty('--w', desk.checked ? '1280px' : '390px'); f.src = '../../index.html?x=' + Date.now(); }
 s.addEventListener('change', show); desk.addEventListener('change', show);
 const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true;
