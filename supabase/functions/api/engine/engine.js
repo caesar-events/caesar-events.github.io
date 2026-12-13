@@ -223,7 +223,9 @@
     // over max_guests: one line that the rep sizes the large items on the list with the customer (rules.large_note, UX copy)
     let large_note = '';
     const ln = R.large_note;
-    if (over_max && ln && ln.text) {
+    // big: the number the customer typed over the guest counter's top (index.html S.big; guests itself stays at the top, 100)
+    const big = Math.round(+input.big || 0), overAsked = over_max || (!!R.max_guests && big > R.max_guests);
+    if (overAsked && ln && ln.text) {
       const on = id => lines.some(l => l.qty > 0 && (l.id === id || l.id.startsWith(id + '-')));
       const names = (ln.items || []).filter(it => (it.ids || []).some(on)).map(it => it.name);
       const join = names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' ו' + names[names.length - 1];

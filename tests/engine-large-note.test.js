@@ -34,6 +34,18 @@ t('a model of an item counts (a retro fan is still a fan)', () => {
   if (o.lines.some(l => l.id.startsWith('fan') && l.qty > 0)) assert.ok(o.large_note.includes('מאווררים'), o.large_note);
 });
 
+t('the site keeps guests at 100 and sends the typed number as big: the line shows, the quantities do not change', () => {
+  const ev = { kind: 'company', setting: 'outdoor', season: 'summer', time: 'day', food: 'buffet' };
+  const at100 = E.compute({ guests: 100, event: ev }), big = E.compute({ guests: 100, big: 250, event: ev });
+  assert.equal(at100.large_note, '');
+  assert.equal(big.large_note, 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים, כמו מזנונים, מאווררים ושמשיות.');
+  assert.deepEqual(big.lines.map(l => [l.id, l.qty]), at100.lines.map(l => [l.id, l.qty]));
+  assert.equal(big.over_max, false, 'over_max is still about the guests counted');
+  assert.equal(E.compute({ guests: 100, big: 100, event: ev }).large_note, '');
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(/function engineIn\(\)[\s\S]*?big:S\.big\|\|undefined\}\}/.test(html), 'engineIn sends S.big');
+});
+
 t('no large_note in rules turns the line off', () => {
   const r = Object.assign({}, R); delete r.large_note; E.use(r, C);
   try { assert.equal(note(150, { setting: 'outdoor', season: 'summer', time: 'day', food: 'buffet' }), ''); } finally { E.use(R, C); }
