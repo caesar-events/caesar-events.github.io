@@ -22,6 +22,11 @@ t('the admin page shows the event type, name, chat answers, weekday and the to-c
   const a = readFileSync(new URL('../supabase/functions/admin/index.ts', import.meta.url), 'utf8');
   assert.ok(a.includes('extrasOf(') && a.includes('"props->>order_id"'));
 });
+t('the back office line adds the chat language and a call-back request (13.12)', () => {
+  assert.equal(detailsText({ season: 'summer', lang: 'en', callback: ['human'] }), 'קיץ · השיחה באנגלית · ביקש שנציג יחזור אליו');
+  assert.equal(detailsText({ season: 'summer', lang: 'xx', callback: ['<b>'] }), 'קיץ');
+  assert.equal(detailsText({ season: 'summer' }), mailDetails({ season: 'summer' }));
+});
 t('a link from the rep email opens that spec after the code', () => {
   const h = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
   assert.ok(h.includes("/^#(K-[0-9A-F]{6})$/.exec(location.hash)"), 'only a spec number is taken from the address');

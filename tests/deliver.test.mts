@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { CALLBACK_IDS, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -218,8 +218,8 @@ await t('rep email: call-back line on top, type and area in the subject, the cha
   // the customer's own words sit in their own labelled block, after the call-back box and before the list
   const said=m.html.indexOf(CUSTOMER_WORDS), box=m.html.indexOf('</p>', top);
   assert.ok(said>box && said<list && m.html.indexOf('שולחן אבירים')>said && !m.html.includes('בקשה מיוחדת של הלקוח'));
-  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'});
-  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null});
+  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed',lang:null,callback:null});
+  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null,lang:null,callback:null});
   assert.ok(!repEmail({...spec,note:''},'').html.includes(CUSTOMER_WORDS));
 });
 
@@ -265,6 +265,22 @@ await t('rep summary: questions from the chat go on top for the rep to answer, t
   // the CRM file carries the same summary as the rep mail, next to the note as it was sent
   assert.deepEqual(crmPayload(s).event.summary,repSummary(s));assert.deepEqual(crmPayload(s).event.summary.asks.slice(0,1),['"כמה עולה המשלוח?"']);
   assert.deepEqual(crmPayload(spec).event.summary.asks,[]);
+});
+
+await t('the chat language and a call-back request reach the rep (13.12)', () => {
+  const s={...spec,details:{season:'winter',lang:'ru',callback:['complaint','order','nope' as string]}};
+  const sum=repSummary(s);
+  assert.equal(sum.lang,'הלקוח כתב בשיחה ברוסית. כדאי לחזור אליו ברוסית.');
+  assert.equal(sum.callback,'בשיחה הלקוח ביקש שנציג יחזור אליו: תלונה, הזמנה קיימת.');
+  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
+  for(const x of [sum.lang,sum.callback]) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
+  const tx=repText(s,'');assert.ok(tx.includes(sum.callback) && tx.includes(sum.lang));
+  const c=crmPayload(s).event;assert.equal(c.details.lang,'ru');assert.deepEqual(c.details.callback,['complaint','order','nope']);assert.equal(c.summary.callback,sum.callback);
+  // a Hebrew chat with nothing to call back about adds nothing
+  const h=repSummary({...spec,details:{season:'summer'}});assert.equal(h.lang,'');assert.equal(h.callback,'');
+  assert.equal(crmPayload(spec).event.details.lang,null);assert.equal(crmPayload(spec).event.details.callback,null);
+  assert.ok(!repEmail(spec,'').html.includes('הלקוח כתב בשיחה')&&!repEmail(spec,'').html.includes('ביקש שנציג יחזור'));
+  assert.deepEqual(CALLBACK_IDS,['human','upset','complaint','order','cancel']);
 });
 
 // a PNG header of the given size, padded: what the app's seating diagram looks like to the server

@@ -284,7 +284,8 @@
    "setting": "outdoor",
    "food": "light",
    "layout": "rows",
-   "style": "יווני"
+   "style": "יווני",
+   "lang": "en"
   },
   "style": "יווני",
   "pick": "ch-byron+tb-oak",
@@ -507,7 +508,8 @@
    "setting": "outdoor",
    "food": "buffet",
    "layout": "rows",
-   "style": "עסקי נקי"
+   "style": "עסקי נקי",
+   "lang": "en"
   },
   "style": "עסקי נקי",
   "pick": "ch-byron+tb-oak",
@@ -1356,7 +1358,8 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "בוהו"
+   "style": "בוהו",
+   "lang": "en"
   },
   "style": "בוהו",
   "pick": "ch-byron+tb-oak",
@@ -1490,7 +1493,8 @@
    "setting": "outdoor",
    "food": "buffet",
    "layout": "rows",
-   "style": "בוהו"
+   "style": "בוהו",
+   "lang": "en"
   },
   "style": "בוהו",
   "pick": "ch-byron+tb-oak",
@@ -1903,7 +1907,8 @@
    "food": "light",
    "seating": "full",
    "layout": "rows",
-   "style": "בוהו"
+   "style": "בוהו",
+   "lang": "en"
   },
   "style": "בוהו",
   "pick": "ch-byron+tb-oak",
@@ -2496,7 +2501,8 @@
    "setting": "outdoor",
    "food": "buffet",
    "layout": "rows",
-   "style": "יווני"
+   "style": "יווני",
+   "lang": "en"
   },
   "style": "יווני",
   "pick": "ch-byron+tb-oak",
@@ -4975,7 +4981,8 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "כפרי"
+   "style": "כפרי",
+   "lang": "en"
   },
   "style": "כפרי",
   "pick": "ch-byron+tb-oak",
@@ -5203,7 +5210,8 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "בוהו"
+   "style": "בוהו",
+   "lang": "en"
   },
   "style": "בוהו",
   "pick": "ch-byron+tb-oak",
@@ -5247,7 +5255,8 @@
    "setting": "outdoor",
    "food": "buffet",
    "layout": "rows",
-   "style": "כפרי"
+   "style": "כפרי",
+   "lang": "en"
   },
   "style": "כפרי",
   "pick": "ch-byron+tb-oak",
@@ -5445,7 +5454,8 @@
    "kind_text": "birthday",
    "guests": 30,
    "layout": "rows",
-   "style": "בוהו"
+   "style": "בוהו",
+   "lang": "en"
   },
   "style": "בוהו",
   "pick": "ch-byron+tb-oak",
@@ -5763,7 +5773,8 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "בוהו"
+   "style": "בוהו",
+   "lang": "en"
   },
   "style": "בוהו",
   "pick": "ch-byron+tb-oak",
@@ -6052,7 +6063,8 @@
   "chat": [
    "יום הולדת, איזה כיף.",
    "באיזה חודש בערך? אפשר לכתוב חודש, עונה או תאריך.",
-   "אפריל, בערב, רשמתי."
+   "אפריל, בערב, רשמתי.",
+   "בחוץ בחורף: נוסיף פטריות חימום."
   ],
   "engine": {
    "type": "birthday",
@@ -6768,7 +6780,8 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "בוהו"
+   "style": "בוהו",
+   "lang": "ru"
   },
   "style": "בוהו",
   "pick": "ch-byron+tb-oak",
@@ -6813,7 +6826,8 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "קלאסי"
+   "style": "קלאסי",
+   "lang": "ar"
   },
   "style": "קלאסי",
   "pick": "ch-nap+tb-round",
@@ -6858,7 +6872,8 @@
    "setting": "outdoor",
    "food": "buffet",
    "layout": "rows",
-   "style": "עסקי נקי"
+   "style": "עסקי נקי",
+   "lang": "ru"
   },
   "style": "עסקי נקי",
   "pick": "ch-byron+tb-oak",
@@ -6908,7 +6923,8 @@
    "setting": "indoor",
    "food": "served",
    "layout": "rows",
-   "style": "כפרי"
+   "style": "כפרי",
+   "lang": "ar"
   },
   "style": "כפרי",
   "pick": "ch-byron+tb-oak",
@@ -6949,7 +6965,8 @@
    "seating": "full",
    "layout": "rows",
    "style": "כפרי",
-   "wish": "שאלה מהשיחה: Сколько стоит?"
+   "wish": "שאלה מהשיחה: Сколько стоит?",
+   "lang": "ru"
   },
   "style": "כפרי",
   "pick": "ch-byron+tb-oak",
@@ -6997,7 +7014,11 @@
    "seating": "full",
    "layout": "rows",
    "style": "כפרי",
-   "wish": "שאלה מהשיחה: أريد التحدث مع مندوب"
+   "wish": "שאלה מהשיחה: أريد التحدث مع مندوب",
+   "lang": "ar",
+   "callback": [
+    "human"
+   ]
   },
   "style": "כפרי",
   "pick": "ch-byron+tb-oak",
@@ -7045,7 +7066,8 @@
    "seating": "full",
    "layout": "rows",
    "style": "כפרי",
-   "wish": "שאלה מהשיחה: how much does it cost?"
+   "wish": "שאלה מהשיחה: how much does it cost?",
+   "lang": "en"
   },
   "style": "כפרי",
   "pick": "ch-byron+tb-oak",
@@ -7069,6 +7091,611 @@
     "plate:96",
     "reception:1",
     "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback human hebrew": {
+  "path": "kind side when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי",
+   "wish": "שאלה מהשיחה: אני רוצה לדבר עם בן אדם",
+   "callback": [
+    "human"
+   ]
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "אני רוצה לדבר עם בן אדם: העברתי לנציג, והוא יחזור אליכם."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback complaint hebrew": {
+  "path": "kind side when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו",
+   "wish": "שאלה מהשיחה: יש לי תלונה על האירוע הקודם",
+   "callback": [
+    "complaint"
+   ]
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "יש לי תלונה על האירוע הקודם: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback order hebrew": {
+  "path": "kind when side place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו",
+   "wish": "שאלה מהשיחה: כבר הזמנתי אצלכם, מה עם ההזמנה שלי?",
+   "callback": [
+    "order"
+   ]
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "כבר הזמנתי אצלכם: העברתי לנציג, והוא יחזור אליכם על זה.",
+   "מה עם ההזמנה שלי?: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback upset hebrew": {
+  "path": "kind when place side food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו",
+   "wish": "שאלה מהשיחה: נמאס לי מהשאלות האלה",
+   "callback": [
+    "upset"
+   ]
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "נמאס לי מהשאלות האלה: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback cancel hebrew": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו",
+   "wish": "אני רוצה לבטל את ההזמנה הקודמת ולקבל החזר כספי",
+   "callback": [
+    "order",
+    "cancel"
+   ]
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "לבטל את ההזמנה הקודמת: העברתי לנציג, והוא יחזור אליכם על זה.",
+   "לקבל החזר כספי: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback upset ai": {
+  "path": "kind when place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "בוהו",
+   "wish": "שאלה מהשיחה: זה מעצבן",
+   "callback": [
+    "upset",
+    "human"
+   ]
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "replies": [
+   "זה מעצבן: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "באירוע עד 30 אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ\"ל.",
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback human english": {
+  "path": "kind side when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "birthday party",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי",
+   "wish": "שאלה מהשיחה: can I talk to a real person?",
+   "lang": "en",
+   "callback": [
+    "human"
+   ]
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "can I talk to a real person?: העברתי לנציג, והוא יחזור אליכם."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback refund english": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "birthday party",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי",
+   "wish": "שאלה מהשיחה: I want a refund for my order number 4412",
+   "lang": "en",
+   "callback": [
+    "order",
+    "cancel"
+   ]
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "I want a refund for my order number 4412: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback complaint russian": {
+  "path": "kind side when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "день рождения ⟨יום הולדת⟩",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי",
+   "wish": "שאלה מהשיחה: у меня жалоба на прошлый заказ",
+   "lang": "ru",
+   "callback": [
+    "complaint"
+   ]
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "у меня жалоба на прошлый заказ: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback upset russian": {
+  "path": "kind when side place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "день рождения ⟨יום הולדת⟩",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי",
+   "wish": "שאלה מהשיחה: это ужас",
+   "lang": "ru",
+   "callback": [
+    "upset",
+    "human"
+   ]
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "это ужас: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback order arabic": {
+  "path": "kind side when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "عيد ميلاد ⟨יום הולדת⟩",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי",
+   "wish": "שאלה מהשיחה: أين طلبي؟",
+   "lang": "ar",
+   "callback": [
+    "order"
+   ]
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "أين طلبي؟: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "callback company staff arabic": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "company",
+   "kind_name": "אירוע חברה",
+   "kind_text": "حفلة للموظفين ⟨אירוע חברה⟩",
+   "guests": 40,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "עסקי נקי",
+   "lang": "ar"
+  },
+  "style": "עסקי נקי",
+  "pick": "ch-napblk+tb-round",
+  "server": "",
+  "engine": {
+   "type": "company",
+   "unknown": 0,
+   "lines": [
+    "bar-white:2",
+    "bin:8",
+    "buffet-classic-white:4",
+    "ch-napblk:42",
+    "cup:84",
+    "fan:8",
+    "fork:84",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
+    "reception:1",
+    "tb-round:5"
    ],
    "assume": [
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",

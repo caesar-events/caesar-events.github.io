@@ -174,8 +174,22 @@ const C=[
  ['lang price in Russian','script',30,'','день рождения',{when:['Сколько стоит?','летом днём'],place:'на улице',food:'фуршет',seating:'כולם סביב שולחנות',style:'כפרי'}],
  ['lang rep in Arabic','script',30,'','عيد ميلاد',{when:['أريد التحدث مع مندوب','صيف، نهار'],place:'في الحديقة',food:'بوفيه',seating:'כולם סביב שולחנות',style:'כפרי'}],
  ['lang price in English','script',30,'','birthday party',{when:['how much does it cost?','summer evening'],place:'outside',food:'buffet',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ // 12 more (Dec 13, chat): a customer who wants a person, is upset, complains, asks about an order they made, or wants money back. The chat promises nothing:
+ // a representative will call, the event carries callback for the rep summary, and the event itself still finishes.
+ ['callback human hebrew','script',30,'','יום הולדת',{when:['אני רוצה לדבר עם בן אדם','קיץ בערב'],place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ ['callback complaint hebrew','script',30,'','יום הולדת',{when:['יש לי תלונה על האירוע הקודם','קיץ בערב'],place:'בפנים',food:'מזנון',seating:'כולם סביב שולחנות',style:'בוהו'}],
+ ['callback order hebrew','script',30,'','יום הולדת',{when:'קיץ בערב',place:['כבר הזמנתי אצלכם, מה עם ההזמנה שלי?','בפנים'],food:'מזנון',seating:'כולם סביב שולחנות',style:'בוהו'}],
+ ['callback upset hebrew','script',30,'','יום הולדת',{when:'קיץ בערב',place:'בפנים',food:['נמאס לי מהשאלות האלה','מזנון'],seating:'כולם סביב שולחנות',style:'בוהו'}],
+ ['callback cancel hebrew','script',30,'','יום הולדת',{when:'קיץ בערב',place:'בפנים',food:'מזנון',seating:'כולם סביב שולחנות',style:'בוהו',wish:'אני רוצה לבטל את ההזמנה הקודמת ולקבל החזר כספי'}],
+ ['callback upset ai','ai',30,'','יום הולדת',{when:'קיץ בערב',place:'בפנים',food:'מזנון',style:'בוהו',ai:'זה מעצבן, תתקשרו אליי'}],
+ ['callback human english','script',30,'','birthday party',{when:['can I talk to a real person?','summer evening'],place:'outside',food:'buffet',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ ['callback refund english','script',30,'','birthday party',{when:'summer evening',place:'outside',food:'buffet',seating:'כולם סביב שולחנות',style:'כפרי',wish:'I want a refund for my order number 4412'}],
+ ['callback complaint russian','script',30,'','день рождения',{when:['у меня жалоба на прошлый заказ','летом вечером'],place:'на улице',food:'фуршет',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ ['callback upset russian','script',30,'','день рождения',{when:'летом вечером',place:['это ужас, позвоните мне','на улице'],food:'фуршет',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ ['callback order arabic','script',30,'','عيد ميلاد',{when:['أين طلبي؟','صيف، مساء'],place:'في الحديقة',food:'بوفيه',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ ['callback company staff arabic','script',40,'','حفلة للموظفين',{when:'صيف، مساء',place:'في الحديقة',food:'بوفيه',seating:'כולם סביב שולחנות',style:'עסקי נקי'}],
 ];
-assert.equal(C.length,157);
+assert.equal(C.length,169);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){

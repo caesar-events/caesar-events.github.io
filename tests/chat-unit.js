@@ -1047,5 +1047,32 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(L(he,'tr("השאלה שלכם תגיע לנציג עם המפרט. נמשיך, והנציג ישלים את זה איתכם.","ar")'),'سيصل سؤالكم إلى مندوبنا مع القائمة. سنكمل، والمندوب سيكمل هذا معكم.','a reply made of two known sentences is translated sentence by sentence');
   assert.equal(L(he,'tr("משהו שאין בטבלה.","en")'),'משהו שאין בטבלה.','a line that is not in the table stays Hebrew');
   ok('other languages: detected from typed words, shown in the customer\'s language, Hebrew kept for the rep');}
+
+ // 6x. Upset, a complaint, an order already made, a cancel or a refund (13.12): a representative will call, nothing is promised, the chat goes on,
+ // and the event carries callback for the rep summary. An AI question gets the same plain answer. Outside in winter, the heaters are said when the place is.
+ for(const mode of ['script','ai']){
+  const stub=mode==='ai'?b=>b.chat&&!b.finish&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'}:null:()=>null;
+  const h=run(mode==='ai'?'?live=1&chatfn=advise-next':'?live=1&chat=script',stub),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];
+  h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+  await h.ctx.answer('יש לי תלונה על האירוע הקודם שלכם');await idle(h);
+  assert.equal(next()[2],'kind',mode+': the kind question is asked again after a complaint');
+  assert.ok(h.els.chat.innerHTML.includes('מצטער לשמוע. נציג של קיסר יחזור אליכם ויטפל בזה.'),mode+': says sorry and that a representative will call');
+  assert.ok(!/פיצוי|הנחה|נחזיר לכם|מבטיח/.test(h.els.chat.innerHTML),mode+': promises nothing');
+  await h.ctx.answer('יום הולדת');await idle(h);
+  await h.ctx.answer('בחורף בערב');await idle(h);
+  await h.ctx.answer('בחוץ, בחצר או בגינה');await idle(h);
+  assert.equal(h.els.chat.innerHTML.split('בחוץ בחורף: נוסיף פטריות חימום.').length,2,mode+': outside in winter, the heaters are said once');
+  if(mode==='ai'){for(let i=0;i<12&&next()&&next()[2]!=='ai';i++){const q=next();await h.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):q[1][0]);await idle(h)}
+   assert.equal(next()[2],'ai','reached the AI question');await h.ctx.answer('אני כבר הזמנתי אצלכם, מה עם ההזמנה שלי?');await idle(h);
+   assert.ok(h.els.chat.innerHTML.includes('נציג של קיסר יחזור אליכם ויטפל בזה.'),'an existing order at an AI question gets the plain answer')}
+  for(let i=0;i<12&&next();i++){const q=next();await h.ctx.answer(q[2]==='wish'?'ותבטלו לי את ההזמנה הקודמת עם החזר כספי':q[1][0]);await idle(h)}
+  const S=h.ctx.S;assert.ok(S.event,mode+': the chat finished');assert.equal(S.event.season,'winter');assert.equal(S.event.setting,'outdoor');
+  assert.deepEqual(S.event.callback.slice().sort(),['cancel','complaint','order'],mode+': callback reasons: '+S.event.callback);
+  assert.ok(!('lang' in S.event),mode+': a Hebrew chat sends no lang');
+ }
+ {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);
+  for(const [t,id] of [['נמאס לי, זה זוועה','upset'],['I am angry, this is ridiculous','upset'],['можно поговорить с менеджером?','human'],['اتصلوا بي من فضلكم','human'],['حفلة للموظفين','' ],['תבטלו את הפופים','' ],['cancel my booking please','cancel'],['номер заказа 51','order'],['أريد استرداد المبلغ','cancel']]){
+   const a=vm.runInContext('askOf('+JSON.stringify(t)+')',h.ctx);assert.equal(a&&a[3]&&vm.runInContext('CALLBACK',h.ctx).includes(a[3])?a[3]:'',id,'callback id of "'+t+'"')}
+  ok('upset, complaint, existing order, cancel: a representative calls back, nothing promised, callback on the event');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

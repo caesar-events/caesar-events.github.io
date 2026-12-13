@@ -40,6 +40,8 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
     kind_text: "יום הולדת לילדים",   // (version 1.5) the customer's own words for the event type; the engine only tests them for a kids' event (rules.kids_event), never shows them. The server keeps 120 characters.
     layout: "rows"|"long"|"bar",
     style: "יווני"|"בוהו שיק"|"כפרי"|"קלאסי"|free text   // picks buffet/bar model
+    lang: "en"|"ru"|"ar",       // (chat, 13.12) only when the customer wrote in another language. The engine ignores it; the api keeps it in details for the rep
+    callback: ["human"|"upset"|"complaint"|"order"|"cancel"],  // (chat, 13.12) what the customer asked a rep to call back about. The engine ignores it; the api keeps known ids for the rep
   },
   table: "tb-oak",            // chosen dining table id (S.pick.table). Default: rules.defaults.table
   chair: "ch-byron",          // chosen chair id (S.pick.chair). Default: rules.defaults.chair
