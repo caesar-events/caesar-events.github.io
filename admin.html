@@ -413,7 +413,6 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 @media(min-width:1100px){
  .olist li.urg button::before{background:var(--c-gold-deep);width:6px}
  .olist .os.s-new{background:var(--c-gold-soft);color:var(--c-gold-deep)}
- .olist .os.s-paid::before{content:"✓ "}
  .olist .qf button.hot em{background:var(--c-gold-deep);color:#fff;border-radius:var(--r-pill);padding:0 7px;font-weight:700}
  .olist .qf button.hot[aria-pressed=true] em{background:#fff;color:var(--c-ink)}
  .olist li button:active{background:var(--c-gold-soft)}
@@ -426,6 +425,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  #orders>.ld{grid-column:1/-1;grid-template-columns:minmax(340px,400px) minmax(0,1fr);column-gap:20px}
  #orders>.ld i:first-of-type{grid-column:1/-1;height:28px;width:220px}#orders>.ld i:nth-of-type(2),#orders>.ld i:nth-of-type(3){height:min(70vh,640px)}
 }
+/* on a computer the email keeps its own line whole (it broke as "example.co m" beside the buttons) */
+@media(min-width:900px){.ord footer>span:first-child{flex:none;overflow-wrap:normal}}
 .ct a:active,.ct .pr:active{transform:scale(.97)}.ct a,.ct .pr{transition:transform .1s}
 .ord li b{display:flex;flex-direction:column;align-items:flex-end}.ord li .lp{font-weight:500;color:var(--c-mute);font-size:var(--t-xs)}
 /* empty and no-match: the same finished look as "no specs yet", with a check (nothing waiting) or a magnifier (nothing found) */
