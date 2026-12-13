@@ -15,6 +15,7 @@ Scripts for developers and CI. None of them holds a key beyond the public one; t
 | `rules-from-brief.mjs` | turns the CEO's questionnaire answers into `engine/rules.json` |
 | `catalog-health.mjs` | report of products with no price, picture, size or category (never fails the build) |
 | `backup.mjs`, `restore.mjs`, `backup-lib.mjs` | encrypted backup of the app's data, and its check and restore (`supabase/BACKUP.md`) |
+| `engine-stamp.mjs`, `engine-drift.mjs`, `engine-readback.mjs` | the engine's version stamp, the check that the live api runs the same engine as `engine/`, and a read-back of a deployed api against the repo |
 | `fake-supabase.mts` | the in-memory database the server tests use |
 | `coverage.sh` | which server and engine lines the tests run |
 | `e2e/` | the whole customer flow in a headless browser |

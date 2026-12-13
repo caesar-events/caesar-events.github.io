@@ -41,9 +41,7 @@ const json = (body: unknown, status = 200) =>
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
 const SEATS = 8, PER_BAR_TABLE = 4, MAX_GUESTS = 100, MIN_GUESTS = 10;
-const MAX_QTY = 5000; // per engine line; tableware for 1000 guests (3 plates each plus spare) stays under it
 const ENGINE_MAX_GUESTS = 1000; // contract.md: the engine takes 1..1000; above MAX_GUESTS the spec still goes to a rep, marked
-const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "service", "textile", "tableware"]; // contract.md v1
 const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
 const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שולחנות בר", long: "שולחן אחד ארוך" };
 const PER_DAY = 40;
