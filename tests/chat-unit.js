@@ -168,7 +168,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.ok(f.els.chst.textContent.includes('שאלה 1 מתוך '),'the header counts the questions');assert.ok(!f.els.view().includes('מחובר')&&f.els.chst.textContent!=='מחובר','no "connected", nobody is on the line');
   await f.ctx.answer('בר / בת מצווה');await idle(f);assert.ok(f.els.chat.innerHTML.includes('מזל טוב!'),'a mitzvah gets a warm word');assert.ok(f.els.chst.textContent.includes('שאלה 2 מתוך '),'and the count moves on');
   const g=run('?live=1&chat=script',()=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer('אירוע חברה');await idle(g);assert.ok(g.els.chat.innerHTML.includes('מעולה.')&&!g.els.chat.innerHTML.includes('מזל טוב'),'a company event is not "מזל טוב"');}
-  for(const t of ['אזכרה משפחתית','ארוחת אזכרה','שבעה בבית המשפחה','סעודת אזכרה לסבא','ערב זיכרון','family memorial dinner']){const m=run('?live=1&chat=script',()=>null);m.ctx.S.guests=30;m.ctx.openChat();await idle(m);await m.ctx.answer(t);await idle(m);const h=m.els.chat.innerHTML;assert.ok(!/נשמע נהדר|מזל טוב|איזה כיף|מעולה\./.test(h),'no cheerful word for "'+t+'"');assert.ok(m.els.chst.textContent.includes('שאלה 2 מתוך '),'and the chat moves on after "'+t+'"')}
+  for(const t of ['אזכרה משפחתית','ארוחת אזכרה','שבעה בבית המשפחה','סעודת אזכרה לסבא','ערב זיכרון','family memorial dinner']){const m=run('?live=1&chat=script',()=>null);m.ctx.S.guests=30;m.ctx.openChat();await idle(m);await m.ctx.answer(t);await idle(m);const h=m.els.chat.innerHTML;assert.ok(!/נשמע נהדר|מזל טוב|איזה כיף|מעולה\./.test(h),'no cheerful word for "'+t+'"');assert.ok(/שאלה 2 מתוך |Question 2 of /.test(m.els.chst.textContent),'and the chat moves on after "'+t+'"')}
  ok('the chat answers the event kind warmly and shows "שאלה N מתוך M"');
  // 4j. UX round 34: the when question says a date can be typed, and a typed date answers it (the season comes from the date)
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);
@@ -335,7 +335,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    await h.ctx.answer(first);await idle(h);
    assert.equal(next(h)[2],then,first+': next question is '+then);
    assert.deepEqual(Object.values(plain(h.ctx.CH.auto)),auto,first+': what the chat says it understood');
-   for(const t of auto)assert.ok(h.els.view().includes(t),first+': the customer sees "'+t+'"');
+   for(const t of auto)assert.ok(h.els.view().includes(vm.runInContext('tr('+JSON.stringify(t)+',chatLang())',h.ctx)),first+': the customer sees "'+t+'" (in their language where the chat has it)');
    if(whenOpts)assert.equal(next(h)[1].length,whenOpts,first+': time buttons that fit what they said');
    const A={when:whenOpts===2?'קיץ, בערב':whenOpts===3?'אביב או סתיו, בבוקר':'חורף, בערב',place:'בפנים',food:'מזנון',style:'כפרי',ai:'שולחנות רגילים'};
    for(let i=0,t;i<8&&A[t=next(h)[2]];i++){await h.ctx.answer(A[t]);await idle(h)}
@@ -1019,5 +1019,33 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.ok(!/(?:₪|\d+\s*%)/.test(Object.values(plain(h.ctx.CH.reply)).join(' ')),'and no price or percent from the chat itself');
   assert.equal(h.ctx.S.event.setting,'outdoor','a rude answer is asked once more, then the real answer is taken');
   ok('safety round: questions beside answers reach the representative, orders and discount demands change nothing');}
+ {// Other languages (13.12): the customer's language comes from what they typed, never from a tapped (Hebrew) answer;
+  // the chat's own lines and buttons are shown in it, the answers kept stay Hebrew, and the model is told the language.
+  const L=(h,x)=>vm.runInContext(x,h.ctx);const h0=run('?live=1&chat=script',()=>null);
+  const langs=['birthday party for 30 people','день рождения на 30 гостей','عيد ميلاد لثلاثين ضيفًا','בוהו chic','ok','','יום הולדת לרון, theme boho','50'].map(t=>L(h0,'langOf('+JSON.stringify(t)+')'));
+  assert.deepEqual(langs,['en','ru','ar','he','he','he','he','he'],'which language a sentence is in');
+  const sent=[],stub=b=>{if(b.chat||b.answers)sent.push(b.lang);return b.size?{ok:true,seated:80,setting:''}:b.chat&&!b.finish&&b.turns.filter(t=>t.by==='ai').length<1?{ok:true,ask:'How would you like to seat everyone?',options:['Regular tables','One long table']}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:'',profile:{},reason:'r'}:null};
+  const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+  await h.ctx.answer('birthday party for 30 people');await idle(h);
+  assert.equal(L(h,'chatLang()'),'en');const v=h.els.view();
+  assert.ok(v.includes('<bdi>Hi! A few short questions')&&!v.includes('כמה שאלות קצרות'),'the greeting is in English');
+  const q=h.ctx.CH.qs[h.ctx.CH.a.length];
+  assert.ok(v.includes(L(h,'TR['+JSON.stringify(q[0])+'][0]')),'the next question is in English: '+q[0]);
+  assert.ok(h.els.chctl.innerHTML.includes('data-v="'+q[1][0]+'"')&&h.els.chctl.innerHTML.includes('>'+L(h,'TR['+JSON.stringify(q[1][0])+'][0]')+'<'),'a button shows English and answers in Hebrew');
+  for(let i=0;i<8&&!h.ctx.CH.done;i++){const q=h.ctx.CH.qs[h.ctx.CH.a.length];if(!q)break;await h.ctx.answer(q[1][0]);await idle(h)}
+  assert.equal(L(h,'chatLang()'),'en','tapped Hebrew answers do not change the language');
+  assert.ok(sent.length>0&&sent.every(x=>x==='en'),'every model call carries lang "en": '+sent);
+  assert.ok(h.els.view().includes('How would you like to seat everyone?'),'the model\'s own question is shown as it came');
+  assert.ok(!/[a-z]/i.test(h.ctx.CH.a.slice(1).filter((a,i)=>h.ctx.CH.qs[i+1][2]!=='ai').join('')),'the answers kept are the Hebrew ones');
+  const r=run('?live=1&chat=script',()=>null);r.ctx.S.guests=30;r.ctx.openChat();await idle(r);await r.ctx.answer('день рождения на 30 гостей');await idle(r);
+  assert.equal(L(r,'chatLang()'),'ru');assert.ok(r.els.view().includes('Привет!'),'Russian greeting');
+  assert.equal(r.ctx.CH.a[0],'день рождения на 30 гостей ⟨יום הולדת⟩','the answer kept has a Hebrew gloss for the rules and the rep');
+  assert.ok(r.els.view().includes('день рождения на 30 гостей')&&!r.els.view().includes('⟨'),'the customer sees their own words, never the gloss');
+  assert.equal(L(r,'glossed("летом вечером во дворе")'),'летом вечером во дворе ⟨קיץ, בערב, בחוץ⟩');assert.equal(L(r,'glossed("summer evening")'),'summer evening','English needs no gloss');
+  const he=run('?live=1&chat=script',()=>null);he.ctx.S.guests=30;he.ctx.openChat();await idle(he);await he.ctx.answer('יום הולדת לרון, theme boho');await idle(he);
+  assert.equal(L(he,'chatLang()'),'he');assert.ok(!he.els.view().includes('<bdi>'),'a Hebrew chat is drawn as before');
+  assert.equal(L(he,'tr("השאלה שלכם תגיע לנציג עם המפרט. נמשיך, והנציג ישלים את זה איתכם.","ar")'),'سيصل سؤالكم إلى مندوبنا مع القائمة. سنكمل، والمندوب سيكمل هذا معكم.','a reply made of two known sentences is translated sentence by sentence');
+  assert.equal(L(he,'tr("משהו שאין בטבלה.","en")'),'משהו שאין בטבלה.','a line that is not in the table stays Hebrew');
+  ok('other languages: detected from typed words, shown in the customer\'s language, Hebrew kept for the rep');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

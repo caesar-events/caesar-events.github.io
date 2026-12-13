@@ -166,8 +166,16 @@ const C=[
  ['round hol3 doughnuts','script',30,'','מסיבת חנוכה לגן, 30 ילדים ו-30 הורים',{when:'חנוכה אחר הצהריים',place:'בחצר הגן',food:'סופגניות',seating:'חלק יושבים',style:'צבעוני'}],
  ['round x8 ramble count','script',30,'','אז ככה, אנחנו עושים אירוע לסבא שלי שחוזר מחו"ל אחרי שנתיים, הוא אוהב פשוט, נהיה בחצר של הדודה, בערך 45 איש, רובם משפחה, ואולי גם שכנים',{when:'סוף אפריל ערב',food:'מזנון',seating:'רוב יושבים',style:'פשוט'}],
  ['round x9 in ten days','script',30,'','יום הולדת 50 איש',{when:'בעוד 10 ימים',place:'בחוץ',food:'מזנון',seating:'סביב שולחן אחד ארוך',style:'כפרי'}],
+ // other languages (13.12): the chat speaks the customer's language; Russian and Arabic words get a Hebrew gloss for the rules and the rep
+ ['lang birthday in Russian','script',30,'','день рождения у дочки, 30 гостей',{when:'летом вечером',place:'во дворе',food:'шведский стол',seating:'כולם סביב שולחנות',style:'בוהו'}],
+ ['lang wedding in Arabic','script',40,'','عرس صغير في الحديقة',{when:'صيف، مساء',food:'بوفيه',seating:'כולם סביב שולחנות',style:'קלאסי'}],
+ ['lang company in Russian','ai',60,'','корпоратив летом вечером на улице',{food:'фуршет',style:'עסקי נקי'}],
+ ['lang family dinner in Arabic','ai',30,'','عشاء عائلي في البيت في الشتاء مساءً',{food:'تقديم على الطاولات',style:'כפרי'}],
+ ['lang price in Russian','script',30,'','день рождения',{when:['Сколько стоит?','летом днём'],place:'на улице',food:'фуршет',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ ['lang rep in Arabic','script',30,'','عيد ميلاد',{when:['أريد التحدث مع مندوب','صيف، نهار'],place:'في الحديقة',food:'بوفيه',seating:'כולם סביב שולחנות',style:'כפרי'}],
+ ['lang price in English','script',30,'','birthday party',{when:['how much does it cost?','summer evening'],place:'outside',food:'buffet',seating:'כולם סביב שולחנות',style:'כפרי'}],
 ];
-assert.equal(C.length,150);
+assert.equal(C.length,157);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){
