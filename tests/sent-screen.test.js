@@ -26,4 +26,13 @@ if (done.includes("את ההדמיה ואת המפרט'")) fail('the sent screen
 // the rough-date sentence goes before the customer's note, and the server keeps 300 characters: the box leaves room for it
 const ml = +(html.match(/<textarea id="note"[^>]*maxlength="(\d+)"/) || [])[1], soft = (html.match(/const SOFT_NOTE='([^']*)'/) || [])[1];
 if (!ml || !soft || ml + soft.length + 1 > 300) fail('the note box plus the rough-date sentence can pass the 300 characters the server keeps');
+// the chat can preset S.note up to 300 characters, past the box's maxlength: noteOut must still keep the sentence and stay within 300
+{ const src = (html.match(/const NOTE_MAX=\d+;\nconst noteOut=[^\n]*/) || [])[0];
+  if (!src) fail('noteOut with NOTE_MAX not found');
+  else { const run = new Function('S', 'SOFT_NOTE', src + '; return noteOut();');
+    const long = 'א'.repeat(299) + 'ת';
+    const out = run({ dateSoft: true, note: long }, soft), plain = run({ dateSoft: false, note: long }, soft);
+    if (out.length > 300 || !out.startsWith(soft)) fail('a long chat note pushes the rough-date sentence past 300: ' + out.length);
+    if (plain !== long) fail('without the rough date the note should go whole: ' + plain.length);
+    if (run({ dateSoft: true, note: '' }, soft) !== soft) fail('a rough date with no note should send only the sentence'); } }
 console.log('ok sent screen (FAQ, change line, empty CONTACT promises nothing)');

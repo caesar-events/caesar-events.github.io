@@ -1712,8 +1712,10 @@ function planPng(){return new Promise(res=>{const sp=seatPlan();if(!sp)return re
 // the order screen's date field, still empty: the season the customer named in the chat, and why the rep needs the day itself
 const dateHint=()=>{const e=S.event;if(!e||!e.season||typeof eventFacts!=='function')return'';const w=eventFacts(e).whenText.split(', ')[0];return w?'בשיחה אמרתם שהאירוע '+w+'. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.':''};
 const SOFT_NOTE='התאריך משוער, עוד לא סגרנו יום.'; // UX 13.12 personas: the server needs a day, so a customer who hasn't fixed one picks a rough day and the rep reads that it is rough
-// the server keeps 300 characters of the note; the box takes 268, so the rough-date sentence (31 and a space) never cuts the customer's own words (engine, 13.12)
-const noteOut=()=>[S.dateSoft?SOFT_NOTE:'',(S.note||'').trim()].filter(Boolean).join(' ');
+// the server keeps NOTE_MAX characters of the note. The box takes 268, so typed words always fit next to the rough-date sentence (31 and a space).
+// The chat can also fill S.note (up to 300), so noteOut cuts the note itself to leave room: the rep always reads the sentence, and nothing past NOTE_MAX is lost at the server without us knowing (UX + chat, 13.12)
+const NOTE_MAX=300;
+const noteOut=()=>{const soft=S.dateSoft?SOFT_NOTE:'',n=(S.note||'').trim().slice(0,soft?NOTE_MAX-soft.length-1:NOTE_MAX).trim();return [soft,n].filter(Boolean).join(' ')};
 function softDate(v){S.dateSoft=v;stash();const a=$('dsoft'),b=$('dsoftOn');if(a)a.hidden=v;if(b)b.hidden=!v}
 function specNow(o){
   const C=window.CaesarSpec,ctx={guests:S.guests,seats:SEATS,layout:S.layout||'',perBar:4,nameOf,screen:id=>P[id]?{name:P[id].n,color:S.col[id]||''}:null},eng=C&&engineOut(); // screen: the tablecloth reads as on the event screen (name and colour)
