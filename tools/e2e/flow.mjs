@@ -374,6 +374,9 @@ async function phoneChat(browser, w, ios) {
   if (!dir.ltr) await fail(page, `${how}: an English answer in a Hebrew chat is drawn right to left`);
   if (dir.phone !== "+972 50-123-4567") await fail(page, `${how}: the phone number is not kept left to right in one piece (${dir.phone})`);
   step(`${how}: English answer left to right, phone number in one piece`);
+  // while the studio "types" the next line, the answer controls are away; check once the next question has its field again
+  await page.locator("#cti").waitFor({ state: "visible", timeout: chatWait + 3000 });
+  await page.waitForTimeout(200);
   await vis("after sending with the keyboard open");
   // a long word or link wraps inside the screen
   const box2 = chat.getByRole("textbox");
