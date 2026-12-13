@@ -436,7 +436,7 @@ const failRetry=e=>![401,403,429,503].includes(e.status);
 function net(){const b=$('offbar'),off=navigator.onLine===false;b.hidden=!off;document.documentElement.style.setProperty('--ob',off?b.offsetHeight+'px':'0px')}
 addEventListener('offline',net);addEventListener('online',()=>{net();say('החיבור חזר.','ok')});addEventListener('resize',()=>{if(navigator.onLine===false)net()});net();
 // UX round 54: the steps in the order the customer meets them now (sign-up moved to after the guests, Dec 11). A customer who is already signed up skips sign-up, so that one bar can be shorter than the next (round 55 says so under the bars)
-const SCREENS=[['screen_photo','הגיעו לצילום המקום'],['screen_guests','בחרו מספר אורחים'],['screen_join','הגיעו להרשמה'],['screen_result','ראו את המקום מרוהט'],['screen_checkout','פתחו את המפרט'],['screen_done','שלחו לנציג']];
+const SCREENS=[['screen_photo','הגיעו לתמונה של המקום'],['screen_guests','בחרו מספר אורחים'],['screen_join','הגיעו להרשמה'],['screen_result','ראו את המקום מרוהט'],['screen_checkout','פתחו את המפרט'],['screen_done','שלחו לנציג']];
 // a day in a bar reads like the rest of the page ("יום א' 13.12"), not as 2026-12-13
 const dShort=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${DAYS[new Date(Date.UTC(+m[1],+m[2]-1,+m[3],12)).getUTCDay()]} ${+m[3]}.${+m[2]}`:esc(d)};
 async function loadStats(){drawStats((await call('stats',{days:+($('days')?.value||30)})).stats)}

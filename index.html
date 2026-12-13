@@ -554,8 +554,8 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <p class="demo-only">הלקוח מצלם את המקום, מרכיב את האירוע בציוד של קיסר, ושולח את המפרט לנציג שמחזיר לו הצעת מחיר.</p>
     <ol class="demo-only"><li><span>1</span>מצלמים</li><li><span>2</span>מרכיבים</li><li><span>3</span>שולחים לנציג</li></ol>
     <div class="note demo-only">דמו קונספט, לא מוצר רשמי של קיסר אירועים. תמונות המוצרים מאתר קיסר. ההדמיה להמחשה בלבד.</div>
-    <h1 class="live-only">רואים את הריהוט של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>
-    <p class="live-only">מעלים תמונה של החצר או האולם, עונים על כמה שאלות קצרות ורואים את הריהוט אצלכם במקום. בסוף שולחים את הרשימה לנציג, והוא חוזר אליכם עם הצעת מחיר.</p>
+    <h1 class="live-only">רואים את הציוד של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>
+    <p class="live-only">מעלים תמונה של החצר או האולם, עונים על כמה שאלות קצרות ורואים את הציוד אצלכם במקום. בסוף שולחים את הרשימה לנציג, והוא חוזר אליכם עם הצעת מחיר.</p>
     <div class="note live-only">השליחה לנציג בלי עלות ובלי התחייבות.</div>
   </aside>
   <div class="phone home">
@@ -1288,7 +1288,7 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
   }
   if(mode==='toggle'&&vizShown())return `<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">הדמיה להמחשה</span><button class="ba vzb" onclick="realistic()">חזרה לעריכה</button></div>`;
   const layer=mode==='empty'?'':`<div class="layer${S.anim?' in':''}${S.move&&mode==='toggle'?' mv':''}" id="layer" style="${fitCss()}${mode==='toggle'&&S.before?'opacity:0':''}">${(()=>{try{return sprites()}catch(e){return''}})()}</div>`;
-  const tog=mode==='toggle'?`<button class="ba" aria-label="${S.before?'עם הציוד: להחזיר את הציוד לתמונה':'בלי הציוד: להראות את המקום ריק'}" onclick="S.before=!S.before;S.move=false;keep()">${S.before?'עם הציוד':'בלי הציוד'}</button>${S.before?'':`<button class="ba mvb" aria-label="${S.move?'סיום הזזה':'להזיז את הריהוט בתמונה'}" onclick="toggleMove()">${S.move?'סיום':'להזיז'}</button>${VZ.on&&!S.move?`<button class="ba vzb" ${VZ.busy?'disabled':''} onclick="realistic()">${VZ.busy?'מכינים הדמיה, כחצי דקה…':'הדמיית האירוע'}</button>`:''}`}`:'';
+  const tog=mode==='toggle'?`<button class="ba" aria-label="${S.before?'עם הציוד: להחזיר את הציוד לתמונה':'בלי הציוד: להראות את המקום ריק'}" onclick="S.before=!S.before;S.move=false;keep()">${S.before?'עם הציוד':'בלי הציוד'}</button>${S.before?'':`<button class="ba mvb" aria-label="${S.move?'סיום הזזה':'להזיז את הציוד בתמונה'}" onclick="toggleMove()">${S.move?'סיום':'להזיז'}</button>${VZ.on&&!S.move?`<button class="ba vzb" ${VZ.busy?'disabled':''} onclick="realistic()">${VZ.busy?'מכינים הדמיה, כחצי דקה…':'הדמיית האירוע'}</button>`:''}`}`:'';
   return `<div class="shot${S.move&&mode==='toggle'?' moving':''}">${baseImg()}${layer}${tog}</div>`;
 }
 // Find where the floor ends in a photo: grow upward from the bottom while rows still look like the floor.
