@@ -59,11 +59,14 @@
     const ownPick = id => !mine || mine.has(id);
     const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(id => ownPick(id) || asked.has(id)))); // what they asked for in words is theirs too: it shows under "מה שבחרתם", not "הוספנו" (UX round 9)
 
+    const seatingRule = rule => /^per_table\./.test(rule || '') || rule === 'spare_pct' || (layout === 'bar' && /^bar_table/.test(rule || ''));
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
       const c = CAT[id] || { name: id, group: 'service', pictured: true };
       if (off.has(id)) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
-      if (fits[id] === false) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
+      // fits never takes away the seating itself (the dining tables and their chairs, or the high bar tables of a standing event):
+      // without it the list would keep chairs and cloths with no table (sanity sweep 13.12, latent). A rep sizes a tight place.
+      if (fits[id] === false && !seatingRule(rule)) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
       const prev = lines.find(l => l.id === id);
       if (prev) { prev.qty += qty; prev.reason += '; ' + reason; return; }
       lines.push(Object.assign({
@@ -102,7 +105,7 @@
       for (let n = 1; n < guests; n++) most = Math.max(most, rawSeated(n));
       if (most > seated) {
         seated = Math.min(guests, most);
-        assumptions.push(`ליד שולחנות יושבים ${seated} אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.`);
+        assumptions.push(`ליד שולחנות יושבים ${seated} אורחים, לא פחות ממה שהיה יושב באירוע קטן יותר.`);
       }
     }
     const alt = guests - seated;

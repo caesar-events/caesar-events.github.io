@@ -8,7 +8,7 @@ const src = html.match(/async function pano\(\)\{[\s\S]*?\n  clearTimeout\(slow\
 const VSLOW = html.match(/const VSLOW='([^']+)'/)[1];
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name); };
 
-function load(fetchImpl, { timeout = true } = {}) {
+function load(fetchImpl, { timeout = true, quick = false } = {}) {
   const box = { innerHTML: '', small: { textContent: '' }, querySelector: (q) => (q === '.pw small' && /class="pw"/.test(box.innerHTML) ? box.small : null), setAttribute() {}, remove() { env.open = null; } };
   const env = {
     open: null, toasts: [], timers: [], cleared: 0, sent: null,
@@ -16,7 +16,7 @@ function load(fetchImpl, { timeout = true } = {}) {
     document: { createElement: () => box, body: { appendChild: (o) => { env.open = o; } } },
     $: (id) => (id === 'pano' ? env.open : null), panoClose: () => { env.open = null; }, dlg() {},
     toast: (m) => env.toasts.push(m), stash() {}, reJoin() {}, S: { scr: 'result' },
-    setTimeout: (f, ms) => { env.timers.push({ f, ms }); return env.timers.length; }, clearTimeout: () => { env.cleared++; },
+    setTimeout: (f, ms) => { if (quick && ms === 6000) { Promise.resolve().then(f); return 0; } env.timers.push({ f, ms }); return env.timers.length; }, clearTimeout: () => { env.cleared++; },
     AbortSignal: timeout ? { timeout: (ms) => ({ ms }) } : {},
     fetch: (u, o) => { env.sent = o; return fetchImpl(); }, getComputedStyle: () => ({ direction: 'rtl' }),
   };
@@ -49,6 +49,27 @@ const ok = () => Promise.resolve({ ok: true, status: 200, json: async () => ({ i
     assert.equal(a.env.toasts[0], 'המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.'); assert.equal(a.env.PN.busy, false); assert.equal(a.env.open, null);
     const b = load(() => Promise.reject(new TypeError('Failed to fetch'))); await b.run();
     assert.equal(b.env.toasts[0], 'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.');
+  });
+  await t('a 360 already being made: the box keeps waiting (pick-up only) and shows it when it comes', async () => {
+    const answers = [{ status: 202, body: { pending: true } }, { status: 202, body: { pending: true } }, { status: 200, body: { image: 'AAAA', mime: 'image/jpeg' } }];
+    const sent = [];
+    const r = load(() => { const a = answers.shift(); return Promise.resolve({ ok: a.status < 300, status: a.status, json: async () => a.body }); }, { quick: true });
+    const orig = r.env; await r.run();
+    assert.equal(answers.length, 0, 'asked three times');
+    assert.ok(JSON.parse(orig.sent.body).wait, 'the later asks only pick up');
+    assert.equal(orig.PN.img, 'data:image/jpeg;base64,AAAA', 'the 360 it waited for is kept and shown'); assert.equal(orig.PN.busy, false);
+  });
+  await t('closing the box while it waits stops asking and says nothing', async () => {
+    let asks = 0;
+    const r = load(() => { asks++; if (asks === 1) r.env.open = null; return Promise.resolve({ ok: true, status: 202, json: async () => ({ pending: true }) }); }, { quick: true });
+    await r.run();
+    assert.equal(asks, 1); assert.equal(r.env.toasts.length, 0); assert.equal(r.env.PN.busy, false);
+  });
+  await t('if the run it waited for failed, the customer is told and nothing new starts by itself', async () => {
+    const answers = [{ status: 202, body: { pending: true } }, { status: 409, body: { error: 'not made' } }];
+    const r = load(() => { const a = answers.shift(); return Promise.resolve({ ok: a.status < 300, status: a.status, json: async () => a.body }); }, { quick: true });
+    await r.run();
+    assert.equal(answers.length, 0); assert.equal(r.env.toasts.length, 1); assert.ok(r.env.toasts[0].includes('לא נוצר הפעם'));
   });
   console.log(n + ' tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
