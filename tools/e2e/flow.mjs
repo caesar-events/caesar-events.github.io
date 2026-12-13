@@ -71,14 +71,14 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0 } = {}) {
   for (const until = Date.now() + 90000; Date.now() < until;) {
     if (stopAfter && answers >= stopAfter) break;
     if (await goOn.isVisible() || await bar.first().isVisible()) break;
-    const chipB = chat.getByRole("button", { name: "יש לי תאריך" });
+    const chipB = chat.getByRole("button", { name: "יש לי תאריך", exact: true });
     if (dateChip && !usedDate && await chipB.isVisible().catch(() => false)) {
       await chipB.click();
       // with no date chosen yet nothing is sent, and a short line says why
-      await chat.getByRole("button", { name: "בערב" }).click();
+      await chat.locator("#cdrow").getByRole("button", { name: "בערב", exact: true }).click();
       if (!/בחרו תאריך/.test((await chat.locator("#cdmsg").textContent()) || "")) await fail(page, `${how}: the date chip did not say a date is missing`);
       await chat.locator("#cdt").fill(dateChip);
-      await chat.getByRole("button", { name: "בערב" }).click();
+      await chat.locator("#cdrow").getByRole("button", { name: "בערב", exact: true }).click();
       usedDate = true; answers++; step(`${how}: date chip answered ${dateChip}, evening`);
       await page.waitForTimeout(300); continue;
     }
