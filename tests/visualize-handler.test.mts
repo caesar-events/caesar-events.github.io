@@ -7,7 +7,7 @@
 // only from Caesar's site; customer text loses addresses before it reaches the engine.
 // The panorama function (supabase/functions/pano/index.ts) shares the same table and limits, so it is checked here too.
 import assert from 'node:assert/strict';
-import { db, resetDb, uuid, type Row } from '../tools/fake-supabase.mts';
+import { db, nextId, resetDb, uuid, type Row } from '../tools/fake-supabase.mts';
 import { makeTicket } from '../supabase/functions/visualize/ticket.ts';
 
 const KEY = 'test-service-key-for-hmac';
@@ -46,6 +46,7 @@ let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tabl
 const pictureCalls = () => calls.filter((c) => c.url.startsWith('https://generativelanguage.googleapis.com/') && !c.url.includes('gemini-2.5-flash'));
 const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativelanguage.googleapis.com/'));
 
+db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
   calls = []; engine = 'ok'; seen = { tables: 0, chairs: 0 }; seenNext = [];
@@ -69,13 +70,13 @@ async function customer(verified = true) {
   db.tables.profiles.push({ id, verified });
   return { id, ticket: await makeTicket(KEY, id) };
 }
-const PLACE = 'A'.repeat(800); // a "photo" that passes the size and base64 checks
-const REF = (name: string, qty: number, o: Row = {}) => ({ name, desc: 'תיאור', qty, data: 'B'.repeat(800), mime: 'image/jpeg', ...o });
+const PLACE = '/9j/' + 'A'.repeat(796); // a "photo" that passes the size and base64 checks
+const REF = (name: string, qty: number, o: Row = {}) => ({ name, desc: 'תיאור', qty, data: '/9j/' + 'B'.repeat(796), mime: 'image/jpeg', ...o });
 const scene = (ticket: string, o: Row = {}) => ({ ticket, place: PLACE, aspect: '4:3', job: uuid(), refs: [REF('שולחן', 1), REF('כיסא', 4)], items: 'שולחן וכיסאות', style: 'בוהו', ...o });
 const rows = (who?: string) => db.tables.visualizations.filter((r) => !who || r.who === who);
 const fill = (who: string, n: number, hoursAgo = 1) => {
   const at = new Date(Date.now() - hoursAgo * 3600e3).toISOString();
-  for (let i = 0; i < n; i++) db.tables.visualizations.push({ id: uuid(), who, provider: 'gemini:styled', ms: 1, ok: true, at });
+  for (let i = 0; i < n; i++) db.tables.visualizations.push({ id: nextId('visualizations'), who, provider: 'gemini:styled', ms: 1, ok: true, at });
 };
 
 let n = 0;
@@ -315,6 +316,25 @@ await t('panorama: a failed engine call still counts; with no engine key it is s
   reset({ GEMINI_API_KEY: '' });
   const d = await customer();
   assert.equal((await pano(d.ticket, uuid())).status, 503); assert.equal(calls.length, 0);
+});
+
+// ---- abuse and cost review, 13.12 ----
+await t('an upload that is not a picture is refused before a slot or the engine', async () => {
+  const c = await customer();
+  for (const place of [btoa('<html>' + 'x'.repeat(700) + '</html>'), btoa('%PDF-1.7 ' + 'x'.repeat(700)), 'A'.repeat(800)]) {
+    assert.equal((await call(scene(c.ticket, { place }))).body.error, 'no picture');
+    assert.equal((await call({ ticket: c.ticket, clear: true, job: uuid(), place })).body.error, 'no picture');
+  }
+  assert.equal(pictureCalls().length, 0); assert.equal(rows().length, 0);
+});
+await t('eight picture requests at the same moment near the daily cap: only the slots left are used', async () => {
+  const c = await customer();
+  fill('user:' + c.id, 12);
+  db.latency = 2;
+  const r = await Promise.all(Array.from({ length: 8 }, () => call(scene(c.ticket))));
+  assert.equal(r.filter((x) => x.status === 200).length, 3);
+  assert.ok(r.filter((x) => x.status !== 200).every((x) => x.status === 429));
+  assert.equal(rows().length, 15, 'refused requests leave no row');
 });
 
 console.log('visualize-handler: ' + n + ' passed');

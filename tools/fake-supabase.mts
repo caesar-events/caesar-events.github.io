@@ -25,15 +25,18 @@ export const db = {
   fileAt: new Map<string, string>(), // upload time per stored file (bucket/path), for storage list()
   failOn: {} as { table?: string; op?: string },
   keys: {} as Record<string, string>, // the unique column per table for insert/upsert (default id)
+  latency: 0, // ms each query waits before it runs, like a network round trip; lets tests send requests side by side
   serial: {} as Record<string, number>, // tables whose id is a growing number, like a bigint identity column: the last id given
 };
 // the next id of a serial table (for rows a test puts in by hand)
 export const nextId = (table: string) => (db.serial[table] = (db.serial[table] || 0) + 1);
 export function resetDb(tables: Record<string, Row[]> = {}) {
-  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {};
+  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {}; db.latency = 0;
   for (const k of Object.keys(db.serial)) db.serial[k] = 0;
 }
 export const uuid = () => crypto.randomUUID();
+let lastStamp = 0;
+const stamp = () => { lastStamp = Math.max(Date.now(), lastStamp + 1); return new Date(lastStamp).toISOString(); };
 const field = (r: Row, k: string) => { const m = k.match(/^(\w+)->>(\w+)$/); return m ? (r[m[1]]?.[m[2]] == null ? undefined : String(r[m[1]][m[2]])) : r[k]; };
 const likeRe = (p: string, flags = '') => new RegExp('^' + p.replace(/\\([\\%_])|([%_])|([.*+?^${}()|[\]])/g, (_, esc, w, sp) => esc ? '\\' + esc : w === '%' ? '.*' : w === '_' ? '.' : '\\' + sp) + '$', flags + 's');
 
@@ -43,7 +46,7 @@ function query(table: string) {
   const where = (f: (r: Row) => boolean) => { st.filters.push(f); return b; };
   const run = () => {
     if (db.failOn.table === table && (!db.failOn.op || db.failOn.op === st.op)) return { data: null, error: { message: 'boom' }, count: null };
-    const now = new Date().toISOString();
+    const now = stamp(); // like now() in Postgres: microseconds apart, so two rows inserted together never share a time
     const match = (r: Row) => st.filters.every((f: any) => f(r));
     let rows: Row[] = [];
     if (st.op === 'insert' || st.op === 'upsert') {
@@ -79,6 +82,7 @@ function query(table: string) {
     neq: (k: string, v: any) => where((r) => String(field(r, k)) !== String(v)),
     in: (k: string, v: any[]) => where((r) => v.map(String).includes(String(field(r, k)))),
     gte: (k: string, v: any) => where((r) => field(r, k) >= v),
+    gt: (k: string, v: any) => where((r) => field(r, k) > v),
     lt: (k: string, v: any) => where((r) => field(r, k) < v),
     lte: (k: string, v: any) => where((r) => field(r, k) <= v),
     like: (k: string, p: string) => where((r) => likeRe(p).test(String(field(r, k) ?? ''))),
@@ -92,7 +96,7 @@ function query(table: string) {
     limit(n: number) { st.limit = n; return b; },
     single() { st.single = 'one'; return b; },
     maybeSingle() { st.single = 'maybe'; return b; },
-    then(ok: any, bad: any) { return Promise.resolve().then(run).then(ok, bad); },
+    then(ok: any, bad: any) { return (db.latency ? new Promise((r) => setTimeout(r, db.latency)) : Promise.resolve()).then(run).then(ok, bad); },
   };
   return b;
 }

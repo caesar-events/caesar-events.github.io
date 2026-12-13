@@ -4,7 +4,7 @@
 // usage events, the back-office code, and the caps on each. Nothing here touches the real Supabase, Resend or CRM:
 // the jsr imports are swapped for a fake client (tools/fake-supabase.mts), Deno.env is a plain map and every fetch is answered here.
 import assert from 'node:assert/strict';
-import { db, resetDb, uuid, type Row } from '../tools/fake-supabase.mts';
+import { db, nextId, resetDb, uuid, type Row } from '../tools/fake-supabase.mts';
 
 // ---- Deno, its secrets, and every outside call ----
 const ENV: Record<string, string> = {};
@@ -22,6 +22,7 @@ let mailStatus = 200;
 const mails = () => sent.filter((s) => s.url.startsWith('https://api.resend.com/'));
 const mailsTo = (a: string) => mails().filter((s) => (s.body.to || []).includes(a));
 
+db.serial.events = 0; // events.id is a growing number in the real table; the code caps count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ products: [
     { id: 'ch1', kind: 'chair', name: 'כיסא', active: true }, { id: 'tb1', kind: 'table', name: 'שולחן', active: true },
@@ -53,6 +54,8 @@ async function signUp(email: string, ip = '10.0.0.1', phone = '0501234567') {
 const future = (days = 30) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
 const legacyOrder = (o: Row = {}) => ({ guests: 40, area: 'center', address: 'רחוב הדקל 5, תל אביב', event_date: future(), style: 'יווני', lines: [{ id: 'ch1', q: 1 }, { id: 'tb1', q: 1 }], ...o });
 
+// past the one-code-a-minute rule: the address's code row and its sent-code rows look a minute older
+const pastMinute = () => { db.tables.email_codes = []; for (const e of db.tables.events || []) if (/^code_sent/.test(e.name)) e.at = new Date(Date.parse(e.at) - 61000).toISOString(); };
 let n = 0;
 const t = async (name: string, f: () => Promise<void>) => { reset(); await f(); n++; };
 
@@ -96,12 +99,12 @@ await t('one caller is capped on codes, another caller is not', async () => {
   assert.equal((await call({ action: 'join', email: 'other@b.co', phone: '0501234567' }, { ip: '10.1.1.1' })).status, 200);
 });
 await t('one mailbox is capped on codes, however the address is written', async () => {
-  let status = 200, i = 0;
-  for (; i < 10 && status === 200; i++) {
-    db.tables.email_codes = []; // past the one-a-minute rule, to reach the hourly cap
-    status = (await call({ action: 'join', email: i % 2 ? 'Dana@Example.com' : 'dana@example.com', phone: '0501234567' }, { ip: '10.2.0.' + i })).status;
+  let r = { status: 200, body: {} as any }, i = 0;
+  for (; i < 10 && r.status === 200; i++) {
+    pastMinute(); // to reach the hourly cap
+    r = await call({ action: 'join', email: i % 2 ? 'Dana@Example.com' : 'dana@example.com', phone: '0501234567' }, { ip: '10.2.0.' + i });
   }
-  assert.equal(status, 429);
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'limit');
   assert.ok(i <= 4, 'stopped within a few codes an hour');
 });
 await t('with no mail key the code is not mailed and the app hears so', async () => {
@@ -148,7 +151,7 @@ await t('a code check is refused when no code was asked for, or the code is not 
 });
 await t('signing in again keeps the same account', async () => {
   await signUp('a@b.co');
-  db.tables.email_codes = [];
+  pastMinute();
   await signUp('a@b.co', '10.0.0.2');
   assert.equal(db.users.length, 1); assert.equal(db.tables.profiles.length, 1);
 });
@@ -311,6 +314,50 @@ await t('a database error answers "server" with no detail', async () => {
   db.failOn = { table: 'email_codes', op: 'select' };
   const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
   assert.equal(r.status, 500); assert.deepEqual(r.body, { error: 'server' });
+});
+
+// ---- bursts: many requests sent at the same moment (abuse and cost review, 13.12) ----
+// db.latency makes every query wait a little, like the real network, so requests sent together overlap as they would live.
+await t('twelve sign-up requests for one address at the same moment mail one code', async () => {
+  db.latency = 2;
+  const r = await Promise.all(Array.from({ length: 12 }, () => call({ action: 'join', email: 'victim@example.com', phone: '0501234567', session: 's' })));
+  assert.equal(mailsTo('victim@example.com').length, 1);
+  assert.equal(r.filter((x) => x.status === 200).length, 1);
+  assert.ok(r.filter((x) => x.status === 429).every((x) => x.body.error === 'wait'));
+  assert.equal(db.tables.events.filter((e) => e.name === 'code_sent').length, 1, 'refused requests leave no row');
+});
+await t('thirty addresses from one caller at the same moment: at most the hourly cap of codes', async () => {
+  db.latency = 2;
+  const r = await Promise.all(Array.from({ length: 30 }, (_, i) => call({ action: 'join', email: 'v' + i + '@example.com', phone: '0501234567', session: 's' })));
+  assert.equal(mails().length, 10);
+  assert.equal(r.filter((x) => x.status === 200).length, 10);
+  assert.equal(db.tables.events.filter((e) => e.name === 'code_sent').length, 10);
+});
+await t('the day\'s codes for everyone hold under a burst too', async () => {
+  db.tables.events = Array.from({ length: 396 }, (_, i) => ({ id: nextId('events'), name: 'code_sent', source: 'c:old' + (i % 50), props: { e: 'x' + i }, at: new Date(Date.now() - 3600e3).toISOString() }));
+  db.latency = 2;
+  await Promise.all(Array.from({ length: 12 }, (_, i) => call({ action: 'join', email: 'w' + i + '@example.com', phone: '0501234567' }, { ip: '10.9.0.' + i })));
+  assert.equal(mails().length, 4);
+});
+await t('twelve specs from one customer at the same moment: five saved and five rep mails', async () => {
+  const tk = await signUp('dana@example.com');
+  db.latency = 2;
+  const r = await Promise.all(Array.from({ length: 12 }, () => call({ action: 'order', ticket: tk, order: legacyOrder() })));
+  assert.equal(r.filter((x) => x.status === 200).length, 5);
+  assert.ok(r.filter((x) => x.status !== 200).every((x) => x.status === 429 && x.body.error === 'limit'));
+  assert.equal(db.tables.orders.length, 5, 'orders over the cap are removed again');
+  assert.equal(mailsTo('rep@caesar.test').length, 5);
+});
+await t('the day\'s specs for everyone hold under a burst from many customers', async () => {
+  const tks: string[] = [];
+  for (let i = 0; i < 6; i++) tks.push(await signUp('c' + i + '@example.com', '10.8.0.' + i));
+  const u = db.tables.profiles[0].id;
+  db.tables.orders = Array.from({ length: 198 }, () => ({ id: uuid(), user_id: u, note: null, created_at: new Date(Date.now() - 3600e3).toISOString() }));
+  db.latency = 2;
+  const r = await Promise.all(tks.map((tk, i) => call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.8.1.' + i })));
+  assert.equal(r.filter((x) => x.status === 200).length, 2);
+  assert.equal(db.tables.orders.length, 200);
+  assert.equal(mailsTo('rep@caesar.test').length, 2);
 });
 
 console.log(`api-handler: ${n} passed`);

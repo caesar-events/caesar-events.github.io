@@ -80,9 +80,10 @@ Deno.serve(async (req: Request) => {
   if (ins.error || !ins.data) return json({ error: "limit check failed" }, 503);
   const slot = ins.data.id as number;
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  // only rows up to this one's own id count, so requests sent together get the slots left in order (review 13.12)
   const [mine, all] = await Promise.all([
-    db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since),
-    (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since),
+    db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since).lte("id", slot),
+    (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since).lte("id", slot),
   ]);
   if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
     await db.from("visualizations").delete().eq("id", slot);

@@ -39,6 +39,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
+import { isPicture } from "./picture.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -74,7 +75,7 @@ const ALL_PER_DAY = 500;
 const BIG_FROM = 40; // seats (the largest quantity in the order) from which the event counts as large
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "5:4", "4:5"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const okB64 = (s: unknown, max: number): s is string => typeof s === "string" && s.length > 500 && s.length <= max && /^[A-Za-z0-9+/=]+$/.test(s.slice(0, 2000));
+const okB64 = (s: unknown, max: number): s is string => typeof s === "string" && s.length > 500 && s.length <= max && /^[A-Za-z0-9+/=]+$/.test(s.slice(0, 2000)) && isPicture(s);
 const mimeOf = (m: unknown) => (m === "image/png" || m === "image/webp" ? m : "image/jpeg");
 const pic = (p: Pic) => ({ inline_data: { mime_type: p.mime, data: p.data } });
 const isBig = (i: Input) => i.refs.reduce((m, r) => Math.max(m, r.qty), 0) >= BIG_FROM;
@@ -387,15 +388,17 @@ Deno.serve(async (req: Request) => {
   const who = (NEXT ? "next:" : "") + "user:" + uid;
   // NEXT: a slot is CLAIMED before the engine is called: a pending row goes in first, then the rows of the last day
   // are counted with it. Requests running side by side all see each other's rows, so together they can never pass the
-  // limit (at worst one is refused a little early). A refused request removes its own row. The row is filled in at the end.
+  // limit. A refused request removes its own row. The row is filled in at the end.
   const claim = async (kind: string): Promise<{ id: number } | Response> => {
     const ins = await db.from("visualizations").insert({ who, provider: provider.name + ":" + kind + ":pending", ms: 0, ok: false }).select("id").single();
     if (ins.error || !ins.data) { console.error("claim failed", ins.error?.message); return json({ error: "limit check failed" }, 503); }
     const id = ins.data.id as number;
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    // Only rows up to this one's own id count (ids grow), so of several requests sent together the earlier ones get
+    // the slots that are left and the later ones are refused, instead of all of them (review 13.12).
     const [mine, all] = await Promise.all([
-      db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since),
-      (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since),
+      db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since).lte("id", id),
+      (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since).lte("id", id),
     ]);
     if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
       await db.from("visualizations").delete().eq("id", id);
