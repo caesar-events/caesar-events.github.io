@@ -18,6 +18,14 @@ Three parts. All three only read, and none of them mails a customer.
 - **Where it goes:** rows in the existing `events` table. The name is `client_error`, or `client_error_next` from a page using `?api=api-next`, so tests never show up as live. The api's usage-event caps apply. The rows age out with other usage events (retention migration).
 - **Tests:** `tests/error-report.test.js`.
 
+## 1b. The functions report their own failures
+A failure the phone never sees is kept too: a crash that answered 500, a picture or 360° view that wasn't stored, the image model failing, or the chat's model failing so the chat fell back to its own rules. `fnError` in each function's `health.ts` writes it.
+
+- **Where it goes:** a row in `events` named `fn_error`, or `fn_error_next` from a `-next` copy. Its fields are the function, the place in the code and the error's first 160 characters, with emails, long numbers and web addresses blanked. It never includes the request or anything the customer typed.
+- **Limits:** at most 20 a minute from one running copy. It never throws. A photo that the model refuses is the customer's problem, not ours, so it isn't counted. The app can't post these names through `event`.
+- **Where to see it:** the back office's `health_report` lists them as `server_errors`, grouped with the most frequent first. `tools/monitor.mjs` fails when there are more than `MONITOR_MAX_FN_ERRORS` (default 5) in the window. Supabase keeps the function logs for only a short time, so these rows are the record that lasts.
+- **Tests:** `tests/fn-errors.test.mts` forces crashes on the fake database.
+
 ## 2. Every function has a health check
 `GET <function>?health=1` on api, advise, visualize, pano and admin (and their `-next` copies) answers:
 

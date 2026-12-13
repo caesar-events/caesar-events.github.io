@@ -10,7 +10,7 @@ import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./f
 import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
-import { health, isHealth } from "./health.ts";
+import { fnError, health, isHealth } from "./health.ts";
 import { isPicture } from "./picture.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
@@ -139,6 +139,18 @@ async function healthReport(test: boolean, hoursIn: number) {
     }
     errors = { count: (er.data || []).length, top: [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
   }
+  // the functions' own failures (health.ts fnError), grouped like the screens' errors
+  const fe = await db.from("events").select("props,at").eq("name", test ? "fn_error_next" : "fn_error").gte("at", since).order("at", { ascending: false }).limit(500);
+  let fnErrors: { count: number; top: { fn: string; w: string; m: string; n: number; last: string }[] } | null = null;
+  if (!fe.error) {
+    const by = new Map<string, { fn: string; w: string; m: string; n: number; last: string }>();
+    for (const r of fe.data || []) {
+      const p = (r.props || {}) as Record<string, unknown>, fn = text(p.fn, 30), w = text(p.w, 60), m = text(p.m, 160);
+      const key = fn + "|" + w + "|" + m, x = by.get(key);
+      if (x) x.n++; else by.set(key, { fn, w, m, n: 1, last: String(r.at) });
+    }
+    fnErrors = { count: (fe.data || []).length, top: [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
+  }
   const dl = await db.from("spec_deliveries").select("order_id,channel,at").eq("ok", false).gte("at", since).limit(500);
   const od = await db.from("orders").select("id,note,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
   const mine = (note: unknown) => isTestNote(note) === test;
@@ -161,7 +173,7 @@ async function healthReport(test: boolean, hoursIn: number) {
     }
   }
   const specs = od.error ? null : ((od.data || []) as Row[]).filter((o: Row) => mine(o.note));
-  return { ok: true, test, hours, client_errors: errors, failed_deliveries: failed, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null };
+  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null };
 }
 
 Deno.serve(async (req: Request) => {
@@ -378,6 +390,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "action" }, 400);
   } catch (e) {
     console.error("admin failed", String(e));
+    await fnError(req, db, "admin", e);
     return json({ error: "server" }, 500);
   }
 });
