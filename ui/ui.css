@@ -657,3 +657,7 @@ div.itm:active{opacity:1;transform:none}
 .splan{background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
 .splan svg{border:0;border-radius:0}
 .gwhy,.vnote{text-wrap:balance}
+
+/* design round 42: the line under each screen's title and the paragraph on the computer's side panel
+   do not end on a single word alone (this line missed the round 40 merge) */
+.sub,.pitch p{text-wrap:pretty}
