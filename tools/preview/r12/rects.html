@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="he"><head><meta charset="utf-8"><title>rects</title>
+<style>body{margin:0;background:#ddd;font:12px monospace;display:flex;gap:12px;padding:8px}iframe{border:0;background:#fff;flex:none}pre{margin:0;white-space:pre-wrap;max-width:900px}</style></head><body>
+<iframe id="f"></iframe><pre id="r">loading…</pre>
+<script>
+// Preview only, no server is called. Opens one screen and prints the box of every element that matches ?sel= (default: the screen's direct children and list items), with key computed styles.
+// ?ref=<commit>&w=&h=&scr=scan|<screen>&sel=<css>&css=<prop,prop>
+const q=new URLSearchParams(location.search),f=document.getElementById('f'),R=document.getElementById('r'),w=ms=>new Promise(r=>setTimeout(r,ms));
+f.width=q.get('w')||375;f.height=q.get('h')||812;const ref=q.get('ref'),base=`https://raw.githack.com/caesar-events/caesar-events.github.io/${ref}/`;
+f.src=base+(q.get('page')||'index.html');
+f.onload=async()=>{const W=f.contentWindow,D=W.document,E=c=>{const s=D.createElement('script');s.textContent=c;D.body.appendChild(s);s.remove()};await w(800);
+ try{D.documentElement.classList.add('hosted');const scr=q.get('scr')||'scan';
+  if(scr!=='home'){E('useSample()');await w(900)}
+  if(scr==='scan')E("S.busy=true;go('scan');document.querySelectorAll('#prog li').forEach((l,i)=>l.className=i<2?'done':'on')");else if(scr!=='home')E(`go('${scr}')`);
+  await w(1500);
+  const sel=q.get('sel')||'#scr>*,#scr li',props=(q.get('css')||'display,margin-top,margin-bottom,padding-top,padding-bottom,height,grid-template-rows,align-content,row-gap').split(',');
+  const out=[];for(const e of D.querySelectorAll(sel)){const r=e.getBoundingClientRect(),cs=W.getComputedStyle(e);out.push(`${e.tagName.toLowerCase()}${e.id?'#'+e.id:''}${e.className&&typeof e.className==='string'?'.'+e.className.split(' ').join('.'):''} y ${Math.round(r.top)}..${Math.round(r.bottom)} x ${Math.round(r.left)}..${Math.round(r.right)} | `+props.map(p=>p+':'+cs.getPropertyValue(p)).join('; ')+' | '+(e.textContent||'').trim().slice(0,30))}
+  R.textContent=out.join('\n')}catch(e){R.textContent='ERROR '+e.message}};
+</script></body></html>
