@@ -195,13 +195,20 @@ export function crmPayload(s: Spec, now = Date.now()) {
 // A few warm words that fit the event style the customer chose.
 export function warm(style: string, guests: number) {
   const s = style || "";
-  if (/יווני/.test(s)) return `לבן, כחול והרבה אור: אירוע יווני ל-${guests} אורחים שמרגיש כמו ערב קיץ על חוף הים. נשאר רק להרים כוסית.`;
+  if (/יווני/.test(s)) return `לבן, כחול והרבה אור: אירוע יווני ל-${guests} אורחים שמרגיש כמו חופשה על חוף הים. נשאר רק להרים כוסית.`;
   if (/בוהו/.test(s)) return `בוהו שיק במיטבו: עץ טבעי, בדים רכים ופינות ישיבה שמזמינות את ${guests} האורחים שלכם להישאר עוד קצת.`;
   if (/כפרי/.test(s)) return `אווירה כפרית וחמה: שולחנות עץ ארוכים, אור רך ו-${guests} אורחים סביב ארוחה אחת טובה.`;
   if (/עסקי/.test(s)) return `נקי ומסודר: אירוע חברה ל-${guests} אורחים שבו הכול עובד, ונשאר זמן לשיחות הטובות.`;
   if (/מודרני/.test(s)) return `מודרני ונקי: שחור, עץ ופינת לאונג׳ שבה ${guests} האורחים שלכם ירצו להישאר.`;
-  if (/קלאסי/.test(s)) return `קלאסי ואלגנטי: ערב שבו כל פרט במקום, ו-${guests} האורחים שלכם מרגישים שחשבתם עליהם.`;
-  return `האירוע שלכם מתחיל לקבל צורה: ${guests} אורחים, מקום אחד, וערב שכולם יזכרו.`;
+  if (/קלאסי/.test(s)) return `קלאסי ואלגנטי: אירוע שבו כל פרט במקום, ו-${guests} האורחים שלכם מרגישים שחשבתם עליהם.`;
+  return `האירוע שלכם מתחיל לקבל צורה: ${guests} אורחים, מקום אחד, ואירוע שכולם יזכרו.`;
+}
+
+// The grouped tableware line's name, the same as the app's (spec/spec.js setName, index.html P.dish): a meal set, the
+// light-refreshments set (plate, fork, cups, napkin) or cups and napkins only.
+export function setName(tw: { id: string }[]) {
+  const has = (id: string) => tw.some((l) => l.id === id);
+  return !has("plate") ? "כוסות ומפיות לסועד" : has("knife") || has("cutlery-set") || !has("fork") ? "סט כלים לסועד" : "סט כיבוד קל לסועד";
 }
 
 // The customer's copy shows the tableware lines (plates, forks, cups...) as one line, as the app's spec screen does.
@@ -210,7 +217,7 @@ function customerLines(lines: Line[]): Line[] {
   if (tw.length < 2) return lines;
   // one number for the set, diners and the spare: the smallest piece count (each piece is n per diner), as the app shows it
   const sets = Math.min(...tw.map((l) => l.q).filter((n) => n > 0));
-  const one: Line = { id: "tableware", name: "כלי אוכל לאורחים", q: isFinite(sets) ? sets : tw.length, unit: isFinite(sets) ? "סטים" : "סוגים", group: "tableware",
+  const one: Line = { id: "tableware", name: setName(tw), q: isFinite(sets) ? sets : tw.length, unit: isFinite(sets) ? "סטים" : "סוגים", group: "tableware",
     origin: tw.every((l) => l.origin === "auto") ? "auto" : "picked", optional: tw.some((l) => l.optional),
     reason: tw.map((l) => `${l.name.replace(/\s*\([^)]*\)/g, "").trim()} ${l.q}`).join(", ") };
   const out: Line[] = []; let put = false;

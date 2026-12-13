@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, REPLY_WORDS, NEXT_WORDS, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -163,8 +163,13 @@ await t('the picture is asked for in the customer\'s folder', async()=>{
 await t('customer copy shows tableware as one line; rep copy keeps every piece', ()=>{
   const tw:any={...spec,lines:[{id:'plate',name:'צלחת (סט יהב)',q:60,group:'tableware',optional:true,origin:'auto'},{id:'fork',name:'מזלג (מתוך סט סכו״ם יהב)',q:30,group:'tableware',optional:true,origin:'auto'},{id:'tb-oval',name:'שולחן',q:4,group:'tables',origin:'picked'}]};
   const c=customerEmail(tw,'').html, r=repEmail(tw,'').html;
-  assert.ok(c.includes('כלי אוכל לאורחים') && c.includes('צלחת 60, מזלג 30') && c.includes('30 סטים') && !c.includes('סט יהב'));
-  assert.ok(r.includes('צלחת (סט יהב)') && r.includes('מזלג (מתוך סט סכו״ם יהב)') && !r.includes('כלי אוכל לאורחים'));
+  assert.ok(c.includes('סט כיבוד קל לסועד') && c.includes('צלחת 60, מזלג 30') && c.includes('30 סטים') && !c.includes('סט יהב'));
+  assert.ok(r.includes('צלחת (סט יהב)') && r.includes('מזלג (מתוך סט סכו״ם יהב)') && !r.includes('לסועד'));
+  // the grouped line has the event screen's name for the add-on (index.html P.dish), so the customer sees one item
+  assert.equal(setName([{id:'plate'},{id:'fork'},{id:'knife'},{id:'cup'},{id:'napkin'}]),'סט כלים לסועד');
+  assert.equal(setName([{id:'plate'},{id:'cutlery-set'},{id:'cup'}]),'סט כלים לסועד');
+  assert.equal(setName([{id:'plate'},{id:'fork'},{id:'cup'},{id:'napkin'}]),'סט כיבוד קל לסועד');
+  assert.equal(setName([{id:'cup'},{id:'napkin'}]),'כוסות ומפיות לסועד');
 });
 
 
@@ -400,7 +405,7 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
 
 await t('plain-text copy goes with both mails: the rep reads the call-back line first, the customer gets the grouped tableware', async()=>{
   const s={...spec,note:'שורה ראשונה\nהציוד‮ שלי',customer:{...spec.customer,name:'דנה'},test:true,
-    lines:[...spec.lines,{id:'pl',name:'צלחת',q:33,group:'tableware',origin:'auto'},{id:'fk',name:'מזלג',q:33,group:'tableware',origin:'auto'}]};
+    lines:[...spec.lines,{id:'plate',name:'צלחת',q:33,group:'tableware',origin:'auto'},{id:'knife',name:'סכין',q:33,group:'tableware',origin:'auto'}]};
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),s);
   const rep=calls.find(c=>c.b.to[0]==='rep@example.com'), cust=calls.find(c=>c.b.to[0]==='cust@example.com');
   for (const c of [rep,cust]) { assert.equal(typeof c.b.text,'string'); assert.ok(!/<[a-z]/i.test(c.b.text),'no HTML in the text copy'); assert.ok(!/\n{3,}/.test(c.b.text)); assert.ok(c.b.text.startsWith('בדיקה בלבד')); }
@@ -413,7 +418,7 @@ await t('plain-text copy goes with both mails: the rep reads the call-back line 
   assert.ok(!r.includes('‮'));
   assert.ok(r.includes('ההדמיה שהלקוח ראה מצורפת כקובץ'));
   const c=cust.b.text;
-  assert.ok(c.includes('- כלי אוכל לאורחים: 33 סטים (הוספנו)') && !c.includes('- צלחת'), 'tableware is one line for the customer, as on the spec screen');
+  assert.ok(c.includes('- סט כלים לסועד: 33 סטים (הוספנו)') && !c.includes('- צלחת'), 'tableware is one line for the customer, as on the spec screen');
   assert.ok(!c.includes('נוסף אוטומטית') && !c.includes('להתקשר') && !c.includes(ADMIN_PAGE), 'no rep words in the customer copy');
   assert.ok(c.includes('מספר בקשה: K-111111'));
   assert.ok(rep.b.html.includes('spec-K-111111.json'), 'the HTML names the real attachment too');
