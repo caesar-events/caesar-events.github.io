@@ -58,7 +58,7 @@ const C=[
  ['birthday in the yard','ai',40,'','יום הולדת בחצר',{when:'קיץ, ביום',food:'מזנון'}],
  ['script brit','script',40,'','ברית',{when:'קיץ, ביום',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'כולם סביב שולחנות',style:'כפרי'}],
  ['script mimouna mixed','script',40,'','מימונה',{when:'חורף, בערב',place:'בפנים',food:'מזנון',seating:'חלק יושבים וחלק עומדים',style:'קלאסי'}],
- ['script company standing','script',80,'','אירוע חברה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',seating:'קבלת פנים, חלק גדול עומדים',style:'עסקי נקי'}],
+ ['script company standing','script',80,'','אירוע חברה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',seating:'קבלת פנים עם מקום לעמידה',style:'עסקי נקי'}],
  ['script sukkot served','script',30,'','חג סוכות',{when:'אביב או סתיו, בערב',place:'בחוץ, בחצר או בגינה',food:'הגשה לשולחנות',style:'קלאסי'}],
  ['script birthday 12','script',12,'','יום הולדת',{when:'קיץ, ביום',place:'בפנים',food:'רק כיבוד קל',seating:'כולם סביב שולחנות',style:'כפרי'}],
  // 20 more (Dec 11; dates carry a far year so the expected list does not age): the 3 messy live scenarios in both modes, more company and holiday cases, dates and free requests
@@ -112,7 +112,7 @@ const C=[
  ['family cloths on X tables','ai',40,'','אירוח משפחתי',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'מודרני'},{table:'tb-x',chair:'ch-napblk',cloth:true}],
  ['toast without food','ai',40,'','הרמת כוסית בלי אוכל',{when:'חורף, בערב',place:'בפנים',style:'מודרני'}],
  ['bar mitzvah with a sofa corner','ai',80,'','בר מצווה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי'},{extras:['sofa','arm']}],
- ['script enlistment reception','script',60,'','מסיבת גיוס',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'קבלת פנים, חלק גדול עומדים',style:'כפרי'}],
+ ['script enlistment reception','script',60,'','מסיבת גיוס',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',seating:'קבלת פנים עם מקום לעמידה',style:'כפרי'}],
 ];
 assert.equal(C.length,80);
 (async()=>{
