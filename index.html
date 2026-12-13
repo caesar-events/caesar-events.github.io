@@ -646,7 +646,7 @@ const P={
  bar:{s:'בר',p:450,q:'bar'}, // n and d follow the engine's bar model (below, after engQ)
  cloth:{n:'מפה לשולחן',d:'מפה לכל שולחן, בצבע לבחירה',s:'מפות',p:25,q:'oval-c'},
  dish:{s:'כלי אוכל',p:14}, // n and d follow the engine's tableware set (below, after engQ)
- crew:{n:'צוות הקמה במקום',d:'נושאים את הציוד מהמשאית ומסדרים לפי התמונה',s:'צוות הקמה'}
+ crew:{n:'צוות סידור במקום',d:'נושאים את הציוד מהמשאית ומסדרים לפי התמונה',s:'צוות סידור'}
 };
 // The setup crew costs 15 per guest and never less than 800. The customer sees only the total, never the per-guest rate.
 // The tableware card's price is for the set the engine lists: a light-refreshments set (or cups and napkins only) costs its share of the full set,
@@ -1370,7 +1370,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.Caesa
  <h3 class="lbl" id="inc-yes"><span>מה כלול</span></h3>
  <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה ליד המשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <h3 class="lbl" id="inc-no"><span>מה לא כלול</span></h3>
- <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. <button class="lnk inl" onclick="toItem(\'crew\')">להוסיף צוות הקמה</button></span></li>'}<li>${missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> <button class="lnk inl" onclick="toItem('cloth')">להוסיף מפות</button></span>`:heAnd(missing)}</li></ul>
+ <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. <button class="lnk inl" onclick="toItem(\'crew\')">להוסיף צוות סידור</button></span></li>'}<li>${missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> <button class="lnk inl" onclick="toItem('cloth')">להוסיף מפות</button></span>`:heAnd(missing)}</li></ul>
  ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi> ובמייל <bdi dir="ltr">${esc(S.user)}</bdi>. <button class="lnk" onclick="notMe()">לא אתם? החלפת פרטים</button></p>`:''}
  <p class="err" id="cerr" role="alert"></p>
  <div id="senderr"></div>
@@ -1485,7 +1485,7 @@ function openFaq(){
    ${q('מתי יחזרו אליי?',CONTACT.reply?`נציג של קיסר אירועים חוזר אליכם ${esc(CONTACT.reply)} עם הצעת מחיר, במייל או בטלפון.`:'נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון.')}
    ${q('זו כבר הזמנה?','עדיין לא. זו בקשה להצעת מחיר, בלי עלות ובלי התחייבות. ההזמנה נסגרת רק אחרי שתאשרו את ההצעה, והכול כפוף לזמינות.')}
    ${q('אפשר לשנות את המפרט?','כן, עד שמאשרים את ההצעה. ספרו לנציג מה לשנות כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}
-   ${q('מה כלול במחיר?','הובלה ופריקה ליד המשאית, איסוף ביום שאחרי האירוע מאותה נקודה, וניקוי הציוד. נשיאת הציוד וסידורו במקום כלולים רק אם הוספתם צוות הקמה.')}
+   ${q('מה כלול במחיר?','הובלה ופריקה ליד המשאית, איסוף ביום שאחרי האירוע מאותה נקודה, וניקוי הציוד. נשיאת הציוד וסידורו במקום כלולים רק אם הוספתם צוות סידור.')}
    ${q('ההדמיה מחייבת?','לא. ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, ורשימת הציוד היא שקובעת.')}
    ${q('לא קיבלתי מייל','המייל יוצא כמה דקות אחרי השליחה. כדאי לבדוק בדואר הזבל ובתיקיית קידומי מכירות. גם בלי המייל, המפרט נשמר אצל קיסר אירועים והנציג יחזור אליכם.')}
    ${CONTACT.phone?q('איך מגיעים לקיסר אירועים?',`בטלפון <bdi dir="ltr">${esc(CONTACT.phone)}</bdi>${CONTACT.hours?' ('+esc(CONTACT.hours)+')':''}. כדאי להגיד את מספר הבקשה.`):''}
@@ -1716,7 +1716,7 @@ async function placeOrder(){
     S.busy=false;if(S.scr!=='checkout')return;
   }
   const c=pictured(),p=S.pick,[y,m,d]=S.date.split('-'),nx=new Date(+y,+m-1,+d+1);
-  S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]==1?'שולחן אחד':c[p.table]+' שולחנות'}, ${c[p.chair]==1?'כיסא אחד':c[p.chair]+' כיסאות'}${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות הקמה':''}`};
+  S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]==1?'שולחן אחד':c[p.table]+' שולחנות'}, ${c[p.chair]==1?'כיסא אחד':c[p.chair]+' כיסאות'}${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות סידור':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
     S.busy=true;sendState(1);const png=await Promise.race([planPng(),new Promise(r=>setTimeout(r,3000))]).catch(()=>undefined)||undefined; // the seating diagram goes to the rep as a picture; without it the spec still goes
     let r=null;try{r=await CaesarOrder.send((b,sg)=>call('order',b,sg),{guests:S.guests,name:S.name||undefined,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:(S.note||'').trim()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,plan_png:png,...(sp=>({engine:sp.engine?1:undefined,engine_input:sp.engine?engineIn():undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:l.color||(S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined),reason:l.reason,origin:l.origin}))}))(specNow())},{onRetry:()=>toast('החיבור איטי. מנסים שוב, המפרט לא יישלח פעמיים.','warn')})}catch(e){}S.busy=false;
