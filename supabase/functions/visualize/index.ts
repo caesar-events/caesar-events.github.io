@@ -40,7 +40,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
 import { cleanErr, fnError, health, isHealth } from "./health.ts";
-import { isPicture } from "./picture.ts";
+import { isPicture, pictureSize } from "./picture.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -64,6 +64,9 @@ const json = (body: unknown, status = 200) =>
 
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const MAX_BODY = 14_000_000, MAX_PIC = 6_000_000, MAX_REF = 900_000, MAX_REFS = 12;
+// A place photo smaller than this on its short side, or longer than 3:1, makes no usable picture: refused before a slot is claimed.
+// The phone stops these itself (PHOTO_MIN 480 in index.html); this catches any other caller. Its own photos are at most 16:9.
+const MIN_SIDE = 320, MAX_RATIO = 3;
 const MAX_FETCHED = 4_000_000; // NEXT: bytes of one product photo fetched from Caesar's site
 const PHOTO_HOSTS = new Set(["caesarevents.com", "www.caesarevents.com"]); // NEXT: the only site photos are fetched from
 const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"; was 120, then 30): every picture made counts: emptying, the event, a second try (one picture is 2-3 slots)
@@ -384,6 +387,8 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!okB64(b?.place, MAX_PIC)) return json({ error: "no picture" }, 400);
+  const dims = pictureSize(b.place as string);
+  if (dims && (Math.min(dims.w, dims.h) < MIN_SIDE || Math.max(dims.w, dims.h) > MAX_RATIO * Math.min(dims.w, dims.h))) return json({ error: "photo too small", width: dims.w, height: dims.h }, 422);
   const placePic: Pic = { mime: mimeOf(b.place_mime), data: b.place as string };
   const aspect = ASPECTS.includes(b.aspect as string) ? b.aspect as string : "";
   const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : crypto.randomUUID();
