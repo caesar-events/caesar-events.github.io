@@ -15,4 +15,8 @@ ok(/\.ct \.pr\.tm\{background:none;box-shadow:none;color:var\(--c-gold-deep\)/.t
 ok(!/\.tm\{[^}]*min-height:(?!var\(--h-touch\))/.test(html), 'tap height untouched');
 // the two phone selects sit side by side with their labels above, on a phone only
 ok(/@media\(max-width:1099\.98px\)\{\n \.flt\{display:grid;grid-template-columns:minmax\(0,1\.5fr\) minmax\(0,1fr\)/.test(html), 'show / order side by side');
+// the "new specs came in" line floats at the bottom (out of the computer's grid, where it would land after 50 rows), after UX's rule
+const ux = html.indexOf('#onew{grid-column:1/-1'), fl = html.lastIndexOf('#onew{position:fixed');
+ok(ux > 0 && fl > ux, 'floating pill comes after the functional rule');
+ok(/@media\(prefers-reduced-motion:reduce\)\{#onew\{animation:none\}\}/.test(html), 'no rise-in when asked');
 console.log(`ok admin phone look (${n} checks)`);

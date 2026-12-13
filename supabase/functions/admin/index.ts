@@ -175,21 +175,37 @@ Deno.serve(async (req: Request) => {
   // Wrong codes are counted per caller; after 8 in an hour that caller is locked out for the rest of the hour.
   // Like the other caps here, each try is written down first and then counted, own row included, so tries sent together
   // are held to the same 8. A locked try takes its row back; a right code takes its row back once checked.
+  const raw = await req.text();
+  let peek: Record<string, unknown> | null = null;
+  try { peek = JSON.parse(raw); } catch { /* answered below, after the code */ }
   const source = "a:" + (await digest("ip:" + clientIp(req))).slice(0, 16);
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
-  const attempt = await db.from("events").insert({ session: "-", name: "admin_fail", source, props: { pending: true } }).select("id").single();
-  if (attempt.error || !attempt.data) return json({ error: "locked" }, 429);
-  const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
-  if (fails.error || (fails.count ?? 0) > 8) {
+  const right = async () => (await digest("code:" + (req.headers.get("x-admin-code") || ""))) === (await digest("code:" + code));
+  if (peek?.action === "orders_new") {
+    // UX round 63: the rep page asks this light question at most once a minute while its tab is visible, so it writes
+    // nothing for a right code. The wrong-code count is read first (a locked caller stays locked) and a wrong code is
+    // written down like any other. Trade-off for code review: wrong tries sent all at once to this action are counted
+    // after they are checked, not before, so a burst can pass the 8 by its own size before the lock holds.
+    const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
+    if (fails.error || (fails.count ?? 0) >= 8) return json({ error: "locked" }, 429);
+    if (!(await right())) {
+      await db.from("events").insert({ session: "-", name: "admin_fail", source, props: { light: true } });
+      return json({ error: "code" }, 401);
+    }
+  } else {
+    const attempt = await db.from("events").insert({ session: "-", name: "admin_fail", source, props: { pending: true } }).select("id").single();
+    if (attempt.error || !attempt.data) return json({ error: "locked" }, 429);
+    const fails = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).eq("name", "admin_fail").gte("at", hourAgo);
+    if (fails.error || (fails.count ?? 0) > 8) {
+      await db.from("events").delete().eq("id", attempt.data.id);
+      return json({ error: "locked" }, 429);
+    }
+    if (!(await right())) return json({ error: "code" }, 401);
     await db.from("events").delete().eq("id", attempt.data.id);
-    return json({ error: "locked" }, 429);
   }
-  if ((await digest("code:" + (req.headers.get("x-admin-code") || ""))) !== (await digest("code:" + code))) return json({ error: "code" }, 401);
-  await db.from("events").delete().eq("id", attempt.data.id);
 
   let b: Record<string, unknown>;
   try {
-    const raw = await req.text();
     if (raw.length > 3_000_000) return json({ error: "too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
@@ -213,6 +229,17 @@ Deno.serve(async (req: Request) => {
       const num = (v: unknown, d: number) => (Number(v) > 0 && Number(v) < 100 ? Number(v) : d);
       const r = await db.rpc("admin_costs", { days: Math.round(Number(b.days)) || 30, image_ils: num(b.image_ils, 0.41), chat_ils: num(b.chat_ils, 0.03) });
       return r.error ? json({ error: "server" }, 500) : json({ ok: true, costs: r.data });
+    }
+    if (b.action === "orders_new") {
+      // ids and times of specs newer than the newest the page already shows; nothing else (no pictures, no customers)
+      const after = text(b.after, 40);
+      if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?$/.test(after)) return json({ error: "input" }, 400);
+      let q = db.from("orders").select("id,created_at").gt("created_at", after);
+      if (test) q = q.like("note", TEST_NOTE + "%");
+      const o = await q.order("created_at", { ascending: false }).limit(20);
+      if (o.error) return json({ error: "server" }, 500);
+      const rows = (o.data || []) as { id: unknown; created_at: unknown }[];
+      return json({ ok: true, orders: rows.map((r) => ({ id: r.id, created_at: r.created_at })) });
     }
     if (b.action === "orders") {
       let q = db.from("orders").select("id,created_at,guests,area,address,event_date,style,note,lines,pay_method,status,user_id,visualization_url");
