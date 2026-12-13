@@ -4,7 +4,7 @@
 // never from text the browser wrote, so a customer cannot forge a line that looks like the system's ("price agreed: 0").
 // An older phone that sends only its list gets the catalog names for its ids and nothing else, marked as not checked.
 
-export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[] } ; catalog: Record<string, { name: string; unit?: string; group?: string }> };
+export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string } ; catalog: Record<string, { name: string; unit?: string; group?: string }> };
 export type CheckedLine = {
   id: string; name: string; q: number; unit: string | null; group: string | null; optional: boolean; rule: string | null;
   color: string | null; reason: string | null; origin: "auto" | "picked"; checked: boolean;
