@@ -794,6 +794,34 @@ const DESK=typeof matchMedia=='function'&&matchMedia('(hover:hover) and (pointer
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // A Hebrew list: "א, ב וג". The last item takes ו, or ו־ when it does not start with a Hebrew letter.
 const heAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(/^[א-ת]/.test(a[a.length-1])?' ו':' ו־')+a[a.length-1];
+// The order screen's list (UX round 57). The event date now sets the season (engine, 13.12), so typing a date here can swap
+// fans for heaters. Rule: what the customer saw last is what gets sent. The list redraws in place when the date changes,
+// with one calm line under the date field that says what changed, and a send never goes with a list the customer hasn't seen.
+let ckLast=null; // the lines drawn before the latest change
+let ckSeen=''; // the list as last drawn on the order screen: ids and quantities
+const ckSig=sp=>sp&&sp.lines?sp.lines.map(l=>l.id+':'+l.q).join('|'):'';
+const ckHead=sp=>(h=>h?`<b class="spec-hl">${esc(h)}</b><br>`:'')(sp&&CaesarSpec.headline?CaesarSpec.headline(sp):'');
+function ckList(sp){ckSeen=ckSig(sp);ckLast=sp?sp.lines:null;return sp?CaesarSpec.listHTML(sp,ckRow):`<div class="rows">${lines().map(ckRow).join('')}</div>`}
+const ckRow=l=>{const x=P[l.id];if(!x)return window.CaesarSpec?CaesarSpec.rowHTML(l,l.img||'',isDrinksBar(l.id)?src(P.bar.q):''):''; // an engine line for an item the app's own list doesn't carry (bins, buffets, fans…)
+  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl" aria-hidden="true">${GLYPH[l.id]}</span>`}<div class="nm">${esc(nameOf(l.id))}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?(pr>0?l.q+' × '+nis(pr):NO_PRICE):window.CaesarSpec?esc(CaesarSpec.qtyText(l)):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}${l.room?`<em class="spec-r">${CaesarSpec.ROOM_NOTE}</em>`:''}</div><div class="tot">${ITEM_PRICES?priceTxt(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};;
+const CK_PL={fan:'מאווררים',heater:'פטריות חימום',umb:'שמשיות',bin:'פחים'}; // the season pieces, named as the customer would say them
+const ckName=l=>CK_PL[l.id]||l.name||(P[l.id]?nameOf(l.id):l.id);
+// What changed between two drawn lists, in one short line. Pure, so the tests can call it.
+function ckChange(before,after){const q=x=>Object.fromEntries((x||[]).map(l=>[l.id,l])),B=q(before),N=q(after),
+  add=(after||[]).filter(l=>!B[l.id]),gone=(before||[]).filter(l=>!N[l.id]),qty=(after||[]).some(l=>B[l.id]&&B[l.id].q!==l.q),pre='עדכנו לפי תאריך האירוע: ';
+  if(add.length&&gone.length)return{add:add.map(l=>l.id),text:pre+heAnd(add.map(ckName))+' במקום '+heAnd(gone.map(ckName))+'.'};
+  if(gone.length)return{add:[],text:pre+'בלי '+heAnd(gone.map(ckName))+'.'};
+  if(add.length)return{add:add.map(l=>l.id),text:pre+'נוספו '+heAnd(add.map(ckName))+'.'};
+  return qty?{add:[],text:'עדכנו את הכמויות ברשימה לפי תאריך האירוע.'}:null}
+function dateChanged(){if(S.scr!=='checkout'||!window.CaesarSpec||!$('cklist'))return false;
+  const before=ckLast||[],sp=specNow();$('ckhl').innerHTML=ckHead(sp); // the headline carries the day, so it follows the date in any case
+  if(ckSig(sp)===ckSeen)return false;
+  const ch=ckChange(before,sp.lines);$('cklist').innerHTML=ckList(sp);ckLast=sp.lines;
+  const u=$('ckupd');if(u&&ch)u.innerHTML=esc(ch.text)+(ch.add.length?` <button class="lnk inl" onclick="ckSee('${ch.add[0]}')">לראות ברשימה</button>`:'');
+  for(const id of ch?ch.add:[]){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(r)r.classList.add('just')}
+  return true}
+function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(!r)return;r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  r.classList.remove('just');void r.offsetWidth;r.classList.add('just')}
 // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
 let toastT,toastC;function toast(m,k){const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
 // a hidden message leaves the status area too, so a screen reader does not find an old one ("כתבו מייל") later on
@@ -1283,19 +1311,18 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  ${(()=>{const k=specCount().all||lines().length,w=k===1?'פריט במפרט':'פריטים במפרט';return `<button class="cartbar" aria-label="${k} ${w}, לבדיקה ולשליחה לנציג" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
  const t=totals();
- const A=S.add,g=S.guests,row=l=>{const x=P[l.id];if(!x)return window.CaesarSpec?CaesarSpec.rowHTML(l,l.img||'',isDrinksBar(l.id)?src(P.bar.q):''):''; // an engine line for an item the app's own list doesn't carry (bins, buffets, fans…)
-  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl" aria-hidden="true">${GLYPH[l.id]}</span>`}<div class="nm">${esc(nameOf(l.id))}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?(pr>0?l.q+' × '+nis(pr):NO_PRICE):window.CaesarSpec?esc(CaesarSpec.qtyText(l)):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}${l.room?`<em class="spec-r">${CaesarSpec.ROOM_NOTE}</em>`:''}</div><div class="tot">${ITEM_PRICES?priceTxt(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};
+ const A=S.add,g=S.guests,row=ckRow;
  const addon=(k,t,sub,price)=>`<button class="addon" aria-pressed="${A[k]}" onclick="setAdd('${k}')"><span class="box"></span><span class="nm"><b>${t}</b><small>${sub}</small></span><span class="p">${ITEM_PRICES?priceTxt(price):''}</span></button>`;
  const SP=window.CaesarSpec?specNow():null,inSpec=g=>!!SP&&SP.lines.some(l=>l.group===g); // what the spec already lists is not "not included"
  const missing=[!A.cloth&&!inSpec('textile')&&!(P[S.pick.table]||{}).cl&&'מפות',!A.dish&&!inSpec('tableware')&&'כלי אוכל','קישוט שולחן'].filter(Boolean);
- return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub">${(h=>h?`<b class="spec-hl">${esc(h)}</b><br>`:'')(SP&&CaesarSpec.headline?CaesarSpec.headline(SP):'')}${S.big?'רשימה ל-'+S.guests+' אורחים מתוך כ-'+S.big+'. נציג של קיסר ישלים את השאר.':S.guests+' אורחים.'} ליד כל פריט כתוב למה הוא ברשימה.</p>
- ${SP?CaesarSpec.listHTML(SP,row):`<div class="rows">${lines().map(row).join('')}</div>`}
+ return `<button class="backb" aria-label="חזרה לאירוע" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>המפרט שלכם</h2><p class="sub"><span id="ckhl">${ckHead(SP)}</span>${S.big?'רשימה ל-'+S.guests+' אורחים מתוך כ-'+S.big+'. נציג של קיסר ישלים את השאר.':S.guests+' אורחים.'} ליד כל פריט כתוב למה הוא ברשימה.</p>
+ <div id="cklist">${ckList(SP)}</div>
  ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  ${(sp=>sp?`<div class="splan">${sp.svg}</div>`:'')(seatPlan())}
  <h3 class="lbl"><span>לאן ומתי</span></h3>
  <div class="f"><label for="area">אזור</label><select id="area" onchange="S.area=this.value;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select>
  <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent='';stash()">
- <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;S.dateChat=false;$('cerr').textContent='';stash()">${S.dateChat&&S.date?'<small class="hint">התאריך מהשיחה. אפשר לשנות.</small>':!S.date&&dateHint()?'<small class="hint">'+esc(dateHint())+'</small>':''}
+ <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;S.dateChat=false;$('cerr').textContent='';stash()" onchange="dateChanged()">${S.dateChat&&S.date?'<small class="hint">התאריך מהשיחה. אפשר לשנות.</small>':!S.date&&dateHint()?'<small class="hint">'+esc(dateHint())+'</small>':''}<small class="hint upd" id="ckupd" role="status"></small>
  <label for="note">בקשה מיוחדת לנציג (לא חובה)</label><textarea id="note" rows="2" maxlength="300" placeholder="למשל: שולחן אבירים ארוך במרכז" oninput="S.note=this.value;stash()">${esc(S.note||'')}</textarea></div>
  <h3 class="lbl" id="inc-yes"><span>מה כלול</span></h3>
  <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה ליד המשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
@@ -1589,6 +1616,7 @@ async function placeOrder(){
   if(addr.length<5)return fail('חסרה כתובת לאירוע. כתבו רחוב, מספר ויישוב.','addr');
   if(!S.date)return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');
   if(S.date<today())return fail('התאריך כבר עבר. בחרו תאריך מהיום והלאה.','date');
+  if(dateChanged()){const u=$('ckupd');if(u)u.scrollIntoView({block:'center'});return} // the list changed and wasn't drawn yet: draw it with its line first, the next swipe sends
   if(LIVE&&VZ.busy){ // the picture is still being made: wait for it up to 25 seconds so it goes with the spec, never longer
     S.busy=true;sendState(1);toast('מצרפים את ההדמיה למפרט, עוד רגע…');const t0=Date.now();
     while(VZ.busy&&Date.now()-t0<25000)await new Promise(r=>setTimeout(r,500));
