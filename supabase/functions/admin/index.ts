@@ -62,7 +62,10 @@ function clean(f: Record<string, unknown>, creating: boolean): Record<string, un
   if ("price_ils" in f) {
     // in shekels before VAT; empty is 0, which the app shows as "the rep gives the price"
     const v = f.price_ils === null || f.price_ils === "" ? 0 : Number(f.price_ils);
-    if (!(v >= 0 && v <= PRICE_MAX)) return "price"; set.price_ils = Math.round(v * 100) / 100;
+    if (!(v >= 0 && v <= PRICE_MAX)) return "price";
+    // the live column is a whole number of shekels (products.price_ils integer): a part-shekel price is refused, never rounded
+    if (!Number.isInteger(v)) return "price_whole";
+    set.price_ils = v;
   }
   if (creating) { const k = text(f.kind, 10); if (!KINDS.includes(k)) return "kind"; set.kind = k; }
   return set;
