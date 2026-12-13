@@ -952,5 +952,25 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    assert.equal(vm.runInContext("dateText('2026-12-20','day')",g.ctx),'20 בדצמבר, ביום','this year\'s date needs no year');
    const ai=run('?live=1&chatfn=advise-next',b=>null);ai.ctx.S.guests=30;ai.ctx.openChat();await idle(ai);await ai.ctx.answer('ברית');await idle(ai);assert.ok(ai.els.chctl.innerHTML.includes('יש לי תאריך'),'the live chat offers it too');}
   ok('dates: every common way of writing one gives a date, a season, or one calm question');}
+ // Robustness round (13.12): 45 customers across every event kind; what they found
+ {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-13T12:00:00'),h0=run('?live=1&chat=script',()=>null),g=vm.runInContext('guestsIn',h0.ctx);
+  assert.deepEqual(['בת מצווה, שלושים וחמש בנות','יום הולדת 40 לבעלי, הפתעה, בערך 50-60','נהיה בחצר של הדודה, בערך 45 איש, רובם משפחה','כנס קטן, מאה ומשהו משתתפים'].map(g),[35,60,45,100],'counts in words, a bare range after "בערך", and a verb with no number before the count');
+  assert.deepEqual(['יום הולדת לשתי בנות','יום הולדת 6 עם שלושה ילדים','בערך 20-30 שנה'].map(g),[0,0,0],'"שתי בנות", "שלושה ילדים" and years are not a guest count');
+  assert.deepEqual(['בערך 19-21 בערב','בערך 10-12 בצהריים','בערך 1990-2000','בערך 8-10 שעות','בערך 20-22:00','around 7-9 pm'].map(g),[0,0,0,0,0,0],'clock hours and years in a range are not a guest count (code review of #368)');
+  assert.deepEqual(['בעוד 10 ימים','בעוד 200 ימים','שבת בצהריים'].map(t=>W.relSeason(t,now)),['winter','summer','winter'],'days ahead and a Saturday noon give a season');
+  assert.equal(W.dateIn('29 בפברואר',now),'2028-02-29','29 February with no year is the next leap year inside the window');
+  assert.deepEqual(['בלובי','ברחוב'].map(W.settingOf),['indoor','outdoor']);
+  assert.deepEqual(['קפה ומאפה','סופגניות','עוגיות'].map(W.foodOf),['light','light','light']);
+  assert.equal(W.seatingOf('סביב שולחן אחד ארוך',30),'full');
+  const go=async(first,ans)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(first);await idle(h);const used={};
+   for(let i=0;i<16&&next();i++){const t=next()[2],a=ans[t],k=used[t]||0;await h.ctx.answer(t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):Array.isArray(a)?a[Math.min(k,a.length-1)]:a&&!k?a:next()[1][0]);used[t]=k+1;await idle(h)}
+   return h};
+  let h=await go('חתונה קטנה בחצר',{when:'ספטמבר',food:['ארוחה ישובה','לשולחנות']});
+  assert.ok(plain(h.ctx.CH.qs).some(q=>q[0]==='ארוחה, מעולה. מגישים אותה לשולחנות או במזנון?'),'"ארוחה" at the food question is asked about in its own words');assert.equal(h.ctx.S.event.food,'served');
+  h=await go('אזכרה לאבא, כ-50 איש',{});
+  assert.equal(plain(h.ctx.CH.qs).filter(q=>q[2]==='kind').length,1,'a memorial with a count is not asked what event it is again');assert.equal(h.ctx.S.event.kind,'other');assert.equal(h.ctx.S.guests,50);
+  assert.ok(!h.els.chat.innerHTML.includes('מזל טוב'),'and no congratulations');
+  ok('robustness round: numbers in words, bare ranges, meals, days ahead, a memorial with a count');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

@@ -179,8 +179,19 @@ const C=[
  ['date in the past','script',30,'','יום הולדת',{when:['15.3.2025 בערב','15.3.2027 בערב'],place:'בפנים'}],
  ['date past twice','script',30,'','יום הולדת',{when:'ב-15 במרץ 2024 בערב',place:'בפנים'}],
  ['date more than two years ahead','script',30,'','יום הולדת',{when:['20.12.2030','חורף, בערב'],place:'בפנים'}],
+ // robustness round 13.12: every event kind, numbers in words, ranges, meals, relative dates, memorials
+ ['round w1 meal asked again','script',30,'','חתונה קטנה בחצר, בערך מאה ועשרים איש',{when:'בעוד חודש',food:['ארוחה ישובה','לשולחנות'],style:'לבן ואלגנטי'}],
+ ['round m2 number in words','script',30,'','בת מצווה, שלושים וחמש בנות',{when:'אוגוסט ביום',place:'בבית',food:'נשנושים',seating:'רובם עומדים',style:'ורוד וצבעוני'}],
+ ['round bd2 bare range','script',30,'','יום הולדת 40 לבעלי, הפתעה, בערך 50-60',{when:'15.3 בערב',place:'גג',food:'בר ונשנושים',seating:'רובם עומדים',style:'שחור זהב'}],
+ ['round bd4 saturday noon','script',30,'','יום הולדת 80 לסבתא, כל המשפחה, שמונים איש',{when:'שבת בצהריים',place:'בסלון ובמרפסת',food:['ארוחת צהריים','לשולחנות'],style:'חגיגי'}],
+ ['round c4 conference','script',30,'','כנס קטן, מאה ומשהו משתתפים',{when:'2027 באביב',place:'בלובי',food:'קפה ומאפה',seating:'כיסאות בשורות',style:'נקי'}],
+ ['round f4 memorial with count','script',30,'','אזכרה לאבא, כ-50 איש',{when:'בעוד שבוע',place:'בבית',food:'כיבוד',seating:'כולם יושבים',style:'צנוע ומכובד'}],
+ ['round h2 street','script',30,'','מימונה לשכונה',{when:'מוצאי פסח',place:'ברחוב',food:'מופלטות',seating:'רובם עומדים',style:'מרוקאי'}],
+ ['round hol3 doughnuts','script',30,'','מסיבת חנוכה לגן, 30 ילדים ו-30 הורים',{when:'חנוכה אחר הצהריים',place:'בחצר הגן',food:'סופגניות',seating:'חלק יושבים',style:'צבעוני'}],
+ ['round x8 ramble count','script',30,'','אז ככה, אנחנו עושים אירוע לסבא שלי שחוזר מחו"ל אחרי שנתיים, הוא אוהב פשוט, נהיה בחצר של הדודה, בערך 45 איש, רובם משפחה, ואולי גם שכנים',{when:'סוף אפריל ערב',food:'מזנון',seating:'רוב יושבים',style:'פשוט'}],
+ ['round x9 in ten days','script',30,'','יום הולדת 50 איש',{when:'בעוד 10 ימים',place:'בחוץ',food:'מזנון',seating:'סביב שולחן אחד ארוך',style:'כפרי'}],
 ];
-assert.equal(C.length,140);
+assert.equal(C.length,150);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){
