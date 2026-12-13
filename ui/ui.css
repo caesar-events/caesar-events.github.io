@@ -840,14 +840,16 @@ div.itm:active{opacity:1;transform:none}
 /* ===== Mouse and trackpad (13.12) =====
    Arrows on a sideways rail (railNav in index.html), a hover mark on product cards and rows, and a send bar that is
    not 600px long at 768: dragging the circle across a tablet-wide bar with a mouse was a long trip. */
-.cat .rnav{margin-inline-start:auto;display:flex;gap:8px;align-self:center}
+/* The arrows sit beside the heading in a row of their own (.cath), not inside it, so a screen reader hears the heading alone (UX, 13.12). The row takes the heading's spacing. */
+.cath{display:flex;align-items:center;gap:var(--s-2);margin:var(--s-8) 0 var(--s-3)}.cath>.cat{flex:1;min-width:0;margin:0}
+.cath>.rnav{display:flex;gap:8px;flex:none}
 .rnav button{width:var(--h-touch);height:var(--h-touch);min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);cursor:pointer;transition:box-shadow .15s var(--ease),color .15s var(--ease),opacity .15s var(--ease)}
 .rnav button:disabled{opacity:.35;cursor:default}
 @media (hover:hover) and (pointer:fine){
   .rnav button:not(:disabled):hover{box-shadow:inset 0 0 0 1.5px var(--c-gold-press);color:var(--c-gold-deep)}
   .rail .it:not(.on):hover,.duo .it:not(.on):hover{border-color:var(--c-line-strong);box-shadow:var(--sh-float)}
-  .rail .itm,.duo .itm,.list .itm{cursor:pointer}
-  .list .itm:hover .tx>b{color:var(--c-gold-deep)}
+  .rail button.itm,.duo button.itm,.list button.itm{cursor:pointer} /* an item added by the engine has no page to open, so no hand (UX, 13.12) */
+  .list button.itm:hover .tx>b{color:var(--c-gold-deep)}
   .pk:not(:disabled):not([aria-pressed="true"]):not(.on):hover{background:var(--c-gold-soft);color:var(--c-gold-deep);box-shadow:inset 0 0 0 1.5px var(--c-gold-press)}
 }
 @media (prefers-reduced-motion:reduce){.rnav button{transition:none}}
