@@ -1102,6 +1102,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   await walk(ru,{when:'летом вечером',place:'во дворе',food:'фуршет',style:'כפרי'});assert.equal(vm.runInContext('chatLang()',ru.ctx),'ru');
   const rb=ru.els.chctl.innerHTML;assert.ok(rb.includes('>зона отдыха у бара<')&&rb.includes('>пуфы для детей<')&&rb.includes('data-v="פינת ישיבה ליד הבר"'),'Russian labels, Hebrew values');
   assert.ok(ru.els.view().includes('Например: зона отдыха у бара или пуфы для детей.'),'the question in Russian too');
+  assert.ok(rb.includes('aria-label="Идеи для пожелания"'),'the group name is read out in Russian too (UX)');
   ru.els.cti.value='';const ra=btn('פינת ישיבה ליד הבר');ra.textContent='зона отдыха у бара';vm.runInContext('wishIdea',ru.ctx)(ra);assert.equal(ru.els.cti.value,'зона отдыха у бара');
   await ru.ctx.answer(ru.els.cti.value);await idle(ru);
   assert.ok(ru.ctx.CH.a.includes('зона отдыха у бара ⟨פינת ישיבה ליד הבר⟩'),'the rules read the Hebrew');assert.ok(ru.ctx.S.note.startsWith('зона отдыха у бара')&&!ru.ctx.S.note.includes('⟨'),'the order note keeps the customer\'s own words: '+ru.ctx.S.note);assert.ok(ru.ctx.S.pick.x.sofa,'and the lounge is on the list');

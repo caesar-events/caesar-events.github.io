@@ -30,4 +30,5 @@ Goal: on the phone, the customer types less. After each chat answer there are sh
 
 ## Open
 
-- Copy agreed with UX and the look with design: asked 13.12; changes go in a follow-up.
+- UX OK'd the copy and design the look (13.12). Applied: a picked idea shows "✓" in place of "+" (design); the group name is translated, and three English lines say "equipment", "list" and "Clean and businesslike" (UX).
+- The `.full .styc .chipb.idea[aria-pressed=true]` rule stays: `.full .styc .chipb` comes later with the same weight and would otherwise paint a picked idea as unpicked.
