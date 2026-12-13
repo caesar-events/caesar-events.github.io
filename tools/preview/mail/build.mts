@@ -1,0 +1,45 @@
+// Saves the three mails (customer, rep, sign-up code) as HTML files with made-up sample data, to look at them without
+// sending anything: node --experimental-strip-types tools/preview/mail/build.mts [out-folder]
+// Open tools/preview/mail/view.html to see them at phone and desktop width, light and dark.
+import { writeFileSync, mkdirSync } from "node:fs";
+import { repEmail, customerEmail } from "../../../supabase/functions/api/deliver.ts";
+import { codeEmail } from "../../../supabase/functions/api/verify.ts";
+
+const out = process.argv[2] || new URL(".", import.meta.url).pathname + "out";
+mkdirSync(out, { recursive: true });
+const picture = "../../../../share.jpg"; // in a real mail the picture travels inside the mail (cid)
+const spec: any = {
+  orderId: "00000000-0000-0000-0000-000000000000", no: "K-104208", guests: 60, date: "2027-01-21",
+  address: "רחוב הדוגמה 1, עיר לדוגמה", area: "sharon", areaName: "השרון", style: "בוהו", layout: "", eventType: "יום הולדת",
+  note: "נשמח לפינת ישיבה נמוכה ליד הבר.\nאפשר להגיע להקים מהצהריים.", viz: "x",
+  customer: { email: "customer@example.com", phone: "050-0000000", verified: true, name: "דנה" },
+  details: { season: "חורף", time: "בערב", setting: "בחוץ", food: "מזנון", seating: "חלק יושבים וחלק עומדים" },
+  lines: [
+    { id: "tb-oak", name: "שולחן עץ אלון ענק", q: 6, unit: "יחידות", reason: "60 אורחים ליד השולחנות, עד 10 לשולחן", origin: "picked", group: "tables" },
+    { id: "ch-x", name: "כיסא ביירון מושב שמנת", q: 64, unit: "יחידות", reason: "כיסא לכל אחד מ-60 היושבים ליד שולחן, ועוד 5% רזרבה", origin: "picked", group: "chairs" },
+    { id: "sofa", name: "ספה מודולרית מייזי שמנת", q: 1, unit: "יחידה", reason: "לפי הסגנון שבחרתם", origin: "auto", group: "lounge", room: true },
+    { id: "bar", name: "בר משקאות כפרי", q: 2, unit: "יחידות", reason: "בר משקאות לכל 40 אורחים", origin: "auto", group: "bars" },
+    { id: "heater", name: "תנור חימום", q: 3, unit: "יחידות", reason: "תנור לכל 20 אורחים בחורף בחוץ", origin: "auto", group: "extras", optional: true },
+    { id: "plate", name: "צלחת", q: 63, unit: "יחידות", reason: "", origin: "auto", group: "tableware" },
+    { id: "fork", name: "מזלג", q: 63, unit: "יחידות", reason: "", origin: "auto", group: "tableware" },
+  ],
+  removed: [{ id: "umb", name: "שמשייה", reason: "" }],
+  assumptions: ["יחס מזנונים: מזנון לכל 40 אורחים (הנחה עד שקיסר יאשר)"],
+};
+const pages: Record<string, { subject: string; html: string }> = {
+  customer: customerEmail(spec, picture, true),
+  rep: repEmail(spec, picture, Date.parse("2027-01-10")),
+  code: codeEmail("482915"),
+};
+for (const [k, m] of Object.entries(pages)) {
+  const doc = /^<!doctype/i.test(m.html) ? m.html : `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">${m.html}</body></html>`;
+  const page = doc.replace("</head>", `<title>${m.subject.replace(/</g, "&lt;")}</title></head>`);
+  writeFileSync(`${out}/${k}.html`, page);
+  // dark: a mail app that honours prefers-color-scheme (Apple Mail, Outlook.com, Outlook for Mac and phone), so the mail's own dark rules switch on
+  writeFileSync(`${out}/${k}.dark.html`, page.replace(/@media\s*\(prefers-color-scheme:\s*dark\)/g, "@media all").replace("</head>", "<style>html{background:#1E1E1E}</style></head>"));
+  // nodark: a dark mail window that keeps the mail's colours and paints its own dark background behind anything left transparent
+  writeFileSync(`${out}/${k}.nodark.html`, page.replace("</head>", "<style>html{background:#1E1E1E}</style></head>"));
+  // gmail: an approximation of the Gmail phone app's dark mode, which inverts the mail's colours itself and keeps pictures
+  writeFileSync(`${out}/${k}.gmail.html`, page.replace("</head>", "<style>html{background:#fff;filter:invert(1) hue-rotate(180deg)}img{filter:invert(1) hue-rotate(180deg)}</style></head>"));
+}
+console.log("saved", Object.keys(pages).join(", "), "in", out);
