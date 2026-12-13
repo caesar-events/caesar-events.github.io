@@ -22,5 +22,6 @@ Scripts for developers and CI. None of them holds a key beyond the public one; t
 | `perf/` | speed and accessibility on a slow phone (`speed` workflow) |
 | `preview/` | developer pages for screens, mails and the seat plan |
 | `launch-prep.mjs` | the two one-line code changes the go-live runbook makes on the launch commit |
+| `launch/` | launch day as one guided script: checks, then each live step after a typed yes, with its read-back and rollback (`--dry-run` touches nothing) |
 | `sweep.js` | runs the engine across every event type, guest count, season and layout |
 | `chat-*` | chat test cases and the harness that runs them |

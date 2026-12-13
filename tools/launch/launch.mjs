@@ -1,0 +1,491 @@
+// Launch day as one guided script: the go-live runbook (docs in tools/launch/README.md), step by step, in its fixed order.
+//   node tools/launch/launch.mjs --dry-run --commit <launch sha> [--hour <go-live hour>]   walk every step, touch nothing
+//   node tools/launch/launch.mjs --commit <launch sha> --hour 2027-01-01T10:00:00+02:00     the real launch
+//   node tools/launch/launch.mjs --commit <sha> --from advise                               go on after a stop
+//   node tools/launch/launch.mjs rollback <what> [--dry-run]                                 one step back (list: rollback help)
+// It runs the checks and the safe local steps by itself, and stops before every live change (⛔) with one plain Hebrew
+// line of what will happen, the rollback command, and "type yes". Any other answer stops it; --from goes on later.
+// After each deploy it reads the function back (supabase functions download) and compares it with the source, then
+// runs tools/smoke.sh for that function. A failed check stops the script and prints that step's rollback.
+// Needs: Node 22+, the Supabase CLI (logged in), gh (logged in), SUPABASE_ACCESS_TOKEN, a computer that reaches
+// supabase.co, and a clean checkout of the launch commit. Live secrets are sent with the Supabase Management API (never
+// on a command line) and only their sha256 digests are written to the log. With --dry-run nothing is written, no
+// command outside git and node runs, and no request leaves this computer.
+import { createHash, randomBytes } from "node:crypto";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, appendFileSync, copyFileSync, rmSync } from "node:fs";
+import { tmpdir, homedir } from "node:os";
+import { delimiter, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const REF = "kizbawgcjjyhyvwvudgg";
+const MGMT = `https://api.supabase.com/v1/projects/${REF}`;
+const SITE = "https://caesar-events.github.io/";
+const FUNCTIONS = ["api", "visualize", "pano", "advise", "admin"];
+// Live before the launch (read with list_edge_functions on 13.12; the saved rollback copies are these versions)
+const LIVE_BEFORE = { api: 7, advise: 8, admin: 5, visualize: 27, pano: 3 };
+const ROLLBACK_COPY = {
+  api: ["rollback/api-v7/index.ts", "b9d7601b"], advise: ["rollback/advise-v8/index.ts", "21e13b5f"],
+  admin: ["rollback/admin-v5/index.ts", "c31e8fd7"], visualize: ["live-limit-15/visualize/index.ts", "e2cb2000"],
+  pano: ["live-limit-15/pano/index.ts", "39753f84"],
+};
+const SECRETS = ["MAIL_FROM", "REP_EMAIL", "ADMIN_CODE"];
+
+// ---- arguments
+const argv = process.argv.slice(2);
+const flag = (n) => argv.includes(n);
+const opt = (n, d = "") => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : d; };
+const DRY = flag("--dry-run");
+const CAESAR = opt("--caesar-dir", "/mnt/project-files/caesar");
+const LOG_DIR = opt("--log-dir", join(homedir(), "caesar-launch"));
+const PRODUCTS_MD = opt("--products", join(CAESAR, "products-sql-for-approval.md"));
+
+// ---- output and the log (the log holds no secret value, only digests)
+let logFile = "";
+const log = (s = "") => { console.log(s); if (logFile) appendFileSync(logFile, s + "\n"); };
+const sha256 = (s) => createHash("sha256").update(s).digest("hex");
+const fileSha = (p) => createHash("sha256").update(readFileSync(p)).digest("hex");
+let failed = 0;
+const ok = (s) => log("ok   " + s);
+const bad = (s) => { failed++; log("FAIL " + s); };
+const note = (s) => log("     " + s);
+
+// ---- running things. In a dry run only git (read-only commands) and node with our own read-only tools may run.
+const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" }).trim();
+function run(cmd, args, { cwd = ROOT, input, quiet } = {}) {
+  if (DRY) { note(`(dry run) would run: ${cmd} ${args.join(" ")}${cwd !== ROOT ? `   [in ${cwd}]` : ""}`); return { status: 0, out: "" }; }
+  const r = spawnSync(cmd, args, { cwd, input, encoding: "utf8", stdio: [input == null ? "inherit" : "pipe", "pipe", "pipe"] });
+  const out = (r.stdout || "") + (r.stderr || "");
+  if (!quiet) for (const l of out.trimEnd().split("\n")) if (l) note(l);
+  return { status: r.status ?? 1, out };
+}
+const onPath = (c) => (process.env.PATH || "").split(delimiter).some((d) => d && existsSync(join(d, c)));
+
+// The Supabase Management API, with the token from the environment. Never called in a dry run.
+async function mgmt(method, path, body) {
+  if (DRY) throw new Error("internal: a live call in a dry run");
+  const r = await fetch(MGMT + path, {
+    method, headers: { Authorization: `Bearer ${process.env.SUPABASE_ACCESS_TOKEN}`, "Content-Type": "application/json" },
+    body: body == null ? undefined : JSON.stringify(body),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${method} ${path}: ${r.status} ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : null;
+}
+const sql = (query) => mgmt("POST", "/database/query", { query });
+
+// ---- asking. Every ⛔ step asks once; only "yes" goes on.
+let stdinLines = null;
+async function line(prompt, { hidden = false } = {}) {
+  process.stdout.write(prompt);
+  if (!process.stdin.isTTY) { // piped answers (tests, or a person pasting): read them in order
+    if (!stdinLines) stdinLines = readFileSync(0, "utf8").split("\n");
+    const a = (stdinLines.shift() ?? "").trim(); process.stdout.write(hidden ? "\n" : a + "\n"); return a;
+  }
+  return new Promise((res) => {
+    let a = ""; process.stdin.setRawMode(true); process.stdin.resume();
+    const on = (b) => {
+      for (const c of b.toString("utf8")) {
+        if (c === "\r" || c === "\n") { process.stdin.setRawMode(false); process.stdin.pause(); process.stdin.off("data", on); process.stdout.write("\n"); return res(a.trim()); }
+        if (c === "\u0003") process.exit(130);
+        if (c === "\u007f") { a = a.slice(0, -1); if (!hidden) process.stdout.write("\b \b"); continue; }
+        a += c; if (!hidden) process.stdout.write(c);
+      }
+    };
+    process.stdin.on("data", on);
+  });
+}
+async function askYes(step, { skip = false } = {}) {
+  log("");
+  log(`⛔ ${step.he}`);
+  log(`   ביטול הצעד: ${step.rollback}`);
+  if (DRY) { note(`(dry run) here it asks: כדי להמשיך כתבו yes${skip ? " (או skip כדי לדלג)" : ""}`); return "yes"; }
+  const a = await line(`   כדי להמשיך כתבו yes${skip ? " (או skip כדי לדלג)" : ""}: `);
+  log(`   answer: ${a || "(empty)"}`);
+  if (a === "yes" || (skip && a === "skip")) return a;
+  stop(step, "no yes, so nothing was done in this step.");
+}
+function stop(step, why) {
+  log("");
+  log(`עצרנו לפני הצעד "${step.id}": ${why}`);
+  log(`Stopped before step "${step.id}": ${why}`);
+  log(`To go on later: node tools/launch/launch.mjs --commit ${COMMIT || "<sha>"} --from ${step.id}`);
+  process.exit(1);
+}
+function stepFailed(step, why) {
+  log("");
+  log(`FAIL in step "${step.id}": ${why}`);
+  log(`הבדיקה אחרי הצעד נכשלה. כדי לבטל אותו: ${step.rollback}`);
+  log(`Rollback: ${step.rollback}`);
+  process.exit(1);
+}
+
+// ---- reading a function back after a deploy
+function deployFiles(fn, cwd = ROOT) {
+  const out = execFileSync("node", [join(cwd, "tools/deploy-files.mjs"), fn], { cwd, encoding: "utf8" }).trim();
+  if (!/^index\.ts( |$)/.test(out)) throw new Error(out);
+  return out.split(" ");
+}
+const unescape = (s) => s.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+async function readBack(step, fn, src, expect = {}) {
+  if (DRY) { note(`(dry run) would read ${fn} back (supabase functions download) and compare: ${deployFiles(fn, src).join(" ")}`); return; }
+  const live = (await mgmt("GET", "/functions")).find((f) => f.slug === fn);
+  if (!live) stepFailed(step, `${fn} is not in the function list`);
+  if (live.verify_jwt) stepFailed(step, `${fn} has verify_jwt on; it must be off`);
+  ok(`${fn} is now version ${live.version} (was ${LIVE_BEFORE[fn]}), verify_jwt off`);
+  const wd = mkdtempSync(join(tmpdir(), "readback-"));
+  if (run("supabase", ["functions", "download", fn, "--project-ref", REF, "--workdir", wd], { quiet: true }).status) stepFailed(step, `could not download ${fn}`);
+  const dir = join(wd, "supabase", "functions", fn);
+  for (const f of deployFiles(fn, src)) {
+    const want = readFileSync(join(src, "supabase", "functions", fn, f), "utf8");
+    const got = existsSync(join(dir, f)) ? readFileSync(join(dir, f), "utf8") : null;
+    if (got == null) stepFailed(step, `${fn}/${f} is missing from the deployed copy`);
+    if (got === want) ok(`read back ${fn}/${f}: same`);
+    else if (unescape(got) === unescape(want)) ok(`read back ${fn}/${f}: same (\\u escapes shown as characters)`);
+    else stepFailed(step, `${fn}/${f} differs from the source`);
+  }
+  for (const [f, text] of Object.entries(expect)) {
+    if (!readFileSync(join(dir, f), "utf8").includes(text)) stepFailed(step, `${fn}/${f} should say ${text}`);
+    ok(`${fn}/${f} says ${text}`);
+  }
+  rmSync(wd, { recursive: true, force: true });
+}
+function smoke(step, only) {
+  const args = ["tools/smoke.mjs", "live", ...(only ? ["--only", only] : [])];
+  if (DRY) { note(`(dry run) would run: node ${args.join(" ")}`); return; }
+  if (run("node", args).status) stepFailed(step, `tools/smoke.sh live ${only ? "--only " + only : ""} failed`);
+  ok(`smoke check ${only || "everything"} passed`);
+}
+async function deploy(step, fn, src, expect) {
+  log(`deploying ${fn} from ${src === ROOT ? "the launch commit" : src}: ${deployFiles(fn, src).join(" ")}`);
+  if (run("supabase", ["functions", "deploy", fn, "--project-ref", REF, "--no-verify-jwt", "--use-api"], { cwd: src }).status) stepFailed(step, `the deploy of ${fn} failed`);
+  await readBack(step, fn, src, expect);
+}
+// A rollback copy is one index.ts: put it in a folder of its own and deploy that.
+async function deployCopy(fn, copy) {
+  const p = join(CAESAR, copy);
+  if (!existsSync(p)) { bad(`missing rollback copy ${p}`); process.exit(1); }
+  const wd = DRY ? "<temporary folder>" : mkdtempSync(join(tmpdir(), "rollback-"));
+  if (!DRY) { mkdirSync(join(wd, "supabase", "functions", fn), { recursive: true }); copyFileSync(p, join(wd, "supabase", "functions", fn, "index.ts")); }
+  if (run("supabase", ["functions", "deploy", fn, "--project-ref", REF, "--no-verify-jwt", "--use-api"], { cwd: wd }).status) { bad(`rollback deploy of ${fn} failed`); process.exit(1); }
+  ok(`${fn} is back on ${copy}`);
+}
+
+// ---- products SQL, taken from products-sql-for-approval.md (kept outside the public repo)
+function productsSql() {
+  if (!existsSync(PRODUCTS_MD)) return null;
+  const md = readFileSync(PRODUCTS_MD, "utf8");
+  const block = (head) => { const m = md.split(head)[1]?.match(/```sql\n([\s\S]*?)```/); return m ? m[1] : ""; };
+  const crew = block("## Added 13.12");
+  const crewApply = crew.split("\n").filter((l) => /^update /.test(l)).join("\n");
+  const crewBack = (crew.match(/^-- rollback: (update .*)$/m) || [])[1] || "";
+  const apply = block("## Apply").replace(/^select [^\n]*\n/m, "");
+  const back = block("## Rollback");
+  const ids = [...new Set([...apply.matchAll(/where id='([^']+)'/g), ...crewApply.matchAll(/where id='([^']+)'/g)].map((m) => m[1]))];
+  return { apply, back, crewApply, crewBack, ids };
+}
+
+// ---- the steps, in the runbook's fixed order (5c moved after the first backup: runbook dry-run gap 5)
+let COMMIT = "";
+const OLD = () => join(LOG_DIR, "old-tickets");
+const saved = () => join(LOG_DIR, "secrets-before.json");
+const RB = (what) => `node tools/launch/launch.mjs rollback ${what}`;
+
+const STEPS = [
+  { id: "old-tickets", he: "", rollback: "nothing to undo (a local folder, never pushed)", auto: true,
+    async do(step) {
+      log("Local copy of the launch commit with ISSUE_V2 = false, for step api-old (runbook step 0). Nothing leaves this computer.");
+      if (!DRY && existsSync(OLD())) { git("worktree", "remove", "--force", OLD()); }
+      run("git", ["worktree", "add", "--detach", OLD(), COMMIT]);
+      run("node", ["tools/launch-prep.mjs", "tickets", "old"], { cwd: DRY ? ROOT : OLD() });
+      if (DRY) return;
+      const diff = execFileSync("git", ["diff", "--stat"], { cwd: OLD(), encoding: "utf8" });
+      if (!/supabase\/functions\/api\/ticket\.ts \| 2 /.test(diff) || /\n.*\|.*\n.*\|/.test(diff)) stepFailed(step, "expected one changed line in ticket.ts only:\n" + diff);
+      ok("old-tickets copy ready: only ticket.ts changed (ISSUE_V2 = false)");
+    } },
+  { id: "signup", he: "מכבים בלוח הבקרה של Supabase את האפשרות שכל אחד יפתח חשבון. האתר הישן והאפליקציה לא משתמשים בה, ואפשר להחזיר אותה בלחיצה.",
+    rollback: "Supabase → Authentication → Sign In / Providers → turn \"Allow new users to sign up\" back on",
+    async do(step) {
+      log("By hand: Supabase → Authentication → Sign In / Providers → turn off \"Allow new users to sign up\", save.");
+      if (!DRY && (await line("   כשזה כבוי כתבו done: ")) !== "done") stop(step, "the switch was not confirmed.");
+      const r = run("node", ["tools/rls-probe.mjs"]);
+      if (!DRY && (r.status || !/public sign-up is off/.test(r.out))) stepFailed(step, "the database check did not say public sign-up is off");
+    } },
+  { id: "secrets", he: "קובעים את כתובת השולח של קיסר, את מייל הנציג ואת קוד ניהול חדש וארוך. מהרגע הזה גם האתר הישן שולח מיילים ללקוחות אמיתיים מהכתובת של קיסר.",
+    rollback: RB("secrets"),
+    async do(step) {
+      if (DRY) {
+        note("(dry run) would save the sha256 digests of MAIL_FROM, REP_EMAIL and ADMIN_CODE (never the values) to " + saved());
+        note("(dry run) would ask for MAIL_FROM (…@send.caesarevents.co.il) and REP_EMAIL, make a 32-character ADMIN_CODE, show it once and ask for its last 4 characters");
+        note("(dry run) would set the three with the Management API and check each digest");
+        return smoke(step, "api");
+      }
+      const before = Object.fromEntries((await mgmt("GET", "/secrets")).filter((s) => SECRETS.includes(s.name)).map((s) => [s.name, s.value]));
+      if (!before.ADMIN_CODE) stepFailed(step, "ADMIN_CODE has no digest; refusing to change a code we can't put back");
+      writeFileSync(saved(), JSON.stringify({ at: new Date().toISOString(), digests: before }, null, 2) + "\n", { mode: 0o600 });
+      ok(`digests saved to ${saved()} (no values): ${Object.keys(before).join(", ")}`);
+      const from = await line("   MAIL_FROM (for example: Caesar Events <office@send.caesarevents.co.il>): ");
+      if (!/^[^<>]*<[^@\s<>]+@send\.caesarevents\.co\.il>$|^[^@\s]+@send\.caesarevents\.co\.il$/.test(from)) stop(step, "MAIL_FROM must be an address at send.caesarevents.co.il.");
+      const rep = await line("   REP_EMAIL (one or more addresses, commas between): ");
+      if (!rep.split(",").every((a) => /^[^@\s,]+@[^@\s,]+\.[a-z]{2,}$/i.test(a.trim()))) stop(step, "REP_EMAIL is not a list of addresses.");
+      const code = randomBytes(24).toString("base64url");
+      log("");
+      log("   קוד הניהול החדש (מופיע פעם אחת בלבד, שמרו אותו עכשיו במנהל הסיסמאות):");
+      process.stdout.write(`   ${code}\n`); // to the screen only, never to the log
+      if ((await line("   כתבו את 4 התווים האחרונים שלו: ", { hidden: true })) !== code.slice(-4)) stop(step, "the last 4 characters did not match; nothing was set.");
+      const want = { MAIL_FROM: from, REP_EMAIL: rep.split(",").map((a) => a.trim()).join(","), ADMIN_CODE: code };
+      await mgmt("POST", "/secrets", Object.entries(want).map(([name, value]) => ({ name, value })));
+      const after = Object.fromEntries((await mgmt("GET", "/secrets")).map((s) => [s.name, s.value]));
+      let plain = true;
+      for (const [n, v] of Object.entries(want)) {
+        if (!after[n]) stepFailed(step, `${n} is not set`);
+        if (after[n] === sha256(v)) ok(`${n} is set (its digest matches)`);
+        else { plain = false; note(`${n} is set; its digest is not a plain sha256 here, so it can't be compared (the smoke check below checks it works)`); }
+      }
+      // the rollback checks the old code against the saved digest only when digests are known to be plain sha256
+      writeFileSync(saved(), JSON.stringify({ ...JSON.parse(readFileSync(saved(), "utf8")), plainSha256: plain }, null, 2) + "\n", { mode: 0o600 });
+      smoke(step, "api");
+    } },
+  { id: "api-old", he: "מעלים את השרת הראשי החדש לאתר החי, בגרסה שעדיין מתאימה לשרתי התמונות והצ'אט הישנים.",
+    rollback: RB("api"),
+    async do(step) { await deploy(step, "api", DRY ? ROOT : OLD(), { "ticket.ts": "ISSUE_V2 = false" }); smoke(step, "api"); } },
+  { id: "viz-pano", he: "מעלים את שני שרתי התמונות החדשים (הדמיה ותמונת 360). כל לקוח עדיין יכול לייצר עד 15 תמונות ביום.",
+    rollback: `${RB("visualize")}   and   ${RB("pano")}`,
+    async do(step) {
+      await deploy(step, "visualize", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
+      await deploy(step, "pano", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
+      smoke(step, "visualize,pano");
+    } },
+  { id: "advise", he: "מעלים את שרת הצ'אט החדש. הוא משרת רק לקוחות שאישרו את המייל שלהם בקוד.",
+    rollback: `${RB("advise")}   (if the new site is already live, roll the site back first)`,
+    async do(step) { await deploy(step, "advise", ROOT, { "limit.ts": "ALL_PER_DAY = 1500" }); smoke(step, "advise"); } },
+  { id: "api-v2", he: "מעלים שוב את השרת הראשי, הפעם עם כרטיסי כניסה שפגים אחרי זמן, כמו שתוכנן.",
+    rollback: RB("api-old"),
+    async do(step) { await deploy(step, "api", ROOT, { "ticket.ts": "ISSUE_V2 = true" }); smoke(step, "api"); } },
+  { id: "admin", he: "מעלים את שרת דף הנציגים החדש. דף הנציגים הישן ממשיך לעבוד איתו עד שהאתר החדש עולה.",
+    rollback: `${RB("admin")}   (with the new site live, roll the site back too or tell the staff: admin v5 knows 7 of its 15 actions)`,
+    async do(step) { await deploy(step, "admin", ROOT); smoke(step, "admin"); } },
+  { id: "followups", he: "פותחים בבסיס הנתונים טבלה חדשה למעקב של הנציגים. רק אם אישרת את החלטה 6, אחרת כתבו skip.",
+    rollback: `${RB("followups")}   (deletes the reps' notes: its own yes)`, skip: true,
+    async do(step) {
+      if (DRY) { note("(dry run) would run supabase/migrations/20261212_order_followups.sql and check the table exists with RLS on"); return; }
+      await sql(readFileSync(join(ROOT, "supabase/migrations/20261212_order_followups.sql"), "utf8"));
+      const r = await sql("select relrowsecurity from pg_class where oid = 'public.order_followups'::regclass");
+      if (!r?.[0]?.relrowsecurity) stepFailed(step, "order_followups is missing or has RLS off");
+      ok("order_followups exists, RLS on");
+    } },
+  { id: "site", he: "מעלים את האתר החדש לכתובת האמיתית, ומעדכנים 7 שורות ברשימת המוצרים החיה: מספרי סועדים, שני שמות ו״צוות הקמה״.",
+    rollback: `${RB("site <merge sha>")}   then   ${RB("products")}`,
+    async do(step) {
+      const p = productsSql();
+      const wd = DRY ? "<temporary folder>" : mkdtempSync(join(tmpdir(), "main-"));
+      run("git", ["fetch", "origin", "main"]);
+      run("git", ["worktree", "add", "--detach", wd, "origin/main"]);
+      run("git", ["merge", "--no-ff", "-m", `Launch: merge ${COMMIT.slice(0, 7)} into main`, COMMIT], { cwd: wd });
+      run("git", ["push", "origin", "HEAD:main"], { cwd: wd });
+      if (!DRY) {
+        const merge = execFileSync("git", ["rev-parse", "HEAD"], { cwd: wd, encoding: "utf8" }).trim();
+        log(`merge commit on main: ${merge}   (rollback: ${RB("site " + merge)})`);
+        writeFileSync(join(LOG_DIR, "site-merge.txt"), merge + "\n");
+        const want = fileSha(join(ROOT, "index.html"));
+        let live = false;
+        for (let i = 0; i < 40 && !live; i++) {
+          const r = await fetch(SITE + "index.html?launch=" + Date.now()).catch(() => null);
+          live = !!r && r.ok && sha256(await r.text()) === sha256(readFileSync(join(ROOT, "index.html"), "utf8"));
+          if (!live) await new Promise((res) => setTimeout(res, 15000));
+        }
+        if (!live) stepFailed(step, "GitHub Pages did not show the new index.html within 10 minutes");
+        ok(`the live site serves the launch commit's index.html (sha256 ${want.slice(0, 8)})`);
+      }
+      if (DRY) note(`(dry run) would apply the products SQL (${p ? p.ids.length + " rows: " + p.ids.join(", ") : "file missing"}) and check exactly those rows changed`);
+      else {
+        const q = `select id,name,short_name,description,seats from public.products where id in (${p.ids.map((i) => `'${i}'`).join(",")}) order by id`;
+        const before = await sql(q);
+        await sql(p.apply); await sql(p.crewApply);
+        const after = await sql(q);
+        const changed = after.filter((r, i) => JSON.stringify(r) !== JSON.stringify(before[i])).length;
+        if (changed !== p.ids.length) stepFailed(step, `expected ${p.ids.length} product rows changed, saw ${changed}`);
+        ok(`products: ${changed} rows changed, as expected`);
+      }
+      smoke(step, "");
+    } },
+  { id: "monitoring", he: "מוסיפים אינדקס אחד לטבלת האירועים כדי שהבדיקה כל 15 דקות תהיה מהירה, ושומרים את קוד הניהול בכספת של GitHub כדי שהבדיקה תראה גם תקלות.",
+    rollback: RB("monitoring"),
+    async do(step) {
+      if (DRY) { note("(dry run) would run supabase/migrations/20261213_monitoring.sql alone, check the index, ask for the admin code (hidden) and run: gh secret set MONITOR_ADMIN_CODE"); return; }
+      await sql(readFileSync(join(ROOT, "supabase/migrations/20261213_monitoring.sql"), "utf8").replace(/^--.*$/gm, "").trim());
+      const r = await sql("select indexname from pg_indexes where indexname = 'events_name_at_idx'");
+      if (!r?.length) stepFailed(step, "the index events_name_at_idx is not there");
+      ok("index events_name_at_idx exists");
+      const code = await line("   קוד הניהול החדש, בשביל הבדיקה האוטומטית (לא יוצג): ", { hidden: true });
+      if (run("gh", ["secret", "set", "MONITOR_ADMIN_CODE"], { input: code }).status) stepFailed(step, "gh secret set failed");
+      ok("MONITOR_ADMIN_CODE is set in GitHub");
+    } },
+  { id: "backup", he: "גיבוי יומי. כתבו yes לגיבוי החינמי שלנו ב-GitHub (שומר בכספת של GitHub את מפתח השרת ומפתח הצפנה), או skip אם בחרת ב-Supabase Pro (כ-25$ לחודש, מסדרים בלוח הבקרה).",
+    rollback: RB("backup"), skip: true,
+    async do(step) {
+      if (DRY) { note("(dry run) would ask for the service-role key and a 32+ character BACKUP_KEY (both hidden), run gh secret set for each, start the backup workflow and wait for it to be green"); return; }
+      const key = await line("   SUPABASE_SERVICE_ROLE_KEY (מ-Project Settings → API, לא יוצג): ", { hidden: true });
+      const bk = await line("   BACKUP_KEY, 32 תווים אקראיים או יותר (שמרו עותק במנהל הסיסמאות, לא יוצג): ", { hidden: true });
+      if (bk.length < 32) stop(step, "BACKUP_KEY must be 32 characters or more.");
+      for (const [n, v] of [["SUPABASE_SERVICE_ROLE_KEY", key], ["BACKUP_KEY", bk]]) if (run("gh", ["secret", "set", n], { input: v }).status) stepFailed(step, `gh secret set ${n} failed`);
+      if (run("gh", ["workflow", "run", "backup.yml", "--ref", "main"]).status) stepFailed(step, "could not start the backup workflow");
+      log("waiting for the backup run (up to 15 minutes)…");
+      for (let i = 0; i < 60; i++) {
+        await new Promise((res) => setTimeout(res, 15000));
+        const r = run("gh", ["run", "list", "--workflow", "backup.yml", "--limit", "1", "--json", "status,conclusion"], { quiet: true });
+        const [last] = JSON.parse(r.out || "[{}]");
+        if (last?.status === "completed") { if (last.conclusion !== "success") stepFailed(step, "the first backup run was not green"); ok("first backup run is green"); return; }
+      }
+      stepFailed(step, "the first backup run did not finish in 15 minutes");
+    } },
+  { id: "cleanup", he: "מפעילים ניקוי לילי שמוחק קודי הרשמה ישנים ונתוני שימוש ישנים (לא הזמנות, לקוחות או תמונות). מה שנמחק לא חוזר, ולכן הוא בא אחרי הגיבוי הראשון.",
+    rollback: `${RB("cleanup")}   (stops it; deleted rows don't come back)`,
+    async do(step) {
+      const src = readFileSync(join(ROOT, "supabase/migrations/20261213_retention.sql"), "utf8");
+      const [, part1, part2] = src.split(/^-- ---- part [12]:.*$/m);
+      if (DRY) { note(`(dry run) would run part 1 (${part1.length} chars), then select public.retention_sweep() and show the counts, ask once more, then part 2 (${part2.length} chars) and check cron.job`); return; }
+      await sql(part1);
+      log("counts from the first sweep: " + JSON.stringify(await sql("select public.retention_sweep() as removed")));
+      if ((await line("   המספרים נראים הגיוניים? כדי לתזמן כל לילה כתבו yes: ")) !== "yes") stop(step, "the nightly schedule was not turned on (part 1 ran once).");
+      await sql(part2);
+      const r = await sql("select jobname, schedule from cron.job where jobname = 'retention-sweep'");
+      if (!r?.length) stepFailed(step, "cron.job has no retention-sweep");
+      ok(`retention-sweep scheduled: ${r[0].schedule}`);
+    } },
+];
+for (const s of STEPS) s.rollback = s.rollback.replace(/\s+/g, " ");
+
+// ---- rollbacks, one command each (each asks yes first, except in a dry run)
+const ROLLBACKS = {
+  secrets: ["מחזירים את הגדרות המייל ואת קוד הניהול הישן.", async () => {
+    if (DRY) { note("(dry run) would delete MAIL_FROM, set REP_EMAIL to an address you type, and set ADMIN_CODE to the old code you type, after checking it against the saved digest"); return; }
+    const s = existsSync(saved()) ? JSON.parse(readFileSync(saved(), "utf8")) : null;
+    await mgmt("DELETE", "/secrets", ["MAIL_FROM"]); ok("MAIL_FROM deleted (mail falls back to Resend's test sender)");
+    const rep = await line("   REP_EMAIL to go back to (Noam's address): ");
+    await mgmt("POST", "/secrets", [{ name: "REP_EMAIL", value: rep }]); ok("REP_EMAIL set back");
+    const old = await line("   קוד הניהול הישן (לא יוצג), או ריק כדי להשאיר את החדש: ", { hidden: true });
+    if (!old) return note("ADMIN_CODE left as the new code");
+    if (s?.plainSha256 && s.digests?.ADMIN_CODE !== sha256(old)) { bad("that is not the old code (its sha256 doesn't match the digest saved before the change); ADMIN_CODE not changed"); process.exit(1); }
+    if (s?.plainSha256) ok("the old code matches the digest saved before the change");
+    else note("no usable saved digest (secrets-before.json missing, or digests aren't plain sha256), so the old code can't be checked; setting it as typed");
+    await mgmt("POST", "/secrets", [{ name: "ADMIN_CODE", value: old }]); ok("ADMIN_CODE is the old code again");
+  }],
+  api: ["מחזירים את השרת הראשי לגרסה 7.", () => deployCopy("api", ROLLBACK_COPY.api[0])],
+  "api-old": ["מחזירים את השרת הראשי לגרסה עם הכרטיסים הישנים.", async () => {
+    if (!DRY && !existsSync(OLD())) { bad(`${OLD()} is gone: run the old-tickets step again first (--from old-tickets stops at signup)`); process.exit(1); }
+    if (run("supabase", ["functions", "deploy", "api", "--project-ref", REF, "--no-verify-jwt", "--use-api"], { cwd: DRY ? ROOT : OLD() }).status) { bad("deploy failed"); process.exit(1); }
+    ok("api is back on old-format tickets");
+  }],
+  visualize: ["מחזירים את שרת ההדמיה לגרסה 27.", () => deployCopy("visualize", ROLLBACK_COPY.visualize[0])],
+  pano: ["מחזירים את שרת ה-360 לגרסה 3.", () => deployCopy("pano", ROLLBACK_COPY.pano[0])],
+  advise: ["מחזירים את שרת הצ'אט לגרסה 8.", () => deployCopy("advise", ROLLBACK_COPY.advise[0])],
+  admin: ["מחזירים את שרת דף הנציגים לגרסה 5.", () => deployCopy("admin", ROLLBACK_COPY.admin[0])],
+  followups: ["מוחקים את טבלת המעקב של הנציגים, כולל ההערות שבה.", async () => {
+    if (DRY) return note("(dry run) would run: drop table if exists public.order_followups;");
+    await sql("drop table if exists public.order_followups;"); ok("order_followups dropped");
+  }],
+  site: ["מחזירים את האתר לגרסה הקודמת.", async (merge) => {
+    if (!merge || !/^[0-9a-f]{7,40}$/.test(merge)) { bad("usage: rollback site <merge sha> (it is in site-merge.txt in the log folder)"); process.exit(2); }
+    const wd = DRY ? "<temporary folder>" : mkdtempSync(join(tmpdir(), "revert-"));
+    run("git", ["fetch", "origin", "main"]);
+    run("git", ["worktree", "add", "--detach", wd, "origin/main"]);
+    run("git", ["revert", "--no-edit", "-m", "1", merge], { cwd: wd });
+    run("git", ["push", "origin", "HEAD:main"], { cwd: wd });
+  }],
+  products: ["מחזירים את 7 השורות ברשימת המוצרים למה שהיה.", async () => {
+    const p = productsSql();
+    if (DRY) return note(`(dry run) would run the Rollback block and the crew rollback line from ${PRODUCTS_MD}`);
+    await sql(p.back); await sql(p.crewBack); ok("products rolled back");
+  }],
+  monitoring: ["מבטלים את הבדיקה האוטומטית ואת האינדקס.", async () => {
+    run("gh", ["workflow", "disable", "monitor.yml"]);
+    if (DRY) return note("(dry run) would run: drop index concurrently if exists public.events_name_at_idx;");
+    await sql("drop index concurrently if exists public.events_name_at_idx"); ok("index dropped");
+  }],
+  backup: ["מבטלים את הגיבוי היומי ומוחקים את שני המפתחות מ-GitHub.", async () => {
+    run("gh", ["workflow", "disable", "backup.yml"]);
+    run("gh", ["secret", "delete", "SUPABASE_SERVICE_ROLE_KEY"]); run("gh", ["secret", "delete", "BACKUP_KEY"]);
+  }],
+  cleanup: ["עוצרים את הניקוי הלילי.", async () => {
+    if (DRY) return note("(dry run) would run: select cron.unschedule('retention-sweep');");
+    await sql("select cron.unschedule('retention-sweep')"); ok("retention-sweep unscheduled");
+  }],
+};
+
+// ---- checks before anything happens (read-only)
+async function preflight() {
+  log("== Checks before anything happens (read-only)");
+  if (!COMMIT) bad("--commit <launch sha> is required");
+  else {
+    const head = git("rev-parse", "HEAD");
+    if (head !== COMMIT) bad(`this checkout is at ${head.slice(0, 7)}, not the launch commit ${COMMIT.slice(0, 7)}`); else ok(`checkout is at the launch commit ${COMMIT.slice(0, 7)}`);
+  }
+  if (git("status", "--porcelain", "--untracked-files=no")) bad("the checkout has uncommitted changes"); else ok("no uncommitted changes");
+  const hour = opt("--hour");
+  for (const f of ["supabase/functions/api/index.ts", "supabase/functions/admin/viz.ts"]) {
+    const v = (readFileSync(join(ROOT, f), "utf8").match(/LEGACY_BEFORE = "([^"]*)"/) || [])[1];
+    if (!hour) bad(`--hour not given; ${f} says LEGACY_BEFORE = ${v} (set it with tools/launch-prep.mjs hour, in the launch commit)`);
+    else if (v !== hour) bad(`${f} says LEGACY_BEFORE = ${v}, not ${hour}`); else ok(`${f}: LEGACY_BEFORE = ${hour}`);
+  }
+  if (!/^export const ISSUE_V2 = true;/m.test(readFileSync(join(ROOT, "supabase/functions/api/ticket.ts"), "utf8"))) bad("ticket.ts must say ISSUE_V2 = true on the launch commit"); else ok("ticket.ts: ISSUE_V2 = true");
+  for (const f of ["engine.js", "rules.json", "catalog.json"]) {
+    if (fileSha(join(ROOT, "engine", f)) !== fileSha(join(ROOT, "supabase/functions/api/engine", f))) bad(`engine/${f} differs from the api copy (sh tools/sync-engine.sh)`); else ok(`engine/${f} matches the api copy`);
+  }
+  for (const fn of FUNCTIONS) { try { ok(`${fn} deploy list: ${deployFiles(fn).length} files`); } catch (e) { bad(`${fn} deploy list: ${e.message}`); } }
+  for (const [fn, [copy, sha]] of Object.entries(ROLLBACK_COPY)) {
+    const p = join(CAESAR, copy);
+    if (!existsSync(p)) bad(`rollback copy for ${fn} not found: ${p}`);
+    else if (!fileSha(p).startsWith(sha)) bad(`rollback copy ${copy} has the wrong sha256 (want ${sha}…)`); else ok(`rollback copy ${copy} (sha256 ${sha}…)`);
+  }
+  const p = productsSql();
+  if (!p) bad(`products SQL not found: ${PRODUCTS_MD}`);
+  else if (p.ids.length !== 7 || !p.back || !p.crewBack) bad(`products SQL: expected 7 rows with rollbacks, found ${p.ids.length}`); else ok(`products SQL: 7 rows (${p.ids.join(", ")}), each with its rollback`);
+  for (const c of ["supabase", "gh"]) if (!onPath(c)) bad(`${c} is not installed`); else ok(`${c} found`);
+  if (!process.env.SUPABASE_ACCESS_TOKEN) bad("SUPABASE_ACCESS_TOKEN is not set"); else ok("SUPABASE_ACCESS_TOKEN is set");
+  if (DRY) { note("(dry run) would run sh tools/test.sh, and read the live function versions (want " + JSON.stringify(LIVE_BEFORE) + ")"); return; }
+  if (failed) return;
+  if (run("sh", ["tools/test.sh"], { quiet: true }).status) bad("sh tools/test.sh failed on the launch commit"); else ok("sh tools/test.sh: all tests passed");
+  try {
+    const live = await mgmt("GET", "/functions");
+    for (const [fn, v] of Object.entries(LIVE_BEFORE)) {
+      const f = live.find((x) => x.slug === fn);
+      if (!f) bad(`${fn} is not live`); else if (f.version !== v) bad(`${fn} is live at version ${f.version}, not ${v}: save a new rollback copy first`); else ok(`${fn} is live at version ${v}, matching its rollback copy`);
+    }
+  } catch (e) { bad("could not read the live functions: " + e.message); }
+}
+
+// ---- main
+async function main() {
+  if (argv[0] === "rollback") {
+    const what = argv[1], fn = ROLLBACKS[what];
+    if (!fn) { console.log("usage: node tools/launch/launch.mjs rollback " + Object.keys(ROLLBACKS).join("|") + " [--dry-run]"); process.exit(what === "help" ? 0 : 2); }
+    if (!DRY) { mkdirSync(LOG_DIR, { recursive: true }); logFile = join(LOG_DIR, "log.txt"); }
+    await askYes({ id: "rollback " + what, he: fn[0], rollback: "—" });
+    await fn[1](argv[2]);
+    return;
+  }
+  COMMIT = opt("--commit") ? (() => { try { return git("rev-parse", "--verify", opt("--commit") + "^{commit}"); } catch { return ""; } })() : "";
+  if (!DRY) { mkdirSync(LOG_DIR, { recursive: true }); logFile = join(LOG_DIR, "log.txt"); log(`\n==== launch ${new Date().toISOString()} commit ${COMMIT}`); }
+  else log("DRY RUN: nothing is written, no command outside git and node runs, no request leaves this computer.");
+  await preflight();
+  if (failed && !DRY) { log(`\n${failed} check(s) failed: nothing was changed. Fix them and run again.`); process.exit(1); }
+  const from = opt("--from");
+  let i = from ? STEPS.findIndex((s) => s.id === from) : 0;
+  if (i < 0) { log(`unknown --from ${from}; steps: ${STEPS.map((s) => s.id).join(", ")}`); process.exit(2); }
+  if (from && i > STEPS.findIndex((s) => s.id === "api-old") && !DRY && !existsSync(OLD())) log("note: the old-tickets copy is gone; rollback api-old will need it (run --from old-tickets to make it again)");
+  for (; i < STEPS.length; i++) {
+    const step = STEPS[i];
+    log(`\n== Step ${i + 1}/${STEPS.length}: ${step.id}${step.auto ? " (safe, runs by itself)" : ""}`);
+    if (!step.auto) { if ((await askYes(step, { skip: step.skip })) === "skip") { log("   skipped"); continue; } }
+    await step.do(step);
+  }
+  log("");
+  if (DRY) {
+    log(failed ? `DRY RUN done: ${failed} check(s) would stop the real run before any change.` : "DRY RUN done: every step walked, nothing touched.");
+    process.exit(failed ? 1 : 0);
+  }
+  log("The launch steps are done. For the first hour, run the runbook's 15-minute queries and watch the monitor workflow.");
+}
+main().catch((e) => { console.error("FAIL " + (e?.message || e)); process.exit(1); });

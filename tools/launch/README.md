@@ -1,0 +1,42 @@
+# Launch day, guided (`tools/launch/`)
+
+`launch.mjs` walks the go-live runbook in its fixed order. It runs the checks and the safe local steps by itself, and stops before every live change (⛔) with one plain Hebrew line of what will happen, the rollback command for that step, and "כדי להמשיך כתבו yes". Any other answer stops it; nothing in that step has run.
+
+## Before the day
+```sh
+git checkout <launch commit>          # the commit with LEGACY_BEFORE set to the go-live hour (tools/launch-prep.mjs hour)
+sh tools/launch/launch.sh --dry-run --commit <launch commit> --hour 2027-01-01T10:00:00+02:00
+```
+A dry run writes nothing, runs no command outside git and node, and sends no request. It prints every check, every step, the command each would run, and its rollback. It ends with how many checks would stop the real run.
+
+## On the day
+Needs a computer that reaches supabase.co, Node 22+, the Supabase CLI (logged in), gh (logged in), `SUPABASE_ACCESS_TOKEN` in the environment, a clean checkout of the launch commit, and the folder with the rollback copies and `products-sql-for-approval.md` (`--caesar-dir`, default `/mnt/project-files/caesar`).
+```sh
+sh tools/launch/launch.sh --commit <launch commit> --hour 2027-01-01T10:00:00+02:00
+```
+If a check fails before the first step, nothing has changed. After a stop, go on with `--from <step>`. The log, the old-tickets copy, the secrets' digests and the site merge's sha are kept in `~/caesar-launch/` (`--log-dir`).
+
+| Step | What it does | Rollback |
+|---|---|---|
+| checks | launch commit checked out and clean, LEGACY_BEFORE = `--hour`, ISSUE_V2 true, engine copy in sync, deploy lists, rollback copies' sha256, products SQL has 7 rows with rollbacks, tools and token, `sh tools/test.sh`, live versions = the rollback copies' | — |
+| old-tickets | local copy of the launch commit with ISSUE_V2 = false (`tools/launch-prep.mjs tickets old`); only ticket.ts may change | — |
+| signup ⛔ | public sign-up off (by hand in the dashboard), then `tools/rls-probe.mjs` must say so | switch it back on |
+| secrets ⛔ | saves the sha256 digests of MAIL_FROM, REP_EMAIL, ADMIN_CODE, sets the two addresses and a new 32-character ADMIN_CODE (shown once, never logged), checks each digest, smoke api | `rollback secrets` |
+| api-old ⛔ | deploy api from the old-tickets copy, read back, ticket.ts says false, smoke | `rollback api` (v7) |
+| viz-pano ⛔ | deploy visualize and pano, read back, both say 15 a day, smoke | `rollback visualize`, `rollback pano` |
+| advise ⛔ | deploy advise, read back, cap 1500, smoke | `rollback advise` (site first if it's live) |
+| api-v2 ⛔ | deploy api from the launch commit, ticket.ts says true, smoke | `rollback api-old` |
+| admin ⛔ | deploy admin, read back, smoke | `rollback admin` |
+| followups ⛔ | only with decision 6, else `skip`: the follow-up table, RLS checked | `rollback followups` (deletes notes) |
+| site ⛔ | merge the launch commit into main, wait until the live index.html is the launch commit's, apply the 7 product rows and check exactly 7 changed, smoke everything | `rollback site <merge sha>`, `rollback products` |
+| monitoring ⛔ | the events index, then `MONITOR_ADMIN_CODE` in GitHub | `rollback monitoring` |
+| backup ⛔ | our free backup (`yes`) or Supabase Pro by hand (`skip`): two GitHub secrets, first run must be green | `rollback backup` |
+| cleanup ⛔ | nightly cleanup, after the first backup (it deletes for good): part 1, one sweep with its counts shown, a second yes, then the schedule | `rollback cleanup` |
+
+Every rollback is `node tools/launch/launch.mjs rollback <what>`; it asks yes first, and `--dry-run` shows what it would do. `rollback help` lists them.
+
+## The old admin code
+The secrets step saves the old ADMIN_CODE's sha256 digest (never the code) in `secrets-before.json`, and checks that the Management API's digests are plain sha256 of the value. `rollback secrets` asks for the old code without showing it, checks it against that digest, and only then sets it, so the right old code can be put back and a wrong one is refused. Nobody needs the old code if the new one is kept safe; this is only for a quick way back on the day.
+
+## Reading a function back
+After each deploy the script downloads the function (`supabase functions download`) into a temporary folder and compares every file in its deploy list with the source; a file that differs only in `\u` escapes counts as the same. If download doesn't work with the installed CLI, read it back with get_edge_function and `node tools/engine-readback.mjs <folder>` instead, before saying yes to the next step.
