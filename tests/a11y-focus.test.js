@@ -79,3 +79,11 @@ t("the guest count is read with the + and − buttons", () => {
   assert.ok(html.includes('<b id="g2n" aria-live="polite">'));
 });
 console.log(`a11y-focus ok (${n} tests)`);
+
+// Code team review of #343: the sign-up form and the code form swap in place, so focus goes to the new form's field.
+{
+  const h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  require('assert').ok(h.includes("if(r.ok&&r.d.verify){S.verify=v;keep();const c=$('code');if(c)c.focus({preventScroll:true});return}"), 'to the code field after sign-up');
+  require('assert').ok(h.includes(`onclick="S.verify=null;keep();const e=$('em');if(e)e.focus({preventScroll:true})">מייל אחר או קוד חדש</button>`), 'back to the email field');
+  console.log('ok a11y focus: sign-up and code forms');
+}
