@@ -91,7 +91,7 @@ t('a customer can not mark their own order as a test', () => {
   assert.equal(customerNote('בדיקה של הגינה לפני האירוע'), 'בדיקה של הגינה לפני האירוע', 'the plain word stays');
   assert.equal(customerNote(''), '');
   const api = fs.readFileSync('supabase/functions/api/index.ts', 'utf8');
-  assert.ok(/const note = customerNote\(text\(o\.note, 300\)\)/.test(api), 'order() saves the note without passing it through customerNote');
+  assert.ok(/const note = customerNote\(noteText\(o\.note, 300\)\)/.test(api), 'order() saves the note without passing it through customerNote');
   assert.ok(!/const TEST_NOTE =/.test(api), 'index.ts has its own TEST_NOTE apart from lines.ts');
 });
 t('a kids\' event reaches the server list too: the event type words travel, bounded, and never reach a line', () => {
@@ -100,5 +100,14 @@ t('a kids\' event reaches the server list too: the event type words travel, boun
   const truth = E.compute(inp), c: any = checkLines(E, inp, truth.lines.map((l: any) => ({ id: l.id })));
   assert.ok(c.lines.some((l: any) => l.id === 'cup-soft') && !c.lines.some((l: any) => l.id === 'cup'));
   assert.ok(!JSON.stringify(c.lines).includes('מחיר 0'));
+});
+t('the order\'s own event date reaches the engine (season from the date), and only as YYYY-MM-DD', () => {
+  const ev = { kind: 'wedding', season: 'summer', setting: 'outdoor', time: 'evening', food: 'buffet' };
+  const inp: any = cleanInput(input({ event: ev, date: '2027-07-01' }), 65, '2026-12-24')!;
+  assert.equal(inp.date, '2026-12-24', 'the order\'s date, not one the phone put in the input');
+  const c: any = checkLines(E, inp, []);
+  assert.ok(!c.lines.some((l: any) => l.id === 'fan') && c.lines.some((l: any) => l.id === 'heater'));
+  for (const bad of ['24.12.2026', '2026-12-24<b>', '']) assert.equal((cleanInput(input(), 40, bad) as any).date, '');
+  assert.equal((cleanInput(input(), 40) as any).date, '');
 });
 console.log(`${n} server list tests passed`);

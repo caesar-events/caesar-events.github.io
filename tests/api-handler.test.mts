@@ -249,6 +249,14 @@ await t('a customer cannot put the test mark on a live spec', async () => {
   assert.equal(db.tables.orders[0].status, 'new');
 });
 
+await t('the customer\'s note keeps its line breaks, and nothing else of the control characters', async () => {
+  const tk = await signUp('lines@b.co');
+  await call({ action: 'order', ticket: tk, order: legacyOrder({ note: '  שולחן ארוך במרכז  \r\n\r\n\r\n\tבר ליד הכניסה\u0007 \n' }) });
+  assert.equal(db.tables.orders[0].note, 'שולחן ארוך במרכז\n\nבר ליד הכניסה');
+  await call({ action: 'order', ticket: tk, order: legacyOrder({ note: '[בדיקה]\nשורה שנייה' }) });
+  assert.ok(!String(db.tables.orders[0].note || '').startsWith('[בדיקה]'), 'a line break does not let the test mark through');
+});
+
 // ---- usage events ----
 await t('the app cannot post the server\'s own event names', async () => {
   for (const name of ['order', 'join', 'code_sent', 'admin_fail', 'chat_turn'])

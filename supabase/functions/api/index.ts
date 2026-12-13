@@ -81,6 +81,9 @@ async function tooMany(source: string) {
   return !!error || (count ?? 0) >= PER_DAY;
 }
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
+// The customer's note keeps its line breaks (the rep reads it as they wrote it); every other control character goes,
+// runs of blank lines fold to one, and spaces at the ends of each line are trimmed.
+const noteText = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").split("\n").map((l) => l.replace(/ {2,}/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max).trim() : "");
 const orderNo = (id: string) => "K-" + String(id).slice(0, 6).toUpperCase();
 
 // Mail and CRM settings. The test server (api-next) reads NAME_NEXT first when it is set, so it can send from
@@ -343,7 +346,7 @@ async function order(b: Record<string, unknown>, source: string) {
   if (address.length < 5) return json({ error: "address" }, 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
   const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
-  const note = customerNote(text(o.note, 300)); // the test mark is the server's own: never from what the customer typed
+  const note = customerNote(noteText(o.note, 300)); // the test mark is the server's own: never from what the customer typed
   const app = cleanAppNotes(o.app_notes, guests, ENGINE.catalog); // the phone's own notes: ids and a number, worded here
   const plan = checkPlanPng(o.plan_png); // the seating diagram as a picture for the rep; anything else is dropped
   const name = text(o.name, 60) || text(o.customer_name, 60); // optional, from the sign-up screen (older clients: customer_name); travels with the order to the rep and the CRM
@@ -357,7 +360,7 @@ async function order(b: Record<string, unknown>, source: string) {
     // (lines.ts), so every name, quantity, reason and "added automatically" the rep reads is the system's own, never
     // text from the browser. An older phone without engine_input gets catalog names only, marked as not checked.
     // No prices ride on these lines: a rep reads the spec and writes the quote.
-    const c = checkLines(ENGINE, cleanInput(o.engine_input, guests), asked);
+    const c = checkLines(ENGINE, cleanInput(o.engine_input, guests, date), asked);
     if ("error" in c) return json({ error: c.error }, 400);
     lines = c.lines; removed = c.removed; assumptions = c.assumptions; checked = c.checked;
   } else {
