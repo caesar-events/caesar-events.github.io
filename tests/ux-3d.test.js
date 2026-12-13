@@ -36,7 +36,7 @@ ok('the 3D button shows only where 3D can be drawn', () => {
 ok('a refused camera says how to allow it and that the model still turns', () => {
   assert.match(html, /אם לא אישרתם גישה למצלמה, אפשר לאשר אותה בהגדרות הדפדפן ולנסות שוב/);
 });
-ok('the 360 limit message says today's pictures are used up and the picture stays', () => {
+ok('the 360 limit message says the pictures for today are used up and the picture stays', () => {
   assert.match(html, /אי אפשר ליצור מבט מסביב היום, כי ההדמיות של היום נגמרו\. ההדמיה שיש לכם נשארת/);
 });
 console.log(n + ' tests passed');
