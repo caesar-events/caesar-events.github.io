@@ -316,8 +316,8 @@ await t('the app\'s own notes reach the rep in their own box, never inside the c
   const h=rep.b.html, a=h.indexOf(APP_WORDS), c=h.indexOf(CUSTOMER_WORDS);
   assert.ok(a>0&&c>0);
   const custBox=h.slice(c,h.indexOf('</div></div>',c));
-  assert.ok(!custBox.includes('לפי הצילום'),'the app notes are not in the customer box');
-  assert.ok(!cust.b.html.includes('לפי הצילום')&&!cust.b.html.includes(APP_WORDS));
+  assert.ok(!custBox.includes('לפי התמונה'),'the app notes are not in the customer box');
+  assert.ok(!cust.b.html.includes('לפי התמונה')&&!cust.b.html.includes(APP_WORDS));
   assert.equal(crmPayload({...spec,app}).app_notes.length,3);
   assert.deepEqual(appNoteLines(spec),[]);
 });
@@ -424,7 +424,7 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   const s={...spec,lines,app:{tight:['שולחן בר'],sample:true}};
   const c=customerEmail(s,'').html, r=repEmail(s,'').html;
   assert.ok(c.includes(ROOM_NOTE_SAMPLE)&&!c.includes(ROOM_NOTE)&&!c.includes('שצילמתם'));
-  assert.ok(r.includes('לפי המקום לדוגמה ייתכן שאין מקום ל: שולחן בר')&&r.includes('הלקוח לא צילם את המקום שלו')&&!r.includes('לפי הצילום'));
+  assert.ok(r.includes('לפי המקום לדוגמה ייתכן שאין מקום ל: שולחן בר')&&r.includes('הלקוח לא צילם את המקום שלו')&&!r.includes('לפי התמונה'));
   assert.ok(!customerEmail({...spec,lines,app:{tight:['שולחן בר']}},'').html.includes(ROOM_NOTE_SAMPLE),'with a photo the old words stay');
 }
 // the rep email links to this spec on the admin page, and the customer email does not

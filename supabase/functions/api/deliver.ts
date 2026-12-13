@@ -162,10 +162,10 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   const a = s.app || {}, out: string[] = [];
   if (a.big) out.push(`באירוע יגיעו בערך ${a.big} אורחים. המפרט נבנה ל-${s.guests} אורחים, נציג ישלים את השאר.`);
   // no photo: the app read its sample place, so the rep reads that, not "the photo"
-  const by = a.sample ? "לפי המקום לדוגמה" : "לפי הצילום של המקום";
-  if (a.sample && (a.nofit?.length || a.tight?.length)) out.push("הלקוח לא צילם את המקום שלו, והאפליקציה בדקה את הריהוט במקום לדוגמה.");
+  const by = a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום";
+  if (a.sample && (a.nofit?.length || a.tight?.length)) out.push("הלקוח לא צילם את המקום שלו, והאפליקציה בדקה את הציוד במקום לדוגמה.");
   if (a.nofit?.length) out.push(`${by} לא נשאר מקום ל: ${a.nofit.join(", ")}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
-  if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי הצילום"} ייתכן שאין מקום ל: ${a.tight.join(", ")}, כדאי לברר עם הלקוח.`);
+  if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי התמונה"} ייתכן שאין מקום ל: ${a.tight.join(", ")}, כדאי לברר עם הלקוח.`);
   return out;
 }
 export function checkPlanPng(raw: unknown): string {
