@@ -46,7 +46,7 @@ t('the picture opens full screen, as a dialog with a close button that takes foc
 });
 t('while the comparison shows their photo, the photo opens', () => {
   load({ CMP: 1, S: { photo: 'blob:mine' } }).api.vizOpen();
-  assert.equal(img().src, 'blob:mine'); assert.equal(img().alt, 'הצילום שלכם');
+  assert.equal(img().src, 'blob:mine'); assert.equal(img().alt, 'התמונה שלכם');
   load({ CMP: 1, S: { photo: '' } }).api.vizOpen();
   assert.equal(img().src, 'assets/venue.jpg'); assert.equal(img().alt, 'תמונה לדוגמה');
 });

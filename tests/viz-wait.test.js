@@ -20,7 +20,7 @@ function load(t0, now) {
 
 t('the line moves through the four stages with the time', () => {
   const at = (sec) => load(1000, 1000 + sec * 1000).api.vstep();
-  assert.equal(at(0), 'קוראים את הצילום של המקום');
+  assert.equal(at(0), 'קוראים את התמונה של המקום');
   assert.equal(at(6), 'מציבים שולחנות וכיסאות');
   assert.equal(at(13), 'מוסיפים את הציוד מהרשימה');
   assert.equal(at(21), 'מלטשים את התמונה');

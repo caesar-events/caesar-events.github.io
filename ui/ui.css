@@ -129,7 +129,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 @keyframes ui-spin{to{transform:rotate(360deg)}}
 
 /* Text links: the privacy link on the opening screen has a full 44px tap height; a link inside a sentence (sign-up note, privacy note) gets a taller tap area through vertical padding, which an inline box adds without moving the lines */
-.lnk.inl{padding-block:12px}
+.lnk.inl{padding-block:13px;padding-inline:4px;margin-inline:-4px} /* a11y 13.12: 12px came to 43px tall around the small text; 13px keeps the tap area at 44+ (inline padding moves no line); 4px each side, taken back by the margin, keeps a short word like "פרטיות" 44 wide */
 /* ---------- chips ---------- */
 .chipb{min-height:var(--h-touch);padding:0 var(--s-4);border-radius:var(--r-pill);background:var(--c-paper);color:var(--c-ink);
   box-shadow:inset 0 0 0 1.5px var(--c-line);font-weight:var(--w-semi);font-size:var(--t-sm)}
@@ -834,3 +834,21 @@ div.itm:active{opacity:1;transform:none}
 .mini .g button{position:relative}
 .mini .g button::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 :is(h1,h2)[tabindex="-1"]:focus{outline:none}
+/* design 13.12 (states): from tablet width a notice's main button sizes to its words; full width in a wide card read as a page-level button */
+@media(min-width:640px) and (max-width:860px){.notice .na .btn{width:auto;min-width:220px}}
+
+/* ===== Mouse and trackpad (13.12) =====
+   Arrows on a sideways rail (railNav in index.html), a hover mark on product cards and rows, and a send bar that is
+   not 600px long at 768: dragging the circle across a tablet-wide bar with a mouse was a long trip. */
+.cat .rnav{margin-inline-start:auto;display:flex;gap:8px;align-self:center}
+.rnav button{width:var(--h-touch);height:var(--h-touch);min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);cursor:pointer;transition:box-shadow .15s var(--ease),color .15s var(--ease),opacity .15s var(--ease)}
+.rnav button:disabled{opacity:.35;cursor:default}
+@media (hover:hover) and (pointer:fine){
+  .rnav button:not(:disabled):hover{box-shadow:inset 0 0 0 1.5px var(--c-gold-press);color:var(--c-gold-deep)}
+  .rail .it:not(.on):hover,.duo .it:not(.on):hover{border-color:var(--c-line-strong);box-shadow:var(--sh-float)}
+  .rail .itm,.duo .itm,.list .itm{cursor:pointer}
+  .list .itm:hover .tx>b{color:var(--c-gold-deep)}
+  .pk:not(:disabled):not([aria-pressed="true"]):not(.on):hover{background:var(--c-gold-soft);color:var(--c-gold-deep);box-shadow:inset 0 0 0 1.5px var(--c-gold-press)}
+}
+@media (prefers-reduced-motion:reduce){.rnav button{transition:none}}
+@media (min-width:640px){.bar .swipe{max-width:440px;margin-inline:auto}}

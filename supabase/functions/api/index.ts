@@ -18,6 +18,7 @@ import { cleanKey, type Found, placeOnce } from "./once.ts";
 import "./engine/engine.js";
 import RULES from "./engine/rules.json" with { type: "json" };
 import CATALOG from "./engine/catalog.json" with { type: "json" };
+import { ENGINE_STAMP } from "./engine/stamp.ts"; // which engine this copy runs: tools/engine-drift.mjs compares it with integration
 const ENGINE = (globalThis as unknown as { CaesarEngine: Engine & { use: (r: unknown, c: unknown) => void } }).CaesarEngine;
 ENGINE.use(RULES, CATALOG);
 // the phone's own notes (cleanAppNotes) as the catalog's names, for the rep email and the CRM
@@ -26,7 +27,7 @@ const appNames = (a: AppNotes): Spec["app"] => {
   return a.big || a.nofit?.length || a.tight?.length ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample } : undefined;
 };
 import { tickets } from "./ticket.ts";
-import { health, isHealth } from "./health.ts";
+import { fnError, health, isHealth } from "./health.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
 
 const cors = {
@@ -40,9 +41,7 @@ const json = (body: unknown, status = 200) =>
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
 const SEATS = 8, PER_BAR_TABLE = 4, MAX_GUESTS = 100, MIN_GUESTS = 10;
-const MAX_QTY = 5000; // per engine line; tableware for 1000 guests (3 plates each plus spare) stays under it
 const ENGINE_MAX_GUESTS = 1000; // contract.md: the engine takes 1..1000; above MAX_GUESTS the spec still goes to a rep, marked
-const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "service", "textile", "tableware"]; // contract.md v1
 const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
 const LAYOUT_NAMES: Record<string, string> = { bar: "אירוע קליל, שולחנות בר", long: "שולחן אחד ארוך" };
 const PER_DAY = 40;
@@ -52,9 +51,13 @@ const ORDERS_PER_DAY = 5, ORDERS_PER_DAY_NEXT = 20; // specs per customer in 24 
 // specs from everyone in 24 hours: far above a real day, low enough that a script making accounts cannot flood the rep and the CRM (review item 8)
 const ORDERS_ALL_DAY = 200, ORDERS_ALL_DAY_NEXT = 60;
 const EVENTS_PER_HOUR = 300, EVENTS_PER_MINUTE_ALL = 300; // usage events per caller, and from everyone together
+// The screens' error reports (index.html sends at most 5 a visit) have their own, smaller allowance, apart from the usage
+// events: a flood of usage events must not hide the errors, and a storm of errors must not stop the usage counts. Past 60
+// a minute from everyone the rest of that minute is dropped, so the back office still sees a sample of every storm.
+const ERROR_EVENTS = ["client_error", "client_error_next"], ERRORS_PER_HOUR = 30, ERRORS_PER_MINUTE_ALL = 60;
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
-const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next"]);
+const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next"]);
 
 const enc = new TextEncoder();
 async function hmac(text: string) {
@@ -457,10 +460,17 @@ async function track(b: Record<string, unknown>, req: Request) {
   // the caller is kept as "e:" and a hash, so one phone (or script) can't fill the table
   const source = "e:" + (await caller(req)).slice(2);
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString(), minuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
-  const own = await db.from("events").select("id", { count: "exact", head: true }).eq("source", source).gte("at", hourAgo);
-  if (own.error || (own.count ?? 0) >= EVENTS_PER_HOUR) return json({ error: "limit" }, 429);
-  const all = await db.from("events").select("id", { count: "exact", head: true }).like("source", "e:%").gte("at", minuteAgo);
-  if (all.error || (all.count ?? 0) >= EVENTS_PER_MINUTE_ALL) return json({ error: "limit" }, 429);
+  const isErr = ERROR_EVENTS.includes(name);
+  // each pool counts only its own rows: error reports, or every other usage event
+  const count = (since: string, mine: boolean) => {
+    let q = db.from("events").select("id", { count: "exact", head: true }).gte("at", since);
+    q = mine ? q.eq("source", source) : q.like("source", "e:%");
+    return isErr ? q.in("name", ERROR_EVENTS) : q.not("name", "like", "client_error%");
+  };
+  const own = await count(hourAgo, true);
+  if (own.error || (own.count ?? 0) >= (isErr ? ERRORS_PER_HOUR : EVENTS_PER_HOUR)) return json({ error: "limit" }, 429);
+  const all = await count(minuteAgo, false);
+  if (all.error || (all.count ?? 0) >= (isErr ? ERRORS_PER_MINUTE_ALL : EVENTS_PER_MINUTE_ALL)) return json({ error: "limit" }, 429);
   await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name, props, source });
   return json({ ok: true });
 }
@@ -523,7 +533,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   isNext = new URL(req.url).pathname.includes("api-next");
   if (isHealth(req)) return await health(req, db, { mail: !!env("RESEND_API_KEY"), from: !!env("MAIL_FROM"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") }, ["mail", "rep"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ ok: true, verify_email: true, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://"),
+  if (req.method === "GET") return json({ ok: true, verify_email: true, engine: ENGINE_STAMP, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://"),
     // on the test server only: which of its own settings are set (yes or no, never a value)
     ...(isNext ? { next: { key: !!Deno.env.get("RESEND_API_KEY_NEXT"), from: !!Deno.env.get("MAIL_FROM_NEXT"), rep: repList(nextRep()).length, test_list: repList(nextTest()).length, builtin: !!TEST_FALLBACK && !Deno.env.get("TEST_EMAILS_NEXT"), crm: !!Deno.env.get("CRM_WEBHOOK_URL_NEXT") } } : {}) });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -550,6 +560,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "action" }, 400);
   } catch (e) {
     console.error("api failed", String(e));
+    await fnError(req, db, "api", e);
     return json({ error: "server" }, 500);
   }
 });

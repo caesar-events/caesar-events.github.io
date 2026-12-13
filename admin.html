@@ -58,7 +58,7 @@ input[type=number]{direction:ltr;text-align:center;padding-inline:8px;-moz-appea
 #gate form{display:grid;gap:10px}#gate input,#gate button{width:100%}
 
 /* tabs: one row of pills, scrolls sideways if it must */
-.tabs{position:sticky;top:0;z-index:10;display:flex;gap:8px;margin:0 -16px 16px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;background:rgba(246,246,246,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--c-line)}.tabs::-webkit-scrollbar{display:none}
+.tabs{position:sticky;top:var(--ob,0px);z-index:10;display:flex;gap:8px;margin:0 -16px 16px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;background:rgba(246,246,246,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--c-line)}.tabs::-webkit-scrollbar{display:none}
 .tabs button,.tabs button.q{flex:none;white-space:nowrap;min-height:var(--h-touch);padding:8px 18px;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--c-line-strong);background:var(--c-paper);color:var(--c-ink)}
 .tabs button[aria-pressed=true]{background:var(--c-gold);color:var(--c-on-gold);box-shadow:none;font-weight:700}
 
@@ -106,13 +106,13 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .ord li b{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
 .dv{margin:0;padding:0 16px 12px;font-size:0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .dv>*{font-size:var(--t-xs)}.dv>button.sm{font-size:var(--t-sm)}
-.dv-ok,.dv-no{font-weight:700;border-radius:var(--r-pill);padding:2px 10px}.dv-ok{color:var(--c-ok);background:#E8F3EC}.dv-no{color:var(--c-warn);background:#F8E9E5}
+.dv-ok,.dv-no{font-weight:700;border-radius:var(--r-pill);padding:2px 10px}.dv-ok{color:#2A7350;background:#E8F3EC} /* a11y 13.12: the ok green is 4.4:1 on its tint; one step darker is 5.0:1 */.dv-no{color:var(--c-warn);background:#F8E9E5}
 /* privacy: delete a customer on their request (folded away under each spec, confirmed by typing their email) */
 .ord .fg,.card.fg{border-top:1px solid var(--c-line);padding:8px 16px 12px;font-size:var(--t-sm)}
 .fg summary{cursor:pointer;color:var(--c-mute);font-weight:600;min-height:var(--h-touch);display:flex;align-items:center}
 .fg form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.fg form p{flex-basis:100%;margin:0}
 .fg label{display:flex;flex-direction:column;gap:4px;flex:1 1 220px;font-weight:600}
-.sw summary{cursor:pointer;font-weight:700}.sw button{margin-inline-end:8px}
+.sw summary{cursor:pointer;font-weight:700;padding-block:11px;margin-block:-11px} /* a11y 13.12: was 23px tall; the padding makes it 44+ (and keeps its arrow), the margin keeps the card the same size */.sw button{margin-inline-end:8px}
 button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 /* rep follow-up (shown once the order_followups table exists on the server) */
 .ord .tr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:12px 16px;border-top:1px solid var(--c-line)}
@@ -285,11 +285,11 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  #orders>.ord{display:none;margin-bottom:12px}#orders>.ord.sel{display:block}
  #orders>.olist{display:flex;flex-direction:column;grid-column:1;grid-row:2 / span 50;position:sticky;top:76px;max-height:calc(100vh - 92px);background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
  .olist .qf{display:flex;flex-wrap:wrap;gap:6px;padding:12px 12px 8px}
- .olist .qf button{min-height:36px;padding:4px 12px;font-size:var(--t-sm);font-weight:600;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
+ .olist .qf button{min-height:44px;padding:4px 12px;font-size:var(--t-sm);font-weight:600;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
  .olist .qf button em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums;color:var(--c-mute);margin-inline-start:2px}
  .olist .qf button[aria-pressed=true]{background:var(--c-ink);color:#fff;box-shadow:none}.olist .qf button[aria-pressed=true] em{color:rgba(255,255,255,.72)}
  .olist .osel{display:flex;gap:10px;padding:0 12px 10px;border-bottom:1px solid var(--c-line)}
- .olist .osel label{flex:1;display:flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--c-mute);font-weight:600}.olist .osel select{flex:1;min-width:0;min-height:36px;padding-block:4px;font-size:var(--t-sm)}
+ .olist .osel label{flex:1;display:flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--c-mute);font-weight:600}.olist .osel select{flex:1;min-width:0;min-height:44px;padding-block:4px;font-size:var(--t-sm)}
  .olist ol{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1}
  .olist li button{display:grid;gap:2px;width:100%;text-align:start;min-height:0;padding:10px 12px;border-radius:var(--r-md);background:none;color:var(--c-ink);box-shadow:none;font-weight:400;position:relative}
  .olist li button:hover{background:var(--c-page)}
@@ -299,7 +299,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .olist .o1{display:flex;align-items:baseline;gap:8px;min-width:0}.olist .o1 b{font-weight:800;font-variant-numeric:tabular-nums;flex:none}
  .olist .o1>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
  .olist .os{margin-inline-start:auto;flex:none;font-style:normal;font-size:var(--t-xs);font-weight:700;border-radius:var(--r-pill);padding:1px 9px;background:var(--c-page);color:var(--c-mute)}
- .olist .os.s-new{background:var(--c-gold);color:var(--c-on-gold)}.olist .os.s-confirmed{background:#EAF0F6;color:#2D4E6E}.olist .os.s-paid{background:#E8F3EC;color:var(--c-ok)}
+ .olist .os.s-new{background:var(--c-gold);color:var(--c-on-gold)}.olist .os.s-confirmed{background:#EAF0F6;color:#2D4E6E}.olist .os.s-paid{background:#E8F3EC;color:#2A7350}
  .olist .o2{display:flex;justify-content:space-between;gap:8px;font-size:var(--t-sm);color:var(--c-ink)}.olist .o2 small{flex:none;font-variant-numeric:tabular-nums}
  .olist .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
  .olist .ofl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;min-height:20px}
@@ -315,12 +315,59 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  #ctw{overflow:visible;padding-top:0}#ctw .cat{min-width:0}
  #ctw .cat thead th{position:sticky;top:65px;z-index:2;background:var(--c-paper);box-shadow:0 1px 0 var(--c-line);padding-block:12px 8px}
  #ctw .cat td{padding-block:8px;vertical-align:middle}#ctw .cat td img{width:48px!important;height:48px!important}
- #ctw .cat td:last-child .q{min-height:36px;padding-block:4px}
+ #ctw .cat td:last-child .q{min-height:44px;padding-block:4px}
+ /* a11y 13.12: the grid above beats the hidden attribute, so without this the specs and catalog showed on every tab */
+ #stats[hidden],#orders[hidden],#catalog[hidden],#costs[hidden]{display:none}
 }
+/* design 13.12 (states): the first load of a tab, a tab that couldn't load, the offline strip and the delivery check,
+   in the customer app's look (notice and strip copied from ui/ui.css). Nothing moves with reduced motion. */
+.ld{display:grid;gap:12px}.ld i{display:block;height:140px;border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ad-shim 1.4s ease-in-out infinite}
+.ld i:first-of-type{height:44px;width:min(60%,420px)}.ld i:nth-of-type(2){height:220px}
+@keyframes ad-shim{from{background-position:100% 0}to{background-position:0 0}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.notice{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;padding:14px 16px;background:var(--c-paper);border-radius:var(--r-md);box-shadow:inset 0 0 0 1px #EBCFC6;text-align:start;color:var(--c-ink)}
+.notice .ni{flex:none;width:36px;height:36px;border-radius:50%;background:#FBEDE8;display:grid;place-items:center}
+.notice .ni svg{width:20px;height:20px;fill:none;stroke:var(--c-warn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.notice .nt{flex:1;min-width:0}.notice b{display:block;font-size:var(--t-lg);font-weight:700;line-height:1.35;text-wrap:pretty}
+.notice .na{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.offbar{position:sticky;top:0;z-index:11;display:flex;align-items:center;gap:8px;margin:0 -16px;padding:9px 16px;background:#FBEDE8;color:#7A2E1C;font-size:var(--t-sm);font-weight:600;line-height:1.4;border-bottom:1px solid #EBCFC6;text-wrap:pretty} /* 7.4:1 */
+.offbar[hidden]{display:none}.offbar i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c-warn)}
+.dv-wait{display:inline-flex;align-items:center;gap:8px;color:var(--c-mute);font-weight:600}
+.dv-wait::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--c-gold-soft);border-top-color:var(--c-gold);animation:ad-spin .9s linear infinite}
+@keyframes ad-spin{to{transform:rotate(360deg)}}
+.dv-err{font-weight:700;border-radius:var(--r-pill);padding:2px 10px;color:var(--c-mute);background:var(--c-page)}
+#ofe[hidden]{display:none}
+#ofe button{margin-top:8px;min-height:44px}
+.ord footer>span:first-child bdi:last-child{white-space:nowrap} /* a phone number never breaks at its dash */
+@media(prefers-reduced-motion:reduce){.ld i,.dv-wait::before{animation:none}}
+@media(min-width:1100px){.offbar{margin-inline:-24px;padding-inline:24px}
+ /* with no list beside it (first load, a failed load, no specs yet) the specs tab uses the whole width, not the right-hand column */
+ #orders:not(:has(.olist))>*{grid-column:1/-1}}
+#orders>.empty{margin-bottom:12px}
+/* design 13.12 (the rep's day on a computer, coordinator's ask): the status reads at a glance in a long list.
+   - every row has a coloured bar on its start side, in its status colour (gold waiting, blue quote sent, green closed, grey cancelled),
+     so the eye can run down the list by colour; closed and cancelled rows step back so open work stands out
+   - the chosen spec's status picker wears the same colour as its row (the waiting gold was there already)
+   - rows with no flags are a line shorter */
+@media(min-width:1100px){
+ .olist li[data-s] button::before{content:"";position:absolute;inset-block:12px;inset-inline-start:0;width:4px;border-radius:4px;background:var(--c-line-strong)}
+ .olist li[data-s=new] button::before{background:var(--c-gold)}
+ .olist li[data-s=confirmed] button::before{background:#4A7299}
+ .olist li[data-s=paid] button::before{background:var(--c-ok)}
+ .olist li[data-s=paid] .o2,.olist li[data-s=cancelled] .o2,.olist li[data-s=cancelled] .o1>span{color:var(--c-mute)}
+ .olist .os.s-cancelled{background:var(--c-page);color:var(--c-mute);text-decoration:line-through;text-decoration-thickness:1px}
+ /* a row with no flags drops the empty flag line, so more specs fit on the screen */
+ .olist .ofl:empty{display:none}
+}
+.ord header select:has(option[value=confirmed]:checked){background-color:#EAF0F6;border-color:#4A7299;color:#2D4E6E}
+.ord header select:has(option[value=paid]:checked){background-color:#E8F3EC;border-color:var(--c-ok);color:var(--c-ok)}
+.ord header select:has(option[value=cancelled]:checked){color:var(--c-mute)}
+@media print{.ord header select:has(option:checked){background:none!important;border-color:#000!important;color:#000!important}}
 </style>
 </head>
 <body>
 <main>
+<p id="offbar" class="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. אפשר להמשיך לקרוא, ולשמור כשהחיבור יחזור.</p>
 <div class="top">
 <h1><img src="assets/caesar-logo.png" alt="קיסר סטודיו"><span>ניהול</span></h1>
 </div>
@@ -372,7 +419,22 @@ async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').text
   catch(e){CODE='';$('gmsg').textContent=why(e);$('gmsg').className='msg bad'}}
 function show(id,btn){for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
-  say('טוען…');({stats:loadStats,orders:loadOrders,catalog:loadCatalog,costs:loadCosts})[id]().then(()=>say('')).catch(e=>say(why(e),'bad'))}
+  // design 13.12: a tab's first load shows grey cards in its place; if that load fails, the tab says so and offers to try again
+  // (a red toast that went away left an empty page). Refreshing a tab that already shows content keeps the short toast.
+  const el=$(id),first=!el.innerHTML.trim()||!!el.querySelector('.ld,.notice.lf');
+  if(first){el.innerHTML=LD;el.setAttribute('aria-busy','true');say('')}else say('טוען…');
+  ({stats:loadStats,orders:loadOrders,catalog:loadCatalog,costs:loadCosts})[id]().then(()=>{el.removeAttribute('aria-busy');say('')})
+    .catch(e=>{el.removeAttribute('aria-busy');if(first){el.innerHTML=failBox(id,e);say('')}else say(why(e),'bad')})}
+const LD='<div class="ld"><span class="vh" role="status">טוען…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>';
+const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v5.5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><div class="nt"><b>${esc(failText(e))}</b>${failRetry(e)?`<div class="na"><button onclick="show('${id}',document.querySelector('.tabs [aria-pressed=true]'))">לנסות שוב</button></div>`:''}</div></div>`;
+// A tab that didn't load says what happened in its own words (UX 13.12), not why(), which already ends in "נסו שוב" beside the button.
+// No button where pressing it would only fail again: too many tries (429), a wrong code (401, the code field is the way on),
+// the test copy (403) and a server with no admin code yet (503).
+const failText=e=>e.status===429?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.':e.status===401||e.status===503||(e.status===403&&TEST_COPY)?why(e):e.status?'השרת לא הצליח לטעון את המידע.':'אין חיבור, ולכן המידע לא נטען.';
+const failRetry=e=>![401,403,429,503].includes(e.status);
+// design 13.12: without a connection a strip says so above the tabs (the tabs move down under it); when it comes back, a short notice
+function net(){const b=$('offbar'),off=navigator.onLine===false;b.hidden=!off;document.documentElement.style.setProperty('--ob',off?b.offsetHeight+'px':'0px')}
+addEventListener('offline',net);addEventListener('online',()=>{net();say('החיבור חזר.','ok')});addEventListener('resize',()=>{if(navigator.onLine===false)net()});net();
 // UX round 54: the steps in the order the customer meets them now (sign-up moved to after the guests, Dec 11). A customer who is already signed up skips sign-up, so that one bar can be shorter than the next (round 55 says so under the bars)
 const SCREENS=[['screen_photo','הגיעו לצילום המקום'],['screen_guests','בחרו מספר אורחים'],['screen_join','הגיעו להרשמה'],['screen_result','ראו את המקום מרוהט'],['screen_checkout','פתחו את המפרט'],['screen_done','שלחו לנציג']];
 // a day in a bar reads like the rest of the page ("יום א' 13.12"), not as 2026-12-13
@@ -383,13 +445,20 @@ function drawStats(s){const f=s.funnel||{},top=Math.max(1,...SCREENS.map(([k])=>
   <div class="kpis"><div class="kpi"><b>${s.sessions}</b><span>ביקורים</span></div><div class="kpi"><b>${s.joins}</b><span>הרשמות</span></div><div class="kpi"><b>${s.orders}</b><span>מפרטים שנשלחו</span></div><div class="kpi"><b>${s.sessions?Math.round(100*s.orders/s.sessions):0}%</b><span>מביקור למפרט</span></div><div class="kpi"><b>${s.realistic}</b><span>הדמיות מציאותיות</span></div></div>
   <h2>איפה נושרים בדרך</h2><div class="card">${SCREENS.map(([k,n])=>`<div class="bar"><span>${n}</span><i style="width:${100*(f[k]||0)/top}%"></i><em>${f[k]||0}</em></div>`).join('')}<small class="bsub">לקוחות שכבר נרשמו בעבר מדלגים על ההרשמה, ולכן שלב ההרשמה יכול לצאת קצר יותר מהשלב שאחריו.</small></div>
   <h2>המוצרים שנבחרו הכי הרבה</h2><div class="card">${(s.top||[]).length?s.top.map(t=>`<div class="bar"><span>${esc(NAMES[t.id]||t.id)}</span><i style="width:${100*t.n/s.top[0].n}%"></i><em>${t.n}</em></div>`).join(''):empty('עוד לא נשלחו מפרטים בתקופה הזאת','','chart',1)}</div>
-  <h2>מפרטים לפי יום</h2><div class="card">${(s.by_day||[]).length?s.by_day.map(d=>`<div class="bar"><span>${dShort(d.d)}</span><i style="width:${100*d.n/Math.max(...s.by_day.map(x=>x.n))}%"></i><em>${d.n}</em></div>`).join(''):empty('עוד לא נשלחו מפרטים בתקופה הזאת','','chart',1)}</div>`}
+  <h2>מפרטים לפי יום</h2><div class="card">${(s.by_day||[]).length?s.by_day.map(d=>`<div class="bar"><span>${dShort(d.d)}</span><i style="width:${100*d.n/Math.max(...s.by_day.map(x=>x.n))}%"></i><em>${d.n}</em></div>`).join(''):empty('עוד לא נשלחו מפרטים בתקופה הזאת','','chart',1)}</div>`;drawHealth()}
+
+// Health of the last day (docs/monitoring.md): errors the customers' screens reported, the functions' own failures and
+// specs that didn't arrive. Drawn under the overview after it, so a slow or failed read never holds the numbers up.
+async function drawHealth(){let d;try{d=await call('health_report',{hours:24})}catch(e){return}const el=$('stats');if(!el||el.hidden||el.querySelector('#hcard'))return;
+  const ce=d.client_errors||{count:0,top:[]},se=d.server_errors||{count:0,top:[]},fd=d.failed_deliveries||{count:0},ok=!ce.count&&!se.count&&!se.busy&&!fd.count;
+  const rows=[...(se.top||[]).map(x=>[x.n,'שרת · '+x.fn+' · '+x.w+(x.busy?' · עומס אצל הספק':''),x.m]),...(ce.top||[]).map(x=>[x.n,'מסך · '+(x.s||x.k),x.m])].sort((a,b)=>b[0]-a[0]).slice(0,6);
+  el.insertAdjacentHTML('beforeend',`<h2 id="hcard">תקינות ב-24 השעות האחרונות</h2><div class="card">${ok?'<p>לא היו תקלות.</p>':`<div class="kpis"><div class="kpi"><b>${+se.count||0}</b><span>תקלות בשרת</span></div><div class="kpi"><b>${+ce.count||0}</b><span>תקלות במסך של לקוח</span></div><div class="kpi"><b>${+fd.count||0}</b><span>מפרטים שלא הגיעו</span></div></div>${+se.busy?`<p>${+se.busy} פעמים מודל התמונות או השיחה היה עמוס או איטי. זה לא נספר כתקלה אצלנו, אלא אם זה חוזר הרבה.</p>`:''}${rows.map(r=>`<div class="bar"><span>${esc(r[1])}</span><em>${+r[0]||0}</em><small class="bsub">${esc(r[2])}</small></div>`).join('')}${fd.count?'<p>מפרט שלא הגיע לנציג אפשר לשלוח שוב מרשימת המפרטים.</p>':''}`}</div>`)}
 // How soon the event is, as the rep's email says it (deliver.ts untilText, SOON_DAYS 14); '' past it or further off
 function soonText(d,t){d=String(d||'').slice(0,10);t=String(t||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d)||!/^\d{4}-\d\d-\d\d$/.test(t))return'';const n=Math.round((Date.parse(d+'T12:00:00Z')-Date.parse(t+'T12:00:00Z'))/864e5);return n<0||n>14?'':n===0?'היום':n===1?'מחר':n===2?'מחרתיים':`בעוד ${n} ימים`}
 // The spec's own print button: only that spec goes to paper
 function printOne(b){const a=b.closest('.ord');a.classList.add('pick');document.body.classList.add('one');addEventListener('afterprint',()=>{a.classList.remove('pick');document.body.classList.remove('one')},{once:true});print()}
 const DAYS=["יום א'","יום ב'","יום ג'","יום ד'","יום ה'","יום ו'",'שבת'];
-const ST={new:'חדש, מחכה להצעה',confirmed:'נשלחה הצעת מחיר',paid:'נסגר',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={white:'לבן',sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
+const ST={new:'מחכה להצעת מחיר',confirmed:'נשלחה הצעת מחיר',paid:'נסגר',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={white:'לבן',sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
 // Rep follow-up: who handles the spec, how the call went, when to call back, a note for the other reps
 const FU={'':'אין עדכון',in_talk:'בשיחה',no_answer:'לא ענה, לחזור'};
 const dueOf=(d,t)=>{d=String(d||'').slice(0,10);return!d||!t?'':d<t?'overdue':d===t?'today':''};
@@ -398,24 +467,31 @@ function trackForm(o){const x=o.track||{};return `<form class="tr" onsubmit="sav
    <label>בטיפול של<input name="handler" maxlength="40" list="handlers" value="${esc(x.handler||'')}" placeholder="שם הנציג" autocomplete="off"></label>
    <label>מה קרה בשיחה<select name="follow_up">${Object.entries(FU).map(([k,n])=>`<option value="${k}" ${(x.follow_up||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>לחזור בתאריך<input type="date" name="callback_on" value="${esc(String(x.callback_on||'').slice(0,10))}"></label>
-   <label class="w">הערה לנציגים<input name="rep_note" maxlength="300" value="${esc(x.rep_note||'')}" placeholder="למשל: ביקשו הצעה גם בלי הבר"></label>
+   <label class="w">הערה לנציגים<input name="rep_note" maxlength="300" value="${esc(x.rep_note||'')}" placeholder="למשל: ביקשו הצעת מחיר גם בלי הבר"></label>
    <button class="q sm">לשמור</button></form>`}
 // Phone (UX round 61): the same quick filters the computer list has, in one select that shows with or without rep tracking,
 // so a rep on a busy day can see just the new specs or the events of the coming week without scrolling every card.
 function filt(){const v=$('ofl')?.value||'';let n=0;for(const a of document.querySelectorAll('#orders .ord')){const i=deskInfo(a),ok=v===''||(v==='new'&&i.s==='new')||(v==='week'&&i.week)||(v==='due'&&i.due)||(v==='fail'&&i.fail)||(v==='none'&&!i.h)||(v.startsWith('h:')&&i.h===v.slice(2));a.hidden=!ok;if(ok)n++}
   const e=$('ofe');if(e)e.hidden=n>0}
 // the count line on top of the list, in Hebrew singular or plural; nDue -1 means follow-up is off (UX round 20)
+// The order note as chat/chat.js joins it: the customer's own request, each question asked in the chat, and a guest count
+// below the minimum. Same split as noteParts in supabase/functions/api/deliver.ts, so the page and the rep mail agree.
+function noteParts(note){const p=String(note||'').split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:)/),wish=[],asks=[];let few=0;p.forEach((x,i)=>{const t=(i<p.length-1?x.trim().replace(/\.$/,''):x).trim();if(t.startsWith('שאלה מהשיחה:')){const q=t.slice(12).trim();if(q&&!asks.includes(q))asks.push(q)}else if(t.startsWith('מספר האורחים שנכתב בשיחה:')){const n=parseInt(t.slice(25).trim(),10);if(n>0)few=n}else if(t)wish.push(t)});return{wish:wish.join(' '),asks,few}}
+// What the rep answers the customer: the chat questions, quoted, and the count they wrote when it is below what the list is built for.
+function askLines(o){const n=noteParts(o.note),a=n.asks.map(q=>'• "'+esc(q.replace(/\s+/g,' '))+'"');if(n.few>0&&n.few<+o.guests)a.push(`• בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${esc(o.guests)}.`);return a.length?`<p class="nt ask"><small>לענות ללקוח על מה ששאל בשיחה</small>${a.join('<br>')}</p>`:''}
+// The customer's own request, without the chat questions (they are in askLines, so each shows once).
+function wishBlock(o){const w=noteParts(o.note).wish;return w?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(w)}</p>`:''}
 function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים להצעת מחיר.':nNew===1?'מפרט אחד מחכה להצעת מחיר.':`${nNew} מפרטים מחכים להצעת מחיר.`;
-  const b=nDue<=0?'':nDue===1?' יש מפרט אחד שצריך לחזור אליו היום, או שהתאריך שלו כבר עבר.':` יש ${nDue} מפרטים שצריך לחזור אליהם היום, או שהתאריך שלהם כבר עבר.`;return a+b}
+  const b=nDue<=0?'':nDue===1?' יש מפרט אחד שצריך לחזור אליו היום, או שמועד החזרה כבר עבר.':` יש ${nDue} מפרטים שצריך לחזור אליהם היום, או שמועד החזרה כבר עבר.`;return a+b}
 // Computer (1100px and up, UI design round 60): the specs tab is a list beside the chosen spec, so a rep with many specs a day
 // scans status, what is new and what is urgent without scrolling through every card. Phones keep the stacked cards (the list is hidden there).
 const DK={f:'all',sort:'new',sel:'',fail:{}};
-const QF=[['all','הכל'],['new','מחכים להצעה'],['due','לחזור היום'],['week','האירוע בשבוע הקרוב'],['fail','לא הגיע לנציג']];
-const STS={new:'חדש',confirmed:'נשלחה הצעה',paid:'נסגר',cancelled:'בוטל'};
+const QF=[['all','הכל'],['new','מחכים להצעת מחיר'],['due','לחזור היום'],['week','האירוע בשבוע הקרוב'],['fail','לא הגיע לנציג']];
+const STS={new:'מחכה להצעת מחיר',confirmed:'נשלחה הצעת מחיר',paid:'נסגר',cancelled:'בוטל'};
 function deskInfo(a){const s=a.querySelector('header select')?.value||'new',ev=a.dataset.ev||'',n=ev&&window.TODAY?Math.round((Date.parse(ev+'T12:00:00Z')-Date.parse(window.TODAY+'T12:00:00Z'))/864e5):99;
   return{s,open:s==='new'||s==='confirmed',due:!!a.dataset.due&&s!=='paid'&&s!=='cancelled',late:s!=='paid'&&s!=='cancelled'&&!!a.querySelector('.dslot .overdue'),lt:(a.querySelector('.dslot .overdue')||{}).textContent||'',week:n>=0&&n<=7&&s!=='cancelled',fail:!!DK.fail[a.dataset.oid],h:a.dataset.h||''}}
 function deskRow(a){const i=deskInfo(a),r=a._row;if(!r)return;
-  r.querySelector('.os').textContent=STS[i.s]||'';r.querySelector('.os').className='os s-'+i.s;r.classList.toggle('is-new',i.s==='new');
+  r.querySelector('.os').textContent=STS[i.s]||'';r.querySelector('.os').className='os s-'+i.s;r.classList.toggle('is-new',i.s==='new');r.dataset.s=i.s;
   const fl=[a.classList.contains('fresh')?'<i class="fn">חדש מאז הפעם הקודמת</i>':'',i.due&&!i.late?'<i class="fd">לחזור היום</i>':'',i.late?`<i class="fl8">${esc(i.lt)}</i>`:'',i.fail?'<i class="ff">לא הגיע לנציג</i>':'',i.h?`<i class="fh">${esc(i.h)}</i>`:''].join('');
   r.querySelector('.ofl').innerHTML=fl}
 function deskCount(){const as=[...document.querySelectorAll('#orders .ord')],c={all:as.length,new:0,due:0,week:0,fail:0};
@@ -484,20 +560,21 @@ async function newCheck(){const gap=Date.now()-NEW_QUIET>30*60e3?295e3:55e3;
 function newWatch(){if(NEW_T)return;NEW_T=setInterval(newCheck,60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)newCheck()})}
 async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res.tracking,TODAY=res.today||'';window.TODAY=TODAY;if(SEEN===null)SEEN=seenGet()||String((orders[0]||{}).created_at||'');NEWEST=String((orders[0]||{}).created_at||NEWEST);NEW_AT=NEW_QUIET=Date.now();newWatch();const fresh=o=>!!SEEN&&String(o.created_at||'')>SEEN,nFresh=orders.filter(fresh).length;
   const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[],nDue=TR?orders.filter(o=>dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled').length:0;
-  const when=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),day=d=>{const[y,m,x]=String(d||'').split('-'),w=x?new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay():-1;return x?`${w>=0?DAYS[w]+' ':''}${+x}.${+m}.${y}`:''},later=o=>TR&&o.status!=='paid'&&o.status!=='cancelled'?`<button type="button" class="pr tm" onclick="tomorrow(this)">לא ענו, לנסות מחר</button>`:'',wa=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
+  const when=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),day=d=>{const[y,m,x]=String(d||'').split('-'),w=x?new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay():-1;return x?`${w>=0?DAYS[w]+' ':''}${+x}.${+m}${+y===new Date().getFullYear()?'':'.'+y}`:''},later=o=>TR&&o.status!=='paid'&&o.status!=='cancelled'?`<button type="button" class="pr tm" onclick="tomorrow(this)">לא ענו, לנסות מחר</button>`:'',wa=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
   $('orders').innerHTML=orders.length?`<p><small>${countLine(orders.filter(o=>o.status==='new').length,TR?nDue:-1)}${nFresh?' '+freshLine(nFresh):''}</small></p>`
-   +`<div class="flt"><label>להציג <select id="ofl" onchange="filt()"><option value="">את כל המפרטים</option><option value="new" data-f="new" data-l="רק חדשים שמחכים להצעה">רק חדשים שמחכים להצעה</option><option value="week" data-f="week" data-l="רק אירועים בשבוע הקרוב">רק אירועים בשבוע הקרוב</option>${TR?`<option value="due" data-f="due" data-l="רק למי לחזור היום">רק למי לחזור היום</option><option value="none">רק בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">רק של ${esc(h)}</option>`).join('')}`:''}<option value="fail" data-f="fail" data-l="רק מה שלא הגיע לנציג">רק מה שלא הגיע לנציג</option></select></label><label>סדר <select id="ofs" onchange="phoneSort(this.value)"><option value="new">התקבלו לאחרונה</option><option value="event">האירוע הכי קרוב</option></select></label>${TR?`<datalist id="handlers">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>`:''}</div><p id="ofe" hidden><small>אין מפרטים שמתאימים לבחירה. כדי לראות הכל, בחרו "את כל המפרטים".</small></p>`
+   +`<div class="flt"><label>להציג <select id="ofl" onchange="filt()"><option value="">את כל המפרטים</option><option value="new" data-f="new" data-l="רק מה שמחכה להצעת מחיר">רק מה שמחכה להצעת מחיר</option><option value="week" data-f="week" data-l="רק אירועים בשבוע הקרוב">רק אירועים בשבוע הקרוב</option>${TR?`<option value="due" data-f="due" data-l="רק למי לחזור היום">רק למי לחזור היום</option><option value="none">רק בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">רק של ${esc(h)}</option>`).join('')}`:''}<option value="fail" data-f="fail" data-l="רק מה שלא הגיע לנציג">רק מה שלא הגיע לנציג</option></select></label><label>סדר <select id="ofs" onchange="phoneSort(this.value)"><option value="new">התקבלו לאחרונה</option><option value="event">האירוע הכי קרוב</option></select></label>${TR?`<datalist id="handlers">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>`:''}</div><div id="ofe" class="empty" hidden><b>אין מפרטים שמתאימים לבחירה</b><p>כדי לראות הכל, בחרו "את כל המפרטים".</p><button class="q" onclick="const f=$(\'ofl\');f.value=\'\';filt();f.focus()">להציג את כל המפרטים</button></div>`
    +orders.map(o=>`<article id="o-${esc(o.no)}" data-at="${esc(o.created_at)}" class="card ord${o.status==='new'?' new':''}${fresh(o)?' fresh':''}${orders.length===1||o.no===HASH?' open':''}"${TR?` data-h="${esc((o.track||{}).handler||'')}" data-due="${dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled'?1:''}"`:''}>
    <header><div><b>${esc(o.no)}${o.name?' · '+esc(o.name):''}</b><small>התקבל ${when(o.created_at)}</small>${fresh(o)?'<i class="fn">חדש מאז הפעם הקודמת</i>':''}${TR?`<span class="dslot">${o.status==='paid'||o.status==='cancelled'?'':dueTag((o.track||{}).callback_on,TODAY,day)}</span>`:''}</div><select aria-label="מצב מפרט ${esc(o.no)}" onchange="setStatus('${o.id}',this);this.closest('.ord').classList.toggle('new',this.value==='new')">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${o.status===k?'selected':''}>${n}</option>`).join('')}</select></header>
    ${o.phone?`<p class="ct ct-top">${`<a href="tel:${esc(o.phone)}" aria-label="להתקשר ל${esc(o.name||'לקוח')}">להתקשר</a>`}${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener" aria-label="וואטסאפ ל${esc(o.name||'לקוח')}">וואטסאפ</a>`:''}${later(o)}</p>`:''}
    <button type="button" class="ox" aria-expanded="${orders.length===1||o.no===HASH}" aria-controls="ob-${esc(o.id)}" onclick="fold(this)"><span>${o.kind?esc(o.kind)+' · ':''}${esc(dShort(o.event_date))}${o.status!=='cancelled'&&soonText(o.event_date,TODAY)?' · '+soonText(o.event_date,TODAY):''} · ${esc(o.guests)} אורחים</span><b>${orders.length===1||o.no===HASH?'לסגור':'לפתוח את המפרט'}</b></button>
    <div class="obody" id="ob-${esc(o.id)}"><div class="og">${o.picture?`<a class="oi" href="${esc(o.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה שהלקוח ראה, בגודל מלא"><img src="${esc(o.picture)}" alt="" loading="lazy"></a>`:''}
    <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:''}<b>${esc(day(o.event_date))}</b>${(o.status==='new'||TEST_COPY)&&soonText(o.event_date,TODAY)?` <i class="soon">${soonText(o.event_date,TODAY)}</i>`:''} · ${o.guests} אורחים${o.style?' · '+esc(o.style):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}</small></p>
+   ${askLines(o)}
    ${o.details?`<p class="nt"><small>מה סיפרו בשיחה</small>${esc(o.details)}</p>`:''}
-   ${o.note?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(o.note)}</p>`:''}
+   ${wishBlock(o)}
    ${o.lines.some(l=>l.checked===false)?'<p class="nt"><small>הרשימה לא נבדקה מול כללי הכמויות</small>היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח.</p>':''}
-   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">הצעה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
-   <p class="dv" id="dv-${o.id}"><small>בודק אם המפרט הגיע לנציג…</small></p>
+   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
+   <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
    <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
    <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></div></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc');
@@ -510,22 +587,22 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
   const hit=HASH&&$('o-'+HASH);if(hit){hit.scrollIntoView({block:'start'});hit.querySelector('select').focus({preventScroll:true})}}
 // Where each spec got to: the rep's inbox, the customer's inbox, the CRM. Kept by the app's own server (api).
 const APP_API=API.replace(/\/admin(-next)?$/,'/'+(/^api(-next)?$/.test(new URLSearchParams(location.search).get('api')||'')?new URLSearchParams(location.search).get('api'):TEST_COPY?'api-next':'api')); // the test copy asks the test server unless ?api= names one
-const CH={rep_mail:'נציג',customer_mail:'לקוח',crm:'CRM'};
+const CH={rep_mail:'מייל לנציג',customer_mail:'מייל ללקוח',crm:'CRM'};
 async function appCall(action,body){const r=await fetch(APP_API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE},body:JSON.stringify({action,...body})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'server'),{status:r.status});return d}
 async function loadDeliveries(ids){
-  let d;try{d=await appCall('admin_deliveries',{ids})}catch(e){for(const id of ids){const el=$('dv-'+id);if(el)el.innerHTML='<small>לא הצלחנו לבדוק את המשלוח.</small>'}return}
+  let d;try{d=await appCall('admin_deliveries',{ids})}catch(e){for(const id of ids){const el=$('dv-'+id);if(el)el.innerHTML='<small class="dv-err">לא הצלחנו לבדוק את המשלוח.</small>'}return}
   const miss=[!d.setup.mail&&'שירות המייל',!d.setup.rep&&'כתובת הנציג',!d.setup.crm&&'ה-CRM'].filter(Boolean);
   if(miss.length)say('עוד לא מחובר: '+miss.join(', ')+'. מפרטים חדשים נשמרים כאן, אבל לא נשלחים לשם.','bad');
   for(const id of ids){const el=$('dv-'+id);if(!el)continue;const x=d.deliveries[id];
     deskFail(id,!!(x&&!(x.rep_mail&&x.rep_mail.ok)));
     if(!x){el.innerHTML='<small>נשלח לפני שהתחלנו לתעד משלוחים.</small> <button class="q sm" onclick="resend(\''+id+'\',this)">לשלוח לנציג</button>';continue}
-    el.innerHTML=Object.keys(CH).filter(k=>x[k]).map(k=>`<span class="${x[k].ok?'dv-ok':'dv-no'}" title="${esc(x[k].detail||'')}">${CH[k]}: ${x[k].ok?'הגיע':'לא נשלח'}</span>`).join(' · ')
+    el.innerHTML=Object.keys(CH).filter(k=>x[k]).map(k=>`<span class="${x[k].ok?'dv-ok':'dv-no'}" title="${esc(x[k].detail||'')}">${CH[k]}: ${x[k].ok?'נשלח':'לא נשלח'}</span>`).join(' · ')
       +(x.rep_mail&&x.rep_mail.ok?'':' <button class="q sm" onclick="resend(\''+id+'\',this)">לשלוח שוב לנציג</button>')}
 }
 async function resend(id,btn){btn.disabled=true;try{const r=await appCall('admin_redeliver',{id,channels:['rep_mail']});say(r.sent.rep_mail?'המפרט נשלח לנציג.':'גם הפעם לא נשלח. הסיבה מופיעה כשמצביעים על "לא נשלח".',r.sent.rep_mail?'ok':'bad');await loadDeliveries([id])}catch(e){say(why(e),'bad')}btn.disabled=false}
 async function saveTrack(ev,id){ev.preventDefault();const f=ev.target,b=f.querySelector('button'),fields=Object.fromEntries(new FormData(f));b.disabled=true;
-  try{const r=await call('order_track',{id,fields}),t=r.track||{},a=f.closest('.ord'),done=/^(paid|cancelled)$/.test(a.querySelector('header select').value),dd=v=>{const[y,m,x]=String(v).slice(0,10).split('-');return`${DAYS[new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay()]} ${+x}.${+m}.${y}`};
+  try{const r=await call('order_track',{id,fields}),t=r.track||{},a=f.closest('.ord'),done=/^(paid|cancelled)$/.test(a.querySelector('header select').value),dd=v=>{const[y,m,x]=String(v).slice(0,10).split('-');return`${DAYS[new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay()]} ${+x}.${+m}${+y===new Date().getFullYear()?'':'.'+y}`};
     a.dataset.h=t.handler||'';a.dataset.due=dueOf(t.callback_on,window.TODAY)&&!done?'1':'';const sl=a.querySelector('.dslot');if(sl)sl.innerHTML=done?'':dueTag(t.callback_on,window.TODAY,dd);
     const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);deskSync(a);say(f.dataset.msg||'המעקב נשמר.','ok');delete f.dataset.msg}
   catch(e){delete f.dataset.msg;say(e.status===409?'המעקב עוד לא הופעל בשרת.':e.status===400&&e.message==='callback_on'?'תאריך החזרה לא תקין: אפשר מאתמול ועד שנה קדימה.':why(e),'bad')}b.disabled=false}

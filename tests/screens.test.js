@@ -257,7 +257,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
     assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
     assert.ok(both.includes('onclick="openPrivacy()">פרטיות</button>'), 'the privacy link is on the resume screen too');
-    assert.ok(html.includes("'פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת.") && html.includes("'הצילום נשמר רק עד שסוגרים את הלשונית, ולא נשמר עם האירוע ל-7 ימים.'"), 'the notice says what the phone keeps and for how long');
+    assert.ok(html.includes("'פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת.") && html.includes("'התמונה נשמרת רק עד שסוגרים את הלשונית, ולא נשמרת עם האירוע ל-7 ימים.'"), 'the notice says what the phone keeps and for how long');
   });
   t('the kept event is forgotten when it is sent, on "start over", and on "not you?", and offered only on the home screen', () => {
     assert.ok(cut('function resetAll(){', '\n').startsWith('function resetAll(){dropEv();'));
@@ -286,7 +286,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   });
   t('a table that comes with its own cloth does not list "מפות" as not included (its link would find no row)', () => {
     assert.ok(html.includes("missing=[!A.cloth&&!inSpec('textile')&&!(P[S.pick.table]||{}).cl&&'מפות',"));
-    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl))"), 'the list still hides the cloth row for that table');
+    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&"), 'the list still hides the cloth row for that table');
   });
   t('on a computer, the live pitch next to the card says something the card does not (it repeated "האירוע שלכם, מתמונה אחת.")', () => {
     assert.ok(html.includes('<h1 class="live-only">רואים את הריהוט של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>'));
@@ -322,7 +322,7 @@ function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
   const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
   const f = new Function('env', esc + NI + 'const ANN=new Set();' + noticeSrc +
-    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
+    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),vizDemo=()=>!LIVE&&VZ.on,slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
     vstepSrc + baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
   const h = f(env); return { h, env };
 }
@@ -337,7 +337,7 @@ t('before a picture: the photo waits in the picture frame with one button to mak
 });
 t('while the picture is being made, a line says what this stage is about, quiet for screen readers', () => {
   const r = result({ VZ: { busy: true, t0: Date.now() } });
-  assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את הצילום של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
+  assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את התמונה של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
 });
 t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
@@ -354,7 +354,13 @@ t('a finished picture: the picture, compare with the photo, save, another pictur
   assert.ok(has(h, 'aria-pressed="true" onclick="cmp(0)">ההדמיה'), 'the picture is the one shown first');
   assert.ok(btn(h, 'לשמור או לשתף') && btn(h, 'הדמיה נוספת'));
   assert.ok(has(h, 'class="vpano"') && has(h, 'מבט מסביב 360°'), '360 after a saved picture');
-  assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="הצילום שלכם"'), 'compare names the customer\'s own photo');
+  assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="התמונה שלכם"'), 'compare names the customer\'s own photo');
+});
+t('the demo sample picture: marked as a sample, with what it is, and no other take or 360', () => {
+  const { h } = result({ VZ: { img: 'assets/demo-viz.jpg', key: 'now', id: '' }, LIVE: false });
+  assert.ok(has(h, '<span class="vtag">הדמיה לדוגמה</span>') && has(h, 'בדמו ההדמיה מוכנה מראש ולא משתנה לפי הבחירות'));
+  assert.ok(btn(h, 'לשמור או לשתף') && !btn(h, 'הדמיה נוספת') && !has(h, 'vpano'));
+  assert.ok(!has(result({ VZ: PIC }).h, 'הדמיה לדוגמה') && !has(result({ VZ: PIC }).h, 'בדמו ההדמיה מוכנה מראש'), 'never on the live app');
 });
 t('360 shows only for a picture the live server stored', () => {
   assert.ok(!has(result({ VZ: { ...PIC, id: '' } }).h, 'vpano'), 'no stored picture id');
@@ -385,13 +391,13 @@ t('a second failure in a row: try again, or go on without a picture', () => {
   assert.ok(btn(two, 'לנסות שוב') && has(two, `<button class="vb alt" onclick="go('checkout')">להמשיך בלי הדמיה</button>`));
 });
 t('a photo the server can\'t use: another photo or go on without a picture, never "try again"', () => {
-  const { h } = result({ VZ: { err: 'אי אפשר להכין הדמיה מהצילום הזה. אם רואים בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.', code: 422 }, plan: {} });
-  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">צילום אחר</button>`) && btn(h, 'להמשיך בלי הדמיה'));
+  const { h } = result({ VZ: { err: 'אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.', code: 422 }, plan: {} });
+  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">תמונה אחרת</button>`) && btn(h, 'להמשיך בלי הדמיה'));
   assert.ok(!btn(h, 'לנסות שוב') && !btn(h, 'תרשים הושבה'), 'no retry that fails the same way, and two buttons only');
 });
 t('a photo the server can\'t use while an older picture is still shown: the same way forward, no update button and no 360', () => {
-  const { h } = result({ VZ: { ...PIC, key: 'old', err: 'אי אפשר להכין הדמיה מהצילום הזה. נסו צילום אחר של המקום.', code: 422 } });
-  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">צילום אחר</button>`) && btn(h, 'להמשיך בלי הדמיה'));
+  const { h } = result({ VZ: { ...PIC, key: 'old', err: 'אי אפשר להכין הדמיה מהתמונה הזו. נסו תמונה אחרת של המקום.', code: 422 } });
+  assert.ok(has(h, `<button class="vb vzb go" onclick="go('photo')">תמונה אחרת</button>`) && btn(h, 'להמשיך בלי הדמיה'));
   assert.ok(!btn(h, 'לעדכן את ההדמיה') && !btn(h, 'לנסות שוב') && !has(h, 'vpano'));
 });
 t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
@@ -413,8 +419,8 @@ t('the photo screen: camera, gallery and sample; a photo that can\'t be used sho
   assert.ok(!btn(photoScreen({ t: 'התמונה לא נפתחה', b: 'x' }), 'לנסות תמונה אחרת'), 'another try only where it helps');
 });
 t('the photo screen says when the photo leaves the phone (UX round 64)', () => {
-  assert.ok(has(photoScreen(null, false, true), 'היא נשארת רק בטלפון עד שתמסרו מייל וטלפון.'));
-  assert.ok(has(photoScreen(null), 'בדמו היא לא יוצאת מהטלפון.'));
+  assert.ok(has(photoScreen(null, false, true), 'היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.'));
+  assert.ok(has(photoScreen(null), 'בדמו היא לא יוצאת מהמכשיר הזה.'));
 });
 t('on a computer with no camera the photo screen says pick a photo, with one button and no second gallery link', () => {
   const d = photoScreen(null, true);
@@ -609,5 +615,39 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
   assert.equal(engDate({ date: '', event: { answers: ans, date_off: true } }), '', 'not one the customer said was wrong: the list follows their season word');
   assert.equal(engDate({ date: '2031-07-03', event: { answers: ans, date_off: true } }), '2031-07-03', 'the order screen\'s date still counts');
 });
+
+// ---- which optional extras the list offers for the event (rules.json extra_fit) ----------------------------
+{
+  const rules = JSON.parse(fs.readFileSync(__dirname + '/../engine/rules.json', 'utf8'));
+  const src = cut('const eventFits=', '\nconst qtyOf=');
+  const fitsFor = (event, o = {}) => new Function('S', 'window', 'CaesarEngine', 'plan', src + '\nreturn eventFits;')({ event, note: o.note || '' }, { CaesarEngine: { rules } }, { rules }, () => o.place ? { place: o.place } : null);
+  const ans = a => [{ q: 'איפה?', a }];
+  t('a pool lounger is not offered at a bar mitzvah, a brit, a memorial or a shiva, even outdoors by a pool (UX review 13.12)', () => {
+    assert.equal(fitsFor({ kind: 'mitzvah', setting: 'outdoor', answers: ans('בחצר ליד הבריכה') })('bed'), false);
+    assert.equal(fitsFor({ kind: 'brit', setting: 'outdoor', answers: ans('בריכה') })('bed'), false);
+    for (const kind_text of ['אזכרה', 'ערב שבעה', 'יום השנה לפטירת סבא', 'memorial']) assert.equal(fitsFor({ kind: 'other', kind_text, setting: 'outdoor', answers: ans('בחצר עם בריכה') })('bed'), false, kind_text);
+    assert.equal(fitsFor({ kind: 'other', kind_text: 'מסיבת בריכה', setting: 'outdoor', answers: ans('בחצר עם בריכה') })('bed'), true, 'a pool party still gets it');
+  });
+  t('a pool lounger shows outdoors by a pool the customer named or the photo shows, and not without one', () => {
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה ליד הבריכה') })('bed'), true);
+    assert.equal(fitsFor({ kind: 'company', setting: 'both' }, { place: 'חצר עם בריכה' })('bed'), true, 'the photo shows a pool');
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה') })('bed'), false, 'no pool');
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor' }, { place: 'רחבה מרוצפת מול הים' })('bed'), false, 'the sample venue has no pool');
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'indoor', answers: ans('בריכה מקורה') })('bed'), false, 'indoors');
+    assert.equal(fitsFor({ kind: 'birthday', setting: '', answers: ans('בריכה') })('bed'), false, 'setting not known: kept off');
+  });
+  t('a sun umbrella is not offered indoors, but shows outdoors and when the setting is not known', () => {
+    assert.equal(fitsFor({ kind: 'family', setting: 'indoor' })('umb'), false);
+    for (const setting of ['outdoor', 'both', '', undefined]) assert.equal(fitsFor({ kind: 'family', setting })('umb'), true, String(setting));
+  });
+  t('every other extra is offered for every event, and a piece the customer or the engine chose always stays in the list', () => {
+    for (const id of ['sofa', 'bar', 'hibar', 'sofam', 'arm', 'coffee', 'pouf', 'counter', 'cloth', 'dish', 'crew']) assert.equal(fitsFor({ kind: 'mitzvah', setting: 'indoor' })(id), true, id);
+    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id)))"));
+  });
+  t('before the rules load, nothing is hidden', () => {
+    const f = new Function('S', 'window', 'CaesarEngine', 'plan', src + '\nreturn eventFits;')({ event: { kind: 'mitzvah', setting: 'indoor' } }, {}, undefined, () => null);
+    assert.equal(f('bed'), true); assert.equal(f('umb'), true);
+  });
+}
 
 console.log(n + ' tests passed');

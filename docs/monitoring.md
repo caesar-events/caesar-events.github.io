@@ -15,8 +15,16 @@ Three parts. All three only read, and none of them mails a customer.
 | `timeout` / `network` | one of those calls timed out or got no answer while the phone was online |
 
 - **What it doesn't do:** it runs only on the hosted app (the live hosts, or `?live=1`), at most 5 reports a visit, each one once. Emails, long numbers and web addresses are blanked before sending. It sends the screen name and where the error happened, never what the customer typed.
-- **Where it goes:** rows in the existing `events` table. The name is `client_error`, or `client_error_next` from a page using `?api=api-next`, so tests never show up as live. The api's usage-event caps apply. The rows age out with other usage events (retention migration).
+- **Where it goes:** rows in the existing `events` table. The name is `client_error`, or `client_error_next` from a page using `?api=api-next`, so tests never show up as live. Error reports have their own allowance, apart from the other usage events: 30 an hour from one caller and 60 a minute from everyone. So a flood of usage events can't hide them, and a storm of errors keeps a sample of 60 a minute without stopping the usage counts. The rows age out with other usage events (retention migration).
 - **Tests:** `tests/error-report.test.js`.
+
+## 1b. The functions report their own failures
+A failure the phone never sees is kept too: a crash that answered 500, a picture or 360° view that wasn't stored, the image model failing, or the chat's model failing so the chat fell back to its own rules. `fnError` in each function's `health.ts` writes it.
+
+- **Where it goes:** a row in `events` named `fn_error`, or `fn_error_next` from a `-next` copy. Its fields are the function, the place in the code and the error's first 160 characters, with emails, long numbers and web addresses blanked. It never includes the request or anything the customer typed.
+- **Limits:** at most 20 a minute from one running copy. It never throws. A photo that the model refuses is the customer's problem, not ours, so it isn't counted. The app can't post these names through `event`.
+- **Where to see it:** the back office's `health_report` lists them as `server_errors`, grouped with the most frequent first. `tools/monitor.mjs` fails when there are more than `MONITOR_MAX_FN_ERRORS` (default 5) in the window. A failure that only says the model was overloaded or slow (429, 503, 504, a timeout) is marked `busy`: it is listed and counted apart (`server_errors.busy`), and doesn't count toward that limit, because on a busy day the image model can be slow for an hour without anything of ours being broken. Supabase keeps the function logs for only a short time, so these rows are the record that lasts.
+- **Tests:** `tests/fn-errors.test.mts` forces crashes on the fake database.
 
 ## 2. Every function has a health check
 `GET <function>?health=1` on api, advise, visualize, pano and admin (and their `-next` copies) answers:

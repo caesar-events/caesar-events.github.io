@@ -59,3 +59,35 @@ console.log(`flow length: ${n} tests passed`);
   require('assert').ok(/'areaMine'/.test(keep) && /'areaAuto'/.test(keep), 'areaMine and areaAuto are in KEEP');
   console.log('ok area pick kept across reload');
 }
+// on a computer (DESK: mouse, no touch) the words say mouse and drag, not swipe, long-press or finger
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), A = require('assert');
+  A.ok(src.includes("${DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'}"), 'send bar label on a computer');
+  A.equal((src.match(/\?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'/g) || []).length, 3, 'the label is the same wherever it is reset');
+  A.ok(src.includes("'לחצו שוב על העיגול כדי לשלוח לנציג.'"), 'second press on a computer');
+  A.ok(src.includes('לחצו עליה בכפתור הימני של העכבר'), 'save picture on a computer');
+  A.ok(src.includes("DESK)?'דגם להמחשה בגודל אמיתי. גררו כדי לסובב.'"), '3D model on a computer');
+  A.ok(src.includes("DESK)?'לחצו פעמיים כדי להגדיל"), 'zoom hint on a computer');
+  A.ok(!/בטלפון הזה|בטלפון שלכם|יוצאת מהטלפון|נשארת רק בטלפון/.test(src), 'what stays on the device says "device", true on a tablet or computer too');
+  console.log('ok computer wording');
+}
+// a double tap on the code check (server 409 "busy") says what is happening, not a vague "something went wrong"
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  require('assert').ok(!src.includes('משהו לא הסתדר'), 'no vague error line');
+  require('assert').ok(/r\.status===409\?'הקוד הקודם שהקלדתם עוד בבדיקה\./.test(src), '409 on the code check is explained');
+  console.log('ok code check 409 wording');
+}
+{ // glossary (docs/ux-glossary.md): one name per thing in customer copy
+  const fs2 = require('fs'), p2 = require('path'), a2 = require('assert');
+  const src = fs2.readFileSync(p2.join(__dirname, '..', 'index.html'), 'utf8');
+  const admin = fs2.readFileSync(p2.join(__dirname, '..', 'admin.html'), 'utf8');
+  a2.ok(!src.includes('צילום'), 'the customer photo is "תמונה", never "צילום"');
+  a2.ok(!src.includes('החלל'), 'the venue is "המקום", never "החלל"');
+  a2.ok(!src.includes('ההזמנה לא תישלח'), 'what is sent is the spec, not the order');
+  a2.ok(admin.includes("confirmed:'נשלחה הצעת מחיר'") && !admin.includes("'נשלחה הצעה'") && !admin.includes("'מחכים להצעה'"), 'rep statuses say "הצעת מחיר"');
+  a2.ok(admin.includes('המלצה, לאשר עם הלקוח') && !admin.includes('>הצעה, לאשר'), 'an optional line is a recommendation, not a quote');
+  a2.ok(!src.includes('מספר הזמנה'), 'the sent spec has a request number, not an order number');
+  a2.ok(src.includes('>לנסות במקום לדוגמה<'), 'the sample venue reads as a way to try, not as an example picture');
+  console.log('ok glossary');
+}
