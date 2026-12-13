@@ -374,8 +374,15 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .olist .osq{padding:12px 12px 0}.olist .odef,.olist .osn{margin:0;padding:8px 12px;font-size:var(--t-xs)}
 .odef[hidden],.osn[hidden]{display:none}#orders>.odef,#orders>.osn{font-size:var(--t-xs)}
 @media(min-width:1100px){#orders>.odef,#orders>.osn{display:none!important}}
-.olist .ofl .fu,.ord header .fu{font-style:normal;background:#F8E9E5;color:var(--c-warn)}
-.ord header .fu{display:inline-flex;margin-top:4px;font-size:var(--t-xs);font-weight:700;border-radius:var(--r-pill);padding:2px 10px}
+/* design 13.12: urgent is a quiet attention mark (UX), not an error: gold outline on paper, apart from the filled "new" tag and the red overdue date */
+.olist .ofl .fu,.ord header .fu{font-style:normal;background:var(--c-paper);color:var(--c-gold-deep);box-shadow:inset 0 0 0 1.5px var(--c-gold)}
+.ord header .fu{display:inline-flex;align-items:center;margin-top:4px;font-size:var(--t-xs);font-weight:700;border-radius:var(--r-pill);padding:2px 10px}
+.olist .ofl .fu{border-radius:var(--r-pill);padding:0 8px;font-weight:700}
+/* the search field reads as a search: pill shape, magnifier at the start, no heavy border until focused */
+.osq input[type=search]{border:1px solid var(--c-line-strong);border-radius:var(--r-pill);padding-inline:40px 16px;background:var(--c-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B6863' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='M15 15l5 5'/%3E%3C/svg%3E") no-repeat right 14px center/18px}
+.osq input[type=search]:focus{border-color:var(--c-gold)}
+/* "opened on what waits" line: quiet, its button at the end of the line */
+.odef{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--c-mute)}.odef .sm{flex:none}
 </style>
 </head>
 <body>
