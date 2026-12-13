@@ -59,3 +59,15 @@ console.log(`flow length: ${n} tests passed`);
   require('assert').ok(/'areaMine'/.test(keep) && /'areaAuto'/.test(keep), 'areaMine and areaAuto are in KEEP');
   console.log('ok area pick kept across reload');
 }
+// on a computer (DESK: mouse, no touch) the words say mouse and drag, not swipe, long-press or finger
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), A = require('assert');
+  A.ok(src.includes("${DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'}"), 'send bar label on a computer');
+  A.equal((src.match(/\?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'/g) || []).length, 3, 'the label is the same wherever it is reset');
+  A.ok(src.includes("'לחצו שוב על העיגול כדי לשלוח לנציג.'"), 'second press on a computer');
+  A.ok(src.includes('לחצו עליה בכפתור הימני של העכבר'), 'save picture on a computer');
+  A.ok(src.includes("DESK)?'דגם להמחשה בגודל אמיתי. גררו כדי לסובב.'"), '3D model on a computer');
+  A.ok(src.includes("DESK)?'לחצו פעמיים כדי להגדיל"), 'zoom hint on a computer');
+  A.ok(!/בטלפון הזה|בטלפון שלכם|יוצאת מהטלפון|נשארת רק בטלפון/.test(src), 'what stays on the device says "device", true on a tablet or computer too');
+  console.log('ok computer wording');
+}
