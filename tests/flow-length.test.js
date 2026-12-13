@@ -59,3 +59,10 @@ console.log(`flow length: ${n} tests passed`);
   require('assert').ok(/'areaMine'/.test(keep) && /'areaAuto'/.test(keep), 'areaMine and areaAuto are in KEEP');
   console.log('ok area pick kept across reload');
 }
+// a double tap on the code check (server 409 "busy") says what is happening, not a vague "something went wrong"
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  require('assert').ok(!src.includes('משהו לא הסתדר'), 'no vague error line');
+  require('assert').ok(/r\.status===409\?'הקוד הקודם שהקלדתם עוד בבדיקה\./.test(src), '409 on the code check is explained');
+  console.log('ok code check 409 wording');
+}
