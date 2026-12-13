@@ -70,7 +70,7 @@ t("go and keep use them", () => {
 t("the photo toggles say what they do, without a pressed state that contradicts the changing text", () => {
   const tog = line(/const tog=mode==='toggle'[^\n]*/);
   assert.ok(!/class="ba"[^>]*aria-pressed/.test(tog) && !/class="ba mvb"[^>]*aria-pressed/.test(tog));
-  for (const w of ["בלי הציוד: להראות את המקום ריק", "עם הציוד: להחזיר את הציוד לתמונה", "להזיז את הריהוט בתמונה", "סיום הזזה"]) assert.ok(tog.includes(w), w);
+  for (const w of ["בלי הציוד: להראות את המקום ריק", "עם הציוד: להחזיר את הציוד לתמונה", "להזיז את הציוד בתמונה", "סיום הזזה"]) assert.ok(tog.includes(w), w);
 });
 
 t("the guest count is read with the + and − buttons", () => {

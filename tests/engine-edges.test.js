@@ -117,4 +117,18 @@ t('standing: the reception share sits, whatever the kind, and alt_min still roun
   }
 });
 
+// round tables never join into one long table (sanity sweep 13.12): the reason doesn't say so, and a note explains the rows
+t('a long-table request with round tables keeps rows', () => {
+  for (const table of R.round_tables) {
+    const o = E.compute({ guests: 40, event: { kind: 'holiday', food: 'served', layout: 'long' }, table });
+    const tl = o.lines.find(l => l.id === table);
+    assert.ok(tl && !/ארוך/.test(tl.reason), `${table}: ${tl && tl.reason}`);
+    assert.ok(o.assumptions.some(a => /עגולים/.test(a)), table);
+  }
+  const o = E.compute({ guests: 40, event: { kind: 'holiday', food: 'served', layout: 'long' }, table: 'tb-oak' });
+  assert.ok(/מחוברים לשולחן ארוך/.test(o.lines.find(l => l.id === 'tb-oak').reason));
+  assert.ok(!o.assumptions.some(a => /עגולים/.test(a)));
+  for (const id of R.round_tables) assert.ok(CAT[id] && /עגול/.test(CAT[id].name), id);
+});
+
 console.log(`all ${n} engine edge tests passed`);
