@@ -53,6 +53,21 @@ t('the not-included list says tablecloths can be added on the screen before', ()
   const co = cut('checkout:()=>', '\ndone:()=>');
   assert.ok(co.includes("missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> אפשר להוסיף מפות במסך הקודם.</span>`:heAnd(missing)"));
 });
+// ---- UX round 45: an empty date field recalls the season said in the chat ----
+t('an empty date field recalls the season from the chat and asks for the day', () => {
+  const src = line(/const dateHint=.*;\n/);
+  const cs = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), qs = fs.readFileSync(__dirname + '/../chat/questions.js', 'utf8'), ws = fs.readFileSync(__dirname + '/../chat/words.js', 'utf8');
+  const pick = (txt, re) => { const m = txt.match(re); assert.ok(m, 'missing ' + re); return m[0]; };
+  const real = pick(qs, /const EVW=.*;\n/) + pick(ws, /const midWord=.*;\n/) + pick(cs, /function eventFacts\(e\)\{.*\n/);
+  const hint = (ev, withChat = true) => new Function('S', (withChat ? real : '') + src + 'return dateHint();')({ event: ev });
+  assert.equal(hint({ season: 'winter', time: 'evening' }), 'בשיחה אמרתם שהאירוע בחורף. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.');
+  assert.equal(hint({ season: 'mid', kind_text: 'מסיבה', answers: [{ a: 'בסתיו, בערב' }] }), 'בשיחה אמרתם שהאירוע בסתיו. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.');
+  assert.equal(hint({ time: 'evening' }), '', 'no season, no line');
+  assert.equal(hint(null), '', 'no chat answers');
+  assert.equal(hint({ season: 'winter' }, false), '', 'the chat code never loaded');
+  const co = cut('checkout:()=>', '\ndone:()=>');
+  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+esc(dateHint())+'</small>':''}"), 'shown only while the date is empty');
+});
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
   assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
