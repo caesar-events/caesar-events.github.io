@@ -82,3 +82,11 @@ test('the vendored 3D viewer is model-viewer 4.4.0 as released, and our models n
     assert.ok(!/KHR_draco_mesh_compression|KHR_texture_basisu|EXT_meshopt_compression/.test(b), `${f}: compressed models make the viewer load a decoder from gstatic.com`);
   }
 });
+
+// Lighthouse 13 (pinned above) also counts a page with no visible main landmark: brief.html opened without its link shows only
+// "הקישור לא שלם", so that message is a main of its own, as the questionnaire's is.
+test('brief.html has a main landmark whichever part shows', () => {
+  const s = read('brief.html');
+  assert.match(s, /<main id="gate" class="gate" hidden>/);
+  assert.equal((s.match(/<main\b/g) || []).length, 2);
+});
