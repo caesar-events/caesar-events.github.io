@@ -1420,14 +1420,27 @@ const M3={'tb-x':'xt','tb-oak':'oak','tb-knight':'oak',hibar:'milano','tb-round'
 function load3d(){return m3ready||(m3ready=import('./viz/model-viewer.min.js').catch(e=>{m3ready=null;throw e}))}
 // The models are real files on the site (m-<name>.glb, and m-<name>.usdz for iPhone): the phone's AR viewer is a
 // separate app that fetches the model by its address, so an in-page "blob" address cannot work there.
+// A phone or computer that cannot draw 3D (no WebGL: some old phones, a locked-down work computer, a browser with it
+// switched off) never loads the viewer: the button says so and the item's picture stays. Asked once and kept.
+let HAS3D;function has3d(){if(HAS3D===undefined){try{const c=document.createElement('canvas');HAS3D=!!(c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){HAS3D=false}}return HAS3D}
+const M3_NO='התלת־ממד לא נתמך במכשיר הזה. אפשר לראות את הפריט בתמונה.',M3_SLOW='הדגם עדיין נטען. ברשת איטית זה לוקח קצת יותר.';
 async function open3d(id){
-  const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id]||btn.getAttribute('aria-busy')==='true')return;btn.setAttribute('aria-busy','true');btn.textContent='טוען…'; // aria-busy, not disabled: the design shows a spinner on it, and a second tap is ignored here
+  const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id]||!btn)return;
+  if(!has3d()){const no=document.createElement('p');no.className='m3n';no.setAttribute('role','status');no.textContent=M3_NO;btn.replaceWith(no);return}
+  if(btn.getAttribute('aria-busy')==='true')return;btn.setAttribute('aria-busy','true');btn.textContent='טוען…'; // aria-busy, not disabled: the design shows a spinner on it, and a second tap is ignored here
   try{await load3d();const k=M3[id],base=new URL('viz/models/m-'+k,location.href).href;
     if(!document.querySelector('#sheetBody .big'))return;
     box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">לראות אצלכם במקום</button></model-viewer>`;
-    const mv=box.querySelector('model-viewer'),note=document.createElement('p');note.className='m3n';note.textContent=(typeof DESK!=='undefined'&&DESK)?'דגם להמחשה בגודל אמיתי. גררו כדי לסובב.':'דגם להמחשה בגודל אמיתי. סובבו באצבע.';btn.replaceWith(note);
+    const mv=box.querySelector('model-viewer'),note=document.createElement('p');note.className='m3n';note.setAttribute('role','status');note.textContent='טוענים את הדגם…';btn.replaceWith(note);
     const say=()=>{note.textContent=mv.canActivateAR?'דגם להמחשה בגודל אמיתי. סובבו באצבע, או לחצו על הכפתור כדי להניח אותו על הרצפה דרך המצלמה.':((typeof DESK!=='undefined'&&DESK)?'דגם להמחשה בגודל אמיתי. גררו כדי לסובב. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.':'דגם להמחשה בגודל אמיתי. סובבו באצבע. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.')};
-    mv.addEventListener('load',say);setTimeout(say,2500);
+    let loaded=false;const slow=setTimeout(()=>{if(!loaded&&note.isConnected)note.textContent=M3_SLOW},15000);
+    mv.addEventListener('load',()=>{loaded=true;clearTimeout(slow);say();setTimeout(say,2500)}); // the camera button's answer can come a moment after the model
+    // The model didn't arrive (connection dropped) or the phone ran out of memory for 3D: the item's picture comes back,
+    // with a way to try again for a failed download, never an empty box.
+    mv.addEventListener('error',e=>{clearTimeout(slow);if(!box.isConnected)return;const lost=e&&e.detail&&e.detail.type==='webglcontextlost';
+      box.classList.remove('m3');box.innerHTML=thumb(id);
+      if(lost){HAS3D=false;note.textContent=M3_NO;return}
+      const again=document.createElement('button');again.id='b3d';again.className='b3d';again.setAttribute('onclick',`open3d('${id}')`);again.textContent='הדגם לא נטען. לנסות שוב';note.replaceWith(again)});
     mv.addEventListener('ar-status',e=>{if(e.detail&&e.detail.status==='failed')toast('המצלמה לא נפתחה. נסו שוב, או פתחו את הדף בספארי או בכרום.','warn')});
   }catch(e){btn.removeAttribute('aria-busy');btn.textContent='לראות בתלת־ממד';toast('התלת־ממד לא נטען. נסו שוב.','warn')}
 }
