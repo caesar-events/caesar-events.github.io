@@ -2,7 +2,8 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><title>האפליקציה במסך טלפון 375</title>
 <style>body{font-family:Heebo,Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block}p{font-size:13px;margin:0 0 6px}</style></head>
 <body>
-<p>האפליקציה במסך טלפון ברוחב 375 (אייפון רגיל). מה שכתוב אחרי סימן השאלה בכתובת עובר לאפליקציה.</p>
+<p>האפליקציה במסך טלפון ברוחב 375 (אייפון רגיל). מה שכתוב אחרי סימן השאלה בכתובת עובר לאפליקציה, ו־h=520 נותן טלפון נמוך.</p>
 <iframe id="f" width="375" height="812" title="האפליקציה"></iframe>
-<script>document.getElementById('f').src='../../index.html'+location.search;</script>
+<script>const f=document.getElementById('f'),h=+new URLSearchParams(location.search).get('h');if(h>=300&&h<=1200)f.height=h; // ?h=520 shows a short phone
+f.src='../../index.html'+location.search;</script>
 </body></html>
