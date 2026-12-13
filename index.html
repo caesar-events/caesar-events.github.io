@@ -192,7 +192,9 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 @keyframes fade{from{opacity:0}}
 .hbg{animation:drift 16s ease-out both}
 @keyframes drift{from{transform:scale(1.1)}}
-.hin>*{animation:enter .7s cubic-bezier(.2,.8,.2,1) both}
+.hin>*{animation:hin .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hin{from{transform:translateY(10px)}} /* the opening words slide in but are readable from the first frame, so a slow phone shows them at once (and Lighthouse can time the load) */
+.scr.still .hin>*{animation:none} /* the redraw when the scripts arrive doesn't play it again */
 .hin>:nth-child(2){animation-delay:.1s}.hin>:nth-child(3){animation-delay:.2s}.hin>:nth-child(4){animation-delay:.35s}.hin>:nth-child(5){animation-delay:.5s}
 .gsub{text-align:center;color:var(--mute);font-weight:500;margin:0 0 14px;font-variant-numeric:tabular-nums}
 .facts{margin:2px 0 0;display:grid;gap:2px;font-size:14px}
@@ -1471,7 +1473,7 @@ async function analyze(){
 function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
 function resetAll(){if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
   if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
-function go(s){if(S.busy&&s!=='scan')return;closeSheet();if(s!=='home')backGuard();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+function go(s){if(S.busy&&s!=='scan')return;$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
 // UX round 33: the phone's own back button steps back one screen (or closes an open sheet) instead of leaving the site.
 // One extra history entry is kept while the customer is past the home screen; each back press is caught, the entry is put back, and the app steps back itself.
 const BACK_TO={photo:'home',guests:'photo',result:'guests',checkout:'result'};
@@ -1568,12 +1570,17 @@ async function placeOrder(){
   if(window.CaesarSpec)S.order.spec=specNow(S.order);
   go('done');
 }
+if(S.scr==='home')$('scr').classList.add('still'); // the first redraw keeps the home screen still (see .scr.still)
+const warm=[];let warmed=false; // above the first render: an early tap runs go(), which calls warmAll() (tests/screens.test.js checks the order)
 render();checkTicket();if(S.scr==='home'){if(EARLY==='photo')go('photo');else if(EARLY==='privacy')openPrivacy()} // a tap made before the scripts were in
-// warm the cache so swapping a chair or a table is instant: after the page has loaded, a few pictures at a time, and not at all on a slow or data-saving connection
 addEventListener('load',()=>setTimeout(()=>loadChat().catch(()=>{}),300)); // the chat, right after the first screen
-const warm=[];addEventListener('load',()=>{const cn=navigator.connection||{};if(cn.saveData||/(^|-)(2g|3g)$/.test(cn.effectiveType||''))return;
+// warm the cache so swapping a chair or a table is instant: a few pictures at a time, once the customer has left the home screen
+// (about 1.5 MB in all, so a visitor who only looks at the home screen downloads none of it), and not at all on a slow or data-saving connection
+
+function warmAll(){if(warmed)return;warmed=true;const cn=navigator.connection||{};if(cn.saveData||/(^|-)(2g|3g)$/.test(cn.effectiveType||''))return;
   const q=[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'assets/venue.jpg'],next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
-  idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)}); // kept in memory so a swap never flashes
+  idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)} // kept in memory so a swap never flashes
+addEventListener('load',()=>{if(S.scr!=='home')warmAll()}); // a customer who comes back mid-way
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
 const offbar=on=>{const b=$('offbar');if(b)b.hidden=on}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays
 addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast('החיבור חזר, אפשר להמשיך.','on')});if(navigator.onLine===false)offbar(false);
