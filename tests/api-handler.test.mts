@@ -360,4 +360,24 @@ await t('the day\'s specs for everyone hold under a burst from many customers', 
   assert.equal(mailsTo('rep@caesar.test').length, 2);
 });
 
+await t('a failed recount after saving keeps the spec and sends it; it is never refused as "try tomorrow"', async () => {
+  const tk = await signUp('a@b.co'); sent = [];
+  // the orders table answers normally until the spec is saved, then every read of it fails
+  class Arm extends Array<Row> { push(...r: Row[]) { const k = super.push(...r); db.failOn = { table: 'orders', op: 'select' }; return k; } }
+  db.tables.orders = new Arm();
+  const r = await call({ action: 'order', ticket: tk, order: legacyOrder() });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(db.tables.orders.length, 1, 'the order is kept');
+  assert.equal(mailsTo('rep@caesar.test').length, 1, 'and it reaches the rep');
+});
+await t('when the code cannot be saved, the claimed send is taken back and counts against nobody', async () => {
+  db.failOn = { table: 'email_codes', op: 'upsert' };
+  const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  assert.equal(r.status, 500);
+  assert.equal(db.tables.events.filter((e) => e.name === 'code_sent').length, 0);
+  assert.equal(mails().length, 0);
+  db.failOn = {};
+  assert.equal((await call({ action: 'join', email: 'a@b.co', phone: '0501234567' })).status, 200, 'the next try is not held back by the failed one');
+});
+
 console.log(`api-handler: ${n} passed`);

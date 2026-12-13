@@ -389,8 +389,9 @@ Deno.serve(async (req: Request) => {
   const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
   const who = (NEXT ? "next:" : "") + "user:" + uid;
   // NEXT: a slot is CLAIMED before the engine is called: a pending row goes in first, then the rows of the last day
-  // are counted with it. Requests running side by side all see each other's rows, so together they can never pass the
-  // limit. A refused request removes its own row. The row is filled in at the end.
+  // are counted with it, up to and including its own id. Requests running side by side see each other's rows, so together
+  // they pass the limit by at most a rare one (a row that took a lower id but became visible after a later request had
+  // already counted). A refused request removes its own row. The row is filled in at the end.
   const claim = async (kind: string): Promise<{ id: number } | Response> => {
     const ins = await db.from("visualizations").insert({ who, provider: provider.name + ":" + kind + ":pending", ms: 0, ok: false }).select("id").single();
     if (ins.error || !ins.data) { console.error("claim failed", ins.error?.message); return json({ error: "limit check failed" }, 503); }

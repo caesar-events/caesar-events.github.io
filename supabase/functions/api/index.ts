@@ -239,7 +239,7 @@ async function join(b: Record<string, unknown>, source: string) {
   }
   const code = newCode();
   const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
-  if (up.error) return json({ error: "server" }, 500);
+  if (up.error) { await db.from("events").delete().eq("id", claim.data.id); return json({ error: "server" }, 500); } // no code, so nothing is counted
   const m = codeEmail(code);
   const key = env("RESEND_API_KEY") || "";
   if (!key) return json({ error: "mail" }, 503);
@@ -297,11 +297,13 @@ async function verify(b: Record<string, unknown>, source: string) {
 
 // Is this just-saved order over the customer's daily cap or the day's cap for everyone? Counts the orders saved in the
 // 24 hours up to and including it (each server counts only its own: test orders' notes start with TEST_NOTE).
+// A count that fails keeps the order: it already passed the caps before it was saved, and a database hiccup must not
+// cost the customer their spec until tomorrow (spec team review, 13.12).
 async function overCap(row: Found, uid: string) {
   const at = row.created_at, since = new Date(Date.parse(at) - 24 * 3600 * 1000).toISOString();
   const day = () => db.from("orders").select("id", { count: "exact", head: true }).gt("created_at", since).lte("created_at", at);
   const [mine, every, tests] = await Promise.all([day().eq("user_id", uid), day(), day().like("note", TEST_NOTE + "%")]);
-  if (mine.error || every.error || tests.error) return true;
+  if (mine.error || every.error || tests.error) { console.error("order recount failed, order kept"); return false; }
   const own = isNext ? (tests.count ?? 0) : (every.count ?? 0) - (tests.count ?? 0);
   return (mine.count ?? 0) > (isNext ? ORDERS_PER_DAY_NEXT : ORDERS_PER_DAY) || own > (isNext ? ORDERS_ALL_DAY_NEXT : ORDERS_ALL_DAY);
 }
