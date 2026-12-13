@@ -66,7 +66,7 @@ t('an empty date field recalls the season from the chat and asks for the day', (
   assert.equal(hint(null), '', 'no chat answers');
   assert.equal(hint({ season: 'winter' }, false), '', 'the chat code never loaded');
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+esc(dateHint())+'</small>':''}"), 'shown only while the date is empty');
+  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\" id=\"dhint\">'+esc(dateHint())+'</small>':''}"), 'shown only while the date is empty');
 });
 // ---- UX round 46: a photo reading that runs long says so under the steps ----
 t('a long photo reading shows a calm line under the steps, and it goes once the reading is done', () => {
