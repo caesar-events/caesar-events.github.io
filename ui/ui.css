@@ -759,3 +759,14 @@ div.itm:active{opacity:1;transform:none}
 /* design 13.12: the app frame never scrolls by itself. With overflow:hidden a browser still moves it when a field gets focus
    (the date or address field near the send bar), which pushes the logo and step bar off the top; clip stops that, .scr still scrolls. */
 .phone{overflow:clip}
+
+/* design 13.12 (desktop check): on Caesar's site the step bar keeps the width of the column below it. The spec and sent
+   screens use a 640px column and the result screen 1056px, so a 560px bar sat narrower than the content there. */
+@media (min-width:1100px){
+  .hosted .phone:has(>.scr>.backb) .stepbar,.hosted .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
+  .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1056px,100% - 64px)}
+}
+/* design 13.12: a checkout field that failed (the message under it, #cerr) shows it in the error colour, not only the focus ring.
+   The message empties as soon as the customer types, so the colour goes with it. */
+.f input:has(+ .err:not(:empty)),.f textarea:has(+ .err:not(:empty)){border-color:var(--c-warn)}
+.f input:focus:has(+ .err:not(:empty)),.f textarea:focus:has(+ .err:not(:empty)){border-color:var(--c-warn);box-shadow:0 0 0 4px rgba(179,69,44,.16)}

@@ -34,7 +34,7 @@ Computer (1280 px wide, inside Caesar's site):
 | `--c-mute` | `#6B6863` | Secondary text (4.9:1 on the page). |
 | `--c-line` / `--c-line-strong` | `#E6E2DB` / `#D3CEC5` | Hairlines and dividers; outline of white buttons. |
 | `--c-field` | `#8A857E` | Form field border (passes 3:1 for a field edge). |
-| `--c-ok` / `--c-warn` | `#2E7D57` / `#B3452C` | Success and error text. |
+| `--c-ok` / `--c-warn` | `#2E7D57` / `#B3452C` | Success and error text; `--c-warn` is also the border of a field whose error message shows under it. |
 | `--c-scrim` | `rgba(20,19,21,.5)` | Behind an open sheet. |
 
 Contrast rule (WCAG AA): gold `#B18E66` is only 3:1 on white, so it is never used for text. Gold text uses `--c-gold-deep`, or `--c-gold-light` on dark.
@@ -135,5 +135,5 @@ Phones and the demo are not affected by the computer rules: they only apply with
 ## 7. Checking changes
 
 - Run `sh tools/test.sh` before every push.
-- `tools/preview/` holds small pages for looking at the app at fixed phone sizes (`phone375.html`, `frames-preview.html`) and at single parts (seat plan, photo check, email templates in `mail/`).
-- Check a change on a small phone (375 px), a large phone (430 px), a tablet (768 px) and a computer (1280 px), with large text on, and once with reduced motion.
+- `tools/preview/` holds small pages for looking at the app at fixed phone sizes (`phone375.html`, `frames-preview.html`), at the computer layout of Caesar's site in demo mode (`hosted-desk.html`, open it in a window 1100 px or wider) and at single parts (seat plan, photo check, email templates in `mail/`).
+- Check a change on a small phone (375 px), a large phone (430 px), a tablet (768 px) and a computer (1280 px and 1440 px, in `hosted-desk.html`), with large text on, and once with reduced motion.
