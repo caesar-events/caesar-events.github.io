@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Catalog health report: which products have no price (or 0), no picture or one shared with another product,
-// no size, no seats per table, or no category. Read-only; it never fails the build (exit 0 unless it crashes).
+// no size, no seats per table, or no category, and (with the live export) where the live table's words differ from the app.
+// Read-only; it never fails the build (exit 0 unless it crashes).
 // CI's "catalog-health" job writes the report to the run summary.
 //
 // Sources, merged by product id:
@@ -69,7 +70,7 @@ export function collect({ catalog, rules, sqlFiles, live }) {
     if (!s.id) continue;
     const r = get(s.id);
     r.sources.push("live");
-    r.name ??= s.name; r.kind = s.kind ?? r.kind;
+    r.name ??= s.name; r.kind = s.kind ?? r.kind; r.live_name = s.name; r.live_description = s.description ?? null;
     r.price = s.price_ils ?? null; r.price_from = "live";  // the live table wins over a file
     if (s.image_url) r.image_url = s.image_url;
     for (const d of DIMS) if (r[d] == null && s[d] != null) r[d] = s[d];
@@ -78,7 +79,7 @@ export function collect({ catalog, rules, sqlFiles, live }) {
   const pic = (r) => r.img || r.image_url || "";
   const users = new Map();
   for (const r of all) if (pic(r)) users.set(pic(r), [...(users.get(pic(r)) || []), r.id]);
-  const problems = { price: [], picture: [], size: [], seats: [], category: [] };
+  const problems = { price: [], picture: [], size: [], seats: [], category: [], words: [] };
   let unchecked = 0;
   for (const r of all) {
     const name = r.name || r.id;
@@ -101,11 +102,18 @@ export function collect({ catalog, rules, sqlFiles, live }) {
     if (!cat) problems.category.push({ id: r.id, name, why: "אין קטגוריה" });
     if (known && SIZED.has(cat) && !DIMS.some((d) => r[d] != null)) problems.size.push({ id: r.id, name, why: "אין מידות" });
     if ((r.group === "tables" || r.kind === "table") && !(rules.per_table || {})[r.id]) problems.seats.push({ id: r.id, name, why: "אין מספר מקומות לשולחן (per_table)" });
+    // With ?live=1 the customer page shows the live table's name and description over its own, while the spec, the rep's
+    // email and the rep page take engine/catalog.json's name. Where the two differ the customer and the rep read different words.
+    if (r.sources.includes("app") && r.sources.includes("live")) {
+      if (r.live_name && r.live_name !== r.name) problems.words.push({ id: r.id, name, why: `בטבלה החיה השם "${r.live_name}"` });
+      const seats = (rules.per_table || {})[r.id], said = /(\d+)\s*סועדים/.exec(r.live_description || "");
+      if (seats && said && +said[1] !== seats) problems.words.push({ id: r.id, name, why: `בתיאור בטבלה החיה ${said[1]} סועדים, והמנוע סופר ${seats}` });
+    }
   }
   return { count: all.length, live: !!live, unchecked, problems };
 }
 
-const TITLES = { price: "מחיר 0 או חסר", picture: "תמונה חסרה או משותפת", size: "מידות חסרות", seats: "מקומות לשולחן חסרים", category: "קטגוריה חסרה" };
+const TITLES = { price: "מחיר 0 או חסר", picture: "תמונה חסרה או משותפת", size: "מידות חסרות", seats: "מקומות לשולחן חסרים", category: "קטגוריה חסרה", words: "הטבלה החיה כותבת אחרת מהאפליקציה" };
 export function markdown(res) {
   const out = [`# בריאות הקטלוג`, ``, `${res.count} מוצרים נבדקו. ${res.live ? "המחירים והמידות מהמערכת החיה ומקובצי ה-SQL." : `בלי ייצוא של המערכת החיה: ${res.unchecked} מוצרים שנמצאים רק בה לא נבדקו למחיר ולמידות.`}`, ``];
   for (const [k, list] of Object.entries(res.problems)) out.push(`- ${TITLES[k]}: ${list.length}`);
