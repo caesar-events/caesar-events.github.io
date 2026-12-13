@@ -59,7 +59,7 @@ export function mailButton(href: string, label: string, gold: boolean): string {
 // a section title with the gold bar on its start side, like the headings in the app (h3.cat). Physical side (right),
 // because Gmail drops logical CSS.
 export function mailTitle(inner: string, size = 17): string {
-  return `<h2 style="font-size:${size}px;line-height:1.35;margin:0 0 8px;padding-right:9px;border-right:3px solid ${GOLD}">${inner}</h2>`;
+  return `<h2 style="clear:both;font-size:${size}px;line-height:1.35;margin:0 0 8px;padding-right:9px;border-right:3px solid ${GOLD}">${inner}</h2>`;
 }
 
 // label and value pairs as two columns, so the eye runs down the values: grey label on the start side, value beside it.
