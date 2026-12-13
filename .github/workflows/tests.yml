@@ -17,7 +17,7 @@ jobs:
           node-version: 22
       - run: sh tools/test.sh
   types:
-    # The api server function's type check (tools/tsc.sh). It must stay at 0 errors. Types only: nothing is built or deployed.
+    # Type check of every server function (tools/tsc.sh). Each must stay at 0 errors. Types only: nothing is built or deployed.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

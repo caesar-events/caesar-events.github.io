@@ -219,10 +219,10 @@ Deno.serve(async (req: Request) => {
       if (test) q = q.like("note", TEST_NOTE + "%");
       const o = await q.order("created_at", { ascending: false }).limit(100);
       if (o.error) return json({ error: "server" }, 500);
-      const ids = [...new Set((o.data || []).map((x) => x.user_id))];
+      const ids = [...new Set((o.data || []).map((x: { user_id: string }) => x.user_id))];
       const p = ids.length ? await db.from("profiles").select("id,email,phone").in("id", ids) : { data: [], error: null };
       if (p.error) return json({ error: "server" }, 500);
-      const who = new Map((p.data || []).map((x) => [x.id, x]));
+      const who = new Map(((p.data || []) as { id: string; email: string | null; phone: string | null }[]).map((x) => [x.id, x]));
       // the event type, holiday and chat answers are on the "order" event; the name is in the customer's sign-up
       const oids = (o.data || []).map((x: { id: unknown }) => String(x.id));
       const ev = oids.length ? await db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : { data: [] };

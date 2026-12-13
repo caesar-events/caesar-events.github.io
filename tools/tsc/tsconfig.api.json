@@ -14,15 +14,8 @@
       "dom"
     ]
   },
-  "files": [
+  "include": [
     "edge-shim.d.ts",
-    "../../supabase/functions/api/deliver.ts",
-    "../../supabase/functions/api/health.ts",
-    "../../supabase/functions/api/index.ts",
-    "../../supabase/functions/api/lines.ts",
-    "../../supabase/functions/api/mail.ts",
-    "../../supabase/functions/api/once.ts",
-    "../../supabase/functions/api/ticket.ts",
-    "../../supabase/functions/api/verify.ts"
+    "../../supabase/functions/api/*.ts"
   ]
 }
