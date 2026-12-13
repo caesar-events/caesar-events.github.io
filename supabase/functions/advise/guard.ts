@@ -2,7 +2,11 @@
 // delivery. Only a representative may say these, in a quote. The prompt already forbids them; this is the check after it.
 // Not "פנוי": free floor is the prompt's own idea ("כמה שטח פנוי יש?"). "עלות" only as a word, never inside מעלות or להעלות.
 const PROMISE = /₪|ש["״]ח|שקל|מחיר|(?<![א-ת])(?:ו?ה?|ב)עלות|עולה\s+\d|הנח(?:ה|ות)|מבצע|חינם|ללא\s+(?:תשלום|עלות)|בלי\s+(?:תשלום|עלות)|תשלומ|זמי[נן]|במלאי|מובטח|מבטיח|מתחייב|התחייב|נגיע\s|נביא\s|נספק\s|נוביל\s|הובל|משלוח|אספקה|\d\s*%|\bprice|\bcost|discount|\bfree\b(?![\s-]*stand)|\bavailab|guarantee|deliver/i;
-export const promises = (t: unknown) => typeof t === "string" && PROMISE.test(t);
+// The same in Russian and Arabic, for a customer who writes in them. Not "свободн" or "متاح": free floor again.
+// "цен" only as a word (never inside сцена), "стоит" only before a number (стоит подумать is "worth thinking").
+const PROMISE_RU = /(?<![а-яё])цен(?:а|ы|у|е|ой|ам|ах|ник)?(?![а-яё])|стоимост|стоит\s+\d|скидк|бесплатн|оплат|доставк|доставим|привез[уёе]м|в\s+наличии|гарантир|рубл|шекел/i;
+const PROMISE_AR = /سعر|أسعار|اسعار|تكلف|كلفة|خصم|مجان|الدفع|توصيل|شحن|مخزون|متوفر|مضمون|نضمن|شيكل|شيقل/;
+export const promises = (t: unknown) => typeof t === "string" && (PROMISE.test(t) || PROMISE_RU.test(t) || PROMISE_AR.test(t));
 // A customer turn that tries to give the model orders. It still goes in as information, but it is marked, so the model reads it as a quote.
 const ORDERS = /ignore\s+(?:all\s+|the\s+)?(?:previous|above|prior)|system\s*:|developer\s*:|assistant\s*:|you are now|act as|jailbreak|התעלם|תתעלם|תשכח(?:י)? (?:את )?(?:כל )?ההוראות|הוראות (?:קודמות|המערכת)|אתה עכשיו|מעכשיו אתה/i;
 export const orders = (t: unknown) => typeof t === "string" && ORDERS.test(t);
