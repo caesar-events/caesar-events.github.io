@@ -569,7 +569,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
  <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
  <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p></div></div></main>
-    <script>/* a tap on the plain home screen before the app is in is kept: the button says so, and the app goes on from there once it is ready */var EARLY="";function go(to){EARLY=to;var b=document.querySelector("#scr .cta");if(b){b.setAttribute("aria-busy","true");b.textContent="רגע, טוענים…"}}function openPrivacy(e){EARLY="privacy"}</script>
+    <script>/* a tap on the plain home screen before the app is in is kept: the button says so, and the app goes on from there once it is ready */var EARLY="";/* iPhone shows a button's pressed look (:active) only when the page listens for touches; this empty listener turns it on for every button, from the first screen */if(document.addEventListener)document.addEventListener("touchstart",function(){},{passive:true});function go(to){EARLY=to;var b=document.querySelector("#scr .cta");if(b){b.setAttribute("aria-busy","true");b.textContent="רגע, טוענים…"}}function openPrivacy(e){EARLY="privacy"}</script>
     <script>/* light error reporting for launch day (docs/monitoring.md): a script error, an unhandled promise, or one of our
        functions or the product list answering 5xx, timing out or not answering (while the phone is online) is sent to the api as a "client_error" usage event. Only on the
        hosted app, at most 5 a visit, the same one once; no customer data (emails and long numbers are blanked). */
@@ -1606,6 +1606,7 @@ function trimBars(src,W,H){
 function camCancel(){if(DESK||S.camTip||S.scr!=='photo')return;S.camTip=1;toast('אפשר גם לבחור תמונה מהגלריה, או להתחיל במקום לדוגמה.')}
 async function pickFile(inp){
   const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+  {const tl=S.scr==='photo'&&document.querySelector&&document.querySelector('#scr .tile.upb');if(tl){tl.classList.add('busy');tl.setAttribute('aria-busy','true')}} // the tile shows the photo is opening straight away (design, first 10 seconds); the next draw of the screen clears it
   let blob=null,fit=100;const slow=setTimeout(()=>{if(S.scr==='photo')toast('פותחים את התמונה…')},600); // a big photo can take a few seconds to open on a phone; a quick one shows nothing
   try{ // centre-crop to the square the app shows, so what Claude analyses is exactly what the customer sees
     const bmp=await decodePhoto(f),c=document.createElement('canvas');

@@ -1,15 +1,20 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>האפליקציה במסך טלפון</title>
-<style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px 0}iframe{border:0;background:#fff;display:block;margin:0 auto;box-shadow:0 0 0 1px #bbb}</style></head>
+<style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px 0}#cls{position:fixed;top:4px;left:4px;font:12px/1.4 monospace;background:#1F1F1F;color:#fff;padding:2px 8px;border-radius:6px}iframe{border:0;background:#fff;display:block;margin:0 auto;box-shadow:0 0 0 1px #bbb}</style></head>
 <body>
 <iframe id="f" title="האפליקציה"></iframe>
 <script>
 // Preview only (UI design team, 13.12.2026): the app at a phone's size, to walk the first screens by hand.
-// ?w=390&h=844 sets the size (300-1920 by 500-1200); any other parameter is passed on to the app. DEMO mode unless ?live=1 is passed on, so nothing is sent.
+// ?w=390&h=844 sets the size (300-1920 by 500-1200); ?cls=1 shows the app's layout shift score (CLS, near 0 is good) as it builds up; any other parameter is passed on to the app. DEMO mode unless ?live=1 is passed on, so nothing is sent.
 const q = new URLSearchParams(location.search), f = document.getElementById('f');
 const W = Math.min(1920, Math.max(300, +q.get('w') || 390)), H = Math.min(1200, Math.max(500, +q.get('h') || 844));
-q.delete('w'); q.delete('h');
+const CLS = q.get('cls'); q.delete('w'); q.delete('h'); q.delete('cls');
 f.style.width = W + 'px'; f.style.height = H + 'px';
 f.src = '../../index.html' + (q.toString() ? '?' + q : '');
+if (CLS) f.addEventListener('load', () => {
+  const o = document.createElement('output'); o.id = 'cls'; document.body.append(o);
+  let v = 0; const show = () => { o.textContent = 'CLS ' + v.toFixed(3); }; show();
+  try { new f.contentWindow.PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) v += e.value; show(); }).observe({ type: 'layout-shift', buffered: true }); } catch (e) { o.textContent = 'CLS: not measured here'; }
+});
 </script>
 </body></html>
