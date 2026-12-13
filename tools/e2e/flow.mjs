@@ -54,15 +54,17 @@ async function run(browser, how) {
   await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
   const goOn = chat.getByRole("button", { name: "לראות את האירוע" });
   let answers = 0;
+  // after the last answer the chat either shows "לראות את האירוע" or goes straight on to the event screen by itself
+  const bar = scr.locator(".cartbar");
   for (const until = Date.now() + 90000; Date.now() < until;) {
-    if (await goOn.isVisible()) break;
+    if (await goOn.isVisible() || await bar.first().isVisible()) break;
     const chip = chat.getByRole("group", { name: "תשובות מוכנות" }).getByRole("button").first();
     if (await chip.isVisible().catch(() => false)) { await chip.click(); answers++; await page.waitForTimeout(300); }
     else await page.waitForTimeout(250);
   }
-  if (!(await goOn.isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
+  if (!(await goOn.isVisible()) && !(await bar.first().isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
   step(`${how}: chat answered (${answers} answers)`);
-  await goOn.click();
+  if (await goOn.isVisible()) await goOn.click();
 
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   const items = Number(((await scr.locator(".cartbar").getAttribute("aria-label")) || "").match(/\d+/)?.[0] || 0);
@@ -75,6 +77,9 @@ async function run(browser, how) {
   await page.locator("#addr").fill("הרצל 1, תל אביב");
   const d = new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10);
   await page.locator("#date").fill(d);
+  // a tap arms the send button and a second tap sends (a swipe or the keyboard sends at once)
+  await page.locator("#knob").click();
+  await page.waitForTimeout(400);
   await page.locator("#knob").click();
   await see("sent screen (demo)", scr.getByText("דמו: ככה נראה המסך אחרי השליחה"));
   await ctx.close();
