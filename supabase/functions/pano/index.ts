@@ -120,7 +120,7 @@ Deno.serve(async (req: Request) => {
   const model = Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3-pro-image";
   // widest shape first; if the engine refuses a shape, the next one is tried. A reply with no picture is still billed,
   // so only one more try follows it.
-  let empty = 0;
+  let empty = 0, unpaid = false; // unpaid: the last try that reached Google got a 5xx and nothing before it was billed
   const deadline = t + ENGINE_DEADLINE_MS;
   for (const ar of ["21:9", "16:9", ""]) {
     if (Date.now() >= deadline - 1000) { console.error("pano deadline reached before shape", ar || "default"); break; }
@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
         }),
       });
       if (r.status === 400 || r.status === 404) { console.error("pano shape refused", ar, r.status, (await r.text()).slice(0, 200)); continue; }
-      if (!r.ok) { console.error("pano provider error", r.status, (await r.text()).slice(0, 200)); break; }
+      if (!r.ok) { console.error("pano provider error", r.status, (await r.text()).slice(0, 200)); unpaid = r.status >= 500 && empty === 0; break; }
       const d = await r.json();
       if (d?.promptFeedback?.blockReason) { console.error("pano blocked", d.promptFeedback.blockReason); break; }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
@@ -154,6 +154,9 @@ Deno.serve(async (req: Request) => {
       return json({ image: img.data, mime: outMime, shape: ar || "default" });
     } catch (e) { console.error("pano failed", cleanErr(e)); await fnError(req, db, "pano", e); }
   }
-  await settle(Date.now() - t, false);
+  // Google down (5xx) and nothing billed: the customer gets the slot back; the row stays, under "returned:", for the
+  // cost report and the site-wide 500 (coordinator decision 13.12)
+  if (unpaid) await db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: "gemini:pano", ms: Date.now() - t, ok: false }).eq("id", slot);
+  else await settle(Date.now() - t, false);
   return json({ error: "provider failed" }, 502);
 });
