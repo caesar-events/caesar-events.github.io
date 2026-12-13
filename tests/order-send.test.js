@@ -1,0 +1,48 @@
+// The order key: one key per spec, the same key on every retry, a new key for a changed order, retries only when no answer came back.
+// Run: node tests/order-send.test.js
+const assert = require('assert'), path = require('path');
+const O = require(path.join(__dirname, '..', 'order-send.js'));
+const mem = () => { const m = {}; return { getItem: k => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, m }; };
+// a mock server: unique on order_key, a repeat returns the same order with duplicate:true and sends no second email
+function server(plan) {
+  const orders = {}, seen = []; let n = 0, mails = 0;
+  const post = (body, signal) => { seen.push(body.order_key); const step = plan[n++] || 'ok';
+    if (step === 'net') return Promise.reject(new TypeError('Failed to fetch'));
+    const answer = () => { const dup = body.order_key in orders; if (!dup) { orders[body.order_key] = 'D-' + (1000 + Object.keys(orders).length); mails++; }
+      return { ok: true, status: 200, d: { ok: true, order_id: orders[body.order_key], duplicate: dup } }; };
+    if (step === 'hang') return new Promise((_, rej) => signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+    if (step === 'lost') { answer(); return Promise.reject(new TypeError('Failed to fetch')); } // the server saved it, the answer never arrived
+    if (step === 'e500') return Promise.resolve({ ok: false, status: 500, d: {} });
+    return Promise.resolve(answer()); };
+  return { post, seen, orders, get mails() { return mails; } };
+}
+const order = { guests: 50, address: 'הרצל 1, חיפה', lines: [{ id: 'tb-oak', q: 4 }] };
+const ok = (name, f) => f().then(() => console.log('ok', name));
+(async () => {
+  await ok('a plain send makes one order and clears the key', async () => {
+    const st = mem(), s = server(['ok']); const r = await O.send(s.post, order, { store: st });
+    assert(r.ok && r.d.order_id === 'D-1000' && r.d.duplicate === false && r.tries === 1); assert.strictEqual(st.getItem(O.STORE), null); assert.strictEqual(s.mails, 1); });
+  await ok('a network error is retried with the same key', async () => {
+    const st = mem(), s = server(['net', 'ok']); const r = await O.send(s.post, order, { store: st });
+    assert(r.ok && r.tries === 2); assert.strictEqual(s.seen[0], s.seen[1]); assert.strictEqual(s.mails, 1); });
+  await ok('a hung request times out and the retry keeps the key', async () => {
+    const st = mem(), s = server(['hang', 'ok']); const r = await O.send(s.post, order, { store: st, timeout: 20 });
+    assert(r.ok && r.tries === 2 && s.seen[0] === s.seen[1]); });
+  await ok('an answer lost after the server saved it gives back the same order, one email', async () => {
+    const st = mem(), s = server(['lost', 'ok']); const r = await O.send(s.post, order, { store: st });
+    assert(r.ok && r.d.duplicate === true && r.d.order_id === 'D-1000'); assert.strictEqual(Object.keys(s.orders).length, 1); assert.strictEqual(s.mails, 1); });
+  await ok('at most 2 retries, and the key stays for the next tap', async () => {
+    const st = mem(), s = server(['net', 'net', 'net', 'ok']); const r = await O.send(s.post, order, { store: st });
+    assert(!r.ok && r.status === 0 && r.tries === 3 && s.seen.length === 3); assert(st.getItem(O.STORE));
+    const r2 = await O.send(s.post, order, { store: st }); assert(r2.ok && s.seen[3] === s.seen[0]); assert.strictEqual(s.mails, 1); });
+  await ok('a server error is final: no retry', async () => {
+    const st = mem(), s = server(['e500', 'ok']); const r = await O.send(s.post, order, { store: st });
+    assert(!r.ok && r.status === 500 && r.tries === 1 && s.seen.length === 1); assert(st.getItem(O.STORE)); });
+  await ok('a changed order gets a new key', async () => {
+    const st = mem(); const k1 = O.keyFor(order, st), k1b = O.keyFor(order, st), k2 = O.keyFor({ ...order, guests: 60 }, st);
+    assert.strictEqual(k1, k1b); assert.notStrictEqual(k1, k2); assert(/^[0-9a-f-]{36}$/.test(k1)); });
+  await ok('the key survives a reload (same storage, same order)', async () => {
+    const st = mem(), s = server(['net', 'net', 'net']); await O.send(s.post, order, { store: st });
+    const again = server(['ok']); await O.send(again.post, order, { store: st }); assert.strictEqual(again.seen[0], s.seen[0]); });
+  console.log('order-send: 8 tests passed');
+})().catch(e => { console.error(e); process.exit(1); });

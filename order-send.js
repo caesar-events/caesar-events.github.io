@@ -1,0 +1,35 @@
+// Sending an order safely on a weak phone connection.
+// Each spec gets one order key (a UUID). The key is kept in local storage until the server confirms the order, so a
+// retry, a second tap or a reload after a lost answer sends the same key, and the server returns the order it
+// already has instead of making a second one (contract.md, "Order key"). A changed order gets a new key.
+// Exposes window.CaesarOrder, and module.exports for Node tests.
+(function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.CaesarOrder = f(); })(this, function () {
+  const STORE = 'ks_ok', TIMEOUT = 30000, RETRIES = 2;
+  const uuid = () => { try { return crypto.randomUUID(); } catch (e) { return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)); } };
+  // a short fingerprint of the order, so the key follows the spec and not the tab
+  const sig = o => { const s = JSON.stringify(o); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + ':' + s.length; };
+  function keyFor(order, store) {
+    const g = sig(order); let o = null;
+    try { o = JSON.parse(store.getItem(STORE) || 'null'); } catch (e) { }
+    if (o && o.k && o.g === g) return o.k;
+    const k = uuid(); try { store.setItem(STORE, JSON.stringify({ k, g })); } catch (e) { } return k;
+  }
+  function done(store) { try { store.removeItem(STORE); } catch (e) { } }
+  // post(body, signal) -> Promise<{ok, status, d}>. Retries only when no answer came back (timeout or network error):
+  // an answer from the server, good or bad, is final.
+  async function send(post, order, opt) {
+    opt = opt || {}; const store = opt.store || localStorage, timeout = opt.timeout || TIMEOUT, retries = opt.retries == null ? RETRIES : opt.retries;
+    const order_key = keyFor(order, store); let err = null;
+    for (let i = 0; i <= retries; i++) {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeout);
+      try {
+        const r = await post({ order, order_key }, ac.signal);
+        if (r && r.ok) done(store);
+        return Object.assign({ tries: i + 1, order_key }, r);
+      } catch (e) { err = e; } finally { clearTimeout(t); }
+      if (opt.onRetry && i < retries) opt.onRetry(i + 1);
+    }
+    return { ok: false, status: 0, d: {}, tries: retries + 1, order_key, error: err && (err.name || String(err)) };
+  }
+  return { send, keyFor, done, sig, STORE, TIMEOUT, RETRIES };
+});
