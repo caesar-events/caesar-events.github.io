@@ -71,7 +71,8 @@ const BUTTONS: Record<string, [string[], string[]]> = {
 };
 // The customer's language, as the app saw it in their own answers. Anything else is Hebrew.
 const LANGS: Record<string, string> = { en: "English", ru: "Russian", ar: "Arabic" };
-const langOf = (v: unknown) => (typeof v === "string" && v in LANGS ? v : "he");
+// Own keys only: `in` would also let "constructor" or "__proto__" through (code review of #413).
+const langOf = (v: unknown) => (typeof v === "string" && Object.hasOwn(LANGS, v) ? v : "he");
 const says = (v: unknown, max: number, lang = "he") => {
   const t = text(v, max * 3).replace(FOREIGN[lang] || FOREIGN.he, "").replace(/ {2,}/g, " ").trim();
   if (t.length <= max) return t;
