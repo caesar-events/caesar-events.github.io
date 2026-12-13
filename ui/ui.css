@@ -652,7 +652,7 @@ div.itm:active{opacity:1;transform:none}
    - the seating plan on the spec screen is a card like the cards around it (white, the same corners and soft edge) and spans
      the column on a tablet; the drawing keeps its own size in the middle, so its words do not grow
    - a short centred note (the guests screen, under the picture) breaks into even lines instead of leaving one word on the last
-   - the line under each screen's title and the paragraph on the computer's side panel do not end on one or two words alone */
+   - the line under each screen's title and the paragraph on the computer's side panel do not end on a single word alone *
 .prog li.done{padding-top:0;text-align:start}
 .done .cap{text-align:start}
 .splan{background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
