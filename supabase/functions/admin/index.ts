@@ -11,6 +11,7 @@ import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
 import { health, isHealth } from "./health.ts";
+import { isPicture } from "./picture.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -68,7 +69,7 @@ function clean(f: Record<string, unknown>, creating: boolean): Record<string, un
 }
 // Stores an uploaded product picture (JPEG/PNG/WebP as base64) in the public bucket and returns its address.
 async function savePicture(id: string, b64: unknown, mime: unknown) {
-  if (typeof b64 !== "string" || b64.length < 500 || b64.length > 2_600_000 || !/^[A-Za-z0-9+/=]+$/.test(b64.slice(0, 2000))) return null;
+  if (typeof b64 !== "string" || b64.length < 500 || b64.length > 2_600_000 || !/^[A-Za-z0-9+/=]+$/.test(b64.slice(0, 2000)) || !isPicture(b64)) return null; // its first bytes must be a JPEG, PNG or WebP
   const type = mime === "image/png" ? "image/png" : mime === "image/webp" ? "image/webp" : "image/jpeg";
   const path = `${id}-${Date.now()}.${type.split("/")[1]}`;
   const up = await db.storage.from("products").upload(path, Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { contentType: type });

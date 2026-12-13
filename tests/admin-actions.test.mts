@@ -103,6 +103,8 @@ await t('a new product needs a name, a known kind, sizes in range and a picture;
     [{ name: 'x', kind: 'chair' }, PIC, 'name'], [{ name: 'כיסא', kind: 'rocket' }, PIC, 'kind'],
     [{ name: 'כיסא', kind: 'chair', width_m: 50 }, PIC, 'size'], [{ name: 'כיסא', kind: 'chair' }, 'short', 'image'],
     [{ name: 'כיסא', kind: 'chair' }, '<svg onload=alert(1)>' + 'A'.repeat(600), 'image'],
+    [{ name: 'כיסא', kind: 'chair' }, Buffer.from('%PDF-1.7 ' + 'x'.repeat(600)).toString('base64'), 'image'], // valid base64, not a picture
+    [{ name: 'כיסא', kind: 'chair' }, 'A'.repeat(800), 'image'], // valid base64 of zero bytes
   ] as const) assert.equal((await send({ action: 'product_create', fields, image })).body.error, err);
   assert.equal(db.tables.products.length, before, 'a refused product writes nothing');
   const tb = await send({ action: 'product_create', fields: { name: 'שולחן חדש', kind: 'table' }, image: PIC });
@@ -114,6 +116,9 @@ await t('a product\'s picture can be replaced, and its sizes cleared', async () 
   assert.match(db.tables.products[0].image_url, /\/products\/plate-\d+\.webp$/);
   assert.equal(db.tables.products[0].width_m, null);
   assert.equal((await send({ action: 'product_update', id: 'plate', fields: {}, image: 'bad' })).body.error, 'image');
+  const html = Buffer.from('<html><script>alert(1)</script>' + ' '.repeat(600)).toString('base64');
+  assert.equal((await send({ action: 'product_update', id: 'plate', fields: {}, image: html, image_mime: 'image/png' })).body.error, 'image', 'base64 that is not a picture is refused');
+  assert.match(db.tables.products[0].image_url, /\.webp$/, 'the refused upload leaves the earlier picture');
   assert.equal((await send({ action: 'product_update', id: 'plate', fields: {} })).body.error, 'input');
 });
 await t('deleting a customer removes their specs, pictures, events, codes and account, and keeps only counts', async () => {
