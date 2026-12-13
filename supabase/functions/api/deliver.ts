@@ -49,7 +49,9 @@ const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback">, Record<s
   food: { buffet: "מזנון", served: "הגשה לשולחנות", light: "כיבוד קל", none: "בלי אוכל" },
   seating: { full: "כולם יושבים ליד שולחנות", mixed: "חלק יושבים וחלק עומדים", standing: "רובם עומדים" },
 };
-const detailName = (d: Details | undefined, k: keyof typeof DETAIL_NAMES) => (d && d[k] && DETAIL_NAMES[k][d[k] as string]) || "";
+// own(map, key): a name only for a key the map itself holds, so "constructor" or "__proto__" never reach a text (code review 13.12)
+const own = (m: Record<string, string>, k: unknown) => (typeof k === "string" && Object.hasOwn(m, k) ? m[k] : "");
+const detailName = (d: Details | undefined, k: keyof typeof DETAIL_NAMES) => (d ? own(DETAIL_NAMES[k], d[k]) : "");
 export function detailsText(d?: Details) { // e.g. "קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים"
   const when = [detailName(d, "season"), detailName(d, "time")].filter(Boolean).join(", ");
   return [when, detailName(d, "setting"), detailName(d, "food"), detailName(d, "seating")].filter(Boolean).join(" · ");
@@ -135,9 +137,11 @@ const LAYOUT_NAMES: Record<string, string> = { long: "שולחן אחד ארוך
 const LANG_NAMES: Record<string, string> = { en: "באנגלית", ru: "ברוסית", ar: "בערבית" };
 const CALLBACK_NAMES: Record<string, string> = { human: "בקשה לדבר עם נציג", upset: "הלקוח כתב בכעס", complaint: "תלונה", order: "הזמנה קיימת", cancel: "ביטול או החזר כספי" };
 export const CALLBACK_IDS = Object.keys(CALLBACK_NAMES);
-export function langText(d?: Details) { const l = d?.lang && LANG_NAMES[d.lang]; return l ? `הלקוח כתב בשיחה ${l}. כדאי לחזור אליו ${l}.` : ""; }
+export function langText(d?: Details) { const l = own(LANG_NAMES, d?.lang); return l ? `הלקוח כתב בשיחה ${l}. כדאי לחזור אליו ${l}.` : ""; }
+// the call-back ids the CRM gets: known ids only, each once, at most 5 (the same filter as the api's)
+const callbackIds = (d?: Details) => { const c = [...new Set((Array.isArray(d?.callback) ? d!.callback : []).filter((k) => typeof k === "string" && Object.hasOwn(CALLBACK_NAMES, k)))].slice(0, 5); return c.length ? c : null; };
 export function callbackText(d?: Details) {
-  const c = (Array.isArray(d?.callback) ? d!.callback : []).map((k) => CALLBACK_NAMES[k]).filter(Boolean);
+  const c = (Array.isArray(d?.callback) ? d!.callback : []).map((k) => own(CALLBACK_NAMES, k)).filter(Boolean);
   return c.length ? `בשיחה הלקוח ביקש שנציג יחזור אליו: ${[...new Set(c)].join(", ")}.` : "";
 }
 export function repSummary(s: Spec) {
@@ -216,7 +220,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone, whatsapp: wa || null,
       repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate } : null },
     event: { date: s.date, weekday: weekday(s.date) || null, days_until: daysUntil(s.date, now), address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
-      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: s.details?.lang || null, callback: s.details?.callback?.length ? s.details.callback : null },
+      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: own(LANG_NAMES, s.details?.lang) ? s.details!.lang! : null, callback: callbackIds(s.details) },
       // the rep's short summary, as on top of the rep mail: how it runs, the style, what to answer the customer, and the request alone
       summary: repSummary(s) },
     lines: s.lines.map((l) => ({

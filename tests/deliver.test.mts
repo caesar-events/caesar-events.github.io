@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { CALLBACK_IDS, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { CALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -275,12 +275,26 @@ await t('the chat language and a call-back request reach the rep (13.12)', () =>
   const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
   for(const x of [sum.lang,sum.callback]) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
   const tx=repText(s,'');assert.ok(tx.includes(sum.callback) && tx.includes(sum.lang));
-  const c=crmPayload(s).event;assert.equal(c.details.lang,'ru');assert.deepEqual(c.details.callback,['complaint','order','nope']);assert.equal(c.summary.callback,sum.callback);
+  const c=crmPayload(s).event;assert.equal(c.details.lang,'ru');assert.deepEqual(c.details.callback,['complaint','order'],'the CRM gets known ids only');assert.equal(c.summary.callback,sum.callback);
   // a Hebrew chat with nothing to call back about adds nothing
   const h=repSummary({...spec,details:{season:'summer'}});assert.equal(h.lang,'');assert.equal(h.callback,'');
   assert.equal(crmPayload(spec).event.details.lang,null);assert.equal(crmPayload(spec).event.details.callback,null);
   assert.ok(!repEmail(spec,'').html.includes('הלקוח כתב בשיחה')&&!repEmail(spec,'').html.includes('ביקש שנציג יחזור'));
   assert.deepEqual(CALLBACK_IDS,['human','upset','complaint','order','cancel']);
+});
+
+await t('names come only from keys the maps hold: "constructor" or "__proto__" never reach the rep or the CRM (code review 13.12)', () => {
+  const bad=['constructor','__proto__','toString','valueOf','hasOwnProperty'];
+  for(const k of bad){
+    const s={...spec,details:{season:k,time:k,setting:k,food:k,seating:k,lang:k,callback:[k,'human',k]}} as typeof spec;
+    const sum=repSummary(s);assert.equal(sum.lang,'',k);assert.equal(sum.callback,'בשיחה הלקוח ביקש שנציג יחזור אליו: בקשה לדבר עם נציג.',k);
+    assert.equal(detailsText(s.details),'',k);
+    const c=crmPayload(s).event.details;assert.equal(c.lang,null,k);assert.deepEqual(c.callback,['human'],k);
+    const all=repEmail(s,'').html+repText(s,'')+JSON.stringify(crmPayload(s));assert.ok(!/native code|\[object|function /.test(all),k);
+  }
+  const many={...spec,details:{callback:['human','human','upset','complaint','order','cancel',7 as unknown as string]}};
+  assert.deepEqual(crmPayload(many).event.details.callback,['human','upset','complaint','order','cancel']);
+  assert.equal(crmPayload({...spec,details:{callback:'human' as unknown as string[]}}).event.details.callback,null,'a non-array gives nothing');
 });
 
 // a PNG header of the given size, padded: what the app's seating diagram looks like to the server
