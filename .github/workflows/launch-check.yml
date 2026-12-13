@@ -1,0 +1,51 @@
+# Launch-day checks from GitHub, for steps 2 to 6 of the go-live runbook, before the monitor's own schedule exists.
+# Read-only: tools/smoke.mjs (GETs only) and tools/monitor.mjs (health checks, plus the problems report when the
+# MONITOR_ADMIN_CODE secret is set). Nothing is saved and no mail goes out.
+# How: on the branch "launch-check" (made from the launch commit, never merged), put the check in
+# .github/launch-check.txt, for example "live api" or "live visualize,pano" or "next", commit and push. The run
+# appears under Actions; a red run means that step failed (follow its rollback).
+# On a pull request that touches this file or the checks, it checks the test copies.
+name: launch-check
+on:
+  push:
+    branches: [launch-check]
+  pull_request:
+    paths:
+      - .github/workflows/launch-check.yml
+      - .github/launch-check.txt
+      - tools/smoke.mjs
+      - tools/monitor.mjs
+permissions:
+  contents: read
+concurrency:
+  group: launch-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the pushed or PR commit itself, so the test-site check finds it on raw.githack
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Which check
+        id: which
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then line="next"; else line=$(grep -v '^#' .github/launch-check.txt | head -1); fi
+          target=$(echo "$line" | awk '{print $1}'); only=$(echo "$line" | awk '{print $2}')
+          case "$target" in live|next) ;; *) echo "launch-check.txt must start with live or next, got: $line"; exit 1;; esac
+          case "$only" in ""|*[!a-z,]*) [ -z "$only" ] || { echo "bad function list: $only"; exit 1; };; esac
+          echo "target=$target" >> "$GITHUB_OUTPUT"; echo "only=$only" >> "$GITHUB_OUTPUT"
+          echo "Checking: $target ${only:-(everything)}"
+      - name: Smoke check (tools/smoke.sh)
+        run: node tools/smoke.mjs "${{ steps.which.outputs.target }}" ${{ steps.which.outputs.only && format('--only {0}', steps.which.outputs.only) || '' }}
+      - name: Health and problems (tools/monitor.mjs)
+        if: always()
+        env:
+          ADMIN_CODE: ${{ github.event_name == 'push' && secrets.MONITOR_ADMIN_CODE || '' }}
+          MONITOR_HOURS: "1"
+        run: node tools/monitor.mjs "${{ steps.which.outputs.target }}"
