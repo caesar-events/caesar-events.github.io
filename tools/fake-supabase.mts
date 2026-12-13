@@ -21,19 +21,20 @@ export type Row = Record<string, any>;
 export const db = {
   tables: {} as Record<string, Row[]>,
   users: [] as Row[],
+  rpcs: {} as Record<string, (args: Row) => unknown>, // database functions a test answers (db.rpc(name, args)); calls are kept in rpcCalls
+  rpcCalls: [] as { name: string; args: Row }[],
   files: new Map<string, Uint8Array>(),
   fileAt: new Map<string, string>(), // upload time per stored file (bucket/path), for storage list()
   failOn: {} as { table?: string; op?: string },
   keys: {} as Record<string, string>, // the unique column per table for insert/upsert (default id)
   serial: {} as Record<string, number>, // tables whose id is a growing number, like a bigint identity column: the last id given
-  rpcs: {} as Record<string, (args: Row) => unknown>, // database functions a test answers (db.rpc(name, args)); calls are kept in rpcCalls
-  rpcCalls: [] as { name: string; args: Row }[],
 };
 // the next id of a serial table (for rows a test puts in by hand)
 export const nextId = (table: string) => (db.serial[table] = (db.serial[table] || 0) + 1);
 export function resetDb(tables: Record<string, Row[]> = {}) {
-  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {}; db.rpcs = {}; db.rpcCalls = [];
+  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {};
   for (const k of Object.keys(db.serial)) db.serial[k] = 0;
+  db.rpcs = {}; db.rpcCalls = [];
 }
 export const uuid = () => crypto.randomUUID();
 const field = (r: Row, k: string) => { const m = k.match(/^(\w+)->>(\w+)$/); return m ? (r[m[1]]?.[m[2]] == null ? undefined : String(r[m[1]][m[2]])) : r[k]; };
