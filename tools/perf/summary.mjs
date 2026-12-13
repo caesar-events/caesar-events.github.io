@@ -14,6 +14,9 @@ for (const f of process.argv.slice(2)) {
   const a = r.audits, c = r.categories;
   const score = (k) => Math.round((c[k]?.score ?? 0) * 100);
   console.log(`\n=== ${r.finalDisplayedUrl || r.requestedUrl}`);
+  if (r.runtimeError) console.log(`lighthouse error: ${r.runtimeError.code} ${r.runtimeError.message || ""}`);
+  for (const k of ["first-contentful-paint", "largest-contentful-paint", "speed-index", "interactive", "total-blocking-time"]) if (a[k]?.errorMessage) console.log(`  ${k}: ${a[k].errorMessage.slice(0, 200)}`);
+  for (const w of r.runWarnings || []) console.log(`  warning: ${String(w).slice(0, 200)}`);
   console.log(["performance", "accessibility", "best-practices", "seo"].map((k) => `${k} ${score(k)}`).join(" · "));
   console.log(["first-contentful-paint", "largest-contentful-paint", "total-blocking-time", "speed-index", "interactive"]
     .map((k) => `${k.replace(/-/g, " ")} ${ms(a[k]?.numericValue || 0)}`).join(" · ") + ` · CLS ${(a["cumulative-layout-shift"]?.numericValue || 0).toFixed(3)}`);
