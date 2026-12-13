@@ -1231,13 +1231,14 @@ async function recover(id,key,tries,how){
   if(!how)vizFails();stash();VZ.busy=VZ.back=false;if(S.scr==='result')keep(); // a quiet look again is not another failure
 }
 function lostCheck(){const l=S.lost;if(l&&l.id&&l.key===vizKey()&&!VZ.busy&&!vizShown())return recover(l.id,l.key,2,'back')}
-const SHARE_TXT='ההדמיה של האירוע שלי מקיסר אירועים\nhttps://caesar-events.github.io/'; // viz: the words that go with a shared picture
+const SHARE_TXT='ככה ייראה האירוע שלנו, עם הציוד של קיסר אירועים\nhttps://caesar-events.github.io/'; // viz: the words that go with a shared picture
 async function saveViz(){ // hand the picture to the phone's share sheet (save to photos, WhatsApp...) or download it
   try{const b=await(await fetch(VZ.img)).blob(),f=new File([b],'keisar-event.jpg',{type:b.type||'image/jpeg'});
     const sh={files:[f],title:'ההדמיה של האירוע',text:SHARE_TXT}; // the caption goes with the picture (WhatsApp shows it under it); the picture itself stays a file, never a public link
     if(navigator.canShare&&navigator.canShare(sh)){await navigator.share(sh);return}
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:sh.title});return} // a phone that takes the picture but not words with it
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='keisar-event.jpg';document.body.appendChild(a);a.click();a.remove();
+    toast((typeof DESK!=='undefined'&&DESK)?'ההדמיה ירדה למחשב, לתיקיית ההורדות.':'ההדמיה ירדה לטלפון, לתיקיית ההורדות.'); // a download makes no sound or sheet, so say where it went
   }catch(e){if(e&&e.name==='AbortError')return;toast(((typeof DESK!=='undefined'&&DESK)?'לא הצלחנו לשמור את התמונה. לחצו עליה בכפתור הימני של העכבר ובחרו לשמור.':'לא הצלחנו לשמור את התמונה. לחצו עליה לחיצה ארוכה ובחרו לשמור.'),'warn')}
 }
 let CMP=0; // 1 while the customer looks at their own photo in place of the picture
