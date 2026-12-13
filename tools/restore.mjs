@@ -8,6 +8,9 @@
 //       Rows whose id is numbered by the database get new numbers. It then counts every table again and compares.
 //       Then it deletes again every customer in the deletion log (supabase/BACKUP.md, "After a restore"): the backup's own
 //       copy, and with --replay <file> the newer rows from the live project (tools/deletion-log.mjs) or from a newer backup.
+//   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node tools/restore.mjs --replay-only <deletions.json|backup>
+//       only the deleting again, for a project restored some other way (Supabase Pro's dashboard restore puts the old
+//       data back in place, deletion log included, so export the log with tools/deletion-log.mjs BEFORE restoring).
 // The live project is refused unless --live-i-am-sure is also given: writing into live is ⛔ Noam's yes (go-live runbook).
 import { readFileSync } from "node:fs";
 import { client, digest, LIVE_REF, open, TABLES } from "./backup-lib.mjs";
@@ -55,6 +58,15 @@ const count = async (c, t) => {
   return Number(m[1]);
 };
 
+// Only the deleting again (--replay-only). Same live guard as the restore.
+export async function replayOnly(url, key, sources, o = { live: false }) {
+  const c = client(url, key);
+  if (c.ref === LIVE_REF && !o.live) throw new Error("this is the live project: add --live-i-am-sure only with Noam's yes (go-live runbook)");
+  const again = deletedIds(...sources);
+  for (const uid of again) await deleteAgain(c, uid);
+  return { project: c.ref, deletedAgain: again.length };
+}
+
 export async function restore(b, url, key, o = { live: false, replay: [] }) {
   check(b);
   const c = client(url, key);
@@ -86,13 +98,20 @@ export async function restore(b, url, key, o = { live: false, replay: [] }) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   try {
+    const readLog = (f) => { const raw = readFileSync(f); return raw.subarray(0, 4).toString() === "CEB1" ? open(raw, process.env.BACKUP_KEY || "") : JSON.parse(raw.toString()); };
+    const oi = args.indexOf("--replay-only");
+    if (oi >= 0) {
+      if (!args[oi + 1]) throw new Error("usage: node tools/restore.mjs --replay-only <deletions.json|backup>");
+      const r = await replayOnly(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, [readLog(args[oi + 1])], { live: args.includes("--live-i-am-sure") });
+      console.log(`deleted again ${r.deletedAgain} customers from the deletion log in ${r.project}`);
+      process.exit(0);
+    }
     const ri = args.indexOf("--replay"), replayFile = ri >= 0 ? args[ri + 1] : null;
     const file = args.find((a, i) => !a.startsWith("--") && i !== ri + 1);
     if (!file || (ri >= 0 && !replayFile)) throw new Error("usage: node tools/restore.mjs --check|--into <file> [--replay <deletions.json|newer backup>]");
     const b = open(readFileSync(file), process.env.BACKUP_KEY || "");
     if (args.includes("--into")) {
-      const replay = [];
-      if (replayFile) { const raw = readFileSync(replayFile); replay.push(raw.subarray(0, 4).toString() === "CEB1" ? open(raw, process.env.BACKUP_KEY || "") : JSON.parse(raw.toString())); }
+      const replay = replayFile ? [readLog(replayFile)] : [];
       const r = await restore(b, process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { live: args.includes("--live-i-am-sure"), replay });
       console.log(`restored the backup of ${b.manifest.project} (${b.manifest.at}) into ${r.project}: ${r.accounts} accounts`);
       console.log(`deleted again ${r.deletedAgain} customers from the deletion log${replayFile ? " (the backup's and " + replayFile + ")" : " (the backup's own; add --replay for deletions made after it)"}`);

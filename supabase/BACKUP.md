@@ -49,6 +49,9 @@ go with them), admin rights, profile and account, the same steps as the back off
 replaying an older row only finds nothing. Where the deletions after the backup come from:
 1. The live project, if it can still be read: `tools/deletion-log.mjs --since <backup time> > deletions.json`.
 2. If live is gone: a newer backup file, given straight to `--replay` (it uses that backup's log).
+With Supabase Pro (runbook 6c, option A) the dashboard restore puts the old data back in place, its deletion log
+included. So export the log from live BEFORE restoring (step 1), then run
+`tools/restore.mjs --replay-only deletions.json` against the restored project (live: `--live-i-am-sure`, Noam's yes).
 The restore prints how many customers it deleted again. Rows in the log stay at least as long as the oldest backup.
 `deletion_log` must exist in live before the admin function that writes it is deployed
 (`supabase/migrations/20261214_deletion_log.sql`); until then "delete customer" answers 500 and deletes nothing.

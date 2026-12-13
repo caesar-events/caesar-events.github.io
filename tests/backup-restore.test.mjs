@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { backup } from "../tools/backup.mjs";
-import { restore, check, deletedIds } from "../tools/restore.mjs";
+import { restore, check, deletedIds, replayOnly } from "../tools/restore.mjs";
 import { deletionLog } from "../tools/deletion-log.mjs";
 import { LIVE_REF, open, seal, TABLES } from "../tools/backup-lib.mjs";
 
@@ -167,6 +167,12 @@ assert.deepEqual(dst3.db.events.map((e) => e.name).sort(), ["admin_forget", "ope
 assert.equal(dst3.users.length, 28);
 assert.equal(dst3.db.deletion_log.length, 1, "the log itself is restored");
 assert.equal((await restore(b2, dst3.url, KEY, { replay: [exported] }).catch((e) => e)).message.includes("not empty"), true);
+// --replay-only, after a restore made some other way (Supabase Pro's dashboard): the log was exported before restoring
+await assert.rejects(replayOnly(`https://${LIVE_REF}.supabase.co`, KEY, [exported]), /live project/, "live only when told twice");
+for (const k of ["orders", "profiles", "events"]) src2.db[k] = structuredClone(b2.data[k]);
+const back5 = (await replayOnly(src2.url, KEY, [exported])).deletedAgain;
+assert.equal(back5, 1, "the export's one good id (the bad one dropped)");
+assert.equal(ordersOf(src2, 3), 0); assert.ok(ordersOf(src2, 4) > 0, "only the export's customers: customer 4 is in the backup's log, not in this export");
 
 src.srv.close(); dst.srv.close(); src2.srv.close(); dst2.srv.close(); dst3.srv.close();
 console.log(`backup and restore drill: ${Object.values(b.manifest.counts).reduce((a, n) => a + n, 0)} rows and accounts round-tripped`);
