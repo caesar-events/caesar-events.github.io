@@ -27,7 +27,7 @@ const appNames = (a: AppNotes): Spec["app"] => {
   return a.big || a.nofit?.length || a.tight?.length ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample } : undefined;
 };
 import { tickets } from "./ticket.ts";
-import { fnError, health, isHealth } from "./health.ts";
+import { cleanErr, fnError, health, isHealth } from "./health.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
 
 const cors = {
@@ -152,7 +152,7 @@ async function keepName(uid: string, name: string) {
   const u = await db.auth.admin.getUserById(uid);
   if (u.error || !u.data?.user || u.data.user.user_metadata?.name === name) return;
   const r = await db.auth.admin.updateUserById(uid, { user_metadata: { ...(u.data.user.user_metadata || {}), name } });
-  if (r.error) console.error("keep name", r.error.message);
+  if (r.error) console.error("keep name", cleanErr(r.error.message));
 }
 
 // What the rep should know about the customer's past: specs sent before this one from the same email (one account per
@@ -258,7 +258,7 @@ async function join(b: Record<string, unknown>, source: string) {
       signal: AbortSignal.timeout(12000),
     });
     if (!r.ok) { console.error("code mail refused", r.status); return json({ error: "mail" }, 502); } // no body: it can hold the address
-  } catch (e) { console.error("code mail failed", String(e).slice(0, 80)); return json({ error: "mail" }, 502); }
+  } catch (e) { console.error("code mail failed", cleanErr(e)); return json({ error: "mail" }, 502); }
   return json({ ok: true, verify: true });
 }
 
@@ -428,20 +428,20 @@ async function order(b: Record<string, unknown>, source: string) {
   const pp = plan ? planPath(uid, ins.data.id) : "";
   if (pp) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
-    if (up.error) console.error("plan not kept", up.error.message);
+    if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
-  if (name) await keepName(uid, name).catch((e) => console.error("keep name", String(e)));
+  if (name) await keepName(uid, name).catch((e) => console.error("keep name", cleanErr(e)));
   const customerName = name || (await nameOf(uid).catch(() => ""));
-  const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", String(e)); return {}; });
+  const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
     style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), ...past,
   });
-  await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
+  await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
   return json({ ok: true, order_id: ins.data.id, no, duplicate: false, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
 }
@@ -561,7 +561,7 @@ Deno.serve(async (req: Request) => {
     }
     return json({ error: "action" }, 400);
   } catch (e) {
-    console.error("api failed", String(e));
+    console.error("api failed", cleanErr(e));
     await fnError(req, db, "api", e);
     return json({ error: "server" }, 500);
   }

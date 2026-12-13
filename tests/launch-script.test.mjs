@@ -38,7 +38,7 @@ assert.ok(fails.every((l) => /rollback copy|uncommitted changes/.test(l)), "unex
 assert.ok(fails.some((l) => /rollback copy rollback\/api-v7/.test(l)), "the rollback copies' sha256 must be checked");
 assert.match(out, /ok {3}products SQL: 7 rows/);
 const steps = [...out.matchAll(/^== Step \d+\/\d+: ([a-z0-9-]+)/gm)].map((m) => m[1]);
-assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "advise", "api-v2", "admin", "followups", "site", "monitoring", "backup", "cleanup"]);
+assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "pano-index", "model", "advise", "api-v2", "admin", "followups", "site", "first-spec", "monitoring", "backup", "cleanup"]);
 // every live step: the ⛔ line in Hebrew, its rollback, and the yes question
 const blocks = out.split(/^== Step /m).slice(1);
 for (const b of blocks.slice(1)) {
@@ -46,8 +46,18 @@ for (const b of blocks.slice(1)) {
   assert.match(b, /ביטול הצעד: \S/, "no rollback in:\n" + b.slice(0, 200));
   assert.match(b, /here it asks: כדי להמשיך כתבו yes/, "no yes question in:\n" + b.slice(0, 200));
 }
-assert.match(blocks[3], /api-old[\s\S]*rollback api\b/);
-assert.match(blocks[6], /rollback api-old/);
+const block = (id) => blocks.find((x) => x.split("\n")[0].endsWith(": " + id)) || "";
+assert.match(block("api-old"), /rollback api\b/);
+assert.match(block("api-v2"), /rollback api-old/);
+// right after the secrets the live api is still the old v7, which has no rep or verify_email: a full smoke would fail
+// there, after the secrets were set, so only "it answers, with mail on" is checked (launch rehearsal 13.12)
+assert.match(block("secrets"), /would GET \S+\/api and check: ok and mail on/);
+assert.doesNotMatch(block("secrets"), /smoke\.mjs live --only api/);
+// the runbook's checks by hand wait for "done" after every deploy and after the site
+for (const id of ["api-old", "viz-pano", "advise", "api-v2", "admin", "model", "first-spec"]) assert.match(block(id), /here it waits for: done/, "no hand checks in " + id);
+assert.match(block("pano-index"), /rollback pano-index/);
+assert.match(block("model"), /rollback model[\s\S]*GEMINI_IMAGE_MODEL/);
+assert.match(block("first-spec"), /או skip/, "the real spec to the real rep can be skipped");
 assert.match(blocks[2], /digests of MAIL_FROM, REP_EMAIL and ADMIN_CODE \(never the values\)/);
 for (const fn of ["api", "visualize", "pano", "advise", "admin"]) assert.match(out, new RegExp(`would read ${fn} back`), `no read-back for ${fn}`);
 assert.ok(!existsSync(calls), "a dry run ran: " + (existsSync(calls) ? readFileSync(calls, "utf8") : ""));

@@ -15,7 +15,7 @@ let handler: (req: Request) => Promise<Response>;
 
 db.serial.events = 0;
 function reset() {
-  resetDb({ events: [], products: [{ id: 'plate', kind: 'extra', name: 'צלחת לבנה', price_ils: 3.5, image_url: null, sort: 1, active: true }], orders: [], profiles: [], email_codes: [], order_followups: [] });
+  resetDb({ events: [], products: [{ id: 'plate', kind: 'extra', name: 'צלחת לבנה', price_ils: 4, image_url: null, sort: 1, active: true }], orders: [], profiles: [], email_codes: [], order_followups: [] });
   db.keys = { order_followups: 'order_id' };
 }
 reset();
