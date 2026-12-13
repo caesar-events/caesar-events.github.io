@@ -21,6 +21,9 @@ assert.equal(ctx.dShort('2026-12-19T00:00:00'), 'שבת 19.12');
 assert.equal(ctx.dShort('<b>'), '&lt;b&gt;', 'anything else stays escaped');
 assert.ok(!/<span>\$\{esc\((d\.d|x\.d)\)\}<\/span>/.test(html), 'no bar shows a raw date');
 assert.ok(html.includes('הדמיות מציאותיות') && !html.includes('תמונות מציאותיות'), 'the overview says הדמיות like the costs tab');
+// round 55: the funnel says why sign-up can be shorter than the step after it
+assert.ok(html.includes('לקוחות שכבר נרשמו בעבר מדלגים על ההרשמה, ולכן השלב הזה יכול לצאת קצר מהשלב שאחריו.'));
+assert.ok(!html.includes('so the bars only get shorter'));
 // a rep from the email's link is told the spec opens after the code
 assert.ok(/if\(HASH&&\$\('gtxt'\)\)\$\('gtxt'\)\.textContent=`נכנסים עם קוד הניהול, ומפרט \$\{HASH\} נפתח מיד אחרי\.`/.test(html));
 assert.ok(html.indexOf("const HASH=") < html.indexOf("if(HASH&&$('gtxt'))"), 'HASH is set before the gate line uses it');
