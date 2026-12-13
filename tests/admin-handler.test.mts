@@ -220,4 +220,26 @@ await t('the test copy (admin-next) shows only test specs and changes nothing th
   assert.equal((await send({ action: 'orders' }, { ...next, code: 'wrong-code-000' })).status, 401);
 });
 
+await t('orders_new counts specs after a time, with times only, and the test copy counts only test specs', async () => {
+  const user = uuid(), ago = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
+  const row = (id: string, at: string, note: string) => ({ id, created_at: at, guests: 30, area: 'center', address: 'x', event_date: '2027-01-05', style: null, note, lines: [], pay_method: 'cash', status: 'new', user_id: user, visualization_url: null });
+  db.tables.orders.push(row(uuid(), ago(30), 'ישן'), row(uuid(), ago(5), 'חדש'), row(uuid(), ago(2), '[בדיקה] חדש'));
+  const r = await send({ action: 'orders_new', after: ago(10) });
+  assert.equal(r.status, 200);
+  assert.deepEqual(Object.keys(r.body).sort(), ['count', 'newest', 'ok'], 'nothing about the customer');
+  assert.equal(r.body.count, 2); assert.equal(r.body.newest, db.tables.orders[2].created_at);
+  const none = await send({ action: 'orders_new', after: ago(1) });
+  assert.equal(none.body.count, 0); assert.equal(none.body.newest, null);
+  const t2 = await send({ action: 'orders_new', after: ago(60) }, { fn: 'admin-next' });
+  assert.equal(t2.status, 200, 'the test copy may ask'); assert.equal(t2.body.count, 1, 'and counts only test specs');
+  for (const after of [undefined, '', 'yesterday', 12, { $gt: 1 }]) {
+    const x = await send({ action: 'orders_new', after });
+    assert.equal(x.status, 400, String(after)); assert.equal(x.body.error, 'after');
+  }
+  for (let i = 0; i < 25; i++) db.tables.orders.push(row(uuid(), ago(1), 'עוד'));
+  assert.equal((await send({ action: 'orders_new', after: ago(10) })).body.count, 20, 'at most 20');
+  assert.equal(fails().length, 0, 'a right code leaves no fail row behind');
+  assert.equal((await send({ action: 'orders_new', after: ago(10) }, { code: 'wrong-code-000' })).status, 401, 'still needs the code');
+});
+
 console.log(`admin-handler: ${n} passed`);

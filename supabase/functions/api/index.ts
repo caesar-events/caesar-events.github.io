@@ -81,6 +81,9 @@ async function tooMany(source: string) {
   return !!error || (count ?? 0) >= PER_DAY;
 }
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
+// The customer's note keeps its line breaks (the rep reads it as they wrote it); every other control character goes,
+// runs of blank lines fold to one, and spaces at the ends of each line are trimmed.
+const noteText = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").split("\n").map((l) => l.replace(/ {2,}/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max).trim() : "");
 const orderNo = (id: string) => "K-" + String(id).slice(0, 6).toUpperCase();
 
 // Mail and CRM settings. The test server (api-next) reads NAME_NEXT first when it is set, so it can send from
@@ -153,9 +156,9 @@ async function keepName(uid: string, name: string) {
 // email) or the same phone, and how often they downloaded their spec. Test orders don't count on the live site.
 async function historyOf(uid: string, phone: string, before: string, orderId: string): Promise<{ repeat?: Repeat; downloads?: { count: number; at: string } }> {
   const ids = new Set([uid]);
-  if (phone) { const p = await db.from("profiles").select("id").eq("phone", phone).limit(20); for (const x of p.data || []) ids.add(x.id); }
+  if (phone) { const p = await db.from("profiles").select("id").eq("phone", phone).limit(20); for (const x of (p.data || []) as { id: string }[]) ids.add(x.id); }
   const o = await db.from("orders").select("id,created_at,event_date,note").in("user_id", [...ids]).lt("created_at", before).neq("id", orderId).order("created_at", { ascending: false }).limit(50);
-  const prev = (o.data || []).filter((x) => isNext || !String(x.note || "").startsWith(TEST_NOTE));
+  const prev = ((o.data || []) as { id: string; created_at: string; event_date: string | null; note: string | null }[]).filter((x) => isNext || !String(x.note || "").startsWith(TEST_NOTE));
   const d = await db.from("events").select("at").eq("name", "spec_download").eq("user_id", uid).order("at", { ascending: false }).limit(50);
   return {
     repeat: prev.length ? { count: prev.length, no: orderNo(prev[0].id), at: String(prev[0].created_at), eventDate: String(prev[0].event_date) } : undefined,
@@ -199,8 +202,9 @@ async function sendStuck(exceptId: string) {
   const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
   const tried = await db.from("spec_deliveries").select("order_id,ok").eq("channel", "rep_mail").gte("at", since).limit(500);
   if (tried.error || !tried.data) return;
-  const okIds = new Set(tried.data.filter((x) => x.ok).map((x) => x.order_id));
-  const stuck = [...new Set(tried.data.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId).map((x) => x.order_id))].slice(0, 3);
+  const rows = tried.data as { order_id: string; ok: boolean }[];
+  const okIds = new Set(rows.filter((x) => x.ok).map((x) => x.order_id));
+  const stuck = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId).map((x) => x.order_id))].slice(0, 3);
   for (const id of stuck) { const s = await specOf(id); if (s) await deliver(deps, s, ["rep_mail"]); }
 }
 
@@ -343,7 +347,7 @@ async function order(b: Record<string, unknown>, source: string) {
   if (address.length < 5) return json({ error: "address" }, 400);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
   const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
-  const note = customerNote(text(o.note, 300)); // the test mark is the server's own: never from what the customer typed
+  const note = customerNote(noteText(o.note, 300)); // the test mark is the server's own: never from what the customer typed
   const app = cleanAppNotes(o.app_notes, guests, ENGINE.catalog); // the phone's own notes: ids and a number, worded here
   const plan = checkPlanPng(o.plan_png); // the seating diagram as a picture for the rep; anything else is dropped
   const name = text(o.name, 60) || text(o.customer_name, 60); // optional, from the sign-up screen (older clients: customer_name); travels with the order to the rep and the CRM
@@ -363,7 +367,7 @@ async function order(b: Record<string, unknown>, source: string) {
   } else {
     const { data: products, error } = await db.from("products").select("id,kind,name").eq("active", true);
     if (error || !products) return json({ error: "server" }, 500);
-    const byId = new Map(products.map((p) => [p.id, p]));
+    const byId = new Map((products as { id: string; kind: string; name: string }[]).map((p) => [p.id, p]));
     const tables = Math.ceil(guests / SEATS), kinds: Record<string, number> = {};
     for (const l of asked as Record<string, unknown>[]) {
       const p = byId.get(String(l?.id));
@@ -441,7 +445,7 @@ async function order(b: Record<string, unknown>, source: string) {
 // pending: the first copy is still sending (no delivery logged yet), so the app says saved, not delivered.
 async function repeated(f: Found) {
   const log = await db.from("spec_deliveries").select("channel,ok").eq("order_id", f.id).limit(50);
-  const rows = log.data || [];
+  const rows = (log.data || []) as { channel: string; ok: boolean }[];
   const ok = (c: string) => rows.some((x) => x.channel === c && x.ok);
   return json({ ok: true, order_id: f.id, no: orderNo(f.id), duplicate: true, mailed: ok("customer_mail"), delivered: ok("rep_mail") || ok("crm"), pending: !rows.length });
 }

@@ -1,4 +1,4 @@
-// 100 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
+// 124 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
 // what the chat says it understood, the event profile, and the quantity engine's list. The expected results are in
 // tools/chat-regression.json. After a deliberate change: node tests/chat-regression.js --update, then read the diff.
 // The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
@@ -71,6 +71,19 @@ const C=[
  ['script company served indoors','script',90,'','אירוע חברה',{when:'חורף, בערב',place:'בפנים',food:'הגשה לשולחנות',seating:'כולם סביב שולחנות',style:'עסקי נקי'}],
  ['company cocktail roof','ai',60,'','ערב חברה, קבלת פנים בערב על הגג',{when:'קיץ, בערב',food:'רק כיבוד קל',style:'מודרני'}],
  ['company with a date','ai',80,'','אירוע חברה ב-15 במאי 2030 בערב בחוץ עם מזנון',{style:'עסקי נקי'}],
+ ['december date, says summer','ai',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',place:'בחוץ, בחצר או בגינה'}], // decision 13.12: checked once, the date stands: heaters, no fans
+ ['december date, then says the date was wrong','script',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר',place:'בחוץ, בחצר או בגינה'}], // "עוד לא יודעים" at the date: summer, no date, date_off for the engine,
+ // round 64: the kinds, seasons and places the set had least of
+ ['bachelorette, rare words','ai',25,'','מסיבת רווקה לחברה הכי טובה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל'}],
+ ['bridal shower in English','script',20,'','bridal shower on the roof, summer evening, just drinks and snacks',{}],
+ ['before the army','ai',40,'','מסיבה לפני הצבא לבן שלנו',{when:'חורף, בערב',place:'בפנים',food:'מזנון'}],
+ ['mimouna night','script',60,'','ערב מופלטות במוצאי פסח',{place:'גם וגם',food:'מזנון'}],
+ ['toast at work','ai',50,'','הרמת כוסית לחג במשרד',{when:'אביב או סתיו, ביום',place:'בפנים',food:'רק כיבוד קל'}],
+ ['toast, winter morning','script',30,'','הרמת כוס',{when:'חורף, ביום',place:'בפנים',food:'אין אוכל'}],
+ ['purim party outdoors','ai',45,'','מסיבת פורים בחצר',{food:'מזנון',style:'בוהו שיק'}],
+ ['rosh hashana dinner','script',24,'','ארוחת ראש השנה עם כל המשפחה',{place:'גם וגם',food:'הגשה לשולחנות'}],
+ ['winter morning brit, date','ai',35,'','ברית ב-14 בינואר 2031 בבוקר',{place:'בפנים',food:'מזנון'}],
+ ['october wedding garden','ai',90,'','חתונה קטנה באוקטובר בגינה',{when:'בערב',food:'הגשה לשולחנות',style:'כפרי'}],
  ['company free request','ai',70,'','אירוע חברה',{when:'אביב או סתיו, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'עסקי נקי',wish:'שולחן ארוך לכולם, בר משקאות, ותאורה צבעונית'}],
  ['script company cocktail said','script',50,'','אירוע חברה, קוקטייל בערב',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',style:'מודרני'}],
  ['shavuot morning yard','ai',30,'','חג שבועות בבוקר בחצר',{food:'מזנון',style:'כפרי'}],
@@ -134,8 +147,21 @@ const C=[
  ['probe meal in a sukkah','script',30,'','ארוחת חג בסוכה',{when:'סתיו בערב',food:'מנות',style:'כפרי'}],
  ['probe capitals in English','script',30,'','BIRTHDAY PARTY IN THE GARDEN',{when:'Summer evening',food:'Buffet',style:'כפרי'}],
  ['probe emoji','script',30,'','יום הולדת 🎉 בחצר',{when:'קיץ בערב',food:'מזנון',style:'כפרי'}],
+ // 12 more (Dec 13, chat): messy writing. side: the answer to a question asked again; unsure: the customer never said the season or the place, so the engine may say so
+ ['messy heavy typos','script',40,'','יומלדת לבעלי בחצאר',{when:'קייצ בערבב',food:'מיזנון',seating:'כולם סביב שולחנוט',style:'כפרי'}],
+ ['messy slang','script',30,'','מסיבה סבבה לחבר\'ה בחצר יאללה',{when:'קיץ בלילה',food:'נשנושים',seating:'רובם עומדים',style:'משהו קליל'}],
+ ['messy voice no punctuation','script',50,'','שלום רציתי לשאול על אירוע בר מצווה לבן שלי בקיץ בערב בגינה של הבית עם מזנון בערך חמישים איש',{style:'קלאסי'}],
+ ['messy hebrew and english','script',35,'','birthday לאשתי in the garden',{when:'summer בערב',food:'buffet',seating:'כולם יושבים',style:'boho'}],
+ ['messy hebrew and english ai','ai',35,'','ברית for my son בחצר',{when:'summer morning',food:'buffet',style:'כפרי'}],
+ ['messy dont know twice','script',30,'','יום הולדת',{side:'לא יודע',when:'לא יודע',place:'לא יודע',food:'לא יודע',seating:'לא יודע',style:'לא יודע',wish:'לא יודע',unsure:1}],
+ ['messy yes twice','script',30,'','יום הולדת',{side:'כן',when:'כן',place:'כן',food:'כן',seating:'כן',style:'כן',wish:'כן',unsure:1}],
+ ['messy question marks twice','script',30,'','יום הולדת',{side:'?',when:'?',place:'?',food:'?',seating:'?',style:'?',wish:'?',unsure:1}],
+ ['messy dont know twice ai','ai',30,'','יום הולדת',{side:'לא יודע',when:'לא יודע',place:'לא יודע',food:'לא יודע',style:'לא יודע',ai:'לא יודע',wish:'לא יודע',unsure:1}],
+ ['messy idk english','script',30,'','birthday',{side:'idk',when:'idk',place:'idk',food:'idk',seating:'idk',style:'whatever',wish:'no',unsure:1}],
+ ['messy kind dont know','script',30,'','לא יודע',{when:'קיץ בערב',place:'בחוץ',food:'מזנון',seating:'כולם יושבים',style:'כפרי'}],
+ ['messy short answers','script',30,'','ברית',{when:'קיץ',place:'חוץ',food:'בופה',seating:'יושבים',style:'כפרי',wish:'כן'}],
 ];
-assert.equal(C.length,100);
+assert.equal(C.length,124);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){
@@ -157,7 +183,7 @@ assert.equal(C.length,100);
    server:last?last.by:'',
    ...(S.date?{date:S.date}:{}),...(S.big?{big:S.big}:{}),...(CH.done?{replies:plain(CH.done)}:{}),
    engine:{type:o.event_type,unknown:o.assumptions.filter(a=>/לא ידוע/.test(a)).length,lines:o.lines.filter(l=>l.qty>0).map(l=>l.id+':'+l.qty).sort(),assume:o.assumptions}};
-  assert.equal(got[name].engine.unknown,0,name+': the engine guessed: '+o.assumptions.join(' | '));
+  if(!ans.unsure)assert.equal(got[name].engine.unknown,0,name+': the engine guessed: '+o.assumptions.join(' | '));
  }
  if(UPDATE||!fs.existsSync(FIX)){fs.writeFileSync(FIX,JSON.stringify(got,null,1)+'\n');console.log('wrote '+path.relative(R,FIX)+' ('+C.length+' customers)');return}
  const want=JSON.parse(fs.readFileSync(FIX,'utf8'));let bad=0;

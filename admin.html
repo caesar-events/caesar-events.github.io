@@ -100,7 +100,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .og{display:flex;gap:14px;padding:0 16px 12px;align-items:flex-start}.oi{flex:none;width:132px}
 .oi img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-sm);background:var(--c-page)}.ob{flex:1;min-width:0}
 .ord p{margin:0 0 10px}.ord .ev b{font-weight:800}
-.ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
+.ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
 .ord ul{list-style:none;margin:0;padding:0}
 .ord li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--c-line);font-size:var(--t-sm)}
 .ord li b{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
@@ -132,6 +132,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ct a{flex:1;display:inline-grid;place-items:center;min-height:var(--h-touch);padding:0 14px;border-radius:var(--r-pill);background:var(--c-paper);color:var(--c-ink);font-weight:700;text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
 .ct a:first-child{background:var(--c-gold);color:var(--c-on-gold);box-shadow:var(--sh-gold)}
 .ct .pr{flex:1;min-height:var(--h-touch);padding:0 14px;border:0;border-radius:var(--r-pill);background:var(--c-paper);color:var(--c-ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
+/* UX round 61: call and WhatsApp right under the spec's header on a phone, so the rep doesn't scroll past the whole list to reach them. */
+.ord .ct-top{margin:0;padding:0 16px 12px}@media(min-width:1100px){.ord .ct-top{display:none}}
 .ev .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
 
 /* catalog */
@@ -343,7 +345,7 @@ function soonText(d,t){d=String(d||'').slice(0,10);t=String(t||'').slice(0,10);i
 // The spec's own print button: only that spec goes to paper
 function printOne(b){const a=b.closest('.ord');a.classList.add('pick');document.body.classList.add('one');addEventListener('afterprint',()=>{a.classList.remove('pick');document.body.classList.remove('one')},{once:true});print()}
 const DAYS=["יום א'","יום ב'","יום ג'","יום ד'","יום ה'","יום ו'",'שבת'];
-const ST={new:'חדש, מחכה להצעה',confirmed:'נשלחה הצעת מחיר',paid:'נסגר',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
+const ST={new:'חדש, מחכה להצעה',confirmed:'נשלחה הצעת מחיר',paid:'נסגר',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={white:'לבן',sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
 // Rep follow-up: who handles the spec, how the call went, when to call back, a note for the other reps
 const FU={'':'אין עדכון',in_talk:'בשיחה',no_answer:'לא ענה, לחזור'};
 const dueOf=(d,t)=>{d=String(d||'').slice(0,10);return!d||!t?'':d<t?'overdue':d===t?'today':''};
@@ -354,7 +356,10 @@ function trackForm(o){const x=o.track||{};return `<form class="tr" onsubmit="sav
    <label>לחזור בתאריך<input type="date" name="callback_on" value="${esc(String(x.callback_on||'').slice(0,10))}"></label>
    <label class="w">הערה לנציגים<input name="rep_note" maxlength="300" value="${esc(x.rep_note||'')}" placeholder="למשל: ביקשו הצעה גם בלי הבר"></label>
    <button class="q sm">לשמור</button></form>`}
-function filt(){const v=$('ofl')?.value||'';for(const a of document.querySelectorAll('#orders .ord'))a.hidden=v==='due'?!a.dataset.due:v==='none'?!!a.dataset.h:v.startsWith('h:')?a.dataset.h!==v.slice(2):false}
+// Phone (UX round 61): the same quick filters the computer list has, in one select that shows with or without rep tracking,
+// so a rep on a busy day can see just the new specs or the events of the coming week without scrolling every card.
+function filt(){const v=$('ofl')?.value||'';let n=0;for(const a of document.querySelectorAll('#orders .ord')){const i=deskInfo(a),ok=v===''||(v==='new'&&i.s==='new')||(v==='week'&&i.week)||(v==='due'&&i.due)||(v==='fail'&&i.fail)||(v==='none'&&!i.h)||(v.startsWith('h:')&&i.h===v.slice(2));a.hidden=!ok;if(ok)n++}
+  const e=$('ofe');if(e)e.hidden=n>0}
 // the count line on top of the list, in Hebrew singular or plural; nDue -1 means follow-up is off (UX round 20)
 function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים להצעת מחיר.':nNew===1?'מפרט אחד מחכה להצעת מחיר.':`${nNew} מפרטים מחכים להצעת מחיר.`;
   const b=nDue<=0?'':nDue===1?' יש מפרט אחד שצריך לחזור אליו היום, או שהתאריך שלו כבר עבר.':` יש ${nDue} מפרטים שצריך לחזור אליהם היום, או שהתאריך שלהם כבר עבר.`;return a+b}
@@ -371,7 +376,8 @@ function deskRow(a){const i=deskInfo(a),r=a._row;if(!r)return;
   r.querySelector('.ofl').innerHTML=fl}
 function deskCount(){const as=[...document.querySelectorAll('#orders .ord')],c={all:as.length,new:0,due:0,week:0,fail:0};
   for(const a of as){const i=deskInfo(a);if(i.s==='new')c.new++;if(i.due)c.due++;if(i.week)c.week++;if(i.fail)c.fail++}
-  for(const b of document.querySelectorAll('.olist .qf button'))b.querySelector('em').textContent=c[b.dataset.f]}
+  for(const b of document.querySelectorAll('.olist .qf button'))b.querySelector('em').textContent=c[b.dataset.f];
+  for(const o of document.querySelectorAll('#ofl option[data-f]'))o.textContent=`${o.dataset.l} (${c[o.dataset.f]})`}
 function deskFilter(){const h=$('dkh')?.value||'';let first=null,selOk=false;
   for(const a of document.querySelectorAll('#orders .ord')){const i=deskInfo(a),r=a._row;if(!r)continue;
     const ok=(DK.f==='all'||(DK.f==='new'&&i.s==='new')||(DK.f==='due'&&i.due)||(DK.f==='week'&&i.week)||(DK.f==='fail'&&i.fail))&&(h===''||(h==='none'?!i.h:i.h===h.slice(2)));
@@ -408,9 +414,10 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
   const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[],nDue=TR?orders.filter(o=>dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled').length:0;
   const when=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),day=d=>{const[y,m,x]=String(d||'').split('-'),w=x?new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay():-1;return x?`${w>=0?DAYS[w]+' ':''}${+x}.${+m}.${y}`:''},wa=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
   $('orders').innerHTML=orders.length?`<p><small>${countLine(orders.filter(o=>o.status==='new').length,TR?nDue:-1)}</small></p>`
-   +(TR?`<div class="flt"><label>להציג <select id="ofl" onchange="filt()"><option value="">את כל המפרטים</option><option value="due">רק למי לחזור היום</option><option value="none">רק בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">רק של ${esc(h)}</option>`).join('')}</select></label><datalist id="handlers">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist></div>`:'')
+   +`<div class="flt"><label>להציג <select id="ofl" onchange="filt()"><option value="">את כל המפרטים</option><option value="new" data-f="new" data-l="רק חדשים שמחכים להצעה">רק חדשים שמחכים להצעה</option><option value="week" data-f="week" data-l="רק אירועים בשבוע הקרוב">רק אירועים בשבוע הקרוב</option>${TR?`<option value="due" data-f="due" data-l="רק למי לחזור היום">רק למי לחזור היום</option><option value="none">רק בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">רק של ${esc(h)}</option>`).join('')}`:''}<option value="fail" data-f="fail" data-l="רק מה שלא הגיע לנציג">רק מה שלא הגיע לנציג</option></select></label>${TR?`<datalist id="handlers">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>`:''}</div><p id="ofe" hidden><small>אין מפרטים שמתאימים לבחירה. כדי לראות הכל, בחרו "את כל המפרטים".</small></p>`
    +orders.map(o=>`<article id="o-${esc(o.no)}" class="card ord${o.status==='new'?' new':''}"${TR?` data-h="${esc((o.track||{}).handler||'')}" data-due="${dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled'?1:''}"`:''}>
    <header><div><b>${esc(o.no)}${o.name?' · '+esc(o.name):''}</b><small>התקבל ${when(o.created_at)}</small>${TR?`<span class="dslot">${o.status==='paid'||o.status==='cancelled'?'':dueTag((o.track||{}).callback_on,TODAY,day)}</span>`:''}</div><select aria-label="מצב מפרט ${esc(o.no)}" onchange="setStatus('${o.id}',this);this.closest('.ord').classList.toggle('new',this.value==='new')">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${o.status===k?'selected':''}>${n}</option>`).join('')}</select></header>
+   ${o.phone?`<p class="ct ct-top">${`<a href="tel:${esc(o.phone)}" aria-label="להתקשר ל${esc(o.name||'לקוח')}">להתקשר</a>`}${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener" aria-label="וואטסאפ ל${esc(o.name||'לקוח')}">וואטסאפ</a>`:''}</p>`:''}
    <div class="og">${o.picture?`<a class="oi" href="${esc(o.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה שהלקוח ראה, בגודל מלא"><img src="${esc(o.picture)}" alt="" loading="lazy"></a>`:''}
    <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:''}<b>${esc(day(o.event_date))}</b>${(o.status==='new'||TEST_COPY)&&soonText(o.event_date,TODAY)?` <i class="soon">${soonText(o.event_date,TODAY)}</i>`:''} · ${o.guests} אורחים${o.style?' · '+esc(o.style):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}</small></p>
    ${o.details?`<p class="nt"><small>מה סיפרו בשיחה</small>${esc(o.details)}</p>`:''}
@@ -427,7 +434,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
   $('orders').insertAdjacentHTML('beforeend',`<details class="card sw"><summary>תמונות ישנות באחסון</summary><p><small>תמונות של לקוחות שניסו ולא שלחו נשמרות 30 יום. תמונות של מפרט שנשלח נשמרות שנה. כאן אפשר לבדוק כמה עברו את הזמן ולמחוק אותן.</small></p><p id="sw-n"></p><button class="sm" onclick="sweep(false,this)">לבדוק כמה</button></details>`);
   const hit=HASH&&$('o-'+HASH);if(hit){hit.scrollIntoView({block:'start'});hit.querySelector('select').focus({preventScroll:true})}}
 // Where each spec got to: the rep's inbox, the customer's inbox, the CRM. Kept by the app's own server (api).
-const APP_API=API.replace(/\/admin$/,'/'+(/^api(-next)?$/.test(new URLSearchParams(location.search).get('api')||'')?new URLSearchParams(location.search).get('api'):'api'));
+const APP_API=API.replace(/\/admin(-next)?$/,'/'+(/^api(-next)?$/.test(new URLSearchParams(location.search).get('api')||'')?new URLSearchParams(location.search).get('api'):TEST_COPY?'api-next':'api')); // the test copy asks the test server unless ?api= names one
 const CH={rep_mail:'נציג',customer_mail:'לקוח',crm:'CRM'};
 async function appCall(action,body){const r=await fetch(APP_API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE},body:JSON.stringify({action,...body})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'server'),{status:r.status});return d}
