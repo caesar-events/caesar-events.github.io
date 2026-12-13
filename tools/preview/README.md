@@ -9,6 +9,7 @@ Developer pages, opened by hand in a browser to look at a screen or a state with
 | `hosted-desk.html` | the app on a desktop, framed the way it would sit on Caesar's site |
 | `first-paint.html` | the first moment on a slow phone (what shows before scripts run) |
 | `states.html` | loading, empty and error states of the customer app |
+| `phones.html` | one screen (guests, item sheet) in three phone sizes side by side: 320×568, 375×667 (iPhone SE), 390×844 |
 | `chat-live.html` | the chat on its own, for trying answers by hand |
 | `seatplan-preview.html`, `seatplan-measure.html` | the seat plan (`viz/seatplan.js`) at many guest counts, and its measurements |
 | `photo-check.html` | loads the product pictures linked from Caesar's site and checks them against the picture server's rules |
