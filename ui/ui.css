@@ -773,8 +773,10 @@ div.itm:active{opacity:1;transform:none}
 /* design 13.12 (states): on Caesar's site, when the picture failed, the picture gives up height so the notice and its buttons
    ("לנסות שוב", "להמשיך בלי הדמיה") show under it on a 1280×800 screen, instead of falling below the fold of the pinned column */
 @media (min-width:1100px){
-  .hosted .phone:not(.home) .stick:has(.notice.prob) .shot.vz img{max-height:min(calc(100svh - 400px),560px)}
+  .hosted .phone:not(.home) .stick:has(.shot.vz+.notice) .shot.vz img{max-height:min(calc(100svh - 400px),560px)}
 }
 /* design 13.12 (states): a toast sits above the order bar and the swipe control only on the screens that have them;
    elsewhere it sits low, so it does not cover the screen's main button (it lets taps through, but it hid the label) */
 .phone:not(:has(.cartbar,.swipe)) .toast{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+/* design 13.12 (states): problem and wait lines never leave one word alone on the last line */
+.notice p,.vwait .vst,.vwait small,.toast{text-wrap:pretty}
