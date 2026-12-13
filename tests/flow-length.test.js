@@ -71,3 +71,10 @@ console.log(`flow length: ${n} tests passed`);
   A.ok(!/בטלפון הזה|בטלפון שלכם|יוצאת מהטלפון|נשארת רק בטלפון/.test(src), 'what stays on the device says "device", true on a tablet or computer too');
   console.log('ok computer wording');
 }
+// a double tap on the code check (server 409 "busy") says what is happening, not a vague "something went wrong"
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  require('assert').ok(!src.includes('משהו לא הסתדר'), 'no vague error line');
+  require('assert').ok(/r\.status===409\?'הקוד הקודם שהקלדתם עוד בבדיקה\./.test(src), '409 on the code check is explained');
+  console.log('ok code check 409 wording');
+}
