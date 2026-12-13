@@ -720,7 +720,7 @@ function showImport(d){const n=new Set(d.changes.map(c=>c.id)).size,bad=d.proble
   ${!bad&&n?`<p><button onclick="importApply(this)">לעדכן ${n===1?'מוצר אחד':n+' מוצרים'}</button></p>`:''}`}
 async function importApply(btn){if(!IMP)return;btn.disabled=true;say('מעדכן…');
   try{const d=await call('products_import',{csv:IMP,dry_run:false});IMP='';$('impf').value='';$('impr').innerHTML='';await loadCatalog();
-    say(d.failed&&d.failed.length?`עודכנו ${d.updated} מוצרים. ${d.failed.length===1?'מוצר אחד לא עודכן':d.failed.length+' מוצרים לא עודכנו'}. אפשר להעלות את אותו הקובץ שוב.`:`עודכנו ${d.updated===1?'מוצר אחד':d.updated+' מוצרים'}. הלקוחות יראו את השינוי בכניסה הבאה לאפליקציה.`,d.failed&&d.failed.length?'bad':'ok')}
+    say(d.failed&&d.failed.length?`${d.updated===0?'אף מוצר לא עודכן':d.updated===1?'מוצר אחד עודכן':'עודכנו '+d.updated+' מוצרים'}. ${d.failed.length===1?'מוצר אחד לא עודכן':d.failed.length+' מוצרים לא עודכנו'}. אפשר להעלות את אותו הקובץ שוב.`:`עודכנו ${d.updated===1?'מוצר אחד':d.updated+' מוצרים'}. הלקוחות יראו את השינוי בכניסה הבאה לאפליקציה.`,d.failed&&d.failed.length?'bad':'ok')}
   catch(e){say(IMPERR[e.message]||why(e),'bad');btn.disabled=false}}
 async function delRow(btn){const tr=btn.closest('tr');if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='בטוח? לחצו שוב';setTimeout(()=>{btn.dataset.sure='';btn.textContent='מחיקה'},4000);return}
   btn.disabled=true;try{await call('product_delete',{id:tr.dataset.id});tr.remove();say('המוצר נמחק.','ok')}catch(e){say(oops(e),'bad');btn.disabled=false}}
