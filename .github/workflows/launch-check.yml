@@ -56,3 +56,6 @@ jobs:
       - name: Abuse probe, test copies only (tools/abuse-probe.mjs; refusals only, nothing costs money)
         if: always() && steps.which.outputs.target == 'next'
         run: node tools/abuse-probe.mjs
+      - name: Database permissions for the public key (tools/rls-probe.mjs; reads and refused writes only, no row can change)
+        if: always()
+        run: node tools/rls-probe.mjs

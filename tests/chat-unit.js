@@ -772,7 +772,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   h=await go('בר מצווה ב-20 בדצמבר 2027',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר',datefix:'3 ביולי 2028'});{const C=h.ctx.CH,f=C.qs.findIndex(q=>q[2]==='datefix');assert.ok(f>=0,'a wrong date: the chat asks for the right one');assert.equal(C.qs[f][0],'מה התאריך הנכון?');
    assert.equal(h.ctx.S.date,'2028-07-03','the new date fills the order form');assert.equal(h.ctx.S.event.season,'summer','and decides the season');assert.equal(C.reply[f],'3 ביולי, רשמתי.')}
   h=await go('בר מצווה ב-20 בדצמבר 2027',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר'});{const C=h.ctx.CH,f=C.qs.findIndex(q=>q[2]==='datefix');assert.equal(h.ctx.S.event.season,'summer','"עוד לא יודעים": their word stays');assert.ok(!h.ctx.S.date,'the wrong date stays off the order form: '+h.ctx.S.date);
-   assert.equal(h.ctx.S.event.date_off,true,'and the engine is told not to read it from the answers');assert.equal(C.reply[f],'אין בעיה, נרשום קיץ. את התאריך תבחרו במסך ההזמנה.')}
+   assert.equal(h.ctx.S.event.date_off,true,'and the engine is told not to read it from the answers');assert.equal(C.reply[f],'אין בעיה, נרשום קיץ. את התאריך תבחרו במסך המפרט.')}
   h=await go('חתונת קיץ ב-20 בדצמבר 2027',{seasonok:'בעצם ב-3 ביולי 2028'});assert.equal(h.ctx.S.event.season,'summer','a new date typed at the check decides');assert.equal(h.ctx.S.date,'2028-07-03');assert.ok(h.ctx.CH.qs.every(q=>q[2]!=='datefix'));
   h=await go('חתונת קיץ בדצמבר',{});{const C=h.ctx.CH,k=C.qs.findIndex(q=>q[2]==='seasonok');assert.ok(k>=0,'a month alone is checked too');assert.equal(C.qs[k][0],'רק לוודא: האירוע בדצמבר? זה חודש בחורף, וכתבתם קיץ.');assert.equal(h.ctx.S.event.season,'winter')}
   h=await go('חתונת קיץ בדצמבר',{seasonok:'לא, בחודש אחר'});assert.equal(h.ctx.S.event.season,'summer','a month the customer calls wrong: their word');assert.ok(h.ctx.CH.qs.every(q=>q[2]!=='datefix'),'a month asks no date');
@@ -890,6 +890,25 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.ok(line>0&&line<sq,'the customer is told everyone sits, just before the style question');
   await g.ctx.answer('כפרי');await idle(g);assert.equal(g.els.chat.innerHTML.split('כולם יושבים ליד שולחנות, רשמתי.').length,2,'and it stays said once, above the style question');
   ok('the question count skips the questions the chat filled in, and a skipped seating question is said');}
+ {// a reload in the middle of the chat (UX 13.12): chatSnap() keeps it, chatLoad() puts it back, and the chat goes on from the same question
+  const vm=require('vm'),ev=(c,x)=>vm.runInContext(x,c.ctx);
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.sample=true;assert.equal(ev(g,'chatSnap()'),null,'nothing to keep before the chat opens');
+  g.ctx.openChat();await idle(g);assert.equal(ev(g,'chatSnap()'),null,'nothing to keep before the first answer');
+  await g.ctx.answer('יום הולדת');await idle(g);await g.ctx.answer('קיץ, בערב');await idle(g);await g.ctx.answer('הגשה לשולחנות');await idle(g);
+  const snap=ev(g,'chatSnap()'),txt=JSON.stringify(snap);assert.ok(snap&&snap.a.length===4&&!/blob:|data:image/.test(txt),'kept: the answers, and no picture');
+  const before=g.els.chat.innerHTML.replace(/<[^>]+>/g,''),cnt=g.els.chst.textContent;
+  const r=run('?live=1&chat=script',b=>null);r.ctx.S.guests=30;r.ctx.S.sample=true;r.ctx.snapIn=JSON.parse(txt);
+  assert.equal(ev(r,'chatLoad(snapIn)'),true);r.ctx.openChat();await idle(r);
+  assert.equal(r.ctx.CH.qs[r.ctx.CH.a.length][2],'style','the reloaded chat asks the same question');assert.equal(r.els.chst.textContent,cnt,'with the same counter');
+  assert.equal(r.els.chat.innerHTML.replace(/<[^>]+>/g,''),before,'and the same bubbles');
+  await r.ctx.answer('כפרי');await idle(r);await r.ctx.answer(ev(r,'NOSKIP'));await idle(r);assert.ok(r.ctx.S.event&&r.ctx.S.event.food==='served','and it finishes with the earlier answers');
+  assert.equal(ev(r,'chatSnap()'),null,'a finished chat is not kept');
+  const p=run('?live=1&chat=script',b=>null);p.ctx.S.guests=30;p.ctx.S.photo='blob:new';p.ctx.snapIn=JSON.parse(txt);assert.equal(ev(p,'chatLoad(snapIn)'),false,'another kind of picture: start again');
+  const a=run('?live=1&chat=script',b=>null);a.ctx.S.guests=30;a.ctx.S.sample=true;a.ctx.snapIn=Object.assign(JSON.parse(txt),{mode:'ai'});assert.equal(ev(a,'chatLoad(snapIn)'),false,'another chat mode: start again');
+  const f=run('?live=1&chat=script',b=>null);f.ctx.S.guests=30;f.ctx.S.photo='blob:a';f.ctx.openChat();await idle(f);await f.ctx.answer('חתונה');await idle(f);const fs=JSON.stringify(ev(f,'chatSnap()'));
+  const f2=run('?live=1&chat=script',b=>null);f2.ctx.S.guests=30;f2.ctx.S.photo='blob:b';f2.ctx.snapIn=JSON.parse(fs);assert.equal(ev(f2,'chatLoad(snapIn)'),true,'the same photo comes back under a new address after a reload: kept');f2.ctx.openChat();await idle(f2);assert.equal(f2.ctx.CH.a.length,1);
+  for(const bad of ['null','({})','({v:1,a:[],qs:[]})','({v:1,a:[1,2],qs:[1]})'])assert.equal(ev(a,'chatLoad('+bad+')'),false,'a broken snapshot is dropped: '+bad);
+  ok('a chat left midway comes back after a reload, from the same question');}
  {// messy-input round (13.12): a second "don't know" or empty answer goes on, never a third ask; a bare yes at the wish asks what, once
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);const nx=()=>g.ctx.CH.qs[g.ctx.CH.a.length];
   await g.ctx.answer('יום הולדת');await idle(g);
