@@ -54,7 +54,7 @@ t('the round table comes with its cloth: no cloth line on top, and no cloth row 
   assert.ok(/'tb-round':\{[^}]*cl:1/.test(html), 'the round table is marked as coming with its cloth');
 });
 t('the app\'s own notes go out as ids beside the order, not inside the customer\'s note', () => {
-  assert.ok(html.includes("note:(S.note||'').trim()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),"));
+  assert.ok(html.includes("note:noteOut()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),"));
   assert.ok(/const appNotes=ids=>\{const a=\{big:S\.big\|\|undefined,nofit:fitIds\(ids\),tight:roomIds\(ids\)\}/.test(html));
 });
 t('test page ?room=tight: the sample place has no floor for the bar, the bar-height table or the sofa, and the rep note names what the engine added', () => {
