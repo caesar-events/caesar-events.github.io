@@ -54,12 +54,19 @@ await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
 const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
 await step("chat", () => page.getByRole("button", { name: "להמשיך", exact: true }).click(), chat.getByText("איזה אירוע אתם מתכננים?"));
 const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" });
+// Layout shift while the chat runs (CLS, as Lighthouse counts it: shifts not within half a second of a tap, grouped in
+// windows of at most 5 s with gaps under 1 s; the worst window is the score). Bubbles that move when a new line or new
+// answer buttons arrive show here. Google calls 0.1 or less good.
+await page.evaluate(() => { const w = window; w.__cls = { all: 0, worst: 0, cur: 0, start: 0, last: 0, n: 0 };
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; const c = w.__cls; c.all += e.value; c.n++;
+    if (e.startTime - c.last > 1000 || e.startTime - c.start > 5000) { c.cur = 0; c.start = e.startTime; } c.cur += e.value; c.last = e.startTime; c.worst = Math.max(c.worst, c.cur); } }).observe({ type: "layout-shift" }); });
 const t0 = Date.now(), b0 = bytes, f0 = files;
 for (const until = Date.now() + 120000; Date.now() < until;) {
   if (await goOn.isVisible() || await bar.first().isVisible()) break;
   const chip = chat.getByRole("group", { name: "תשובות מוכנות" }).getByRole("button").first();
   if (await chip.isVisible().catch(() => false)) await chip.click(); else await page.waitForTimeout(200);
 }
+const cls = await page.evaluate(() => window.__cls);
 if (await goOn.isVisible()) await goOn.click();
 await bar.first().waitFor({ state: "visible", timeout: 60000 });
 await page.waitForLoadState("networkidle").catch(() => {});
@@ -74,6 +81,7 @@ await browser.close();
 console.log("\nstep on a slow phone (slow 4G, CPU 4x)          time     downloaded  files");
 for (const [s, t, b, f] of rows) console.log(`${s.padEnd(46).slice(0, 46)} ${(t / 1000).toFixed(1).padStart(5)} s  ${kb(b).padStart(9)}  ${String(f).padStart(5)}`);
 console.log(`total downloaded: ${kb(bytes)} in ${files} files`);
+console.log(`\nchat screen layout shift (CLS): ${cls.worst.toFixed(3)} (worst 5-second window; ${cls.n} shifts, ${cls.all.toFixed(3)} in all). Good is 0.1 or less.`);
 console.log(`\naccessibility (axe-core, WCAG 2.1 AA): ${issues.size ? issues.size + " kinds of problem" : "nothing found"}`);
 for (const [k, e] of issues) {
   console.log(`- ${k} (${e.impact}): ${e.help}  [on: ${[...e.screens].join(", ")}]`);
