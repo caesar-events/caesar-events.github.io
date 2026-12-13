@@ -3629,5 +3629,891 @@
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
   }
+ },
+ "probe closed balcony is indoors": {
+  "path": "kind when =place food style wish",
+  "said": [
+   "הבנתי שהאירוע בפנים."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "family",
+   "kind_name": "אירוח משפחתי",
+   "kind_text": "ארוחת שישי משפחתית במרפסת סגורה",
+   "guests": 20,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "served",
+   "seating": "full",
+   "layout": "rows",
+   "style": "קלאסי"
+  },
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
+  "server": "",
+  "engine": {
+   "type": "family",
+   "unknown": 0,
+   "lines": [
+    "bin:4",
+    "ch-nap:21",
+    "cup:42",
+    "fork:42",
+    "knife:21",
+    "napkin:21",
+    "plate:63",
+    "reception:1",
+    "tb-round:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe garden typo": {
+  "path": "kind when =place food seating style wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת בגנה",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe tu bishvat is a holiday": {
+  "path": "kind when place side food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג",
+   "kind_text": "סדר ט\"ו בשבט לחברים",
+   "holiday": "other",
+   "guests": 25,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:5",
+    "ch-byron:27",
+    "cup:54",
+    "fork:54",
+    "knife:27",
+    "napkin:27",
+    "plate:81",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe lag baomer is a holiday": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג",
+   "kind_text": "מדורת ל\"ג בעומר בשכונה",
+   "holiday": "other",
+   "guests": 40,
+   "season": "mid",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:8",
+    "buffet-rustic-market:4",
+    "ch-byron:42",
+    "cup:84",
+    "fork:84",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
+    "reception:1",
+    "tb-oak:4"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe chuppah is a wedding": {
+  "path": "kind when =place food style wish",
+  "said": [
+   "הבנתי שיש גם חלק בפנים וגם חלק בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "wedding",
+   "kind_name": "חתונה קטנה",
+   "kind_text": "חופה בחוץ וקבלת פנים באולם",
+   "guests": 90,
+   "season": "mid",
+   "time": "evening",
+   "setting": "both",
+   "food": "served",
+   "seating": "standing",
+   "layout": "rows",
+   "style": "קלאסי"
+  },
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
+  "server": "",
+  "engine": {
+   "type": "wedding",
+   "unknown": 0,
+   "lines": [
+    "arm:2",
+    "bar-white:5",
+    "barstool-cross:6",
+    "bin:18",
+    "ch-nap:67",
+    "coffee:2",
+    "cup:190",
+    "fork:190",
+    "hibar:3",
+    "knife:95",
+    "napkin:95",
+    "plate:285",
+    "reception:1",
+    "sofam:2",
+    "tb-round:8"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe covered deck is not a chuppah": {
+  "path": "kind when =place food seating style wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת ברחבה מחופה",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe no cloths on knights": {
+  "path": "kind when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת 60 לאמא בחצר",
+   "guests": 40,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "כפרי",
+   "wish": "בלי מפות"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-knight",
+  "server": "app,app,app,app,app,ai,ai,app",
+  "replies": [
+   "בלי מפות: המפות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "barstool-cross:4",
+    "bin:8",
+    "buffet-rustic-market:4",
+    "ch-byron:30",
+    "coffee:1",
+    "cup:84",
+    "fan:8",
+    "fork:84",
+    "hibar:2",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
+    "pouf:2",
+    "reception:1",
+    "tb-knight:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe no cloths on round keeps them": {
+  "path": "kind when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "wedding",
+   "kind_name": "חתונה קטנה",
+   "kind_text": "חתונה קטנה בגינה",
+   "guests": 50,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "served",
+   "layout": "rows",
+   "style": "קלאסי",
+   "wish": "בלי מפות"
+  },
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
+  "server": "app,app,app,app,app,ai,ai,app",
+  "replies": [
+   "בלי מפות: השולחן הזה יוצא עם מפה, העברתי את הבקשה לנציג."
+  ],
+  "engine": {
+   "type": "wedding",
+   "unknown": 0,
+   "lines": [
+    "bar-white:3",
+    "bin:10",
+    "ch-nap:53",
+    "cup:106",
+    "fan:10",
+    "fork:106",
+    "knife:53",
+    "napkin:53",
+    "plate:159",
+    "reception:1",
+    "tb-round:7"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe colour pair wish": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת לבת 16",
+   "guests": 30,
+   "season": "mid",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו",
+   "wish": "הכל בורוד ולבן"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "replies": [
+   "הכל בורוד ולבן: העברתי לנציג, והוא יחזור אליכם על זה."
+  ],
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe not a buffet": {
+  "path": "kind when place =food style wish",
+  "said": [
+   "הבנתי שהאוכל יוגש לשולחנות."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "mitzvah",
+   "kind_name": "בר / בת מצווה",
+   "kind_text": "בר מצווה, לא מזנון, הגשה לשולחנות",
+   "guests": 70,
+   "season": "mid",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "served",
+   "seating": "full",
+   "layout": "rows",
+   "style": "קלאסי"
+  },
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
+  "server": "",
+  "engine": {
+   "type": "mitzvah",
+   "unknown": 0,
+   "lines": [
+    "bar-white:4",
+    "bin:14",
+    "ch-nap:74",
+    "cup:148",
+    "fork:148",
+    "knife:74",
+    "napkin:74",
+    "plate:222",
+    "reception:1",
+    "tb-round:9"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe corrects the place": {
+  "path": "kind when =place food seating style wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת בחצר",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe corrects the food": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "mitzvah",
+   "kind_name": "בר / בת מצווה",
+   "kind_text": "בר מצווה",
+   "guests": 60,
+   "season": "mid",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "mitzvah",
+   "unknown": 0,
+   "lines": [
+    "bar:3",
+    "bin:12",
+    "buffet-rustic-market:6",
+    "ch-byron:63",
+    "cup:126",
+    "fork:126",
+    "knife:63",
+    "napkin:63",
+    "plate:189",
+    "reception:1",
+    "tb-oak:6"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe guests in words": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "brit",
+   "kind_name": "ברית / בריתה",
+   "kind_text": "ברית לשלושים איש",
+   "guests": 30,
+   "season": "winter",
+   "time": "morning",
+   "setting": "indoor",
+   "food": "light",
+   "seating": "full",
+   "layout": "rows",
+   "style": "קלאסי"
+  },
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
+  "server": "",
+  "engine": {
+   "type": "brit",
+   "unknown": 0,
+   "lines": [
+    "bar-white:2",
+    "bin:6",
+    "buffet-classic-white:1",
+    "ch-nap:32",
+    "cup:64",
+    "fork:32",
+    "napkin:32",
+    "plate:32",
+    "reception:1",
+    "tb-round:4"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe guests range": {
+  "path": "kind when =place food seating style wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת ל-30 עד 40 איש בחצר",
+   "guests": 40,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:8",
+    "buffet-rustic-market:4",
+    "ch-byron:42",
+    "cup:84",
+    "fan:8",
+    "fork:84",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
+    "reception:1",
+    "tb-oak:4"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe kids and parents": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת 7, 30 ילדים ו-15 הורים",
+   "guests": 45,
+   "season": "mid",
+   "time": "day",
+   "setting": "outdoor",
+   "food": "light",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:3",
+    "bin:9",
+    "buffet-rustic-market:1",
+    "ch-byron:48",
+    "cup-soft:96",
+    "fork:48",
+    "napkin:48",
+    "plate:48",
+    "reception:1",
+    "tb-oak:5",
+    "umb:9"
+   ],
+   "assume": [
+    "זה אירוע ילדים, אז במקום כוסות יין יש כוסות לשתייה קלה, והבר מגיש שתייה קלה בלבד.",
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe long story": {
+  "path": "kind when =place food seating style wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "family",
+   "kind_name": "אירוח משפחתי",
+   "kind_text": "אנחנו מתכננים לחגוג לאבא שלי 70 בחצר של הבית, יבואו בערך 50 איש, בעיקר משפחה",
+   "guests": 50,
+   "season": "mid",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "family",
+   "unknown": 0,
+   "lines": [
+    "bin:10",
+    "buffet-rustic-market:5",
+    "ch-byron:53",
+    "cup:106",
+    "fork:106",
+    "knife:53",
+    "napkin:53",
+    "plate:159",
+    "reception:1",
+    "tb-oak:5"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe question back": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "mitzvah",
+   "kind_name": "בר / בת מצווה",
+   "kind_text": "מה אתם ממליצים לבר מצווה?",
+   "guests": 70,
+   "season": "mid",
+   "time": "evening",
+   "setting": "both",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "קלאסי"
+  },
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
+  "server": "",
+  "engine": {
+   "type": "mitzvah",
+   "unknown": 0,
+   "lines": [
+    "bar-white:4",
+    "bin:14",
+    "buffet-classic-white:7",
+    "ch-nap:74",
+    "cup:148",
+    "fork:148",
+    "knife:74",
+    "napkin:74",
+    "plate:222",
+    "reception:1",
+    "tb-round:9"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe meal in a sukkah": {
+  "path": "kind when place food style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג (סוכות)",
+   "kind_text": "ארוחת חג בסוכה",
+   "holiday": "sukkot",
+   "holiday_name": "סוכות",
+   "guests": 30,
+   "season": "mid",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "served",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "ch-byron:32",
+    "cup:64",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe capitals in English": {
+  "path": "kind when =place food seating style wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "BIRTHDAY PARTY IN THE GARDEN",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "probe emoji": {
+  "path": "kind when =place food seating style wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת 🎉 בחצר",
+   "guests": 30,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:6",
+    "buffet-rustic-market:3",
+    "ch-byron:32",
+    "cup:64",
+    "fan:6",
+    "fork:64",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
  }
 }
