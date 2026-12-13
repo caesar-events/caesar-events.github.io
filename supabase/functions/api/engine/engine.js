@@ -105,7 +105,7 @@
       for (let n = 1; n < guests; n++) most = Math.max(most, rawSeated(n));
       if (most > seated) {
         seated = Math.min(guests, most);
-        assumptions.push(`ליד שולחנות יושבים ${seated} אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.`);
+        assumptions.push(`ליד שולחנות יושבים ${seated} אורחים, לא פחות ממה שהיה יושב באירוע קטן יותר.`);
       }
     }
     const alt = guests - seated;
