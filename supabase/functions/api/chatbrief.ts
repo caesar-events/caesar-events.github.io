@@ -13,13 +13,16 @@ export const MAX_TURNS = 40, MAX_Q = 200, MAX_A = 300, MAX_QUOTE = 140;
 const BIDI = /[‪-‮⁦-⁩‎‏]/g;
 const clean = (v: unknown, max: number) => typeof v === "string" ? v.replace(BIDI, "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
 
-// The app's chat answers (event.answers): plain text only, short, at most 40. A turn with no answer is dropped.
+// An email or a phone number typed in the chat is blanked: the rep has the customer's own on the spec, and the chat is kept
+// on the order's event row, which holds no email or phone (docs/data-map.md). Seven digits or more, with spaces or dashes.
+export const blank = (t: string) => t.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[מייל]").replace(/\+?\d(?:[\s-]?\d){6,}/g, "[מספר]");
+// The app's chat answers (event.answers): plain text only, short, at most 40, emails and phone numbers blanked. A turn with no answer is dropped.
 export function cleanChat(raw: unknown): Turn[] {
   if (!Array.isArray(raw)) return [];
   const out: Turn[] = [];
   for (const t of raw.slice(0, MAX_TURNS)) {
     if (!t || typeof t !== "object") continue;
-    const o = t as Record<string, unknown>, a = clean(o.a, MAX_A);
+    const o = t as Record<string, unknown>, a = blank(clean(o.a, MAX_A));
     if (a) out.push({ q: clean(o.q, MAX_Q), a, ...(o.free === true || o.free === 1 ? { free: true } : {}) });
   }
   return out;
@@ -46,15 +49,17 @@ const CUE = any(he("חושש|חוששים|חוששת|דואג|דואגים|דו�
   en("worr|concern|afraid|scared|nervous|anxious|what if|problem|issue|not sure"), "беспоко|волну|боюсь|боимся|пережива|проблем|не уверен|а если|что если", "قلق|خائف|أخاف|نخاف|مشكلة|ماذا لو|لست متأكد");
 type Topic = { he: string; re: RegExp; strong?: boolean };
 const WORRY: Topic[] = [
-  { he: "מזג האוויר", strong: true, re: any(he("גשם|גשום|סערה|שרב|מזג האוויר|מזג אוויר"), heEnd("רוח|רוחות|קור|חום"), en("rain|wind|storm|heat ?wave|weather|cold"), "дожд|ветер|ветр|жар|погод|холод", "مطر|رياح|عاصفة|طقس|برد") },
+  { he: "מזג האוויר", strong: true, re: any(he("גשם|גשום|סערה|שרב|מזג האוויר|מזג אוויר|רוח חזקה|יש רוח|תהיה רוח|הרבה רוח|קר מדי|יהיה קר|חם מדי|יהיה חם"), heEnd("רוחות|חום"), en("rain|wind|storm|heat ?wave|weather|too cold|too hot|cold (?:night|evening|weather)"), "дожд|ветер|ветр|(?<![а-яё])жар(?:а|у|ой|ко)(?![а-яё])|погод|(?<![а-яё])холодно(?![а-яё])|(?<![а-яё])холод(?:а|ом)?(?![а-яё])", "مطر|رياح|عاصفة|طقس|البرد") }, // not bare רוח (ברוח כפרית is a style), קור (מקור), cold (cold drinks), холодн (холодильник)
   { he: "נגישות ומדרגות", strong: true, re: any(he("נגישות|נגיש|כיסא גלגלים|כיסאות גלגלים|מדרגות|מעלית"), en("accessib|wheelchair|stairs|elevator|lift"), "инвалид|коляск|лестниц|лифт", "كرسي متحرك|درج|سلالم|مصعد") },
-  { he: "תקציב", strong: true, re: any(he("תקציב|יקר|יקרה|יקרים|כמה זה עולה|כמה עולה|מחיר|עלות"), en("budget|expensive|afford|price|cost"), "бюджет|дорог|цен|стоим", "ميزانية|غالي|سعر|تكلفة") },
+  { he: "תקציב", strong: true, re: any(he("תקציב|כמה זה עולה|כמה עולה|מחיר|עלות"), heEnd("יקר|יקרה|יקר מדי"), en("budget|expensive|afford|price|cost"), "бюджет|(?<![а-яё])дорого(?![а-яё])|дороговат|слишком дорог|(?<![а-яё])цен(?:а|ы|у|е|ой)?(?![а-яё])|стоим", "ميزانية|غالي|سعر|تكلفة") }, // not дорогие гости (dear guests) or сцена; not אורחים יקרים
   { he: "המקום צפוף", re: any(he("צפוף|צפופה|קטן|קטנה|אין מקום|לא ייכנס|ייכנס|יכנס"), en("space|small|tight|fit|room"), "тесн|мало места|помест", "ضيق|صغير|مساحة") },
   { he: "חניה וגישה למשאית", re: any(he("חניה|חנייה|משאית|פריקה|גישה"), en("parking|truck|unload|access"), "парков|грузов|подъезд|разгруз", "موقف|شاحنة|تفريغ") },
   { he: "רעש ושכנים", re: any(he("רעש|שכנים|שכנה"), en("noise|loud|neighbo"), "шум|сосед", "ضجيج|إزعاج|جيران") },
   { he: "זמנים", re: any(he("בזמן|איחור|יאחרו|מאחר|דחוף|זמן קצר|להספיק|יספיקו"), en("on time|late|urgent|in time|short notice"), "успе|опозд|срочн", "متأخر|عاجل|الوقت") },
 ];
 const GENERAL = "חשש שלא נאמר במה";
+// "no problem" in any of the four languages is the opposite of a worry, so it is taken out before the worry words are read
+const NO_WORRY = /אין בעי[הו]ת?|לא בעיה|בלי בעיה|לא בעייתי|\bno (?:problem|issue|worries)\b|not a problem|без проблем|нет проблем|не проблема|لا مشكلة|ما في مشكلة|مافي مشكلة/gi;
 
 // What Caesar does not supply (none of these words is in engine/catalog.json; tests/chat-brief.test.mts checks it).
 // "Mentioned", not "asked for": a customer who brings their own DJ still tells the rep something (power, space).
@@ -63,9 +68,9 @@ const OUTSIDE: Topic[] = [
   { he: "תאורה", re: any(he("תאורה|תאורת|אורות|שרשרת נורות|לדים"), en("lighting|lights|fairy lights|string lights"), "освещ|гирлянд|подсвет", "إضاءة|أضواء") },
   { he: "פרחים, נרות ועיצוב", re: any(he("פרחים|נרות|בלונים|מרכזי שולחן|עיצוב שולחנות"), en("flowers|floral|centerpieces?|candles|balloons|decorations?"), "цвет(?:ы|ов|ами)|свеч|шар(?:ы|ов|ики)|декор|украшен", "زهور|ورود|شموع|بالونات|زينة") },
   { he: "מלצרים", re: any(he("מלצר|מלצרים|מלצריות|מלצרית"), en("waiters?|waitress|servers"), "официант", "نادل|نُدُل") },
-  { he: "ברמן ומשקאות", re: any(he("ברמן|ברמנים|אלכוהול|משקאות|יין"), en("bartenders?|alcohol|drinks|wine|cocktails"), "бармен|алкогол|напит|вино|коктейл", "مشروبات|نبيذ|كحول") },
+  { he: "ברמן ואלכוהול", re: any(he("ברמן|ברמנים|ברמנית|אלכוהול|קוקטייל|קוקטיילים"), en("bartenders?|alcohol|cocktails?"), "бармен|алкогол|коктейл", "نادل البار|كحول") }, // not drinks or wine: the catalog has drinks bars and wine glasses
   { he: "צלם", re: any(heEnd("צלם|צלמת|צלמים"), en("photographers?|photo booth"), "фотограф", "مصور") },
-  { he: "אוהל, במה או חופה", re: any(he("אוהל|אוהלים|במה|חופה|פרגולה|גגון"), en("tents?|stage|canopy|chuppah|huppah|pergola"), "шат[её]р|сцен|хуп", "خيمة|منصة|مسرح") },
+  { he: "אוהל, במה או חופה", re: any(he("אוהל|אוהלים|הבמה|במה קטנה|במה גדולה|במה מוגבהת|במה ללהקה|במה לדיג|חופה|פרגולה"), en("tents?|stage|canopy|chuppah|huppah|pergola"), "шат[её]р|сцен|хуп", "خيمة|منصة|مسرح") },
   { he: "גנרטור", re: any(he("גנרטור"), en("generator"), "генератор", "مولد") },
   { he: "אטרקציות לילדים", re: any(he("מתנפח|מתנפחים|אטרקציה|אטרקציות|קוסם|ליצן"), en("bouncy|inflatable|attractions?|magician|clown"), "батут|аниматор|фокусник|клоун", "نطاطة|ساحر|مهرج") },
   { he: "עוגה", re: any(he("עוגה|עוגות"), en("cakes?"), "торт", "كعكة|كيك") },
@@ -82,7 +87,7 @@ export function chatBrief(turns: Turn[], wish = "", skip: string[] = []): Brief 
   const said = turns.filter((t) => t.free).map((t) => t.a);
   const take = (a: string, quote: boolean) => {
     let hit = false;
-    const cue = CUE.test(a);
+    const cue = CUE.test(a.replace(NO_WORRY, " "));
     for (const t of WORRY) if (t.re.test(a) && (t.strong || cue)) { hit = true; if (!worries.includes(t.he)) worries.push(t.he); }
     if (cue && !hit) { hit = true; if (!worries.includes(GENERAL)) worries.push(GENERAL); }
     for (const t of OUTSIDE) if (t.re.test(a)) { hit = true; if (!outside.includes(t.he)) outside.push(t.he); }
