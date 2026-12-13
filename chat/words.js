@@ -5,14 +5,14 @@ const KINDS=[
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|army|enlist/i},
  {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day/i},
- {id:'family',n:'אירוח משפחתי',r:/משפח|אירוח|ארוחת|סעודת|בחצר|family|dinner/i},
+ {id:'family',n:'אירוח משפחתי',r:/יום[\s-]+ה?נישואי|anniversary|משפח|אירוח|ארוחת|סעודת|בחצר|family|dinner/i},
  {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|עלי[י]?ה לתורה|mitz?vah?/i},
  {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|mimouna/i},
  {id:'bachelorette',n:'מסיבת רווקות',r:/רווקות|רווקים|רוקות|bachelor/i},
  {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
- {id:'wedding',n:'חתונה קטנה',r:/חתונ|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement/i},
+ {id:'wedding',n:'חתונה קטנה',r:/^(?![^]*(?:יום[\s-]+ה?נישואי|anniversary))[^]*?(?:חתונ|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement)/i},
  {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת(?!י)|עובדים|(?:^|[^א-ת])[הלב]?כנס(?:ים)?(?:$|[^א-ת])|השקת|השקה|צוות|company|corporate|office|team|product launch/i},
- {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence|(?:ט["״]?ו|טו)[\s-]*ב?שבט|ל["״]?ג[\s-]*ב?עומר|tu b'?i?shvat|lag b'?a'?omer/i},
+ {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|(?:^|[^א-ת])[בלה]{0,2}סוכה(?:$|[^א-ת])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence|(?:ט["״]?ו|טו)[\s-]*ב?שבט|ל["״]?ג[\s-]*ב?עומר|tu b'?i?shvat|lag b'?a'?omer/i},
 ];
 const KIND_IDS=KINDS.map(k=>k.id);
 // Which holiday, when the event is a holiday: the season it falls in fills in the season when the customer did not say it.
@@ -39,7 +39,7 @@ function relSeason(t,now){t=String(t||'').toLowerCase();const N={'חודש':1,'�
   else if(/^\s*(?:היום|הערב|today|tonight)(?:\s|$)|מחר|מחרתיים|השבוע|ב?שבוע הבא|next week|בסופ"ש|בסוף השבוע|בשבת הקרובה|בשבת הבאה|השבת הזאת|(?:^|\s)בשבת(?:\s|$)|(?:^|\s)ביום שישי(?:\s|$)|^\s*ב?יום (?:ראשון|שני|שלישי|רביעי|חמישי|שישי)\s*(?:$|,|\.|בבוקר|בצהריים|אחה"צ|אחר הצהריים|בערב|בלילה|הקרוב|הבא)|החודש|tomorrow|this week|next week|this weekend/.test(t))m=0;else if(/בחודש הבא|next month/.test(t))m=1;
   if(m<0||m>12)return '';const d=now||new Date(),mo=(d.getMonth()+Math.round(m))%12+1;return mo>=6&&mo<=8?'summer':mo===12||mo<=2?'winter':'mid'}
 function dateSeason(t){const m=+(dateIn(t).slice(5,7)||0);return !m?'':m>=6&&m<=8?'summer':m===12||m<=2?'winter':'mid'} // a typed date: "3/1/2027" is winter
-const timeAt=t=>/ערב|לילה|שקיעה|evening|night|dinner|sunset/.test(t)?'evening':/בוקר|(?:^|[^א-ת])בבקר(?:$|[^א-ת])|בראנץ|morning|brunch/.test(t)?'morning':/יום|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':hourTime(t);
+const timeAt=t=>/ערב|לילה|ארוחת (?:ליל )?שישי|קבלת שבת|שקיעה|evening|night|dinner|sunset/.test(t)?'evening':/בוקר|(?:^|[^א-ת])בבקר(?:$|[^א-ת])|בראנץ|morning|brunch/.test(t)?'morning':/יום(?![\s-]+ה?(?:הולדת|נישואין|כיפור|עצמאות|ירושלים|שואה|זיכרון|זכרון|גיבוש|כיף|עיון))|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':hourTime(t);
 function hourTime(t){const ap=String(t).match(/(?:^|[^\d:])(\d{1,2})(?::[0-5]\d)?\s*([ap])\.?m\b\.?/i);if(ap){let h=+ap[1]%12;if(/p/i.test(ap[2]))h+=12;return h<5||+ap[1]>12?'':h>=16?'evening':h<11?'morning':'day'} // "at 8pm", "10:30 PM", "9 am"
   const m=String(t).match(/(?:^|[^\d:])(\d{1,2}):(00|15|30|45)(?![\d:])|בשעה\s*(\d{1,2})(?![\d.:/])/);if(!m)return '';const h=+(m[1]||m[3]);return h>23||h<5||(m[3]&&h<=12)?'':h>=16?'evening':h<11?'morning':'day'} // "ב-20:00", "מ-17:00 עד 22:00": the first hour says the time of day
 // "ערב גיבוש" / "ערב חברה" names the event, not the hour: when another time word is there ("ערב גיבוש בצהריים"), that one decides (UX round 13).
