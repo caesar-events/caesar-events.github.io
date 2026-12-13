@@ -560,6 +560,9 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    return h};
   let h=await go('יומלדת חמישים לאבא',{});assert.equal(h.ctx.S.event.kind,'birthday','"יומלדת" is a birthday');
   h=await go('חינה',{place:'בחוץ, לא רגע, בפנים'});assert.equal(h.ctx.S.event.setting,'indoor','the correction inside one answer wins');
+  h=await go('ברית, בעצם יום הולדת לבן',{});assert.equal(h.ctx.S.event.kind,'birthday','a correction inside the first answer wins');assert.equal(h.ctx.CH.reply[0],'יום הולדת, איזה כיף.','and the greeting is for the corrected kind');
+  h=await go('יום הולדת, בעצם עם כל המשפחה',{});assert.equal(h.ctx.S.event.kind,'birthday','"בעצם" with no kind after it changes nothing');
+  h=await go('חינה, בעצם בחוץ כמו בחתונה של אחי',{});assert.equal(h.ctx.S.event.kind,'henna','a kind after כמו is a comparison, not a correction');
   h=await go('חינה',{place:'בחוץ, לא בפנים'});assert.equal(h.ctx.S.event.setting,'outdoor','"לא בפנים" says nothing for indoors');
   h=await go('חינה',{place:'בחוץ ובפנים'});assert.equal(h.ctx.S.event.setting,'both','both places named');
   h=await go('ברית בעשרים ושניים ביוני בבוקר',{});assert.equal(h.ctx.S.date.slice(5),'06-22','a date in words fills the date');assert.ok(h.els.chat.innerHTML.includes('ב-22 ביוני'),'and the chat says it');
