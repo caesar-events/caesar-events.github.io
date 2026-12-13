@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>האפליקציה במחשב, כמו באתר של קיסר</title>
+<style>html,body{height:100%;margin:0}body{font-family:Heebo,Arial,sans-serif;background:#ddd;display:flex;flex-direction:column}iframe{border:0;flex:1;width:100%;background:#fff}p{font-size:13px;margin:0;padding:6px 12px}</style></head>
+<body>
+<p>האפליקציה ברוחב החלון, עם התצוגה של אתר קיסר (‎.hosted‎), במצב דמו: שום דבר לא נשלח לשרת.</p>
+<iframe id="f" title="האפליקציה"></iframe>
+<script>
+// Preview only (design, 13.12.2026): the computer layout from PR #320 runs only on Caesar's own site (.hosted), and there the app
+// is live. This page loads the DEMO app (no ?live=1, so no server calls) in a frame and only adds the .hosted class, to check the look.
+const f = document.getElementById('f');
+f.addEventListener('load', () => { try { f.contentDocument.documentElement.classList.add('hosted'); } catch (e) {} });
+f.src = '../../index.html' + location.search;
+</script>
+</body></html>
