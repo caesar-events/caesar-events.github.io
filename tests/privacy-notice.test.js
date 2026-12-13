@@ -29,3 +29,14 @@ if (!/events e\s+where e\.at < now\(\) - interval '13 months'/.test(sql) || !bod
 if (!/function notMe\(\)\{dropTicket\(\)/.test(html) || !/function dropTicket\(\)\{[^}]*removeItem\('ks_me'\)/.test(html)) fail('"לא אתם?" must clear what the phone keeps, as the notice says');
 if (!body.includes('לא אתם? החלפת פרטים')) fail('the notice should name the "לא אתם?" button');
 console.log(`ok privacy notice (${slots.length} slots for Caesar, periods match the code)`);
+
+// UX round 64: each step that hands something over says so in a line, with the privacy link, and matches what the code does
+{
+  const need = (s, m) => { if (!html.includes(s)) fail(m); };
+  need("עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק בטלפון עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהטלפון.'} <button class=\"lnk inl\" onclick=\"openPrivacy()\">פרטיות</button>", 'the photo screen says the photo stays on the phone until sign-up');
+  if (!/function startClear\(\)\{\n  if\(!LIVE\|\|!S\.photo\|\|!TICKET\)return;/.test(html)) fail('the photo must not leave the phone before sign-up (startClear needs a ticket), as the photo screen says');
+  need('מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הצעת מחיר. המייל והטלפון נשמרים גם בטלפון הזה', 'sign-up says what it hands over and what the phone keeps');
+  need("המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים. <button class=\"lnk inl\" onclick=\"openPrivacy()\">פרטיות</button>", 'the spec says what sending keeps');
+  if (/const EV_KEEP=\[[^\]]*'addr'/.test(html)) fail('the notice says the address is not kept on the phone');
+  console.log('ok privacy lines on photo, sign-up and spec');
+}
