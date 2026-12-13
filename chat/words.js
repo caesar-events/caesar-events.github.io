@@ -18,11 +18,11 @@ const KINDS=[
 ];
 const KIND_IDS=KINDS.map(k=>k.id);
 // Which holiday, when the event is a holiday: the season it falls in fills in the season when the customer did not say it.
-const HOLIDAYS=[ // mid: the one word for a spring or autumn holiday, so the chat never asks "אביב או סתיו" about סוכות (UX round 17)
- {id:'rosh',n:'ראש השנה',r:/ראש השנה|ראש-השנה|rosh/i,season:'mid',mid:'סתיו'},
- {id:'sukkot',n:'סוכות',r:/סוכות|סוכה|שמחת תורה|sukkot/i,season:'mid',mid:'סתיו'},
+const HOLIDAYS=[ // season by the holiday's usual month (decision 13.12; an exact date still wins). mid: the one word for פסח and יום העצמאות, whose April weather varies, so the chat never asks "אביב או סתיו" about them (UX round 17)
+ {id:'rosh',n:'ראש השנה',r:/ראש השנה|ראש-השנה|rosh/i,season:'summer'},
+ {id:'sukkot',n:'סוכות',r:/סוכות|סוכה|שמחת תורה|sukkot/i,season:'summer'},
  {id:'hanukkah',n:'חנוכה',r:/חנוכה|c?hanuk+ah?/i,season:'winter'},
- {id:'purim',n:'פורים',r:/פורים|purim/i,season:'mid',mid:'אביב'},
+ {id:'purim',n:'פורים',r:/פורים|purim/i,season:'winter'},
  {id:'pesach',n:'פסח',r:/^(?![^]*(?:(?:ט["״]?ו|טו)[\s-]*ב?שבט|tu b'?i?shvat))[^]*?(?:פסח|ליל הסדר|(^|[^א-ת])סדר([^א-ת]|$)|passover|seder)/i,season:'mid',mid:'אביב'},
  {id:'shavuot',n:'שבועות',r:/שבועות|shavuot/i,season:'summer'},
  {id:'independence',n:'יום העצמאות',r:/עצמאות|independence/i,season:'mid',mid:'אביב'},
@@ -36,7 +36,7 @@ const STYLE_WEAK=['לבן','white']; // a colour alone points to a style (לבן
 // The season words alone (no date or month): "קיץ", "חורף", "אביב או סתיו", "חם"
 const seasonWord=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer/.test(t)&&/חורף|חורפ(?:$|[^א-ת])|winter/.test(t)?'':/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer|חופש\s+ה?גדול|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|חורפ(?:$|[^א-ת])|winter|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b/.test(t)?'mid':'');
 // Product decision 13.12: a known date decides the season, May to October summer and November to April winter (no spring or autumn from a date)
-const monthSeason=m=>!(m>=1&&m<=12)?'':m>=5&&m<=10?'summer':'winter';
+const monthSeason=m=>{if(!(m>=1&&m<=12))return '';const b=typeof window!=='undefined'&&window.CaesarEngine&&window.CaesarEngine.rules&&window.CaesarEngine.rules.season_by_month,k=b&&Object.keys(b).find(k=>(b[k]||[]).includes(m));return k||(m>=5&&m<=10?'summer':'winter')}; // the engine's rules.season_by_month once loaded, the same months until then
 const MONTH_RX=/(?:^|[^א-ת])(?:[בלמו]|של\s+)?-?(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)(?![א-ת])|\b(january|february|march|april|june|july|august|september|october|november|december)\b/;
 const monthIn=t=>{const x=String(t||'').toLowerCase().match(MONTH_RX);if(!x)return 0;const w=x[1]||x[2];const i=MONTHS.findIndex(r=>new RegExp('^(?:'+r+')$').test(w));return i>=0?i+1:MONTHS_EN.indexOf(w.slice(0,3))+1}; // "בדצמבר" with no day is 12; "מאיפה" is no month
 const monthSeasonOf=t=>monthSeason(monthIn(t));

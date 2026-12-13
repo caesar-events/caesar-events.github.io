@@ -72,7 +72,7 @@ const C=[
  ['company cocktail roof','ai',60,'','ערב חברה, קבלת פנים בערב על הגג',{when:'קיץ, בערב',food:'רק כיבוד קל',style:'מודרני'}],
  ['company with a date','ai',80,'','אירוע חברה ב-15 במאי 2030 בערב בחוץ עם מזנון',{style:'עסקי נקי'}],
  ['december date, says summer','ai',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',place:'בחוץ, בחצר או בגינה'}], // decision 13.12: checked once, the date stands: heaters, no fans
- ['december date, then says the date was wrong','script',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',seasonok:'בקיץ, התאריך אחר',place:'בחוץ, בחצר או בגינה'}],
+ ['december date, then says the date was wrong','script',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר',place:'בחוץ, בחצר או בגינה'}], // "עוד לא יודעים" at the date: summer, no date, date_off for the engine,
  ['company free request','ai',70,'','אירוע חברה',{when:'אביב או סתיו, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'עסקי נקי',wish:'שולחן ארוך לכולם, בר משקאות, ותאורה צבעונית'}],
  ['script company cocktail said','script',50,'','אירוע חברה, קוקטייל בערב',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',style:'מודרני'}],
  ['shavuot morning yard','ai',30,'','חג שבועות בבוקר בחצר',{food:'מזנון',style:'כפרי'}],

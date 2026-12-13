@@ -858,7 +858,7 @@
    "holiday": "rosh",
    "holiday_name": "ראש השנה",
    "guests": 30,
-   "season": "mid",
+   "season": "summer",
    "time": "evening",
    "setting": "indoor",
    "food": "served",
@@ -876,6 +876,7 @@
     "bin:6",
     "ch-byron:32",
     "cup:64",
+    "fan:6",
     "fork:64",
     "knife:32",
     "napkin:32",
@@ -1798,7 +1799,7 @@
   }
  },
  "december date, then says the date was wrong": {
-  "path": "kind when seasonok place food seating style wish",
+  "path": "kind when seasonok datefix place food seating style wish",
   "said": [],
   "event": {
    "v": 1,
@@ -1812,7 +1813,8 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "בוהו"
+   "style": "בוהו",
+   "date_off": true
   },
   "style": "בוהו",
   "pick": "ch-byron+tb-oak",
@@ -2000,7 +2002,7 @@
    "holiday": "purim",
    "holiday_name": "פורים",
    "guests": 40,
-   "season": "mid",
+   "season": "winter",
    "time": "evening",
    "setting": "indoor",
    "food": "light",
