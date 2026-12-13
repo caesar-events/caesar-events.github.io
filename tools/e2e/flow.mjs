@@ -331,7 +331,7 @@ async function admin(browser) {
   // the follow-up form (who handles it, when to call back) is sent as the rep's save button sends it
   await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).evaluate((f) => f.requestSubmit());
   await did("follow-up saved", (b) => b.action === "order_track" && b.id === "o1");
-  await see("follow-up saved line", page.locator("#msg").getByText(/נשמר/));
+  await see("follow-up saved sign", page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("status").getByText("נשמר"));
   // writing down the call is one step (UX rep-friction cut 4): picking how the call went saves by itself, with "נשמר" beside the fields
   await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("combobox", { name: "מה קרה בשיחה" }).selectOption("in_talk");
   await did("follow-up saved on change", (b) => b.action === "order_track" && b.id === "o1" && b.fields && b.fields.follow_up === "in_talk");

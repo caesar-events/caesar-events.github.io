@@ -39,4 +39,5 @@ ok(/<small class="tsv" role="status"><\/small>/.test(tf));
 ok(/async function saveTrack\(ev,id\)\{ev\.preventDefault\(\);const f=ev\.target;if\(f\._busy\)\{f\._again=1;return\}f\._busy=1;/.test(html));
 ok(/f\._busy=0;if\(f\._again\)\{f\._again=0;f\.requestSubmit\(\)\}\}/.test(html));
 ok(/if\(sv\)sv\.textContent='נשמר';deskSync\(a\);/.test(html) && /if\(sv\)sv\.textContent='לא נשמר'\}/.test(html));
+ok(/else if\(f\.dataset\.msg\)say\(f\.dataset\.msg,'ok'\)/.test(html), 'an autosave pops no message; only "tomorrow" (which moves on) and failures do');
 console.log(`ok admin track autosave (${n} checks)`);
