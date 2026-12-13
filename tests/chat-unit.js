@@ -510,7 +510,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(sets,1,'the frame is drawn once, not on every message');
   const log=E.chat.innerHTML;assert.equal(adds.join(''),log,'messages are only added, never redrawn');
   assert.equal(log.split('היי! כמה שאלות').length,2,'each message appears once');
-  assert.ok(log.includes('<span class="vh">קיסר: </span>איזה אירוע אתם מתכננים?')&&log.includes('<span class="vh">אתם: </span>יום הולדת'),'each bubble says who speaks');
+  assert.ok(log.includes('<span class="vh">קיסר: </span>איזה אירוע אתם מתכננים?')&&log.includes('<span class="vh">אתם: </span><bdi>יום הולדת</bdi>'),'each bubble says who speaks; the customer\'s words are isolated (dir auto), so an English answer in a Hebrew chat reads the right way round');
   assert.ok(!/dots/.test(log),'the typing dots are not part of the log');
   ok('chat a11y: frame once, polite log of additions, speakers, focus kept');}
  // 6m. A chat closed midway (✕ or Esc) picks up where it stopped, with the earlier answers in view and focus on the first answer
@@ -1031,7 +1031,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
   await h.ctx.answer('birthday party for 30 people');await idle(h);
   assert.equal(L(h,'chatLang()'),'en');const v=h.els.view();
-  assert.ok(v.includes('<bdi>Hi! A few short questions')&&!v.includes('כמה שאלות קצרות'),'the greeting is in English');
+  assert.ok(v.includes('<bdi lang="en">Hi! A few short questions')&&!v.includes('כמה שאלות קצרות'),'the greeting is in English');
   const q=h.ctx.CH.qs[h.ctx.CH.a.length];
   assert.ok(v.includes(L(h,'TR['+JSON.stringify(q[0])+'][0]')),'the next question is in English: '+q[0]);
   assert.ok(h.els.chctl.innerHTML.includes('data-v="'+q[1][0]+'"')&&h.els.chctl.innerHTML.includes('>'+L(h,'TR['+JSON.stringify(q[1][0])+'][0]')+'<'),'a button shows English and answers in Hebrew');
@@ -1046,7 +1046,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.ok(r.els.view().includes('день рождения на 30 гостей')&&!r.els.view().includes('⟨'),'the customer sees their own words, never the gloss');
   assert.equal(L(r,'glossed("летом вечером во дворе")'),'летом вечером во дворе ⟨קיץ, בערב, בחוץ⟩');assert.equal(L(r,'glossed("summer evening")'),'summer evening','English needs no gloss');
   const he=run('?live=1&chat=script',()=>null);he.ctx.S.guests=30;he.ctx.openChat();await idle(he);await he.ctx.answer('יום הולדת לרון, theme boho');await idle(he);
-  assert.equal(L(he,'chatLang()'),'he');assert.ok(!he.els.view().includes('<bdi>'),'a Hebrew chat is drawn as before');
+  assert.equal(L(he,'chatLang()'),'he');assert.ok(!he.els.view().includes('<bdi lang=')&&!/קיסר: <\/span><bdi/.test(he.els.view()),'a Hebrew chat is drawn as before: only the customer\'s own words are isolated');
   assert.equal(L(he,'tr("השאלה שלכם תגיע לנציג עם המפרט. נמשיך, והנציג ישלים את זה איתכם.","ar")'),'سيصل سؤالكم إلى مندوبنا مع القائمة. سنكمل، والمندوب سيكمل هذا معكم.','a reply made of two known sentences is translated sentence by sentence');
   assert.equal(L(he,'tr("משהו שאין בטבלה.","en")'),'משהו שאין בטבלה.','a line that is not in the table stays Hebrew');
   ok('other languages: detected from typed words, shown in the customer\'s language, Hebrew kept for the rep');}
