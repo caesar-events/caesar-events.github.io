@@ -49,7 +49,7 @@ function env({ LIVE = false, photo = '', loads = true } = {}) {
   });
   await t('marked as a sample, no 360 and no other take in the demo', async () => {
     assert.match(html, /vizDemo\(\)\?'הדמיה לדוגמה':/);
-    assert.match(html, /בדמו מוצגת הדמיה שהוכנה מראש למקום לדוגמה/);
+    assert.match(html, /בדמו ההדמיה מוכנה מראש ולא משתנה לפי הבחירות/);
     assert.match(html, /vizDemo\(\)\?'':'<button class="vb alt" onclick="realistic\(1\)">/);
     assert.match(html, /function panoOk\(\)\{return!!VZ\.id&&LIVE\}/, '360 needs a stored picture on the live server');
   });
