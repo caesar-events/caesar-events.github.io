@@ -31,7 +31,7 @@ t('typing in the marked field clears the error; typing in another field leaves i
 t('every sign-up field error goes through joinErr, not a toast', () => {
   const j = line(/async function join\(\)\{[\s\S]*?S\.busy=true;let r=null/);
   for (const m of ['כתבו מייל', 'כתבו טלפון', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם']) assert.ok(new RegExp("joinErr\\('(em|ph)','" + m).test(j), m);
-  assert.ok(/<p class="err" id="jerr" role="alert"><\/p><\/div>/.test(html));
+  assert.ok(/<\/div><p class="err jerr" id="jerr" role="alert"><\/p>/.test(html));
   assert.equal((html.match(/oninput="joinOk\(this\)"/g) || []).length, 2);
 });
 t('on a short screen only the old dark hero hides its fine print; the home line with privacy and accessibility stays', () => {
