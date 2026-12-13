@@ -1,0 +1,65 @@
+// Run: node --experimental-strip-types tests/verify.test.mts  — rules of the email code (supabase/functions/api/verify.ts).
+import assert from 'node:assert/strict';
+import { newCode, same, canResend, check, codeEmail, tryCode, CODE_MINUTES, MAX_TRIES, RESEND_SECONDS } from '../supabase/functions/api/verify.ts';
+let n = 0; const t = async (name: string, f: () => void | Promise<void>) => { await f(); n++; console.log('ok', name); };
+const now = Date.parse('2026-12-11T15:00:00Z');
+const row = (o: any = {}) => ({ email: 'a@b.co', code_hash: 'h1', phone: '0501234567', sent_at: new Date(now - 60000).toISOString(), tries: 0, ...o });
+
+t('codes are 6 digits, leading zeros kept', () => {
+  for (let i = 0; i < 2000; i++) assert.match(newCode(), /^\d{6}$/);
+  assert.equal(newCode((a) => { a[0] = 7; return a; }), '000007');
+});
+t('biased high values are drawn again', () => {
+  let k = 0; const c = newCode((a) => { a[0] = k++ === 0 ? 0xffffffff : 123456; return a; });
+  assert.equal(c, '123456'); assert.equal(k, 2);
+});
+t('same() compares whole strings only', () => {
+  assert.ok(same('abc', 'abc')); assert.ok(!same('abc', 'abd')); assert.ok(!same('abc', 'ab')); assert.ok(!same('', 'a'));
+});
+t('right code within 10 minutes is ok', () => assert.equal(check(row(), 'h1', now), 'ok'));
+t('wrong code counts as a try', () => assert.equal(check(row(), 'h2', now), 'wrong'));
+t('after 5 wrong tries even the right code is locked', () => assert.equal(check(row({ tries: MAX_TRIES }), 'h1', now), 'locked'));
+t('old code expires', () => assert.equal(check(row({ sent_at: new Date(now - (CODE_MINUTES * 60 + 1) * 1000).toISOString() }), 'h1', now), 'expired'));
+t('no code sent = expired', () => assert.equal(check(null, 'h1', now), 'expired'));
+t('a new code at most once a minute', () => {
+  assert.ok(canResend(null, now));
+  assert.ok(!canResend(row({ sent_at: new Date(now - 10000).toISOString() }), now));
+  assert.ok(canResend(row({ sent_at: new Date(now - RESEND_SECONDS * 1000).toISOString() }), now));
+});
+t('code mail is Hebrew and carries the code', () => {
+  const m = codeEmail('012345');
+  assert.ok(m.subject.includes('012345') && m.html.includes('012345') && m.text.includes('012345'));
+  assert.ok(m.html.includes('dir="rtl"'));
+});
+
+// A store that behaves like the database: reads and the conditional update each take a moment, and the update
+// changes the row only while tries still equals the number read and is under MAX_TRIES.
+const store = (r: any) => {
+  const tick = () => new Promise((res) => setTimeout(res, Math.random() * 3));
+  return { r, get: async () => { await tick(); return r ? { ...r } : null; },
+    claim: async (_e: string, tries: number) => { await tick(); if (!r || r.tries !== tries || r.tries >= MAX_TRIES) return false; r.tries++; return true; } };
+};
+await t('10 wrong guesses sent at once get at most 5 compares and leave tries at 5', async () => {
+  const st = store(row());
+  let left = 10, compared = 0;
+  while (left > 0) { // a guesser who resends every answer that was "busy"
+    const out = await Promise.all(Array.from({ length: left }, () => tryCode(st, 'a@b.co', 'h2', now)));
+    compared += out.filter((o) => o.v === 'wrong').length;
+    left = out.filter((o) => o.v === 'busy').length;
+  }
+  assert.equal(st.r.tries, MAX_TRIES); assert.equal(compared, MAX_TRIES);
+  assert.equal((await tryCode(st, 'a@b.co', 'h1', now)).v, 'locked');
+});
+await t('the right code after 2 wrong ones still works and gives the row back', async () => {
+  const st = store(row());
+  assert.equal((await tryCode(st, 'a@b.co', 'h2', now)).v, 'wrong');
+  assert.equal((await tryCode(st, 'a@b.co', 'h2', now)).v, 'wrong');
+  const ok = await tryCode(st, 'a@b.co', 'h1', now);
+  assert.equal(ok.v, 'ok'); assert.equal(ok.row!.phone, '0501234567');
+});
+await t('no code or an old code is expired and claims nothing', async () => {
+  assert.equal((await tryCode(store(null), 'a@b.co', 'h1', now)).v, 'expired');
+  const st = store(row({ sent_at: new Date(now - (CODE_MINUTES * 60 + 1) * 1000).toISOString() }));
+  assert.equal((await tryCode(st, 'a@b.co', 'h1', now)).v, 'expired'); assert.equal(st.r.tries, 0);
+});
+console.log(n + ' tests passed');

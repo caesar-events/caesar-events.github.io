@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>תצוגת מסכים: לרוחב ולאורך</title>
+<style>body{font-family:Heebo,Arial,sans-serif;background:#ddd;margin:16px}figure{display:inline-block;margin:0 0 16px 16px;vertical-align:top}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;border-radius:12px}figcaption{font-size:13px;margin-bottom:4px}</style></head>
+<body>
+<p>כל מסגרת היא מסך טלפון בגודל אמיתי. <label><input type="checkbox" id="norot"> להסתיר את הודעת הסיבוב</label></p>
+<figure><figcaption>לרוחב 932×430</figcaption><iframe src="../index.html" width="932" height="430"></iframe></figure>
+<figure><figcaption>לרוחב 844×390</figcaption><iframe src="../index.html" width="844" height="390"></iframe></figure>
+<figure><figcaption>לרוחב 740×360</figcaption><iframe src="../index.html" width="740" height="360"></iframe></figure>
+<figure><figcaption>לאורך 390×844</figcaption><iframe src="../index.html" width="390" height="844"></iframe></figure>
+<script>
+document.getElementById('norot').onchange=e=>{for(const f of document.querySelectorAll('iframe')){const d=f.contentDocument;let s=d.getElementById('norot');if(e.target.checked&&!s){s=d.createElement('style');s.id='norot';s.textContent='.rot{display:none!important}';d.head.appendChild(s)}else if(!e.target.checked&&s)s.remove()}};
+</script></body></html>

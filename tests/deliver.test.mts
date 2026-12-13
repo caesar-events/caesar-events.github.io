@@ -1,0 +1,279 @@
+// Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
+import assert from 'node:assert/strict';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber } from '../supabase/functions/api/deliver.ts';
+const logs:any[]=[]; const calls:any[]=[];
+const reset=()=>{logs.length=0;calls.length=0;};
+const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
+  env:(k:string)=>env[k], sleep:async()=>{},
+  fetch: (async (url:string, init:any)=>{const b=JSON.parse(init.body); calls.push({url,b,h:init.headers}); const r=respond(url,b,calls.length); return new Response(r.body,{status:r.status});}) as any,
+  log: async (id:string,r:any)=>{logs.push(r)}, vizFile: async()=>new Uint8Array([1,2,3]), vizLink: async()=>'https://x/viz.jpg', setCrmRef: async()=>{},
+});
+const ok=()=>({status:200,body:'{"id":"x"}'});
+const spec:any={orderId:'11111111-2222-3333-4444-555555555555',no:'K-111111',guests:30,date:'2026-12-24',address:'הרצל 1, חדרה',area:'sharon',areaName:'השרון',style:'יווני',layout:'',note:'<script>',lines:[{id:'tb-oval',name:'שולחן',q:4,reason:'שולחן לכל 8',origin:'picked'},{id:'buffet',name:'מזנון',q:1,reason:'מזנון לכל 40',origin:'auto'}],viz:'abc',customer:{email:'cust@example.com',phone:'0501234567'}};
+let n=0; const t=async(name:string,f:()=>Promise<void>|void)=>{reset(); await f(); n++; console.log('ok', name);};
+
+await t('nothing configured: every channel logged, none sent', async()=>{
+  const r=await deliver(mk({},ok),spec);
+  assert.deepEqual(r,{rep_mail:false,customer_mail:false,crm:false});
+  assert.equal(calls.length,0);
+  assert.deepEqual(logs.map(l=>l.detail).sort(),['not configured: CRM_WEBHOOK_URL','not configured: REP_EMAIL','not configured: RESEND_API_KEY'].sort());
+});
+
+await t('customer refused does not stop the rep copy; bad rep address dropped; html escaped', async()=>{
+  const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep1@example.com, bad, rep2@example.com'},(u,b)=>b.to[0]==='cust@example.com'?{status:403,body:'{"message":"testing only"}'}:{status:200,body:'{"id":"m1"}'}),spec);
+  assert.equal(r.rep_mail,true); assert.equal(r.customer_mail,false);
+  const rep=calls.find(c=>c.b.to[0]==='rep1@example.com');
+  assert.deepEqual(rep.b.to,['rep1@example.com','rep2@example.com']);
+  assert.deepEqual(rep.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg','spec-K-111111.json']);
+  assert.ok(rep.b.html.includes('&lt;script&gt;') && !rep.b.html.includes('<script>'));
+});
+
+await t('unverified customer: no reply-to on the rep mail, and the rep is told to call', async()=>{
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
+  assert.equal(calls[0].b.reply_to,undefined);
+  assert.ok(calls[0].b.html.includes('עוד לא אומתה'));
+});
+
+await t('verified customer: reply-to is the customer', async()=>{
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,customer:{...spec.customer,verified:true}},['rep_mail']);
+  assert.equal(calls[0].b.reply_to,'cust@example.com');
+  assert.ok(calls[0].b.html.includes('התשובה תגיע ישר ללקוח'));
+});
+
+await t('customer mail replies to the first rep', async()=>{
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com,rep2@example.com'},ok),spec,['customer_mail']);
+  assert.deepEqual(calls[0].b.to,['cust@example.com']); assert.equal(calls[0].b.reply_to,'rep@example.com');
+});
+
+await t('503 is tried once more', async()=>{
+  const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},(u,b,i)=>i===1?{status:503,body:'busy'}:{status:200,body:'{"id":"m2"}'}),spec,['rep_mail']);
+  assert.equal(r.rep_mail,true); assert.equal(calls.length,2); assert.equal(logs[0].detail,'sent m2');
+});
+
+await t('400 is not retried', async()=>{
+  const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},()=>({status:400,body:'bad'})),spec,['rep_mail']);
+  assert.equal(r.rep_mail,false); assert.equal(calls.length,1);
+});
+
+await t('crm gets the versioned payload with the key', async()=>{
+  const r=await deliver(mk({CRM_WEBHOOK_URL:'https://crm.example.com/hook',CRM_WEBHOOK_KEY:'s'},()=>({status:200,body:'{"id":"CRM-9"}'})),spec,['crm']);
+  assert.equal(r.crm,true); assert.equal(logs[0].detail,'crm ref CRM-9');
+  assert.equal(calls[0].h.Authorization,'Bearer s'); assert.equal(calls[0].b.schema,'caesar-spec/1');
+  assert.equal(calls[0].b.lines[1].origin,'auto'); assert.equal(calls[0].b.lines[1].qty,1);
+});
+
+await t('crm address must be https', async()=>{
+  const r=await deliver(mk({CRM_WEBHOOK_URL:'http://crm.example.com'},ok),spec,['crm']);
+  assert.equal(r.crm,false); assert.equal(calls.length,0);
+});
+
+await t('repList keeps valid addresses, at most 5', ()=>{
+  assert.deepEqual(repList('a@b.co,x'),['a@b.co']);
+  assert.equal(repList(Array.from({length:8},(_,i)=>`r${i}@b.co`).join(',')).length,5);
+  assert.deepEqual(repList(undefined),[]);
+});
+
+const eng:any={...spec,eventType:'ברית',lines:[{id:'lounge',name:'פינת ישיבה',q:2,unit:'פינות',group:'lounge',optional:true,rule:'alt.lounge',reason:'פינה לכל 20',origin:'auto'},{id:'bar',name:'בר',q:1,reason:'הלקוח ביקש',origin:'picked'}],removed:[{id:'umb',name:'שמשייה',reason:'x'}],assumptions:['עוד אין תשובה על מאווררים']};
+
+await t('engine lines: unit, optional, removed and assumptions reach the rep; rule ids only the crm', async()=>{
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},ok),eng,['rep_mail','crm']);
+  const rm=calls.find(c=>c.url.includes('resend')).b.html, cp=calls.find(c=>c.url.includes('crm')).b;
+  for (const s of ['× 2 פינות','הצעה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע: ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
+  assert.ok(!rm.includes('alt.lounge'),'rule ids stay out of the rep email'); assert.equal(cp.lines[0].rule,'alt.lounge');
+  assert.equal(cp.lines[0].optional,true); assert.equal(cp.lines[0].unit,'פינות'); assert.equal(cp.assumptions.length,1);
+  assert.equal(cp.removed[0].name,'שמשייה'); assert.equal(cp.event.type,'ברית');
+});
+
+await t('customer copy speaks to the customer and hides the rule ids', ()=>{
+  const h=customerEmail(eng,'').html;
+  assert.ok(h.includes('בחרתם') && !h.includes('הלקוח ביקש'));
+  assert.ok(h.includes('לאישורכם') && h.includes('הוספנו'));
+  assert.ok(!h.includes('alt.lounge'));
+  const c=customerEmail({...eng,lines:[{id:'tablecloth',name:'מפה',q:3,reason:'מפה לכל שולחן, לבקשת הלקוח',origin:'auto'}]},'').html;
+  assert.ok(c.includes('מפה לכל שולחן') && !c.includes('לבקשת הלקוח'), 'tablecloth reason speaks to the customer');
+});
+
+await t('over 100 guests: subject, banner and crm flag', async()=>{
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},ok),{...eng,guests:180,overMax:true},['rep_mail','crm']);
+  const om=calls.find(c=>c.url.includes('resend')).b, oc=calls.find(c=>c.url.includes('crm')).b;
+  assert.ok(om.subject.startsWith('מעל 100 אורחים')); assert.ok(om.html.includes('אירוע של 180 אורחים'));
+  assert.equal(oc.event.over_max,true); assert.equal(crmPayload(spec).event.over_max,false);
+  assert.ok(!repEmail(spec,'').subject.startsWith('מעל'));
+});
+
+await t('the picture is asked for in the customer\'s folder', async()=>{
+  const seen:any[]=[]; const d:any=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok);
+  d.vizFile=async(v:string,o?:string,l?:boolean)=>{seen.push(['file',v,o,l]);return new Uint8Array([1])}; d.vizLink=async(v:string,o?:string,l?:boolean)=>{seen.push(['link',v,o,l]);return 'https://x/y.jpg'};
+  await deliver(d,{...spec,userId:'u-1'},['rep_mail']);
+  assert.deepEqual(seen,[['file','abc','u-1',undefined],['link','abc','u-1',undefined]]);
+  seen.length=0; await deliver(d,{...spec,userId:'u-1',vizLegacy:true},['rep_mail']);
+  assert.deepEqual(seen,[['file','abc','u-1',true],['link','abc','u-1',true]]);
+  assert.ok(calls[0].b.html.includes('https://x/y.jpg'));
+});
+
+await t('customer copy shows tableware as one line; rep copy keeps every piece', ()=>{
+  const tw:any={...spec,lines:[{id:'plate',name:'צלחת (סט יהב)',q:60,group:'tableware',optional:true,origin:'auto'},{id:'fork',name:'מזלג (מתוך סט סכו״ם יהב)',q:30,group:'tableware',optional:true,origin:'auto'},{id:'tb-oval',name:'שולחן',q:4,group:'tables',origin:'picked'}]};
+  const c=customerEmail(tw,'').html, r=repEmail(tw,'').html;
+  assert.ok(c.includes('כלי אוכל לאורחים') && c.includes('צלחת 60, מזלג 30') && c.includes('× 30 סטים') && !c.includes('סט יהב'));
+  assert.ok(r.includes('צלחת (סט יהב)') && r.includes('מזלג (מתוך סט סכו״ם יהב)') && !r.includes('כלי אוכל לאורחים'));
+});
+
+
+await t('customer name: shown and escaped in the rep email, in its subject, and in the CRM payload; absent stays absent', async()=>{
+  const named={...spec,customer:{...spec.customer,name:'דנה <b>כהן</b>'}};
+  const m=repEmail(named,'');
+  assert.ok(m.html.includes('שם: דנה &lt;b&gt;כהן&lt;/b&gt;<br>'));
+  assert.ok(m.subject.includes('דנה <b>כהן</b>'));
+  assert.equal(crmPayload(named).customer.name,'דנה <b>כהן</b>');
+  assert.ok(!repEmail(spec,'').html.includes('שם: '));
+  assert.equal(crmPayload(spec).customer.name,null);
+});
+
+await t('crm: one more try on 5xx with the same Idempotency-Key; a 4xx is not tried again', async()=>{
+  reset();
+  let r=await deliver(mk({CRM_WEBHOOK_URL:'https://crm.example.com/h'},(u,b,n)=>n===1?{status:503,body:''}:{status:200,body:'{"id":"L-7"}'}),spec,['crm']);
+  assert.equal(r.crm,true); assert.equal(calls.length,2); assert.equal(calls[0].h['Idempotency-Key'],spec.orderId); assert.equal(calls[1].h['Idempotency-Key'],spec.orderId);
+  reset();
+  r=await deliver(mk({CRM_WEBHOOK_URL:'https://crm.example.com/h'},()=>({status:400,body:''})),spec,['crm']);
+  assert.equal(r.crm,false); assert.equal(calls.length,1); assert.equal(logs[0].detail,'refused 400');
+  reset();
+  r=await deliver(mk({CRM_WEBHOOK_URL:'https://crm.example.com/h'},()=>({status:502,body:''})),spec,['crm']);
+  assert.equal(r.crm,false); assert.equal(calls.length,2);
+});
+
+await t('picture not saved yet: one more look after 2 s, then it is attached; still missing goes without it', async()=>{
+  reset(); let looks=0; const slept:number[]=[];
+  const d:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok), sleep:async(ms:number)=>{slept.push(ms)}, vizFile:async()=>(++looks===1?null:new Uint8Array([9]))};
+  assert.equal((await deliver(d,spec,['rep_mail'])).rep_mail,true);
+  assert.equal(looks,2); assert.deepEqual(slept,[2000]); assert.ok(calls[0].b.attachments.some((a:any)=>a.filename==='caesar-event.jpg'));
+  reset(); looks=0; slept.length=0;
+  const d2:any={...d, vizFile:async()=>{looks++;return null}};
+  assert.equal((await deliver(d2,spec,['rep_mail'])).rep_mail,true);
+  assert.equal(looks,2); assert.ok(!calls[0].b.attachments.some((a:any)=>a.filename==='caesar-event.jpg'));
+  reset(); looks=0; slept.length=0;
+  await deliver({...d, vizFile:async()=>{looks++;return new Uint8Array([1])}},spec,['rep_mail']);
+  assert.equal(looks,1); assert.deepEqual(slept,[]);
+});
+
+await t('rep email: call-back line on top, type and area in the subject, the chat details in mail and crm', async()=>{
+  const s2={...spec,eventType:'בר / בת מצווה',note:'שולחן אבירים',details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
+  const m=repEmail(s2,'');
+  assert.equal(m.subject,'מפרט חדש K-111111 · בר / בת מצווה · 30 אורחים · '+m.subject.split(' · ')[3]+' · השרון');
+  const top=m.html.indexOf('לחזור ללקוח'), list=m.html.indexOf('<h2 style="font-size:17px;margin:0 0 6px">הציוד');
+  assert.ok(top>0 && top<list && m.html.indexOf('קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים')<list);
+  assert.ok(m.html.indexOf('הלקוח ביקש:</b> שולחן אבירים')<list && !m.html.includes('בקשה מיוחדת של הלקוח'));
+  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'});
+  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null});
+  assert.ok(!repEmail({...spec,note:''},'').html.includes('הלקוח ביקש'));
+});
+
+await t('rep email: the customer\'s request appears once, in the top box; the name leads the call-back line', ()=>{
+  const m=repEmail({...spec,note:'שולחן אבירים ארוך',customer:{...spec.customer,name:'דנה'}},'');
+  assert.equal(m.html.split('שולחן אבירים ארוך').length-1,1);
+  assert.ok(m.html.includes('לחזור לדנה:') && !m.html.includes('בקשה מיוחדת'));
+  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:'));
+});
+
+// a PNG header of the given size, padded: what the app's seating diagram looks like to the server
+const IEND=Buffer.from([0,0,0,0,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82]);
+const png=(w:number,h:number,sig=true,end=true)=>{const b=Buffer.alloc(200);(sig?Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]):Buffer.from('GIF89a..')).copy(b,0);b.writeUInt32BE(13,8);b.write('IHDR',12,'latin1');b.writeUInt32BE(w,16);b.writeUInt32BE(h,20);if(end)IEND.copy(b,188);return b.toString('base64')};
+await t('seating diagram: only a real PNG of a sensible size is kept', ()=>{
+  const good=png(1200,900);
+  assert.equal(checkPlanPng(good),good);
+  assert.equal(checkPlanPng(png(1200,900,false)),'');           // not a PNG
+  assert.equal(checkPlanPng(png(1200,900,true,false)),'');      // a PNG header with something else after it, no IEND
+  assert.equal(checkPlanPng(good+'AAAA'),'');                   // extra bytes after the end of the picture
+  assert.equal(checkPlanPng(png(9000,900)),'');                 // far too wide
+  assert.equal(checkPlanPng(png(1200,90000)),'');               // far too tall
+  assert.equal(checkPlanPng('data:image/png;base64,'+good),''); // only the base64 itself
+  assert.equal(checkPlanPng(good.slice(0,50)),'');              // too short to be a picture
+  assert.equal(checkPlanPng('A'.repeat(480001)),'');            // too long
+  assert.equal(checkPlanPng(good.slice(0,-4)+'!!!!'),'');       // broken base64 at the end
+  assert.equal(checkPlanPng(good+'AB'),'');                     // base64 whose length isn't a multiple of 4
+  assert.equal(checkPlanPng(undefined),''); assert.equal(checkPlanPng(123),'');
+});
+await t('seating picture is kept in the customer\'s own folder and read back unchanged', ()=>{
+  const u='11111111-2222-4333-8444-555555555555', o='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  assert.equal(planPath(u,o),`${u}/plan-${o}.png`);
+  assert.equal(planPath('../x',o),''); assert.equal(planPath(u,'x/../../y'),''); assert.equal(planPath(undefined,o),'');
+  const p=png(1200,900), big=Buffer.alloc(300000,7).toString('base64');
+  assert.equal(planB64(planBytes(p)),p); assert.equal(planB64(planBytes(big)),big);   // big enough to cross the 32k chunks
+  assert.equal(checkPlanPng(planB64(planBytes(p))),p);
+});
+await t('seating diagram goes to the rep as a file, with a line saying so; the customer copy stays as it was', async()=>{
+  const plan=png(1200,900);
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,plan});
+  const rep=calls.find(c=>c.b.to[0]==='rep@example.com'), cust=calls.find(c=>c.b.to[0]==='cust@example.com');
+  assert.deepEqual(rep.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg','seating-plan-K-111111.png','spec-K-111111.json']);
+  assert.equal(rep.b.attachments[1].content,plan);
+  assert.ok(rep.b.html.includes('תרשים הושבה פשוט מצורף'));
+  assert.deepEqual(cust.b.attachments.map((a:any)=>a.filename),['caesar-event.jpg']);
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
+  assert.ok(!calls.at(-1).b.html.includes('תרשים הושבה'));
+});
+await t('holiday: the chat\'s holiday name shows with the event kind in the subject, the top box and the event section, and goes to the CRM', ()=>{
+  const s={...spec,eventType:'חג',holiday:'פסח'};
+  const m=repEmail(s,'');
+  assert.ok(m.subject.includes('חג פסח'));
+  assert.ok(m.html.includes('סוג האירוע: חג פסח'));
+  assert.equal(m.html.split('חג פסח').length-1,2);
+  assert.equal(crmPayload(s).event.holiday_name,'פסח');
+  assert.equal(crmPayload(spec).event.holiday_name,null);
+  assert.equal(kindText({eventType:'חג',holiday:'חג סוכות'}),'חג סוכות');
+  assert.equal(kindText({holiday:'חנוכה'}),'חג חנוכה');
+  assert.equal(kindText({eventType:'יום הולדת'}),'יום הולדת');
+});
+
+await t('test server: subjects and the rep email say it is a test, the CRM payload says test, and only allowed addresses get mail', async()=>{
+  const s={...spec,test:true};
+  assert.ok(repEmail(s,'').subject.startsWith('[בדיקה] ') && repEmail(s,'').html.includes('בדיקה בלבד'));
+  assert.ok(customerEmail(s,'').subject.startsWith('[בדיקה] '));
+  assert.equal(crmPayload(s).test,true); assert.equal(crmPayload(spec).test,false);
+  assert.ok(!repEmail(spec,'').subject.includes('בדיקה'));
+  const d=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com, other@example.com'},ok); d.allow=(a:string)=>a==='rep@example.com';
+  const before=calls.length;
+  const out=await deliver(d,s);
+  const sent=calls.slice(before);
+  assert.equal(sent.length,1); assert.deepEqual(sent[0].b.to,['rep@example.com']);
+  assert.equal(out.customer_mail,false);
+});
+
+await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and downloads, in the email and the CRM payload', async()=>{
+  const now=Date.parse('2026-12-11T10:00:00Z'); // Friday 11.12 in Israel
+  assert.equal(weekday('2026-12-24'),"יום ה'"); assert.equal(weekday('2026-12-26'),'שבת');
+  assert.equal(daysUntil('2026-12-24',now),13); assert.equal(daysUntil('2026-12-11',now),0);
+  assert.equal(daysUntil('2026-12-12',Date.parse('2026-12-11T22:30:00Z')),0); // 00:30 on the 12th in Israel
+  assert.equal(untilText(0),'היום'); assert.equal(untilText(1),'מחר'); assert.equal(untilText(13),'בעוד 13 ימים'); assert.equal(untilText(-2),'');
+  assert.equal(waNumber('0501234567'),'972501234567'); assert.equal(waNumber('+972 50-123-4567'),'972501234567');
+  assert.equal(waNumber('+14155550100'),'14155550100'); assert.equal(waNumber('abc'),'');
+  const s={...spec,repeat:{count:2,no:'K-AAAAAA',at:'2026-12-09T08:00:00Z',eventDate:'2026-12-24'},downloads:{count:1,at:'2026-12-10T08:00:00Z'}};
+  const m=repEmail(s,'',now);
+  assert.ok(m.subject.includes("יום ה' 24.12.2026") && m.subject.endsWith('לקוח חוזר'));
+  assert.ok(m.html.includes('href="https://wa.me/972501234567"'));
+  assert.ok(m.html.includes('בעוד 13 ימים') && m.html.includes('color:#8a3b12">בעוד 13 ימים'));
+  assert.ok(m.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA נשלח ב-9.12.2026, לאירוע ב-24.12.2026 (2 מפרטים קודמים)'));
+  assert.ok(m.html.includes('הלקוח הוריד את המפרט פעם אחת'));
+  const far=repEmail({...spec,date:'2027-04-01'},'',now);
+  assert.ok(far.html.includes('בעוד 111 ימים') && !far.html.includes('color:#8a3b12">בעוד') && !far.html.includes('לקוח חוזר') && !far.html.includes('הוריד'));
+  const c=crmPayload(s,now);
+  assert.equal(c.event.weekday,"יום ה'"); assert.equal(c.event.days_until,13);
+  assert.equal(c.customer.whatsapp,'https://wa.me/972501234567');
+  assert.deepEqual(c.customer.repeat,{previous_specs:2,last_order_no:'K-AAAAAA',last_sent_at:'2026-12-09T08:00:00Z',last_event_date:'2026-12-24'});
+  assert.deepEqual(c.downloads,{count:1,last_at:'2026-12-10T08:00:00Z'});
+  const c0=crmPayload(spec,now); assert.equal(c0.customer.repeat,null); assert.deepEqual(c0.downloads,{count:0,last_at:null});
+  // deliver uses the clock it is given for the email and the spec.json
+  const d=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok); (d as any).now=()=>now;
+  await deliver(d,s,['rep_mail']);
+  const sentJson=JSON.parse(Buffer.from(calls[0].b.attachments.at(-1).content,'base64').toString());
+  assert.equal(sentJson.event.days_until,13);
+});
+
+await t('customer name: optional, on top of the rep email and in the crm', async()=>{
+  const s3={...spec,customer:{...spec.customer,name:'דנה <b>'}};
+  const m=repEmail(s3,'');
+  assert.ok(m.html.includes('לחזור לדנה &lt;b&gt;:') && m.html.includes('שם: דנה &lt;b&gt;'));
+  assert.equal(crmPayload(s3).customer.name,'דנה <b>'); assert.equal(crmPayload(spec).customer.name,null);
+  assert.ok(repEmail(spec,'').html.includes('לחזור ללקוח:') && !repEmail(spec,'').html.includes('שם: '));
+});
+
+console.log(`deliver: ${n} tests passed`);

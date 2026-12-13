@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תרשים הושבה: תצוגה לבדיקה</title>
+<link rel="stylesheet" href="../ui.css">
+<style>body{font-family:Heebo,Arial,sans-serif;background:#F6F6F6;margin:0;padding:16px}h1{font-size:20px}h2{font-size:15px;margin:22px 0 6px;color:#6B6863}.d svg{display:block;width:100%;max-width:760px;height:auto;border:1px solid #E6E2DB;border-radius:16px}</style>
+</head><body>
+<h1>תרשים הושבה: חמש דוגמאות מהמנוע (לבדיקת עיצוב, לא חלק מהאפליקציה)</h1>
+<div id="out"></div>
+<script src="../engine.js"></script><script src="../viz.js"></script><script src="../seatplan.js"></script>
+<script>
+Promise.all([fetch('../rules.json').then(r=>r.json()),fetch('../catalog.json').then(r=>r.json())]).then(([r,c])=>{
+  CaesarEngine.use(r,c);
+  const cases=[['ברית, 40 אורחים, בפנים, מוגש',{guests:40,event:{kind:'brit',setting:'indoor',food:'served'}},{}],
+    ['חתונה, 150 אורחים, שולחן ארוך',{guests:150,event:{kind:'wedding',setting:'outdoor',food:'buffet',season:'summer',layout:'long'}},{layout:'long'}],
+    ['יום הולדת, 60 אורחים, בחוץ',{guests:60,event:{kind:'birthday',setting:'outdoor',food:'buffet'}},{}],
+    ['אירוע חברה, 120 אורחים, שולחנות עגולים',{guests:120,event:{kind:'corporate',setting:'indoor',food:'buffet'}},{round:true}],
+    ['אירוע קליל בעמידה, 50 אורחים',{guests:50,event:{kind:'birthday',setting:'outdoor',food:'buffet',layout:'bar'}},{layout:'bar'}]];
+  document.getElementById('out').innerHTML=cases.map(([t,i,o])=>{const out=CaesarEngine.compute({...i,table:o.round?'tb-round':'tb-oak',chair:'ch-byron'});
+    return '<h2>'+t+'</h2><div class="d">'+CaesarSeatPlan.svg(out,{...o,guests:i.guests,nameOf:l=>l.name}).svg+'</div>'}).join('');
+});
+</script></body></html>

@@ -1,0 +1,304 @@
+// Checks the matching chat without a browser or server: node tests/chat-unit.js [index.html]
+// Exits non-zero on the first wrong result.
+const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'..','index.html'),'utf8');
+assert.ok(html.includes('// ---- the matching chat.')&&html.includes('function openGuests(){'),'chat section markers not found in index.html');
+const src=html.slice(html.indexOf('// ---- the matching chat.'),html.indexOf('function openGuests(){'));
+function run(search,stub){
+ const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});
+ const els={sheet:el(),sheetBody:el(),chat:el(),cti:el()};
+ const P={'ch-byron':{n:'ביירון'},'ch-napblk':{n:'נפוליאון שחור'},'tb-x':{n:'איקס',q:'rect'},'ch-nap':{n:'נפוליאון'},'tb-oak':{n:'אלון',q:'rect'},'tb-knight':{n:'אבירים',q:'rect'},'tb-round':{n:'עגול',q:'round'}};
+ const ctx={console,setTimeout:(f)=>setTimeout(f,1),Promise,JSON,Math,Object,Array,String,Number,RegExp,Date,AbortSignal:{timeout:()=>undefined},
+  location:{search},matchMedia:()=>({matches:true}),$:id=>els[id],esc:s=>String(s),toast:t=>calls.push({toast:t}),track:(n,p)=>calls.push({track:n,p}),stash(){},keep(){},analyze(){},
+  closeSheet(){els.sheet.classList.remove('open');els.sheetBody.classList.remove('full')},nBar:()=>5,jpegOf:async()=>'x',
+  LIVE:true,TICKET:'t.k',SID:'s',MING:10,MAXG:100,LAY:{bar:'אירוע קליל עם שולחנות בר',long:'שולחן אחד ארוך'},P,CHAIRS:['ch-byron','ch-nap','ch-napblk'],TABLES:['tb-oak','tb-knight','tb-round','tb-x'],EXTRAS:['umb','bar','hibar','sofa','arm','coffee'],
+  STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{},cloth:false}},
+  COLORS:{white:1},S:{scr:'home',guests:30,photo:null,pick:{},add:{},col:{},style:'',note:'',layout:''},
+  fetch:async(u,o)=>{const body=JSON.parse(o.body);calls.push({u:u.split('/').pop(),finish:!!body.finish,by:(body.turns||[]).map(t=>t.by).join(','),answers:(body.answers||[]).length});const r=stub(body);return{ok:!!r,json:async()=>r}}};
+ vm.createContext(ctx);vm.runInContext(src+';this.CH=CH;this.answer=answer;this.openChat=openChat;',ctx);
+ return {ctx,calls,els};
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function idle(c){for(let i=0;i<200;i++){await wait(5);if(!c.ctx.CH.typing&&!c.ctx.CH.busy)return}}
+let n=0;const ok=(name)=>{n++;console.log('ok',name)};
+const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have another prototype, so deepEqual needs plain copies
+(async()=>{
+ // 1. AI-led chat: fixed questions, one AI question, the wish, then the finished choice
+ const c=run('?live=1&chatfn=advise-next',b=>{
+  if(b.chat&&!b.finish&&!b.turns.some(t=>t.by==='ai'))return{ok:true,ask:'יש מקום לכולם. איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']};
+  if(b.chat&&!b.finish)return{done:true,chair:'ch-byron',table:'tb-oak',extras:['umb','bar'],cloth:false,layout:'long',style:'כפרי',wish:'',profile:{kind:'brit',seating:'full'},reason:'r1'};
+  if(b.finish)return{done:true,chair:'ch-byron',table:'tb-knight',extras:['umb','bar'],cloth:false,layout:'long',style:'כפרי',wish:'שולחן אבירים במרכז',profile:{kind:'brit',seating:'full'},reason:'r2'};
+ });
+ const {ctx}=c;ctx.S.guests=50;ctx.openChat();await idle(c);
+ assert.ok(/advise-next$/.test(vm.runInContext('ADVISE',ctx)),'?chatfn=advise-next must pick the test chat server');
+ assert.equal(ctx.CH.qs[0][2],'kind','first question is the kind of event');
+ assert.deepEqual([...ctx.CH.qs[0][1]],['בר / בת מצווה','יום הולדת','אירוח משפחתי','ברית / בריתה','אירוע חברה','חתונה קטנה','חינה','חג'],'eight kind chips, company, wedding and holiday included');
+ assert.ok(!ctx.CH.qs.some(q=>q[2]==='guests'),'the chat must not ask for guests again');
+ for(const a of ['אנחנו עושים ברית לבן שלנו','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי']){await ctx.answer(a);await idle(c)}
+ assert.equal(ctx.CH.qs[ctx.CH.a.length][0],'יש מקום לכולם. איך תרצו להושיב?','the AI question comes after the fixed ones');
+ await ctx.answer('שולחן ארוך אחד');await idle(c);
+ assert.equal(ctx.CH.qs[ctx.CH.a.length][2],'wish','the wish question comes last');
+ await ctx.answer('שולחן אבירים ארוך במרכז');await idle(c);
+ const S=ctx.S,ev=plain(S.event);
+ assert.deepEqual({kind:ev.kind,guests:ev.guests,season:ev.season,time:ev.time,setting:ev.setting,food:ev.food,seating:ev.seating,layout:ev.layout,style:ev.style},
+  {kind:'brit',guests:50,season:'summer',time:'day',setting:'outdoor',food:'buffet',seating:'',layout:'long',style:'כפרי'},'S.event from the AI chat');
+ assert.equal(ev.wish,'שולחן אבירים במרכז');assert.equal(S.note,'שולחן אבירים במרכז','the wish goes once into the note');
+ assert.equal(S.pick.table,'tb-knight');assert.equal(S.layout,'long');assert.equal(S.guests,50);
+ assert.deepEqual(plain(S.pick.x),{umb:true,bar:true},'extras the AI did not pick stay unset, never false (false = customer removed it)');
+ const calls=c.calls.filter(x=>x.u);
+ assert.deepEqual(calls.map(x=>[x.u,x.finish]),[['advise-next',false],['advise-next',false],['advise-next',true]],'two chat turns and one finish');
+ assert.equal(calls[2].by,'app,app,app,app,app,ai,app');
+ const tr=c.calls.filter(x=>x.track);assert.equal(tr.length,1);assert.equal(tr[0].track,'chat_done');
+ ok('AI chat: questions, order, S.event, picks, calls');
+ // 2. AI down: falls back to the one-shot picker, and a skipped wish leaves no note
+ const d=run('?live=1',b=>b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{season:'winter'}});
+ d.ctx.S.guests=30;d.ctx.openChat();await idle(d);for(const a of ['חגיגה לסבתא','בחורף, בשבע בערב','בסלון','רק כיבוד קל','קלאסי']){await d.ctx.answer(a);await idle(d)}
+ await d.ctx.answer(vm.runInContext('NOSKIP',d.ctx));await idle(d);
+ const fe=plain(d.ctx.S.event);
+ assert.deepEqual({kind:fe.kind,season:fe.season,time:fe.time,setting:fe.setting,food:fe.food,seating:fe.seating,wish:fe.wish},{kind:'other',season:'winter',time:'evening',setting:'indoor',food:'light',seating:'',wish:''});
+ assert.equal(d.ctx.S.pick.table,'tb-round');assert.equal(d.ctx.S.note,'');
+ assert.deepEqual(d.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',0],['advise',5]],'one failed chat turn, then the one-shot picker with 5 answers');
+ ok('AI down: one-shot fallback');
+ // 3. Fixed script (?chat=script): seating question, no AI turns
+ const e=run('?live=1&chat=script',b=>({chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'s',profile:{}}));
+ e.ctx.S.guests=40;e.ctx.openChat();await idle(e);
+ for(const a of ['מימונה','חורף, בערב','בפנים','מזנון','חלק יושבים וחלק עומדים','קלאסי',vm.runInContext('NOSKIP',e.ctx)]){await e.ctx.answer(a);await idle(e)}
+ const se=plain(e.ctx.S.event);
+ assert.deepEqual({kind:se.kind,guests:se.guests,season:se.season,time:se.time,setting:se.setting,food:se.food,seating:se.seating},{kind:'mimouna',guests:40,season:'winter',time:'evening',setting:'indoor',food:'buffet',seating:'mixed'});
+ assert.deepEqual(e.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',6]]);
+ ok('fixed script');
+ // 3b. Food served at the tables: everyone sits, so the script skips the seating question; the style the customer tapped wins over "בחצר"
+ const f=run('?live=1&chat=script',b=>null);
+ f.ctx.S.guests=30;f.ctx.openChat();await idle(f);
+ for(const a of ['חג סוכות','אביב או סתיו, בערב','בחוץ, בחצר או בגינה','הגשה לשולחנות','קלאסי',vm.runInContext('NOSKIP',f.ctx)]){await f.ctx.answer(a);await idle(f)}
+ assert.ok(!f.ctx.CH.qs.some(q=>q[2]==='seating'),'no seating question after served food');
+ assert.equal(plain(f.ctx.S.event).seating,'full');
+ assert.equal(f.ctx.S.style,'קלאסי');
+ ok('served food skips seating; tapped style wins');
+ // 3c. Served food said up front fills the food question by itself, and the seating question is still skipped
+ const f2=run('?live=1&chat=script',b=>null);
+ f2.ctx.S.guests=30;f2.ctx.openChat();await idle(f2);
+ for(const a of ['ארוחת חג פסח, הגשה לשולחנות','אביב או סתיו, בערב','בחוץ, בחצר או בגינה','קלאסי',vm.runInContext('NOSKIP',f2.ctx)]){if(f2.ctx.CH.a.length>=f2.ctx.CH.qs.length)break;await f2.ctx.answer(a);await idle(f2)}
+ assert.ok(!f2.ctx.CH.qs.slice(f2.ctx.CH.a.length).some(q=>q[2]==='seating')&&!f2.ctx.CH.qs.some((q,i)=>q[2]==='seating'&&i<f2.ctx.CH.a.length),'no seating question when served food was said up front');
+ assert.equal(plain(f2.ctx.S.event).food,'served');
+ ok('served food said up front also skips seating');
+ // 4. Seating words: only the customer's own words, mixed before standing
+ const so=vm.runInContext('seatingOf',c.ctx);
+ for(const [t,want] of [['שילוב ישיבה ועמידה','mixed'],['חלק יושבים וחלק עומדים','mixed'],['כולם סביב שולחנות','full'],['קוקטייל, רובם עומדים','standing'],['שולחן ארוך אחד','']])assert.equal(so(t),want,'seatingOf('+t+')');
+ ok('seating words');
+ // 5. Kind matching
+ const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
+ for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
+ ok('kind matching');
+ // 6. The customer's photo plainly shows the place: the chat does not ask outdoors or indoors, and says what it saw
+ for(const [seen,want,shown] of [['outdoor','outdoor','ראיתי בתמונה שהאירוע בחוץ.'],['indoor','indoor','ראיתי בתמונה שהאירוע בפנים.'],['','indoor',null]]){
+  const f=run('?live=1',b=>b.size?{ok:true,seated:80,indoor:seen==='indoor',setting:seen}:b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{}});
+  f.ctx.S.guests=30;f.ctx.S.photo='blob:mine';f.ctx.openChat();await idle(f);
+  const ans=['חגיגה לסבתא','בחורף, בערב'];if(!shown)ans.push('בסלון');ans.push('רק כיבוד קל','קלאסי');
+  for(const a of ans){await f.ctx.answer(a);await idle(f)}
+  assert.equal(f.ctx.CH.qs[f.ctx.CH.a.length][2],'wish',seen+': the wish comes after '+ans.length+' answers');
+  const html=f.els.sheetBody.innerHTML;
+  if(shown){assert.ok(html.includes(shown),'the chat says what it saw');assert.ok(!html.includes('האירוע בחוץ או בפנים?'),'the place question is not shown')}
+  else assert.ok(html.includes('האירוע בחוץ או בפנים?'),'an unsure photo still gets the question');
+  await f.ctx.answer(vm.runInContext('NOSKIP',f.ctx));await idle(f);
+  assert.equal(plain(f.ctx.S.event).setting,want,seen+': setting');
+  assert.equal(f.calls.filter(x=>x.u).length,3,'one photo reading, one failed chat turn, one fallback pick');
+ }
+ // and with no photo of their own (the sample place) the chat still asks
+ const g=run('?live=1',b=>({ok:true,seated:80,setting:'outdoor'}));g.ctx.S.photo=null;g.ctx.openChat();await idle(g);
+ await g.ctx.answer('חגיגה');await idle(g);await g.ctx.answer('קיץ, ביום');await idle(g);
+ assert.equal(g.ctx.CH.qs[g.ctx.CH.a.length][2],'place','no photo: the place question is asked');
+ ok('place read from the photo');
+ // 6b. Words the chat reads for time, season, place and food (no false hits such as 'בבוקר' read as cold, or 'קלאסי' as light food)
+ {const h=run('',()=>({}));const f=n=>vm.runInContext(n,h.ctx);
+  for(const [fn,t,e] of [['seasonOf','אביב, בבוקר','mid'],['seasonOf','קיץ, בערב','summer'],['seasonOf','חורף, ביום','winter'],['seasonOf','יהיה קר','winter'],['seasonOf','לחם ויין',''],['timeOf','אביב, בבוקר','morning'],['timeOf','בערב','evening'],['settingOf','גם וגם','both'],['settingOf','בחצר','outdoor'],['settingOf','באולם','indoor'],['foodOf','כיבוד קל','light'],['foodOf','סגנון קלאסי',''],['foodOf','בלי אוכל','none'],['foodOf','עמדות שף','buffet'],['foodOf','מלצרים מגישים','served'],['foodOf','מזנון','buffet']])
+   assert.equal(f(fn)(t),e,fn+'('+t+')');
+  ok('time, season, place and food words');}
+ // 6d. Messy words: English, mixed languages, misspellings and numbers written as words
+ {const h=run('',()=>({}));const f=n=>vm.runInContext(n,h.ctx),k=t=>(f('kindOf')(t)||{}).id;
+  for(const [t,e] of [['birthday party לילד','birthday'],['bar mitzvah לבן שלי','mitzvah'],['בר מיצווה','mitzvah'],['יום הולת לסבא','birthday'],['company event','company'],['wedding קטן בחצר','wedding'],['bris לנכד','brit'],['hanukkah party','holiday'],['מימונא','mimouna']])assert.equal(k(t),e,'kindOf('+t+')');
+  for(const [fn,t,e] of [['seasonOf','summer evening','summer'],['seasonOf','בקייץ','summer'],['seasonOf','in the fall','mid'],['seasonOf','winter, בערב','winter'],['timeOf','summer evening','evening'],['timeOf','brunch','morning'],['timeOf','lunch בצהריים','day'],
+   ['settingOf','outside in the garden','outdoor'],['settingOf','inside the hall','indoor'],['settingOf','on the roof','outdoor'],['foodOf','buffet','buffet'],['foodOf','בופיה','buffet'],['foodOf','מיזנון','buffet'],['foodOf','served to the tables','served'],['foodOf','finger food','light']])
+   assert.equal(f(fn)(t),e,fn+'('+t+')');
+  for(const [t,e] of [['מאה ועשרים',120],['שלושים וחמש',35],['חמישים',50],['מאתיים',200],['שלוש מאות',300],['a hundred and twenty',120],['two hundred',200],['forty five',45],['בערך 80',80],['אין לי מושג',0],['עשרים ושתיים איש',22]])
+   assert.equal(f('numOf')(t),e,'numOf('+t+')');
+  assert.equal(f('guestsFrom')('שישים'),60,'guests in words');
+  ok('messy words: English, misspellings, numbers in words');}
+ // 6e. The customer changes their mind later in the chat: the latest answer wins, and so does a new guest count
+ {const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  for(const [aiReply,wish,want,guests,big] of [
+   ['בעצם בפנים, לא בחוץ',vm.runInContext('NOSKIP',run('',()=>({})).ctx),{setting:'indoor',time:'day',food:'buffet',kind:'family'},40,0],
+   ['שולחנות רגילים','בעצם זה יהיה בערב ולא בבוקר, ועם הגשה לשולחנות במקום מזנון',{setting:'outdoor',time:'evening',food:'served',kind:'family'},40,0],
+   ['שולחנות רגילים','בעצם יגיעו מאה ועשרים איש',{setting:'outdoor',time:'day',food:'buffet',kind:'family'},100,120],
+   ['שולחנות רגילים','בעצם יהיו שישים, ובפנים',{setting:'indoor',kind:'family'},60,0],
+   ['שולחנות רגילים','actually it will be 60 guests, inside',{setting:'indoor',time:'day',food:'buffet',kind:'family'},60,0],
+   ['שולחנות רגילים','בעצם זה בר מצווה של הבן',{setting:'outdoor',kind:'mitzvah'},40,0],
+   ['שולחנות רגילים','פינת ישיבה בחוץ ליד הבר, לא צריך מפות',{setting:'outdoor',food:'buffet',kind:'family'},40,0], // no change word: the earlier answers stay
+   ['שולחנות רגילים','בעצם תסדרו שולחן לשנים עשר איש בצד',{kind:'family'},40,0], // a table for twelve is not a guest count
+  ]){
+   const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=40;h.ctx.S.big=0;h.ctx.openChat();await idle(h);
+   for(const a of ['אירוח משפחתי','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי',aiReply,wish]){await h.ctx.answer(a);await idle(h)}
+   const ev=plain(h.ctx.S.event),tag=aiReply+' / '+wish;
+   for(const [key,v] of Object.entries(want))assert.equal(ev[key],v,key+' after: '+tag);
+   assert.equal(h.ctx.S.guests,guests,'guests after: '+tag);assert.equal(h.ctx.S.big||0,big,'big event after: '+tag);
+  }
+  ok('change of mind: latest answer wins');}
+ // 6c. A holiday: one question about which holiday (only when the answer did not name it), and it reaches the engine and the spec
+ {const R=path.join(__dirname,'..'),hasEng=fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'));
+  const E=hasEng&&require(path.join(R,'engine.js')),SP=hasEng&&require(path.join(R,'spec.js'));if(hasEng)E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));
+  const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  for(const [kind,pick,when,id,name,season,asked] of [
+   ['חג','חנוכה','בערב','hanukkah','חנוכה','winter',true],
+   ['ארוחת חג עם המשפחה','סוכות','קיץ, בערב','sukkot','סוכות','summer',true],
+   ['חג','שבועות','ביום','shavuot','שבועות','summer',true],
+   ['חג','ראש השנה','בערב','rosh','ראש השנה','mid',true],
+   ['חג','פורים','ביום','purim','פורים','mid',true],
+   ['חג','חג אחר','חורף, ביום','other','','winter',true],
+   ['ליל הסדר של פסח','','בערב','pesach','פסח','mid',false],
+   ['יום העצמאות על הגג','','ביום','independence','יום העצמאות','mid',false],
+  ]){
+   const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(kind);await idle(h);
+   const q=h.ctx.CH.qs[h.ctx.CH.a.length];
+   assert.equal(q[2]==='holiday',asked,kind+': which-holiday question '+(asked?'asked':'not asked'));
+   if(asked){assert.deepEqual([...q[1]],['ראש השנה','סוכות','חנוכה','פורים','פסח','שבועות','חג אחר'],'holiday buttons');await h.ctx.answer(pick);await idle(h)}
+   assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when',kind+': then the time question');
+   const A={when,place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'כפרי'};
+   for(let i=0,t;i<6&&A[t=h.ctx.CH.qs[h.ctx.CH.a.length][2]];i++){await h.ctx.answer(A[t]);await idle(h)} // a question that the kind answer already answered is filled in, not asked
+   assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'ai',kind+': the AI asks after the fixed questions');
+   await h.ctx.answer('שולחנות רגילים');await idle(h);await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
+   const ev=plain(h.ctx.S.event);
+   assert.deepEqual([ev.kind,ev.holiday,ev.holiday_name,ev.kind_name,ev.season],['holiday',id,name,name?'חג ('+name+')':'חג',season],'S.event for '+kind+' / '+pick);
+   assert.ok(ev.holiday_name.length<=40&&ev.kind_name.length<=60,'holiday_name fits the order server limit (40)');
+   const turns=h.calls.filter(x=>x.u==='advise-next');assert.ok(turns.every(x=>!x.by.split(',').slice(0,asked?6:5).includes('ai')),'the holiday question goes to the server as the app\'s');
+   if(hasEng){const S=h.ctx.S,o=E.compute({guests:S.guests,event:Object.assign({},S.event,{layout:'rows',style:S.style}),table:S.pick.table,chair:S.pick.chair,cloth:false,tableware:'ask',off:[],want:[]});
+    assert.equal(o.event_type,'holiday','engine reads the holiday as a holiday');
+    assert.ok(!o.assumptions.some(a=>/לא ידוע/.test(a)),'engine guesses for '+kind+': '+o.assumptions.join(' | '));
+    const doc=SP.documentHTML({guests:S.guests,...SP.fromEngine(o,{guests:S.guests,seats:8,picked:[S.pick.table,S.pick.chair]}),eventType:ev.kind_name,...plain(vm.runInContext('eventFacts',h.ctx)(S.event))});
+    assert.ok(doc.includes('<span>סוג האירוע</span><b>'+ev.kind_name+'</b>'),'spec names the holiday for '+kind);}
+  }
+  {const h0=run('?live=1&chatfn=advise-next',stub);for(const x of vm.runInContext('HOLIDAYS',h0.ctx))assert.ok(x.n.length<=40,'every holiday name fits 40 characters: '+x.n);}
+  ok('which holiday');}
+ // 6f. A question that an earlier answer already answered is filled in, not asked again (the chat says what it understood)
+ {const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  const next=h=>h.ctx.CH.qs[h.ctx.CH.a.length];
+  for(const [first,then,auto,whenOpts,ev] of [
+   ['ארוחת ערב של חנוכה בחצר','food',['הבנתי שהאירוע בחורף, בערב.','הבנתי שהאירוע בחוץ.'],null,{kind:'holiday',holiday:'hanukkah',season:'winter',time:'evening',setting:'outdoor'}],
+   ['יום הולדת','when',[],6,{kind:'birthday',time:''}],
+   ['יום הולדת בקיץ','when',[],2,{kind:'birthday',season:'summer'}],
+   ['ברית בבוקר','when',[],3,{kind:'brit',time:'morning'}],
+   ['מימונה בבית עם מזנון','when',[],6,{kind:'mimouna',setting:'indoor',food:'buffet'}],
+   ['אירוע חברה בקיץ בערב, בחוץ, עם הגשה לשולחנות','style',['הבנתי שהאירוע בקיץ, בערב.','הבנתי שהאירוע בחוץ.','הבנתי שהאוכל יוגש לשולחנות.'],null,{kind:'company',season:'summer',time:'evening',setting:'outdoor',food:'served'}],
+   ['company party in the garden, summer evening, buffet','style',['הבנתי שהאירוע בקיץ, בערב.','הבנתי שהאירוע בחוץ.','הבנתי שהאוכל יוגש במזנון.'],null,{kind:'company',setting:'outdoor',food:'buffet'}],
+  ]){
+   const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+   await h.ctx.answer(first);await idle(h);
+   assert.equal(next(h)[2],then,first+': next question is '+then);
+   assert.deepEqual(Object.values(plain(h.ctx.CH.auto)),auto,first+': what the chat says it understood');
+   for(const t of auto)assert.ok(h.els.sheetBody.innerHTML.includes(t),first+': the customer sees "'+t+'"');
+   if(whenOpts)assert.equal(next(h)[1].length,whenOpts,first+': time buttons that fit what they said');
+   const A={when:whenOpts===2?'קיץ, בערב':whenOpts===3?'אביב או סתיו, בבוקר':'חורף, בערב',place:'בפנים',food:'מזנון',style:'כפרי',ai:'שולחנות רגילים'};
+   for(let i=0,t;i<8&&A[t=next(h)[2]];i++){await h.ctx.answer(A[t]);await idle(h)}
+   assert.equal(next(h)[2],'wish',first+': ends on the wish');
+   await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
+   const e=plain(h.ctx.S.event);for(const k in ev)assert.equal(e[k],ev[k]||(k==='time'?'evening':ev[k]),first+': S.event.'+k);
+   assert.ok(h.calls.filter(x=>x.u==='advise-next').every(x=>!x.by.split(',').slice(0,h.ctx.CH.a.length-3).includes('ai')),first+': filled answers go to the server as the app\'s');
+  }
+  // a photo that shows the place wins over words (and still says it saw it in the photo)
+  {const h=run('?live=1&chatfn=advise-next',b=>b.size?{ok:true,seated:80,setting:'indoor'}:stub(b));h.ctx.S.guests=40;h.ctx.S.photo='blob:p';h.ctx.openChat();await idle(h);await wait(30);
+   await h.ctx.answer('יום הולדת בחצר');await idle(h);await h.ctx.answer('קיץ, בערב');await idle(h);
+   assert.equal(next(h)[2],'food','photo answers the place');assert.ok(Object.values(plain(h.ctx.CH.auto)).includes('ראיתי בתמונה שהאירוע בפנים.'),'photo bubble');}
+  // how many questions the customer answers, per event type: tapping every chip, and one full first sentence (no photo, the AI asks 2)
+  const stub2=b=>b.chat&&b.turns.filter(t=>t.by==='ai').length<2?{ok:true,ask:'שאלה '+b.turns.length,options:['כן','לא']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
+  const SENT={'בר / בת מצווה':'בת מצווה','יום הולדת':'יום הולדת','אירוח משפחתי':'אירוח משפחתי','ברית / בריתה':'ברית','אירוע חברה':'אירוע חברה','חתונה קטנה':'חתונה קטנה','חינה':'חינה','חג':'חנוכה'};
+  const counts=[];
+  for(const chip of vm.runInContext('Q.kind[1]',run('',stub2).ctx)){
+   const r=[];for(const first of [chip,SENT[chip]+' בקיץ בערב בחצר עם מזנון'.replace('חנוכה בקיץ','חנוכה')]){
+    const h=run('?live=1&chatfn=advise-next',stub2);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);await h.ctx.answer(first);await idle(h);
+    const A={holiday:'חנוכה',when:'חורף, בערב',place:'בפנים',food:'מזנון',style:'כפרי',ai:'כן',wish:vm.runInContext('NOSKIP',h.ctx)};
+    for(let i=0,t;i<12&&next(h)&&A[t=next(h)[2]];i++){await h.ctx.answer(A[t]);await idle(h)}
+    assert.ok(!next(h)&&h.ctx.S.event,first+': the chat finished');r.push(h.ctx.CH.a.length-Object.keys(h.ctx.CH.auto).length)}
+   counts.push(chip+': '+r[1]+'–'+r[0]);
+   assert.ok(r[0]<=(chip==='חג'?9:8),chip+': at most '+(chip==='חג'?9:8)+' questions when tapping, got '+r[0]);
+   assert.equal(r[1],5,chip+': a full first sentence leaves only the style, 2 AI questions and the wish');
+  }
+  console.log('   questions answered (shortest–longest): '+counts.join(', '));
+  ok('already answered: not asked twice');}
+ // 6g. Every tapped answer lands in a field the quantity engine actually reads, with a value the engine knows
+ {const R=path.join(__dirname,'..');
+  if(fs.existsSync(path.join(R,'engine.js'))){
+   const eng=fs.readFileSync(path.join(R,'engine.js'),'utf8'),rules=require(path.join(R,'rules.json'));
+   const F=new Set([...eng.matchAll(/\bev\.([a-z_]+)/g)].map(m=>m[1]).filter(k=>!['qty','reason'].includes(k)));
+   const V={};(function w(o){if(Array.isArray(o))o.forEach(w);else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){if(k==='when')for(const [f,l] of Object.entries(v)){F.add(f);(V[f]=V[f]||new Set());l.forEach(x=>x&&V[f].add(x))}else w(v)}})(rules);
+   const h=run('',()=>null),X=s=>vm.runInContext(s,h.ctx),Qs=X('Q');
+   const byStyle=(map,s)=>map[Object.keys(map).find(w=>w!=='default'&&String(s).includes(w))||'default'];
+   const lands={kind:o=>[['kind',X('kindOf')(o).id]],when:o=>[['season',X('seasonOf')(o)],['time',X('timeOf')(o)]],place:o=>[['setting',X('settingOf')(o)]],food:o=>[['food',X('foodOf')(o)]],seating:o=>[['seating',X('seatingOf')(o)]],style:o=>[['style',byStyle(rules.buffet_by_style,o)!==rules.buffet_by_style.default&&o]],holiday:o=>[['season',o==='חג אחר'?'mid':(X('holidayOf')(o)||{}).season]]};
+   const known={kind:Object.keys(rules.kind_profile),season:['summer','winter','mid'],time:['morning','day','evening'],setting:['outdoor','indoor','both'],food:['buffet','served','light','none'],seating:['full','standing','mixed']};
+   for(const k of ['season','setting','food'])for(const v of V[k]||[])assert.ok(known[k].includes(v),'rules.json uses a '+k+' the chat never sends: '+v);
+   for(const [qk,q] of Object.entries(Qs)){if(['ai','wish'].includes(q[2]))continue;if(q[2]==='guests'){for(const o of q[1])assert.ok(X('guestsFrom')(o)>0,'guests button '+o);continue} // guests go to the engine as its own input, not inside event
+    assert.ok(lands[q[2]],'question '+q[2]+' has no field in the engine');
+    for(const o of q[1])for(const [f,v] of lands[q[2]](o)){assert.ok(F.has(f),q[2]+' lands in '+f+', which the engine does not read');assert.ok(v&&(!known[f]||known[f].includes(v)),q[2]+' button "'+o+'" gives '+f+'='+v)}}
+   const c=run('?live=1&chatfn=advise-next',b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['כולם סביב שולחנות','קוקטייל, רובם עומדים']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'});
+   c.ctx.S.guests=40;c.ctx.openChat();await idle(c);
+   for(const a of ['יום הולדת','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי','כולם סביב שולחנות',vm.runInContext('NOSKIP',c.ctx)]){await c.ctx.answer(a);await idle(c)}
+   const e=plain(c.ctx.S.event);for(const f of F)assert.ok(e[f],'S.event.'+f+' is filled for the engine (got '+JSON.stringify(e[f])+')');
+   ok('every answer lands in an engine field: '+[...F].sort().join(', '));}}
+
+ // 6h. Styles for a company event: the business styles come first, and they reach the engine (buffet, bar) and the spec
+ {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine.js')),SP=require(path.join(R,'spec.js'));E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));
+  const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-napblk',table:'tb-round',extras:[],cloth:true,layout:'rows',style:'',wish:'',profile:{},reason:'r'};
+  for(const [kind,buttons] of [['אירוע חברה',['עסקי נקי','מודרני','קלאסי','כפרי']],['כנס עובדים בחברה',['עסקי נקי','מודרני','קלאסי','כפרי']],['יום הולדת',['יווני','בוהו שיק','כפרי','קלאסי']]]){
+   const h=run('?live=1&chatfn=advise-next',stub);h.ctx.S.guests=60;h.ctx.openChat();await idle(h);
+   const A={when:'קיץ, בערב',place:'בפנים',food:'מזנון'};await h.ctx.answer(kind);await idle(h);
+   for(let i=0,t;i<5&&A[t=h.ctx.CH.qs[h.ctx.CH.a.length][2]];i++){await h.ctx.answer(A[t]);await idle(h)}
+   const q=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q[2],'style',kind+': style question');assert.deepEqual([...q[1]],buttons,kind+': style buttons');
+   if(buttons[0]!=='עסקי נקי')continue;
+   await h.ctx.answer('עסקי נקי');await idle(h);await h.ctx.answer('שולחנות רגילים');await idle(h);await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
+   const S=h.ctx.S;assert.equal(S.style,'עסקי נקי','the customer\'s style is kept when the AI gives none');
+   const o=E.compute({guests:S.guests,event:Object.assign({},plain(S.event),{layout:'rows',style:S.style}),table:S.pick.table,chair:S.pick.chair,cloth:true,tableware:'ask',off:[],want:[]});
+   const ids=o.lines.map(l=>l.id);assert.ok(ids.includes('buffet-classic-white')&&ids.includes('bar-white'),'engine: white buffet and white bar for a business style, got '+ids.join(','));
+   const doc=SP.documentHTML({guests:S.guests,...SP.fromEngine(o,{guests:S.guests,seats:8,picked:[S.pick.table,S.pick.chair]}),style:S.style,eventType:S.event.kind_name});
+   assert.ok(doc.includes('עסקי נקי'),'spec shows the business style');}
+  const st0=html.indexOf('const STYLES={'),SX=vm.runInNewContext(html.slice(st0,html.indexOf('\n};',st0)+3).replace('const STYLES=','STYLES=')+';STYLES',{});
+  const styleOf=t=>Object.keys(SX).find(k=>SX[k].k.some(w=>t.toLowerCase().includes(w)));
+  for(const [st,key] of [['עסקי נקי','business'],['מודרני','modern'],['יווני','greek'],['בוהו שיק','boho'],['כפרי','rustic'],['קלאסי','classic']])assert.equal(styleOf(st),key,st+' picks its own furniture');
+  for(const b of ['עסקי נקי','מודרני'])assert.ok(byStyleOk(b),b);
+  const E2=E.compute({guests:60,event:{kind:'company',style:'מודרני',food:'buffet',setting:'indoor',season:'summer',time:'evening',layout:'rows'},table:'tb-x',chair:'ch-napblk',cloth:false,tableware:'ask',off:[],want:[]});
+  assert.ok(E2.lines.some(l=>l.id==='buffet-wash-white')&&E2.lines.some(l=>l.id==='bar-white'),'engine: modern style buffet and bar');
+  function byStyleOk(b){const r=require(path.join(R,'rules.json'));return Object.keys(r.buffet_by_style).some(w=>w!=='default'&&b.includes(w))&&Object.keys(r.bar_by_style).some(w=>w!=='default'&&b.includes(w))}
+  ok('company styles: business first, engine and spec');}
+ // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
+ const R=path.join(__dirname,'..');
+ if(fs.existsSync(path.join(R,'engine.js'))&&fs.existsSync(path.join(R,'spec.js'))){
+  const E=require(path.join(R,'engine.js'));E.use(require(path.join(R,'rules.json')),require(path.join(R,'catalog.json')));const SP=require(path.join(R,'spec.js'));
+  const WHEN={'קיץ, ביום':['summer','day'],'קיץ, בערב':['summer','evening'],'חורף, ביום':['winter','day'],'חורף, בערב':['winter','evening'],'אביב, בבוקר':['mid','morning']};
+  const PLACE={'בחוץ, בחצר או בגינה':'outdoor','בפנים':'indoor','גם וגם':'both','photo:outdoor':'outdoor','photo:indoor':'indoor'};
+  const FOOD={'מזנון':'buffet','הגשה לשולחנות':'served','רק כיבוד קל':'light'};
+  let runs=0;
+  for(const [w,[season,time]] of Object.entries(WHEN))for(const [p,setting] of Object.entries(PLACE))for(const [f,food] of Object.entries(FOOD)){
+   const photo=p.startsWith('photo:')?p.slice(6):'';
+   const h=run('?live=1&chatfn=advise-next',b=>b.size?{ok:true,seated:80,setting:photo}:b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'});
+   h.ctx.S.guests=40;h.ctx.S.photo=photo?'blob:p':null;h.ctx.openChat();await idle(h);
+   const ans=['אירוח משפחתי',w];if(!photo)ans.push(p);ans.push(f,'כפרי','שולחנות רגילים',vm.runInContext('NOSKIP',h.ctx));
+   for(const a of ans){await h.ctx.answer(a);await idle(h)}
+   const ev=plain(h.ctx.S.event),tag=[w,p,f].join(' / ');
+   assert.deepEqual([ev.season,ev.time,ev.setting,ev.food],[season,time,setting,food],'S.event: '+tag);
+   // the same call the page makes (caesarList), then the spec built from it
+   const S=h.ctx.S,x=S.pick.x||{},o=E.compute({guests:S.guests,event:Object.assign({},S.event,{layout:S.layout||'rows',style:S.style||S.event.style||''}),table:S.pick.table,chair:S.pick.chair,cloth:!!S.add.cloth,tableware:'ask',off:Object.keys(x).filter(k=>x[k]===false),want:Object.keys(x).filter(k=>x[k]===true)});
+   assert.ok(!o.assumptions.some(a=>/לא ידוע/.test(a)),'engine still guesses for '+tag+': '+o.assumptions.join(' | '));
+   const has=id=>o.lines.some(l=>l.id===id&&l.qty>0),out=setting!=='indoor';
+   assert.equal(has('umb'),out&&time!=='evening'&&season!=='winter','shade for '+tag);
+   assert.equal(has('heater'),out&&season==='winter','heating for '+tag);
+   assert.equal(has('fan'),season==='summer','fans for '+tag);
+   assert.equal(o.lines.some(l=>l.group==='buffet'&&l.qty>0),food!=='served','buffet tables for '+tag);
+   const sp=SP.fromEngine(o,{guests:S.guests,seats:8,picked:[S.pick.table,S.pick.chair]});
+   for(const id of ['umb','heater','fan'])assert.equal(sp.lines.some(l=>l.id===id),has(id),'spec shows '+id+' like the engine, '+tag);
+   assert.ok(!sp.assumptions.some(a=>/לא ידוע/.test(a)),'spec says unknown for '+tag);
+   const facts=plain(vm.runInContext('eventFacts',h.ctx)(S.event)),doc=SP.documentHTML({guests:S.guests,...sp,...facts});
+   for(const [k,v] of [['מתי',facts.whenText],['איפה',facts.placeText],['אוכל',facts.foodText]])assert.ok(v&&doc.includes('<span>'+k+'</span><b>'+v+'</b>'),'spec row '+k+' for '+tag);
+   runs++;
+  }
+  ok('chat answers reach the engine and the spec ('+runs+' combinations)');
+ }else console.log('skipped: engine.js / spec.js not on this branch');
+ console.log(n+' chat tests passed');
+})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

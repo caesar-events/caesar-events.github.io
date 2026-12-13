@@ -1,0 +1,266 @@
+{
+  "version": "2026-12-11-ceo-final",
+  "source": "CEO spec questionnaire (brief, label ceo), answers saved 11.12.2026, not marked complete. Regenerate with tools/rules-from-brief.mjs.",
+  "seat_pct": {
+    "full": 100,
+    "mitzvah": 95,
+    "company": 70,
+    "reception": 70,
+    "home": 70
+  },
+  "kind_profile": {
+    "holiday": "full",
+    "wedding": "full",
+    "mitzvah": "mitzvah",
+    "company": "company",
+    "birthday": "company",
+    "enlist": "company",
+    "bachelorette": "company",
+    "toast": "reception",
+    "mimouna": "reception",
+    "family": "home",
+    "brit": "home",
+    "henna": "home",
+    "other": "home"
+  },
+  "kind_profile_assumed": true,
+  "spare_pct": 5,
+  "per_table_default": 10,
+  "per_table": {
+    "tb-oak": 10,
+    "tb-knight": 10,
+    "tb-x": 12,
+    "tb-oval": 10,
+    "tb-round": 8,
+    "tb-louis-160": 8,
+    "tb-louis-120": 6
+  },
+  "cloth_included": [
+    "tb-round"
+  ],
+  "cloth_needed": [
+    "tb-oval"
+  ],
+  "defaults": {
+    "table": "tb-oak",
+    "chair": "ch-byron"
+  },
+  "lounge_corner": {
+    "per": 20,
+    "basis": "alt",
+    "seats": 5,
+    "items": {
+      "sofam": 1,
+      "arm": 1,
+      "coffee": 1
+    },
+    "swap": {
+      "sofam": [
+        "sofa"
+      ]
+    }
+  },
+  "bar_table": {
+    "per": 10,
+    "basis": "alt",
+    "stools_per": 2.5,
+    "stools_included": 2,
+    "table": "hibar",
+    "stool": "barstool-cross"
+  },
+  "ratios": {
+    "buffet": {
+      "per": 10,
+      "basis": "guests",
+      "when": {
+        "food": [
+          "buffet"
+        ]
+      },
+      "light": 1
+    },
+    "bin": {
+      "per": 5,
+      "basis": "guests",
+      "at_least_one_per": [
+        "buffet",
+        "bar"
+      ],
+      "note": "המנכ\"ל: פח אחד לכל 10 צמוד למזנון, ובחבילות שלו יש עוד פחים ברחבי האירוע, יחד פח לכל 5 אורחים."
+    },
+    "bar": {
+      "per": 20,
+      "basis": "guests",
+      "when": {
+        "food": [
+          "buffet",
+          "served",
+          "light",
+          ""
+        ]
+      },
+      "skip_kinds": [
+        "family"
+      ],
+      "note": "בחבילות של המנכ\"ל לאירוח בבית ולארוחה משפחתית אין בר משקאות."
+    },
+    "reception": {
+      "per_event": 1
+    },
+    "umb": {
+      "per": 5,
+      "basis": "guests",
+      "when": {
+        "setting": [
+          "outdoor",
+          "both"
+        ],
+        "time": [
+          "morning",
+          "day",
+          ""
+        ],
+        "season": [
+          "summer",
+          "mid",
+          ""
+        ]
+      }
+    },
+    "heater": {
+      "per": 5,
+      "basis": "guests",
+      "when": {
+        "setting": [
+          "outdoor",
+          "both"
+        ],
+        "season": [
+          "winter"
+        ]
+      }
+    },
+    "fan": {
+      "per": 5,
+      "basis": "guests",
+      "when": {
+        "season": [
+          "summer"
+        ]
+      }
+    }
+  },
+  "tableware": {
+    "plate": 3,
+    "fork": 2,
+    "knife": 1,
+    "cup": 2,
+    "napkin": 1
+  },
+  "tableware_light": {
+    "plate": 1,
+    "fork": 1,
+    "cup": 2,
+    "napkin": 1
+  },
+  "tableware_light_note": "הנחה שלנו, לא מהמנכ\"ל: בכיבוד קל צלחת קטנה, מזלג, שתי כוסות ומפית לכל אורח, בלי סכין ובלי צלחת עיקרית וקינוח. מסומן לאישור הלקוח, כמו הסט המלא.",
+  "buffet_by_style": {
+    "יווני": "buffet-greek",
+    "בוהו": "buffet-rustic-market",
+    "כפרי": "buffet-rustic-market",
+    "לבן": "buffet-classic-white",
+    "קלאסי": "buffet-classic-white",
+    "עסקי": "buffet-classic-white",
+    "מודרני": "buffet-wash-white",
+    "default": "buffet-wash-white"
+  },
+  "bar_by_style": {
+    "יווני": "bar-greek",
+    "בוהו": "bar",
+    "כפרי": "bar",
+    "לבן": "bar-white",
+    "קלאסי": "bar-white",
+    "עסקי": "bar-white",
+    "מודרני": "bar-white",
+    "default": "bar"
+  },
+  "pending": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+  ],
+  "dish_set_note": "המנכ\"ל: המערכת מוסיפה סט ברירת מחדל. הסט: צלחת ראשונה, עיקרית וקינוח, מזלג, סכין, כפית או מזלג עוגה, כוס שתייה קלה, כוס יין ומפית. דגמי הצלחות נשארים אצל הנציג.",
+  "max_guests": 100,
+  "small_full_seating_max": 30,
+  "alt_min": 5,
+  "lounge_low": {
+    "kinds": [
+      "mitzvah",
+      "birthday",
+      "holiday",
+      "brit"
+    ],
+    "items": {
+      "pouf": 2,
+      "coffee": 1
+    }
+  },
+  "tableware_auto_when": {
+    "food": [
+      "served"
+    ]
+  },
+  "cloth_note": "המנכ\"ל: אלון ענק ופראי, שולחנות בר ובית קפה, מזנונים וברים יוצאים בלי מפה. שולחנות פלטה עם מפה, יש יוצאים מן הכלל. מפת ברירת המחדל: פשתן.",
+  "kits": {
+    "_note": "חבילות הבסיס שהמנכ\"ל כתב בשאלון. המנוע לא מחשב מהן, הן לבדיקה ולהצעה בצ'אט.",
+    "mitzvah-20": {
+      "guests": 20,
+      "kind": "mitzvah",
+      "items": {
+        "tb-oak": 2,
+        "ch-nap": 20,
+        "buffet-rustic-market": 2,
+        "bar": 1,
+        "bin": 4,
+        "umb": 4,
+        "fan": 4
+      }
+    },
+    "home-30": {
+      "guests": 30,
+      "kind": "family",
+      "items": {
+        "tb-louis-160": 4,
+        "ch-byron": 30,
+        "buffet-rustic-market": 3,
+        "bin": 6,
+        "umb": 6,
+        "fan": 6
+      },
+      "note": "כיסאות ביירון, נפוליאון, גסטון או מארי. מזנון כפרי או אוניקס."
+    },
+    "meal-50": {
+      "guests": 50,
+      "kind": "family",
+      "items": {
+        "tb-oak": 5,
+        "ch-byron": 50,
+        "plate": 50
+      },
+      "note": "5 שולחנות עץ מלא, או 5 שולחנות פלטה מלבניים ועוד 5 מפות. 50 סטים של כלים וסכו\"ם."
+    },
+    "company-100": {
+      "guests": 100,
+      "kind": "company",
+      "note": "70% ליד שולחנות, 30% על ספות, שולחנות בר ובית קפה (סט מונקו, שולחן בית קפה אלון וכיסאות, שולחן בר אלון וכיסאות)."
+    }
+  },
+  "kit_overrides": {
+    "_note": "מספרים שיושרו לפי החבילות של המנכ\"ל, בבקשת נועם (11.12). הכלי rules-from-brief לא דורס אותם.",
+    "ratios.bin.per": 5,
+    "seat_pct.company": 70,
+    "ratios.bar.skip_kinds": [
+      "family"
+    ]
+  },
+  "served_full_seating": true
+}
