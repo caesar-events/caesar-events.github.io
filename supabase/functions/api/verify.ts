@@ -18,7 +18,7 @@ export function codeCapOk(c: CodeCounts): boolean {
 }
 
 // 6 random digits, without the bias of a plain modulo.
-export function newCode(rand: (a: Uint32Array) => Uint32Array = (a) => crypto.getRandomValues(a)): string {
+export function newCode(rand: (a: Uint32Array<ArrayBuffer>) => unknown = (a) => crypto.getRandomValues(a)): string {
   const lim = Math.floor(0x100000000 / 1000000) * 1000000;
   const a = new Uint32Array(1);
   for (;;) { rand(a); if (a[0] < lim) return String(a[0] % 1000000).padStart(6, "0"); }
