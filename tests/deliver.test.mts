@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { waHello, CALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { waHello, CALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -447,6 +447,16 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   assert.ok(c.indexOf(ROOM_NOTE)>c.indexOf('שולחן בר')&&c.indexOf(ROOM_NOTE)<c.indexOf('פח'));
   assert.ok(!r.includes(ROOM_NOTE)&&r.includes('ייתכן שאין מקום ל: שולחן בר'));
   assert.ok(!customerEmail(spec,'').html.includes(ROOM_NOTE));
+});
+await t('a piece with no floor in the photo carries a "לבדוק מקום" tag on its own row in the rep copy only (UX rep audit 13.12)', ()=>{
+  const lines=[{id:'hibar',name:'שולחן בר',q:2,reason:'שולחן בר לכל 20 אורחים',origin:'auto',room:true},{id:'bin',name:'פח',q:3,reason:'פח לכל 10 אורחים',origin:'auto'}];
+  const s={...spec,lines,app:{tight:['שולחן בר']}};
+  const r=repEmail(s,'').html, x=repText(s,'');
+  assert.equal(r.split(ROOM_TAG).length-1,1,'one tag in the html');
+  assert.ok(r.indexOf(ROOM_TAG)>r.indexOf('<b>שולחן בר</b>')&&r.indexOf(ROOM_TAG)<r.indexOf('<b>פח</b>'),'on the bar table row');
+  assert.ok(new RegExp('- שולחן בר:[^\\n]*'+ROOM_TAG).test(x),'in the text row too');
+  assert.ok(!new RegExp('- פח:[^\\n]*'+ROOM_TAG).test(x),'not on other rows');
+  assert.ok(!customerEmail(s,'').html.includes(ROOM_TAG),'the customer reads ROOM_NOTE instead');
 });
 // no photo, the sample place was read: both copies say "the sample place", never "the photo" (UX round 19)
 {
