@@ -687,8 +687,8 @@ async function loadCatalog(){const{products}=await call('products');window.NAMES
    <span class="n" id="cn" aria-live="polite"></span><small class="cp0" id="cp0" hidden>מוצר בלי מחיר מוצג ללקוח כ״את המחיר ייתן לכם הנציג״.</small></div>
   <div class="card tw" id="ctw"><table class="cat"><thead><tr><th>תמונה</th><th>מוצר</th><th>תיאור</th><th>מידות במטרים (ר / ע / ג)</th><th>מחיר (₪, לפני מע״מ)</th><th>מוצג</th><th></th></tr></thead><tbody>${products.filter(p=>p.kind!=='addon').map(p=>`<tr data-id="${esc(p.id)}"${+p.price_ils>0?'':' class="p0"'}>
    <td>${pic(p)?`<img src="${esc(pic(p))}" alt="" onerror="this.style.visibility='hidden'" style="width:64px;height:64px;object-fit:contain;border-radius:10px;background:var(--stage)">`:''}<br><label class="fl">החלפת תמונה<input type="file" accept="image/*" data-img hidden onchange="this.parentNode.firstChild.textContent=this.files[0]?'נבחרה, לחצו שמירה':'החלפת תמונה'"></label></td>
-   <td><input type="text" data-f="name" aria-label="שם" value="${esc(p.name)}"><br><small>${KIND[p.kind]||''}</small></td>
-   <td><input type="text" data-f="description" aria-label="תיאור" value="${esc(p.description)}"></td>
+   <td><input type="text" data-f="name" aria-label="שם המוצר ${esc(p.name)}" value="${esc(p.name)}"><br><small>${KIND[p.kind]||''}</small></td>
+   <td><input type="text" data-f="description" aria-label="תיאור של ${esc(p.name)}" value="${esc(p.description)}"></td>
    <td style="white-space:nowrap">${[['width_m','רוחב'],['depth_m','עומק'],['height_m','גובה']].map(([k,n])=>`<input type="number" data-f="${k}" aria-label="${n} במטרים" placeholder="${n}" min="0.05" max="20" step="0.01" value="${p[k]??''}" style="width:78px">`).join(' ')}</td>
    <td><input type="number" data-f="price_ils" aria-label="מחיר בשקלים לפני מע״מ" min="0" max="100000" step="0.01" value="${p.price_ils??0}" style="width:90px"></td>
    <td><label class="tg"><input type="checkbox" data-f="active" ${p.active?'checked':''}><span>מוצג ללקוחות</span></label></td>
