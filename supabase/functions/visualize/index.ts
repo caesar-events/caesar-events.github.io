@@ -329,7 +329,7 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -382,6 +382,12 @@ Deno.serve(async (req: Request) => {
   const aspect = ASPECTS.includes(b.aspect as string) ? b.aspect as string : "";
   const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : crypto.randomUUID();
   const provider = pick();
+  // A job the phone already has a stored picture for is never made again: the same request sent twice (a resend after a
+  // dropped connection, a double tap that got past the phone) is answered from storage and uses no picture of the day.
+  if (job === b.job && provider.name !== "mock") {
+    const have = await db.storage.from("viz").download(own(job));
+    if (!have.error && have.data) return json(b.clear === true ? { id: job, cleared: true, provider: "stored" } : { id: job, stored: true, provider: "stored" });
+  }
 
   // A real provider costs money: daily limits per customer and overall.
   // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
