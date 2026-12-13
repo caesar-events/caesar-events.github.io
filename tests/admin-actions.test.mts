@@ -67,6 +67,9 @@ await t('the spec list gives the rep the customer\'s details, name, a picture li
   assert.ok(!('user_id' in o) && !('visualization_url' in o), 'no account id or storage name leaves the function');
   assert.ok(JSON.stringify(o).includes('דנה'), 'the name from the sign-up');
   assert.ok(r.body.tracking === true && o.track && typeof r.body.today === 'string');
+  assert.equal(o.verified, true, 'the rep sees whether the email was proven');
+  db.tables.profiles[0].verified = false;
+  assert.equal((await send({ action: 'orders' })).body.orders[0].verified, false);
   db.files.clear();
   assert.equal((await send({ action: 'orders' })).body.orders[0].picture, '', 'no picture, no link');
 });
