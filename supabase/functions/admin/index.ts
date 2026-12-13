@@ -10,6 +10,7 @@ import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./f
 import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
+import { health, isHealth } from "./health.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -120,9 +121,46 @@ async function vizFiles(maxFolders = 3000): Promise<StoredFile[] | null> {
   return files;
 }
 
+// What the launch-day monitor reads (docs/monitoring.md, tools/monitor.mjs): errors the customer screens reported, specs
+// that didn't reach the rep, the customer or the CRM, and how many specs came in. Read-only. The test copy (admin-next)
+// counts only the test copy's errors and test specs, the real one only real ones. null: that table couldn't be read.
+async function healthReport(test: boolean, hoursIn: number) {
+  const hours = hoursIn >= 1 && hoursIn <= 168 ? Math.round(hoursIn) : 24;
+  const since = new Date(Date.now() - hours * 3600 * 1000).toISOString();
+  const er = await db.from("events").select("props,at").eq("name", test ? "client_error_next" : "client_error").gte("at", since).order("at", { ascending: false }).limit(500);
+  let errors: { count: number; top: { k: string; m: string; w: string; s: string; n: number; last: string }[] } | null = null;
+  if (!er.error) {
+    const by = new Map<string, { k: string; m: string; w: string; s: string; n: number; last: string }>();
+    for (const r of er.data || []) {
+      const p = (r.props || {}) as Record<string, unknown>, k = text(p.k, 20), m = text(p.m, 160), w = text(p.w, 160), s = text(p.s, 20);
+      const key = k + "|" + m + "|" + w, x = by.get(key);
+      if (x) x.n++; else by.set(key, { k, m, w, s, n: 1, last: String(r.at) });
+    }
+    errors = { count: (er.data || []).length, top: [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
+  }
+  const dl = await db.from("spec_deliveries").select("order_id,channel,at").eq("ok", false).gte("at", since).limit(500);
+  const od = await db.from("orders").select("id,note,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
+  const mine = (note: unknown) => isTestNote(note) === test;
+  let failed: { count: number; by_channel: Record<string, number> } | null = null;
+  if (!dl.error) {
+    const ids = [...new Set((dl.data || []).map((r) => String(r.order_id)))];
+    const notes = ids.length ? await db.from("orders").select("id,note").in("id", ids) : { data: [], error: null };
+    if (!notes.error) {
+      const keep = new Set((notes.data || []).filter((o) => mine(o.note)).map((o) => String(o.id)));
+      const rows = (dl.data || []).filter((r) => keep.has(String(r.order_id)));
+      const by_channel: Record<string, number> = {};
+      for (const r of rows) by_channel[String(r.channel)] = (by_channel[String(r.channel)] || 0) + 1;
+      failed = { count: rows.length, by_channel };
+    }
+  }
+  const specs = od.error ? null : (od.data || []).filter((o) => mine(o.note));
+  return { ok: true, test, hours, client_errors: errors, failed_deliveries: failed, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const code = Deno.env.get("ADMIN_CODE") || "";
+  if (isHealth(req)) return await health(req, db, { code: code.length >= 8 }, ["code"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ enabled: code.length >= 8 });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (code.length < 8) return json({ error: "disabled" }, 503);
@@ -159,6 +197,7 @@ Deno.serve(async (req: Request) => {
     }
   }
   try {
+    if (b.action === "health_report") return json(await healthReport(test, Number(b.hours)));
     if (b.action === "stats") {
       const r = await db.rpc("admin_stats", { days: Math.round(Number(b.days)) || 30 });
       return r.error ? json({ error: "server" }, 500) : json({ ok: true, stats: r.data });

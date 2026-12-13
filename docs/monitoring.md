@@ -1,0 +1,44 @@
+# Launch-day monitoring
+
+**בקצרה:** אחרי העלייה לאוויר נדע על תקלה לפני שלקוח מתלונן. כל מסך של הלקוח מדווח על שגיאות, לכל שרת יש בדיקת תקינות, ובדיקה אוטומטית רצה כל רבע שעה ושולחת התראה כשמשהו לא תקין.
+
+Three parts. All three only read, and none of them mails a customer.
+
+## 1. The customer screens report errors
+`index.html` (the reporter is the first inline script after the home screen, so it also catches errors in the app's own scripts) sends these as a usage event through the api's `event` action:
+
+| Kind (`k`) | When |
+|---|---|
+| `js` | a script error |
+| `promise` | a promise that failed with nothing to catch it (a cancelled request is ignored) |
+| `server` | one of our functions, or the product list, answered 5xx |
+| `timeout` / `network` | one of those calls timed out or got no answer while the phone was online |
+
+- **What it doesn't do:** it runs only on the hosted app (the live hosts, or `?live=1`), at most 5 reports a visit, each one once. Emails, long numbers and web addresses are blanked before sending. It sends the screen name and where the error happened, never what the customer typed.
+- **Where it goes:** rows in the existing `events` table. The name is `client_error`, or `client_error_next` from a page using `?api=api-next`, so tests never show up as live. The api's usage-event caps apply. The rows age out with other usage events (retention migration).
+- **Tests:** `tests/error-report.test.js`.
+
+## 2. Every function has a health check
+`GET <function>?health=1` on api, advise, visualize, pano and admin (and their `-next` copies) answers:
+
+```json
+{"ok":true,"fn":"api","db":true,"ms":41,"keys":{"mail":true,"from":true,"rep":true,"crm":false},"missing":[]}
+```
+
+- `db` says whether the database answers. `keys` says which settings are set: yes or no, never a value. `missing` lists the ones the function can't work without. Those are: api, the mail key and a rep address; advise, visualize and pano, the image or text model; admin, the admin code.
+- **Status:** 200 when ok, 503 otherwise. It calls no paid service.
+- **Code:** each folder holds the same `health.ts` (each function is deployed alone). `tests/health.test.mts` checks that the copies match and how each function answers.
+
+## 3. The monitor
+- `node tools/monitor.mjs next|live` asks all five health checks. With `ADMIN_CODE` set, it also asks the back office for `health_report`: the screens' errors grouped (most first), specs that failed to reach the rep, the customer or the CRM, and how many specs came in. The test copy (`admin-next`) counts only test errors and test specs.
+- **When it fails (exit 1):** a function is unhealthy, any delivery failed, or there are more than `MONITOR_MAX_ERRORS` (default 10) screen errors in `MONITOR_HOURS` (default 1).
+- **Schedule:** `.github/workflows/monitor.yml` runs it every 15 minutes. GitHub runs scheduled workflows only from the default branch, so the schedule starts when integration is merged to main at go-live. A failed run is the alert: GitHub emails the account that last changed the workflow's schedule.
+- **On a pull request** that touches the monitor, it checks the test copies and only reports.
+- **Setup at go-live** (runbook, monitoring step): the repository secret `MONITOR_ADMIN_CODE` (the live admin code). Optionally, the repository variable `MONITOR_TARGET` (`live`, the default).
+- **GitHub's own limit:** it pauses scheduled workflows in a repository with no activity for 60 days. A push or a manual run starts them again.
+
+## Reading a report
+- **A failed delivery:** open the back office's deliveries view and send the spec again.
+- **Many `server advise 502`:** the model or its key. The chat falls back to its own rules, but check the key and the plan.
+- **`timeout visualize`:** picture making is slow or stuck. Check the function's logs in Supabase.
+- **A new `js` error after a deploy:** it names the file and the line. Roll the site back if it blocks the flow (runbook, step 6 rollback).

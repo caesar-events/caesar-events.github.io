@@ -12,3 +12,5 @@ Each folder is one Supabase Edge Function, deployed by its folder name. Test cop
 | brief | brief | - | the CEO questionnaire behind brief.html |
 
 `admin` and `brief` were copied on 11.12.2026 from the deployed versions (admin v5, brief v4) so the code is in git; they were not changed or redeployed.
+
+Every function except brief answers `GET ?health=1` (health.ts, the same file in each folder; docs/monitoring.md).
