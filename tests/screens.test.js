@@ -76,8 +76,8 @@ t('a long photo reading shows a calm line under the steps, and it goes once the 
   els.prog = prog; let done;
   const plan = new Promise(r => { done = r; });
   const S = { photo: 'x', busy: false, advised: true, guests: 30, hinted: true };
-  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'askPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render',
-    src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {});
+  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'askPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render', 'overRoom', 'ROOM_LINE',
+    src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {}, () => false, () => '');
   const run = analyze.analyze();
   const slow = timers.find(x => x.ms === 6000); assert.ok(slow, 'a 6-second timer starts with the first step');
   assert.equal(els.scanslow, undefined, 'nothing shows before it fires');
