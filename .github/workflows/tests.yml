@@ -16,3 +16,24 @@ jobs:
         with:
           node-version: 22
       - run: sh tools/test.sh
+  e2e:
+    # The customer flow in a headless phone browser (tools/e2e/flow.mjs). Demo mode, every outside request blocked:
+    # it never reaches the server functions, so it costs nothing and needs no secrets.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 1
+          node tools/e2e/flow.mjs http://localhost:8080
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: e2e-failure.png
+          if-no-files-found: ignore
