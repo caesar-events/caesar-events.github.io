@@ -322,7 +322,7 @@ function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
   const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
   const f = new Function('env', esc + NI + 'const ANN=new Set();' + noticeSrc +
-    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
+    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),vizDemo=()=>!LIVE&&VZ.on,slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
     vstepSrc + baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
   const h = f(env); return { h, env };
 }
@@ -355,6 +355,12 @@ t('a finished picture: the picture, compare with the photo, save, another pictur
   assert.ok(btn(h, 'לשמור או לשתף') && btn(h, 'הדמיה נוספת'));
   assert.ok(has(h, 'class="vpano"') && has(h, 'מבט מסביב 360°'), '360 after a saved picture');
   assert.ok(has(result({ VZ: PIC, S: { photo: 'blob:me' } }).h, 'alt="התמונה שלכם"'), 'compare names the customer\'s own photo');
+});
+t('the demo sample picture: marked as a sample, with what it is, and no other take or 360', () => {
+  const { h } = result({ VZ: { img: 'assets/demo-viz.jpg', key: 'now', id: '' }, LIVE: false });
+  assert.ok(has(h, '<span class="vtag">הדמיה לדוגמה</span>') && has(h, 'בדמו ההדמיה מוכנה מראש ולא משתנה לפי הבחירות'));
+  assert.ok(btn(h, 'לשמור או לשתף') && !btn(h, 'הדמיה נוספת') && !has(h, 'vpano'));
+  assert.ok(!has(result({ VZ: PIC }).h, 'הדמיה לדוגמה') && !has(result({ VZ: PIC }).h, 'בדמו ההדמיה מוכנה מראש'), 'never on the live app');
 });
 t('360 shows only for a picture the live server stored', () => {
   assert.ok(!has(result({ VZ: { ...PIC, id: '' } }).h, 'vpano'), 'no stored picture id');
