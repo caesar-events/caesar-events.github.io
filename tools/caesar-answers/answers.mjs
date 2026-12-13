@@ -104,7 +104,9 @@ export function check(table, { catalog, live = null, catalogSql = [] }) {
     if (price > 20000) warnings.push(`${where}: ${price} ₪ ליחידה זה הרבה. כדאי לוודא שזה לא מחיר לכמה יחידות.`);
     if (set) { sets[set] = price; return; }
     const lv = liveBy ? liveBy.get(id) : null, sq = sqlBy.get(id);
-    const before = lv ? (lv.price_ils ?? 0) : sq ? (sq.price_ils ?? 0) : 0;
+    // the live price goes into the SQL as a number, so the export must give a whole number (the column is integer not null)
+    const before = lv ? lv.price_ils : sq ? (sq.price_ils ?? 0) : 0;
+    if (!Number.isInteger(before)) { errors.push(`${where}: בקובץ הטבלה החיה המחיר של ${items[id].name} הוא "${before}" ולא מספר שלם. כדאי לייצא את הטבלה שוב.`); return; }
     changes.push({ id, name: items[id].name, before, after: price, inLive: liveBy ? !!lv : null, row: lv ? null : sq || null });
   });
   if (liveBy) for (const c of changes) if (!c.inLive && !c.row) errors.push(`${c.name} (${c.id}): המוצר לא נמצא בטבלה החיה וגם לא ב-supabase/sql, אז אין ממה ליצור לו שורה.`);

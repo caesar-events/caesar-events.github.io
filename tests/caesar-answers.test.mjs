@@ -147,4 +147,14 @@ t("the command: writes diff, SQL and rules into its own folder; with a problem i
   for (const d of [out, out2, out3]) rmSync(d, { recursive: true, force: true });
 });
 
+t("a live export whose price isn't a whole number is an error, never written into the SQL (code review 13.12)", () => {
+  const id = "tb-oak", name = repo.catalog.items[id].name;
+  for (const bad of [null, "1; drop table products", 12.5]) {
+    const lv = live.map((p) => (p.id === id ? { ...p, price_ils: bad } : p));
+    const r = check(parseTable(`מוצר,מחיר\n${name},150`), { ...repo, live: lv });
+    assert.equal(r.errors.length, 1, String(bad)); assert.match(r.errors[0], /לייצא את הטבלה שוב/);
+    assert.equal(r.changes.length, 0);
+  }
+});
+
 console.log(n, "tests passed");
