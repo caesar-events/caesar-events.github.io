@@ -39,6 +39,15 @@ t('going back to the home screen hides the step bar again', () => {
   const s = stepper(); s.go('photo'); s.go('result'); assert.equal(s.go('home').hidden, true, 'home after the result');
   s.go('guests'); assert.equal(s.go('home').hidden, true, 'home after the guests');
 });
+// ---- UX round 42: sign-up says what comes right after it ----
+t('sign-up says where the customer goes next: the questions, the list, or sending', () => {
+  const m = html.match(/<h2>רגע לפני שממשיכים<\/h2><p class="sub">\$\{([^\n]*?)\}\$\{LIVE/); assert.ok(m, 'the sign-up line');
+  const say = back => new Function('S', 'return ' + m[1])({ back });
+  assert.ok(say('chat').includes('ואז ממשיכים לשאלות על האירוע.'), 'from the questions button');
+  assert.ok(say('analyze').includes('ואז רואים את רשימת הציוד.'), 'from the general list');
+  assert.ok(!/ואז/.test(say('photo')) && say('photo').includes('התמונה ומספר האורחים נשמרים.'), 'any other way in');
+  assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
+});
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
   assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
