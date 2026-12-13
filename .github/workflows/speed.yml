@@ -23,7 +23,7 @@ jobs:
           npm install --no-save --no-package-lock lighthouse@12.3.0 playwright@1.49.1 axe-core@4.10.2
           npx playwright install --with-deps chromium
       - name: Serve the site
-        run: python3 -m http.server 8080 >/dev/null 2>&1 &
+        run: node tools/perf/serve.mjs 8080 >/dev/null 2>&1 &
       - name: Lighthouse, mobile
         run: |
           # the runner's own Google Chrome; Lighthouse sometimes misses the first paint, so each page gets up to three tries
