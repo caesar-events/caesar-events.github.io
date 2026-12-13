@@ -225,6 +225,12 @@ function customerLines(lines: Line[]): Line[] {
   return out;
 }
 
+// The first thing the customer reads under the title: what happens next (the app's spec screen says the same)
+export const NEXT_WORDS = "נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר";
+// When the picture could not be read, the mail shows it from a signed link (30 days). Mail apps that block outside
+// pictures show nothing, so the link is also written out, and nobody is told it is attached when it is not.
+export const vizLinkLine = (picture: string) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">לפתוח את ההדמיה</a> (הקישור פתוח 30 ימים).`;
+
 // The customer's mail replies to the rep (deliver: reply_to), so it says so when a rep address is set
 export const REPLY_WORDS = "יש שאלה או שינוי? אפשר להשיב למייל הזה, והתשובה תגיע לנציג.";
 // the same words as the app's spec screen (spec/spec.js ROOM_NOTE)
@@ -277,7 +283,7 @@ ${s.unchecked ? `<p style="margin:0 0 12px;padding:10px 12px;background:#fdeee6;
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
 ${s.assumptions && s.assumptions.length ? `<h2 style="font-size:17px;margin:0 0 6px">הנחות של המערכת שכדאי לבדוק</h2><ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
-${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד. התמונה מצורפת גם כקובץ.</p>` : ""}
+${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד.${picture.startsWith("cid:") ? " התמונה מצורפת גם כקובץ." : vizLinkLine(picture)}</p>` : ""}
 ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
 <p style="margin:0 0 12px"><a href="${esc(adminPage(s.test))}#${esc(s.no)}">לסמן בעמוד הניהול שנשלחה הצעת מחיר</a></p>
 <p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec-${esc(s.no)}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`, `לחזור ל${s.customer.name || "לקוח"}: ${s.customer.phone} · ${[kindText(s), `${s.guests} אורחים`, dayText(s.date)].filter(Boolean).join(" · ")}`);
@@ -286,19 +292,19 @@ ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף
 
 // canReply: a rep address is set, so the mail's reply-to is the rep and the customer can answer it
 export function customerEmail(s: Spec, picture: string, canReply = false) {
-  const subject = `${s.test ? TEST_TAG : ""}המפרט שלכם לאירוע · בקשה ${s.no}`;
+  const subject = `${s.test ? TEST_TAG : ""}קיבלנו את המפרט לאירוע${s.date ? " ב-" + dateText(s.date) : ""} · בקשה ${s.no}`;
   const html = wrap(`${mailHeader("קיסר אירועים")}
 <h1 style="font-size:24px;margin:0 0 12px">${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו</h1>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px"><b>${esc(NEXT_WORDS)}</b>, במייל או בטלפון <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>.${canReply ? " " + REPLY_WORDS : ""}</p>
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
-${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד ומצורפת גם כקובץ. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ""}
+${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד${picture.startsWith("cid:") ? " ומצורפת גם כקובץ" : ""}. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.${vizLinkLine(picture)}</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">הציוד, ולמה הוא ברשימה</h2>
 ${table(itemRows(customerLines(s.lines), false, !!s.app?.sample))}
 ${removedHtml(s, "מה שהורדנו לבקשתכם")}
 ${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px;white-space:pre-wrap">${esc(s.note)}</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">פרטי האירוע</h2>
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px">תאריך: ${esc(dayText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>
-<p style="margin:0 0 18px">נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>.${canReply ? " " + REPLY_WORDS : ""}</p>
-<p style="margin:0;color:#6B6863;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.</p>`, `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר. מספר בקשה ${s.no}.`);
+<p style="margin:0;color:#6B6863;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.</p>`, `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר. מספר בקשה ${s.no}.`);
   return { subject, html, text: customerText(s, picture, canReply) };
 }
 
@@ -354,14 +360,14 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
 export function customerText(s: Spec, picture: string, canReply = false) {
   return lines(
     s.test && "בדיקה בלבד.\n",
-    "קיסר אירועים · " + (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו", GAP, oneLine(warm(s.style || "", s.guests)), GAP,
+    "קיסר אירועים · " + (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו", GAP,
+    `${NEXT_WORDS}, במייל או בטלפון ${s.customer.phone}.` + (canReply ? " " + REPLY_WORDS : ""), GAP, oneLine(warm(s.style || "", s.guests)), GAP,
     "הציוד, ולמה הוא ברשימה", itemText(customerLines(s.lines), false, !!s.app?.sample), GAP,
     (s.removed || []).length > 0 && "מה שהורדנו לבקשתכם: " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
     s.note && "הבקשה שלכם:", s.note && quoted(s.note), s.note && GAP,
     "פרטי האירוע", `תאריך: ${dayText(s.date)}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${s.guests}`, s.style && "סגנון: " + oneLine(s.style), `מספר בקשה: ${s.no}`, GAP,
     pictureText(picture, "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.", "ההדמיה:"), GAP,
-    `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${s.customer.phone}.` + (canReply ? " " + REPLY_WORDS : ""), GAP,
-    "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.",
+    "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.",
   );
 }
 

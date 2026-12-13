@@ -66,13 +66,14 @@ export async function tryCode(st: CodeStore, email: string, typedHash: string, n
 }
 
 export function codeEmail(code: string) {
-  const subject = `קוד האימות שלכם לקיסר אירועים: ${code}`;
+  // the code comes first in the subject, so a phone's notification shows it even when it cuts the rest
+  const subject = `${code} הוא הקוד שלכם לקיסר אירועים`;
   const html = mailShell(`${mailHeader("קיסר אירועים")}
-<p style="margin:0 0 12px">זה הקוד שלכם לאפליקציה:</p>
+<p style="margin:0 0 12px">הקוד שלכם לאפליקציה של קיסר אירועים:</p>
 <p style="margin:0 0 12px;padding:14px 0;background:#F3ECE2;border-radius:14px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:6px;color:#1F1F1F" dir="ltr">${code}</p>
-<p style="margin:0 0 12px">הוא תקף ל-${CODE_MINUTES} דקות.</p>
-<p style="margin:0;color:#6B6863;font-size:13px">לא ביקשתם קוד? אפשר להתעלם מהמייל הזה, ולא יקרה כלום.</p>`, `הקוד שלכם: ${code}. תקף ל-${CODE_MINUTES} דקות.`, 520);
-  return { subject, html, text: `קוד האימות שלכם לקיסר אירועים: ${code}. הוא תקף ל-${CODE_MINUTES} דקות. לא ביקשתם? אפשר להתעלם.` };
+<p style="margin:0 0 12px">הקלידו אותו באפליקציה כדי להמשיך. הוא תקף ל-${CODE_MINUTES} דקות.</p>
+<p style="margin:0;color:#6B6863;font-size:13px">לא ביקשתם קוד? אפשר להתעלם מהמייל הזה, ולא יקרה כלום.</p>`, `הקלידו אותו באפליקציה כדי להמשיך. תקף ל-${CODE_MINUTES} דקות.`, 520);
+  return { subject, html, text: `הקוד שלכם לאפליקציה של קיסר אירועים: ${code}\n\nהקלידו אותו באפליקציה כדי להמשיך. הוא תקף ל-${CODE_MINUTES} דקות.\n\nלא ביקשתם קוד? אפשר להתעלם מהמייל הזה.` };
 }
 
 // The phone a profile keeps after a right code. The phone sent WITH the code comes from whoever proved the address, so it
