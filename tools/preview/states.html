@@ -19,6 +19,8 @@ const STATES = {
   'קריאת הצילום: לוקח זמן': `go('scan');setTimeout(()=>{const p=$('prog');if(p&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},50)`,
   'הדמיה: בהכנה': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result')`,
   'הדמיה: לוקח יותר זמן': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now()-50000;go('result')`,
+  'הדמיה: הגיעה (רגע התוצאה)': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result');setTimeout(()=>{VZ.busy=false;VZ.img='share.jpg';VZ.fresh=1;VZ.key=vizKey();keep()},1500)`,
+  'הדמיה: מוצגת (בלי חשיפה)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='share.jpg';VZ.key=vizKey();go('result')`,
   'הדמיה: לא נוצרה': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=1;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
   'הדמיה: לא נוצרה פעמיים': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=2;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
   'הדמיה: בלי חיבור': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=0;VZ.fails=1;VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.';go('result')`,
