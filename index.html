@@ -1101,7 +1101,7 @@ async function realistic(again){ // again: the customer asked for another take o
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
     else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key}
     stash();
-  }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
+  }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(VZ.err,'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
 }
 function vizFails(){VZ.fails=VZ.err&&![429,422].includes(VZ.code)?(VZ.fails||0)+1:VZ.err?VZ.fails||0:0} // failures in a row that another try could fix; a picture that arrives starts the count again
@@ -1213,7 +1213,7 @@ join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד ב
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)"></label>
- <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()">מקום לדוגמה</button></div>
+ <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue.jpg" alt="" width="56" height="56" decoding="async">מקום לדוגמה</button></div>
  <div class="stack"><button class="lnk" onclick="go('home')">חזרה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
  <div class="gshot">${shot('empty')}</div>
@@ -1265,11 +1265,11 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.d
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.</p>
  <div class="bar"><div class="swipe" id="swipe"><span class="lab">החליקו כדי לשלוח לנציג</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
 done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25l8 8 16-18"/></svg></div>
- <h2>${firstName()?`תודה ${esc(firstName())}, המפרט נשלח`:'המפרט נשלח'}</h2><p class="sub">בקשה מס׳ ${o.no}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של האירוע"><span class="vtag">הדמיה להמחשה</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור או לשתף</button></div><p class="vnote" style="margin-bottom:16px">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:''}
+ <h2>${firstName()?`תודה ${esc(firstName())}, המפרט נשלח`:'המפרט נשלח'}</h2><p class="sub">${o.saved?'בקשה מס׳ '+esc(o.no):'דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.'}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של האירוע"><span class="vtag">הדמיה להמחשה</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור או לשתף</button></div><p class="vnote" style="margin-bottom:16px">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:''}
  <div class="recap"><div><span>מתי</span><b>${esc(o.dateText)}</b></div><div><span>איפה</span><b>${esc(o.addr)}</b></div><div><span>מה</span><b>${esc(o.what)}</b></div></div>
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
  <ol class="next"><li class="done"><b>המפרט נשלח</b>עכשיו</li><li class="on"><b>נציג מכין הצעת מחיר</b>וחוזר אליכם במייל או בטלפון</li><li><b>מאשרים את ההצעה</b>ורק אז ההזמנה נסגרת</li><li><b>${esc(o.dateText)}</b>האירוע שלכם</li></ol>
- <p class="cap" style="margin-bottom:18px">${o.saved?(o.delivered?'<b>המפרט הגיע לנציג של קיסר אירועים.</b>':'<b>המפרט נשמר אצל קיסר אירועים.</b>')+' נציג יחזור אליכם עם הצעת מחיר.'+(o.mailed?' שלחנו אליכם למייל את ההדמיה ואת המפרט.':''):'<b>זה דמו.</b> המפרט לא נשלח לאף אחד.'}</p>
+ ${o.saved?`<p class="cap" style="margin-bottom:18px">${(o.delivered?'<b>המפרט הגיע לנציג של קיסר אירועים.</b>':'<b>המפרט נשמר אצל קיסר אירועים.</b>')+' נציג יחזור אליכם עם הצעת מחיר.'+(o.mailed?' שלחנו אליכם למייל את ההדמיה ואת המפרט.':'')}</p>`:''}
  ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${CaesarSpec.forCustomerLines(o.spec.lines).map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?src(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <button class="btn dark" onclick="resetAll()">אירוע חדש</button></div>`}
 };
@@ -1300,7 +1300,7 @@ function load3d(){return m3ready||(m3ready=import('./viz/model-viewer.min.js').c
 // The models are real files on the site (m-<name>.glb, and m-<name>.usdz for iPhone): the phone's AR viewer is a
 // separate app that fetches the model by its address, so an in-page "blob" address cannot work there.
 async function open3d(id){
-  const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id])return;btn.disabled=true;btn.textContent='טוען…';
+  const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id]||btn.getAttribute('aria-busy')==='true')return;btn.setAttribute('aria-busy','true');btn.textContent='טוען…'; // aria-busy, not disabled: the design shows a spinner on it, and a second tap is ignored here
   try{await load3d();const k=M3[id],base=new URL('viz/models/m-'+k,location.href).href;
     if(!document.querySelector('#sheetBody .big'))return;
     box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">ראה אצלך במקום</button></model-viewer>`;
@@ -1308,7 +1308,7 @@ async function open3d(id){
     const say=()=>{note.textContent=mv.canActivateAR?'דגם להמחשה בגודל אמיתי. סובבו באצבע, או לחצו על הכפתור כדי להניח אותו על הרצפה דרך המצלמה.':'דגם להמחשה בגודל אמיתי. סובבו באצבע. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.'};
     mv.addEventListener('load',say);setTimeout(say,2500);
     mv.addEventListener('ar-status',e=>{if(e.detail&&e.detail.status==='failed')toast('המצלמה לא נפתחה. נסו שוב, או פתחו את הדף בספארי או בכרום.','warn')});
-  }catch(e){btn.disabled=false;btn.textContent='לראות בתלת־ממד';toast('התלת־ממד לא נטען. נסו שוב.','warn')}
+  }catch(e){btn.removeAttribute('aria-busy');btn.textContent='לראות בתלת־ממד';toast('התלת־ממד לא נטען. נסו שוב.','warn')}
 }
 // How many, in the piece's own unit ("זוג אחד", "4 זוגות"), the same words as the spec screen and the download page (UX round 9)
 function unitQty(id,q){const L=engOut(),l=L&&(L.lines||[]).find(x=>x.id===id);return window.CaesarSpec?esc(CaesarSpec.qtyText({id,q,unit:l&&l.unit||''})):q>1?q+' יחידות':'יחידה אחת'}

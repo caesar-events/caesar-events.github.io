@@ -298,4 +298,15 @@ t('the home screen greets a signed-up customer by first name, and only a real-lo
   assert.ok(!mk('a@b.co', true).includes('class="hi"') && !mk('', true).includes('class="hi"'), 'no greeting without a real name');
   assert.ok(/<h2>\$\{firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\}<\/h2>/.test(html), 'the end screen thanks them by name');
 });
+// ---- UX round 37: the demo's end screen doesn't claim a request number, and says once that nothing was sent ----
+t('end screen: a real order shows its number; the demo says once that nothing was sent', () => {
+  const done = cut('done:()=>', '\n};');
+  assert.ok(done.includes("${o.saved?'בקשה מס׳ '+esc(o.no):'דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.'}"), 'number only for a saved order');
+  assert.ok(done.includes('${o.saved?`<p class="cap"'), 'the rep line shows only for a saved order');
+  assert.equal(done.split('לא נשלח לאף אחד').length, 2, 'the demo says it once');
+});
+t('the 3D button shows it is loading with aria-busy, not disabled, and ignores a second tap', () => {
+  const f = cut('async function open3d(id){', '\n}\n');
+  assert.ok(/btn\.getAttribute\('aria-busy'\)==='true'\)return;btn\.setAttribute\('aria-busy','true'\)/.test(f) && /catch\(e\)\{btn\.removeAttribute\('aria-busy'\)/.test(f) && !/btn\.disabled/.test(f));
+});
 console.log(n + ' tests passed');
