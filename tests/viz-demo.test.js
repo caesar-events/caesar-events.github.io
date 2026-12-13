@@ -11,9 +11,9 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name
 function env({ LIVE = false, photo = '', loads = true } = {}) {
   const e = { S: { scr: 'result', photo }, VZ: { on: false, busy: false, img: '', key: '' }, keeps: 0, later: [], imgs: [] };
   class Img { set src(u) { e.imgs.push(u); this._u = u; if (loads) e.later.push(() => this.onload && this.onload()); } }
-  const f = new Function('S', 'VZ', 'LIVE', 'keep', 'vizKey', 'Image', 'setTimeout',
+  const f = new Function('S', 'VZ', 'LIVE', 'keep', 'vizKey', 'Image', 'setTimeout', 'document',
     block.replace('const DEMO_WAIT=6000;', 'const DEMO_WAIT=0;').replace(/const DEMO_VIZ='[^']*'/, "const DEMO_VIZ='assets/demo-viz.jpg'") + '\nreturn {vizDemo, demoViz, DEMO_VIZ, ok:()=>DEMO_OK};');
-  Object.assign(e, f(e.S, e.VZ, LIVE, () => { e.keeps++; }, () => 'K', Img, (fn) => { e.later.push(fn); }));
+  Object.assign(e, f(e.S, e.VZ, LIVE, () => { e.keeps++; }, () => 'K', Img, (fn) => { e.later.push(fn); }, { querySelector: () => null })); // no wait box drawn here, so vizDone() returns at once
   e.run = () => { while (e.later.length) e.later.shift()(); };
   return e;
 }

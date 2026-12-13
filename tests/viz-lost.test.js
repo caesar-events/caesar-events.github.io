@@ -13,10 +13,10 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name
 function env({ answers = [], key = 'K', S = {}, VZ = {} } = {}) {
   const e = { S: { scr: 'result', job: 'j1', vid: '', lost: '', ...S }, VZ: { busy: false, img: '', key: '', fails: 0, ...VZ }, asked: [], fails: 0 };
   const pullViz = async (id) => { e.asked.push(id); const a = answers.shift() || 'wait'; return a === 'pic' ? { r: { ok: true, status: 200 }, d: { image: 'IMG', mime: 'image/jpeg' } } : { r: { ok: false, status: 404 }, d: {} }; };
-  const f = new Function('S', 'VZ', 'LIVE', 'ANN', 'keep', 'stash', 'pullViz', 'vizFails', 'vizKey', 'vizShown', 'setTimeout',
+  const f = new Function('S', 'VZ', 'LIVE', 'ANN', 'keep', 'stash', 'pullViz', 'vizFails', 'vizKey', 'vizShown', 'setTimeout', 'vizDone',
     src + '\nreturn {recover, lostCheck, LOST_MSG};');
   Object.assign(e, f(e.S, e.VZ, true, { clear() {} }, () => {}, () => {}, pullViz, () => { e.fails++; }, () => key,
-    () => !!e.VZ.img && e.VZ.key === key, (r) => r()));
+    () => !!e.VZ.img && e.VZ.key === key, (r) => r(), async () => {})); // vizDone: the finishing bar is tested in viz-wait-done
   return e;
 }
 
