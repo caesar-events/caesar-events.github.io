@@ -424,7 +424,7 @@ t('the photo screen says when the photo leaves the phone (UX round 64)', () => {
 });
 t('on a computer with no camera the photo screen says pick a photo, with one button and no second gallery link', () => {
   const d = photoScreen(null, true);
-  assert.ok(has(d, '<b>לבחור תמונה</b>') && has(d, 'בחרו תמונה של המקום') && !has(d, 'לפתוח מצלמה') && !has(d, 'מהגלריה') && has(d, 'מקום לדוגמה'));
+  assert.ok(has(d, '<b aria-hidden="true">לבחור תמונה</b>') && has(d, 'aria-label="לבחור תמונה"') && has(d, 'בחרו תמונה של המקום') && !has(d, 'לפתוח מצלמה') && !has(d, 'מהגלריה') && has(d, 'מקום לדוגמה'));
   const bad = photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'x', again: true }, true);
   assert.ok(has(bad, `$('fcam').click()`), 'another try opens the one picker that is on the page');
   assert.ok(has(photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'x', again: true }), `$('fgal').click()`), 'the phone keeps the gallery for another try');
