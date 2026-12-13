@@ -212,6 +212,8 @@ function customerLines(lines: Line[]): Line[] {
   return out;
 }
 
+// The customer's mail replies to the rep (deliver: reply_to), so it says so when a rep address is set
+export const REPLY_WORDS = "יש שאלה או שינוי? אפשר להשיב למייל הזה, והתשובה תגיע לנציג.";
 // the same words as the app's spec screen (spec/spec.js ROOM_NOTE)
 export const ROOM_NOTE = "לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.";
 export const ROOM_NOTE_SAMPLE = "לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם."; // no photo: the sample place was read (spec/spec.js ROOM_NOTE_SAMPLE)
@@ -270,21 +272,22 @@ ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף
   return { subject, html, text: repText(s, picture, now) };
 }
 
-export function customerEmail(s: Spec, picture: string) {
+// canReply: a rep address is set, so the mail's reply-to is the rep and the customer can answer it
+export function customerEmail(s: Spec, picture: string, canReply = false) {
   const subject = `${s.test ? TEST_TAG : ""}המפרט שלכם לאירוע · בקשה ${s.no}`;
   const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;margin-right:10px;padding-right:10px;border-right:1px solid #D3CEC5">קיסר אירועים</span></p>
-<h1 style="font-size:24px;margin:0 0 12px">המפרט שלכם אצלנו</h1>
+<h1 style="font-size:24px;margin:0 0 12px">${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו</h1>
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
 ${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד ומצורפת גם כקובץ. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">הציוד, ולמה הוא ברשימה</h2>
 ${table(itemRows(customerLines(s.lines), false, !!s.app?.sample))}
 ${removedHtml(s, "מה שהורדנו לבקשתכם")}
-${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px">${esc(s.note)}</p>` : ""}
+${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px;white-space:pre-wrap">${esc(s.note)}</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">פרטי האירוע</h2>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px">תאריך: ${esc(dateText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>
-<p style="margin:0 0 18px">נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${esc(s.customer.phone)}.</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px">תאריך: ${esc(dayText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>
+<p style="margin:0 0 18px">נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${esc(s.customer.phone)}.${canReply ? " " + REPLY_WORDS : ""}</p>
 <p style="margin:0;color:#6B6863;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.</p>`, `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר. מספר בקשה ${s.no}.`);
-  return { subject, html, text: customerText(s, picture) };
+  return { subject, html, text: customerText(s, picture, canReply) };
 }
 
 // Plain-text copies of both mails, sent next to the HTML (Resend's "text"). Mail apps that show no HTML, watches and
@@ -336,16 +339,16 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
   );
 }
 
-export function customerText(s: Spec, picture: string) {
+export function customerText(s: Spec, picture: string, canReply = false) {
   return lines(
     s.test && "בדיקה בלבד.\n",
-    "קיסר אירועים · המפרט שלכם אצלנו", GAP, oneLine(warm(s.style || "", s.guests)), GAP,
+    "קיסר אירועים · " + (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו", GAP, oneLine(warm(s.style || "", s.guests)), GAP,
     "הציוד, ולמה הוא ברשימה", itemText(customerLines(s.lines), false, !!s.app?.sample), GAP,
     (s.removed || []).length > 0 && "מה שהורדנו לבקשתכם: " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
     s.note && "הבקשה שלכם:", s.note && quoted(s.note), s.note && GAP,
-    "פרטי האירוע", `תאריך: ${dateText(s.date)}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${s.guests}`, s.style && "סגנון: " + oneLine(s.style), `מספר בקשה: ${s.no}`, GAP,
+    "פרטי האירוע", `תאריך: ${dayText(s.date)}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${s.guests}`, s.style && "סגנון: " + oneLine(s.style), `מספר בקשה: ${s.no}`, GAP,
     pictureText(picture, "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.", "ההדמיה:"), GAP,
-    `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${s.customer.phone}.`, GAP,
+    `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${s.customer.phone}.` + (canReply ? " " + REPLY_WORDS : ""), GAP,
     "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.",
   );
 }
@@ -438,7 +441,7 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
   if (want("customer_mail")) jobs.push((async () => {
     if (!isMail(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "no customer email" };
     if (d.allow && !d.allow(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "test server: address not on the test list, not sent" };
-    const m = customerEmail(s, picture);
+    const m = customerEmail(s, picture, reps.length > 0);
     const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, text: m.text, attachments: attachments.length ? [...inline, ...attachments] : undefined });
     return { channel: "customer_mail" as Channel, ...r };
   })());
