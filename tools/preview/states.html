@@ -38,7 +38,7 @@ let poll = 0;
 // wait until the app's own script has run (the frame's load event can come late, while pictures are still warming)
 function ready() { try { const w = f.contentWindow; return w.location.href !== 'about:blank' && w.eval("typeof S==='object'&&typeof render==='function'"); } catch (e) { return false; } }
 function show() { want = STATES[s.value]; document.body.style.setProperty('--w', desk.checked ? '1280px' : '390px'); clearInterval(poll); f.src = '../../index.html?x=' + Date.now();
-  let n = 0; poll = setInterval(() => { if (++n > 100) return clearInterval(poll); if (ready()) { clearInterval(poll); setTimeout(run, 500); } }, 200); }
+  let n = 0; poll = setInterval(() => { if (++n > 1500) return clearInterval(poll); if (ready()) { clearInterval(poll); setTimeout(run, 500); } }, 200); }
 s.addEventListener('change', show); desk.addEventListener('change', show);
 const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true;
 show();
