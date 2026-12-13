@@ -687,14 +687,14 @@ div.itm:active{opacity:1;transform:none}
 .tick{position:relative}
 .tick path{stroke-dasharray:36;stroke-dashoffset:0}
 .tick::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--accent);opacity:0;pointer-events:none}
-.scr.enter .tick path{animation:ui-draw .32s .22s cubic-bezier(.3,.7,.4,1) both}
+.scr.enter .tick path{animation:ui-draw .32s .22s cubic-bezier(.3,.7,.4,1) backwards}
 .scr.enter .tick::after{animation:ui-ring .7s .2s ease-out both}
 @keyframes ui-draw{from{stroke-dashoffset:36}}
 @keyframes ui-ring{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(1.55)}}
-.scr.enter .done>:not(.tick){animation:enter .36s cubic-bezier(.2,.8,.2,1) both;animation-delay:.3s}
+.scr.enter .done>:not(.tick){animation:enter .36s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:.3s}
 .scr.enter .done>h2:not(.tick){animation-delay:.18s}
 .scr.enter .done>.sub:not(.tick){animation-delay:.22s}
-.scr.enter .done>.next li{animation:enter .32s cubic-bezier(.2,.8,.2,1) both}
+.scr.enter .done>.next li{animation:enter .32s cubic-bezier(.2,.8,.2,1) backwards}
 .scr.enter .done>.next li:nth-child(1){animation-delay:.34s}
 .scr.enter .done>.next li:nth-child(2){animation-delay:.4s}
 .scr.enter .done>.next li:nth-child(3){animation-delay:.46s}
