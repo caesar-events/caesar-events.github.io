@@ -293,5 +293,10 @@
       "family"
     ]
   },
-  "served_full_seating": true
+  "served_full_seating": true,
+  "extra_fit": {
+    "_note": "Which optional extras the list screen offers for the event (index.html eventFits). Our assumption, not the CEO's: ceo-questions item 20. A piece the customer or the engine chose always shows.",
+    "bed": { "setting": ["outdoor", "both"], "skip_kinds": ["mitzvah", "brit"], "needs_word": "בריכ|pool" },
+    "umb": { "setting": ["outdoor", "both", ""] }
+  }
 }
