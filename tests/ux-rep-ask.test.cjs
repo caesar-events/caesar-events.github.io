@@ -1,4 +1,4 @@
-// UX 13.12 (rep audit, caesar/ux-rep-friction-13-12.md): the desk card's "לברר עם הלקוח בשיחה" block holds everything to raise
+// UX 13.12 (rep audit, caesar/ux-rep-friction-13-12.md): the desk card's "לשאול כשמתקשרים ללקוח" block holds everything to raise
 // on the call, as the rep email does: the call-back reason, chat questions, what the phone noticed, over 100 guests and the
 // lines that wait for the customer's yes.
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
@@ -9,7 +9,7 @@ vm.createContext(ctx); vm.runInContext(pick('noteParts') + pick('askLines'), ctx
 const lines = [{ name: 'שולחן', q: 3 }, { name: 'פטריית חימום', q: 4, optional: true }, { name: 'מפה', q: 3, optional: true }];
 const full = ctx.askLines({ note: 'שאלה מהשיחה: אפשר ביום חמישי?', guests: 120, callback: 'תלונה', lines,
   app: { big: 150, tight: ['שולחן בר'], nofit: ['ספה'], sample: false } });
-assert.ok(full.startsWith('<p class="nt ask"><small>לברר עם הלקוח בשיחה</small><b>ביקש שנציג יחזור אליו: תלונה</b>'), 'the reason comes first, in bold');
+assert.ok(full.startsWith('<p class="nt ask"><small>לשאול כשמתקשרים ללקוח</small><b>ביקש שנציג יחזור אליו: תלונה</b>'), 'the reason comes first, in bold');
 for (const s of ['• "אפשר ביום חמישי?"', '• באירוע יגיעו בערך 150 אורחים. המפרט נבנה ל-120', '• אירוע של 120 אורחים, מעל 100',
   '• לפי התמונה ייתכן שאין מקום ל: שולחן בר.', '• לפי התמונה לא נשאר מקום ל: ספה. לא נכנס לרשימה', '• המלצה שלנו, לאשר: פטריית חימום × 4, מפה × 3.'])
   assert.ok(full.includes(s), s);
