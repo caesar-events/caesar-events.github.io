@@ -73,6 +73,9 @@ const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחו�
 const TEST_PER_PERSON_PER_DAY = 30;
 const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 const ALL_PER_DAY = 500;
+// The picture model when the GEMINI_IMAGE_MODEL secret is not set. pano/index.ts has the same line; tests/viz-cost-guards keeps the two equal.
+// Switching the model is this one word here and in pano (caesar/viz-cost-guards-13-12.md, "Model switch"); it reaches customers only with a deploy.
+const IMAGE_MODEL = "gemini-3-pro-image";
 const BIG_FROM = 40; // seats (the largest quantity in the order) from which the event counts as large
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "5:4", "4:5"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -226,7 +229,7 @@ function gemini(key: string): VisualizationProvider {
     });
   // best model in the photo's own aspect ratio; then with fewer settings; then the fast model
   async function make(parts: unknown[], aspect: string, what: string): Promise<Output> {
-    const best = Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3-pro-image";
+    const best = Deno.env.get("GEMINI_IMAGE_MODEL") || IMAGE_MODEL;
     const size = ["1K", "2K", "4K"].includes(Deno.env.get("GEMINI_IMAGE_SIZE") || "") ? Deno.env.get("GEMINI_IMAGE_SIZE")! : "1K";
     const ar: Record<string, string> = aspect ? { aspectRatio: aspect } : {};
     const tries: [string, Record<string, string> | undefined][] = [
