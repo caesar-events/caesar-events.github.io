@@ -106,13 +106,13 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .ord li b{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
 .dv{margin:0;padding:0 16px 12px;font-size:0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .dv>*{font-size:var(--t-xs)}.dv>button.sm{font-size:var(--t-sm)}
-.dv-ok,.dv-no{font-weight:700;border-radius:var(--r-pill);padding:2px 10px}.dv-ok{color:var(--c-ok);background:#E8F3EC}.dv-no{color:var(--c-warn);background:#F8E9E5}
+.dv-ok,.dv-no{font-weight:700;border-radius:var(--r-pill);padding:2px 10px}.dv-ok{color:#2A7350;background:#E8F3EC} /* a11y 13.12: the ok green is 4.4:1 on its tint; one step darker is 5.0:1 */.dv-no{color:var(--c-warn);background:#F8E9E5}
 /* privacy: delete a customer on their request (folded away under each spec, confirmed by typing their email) */
 .ord .fg,.card.fg{border-top:1px solid var(--c-line);padding:8px 16px 12px;font-size:var(--t-sm)}
 .fg summary{cursor:pointer;color:var(--c-mute);font-weight:600;min-height:var(--h-touch);display:flex;align-items:center}
 .fg form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.fg form p{flex-basis:100%;margin:0}
 .fg label{display:flex;flex-direction:column;gap:4px;flex:1 1 220px;font-weight:600}
-.sw summary{cursor:pointer;font-weight:700}.sw button{margin-inline-end:8px}
+.sw summary{cursor:pointer;font-weight:700;padding-block:11px;margin-block:-11px} /* a11y 13.12: was 23px tall; the padding makes it 44+ (and keeps its arrow), the margin keeps the card the same size */.sw button{margin-inline-end:8px}
 button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 /* rep follow-up (shown once the order_followups table exists on the server) */
 .ord .tr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:12px 16px;border-top:1px solid var(--c-line)}
@@ -285,11 +285,11 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  #orders>.ord{display:none;margin-bottom:12px}#orders>.ord.sel{display:block}
  #orders>.olist{display:flex;flex-direction:column;grid-column:1;grid-row:2 / span 50;position:sticky;top:76px;max-height:calc(100vh - 92px);background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
  .olist .qf{display:flex;flex-wrap:wrap;gap:6px;padding:12px 12px 8px}
- .olist .qf button{min-height:36px;padding:4px 12px;font-size:var(--t-sm);font-weight:600;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
+ .olist .qf button{min-height:44px;padding:4px 12px;font-size:var(--t-sm);font-weight:600;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
  .olist .qf button em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums;color:var(--c-mute);margin-inline-start:2px}
  .olist .qf button[aria-pressed=true]{background:var(--c-ink);color:#fff;box-shadow:none}.olist .qf button[aria-pressed=true] em{color:rgba(255,255,255,.72)}
  .olist .osel{display:flex;gap:10px;padding:0 12px 10px;border-bottom:1px solid var(--c-line)}
- .olist .osel label{flex:1;display:flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--c-mute);font-weight:600}.olist .osel select{flex:1;min-width:0;min-height:36px;padding-block:4px;font-size:var(--t-sm)}
+ .olist .osel label{flex:1;display:flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--c-mute);font-weight:600}.olist .osel select{flex:1;min-width:0;min-height:44px;padding-block:4px;font-size:var(--t-sm)}
  .olist ol{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1}
  .olist li button{display:grid;gap:2px;width:100%;text-align:start;min-height:0;padding:10px 12px;border-radius:var(--r-md);background:none;color:var(--c-ink);box-shadow:none;font-weight:400;position:relative}
  .olist li button:hover{background:var(--c-page)}
@@ -299,7 +299,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .olist .o1{display:flex;align-items:baseline;gap:8px;min-width:0}.olist .o1 b{font-weight:800;font-variant-numeric:tabular-nums;flex:none}
  .olist .o1>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
  .olist .os{margin-inline-start:auto;flex:none;font-style:normal;font-size:var(--t-xs);font-weight:700;border-radius:var(--r-pill);padding:1px 9px;background:var(--c-page);color:var(--c-mute)}
- .olist .os.s-new{background:var(--c-gold);color:var(--c-on-gold)}.olist .os.s-confirmed{background:#EAF0F6;color:#2D4E6E}.olist .os.s-paid{background:#E8F3EC;color:var(--c-ok)}
+ .olist .os.s-new{background:var(--c-gold);color:var(--c-on-gold)}.olist .os.s-confirmed{background:#EAF0F6;color:#2D4E6E}.olist .os.s-paid{background:#E8F3EC;color:#2A7350}
  .olist .o2{display:flex;justify-content:space-between;gap:8px;font-size:var(--t-sm);color:var(--c-ink)}.olist .o2 small{flex:none;font-variant-numeric:tabular-nums}
  .olist .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
  .olist .ofl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;min-height:20px}
@@ -315,7 +315,9 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  #ctw{overflow:visible;padding-top:0}#ctw .cat{min-width:0}
  #ctw .cat thead th{position:sticky;top:65px;z-index:2;background:var(--c-paper);box-shadow:0 1px 0 var(--c-line);padding-block:12px 8px}
  #ctw .cat td{padding-block:8px;vertical-align:middle}#ctw .cat td img{width:48px!important;height:48px!important}
- #ctw .cat td:last-child .q{min-height:36px;padding-block:4px}
+ #ctw .cat td:last-child .q{min-height:44px;padding-block:4px}
+ /* a11y 13.12: the grid above beats the hidden attribute, so without this the specs and catalog showed on every tab */
+ #stats[hidden],#orders[hidden],#catalog[hidden],#costs[hidden]{display:none}
 }
 /* design 13.12 (states): the first load of a tab, a tab that couldn't load, the offline strip and the delivery check,
    in the customer app's look (notice and strip copied from ui/ui.css). Nothing moves with reduced motion. */
