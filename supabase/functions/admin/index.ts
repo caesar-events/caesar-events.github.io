@@ -215,18 +215,18 @@ Deno.serve(async (req: Request) => {
       return r.error ? json({ error: "server" }, 500) : json({ ok: true, costs: r.data });
     }
     // A light check for the rep page: how many specs came in after a time, so the page can say a new one arrived without
-    // reloading the whole list (pictures, sign-ups, chat answers). Times only, nothing about the customer. The page checks
+    // reloading the whole list (pictures, sign-ups, chat answers). Ids and times only, nothing about the customer. The page checks
     // at most once a minute and stops on any answer but ok, so a tab left open with an old code never locks the office out.
     if (b.action === "orders_new") {
       const raw = typeof b.after === "string" && b.after.length <= 40 && /^\d{4}-\d{2}-\d{2}T/.test(b.after) ? b.after : "";
       const after = raw ? Date.parse(raw) : NaN; // an ISO time, as the page got it from orders; "12" would parse as a year
       if (!Number.isFinite(after)) return json({ error: "after" }, 400);
-      let q = db.from("orders").select("created_at").gt("created_at", new Date(after).toISOString());
+      let q = db.from("orders").select("id,created_at").gt("created_at", new Date(after).toISOString());
       if (test) q = q.like("note", TEST_NOTE + "%");
       const o = await q.order("created_at", { ascending: false }).limit(20);
       if (o.error) return json({ error: "server" }, 500);
-      const rows = (o.data || []) as { created_at: string }[];
-      return json({ ok: true, count: rows.length, newest: rows[0]?.created_at ?? null });
+      const rows = (o.data || []) as { id: string; created_at: string }[];
+      return json({ ok: true, orders: rows.map((r) => ({ id: r.id, created_at: r.created_at })) }); // newest first; ids mark the new cards
     }
     if (b.action === "orders") {
       let q = db.from("orders").select("id,created_at,guests,area,address,event_date,style,note,lines,pay_method,status,user_id,visualization_url");
