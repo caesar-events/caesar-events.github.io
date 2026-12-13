@@ -57,6 +57,15 @@ for (const name of ['fn_error', 'fn_error_next']) {
   await fnError('/x', { from: () => { throw new Error('db down'); } } as any, 'w', 'e'); // no throw
   await fnError('/x', { from: () => ({ insert: async () => ({ error: { message: 'denied' } }) }) } as any, 'w', 'e'); // no throw
 }
+// 4b. an overloaded or slow model is marked busy; a real failure is not
+{
+  const { BUSY } = await import('../supabase/functions/api/health.ts');
+  for (const m of ['provider 429', 'provider 503', 'provider 504', 'The model is overloaded', 'RESOURCE_EXHAUSTED', 'UNAVAILABLE', 'TimeoutError: The operation was aborted due to timeout', 'request timed out'])
+    assert.ok(BUSY.test(m), 'busy: ' + m);
+  for (const m of ['provider 400', 'provider 500', 'boom', 'store failed', 'row-level security', 'forced failure for @', 'order 4290'])
+    assert.ok(!BUSY.test(m), 'not busy: ' + m);
+}
+
 
 // 5. health_report groups them, real and test copy apart
 resetDb({ events: [], orders: [], spec_deliveries: [], profiles: [] });
@@ -66,11 +75,14 @@ for (let i = 0; i < 3; i++) ev('fn_error', { fn: 'visualize', w: 'store', m: 'bo
 ev('fn_error', { fn: 'advise', w: 'ask gemini', m: 'provider 503' }, 3);
 ev('fn_error', { fn: 'api', w: 'api', m: 'old' }, 60 * 30);
 ev('fn_error_next', { fn: 'api-next', w: 'api', m: 'test' }, 2);
+for (let i = 0; i < 9; i++) ev('fn_error', { fn: 'visualize', w: 'visualize', m: 'provider 503', busy: true }, 4);
 const report = async (fn: string) => (await handlers.admin(new Request('https://fake.supabase.co/functions/v1/' + fn, { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-code': ENV.ADMIN_CODE, 'cf-connecting-ip': '10.1.0.9' }, body: '{"action":"health_report"}' }))).json();
 {
   const r = await report('admin');
-  assert.equal(r.server_errors.count, 4, 'the last day, real copies only');
-  assert.deepEqual(r.server_errors.top[0], { ...r.server_errors.top[0], fn: 'visualize', w: 'store', m: 'boom', n: 3 }, 'grouped, most first');
+  assert.equal(r.server_errors.count, 4, 'the last day, real copies only, busy ones apart');
+  assert.equal(r.server_errors.busy, 9, 'a slow image model is counted apart');
+  assert.ok(r.server_errors.top.some((x: any) => x.busy && x.n === 9 && x.fn === 'visualize'), 'and listed, marked busy');
+  assert.deepEqual(r.server_errors.top[1], { ...r.server_errors.top[1], fn: 'visualize', w: 'store', m: 'boom', n: 3 }, 'grouped, most first');
   const t = await report('admin-next');
   assert.equal(t.server_errors.count, 1); assert.equal(t.server_errors.top[0].fn, 'api-next');
 }
