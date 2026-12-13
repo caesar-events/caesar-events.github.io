@@ -9,7 +9,7 @@ const body = html.slice(a, b);
 const fail = (m) => { throw new Error('privacy notice: ' + m); };
 
 const slots = [...body.matchAll(/\[[א-ת][^\]\['`]*\]/g)].map(m => m[0]);
-const want = ['שם החברה הרשום', 'פרסום', 'לאישור: Google', 'לקביעת קיסר', 'מייל לפניות', 'תאריך עדכון'];
+const want = ['שם החברה הרשום', 'פרסום', 'רק אם מחברים את ה-CRM', 'לאישור: Google', 'לקביעת קיסר', 'מייל לפניות', 'נענה בתוך 30 יום', 'תאריך עדכון'];
 if (slots.length !== want.length) fail(`expected ${want.length} [..] slots, found ${slots.length}: ${slots.join(' | ')}`);
 want.forEach((w, i) => { if (!slots[i].includes(w)) fail(`slot ${i + 1} should be about "${w}", is ${slots[i]}`); });
 
