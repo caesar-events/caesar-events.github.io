@@ -730,6 +730,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.equal(W.settingOf('בווילה עם בריכה'),'outdoor');assert.equal(W.settingOf('במסעדה'),'indoor');assert.equal(W.settingOf('בגן אירועים'),'outdoor');
   assert.equal(W.foodOf('רק עוגה וקינוחים'),'light');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');
   assert.equal(W.seatingOf('רובם יושבים'),'full');assert.equal(W.seatingOf('רוב האורחים יושבים, חלק עומדים'),'mixed');
+  assert.deepEqual(['בגנה','בגנה ובסלון','בגינה','מגנה את זה','צריך הגנה מהשמש','הגנה מגשם','לגנה'].map(W.settingOf),['outdoor','both','outdoor','','','','outdoor'],'the typo "בגנה" is a garden; "מגנה" and "הגנה" (protection) are not');
   assert.deepEqual(['יום הולדת','יום הולדת בערב','במהלך היום','ביום שישי','ביום ההולדת של הבת','יום-הולדת','יום הכיפורים','ביום הזכרון','ארוחת שישי משפחתית בחצר','קבלת שבת לחברים'].map(W.timeOf),['','evening','day','day','','','','','evening','evening'],'"יום הולדת" names the event, it is no hour');
   assert.deepEqual(['המבורגרים','טאקו ונאצ׳וס','גריל בחצר','שיפודים ונקניקיות','burgers and hot dogs','מנות המבורגר לשולחן'].map(W.foodOf),['buffet','buffet','buffet','buffet','buffet','served'],'burgers, tacos and a grill are self-serve food, unless brought to the tables');
   assert.equal(W.kindOf('חינא').id,'henna');assert.equal(W.dateIn('שולחן 2.2 מטר'),'','"2.2 מטר" is still no date');}
