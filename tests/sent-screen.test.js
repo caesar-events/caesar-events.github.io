@@ -14,7 +14,7 @@ const run = (contact) => {
   return el.innerHTML;
 };
 const empty = run({ reply: '', phone: '', hours: '' });
-['מתי יחזרו אליי?', 'זו כבר הזמנה?', 'אפשר לשנות את המפרט?', 'מה כלול במחיר?', 'ההדמיה מחייבת?', 'לא קיבלתי מייל', 'openPrivacy()', '<h4>שאלות נפוצות</h4>']
+['מתי יחזרו אליי?', 'זו כבר הזמנה?', 'כמה זה עולה?', 'אפשר לשנות את המפרט?', 'מה כלול במחיר?', 'ההדמיה מחייבת?', 'לא קיבלתי מייל', 'openPrivacy()', '<h4>שאלות נפוצות</h4>']
   .forEach((w) => { if (!empty.includes(w)) fail('the FAQ is missing ' + w); });
 if (empty.includes('איך מגיעים לקיסר') || empty.includes('תוך')) fail('with CONTACT empty the FAQ promises a time or a phone');
 const full = run({ reply: 'תוך יום עסקים', phone: '03-0000000', hours: 'א-ה 9-17' });
@@ -23,4 +23,7 @@ const done = html.slice(html.indexOf('done:()=>'), html.indexOf("resetAll()\">א
 ['onclick="openFaq()">שאלות נפוצות<', 'רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם', 'כדאי לבדוק בדואר הזבל', 'ורק אז ההזמנה נסגרת']
   .forEach((w) => { if (!done.includes(w)) fail('the sent screen is missing ' + w); });
 if (done.includes("את ההדמיה ואת המפרט'")) fail('the sent screen says the picture was mailed without checking there is one');
+// the rough-date sentence goes before the customer's note, and the server keeps 300 characters: the box leaves room for it
+const ml = +(html.match(/<textarea id="note"[^>]*maxlength="(\d+)"/) || [])[1], soft = (html.match(/const SOFT_NOTE='([^']*)'/) || [])[1];
+if (!ml || !soft || ml + soft.length + 1 > 300) fail('the note box plus the rough-date sentence can pass the 300 characters the server keeps');
 console.log('ok sent screen (FAQ, change line, empty CONTACT promises nothing)');

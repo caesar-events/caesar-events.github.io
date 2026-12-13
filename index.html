@@ -1385,7 +1385,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.Caesa
  <div class="f"><label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent='';areaGuess();stash()">
  <label for="area">אזור</label><select id="area" onchange="S.area=this.value;S.areaMine=true;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select><small class="hint" id="areah" role="status">${S.areaAuto&&!S.areaMine?'האזור לפי הכתובת. אפשר לשנות.':''}</small>
  <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;S.dateChat=false;$('cerr').textContent='';stash()" onchange="dateChanged()"><button class="lnk inl" id="dsoft" onclick="softDate(true)" ${S.dateSoft?'hidden':''}>עוד לא סגרנו יום</button><small class="hint" id="dsoftOn" ${S.dateSoft?'':'hidden'}>בחרו יום משוער. נכתוב לנציג שהתאריך עוד לא סגור. <button class="lnk inl" onclick="softDate(false)">בעצם יש לנו יום</button></small>${S.dateChat&&S.date?'<small class="hint">התאריך מהשיחה. אפשר לשנות.</small>':!S.date&&dateHint()?'<small class="hint">'+esc(dateHint())+'</small>':''}<small class="hint upd" id="ckupd" role="status"></small>
- <label for="note">בקשה מיוחדת לנציג (לא חובה)</label><textarea id="note" rows="2" maxlength="300" placeholder="למשל: שולחן אבירים ארוך במרכז" oninput="S.note=this.value;stash()">${esc(S.note||'')}</textarea></div>
+ <label for="note">בקשה מיוחדת לנציג (לא חובה)</label><textarea id="note" rows="2" maxlength="268" placeholder="למשל: שולחן אבירים ארוך במרכז" oninput="S.note=this.value;stash()">${esc(S.note||'')}</textarea></div>
  <h3 class="lbl" id="inc-yes"><span>מה כלול</span></h3>
  <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה ליד המשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <h3 class="lbl" id="inc-no"><span>מה לא כלול</span></h3>
@@ -1517,7 +1517,8 @@ function openFaq(){
   $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>שאלות נפוצות</h4>
    ${q('מתי יחזרו אליי?',CONTACT.reply?`נציג של קיסר אירועים חוזר אליכם ${esc(CONTACT.reply)} עם הצעת מחיר, במייל או בטלפון.`:'נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון.')}
    ${q('זו כבר הזמנה?','עדיין לא. זו בקשה להצעת מחיר, בלי עלות ובלי התחייבות. ההזמנה נסגרת רק אחרי שתאשרו את ההצעה, והכול כפוף לזמינות.')}
-   ${q('אפשר לשנות את המפרט?','כן, עד שמאשרים את ההצעה. ספרו לנציג מה לשנות כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}
+   ${q('כמה זה עולה?','באפליקציה אין מחירים, רק ציוד וכמויות. נציג של קיסר אירועים שולח לכם הצעת מחיר על המפרט.')}
+   ${q('אפשר לשנות את המפרט?','כן, עד שמאשרים את ההצעה: ציוד, כמויות, מספר אורחים או תאריך. ספרו לנציג מה לשנות כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}
    ${q('מה כלול במחיר?','הובלה ופריקה ליד המשאית, איסוף ביום שאחרי האירוע מאותה נקודה, וניקוי הציוד. נשיאת הציוד וסידורו במקום כלולים רק אם הוספתם צוות הקמה.')}
    ${q('ההדמיה מחייבת?','לא. ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, ורשימת הציוד היא שקובעת.')}
    ${q('לא קיבלתי מייל','המייל יוצא כמה דקות אחרי השליחה. כדאי לבדוק בדואר הזבל ובתיקיית קידומי מכירות. גם בלי המייל, המפרט נשמר אצל קיסר אירועים והנציג יחזור אליכם.')}
@@ -1711,6 +1712,7 @@ function planPng(){return new Promise(res=>{const sp=seatPlan();if(!sp)return re
 // the order screen's date field, still empty: the season the customer named in the chat, and why the rep needs the day itself
 const dateHint=()=>{const e=S.event;if(!e||!e.season||typeof eventFacts!=='function')return'';const w=eventFacts(e).whenText.split(', ')[0];return w?'בשיחה אמרתם שהאירוע '+w+'. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.':''};
 const SOFT_NOTE='התאריך משוער, עוד לא סגרנו יום.'; // UX 13.12 personas: the server needs a day, so a customer who hasn't fixed one picks a rough day and the rep reads that it is rough
+// the server keeps 300 characters of the note; the box takes 268, so the rough-date sentence (31 and a space) never cuts the customer's own words (engine, 13.12)
 const noteOut=()=>[S.dateSoft?SOFT_NOTE:'',(S.note||'').trim()].filter(Boolean).join(' ');
 function softDate(v){S.dateSoft=v;stash();const a=$('dsoft'),b=$('dsoftOn');if(a)a.hidden=v;if(b)b.hidden=!v}
 function specNow(o){
