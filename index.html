@@ -1568,11 +1568,12 @@ async function placeOrder(){
   go('done');
 }
 if(S.scr==='home')$('scr').classList.add('still'); // the first redraw keeps the home screen still (see .scr.still)
+const warm=[];let warmed=false; // above the first render: an early tap runs go(), which calls warmAll() (tests/screens.test.js checks the order)
 render();checkTicket();if(S.scr==='home'){if(EARLY==='photo')go('photo');else if(EARLY==='privacy')openPrivacy()} // a tap made before the scripts were in
 addEventListener('load',()=>setTimeout(()=>loadChat().catch(()=>{}),300)); // the chat, right after the first screen
 // warm the cache so swapping a chair or a table is instant: a few pictures at a time, once the customer has left the home screen
 // (about 1.5 MB in all, so a visitor who only looks at the home screen downloads none of it), and not at all on a slow or data-saving connection
-const warm=[];let warmed=false;
+
 function warmAll(){if(warmed)return;warmed=true;const cn=navigator.connection||{};if(cn.saveData||/(^|-)(2g|3g)$/.test(cn.effectiveType||''))return;
   const q=[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'assets/venue.jpg'],next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
   idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)} // kept in memory so a swap never flashes

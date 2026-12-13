@@ -432,4 +432,9 @@ t('a tap on the plain home screen before the scripts are in is kept, shown, and 
   assert.equal(b.textContent, 'רגע, טוענים…', 'and shows it is loading');
   assert.ok(html.includes("render();checkTicket();if(S.scr==='home'){if(EARLY==='photo')go('photo');else if(EARLY==='privacy')openPrivacy()}"), 'the app goes on from the tap');
 });
+t('the warm-up state is declared before the boot code can call go() (an early tap on a slow phone)', () => {
+  const d = html.indexOf('const warm=[];let warmed=false;'), boot = html.indexOf('\nrender();checkTicket();');
+  assert.ok(d > 0 && boot > 0, 'both are in index.html');
+  assert.ok(d < boot, 'warm and warmed are declared above the boot render, or go() before it throws');
+});
 console.log(n + ' tests passed');
