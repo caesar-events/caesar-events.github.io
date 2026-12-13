@@ -52,3 +52,10 @@ t('round guest counts in one tap, only what the place takes', () => {
   assert.ok(/\$\{guestChips\(\)\}/.test(html), 'on the guests screen');
 });
 console.log(`flow length: ${n} tests passed`);
+// the hand-picked area survives a tab reload (sessionStorage KEEP), so a later address keystroke can't overwrite it
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  const keep = (src.match(/var KEEP=\[([^\]]*)\]/) || [])[1] || '';
+  require('assert').ok(/'areaMine'/.test(keep) && /'areaAuto'/.test(keep), 'areaMine and areaAuto are in KEEP');
+  console.log('ok area pick kept across reload');
+}
