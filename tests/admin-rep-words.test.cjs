@@ -10,7 +10,7 @@ assert.match(ctx.dvWhy('refused 500'),/שירות המייל לא קיבל/);
 assert.strictEqual(ctx.dvWhy(''),'נסו שוב בעוד כמה דקות.');
 assert.strictEqual(ctx.dvWhy(undefined),'נסו שוב בעוד כמה דקות.');
 assert.ok(!h.includes('מצביעים על'),'no hover-only advice');
-assert.ok(h.includes("'משהו השתבש אצלנו, והשינוי לא נשמר. נסו שוב בעוד רגע.'"));
+assert.ok(h.includes("'משהו השתבש אצלנו. נסו שוב בעוד רגע.'"));
 assert.ok(h.includes("empty:'הקובץ ריק. הורידו את הקובץ מכאן, מלאו אותו ונסו שוב.'"));
 assert.ok(h.includes("אפשר להעלות את אותו הקובץ שוב."));
 // resend reads the reason after the list is refreshed
