@@ -174,7 +174,7 @@ function eventProfile(m){
   // seating overrides the CEO's seat % for the event type, so it comes only from the customer's own words, never from the AI's guess
   const seating=seatsOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatsOf(CH.a[i]):''),'')||seatSaid()||(S.layout==='bar'?'standing':'')||(!CH.ai&&foodOf(ansOf('food'))==='served'?'full':''); // the script skips the seating question after "הגשה לשולחנות"
   return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
-   season:seasonPick()||monthSeason(+chatDate().slice(5,7))||changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||((holidayOf(w)||{}).season||'')||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
+   season:seasonPick()||monthSeason(+chatDate().slice(5,7))||changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||monthSeasonOf(whenText(CH.a.length))||((holidayOf(w)||{}).season||'')||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
    setting:changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf,false,'food')||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
    seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a})=>({q,a})),...(dateWrong()?{date_off:true}:{})};
 }
