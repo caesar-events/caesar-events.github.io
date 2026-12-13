@@ -1135,10 +1135,12 @@ function placeOf(small){const u=S.photo||'assets/venue.jpg';if(PLACE.u!==u){PLAC
 const CLR={p:null},CHAIN=/[?&]chain=1/.test(location.search);
 // Test aid (address ends with ?chain=1): the picture just made becomes the venue photo, so the next event is set up in a place that already has furniture.
 async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו התמונה של המקום.');keep()}
+// A reload while the place is being emptied keeps S.clr but not S.clrOk; the picture still names S.clr as its base, so the
+// emptied photo the server stored is used rather than paid for again (viz/README.md, "Same thing twice"), and the photo goes with it as a fallback.
 function startClear(){
   if(!LIVE||!S.photo||!TICKET)return;const id=uuid();S.clr=id;S.clrOk=false;
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
-    if(r.ok&&S.clr===id){S.clrOk=true;stash()}}catch(e){}})();
+    if(S.clr===id){if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
 }
 // Everything the picture engine gets for the event as it is chosen right now.
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
@@ -1155,7 +1157,7 @@ async function vizBodyEngine(job){
   const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
     if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server
     try{return{...base,mime:'image/jpeg',data:await jpegOf(r.img,800,1)}}catch(e){return null}}))).filter(Boolean);
-  return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',
+  return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',
     refs,items:V.items,dining:V.dining&&!bar,reception:V.reception||undefined,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
 }
 async function vizBody(job){
@@ -1165,7 +1167,7 @@ async function vizBody(job){
     const bar=S.layout==='bar',want=[...(bar?[['hibar',P.hibar.q]]:[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')],[p.chair,P[p.chair].q]]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
     const refs=(await Promise.all(want.map(async([id,k])=>{try{return{name:nameOf(id),desc:(P[id].d||'').slice(0,120),qty:c[id]||1,mime:'image/jpeg',data:await jpegOf(P[id].img||src(k),800,1)}}catch(e){return null}}))).filter(Boolean);
     const items=[...(bar?[]:[`${c[p.table]} × ${P[p.table].n}${S.add.cloth?' ('+(cl?'עם מפה ':'')+'בצבע '+COLORS[S.col.cloth][0]+')':''}`,`${c[p.chair]} × ${P[p.chair].n}`]),...EXTRAS.filter(k=>c[k]).map(k=>c[k]+' × '+nameOf(k)),S.add.dish?`עריכת שולחן מלאה ל-${S.guests} סועדים`:''].filter(Boolean).join('; ');
-    return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clrOk?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
+    return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
 }
 // ---- Panorama (beta): a wide picture of the event as seen from the middle of it. Made on request from the event
 // picture, opened full screen, and dragged sideways to look around. What the photo did not show is an estimate.
@@ -1211,7 +1213,7 @@ async function realistic(again){ // again: the customer asked for another take o
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
     else if(r.status===422)VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
-    else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key}
+    else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
     stash();
   }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(VZ.err,'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
