@@ -619,3 +619,13 @@ div.itm:active{opacity:1;transform:none}
 .vlist:active{color:var(--c-ink)}
 .vlist:active svg{transform:translateX(-3px)}
 @media(prefers-reduced-motion:reduce){.vlist svg{transition:none}.vlist:active svg{transform:none}}
+
+/* ── List pictures fade in on first load (round 39, needs UX #283) ───────
+   UX #283 marks a list picture .ld when it loads or fails, and marks one
+   that loaded before right after each redraw, before paint. So only a
+   picture seen for the first time fades in; a tap never makes the list
+   blink. If a load is ever missed, the picture still shows after 3s. */
+.itm img,.row img{transition:opacity .25s ease-out}
+.itm img:not(.ld),.row img:not(.ld){opacity:0;animation:ldsafe 0s 3s forwards}
+@keyframes ldsafe{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.itm img,.row img{transition:none}}
