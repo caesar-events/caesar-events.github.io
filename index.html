@@ -448,7 +448,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 @container (max-height:585px){.gshot{display:none}}
 @container (max-height:540px){
   .hero.dark.plain h1{font-size:32px}.hero.dark.plain .say{font-size:15px}.hero.dark.plain .fine{display:none}.hero.dark.plain .cta{padding:16px 48px}
-  @media (orientation:portrait){.scr .hero.dark.plain .fine{font-size:0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px}.scr .hero.dark.plain .fine .lnk{font-size:13px}.scr .hero.dark.plain .fine .lnk.inl{margin:0}} /* very short phones: the sentence goes, the links (privacy, accessibility, start over) stay as one small row; sideways keeps its whole line (ui.css) */
+  @media (orientation:portrait){.scr .hero.dark.plain .fine{font-size:0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px}.scr .hero.dark.plain .fine .lnk{font-size:13px}.scr .hero.dark.plain .fine .lnk.inl{margin:0}.scr .hero.dark.plain .fine .why{font-size:13px;flex-basis:100%;margin-bottom:2px}} /* very short phones: the sentence goes (except the resume line that says why the photo is asked again), the links (privacy, accessibility, start over) stay as one small row; sideways keeps its whole line (ui.css) */
   .hero.dark.plain .hin{padding-top:56px}
 }
 .toast{bottom:88px} /* clear of the order bar and the swipe control */
@@ -1315,7 +1315,7 @@ home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img 
  ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:''})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
- <p class="fine">התמונה לא נשמרת בטלפון, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>`:`<button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
+ <p class="fine"><span class="why">התמונה לא נשמרת בטלפון, אז נבקש אותה שוב.</span> <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>`:`<button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
  <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>`}</div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="000000" oninput="codeIn(this)" onkeydown="if(event.key==='Enter')verifyCode()"></div>
