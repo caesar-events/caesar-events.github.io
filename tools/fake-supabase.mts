@@ -24,6 +24,7 @@ export const db = {
   rpcs: {} as Record<string, (args: Row) => unknown>, // database functions a test answers (db.rpc(name, args)); calls are kept in rpcCalls
   rpcCalls: [] as { name: string; args: Row }[],
   files: new Map<string, Uint8Array>(),
+  signBatches: 0, // how many createSignedUrls requests were made (tests check that a list signs its pictures in one)
   fileAt: new Map<string, string>(), // upload time per stored file (bucket/path), for storage list()
   failOn: {} as { table?: string; op?: string },
   keys: {} as Record<string, string>, // the unique column per table for insert/upsert (default id)
@@ -130,6 +131,8 @@ function query(table: string) {
     getPublicUrl: (p: string) => ({ data: { publicUrl: 'https://fake.supabase.co/storage/v1/object/public/' + bucket + '/' + p } }),
     download: async (p: string) => db.files.has(bucket + '/' + p) ? { data: new Blob([db.files.get(bucket + '/' + p)!]), error: null } : { data: null, error: { message: 'not found' } },
     createSignedUrl: async (p: string) => db.files.has(bucket + '/' + p) ? { data: { signedUrl: 'https://signed.example/' + p }, error: null } : { data: null, error: { message: 'not found' } },
+    // one request for many paths, as storage-js: an entry for every path in order, an error on the ones with no file
+    createSignedUrls: async (ps: string[]) => { db.signBatches++; return { data: ps.map((p) => db.files.has(bucket + '/' + p) ? { path: p, signedUrl: 'https://signed.example/' + p, error: null } : { path: p, signedUrl: null, error: 'Either the object does not exist or you do not have access to it' }), error: null }; },
   }) },
   auth: { admin: {
     createUser: async (o: Row) => { const u = { id: uuid(), email: o.email, user_metadata: o.user_metadata || {} }; db.users.push(u); return { data: { user: u }, error: null }; },

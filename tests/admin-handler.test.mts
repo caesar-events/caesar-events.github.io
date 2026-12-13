@@ -242,4 +242,19 @@ await t('orders_new lists specs after a time, ids and times only, and the test c
   assert.equal((await send({ action: 'orders_new', after: ago(10) }, { code: 'wrong-code-000' })).status, 401, 'still needs the code');
 });
 
+await t('the order list signs all its pictures in one storage request, and gives the small copy for the card', async () => {
+  const u1 = uuid(), u2 = uuid(), v1 = uuid(), v2 = uuid(), v3 = uuid(), now = new Date().toISOString();
+  db.tables.orders.push(
+    { id: uuid(), created_at: now, guests: 30, lines: [], status: 'new', user_id: u1, visualization_url: v1 },
+    { id: uuid(), created_at: now, guests: 40, lines: [], status: 'new', user_id: u2, visualization_url: v2 },
+    { id: uuid(), created_at: now, guests: 50, lines: [], status: 'new', user_id: u2, visualization_url: v3 });
+  db.files.set(`viz/${u1}/${v1}.jpg`, new Uint8Array([1])); db.files.set(`viz/${u1}/${v1}.p.jpg`, new Uint8Array([2]));
+  db.files.set(`viz/${u2}/${v2}.jpg`, new Uint8Array([3])); // no small copy: the card shows the full picture
+  const before = db.signBatches, r = await send({ action: 'orders' });
+  assert.equal(r.status, 200); assert.equal(db.signBatches - before, 1, 'one request for every picture');
+  const by = (v: string) => r.body.orders.find((o: Row) => String(o.picture || '').includes(v) || String(o.thumb || '').includes(v));
+  assert.equal(by(v1).picture, `https://signed.example/${u1}/${v1}.jpg`); assert.equal(by(v1).thumb, `https://signed.example/${u1}/${v1}.p.jpg`);
+  assert.equal(by(v2).picture, `https://signed.example/${u2}/${v2}.jpg`); assert.equal(by(v2).thumb, '');
+  const none = r.body.orders.find((o: Row) => o.guests === 50); assert.equal(none.picture, ''); assert.equal(none.thumb, '');
+});
 console.log(`admin-handler: ${n} passed`);

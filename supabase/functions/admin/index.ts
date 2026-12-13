@@ -96,6 +96,19 @@ const forgetDeps: ForgetDeps = {
 
 // Every file in the viz storage with its upload time: the top level (old pictures) and each customer's folder.
 // Capped so one call stays short; whatever is past the cap is handled on the next run.
+// Signed links (an hour) for many viz pictures in one storage request; a path with no file is left out. If the batch call
+// itself fails, each path is asked on its own as before, so the list still shows its pictures.
+async function signAll(paths: string[]): Promise<Map<string, string>> {
+  const m = new Map<string, string>();
+  if (!paths.length) return m;
+  const s = await db.storage.from("viz").createSignedUrls(paths, 3600).catch(() => ({ data: null, error: true }));
+  if (!s.error && Array.isArray(s.data)) {
+    s.data.forEach((r: { signedUrl?: string | null; error?: unknown } | null, i: number) => { if (r && r.signedUrl && !r.error) m.set(paths[i], r.signedUrl); });
+    return m;
+  }
+  for (const p of paths) { const u = (await db.storage.from("viz").createSignedUrl(p, 3600)).data?.signedUrl; if (u) m.set(p, u); }
+  return m;
+}
 async function vizFiles(maxFolders = 3000): Promise<StoredFile[] | null> {
   type Item = { name: string; id: string | null; created_at: string | null };
   const list = async (prefix: string): Promise<Item[] | null> => {
@@ -260,14 +273,15 @@ Deno.serve(async (req: Request) => {
       const tr = await tracking();
       const fu = tr && oids.length ? await db.from("order_followups").select("order_id," + TRACK_COLS.join(",")).in("order_id", oids) : { data: [] };
       const trackOf = new Map(((fu.data || []) as Record<string, unknown>[]).map((r) => [String(r.order_id), { handler: r.handler, follow_up: r.follow_up, callback_on: r.callback_on, rep_note: r.rep_note }]));
+      // the pictures' signed links in one request (up to 100 orders were up to 100 storage calls one after another, before the
+      // first card could show), and the small copy (<id>.p.jpg, made when the phone asked for it) for the card's thumbnail
+      const rows = (o.data || []) as { visualization_url: unknown; user_id: unknown; created_at: unknown }[];
+      const full = rows.map((x) => vizPaths(x.visualization_url, x.user_id, x.created_at)), small = full.map((ps) => ps.map((p) => p.replace(/\.jpg$/, ".p.jpg")));
+      const signed = await signAll([...new Set([...full.flat(), ...small.flat()])]);
       const out = [];
-      for (const x of o.data || []) {
-        let picture = "";
-        for (const path of vizPaths(x.visualization_url, x.user_id, x.created_at)) {
-          picture = (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "";
-          if (picture) break;
-        }
-        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id)), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
+      for (const [i, x] of (o.data || []).entries()) {
+        const picture = full[i].map((p) => signed.get(p)).find(Boolean) || "", thumb = small[i].map((p) => signed.get(p)).find(Boolean) || "";
+        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id)), picture, thumb, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
