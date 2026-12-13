@@ -1,0 +1,36 @@
+# Speed and accessibility on a slow phone, on each pull request and push to integration. No secrets, no server calls:
+# the pages are served from the checkout and the step walk blocks every outside request. The job log is the report.
+# - Lighthouse (mobile, simulated slow 4G) on the first load of the app, the back office and the CEO questionnaire
+# - tools/perf/steps.mjs: time and download size of every step of the customer flow, and axe-core on every screen
+name: speed
+on:
+  push:
+    branches: [integration]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tools (Lighthouse, Playwright, axe-core; pinned)
+        run: |
+          npm install --no-save --no-package-lock lighthouse@12.3.0 playwright@1.49.1 axe-core@4.10.2
+          npx playwright install --with-deps chromium
+      - name: Serve the site
+        run: python3 -m http.server 8080 >/dev/null 2>&1 &
+      - name: Lighthouse, mobile
+        run: |
+          for p in index admin brief; do
+            npx lighthouse "http://localhost:8080/$p.html" --quiet --output=json --output-path="lh-$p.json" \
+              --form-factor=mobile --throttling-method=simulate --only-categories=performance,accessibility,best-practices,seo \
+              --chrome-flags="--headless=new --no-sandbox" --chrome-path="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          done
+          node tools/perf/summary.mjs lh-index.json lh-admin.json lh-brief.json
+      - name: Every step of the customer flow on a slow phone
+        run: node tools/perf/steps.mjs http://localhost:8080
