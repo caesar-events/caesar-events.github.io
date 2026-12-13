@@ -858,7 +858,7 @@
    "holiday": "rosh",
    "holiday_name": "ראש השנה",
    "guests": 30,
-   "season": "mid",
+   "season": "summer",
    "time": "evening",
    "setting": "indoor",
    "food": "served",
@@ -876,6 +876,7 @@
     "bin:6",
     "ch-byron:32",
     "cup:64",
+    "fan:6",
     "fork:64",
     "knife:32",
     "napkin:32",
@@ -1715,7 +1716,7 @@
    "kind_name": "אירוע חברה",
    "kind_text": "אירוע חברה ב-15 במאי 2030 בערב בחוץ עם מזנון",
    "guests": 80,
-   "season": "mid",
+   "season": "summer",
    "time": "evening",
    "setting": "outdoor",
    "food": "buffet",
@@ -1738,6 +1739,7 @@
     "ch-byron:59",
     "coffee:2",
     "cup:168",
+    "fan:16",
     "fork:168",
     "hibar:3",
     "knife:84",
@@ -1746,6 +1748,536 @@
     "reception:1",
     "sofam:2",
     "tb-oak:6"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "december date, says summer": {
+  "path": "kind when seasonok place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "mitzvah",
+   "kind_name": "בר / בת מצווה",
+   "kind_text": "בר מצווה ב-20 בדצמבר 2030",
+   "guests": 60,
+   "season": "winter",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "יווני"
+  },
+  "style": "יווני",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,app,ai,ai",
+  "date": "2030-12-20",
+  "engine": {
+   "type": "mitzvah",
+   "unknown": 0,
+   "lines": [
+    "bar-greek:3",
+    "bin:12",
+    "buffet-greek:6",
+    "ch-byron:63",
+    "cup:126",
+    "fork:126",
+    "heater:12",
+    "knife:63",
+    "napkin:63",
+    "plate:189",
+    "reception:1",
+    "tb-oak:6"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "december date, then says the date was wrong": {
+  "path": "kind when seasonok datefix place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "mitzvah",
+   "kind_name": "בר / בת מצווה",
+   "kind_text": "בר מצווה ב-20 בדצמבר 2030",
+   "guests": 60,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו",
+   "date_off": true
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "mitzvah",
+   "unknown": 0,
+   "lines": [
+    "bar:3",
+    "bin:12",
+    "buffet-rustic-market:6",
+    "ch-byron:63",
+    "cup:126",
+    "fan:12",
+    "fork:126",
+    "knife:63",
+    "napkin:63",
+    "plate:189",
+    "reception:1",
+    "tb-oak:6"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "bachelorette, rare words": {
+  "path": "kind when place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "bachelorette",
+   "kind_name": "מסיבת רווקות",
+   "kind_text": "מסיבת רווקה לחברה הכי טובה",
+   "guests": 25,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "light",
+   "layout": "rows",
+   "style": "יווני"
+  },
+  "style": "יווני",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "bachelorette",
+   "unknown": 0,
+   "lines": [
+    "bar-greek:2",
+    "bin:5",
+    "buffet-greek:1",
+    "ch-byron:27",
+    "cup:54",
+    "fan:5",
+    "fork:27",
+    "napkin:27",
+    "plate:27",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "באירוע עד 30 אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ\"ל.",
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "bridal shower in English": {
+  "path": "kind =when =place =food seating style wish",
+  "said": [
+   "הבנתי שמסיבת הרווקות בקיץ, בערב.",
+   "הבנתי שהאירוע בחוץ.",
+   "הבנתי שיהיה רק כיבוד קל."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "bachelorette",
+   "kind_name": "מסיבת רווקות",
+   "kind_text": "bridal shower on the roof, summer evening, just drinks and snacks",
+   "guests": 20,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "light",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "bachelorette",
+   "unknown": 0,
+   "lines": [
+    "bar:1",
+    "bin:4",
+    "buffet-rustic-market:1",
+    "ch-byron:21",
+    "cup:42",
+    "fan:4",
+    "fork:21",
+    "napkin:21",
+    "plate:21",
+    "reception:1",
+    "tb-oak:2"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "before the army": {
+  "path": "kind when place food style ai ai wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "enlist",
+   "kind_name": "מסיבת גיוס",
+   "kind_text": "מסיבה לפני הצבא לבן שלנו",
+   "guests": 40,
+   "season": "winter",
+   "time": "evening",
+   "setting": "indoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "יווני"
+  },
+  "style": "יווני",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "enlist",
+   "unknown": 0,
+   "lines": [
+    "arm:1",
+    "bar-greek:2",
+    "barstool-cross:4",
+    "bin:8",
+    "buffet-greek:4",
+    "ch-byron:30",
+    "coffee:1",
+    "cup:84",
+    "fork:84",
+    "hibar:2",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
+    "reception:1",
+    "sofam:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "mimouna night": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "mimouna",
+   "kind_name": "מימונה",
+   "kind_text": "ערב מופלטות במוצאי פסח",
+   "guests": 60,
+   "season": "summer",
+   "time": "evening",
+   "setting": "both",
+   "food": "buffet",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "mimouna",
+   "unknown": 0,
+   "lines": [
+    "bar:3",
+    "bin:12",
+    "buffet-rustic-market:6",
+    "ch-byron:63",
+    "cup:126",
+    "fan:12",
+    "fork:126",
+    "knife:63",
+    "napkin:63",
+    "plate:189",
+    "reception:1",
+    "tb-oak:6"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "toast at work": {
+  "path": "kind when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע בפנים."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "toast",
+   "kind_name": "הרמת כוסית",
+   "kind_text": "הרמת כוסית לחג במשרד",
+   "guests": 50,
+   "season": "mid",
+   "time": "day",
+   "setting": "indoor",
+   "food": "light",
+   "layout": "rows",
+   "style": "יווני"
+  },
+  "style": "יווני",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "toast",
+   "unknown": 0,
+   "lines": [
+    "arm:1",
+    "bar-greek:3",
+    "barstool-cross:4",
+    "bin:10",
+    "buffet-greek:1",
+    "ch-byron:37",
+    "coffee:1",
+    "cup:106",
+    "fork:53",
+    "hibar:2",
+    "napkin:53",
+    "plate:53",
+    "reception:1",
+    "sofam:1",
+    "tb-oak:4"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "toast, winter morning": {
+  "path": "kind when place food seating style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "toast",
+   "kind_name": "הרמת כוסית",
+   "kind_text": "הרמת כוס",
+   "guests": 30,
+   "season": "winter",
+   "time": "day",
+   "setting": "indoor",
+   "food": "none",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "toast",
+   "unknown": 0,
+   "lines": [
+    "bin:6",
+    "ch-byron:32",
+    "cup:64",
+    "napkin:32",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "purim party outdoors": {
+  "path": "kind when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג (פורים)",
+   "kind_text": "מסיבת פורים בחצר",
+   "holiday": "purim",
+   "holiday_name": "פורים",
+   "guests": 45,
+   "season": "winter",
+   "time": "day",
+   "setting": "outdoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar:3",
+    "bin:9",
+    "buffet-rustic-market:5",
+    "ch-byron:48",
+    "cup:96",
+    "fork:96",
+    "heater:9",
+    "knife:48",
+    "napkin:48",
+    "plate:144",
+    "reception:1",
+    "tb-oak:5"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "rosh hashana dinner": {
+  "path": "kind when place food style wish",
+  "said": [],
+  "event": {
+   "v": 1,
+   "kind": "holiday",
+   "kind_name": "חג (ראש השנה)",
+   "kind_text": "ארוחת ראש השנה עם כל המשפחה",
+   "holiday": "rosh",
+   "holiday_name": "ראש השנה",
+   "guests": 24,
+   "season": "summer",
+   "time": "day",
+   "setting": "both",
+   "food": "served",
+   "seating": "full",
+   "layout": "rows",
+   "style": "בוהו"
+  },
+  "style": "בוהו",
+  "pick": "ch-byron+tb-oak",
+  "server": "",
+  "engine": {
+   "type": "holiday",
+   "unknown": 0,
+   "lines": [
+    "bar:2",
+    "bin:5",
+    "ch-byron:26",
+    "cup:52",
+    "fan:5",
+    "fork:52",
+    "knife:26",
+    "napkin:26",
+    "plate:78",
+    "reception:1",
+    "tb-oak:3",
+    "umb:5"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "winter morning brit, date": {
+  "path": "kind =when place food style ai ai wish",
+  "said": [
+   "הבנתי שהברית ב-14 בינואר, בבוקר."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "brit",
+   "kind_name": "ברית / בריתה",
+   "kind_text": "ברית ב-14 בינואר 2031 בבוקר",
+   "guests": 35,
+   "season": "winter",
+   "time": "morning",
+   "setting": "indoor",
+   "food": "buffet",
+   "layout": "rows",
+   "style": "יווני"
+  },
+  "style": "יווני",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "date": "2031-01-14",
+  "engine": {
+   "type": "brit",
+   "unknown": 0,
+   "lines": [
+    "bar-greek:2",
+    "barstool-cross:2",
+    "bin:7",
+    "buffet-greek:4",
+    "ch-byron:27",
+    "coffee:1",
+    "cup:74",
+    "fork:74",
+    "hibar:1",
+    "knife:37",
+    "napkin:37",
+    "plate:111",
+    "pouf:2",
+    "reception:1",
+    "tb-oak:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "october wedding garden": {
+  "path": "kind when =place food style ai ai wish",
+  "said": [
+   "הבנתי שהאירוע בחוץ."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "wedding",
+   "kind_name": "חתונה קטנה",
+   "kind_text": "חתונה קטנה באוקטובר בגינה",
+   "guests": 90,
+   "season": "summer",
+   "time": "evening",
+   "setting": "outdoor",
+   "food": "served",
+   "layout": "rows",
+   "style": "כפרי"
+  },
+  "style": "כפרי",
+  "pick": "ch-byron+tb-oak",
+  "server": "app,app,app,app,app,ai,ai",
+  "engine": {
+   "type": "wedding",
+   "unknown": 0,
+   "lines": [
+    "bar:5",
+    "bin:18",
+    "ch-byron:95",
+    "cup:190",
+    "fan:18",
+    "fork:190",
+    "knife:95",
+    "napkin:95",
+    "plate:285",
+    "reception:1",
+    "tb-oak:9"
    ],
    "assume": [
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
@@ -1913,7 +2445,7 @@
    "holiday": "purim",
    "holiday_name": "פורים",
    "guests": 40,
-   "season": "mid",
+   "season": "winter",
    "time": "evening",
    "setting": "indoor",
    "food": "light",

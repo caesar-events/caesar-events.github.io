@@ -100,7 +100,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .og{display:flex;gap:14px;padding:0 16px 12px;align-items:flex-start}.oi{flex:none;width:132px}
 .oi img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-sm);background:var(--c-page)}.ob{flex:1;min-width:0}
 .ord p{margin:0 0 10px}.ord .ev b{font-weight:800}
-.ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
+.ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
 .ord ul{list-style:none;margin:0;padding:0}
 .ord li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--c-line);font-size:var(--t-sm)}
 .ord li b{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
@@ -343,7 +343,7 @@ function soonText(d,t){d=String(d||'').slice(0,10);t=String(t||'').slice(0,10);i
 // The spec's own print button: only that spec goes to paper
 function printOne(b){const a=b.closest('.ord');a.classList.add('pick');document.body.classList.add('one');addEventListener('afterprint',()=>{a.classList.remove('pick');document.body.classList.remove('one')},{once:true});print()}
 const DAYS=["יום א'","יום ב'","יום ג'","יום ד'","יום ה'","יום ו'",'שבת'];
-const ST={new:'חדש, מחכה להצעה',confirmed:'נשלחה הצעת מחיר',paid:'נסגר',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
+const ST={new:'חדש, מחכה להצעה',confirmed:'נשלחה הצעת מחיר',paid:'נסגר',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={white:'לבן',sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
 // Rep follow-up: who handles the spec, how the call went, when to call back, a note for the other reps
 const FU={'':'אין עדכון',in_talk:'בשיחה',no_answer:'לא ענה, לחזור'};
 const dueOf=(d,t)=>{d=String(d||'').slice(0,10);return!d||!t?'':d<t?'overdue':d===t?'today':''};
@@ -427,7 +427,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
   $('orders').insertAdjacentHTML('beforeend',`<details class="card sw"><summary>תמונות ישנות באחסון</summary><p><small>תמונות של לקוחות שניסו ולא שלחו נשמרות 30 יום. תמונות של מפרט שנשלח נשמרות שנה. כאן אפשר לבדוק כמה עברו את הזמן ולמחוק אותן.</small></p><p id="sw-n"></p><button class="sm" onclick="sweep(false,this)">לבדוק כמה</button></details>`);
   const hit=HASH&&$('o-'+HASH);if(hit){hit.scrollIntoView({block:'start'});hit.querySelector('select').focus({preventScroll:true})}}
 // Where each spec got to: the rep's inbox, the customer's inbox, the CRM. Kept by the app's own server (api).
-const APP_API=API.replace(/\/admin$/,'/'+(/^api(-next)?$/.test(new URLSearchParams(location.search).get('api')||'')?new URLSearchParams(location.search).get('api'):'api'));
+const APP_API=API.replace(/\/admin(-next)?$/,'/'+(/^api(-next)?$/.test(new URLSearchParams(location.search).get('api')||'')?new URLSearchParams(location.search).get('api'):TEST_COPY?'api-next':'api')); // the test copy asks the test server unless ?api= names one
 const CH={rep_mail:'נציג',customer_mail:'לקוח',crm:'CRM'};
 async function appCall(action,body){const r=await fetch(APP_API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE},body:JSON.stringify({action,...body})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'server'),{status:r.status});return d}
