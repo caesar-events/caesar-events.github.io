@@ -64,8 +64,11 @@ supabase/sql/         one-off SQL (the catalog load of 11.12)
 tests/                every test; tools/test.sh runs them all
 tools/                test.sh · smoke.sh/smoke.mjs (read-only check after a deploy) · sync-engine.sh ·
                       fake-supabase.mts (the stand-in database the server tests use) · sweep.js ·
-                      rules-from-brief.mjs (turns the CEO's answers into rules.json) · preview/ (developer pages)
-docs/                 this file, contract.md, crm.md, structure.md
+                      rules-from-brief.mjs (turns the CEO's answers into rules.json) · preview/ (developer pages) ·
+                      e2e/ · perf/ · tsc/ · launch/ · backup, monitor and probe scripts (every file: tools/README.md)
+docs/                 this file, ARCHITECTURE.md (the one-page map), contract.md, crm.md, data-map.md, monitoring.md,
+                      style-guide.md + style-guide/, ux-glossary.md, structure.md (record of the 11-12.12 moves)
+.github/workflows/    CI: tests, speed, abuse-probe, launch-check, monitor, engine-drift, backup (its README)
 models.js, before.jpg unused, kept until Noam says yes to deleting them
 ```
 
