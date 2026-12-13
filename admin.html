@@ -225,7 +225,9 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 }
 /* design round 19: on a phone the spec card's text and lines run the full card width when there is no picture (they took only as much as the longest line), and the filter's label has room before its list */
 @media(max-width:720px){.og{align-items:stretch}}
-.flt select{margin-inline-start:8px}
+/* design final QA (13.12): only the desk's one-line filter row gets this gap; under 1100px the labels stack and the grid gap spaces them, and the extra 8px pushed the sort list past the card edge at 360 */
+@media(min-width:1100px){.flt select{margin-inline-start:8px}}
+@media(max-width:400px){.flt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 /* design round 20 (accessibility): every control has a 44px tap height on a phone too: the spec status list, the "replace picture" link and the "shown to customers" tick */
 .ord header select{min-height:var(--h-touch)}
 .fl{display:inline-flex;align-items:center;min-height:var(--h-touch);margin-top:0}
@@ -350,6 +352,9 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 #ofe[hidden]{display:none}
 #ofe button{margin-top:8px;min-height:44px}
 .ord footer>span:first-child bdi:last-child{white-space:nowrap} /* a phone number never breaks at its dash */
+.ord footer .sep{font-style:normal}
+/* design final QA (13.12): beside the contact buttons the mail and phone get one line each, so a wrap never leaves the dot alone at a line's start */
+@media(min-width:900px){.ord footer>span:first-child{display:flex;flex-direction:column;gap:2px}.ord footer .sep{display:none}}
 @media(prefers-reduced-motion:reduce){.ld i,.dv-wait::before{animation:none}}
 @media(min-width:1100px){.offbar{margin-inline:-24px;padding-inline:24px}
  /* with no list beside it (first load, a failed load, no specs yet) the specs tab uses the whole width, not the right-hand column */
@@ -589,7 +594,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
    <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
-   <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
+   <footer><span><bdi>${esc(o.email)}</bdi><i class="sep"> · </i><bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
    <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></div></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc');
   deskList(orders,TR,TODAY,day);
   if($('ofs'))$('ofs').value=DK.sort;if(DK.sort==='event')phoneSort('event');
