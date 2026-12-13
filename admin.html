@@ -379,7 +379,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ord header select:has(option[value=confirmed]:checked){background-color:#EAF0F6;border-color:#4A7299;color:#2D4E6E}
 .ord header select:has(option[value=paid]:checked){background-color:#E8F3EC;border-color:var(--c-ok);color:var(--c-ok)}
 .ord header select:has(option[value=cancelled]:checked){color:var(--c-mute)}
-@media print{.ord header select:has(option:checked){background:none!important;border-color:#000!important;color:#000!important}}
+@media print{.ord header select:has(option:checked){background:none!important;border-color:#000!important;color:#000!important}.ord[data-s]::before{display:none}}
 /* rep page search, "urgent" and the opening line (code team; plain for now, the look is design's) */
 .flt .osq{flex-basis:100%;grid-column:1 / -1}.flt .osq input,.olist .osq input{width:100%;margin:0;min-height:44px}
 .olist .osq{padding:12px 12px 0}.olist .odef,.olist .osn{margin:0;padding:8px 12px;font-size:var(--t-xs)}
@@ -394,6 +394,48 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .osq input[type=search]:focus{border-color:var(--c-gold)}
 /* "opened on what waits" line: quiet, its button at the end of the line */
 .odef{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--c-mute)}.odef .sm{flex:none}
+/* design 13.12, the rep desk at a glance (coordinator's ask; same feel as the customer side):
+   - three states read by colour on the card's start bar and the row's bar: waiting gold, urgent deep gold and wider, done green or grey.
+     Urgent stays an attention mark (UX), not an error, so it is deep gold, never red; its tag is filled so it is the first thing seen.
+   - "waiting for a quote" is the normal state, so its tag is quieter (soft gold) and urgent stands out above it
+   - done cards (closed or cancelled) step back on a phone too: lighter title, no strong bar
+   - the "urgent" quick filter shows its count filled when something is urgent
+   - pressed look on rows, chips and buttons; empty and no-match states with an icon like "no specs yet"; a loading outline in the
+     shape of the page (list beside the spec on a computer), so nothing jumps when the specs arrive */
+.ord[data-s]::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:var(--c-line-strong)}
+.ord[data-s=new]::before{background:var(--c-gold)}.ord[data-s=confirmed]::before{background:#4A7299}.ord[data-s=paid]::before{background:var(--c-ok)}
+.ord.urg::before{background:var(--c-gold-deep);width:6px}
+.ord[data-s=paid] header b,.ord[data-s=cancelled] header b{color:var(--c-mute);font-weight:700}
+.ord[data-s=cancelled] header b{text-decoration:line-through;text-decoration-thickness:1px}
+.olist .ofl .fu,.ord header .fu{background:var(--c-gold-deep);color:#fff;box-shadow:none;gap:5px}
+.olist .ofl .fu::before,.ord header .fu::before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;flex:none}
+.olist .ofl .fu{display:inline-flex;align-items:center}
+@media(min-width:1100px){
+ .olist li.urg button::before{background:var(--c-gold-deep);width:6px}
+ .olist .os.s-new{background:var(--c-gold-soft);color:var(--c-gold-deep)}
+ .olist .os.s-paid::before{content:"✓ "}
+ .olist .qf button.hot em{background:var(--c-gold-deep);color:#fff;border-radius:var(--r-pill);padding:0 7px;font-weight:700}
+ .olist .qf button.hot[aria-pressed=true] em{background:#fff;color:var(--c-ink)}
+ .olist li button:active{background:var(--c-gold-soft)}
+ .olist .qf button:active{transform:scale(.97)}
+ .olist .qf button{transition:transform .1s}
+ /* the "new since last time" line sits at the start of the row above the spec as a small tag, not a loose link at the far end */
+ #orders>.ocount{justify-self:start;margin:0 0 10px}#orders>.ocount small{display:inline-flex;align-items:center;gap:6px;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);padding:4px 12px;font-weight:700}
+ #orders>.ocount small::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c-gold)}
+ /* loading outline: the list column and the spec, as the page will be */
+ #orders>.ld{grid-column:1/-1;grid-template-columns:minmax(340px,400px) minmax(0,1fr);column-gap:20px}
+ #orders>.ld i:first-of-type{grid-column:1/-1;height:28px;width:220px}#orders>.ld i:nth-of-type(2),#orders>.ld i:nth-of-type(3){height:min(70vh,640px)}
+}
+.ct a:active,.ct .pr:active{transform:scale(.97)}.ct a,.ct .pr{transition:transform .1s}
+.ord li b{display:flex;flex-direction:column;align-items:flex-end}.ord li .lp{font-weight:500;color:var(--c-mute);font-size:var(--t-xs)}
+/* empty and no-match: the same finished look as "no specs yet", with a check (nothing waiting) or a magnifier (nothing found) */
+.olist .oe,.osn,#ofe{display:grid;justify-items:center;gap:6px;text-align:center}
+.olist .oe[hidden],.osn[hidden],#ofe[hidden]{display:none}
+.olist .oe::before,.osn::before,#ofe::before{content:"";width:44px;height:44px;border-radius:50%;background:var(--c-gold-soft) no-repeat center/22px}
+.olist .oe::before,#ofe::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237E6039' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.osn::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237E6039' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='M15 15l5 5'/%3E%3C/svg%3E")}
+.olist .oe{font-weight:700;font-size:var(--t-md,16px);padding:28px 16px}.olist .osn{padding:20px 16px;font-size:var(--t-sm)}
+@media(prefers-reduced-motion:reduce){.ct a,.ct .pr,.olist .qf button{transition:none}}
 </style>
 </head>
 <body>
@@ -427,6 +469,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 <script>
 // The admin code is kept only in this page's memory: closing or reloading the tab signs out.
 // ?admin=admin-next opens the test copy of the back office: only test specs, and it changes nothing the real one shows
+document.addEventListener('touchstart',()=>{},{passive:true}); // iPhone shows a button's pressed look (:active) only when the page listens for touches (design 13.12)
 const TEST_COPY=new URLSearchParams(location.search).get('admin')==='admin-next',API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(TEST_COPY?'admin-next':'admin');let CODE='';
 const $=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nis=n=>'₪'+Math.round(n||0).toLocaleString('he-IL');
@@ -537,13 +580,13 @@ function defOff(){for(const e of document.querySelectorAll('#orders .odef'))e.hi
 function showAll(){DK.f='all';for(const x of document.querySelectorAll('.olist .qf button'))x.setAttribute('aria-pressed',x.dataset.f==='all');if($('ofl'))$('ofl').value='';defOff();deskFilter();filt()}
 function deskInfo(a){const s=a.querySelector('header select')?.value||'new',ev=a.dataset.ev||'',n=ev&&window.TODAY?Math.round((Date.parse(ev+'T12:00:00Z')-Date.parse(window.TODAY+'T12:00:00Z'))/864e5):99;
   return{s,open:s==='new'||s==='confirmed',due:!!a.dataset.due&&s!=='paid'&&s!=='cancelled',late:s!=='paid'&&s!=='cancelled'&&!!a.querySelector('.dslot .overdue'),lt:(a.querySelector('.dslot .overdue')||{}).textContent||'',week:n>=0&&n<=7&&s!=='cancelled',fail:!!DK.fail[a.dataset.oid],h:a.dataset.h||'',n,urgent:urgentOf(s,n,a.dataset.fu||'',DK.tr),hit:repMatch(a.dataset.q||'',DK.q)}}
-function deskRow(a){const i=deskInfo(a),r=a._row,us=a.querySelector('.uslot');if(us)us.innerHTML=i.urgent?`<i class="fu">${esc(urgentText(i.n,DK.tr))}</i>`:'';if(!r)return;
+function deskRow(a){const i=deskInfo(a),r=a._row,us=a.querySelector('.uslot');if(us)us.innerHTML=i.urgent?`<i class="fu">${esc(urgentText(i.n,DK.tr))}</i>`:'';a.dataset.s=i.s;a.classList.toggle('urg',!!i.urgent);if(!r)return;r.classList.toggle('urg',!!i.urgent); // design 13.12: the state on the card and row, for the colours below
   r.querySelector('.os').textContent=STS[i.s]||'';r.querySelector('.os').className='os s-'+i.s;r.classList.toggle('is-new',i.s==='new');r.dataset.s=i.s;
   const fl=[i.urgent?`<i class="fu">${esc(urgentText(i.n,DK.tr))}</i>`:'',a.classList.contains('fresh')?'<i class="fn">חדש מאז הפעם הקודמת</i>':'',i.due&&!i.late?'<i class="fd">לחזור היום</i>':'',i.late?`<i class="fl8">${esc(i.lt)}</i>`:'',i.fail?'<i class="ff">המייל לנציג לא נשלח</i>':'',i.h?`<i class="fh">${esc(i.h)}</i>`:''].join('');
   r.querySelector('.ofl').innerHTML=fl}
 function deskCount(){const as=[...document.querySelectorAll('#orders .ord')],c={all:as.length,urgent:0,new:0,due:0,week:0,fail:0};
   for(const a of as){const i=deskInfo(a);if(i.urgent)c.urgent++;if(i.s==='new')c.new++;if(i.due)c.due++;if(i.week)c.week++;if(i.fail)c.fail++}
-  for(const b of document.querySelectorAll('.olist .qf button'))b.querySelector('em').textContent=c[b.dataset.f];
+  for(const b of document.querySelectorAll('.olist .qf button')){b.querySelector('em').textContent=c[b.dataset.f];b.classList.toggle('hot',b.dataset.f==='urgent'&&c.urgent>0)}
   for(const o of document.querySelectorAll('#ofl option[data-f]'))o.textContent=`${o.dataset.l} (${c[o.dataset.f]})`}
 function deskFilter(){const h=$('dkh')?.value||'';let first=null,selOk=false;
   for(const a of document.querySelectorAll('#orders .ord')){const i=deskInfo(a),r=a._row;if(!r)continue;
@@ -617,10 +660,10 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    <div class="obody" id="ob-${esc(o.id)}"><div class="og">${o.picture?`<a class="oi" href="${esc(o.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה שהלקוח ראה, בגודל מלא"><img src="${esc(o.picture)}" alt="" loading="lazy"></a>`:''}
    <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:''}<b>${esc(day(o.event_date))}</b>${(o.status==='new'||TEST_COPY)&&soonText(o.event_date,TODAY)?` <i class="soon">${soonText(o.event_date,TODAY)}</i>`:''} · ${o.guests} אורחים${o.style?' · '+esc(o.style):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}</small></p>
    ${askLines(o)}
-   ${o.details?`<p class="nt"><small>מה סיפרו בשיחה</small>${esc(o.details)}</p>`:''}
-   ${wishBlock(o)}
    ${o.lines.some(l=>l.checked===false)?'<p class="nt"><small>הרשימה לא נבדקה מול כללי הכמויות</small>היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח.</p>':''}
-   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
+   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}${+l.price_ils>0?`<small class="lp">₪${(+l.price_ils).toLocaleString('he-IL')}</small>`:''}</b></li>`).join('')}</ul>
+   ${o.details?`<p class="nt"><small>מה סיפרו בשיחה</small>${esc(o.details)}</p>`:''}
+   ${wishBlock(o)}</div></div>
    <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
    <footer><span><bdi>${esc(o.email)}</bdi><i class="sep"> · </i><bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
