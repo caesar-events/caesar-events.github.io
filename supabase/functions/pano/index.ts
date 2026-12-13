@@ -93,7 +93,22 @@ Deno.serve(async (req: Request) => {
   // The pending row names the picture, so a second ask for the same 360 while the first is still being made (the phone
   // gave up waiting, the page was reloaded, a second tab) waits for that one instead of paying for another (viz/README.md, "Same thing twice").
   const pending = "gemini:pano:pending:" + b.source;
-  const ins = await db.from("visualizations").insert({ who, provider: pending, ms: 0, ok: false }).select("id").single();
+  const claim = () => db.from("visualizations").insert({ who, provider: pending, ms: 0, ok: false }).select("id").single();
+  let ins = await claim();
+  // With the unique index on pending 360 rows (migration 20261213_pano_pending_unique.sql, launch step pano-index), a second
+  // claim for the same picture fails with Postgres code 23505. A row younger than IN_FLIGHT_MS is a 360 still being made:
+  // wait for it (202). An older one is a claim a crash left behind: it is renamed to gemini:pano:stale (it still counts
+  // toward the day, since the engine may have been paid) and the claim is tried once more.
+  if (ins.error?.code === "23505") {
+    const held = await db.from("visualizations").select("id, at").eq("who", who).eq("provider", pending).limit(1);
+    const row = held.data?.[0];
+    if (held.error || !row) return json({ error: "limit check failed" }, 503);
+    if (Date.parse(row.at) > Date.now() - IN_FLIGHT_MS) return json({ pending: true }, 202);
+    const stale = await db.from("visualizations").update({ provider: "gemini:pano:stale" }).eq("id", row.id).eq("provider", pending);
+    if (stale.error) return json({ error: "limit check failed" }, 503);
+    ins = await claim();
+    if (ins.error?.code === "23505") return json({ pending: true }, 202); // another ask claimed it in between
+  }
   if (ins.error || !ins.data) return json({ error: "limit check failed" }, 503);
   const slot = ins.data.id as number;
   const busySince = new Date(Date.now() - IN_FLIGHT_MS).toISOString();

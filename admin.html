@@ -708,7 +708,7 @@ async function loadCatalog(){const{products}=await call('products');window.NAMES
    <td><input type="text" data-f="name" aria-label="שם המוצר ${esc(p.name)}" value="${esc(p.name)}"><br><small>${KIND[p.kind]||''}</small></td>
    <td><input type="text" data-f="description" aria-label="תיאור של ${esc(p.name)}" value="${esc(p.description)}"></td>
    <td style="white-space:nowrap">${[['width_m','רוחב'],['depth_m','עומק'],['height_m','גובה']].map(([k,n])=>`<input type="number" data-f="${k}" aria-label="${n} במטרים" placeholder="${n}" min="0.05" max="20" step="0.01" value="${p[k]??''}" style="width:78px">`).join(' ')}</td>
-   <td><input type="number" data-f="price_ils" aria-label="מחיר בשקלים לפני מע״מ" min="0" max="100000" step="0.01" value="${p.price_ils??0}" style="width:90px"></td>
+   <td><input type="number" data-f="price_ils" aria-label="מחיר בשקלים שלמים לפני מע״מ" min="0" max="100000" step="1" value="${p.price_ils??0}" style="width:90px"></td>
    <td><label class="tg"><input type="checkbox" data-f="active" ${p.active?'checked':''}><span>מוצג ללקוחות</span></label></td>
    <td style="white-space:nowrap"><button class="q" onclick="saveRow(this)">שמירה</button>${/^c-/.test(p.id)?` <button class="q" onclick="delRow(this)" style="color:var(--bad)">מחיקה</button>`:''}</td></tr>`).join('')}</tbody></table><p class="empty in" id="ce" hidden>לא נמצא מוצר בשם הזה.</p></div>`;catFilter()}
 // catalog search and filter (design round 60): narrows the rows on the page only, nothing is saved
@@ -717,7 +717,7 @@ function catFilter(){const q=($('cq')||{}).value?.trim().toLowerCase()||'',f=($(
     pr=+(tr.querySelector('[data-f=price_ils]')||{}).value>0,on=!!(tr.querySelector('[data-f=active]')||{}).checked;
     tr.classList.toggle('p0',!pr);const ok=(!q||txt.includes(q))&&(f==='all'||(f==='p0'&&!pr)||(f==='off'&&!on));tr.hidden=!ok;if(ok)n++}
   if($('cn'))$('cn').textContent=n===rows.length?rows.length+' מוצרים':'מציג '+n+' מתוך '+rows.length;if($('ce'))$('ce').hidden=n>0;if($('cp0'))$('cp0').hidden=f!=='p0'}
-const oops=e=>({price:'מחיר לא תקין: בין 0 ל-100,000 ש״ח.',name:'חסר שם למוצר.',size:'מידה לא תקינה: בין 0.05 ל-20 מטר.',image:'התמונה לא התקבלה. נסו קובץ אחר, עד 2MB.',kind:'חסר סוג מוצר.',builtin:'מוצר בסיס לא נמחק, רק מכבים אותו.'}[e.message]||why(e));
+const oops=e=>({price:'מחיר לא תקין: בין 0 ל-100,000 ש״ח.',price_whole:'המחירים נשמרים בשקלים שלמים. כתבו מספר בלי אגורות.',name:'חסר שם למוצר.',size:'מידה לא תקינה: בין 0.05 ל-20 מטר.',image:'התמונה לא התקבלה. נסו קובץ אחר, עד 2MB.',kind:'חסר סוג מוצר.',builtin:'מוצר בסיס לא נמחק, רק מכבים אותו.'}[e.message]||why(e));
 async function addProduct(ev){ev.preventDefault();const f=ev.target,btn=f.querySelector('button'),file=f.image.files[0];if(!file){say('חסרה תמונה למוצר. לחצו על בחירת תמונה.','bad');return}btn.disabled=true;say('מעלה…');
   try{const image=await shrink(file);await call('product_create',{fields:{name:f.name.value,kind:f.kind.value,description:f.description.value,width_m:num(f.width_m.value),depth_m:num(f.depth_m.value),height_m:num(f.height_m.value)},image,image_mime:'image/jpeg'});await loadCatalog();say('המוצר נוסף לקטלוג.','ok')}
   catch(e){say(oops(e),'bad')}btn.disabled=false}

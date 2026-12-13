@@ -6,7 +6,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
 import { extrasOf } from "./extras.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
-import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
+import { eraseCustomer, forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
+import { type Account, EXPIRE_PER_RUN, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, type SpecDates } from "./expire.ts";
 import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
@@ -62,7 +63,10 @@ function clean(f: Record<string, unknown>, creating: boolean): Record<string, un
   if ("price_ils" in f) {
     // in shekels before VAT; empty is 0, which the app shows as "the rep gives the price"
     const v = f.price_ils === null || f.price_ils === "" ? 0 : Number(f.price_ils);
-    if (!(v >= 0 && v <= PRICE_MAX)) return "price"; set.price_ils = Math.round(v * 100) / 100;
+    if (!(v >= 0 && v <= PRICE_MAX)) return "price";
+    // the live column is a whole number of shekels (products.price_ils integer): a part-shekel price is refused, never rounded
+    if (!Number.isInteger(v)) return "price_whole";
+    set.price_ils = v;
   }
   if (creating) { const k = text(f.kind, 10); if (!KINDS.includes(k)) return "kind"; set.kind = k; }
   return set;
@@ -93,6 +97,26 @@ const forgetDeps: ForgetDeps = {
   deleteCodes: async (email) => err(await db.from("email_codes").delete().eq("email", email)),
   deleteUser: async (uid) => { const r = await db.auth.admin.deleteUser(uid); return r.error ? String(r.error.message || "error") : null; },
 };
+
+// Every account and every spec's dates, for the keeping period (expire.ts). Capped so one call stays short.
+async function customerDates(): Promise<{ accounts: Account[]; specs: SpecDates[] } | null> {
+  const accounts: Account[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const r = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (r.error) return null;
+    const users = (r.data?.users || []) as { id: string; created_at?: string; last_sign_in_at?: string }[];
+    for (const u of users) accounts.push({ id: u.id, created_at: u.created_at ?? null, last_sign_in_at: u.last_sign_in_at ?? null });
+    if (users.length < 1000) break;
+  }
+  const specs: SpecDates[] = [];
+  for (let from = 0; from < 50000; from += 1000) {
+    const r = await db.from("orders").select("user_id,event_date,created_at").order("created_at").range(from, from + 999);
+    if (r.error) return null;
+    specs.push(...((r.data || []) as SpecDates[]));
+    if ((r.data || []).length < 1000) break;
+  }
+  return { accounts, specs };
+}
 
 // Every file in the viz storage with its upload time: the top level (old pictures) and each customer's folder.
 // Capped so one call stays short; whatever is past the cap is handled on the next run.
@@ -305,6 +329,40 @@ Deno.serve(async (req: Request) => {
         return json({ error: r.error, done: r.done }, r.error === "input" || r.error === "confirm" ? 400 : r.error === "not found" ? 404 : 500);
       }
       return json({ ok: true, orders: r.orders, files: r.files });
+    }
+    if (b.action === "customers_expire") {
+      // The keeping period (expire.ts). Without run: how many customers are past it (with the placeholder period while
+      // the CUSTOMER_KEEP_MONTHS secret is not set). With run: delete up to EXPIRE_PER_RUN of them, only when the secret
+      // is set. Like the picture sweep, each call is written down first and then counted, own row included: a count at
+      // most once a minute, a delete at most once an hour.
+      const run = b.run === true, months = keepMonths(Deno.env.get("CUSTOMER_KEEP_MONTHS"));
+      if (run && months === null) return json({ error: "off" }, 409);
+      const mine = await db.from("events").insert({ session: "-", name: "admin_expire", source, props: { run, pending: true } }).select("id").single();
+      if (mine.error || !mine.data) return json({ error: "server" }, 500);
+      const since = new Date(Date.now() - (run ? 3600 : 60) * 1000).toISOString();
+      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_expire").gte("at", since);
+      if (run) q = q.eq("props->>run", "true");
+      const recent = await q;
+      if (recent.error || (recent.count ?? 0) > 1) {
+        await db.from("events").delete().eq("id", mine.data.id);
+        return recent.error ? json({ error: "server" }, 500) : json({ error: "busy" }, 429);
+      }
+      const got = await customerDates();
+      if (!got) return json({ error: "server" }, 500);
+      const use = months ?? PLACEHOLDER_MONTHS, due = expiredCustomers(got.accounts, got.specs, Date.now(), use);
+      const base = { months: use, on: months !== null, expired: due.length, accounts: got.accounts.length };
+      if (!run) {
+        await db.from("events").update({ props: { run, ...base } }).eq("id", mine.data.id);
+        return json({ ok: true, ...base });
+      }
+      let erased = 0, failed = 0;
+      for (const uid of due.slice(0, EXPIRE_PER_RUN)) {
+        const prof = await forgetDeps.profileOf(uid);
+        const r = await eraseCustomer(forgetDeps, uid, prof?.email || "");
+        if (r.ok) erased++; else failed++;
+      }
+      await db.from("events").update({ props: { run, ...base, erased, failed } }).eq("id", mine.data.id);
+      return failed ? json({ error: "partly", ...base, erased, failed }, 500) : json({ ok: true, ...base, erased, left: due.length - erased });
     }
     if (b.action === "pictures_sweep") {
       // Without run: how many old pictures there are. With run: delete them.

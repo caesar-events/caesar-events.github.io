@@ -27,13 +27,14 @@ export const db = {
   fileAt: new Map<string, string>(), // upload time per stored file (bucket/path), for storage list()
   failOn: {} as { table?: string; op?: string },
   keys: {} as Record<string, string>, // the unique column per table for insert/upsert (default id)
+  unique: {} as Record<string, (a: Row, b: Row) => boolean>, // a unique index a test turns on: true when two rows may not both be in the table (Postgres answers 23505)
   latency: 0, // ms each query waits before it runs, like a network round trip; lets tests send requests side by side
   serial: {} as Record<string, number>, // tables whose id is a growing number, like a bigint identity column: the last id given
 };
 // the next id of a serial table (for rows a test puts in by hand)
 export const nextId = (table: string) => (db.serial[table] = (db.serial[table] || 0) + 1);
 export function resetDb(tables: Record<string, Row[]> = {}) {
-  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {}; db.latency = 0;
+  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {}; db.latency = 0; db.unique = {};
   for (const k of Object.keys(db.serial)) db.serial[k] = 0;
   db.rpcs = {}; db.rpcCalls = [];
 }
@@ -44,7 +45,7 @@ const field = (r: Row, k: string) => { const m = k.match(/^(\w+)->>(\w+)$/); ret
 const likeRe = (p: string, flags = '') => new RegExp('^' + p.replace(/\\([\\%_])|([%_])|([.*+?^${}()|[\]])/g, (_, esc, w, sp) => esc ? '\\' + esc : w === '%' ? '.*' : w === '_' ? '.' : '\\' + sp) + '$', flags + 's');
 
 function query(table: string) {
-  const st: any = { op: 'select', filters: [] as ((r: Row) => boolean)[], limit: Infinity, order: null, count: false, head: false, single: '', ret: false, payload: null };
+  const st: any = { op: 'select', filters: [] as ((r: Row) => boolean)[], limit: Infinity, offset: 0, order: null, count: false, head: false, single: '', ret: false, payload: null };
   const t = () => (db.tables[table] ||= []);
   const where = (f: (r: Row) => boolean) => { st.filters.push(f); return b; };
   const run = () => {
@@ -57,6 +58,7 @@ function query(table: string) {
         const key = db.keys[table] || 'id';
         const had = t().find((r) => p[key] !== undefined && r[key] === p[key]);
         if (had && st.op === 'insert') return { data: null, error: { code: '23505', message: 'duplicate key' } };
+        if (!had && db.unique[table] && t().some((r) => db.unique[table](r, p))) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
         if (had) { Object.assign(had, p); rows.push(had); continue; }
         const r = { id: table in db.serial ? nextId(table) : uuid(), at: now, created_at: now, ...p };
         t().push(r); rows.push(r);
@@ -66,7 +68,7 @@ function query(table: string) {
     else rows = t().filter(match);
     if (st.order) rows = [...rows].sort((a, c) => (a[st.order.col] < c[st.order.col] ? -1 : 1) * (st.order.asc ? 1 : -1));
     const all = rows.length;
-    rows = rows.slice(0, Math.min(st.limit, 1000)); // like Supabase, at most 1000 rows come back
+    rows = rows.slice(st.offset, st.offset + Math.min(st.limit, 1000)); // like Supabase, at most 1000 rows come back
     const count = st.count ? (st.head ? all : rows.length) : null;
     const data = st.head ? null : rows.map((r) => ({ ...r }));
     if (st.single) {
@@ -97,6 +99,7 @@ function query(table: string) {
     },
     order(col: string, o?: { ascending?: boolean }) { st.order = { col, asc: o?.ascending !== false }; return b; },
     limit(n: number) { st.limit = n; return b; },
+    range(from: number, to: number) { st.offset = from; st.limit = to - from + 1; return b; },
     single() { st.single = 'one'; return b; },
     maybeSingle() { st.single = 'maybe'; return b; },
     then(ok: any, bad: any) { return (db.latency ? new Promise((r) => setTimeout(r, db.latency)) : Promise.resolve()).then(run).then(ok, bad); },
@@ -134,6 +137,7 @@ function query(table: string) {
   auth: { admin: {
     createUser: async (o: Row) => { const u = { id: uuid(), email: o.email, user_metadata: o.user_metadata || {} }; db.users.push(u); return { data: { user: u }, error: null }; },
     getUserById: async (id: string) => { const u = db.users.find((x) => x.id === id); return u ? { data: { user: u }, error: null } : { data: { user: null }, error: { message: 'no user' } }; },
+    listUsers: async (o: { page?: number; perPage?: number } = {}) => { if (db.failOn.table === 'auth') return { data: null, error: { message: 'boom' } }; const per = o.perPage || 50, from = ((o.page || 1) - 1) * per; return { data: { users: db.users.slice(from, from + per).map((u) => ({ ...u })) }, error: null }; },
     deleteUser: async (id: string) => { db.users = db.users.filter((x) => x.id !== id); return { data: {}, error: null }; },
     updateUserById: async (id: string, o: Row) => { const u = db.users.find((x) => x.id === id); if (u) Object.assign(u, o); return { data: { user: u }, error: null }; },
   } },
