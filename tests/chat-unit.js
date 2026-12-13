@@ -881,9 +881,15 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   ok('chat greets by first name');}
  {// UX 13.12: a question the sample venue already answers is not counted, so the header never jumps from 2 to 4
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.sample=true;g.ctx.openChat();await idle(g);
-  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 7');
+  assert.equal(g.els.chst.textContent,'שאלה 1 מתוך 6','the place the sample venue answers is left out of the total from the first question');
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 6');
   await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3 מתוך 6','the next question asked is the 3rd, of 6 asked');
-  ok('the question count skips the questions the chat filled in');}
+  await g.ctx.answer('הגשה לשולחנות');await idle(g);assert.equal(g.ctx.CH.qs[g.ctx.CH.a.length][2],'style','served food skips the seating question');
+  assert.equal(g.els.chst.textContent,'שאלה 4 מתוך 5','the one drop left is the seating skip');
+  const h=g.els.chat.innerHTML,line=h.lastIndexOf('כולם יושבים ליד שולחנות, רשמתי.'),sq=h.lastIndexOf('איזה סגנון אתם רוצים?');
+  assert.ok(line>0&&line<sq,'the customer is told everyone sits, just before the style question');
+  await g.ctx.answer('כפרי');await idle(g);assert.equal(g.els.chat.innerHTML.split('כולם יושבים ליד שולחנות, רשמתי.').length,2,'and it stays said once, above the style question');
+  ok('the question count skips the questions the chat filled in, and a skipped seating question is said');}
  {// messy-input round (13.12): a second "don't know" or empty answer goes on, never a third ask; a bare yes at the wish asks what, once
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);const nx=()=>g.ctx.CH.qs[g.ctx.CH.a.length];
   await g.ctx.answer('יום הולדת');await idle(g);
