@@ -450,6 +450,13 @@ function trackForm(o){const x=o.track||{};return `<form class="tr" onsubmit="sav
 function filt(){const v=$('ofl')?.value||'';let n=0;for(const a of document.querySelectorAll('#orders .ord')){const i=deskInfo(a),ok=v===''||(v==='new'&&i.s==='new')||(v==='week'&&i.week)||(v==='due'&&i.due)||(v==='fail'&&i.fail)||(v==='none'&&!i.h)||(v.startsWith('h:')&&i.h===v.slice(2));a.hidden=!ok;if(ok)n++}
   const e=$('ofe');if(e)e.hidden=n>0}
 // the count line on top of the list, in Hebrew singular or plural; nDue -1 means follow-up is off (UX round 20)
+// The order note as chat/chat.js joins it: the customer's own request, each question asked in the chat, and a guest count
+// below the minimum. Same split as noteParts in supabase/functions/api/deliver.ts, so the page and the rep mail agree.
+function noteParts(note){const p=String(note||'').split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:)/),wish=[],asks=[];let few=0;p.forEach((x,i)=>{const t=(i<p.length-1?x.trim().replace(/\.$/,''):x).trim();if(t.startsWith('שאלה מהשיחה:')){const q=t.slice(12).trim();if(q&&!asks.includes(q))asks.push(q)}else if(t.startsWith('מספר האורחים שנכתב בשיחה:')){const n=parseInt(t.slice(25).trim(),10);if(n>0)few=n}else if(t)wish.push(t)});return{wish:wish.join(' '),asks,few}}
+// What the rep answers the customer: the chat questions, quoted, and the count they wrote when it is below what the list is built for.
+function askLines(o){const n=noteParts(o.note),a=n.asks.map(q=>'• "'+esc(q.replace(/\s+/g,' '))+'"');if(n.few>0&&n.few<+o.guests)a.push(`• בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${esc(o.guests)}.`);return a.length?`<p class="nt ask"><small>לענות ללקוח על מה ששאל בשיחה</small>${a.join('<br>')}</p>`:''}
+// The customer's own request, without the chat questions (they are in askLines, so each shows once).
+function wishBlock(o){const w=noteParts(o.note).wish;return w?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(w)}</p>`:''}
 function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים להצעת מחיר.':nNew===1?'מפרט אחד מחכה להצעת מחיר.':`${nNew} מפרטים מחכים להצעת מחיר.`;
   const b=nDue<=0?'':nDue===1?' יש מפרט אחד שצריך לחזור אליו היום, או שמועד החזרה כבר עבר.':` יש ${nDue} מפרטים שצריך לחזור אליהם היום, או שמועד החזרה כבר עבר.`;return a+b}
 // Computer (1100px and up, UI design round 60): the specs tab is a list beside the chosen spec, so a rep with many specs a day
@@ -538,8 +545,9 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    <button type="button" class="ox" aria-expanded="${orders.length===1||o.no===HASH}" aria-controls="ob-${esc(o.id)}" onclick="fold(this)"><span>${o.kind?esc(o.kind)+' · ':''}${esc(dShort(o.event_date))}${o.status!=='cancelled'&&soonText(o.event_date,TODAY)?' · '+soonText(o.event_date,TODAY):''} · ${esc(o.guests)} אורחים</span><b>${orders.length===1||o.no===HASH?'לסגור':'לפתוח את המפרט'}</b></button>
    <div class="obody" id="ob-${esc(o.id)}"><div class="og">${o.picture?`<a class="oi" href="${esc(o.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה שהלקוח ראה, בגודל מלא"><img src="${esc(o.picture)}" alt="" loading="lazy"></a>`:''}
    <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:''}<b>${esc(day(o.event_date))}</b>${(o.status==='new'||TEST_COPY)&&soonText(o.event_date,TODAY)?` <i class="soon">${soonText(o.event_date,TODAY)}</i>`:''} · ${o.guests} אורחים${o.style?' · '+esc(o.style):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}</small></p>
+   ${askLines(o)}
    ${o.details?`<p class="nt"><small>מה סיפרו בשיחה</small>${esc(o.details)}</p>`:''}
-   ${o.note?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(o.note)}</p>`:''}
+   ${wishBlock(o)}
    ${o.lines.some(l=>l.checked===false)?'<p class="nt"><small>הרשימה לא נבדקה מול כללי הכמויות</small>היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח.</p>':''}
    <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
    <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
