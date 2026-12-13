@@ -4,6 +4,6 @@
 <body>
 <p>האפליקציה במסך טלפון ברוחב 375 (אייפון רגיל). מה שכתוב אחרי סימן השאלה בכתובת עובר לאפליקציה, ו־h=520 נותן טלפון נמוך.</p>
 <iframe id="f" width="375" height="812" title="האפליקציה"></iframe>
-<script>const f=document.getElementById('f'),h=+new URLSearchParams(location.search).get('h');if(h>=300&&h<=1200)f.height=h; // ?h=520 shows a short phone
-f.src='../../index.html'+location.search;</script>
+<script>// UX 13.12: ?w=360 shows a narrow Android width, ?h=520 a short phone; the other params go on to the app
+const q=new URLSearchParams(location.search),w=+q.get('w'),h=+q.get('h');q.delete('w');q.delete('h');const f=document.getElementById('f');if(w>=300&&w<=430){f.width=w;document.querySelector('p').textContent='האפליקציה במסך טלפון ברוחב '+w+'.'}if(h>=300&&h<=1200)f.height=h;f.src='../../index.html'+(q.toString()?'?'+q:'');</script>
 </body></html>
