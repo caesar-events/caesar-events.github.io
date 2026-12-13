@@ -718,3 +718,7 @@ div.itm:active{opacity:1;transform:none}
   .stepbar i.on,.stepbar i.on::after{transition:none} /* the .on rules are more specific than .stepbar i::after above */
   .scr.enter .tick path,.scr.enter .tick::after,.scr.enter .done>*,.scr.enter .done>.next li{animation:none}
 }
+
+/* design 13.12: the app frame never scrolls by itself. With overflow:hidden a browser still moves it when a field gets focus
+   (the date or address field near the send bar), which pushes the logo and step bar off the top; clip stops that, .scr still scrolls. */
+.phone{overflow:clip}
