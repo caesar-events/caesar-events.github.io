@@ -43,6 +43,12 @@ t("if that button is gone, focus stays near where it was, not at the top", () =>
   assert.equal(DOC.activeElement, after.querySelectorAll()[2]);
 });
 
+t("when the title had focus, an in-place redraw puts it back on the title", () => {
+  const sc = screen(""); DOC.activeElement = DOC.body;
+  ctx.refocus(sc, "|H2||", -1);
+  assert.equal(DOC.activeElement.tagName, "H2");
+});
+
 t("a new screen lands on its title", () => {
   const sc = screen(""); DOC.activeElement = DOC.body;
   ctx.toHead(sc);

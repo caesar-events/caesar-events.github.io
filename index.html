@@ -1445,7 +1445,7 @@ function keep(){const el=$('scr'),y=el.scrollTop,a=document.activeElement,had=!!
 // an in-place redraw replaces every button; the one that was just tapped gets the focus back, so a screen reader stays where the customer was
 const FOC='button:not([disabled]),input:not([disabled]),select,textarea,a[href],[tabindex="0"]';
 function focusKey(e){const c=e.parentElement&&e.parentElement.closest('[data-id]');return [e.id,e.tagName,e.getAttribute('onclick')||'',e.getAttribute('data-step')||'',c?c.getAttribute('data-id'):''].join('|')}
-function refocus(el,k,i){const all=[...el.querySelectorAll(FOC)],b=all.find(e=>focusKey(e)===k)||(i>=0&&all.length?all[Math.min(i,all.length-1)]:null);if(b)b.focus({preventScroll:true})}
+function refocus(el,k,i){const all=[...el.querySelectorAll(FOC)],b=all.find(e=>focusKey(e)===k)||(i>=0&&all.length?all[Math.min(i,all.length-1)]:null);if(b)b.focus({preventScroll:true});else toHead(el)} // the title had focus (or nothing matches): back to the title
 // Once the customer changes the furniture by hand, the sentence the chat wrote no longer describes the event,
 // so it is replaced by a plain line built from what is chosen now.
 function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.layout==="bar"&&e==="hibar")).map(e=>P[e].n);
