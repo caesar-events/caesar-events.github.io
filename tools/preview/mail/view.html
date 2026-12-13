@@ -6,19 +6,10 @@
 <iframe id="f"></iframe>
 <script>
 // view.html?f=customer|rep|code&mode=light|dark|gmail|nodark&w=375&h=812
-//  light   the mail as sent
-//  dark    a mail app that honours prefers-color-scheme (Apple Mail, Outlook.com, Outlook for Mac and phone): the mail's own dark rules switch on
-//  nodark  a dark mail window that keeps the mail's colours but paints its own dark background behind anything left transparent
-//  gmail   an approximation of the Gmail phone app's dark mode, which inverts the mail's colours itself (pictures kept)
+// the variants are saved by build.mts (see the notes there)
 const q=new URLSearchParams(location.search),f=q.get('f')||'customer',mode=q.get('mode')||'light',w=+q.get('w')||375,h=+q.get('h')||812;
 document.getElementById('bar').textContent=f+' · '+mode+' · '+w;
 const fr=document.getElementById('f');fr.style.width=w+'px';fr.style.height=h+'px';
-const src=new URL('out/'+f+'.html',location.href).href;
-fetch(src).then(r=>r.text()).then(t=>{
-  t=t.replace(/<head>/i,'<head><base href="'+src+'">');
-  if(mode==='dark')t=t.replace(/@media\s*\(prefers-color-scheme:\s*dark\)/g,'@media all');
-  const extra=mode==='dark'||mode==='nodark'?'<style>html{background:#1E1E1E}</style>':mode==='gmail'?'<style>html{background:#fff;filter:invert(1) hue-rotate(180deg)}img{filter:invert(1) hue-rotate(180deg)}</style>':'';
-  fr.srcdoc=t.replace(/<\/head>/i,extra+'</head>');
-});
+fr.src='out/'+f+(mode==='light'?'':'.'+mode)+'.html';
 </script>
 </body></html>

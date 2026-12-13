@@ -33,6 +33,13 @@ const pages: Record<string, { subject: string; html: string }> = {
 };
 for (const [k, m] of Object.entries(pages)) {
   const doc = /^<!doctype/i.test(m.html) ? m.html : `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">${m.html}</body></html>`;
-  writeFileSync(`${out}/${k}.html`, doc.replace("</head>", `<title>${m.subject.replace(/</g, "&lt;")}</title></head>`));
+  const page = doc.replace("</head>", `<title>${m.subject.replace(/</g, "&lt;")}</title></head>`);
+  writeFileSync(`${out}/${k}.html`, page);
+  // dark: a mail app that honours prefers-color-scheme (Apple Mail, Outlook.com, Outlook for Mac and phone), so the mail's own dark rules switch on
+  writeFileSync(`${out}/${k}.dark.html`, page.replace(/@media\s*\(prefers-color-scheme:\s*dark\)/g, "@media all").replace("</head>", "<style>html{background:#1E1E1E}</style></head>"));
+  // nodark: a dark mail window that keeps the mail's colours and paints its own dark background behind anything left transparent
+  writeFileSync(`${out}/${k}.nodark.html`, page.replace("</head>", "<style>html{background:#1E1E1E}</style></head>"));
+  // gmail: an approximation of the Gmail phone app's dark mode, which inverts the mail's colours itself and keeps pictures
+  writeFileSync(`${out}/${k}.gmail.html`, page.replace("</head>", "<style>html{background:#fff;filter:invert(1) hue-rotate(180deg)}img{filter:invert(1) hue-rotate(180deg)}</style></head>"));
 }
 console.log("saved", Object.keys(pages).join(", "), "in", out);
