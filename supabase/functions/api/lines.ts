@@ -106,4 +106,4 @@ export function cleanAppNotes(v: unknown, guests: number, catalog: Engine["catal
 // resend all read that mark. A customer's own note must never carry it, so it is taken out of what they typed, on both
 // servers, before anything else sees the note (code team's finding on the split cap, Dec 11 2026).
 export const TEST_NOTE = "[בדיקה]";
-export const customerNote = (typed: string) => typed.replace(/\[\s*בדיקה\s*\]/g, " ").replace(/ {2,}/g, " ").trim();
+export const customerNote = (typed: string) => typed.replace(/\[\s*בדיקה\s*\]/g, " ").replace(/ {2,}/g, " ").replace(/ *\n */g, "\n").trim();
