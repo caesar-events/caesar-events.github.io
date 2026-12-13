@@ -164,6 +164,23 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
   });
 }
 
+// ---- UX round 50: the camera closes with no photo: once, a line names the gallery and the sample place ----
+{
+  const src = line(/function camCancel\(\)\{.*\n/);
+  const run = (S, DESK) => { const said = []; const f = new Function('S', 'DESK', 'toast', src + '\nreturn camCancel;')(S, DESK, m => said.push(m)); return { f, said }; };
+  t('a camera closed with no photo names the gallery and the sample place, once', () => {
+    const S = { scr: 'photo' }, r = run(S, false); r.f(); r.f();
+    assert.equal(r.said.length, 1, 'said once'); assert.ok(/גלריה/.test(r.said[0]) && /לדוגמה/.test(r.said[0]), r.said[0]);
+  });
+  t('a computer, or another screen, gets no line', () => {
+    const a = run({ scr: 'photo' }, true); a.f(); assert.deepEqual(a.said, []);
+    const b = run({ scr: 'guests' }, false); b.f(); assert.deepEqual(b.said, []);
+  });
+  t('the camera button calls it when the camera closes with no photo', () => {
+    assert.ok(/<input id="fcam"[^>]*oncancel="camCancel\(\)"/.test(html));
+  });
+}
+
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
   assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));

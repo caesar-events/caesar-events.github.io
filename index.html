@@ -1218,7 +1218,7 @@ join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד ב
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button><button class="lnk" onclick="joinBack()">חזרה</button></div>
  ${LIVE?'<p class="demonote">המייל והטלפון נשמרים אצל קיסר אירועים כדי לחזור אליכם עם הצעת מחיר. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית ושום דבר לא נשמר. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
- <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)"></label>
+ <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)" oncancel="camCancel()"></label>
  <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue.jpg" alt="" width="56" height="56" decoding="async">מקום לדוגמה</button></div>
  <div class="stack"><button class="lnk" onclick="go('home')">חזרה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
@@ -1430,6 +1430,8 @@ function trimBars(src,W,H){
     const X=Math.ceil(l/n*W)+(l?2:0),Y=Math.ceil(t/n*H)+(t?2:0),X2=Math.floor((r+1)/n*W)-(r<n-1?2:0),Y2=Math.floor((b+1)/n*H)-(b<n-1?2:0);
     if(X2-X>W*.3&&Y2-Y>H*.3)return{x:X,y:Y,w:X2-X,h:Y2-Y}}catch(e){}
   return{x:0,y:0,w:W,h:H}}
+// UX round 50: the camera closed with no photo (the customer backed out, or the phone refused the camera). Once, a quiet line names the other two ways in, so the screen is never a dead end
+function camCancel(){if(DESK||S.camTip||S.scr!=='photo')return;S.camTip=1;toast('אפשר גם לבחור תמונה מהגלריה, או להתחיל במקום לדוגמה.')}
 async function pickFile(inp){
   const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
   let blob=null,fit=100;const slow=setTimeout(()=>{if(S.scr==='photo')toast('פותחים את התמונה…')},600); // a big photo can take a few seconds to open on a phone; a quick one shows nothing
