@@ -715,5 +715,6 @@ div.itm:active{opacity:1;transform:none}
   .chipb:active,.tile:active,.backb:active,.cx:active,.cta:active,.vb.alt:active,.alt .lnk:active,.b3d:active{transform:none}
   .vwait i::before{animation:none;display:none}
   .knob[aria-busy="true"]::after{animation:none}
+  .stepbar i.on,.stepbar i.on::after{transition:none} /* the .on rules are more specific than .stepbar i::after above */
   .scr.enter .tick path,.scr.enter .tick::after,.scr.enter .done>*,.scr.enter .done>.next li{animation:none}
 }
