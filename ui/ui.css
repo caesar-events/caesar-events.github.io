@@ -608,3 +608,14 @@ div.itm:active{opacity:1;transform:none}
 .slide:has(+.gbig){margin-bottom:var(--s-2)}
 .gshot{margin-top:var(--s-2)}
 .demonote .lnk.inl{margin-block:-12px}
+
+/* ── Viz list line on the type scale (round 37, after #229) ─────────────
+   "מה בתמונה: N פריטים" under the picture: scale size and weight, the arrow
+   in gold so the line reads as a way forward, and the same press feedback
+   as the other text links. */
+.vlist{font-size:var(--t-sm);font-weight:var(--w-med);color:var(--c-mute)}
+.vlist b{color:var(--c-ink);font-weight:var(--w-semi)}
+.vlist svg{color:var(--c-gold-deep);transition:transform .15s ease-out}
+.vlist:active{color:var(--c-ink)}
+.vlist:active svg{transform:translateX(-3px)}
+@media(prefers-reduced-motion:reduce){.vlist svg{transition:none}.vlist:active svg{transform:none}}
