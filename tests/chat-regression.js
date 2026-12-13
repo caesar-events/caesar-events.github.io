@@ -1,4 +1,4 @@
-// 100 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
+// 102 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
 // what the chat says it understood, the event profile, and the quantity engine's list. The expected results are in
 // tools/chat-regression.json. After a deliberate change: node tests/chat-regression.js --update, then read the diff.
 // The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
@@ -71,6 +71,8 @@ const C=[
  ['script company served indoors','script',90,'','אירוע חברה',{when:'חורף, בערב',place:'בפנים',food:'הגשה לשולחנות',seating:'כולם סביב שולחנות',style:'עסקי נקי'}],
  ['company cocktail roof','ai',60,'','ערב חברה, קבלת פנים בערב על הגג',{when:'קיץ, בערב',food:'רק כיבוד קל',style:'מודרני'}],
  ['company with a date','ai',80,'','אירוע חברה ב-15 במאי 2030 בערב בחוץ עם מזנון',{style:'עסקי נקי'}],
+ ['december date, says summer','ai',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',place:'בחוץ, בחצר או בגינה'}], // decision 13.12: checked once, the date stands: heaters, no fans
+ ['december date, then says the date was wrong','script',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר',place:'בחוץ, בחצר או בגינה'}], // "עוד לא יודעים" at the date: summer, no date, date_off for the engine,
  ['company free request','ai',70,'','אירוע חברה',{when:'אביב או סתיו, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'עסקי נקי',wish:'שולחן ארוך לכולם, בר משקאות, ותאורה צבעונית'}],
  ['script company cocktail said','script',50,'','אירוע חברה, קוקטייל בערב',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',style:'מודרני'}],
  ['shavuot morning yard','ai',30,'','חג שבועות בבוקר בחצר',{food:'מזנון',style:'כפרי'}],
@@ -135,7 +137,7 @@ const C=[
  ['probe capitals in English','script',30,'','BIRTHDAY PARTY IN THE GARDEN',{when:'Summer evening',food:'Buffet',style:'כפרי'}],
  ['probe emoji','script',30,'','יום הולדת 🎉 בחצר',{when:'קיץ בערב',food:'מזנון',style:'כפרי'}],
 ];
-assert.equal(C.length,100);
+assert.equal(C.length,102);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){
