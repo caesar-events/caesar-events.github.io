@@ -26,11 +26,13 @@ export const db = {
   failOn: {} as { table?: string; op?: string },
   keys: {} as Record<string, string>, // the unique column per table for insert/upsert (default id)
   serial: {} as Record<string, number>, // tables whose id is a growing number, like a bigint identity column: the last id given
+  rpcs: {} as Record<string, (args: Row) => unknown>, // database functions a test answers (db.rpc(name, args)); calls are kept in rpcCalls
+  rpcCalls: [] as { name: string; args: Row }[],
 };
 // the next id of a serial table (for rows a test puts in by hand)
 export const nextId = (table: string) => (db.serial[table] = (db.serial[table] || 0) + 1);
 export function resetDb(tables: Record<string, Row[]> = {}) {
-  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {};
+  db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {}; db.rpcs = {}; db.rpcCalls = [];
   for (const k of Object.keys(db.serial)) db.serial[k] = 0;
 }
 export const uuid = () => crypto.randomUUID();
@@ -98,6 +100,12 @@ function query(table: string) {
 }
 (globalThis as any).__fakeSupabase = () => ({
   from: query,
+  // a database function: answered by db.rpcs[name]; failOn.table 'rpc' or a missing answer is an error
+  rpc: async (name: string, args: Row = {}) => {
+    db.rpcCalls.push({ name, args });
+    if (db.failOn.table === 'rpc' || !db.rpcs[name]) return { data: null, error: { message: 'boom' } };
+    return { data: db.rpcs[name](args), error: null };
+  },
   storage: { from: (bucket: string) => ({
     upload: async (p: string, data: Uint8Array) => { db.files.set(bucket + '/' + p, data); db.fileAt.set(bucket + '/' + p, new Date().toISOString()); return { data: { path: p }, error: null }; },
     // one level, like Supabase: files ({name, id, created_at}) and folders ({name, id: null}) right under the prefix, sorted by name
