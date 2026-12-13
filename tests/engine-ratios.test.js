@@ -36,13 +36,19 @@ t('small events: everyone sits up to the limit, the share applies one guest abov
     const above = E.compute({ guests: max + 1, event: { kind } });
     const pct = R.seat_pct[R.kind_profile[kind]];
     let seated = up((max + 1) * pct / 100); if (max + 1 - seated < R.alt_min) seated = max + 1;
+    if (R.seat_never_drops) seated = Math.max(seated, max);   // one more guest never takes chairs away
     assert.equal(above.seated, seated, `${kind} ${max + 1}`);
     // "most stand" or "some sit, some stand" keeps the share even in a small event
     assert.ok(E.compute({ guests: max, event: { kind, seating: 'mixed' } }).alt > 0, `${kind} mixed ${max}`);
   }
   for (let g = 1; g <= 100; g++) {
     const o = E.compute({ guests: g, event: { kind: 'company' } });
-    assert.ok(o.alt === 0 || o.alt >= R.alt_min, `never fewer than ${R.alt_min} away from the tables (${g})`);
+    if (o.alt > 0 && o.alt < R.alt_min) {
+      // only when seating never drops: a few guests left over get bar tables, not a lounge corner
+      assert.ok(R.seat_never_drops, `never fewer than ${R.alt_min} away from the tables (${g})`);
+      assert.equal(qty(o, /^(sofam|pouf|arm|coffee)$/), 0, `no lounge for ${o.alt} standing (${g})`);
+      assert.ok(qty(o, /^hibar$/) > 0, `a bar table for ${o.alt} standing (${g})`);
+    }
   }
 });
 
