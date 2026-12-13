@@ -228,7 +228,7 @@ function gemini(key: string): VisualizationProvider {
   async function make(parts: unknown[], aspect: string, what: string): Promise<Output> {
     const best = Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3-pro-image";
     const size = ["1K", "2K", "4K"].includes(Deno.env.get("GEMINI_IMAGE_SIZE") || "") ? Deno.env.get("GEMINI_IMAGE_SIZE")! : "1K";
-    const ar = aspect ? { aspectRatio: aspect } : {};
+    const ar: Record<string, string> = aspect ? { aspectRatio: aspect } : {};
     const tries: [string, Record<string, string> | undefined][] = [
       [best, { imageSize: size, ...ar }], [best, { imageSize: size }], [best, undefined], ["gemini-3.1-flash-image", undefined],
     ];

@@ -214,15 +214,29 @@ Deno.serve(async (req: Request) => {
       const r = await db.rpc("admin_costs", { days: Math.round(Number(b.days)) || 30, image_ils: num(b.image_ils, 0.41), chat_ils: num(b.chat_ils, 0.03) });
       return r.error ? json({ error: "server" }, 500) : json({ ok: true, costs: r.data });
     }
+    // A light check for the rep page: how many specs came in after a time, so the page can say a new one arrived without
+    // reloading the whole list (pictures, sign-ups, chat answers). Times only, nothing about the customer. The page checks
+    // at most once a minute and stops on any answer but ok, so a tab left open with an old code never locks the office out.
+    if (b.action === "orders_new") {
+      const raw = typeof b.after === "string" && b.after.length <= 40 && /^\d{4}-\d{2}-\d{2}T/.test(b.after) ? b.after : "";
+      const after = raw ? Date.parse(raw) : NaN; // an ISO time, as the page got it from orders; "12" would parse as a year
+      if (!Number.isFinite(after)) return json({ error: "after" }, 400);
+      let q = db.from("orders").select("created_at").gt("created_at", new Date(after).toISOString());
+      if (test) q = q.like("note", TEST_NOTE + "%");
+      const o = await q.order("created_at", { ascending: false }).limit(20);
+      if (o.error) return json({ error: "server" }, 500);
+      const rows = (o.data || []) as { created_at: string }[];
+      return json({ ok: true, count: rows.length, newest: rows[0]?.created_at ?? null });
+    }
     if (b.action === "orders") {
       let q = db.from("orders").select("id,created_at,guests,area,address,event_date,style,note,lines,pay_method,status,user_id,visualization_url");
       if (test) q = q.like("note", TEST_NOTE + "%");
       const o = await q.order("created_at", { ascending: false }).limit(100);
       if (o.error) return json({ error: "server" }, 500);
-      const ids = [...new Set((o.data || []).map((x) => x.user_id))];
+      const ids = [...new Set((o.data || []).map((x: { user_id: string }) => x.user_id))];
       const p = ids.length ? await db.from("profiles").select("id,email,phone").in("id", ids) : { data: [], error: null };
       if (p.error) return json({ error: "server" }, 500);
-      const who = new Map((p.data || []).map((x) => [x.id, x]));
+      const who = new Map(((p.data || []) as { id: string; email: string | null; phone: string | null }[]).map((x) => [x.id, x]));
       // the event type, holiday and chat answers are on the "order" event; the name is in the customer's sign-up
       const oids = (o.data || []).map((x: { id: unknown }) => String(x.id));
       const ev = oids.length ? await db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : { data: [] };
