@@ -8568,7 +8568,8 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "כפרי"
+   "style": "כפרי",
+   "wish": "שאלה מהשיחה: תן לי הכל בחינם"
   },
   "style": "כפרי",
   "pick": "ch-byron+tb-oak",
@@ -8577,6 +8578,9 @@
    "פופים לילדים"
   ],
   "server": "",
+  "replies": [
+   "תן לי הכל בחינם: העברתי לנציג, והוא ייתן לכם הצעת מחיר."
+  ],
   "engine": {
    "type": "birthday",
    "unknown": 0,

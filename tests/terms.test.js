@@ -32,7 +32,7 @@ const RULES = [
   { bad: /לקוח(?:ה)? יקר|משתמש יקר/, use: 'פנייה בלי תואר', why: 'tone: no form-letter openings' },
   { bad: /(?<![א-ת])(?:אופס|שגיאה|אירעה|בעיה טכנית|תקלה טכנית)/, use: 'מה קרה ומה לעשות', why: 'tone: an error says what happened and what to do next', skip: PARSERS },
   { bad: /(?<![א-ת])בטא(?![א-ת])/, use: 'עדיין בניסוי', why: 'tone: no product jargon' },
-  { bad: /מחיר(?:ה)? (?:ה)?סופי|(?<!לא )מובטח|(?<![א-ת])(?:ב)?חינם/, use: 'הנציג שולח הצעת מחיר', why: 'no promise Caesar has not made (ceo-questions 10, 23)' },
+  { bad: /מחיר(?:ה)? (?:ה)?סופי|(?<!לא )מובטח|(?<![א-ת])(?:ב)?חינם/, use: 'הנציג שולח הצעת מחיר', why: 'no promise Caesar has not made (ceo-questions 10, 23)', skip: PARSERS },
 ];
 // Every word the rules ask for is in the glossary, so the two never drift apart
 const GLOSSARY = fs.readFileSync(path.join(ROOT, 'docs', 'ux-glossary.md'), 'utf8');
