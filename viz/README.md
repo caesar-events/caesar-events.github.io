@@ -14,11 +14,11 @@ The customer's venue photo and their equipment list go in. One picture comes out
 |---|---|---|
 | Request builder | `viz/viz.js` | Which pieces are pictured, from the engine's `pictured` lines. Dining tables with the guests who really sit there, chairs per table. At most 12 product photos, ranked big pieces first, and 690 characters of order text. Pure, no DOM. |
 | Seating diagram | `viz/seatplan.js` | SVG sketch of tables, buffets, bars and lounge. No AI, no quota. It also goes to the rep as a PNG. |
-| 3D tables | `viz/model-viewer.min.js`, `viz/models/` | Product preview, not part of the picture. |
+| 3D tables | `viz/model-viewer.min.js`, `viz/models/` (`m-*.glb`, `m-*.usdz`) | Product preview, not part of the picture. Vendored Google model-viewer (BSD-3). The file carries no version number. |
 | Phone side | `index.html`, the functions below | Everything that talks to the server and shows the result. |
 | Server | `supabase/functions/visualize/` | `index.ts` (all of it), `words.ts` (product names in plain picture words, style words), `ticket.ts` (sign-up ticket check), `picture.ts` (is this really a JPEG/PNG/WebP), `health.ts` (`?health=1`). |
 | 360° | `supabase/functions/pano/` | `index.ts`, `ticket.ts`, `health.ts`. |
-| Tests | `tests/viz*.js`, `tests/viz*.mts`, the result part of `tests/screens.test.js` | Run with `sh tools/test.sh`. Server tests use `tools/fake-supabase.mts`. |
+| Tests | `tests/viz-*.test.js`, `tests/viz-*.test.mts`, `tests/viz.test.js`, `tests/seatplan*.test.js`, `tests/reception-sketch.test.js`, `tests/seat-served.test.js`, `tests/pano-states.test.js`, `tests/ticket-viz.test.mts`, `tests/admin-viz.test.mts`, the result part of `tests/screens.test.js` | Run with `sh tools/test.sh`. Server tests use `tools/fake-supabase.mts`. |
 
 Phone-side functions in `index.html`, in the order a run uses them:
 - `placeOf()` / `placeNow()`: crop black bars, pick the nearest of 9 aspect ratios, and make the JPEG the server gets. A small copy goes out for speed.
