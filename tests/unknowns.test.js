@@ -1,6 +1,6 @@
 // Run: node tests/unknowns.test.js
 // The app stays safe while Caesar's answers are still open (coordinator, 12.12):
-// - a product at price 0 (added in the back office, or not priced yet) reads "המחיר יימסר על ידי הנציג" and never breaks a total;
+// - a product at price 0 (added in the back office, or not priced yet) reads "את המחיר ייתן לכם הנציג" and never breaks a total;
 // - a bar model whose picture doesn't load falls back to the app's own bar;
 // - forks and knives come out as separate lines or as one cutlery set, by one switch in rules.json (rules.cutlery).
 const assert = require('assert'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
@@ -58,7 +58,7 @@ t('a product at price 0, missing or broken reads as not known yet', () => {
   const f = prices({ a: { p: 0 }, b: {}, c: { p: 'abc' }, d: { p: null }, e: { p: 120 } }, []);
   for (const id of 'abcd') assert.strictEqual(f.priceOf(id), 0, id);
   assert.strictEqual(f.priceOf('e'), 120);
-  assert.strictEqual(f.priceTxt(0), 'המחיר יימסר על ידי הנציג');
+  assert.strictEqual(f.priceTxt(0), 'את המחיר ייתן לכם הנציג');
   assert.strictEqual(f.priceTxt(NaN), f.NO_PRICE);
   assert.strictEqual(f.priceTxt(120), '₪' + (120).toLocaleString('he-IL'));
 });

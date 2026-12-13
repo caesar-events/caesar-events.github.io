@@ -686,7 +686,7 @@ if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=
   for(const k of['cloth','dish','crew'])if(!on.has(k))S.add[k]=false;
   if(!['join','checkout','scan'].includes(S.scr)&&!$('sheet').classList.contains('open'))keep()}).catch(()=>{});
 async function verifyCode(){
-  const c=($('code').value||'').replace(/\D/g,'');if(c.length!==6){toast('הקוד שקיבלתם במייל הוא 6 ספרות','warn');return}if(S.busy)return;
+  const c=($('code').value||'').replace(/\D/g,'');if(c.length!==6){toast('הקוד שקיבלתם במייל הוא 6 ספרות.','warn');return}if(S.busy)return;
   S.busy=true;let r=null;try{r=await call('verify',{email:S.verify,code:c,phone:S.phone||undefined})}catch(e){}S.busy=false;
   if(!r){toast('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.','warn');return}
   if(!r.ok||!r.d.ticket){toast(r.status===429?'היו יותר מדי ניסיונות. בקשו קוד חדש.':r.status===409?'משהו לא הסתדר. נסו שוב בעוד רגע.':'הקוד לא מתאים, או שעברו 10 דקות. בדקו את המייל האחרון מאיתנו, או בקשו קוד חדש.','warn');return}
@@ -709,14 +709,14 @@ function reJoin(back){dropTicket();S.back=back;toast('רגע, צריך לאמת 
 function joinBack(){const b=S.back;S.back=null;S.verify=null;go(b==='chat'||b==='analyze'?'guests':b&&V[b]?b:'photo')}
 function needJoin(next){if(signedUp())return false;S.back=next;go('join');return true}
 function afterJoin(b){if(b==='chat'||b==='analyze'){go('guests');startClear();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
-async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.mail=v;S.phone=t;S.name=(($('nm')||{}).value||'').trim().slice(0,60);/* optional: the rep greets the customer by name */if(!v){toast('כתבו מייל, כדי שנוכל לשלוח לכם את המפרט','warn');$('em').focus();return}if(!t){S.user=null;toast('כתבו טלפון, כדי שהנציג יוכל לחזור אליכם','warn');$('ph').focus();return}
+async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.mail=v;S.phone=t;S.name=(($('nm')||{}).value||'').trim().slice(0,60);/* optional: the rep greets the customer by name */if(!v){toast('כתבו מייל, כדי שנוכל לשלוח לכם את המפרט.','warn');$('em').focus();return}if(!t){S.user=null;toast('כתבו טלפון, כדי שהנציג יוכל לחזור אליכם.','warn');$('ph').focus();return}
   if(LIVE){if(S.busy)return;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)){toast('המייל לא נראה שלם. בדקו אותו ונסו שוב.','warn');$('em').focus();return}
     if(!/^\+?\d{9,15}$/.test(t.replace(/[^\d+]/g,''))){toast('מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.','warn');$('ph').focus();return}
     S.busy=true;let r=null;try{r=await call('join',{email:v,phone:t})}catch(e){}S.busy=false;
     if(!r){toast('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.','warn');return}
     if(r.ok&&r.d.verify){S.verify=v;keep();return}
-    if(!r.ok||!r.d.ticket){toast(r.d.error==='email'?'המייל לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='phone'?'מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='wait'?'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה':r.d.error==='mail'?'לא הצלחנו לשלוח קוד למייל הזה. בדקו את הכתובת ונסו שוב':r.status===429?'היו היום יותר מדי ניסיונות. נסו שוב מחר.':'לא הצלחנו לרשום אתכם הפעם. נסו שוב בעוד רגע.','warn');return}
+    if(!r.ok||!r.d.ticket){toast(r.d.error==='email'?'המייל לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='phone'?'מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='wait'?'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה.':r.d.error==='mail'?'לא הצלחנו לשלוח קוד למייל הזה. בדקו את הכתובת ונסו שוב.':r.status===429?'היו היום יותר מדי ניסיונות. נסו שוב מחר.':'לא הצלחנו לרשום אתכם הפעם. נסו שוב בעוד רגע.','warn');return}
     TICKET=r.d.ticket;try{localStorage.setItem('ks_me',JSON.stringify({u:v,p:t,n:S.name||'',t:TICKET}))}catch(e){}} // remembered on this phone, so a returning customer is not asked again
   S.user=v;const b=S.back;S.back=null;afterJoin(b)}
 const firstName=()=>{const n=String(S.name||'').trim().split(/\s+/)[0];return /^[\p{L}'\u05f3-]{2,20}$/u.test(n)?n:''}; // the optional name from sign-up, first word only, used to greet; anything that doesn't look like a name is left out
@@ -728,7 +728,7 @@ const fresh=()=>({table:TABLES.includes('tb-oak')?'tb-oak':TABLES[0],chair:CHAIR
 const S={scr:'home',made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',user:null,phone:'',style:'',note:'',hinted:false,delta:0,before:false,anim:false};
 const $=id=>document.getElementById(id);
 const nis=n=>'₪'+Math.round(n).toLocaleString('he-IL');
-const NO_PRICE='המחיר יימסר על ידי הנציג'; // a product at price 0 (added in the back office, or not priced yet): the rep gives the price
+const NO_PRICE='את המחיר ייתן לכם הנציג'; // a product at price 0 (added in the back office, or not priced yet): the rep gives the price
 const priceTxt=n=>Number(n)>0?nis(n):NO_PRICE;
 const plan=()=>S.photo?S.plan:SAMPLE;
 const cap=()=>(S.photo&&!S.made)||VZ.on?MAXG:plan()?Math.min(MAXG,plan().cap):FALLBACK_MAX; // before the photo is read, any number can be asked for
@@ -963,7 +963,7 @@ function sprites(){
 }
 // ---- dragging a table, the bar or the sofa. Moving it deeper into the picture makes it smaller, as it would really look.
 let drag=null;
-function toggleMove(){S.move=!S.move;S.hintOn=false;keep();if(S.move)toast('גררו שולחן, ספה או בר למקום חדש')}
+function toggleMove(){S.move=!S.move;S.hintOn=false;keep();if(S.move)toast('גררו שולחן, ספה או בר למקום חדש.')}
 document.addEventListener('pointerdown',e=>{
   if(S.before||S.scr!=='result'||!e.target.closest)return;
   let g=null;
@@ -1009,7 +1009,7 @@ function sendTap(e){const drag=e.detail>0&&swLast>=6;swLast=0;if(S.scr!=='checko
   if(e.detail===0||(sendArm&&Date.now()-sendArm<6000)){sendArm=0;placeOrder();return}
   sendArm=Date.now();const k=$('knob'),l=k&&k.parentElement.querySelector('.lab');
   if(l)l.textContent='הקישו שוב כדי לשלוח';if(k)k.setAttribute('aria-label','לשלוח לנציג, הקשה שנייה שולחת');
-  toast('הקישו שוב על העיגול כדי לשלוח לנציג');
+  toast('הקישו שוב על העיגול כדי לשלוח לנציג.');
   setTimeout(()=>{if(sendArm&&Date.now()-sendArm>=6000){sendArm=0;const k2=$('knob'),l2=k2&&k2.parentElement.querySelector('.lab');if(l2)l2.textContent='החליקו כדי לשלוח לנציג';if(k2)k2.setAttribute('aria-label','לשלוח לנציג')}},6100)}
 document.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.closest('.knob');if(!k)return;
   sw={k,max:k.parentElement.getBoundingClientRect().width-k.offsetWidth-8,sx:e.clientX,d:0};try{k.setPointerCapture(e.pointerId)}catch(_){}
@@ -1020,7 +1020,7 @@ const endSw=()=>{if(!sw)return;const v=sw;sw=null;v.k.style.transition='';
   const k=$('knob');if(k&&!S.busy){k.style.transform='';k.parentElement.style.setProperty('--p',0)}}; // while the spec is on its way the knob stays at the end (sendState)
 document.addEventListener('pointerup',endSw);document.addEventListener('pointercancel',endSw);
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
-function resetMoves(){S.mv={};keep();toast('חזרנו לסידור המקורי')}
+function resetMoves(){S.mv={};keep();toast('חזרנו לסידור המקורי.')}
 const baseImg=()=>S.photo?`<img src="${S.photo}" alt="התמונה שלכם">`:'<img src="assets/venue.jpg" alt="רחבה מרוצפת עם פרגולה לבנה מול הים">';
 const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.shadow][0]}deg;--shy:${SHADOW[pl.shadow][1]};`:'';return sh+(!S.photo?'':S.plan?`filter:brightness(${S.plan.bright});`:`transform-origin:50% 100%;transform:scale(${S.fit/100});`)};
 // ---- the realistic picture: the venue photo, a photo of every chosen piece and the list go to /visualize, which returns a photographic version of the event.
@@ -1049,7 +1049,7 @@ function placeOf(small){const u=S.photo||'assets/venue.jpg';if(PLACE.u!==u){PLAC
 // The event is then set up on the emptied photo, so old furniture cannot stay in the picture or be mistaken for the order.
 const CLR={p:null},CHAIN=/[?&]chain=1/.test(location.search);
 // Test aid (address ends with ?chain=1): the picture just made becomes the venue photo, so the next event is set up in a place that already has furniture.
-async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו צילום המקום');keep()}
+async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו צילום המקום.');keep()}
 function startClear(){
   if(!LIVE||!S.photo||!TICKET)return;const id=uuid();S.clr=id;S.clrOk=false;
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
@@ -1097,7 +1097,7 @@ async function pano(){
   if(PN.busy||!VZ.id)return;panoClose();
   const o=document.createElement('div');o.id='pano';o.setAttribute('role','dialog');o.setAttribute('aria-label','מבט מסביב על האירוע');
   o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="pw" role="status"><b>מכינים מבט מסביב</b><small>כחצי דקה. האפשרות עדיין בניסוי.</small></div>';document.body.appendChild(o);dlg(o,panoClose);
-  const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="ps" tabindex="0"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להביט סביב. מה שלא נראה בצילום הוא הערכה של ההדמיה</p>';
+  const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירה">✕</button><div class="ps" tabindex="0"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להביט סביב. מה שלא נראה בצילום הוא הערכה של ההדמיה.</p>';
     dlg(o,panoClose);const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
   if(PN.id===VZ.id&&PN.img)return show();
   PN.busy=true;const slow=setTimeout(()=>{const w=$('pano')&&$('pano').querySelector('.pw small');if(w)w.textContent=VSLOW},45000); // past the half minute it promised, it says so honestly
@@ -1191,10 +1191,10 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
     const cur=vizShown(),has=!!VZ.img,fresh=VZ.fresh;VZ.fresh=0;if(fresh)CMP=0; // fresh: the picture just arrived, so it fades into place once
     const done=has&&cur&&!VZ.busy,was=S.photo?'הצילום שלכם':'תמונה לדוגמה'; // the sample photo is not theirs
     const cmpUI=done?`<img class="vph" src="${S.photo||'assets/venue.jpg'}" alt="${was}"><div class="vcmp" role="group" aria-label="השוואה"><button aria-pressed="${!!CMP}" onclick="cmp(1)">${was}</button><button aria-pressed="${!CMP}" onclick="cmp(0)">ההדמיה</button></div>`:''; // two states, not a slider: the picture's frame and camera can differ from the photo
-    const panoB=done&&panoOk()?'<button class="vpano" onclick="pano()"'+(PN.busy?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v3m0 12v3"/><path d="M17 15.5l2 .8-.9 1.9"/></svg><span><b>מבט מסביב 360°</b><small>עדיין בניסוי. נספר כהדמיה אחת מתוך ההדמיות של היום</small></span></button>':'';
+    const panoB=done&&panoOk()?'<button class="vpano" onclick="pano()"'+(PN.busy?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v3m0 12v3"/><path d="M17 15.5l2 .8-.9 1.9"/></svg><span><b>מבט מסביב 360°</b><small>עדיין בניסוי. נספר כהדמיה אחת מתוך ההדמיות של היום.</small></span></button>':'';
     if(VZ.busy)vstepRun();
     const wait=VZ.busy?`<div class="vwait" role="status"><div class="vwc"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i><b>מכינים את ההדמיה</b>${(v=>`<span class="vst"${v===VSLOW?'':' aria-hidden="true"'}>${v}</span>`)(vstep())}<small>${slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי':'בדרך כלל עד חצי דקה, באירוע גדול קצת יותר'}. אפשר להמשיך לשליחה בינתיים</small></div></div>`:'';
-    const act=VZ.busy?(seatPlan()?'<div class="vact"><button class="vb alt" onclick="planOpen()">תרשים הושבה בינתיים</button></div>':''):has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור או לשתף</button><button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>הדמיה נוספת</button></div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?'לעדכן את ההדמיה':'צור הדמיה לאירוע'}</button></div>`;
+    const act=VZ.busy?(seatPlan()?'<div class="vact"><button class="vb alt" onclick="planOpen()">תרשים הושבה בינתיים</button></div>':''):has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור או לשתף</button><button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>הדמיה נוספת</button></div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?'לעדכן את ההדמיה':'ליצור הדמיה לאירוע'}</button></div>`;
     const zoomB='<button class="vzm" onclick="vizOpen()" aria-label="להגדלה במסך מלא"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg>הגדלה</button>'; // viz: full screen with zoom
     const lim=VZ.code===429,bad=!VZ.busy&&!!VZ.err; // the daily limit can't be retried today, so its way forward is sending without a picture
     const vzNote=bad?notice(lim?'נגמרו ההדמיות להיום':'ההדמיה לא נוצרה',lim?'אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.':VZ.err.replace(/^ההדמיה לא (נוצרה|הגיעה) הפעם\. /,''),'prob'):'';
@@ -1328,7 +1328,7 @@ async function open3d(id){
   const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id]||btn.getAttribute('aria-busy')==='true')return;btn.setAttribute('aria-busy','true');btn.textContent='טוען…'; // aria-busy, not disabled: the design shows a spinner on it, and a second tap is ignored here
   try{await load3d();const k=M3[id],base=new URL('viz/models/m-'+k,location.href).href;
     if(!document.querySelector('#sheetBody .big'))return;
-    box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">ראה אצלך במקום</button></model-viewer>`;
+    box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">לראות אצלכם במקום</button></model-viewer>`;
     const mv=box.querySelector('model-viewer'),note=document.createElement('p');note.className='m3n';note.textContent='דגם להמחשה בגודל אמיתי. סובבו באצבע.';btn.replaceWith(note);
     const say=()=>{note.textContent=mv.canActivateAR?'דגם להמחשה בגודל אמיתי. סובבו באצבע, או לחצו על הכפתור כדי להניח אותו על הרצפה דרך המצלמה.':'דגם להמחשה בגודל אמיתי. סובבו באצבע. כדי לראות אותו אצלכם במקום דרך המצלמה, פתחו את הדף בטלפון.'};
     mv.addEventListener('load',say);setTimeout(say,2500);
@@ -1483,7 +1483,7 @@ async function analyze(){
   S.made=true;const asked=S.guests;S.guests=clampG(S.guests);
   S.busy=false;S.before=false;S.anim=true;go('result');S.anim=false;
   S.mv={};if(VZ.on)realistic(); // the event picture is made straight away
-  if(S.guests<asked)toast(`במקום הזה נכנסים עד ${S.guests} אורחים`);
+  if(S.guests<asked)toast(`במקום הזה נכנסים עד ${S.guests} אורחים.`);
   else if(!S.hinted&&!VZ.on){S.hinted=true;S.hintOn=true;render()} // shown as a line under the picture, so it hides no cards
 }
 // The furniture pictures the result will draw, fetched first (on a slow network nothing else is fetched ahead).
