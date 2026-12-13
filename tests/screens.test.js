@@ -296,7 +296,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
 
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
-  assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
+  assert.ok(html.includes("return fail(S.dateSoft?'בחרו יום משוער. הנציג יידע שהתאריך עוד לא סגור.':'חסר תאריך לאירוע. עוד לא סגרתם יום? בחרו יום משוער ולחצו על ״עוד לא סגרנו יום״.','date');"));
 });
 t('right above the send bar, the order screen says sending costs nothing and commits to nothing', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
