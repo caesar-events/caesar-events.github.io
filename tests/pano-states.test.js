@@ -33,7 +33,7 @@ const res = (status, body) => ({ ok: status < 300, status, json: async () => (ty
   });
   await t('the daily limit says so', async () => {
     const r = await run(res(429, { error: 'daily limit' }));
-    assert.deepEqual(r.said, ['המבט מסביב נספר כהדמיה, וההדמיות של היום נגמרו. ההדמיה שיש לכם נשארת, ואפשר לנסות שוב מחר.']); assert.equal(r.PN.busy, false);
+    assert.deepEqual(r.said, ['אי אפשר ליצור מבט מסביב היום, כי ההדמיות של היום נגמרו. ההדמיה שיש לכם נשארת.']); assert.equal(r.PN.busy, false);
     assert.equal(r.VZ.code, 429, 'the result screen will show the limit state when they come back to it');
   });
   await t('the daily limit on the result screen shows the same calm state as the main picture, with no toast', async () => {
