@@ -687,6 +687,7 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .sheet{justify-content:center}
   .hosted .phone:not(.home) .sheet>div{max-width:640px}
   .hosted .phone:not(.home) .sheet>div.full{max-width:720px;border-radius:var(--r-xl) var(--r-xl) 0 0;height:calc(100% - 24px);margin-top:auto}
+  .hosted .phone:not(.home) .tile{aspect-ratio:16/10}
   /* chairs and tables: a grid of cards instead of a sideways rail */
   .hosted .phone:not(.home) .rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;scroll-snap-type:none;margin-inline:0;padding-inline:0}
   .hosted .phone:not(.home) .rail .it{flex:none;min-width:0}
