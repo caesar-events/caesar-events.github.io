@@ -30,15 +30,17 @@ const STATES = {
   'מפרט: לא נשלח (שרת)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('כל מה שבחרתם שמור. נסו שוב בעוד רגע.'),50)`,
   'שיחה: מקליד': `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},300)`,
 };
-const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk');
+const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk'), out = document.getElementById('e');
 for (const k of Object.keys(STATES)) s.add(new Option(k, k));
-let want = null;
-function run() { try { const w = f.contentWindow; if (desk.checked) w.document.documentElement.classList.add('hosted'); w.eval(want); setTimeout(() => { try { document.getElementById('e').textContent = 'מסך: ' + w.eval('S.scr'); } catch (e) {} }, 600); } catch (e) { document.getElementById('e').textContent = String(e); } }
-let poll = 0;
-// wait until the app's own script has run (the frame's load event can come late, while pictures are still warming)
-function ready() { try { const w = f.contentWindow; return w.location.href !== 'about:blank' && w.eval("typeof S==='object'&&typeof render==='function'"); } catch (e) { return false; } }
-function show() { want = STATES[s.value]; document.body.style.setProperty('--w', desk.checked ? '1280px' : '390px'); clearInterval(poll); f.src = '../../index.html?x=' + Date.now();
-  let n = 0; poll = setInterval(() => { if (++n > 1500) return clearInterval(poll); if (ready()) { clearInterval(poll); setTimeout(run, 500); } }, 200); }
+// The state is put into the app's own page (not reached from here across frames), so it works however the host serves the frame.
+let html = null;
+async function show() {
+  document.body.style.setProperty('--w', desk.checked ? '1280px' : '390px');
+  if (!html) { out.textContent = 'טוען…'; html = await (await fetch('../../index.html')).text(); out.textContent = ''; }
+  const base = new URL('../../', location.href).href;
+  const run = `<script>${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
+  f.srcdoc = html.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
+}
 s.addEventListener('change', show); desk.addEventListener('change', show);
 const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true;
 show();
