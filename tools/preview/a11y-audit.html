@@ -104,6 +104,14 @@ async function runAdmin(w) {
   await new Promise(res => { f.onload = res; f.removeAttribute('srcdoc'); f.src = 'admin-spec.html?w=' + w; });
   await wait(2500);
   const win = f.contentWindow.document.getElementById('f').contentWindow;
+  // The spec preview answers only the specs tab; sample numbers here let the other three tabs draw too.
+  const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), base0 = win.fetch;
+  const MORE = {
+    stats: { stats: { days: 30, sessions: 120, joins: 40, orders: 12, realistic: 9, funnel: { home: 120, photo: 90, guests: 70, join: 40, result: 35, checkout: 14, done: 12 }, top: [{ id: 'p1', n: 6 }, { id: 'p2', n: 3 }], by_day: [0, 1, 2, 3, 4, 5, 6].map(n => ({ day: day(n), n: n % 3 })) } },
+    costs: { costs: { days: 30, image_ils: 0.41, chat_ils: 0.03, total_ils: 9.7, images: 20, chats: 50, customers: 40, specs: 12, by_day: [0, 1, 2, 3, 4, 5, 6].map(n => ({ day: day(n), ils: (n % 4) * 0.8, images: n % 4, chats: n })) } },
+    products: { products: [{ id: 'p1', name: 'כיסא ביירון מושב שמנת', kind: 'chair', description: 'עץ כהה, גב קלוע', width_m: 0.5, depth_m: 0.55, height_m: 0.9, image_url: 'assets/venue.jpg', active: true }, { id: 'p2', name: 'שולחן עץ אלון ענק', kind: 'table', description: 'עד 10 סועדים', width_m: 2.4, depth_m: 1, height_m: 0.76, image_url: 'assets/venue.jpg', active: true }] },
+  };
+  win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action; return MORE[a] ? new Response(JSON.stringify(MORE[a]), { status: 200, headers: { 'Content-Type': 'application/json' } }) : base0(url, init); };
   inj(win, AUDIT);
   for (const [label, code] of ADMIN_STEPS) {
     st.textContent = 'בודק: ' + label + '…';
