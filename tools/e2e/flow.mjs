@@ -418,6 +418,68 @@ async function phoneChat(browser, w, ios) {
   await ctx.close();
 }
 
+// 5. The AI-led chat on an Android phone (viz on #486): typed answers keep the keyboard through the studio's typing and the
+// server's wait, Enter during a wait keeps the words with one short line, and the AI's own question takes a typed answer.
+async function aiChat(browser) {
+  const how = "chat-ai-android-390", turns = [];
+  const fake = async (u, req, r) => {
+    if (/\/rest\/v1\/products/.test(u)) return json(r, []);
+    if (/\/functions\/v1\/visualize$/.test(u)) return json(r, { error: "not found" }, 404);
+    if (/\/functions\/v1\/api$/.test(u) && req.method() === "POST") {
+      let a = ""; try { a = JSON.parse(req.postData() || "{}").action; } catch {}
+      if (a === "join") return json(r, { ticket: "e2e-ticket" });
+      return json(r, { ok: true });
+    }
+    if (/\/functions\/v1\/advise$/.test(u) && req.method() === "POST") {
+      let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
+      if (b.size) return json(r, { seated: 0 });
+      turns.push(b);
+      await new Promise((ok) => setTimeout(ok, 1500)); // a server that takes a moment
+      if (turns.length === 1) return json(r, { ok: true, ask: "יש רחבת ריקודים?", options: ["כן", "לא"] });
+      return json(r, { done: true, chair: "ch-byron", table: "tb-oak", extras: [], cloth: false, layout: "", style: "כפרי", wish: "", profile: {}, reason: "r" });
+    }
+    return false;
+  };
+  const { ctx, page } = await open(browser, how, phone(390), fake);
+  const see = seer(page, how), chat = chatOf(page);
+  await page.goto(BASE + "/index.html?live=1");
+  await see("home screen (hosted)", page.getByRole("button", { name: "בואו נתחיל" }));
+  await toGuests(page, see);
+  await signUp(page, see);
+  await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
+  await chipsOf(page).first().click();
+  await page.setViewportSize({ width: 390, height: 430 }); // the keyboard
+  const box = page.locator("#cti"), focusOk = async (what, value) => {
+    const r = await page.evaluate(() => ({ focus: document.activeElement && document.activeElement.id, value: (document.querySelector("#cti") || {}).value }));
+    if (r.focus !== "cti" || (value !== undefined && r.value !== value)) await fail(page, `${how}: ${what}: the field lost the keyboard or its words (${JSON.stringify(r)})`);
+  };
+  const ready = () => page.locator("#chctl.wait").waitFor({ state: "detached", timeout: 15000 });
+  await ready();
+  // the fixed opening questions, all typed and sent with Enter
+  for (const t of ["באוגוסט בערב", "בחוץ, בחצר", "בופה", "כפרי"]) {
+    await box.click(); await box.fill(t); await box.press("Enter");
+    await page.waitForTimeout(200);
+    await focusOk(`after sending "${t}"`, "");
+    if (t === "כפרי") break; // the last fixed answer goes to the (slow) server
+    await ready(); await focusOk(`the next question after "${t}"`);
+  }
+  // Enter while the server thinks: the words stay, and one short line asks for a moment
+  await box.fill("יש רחבה"); await box.press("Enter");
+  await see("the wait line", page.locator("#toast").getByText("רגע, עוד שנייה ואפשר לענות."));
+  await focusOk("Enter during the wait", "יש רחבה");
+  await see("the AI's question", chat.getByText("יש רחבת ריקודים?"), 15000);
+  await ready(); await focusOk("the AI's question is up", "יש רחבה");
+  if (turns.length !== 1) await fail(page, `${how}: words sent during the wait reached the server (${turns.length} turns)`);
+  step(`${how}: the keyboard stays through the fixed questions and the server's wait; Enter during a wait keeps the words`);
+  await box.press("Enter");
+  await page.waitForTimeout(300); await focusOk("after answering the AI's question", "");
+  for (let i = 0; i < 40 && turns.length < 2; i++) await page.waitForTimeout(250);
+  const last = turns[1] && (turns[1].turns || []).map((t) => t.a).pop();
+  if (last !== "יש רחבה") await fail(page, `${how}: the typed answer to the AI's question did not reach it (${last})`);
+  step(`${how}: the AI's question takes a typed answer`);
+  await ctx.close();
+}
+
 const chatWait = 2500; // the studio "types" before a new question
 const browser = await chromium.launch();
 try {
@@ -426,6 +488,7 @@ try {
   await customer(browser, "sample-360", 360);
   await customer(browser, "sample-414", 414);
   for (const w of [360, 390, 414]) for (const ios of [false, true]) await phoneChat(browser, w, ios);
+  await aiChat(browser);
   await resume(browser);
   await admin(browser);
 } finally { await browser.close(); }
