@@ -94,6 +94,10 @@ export function waNumber(phone: string) {
 // The back office on Caesar's site. The rep's email links to the spec there, so the rep can mark it once a quote went out
 // (the page asks for the admin code first). Change this when the site moves to Caesar's own domain.
 export const ADMIN_PAGE = "https://caesar-events.github.io/admin.html";
+// A spec from the test server links to the test back office instead (admin-next, which shows only test specs and
+// changes nothing the real one shows), on the integration branch, so the rep's page can be checked before launch.
+export const TEST_ADMIN_PAGE = "https://raw.githack.com/caesar-events/caesar-events.github.io/integration/admin.html?admin=admin-next&api=api-next";
+export const adminPage = (test?: boolean) => (test ? TEST_ADMIN_PAGE : ADMIN_PAGE);
 const waLink = (phone: string) => { const n = waNumber(phone); return n ? "https://wa.me/" + n : ""; };
 // Every quantity reads the same way, a number and its word, as on the app's spec screen ("4 יחידות", "42 סטים", "זוג אחד").
 export const qtyText = (l: Pick<Line, "id" | "q" | "unit">) =>
@@ -267,7 +271,7 @@ ${removedHtml(s, "מה שהלקוח הוריד")}
 ${s.assumptions && s.assumptions.length ? `<h2 style="font-size:17px;margin:0 0 6px">הנחות של המערכת שכדאי לבדוק</h2><ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 ${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד. התמונה מצורפת גם כקובץ.</p>` : ""}
 ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
-<p style="margin:0 0 12px"><a href="${ADMIN_PAGE}#${esc(s.no)}">לסמן בעמוד הניהול שנשלחה הצעת מחיר</a></p>
+<p style="margin:0 0 12px"><a href="${esc(adminPage(s.test))}#${esc(s.no)}">לסמן בעמוד הניהול שנשלחה הצעת מחיר</a></p>
 <p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec-${esc(s.no)}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`, `לחזור ל${s.customer.name || "לקוח"}: ${s.customer.phone} · ${[kindText(s), `${s.guests} אורחים`, dayText(s.date)].filter(Boolean).join(" · ")}`);
   return { subject, html, text: repText(s, picture, now) };
 }
@@ -334,7 +338,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     (s.assumptions || []).length > 0 && lines("הנחות של המערכת שכדאי לבדוק:", ...(s.assumptions || []).map((a) => "- " + oneLine(a))) + "\n",
     pictureText(picture, "ההדמיה שהלקוח ראה מצורפת כקובץ (להמחשה בלבד, העיצוב על השולחנות לא כלול בציוד).", "ההדמיה שהלקוח ראה:"),
     s.plan && "תרשים הושבה פשוט מצורף כקובץ. " + PLAN_WORDS, GAP,
-    `לסמן בעמוד הניהול שנשלחה הצעת מחיר: ${ADMIN_PAGE}#${s.no}`,
+    `לסמן בעמוד הניהול שנשלחה הצעת מחיר: ${adminPage(s.test)}#${s.no}`,
     `המפרט מצורף גם כקובץ spec-${s.no}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.`,
   );
 }

@@ -1,4 +1,6 @@
-# Folder plan (proposal, nothing moved yet)
+# Folder plan (done: every move below was merged by 12.12.2026)
+
+Kept as the record of where each file came from. The current map is in `docs/handover.md`, section 1a.
 
 Goal: a folder per subject, so a developer who opens the repo for the first time knows where each part lives.
 Rules for every move: no behaviour change, `sh tools/test.sh` green after every PR, one subject per PR,

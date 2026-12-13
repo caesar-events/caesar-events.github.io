@@ -48,6 +48,47 @@ t('sign-up says where the customer goes next: the questions, the list, or sendin
   assert.ok(!/ואז/.test(say('photo')) && say('photo').includes('התמונה ומספר האורחים נשמרים.'), 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });
+// ---- UX round 44: missing tablecloths say they can be added ----
+t('the not-included list says tablecloths can be added on the screen before', () => {
+  const co = cut('checkout:()=>', '\ndone:()=>');
+  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> אפשר להוסיף מפות במסך הקודם.</span>`:heAnd(missing)"));
+});
+// ---- UX round 45: an empty date field recalls the season said in the chat ----
+t('an empty date field recalls the season from the chat and asks for the day', () => {
+  const src = line(/const dateHint=.*;\n/);
+  const cs = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), qs = fs.readFileSync(__dirname + '/../chat/questions.js', 'utf8'), ws = fs.readFileSync(__dirname + '/../chat/words.js', 'utf8');
+  const pick = (txt, re) => { const m = txt.match(re); assert.ok(m, 'missing ' + re); return m[0]; };
+  const real = pick(qs, /const EVW=.*;\n/) + pick(ws, /const midWord=.*;\n/) + pick(cs, /function eventFacts\(e\)\{.*\n/);
+  const hint = (ev, withChat = true) => new Function('S', (withChat ? real : '') + src + 'return dateHint();')({ event: ev });
+  assert.equal(hint({ season: 'winter', time: 'evening' }), 'בשיחה אמרתם שהאירוע בחורף. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.');
+  assert.equal(hint({ season: 'mid', kind_text: 'מסיבה', answers: [{ a: 'בסתיו, בערב' }] }), 'בשיחה אמרתם שהאירוע בסתיו. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.');
+  assert.equal(hint({ time: 'evening' }), '', 'no season, no line');
+  assert.equal(hint(null), '', 'no chat answers');
+  assert.equal(hint({ season: 'winter' }, false), '', 'the chat code never loaded');
+  const co = cut('checkout:()=>', '\ndone:()=>');
+  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+esc(dateHint())+'</small>':''}"), 'shown only while the date is empty');
+});
+// ---- UX round 46: a photo reading that runs long says so under the steps ----
+t('a long photo reading shows a calm line under the steps, and it goes once the reading is done', () => {
+  const src = cut('const SCAN_SLOW=', '\n// The furniture pictures');
+  const timers = []; let id = 0; const T = { set(f, ms) { timers.push({ f, ms, id: ++id }); return id; }, clear(i) { const k = timers.findIndex(x => x.id === i); if (k >= 0) timers.splice(k, 1); } };
+  const els = {}, prog = { isConnected: true, insertAdjacentHTML(where, h) { assert.equal(where, 'afterend'); const m = h.match(/id="([^"]+)"/); els[m[1]] = { h, remove() { delete els[m[1]]; } }; } };
+  els.prog = prog; let done;
+  const plan = new Promise(r => { done = r; });
+  const S = { photo: 'x', busy: false, advised: true, guests: 30, hinted: true };
+  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'askPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render',
+    src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {});
+  const run = analyze.analyze();
+  const slow = timers.find(x => x.ms === 6000); assert.ok(slow, 'a 6-second timer starts with the first step');
+  assert.equal(els.scanslow, undefined, 'nothing shows before it fires');
+  slow.f(); assert.ok(els.scanslow && els.scanslow.h.includes(analyze.SCAN_SLOW) && els.scanslow.h.includes('role="status"'), 'the line shows, read out by screen readers');
+  slow.f(); assert.equal(Object.keys(els).filter(k => k === 'scanslow').length, 1, 'never twice');
+  done({ usable: true, cap: 40 }); timers.filter(x => x.ms === 750).forEach(x => x.f());
+  return Promise.resolve().then(() => new Promise(r => setImmediate(r))).then(() => {
+    assert.equal(els.scanslow, undefined, 'the line goes once the reading is done');
+    assert.ok(!timers.some(x => x.ms === 6000), 'and the timer is cleared');
+  }).then(() => { while (timers.length) timers.shift().f(); return run; });
+});
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
   assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));

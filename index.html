@@ -1259,12 +1259,12 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&window.CaesarSpec&&CaesarSpec.d
  <h3 class="lbl"><span>לאן ומתי</span></h3>
  <div class="f"><label for="area">אזור</label><select id="area" onchange="S.area=this.value;keep()">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}" ${S.area===k?'selected':''}>${v[0]}</option>`).join('')}</select>
  <label for="addr">כתובת האירוע</label><input id="addr" autocomplete="street-address" placeholder="רחוב, מספר, יישוב" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent='';stash()">
- <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;S.dateChat=false;$('cerr').textContent='';stash()">${S.dateChat&&S.date?'<small class="hint">התאריך מהשיחה. אפשר לשנות.</small>':''}
+ <label for="date">תאריך האירוע</label><input id="date" type="date" min="${today()}" value="${esc(S.date)}" oninput="S.date=this.value;S.dateChat=false;$('cerr').textContent='';stash()">${S.dateChat&&S.date?'<small class="hint">התאריך מהשיחה. אפשר לשנות.</small>':!S.date&&dateHint()?'<small class="hint">'+esc(dateHint())+'</small>':''}
  <label for="note">בקשה מיוחדת לנציג (לא חובה)</label><textarea id="note" rows="2" maxlength="300" placeholder="למשל: שולחן אבירים ארוך במרכז" oninput="S.note=this.value;stash()">${esc(S.note||'')}</textarea></div>
  <h3 class="lbl" id="inc-yes"><span>מה כלול</span></h3>
  <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה ליד המשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <h3 class="lbl" id="inc-no"><span>מה לא כלול</span></h3>
- <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. אפשר להוסיף צוות סידור במסך הקודם.</span></li>'}<li>${heAnd(missing)}</li></ul>
+ <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. אפשר להוסיף צוות סידור במסך הקודם.</span></li>'}<li>${missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> אפשר להוסיף מפות במסך הקודם.</span>`:heAnd(missing)}</li></ul>
  ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi> ובמייל <bdi dir="ltr">${esc(S.user)}</bdi>. <button class="lnk" onclick="notMe()">לא אתם? החלפת פרטים</button></p>`:''}
  <p class="err" id="cerr" role="alert"></p>
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.</p>
@@ -1446,11 +1446,14 @@ async function pickFile(inp){
   if(!blob){ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה',b:'נסו תמונת JPG או PNG.'};if(S.scr==='photo')keep();else toast('לא הצלחנו לפתוח את הקובץ. נסו תמונת JPG או PNG.','warn');return}
   PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
 }
+const SCAN_SLOW='עוד רגע. לפעמים קריאת הצילום לוקחת עד חצי דקה, ואין צורך לצלם שוב.';
 async function analyze(){
   if(S.busy)return;S.busy=true;VZ.img='';VZ.id='';go('scan');
   const li=[...document.querySelectorAll('#prog li')],d=matchMedia('(prefers-reduced-motion:reduce)').matches?120:750,wait=ms=>new Promise(r=>setTimeout(r,ms));
   const mark=(i,c)=>{if(li[i]&&li[i].isConnected)li[i].className=c};
-  mark(0,'on');const[plan]=await Promise.all([S.photo?askPlan():null,wait(d)]);
+  // a reading that runs long (up to the 40-second limit) gets a line under the steps, so the spinner does not look stuck
+  mark(0,'on');const slow=setTimeout(()=>{const p=$('prog');if(p&&p.isConnected&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},6000);
+  const[plan]=await Promise.all([S.photo?askPlan():null,wait(d)]);clearTimeout(slow);const sl=$('scanslow');if(sl)sl.remove();
   if(plan&&plan.usable===false){S.busy=false;ANN.clear();PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:plan.reason&&plan.reason.length<=90?plan.reason:'נסו צילום רחב יותר של המקום, מגובה העיניים.',again:1};go('photo');return}
   S.plan=plan&&plan.cap?plan:null;if(!S.advised)applyStyle();warmShot(); // the result's own pieces load during the next steps
   mark(0,'done');mark(1,'on');await wait(d);mark(1,'done');mark(2,'on');await wait(d);mark(2,'done');await wait(250);
@@ -1510,6 +1513,8 @@ function planPng(){return new Promise(res=>{const sp=seatPlan();if(!sp)return re
   try{const im=new Image();im.onload=()=>{try{for(const k of CaesarSeatPlan.pngScales(sp.width,sp.height)){const c=document.createElement('canvas');c.width=Math.round(sp.width*k);c.height=Math.round(sp.height*k);
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/png').split(',')[1]||'';if(d&&d.length<480000)return res(d)}res(undefined)}catch(e){res(undefined)}};
     im.onerror=()=>res(undefined);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sp.svg)}catch(e){res(undefined)}})}
+// the order screen's date field, still empty: the season the customer named in the chat, and why the rep needs the day itself
+const dateHint=()=>{const e=S.event;if(!e||!e.season||typeof eventFacts!=='function')return'';const w=eventFacts(e).whenText.split(', ')[0];return w?'בשיחה אמרתם שהאירוע '+w+'. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.':''};
 function specNow(o){
   const C=window.CaesarSpec,ctx={guests:S.guests,seats:SEATS,layout:S.layout||'',perBar:4,nameOf,screen:id=>P[id]?{name:P[id].n,color:S.col[id]||''}:null},eng=C&&engineOut(); // screen: the tablecloth reads as on the event screen (name and colour)
   const base={no:o&&o.no||'',dateText:o&&o.dateText||(/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date.split('-').reverse().map(Number).join('.'):''), // the date the chat or the order screen filled, before the order is sent too

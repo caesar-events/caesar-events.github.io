@@ -645,3 +645,15 @@ div.itm:active{opacity:1;transform:none}
 .itm img:not(.ld),.row img:not(.ld){opacity:0;animation:ldsafe 0s 3s forwards}
 @keyframes ldsafe{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.itm img,.row img{transition:none}}
+/* design round 40 (quality pass at 375, 768 and 1280):
+   - the waiting list: a finished step carries the class "done", which also matched the sent screen's own rule (centred, 28px on top),
+     so the gap under a finished step was twice the gap under the others; the steps keep one even gap and start at the right
+   - the sent screen: the line about the rep under the next steps reads from the right like the steps above it, not centred
+   - the seating plan on the spec screen is a card like the cards around it (white, the same corners and soft edge) and spans
+     the column on a tablet; the drawing keeps its own size in the middle, so its words do not grow
+   - a short centred note (the guests screen, under the picture) breaks into even lines instead of leaving one word on the last */
+.prog li.done{padding-top:0;text-align:start}
+.done .cap{text-align:start}
+.splan{background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
+.splan svg{border:0;border-radius:0}
+.gwhy,.vnote{text-wrap:balance}

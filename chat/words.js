@@ -1,7 +1,9 @@
 // Folder chat/: words.js reads what the customer typed (kinds of event, holidays, numbers, dates, season, time, place, food, seating, changes of mind, the parts of a request). No page, no screen.
+// A kiddush for a newborn girl is a brita ("קידוש לבת שנולדה"), not a kiddush for a bat mitzvah or for a name like בתיה. Also the brita's name in questions.js.
+const KIDDUSH_GIRL=/קידוש\s+(?:ל|לכבוד\s+|ל?הולדת\s+)?ה?(?:בת|תינוקת|נכדה)(?![א-ת])(?![\s-]*מצו)/;
 // Caesar's kinds of event, most common first. r: what points to it in a typed answer (checked in this order).
 const KINDS=[
- {id:'brit',n:'ברית / בריתה',r:/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony/i},
+ {id:'brit',n:'ברית / בריתה',r:new RegExp(KIDDUSH_GIRL.source+'|'+/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony/.source,'i')},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|army|enlist/i},
  {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day/i},
@@ -31,7 +33,7 @@ const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id===
 const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
 function styleKeyOf(t){t=String(t||'').toLowerCase();return Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)))||null} // a style named in words (a function, so styleOf above can use it too)
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
-const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer/.test(t)&&/חורף|חורפ(?:$|[^א-ת])|winter/.test(t)?'':/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer|יוני|יולי|אוגוסט|\bjune\b|\bjuly\b|\baugust\b|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|חורפ(?:$|[^א-ת])|winter|דצמבר|ינואר|פברואר|\bdecember\b|\bjanuary\b|\bfebruary\b|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|\bmarch\b|\bapril\b|\bseptember\b|\boctober\b|\bnovember\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':dateSeason(t)||relSeason(t));
+const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer/.test(t)&&/חורף|חורפ(?:$|[^א-ת])|winter/.test(t)?'':/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer|חופש\s+ה?גדול|יוני|יולי|אוגוסט|\bjune\b|\bjuly\b|\baugust\b|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|חורפ(?:$|[^א-ת])|winter|דצמבר|ינואר|פברואר|\bdecember\b|\bjanuary\b|\bfebruary\b|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|\bmarch\b|\bapril\b|\bseptember\b|\boctober\b|\bnovember\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':dateSeason(t)||relSeason(t));
 // "בעוד חודשיים", "בשבוע הבא", "מחר": the season counted from today
 function relSeason(t,now){t=String(t||'').toLowerCase();const N={'חודש':1,'חודשיים':2,'שלושה חודשים':3,'ארבעה חודשים':4,'חמישה חודשים':5,'חצי שנה':6};
   let m=-1;const a=t.match(/(?:בעוד|עוד|in)\s+(חודשיים|חודש|חצי שנה|(?:שלושה|ארבעה|חמישה) חודשים|(\d{1,2})\s*(?:חודשים|months?)|(?:a|one) month|two months|שבועיים|שבוע|(\d{1,2})\s*(?:שבועות|weeks?)|a week|two weeks)/);

@@ -284,10 +284,13 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
   // The line under the spec page's title: the event type, the day and the time of day ("בת מצווה · 20 בינואר · ערב").
   // s: { eventType, date (YYYY-MM-DD), time ('morning'|'day'|'evening') }; any of them may be missing.
   const TIME_HE = { morning: 'בוקר', day: 'שעות היום', evening: 'ערב' };
+  // whenText is eventFacts' "בחורף, בערב": its first part is the season unless the customer gave only a time of day
+  const seasonWord = w => { const f = String(w || '').split(', ')[0].trim(); return f && !/^(בבוקר|ביום|בערב)$/.test(f) ? txt(f, 20) : ''; };
   function headline(s) {
     s = s || {};
     const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(s.date || ''), m = d ? +d[1] : 0;
-    return [txt(s.eventType, 60), m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : '', TIME_HE[s.time] || ''].filter(Boolean).join(' · ');
+    const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
+    return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).join(' · ');
   }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
   function dateFromAnswers(answers, todayIso) {
