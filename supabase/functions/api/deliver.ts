@@ -401,6 +401,8 @@ function itemText(list: Line[], forRep: boolean, sample = false) {
 // the picture in words: attached (cid), a link when the file could not be read, or nothing
 const pictureText = (picture: string, cid: string, link: string) => !picture ? "" : picture.startsWith("cid:") ? cid : link + " " + picture;
 
+// The plain-text part of the rep mail. Angle brackets become ‹ › so the customer's words can never become a tag, even in a
+// mail program or CRM that pastes the text part into HTML (code's review of #464). The app's own "> " that opens a quoted line stays.
 export function repText(s: Spec, picture: string, now = Date.now()) {
   const days = daysUntil(s.date, now), until = untilText(days), wa = waLink(s.customer.phone), auto = s.lines.filter((l) => l.origin === "auto").length;
   const notes = appNoteLines(s), sum = repSummary(s), who = s.customer.name ? oneLine(s.customer.name) : "";
@@ -430,7 +432,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     s.plan && "תרשים הושבה פשוט מצורף כקובץ. " + PLAN_WORDS, GAP,
     `לסמן בעמוד הניהול שנשלחה הצעת מחיר: ${adminPage(s.test)}#${s.no}`,
     `המפרט מצורף גם כקובץ spec-${s.no}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.`,
-  );
+  ).replace(/</g, "‹").replace(/(?<!^)>/gm, "›");
 }
 
 export function customerText(s: Spec, picture: string, canReply = false) {
