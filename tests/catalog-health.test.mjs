@@ -30,6 +30,18 @@ t("a live export: its price wins, and a 0 there is listed", () => {
   assert.ok(r.problems.price.some((x) => x.id === "tb-oak" && /החיה/.test(x.why)));
   assert.ok(!r.problems.size.some((x) => x.id === "tb-oak"));
 });
+t("a live export: a name or a seat count that differs from the app is listed, and only then", () => {
+  const r = collect({ ...data, live: [
+    { id: "ch-rio", kind: "chair", name: "כיסא RIO בית קפה", price_ils: 22 },
+    { id: "tb-oak", kind: "table", name: data.catalog.items["tb-oak"].name, description: "עץ אלון מלא, עד 8 סועדים", price_ils: 1 },
+    { id: "tb-round", kind: "table", name: data.catalog.items["tb-round"].name, description: "קוטר 1.6 מ׳, 8 סועדים", price_ils: 1 },
+  ] });
+  const w = r.problems.words;
+  assert.ok(w.some((x) => x.id === "ch-rio" && /RIO/.test(x.why)));
+  assert.ok(w.some((x) => x.id === "tb-oak" && /8 סועדים, והמנוע סופר 10/.test(x.why)));
+  assert.ok(!w.some((x) => x.id === "tb-round"), "8 seats is what the engine counts for the round table");
+  assert.deepEqual(res.problems.words, [], "nothing to compare without the export");
+});
 t("the report prints and the script exits 0", () => {
   assert.match(markdown(res), /^# בריאות הקטלוג/);
   const out = execFileSync(process.execPath, [new URL("../tools/catalog-health.mjs", import.meta.url).pathname], { encoding: "utf8" });
