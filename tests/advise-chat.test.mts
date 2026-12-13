@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { db, resetDb, uuid } from '../tools/fake-supabase.mts';
 import { tickets } from '../supabase/functions/advise/ticket.ts';
+import { promises } from '../supabase/functions/advise/guard.ts';
 
 const KEY = 'test-service-key-for-hmac';
 const ENV: Record<string, string> = { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test' };
@@ -137,6 +138,12 @@ await t('the one-shot picker needs answers, skips a model that picks nothing rea
   assert.equal((await call({ ticket: d.ticket, guests: 40, answers: [{ q: 'א?', a: 'ב' }] })).status, 502);
 });
 
+await t('the promise check passes ordinary stylist questions and catches money and availability', async () => {
+  const ok = ['כמה שטח פנוי יש ליד הדשא?', 'יש רחבה פנויה לריקודים?', 'בערך 10 מעלות. להוסיף תנורי חימום?', 'יש מעלות בכניסה?', 'להעלות את הבר לרחבה?', 'free standing bar ליד הדשא?'];
+  const hit = ['הציוד זמין בתאריך', 'זמינות מלאה', 'העלות כוללת הובלה', 'בעלות נמוכה', 'מחיר מיוחד', 'הנחה של 10%', 'free delivery', '200 ש"ח לשולחן'];
+  assert.deepEqual(ok.filter(promises), [], 'free floor, degrees and "to raise" are not money (code review of #370)');
+  assert.deepEqual(hit.filter((x) => !promises(x)), []);
+});
 await t('a price, a discount or a delivery promise from the model never reaches the customer', async () => {
   const c = await customer();
   answers = [{ ask: 'בר יעלה רק 300 ₪, להוסיף?', options: ['כן', 'לא'] }, done()];
