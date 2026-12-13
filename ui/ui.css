@@ -662,3 +662,48 @@ div.itm:active{opacity:1;transform:none}
 .splan{background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
 .splan svg{border:0;border-radius:0}
 .gwhy,.vnote{text-wrap:balance}
+
+/* ---------- motion and feedback: quick, quiet, and off when the phone asks for less motion ----------
+   press      every tappable thing answers the finger the same way: a small shrink, 0.12s
+   choose     a picked card's gold ring and a picked chip's colour come in, they do not jump
+   step bar   a new step fills from the start side, like the bar is moving forward
+   waiting    a soft light runs along the bar while the picture is drawn, so a long wait never looks stuck
+   sent       the tick pops, the check draws itself, one ring goes out, then the text and the steps follow
+   Entrances on the sent screen run only when the screen opens (.scr.enter), never on an in-place update. */
+.chipb,.tile,.cta,.vb.alt,.alt .lnk,.b3d,.backb,.cx,.advc{transition:transform .12s var(--ease),background-color .15s,color .15s,box-shadow .15s}
+.chipb:active,.tile:active,.backb:active,.cx:active{transform:scale(.96)}
+.cta:active,.vb.alt:active,.alt .lnk:active,.b3d:active{transform:scale(.98)}
+.chipb.ghost:active{transform:none}
+.rail .it,.duo .it{transition:border-color .2s var(--ease),box-shadow .2s var(--ease)}
+
+.stepbar i{position:relative;overflow:hidden;background:var(--c-line);transition:none}
+.stepbar i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c-gold);transform:scaleX(0);transform-origin:100% 50%;transition:transform .35s var(--ease)}
+.stepbar i.on{background:var(--c-line)}
+.stepbar i.on::after{transform:none}
+
+.vwait i::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,transparent 0,rgba(255,255,255,.55) 50%,transparent 100%);transform:translateX(100%);animation:ui-sheen 1.6s ease-in-out infinite}
+@keyframes ui-sheen{to{transform:translateX(-100%)}}
+
+.tick{position:relative}
+.tick path{stroke-dasharray:36;stroke-dashoffset:0}
+.tick::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--accent);opacity:0;pointer-events:none}
+.scr.enter .tick path{animation:ui-draw .32s .22s cubic-bezier(.3,.7,.4,1) both}
+.scr.enter .tick::after{animation:ui-ring .7s .2s ease-out both}
+@keyframes ui-draw{from{stroke-dashoffset:36}}
+@keyframes ui-ring{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(1.55)}}
+.scr.enter .done>:not(.tick){animation:enter .36s cubic-bezier(.2,.8,.2,1) both;animation-delay:.3s}
+.scr.enter .done>h2:not(.tick){animation-delay:.18s}
+.scr.enter .done>.sub:not(.tick){animation-delay:.22s}
+.scr.enter .done>.next li{animation:enter .32s cubic-bezier(.2,.8,.2,1) both}
+.scr.enter .done>.next li:nth-child(1){animation-delay:.34s}
+.scr.enter .done>.next li:nth-child(2){animation-delay:.4s}
+.scr.enter .done>.next li:nth-child(3){animation-delay:.46s}
+.scr.enter .done>.next li:nth-child(4){animation-delay:.52s}
+.scr.enter .done>.next{animation:none}
+
+@media (prefers-reduced-motion:reduce){
+  .chipb,.tile,.cta,.vb.alt,.alt .lnk,.b3d,.backb,.cx,.advc,.rail .it,.duo .it,.stepbar i::after{transition:none}
+  .chipb:active,.tile:active,.backb:active,.cx:active,.cta:active,.vb.alt:active,.alt .lnk:active,.b3d:active{transform:none}
+  .vwait i::before{animation:none;display:none}
+  .scr.enter .tick path,.scr.enter .tick::after,.scr.enter .done>*,.scr.enter .done>.next li{animation:none}
+}
