@@ -85,7 +85,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     const c = E?.catalog?.[id];
     if (E && !c && id !== "crew") return { error: "lines" }; // only products Caesar has
     if (!q && id !== "crew") continue;
-    lines.push({ id, name: nameOf(id, id === "crew" ? "צוות סידור במקום" : id), q, unit: c?.unit || null, group: group(c?.group ?? l.group), optional: l.optional === true, rule: null, color: colorOf.get(id) || null, reason: null, origin: "picked", checked: false });
+    lines.push({ id, name: nameOf(id, id === "crew" ? "צוות הקמה במקום" : id), q, unit: c?.unit || null, group: group(c?.group ?? l.group), optional: l.optional === true, rule: null, color: colorOf.get(id) || null, reason: null, origin: "picked", checked: false });
   }
   if (!lines.length) return { error: "lines" };
   return { lines, removed: [], assumptions: [], checked: false };
