@@ -166,6 +166,15 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .flt select{margin:0;width:100%;color:var(--c-ink);font-weight:600}
  #ofe{margin-top:-4px}
 }
+/* design 13.12: the "new specs came in" line (UX round 63) floats as a calm pill at the bottom centre, where the thumb is and where
+   the page's own messages show, so the rep sees it wherever they have scrolled to; it never sits in the computer's grid. A gold dot says new, as on the marks.
+   It rises in once; the page's messages (#msg, z-index 20) still show over it for their few seconds. */
+#onew{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:19;width:max-content;max-width:calc(100vw - 32px);margin:0;padding:6px 6px 6px 6px;padding-inline-start:16px;border-radius:var(--r-pill);background:var(--c-paper);box-shadow:var(--sh-float),inset 0 0 0 1.5px var(--c-gold);animation:onewin .35s ease-out both}
+#onew span{display:inline-flex;align-items:center;gap:8px;font-weight:700;text-wrap:pretty}
+#onew span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c-gold);flex:none}
+#onew button{flex:none;padding-inline:20px}
+@keyframes onewin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){#onew{animation:none}}
 .ev .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
 
 /* catalog */
