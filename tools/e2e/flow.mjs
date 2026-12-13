@@ -369,7 +369,7 @@ async function phoneChat(browser, w, ios) {
   step(`${how}: keyboard open: field, send button and last line in view`);
   await chat.getByRole("button", { name: "שליחה", exact: true }).click();
   await page.waitForTimeout(300);
-  const dir = await page.evaluate(() => { const b = [...document.querySelectorAll("#chat .cb.me bdi")].pop(); const ph = b && b.querySelector('bdi[dir="ltr"]');
+  const dir = await page.evaluate(() => { const b = [...document.querySelectorAll("#chat .cb.me > bdi")].pop(); const ph = b && b.querySelector('bdi[dir="ltr"]');
     return { ltr: !!b && b.matches(":dir(ltr)"), phone: ph ? ph.textContent : "", left: b ? getComputedStyle(b).textAlign : "" }; });
   if (!dir.ltr) await fail(page, `${how}: an English answer in a Hebrew chat is drawn right to left`);
   if (dir.phone !== "+972 50-123-4567") await fail(page, `${how}: the phone number is not kept left to right in one piece (${dir.phone})`);
