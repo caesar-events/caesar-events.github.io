@@ -52,10 +52,9 @@ await t('anything else is refused', async () => {
   for (const x of [undefined, null, 42, {}, '', 'v2', 'v2.a.b.c', 'v3.' + uid + '.1797000000.' + 'a'.repeat(40), 'x'.repeat(121), uid])
     assert.equal(await T.whoIs(x, now), null, String(x));
 });
-await t('since rollout step 2 api issues a v2 ticket, and whoIs reads it', async () => {
-  assert.equal(ISSUE_V2, true);
+await t('api issues the ticket ISSUE_V2 says (v2 on integration; old format only for the launch-day api, runbook step 2), and whoIs reads it', async () => {
   const tk = await T.issue(uid, now);
-  assert.match(tk, /^v2\./);
+  assert.match(tk, ISSUE_V2 ? /^v2\./ : /^[0-9a-f-]{36}\.[0-9a-f]{40}$/);
   assert.equal(await T.whoIs(tk, now), uid);
 });
 await t('the old ticket, still accepted until OLD_TICKETS_UNTIL, matches what api issued before (uid + "." + HMAC("user:" + uid), 40 hex)', async () => {
