@@ -1127,11 +1127,11 @@ const CLR={p:null},CHAIN=/[?&]chain=1/.test(location.search);
 // Test aid (address ends with ?chain=1): the picture just made becomes the venue photo, so the next event is set up in a place that already has furniture.
 async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו התמונה של המקום.');keep()}
 // A reload while the place is being emptied keeps S.clr but not S.clrOk; the picture still names S.clr as its base, so the
-// emptied photo the server stored is used rather than paid for again (viz-robustness.md), and the photo goes with it as a fallback.
+// emptied photo the server stored is used rather than paid for again (viz/README.md, "Same thing twice"), and the photo goes with it as a fallback.
 function startClear(){
   if(!LIVE||!S.photo||!TICKET)return;const id=uuid();S.clr=id;S.clrOk=false;
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
-    if(r.ok&&S.clr===id){S.clrOk=true;stash()}}catch(e){}})();
+    if(S.clr===id){if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
 }
 // Everything the picture engine gets for the event as it is chosen right now.
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,

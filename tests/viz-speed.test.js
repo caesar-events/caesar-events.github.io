@@ -19,6 +19,7 @@ t('both request builders send the small place when the server has the emptied ph
 t('a picture made on the emptied photo marks it as there, so the next request sends the small place', () => {
   assert.ok(html.includes('if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}'), 'S.clrOk is set from the answer');
   assert.ok(/KEEP=\[[^\]]*'clr','clrOk'/.test(html), 'both survive a reload');
+  assert.ok(html.includes("if(S.clr===id){if(r.ok)S.clrOk=true;else S.clr='';stash()}"), 'a final no from the server drops the emptied-photo id');
 });
 t('the place is 1024 px at 0.8 when small, 1600 px at 0.9 otherwise, and made once per photo', () => {
   const a = html.indexOf('async function placeNow(small)'), now = html.slice(a, html.indexOf('function placeOf(small)'));
