@@ -26,8 +26,8 @@ const STATES = {
   'הדמיה: נגמרו להיום': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=429;VZ.err='נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.';go('result')`,
   'מפרט: חסרה כתובת': `S.made=true;go('checkout');setTimeout(placeOrder,50)`,
   'מפרט: נשלח עכשיו (שולחים…)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>sendState(1),50)`,
-  'מפרט: לא נשלח (בלי חיבור)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('אין חיבור לאינטרנט, אז המפרט עוד לא נשלח. כל מה שבחרתם שמור, נסו שוב כשיש רשת.'),50)`,
-  'מפרט: לא נשלח (שרת)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('המפרט לא נשלח הפעם. כל מה שבחרתם שמור, נסו שוב בעוד רגע.'),50)`,
+  'מפרט: לא נשלח (בלי חיבור)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('אין חיבור לאינטרנט. כל מה שבחרתם שמור, נסו שוב כשיש רשת.'),50)`,
+  'מפרט: לא נשלח (שרת)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('כל מה שבחרתם שמור. נסו שוב בעוד רגע.'),50)`,
   'שיחה: מקליד': `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},300)`,
 };
 const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk');

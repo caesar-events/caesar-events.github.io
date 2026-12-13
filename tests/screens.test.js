@@ -105,7 +105,11 @@ t('while the spec is on its way the send bar says so and the knob stays at the e
   assert.doesNotThrow(() => new Function('$', src + '\nreturn sendState;')(() => null)(1), 'no send bar on screen: nothing to do');
   const po = cut('async function placeOrder(){', '\nrender();checkTicket();');
   assert.equal((po.match(/S\.busy=true;sendState\(1\);/g) || []).length, 2, 'both waits (the picture, the send) show it');
-  assert.ok(po.includes('S.order=null;sendState(0);return fail('), 'a failed send puts the bar back');
+  assert.ok(po.includes('S.order=null;sendState(0);return SEND_FAIL('), 'a failed send puts the bar back');
+  // design 13.12: a failed send is not a field mistake, so it is a notice by the send bar, never the address field's error line (#334 paints that field red)
+  assert.ok(html.includes('<div id="senderr"></div>') && html.indexOf('<div id="senderr"></div>') < html.indexOf('<div class="bar"><div class="swipe"'), 'the send notice sits above the send bar');
+  assert.ok(/function SEND_FAIL\(b\)\{[^\n]*notice\('המפרט עוד לא נשלח',b,'prob'\)/.test(html), 'it is a problem notice with its own title');
+  assert.ok(po.includes("const se=$('senderr');if(se)se.innerHTML=''"), 'a new try clears it');
   assert.ok(html.includes("const k=$('knob');if(k&&!S.busy){k.style.transform=''"), 'letting go of the knob does not pull it back while sending');
 });
 // ---- UX round 48: a photo that takes a while to open says so ----
