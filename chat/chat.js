@@ -251,6 +251,8 @@ function offOf(t){return [...new Set(offParts(t).flat())]}
 const CLOTH_OFF=/^(?:ה)?מפ(?:ות|ה)(?:\s+(?:בכלל|על\s+ה?שולחנות))?\s*[.!]*$|^(?:any\s+)?table\s*cloths?\s*[.!]*$/i;
 function clothOffPart(p){p=String(p||'').trim();if(!p||OFF_HEDGE.test(p))return false;const m=p.match(OFF_LEAD);if(m)return CLOTH_OFF.test(p.slice(m[0].length));const t=p.match(OFF_TRAIL);return !!t&&CLOTH_OFF.test(t[1].trim().replace(/^(?:את|the)\s+/i,''))}
 const clothOff=t=>wishParts(String(t||'')).some(clothOffPart);
+// the engine puts a cloth on these tables whatever the toggle says (rules.json cloth_included / cloth_needed); the lists are the rules' own until the engine loads
+const clothWith=()=>{const R=(typeof window!=='undefined'&&window.CaesarEngine&&window.CaesarEngine.rules)||{},t=S.pick&&S.pick.table;return (R.cloth_included||['tb-round']).includes(t)||(R.cloth_needed||['tb-oval']).includes(t)};
 const WISH_NOT=/(?:^|\s)(?:ו?(?:לא|בלי|ללא|אין)|no|without|don'?t)\s|(?:^|\s)(?:ו?יש\s+(?:לנו\s+|לי\s+|כבר\s+){0,2}(?!צורך|ל)(?=\S)|we\s+(?:already\s+)?(?:have|got)\s|we'?ve\s+got\s)|(?:^|\s|ש)מיותר(?:ים|ות|ת)?(?:$|[\s.,!])|unnecessary|not needed|no need/i; // a part that says they don't need a piece, or already have it
 function wishReplies(){
   const x=S.pick.x||{},sp=(()=>{try{return typeof specNow==='function'&&window.CaesarSpec?specNow():null}catch(e){return null}})(),line=re=>!!sp&&sp.lines.some(l=>re.test(l.id)&&(l.q||l.qty||1)>0);
@@ -268,7 +270,7 @@ function wishReplies(){
     if(n&&n===S.guests)return {t:`${p}: עדכנתי ל-${n} אורחים.`};
     if(said(settingOf,'setting')||said(foodOf,'food')||said(timeOf,'time')||said(seasonOf,'season')||((kindOf(ansOf('kind'))||{}).id!==ev.kind&&said(t=>{const k=kindOf(t);return k&&k.id!=='other'?k.id:''},'kind')))return {t:`${p}: עדכנתי את זה באירוע.`}}
    {const cw=clothWish(p);if(cw&&S.add.cloth&&cw.other)return {t:`${p}: המפות נכנסו למפרט, ואת הצבע העברתי לנציג.`}} // the colour is the request; the tablecloths are already in
-   if(clothOffPart(p)&&!S.add.cloth)return {t:`${p}: המפות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.`};
+   if(clothOffPart(p))return clothWith()?{t:`${p}: השולחן הזה יוצא עם מפה, העברתי את הבקשה לנציג.`}:!S.add.cloth?{t:`${p}: המפות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.`}:{p,rep:true};
    const hit=CHECK.filter(([r])=>r.test(p)).concat(CHAIRS.filter(c=>P[c]&&P[c].n&&p.includes(P[c].n.split(' ')[0])).map(c=>[0,()=>S.pick.chair===c]));
    {const off=(offs[pi]||[]).filter(k=>x[k]===false);if(off.length)return {t:`${p}: ${off.map(k=>OFFABLE[k][1]).join(' ו')} לא ברשימה. אם תרצו, אפשר להוסיף ${off.some(k=>OFFABLE[k][2]==='m')?'אותם':'אותן'} ברשימת הציוד.`}}
    if(hit.length&&WISH_NOT.test(p))return sp&&hit.every(([,f])=>!f())?{t:`${p}: זה לא במפרט.`}:{p,rep:true}; // "בלי מאווררים", "יש לנו צל": a piece they don't want is never "in the spec"; "not in it" only when the spec was read, otherwise the representative hears
@@ -286,8 +288,8 @@ function finishChat(d){
  S.clothMine=false;S.xMine={};
   S.xWish=wl.filter(e=>x[e]).reduce((o,e)=>(o[e]=true,o),{}); // only the customer's own words, not a tapped option; the page sends it to the engine as 'asked' (contract 1.4)
  S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
-  {const cw=clothWish(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . '));if(cw){S.add.cloth=true;if(cw.color)S.col.cloth=cw.color}}
-  if(ansOf('wish')!==NOSKIP&&clothOff(ansOf('wish')))S.add.cloth=false; // "בלי מפות" wins over the style and the round tables; the list still offers them // "מפות בצבע תכלת" in the customer's words: the tablecloths are in the pick, the colour too when the builder has it
+  {const cw=clothWish(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . '));if(cw){S.add.cloth=true;if(cw.color)S.col.cloth=cw.color}} // "מפות בצבע תכלת" in the customer's words: the tablecloths are in the pick, the colour too when the builder has it
+  if(ansOf('wish')!==NOSKIP&&clothOff(ansOf('wish'))&&!clothWith())S.add.cloth=false; // "בלי מפות" wins over the style; a table that goes out with its cloth keeps it, and the list still offers them
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||(choseStyle()?'':ansOf('style'))||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
   const ww=ansOf('wish'),rel=!CH.rel&&relOf(ww);if(rel){const tot=wishGuests(ww)||(/\d+\s*\+?\s*(?:איש|אנשים|אורחים|מוזמנים|guests|people)/i.test(String(ww).replace(RELX,' '))?guestsIn(ww):0),n=Math.max(MING,(tot||S.big||S.guests)+rel);if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}CH.rel=S.big||S.guests} // "תוריד 10 אורחים" at the last question: once, from the count so far
