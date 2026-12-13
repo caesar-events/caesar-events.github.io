@@ -616,9 +616,11 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
   const src = cut('const eventFits=', '\nconst qtyOf=');
   const fitsFor = (event, o = {}) => new Function('S', 'window', 'CaesarEngine', 'plan', src + '\nreturn eventFits;')({ event, note: o.note || '' }, { CaesarEngine: { rules } }, { rules }, () => o.place ? { place: o.place } : null);
   const ans = a => [{ q: 'איפה?', a }];
-  t('a pool lounger is not offered at a bar mitzvah, even outdoors by a pool (UX review 13.12)', () => {
+  t('a pool lounger is not offered at a bar mitzvah, a brit, a memorial or a shiva, even outdoors by a pool (UX review 13.12)', () => {
     assert.equal(fitsFor({ kind: 'mitzvah', setting: 'outdoor', answers: ans('בחצר ליד הבריכה') })('bed'), false);
     assert.equal(fitsFor({ kind: 'brit', setting: 'outdoor', answers: ans('בריכה') })('bed'), false);
+    for (const kind_text of ['אזכרה', 'ערב שבעה', 'יום השנה לפטירת סבא', 'memorial']) assert.equal(fitsFor({ kind: 'other', kind_text, setting: 'outdoor', answers: ans('בחצר עם בריכה') })('bed'), false, kind_text);
+    assert.equal(fitsFor({ kind: 'other', kind_text: 'מסיבת בריכה', setting: 'outdoor', answers: ans('בחצר עם בריכה') })('bed'), true, 'a pool party still gets it');
   });
   t('a pool lounger shows outdoors by a pool the customer named or the photo shows, and not without one', () => {
     assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה ליד הבריכה') })('bed'), true);

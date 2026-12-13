@@ -1370,10 +1370,11 @@ const engRow=id=>{const c=engCat(id),o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.
   return `<div class="it${sel?' on':''}" data-id="${id}"><div class="itm">${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:''}<span class="tx"><b>${esc(nm)}</b><small>${sel?(l.reason&&window.CaesarSpec&&CaesarSpec.forCustomer?esc(CaesarSpec.forCustomer(l.reason)):''):'הוצאתם מהרשימה'}</small>${sel&&l.origin==='auto'?'<span class="twb"><span class="spec-badge">הוספנו</span></span>':''}<span class="pr">${q>1?`<i>${unitQty(id,q)}</i>`:''}</span></span></div><button class="pk${sel?' on':''}" aria-label="${sel?'להסיר':'להוסיף'} ${esc(nm)}" onclick="engToggle('${id}')"><span aria-hidden="true">${sel?'✓':'+'}</span></button></div>`};
 const ITEM_PRICES=false; // prices per product are hidden; the order still shows its totals
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
-// which optional extras suit this event (rules.json extra_fit, our assumption until Caesar answers ceo-questions item 20): a pool lounger only outdoors, by a pool the customer named or the photo shows, and not at a bar/bat mitzvah or a brit; a sun umbrella not indoors. A piece the customer or the engine chose always stays.
+// which optional extras suit this event (rules.json extra_fit, our assumption until Caesar answers ceo-questions item 20): a pool lounger only outdoors, by a pool the customer named or the photo shows, and not at a bar/bat mitzvah, a brit, a memorial or a shiva; a sun umbrella not indoors. A piece the customer or the engine chose always stays.
 const eventFits=id=>{const R=window.CaesarEngine&&CaesarEngine.rules,f=R&&R.extra_fit&&R.extra_fit[id];if(!f)return true;const e=S.event||{};
   if(f.setting&&!f.setting.includes(e.setting||''))return false;
   if(f.skip_kinds&&f.skip_kinds.includes(e.kind))return false;
+  if(f.skip_text&&new RegExp(f.skip_text,'i').test(String(e.kind_text||'')+' '+String(e.kind_name||'')))return false; // a memorial or shiva has no kind of its own: the customer's own words for the event
   if(f.needs_word){let pl=null;try{pl=plan()}catch(_){}const t=[...(e.answers||[]).map(x=>x&&x.a||''),e.wish||'',S.note||'',pl&&pl.place||''].join(' ');if(!new RegExp(f.needs_word,'i').test(t))return false}
   return true};
 const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?nSets():TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
