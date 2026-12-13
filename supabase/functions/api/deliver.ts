@@ -341,7 +341,7 @@ export function customerEmail(s: Spec, picture: string, canReply = false) {
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px"><b>${esc(NEXT_WORDS)}</b>, במייל, או בטלפון למספר <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>. ${esc(canReply ? REPLY_WORDS : CHANGE_WORDS)}</p>
 <p style="margin:0 0 4px;font-weight:bold">${STEPS_TITLE}</p><ol style="margin:0 0 18px;padding-right:20px;padding-left:0">${STEPS.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
-${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד${picture.startsWith("cid:") ? " ומצורפת גם כקובץ" : ""}. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.${vizLinkLine(picture)}</p>` : ""}
+${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד${picture.startsWith("cid:") ? " ומצורפת גם כקובץ" : ""}. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.${vizLinkLine(picture)}</p>` : ""}
 ${mailTitle(`הציוד, ולמה הוא ברשימה`, 18)}
 ${table(itemRows(customerLines(s.lines), false, !!s.app?.sample))}
 ${removedHtml(s, "מה שהורדנו לבקשתכם")}

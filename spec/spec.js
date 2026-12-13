@@ -217,7 +217,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 </style></head><body>
 <p class="k"><b>CAESAR</b><span>קיסר אירועים</span></p><h1>המפרט לאירוע שלכם</h1>
 <div class="f">${facts}</div>
-${spec.picture ? `<img src="${esc(spec.picture)}" alt="הדמיה של האירוע"><p class="cap">ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ''}
+${spec.picture ? `<img src="${esc(spec.picture)}" alt="הדמיה של האירוע"><p class="cap">ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ''}
 <h2>הציוד</h2><table>${rows}</table>
 ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` : ''}
 <p class="p">זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.</p>
