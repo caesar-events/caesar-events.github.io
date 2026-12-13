@@ -646,6 +646,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date('2026-12-12T12:00:00');
    assert.equal(W.foodOf('כל אחד מביא משהו'),'buffet','a potluck is food on a table');assert.equal(W.seatingOf('רובם יעמדו'),'standing');assert.equal(W.kindOf('יום הולדט').id,'birthday','a typo in "הולדת"');
    assert.deepEqual(['יום שישי בצהריים','ביום שני בערב','יום רביעי','יום שני של החג'].map(t=>W.relSeason(t,now)),['winter','winter','winter',''],'a bare weekday is this week; "the second day of the holiday" is not');
+   assert.deepEqual(['ברית ביום שלישי בבוקר בבית הכנסת','מסיבה ביום חמישי בערב','סעודה ביום שני של החג','ארוחה יום שני בערב'].map(t=>W.relSeason(t,now)),['winter','winter','',''],'a weekday after the event kind is this week too, with ב; "יום שני של החג" still is not');
    assert.equal(W.holidayOf('בסדר, בערב'),null,'"בסדר" is not the seder');
   {const W=require(path.join(__dirname,'..','chat','words.js'));
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
