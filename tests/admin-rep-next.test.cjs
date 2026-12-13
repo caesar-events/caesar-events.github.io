@@ -1,5 +1,5 @@
 // The rep moves on by themselves (ux-rep-efficiency.md item 3): after a status change or "לא ענו, לנסות מחר" the next spec in the
-// list as it shows now opens, with "לחזור" in the message, and the last one says the list is done.
+// list as it shows now opens, with "למפרט הקודם" in the message, and the last one says the list is done.
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
 const grab = re => { const m = html.match(re); assert.ok(m, String(re)); return m[0]; };
@@ -23,7 +23,7 @@ eq([ctx.nextOf(arts[0])?.id, ctx.nextOf(arts[2])?.id, ctx.nextOf(arts[3])], ['c'
 arts[0].classList.toggle('open', true);
 ctx.moveOn(arts[0], ctx.nextOf(arts[0]), 'המצב עודכן.');
 eq([arts[0].classList.contains('open'), arts[2].classList.contains('open'), arts[2].scrolled, arts[2].ox.attrs['aria-expanded'], arts[2].ox.t.textContent], [false, true, 1, 'true', 'לסגור'], 'the handled card folds, the next one opens at the top');
-eq(said.at(-1), ['המצב עודכן. עברנו למפרט הבא.', 'ok']); ok(/class="mback" onclick="goBack\(\)">לחזור<\/button>/.test(msgHtml), 'a way back');
+eq(said.at(-1), ['המצב עודכן. עברנו למפרט הבא.', 'ok']); ok(/class="mback" onclick="goBack\(\)">למפרט הקודם<\/button>/.test(msgHtml), 'a way back');
 ctx.goBack();
 eq([arts[0].classList.contains('open'), arts[2].classList.contains('open'), all], [true, false, false], 'back reopens the handled one');
 said = []; ctx.moveOn(arts[3], ctx.nextOf(arts[3]), 'נשמר: לא ענו, לחזור מחר.');

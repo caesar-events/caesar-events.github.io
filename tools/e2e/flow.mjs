@@ -305,12 +305,12 @@ async function admin(browser) {
   await hidden("a spec that isn't urgent", "#o-K-1A2B3C");
   await page.locator("#ofl").selectOption("");
 
-  // a status change moves on to the next spec in the list (item 3), and "לחזור" comes back to the one just handled
+  // a status change moves on to the next spec in the list (item 3), and "למפרט הקודם" comes back to the one just handled
   await page.getByRole("combobox", { name: "מצב מפרט K-1A2B3C" }).selectOption("confirmed");
   await did("status change", (b) => b.action === "order_status" && b.id === "o1" && b.status === "confirmed");
   await see("status saved line", page.locator("#msg").getByText("המצב עודכן. עברנו למפרט הבא."));
   await see("the next spec opens", page.locator("#o-K-4D5E6F.open"));
-  await page.locator("#msg").getByRole("button", { name: "לחזור" }).click();
+  await page.locator("#msg").getByRole("button", { name: "למפרט הקודם" }).click();
   await see("back to the spec just handled", page.locator("#o-K-1A2B3C.open").getByText("שולחן עגול 180"));
 
   // the follow-up form (who handles it, when to call back) is sent as the rep's save button sends it

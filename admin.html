@@ -87,7 +87,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .empty span{width:44px;height:44px;border-radius:50%;background:var(--c-gold-soft);display:grid;place-items:center;margin-bottom:4px}
 .empty svg{width:22px;height:22px;fill:none;stroke:var(--c-gold-deep);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .empty b{font-size:16px;font-weight:700}.empty p{margin:0;max-width:30ch;font-size:14px;line-height:1.5;color:var(--c-mute)}
-#msg:empty{display:none}#msg .mback{min-height:0;padding:0 4px;margin-inline-start:6px;background:none;border:0;box-shadow:none;color:inherit;font-weight:700;text-decoration:underline} /* UX item 3: "לחזור" in the moved-on message (design to restyle) */#msg.bad{background:var(--c-warn);color:#fff}#msg.ok{background:var(--c-ok);color:#fff}
+#msg:empty{display:none}#msg .mback{min-height:0;padding:0 4px;margin-inline-start:6px;background:none;border:0;box-shadow:none;color:inherit;font-weight:700;text-decoration:underline} /* UX item 3: "למפרט הקודם" in the moved-on message (design to restyle) */#msg.bad{background:var(--c-warn);color:#fff}#msg.ok{background:var(--c-ok);color:#fff}
 #gmsg.bad{color:var(--c-warn)}#gmsg:empty{display:none}
 
 /* a spec card */
@@ -557,7 +557,7 @@ function nextOf(a){const all=wide()?[...document.querySelectorAll('.olist ol li'
 function setOpen(a,on){a.classList.toggle('open',on);const b=a.querySelector('.ox');if(b){b.setAttribute('aria-expanded',on);const t=b.querySelector('b');if(t)t.textContent=on?'לסגור':'לפתוח את המפרט'}}
 function showSpec(a){if(wide()){deskPick(a.dataset.oid,true,true);return}for(const x of document.querySelectorAll('#orders>.ord.open'))if(x!==a)setOpen(x,false);setOpen(a,true);a.scrollIntoView({block:'start'})}
 function moveOn(a,nx,msg){if(!nx){say(msg+' סיימתם את כל המפרטים ברשימה הזו.','ok');return}PREV=a;showSpec(nx);say(msg+' עברנו למפרט הבא.','ok');
-  $('msg').insertAdjacentHTML('beforeend',' <button type="button" class="mback" onclick="goBack()">לחזור</button>');clearTimeout(sayT);sayT=setTimeout(()=>say(''),8000)}
+  $('msg').insertAdjacentHTML('beforeend',' <button type="button" class="mback" onclick="goBack()">למפרט הקודם</button>');clearTimeout(sayT);sayT=setTimeout(()=>say(''),8000)}
 function goBack(){const a=PREV;PREV=null;say('');if(a&&a.isConnected){if(a.hidden||(a._row&&a._row.hidden&&wide()))showAll();showSpec(a)}}
 function deskFail(id,bad){DK.fail[id]=bad;const a=document.querySelector(`#orders .ord[data-oid="${id}"]`);if(a)deskSync(a)}
 function deskList(orders,TR,TODAY,day){const sec=$('orders');if(!orders.length)return;
