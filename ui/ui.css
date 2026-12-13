@@ -651,9 +651,11 @@ div.itm:active{opacity:1;transform:none}
    - the sent screen: the line about the rep under the next steps reads from the right like the steps above it, not centred
    - the seating plan on the spec screen is a card like the cards around it (white, the same corners and soft edge) and spans
      the column on a tablet; the drawing keeps its own size in the middle, so its words do not grow
-   - a short centred note (the guests screen, under the picture) breaks into even lines instead of leaving one word on the last */
+   - a short centred note (the guests screen, under the picture) breaks into even lines instead of leaving one word on the last
+   - the line under each screen's title and the paragraph on the computer's side panel do not end on one or two words alone */
 .prog li.done{padding-top:0;text-align:start}
 .done .cap{text-align:start}
 .splan{background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
 .splan svg{border:0;border-radius:0}
 .gwhy,.vnote{text-wrap:balance}
+.sub,.pitch p{text-wrap:pretty}
