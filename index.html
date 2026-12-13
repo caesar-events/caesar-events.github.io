@@ -1376,8 +1376,10 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
  <h2>${firstName()?`תודה ${esc(firstName())}, המפרט נשלח`:'המפרט נשלח'}</h2><p class="sub">${o.saved?'בקשה מס׳ '+esc(o.no):'דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.'}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של האירוע"><span class="vtag">הדמיה להמחשה</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור או לשתף</button></div><p class="vnote" style="margin-bottom:16px">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:''}
  <div class="recap"><div><span>מתי</span><b>${esc(o.dateText)}</b></div><div><span>איפה</span><b>${esc(o.addr)}</b></div><div><span>מה</span><b>${esc(o.what)}</b></div></div>
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
- <ol class="next"><li class="done"><b>המפרט נשלח</b>עכשיו</li><li class="on"><b>נציג מכין הצעת מחיר</b>וחוזר אליכם במייל או בטלפון</li><li><b>מאשרים את ההצעה</b>ורק אז ההזמנה נסגרת</li><li><b>${esc(o.dateText)}</b>האירוע שלכם</li></ol>
- ${o.saved?`<p class="cap" style="margin-bottom:18px">${(o.delivered?'<b>המפרט הגיע לנציג של קיסר אירועים.</b>':'<b>המפרט נשמר אצל קיסר אירועים.</b>')+' נציג יחזור אליכם עם הצעת מחיר.'+(o.mailed?' שלחנו אליכם למייל את ההדמיה ואת המפרט.':'')}</p>`:''}
+ <ol class="next"><li class="done"><b>המפרט נשלח</b>עכשיו</li><li class="on"><b>נציג מכין הצעת מחיר</b>וחוזר אליכם${CONTACT.reply?' '+esc(CONTACT.reply)+',':''} ${S.phone?'בטלפון <bdi dir="ltr">'+esc(S.phone)+'</bdi> או במייל':'במייל או בטלפון'}</li><li><b>מאשרים את ההצעה</b>ורק אז ההזמנה נסגרת</li><li><b>${esc(o.dateText)}</b>האירוע שלכם</li></ol>
+ ${o.saved?`<p class="cap">${(o.delivered?'<b>המפרט הגיע לנציג של קיסר אירועים.</b>':'<b>המפרט נשמר אצל קיסר אירועים.</b>')+(o.mailed?' שלחנו אליכם מייל עם המפרט'+(VZ.img?' וההדמיה':'')+'. לא רואים אותו? כדאי לבדוק בדואר הזבל.':'')}</p>`:''}
+ <p class="cap">רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.${CONTACT.phone?' אפשר גם להתקשר לקיסר אירועים: <bdi dir="ltr">'+esc(CONTACT.phone)+'</bdi>'+(CONTACT.hours?' ('+esc(CONTACT.hours)+')':'')+'.':''}</p>
+ <p class="cap" style="margin-bottom:18px"><button class="lnk inl" onclick="openFaq()">שאלות נפוצות</button></p>
  ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${CaesarSpec.forCustomerLines(o.spec.lines).map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?src(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <button class="btn dark" onclick="resetAll()">אירוע חדש</button></div>`}
 };
@@ -1469,6 +1471,23 @@ function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.gue
 // The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live,
 // and only those four: the company's legal name, marketing, how long a spec is kept, and the address for requests. The picture periods (30 days, 12 months)
 // match the back office's pictures_sweep and the mail's 30-day picture link; the code and usage periods match supabase/migrations/20261213_retention.sql.
+// What the customer can still do once the spec is sent, so the sent screen answers "what now?". CONTACT stays empty until
+// Caesar answers (caesar/ceo-questions.md): reply is how soon a rep calls back (e.g. "תוך יום עסקים"), phone and hours are the
+// office line. Empty fields are left out of the sent screen and of this sheet, so nothing is promised that Caesar did not say.
+const CONTACT={reply:'',phone:'',hours:''};
+function openFaq(){
+  const q=(t,a)=>`<section class="prv-s"><h5>${t}</h5><p>${a}</p></section>`;
+  $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>שאלות נפוצות</h4>
+   ${q('מתי יחזרו אליי?',CONTACT.reply?`נציג של קיסר אירועים חוזר אליכם ${esc(CONTACT.reply)} עם הצעת מחיר, במייל או בטלפון.`:'נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון.')}
+   ${q('זו כבר הזמנה?','עדיין לא. זו בקשה להצעת מחיר, בלי עלות ובלי התחייבות. ההזמנה נסגרת רק אחרי שתאשרו את ההצעה, והכול כפוף לזמינות.')}
+   ${q('אפשר לשנות את המפרט?','כן, עד שמאשרים את ההצעה. ספרו לנציג מה לשנות כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}
+   ${q('מה כלול במחיר?','הובלה ופריקה ליד המשאית, איסוף ביום שאחרי האירוע מאותה נקודה, וניקוי הציוד. נשיאת הציוד וסידורו במקום כלולים רק אם הוספתם צוות סידור.')}
+   ${q('ההדמיה מחייבת?','לא. ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, ורשימת הציוד היא שקובעת.')}
+   ${q('לא קיבלתי מייל','המייל יוצא כמה דקות אחרי השליחה. כדאי לבדוק בדואר הזבל ובתיקיית קידומי מכירות. גם בלי המייל, המפרט נשמר אצל קיסר אירועים והנציג יחזור אליכם.')}
+   ${CONTACT.phone?q('איך מגיעים לקיסר אירועים?',`בטלפון <bdi dir="ltr">${esc(CONTACT.phone)}</bdi>${CONTACT.hours?' ('+esc(CONTACT.hours)+')':''}. כדאי להגיד את מספר הבקשה.`):''}
+   <p class="prv-tip"><button class="lnk inl" onclick="openPrivacy()">מה קורה עם הפרטים שלי</button></p></div>
+   <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
+  $('sheet').classList.add('open')}
 const PRIVACY_DRAFT=true;
 function openPrivacy(){
   const ph=t=>t.replace(/\[[^\]]+\]/g,m=>`<mark class="ph">${m}</mark>`),
