@@ -206,11 +206,14 @@ await t('a customer who writes in Russian, Arabic or English is asked in their l
   assert.ok(promptOf(3).includes('one warm English sentence'));
 });
 await t('a price in Russian or Arabic is caught too, and the plain sentence is in the customer\'s language', async () => {
-  const ok = ['Сколько свободного места у вас во дворе?', 'Поставить бар рядом со сценой?', 'Это стоит обсудить?', 'Нужна тень от солнца?', 'كم مساحة متاحة في الحديقة؟', 'هل تريدون ركن جلوس؟', 'Какая реакция гостей вам важна?', 'A good relationship with the venue?', 'Want a display table near the door?', 'Where will people play?'];
+  const ok = ['Сколько свободного места у вас во дворе?', 'Поставить бар рядом со сценой?', 'Это стоит обсудить?', 'Нужна тень от солнца?', 'كم مساحة متاحة في الحديقة؟', 'هل تريدون ركن جلوس؟', 'Какая реакция гостей вам важна?', 'A good relationship with the venue?', 'Want a display table near the door?', 'Where will people play?', 'Who is in charge of the music?', 'Feel free to add a wish', 'Мы ценим ваш выбор', 'Оценить место?'];
   const hit = ['Цена 300 шекелей', 'Скидка 10%', 'Бесплатная доставка', 'Мебель в наличии', 'Бар стоит 200', 'Мы гарантируем', 'السعر 300 شيكل', 'خصم خاص', 'توصيل مجاني', 'الأثاث متوفر في هذا التاريخ',
     'It is 300 shekels', 'Everything is in stock', 'We will ship it Sunday', 'You pay on the day', 'Chairs are on sale', 'Total 500 NIS',
     'Всё привезут утром', 'Мы обещаем успеть', 'Сейчас акция на стулья', 'Это недорого', 'Стулья доступно на эту дату', 'Заплатите на месте',
-    'تخفيض خاص', 'الطاولة يكلف 200', 'الثمن مناسب', 'نوصل الأثاث', 'مع ضمان', 'تدفعون عند الوصول'];
+    'تخفيض خاص', 'الطاولة يكلف 200', 'الثمن مناسب', 'نوصل الأثاث', 'مع ضمان', 'تدفعون عند الوصول',
+    // code review of #413: the words that still got through
+    'There is a small fee', 'No charge for setup', 'We charge by the hour', 'A cheap option', 'Very affordable', 'Only $50', 'Ten dollars a chair',
+    'С нашими ценами', 'Ценовой вопрос', 'Наши расценки', '300 شواكل', 'خيار رخيص', 'سنحضر الأثاث', 'نحضر الكراسي'];
   assert.deepEqual(ok.filter(promises), [], 'free space, a stage and "worth discussing" are not money');
   assert.deepEqual(hit.filter((x) => !promises(x)), []);
   const c = await customer();
