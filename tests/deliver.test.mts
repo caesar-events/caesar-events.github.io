@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { waHello, CALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -218,8 +218,8 @@ await t('rep email: call-back line on top, type and area in the subject, the cha
   // the customer's own words sit in their own labelled block, after the call-back box and before the list
   const said=m.html.indexOf(CUSTOMER_WORDS), box=m.html.indexOf('</p>', top);
   assert.ok(said>box && said<list && m.html.indexOf('שולחן אבירים')>said && !m.html.includes('בקשה מיוחדת של הלקוח'));
-  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'});
-  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null});
+  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed',lang:null,callback:null});
+  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null,lang:null,callback:null});
   assert.ok(!repEmail({...spec,note:''},'').html.includes(CUSTOMER_WORDS));
 });
 
@@ -265,6 +265,36 @@ await t('rep summary: questions from the chat go on top for the rep to answer, t
   // the CRM file carries the same summary as the rep mail, next to the note as it was sent
   assert.deepEqual(crmPayload(s).event.summary,repSummary(s));assert.deepEqual(crmPayload(s).event.summary.asks.slice(0,1),['"כמה עולה המשלוח?"']);
   assert.deepEqual(crmPayload(spec).event.summary.asks,[]);
+});
+
+await t('the chat language and a call-back request reach the rep (13.12)', () => {
+  const s={...spec,details:{season:'winter',lang:'ru',callback:['complaint','order','nope' as string]}};
+  const sum=repSummary(s);
+  assert.equal(sum.lang,'הלקוח כתב בשיחה ברוסית. כדאי לחזור אליו ברוסית.');
+  assert.equal(sum.callback,'בשיחה הלקוח ביקש שנציג יחזור אליו: תלונה, הזמנה קיימת.');
+  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
+  for(const x of [sum.lang,sum.callback]) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
+  const tx=repText(s,'');assert.ok(tx.includes(sum.callback) && tx.includes(sum.lang));
+  const c=crmPayload(s).event;assert.equal(c.details.lang,'ru');assert.deepEqual(c.details.callback,['complaint','order'],'the CRM gets known ids only');assert.equal(c.summary.callback,sum.callback);
+  // a Hebrew chat with nothing to call back about adds nothing
+  const h=repSummary({...spec,details:{season:'summer'}});assert.equal(h.lang,'');assert.equal(h.callback,'');
+  assert.equal(crmPayload(spec).event.details.lang,null);assert.equal(crmPayload(spec).event.details.callback,null);
+  assert.ok(!repEmail(spec,'').html.includes('הלקוח כתב בשיחה')&&!repEmail(spec,'').html.includes('ביקש שנציג יחזור'));
+  assert.deepEqual(CALLBACK_IDS,['human','upset','complaint','order','cancel']);
+});
+
+await t('names come only from keys the maps hold: "constructor" or "__proto__" never reach the rep or the CRM (code review 13.12)', () => {
+  const bad=['constructor','__proto__','toString','valueOf','hasOwnProperty'];
+  for(const k of bad){
+    const s={...spec,details:{season:k,time:k,setting:k,food:k,seating:k,lang:k,callback:[k,'human',k]}} as typeof spec;
+    const sum=repSummary(s);assert.equal(sum.lang,'',k);assert.equal(sum.callback,'בשיחה הלקוח ביקש שנציג יחזור אליו: בקשה לדבר עם נציג.',k);
+    assert.equal(detailsText(s.details),'',k);
+    const c=crmPayload(s).event.details;assert.equal(c.lang,null,k);assert.deepEqual(c.callback,['human'],k);
+    const all=repEmail(s,'').html+repText(s,'')+JSON.stringify(crmPayload(s));assert.ok(!/native code|\[object|function /.test(all),k);
+  }
+  const many={...spec,details:{callback:['human','human','upset','complaint','order','cancel',7 as unknown as string]}};
+  assert.deepEqual(crmPayload(many).event.details.callback,['human','upset','complaint','order','cancel']);
+  assert.equal(crmPayload({...spec,details:{callback:'human' as unknown as string[]}}).event.details.callback,null,'a non-array gives nothing');
 });
 
 // a PNG header of the given size, padded: what the app's seating diagram looks like to the server
@@ -359,7 +389,7 @@ await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and
   const s={...spec,repeat:{count:2,no:'K-AAAAAA',at:'2026-12-09T08:00:00Z',eventDate:'2026-12-24'},downloads:{count:1,at:'2026-12-10T08:00:00Z'}};
   const m=repEmail(s,'',now);
   assert.ok(m.subject.includes("יום ה' 24.12.2026") && m.subject.endsWith('לקוח חוזר'));
-  assert.ok(m.html.includes('href="https://wa.me/972501234567"'));
+  assert.ok(m.html.includes('href="https://wa.me/972501234567?text='));
   assert.ok(m.html.includes('בעוד 13 ימים') && m.html.includes('color:#8a3b12">בעוד 13 ימים'));
   assert.ok(m.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA נשלח ב-9.12.2026, לאירוע ב-24.12.2026 (2 מפרטים קודמים)'));
   assert.ok(m.html.includes('הלקוח הוריד את המפרט פעם אחת'));
@@ -521,3 +551,24 @@ await t('picture from a link: no mail says it is attached, and both carry an ope
 });
 
 console.log(`deliver: ${n} tests passed`);
+
+await t('outgoing words match the screens: rough date, over 100, event in the customer subject, WhatsApp first line', ()=>{
+  const now=Date.parse('2026-12-11T10:00:00Z');
+  const s:any={...spec,note:'התאריך משוער, עוד לא סגרנו יום. פינת ישיבה ליד הבר',eventType:'יום הולדת',customer:{...spec.customer,name:'דנה',verified:true}};
+  const r=repEmail(s,'',now), c=customerEmail(s,'');
+  assert.ok(r.subject.includes("יום ה' 24.12.2026 (משוער)") && c.subject.startsWith('קיבלנו את המפרט ליום הולדת ב-24.12.2026 (משוער)'));
+  assert.ok(r.html.includes('משוער, עוד לא סגור, בעוד 13 ימים'));
+  assert.ok(!c.html.includes('עוד לא סגרנו יום') && c.html.includes('פינת ישיבה ליד הבר') && c.text.includes('תאריך: יום ה\' 24.12.2026 (משוער)'));
+  assert.equal(repSummary(s).wish,'פינת ישיבה ליד הבר');
+  assert.equal(crmPayload(s,now).event.date_soft,true); assert.equal(crmPayload(spec,now).event.date_soft,false);
+  assert.equal(waHello(s),'שלום דנה, כאן קיסר אירועים, לגבי המפרט ששלחתם ליום הולדת (בקשה K-111111).');
+  assert.ok(r.html.includes('?text='+encodeURIComponent(waHello(s)).replace(/'/g,'&#39;')) || r.html.includes('?text='+encodeURIComponent(waHello(s))));
+  // the first three lines of the rep's plain text: phone, then the event line with guests and date
+  const top=repText(s,'',now).split('\n').filter(Boolean).slice(0,3).join('\n');
+  assert.ok(top.includes('0501234567') && top.includes('30 אורחים') && top.includes('24.12.2026'));
+  const big:any={...spec,guests:100,app:{big:150}};
+  assert.ok(repEmail(big,'',now).subject.includes('כ-150 אורחים (מפרט ל-100)'));
+  assert.ok(customerEmail(big,'').text.includes('אורחים: 100 מתוך כ-150') && customerEmail(big,'').text.includes('150'));
+  assert.equal(crmPayload(big,now).event.guests_said,150);
+  assert.ok(!repEmail({...spec,app:{sample:true,tight:['ספה']}},'',now).html.includes('ריהוט'));
+});

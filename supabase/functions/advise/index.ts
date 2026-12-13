@@ -25,7 +25,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
-import { fnError, health, isHealth } from "./health.ts";
+import { cleanErr, fnError, health, isHealth } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { promises, orders } from "./guard.ts";
 
@@ -136,7 +136,7 @@ async function ask(key: string, models: string[], parts: unknown[], temperature:
       const d = await r.json();
       const raw = (d?.candidates?.[0]?.content?.parts || []).map((p: Record<string, unknown>) => p.text || "").join("");
       return { model, raw, ms: Date.now() - t0, t: tokensOf(d?.usageMetadata), o: JSON.parse(raw.replace(/^```(?:json)?|```$/g, "").trim()) };
-    } catch (e) { console.error("ask failed", model, String(e)); void fnError(reqPath, db, "ask " + model, e); }
+    } catch (e) { console.error("ask failed", model, cleanErr(e)); void fnError(reqPath, db, "ask " + model, e); }
   }
   return null;
 }

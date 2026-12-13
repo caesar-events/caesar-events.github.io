@@ -68,10 +68,10 @@ const chatOf = (page) => page.getByRole("dialog", { name: "קיסר סטודיו
 const chipsOf = (page) => chatOf(page).getByRole("group", { name: "תשובות מוכנות" }).getByRole("button");
 // the chat: tap the first ready answer until it is done (or after stopAfter answers); at the "when" question the date
 // chip can answer instead
-async function answerChat(page, how, { dateChip = "", stopAfter = 0 } = {}) {
+async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = false } = {}) {
   const chat = chatOf(page), bar = page.locator("#scr .cartbar");
   const goOn = chat.getByRole("button", { name: "לראות את האירוע" });
-  let answers = 0, usedDate = false;
+  let answers = 0, usedDate = false, tappedIdea = "";
   for (const until = Date.now() + 90000; Date.now() < until;) {
     if (stopAfter && answers >= stopAfter) break;
     if (await goOn.isVisible() || await bar.first().isVisible()) break;
@@ -86,12 +86,23 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0 } = {}) {
       usedDate = true; answers++; step(`${how}: date chip answered ${dateChip}, evening`);
       await page.waitForTimeout(300); continue;
     }
+    // quick replies (13.12): with idea, the last question is answered by tapping an idea chip and sending it
+    const ideaB = chat.getByRole("group", { name: "רעיונות לבקשה" }).getByRole("button").first();
+    if (idea && !tappedIdea && await ideaB.isVisible().catch(() => false)) {
+      await ideaB.click();
+      if ((await ideaB.getAttribute("aria-pressed")) !== "true") await fail(page, `${how}: the idea chip did not turn on`);
+      const typed = await chat.getByRole("textbox", { name: "בקשה במילים שלכם" }).inputValue();
+      if (!typed.trim()) await fail(page, `${how}: tapping an idea chip left the box empty`);
+      await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+      tappedIdea = typed; answers++; await page.waitForTimeout(300); continue;
+    }
     const chip = chipsOf(page).first();
     if (await chip.isVisible().catch(() => false)) { await chip.click(); answers++; await page.waitForTimeout(300); }
     else await page.waitForTimeout(250);
   }
   if (dateChip && !usedDate) await fail(page, `${how}: the chat never offered the date chip`);
-  return { goOn, bar, answers };
+  if (idea && !stopAfter && !tappedIdea) await fail(page, `${how}: no idea chips at the last question`);
+  return { goOn, bar, answers, tappedIdea };
 }
 async function toGuests(page, see, upload = false) {
   await page.getByRole("button", { name: "בואו נתחיל" }).click();
@@ -128,9 +139,9 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   await fits(page, how, "chat");
   const date = inDays(40);
   // after the last answer the chat either shows "לראות את האירוע" or goes straight on to the event screen by itself
-  const { goOn, bar, answers } = await answerChat(page, how, { dateChip: dateChip ? date : "" });
+  const { goOn, bar, answers, tappedIdea } = await answerChat(page, how, { dateChip: dateChip ? date : "", idea: upload });
   if (!(await goOn.isVisible()) && !(await bar.first().isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
-  step(`${how}: chat answered (${answers} answers)`);
+  step(`${how}: chat answered (${answers} answers${tappedIdea ? `, idea chip: ${tappedIdea}` : ""})`);
   if (await goOn.isVisible()) await goOn.click();
 
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
@@ -243,7 +254,11 @@ async function admin(browser) {
     { id: "o2", no: "K-4D5E6F", name: "", created_at: new Date(Date.now() - 30 * 36e5).toISOString(), status: "confirmed", picture: "",
       kind: "יום הולדת", holiday: "", event_date: inDays(30), guests: 40, style: "", address: "תל אביב, גג בניין", area: "center",
       details: "", note: "", email: "someone@example.com", phone: "+44 7700 900123", track: { handler: "יוסי", follow_up: "in_talk", callback_on: inDays(-1), rep_note: "" },
-      lines: [{ name: "שולחן בר גבוה", q: 4, origin: "auto", reason: "אירוע קליל: שולחן בר לכל 10 אורחים" }] }];
+      lines: [{ name: "שולחן בר גבוה", q: 4, origin: "auto", reason: "אירוע קליל: שולחן בר לכל 10 אורחים" }] },
+    { id: "o3", no: "K-7A8B9C", name: "רון כהן", created_at: new Date(Date.now() - 50 * 36e5).toISOString(), status: "new", picture: "",
+      kind: "בר מצווה", holiday: "", event_date: inDays(3), guests: 60, style: "", address: "רעננה, אולם", area: "sharon",
+      details: "", note: "", email: "ron@example.com", phone: "052-7654321", track: { handler: "", follow_up: "", callback_on: "", rep_note: "" },
+      lines: [{ name: "שולחן עגול 180", q: 6, origin: "auto", reason: "שולחן לכל 10 סועדים" }] }];
   const ANSWERS = {
     stats: { stats: { days: 30, sessions: 120, joins: 40, orders: 12, realistic: 9, funnel: { home: 120, photo: 90, guests: 70, join: 40, result: 35, checkout: 14, done: 12 }, top: [{ id: "p1", n: 6 }], by_day: [0, 1, 2, 3, 4, 5, 6].map((n) => ({ d: day(n), n: n % 3 })) } },
     products: { products: [
@@ -284,9 +299,34 @@ async function admin(browser) {
   await fits(page, how, "specs tab");
   await see("the spec's lines", page.locator("#orders").getByText("שולחן עגול 180"));
 
+  // find a spec (ux-rep-efficiency.md item 1): the last digits of the phone find only that customer; nothing found says what to try
+  const hidden = async (what, sel) => { if (await page.locator(sel).isVisible()) await fail(page, `${how}: ${what} still shows`); step(`${how}: ${what} is hidden`); };
+  const search = page.getByRole("searchbox", { name: "חיפוש לפי שם, טלפון או מספר בקשה" }).and(page.locator(":visible")).first();
+  await search.fill("4567");
+  await see("search by the phone's last digits", page.locator("#o-K-1A2B3C"));
+  await hidden("a spec the search doesn't match", "#o-K-7A8B9C");
+  await search.fill("0599");
+  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה."));
+  await search.fill("");
+  await see("an empty search shows them all again", page.locator("#o-K-7A8B9C"));
+  // urgent (item 2): an event in 3 days that waits for a quote, with nobody talked to yet, is tagged and has its own filter
+  await see("the urgent tag", page.locator("#o-K-7A8B9C").getByText("האירוע בעוד 3 ימים ועוד לא דיברו"));
+  await page.locator("#ofl").selectOption("urgent");
+  await see("the urgent filter keeps the urgent spec", page.locator("#o-K-7A8B9C"));
+  await hidden("a spec that isn't urgent", "#o-K-1A2B3C");
+  await page.locator("#ofl").selectOption("");
+
+  // a status change moves on to the next spec in the list (item 3), and "למפרט הקודם" comes back to the one just handled;
+  // the count line above the list drops at once (item 5)
+  const countCl = page.locator("#orders .ocount .cl");
+  await see("the count line before", countCl.getByText("2 מפרטים מחכים להצעת מחיר."));
   await page.getByRole("combobox", { name: "מצב מפרט K-1A2B3C" }).selectOption("confirmed");
   await did("status change", (b) => b.action === "order_status" && b.id === "o1" && b.status === "confirmed");
-  await see("status saved line", page.locator("#msg").getByText("המצב עודכן."));
+  await see("status saved line", page.locator("#msg").getByText("המצב עודכן. עברנו למפרט הבא."));
+  await see("the next spec opens", page.locator("#o-K-4D5E6F.open"));
+  await see("the count line drops without a reload", countCl.getByText("מפרט אחד מחכה להצעת מחיר."));
+  await page.locator("#msg").getByRole("button", { name: "למפרט הקודם" }).click();
+  await see("back to the spec just handled", page.locator("#o-K-1A2B3C.open").getByText("שולחן עגול 180"));
 
   // the follow-up form (who handles it, when to call back) is sent as the rep's save button sends it
   await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).evaluate((f) => f.requestSubmit());

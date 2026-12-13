@@ -24,7 +24,8 @@ for (const [file, re] of CHECKS) {
 }
 // the chat's bubbles and the back office's own esc() still escape the five HTML characters
 const chat = read('chat/chat.js');
-assert.ok(/bub=\(t,me\)=>`<p class="cb\$\{me\?' me':''\}">\$\{who\(me\)\}\$\{esc\(t\)\}<\/p>`/.test(chat), 'chat/chat.js: a chat bubble no longer escapes its text');
+// in Hebrew the text itself, and for a customer who writes in another language its translation inside <bdi> (13.12): escaped either way
+assert.ok(/bub=\(t,me\)=>`<p class="cb\$\{me\?' me':''\}">\$\{who\(me\)\}\$\{L==='he'\?esc\(t\):`<bdi>\$\{esc\(me\?T1\(t\):T\(t\)\)\}<\/bdi>`\}<\/p>`/.test(chat), 'chat/chat.js: a chat bubble no longer escapes its text');
 for (const f of ['index.html', 'admin.html', 'brief.html']) {
   const m = read(f).match(/\besc\s*=\s*(\w)\s*=>[^\n]*?\}\[c\]\)\)/);
   assert.ok(m, f + ': esc() not found');

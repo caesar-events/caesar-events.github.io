@@ -64,8 +64,11 @@ supabase/sql/         one-off SQL (the catalog load of 11.12)
 tests/                every test; tools/test.sh runs them all
 tools/                test.sh · smoke.sh/smoke.mjs (read-only check after a deploy) · sync-engine.sh ·
                       fake-supabase.mts (the stand-in database the server tests use) · sweep.js ·
-                      rules-from-brief.mjs (turns the CEO's answers into rules.json) · preview/ (developer pages)
-docs/                 this file, contract.md, crm.md, structure.md
+                      rules-from-brief.mjs (turns the CEO's answers into rules.json) · preview/ (developer pages) ·
+                      e2e/ · perf/ · tsc/ · launch/ · backup, monitor and probe scripts (every file: tools/README.md)
+docs/                 this file, ARCHITECTURE.md (the one-page map), contract.md, crm.md, data-map.md, monitoring.md,
+                      style-guide.md + style-guide/, ux-glossary.md, structure.md (record of the 11-12.12 moves)
+.github/workflows/    CI: tests, speed, abuse-probe, launch-check, monitor, engine-drift, backup (its README)
 models.js, before.jpg unused, kept until Noam says yes to deleting them
 ```
 
@@ -105,6 +108,8 @@ Migrations (`supabase/migrations/`), and whether each has run on the shared data
 |---|---|---|
 | `20261211_spec_deliveries.sql` | the delivery log | yes |
 | `20261212_order_followups.sql` | rep follow-ups | no, launch day, Noam's yes |
+| `20261213_monitoring.sql` | one index on `events (name, at)` for the monitor and the caps | no, launch day, Noam's yes |
+| `20261213_pano_pending_unique.sql` | one 360 at a time per picture (unique index on pending 360 rows) | no, launch day, Noam's yes, only once pano handles a refused insert |
 | `20261213_retention.sql` | nightly cleanup: sign-up codes after 1 day, delivery log after 90 days, usage after 13 months | no, launch day, Noam's yes (it deletes data) |
 
 Pictures in storage are not cleaned by SQL: the back office's `pictures_sweep` deletes pictures of unsent specs after 30 days and of sent specs after 12 months (`admin/sweep.ts`). The privacy notice in `index.html` quotes these periods, and `tests/privacy-notice.test.js` fails if they drift apart.
