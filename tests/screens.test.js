@@ -68,6 +68,26 @@ t('an empty date field recalls the season from the chat and asks for the day', (
   const co = cut('checkout:()=>', '\ndone:()=>');
   assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+esc(dateHint())+'</small>':''}"), 'shown only while the date is empty');
 });
+// ---- UX round 46: a photo reading that runs long says so under the steps ----
+t('a long photo reading shows a calm line under the steps, and it goes once the reading is done', () => {
+  const src = cut('const SCAN_SLOW=', '\n// The furniture pictures');
+  const timers = []; let id = 0; const T = { set(f, ms) { timers.push({ f, ms, id: ++id }); return id; }, clear(i) { const k = timers.findIndex(x => x.id === i); if (k >= 0) timers.splice(k, 1); } };
+  const els = {}, prog = { isConnected: true, insertAdjacentHTML(where, h) { assert.equal(where, 'afterend'); const m = h.match(/id="([^"]+)"/); els[m[1]] = { h, remove() { delete els[m[1]]; } }; } };
+  els.prog = prog; let done;
+  const plan = new Promise(r => { done = r; });
+  const S = { photo: 'x', busy: false, advised: true, guests: 30, hinted: true };
+  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'askPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render',
+    src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {});
+  const run = analyze.analyze();
+  const slow = timers.find(x => x.ms === 6000); assert.ok(slow, 'a 6-second timer starts with the first step');
+  assert.equal(els.scanslow, undefined, 'nothing shows before it fires');
+  slow.f(); assert.ok(els.scanslow && els.scanslow.h.includes(analyze.SCAN_SLOW) && els.scanslow.h.includes('role="status"'), 'the line shows, read out by screen readers');
+  slow.f(); assert.equal(Object.keys(els).filter(k => k === 'scanslow').length, 1, 'never twice');
+  done({ usable: true, cap: 40 }); timers.filter(x => x.ms === 750).forEach(x => x.f());
+  return Promise.resolve().then(() => new Promise(r => setImmediate(r))).then(() => {
+    assert.equal(els.scanslow, undefined, 'the line goes once the reading is done');
+    assert.ok(!timers.some(x => x.ms === 6000), 'and the timer is cleared');
+  }).then(() => { while (timers.length) timers.shift().f(); return run; });
 // ---- UX round 47: the send bar says the spec is on its way ----
 t('while the spec is on its way the send bar says so and the knob stays at the end; a failure puts it back', () => {
   const src = cut('function sendState(on){', '\nasync function placeOrder(){');
