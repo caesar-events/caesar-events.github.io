@@ -148,3 +148,14 @@ function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two
     out.push(x)}}
   return out.map(x=>{x=x.replace(/\u2024/g,'.');for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1).slice(0,5)}
 if (typeof module !== 'undefined') module.exports = { wishedOf, clothWish, relSeason, lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, seasonWord, monthSeason, monthIn, seasonClash, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateOff, hebDate, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
+// A customer who types in Russian or Arabic (13.12): the words the fixed questions read are glossed in Hebrew after their answer,
+// between ⟨ ⟩, so the same Hebrew rules read them and the Hebrew-speaking rep sees what was understood. The customer never sees the gloss.
+const GLOSS=[[/день рождени|днюх|юбиле|عيد (?:ال)?ميلاد/i,'יום הולדת'],[/свадьб|помолвк|عرس|زفاف|خطوب|خطبة/i,'חתונה'],
+ [/корпоратив|компани|коллег|сотрудник|شركة|الشركة|زملاء|موظفين/i,'אירוע חברה'],[/семейн|семь[яи]|ужин|عائل|عشاء|غداء/i,'אירוח משפחתי'],
+ [/девичник|мальчишник/i,'מסיבת רווקות'],[/ба[рт][- ]?мицв/i,'בר מצווה'],[/(?:^|[^а-яё])брит|обрезани/i,'ברית'],[/(?:^|[^а-яё])х(?:и)?на(?![а-яё])|حناء|حنة|حنّة/i,'חינה'],
+ [/ханук/i,'חנוכה'],[/песах/i,'פסח'],[/рош[- ]а[- ]?шана/i,'ראש השנה'],[/праздник/i,'חג'],
+ [/(?:^|[^а-яё])лет(?:о|ом|а|ний|няя)(?![а-яё])|صيف/i,'קיץ'],[/(?:^|[^а-яё])зим|شتاء|شتوي/i,'חורף'],[/весн|осен|ربيع|خريف/i,'אביב או סתיו'],
+ [/вечер|ночь|ночью|مساء|مسائ|ليل/i,'בערב'],[/утр|صباح/i,'בבוקר'],[/днём|днем|(?:^|[^а-яё])дн[её]м|نهار|ظهر/i,'ביום'],
+ [/на улице|во дворе|двор|(?:^|[^а-яё])сад|на природе|на крыше|خارج|حديقة|ساحة|سطح/i,'בחוץ'],[/в помещении|в зале|(?:^|[^а-яё])дома(?![а-яё])|в доме|внутри|داخل|قاعة|(?:^|[^ء-ي])(?:ال)?بيت/i,'בפנים'],
+ [/шведск|фуршет|буфет|بوفيه|بوفية/i,'מזנון'],[/официант|подача к стол|تقديم على الطاولات|نادل/i,'הגשה לשולחנות'],[/закуск|л[её]гк|مقبلات|ضيافة خفيفة|خفيف/i,'רק כיבוד קל']];
+const glossed=t=>{const g=GLOSS.filter(([r])=>r.test(t)).map(([,h])=>h);return g.length&&/[а-яёء-ي]/i.test(t)?t+' ⟨'+[...new Set(g)].join(', ')+'⟩':t};

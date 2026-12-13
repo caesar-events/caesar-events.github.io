@@ -68,10 +68,10 @@ const chatOf = (page) => page.getByRole("dialog", { name: "קיסר סטודיו
 const chipsOf = (page) => chatOf(page).getByRole("group", { name: "תשובות מוכנות" }).getByRole("button");
 // the chat: tap the first ready answer until it is done (or after stopAfter answers); at the "when" question the date
 // chip can answer instead
-async function answerChat(page, how, { dateChip = "", stopAfter = 0 } = {}) {
+async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = false } = {}) {
   const chat = chatOf(page), bar = page.locator("#scr .cartbar");
   const goOn = chat.getByRole("button", { name: "לראות את האירוע" });
-  let answers = 0, usedDate = false;
+  let answers = 0, usedDate = false, tappedIdea = "";
   for (const until = Date.now() + 90000; Date.now() < until;) {
     if (stopAfter && answers >= stopAfter) break;
     if (await goOn.isVisible() || await bar.first().isVisible()) break;
@@ -86,12 +86,23 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0 } = {}) {
       usedDate = true; answers++; step(`${how}: date chip answered ${dateChip}, evening`);
       await page.waitForTimeout(300); continue;
     }
+    // quick replies (13.12): with idea, the last question is answered by tapping an idea chip and sending it
+    const ideaB = chat.getByRole("group", { name: "רעיונות לבקשה" }).getByRole("button").first();
+    if (idea && !tappedIdea && await ideaB.isVisible().catch(() => false)) {
+      await ideaB.click();
+      if ((await ideaB.getAttribute("aria-pressed")) !== "true") await fail(page, `${how}: the idea chip did not turn on`);
+      const typed = await chat.getByRole("textbox", { name: "בקשה במילים שלכם" }).inputValue();
+      if (!typed.trim()) await fail(page, `${how}: tapping an idea chip left the box empty`);
+      await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+      tappedIdea = typed; answers++; await page.waitForTimeout(300); continue;
+    }
     const chip = chipsOf(page).first();
     if (await chip.isVisible().catch(() => false)) { await chip.click(); answers++; await page.waitForTimeout(300); }
     else await page.waitForTimeout(250);
   }
   if (dateChip && !usedDate) await fail(page, `${how}: the chat never offered the date chip`);
-  return { goOn, bar, answers };
+  if (idea && !stopAfter && !tappedIdea) await fail(page, `${how}: no idea chips at the last question`);
+  return { goOn, bar, answers, tappedIdea };
 }
 async function toGuests(page, see, upload = false) {
   await page.getByRole("button", { name: "בואו נתחיל" }).click();
@@ -128,9 +139,9 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   await fits(page, how, "chat");
   const date = inDays(40);
   // after the last answer the chat either shows "לראות את האירוע" or goes straight on to the event screen by itself
-  const { goOn, bar, answers } = await answerChat(page, how, { dateChip: dateChip ? date : "" });
+  const { goOn, bar, answers, tappedIdea } = await answerChat(page, how, { dateChip: dateChip ? date : "", idea: upload });
   if (!(await goOn.isVisible()) && !(await bar.first().isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
-  step(`${how}: chat answered (${answers} answers)`);
+  step(`${how}: chat answered (${answers} answers${tappedIdea ? `, idea chip: ${tappedIdea}` : ""})`);
   if (await goOn.isVisible()) await goOn.click();
 
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
