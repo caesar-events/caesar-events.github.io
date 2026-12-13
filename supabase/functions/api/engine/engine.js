@@ -43,6 +43,10 @@
       const SN = { summer: 'קיץ', winter: 'חורף', mid: 'אביב או סתיו' };
       if (ev.season && ev.season !== fromDate) assumptions.push(`לפי תאריך האירוע (${+dm[3]}.${+dm[2]}) זה אירוע ${SN[fromDate] || fromDate}, ולא ${SN[ev.season] || ev.season} כמו שנאמר בשיחה.`);
       ev.season = fromDate; season_from = 'date';
+    } else if (!ev.season && ev.holiday && (R.season_by_holiday || {})[ev.holiday]) {
+      // (13.12) no date and no season answered: the holiday's usual month (chat/words.js HOLIDAYS, same seasons).
+      // Order: an exact date, then the customer's season answer, then the holiday.
+      ev.season = R.season_by_holiday[ev.holiday]; season_from = 'holiday';
     }
     // what the customer chose: the table and chair on screen, and the extras they tapped themselves (input.mine).
     // Extras the style or the AI turned on are shown on screen too, but count as added by us, not as the customer's pick.

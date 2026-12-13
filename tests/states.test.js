@@ -36,7 +36,8 @@ t('a photo that can\'t be used is told on the photo screen, and a new photo clea
 t('the daily image limit goes on to the spec without a picture, not to try again', () => {
   const s = grab(html, /const lim=VZ\.code===429[\s\S]*?const errAct=.*\n/);
   assert.ok(s.includes(`go('checkout')`) && s.includes('>להמשיך למפרט<') && !s.includes('לשלוח') && s.includes(`lim?'נגמרו ההדמיות להיום':'ההדמיה לא נוצרה'`));
-  assert.ok(html.includes('VZ.code=r.status;if(r.status===429)'));  const body = s.match(/notice\(lim\?'[^']+':'[^']+',(.*?),'prob'\)/)[1];
+  assert.ok(html.includes('VZ.code=r.status;if(r.status===429)'));  const body = s.match(/notice\(lim\?'[^']+':'[^']+',(.*?),lim\?'':'prob','',lim\?'wait':''\)/)[1];
+  assert.ok(s.includes("lim?'':'prob','',lim?'wait':''"), 'the daily limit is information, not a problem');
   const vz = { code: 500, err: 'ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.' }, lim = false;
   assert.equal(new Function('VZ', 'lim', 'return ' + body)(vz, lim).startsWith('נסו שוב'), true, 'the body does not repeat the title');
   assert.ok(!new Function('VZ', 'lim', 'return ' + body)({ err: 'x' }, true).includes('נגמרו'), 'the limit body does not repeat the title');
