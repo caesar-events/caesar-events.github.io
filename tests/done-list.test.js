@@ -19,6 +19,7 @@ assert.equal(out.length, 2);
 assert.equal(out.filter((l) => l.id === "tableware").length, 1);
 assert.equal(spec.qtyText(out.find((l) => l.id === "tableware")), "32 סטים");
 const row = spec.rowHTML(out.find((l) => l.id === "tableware"), "");
-assert.match(row, /כלי אוכל לאורחים/);
+assert.match(row, /סט כיבוד קל לסועד/); // plate, fork, napkin and no knife: the light set, named as on the event screen
 assert.match(row, /32 סטים/);
+for (const ids of [["plate","fork","knife"],["plate","cutlery-set"],["plate","fork"],["cup","napkin"]]) assert.equal(spec.setName(ids.map((id) => ({ id }))), { "plate,fork,knife": "סט כלים לסועד", "plate,cutlery-set": "סט כלים לסועד", "plate,fork": "סט כיבוד קל לסועד", "cup,napkin": "כוסות ומפיות לסועד" }[ids.join()], "the app names the set as the server mail does");
 console.log("done-list: the done screen groups tableware like the spec screen");

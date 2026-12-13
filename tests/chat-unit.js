@@ -369,7 +369,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {const R=path.join(__dirname,'..');
   if(fs.existsSync(path.join(R,'engine','engine.js'))){
    const eng=fs.readFileSync(path.join(R,'engine','engine.js'),'utf8'),rules=require(path.join(R,'engine','rules.json'));
-   const F=new Set([...eng.matchAll(/\bev\.([a-z_]+)/g)].map(m=>m[1]).filter(k=>!['qty','reason'].includes(k)));
+   const F=new Set([...eng.matchAll(/\bev\.([a-z_]+)/g)].map(m=>m[1]).filter(k=>!['qty','reason','holiday'].includes(k))); // holiday: only a holiday event fills it (the engine's season_by_holiday)
    const V={};(function w(o){if(Array.isArray(o))o.forEach(w);else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){if(k==='when')for(const [f,l] of Object.entries(v)){F.add(f);(V[f]=V[f]||new Set());l.forEach(x=>x&&V[f].add(x))}else w(v)}})(rules);
    const h=run('',()=>null),X=s=>vm.runInContext(s,h.ctx),Qs=X('Q');
    const byStyle=(map,s)=>map[Object.keys(map).find(w=>w!=='default'&&String(s).includes(w))||'default'];
@@ -878,5 +878,38 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const g2=run('?live=1&chat=script',b=>null);g2.ctx.S.guests=30;g2.ctx.S.name='a@b.co';g2.ctx.openChat();await idle(g2);
   assert.ok(g2.els.chat.innerHTML.includes('היי! כמה שאלות קצרות'),'a "name" that is not a name is left out');
   ok('chat greets by first name');}
+ {// UX 13.12: a question the sample venue already answers is not counted, so the header never jumps from 2 to 4
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.sample=true;g.ctx.openChat();await idle(g);
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 7');
+  await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3 מתוך 6','the next question asked is the 3rd, of 6 asked');
+  ok('the question count skips the questions the chat filled in');}
+ {// messy-input round (13.12): a second "don't know" or empty answer goes on, never a third ask; a bare yes at the wish asks what, once
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);const nx=()=>g.ctx.CH.qs[g.ctx.CH.a.length];
+  await g.ctx.answer('יום הולדת');await idle(g);
+  await g.ctx.answer('לא יודע');await idle(g);assert.equal(nx()[2],'when','the first "don\'t know" asks once more');
+  await g.ctx.answer('idk');await idle(g);assert.equal(nx()[2],'place','the second goes on, it is not asked a third time');
+  assert.ok(g.els.chat.innerHTML.includes('אין בעיה, נמשיך. הנציג יבדוק את זה איתכם.'),'and says the representative will check it');
+  await g.ctx.answer('?');await idle(g);assert.equal(nx()[2],'place','an empty answer asks once more');
+  await g.ctx.answer('?');await idle(g);assert.equal(nx()[2],'food','a second empty answer goes on');
+  await g.ctx.answer('כן');await idle(g);assert.equal(nx()[2],'food','"כן" at the food question asks once more');
+  await g.ctx.answer('כן');await idle(g);assert.equal(nx()[2],'seating','a second "כן" goes on');
+  assert.ok(g.els.chat.innerHTML.includes('נמשיך, והנציג ישלים את זה איתכם.'),'and says the representative will complete it');
+  await g.ctx.answer('כולם יושבים');await idle(g);await g.ctx.answer('?');await idle(g);await g.ctx.answer('?');await idle(g);
+  assert.equal(nx()[2],'wish','the style question is not asked a third time');
+  await g.ctx.answer('כן');await idle(g);assert.equal(nx()[2],'wish','"כן" at the wish question asks what to add');
+  assert.ok(g.els.chat.innerHTML.includes('מה תרצו להוסיף?'),'in words');
+  await g.ctx.answer('שולחן אבירים');await idle(g);assert.ok(!nx()&&g.ctx.S.event,'the chat finishes');assert.equal(g.ctx.S.note,'שולחן אבירים','the wish written after "כן" is kept');
+  const y=run('?live=1&chat=script',b=>null);y.ctx.S.guests=30;y.ctx.openChat();await idle(y);
+  for(const a of ['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כולם סביב שולחנות','כפרי','כן','כן'])await y.ctx.answer(a),await idle(y);
+  assert.ok(y.ctx.S.event&&y.ctx.S.note==='','"כן" twice at the wish is no request');
+  // the live chat: "לא יודע" at the wish is no request and starts no second pick
+  const ai=run('?live=1&chatfn=advise-next',b=>b.size?{ok:true,seated:80}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:'',profile:{},reason:'r'}:null);
+  ai.ctx.S.guests=30;ai.ctx.openChat();await idle(ai);
+  for(const a of ['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי'])await ai.ctx.answer(a),await idle(ai);
+  while(ai.ctx.CH.qs[ai.ctx.CH.a.length]&&ai.ctx.CH.qs[ai.ctx.CH.a.length][2]!=='wish'){await ai.ctx.answer('שולחנות רגילים');await idle(ai)}
+  const before=ai.calls.filter(c=>c.u==='advise-next').length;await ai.ctx.answer('לא יודע');await idle(ai);
+  assert.ok(ai.ctx.S.event,'the live chat finishes');assert.equal(ai.ctx.S.note,'','"לא יודע" at the wish is not sent to the representative');
+  assert.equal(ai.calls.slice(before).filter(c=>c.u==='advise-next').length,0,'and no second pick is asked for');
+  ok('messy answers: two tries at most, then the chat goes on');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

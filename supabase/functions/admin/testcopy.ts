@@ -14,7 +14,7 @@ export const isTestNote = (note: unknown) => typeof note === "string" && note.st
 // (checked against the order itself in index.ts).
 export function testCopyRefusal(b: Record<string, unknown>): string {
   switch (b.action) {
-    case "stats": case "costs": case "health_report": case "orders": case "products": case "products_template": case "order_track": return "";
+    case "stats": case "costs": case "health_report": case "orders": case "orders_new": case "products": case "products_template": case "order_track": return "";
     case "order_status": return b.status === "new" ? "a test spec stays out of the new list" : "";
     case "products_import": return b.dry_run === false ? "the test copy writes no prices" : "";
     case "pictures_sweep": return b.run === true ? "the test copy deletes no pictures" : "";
