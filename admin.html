@@ -227,6 +227,50 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .cat td:nth-child(5)::before{content:"מחיר (₪, לפני מע״מ)";flex-basis:100%;font-size:var(--t-xs);color:var(--c-mute);margin-bottom:-2px}
  .cat td:nth-child(5) input[type=number]{flex:0 1 calc((100% - 12px)/3)}
 }
+/* design round 60: the rep's day on a computer. The specs tab is a list beside the chosen spec (the list is built by deskList and
+   hidden below 1100px, where the cards stack as before); the catalog gets a search and filter row and a header that stays in view. */
+.olist,.cat tr[hidden],.olist .oe[hidden],#ce[hidden]{display:none}
+.ctool{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}.ctool input{flex:1 1 220px}.ctool .n{font-size:var(--t-sm);color:var(--c-mute)}.ctool .cp0{flex-basis:100%;color:var(--c-mute)}.ctool .cp0[hidden]{display:none}
+.cat tr.p0 [data-f=price_ils]{border-color:var(--c-gold);background:var(--c-gold-soft)}
+@media(min-width:1100px){
+ main{max-width:1400px;padding-inline:24px}.tabs{margin-inline:-24px;padding-inline:24px}
+ #orders{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);column-gap:20px;align-items:start}
+ #orders>*{grid-column:2;min-width:0}#orders>.flt{display:none}#orders>p:first-of-type{grid-column:1/-1;grid-row:1}
+ #orders>.ord{display:none;margin-bottom:12px}#orders>.ord.sel{display:block}
+ #orders>.olist{display:flex;flex-direction:column;grid-column:1;grid-row:2 / span 50;position:sticky;top:76px;max-height:calc(100vh - 92px);background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
+ .olist .qf{display:flex;flex-wrap:wrap;gap:6px;padding:12px 12px 8px}
+ .olist .qf button{min-height:36px;padding:4px 12px;font-size:var(--t-sm);font-weight:600;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
+ .olist .qf button em{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums;color:var(--c-mute);margin-inline-start:2px}
+ .olist .qf button[aria-pressed=true]{background:var(--c-ink);color:#fff;box-shadow:none}.olist .qf button[aria-pressed=true] em{color:rgba(255,255,255,.72)}
+ .olist .osel{display:flex;gap:10px;padding:0 12px 10px;border-bottom:1px solid var(--c-line)}
+ .olist .osel label{flex:1;display:flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--c-mute);font-weight:600}.olist .osel select{flex:1;min-width:0;min-height:36px;padding-block:4px;font-size:var(--t-sm)}
+ .olist ol{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1}
+ .olist li button{display:grid;gap:2px;width:100%;text-align:start;min-height:0;padding:10px 12px;border-radius:var(--r-md);background:none;color:var(--c-ink);box-shadow:none;font-weight:400;position:relative}
+ .olist li button:hover{background:var(--c-page)}
+ .olist li button[aria-current=true]{background:var(--c-gold-soft);box-shadow:inset 0 0 0 1.5px var(--c-gold-press)}
+ .olist li.is-new button::before{content:"";position:absolute;inset-block:12px;inset-inline-start:0;width:3px;border-radius:3px;background:var(--c-gold)}
+ .olist li+li{border-top:1px solid var(--c-line)}.olist li:has(+li button[aria-current=true]),.olist li:has(button[aria-current=true]){border-color:transparent}
+ .olist .o1{display:flex;align-items:baseline;gap:8px;min-width:0}.olist .o1 b{font-weight:800;font-variant-numeric:tabular-nums;flex:none}
+ .olist .o1>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+ .olist .os{margin-inline-start:auto;flex:none;font-style:normal;font-size:var(--t-xs);font-weight:700;border-radius:var(--r-pill);padding:1px 9px;background:var(--c-page);color:var(--c-mute)}
+ .olist .os.s-new{background:var(--c-gold);color:var(--c-on-gold)}.olist .os.s-confirmed{background:#EAF0F6;color:#2D4E6E}.olist .os.s-paid{background:#E8F3EC;color:var(--c-ok)}
+ .olist .o2{display:flex;justify-content:space-between;gap:8px;font-size:var(--t-sm);color:var(--c-ink)}.olist .o2 small{flex:none;font-variant-numeric:tabular-nums}
+ .olist .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
+ .olist .ofl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;min-height:20px}
+ .olist .ofl i{font-style:normal;font-size:11.5px;font-weight:700;border-radius:var(--r-pill);padding:1px 8px;background:var(--c-page);color:var(--c-mute)}
+ .olist .ofl .fn{background:var(--c-gold-soft);color:var(--c-gold-deep)}.olist .ofl .fd{background:var(--c-gold-soft);color:var(--c-gold-deep)}
+ .olist .ofl .fl8,.olist .ofl .ff{background:#F8E9E5;color:var(--c-warn)}
+ .olist .oe{margin:8px}
+ /* the chosen spec: the follow-up fields on one row */
+ .ord .tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr) auto;align-items:end}.ord .tr::before{grid-column:1/-1}.ord .tr .w{grid-column:auto}
+ /* catalog: the two forms side by side, the table header stays in view, denser rows */
+ #catalog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;align-items:start}#catalog>*{grid-column:1/-1}#catalog>.card:first-child,#catalog>#imp{grid-column:auto;align-self:stretch}
+ #catalog #np{grid-template-columns:repeat(4,minmax(0,1fr))!important}#catalog #np>label:nth-child(3){grid-column:span 2}
+ #ctw{overflow:visible;padding-top:0}#ctw .cat{min-width:0}
+ #ctw .cat thead th{position:sticky;top:65px;z-index:2;background:var(--c-paper);box-shadow:0 1px 0 var(--c-line);padding-block:12px 8px}
+ #ctw .cat td{padding-block:8px;vertical-align:middle}#ctw .cat td img{width:48px!important;height:48px!important}
+ #ctw .cat td:last-child .q{min-height:36px;padding-block:4px}
+}
 </style>
 </head>
 <body>
@@ -314,6 +358,52 @@ function filt(){const v=$('ofl')?.value||'';for(const a of document.querySelecto
 // the count line on top of the list, in Hebrew singular or plural; nDue -1 means follow-up is off (UX round 20)
 function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים להצעת מחיר.':nNew===1?'מפרט אחד מחכה להצעת מחיר.':`${nNew} מפרטים מחכים להצעת מחיר.`;
   const b=nDue<=0?'':nDue===1?' יש מפרט אחד שצריך לחזור אליו היום, או שהתאריך שלו כבר עבר.':` יש ${nDue} מפרטים שצריך לחזור אליהם היום, או שהתאריך שלהם כבר עבר.`;return a+b}
+// Computer (1100px and up, UI design round 60): the specs tab is a list beside the chosen spec, so a rep with many specs a day
+// scans status, what is new and what is urgent without scrolling through every card. Phones keep the stacked cards (the list is hidden there).
+const DK={f:'all',sort:'new',sel:'',fail:{}};
+const QF=[['all','הכל'],['new','מחכים להצעה'],['due','לחזור היום'],['week','האירוע בשבוע הקרוב'],['fail','לא הגיע לנציג']];
+const STS={new:'חדש',confirmed:'נשלחה הצעה',paid:'נסגר',cancelled:'בוטל'};
+function deskInfo(a){const s=a.querySelector('header select')?.value||'new',ev=a.dataset.ev||'',n=ev&&window.TODAY?Math.round((Date.parse(ev+'T12:00:00Z')-Date.parse(window.TODAY+'T12:00:00Z'))/864e5):99;
+  return{s,open:s==='new'||s==='confirmed',due:!!a.dataset.due&&s!=='paid'&&s!=='cancelled',late:s!=='paid'&&s!=='cancelled'&&!!a.querySelector('.dslot .overdue'),lt:(a.querySelector('.dslot .overdue')||{}).textContent||'',week:n>=0&&n<=7&&s!=='cancelled',fail:!!DK.fail[a.dataset.oid],h:a.dataset.h||''}}
+function deskRow(a){const i=deskInfo(a),r=a._row;if(!r)return;
+  r.querySelector('.os').textContent=STS[i.s]||'';r.querySelector('.os').className='os s-'+i.s;r.classList.toggle('is-new',i.s==='new');
+  const fl=[i.due&&!i.late?'<i class="fd">לחזור היום</i>':'',i.late?`<i class="fl8">${esc(i.lt)}</i>`:'',i.fail?'<i class="ff">לא הגיע לנציג</i>':'',i.h?`<i class="fh">${esc(i.h)}</i>`:''].join('');
+  r.querySelector('.ofl').innerHTML=fl}
+function deskCount(){const as=[...document.querySelectorAll('#orders .ord')],c={all:as.length,new:0,due:0,week:0,fail:0};
+  for(const a of as){const i=deskInfo(a);if(i.s==='new')c.new++;if(i.due)c.due++;if(i.week)c.week++;if(i.fail)c.fail++}
+  for(const b of document.querySelectorAll('.olist .qf button'))b.querySelector('em').textContent=c[b.dataset.f]}
+function deskFilter(){const h=$('dkh')?.value||'';let first=null,selOk=false;
+  for(const a of document.querySelectorAll('#orders .ord')){const i=deskInfo(a),r=a._row;if(!r)continue;
+    const ok=(DK.f==='all'||(DK.f==='new'&&i.s==='new')||(DK.f==='due'&&i.due)||(DK.f==='week'&&i.week)||(DK.f==='fail'&&i.fail))&&(h===''||(h==='none'?!i.h:i.h===h.slice(2)));
+    r.hidden=!ok;if(ok&&!first)first=r;if(ok&&r.dataset.oid===DK.sel)selOk=true}
+  const em=document.querySelector('.olist .oe');if(em)em.hidden=!!first;
+  deskPick(selOk?DK.sel:first?first.dataset.oid:'',false)}
+function deskSort(){const ul=document.querySelector('.olist ol');if(!ul)return;const rs=[...ul.children];
+  const ek=r=>{const d=r.dataset.ev||'';return!d?'3':window.TODAY&&d<window.TODAY?'2'+d:'1'+d};
+  rs.sort((x,y)=>DK.sort==='event'?ek(x).localeCompare(ek(y)):(y.dataset.at||'').localeCompare(x.dataset.at||''));for(const r of rs)ul.appendChild(r);deskFilter()}
+function deskPick(id,focus,scroll){DK.sel=id;for(const a of document.querySelectorAll('#orders .ord')){const on=a.dataset.oid===id;a.classList.toggle('sel',on);if(a._row){a._row.querySelector('button').setAttribute('aria-current',on?'true':'false')}}
+  const a=document.querySelector('#orders .ord.sel');if(a&&focus)a._row.querySelector('button').focus();
+  if(a&&scroll&&matchMedia('(min-width:1100px)').matches){const t=$('orders').getBoundingClientRect().top;if(t<0)scrollBy({top:t-72})}}
+function deskSync(a){if(a)deskRow(a);deskCount();deskFilter()}
+function deskFail(id,bad){DK.fail[id]=bad;const a=document.querySelector(`#orders .ord[data-oid="${id}"]`);if(a)deskSync(a)}
+function deskList(orders,TR,TODAY,day){const sec=$('orders');if(!orders.length)return;
+  const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[];
+  const nav=document.createElement('nav');nav.className='olist';nav.setAttribute('aria-label','רשימת המפרטים');
+  nav.innerHTML=`<div class="qf" role="group" aria-label="סינון מהיר">${QF.map(([k,n])=>`<button type="button" data-f="${k}" aria-pressed="${k===DK.f}">${n} <em></em></button>`).join('')}</div>
+   <div class="osel">${TR?`<label>נציג <select id="dkh"><option value="">כולם</option><option value="none">בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">${esc(h)}</option>`).join('')}</select></label>`:''}
+   <label>סדר <select id="dks"><option value="new">התקבלו לאחרונה</option><option value="event">האירוע הכי קרוב</option></select></label></div>
+   <ol>${orders.map(o=>{const s=soonText(o.event_date,TODAY);return`<li data-oid="${esc(o.id)}" data-at="${esc(o.created_at)}" data-ev="${esc(String(o.event_date||'').slice(0,10))}"><button type="button" aria-current="false">
+    <span class="o1"><b>${esc(o.no)}</b>${o.name?`<span>${esc(o.name)}</span>`:''}<i class="os"></i></span>
+    <span class="o2"><span>${esc(o.kind||'')}${o.kind?' · ':''}${esc(dShort(o.event_date))}${s&&o.status!=='cancelled'?` <i class="soon">${esc(s)}</i>`:''} · ${esc(o.guests)} אורחים</span><small>${esc(new Date(o.created_at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}</small></span>
+    <span class="ofl"></span></button></li>`}).join('')}</ol><p class="oe empty in" hidden>אין כאן מפרטים כרגע.</p>`;
+  sec.prepend(nav);
+  for(const o of orders){const a=$('o-'+o.no);if(!a)continue;a.dataset.oid=o.id;a.dataset.ev=String(o.event_date||'').slice(0,10);a._row=nav.querySelector(`li[data-oid="${o.id}"]`);deskRow(a)}
+  nav.querySelector('.qf').onclick=e=>{const b=e.target.closest('button');if(!b)return;DK.f=b.dataset.f;for(const x of nav.querySelectorAll('.qf button'))x.setAttribute('aria-pressed',x===b);deskFilter()};
+  $('dks').value=DK.sort;$('dks').onchange=e=>{DK.sort=e.target.value;deskSort()};if($('dkh'))$('dkh').onchange=deskFilter;
+  nav.querySelector('ol').onclick=e=>{const li=e.target.closest('li');if(li)deskPick(li.dataset.oid,false,true)};
+  nav.querySelector('ol').onkeydown=e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();const vis=[...nav.querySelectorAll('ol li:not([hidden])')],k=vis.findIndex(l=>l.dataset.oid===DK.sel),n=vis[Math.max(0,Math.min(vis.length-1,k+(e.key==='ArrowDown'?1:-1)))];if(n)deskPick(n.dataset.oid,true)};
+  if(!sec._dk){sec._dk=1;sec.addEventListener('change',e=>{if(e.target.matches('.ord header select'))setTimeout(()=>deskSync(e.target.closest('.ord')))})}
+  const hit=HASH&&orders.find(o=>o.no===HASH);DK.sel=hit?hit.id:'';deskCount();deskSort()}
 async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res.tracking,TODAY=res.today||'';window.TODAY=TODAY;
   const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[],nDue=TR?orders.filter(o=>dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled').length:0;
   const when=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),day=d=>{const[y,m,x]=String(d||'').split('-'),w=x?new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay():-1;return x?`${w>=0?DAYS[w]+' ':''}${+x}.${+m}.${y}`:''},wa=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
@@ -331,6 +421,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    ${TR?trackForm(o):''}
    <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button></span></footer>
    <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc');
+  deskList(orders,TR,TODAY,day);
   if(orders.length)loadDeliveries(orders.map(o=>o.id));
   $('orders').insertAdjacentHTML('beforeend',`<details class="card fg"><summary>מחיקת לקוח שהמפרט שלו כבר לא ברשימה</summary><form onsubmit="forget(event,'')"><p><small>למשל אם מחיקה נעצרה באמצע. זה מוחק את החשבון, הטלפון, המייל וההדמיות של הלקוח עם המייל הזה. אי אפשר לבטל את זה.</small></p><label>המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`);
   $('orders').insertAdjacentHTML('beforeend',`<details class="card sw"><summary>תמונות ישנות באחסון</summary><p><small>תמונות של לקוחות שניסו ולא שלחו נשמרות 30 יום. תמונות של מפרט שנשלח נשמרות שנה. כאן אפשר לבדוק כמה עברו את הזמן ולמחוק אותן.</small></p><p id="sw-n"></p><button class="sm" onclick="sweep(false,this)">לבדוק כמה</button></details>`);
@@ -345,6 +436,7 @@ async function loadDeliveries(ids){
   const miss=[!d.setup.mail&&'שירות המייל',!d.setup.rep&&'כתובת הנציג',!d.setup.crm&&'ה-CRM'].filter(Boolean);
   if(miss.length)say('עוד לא מחובר: '+miss.join(', ')+'. מפרטים חדשים נשמרים כאן, אבל לא נשלחים לשם.','bad');
   for(const id of ids){const el=$('dv-'+id);if(!el)continue;const x=d.deliveries[id];
+    deskFail(id,!!(x&&!(x.rep_mail&&x.rep_mail.ok)));
     if(!x){el.innerHTML='<small>נשלח לפני שהתחלנו לתעד משלוחים.</small> <button class="q sm" onclick="resend(\''+id+'\',this)">לשלוח לנציג</button>';continue}
     el.innerHTML=Object.keys(CH).filter(k=>x[k]).map(k=>`<span class="${x[k].ok?'dv-ok':'dv-no'}" title="${esc(x[k].detail||'')}">${CH[k]}: ${x[k].ok?'הגיע':'לא נשלח'}</span>`).join(' · ')
       +(x.rep_mail&&x.rep_mail.ok?'':' <button class="q sm" onclick="resend(\''+id+'\',this)">לשלוח שוב לנציג</button>')}
@@ -353,7 +445,7 @@ async function resend(id,btn){btn.disabled=true;try{const r=await appCall('admin
 async function saveTrack(ev,id){ev.preventDefault();const f=ev.target,b=f.querySelector('button'),fields=Object.fromEntries(new FormData(f));b.disabled=true;
   try{const r=await call('order_track',{id,fields}),t=r.track||{},a=f.closest('.ord'),done=/^(paid|cancelled)$/.test(a.querySelector('header select').value),dd=v=>{const[y,m,x]=String(v).slice(0,10).split('-');return`${DAYS[new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay()]} ${+x}.${+m}.${y}`};
     a.dataset.h=t.handler||'';a.dataset.due=dueOf(t.callback_on,window.TODAY)&&!done?'1':'';const sl=a.querySelector('.dslot');if(sl)sl.innerHTML=done?'':dueTag(t.callback_on,window.TODAY,dd);
-    const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);say('המעקב נשמר.','ok')}
+    const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);deskSync(a);say('המעקב נשמר.','ok')}
   catch(e){say(e.status===409?'המעקב עוד לא הופעל בשרת.':e.status===400&&e.message==='callback_on'?'תאריך החזרה לא תקין: אפשר מאתמול ועד שנה קדימה.':why(e),'bad')}b.disabled=false}
 // Delete a customer who asked for it: the server checks the typed email against their account and removes everything it holds
 const FG={confirm:'המייל שהוקלד לא תואם את המייל של הלקוח. שום דבר לא נמחק.',storage:'ההדמיות לא נמחקו, ולכן שום דבר לא נמחק. נסו שוב.','not found':'לא נמצא לקוח עם המייל הזה. אולי הוא כבר נמחק.',busy:'נמחקו כבר הרבה לקוחות בשעה האחרונה. נסו שוב בעוד שעה.'};
@@ -391,14 +483,23 @@ async function loadCatalog(){const{products}=await call('products');window.NAMES
     <label class="fbtn"><span>בחירת קובץ</span><input type="file" id="impf" accept=".csv,text/csv" hidden onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'בחירת קובץ';$('impr').innerHTML=''"></label>
     <button onclick="importCheck(this)">בדיקה</button></div><div id="impr" aria-live="polite"></div></div>
   <p><small>שינוי בשורה נשמר בלחיצה על "שמירה". מוצר כבוי לא מוצג ללקוחות. מוצרים שנוספו כאן אפשר גם למחוק; את מוצרי הבסיס מכבים.</small></p>
-  <div class="card tw"><table class="cat"><thead><tr><th>תמונה</th><th>מוצר</th><th>תיאור</th><th>מידות במטרים (ר / ע / ג)</th><th>מחיר (₪, לפני מע״מ)</th><th>מוצג</th><th></th></tr></thead><tbody>${products.filter(p=>p.kind!=='addon').map(p=>`<tr data-id="${esc(p.id)}">
+  <div class="ctool" role="search"><input type="search" id="cq" placeholder="חיפוש לפי שם" aria-label="חיפוש מוצר לפי שם" oninput="catFilter()">
+   <label>להציג <select id="cf" onchange="catFilter()"><option value="all">הכל</option><option value="off">מוסתרים מהלקוחות</option><option value="p0">בלי מחיר</option></select></label>
+   <span class="n" id="cn" aria-live="polite"></span><small class="cp0" id="cp0" hidden>מוצר בלי מחיר מוצג ללקוח כ״את המחיר ייתן לכם הנציג״.</small></div>
+  <div class="card tw" id="ctw"><table class="cat"><thead><tr><th>תמונה</th><th>מוצר</th><th>תיאור</th><th>מידות במטרים (ר / ע / ג)</th><th>מחיר (₪, לפני מע״מ)</th><th>מוצג</th><th></th></tr></thead><tbody>${products.filter(p=>p.kind!=='addon').map(p=>`<tr data-id="${esc(p.id)}"${+p.price_ils>0?'':' class="p0"'}>
    <td>${pic(p)?`<img src="${esc(pic(p))}" alt="" onerror="this.style.visibility='hidden'" style="width:64px;height:64px;object-fit:contain;border-radius:10px;background:var(--stage)">`:''}<br><label class="fl">החלפת תמונה<input type="file" accept="image/*" data-img hidden onchange="this.parentNode.firstChild.textContent=this.files[0]?'נבחרה, לחצו שמירה':'החלפת תמונה'"></label></td>
    <td><input type="text" data-f="name" aria-label="שם" value="${esc(p.name)}"><br><small>${KIND[p.kind]||''}</small></td>
    <td><input type="text" data-f="description" aria-label="תיאור" value="${esc(p.description)}"></td>
    <td style="white-space:nowrap">${[['width_m','רוחב'],['depth_m','עומק'],['height_m','גובה']].map(([k,n])=>`<input type="number" data-f="${k}" aria-label="${n} במטרים" placeholder="${n}" min="0.05" max="20" step="0.01" value="${p[k]??''}" style="width:78px">`).join(' ')}</td>
    <td><input type="number" data-f="price_ils" aria-label="מחיר בשקלים לפני מע״מ" min="0" max="100000" step="0.01" value="${p.price_ils??0}" style="width:90px"></td>
    <td><label class="tg"><input type="checkbox" data-f="active" ${p.active?'checked':''}><span>מוצג ללקוחות</span></label></td>
-   <td style="white-space:nowrap"><button class="q" onclick="saveRow(this)">שמירה</button>${/^c-/.test(p.id)?` <button class="q" onclick="delRow(this)" style="color:var(--bad)">מחיקה</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}
+   <td style="white-space:nowrap"><button class="q" onclick="saveRow(this)">שמירה</button>${/^c-/.test(p.id)?` <button class="q" onclick="delRow(this)" style="color:var(--bad)">מחיקה</button>`:''}</td></tr>`).join('')}</tbody></table><p class="empty in" id="ce" hidden>לא נמצא מוצר בשם הזה.</p></div>`;catFilter()}
+// catalog search and filter (design round 60): narrows the rows on the page only, nothing is saved
+function catFilter(){const q=($('cq')||{}).value?.trim().toLowerCase()||'',f=($('cf')||{}).value||'all',rows=[...document.querySelectorAll('#ctw .cat tbody tr')];let n=0;
+  for(const tr of rows){const txt=((tr.querySelector('[data-f=name]')||{}).value||'').toLowerCase(),
+    pr=+(tr.querySelector('[data-f=price_ils]')||{}).value>0,on=!!(tr.querySelector('[data-f=active]')||{}).checked;
+    tr.classList.toggle('p0',!pr);const ok=(!q||txt.includes(q))&&(f==='all'||(f==='p0'&&!pr)||(f==='off'&&!on));tr.hidden=!ok;if(ok)n++}
+  if($('cn'))$('cn').textContent=n===rows.length?rows.length+' מוצרים':'מציג '+n+' מתוך '+rows.length;if($('ce'))$('ce').hidden=n>0;if($('cp0'))$('cp0').hidden=f!=='p0'}
 const oops=e=>({price:'מחיר לא תקין: בין 0 ל-100,000 ש״ח.',name:'חסר שם למוצר.',size:'מידה לא תקינה: בין 0.05 ל-20 מטר.',image:'התמונה לא התקבלה. נסו קובץ אחר, עד 2MB.',kind:'חסר סוג מוצר.',builtin:'מוצר בסיס לא נמחק, רק מכבים אותו.'}[e.message]||why(e));
 async function addProduct(ev){ev.preventDefault();const f=ev.target,btn=f.querySelector('button'),file=f.image.files[0];if(!file){say('חסרה תמונה למוצר. לחצו על בחירת תמונה.','bad');return}btn.disabled=true;say('מעלה…');
   try{const image=await shrink(file);await call('product_create',{fields:{name:f.name.value,kind:f.kind.value,description:f.description.value,width_m:num(f.width_m.value),depth_m:num(f.depth_m.value),height_m:num(f.height_m.value)},image,image_mime:'image/jpeg'});await loadCatalog();say('המוצר נוסף לקטלוג.','ok')}
