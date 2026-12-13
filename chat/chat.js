@@ -117,6 +117,7 @@ const langOf=t=>{t=String(t||'');const he=(t.match(/[א-ת]/g)||[]).length;let b
 const chatLang=()=>langOf((CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP).join(' '));
 // What the customer reads, in their language where TR has it: the whole line, or else each sentence of it. The rest stays Hebrew.
 const tr=(t,L)=>{if(!L||L==='he'||!t)return t;const one=s=>TR[s]&&TR[s][TRI[L]]||trLine(s,L);if(one(t))return one(t);const p=(String(t).match(/[^.?!]+[.?!]*/g)||[]).map(s=>s.trim()).filter(Boolean);return p.length>1?p.map(s=>one(s)||s).join(' '):t};
+const typedAt=i=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes((CH.a||[])[i]); // the customer typed it (not a ready answer): only typed lines tell the rep something new (api/chatbrief.ts)
 const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
 // When the AI can't answer (fallback, 13.12), chatTurn throws why, and the chat goes on with the fixed questions (goScript):
 // slow = no answer in 8 seconds, cap = the day's limit (429), down = any other error, offline = the phone has no connection,
@@ -248,7 +249,7 @@ function eventProfile(m){
   return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
    season:seasonPick()||monthSeason(+chatDate().slice(5,7))||changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||monthSeasonOf(whenText(CH.a.length))||((holidayOf(w)||{}).season||'')||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
    setting:changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf,false,'food')||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
-   seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a})=>({q,a})),...(dateWrong()?{date_off:true}:{}),...(chatLang()!=='he'?{lang:chatLang()}:{}),...(callbackOf().length?{callback:callbackOf()}:{}),...(FELL.includes(CH.fell)?{fallback:CH.fell}:{})};
+   seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a},i)=>({q,a,...(typedAt(i)?{free:1}:{})})),...(dateWrong()?{date_off:true}:{}),...(chatLang()!=='he'?{lang:chatLang()}:{}),...(callbackOf().length?{callback:callbackOf()}:{}),...(FELL.includes(CH.fell)?{fallback:CH.fell}:{})};
 }
 // A customer may ask something the chat can't answer at one of its fixed questions: a price, a delivery date, a person.
 // The chat never guesses: it says a representative will answer, keeps the question for the representative (it goes with the order's note),
