@@ -23,15 +23,15 @@
    "unknown": 0,
    "lines": [
     "bar-greek:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-greek:4",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
     "fan:8",
     "fork:84",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -41,6 +41,7 @@
     "umb:8"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -248,7 +249,7 @@
     "barstool-cross:2",
     "bin:7",
     "buffet-greek:1",
-    "ch-byron:27",
+    "ch-byron:32",
     "coffee:1",
     "cup:74",
     "fan:7",
@@ -261,6 +262,7 @@
     "tb-oak:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -421,13 +423,13 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:5",
     "barstool-cross:6",
     "bin:18",
     "buffet-classic-white:9",
     "ch-byron:67",
-    "coffee:2",
+    "coffee:1",
     "cup:190",
     "fan:18",
     "fork:190",
@@ -436,7 +438,7 @@
     "napkin:95",
     "plate:285",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-oak:7"
    ],
    "assume": [
@@ -567,14 +569,14 @@
    "lines": [
     "arm:1",
     "bar-greek:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-greek:1",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
     "fork:42",
-    "hibar:2",
+    "hibar:1",
     "napkin:42",
     "plate:42",
     "reception:1",
@@ -582,6 +584,7 @@
     "tb-oak:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -651,13 +654,13 @@
    "type": "henna",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-rustic-market:7",
     "ch-byron:52",
-    "coffee:2",
+    "coffee:1",
     "cup:148",
     "fork:148",
     "hibar:3",
@@ -665,7 +668,7 @@
     "napkin:74",
     "plate:222",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-oak:5"
    ],
    "assume": [
@@ -1096,15 +1099,15 @@
    "unknown": 0,
    "lines": [
     "bar-greek:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-greek:4",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
     "fan:8",
     "fork:84",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -1114,6 +1117,7 @@
     "umb:8"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -1235,13 +1239,13 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:4",
     "barstool-cross:6",
     "bin:16",
     "buffet-classic-white:1",
     "ch-napblk:59",
-    "coffee:2",
+    "coffee:1",
     "cup:168",
     "fan:16",
     "fork:84",
@@ -1249,7 +1253,7 @@
     "napkin:84",
     "plate:84",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-round:7"
    ],
    "assume": [
@@ -1735,13 +1739,13 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:4",
     "barstool-cross:6",
     "bin:16",
     "buffet-classic-white:8",
     "ch-byron:59",
-    "coffee:2",
+    "coffee:1",
     "cup:168",
     "fan:16",
     "fork:168",
@@ -1750,7 +1754,7 @@
     "napkin:84",
     "plate:252",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-oak:6"
    ],
    "assume": [
@@ -1960,14 +1964,14 @@
    "lines": [
     "arm:1",
     "bar-greek:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-greek:4",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
     "fork:84",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -1976,6 +1980,7 @@
     "tb-oak:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -2229,7 +2234,7 @@
     "barstool-cross:2",
     "bin:7",
     "buffet-greek:4",
-    "ch-byron:27",
+    "ch-byron:32",
     "coffee:1",
     "cup:74",
     "fork:74",
@@ -2242,6 +2247,7 @@
     "tb-oak:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -2319,13 +2325,13 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-classic-white:7",
     "ch-byron:52",
-    "coffee:2",
+    "coffee:1",
     "cup:148",
     "fork:148",
     "hibar:3",
@@ -2333,7 +2339,7 @@
     "napkin:74",
     "plate:222",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-oak:5"
    ],
    "assume": [
@@ -2687,13 +2693,13 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-rustic-market:7",
     "ch-byron:52",
-    "coffee:2",
+    "coffee:1",
     "cup:148",
     "fan:14",
     "fork:148",
@@ -2702,7 +2708,7 @@
     "napkin:74",
     "plate:222",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-oak:5"
    ],
    "assume": [
@@ -2744,14 +2750,14 @@
    "unknown": 0,
    "lines": [
     "bar-white:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-classic-white:4",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
     "fork:84",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -2760,6 +2766,7 @@
     "tb-oak:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -2794,7 +2801,7 @@
     "barstool-cross:2",
     "bin:7",
     "buffet-rustic-market:4",
-    "ch-byron:27",
+    "ch-byron:32",
     "coffee:1",
     "cup:74",
     "fan:7",
@@ -2809,6 +2816,7 @@
     "umb:7"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -2971,7 +2979,7 @@
     "barstool-cross:2",
     "bin:7",
     "buffet-rustic-market:1",
-    "ch-byron:27",
+    "ch-byron:32",
     "coffee:1",
     "cup-soft:74",
     "fan:7",
@@ -2985,6 +2993,7 @@
     "umb:7"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "זה אירוע ילדים, אז במקום כוסות יין יש כוסות לשתייה קלה, והבר מגיש שתייה קלה בלבד.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -3105,14 +3114,14 @@
    "unknown": 0,
    "lines": [
     "bar-white:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-classic-white:4",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
     "fork:84",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -3121,6 +3130,7 @@
     "tb-oak:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -3194,13 +3204,13 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:5",
     "barstool-cross:6",
     "bin:18",
     "buffet-rustic-market:9",
     "ch-byron:67",
-    "coffee:2",
+    "coffee:1",
     "cup:190",
     "fork:190",
     "hibar:3",
@@ -3208,7 +3218,7 @@
     "napkin:95",
     "plate:285",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-oak:7"
    ],
    "assume": [
@@ -3242,13 +3252,13 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:5",
     "barstool-cross:6",
     "bin:18",
     "buffet-rustic-market:9",
     "ch-byron:67",
-    "coffee:2",
+    "coffee:1",
     "cup:190",
     "fan:18",
     "fork:190",
@@ -3257,7 +3267,7 @@
     "napkin:95",
     "plate:285",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-oak:7"
    ],
    "assume": [
@@ -3291,13 +3301,13 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-rustic-market:7",
     "ch-byron:52",
-    "coffee:2",
+    "coffee:1",
     "cup:148",
     "fork:148",
     "hibar:3",
@@ -3305,7 +3315,7 @@
     "napkin:74",
     "plate:222",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-oak:5"
    ],
    "assume": [
@@ -3576,15 +3586,15 @@
    "unknown": 0,
    "lines": [
     "bar:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-rustic-market:4",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
     "fork:84",
     "heater:8",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -3593,6 +3603,7 @@
     "tb-oak:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -3835,15 +3846,15 @@
    "unknown": 0,
    "lines": [
     "bar:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-rustic-market:4",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
     "fan:8",
     "fork:84",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -3853,6 +3864,7 @@
     "umb:8"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -3924,15 +3936,15 @@
    "lines": [
     "arm:1",
     "bar:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-rustic-market:4",
-    "ch-nap:30",
+    "ch-nap:32",
     "coffee:1",
     "cup:84",
     "fan:8",
     "fork:84",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -3941,6 +3953,7 @@
     "tb-louis-160:4"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -4010,15 +4023,15 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
-    "ch-napblk:30",
+    "ch-napblk:32",
     "coffee:1",
     "cup:84",
     "fan:8",
     "fork:84",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -4028,6 +4041,7 @@
     "tb-x:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -4059,18 +4073,19 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
-    "hibar:2",
+    "hibar:1",
     "napkin:42",
     "reception:1",
     "sofam:1",
     "tb-oak:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -4365,12 +4380,12 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:5",
     "barstool-cross:6",
     "bin:18",
     "ch-nap:67",
-    "coffee:2",
+    "coffee:1",
     "cup:190",
     "fork:190",
     "hibar:3",
@@ -4378,7 +4393,7 @@
     "napkin:95",
     "plate:285",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-round:8"
    ],
    "assume": [
@@ -4462,15 +4477,15 @@
    "unknown": 0,
    "lines": [
     "bar:2",
-    "barstool-cross:4",
+    "barstool-cross:2",
     "bin:8",
     "buffet-rustic-market:4",
-    "ch-byron:30",
+    "ch-byron:32",
     "coffee:1",
     "cup:84",
     "fan:8",
     "fork:84",
-    "hibar:2",
+    "hibar:1",
     "knife:42",
     "napkin:42",
     "plate:126",
@@ -4479,6 +4494,7 @@
     "tb-knight:3"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -5269,7 +5285,7 @@
     "barstool-cross:2",
     "bin:7",
     "buffet-rustic-market:4",
-    "ch-byron:27",
+    "ch-byron:32",
     "coffee:1",
     "cup:74",
     "fan:7",
@@ -5284,6 +5300,7 @@
     "umb:7"
    ],
    "assume": [
+    "ליד שולחנות יושבים 30 אורחים, כמו באירוע קטן יותר, כדי שאורח נוסף לא יוריד כיסאות.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]

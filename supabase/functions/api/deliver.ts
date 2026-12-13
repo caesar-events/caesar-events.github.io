@@ -11,7 +11,7 @@
 //   CRM_WEBHOOK_URL  https address that receives every spec as JSON (schema caesar-spec/1, see docs/crm.md)
 //   CRM_WEBHOOK_KEY  sent as "Authorization: Bearer <key>" to the CRM address
 
-import { mailButton, mailHeader, mailShell } from "./mail.ts";
+import { mailButton, mailHeader, mailShell, mailTitle, mailFacts } from "./mail.ts";
 
 export type Line = {
   id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
@@ -290,7 +290,7 @@ const button = (href: string, label: string, gold: boolean) => mailButton(esc(hr
 
 function removedHtml(s: Spec, title: string) {
   const r = s.removed || [];
-  return r.length ? `<h2 style="font-size:17px;margin:0 0 6px">${esc(title)}</h2><p style="margin:0 0 18px">${r.map((x) => esc(x.name)).join(", ")}</p>` : "";
+  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${r.map((x) => esc(x.name)).join(", ")}</p>` : "";
 }
 
 function repeatText(r: Repeat) {
@@ -314,18 +314,19 @@ ${tel ? `<table role="presentation" dir="rtl" align="right" cellpadding="0" cell
 ${appNoteLines(s).length ? `<div style="margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${APP_WORDS}</div>${appNoteLines(s).map((t) => `<div>${esc(t)}</div>`).join("")}</div>` : ""}
 ${sum.wish ? `<div style="margin:0 0 18px;padding:10px 14px;border-right:4px solid #B18E66;background:#fff;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(sum.wish)}</div></div>` : ""}
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
-<h2 style="font-size:17px;margin:0 0 6px">הלקוח</h2>
-<p style="margin:0 0 18px">${s.customer.name ? "שם: " + esc(s.customer.name) + "<br>" : ""}מייל: <a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a><br>טלפון: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}<br>${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}<span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
-<h2 style="font-size:17px;margin:0 0 6px">האירוע</h2>
-<p style="margin:0 0 18px">תאריך: ${esc(dayText(s.date))}${until ? ` (${esc(until)})` : ""}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${kindText(s) ? "<br>סוג האירוע: " + esc(kindText(s)) : ""}${s.style ? "<br>סגנון: " + esc(s.style) : ""}</p>
+${mailTitle(`הלקוח`)}
+${mailFacts([...(s.customer.name ? [["שם", esc(s.customer.name)]] as [string, string][] : []), ["מייל", `<a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a>`], ["טלפון", `<a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}`]]).replace('margin:0 0 18px', 'margin:0 0 6px')}
+<p style="margin:0 0 18px">${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}<span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
+${mailTitle(`האירוע`)}
+${mailFacts([["תאריך", esc(dayText(s.date)) + (until ? ` (${esc(until)})` : "")], ["כתובת", `${esc(s.address)} (${esc(s.areaName || s.area)})`], ["אורחים", esc(s.guests)], ...(kindText(s) ? [["סוג האירוע", esc(kindText(s))]] as [string, string][] : []), ...(s.style ? [["סגנון", esc(s.style)]] as [string, string][] : [])])}
 ${s.unchecked ? `<p style="margin:0 0 12px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>הרשימה לא נבדקה מול כללי הכמויות.</b> היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח. כדאי לבדוק אותן לפני ההצעה.</p>` : ""}
-<h2 style="font-size:17px;margin:0 0 6px">הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}</h2>
+${mailTitle(`הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}`)}
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
-${s.assumptions && s.assumptions.length ? `<h2 style="font-size:17px;margin:0 0 6px">הנחות של המערכת שכדאי לבדוק</h2><ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
-${picture ? `<h2 style="font-size:17px;margin:0 0 6px">ההדמיה שהלקוח ראה</h2><p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד.${picture.startsWith("cid:") ? " התמונה מצורפת גם כקובץ." : vizLinkLine(picture)}</p>` : ""}
+${s.assumptions && s.assumptions.length ? `${mailTitle(`הנחות של המערכת שכדאי לבדוק`)}<ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+${picture ? `${mailTitle(`ההדמיה שהלקוח ראה`)}<p style="margin:0 0 6px"><img src="${esc(picture)}" alt="הדמיה" width="600" style="max-width:100%;height:auto;border-radius:12px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד.${picture.startsWith("cid:") ? " התמונה מצורפת גם כקובץ." : vizLinkLine(picture)}</p>` : ""}
 ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
-<p style="margin:0 0 12px"><a href="${esc(adminPage(s.test))}#${esc(s.no)}">לסמן בעמוד הניהול שנשלחה הצעת מחיר</a></p>
+<table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr>${button(adminPage(s.test) + "#" + s.no, "לסמן בעמוד הניהול שנשלחה הצעת מחיר", false)}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>
 <p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec-${esc(s.no)}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`, `לחזור ל${s.customer.name || "לקוח"}: ${s.customer.phone} · ${[kindText(s), `${s.guests} אורחים`, dayText(s.date)].filter(Boolean).join(" · ")}`);
   return { subject, html, text: repText(s, picture, now) };
 }
@@ -338,12 +339,12 @@ export function customerEmail(s: Spec, picture: string, canReply = false) {
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px"><b>${esc(NEXT_WORDS)}</b>, במייל או בטלפון <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>.${canReply ? " " + REPLY_WORDS : ""}</p>
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
 ${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד${picture.startsWith("cid:") ? " ומצורפת גם כקובץ" : ""}. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.${vizLinkLine(picture)}</p>` : ""}
-<h2 style="font-size:18px;margin:0 0 6px">הציוד, ולמה הוא ברשימה</h2>
+${mailTitle(`הציוד, ולמה הוא ברשימה`, 18)}
 ${table(itemRows(customerLines(s.lines), false, !!s.app?.sample))}
 ${removedHtml(s, "מה שהורדנו לבקשתכם")}
-${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px;white-space:pre-wrap">${esc(s.note)}</p>` : ""}
-<h2 style="font-size:18px;margin:0 0 6px">פרטי האירוע</h2>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px">תאריך: ${esc(dayText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>
+${s.note ? `${mailTitle(`הבקשה שלכם`, 18)}<p style="margin:0 0 18px;white-space:pre-wrap">${esc(s.note)}</p>` : ""}
+${mailTitle(`פרטי האירוע`, 18)}
+${mailFacts([["תאריך", esc(dayText(s.date))], ["כתובת", `${esc(s.address)} (${esc(s.areaName || s.area)})`], ["אורחים", esc(s.guests)], ...(s.style ? [["סגנון", esc(s.style)]] as [string, string][] : []), ["מספר בקשה", esc(s.no)]], true)}
 <p style="margin:0;color:#6B6863;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.</p>`, `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר. מספר בקשה ${s.no}.`);
   return { subject, html, text: customerText(s, picture, canReply) };
 }
