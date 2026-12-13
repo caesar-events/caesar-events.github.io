@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>עמוד הניהול: מצבי טעינה, ריק, שגיאה וניתוק</title>
 <style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block;width:100%;height:1600px}p{font-size:13px;margin:0 0 6px}</style></head>
 <body>
-<p>מצבי ההמתנה, הריק, השגיאה והניתוק של עמוד הניהול, עם נתוני דוגמה בלבד. שום דבר לא נשלח לשרת. ?s= loading | fail | offline | deliv-wait | deliv-fail | empty | nomatch, ?w=375 לרוחב טלפון.</p>
+<p>מצבי ההמתנה, הריק, השגיאה והניתוק של עמוד הניהול, עם נתוני דוגמה בלבד. שום דבר לא נשלח לשרת. ?s= loading | fail | fail-429 | fail-net | offline | deliv-wait | deliv-fail | empty | nomatch, ?w=375 לרוחב טלפון.</p>
 <iframe id="f" title="עמוד הניהול"></iframe>
 <script>
 // Preview only (design, 13.12.2026; built on the spec team's admin-spec.html): admin.html in a frame, its fetch answered here with sample data, so the
@@ -40,6 +40,8 @@ f.onload = () => { try {
   win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action;
     if (a === 'orders' && S === 'loading') return never();
     if (a === 'orders' && S === 'fail') return new Response('{"error":"server"}', { status: 500, headers: { 'Content-Type': 'application/json' } });
+    if (a === 'orders' && S === 'fail-429') return new Response('{"error":"rate"}', { status: 429, headers: { 'Content-Type': 'application/json' } });
+    if (a === 'orders' && S === 'fail-net') throw new TypeError('Failed to fetch');
     if (a === 'admin_deliveries' && S === 'deliv-wait') return never();
     if (a === 'admin_deliveries' && S === 'deliv-fail') throw new TypeError('Failed to fetch');
     return new Response(JSON.stringify(ANSWERS[a] || { ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };

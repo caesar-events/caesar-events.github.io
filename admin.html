@@ -348,7 +348,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 </head>
 <body>
 <main>
-<p id="offbar" class="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. אפשר להמשיך לקרוא, ושמירה תעבוד כשהחיבור יחזור.</p>
+<p id="offbar" class="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. אפשר להמשיך לקרוא, ולשמור כשהחיבור יחזור.</p>
 <div class="top">
 <h1><img src="assets/caesar-logo.png" alt="קיסר סטודיו"><span>ניהול</span></h1>
 </div>
@@ -407,7 +407,12 @@ function show(id,btn){for(const s of['stats','orders','catalog','costs'])$(s).hi
   ({stats:loadStats,orders:loadOrders,catalog:loadCatalog,costs:loadCosts})[id]().then(()=>{el.removeAttribute('aria-busy');say('')})
     .catch(e=>{el.removeAttribute('aria-busy');if(first){el.innerHTML=failBox(id,e);say('')}else say(why(e),'bad')})}
 const LD='<div class="ld"><span class="vh" role="status">טוען…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>';
-const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v5.5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><div class="nt"><b>${esc(why(e))}</b><div class="na"><button onclick="show('${id}',document.querySelector('.tabs [aria-pressed=true]'))">לנסות שוב</button></div></div></div>`;
+const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v5.5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><div class="nt"><b>${esc(failText(e))}</b>${failRetry(e)?`<div class="na"><button onclick="show('${id}',document.querySelector('.tabs [aria-pressed=true]'))">לנסות שוב</button></div>`:''}</div></div>`;
+// A tab that didn't load says what happened in its own words (UX 13.12), not why(), which already ends in "נסו שוב" beside the button.
+// No button where pressing it would only fail again: too many tries (429), a wrong code (401, the code field is the way on),
+// the test copy (403) and a server with no admin code yet (503).
+const failText=e=>e.status===429?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.':e.status===401||e.status===503||(e.status===403&&TEST_COPY)?why(e):e.status?'השרת לא הצליח לטעון את המידע.':'אין חיבור, ולכן המידע לא נטען.';
+const failRetry=e=>![401,403,429,503].includes(e.status);
 // design 13.12: without a connection a strip says so above the tabs (the tabs move down under it); when it comes back, a short notice
 function net(){const b=$('offbar'),off=navigator.onLine===false;b.hidden=!off;document.documentElement.style.setProperty('--ob',off?b.offsetHeight+'px':'0px')}
 addEventListener('offline',net);addEventListener('online',()=>{net();say('החיבור חזר.','ok')});addEventListener('resize',()=>{if(navigator.onLine===false)net()});net();

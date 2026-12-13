@@ -1602,7 +1602,7 @@ function render(){stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='object')
 const RN_I=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>`;
 function railNav(){for(const r of document.querySelectorAll('#scr .rail')){const h=r.previousElementSibling;if(!h||!h.matches('h3.cat')||h.querySelector('.rnav'))continue;
   if(r.scrollWidth<=r.clientWidth+4)continue;const n=h.querySelector('span')?.textContent||'';
-  const nav=document.createElement('span');nav.className='rnav';nav.innerHTML=`<button type="button" aria-label="${esc(n)}: הקודמים">${RN_I(0)}</button><button type="button" aria-label="${esc(n)}: עוד">${RN_I(1)}</button>`;h.appendChild(nav);
+  const nav=document.createElement('span');nav.className='rnav';nav.innerHTML=`<button type="button" aria-label="${esc(n)}: הקודמים">${RN_I(0)}</button><button type="button" aria-label="${esc(n)}: עוד אפשרויות">${RN_I(1)}</button>`;h.appendChild(nav);
   const[pv,nx]=nav.querySelectorAll('button'),dir=getComputedStyle(r).direction==='rtl'?-1:1,step=()=>Math.max(160,r.clientWidth*.8);
   const sync=()=>{const x=Math.abs(r.scrollLeft);pv.disabled=x<2;nx.disabled=x+r.clientWidth>=r.scrollWidth-2};
   pv.onclick=()=>r.scrollBy({left:-dir*step(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
