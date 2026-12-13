@@ -15,23 +15,6 @@
 <style>/* the fonts come from our own site, so the page doesn't wait on Google */
 @font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/heebo-hebrew.woff2) format('woff2');unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F}
 @font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/heebo-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-
-/* design 13.12 (the rep's day on a computer, coordinator's ask): the status reads at a glance in a long list.
-   - every row has a coloured bar on its start side, in its status colour (gold waiting, blue quote sent, green closed, grey cancelled),
-     so the eye can run down the list by colour; closed and cancelled rows step back so open work stands out
-   - the chosen spec's status picker wears the same colour as its row (the waiting gold was there already) */
-@media(min-width:1100px){
- .olist li[data-s] button::before{content:"";position:absolute;inset-block:12px;inset-inline-start:0;width:4px;border-radius:4px;background:var(--c-line-strong)}
- .olist li[data-s=new] button::before{background:var(--c-gold)}
- .olist li[data-s=confirmed] button::before{background:#4A7299}
- .olist li[data-s=paid] button::before{background:var(--c-ok)}
- .olist li[data-s=paid] .o2,.olist li[data-s=cancelled] .o2,.olist li[data-s=cancelled] .o1>span{color:var(--c-mute)}
- .olist .os.s-cancelled{background:var(--c-page);color:var(--c-mute);text-decoration:line-through;text-decoration-thickness:1px}
-}
-.ord header select:has(option[value=confirmed]:checked){background-color:#EAF0F6;border-color:#4A7299;color:#2D4E6E}
-.ord header select:has(option[value=paid]:checked){background-color:#E8F3EC;border-color:var(--c-ok);color:var(--c-ok)}
-.ord header select:has(option[value=cancelled]:checked){color:var(--c-mute)}
-@media print{.ord header select:has(option:checked){background:none!important;border-color:#000!important;color:#000!important}}
 </style>
 <style>
 /* Admin page in the Caesar look (UI design team). Tokens copied from ui/ui.css so this page stands alone. */
@@ -359,6 +342,22 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  /* with no list beside it (first load, a failed load, no specs yet) the specs tab uses the whole width, not the right-hand column */
  #orders:not(:has(.olist))>*{grid-column:1/-1}}
 #orders>.empty{margin-bottom:12px}
+/* design 13.12 (the rep's day on a computer, coordinator's ask): the status reads at a glance in a long list.
+   - every row has a coloured bar on its start side, in its status colour (gold waiting, blue quote sent, green closed, grey cancelled),
+     so the eye can run down the list by colour; closed and cancelled rows step back so open work stands out
+   - the chosen spec's status picker wears the same colour as its row (the waiting gold was there already) */
+@media(min-width:1100px){
+ .olist li[data-s] button::before{content:"";position:absolute;inset-block:12px;inset-inline-start:0;width:4px;border-radius:4px;background:var(--c-line-strong)}
+ .olist li[data-s=new] button::before{background:var(--c-gold)}
+ .olist li[data-s=confirmed] button::before{background:#4A7299}
+ .olist li[data-s=paid] button::before{background:var(--c-ok)}
+ .olist li[data-s=paid] .o2,.olist li[data-s=cancelled] .o2,.olist li[data-s=cancelled] .o1>span{color:var(--c-mute)}
+ .olist .os.s-cancelled{background:var(--c-page);color:var(--c-mute);text-decoration:line-through;text-decoration-thickness:1px}
+}
+.ord header select:has(option[value=confirmed]:checked){background-color:#EAF0F6;border-color:#4A7299;color:#2D4E6E}
+.ord header select:has(option[value=paid]:checked){background-color:#E8F3EC;border-color:var(--c-ok);color:var(--c-ok)}
+.ord header select:has(option[value=cancelled]:checked){color:var(--c-mute)}
+@media print{.ord header select:has(option:checked){background:none!important;border-color:#000!important;color:#000!important}}
 </style>
 </head>
 <body>
