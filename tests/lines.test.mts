@@ -91,7 +91,7 @@ t('a customer can not mark their own order as a test', () => {
   assert.equal(customerNote('בדיקה של הגינה לפני האירוע'), 'בדיקה של הגינה לפני האירוע', 'the plain word stays');
   assert.equal(customerNote(''), '');
   const api = fs.readFileSync('supabase/functions/api/index.ts', 'utf8');
-  assert.ok(/const note = customerNote\(text\(o\.note, 300\)\)/.test(api), 'order() saves the note without passing it through customerNote');
+  assert.ok(/const note = customerNote\(noteText\(o\.note, 300\)\)/.test(api), 'order() saves the note without passing it through customerNote');
   assert.ok(!/const TEST_NOTE =/.test(api), 'index.ts has its own TEST_NOTE apart from lines.ts');
 });
 t('a kids\' event reaches the server list too: the event type words travel, bounded, and never reach a line', () => {
