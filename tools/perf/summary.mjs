@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from "node:fs";
 
 // Floors the CI holds a page to (mobile, simulated slow 4G). Raise them as the pages get faster; never lower them quietly.
-const FLOOR = { performance: 0, accessibility: 0 };
+const FLOOR = { performance: 0.8, accessibility: 0.95 }; // 13.12.2026: home 95, admin and spec page 100; accessibility 100 on all three
 let bad = false;
 const kb = (b) => Math.round(b / 1024) + " KB";
 const ms = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + " s" : Math.round(v) + " ms");

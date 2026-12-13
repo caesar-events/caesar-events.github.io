@@ -79,3 +79,5 @@ for (const [k, e] of issues) {
   console.log(`- ${k} (${e.impact}): ${e.help}  [on: ${[...e.screens].join(", ")}]`);
   for (const [t, s] of e.nodes) console.log(`    ${t.slice(0, 120)}${s ? "  → " + s.slice(0, 160) : ""}`);
 }
+// a serious or critical accessibility problem fails the check (none on 13.12.2026)
+if ([...issues.values()].some((e) => e.impact === "serious" || e.impact === "critical")) { console.log("FAIL: serious accessibility problems above"); process.exitCode = 1; }
