@@ -19,7 +19,7 @@ for (const f of files) {
   const s = readFileSync(f, "utf8");
   if (!s.length) continue;
   if (s.includes("\r")) bad.push(f + ": CR line ends");
-  if (s.includes("�")) bad.push(f + ": not valid UTF-8");
+  if (s.includes("\uFFFD")) bad.push(f + ": not valid UTF-8");
   if (/\.md$/.test(f) ? false : /[ \t]+$/m.test(s)) bad.push(f + ": spaces at a line end, line " + (s.split("\n").findIndex((l) => /[ \t]+$/.test(l)) + 1));
   if (!/\.(md|txt)$/.test(f) && /^\t/m.test(s)) bad.push(f + ": a tab used for indenting");
   if (!s.endsWith("\n")) bad.push(f + ": no newline at the end");
