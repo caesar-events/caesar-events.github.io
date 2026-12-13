@@ -42,6 +42,7 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
     style: "יווני"|"בוהו שיק"|"כפרי"|"קלאסי"|free text   // picks buffet/bar model
     lang: "en"|"ru"|"ar",       // (chat, 13.12) only when the customer wrote in another language. The engine ignores it; the api keeps it in details for the rep
     callback: ["human"|"upset"|"complaint"|"order"|"cancel"],  // (chat, 13.12) what the customer asked a rep to call back about. The engine ignores it; the api keeps known ids for the rep
+    fallback: "slow"|"down"|"cap"|"offline"|"cut",  // (chat, 13.12) the smart chat stopped answering and the customer went on with the fixed questions: slow = no answer in 8 seconds, down = error, cap = daily limit (429), offline = the customer's connection dropped, cut = a broken or half answer. The engine ignores it; the api keeps a known id for the rep
   },
   table: "tb-oak",            // chosen dining table id (S.pick.table). Default: rules.defaults.table
   chair: "ch-byron",          // chosen chair id (S.pick.chair). Default: rules.defaults.chair

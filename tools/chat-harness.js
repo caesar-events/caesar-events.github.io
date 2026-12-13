@@ -17,7 +17,14 @@ const FIX=Date.parse('2026-12-13T10:00:00Z'),T0=Date.now();class FixedDate exten
   STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},
    business:{k:['עסקי','נקי'],n:'עסקי נקי',chair:'ch-napblk',table:'tb-round',x:{},cloth:true},modern:{k:['מודרני'],n:'מודרני',chair:'ch-napblk',table:'tb-x',x:{},cloth:false}},
   COLORS:{white:1},S:{scr:'home',guests:30,photo:null,pick:{},add:{},col:{},style:'',note:'',layout:''},
-  fetch:async(u,o)=>{const body=JSON.parse(o.body);calls.push({u:u.split('/').pop(),finish:!!body.finish,by:(body.turns||[]).map(t=>t.by).join(',')});const r=stub(body);return{ok:!!r,json:async()=>r}}};
+  navigator:{onLine:true},
+  // the stub's answer is the server's JSON, or null for an error; {$http:{status}} answers that status, {$http:{fail:'offline'|'timeout'|'network'}}
+  // makes the request itself fail, and {$http:{cut:true}} an answer that stops halfway (fallback, 13.12)
+  fetch:async(u,o)=>{const body=JSON.parse(o.body);calls.push({u:u.split('/').pop(),finish:!!body.finish,by:(body.turns||[]).map(t=>t.by).join(',')});const r=stub(body),h=r&&r.$http;
+   if(h&&h.fail){if(h.fail==='offline')ctx.navigator.onLine=false;const e=new Error(h.fail);e.name=h.fail==='timeout'?'TimeoutError':'TypeError';throw e}
+   if(h&&h.cut)return{ok:true,status:200,json:async()=>{throw new SyntaxError('Unexpected end of JSON input')}};
+   if(h)return{ok:h.status>=200&&h.status<300,status:h.status,json:async()=>({error:'x'})};
+   return{ok:!!r,status:r?200:500,json:async()=>r}}};
  vm.createContext(ctx);vm.runInContext(src+';this.CH=CH;this.answer=answer;this.openChat=openChat;',ctx);
  return {ctx,calls,els};
 }

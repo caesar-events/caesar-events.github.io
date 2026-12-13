@@ -58,11 +58,14 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  // 2. AI down: falls back to the one-shot picker, and a skipped wish leaves no note
  const d=run('?live=1',b=>b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{season:'winter'}});
  d.ctx.S.guests=30;d.ctx.openChat();await idle(d);for(const a of ['חגיגה לסבתא','בחורף, בשבע בערב','בסלון','רק כיבוד קל','קלאסי']){await d.ctx.answer(a);await idle(d)}
+ // since 13.12 (fallback): the fixed questions the AI would have covered come next, and the one-shot picker still chooses at the end
+ assert.equal(d.ctx.CH.qs[d.ctx.CH.a.length][2],'seating','the script question about seating comes after the AI drops out');assert.equal(d.ctx.CH.fell,'down');
+ await d.ctx.answer('כולם יושבים');await idle(d);
  await d.ctx.answer(vm.runInContext('NOSKIP',d.ctx));await idle(d);
  const fe=plain(d.ctx.S.event);
- assert.deepEqual({kind:fe.kind,season:fe.season,time:fe.time,setting:fe.setting,food:fe.food,seating:fe.seating,wish:fe.wish},{kind:'other',season:'winter',time:'evening',setting:'indoor',food:'light',seating:'',wish:''});
+ assert.deepEqual({kind:fe.kind,season:fe.season,time:fe.time,setting:fe.setting,food:fe.food,seating:fe.seating,wish:fe.wish},{kind:'other',season:'winter',time:'evening',setting:'indoor',food:'light',seating:'full',wish:''});
  assert.equal(d.ctx.S.pick.table,'tb-round');assert.equal(d.ctx.S.note,'');
- assert.deepEqual(d.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',0],['advise',5]],'one failed chat turn, then the one-shot picker with 5 answers');
+ assert.deepEqual(d.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',0],['advise',6]],'one failed chat turn, then the one-shot picker with 6 answers (the script seating question included)');
  ok('AI down: one-shot fallback');
  // 3. Fixed script (?chat=script): seating question, no AI turns
  const e=run('?live=1&chat=script',b=>({chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'s',profile:{}}));
@@ -201,7 +204,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  for(const [seen,want,shown] of [['outdoor','outdoor','ראיתי בתמונה שהאירוע בחוץ.'],['indoor','indoor','ראיתי בתמונה שהאירוע בפנים.'],['','indoor',null]]){
   const f=run('?live=1',b=>b.size?{ok:true,seated:80,indoor:seen==='indoor',setting:seen}:b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{}});
   f.ctx.S.guests=30;f.ctx.S.photo='blob:mine';f.ctx.openChat();await idle(f);
-  const ans=['חגיגה לסבתא','בחורף, בערב'];if(!shown)ans.push('בסלון');ans.push('רק כיבוד קל','קלאסי');
+  const ans=['חגיגה לסבתא','בחורף, בערב'];if(!shown)ans.push('בסלון');ans.push('רק כיבוד קל','קלאסי','כולם יושבים'); // the AI is down here, so the script's seating question comes too (fallback, 13.12)
   for(const a of ans){await f.ctx.answer(a);await idle(f)}
   assert.equal(f.ctx.CH.qs[f.ctx.CH.a.length][2],'wish',seen+': the wish comes after '+ans.length+' answers');
   const html=f.els.view();

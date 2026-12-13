@@ -21,7 +21,8 @@ export function detailsText(d: unknown): string {
   const when = [word(o, "season"), word(o, "time")].filter(Boolean).join(", ");
   const lang = own({ en: "השיחה באנגלית", ru: "השיחה ברוסית", ar: "השיחה בערבית" }, str(o.lang, 4));
   const back = Array.isArray(o.callback) && o.callback.some((c) => ["human", "upset", "complaint", "order", "cancel"].includes(c as string)) ? "ביקש שנציג יחזור אליו" : "";
-  return [when, word(o, "setting"), word(o, "food"), word(o, "seating"), lang, back].filter(Boolean).join(" · ");
+  const fell = own({ slow: "הצ'אט החכם לא ענה", down: "הצ'אט החכם לא ענה", cap: "הצ'אט החכם לא ענה", offline: "הצ'אט החכם לא ענה", cut: "הצ'אט החכם לא ענה" }, str(o.fallback, 8)); // fallback, 13.12
+  return [when, word(o, "setting"), word(o, "food"), word(o, "seating"), lang, back, fell].filter(Boolean).join(" · ");
 }
 export function extrasOf(props: unknown, name: unknown): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};
