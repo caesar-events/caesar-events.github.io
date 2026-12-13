@@ -335,8 +335,12 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 @keyframes ad-spin{to{transform:rotate(360deg)}}
 .dv-err{font-weight:700;border-radius:var(--r-pill);padding:2px 10px;color:var(--c-mute);background:var(--c-page)}
 #ofe[hidden]{display:none}
+.ord footer>span:first-child bdi:last-child{white-space:nowrap} /* a phone number never breaks at its dash */
 @media(prefers-reduced-motion:reduce){.ld i,.dv-wait::before{animation:none}}
-@media(min-width:1100px){.offbar{margin-inline:-24px;padding-inline:24px}}
+@media(min-width:1100px){.offbar{margin-inline:-24px;padding-inline:24px}
+ /* with no list beside it (first load, a failed load, no specs yet) the specs tab uses the whole width, not the right-hand column */
+ #orders:not(:has(.olist))>*{grid-column:1/-1}}
+#orders>.empty{margin-bottom:12px}
 </style>
 </head>
 <body>
