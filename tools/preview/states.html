@@ -4,12 +4,17 @@
 .bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px}
 iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}</style></head>
 <body>
-<div class="bar"><label for="s">מצב:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"><option>375</option><option>768</option><option>1280</option></select><label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><output id="e"></output></div>
+<div class="bar"><label for="s">מצב:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"><option>360</option><option>375</option><option>414</option><option>768</option><option>1280</option></select><label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><output id="e"></output></div>
 <iframe id="f" title="האפליקציה"></iframe>
 <script>
 // Preview only (design, 13.12.2026). Loads the DEMO app (no ?live=1: nothing reaches a server, nothing costs money) and forces one
 // loading, empty or error state, so its look can be checked against docs/style-guide.md. The app itself is not changed by this page.
 const STATES = {
+  'מסך: פתיחה': `go('home')`,
+  'מסך: צילום': `go('photo')`,
+  'מסך: אורחים': `go('guests')`,
+  'מסך: הרשמה': `go('join')`,
+  'מסך: סיכום והזמנה': `S.made=true;go('checkout')`,
   'בלי חיבור (הפס העליון)': `go('guests');offbar(false)`,
   'החיבור חזר (הודעה)': `go('guests');offbar(true);toast('החיבור חזר, אפשר להמשיך.','on')`,
   'הודעת שגיאה קופצת (אזהרה)': `go('guests');toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn')`,
@@ -41,7 +46,7 @@ let html = null;
 // ?at=<commit> shows another branch's app (another team's PR) with these states, from the same test-link host.
 const AT = (new URLSearchParams(location.search).get('at') || '').replace(/[^0-9a-f]/gi, '').slice(0, 40);
 async function show() {
-  if (desk.checked && wsel.value === '375') wsel.value = '1280';
+  if (desk.checked && +wsel.value < 768) wsel.value = '1280';
   document.body.style.setProperty('--w', wsel.value + 'px');
   if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
   const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
@@ -49,7 +54,7 @@ async function show() {
   f.srcdoc = html.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
 }
 s.addEventListener('change', show); desk.addEventListener('change', show); wsel.addEventListener('change', show);
-const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (['375', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w');
+const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (['360', '375', '414', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w');
 show();
 </script>
 </body></html>
