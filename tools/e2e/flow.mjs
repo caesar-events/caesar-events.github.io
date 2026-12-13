@@ -257,7 +257,8 @@ async function admin(browser) {
     costs: { costs: { days: 30, image_ils: 0.41, chat_ils: 0.03, total_ils: 9.7, images: 20, chats: 50, customers: 40, specs: 12, by_day: [0, 1, 2, 3, 4, 5, 6].map((n) => ({ d: day(n), ils: (n % 4) * 0.8, images: n % 4, chats: n })), by_customer: [{ who: "דנה לוי", images: 3, chats: 6, ils: 1.41 }] } } };
   const asked = [];
   const fake = (u, req, r) => {
-    if (!/\/functions\/v1\/admin$/.test(u) || req.method() !== "POST") return false;
+    // the rep page asks the admin function, and the app's api function for the delivery state (admin_deliveries)
+    if (!/\/functions\/v1\/(admin|api)$/.test(u) || req.method() !== "POST") return false;
     let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
     if (req.headers()["x-admin-code"] !== "e2e-sample") return json(r, { error: "code" }, 401);
     asked.push(b);
@@ -299,6 +300,7 @@ async function admin(browser) {
   }
   await did("catalog read", (b) => b.action === "products");
   await did("costs read", (b) => b.action === "costs");
+  await did("delivery state read", (b) => b.action === "admin_deliveries");
   await ctx.close();
 }
 
