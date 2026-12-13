@@ -43,9 +43,11 @@ function expected(c) {
   if (ev.seating === 'standing') pct = CEO.seatPct.reception;
   if (ev.seating === 'mixed') pct = CEO.seatPct.reception;
   if (ev.seating === 'full' || (ev.food === 'served' && !ev.seating)) pct = 100;       // his 50-guest meal kit: a served meal seats everyone
-  if (g <= CEO.smallAllSit && pct < 100 && layout !== 'bar' && !['standing', 'mixed'].includes(ev.seating)) pct = 100;
-  let seated = layout === 'bar' ? 0 : up(g * pct / 100);
-  if (layout !== 'bar' && g - seated > 0 && g - seated < CEO.altMin) seated = g;
+  const allSit = n => n <= CEO.smallAllSit && pct < 100 && layout !== 'bar' && !['standing', 'mixed'].includes(ev.seating);
+  const raw = n => { if (layout === 'bar') return 0; const s = allSit(n) ? n : up(n * pct / 100); return n - s > 0 && n - s < CEO.altMin ? n : s; };
+  let seated = raw(g);
+  // ours (13.12): one more guest never takes chairs away, so seat at least the most seated at any smaller size
+  if (layout !== 'bar' && pct < 100) for (let n = 1; n < g; n++) seated = Math.max(seated, raw(n));
   const alt = g - seated, per = CEO.perTable[table] || CEO.perTableOval;
   const x = {};
   const put = (id, n) => { if (n > 0) x[id] = (x[id] || 0) + n; };
@@ -53,7 +55,7 @@ function expected(c) {
   put(c.chair || 'ch-byron', seated ? up(seated * (1 + CEO.spare / 100)) : 0);
   if (layout === 'bar') { const n = up(g / CEO.barTablePer); put('hibar', n); put('barstool-cross', up(g / CEO.stoolsPer) - n * CEO.stoolsWithTable); }
   else if (alt > 0) {
-    const corners = up(alt / CEO.cornerPer);
+    const corners = alt < CEO.altMin ? 0 : up(alt / CEO.cornerPer);   // a few left standing get bar tables, not a lounge
     if (LOW.includes(ev.kind)) { put('pouf', 2 * corners); put('coffee', corners); } else { put('sofam', corners); put('arm', corners); put('coffee', corners); }
     const n = up(alt / CEO.barTablePer); put('hibar', n); put('barstool-cross', up(n * CEO.barTablePer / CEO.stoolsPer) - n * CEO.stoolsWithTable);
   }

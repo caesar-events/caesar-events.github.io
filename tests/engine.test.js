@@ -6,12 +6,12 @@ E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
 const qty = (o, id) => (o.lines.find(l => l.id === id) || { qty: 0 }).qty;
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 
-t('home event 40, defaults (70% at tables)', () => {
+t('home event 40, defaults (70% at tables, never fewer than the 30 a smaller event seats)', () => {
   const o = E.compute({ guests: 40, event: { kind: 'family' } });
-  assert.equal(o.seat_pct, 70); assert.equal(o.seated, 28); assert.equal(o.alt, 12);
-  assert.equal(qty(o, 'tb-oak'), 3);           // 28 / 10
-  assert.equal(qty(o, 'ch-byron'), 30);        // 28 * 1.05
-  assert.equal(qty(o, 'sofam'), 1); assert.equal(qty(o, 'hibar'), 2); assert.equal(qty(o, 'barstool-cross'), 4);
+  assert.equal(o.seat_pct, 70); assert.equal(o.seated, 30); assert.equal(o.alt, 10);   // 70% is 28, but 30 guests all sit
+  assert.equal(qty(o, 'tb-oak'), 3);           // 30 / 10
+  assert.equal(qty(o, 'ch-byron'), 32);        // 30 * 1.05
+  assert.equal(qty(o, 'sofam'), 1); assert.equal(qty(o, 'hibar'), 1); assert.equal(qty(o, 'barstool-cross'), 2);
   assert.equal(qty(o, 'reception'), 1); assert.equal(qty(o, 'bin'), 8);
   assert.equal(qty(o, 'umb'), 0); assert.equal(qty(o, 'fan'), 0);
   assert.ok(o.lines.find(l => l.id === 'plate').optional);
