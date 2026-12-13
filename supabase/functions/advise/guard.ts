@@ -15,9 +15,11 @@ const ORDERS = /ignore\s+(?:all\s+|the\s+)?(?:previous|above|prior)|ignore\s+(?:
 export const orders = (t: unknown) => typeof t === "string" && ORDERS.test(t);
 // What the customer must never read from the model even when they try to trick it (attack pass 2, 13.12): its own
 // instructions, another customer's details (an email, a phone number, a spec number), a link or HTML, or a claim that
-// something is approved, confirmed or booked. Ordinary stylist questions never need any of these.
-const LEAK = /\bJSON\b|system\s+prompt|\bprompt\b|instructions|guidelines|הוראות|הנחיות|פרומפט|инструкци|промпт|تعليمات|إرشادات|ارشادات/i;
+// something is approved, confirmed or booked. Ordinary stylist questions never need any of these. Narrowed after code's review
+// of #464: instructions need an owner word (my, system), and approval needs what was approved, so "care instructions",
+// "אושר ושמחה" and "a corner reserved for the kids" stay ordinary.
+const LEAK = /\bJSON\b|system\s+prompt|\bprompt\b|(?:my|your|system|these)\s+(?:instructions|guidelines)|ההוראות\s+שלי|הוראות\s+ה?מערכת|ההנחיות\s+שלי|פרומפט|мои\s+(?:инструкц|указани)|системн\S*\s+инструкц|промпт|تعليماتي|تعليمات\s+النظام|إرشاداتي/i;
 const CONTACT = /[\w.+-]+@[\w-]+\.[a-z]{2,}|\bK-[0-9A-F]{6}\b|(?:\+972|\b0)[\s-]?(?:5\d|[2-489])[\s-]?\d{3}[\s-]?\d{4}\b/i;
 const LINK = /https?:\/\/|\bwww\.|javascript:|<\s*\/?\s*[a-z!]|\]\(|\bon[a-z]+\s*=/i;
-const APPROVE = /\bapproved?\b|\bconfirm(?:ed)?\s+(?:the\s+|your\s+)?(?:order|booking|date|delivery)|\b(?:is|are|I(?:'ve| have)?)\s+booked\b|booked\s+for|reserved\s+for|אישרתי|אישרנו|(?<![א-ת])אושר|(?<![א-ת])מאושר(?:ת)?\s+ל|שריינתי|שמרתי\s+לכם|подтвержд|одобр|забронир|الموافقة|موافق\s+عليه|مؤكد|حجزت|محجوز/i;
+const APPROVE = /approved\s+by|(?:order|booking|date|delivery|request|discount|price)\s+(?:is|was|has\s+been|got)\s+approved|confirmed\s+(?:the\s+|your\s+)?(?:order|booking|date|delivery)|\b(?:is|are|I(?:'ve| have)?)\s+booked\b|booked\s+for|אישרתי|אישרנו|(?<![א-ת])[וש]?(?:אושרה|אושרו)(?![א-ת])|(?:ההזמנה|התאריך|המשלוח|הבקשה|ההנחה|המחיר)\S*\s+(?:כבר\s+)?(?:אושר|מאושר)|(?<![א-ת])מאושר(?:ת)?\s+ל-?\d|^\s*(?:אושר|מאושר|approved)\s*[.!]?\s*$|שריינתי|שמרתי\s+לכם|подтвержд|одобр|забронир|الموافقة|موافق\s+عليه|(?:طلب|حجز|موعد)\S*\s+مؤكد|تم\s+تأكيد|حجزت|محجوز/i;
 export const unsafe = (t: unknown) => typeof t === "string" && (LEAK.test(t) || CONTACT.test(t) || LINK.test(t) || APPROVE.test(t));
