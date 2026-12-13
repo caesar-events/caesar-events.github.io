@@ -537,7 +537,10 @@ function deskRow(a){const i=deskInfo(a),r=a._row,us=a.querySelector('.uslot');if
 function deskCount(){const as=[...document.querySelectorAll('#orders .ord')],c={all:as.length,urgent:0,new:0,due:0,week:0,fail:0};
   for(const a of as){const i=deskInfo(a);if(i.urgent)c.urgent++;if(i.s==='new')c.new++;if(i.due)c.due++;if(i.week)c.week++;if(i.fail)c.fail++}
   for(const b of document.querySelectorAll('.olist .qf button'))b.querySelector('em').textContent=c[b.dataset.f];
-  for(const o of document.querySelectorAll('#ofl option[data-f]'))o.textContent=`${o.dataset.l} (${c[o.dataset.f]})`}
+  for(const o of document.querySelectorAll('#ofl option[data-f]'))o.textContent=`${o.dataset.l} (${c[o.dataset.f]})`;
+  // the lines above the list follow the work too (rep-desk item 5): nothing waits for a reload
+  const cl=document.querySelector('#orders .ocount .cl');if(cl)cl.textContent=countLine(c.new,DK.tr?c.due:-1);
+  for(const od of document.querySelectorAll('.odef'))if(od.firstChild&&od.firstChild.nodeType===3)od.firstChild.textContent=defLine(c.new)+' '}
 function deskFilter(){const h=$('dkh')?.value||'';let first=null,selOk=false;
   for(const a of document.querySelectorAll('#orders .ord')){const i=deskInfo(a),r=a._row;if(!r)continue;
     const ok=DK.q.trim()?i.hit:(DK.f==='all'||(DK.f==='urgent'&&i.urgent)||(DK.f==='new'&&i.s==='new')||(DK.f==='due'&&i.due)||(DK.f==='week'&&i.week)||(DK.f==='fail'&&i.fail))&&(h===''||(h==='none'?!i.h:i.h===h.slice(2)));
@@ -557,7 +560,7 @@ let PREV=null;const wide=()=>matchMedia('(min-width:1100px)').matches;
 function nextOf(a){const all=wide()?[...document.querySelectorAll('.olist ol li')].map(r=>({r,a:document.querySelector(`#orders .ord[data-oid="${r.dataset.oid}"]`)})).map(x=>({a:x.a,on:!x.r.hidden})):[...document.querySelectorAll('#orders>.ord')].map(x=>({a:x,on:!x.hidden}));
   const k=all.findIndex(x=>x.a===a);return k<0?null:(all.slice(k+1).find(x=>x.on&&x.a)||{}).a||null}
 function setOpen(a,on){a.classList.toggle('open',on);const b=a.querySelector('.ox');if(b){b.setAttribute('aria-expanded',on);const t=b.querySelector('b');if(t)t.textContent=on?'לסגור':'לפתוח את המפרט'}}
-function showSpec(a){if(wide()){deskPick(a.dataset.oid,true,true);return}for(const x of document.querySelectorAll('#orders>.ord.open'))if(x!==a)setOpen(x,false);setOpen(a,true);a.scrollIntoView({block:'start'})}
+function showSpec(a){if(wide()){deskPick(a.dataset.oid,true,true);return}for(const x of document.querySelectorAll('#orders>.ord.open'))if(x!==a)setOpen(x,false);setOpen(a,true);a.scrollIntoView({block:'start'});const ox=a.querySelector('.ox');if(ox&&ox.focus)ox.focus({preventScroll:true})} // focus goes with the move, for a keyboard or screen-reader rep (engine)
 function moveOn(a,nx,msg){if(!nx){say(msg+' סיימתם את כל המפרטים ברשימה הזו.','ok');return}PREV=a;showSpec(nx);say(msg+' עברנו למפרט הבא.','ok');
   $('msg').insertAdjacentHTML('beforeend',' <button type="button" class="mback" onclick="goBack()">למפרט הקודם</button>');clearTimeout(sayT);sayT=setTimeout(()=>say(''),8000)}
 function goBack(){const a=PREV;PREV=null;say('');if(a&&a.isConnected){if(a.hidden||(a._row&&a._row.hidden&&wide()))showAll();showSpec(a)}}
@@ -671,7 +674,7 @@ async function sweep(run,btn){btn.disabled=true;const n=$('sw-n');n.textContent=
     const tot=d.orphans+d.sent;n.textContent=tot?`${d.orphans} תמונות של ניסיונות שלא נשלחו, ו-${d.sent} תמונות של מפרטים מלפני יותר משנה.`:'אין תמונות שעברו את הזמן.';
     btn.parentNode.querySelector('.danger')?.remove();if(tot)btn.insertAdjacentHTML('afterend',`<button class="danger sm" onclick="sweep(true,this)">למחוק ${tot} תמונות</button>`)}
   catch(e){n.textContent=e.message==='busy'?(run?'כבר נמחקו תמונות בשעה האחרונה. נסו שוב בעוד שעה.':'רק בדיקה אחת בדקה. נסו שוב בעוד דקה.'):e.message==='storage'?'חלק מהתמונות לא נמחקו. נסו שוב בעוד שעה.':why(e)}btn.disabled=false}
-async function setStatus(id,el){el.disabled=true;const a=el.closest('.ord'),nx=a&&el.value!=='new'?nextOf(a):null;try{await call('order_status',{id,status:el.value});if(a&&el.value!=='new'){deskSync(a);moveOn(a,nx,'המצב עודכן.')}else say('המצב עודכן.','ok')}catch(e){say(why(e),'bad')}el.disabled=false}
+async function setStatus(id,el){el.disabled=true;const a=el.closest('.ord'),nx=a&&el.value!=='new'?nextOf(a):null;try{await call('order_status',{id,status:el.value});if(a)deskSync(a);if(a&&el.value!=='new')moveOn(a,nx,'המצב עודכן.');else say('המצב עודכן.','ok')}catch(e){say(why(e),'bad')}el.disabled=false}
 const KIND={chair:'כיסא',table:'שולחן',extra:'תוספת (לאונג׳, בר וכו׳)',addon:'שירות'};
 const pic=p=>p.image_url||(p.sprite_key?`assets/products/f-${p.sprite_key}${p.kind==='chair'&&!/-q$/.test(p.sprite_key)?'-q':''}-sun.webp`:'');
 // shrink a chosen photo in the browser before it is sent: at most 1000 px, JPEG
