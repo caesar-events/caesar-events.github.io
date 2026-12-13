@@ -42,3 +42,9 @@ Three parts. All three only read, and none of them mails a customer.
 - **Many `server advise 502`:** the model or its key. The chat falls back to its own rules, but check the key and the plan.
 - **`timeout visualize`:** picture making is slow or stuck. Check the function's logs in Supabase.
 - **A new `js` error after a deploy:** it names the file and the line. Roll the site back if it blocks the flow (runbook, step 6 rollback).
+
+## Checks on launch day, before the schedule exists
+The "monitor" schedule and its Run button exist only once the workflow is on main (the last launch step). For steps 2 to 5,
+use the "launch-check" workflow: make a branch named `launch-check` from the launch commit, write the check in
+`.github/launch-check.txt` (for example `live api`), commit and push. The run under Actions does `tools/smoke.mjs` and
+`tools/monitor.mjs` for that target, read-only. Deploy file lists for each function: `node tools/deploy-files.mjs <name>`.

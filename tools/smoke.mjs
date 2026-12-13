@@ -36,8 +36,8 @@ export const FUNCTION_CHECKS = {
 };
 // Shown next to "ok" so the person running it sees the numbers, not only a pass.
 const SHOW = { api: ["mail", "rep", "crm", "next"], advise: ["enabled", "profile"], visualize: ["provider", "per_person_per_day", "tickets"], pano: ["per_person_per_day", "tickets"], admin: ["enabled"] };
-// There is no admin-next: the back office has one copy only.
-const NAMES = { live: ["api", "advise", "visualize", "pano", "admin"], next: ["api", "advise", "visualize", "pano"] };
+// admin-next (#294) is the back office test copy; its GET answers {enabled:true} like the live one.
+const NAMES = { live: ["api", "advise", "visualize", "pano", "admin"], next: ["api", "advise", "visualize", "pano", "admin"] };
 
 // Every same-site file a page names: src/href attributes, quoted paths into the app's folders, the manifest's icons.
 export function localRefs(html) {
