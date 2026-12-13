@@ -270,6 +270,23 @@ await t('a wrong back-office code is counted and the caller is locked after 8', 
   assert.equal((await call({ action: 'admin_deliveries' }, { admin: 'right-admin-code', ip: '10.5.5.5' })).status, 429, 'locked for the hour, even with the right code');
   assert.equal((await call({ action: 'admin_deliveries' }, { admin: 'right-admin-code', ip: '10.5.5.6' })).status, 200);
 });
+await t('wrong back-office codes sent together are held to the same 8 per caller and 30 for everyone', async () => {
+  db.tables.events = [];
+  let r = await Promise.all(Array.from({ length: 30 }, () => call({ action: 'admin_deliveries' }, { admin: 'wrong', ip: '10.5.7.7' })));
+  const checked = r.filter((x) => x.status === 401).length;
+  assert.ok(checked >= 1 && checked <= 8, 'at most 8 guesses checked, got ' + checked);
+  assert.ok(r.every((x) => x.status === 401 || x.status === 429));
+  assert.equal(db.tables.events.filter((e) => e.name === 'admin_fail').length, checked, 'locked tries leave no row');
+  db.tables.events = [];
+  r = await Promise.all(Array.from({ length: 60 }, (_, i) => call({ action: 'admin_deliveries' }, { admin: 'wrong', ip: '10.6.0.' + i })));
+  const all = r.filter((x) => x.status === 401).length;
+  assert.ok(all >= 1 && all <= 30, 'at most 30 guesses checked for everyone, got ' + all);
+  assert.equal(db.tables.events.filter((e) => e.name === 'admin_fail').length, all);
+  db.tables.events = [];
+  for (let i = 0; i < 7; i++) await call({ action: 'admin_deliveries' }, { admin: 'wrong', ip: '10.5.8.8' });
+  assert.equal((await call({ action: 'admin_deliveries' }, { admin: 'right-admin-code', ip: '10.5.8.8' })).status, 200, 'after 7 typos the right code still works');
+  assert.equal(db.tables.events.filter((e) => e.name === 'admin_fail').length, 7, 'a right code adds no row');
+});
 await t('the back office is off with no code or a short one', async () => {
   ENV.ADMIN_CODE = 'short';
   assert.equal((await call({ action: 'admin_deliveries' }, { admin: 'short' })).status, 503);
