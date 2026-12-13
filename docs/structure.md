@@ -13,6 +13,7 @@ PRs go into `integration` only (never `main`), and the engine team (owner of `in
   index.html          the customer app (address of the live site, cannot move)
   admin.html          back office
   brief.html          the CEO's quantity questionnaire
+  accessibility.html  the accessibility statement
   manifest.webmanifest, favicon.ico, apple-touch-icon.png, share.jpg (link preview, absolute URL), .nojekyll
   README.md           Hebrew + English: what each folder is, tests, test vs live deploy, secret names
   package.json        only the test command
@@ -38,7 +39,7 @@ docs/                 contract.md, crm.md, this file, deploy.md
 
 | Now | Moves to | Phase | Paths that change with it |
 |---|---|---|---|
-| index.html, admin.html, brief.html | stay | - | - |
+| index.html, admin.html, brief.html, accessibility.html | stay | - | - |
 | manifest.webmanifest, favicon.ico, apple-touch-icon.png, share.jpg, .nojekyll | stay | - | - |
 | README.md, package.json | stay (README rewritten) | 1 | - |
 | docs/contract.md, docs/crm.md | stay | - | - |
