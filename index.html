@@ -673,19 +673,22 @@ const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body}),signal}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
 var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read before the first screen is drawn and overwrites it
+const RESUMED='המשכנו מאיפה שעצרתם.';
+var CHAT_PEND=null; /* a chat from another day waits until the picture is back (chatLoad matches the picture kind) */
+function chatBack(c,open){if(!c||typeof loadChat!=='function')return;loadChat().then(()=>{if(S.scr==='guests'&&typeof chatLoad==='function'&&chatLoad(c)&&open&&typeof openChat==='function')openChat()}).catch(()=>{})} /* chat.js loads on demand, so wait for it; a snapshot that doesn't fit is dropped and the chat starts fresh when they tap */
 var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig','areaMine','areaAuto'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
-  try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':S.scr==='guests'?'guests':S.scr==='join'?'join':'',sample:!S.photo};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
+  try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':['guests','scan'].includes(S.scr)?'guests':S.scr==='join'?'join':'',sample:!S.photo,chat:typeof chatSnap==='function'?chatSnap():null};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
   saveEv()}
 // UX round 49: a phone often reloads the tab while the customer is in their mail app copying the code, so the code screen, the email and the phone come back with it
 // UX round 52: the event (not the photo, the address or the contact details) stays on this phone for 7 days, so a customer who comes back
 // another day finds it waiting on the home screen. They pick the photo again, or start a new event, which forgets it.
 const EV_DAYS=7,EV_KEEP=['big','guests','area','areaMine','areaAuto','date','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','layout'];
 let BACK=null; // a kept event offered on the home screen
-function saveEv(){try{if(!LIVE||!signedUp()||S.order||!(S.advised||S.made))return; /* after "לא אתם?" nothing is kept until the next person signs up */const o={};for(const k of EV_KEEP)o[k]=S[k];localStorage.setItem('ks_ev',JSON.stringify({t:Date.now(),o}))}catch(e){}}
+function saveEv(){try{const ch=typeof chatSnap==='function'?chatSnap():null;if(!LIVE||!signedUp()||S.order||!(S.advised||S.made||ch))return; /* after "לא אתם?" nothing is kept until the next person signs up; a chat left midway is kept too (resume flow, UX 13.12) */const o={};for(const k of EV_KEEP)o[k]=S[k];if(ch)o.chat=ch;localStorage.setItem('ks_ev',JSON.stringify({t:Date.now(),o}))}catch(e){}}
 function dropEv(){BACK=null;try{localStorage.removeItem('ks_ev')}catch(e){}}
 function loadEv(now){try{const v=JSON.parse(localStorage.getItem('ks_ev')||'null');if(!v||!v.o||!(now-v.t>=0&&now-v.t<EV_DAYS*864e5)){dropEv();return null}return v.o}catch(e){dropEv();return null}}
-function resumeEvent(){const o=BACK;BACK=null;if(!o)return go('photo');for(const k of EV_KEEP)if(k in o)S[k]=o[k];S.guests=clampG(Math.round(+S.guests)||30);
+function resumeEvent(){const o=BACK;BACK=null;if(!o)return go('photo');for(const k of EV_KEEP)if(k in o)S[k]=o[k];S.guests=clampG(Math.round(+S.guests)||30);CHAT_PEND=o.chat||null; /* the chat goes on from the same question once the picture is back, on the guests screen */
   if(!(S.pick&&CHAIRS.includes(S.pick.chair)&&TABLES.includes(S.pick.table)))S.pick=fresh();if(S.date&&S.date<today()){S.date='';S.dateChat=false}go('photo')} // a date that has passed since is dropped, and the date step asks again
 function newEvent(){dropEv();render()}
 const evLine=o=>{const g=Math.round(+o.guests)||0,d=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&o.date>=today()?o.date.split('-'):null;return `האירוע שלכם${g?` ל־${g} אורחים`:''}${d?`, ב־${+d[2]}.${+d[1]}`:''} שמור בטלפון.`};
@@ -695,7 +698,9 @@ if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // af
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
     if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;S.sample=!!o.sample;
-      go(o.scr==='result'&&S.made?'result':o.scr==='join'&&!signedUp()?'join':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1)}}}catch(e){}
+      go(o.scr==='result'&&S.made?'result':o.scr==='join'&&!signedUp()?'join':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1)}
+      if(S.scr!=='join'&&typeof toast==='function')toast(RESUMED,'on'); /* the phone reloaded the tab (app switch, low memory): say so, so a screen that jumped back doesn't look like a fault */
+      if(S.scr==='guests'&&o.chat)chatBack(o.chat,1); /* a chat left midway opens again on the same question */}}catch(e){}
   if(S.scr==='home'&&(BACK=loadEv(Date.now())))render();
 },0)}
 // Names, prices and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app.
@@ -1559,9 +1564,9 @@ async function analyze(){
 }
 // The furniture pictures the result will draw, fetched first (on a slow network nothing else is fetched ahead).
 function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
-function resetAll(){dropEv();if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
+function resetAll(){dropEv();CHAT_PEND=null;if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
   if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',areaMine:false,areaAuto:false,photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
-function go(s){if(S.busy&&s!=='scan')return;$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
 // UX round 33: the phone's own back button steps back one screen (or closes an open sheet) instead of leaving the site.
 // One extra history entry is kept while the customer is past the home screen; each back press is caught, the entry is put back, and the app steps back itself.
 const BACK_TO={photo:'home',guests:'photo',result:'guests',checkout:'result'};
