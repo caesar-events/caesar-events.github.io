@@ -1,0 +1,107 @@
+# The event picture (visualization) · handover
+
+**בקצרה:** הלקוח מצלם את המקום, בוחר ציוד, ומקבל תמונה של האירוע שלו במקום הזה, עם הציוד של קיסר. התמונה נבנית בשרת (פונקציית `visualize`) בעזרת מודל התמונות של Google. כל תמונה עולה כ-15 סנט, ולכל לקוח יש 15 תמונות ביום. אם משהו נכשל, יש תמיד תרשים הושבה חינמי, ואפשר לשלוח את המפרט גם בלי תמונה. המפרט לנציג נבנה תמיד מהבחירות של הלקוח, אף פעם לא מהתמונה.
+
+Written by the visualization team on 13.12.2026 against integration `92ef202`, for a developer who picks this up cold. Secret names only, never values. The whole system is in `docs/handover.md`. The data the teams pass to each other is in `docs/contract.md`. The launch steps are in the go-live runbook (kept with the project files, not in the repo).
+
+## 1. What it does
+
+The customer's venue photo and their equipment list go in. One picture comes out: the same place, seen from the same camera, set up for the event with Caesar's own catalog pieces. It's for showing the idea, not a plan to scale. Optionally, a 360° view of that picture follows (beta). The seating diagram (`viz/seatplan.js`) is a separate, free sketch drawn on the phone. It's always there, including when a picture fails or the day's pictures are used up.
+
+## 2. Where the code is
+
+| Part | File | What it holds |
+|---|---|---|
+| Request builder | `viz/viz.js` | Which pieces are pictured, from the engine's `pictured` lines. Dining tables with the guests who really sit there, chairs per table. At most 12 product photos, ranked big pieces first, and 690 characters of order text. Pure, no DOM. |
+| Seating diagram | `viz/seatplan.js` | SVG sketch of tables, buffets, bars and lounge. No AI, no quota. It also goes to the rep as a PNG. |
+| 3D tables | `viz/model-viewer.min.js`, `viz/models/` (`m-*.glb`, `m-*.usdz`) | Product preview, not part of the picture. Vendored Google model-viewer (BSD-3). The file carries no version number. |
+| Phone side | `index.html`, the functions below | Everything that talks to the server and shows the result. |
+| Server | `supabase/functions/visualize/` | `index.ts` (all of it), `words.ts` (product names in plain picture words, style words), `ticket.ts` (sign-up ticket check), `picture.ts` (is this really a JPEG/PNG/WebP), `health.ts` (`?health=1`). |
+| 360° | `supabase/functions/pano/` | `index.ts`, `ticket.ts`, `health.ts`. |
+| Tests | `tests/viz-*.test.js`, `tests/viz-*.test.mts`, `tests/viz.test.js`, `tests/seatplan*.test.js`, `tests/reception-sketch.test.js`, `tests/seat-served.test.js`, `tests/pano-states.test.js`, `tests/ticket-viz.test.mts`, `tests/admin-viz.test.mts`, the result part of `tests/screens.test.js` | Run with `sh tools/test.sh`. Server tests use `tools/fake-supabase.mts`. |
+
+Phone-side functions in `index.html`, in the order a run uses them:
+- `placeOf()` / `placeNow()`: crop black bars, pick the nearest of 9 aspect ratios, and make the JPEG the server gets. A small copy goes out for speed.
+- `startClear()`: right after sign-up, while the customer answers the chat, the place is **emptied** (step 1 below). The result is waited for at most 16 s when the picture is asked for.
+- `vizBody()` / `vizBodyEngine()`: build the request from `viz/viz.js`, with product photos as data or as `caesarevents.com` addresses.
+- `realistic(again)`: asks for the picture. It runs on its own when the result screen opens. `again` = another take of the same choices.
+- `pullViz(id)` / `recover(id,key,tries)`: fetch a stored picture by its name. Used after a dropped connection, a locked phone or a reload, because the server goes on and stores the picture anyway.
+- `shot('toggle')`: draws the result frame: waiting box, picture, compare with the photo, save or share, another take, 360°, and the notices.
+- `vizFails()`: counts failures in a row that another try could fix. After 2, "continue without a picture" is offered beside "try again".
+- `pano()` / `panoOk()`: the 360° view, only for a picture the live server stored.
+
+## 3. How one picture is made (server)
+
+Two steps, because one step kept leaving the venue's own furniture in the picture.
+
+1. **Empty the place** `{ticket, clear: true, job, place, aspect}`. Loose furniture and people are taken out, and everything built stays. The result is stored as `<uid>/<job>.jpg`. Slot kind `clear`.
+2. **Set up the event** `{ticket, job, base: <id of the emptied photo>, place, refs, items, style, note, aspect, reception?, dining?, preview?}`. The chosen pieces are placed on the emptied photo. If that photo is missing, the original is used and the model is told to clear it too. Slot kind `styled`.
+   - **Change instead of new picture** `{prev: <id on screen>}`: after a change of colour, model or extra, the picture on screen is edited in place, keeping the camera and every unchanged piece. Slot kind `update`.
+   - **Count check** (new pictures only, off with `SEAT_CHECK=off`): a fast vision model counts the dining tables and chairs. Only when it clearly sees too few is the picture made once more with a correction note, and the second one is kept only if it shows more. Slot kind `styled-fix`. It never removes furniture and never blocks a picture.
+   - **Large events** (the largest quantity in the order is 40 or more) are shot from a moderately raised view. Otherwise the camera doesn't move.
+3. **Fetch** `{ticket, fetch: <job>, size?: "preview"}`: returns the stored picture, or 404 while it isn't there yet. With `preview`, a copy of at most 1024 px at JPEG quality 80 is made once and kept as `<job>.p.jpg`. That's about a sixth of the download.
+
+**The prompt** is built in `index.ts` (`BUILT`, `LOOSE`, `RAISED`, the numbered rules and the FORBIDDEN list). The order of priority when things compete: 1) the place stays as photographed, 2) only catalog furniture, each a faithful copy of its own catalog photo, 3) the quantities. Style words change only flowers, textiles and lighting. Keep these rules when editing; most of them come from a picture that went wrong.
+
+**Models:** `gemini-3-pro-image` at 1K (the `GEMINI_IMAGE_MODEL` and `GEMINI_IMAGE_SIZE` secrets override). It is tried in the photo's own aspect ratio, then with fewer settings, then with the fallback `gemini-3.1-flash-image`. A refused request (400/404) moves on to the next try. Any other provider error stops. The count check uses `gemini-2.5-flash`. With no `GEMINI_API_KEY`, or `VISUALIZE_PROVIDER` set to anything but `gemini`, the provider is `mock`, which makes no picture, and the phone treats it as pictures off.
+
+**Who may ask:** only a signed-up, verified customer: a sign-up ticket checked in `ticket.ts` (an HMAC signed with the service-role key, 90 days; the format is in the project file `ticket.md`), plus `profiles.verified = true`. Anything else gets 401 and the phone sends the customer back to sign up.
+
+**Stored where:** the private `viz` bucket, in the customer's own folder: `<uid>/<job>.jpg`, its small copy `<uid>/<job>.p.jpg`, its 360° `<uid>/<job>-pano.jpg`. The rep's mail links to the picture, and that link works for 30 days. The back office's sweep (`supabase/functions/admin/sweep.ts`) keeps a picture that belongs to a sent spec for 12 months, and a picture that belongs to no spec for 30 days.
+
+## 4. Limits
+
+| Limit | Value | Where |
+|---|---|---|
+| Pictures per customer per day, live | **15** (Noam, 11.12.2026). Every slot counts: clear, styled, fix, update, 360°. A usual run uses 2 to 3. | `PER_PERSON_PER_DAY` in `visualize/index.ts` and `pano/index.ts` |
+| Pictures per customer per day, test copies | 30. Taken from the address (`-next`), not a secret. | `TEST_PER_PERSON_PER_DAY` |
+| Pictures per day, whole site | 500 | `ALL_PER_DAY` |
+| Request size | 14 MB body, 6 MB photo, 900 KB per product photo, 12 product photos | `MAX_BODY`, `MAX_PIC`, `MAX_REF`, `MAX_REFS` |
+| Product photos fetched by the server | only from `caesarevents.com`, at most 4 MB each | `PHOTO_HOSTS`, `MAX_FETCHED` |
+
+The slot is claimed in the `visualizations` table **before** the model is called, and settled afterwards with its time and `ok`, so two quick requests can't both pass the limit. `tests/smoke-paths.test.mjs` checks that the smoke check expects the same limits as the code.
+
+## 5. Cost
+
+Google's paid prices as read on 11.12.2026; details in the project file `viz-cost.md`.
+- One picture slot: about **$0.15** (clear $0.137, styled $0.154, fix $0.157, update $0.155, 360° at 2K $0.135). The count check is about $0.003.
+- A usual order (clear + styled, sometimes a fix or a change): about **$0.45**.
+- At most for one customer in a day (15 slots): about $2.30. Whole site at the 500 cap: about $77 a day.
+- A refused request isn't billed. A reply without a picture can bill its input, about 2 cents.
+- Don't use 4K ($0.24). Keep `GEMINI_IMAGE_SIZE` at 1K or 2K.
+
+## 6. When it fails
+
+Every failure leaves the customer a way forward, and nothing is lost.
+
+| What happens | Server answer | What the customer sees |
+|---|---|---|
+| Day's pictures used up | 429 | "נגמרו ההדמיות להיום" in calm gold, with "להמשיך למפרט". No retry. |
+| The photo can't be used (people, faces, signs; the model blocked it) | 422 | "אי אפשר להכין הדמיה מהתמונה הזו", with "תמונה אחרת" and "להמשיך בלי הדמיה". |
+| Not signed up, or the ticket ran out | 401 | Back to sign-up, then on. |
+| Model or storage error, or the mock provider | 502 / 503 / mock | "ההדמיה לא נוצרה הפעם" with "לנסות שוב". After 2 in a row, "להמשיך בלי הדמיה" too. |
+| The phone dropped the request (app switched, screen locked) or it took over 170 s | none | The server goes on and stores the picture. The phone looks for it by name (`recover`, about 90 s), and on a reload too. |
+| No connection | none | "אין חיבור לאינטרנט כרגע". |
+| Slow picture | none | The waiting box changes its line after 45 s (90 s on a slow network). The seating diagram is there meanwhile. |
+
+The spec, the rep mail and the order never wait for the picture.
+
+## 7. Demo mode
+
+On a link that isn't live (no `?live=1` and not `*.github.io`), nothing is sent. Today the result screen shows cut-out furniture over the photo. PR #387 (once merged) can show a real picture made earlier for the sample place, marked "הדמיה לדוגמה", after the real waiting box. It's switched on by putting the file in `assets/` and its path in `DEMO_VIZ`.
+
+## 8. Test copies, redeploy and roll back
+
+Live and test share one Supabase project (`kizbawgcjjyhyvwvudgg`) and one database. The test copies are separate functions named `visualize-next` and `pano-next`. The site uses them with `?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`.
+
+**Redeploy a test copy** (needs no one's yes; live is untouched):
+1. Take the files from the integration commit you mean. `node tools/deploy-files.mjs visualize` prints the list (today `index.ts health.ts picture.ts ticket.ts words.ts`), and `node tools/deploy-files.mjs pano` prints `index.ts health.ts ticket.ts`. A deploy that leaves one out fails to start.
+2. Deploy each with entrypoint `index.ts` and verify_jwt **off** (the function checks its own ticket), as `visualize-next` / `pano-next`. The Supabase CLI or the dashboard both work.
+3. Read the deployed copy back and compare every file byte for byte with the commit.
+4. Check `GET …/visualize-next?health=1` (`ok: true`) and a plain GET (`provider: "gemini"`, limit 30). `node tools/monitor.mjs next` or `sh tools/smoke.sh next --only visualize,pano` do the same.
+
+**Roll back a test copy:** deploy the same function again from the previous integration commit, the same way.
+
+**Live** (`visualize`, `pano`) is changed only on Noam's yes, as step 3 of the go-live runbook. The live copies that are running now are saved with the project files (`live-limit-15/visualize/index.ts`, `live-limit-15/pano/index.ts`, with their sha256 in the runbook). Rolling back live means deploying those files as `visualize` and `pano`. Pictures made in between stay in the customers' folders.
+
+**Secrets** the functions read (names only): `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `SEAT_CHECK`, `VISUALIZE_PROVIDER`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (also the key that signs tickets). Live and test share them.
