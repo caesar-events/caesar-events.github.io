@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>תמונת התצוגה לקישור</title>
+<!-- The picture WhatsApp, Facebook and others show when someone shares the customer link (share.jpg 1200x630, share-square.jpg 1200x1200).
+     How to remake them: open this page with ?s=wide or ?s=square in a browser, take a picture of #card at its own size (1200x630 or 1200x1200, one CSS pixel per picture pixel),
+     save it as JPEG (quality about 82, under 300 KB, which WhatsApp needs) at the repo root, and bump ?v= on the og:image lines in index.html so apps fetch the new one.
+     Words: the brand and line UX set for the link preview (#505). "CAESAR" is set in letters, not the logo picture, until Caesar sends the logo file (ours is 62 px tall, too small to enlarge).
+     Keep the white card inside the middle square of the wide picture: small WhatsApp previews cut the middle square out of it. -->
+<style>
+@font-face{font-family:'Heebo';font-weight:400 800;src:url(../../assets/fonts/heebo-hebrew.woff2) format('woff2');unicode-range:U+0590-05FF, U+200C-2010}
+@font-face{font-family:'Heebo';font-weight:400 800;src:url(../../assets/fonts/heebo-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+2000-206F}
+html,body{margin:0;padding:0;background:#ddd}
+#card{position:relative;overflow:hidden;background:#DED7C7 url(../../assets/venue.jpg) center 62%/cover no-repeat;font-family:Heebo,Arial,sans-serif;color:#1F1F1F}
+#card::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,16,12,.10),rgba(20,16,12,.28))}
+.box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:36px;box-shadow:0 18px 50px rgba(20,16,12,.28);text-align:center;box-sizing:border-box}
+.mark{font-family:'Times New Roman','Liberation Serif',Georgia,serif;font-weight:400;letter-spacing:.32em;margin-left:-.32em;direction:ltr;color:#1F1F1F;line-height:1}
+.name{color:#7E6039;font-weight:700;line-height:1.2}
+.rule{background:#B18E66;margin:0 auto}
+h1{margin:0;font-weight:800;line-height:1.12;letter-spacing:-.01em}
+h1 b{color:#7E6039;font-weight:800}
+p{margin:0;color:#6B6863;font-weight:500}
+/* wide 1200x630: the card is 560 wide, inside the middle 630 square */
+.wide{width:1200px;height:630px}
+.wide .box{width:560px;padding:44px 40px 40px}
+.wide .mark{font-size:54px}
+.wide .name{font-size:30px;margin-top:14px}
+.wide .rule{width:96px;height:3px;margin-top:22px;margin-bottom:24px}
+.wide h1{font-size:54px}
+.wide p{font-size:24px;margin-top:18px}
+/* square 1200x1200 */
+.square{width:1200px;height:1200px}
+.square .box{width:860px;padding:84px 64px 76px}
+.square .mark{font-size:92px}
+.square .name{font-size:50px;margin-top:24px}
+.square .rule{width:150px;height:4px;margin-top:38px;margin-bottom:42px}
+.square h1{font-size:92px}
+.square p{font-size:38px;margin-top:30px}
+</style></head>
+<body>
+<div id="card"><div class="box">
+  <div class="mark">CAESAR</div>
+  <div class="name">קיסר אירועים</div>
+  <div class="rule"></div>
+  <h1>האירוע שלכם,<br><b>מתמונה אחת.</b></h1>
+  <p>מצלמים את המקום ומרכיבים בציוד של קיסר</p>
+</div></div>
+<script>document.getElementById('card').className=new URLSearchParams(location.search).get('s')==='square'?'square':'wide';</script>
+</body></html>
