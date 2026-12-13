@@ -49,7 +49,7 @@ f.onload = () => { try {
   if (q.get('tab') === 'catalog') setTimeout(() => doc.querySelector("[onclick^=\"show('catalog'\"]").click(), 400);
   else if (!location.hash) setTimeout(() => doc.querySelector("[onclick^=\"show('orders'\"]").click(), 400);
   // ?newspec=2: two new specs came in while the page was open, so the line that offers to show them appears
-  if (q.get('newspec')) [2500, 5000].forEach(t => setTimeout(() => { try { win.eval('Object.defineProperty(document,"hidden",{configurable:true,get:()=>false});if(!document.getElementById("onew")){NEW_AT=0;newCheck()}'); document.title = 'newspec ' + t + ': ' + win.eval('[typeof newCheck, !!CODE, NEWEST, NEW_OFF, document.getElementById("orders").hidden].join(" ")'); } catch (e) { document.title = 'newspec: ' + e; } }, t));
+  if (q.get('newspec')) [2500, 5000].forEach(t => setTimeout(() => { try { win.eval('Object.defineProperty(document,"hidden",{configurable:true,get:()=>false});if(!document.getElementById("onew")){NEW_AT=0;newCheck()}'); document.title = ('dbg ' + t + ' ' + win.eval('[typeof newCheck, !!CODE, String(NEWEST).length, NEW_OFF, document.getElementById("orders").hidden, !!document.getElementById("onew")].join(" ")')).slice(0, 120); } catch (e) { document.title = ('err ' + e).slice(0, 120); } }, t));
   } catch (e) { document.body.textContent = 'שגיאה בתצוגה: ' + e; } };
 // ?fresh=1: the device last opened the list 12 hours ago, so the specs that came since carry the "new since last time" mark (design 13.12)
 if (q.get('fresh')) try { localStorage.setItem('rep_seen', new Date(day0.getTime() - 12 * 36e5).toISOString()); } catch (e) {}
