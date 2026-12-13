@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>עמוד הנציג במחשב, עם הרבה נתוני דוגמה</title>
+<style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:0}iframe{border:0;background:#fff;display:block;width:100vw;height:100vh}</style></head>
+<body>
+<iframe id="f" title="עמוד הניהול"></iframe>
+<script>
+// Preview only (UI design team, 13.12.2026): admin.html filling the window, its fetch answered here with 16 sample specs
+// and a sample catalog, to check the rep's day on a computer (?tab=catalog opens the catalog). Never loads real data.
+const q = new URLSearchParams(location.search), f = document.getElementById('f');
+const day0 = new Date(), iso = (n) => new Date(day0.getTime() + n * 864e5).toISOString().slice(0, 10), today = iso(0);
+const NAMES = ['דנה לוי', '', 'משפחת כהן', 'אורי בן דוד', 'מיכל אברהם', '', 'רונית ושי', 'נועה פרץ', 'עמית גולן', '', 'הילה מזרחי', 'יעל ודניאל', 'תומר שפירא', 'ליאת חדד', '', 'גיל רוזן'];
+const KINDS = ['חתונה', 'יום הולדת', 'בר מצווה', 'אירוע חברה', 'ברית', 'חינה'];
+const STAT = ['new', 'new', 'new', 'confirmed', 'new', 'confirmed', 'paid', 'new', 'confirmed', 'cancelled', 'new', 'confirmed', 'paid', 'new', 'confirmed', 'new'];
+const HAND = ['', '', 'יוסי', 'יוסי', '', 'מירב', 'מירב', '', 'יוסי', '', '', 'מירב', 'יוסי', '', 'מירב', ''];
+const FUP = ['', '', 'in_talk', 'no_answer', '', 'in_talk', '', '', 'no_answer', '', '', 'in_talk', '', '', 'in_talk', ''];
+const CALL = [0, null, 0, -2, null, 1, null, null, -1, null, null, 3, null, null, 0, null];
+const EV = [9, 30, 4, 12, 2, 45, 20, 6, 15, 60, 1, 25, 8, 40, 11, 3];
+const ORDERS = NAMES.map((name, i) => ({
+  id: 'o' + i, no: 'K-' + (0xA1B2C3 + i * 4099).toString(16).toUpperCase().slice(0, 6), name,
+  created_at: new Date(day0.getTime() - (i * 5 + 1) * 36e5).toISOString(), status: STAT[i], picture: i % 3 === 0 ? 'assets/venue.jpg' : '',
+  kind: KINDS[i % KINDS.length], holiday: '', event_date: iso(EV[i]), guests: [120, 40, 250, 80, 60, 300, 150, 35, 90, 200, 70, 180, 110, 50, 140, 30][i],
+  style: i % 2 ? '' : 'כפרי, עץ טבעי', address: ['מושב בית יצחק, חצר פרטית', 'תל אביב, גג בניין', 'קיסריה, וילה', 'רעננה, אולם קטן'][i % 4], area: ['sharon', 'center', 'sharon', 'center'][i % 4],
+  details: i % 4 === 0 ? 'האירוע בחצר עם דשא. רוב האורחים יושבים לארוחה, יש גם עמדת בר.' : '', note: i % 5 === 0 ? 'אפשר מפות בצבע חול? ואם יש, גם כיסאות עם ריפוד.' : '',
+  email: 'test' + i + '@example.com', phone: '050-12345' + String(10 + i),
+  track: { handler: HAND[i], follow_up: FUP[i], callback_on: CALL[i] === null ? '' : iso(CALL[i]), rep_note: i === 3 ? 'ביקשו הצעה גם בלי הבר' : '' },
+  lines: [
+    { name: 'שולחן עגול 180', q: 12, origin: 'auto', reason: 'שולחן לכל 10 סועדים' },
+    { name: 'כיסא נייטיב עץ', q: 120, origin: 'picked', reason: 'כיסא לכל אורח' },
+    { name: 'מפה עגולה', color: 'sand', q: 12, origin: 'auto', reason: 'מפה לכל שולחן' },
+    { name: 'בר עץ 2 מטר', q: 1, origin: 'picked', reason: '' },
+    { name: 'סט כלי אוכל', q: 120, origin: 'auto', reason: 'סט לכל אורח' },
+    { name: 'פח אשפה מעוצב', q: 6, origin: 'auto', reason: 'פח לכל 20 אורחים' } ].slice(0, 3 + (i % 4)) }));
+const DELIV = Object.fromEntries(ORDERS.map((o, i) => [o.id, i === 4 || i === 10 ? { rep_mail: { ok: false, detail: 'דוגמה' }, customer_mail: { ok: true } } : { rep_mail: { ok: true }, customer_mail: { ok: true } }]));
+const PK = ['byron-q', 'zigi-q', 'rio-q', 'louis-q', 'nap-q', 'napgold-q', 'napwal-q', 'napblk-q', 'oak', 'xt', 'knight', 'oval', 'round', 'sofa', 'sofam', 'arm', 'pouf', 'coffee', 'bar', 'counter', 'hibar', 'umb', 'bed'];
+const PN = ['כיסא ביירון', 'כיסא זיגי', 'כיסא ריו', 'כיסא לואי', 'כיסא נפוליאון לבן', 'כיסא נפוליאון זהב', 'כיסא נפוליאון אגוז', 'כיסא נפוליאון שחור', 'שולחן אלון ענק', 'שולחן רגלי איקס', 'שולחן אבירים', 'שולחן אובלי', 'שולחן עגול', 'ספה מייזי', 'ספת מיס M', 'זוג כורסאות', 'זוג הדומים', 'שולחנות סלוני', 'בר כפרי', 'קאונטר אינדונזי', 'שולחן בר מילאנו', 'שמשיה', 'מיטת בריכה'];
+const PRODUCTS = PK.map((k, i) => ({ id: (i > 19 ? 'c-' : '') + k, name: PN[i], kind: i < 8 ? 'chair' : i < 13 ? 'table' : 'extra', sprite_key: k.replace(/-q$/, ''), description: 'תיאור קצר לדוגמה', width_m: 0.5, depth_m: 0.5, height_m: 0.9, price_ils: i % 3 === 0 ? 0 : 20 + i * 5, active: i % 7 !== 6 }));
+const ANSWERS = {
+  stats: { stats: { days: 30, sessions: 50, joins: 12, orders: 16, realistic: 14, funnel: {}, top: [], by_day: [] } },
+  products: { products: PRODUCTS }, orders: { orders: ORDERS, tracking: true, today },
+  admin_deliveries: { setup: { mail: true, rep: true, crm: true }, deliveries: DELIV } };
+f.onload = () => { try {
+  const win = f.contentWindow, doc = f.contentDocument;
+  doc.documentElement.style.display = ''; // the page hides itself in any frame; this preview is the same site
+  win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action;
+    return new Response(JSON.stringify(ANSWERS[a] || { ok: true, track: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  doc.getElementById('code').value = 'preview';
+  doc.querySelector('#gate form').requestSubmit();
+  if (q.get('tab') === 'catalog') setTimeout(() => doc.querySelector("[onclick^=\"show('catalog'\"]").click(), 400);
+  else if (!location.hash) setTimeout(() => doc.querySelector("[onclick^=\"show('orders'\"]").click(), 400);
+  } catch (e) { document.body.textContent = 'שגיאה בתצוגה: ' + e; } };
+f.src = '../../admin.html' + (location.hash || '');
+</script>
+</body></html>
