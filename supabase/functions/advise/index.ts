@@ -162,8 +162,9 @@ Deno.serve(async (req: Request) => {
 
   const cat = await db.from("products").select("id,kind,name,description").eq("active", true).in("kind", ["chair", "table", "extra"]).order("sort");
   if (cat.error || !cat.data?.length) return json({ error: "server" }, 500);
-  const ids = (k: string) => cat.data!.filter((p) => p.kind === k).map((p) => p.id);
-  const list = cat.data.map((p) => `${p.id} | ${p.kind} | ${p.name} | ${p.description || ""}`).join("\n");
+  type Product = { id: string; kind: string; name: string; description: string | null };
+  const ids = (k: string) => cat.data!.filter((p: Product) => p.kind === k).map((p: Product) => p.id);
+  const list = cat.data.map((p: Product) => `${p.id} | ${p.kind} | ${p.name} | ${p.description || ""}`).join("\n");
   // Checks a finished choice against the catalog; null when the model picked something that does not exist.
   // words: everything the customer said, so an item they asked for is never dropped.
   const choice = (o: Record<string, unknown>, words: string, wish: string) => {
@@ -180,7 +181,7 @@ Deno.serve(async (req: Request) => {
     // The sentence must not praise an item that was taken out; then a plain sentence from the chosen names.
     const STEM: Record<string, RegExp> = { umb: /שמשי/, bed: /מיטת/ };
     if (dropped.some((x) => STEM[x]?.test(reason)) || !reason) {
-      const name = (id: unknown) => cat.data!.find((q) => q.id === id)?.name || "";
+      const name = (id: unknown) => cat.data!.find((q: Product) => q.id === id)?.name || "";
       const more = extras.map(name).filter(Boolean);
       reason = `בחרנו עבורכם ${name(table)} עם ${name(chair)}${more.length ? `, ולצדם ${more.slice(0, -1).join(", ")}${more.length > 1 ? " ו" : ""}${more[more.length - 1]}` : ""}, שמתאימים לאירוע ולסגנון שבחרתם.${wish ? " את הבקשה שלכם יראה גם הנציג." : ""}`;
     }

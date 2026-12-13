@@ -591,4 +591,15 @@ t('the warm-up state is declared before the boot code can call go() (an early ta
   assert.ok(d > 0 && boot > 0, 'both are in index.html');
   assert.ok(d < boot, 'warm and warmed are declared above the boot render, or go() before it throws');
 });
+
+// ---- the engine's date (13.12): the order's date, else one typed in the chat, but never one the customer said was wrong ----
+t('engDate skips a chat date the customer called wrong (date_off)', () => {
+  const src = line(/const engDate=.*?;\n/);
+  const engDate = (S) => new Function('S', 'window', 'CaesarSpec', 'today', src + 'return engDate();')(S, { CaesarSpec: 1 }, { dateFromAnswers: a => a.length ? '2030-12-20' : '' }, () => '2026-12-13');
+  const ans = [{ q: 'סוג', a: 'בר מצווה ב-20 בדצמבר 2030' }];
+  assert.equal(engDate({ date: '', event: { answers: ans } }), '2030-12-20', 'a date in the answers is read');
+  assert.equal(engDate({ date: '', event: { answers: ans, date_off: true } }), '', 'not one the customer said was wrong: the list follows their season word');
+  assert.equal(engDate({ date: '2031-07-03', event: { answers: ans, date_off: true } }), '2031-07-03', 'the order screen\'s date still counts');
+});
+
 console.log(n + ' tests passed');

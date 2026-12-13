@@ -281,8 +281,8 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    ['חג','חנוכה','בערב','hanukkah','חנוכה','winter',true],
    ['ארוחת חג עם המשפחה','סוכות','קיץ, בערב','sukkot','סוכות','summer',true],
    ['חג','שבועות','ביום','shavuot','שבועות','summer',true],
-   ['חג','ראש השנה','בערב','rosh','ראש השנה','mid',true],
-   ['חג','פורים','ביום','purim','פורים','mid',true],
+   ['חג','ראש השנה','בערב','rosh','ראש השנה','summer',true],
+   ['חג','פורים','ביום','purim','פורים','winter',true],
    ['חג','חג אחר','חורף, ביום','other','','winter',true],
    ['ליל הסדר של פסח','','בערב','pesach','פסח','mid',false],
    ['יום העצמאות על הגג','','ביום','independence','יום העצמאות','mid',false],
@@ -310,12 +310,12 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   {const h0=run('?live=1&chatfn=advise-next',stub);for(const x of vm.runInContext('HOLIDAYS',h0.ctx))assert.ok(x.n.length<=40,'every holiday name fits 40 characters: '+x.n);}
   ok('which holiday');}
  // 6c2. UX round 17: a spring or autumn holiday names its season in the time chips, not "אביב או סתיו"
- {for(const [pick,want] of [['סוכות',['סתיו, ביום','סתיו, בערב']],['פסח',['אביב, ביום','אביב, בערב']],['חנוכה',['חורף, ביום','חורף, בערב']]]){
+ {for(const [pick,want] of [['סוכות',['קיץ, ביום','קיץ, בערב']],['פסח',['אביב, ביום','אביב, בערב']],['חנוכה',['חורף, ביום','חורף, בערב']]]){
    const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
    await h.ctx.answer('חג');await idle(h);await h.ctx.answer(pick);await idle(h);
    const q=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q[2],'when',pick+': the time question');assert.deepEqual([...q[1]],want,pick+': time chips');
    if(pick==='סוכות'){for(const a of [want[1],'בחוץ, בחצר או בגינה','הגשה לשולחנות','כפרי',vm.runInContext('NOSKIP',h.ctx)]){await h.ctx.answer(a);await idle(h)}
-    const ev=plain(h.ctx.S.event);assert.deepEqual([ev.season,ev.time],['mid','evening'],'"סתיו, בערב" is still spring/autumn, evening')}}
+    const ev=plain(h.ctx.S.event);assert.deepEqual([ev.season,ev.time],['summer','evening'],'סוכות counts as summer since 13.12, evening')}}
   ok('a holiday names its season in the time chips');}
  // 6f. A question that an earlier answer already answered is filled in, not asked again (the chat says what it understood)
  {const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
@@ -425,7 +425,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   for(const a of ['בת מצווה ב-15 במאי, קבלת פנים בערב','בחוץ, בחצר או בגינה','מזנון','כפרי','בר']){await s2.ctx.answer(a);await idle(s2)}
   assert.equal(s2.ctx.CH.qs[s2.ctx.CH.a.length][2],'wish','then the wish');
   await s2.ctx.answer('שולחן אבירים ארוך במרכז, בר משקאות, תאורה צבעונית');await idle(s2);
-  const e2=plain(s2.ctx.S.event);assert.equal(e2.seating,'standing','seating from the first sentence');assert.equal(e2.season,'mid','May is spring');
+  const e2=plain(s2.ctx.S.event);assert.equal(e2.seating,'standing','seating from the first sentence');assert.equal(e2.season,'summer','May is summer: a date decides the season (decision 13.12)');
   const di=vm.runInContext('dateIn',s2.ctx),now=new Date(2026,11,11,12);
   assert.ok(/^20\d\d-05-15$/.test(s2.ctx.S.date),'the typed date fills the order form: '+s2.ctx.S.date);
   for(const [t,want] of [['15 במאי','2027-05-15'],['ב-20 בדצמבר','2026-12-20'],['5 בדצמבר','2027-12-05'],['15/5','2027-05-15'],['ב 3.1.2027','2027-01-03'],['on 15 may 2027','2027-05-15'],['שולחן 2.2 מטר','']
@@ -480,7 +480,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    assert.ok(Object.values(plain(d.ctx.CH.auto)).includes(want),msg+': '+JSON.stringify(plain(d.ctx.CH.auto)));return d};
   await said('ברית באביב בבוקר','הבנתי שהברית באביב, בבוקר.','spring is said back as spring, with the event');
   await said('יום הולדת בסתיו בערב','הבנתי שיום ההולדת בסתיו, בערב.','autumn is said back as autumn');
-  await said('חתונה קטנה במאי בערב','הבנתי שהחתונה באביב, בערב.','May is spring');
+  await said('חתונה קטנה במאי בערב','הבנתי שהחתונה בקיץ, בערב.','May is summer (decision 13.12)');
   await said('בת מצווה בקיץ בערב','הבנתי שבת המצווה בקיץ, בערב.','a bat mitzvah is named');
   await said('ערב חברה בחורף בערב','הבנתי שאירוע החברה בחורף, בערב.','a company event is named');
   await said('פורים בערב','הבנתי שהאירוע של פורים בערב.','a holiday is named instead of a season it did not say');
@@ -665,7 +665,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    assert.equal(W.holidayOf('בסדר, בערב'),null,'"בסדר" is not the seder');
   {const W=require(path.join(__dirname,'..','chat','words.js'));
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
-   assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');assert.deepEqual(['בחופש הגדול אחר הצהריים','בחופש גדול','חופשה בצפון'].map(W.seasonOf),['summer','summer',''],'"החופש הגדול" is the summer break');
+   assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october','in april'].map(W.seasonOf),['summer','winter','summer','winter'],'English months (October summer, April winter: decision 13.12)');assert.deepEqual(['בחופש הגדול אחר הצהריים','בחופש גדול','חופשה בצפון'].map(W.seasonOf),['summer','summer',''],'"החופש הגדול" is the summer break');
    assert.equal(W.numOf('לשלושים'),30,'a number word with ל');
    assert.deepEqual(['80% יושבים','50% עומדים','20% יושבים','מעט יושבים','150% יושבים'].map(W.seatingOf),['full','mixed','standing','standing',''],'a share of seated guests, and a few seated');
    assert.deepEqual(['summer at 8pm','10:30 PM','9 am','12pm','1am'].map(W.timeOf),['evening','evening','morning','day',''],'English am/pm hours');
@@ -763,7 +763,28 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.equal(W.seatingOf('30 יושבים ו-20 עומדים'),'mixed');assert.equal(W.seatingOf('רובם עומדים וחלק יושבים'),'standing');
    assert.equal(W.relSeason('הערב',new Date('2026-07-10T12:00:00')),'summer','"הערב" is tonight');assert.equal(W.relSeason('בשעות הערב',new Date('2026-07-10T12:00:00')),'','"בשעות הערב" says no date')}
   h=await go('יום הולדת',{wish:'שולחנות בר גבוהים ושמשיות'});{const d=plain(h.ctx.CH.done);assert.ok(d.includes('שולחנות בר גבוהים: נכנס למפרט.'),'"שולחנות בר" is the high tables, not a drinks bar: '+d.join(' | '))}
-  h=await go('יום הולדת',{when:'15.3'});assert.equal(h.ctx.S.event.season,'mid','a bare "15.3" at the date question is March');
+  h=await go('יום הולדת',{when:'15.3'});assert.equal(h.ctx.S.event.season,'winter','a bare "15.3" at the date question is March, winter by the 13.12 decision');
+  // decision 13.12: a known date decides the season; a season word against it gets one check of the date, and the date settles it
+  h=await go('בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב'});{const C=h.ctx.CH,k=C.qs.findIndex(q=>q[2]==='seasonok');assert.ok(k>=0,'a December date with "קיץ" is checked: '+C.qs.map(q=>q[2]).join(' '));assert.equal(C.qs.filter(q=>q[2]==='seasonok').length,1,'once');
+   assert.equal(C.qs[k][0],'רק לוודא: האירוע ב-20 בדצמבר? זה בחורף, וכתבתם קיץ.');assert.deepEqual(plain(C.qs[k][1]),['כן, התאריך נכון','לא, התאריך אחר']);assert.ok(C.qs.every(q=>q[2]!=='datefix'),'a kept date needs no new one');
+   assert.equal(h.ctx.S.event.season,'winter','"כן, התאריך נכון": the date stands, no fans');assert.equal(h.ctx.S.date,'2030-12-20');assert.ok(!h.ctx.S.event.date_off)}
+  h=await go('בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר',datefix:'3 ביולי 2031'});{const C=h.ctx.CH,f=C.qs.findIndex(q=>q[2]==='datefix');assert.ok(f>=0,'a wrong date: the chat asks for the right one');assert.equal(C.qs[f][0],'מה התאריך הנכון?');
+   assert.equal(h.ctx.S.date,'2031-07-03','the new date fills the order form');assert.equal(h.ctx.S.event.season,'summer','and decides the season');assert.equal(C.reply[f],'3 ביולי, רשמתי.')}
+  h=await go('בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר'});{const C=h.ctx.CH,f=C.qs.findIndex(q=>q[2]==='datefix');assert.equal(h.ctx.S.event.season,'summer','"עוד לא יודעים": their word stays');assert.ok(!h.ctx.S.date,'the wrong date stays off the order form: '+h.ctx.S.date);
+   assert.equal(h.ctx.S.event.date_off,true,'and the engine is told not to read it from the answers');assert.equal(C.reply[f],'אין בעיה, נרשום קיץ. את התאריך תבחרו במסך ההזמנה.')}
+  h=await go('חתונת קיץ ב-20 בדצמבר 2030',{seasonok:'בעצם ב-3 ביולי 2031'});assert.equal(h.ctx.S.event.season,'summer','a new date typed at the check decides');assert.equal(h.ctx.S.date,'2031-07-03');assert.ok(h.ctx.CH.qs.every(q=>q[2]!=='datefix'));
+  h=await go('חתונת קיץ בדצמבר',{});{const C=h.ctx.CH,k=C.qs.findIndex(q=>q[2]==='seasonok');assert.ok(k>=0,'a month alone is checked too');assert.equal(C.qs[k][0],'רק לוודא: האירוע בדצמבר? זה חודש בחורף, וכתבתם קיץ.');assert.equal(h.ctx.S.event.season,'winter')}
+  h=await go('חתונת קיץ בדצמבר',{seasonok:'לא, בחודש אחר'});assert.equal(h.ctx.S.event.season,'summer','a month the customer calls wrong: their word');assert.ok(h.ctx.CH.qs.every(q=>q[2]!=='datefix'),'a month asks no date');
+  h=await go('בר מצווה ב-20 בדצמבר 2030',{});{const C=h.ctx.CH,i=C.qs.findIndex(q=>q[2]==='when');assert.ok(C.qs.every(q=>q[2]!=='seasonok'),'no clash, no check');assert.equal(C.qs[i][0],'20 בדצמבר, רשמתי. ביום או בערב?','the date says the season, so only the time is asked');
+   assert.deepEqual(plain(C.qs[i][1]),['חורף, ביום','חורף, בערב']);assert.equal(h.ctx.S.event.season,'winter')}
+  {const W=require(path.join(__dirname,'..','chat','words.js'));assert.deepEqual(['הרמת כוס','הרמת כוסות לחג','נרים כוס יין','כוס קפה','חתונה עם כוסות יין'].map(t=>(W.kindOf(t)||{}).id),['toast','toast','toast',undefined,'wedding'],'"הרמת כוס" is a toast (round 64)')}
+  h=await go('חתונה קטנה באוקטובר בגינה',{when:'בערב'});assert.equal(h.ctx.S.event.season,'summer','a month in the first answer still says the season when the when answer gives only the time (round 64)');
+  // holidays by their usual month (decision 13.12): an exact date still wins
+  {const W=require(path.join(__dirname,'..','chat','words.js'));assert.deepEqual(['rosh','sukkot','shavuot','hanukkah','purim','pesach','independence'].map(id=>W.HOLIDAYS.find(x=>x.id===id).season),['summer','summer','summer','winter','winter','mid','mid'],'holiday seasons')}
+  h=await go('ארוחת חג',{holiday:'סוכות'});assert.equal(h.ctx.S.event.season,'summer','סוכות is summer');
+  h=await go('מסיבת פורים ב-2 במאי 2031',{});assert.equal(h.ctx.S.event.season,'summer','an exact date wins over the holiday');
+  {const u=run('?live=1&chat=script',()=>null);u.ctx.window={CaesarEngine:{rules:{season_by_month:{summer:[6,7,8],winter:[12,1,2],mid:[3,4,5,9,10,11]}}}};assert.equal(vm.runInContext('monthSeason(5)',u.ctx),'mid','the engine\'s season_by_month is read once loaded')}
+  h=await go('ברית לבן שלנו',{when:'אוכל חם ב-20 בדצמבר 2030, בערב'});assert.ok(h.ctx.CH.qs.every(q=>q[2]!=='seasonok'),'"אוכל חם" is no season word');
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.equal(W.settingOf('בווילה עם בריכה'),'outdoor');assert.equal(W.settingOf('במסעדה'),'indoor');assert.equal(W.settingOf('בגן אירועים'),'outdoor');
   assert.equal(W.foodOf('רק עוגה וקינוחים'),'light');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');
   assert.equal(W.seatingOf('רובם יושבים'),'full');assert.equal(W.seatingOf('רוב האורחים יושבים, חלק עומדים'),'mixed');
@@ -857,5 +878,38 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const g2=run('?live=1&chat=script',b=>null);g2.ctx.S.guests=30;g2.ctx.S.name='a@b.co';g2.ctx.openChat();await idle(g2);
   assert.ok(g2.els.chat.innerHTML.includes('היי! כמה שאלות קצרות'),'a "name" that is not a name is left out');
   ok('chat greets by first name');}
+ {// UX 13.12: a question the sample venue already answers is not counted, so the header never jumps from 2 to 4
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.sample=true;g.ctx.openChat();await idle(g);
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 7');
+  await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3 מתוך 6','the next question asked is the 3rd, of 6 asked');
+  ok('the question count skips the questions the chat filled in');}
+ {// messy-input round (13.12): a second "don't know" or empty answer goes on, never a third ask; a bare yes at the wish asks what, once
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);const nx=()=>g.ctx.CH.qs[g.ctx.CH.a.length];
+  await g.ctx.answer('יום הולדת');await idle(g);
+  await g.ctx.answer('לא יודע');await idle(g);assert.equal(nx()[2],'when','the first "don\'t know" asks once more');
+  await g.ctx.answer('idk');await idle(g);assert.equal(nx()[2],'place','the second goes on, it is not asked a third time');
+  assert.ok(g.els.chat.innerHTML.includes('אין בעיה, נמשיך. הנציג יבדוק את זה איתכם.'),'and says the representative will check it');
+  await g.ctx.answer('?');await idle(g);assert.equal(nx()[2],'place','an empty answer asks once more');
+  await g.ctx.answer('?');await idle(g);assert.equal(nx()[2],'food','a second empty answer goes on');
+  await g.ctx.answer('כן');await idle(g);assert.equal(nx()[2],'food','"כן" at the food question asks once more');
+  await g.ctx.answer('כן');await idle(g);assert.equal(nx()[2],'seating','a second "כן" goes on');
+  assert.ok(g.els.chat.innerHTML.includes('נמשיך, והנציג ישלים את זה איתכם.'),'and says the representative will complete it');
+  await g.ctx.answer('כולם יושבים');await idle(g);await g.ctx.answer('?');await idle(g);await g.ctx.answer('?');await idle(g);
+  assert.equal(nx()[2],'wish','the style question is not asked a third time');
+  await g.ctx.answer('כן');await idle(g);assert.equal(nx()[2],'wish','"כן" at the wish question asks what to add');
+  assert.ok(g.els.chat.innerHTML.includes('מה תרצו להוסיף?'),'in words');
+  await g.ctx.answer('שולחן אבירים');await idle(g);assert.ok(!nx()&&g.ctx.S.event,'the chat finishes');assert.equal(g.ctx.S.note,'שולחן אבירים','the wish written after "כן" is kept');
+  const y=run('?live=1&chat=script',b=>null);y.ctx.S.guests=30;y.ctx.openChat();await idle(y);
+  for(const a of ['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כולם סביב שולחנות','כפרי','כן','כן'])await y.ctx.answer(a),await idle(y);
+  assert.ok(y.ctx.S.event&&y.ctx.S.note==='','"כן" twice at the wish is no request');
+  // the live chat: "לא יודע" at the wish is no request and starts no second pick
+  const ai=run('?live=1&chatfn=advise-next',b=>b.size?{ok:true,seated:80}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:'',profile:{},reason:'r'}:null);
+  ai.ctx.S.guests=30;ai.ctx.openChat();await idle(ai);
+  for(const a of ['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','מזנון','כפרי'])await ai.ctx.answer(a),await idle(ai);
+  while(ai.ctx.CH.qs[ai.ctx.CH.a.length]&&ai.ctx.CH.qs[ai.ctx.CH.a.length][2]!=='wish'){await ai.ctx.answer('שולחנות רגילים');await idle(ai)}
+  const before=ai.calls.filter(c=>c.u==='advise-next').length;await ai.ctx.answer('לא יודע');await idle(ai);
+  assert.ok(ai.ctx.S.event,'the live chat finishes');assert.equal(ai.ctx.S.note,'','"לא יודע" at the wish is not sent to the representative');
+  assert.equal(ai.calls.slice(before).filter(c=>c.u==='advise-next').length,0,'and no second pick is asked for');
+  ok('messy answers: two tries at most, then the chat goes on');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
