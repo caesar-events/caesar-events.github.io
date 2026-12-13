@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, shortReason, errName, REPLY_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, REPLY_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -391,6 +391,11 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   assert.ok(r.includes(ADMIN_PAGE+'#K-111111'));
   assert.ok(ADMIN_PAGE.startsWith('https://')&&!ADMIN_PAGE.includes('?'));
   assert.ok(!c.includes('admin.html'));
+  // a spec from the test server links to the test back office, which shows only test specs
+  const tr=repEmail({...spec,test:true},'');
+  assert.ok(tr.html.includes(TEST_ADMIN_PAGE.replace(/&/g,'&amp;')+'#K-111111')&&!tr.html.includes(ADMIN_PAGE+'#'));
+  assert.ok(tr.text.includes(TEST_ADMIN_PAGE+'#K-111111'));
+  assert.ok(/^https:\/\/raw\.githack\.com\/caesar-events\/caesar-events\.github\.io\/integration\/admin\.html\?admin=admin-next&api=api-next$/.test(TEST_ADMIN_PAGE));
 }
 
 await t('plain-text copy goes with both mails: the rep reads the call-back line first, the customer gets the grouped tableware', async()=>{
@@ -403,7 +408,7 @@ await t('plain-text copy goes with both mails: the rep reads the call-back line 
   assert.ok(r.includes('לחזור לדנה: 0501234567') && r.includes('וואטסאפ: https://wa.me/972501234567'));
   assert.ok(r.indexOf('לחזור לדנה')<r.indexOf('הציוד'), 'the call-back line comes before the list');
   assert.ok(r.includes('- מזנון: יחידה אחת (נוסף אוטומטית)') && r.includes('- צלחת: 33 יחידות (נוסף אוטומטית)'), 'the rep sees every piece');
-  assert.ok(r.includes(`${ADMIN_PAGE}#K-111111`) && r.includes('spec-K-111111.json'));
+  assert.ok(r.includes(`${TEST_ADMIN_PAGE}#K-111111`) && r.includes('spec-K-111111.json'));
   assert.ok(r.includes(CUSTOMER_WORDS+'\n> שורה ראשונה\n> הציוד שלי'), 'the customer words are quoted line by line, direction marks dropped');
   assert.ok(!r.includes('‮'));
   assert.ok(r.includes('ההדמיה שהלקוח ראה מצורפת כקובץ'));
