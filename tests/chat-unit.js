@@ -153,6 +153,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  ok('"חוגגים בסלון" is indoors, "פיצות" is a buffet, "רובם ישבו" is everyone seated');
  // 4g. UX round 30: "מהחוף" read as nothing; a second group that doesn't sit is mixed, two groups that both sit are everyone
  {const W=require(path.join(__dirname,'..','chat','words.js'));
+  for(const [t,want] of [['במרפסת סגורה','indoor'],['במרפסת השמש הסגורה','indoor'],['enclosed balcony','indoor'],['במרפסת לא סגורה','outdoor'],['במרפסת','outdoor'],['בחצר ובמרפסת סגורה','both']])assert.equal(W.settingOf(t),want,'settingOf('+t+'): a closed balcony is inside');
   for(const [t,want] of [['מהחוף','outdoor'],['ומהגג','outdoor'],['מטבעות זהב באולם','indoor']])assert.equal(W.settingOf(t),want,'settingOf('+t+')');
   for(const [t,want] of [['ההורים יושבים והילדים בגינה','mixed'],['המבוגרים והילדים יושבים','full'],['המבוגרים יושבים והילדים גם יושבים','full'],['הילדים יושבים בשולחן משלהם','mixed'],['הילדים יושבים','']])assert.equal(W.seatingOf(t),want,'seatingOf('+t+')');}
  ok('"מהחוף" is outdoors, "ההורים יושבים והילדים בגינה" is mixed, "המבוגרים והילדים יושבים" is everyone seated');
