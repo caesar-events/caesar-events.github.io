@@ -56,5 +56,10 @@ for (const [what, run, ok] of checks) {
   if (!pass) bad++;
   console.log((pass ? 'ok   ' : 'FAIL ') + what + ' (' + r.s + (r.j && !Array.isArray(r.j) && (r.j.code || r.j.error) ? ' ' + (r.j.code || r.j.error) : Array.isArray(r.j) ? ' rows ' + r.j.length : '') + ')');
 }
+// Sign-up through Supabase's own sign-in service: neither the old site nor the app uses it (the app makes its customers
+// with the server key), so an open sign-up only lets strangers make empty accounts and have confirmation mails sent.
+// Shown here, not counted, until it is switched off on the live project (go-live runbook, step 0).
+const st = await call('GET', '/auth/v1/settings');
+if (st.s === 200 && st.j) console.log('note public sign-up is ' + (st.j.disable_signup ? 'off' : 'ON (switch off: runbook step 0)') + '; mail sign-in ' + (st.j.external?.email ? 'on' : 'off'));
 console.log(bad ? bad + ' database check(s) failed' : 'all ' + checks.length + ' database checks held');
 process.exitCode = bad ? 1 : 0;
