@@ -509,8 +509,10 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 @media(prefers-reduced-motion:reduce){.vwait i::after{animation:none;transform:scaleX(.5)}}
 /* UX delight 10: the bar fills slowly to 90% in 30 seconds and waits there (it promises no time); when the picture arrives the
    same card shows the bar full for a moment and fades away over the picture. Only after a wait the customer saw: a picture that
-   comes back at once (resume, #379) or an error shows none. Each new wait draws a new bar, so a second take starts from empty. */
-.vwait.done{pointer-events:none;animation:vdone .4s ease-out .2s forwards}.vwait.done i::before{display:none}
+   comes back at once (resume, #379), one that lands while they are on another screen, or an error shows none. A picture picked up
+   after leaving (the "checking" box) does get it, since they saw that wait. Each new wait draws a new bar, so a second take starts
+   from empty. The finishing card drops the blur so older phones don't fade a blurred layer over the big picture. */
+.vwait.done{pointer-events:none;-webkit-backdrop-filter:none;backdrop-filter:none;animation:vdone .4s ease-out .2s forwards}.vwait.done i::before{display:none}
 .vwait.done i::after{animation:vend .2s ease-out forwards}
 @keyframes vend{from{transform:scaleX(.9)}to{transform:scaleX(1)}}@keyframes vdone{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.vwait.done{display:none}} /* animations are off there, so the finishing card would never leave */
@@ -1624,7 +1626,7 @@ async function analyze(){
 function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
 function resetAll(){dropEv();CHAT_PEND=null;if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
   if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',areaMine:false,areaAuto:false,photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
-function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false,VZ.waited=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
 // UX round 33: the phone's own back button steps back one screen (or closes an open sheet) instead of leaving the site.
 // One extra history entry is kept while the customer is past the home screen; each back press is caught, the entry is put back, and the app steps back itself.
 // On the sent screen back starts a new event on the home screen.
