@@ -582,7 +582,7 @@ function setLayout(...a){chatThen('setLayout',setLayout,a)}
 const VAT=0.18,SEATS=8,MING=10,MAXG=+new URLSearchParams(location.search).get('maxg')||100,FALLBACK_MAX=64;
 const AR={"byron-q": 0.645, "byron-f": 0.594, "byron-b": 0.594, "zigi-q": 0.664, "zigi-f": 0.506, "zigi-b": 0.506, "nap-q": 0.552, "nap-f": 0.43, "nap-b": 0.43, "oak": 2.379, "oak-c": 2.379, "oval": 2.379, "oval-c": 2.379, "sofa": 2.336, "bar": 1.085, "xt": 2.162, "xt-c": 2.162, "hibar": 1.687, "rio-q": 0.661, "rio-f": 0.661, "rio-b": 0.661, "louis-q": 0.618, "louis-f": 0.618, "louis-b": 0.618, "knight": 2.126, "knight-c": 2.126, "napgold-q": 0.552, "napgold-f": 0.43, "napgold-b": 0.43, "napwal-q": 0.552, "napwal-f": 0.43, "napwal-b": 0.43, "napblk-q": 0.552, "napblk-f": 0.43, "napblk-b": 0.43, "sofam": 2.735, "umb": 0.969, "arm": 2.174, "coffee": 1.714, "round": 1.317, "round-c": 1.317, "counter": 1.871, "bed": 2.336, "pouf": 2.1};
 const AREAS={sharon:['השרון וקיסריה',300],center:['גוש דן והמרכז',350],jlm:['ירושלים והסביבה',450],far:['צפון / דרום',550]};
-if(typeof document==='object'&&document.addEventListener){const ld=e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest&&t.closest('.itm,.row'))t.classList.add('ld')};document.addEventListener('load',ld,true);document.addEventListener('error',ld,true)} // before the first draw, so no picture's load is missed (UX round 35)
+if(typeof document==='object'&&document.addEventListener){var LD=new Set();const ld=e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest&&t.closest('.itm,.row')){t.classList.add('ld');if(t.src)LD.add(t.src)}};document.addEventListener('load',ld,true);document.addEventListener('error',ld,true)} // before the first draw, so no picture's load is missed (UX round 35)
 // q = three-quarter product photo, f = straight-on product photo
 const P={
  'ch-byron':{n:'כיסא ביירון מושב שמנת',d:'עץ כהה, גב קלוע ומושב מרופד',s:'ביירון',p:18,q:'byron-q',f:'byron-f',b:'byron-b'},
@@ -1398,7 +1398,7 @@ document.addEventListener('pointerdown',e=>{const bt=e.target.closest&&e.target.
 document.addEventListener('pointerup',stopHold);document.addEventListener('pointercancel',stopHold);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 // Hooks for the design team's CSS (UX round 35): .just marks the list row that a + / ✓ tap just changed, for one animation;
-// .ld marks a product picture in the list once it has loaded or failed, so pictures can fade in.
+// .ld marks a product picture in the list once it has loaded or failed, so pictures can fade in; render() marks one it has seen before right away.
 function justRow(id){const r=document.querySelector('.it[data-id="'+id+'"]');if(!r)return;r.classList.add('just');const off=()=>r.classList.remove('just');r.addEventListener('animationend',off,{once:true});setTimeout(off,1500)}
 function keep(){const el=$('scr'),y=el.scrollTop;el.classList.remove('enter');render();el.scrollTop=y} // an in-place update: no entrance animation
 // Once the customer changes the furniture by hand, the sentence the chat wrote no longer describes the event,
@@ -1472,7 +1472,7 @@ function stepBack(){const sh=$('sheet').classList.contains('open');if(!sh&&S.scr
   if(sh){if(typeof CH==='object'&&CH.done&&typeof chatOpen==='function'&&chatOpen())return chatGoOn();if(!(typeof CH==='object'&&CH.busy))closeSheet();return}
   if(S.busy)return;if(S.scr==='join')return joinBack();if(to)go(to)} // the scan and the sent screen stay put
 if(typeof addEventListener==='function')addEventListener('popstate',stepBack);
-function render(){stash();$('scr').innerHTML=V[S.scr]();{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
+function render(){stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='object')$('scr').querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')});/* a picture that loaded before is marked at once, so a redraw never fades it in again */{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
 const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
 function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:S.scr==='guests'&&(S.advised||(typeof chatOpen==='function'&&chatOpen()))?3:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is. The questions are step 3, like sign-up before them, so the bar never goes back

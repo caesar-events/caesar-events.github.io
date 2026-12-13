@@ -232,6 +232,14 @@ t('a product picture in the list gets .ld once it loads or fails, from one liste
   const img = (inList) => { const c = new Set(); return { tagName: 'IMG', closest: () => inList ? {} : null, classList: { add: x => c.add(x) }, c }; };
   const a = img(true), b = img(false); h.load({ target: a }); h.error({ target: b }); assert.ok(a.c.has('ld') && !b.c.has('ld'));
 });
+t('a redraw marks a picture that loaded before with .ld at once, so the list does not blink on every tap', () => {
+  const i = html.indexOf("document.addEventListener('load',ld,true)");
+  const src = html.slice(html.lastIndexOf('if(typeof document', i), html.indexOf('}', html.indexOf("'error',ld,true)")) + 1);
+  const h = {}; const LD = new Function('document', src + '\nreturn LD;')({ addEventListener: (k, fn) => { h[k] = fn; } });
+  const c = new Set(); h.load({ target: { tagName: 'IMG', src: 'https://x/a.webp', closest: () => ({}), classList: { add: x => c.add(x) } } });
+  assert.ok(LD.has('https://x/a.webp'), 'a loaded picture is remembered');
+  assert.ok(has(cut('function render(){', '\nfunction '), "querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')})"), 'render() marks it again right after drawing');
+});
 
 // ---- the phone's back button (UX round 33) -----------------------------------------------------------------
 // Back once left the site from any screen, losing the photo and the answers. Now it steps back one screen, closes an open sheet first,
