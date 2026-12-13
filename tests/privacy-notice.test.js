@@ -1,0 +1,31 @@
+// The privacy notice (openPrivacy in index.html) promises how long things are kept. Its numbers must match what the code
+// really does, and only the parts Caesar must give stay as [..] slots for them to fill.
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const a = html.indexOf('function openPrivacy(){'), b = html.indexOf('\n  $(\'sheet\').classList.add(\'open\')}', a);
+if (a < 0 || b < 0) throw new Error('openPrivacy not found');
+const body = html.slice(a, b);
+const fail = (m) => { throw new Error('privacy notice: ' + m); };
+
+const slots = [...body.matchAll(/\[[א-ת][^\]\['`]*\]/g)].map(m => m[0]);
+const want = ['שם החברה הרשום', 'פרסום', 'לקביעת קיסר', 'מייל לפניות'];
+if (slots.length !== want.length) fail(`expected ${want.length} [..] slots, found ${slots.length}: ${slots.join(' | ')}`);
+want.forEach((w, i) => { if (!slots[i].includes(w)) fail(`slot ${i + 1} should be about "${w}", is ${slots[i]}`); });
+
+const sweep = fs.readFileSync(path.join(root, 'supabase/functions/admin/sweep.ts'), 'utf8');
+const m = sweep.match(/ORPHAN_DAYS = (\d+), SENT_DAYS = (\d+)/);
+if (!m) fail('sweep.ts periods not found');
+if (!body.includes(`מפרט שלא נשלח נמחקים אחרי ${m[1]} יום`)) fail(`unsent pictures should say ${m[1]} days`);
+if (+m[2] !== 365 || !body.includes('מפרט שנשלח נמחקים אחרי 12 חודשים')) fail('sent pictures should say 12 months (365 days in sweep.ts)');
+
+const api = fs.readFileSync(path.join(root, 'supabase/functions/api/index.ts'), 'utf8');
+if (!/createSignedUrl\(p, 60 \* 60 \* 24 \* 30\)/.test(api) || !body.includes('הקישור להדמיה שבמייל פועל 30 יום')) fail('the mail picture link should say 30 days, as api signs it');
+
+const sql = fs.readFileSync(path.join(root, 'supabase/migrations/20261213_retention.sql'), 'utf8');
+if (!/email_codes where sent_at < now\(\) - interval '1 day'/.test(sql) || !body.includes('קוד ההרשמה נמחק אחרי יום')) fail('sign-up code period should match the retention sql (1 day)');
+if (!/events e\s+where e\.at < now\(\) - interval '13 months'/.test(sql) || !body.includes('אחרי 13 חודשים')) fail('usage period should match the retention sql (13 months)');
+
+if (!/function notMe\(\)\{dropTicket\(\)/.test(html) || !/function dropTicket\(\)\{[^}]*removeItem\('ks_me'\)/.test(html)) fail('"לא אתם?" must clear what the phone keeps, as the notice says');
+if (!body.includes('לא אתם? החלפת פרטים')) fail('the notice should name the "לא אתם?" button');
+console.log(`ok privacy notice (${slots.length} slots for Caesar, periods match the code)`);
