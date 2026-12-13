@@ -27,7 +27,7 @@ const appNames = (a: AppNotes): Spec["app"] => {
 };
 import { tickets } from "./ticket.ts";
 import { health, isHealth } from "./health.ts";
-import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, tryCode } from "./verify.ts";
+import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -214,21 +214,32 @@ async function join(b: Record<string, unknown>, source: string) {
   const had = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", email).limit(1);
   if (had.error) return json({ error: "server" }, 500);
   if (!canResend((had.data?.[0] as CodeRow) || null)) return json({ error: "wait" }, 429);
-  // Caps on sending codes (verify.ts codeCapOk): per address an hour and a day, per caller an hour, and for everyone
-  // in 24 hours. Only sends that passed are logged as code_sent, so one script can't use up everyone's daily cap.
+  // Caps on sending codes (verify.ts codeCapOk): per address a minute, an hour and a day, per caller an hour, and for
+  // everyone in 24 hours. The send is CLAIMED first: its code_sent row goes in, then the rows up to and including it are
+  // counted. Requests sent at the same moment all see the rows written before theirs, so a burst can't mail one address
+  // twelve times or pass the caller's cap (review 13.12). A refused request removes its own row, so only sends that
+  // passed stay logged, and one script can't use up everyone's daily cap.
   const eh = (await hmac("mail:" + mailbox(email))).slice(0, 16); // one mailbox, however the address is written
-  const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString(), hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
-  const sent = () => db.from("events").select("id", { count: "exact", head: true }).eq("name", N("code_sent"));
-  const [eHour, eDay, cHour, all] = await Promise.all([
-    sent().eq("props->>e", eh).gte("at", hourAgo), sent().eq("props->>e", eh).gte("at", dayAgo),
-    sent().eq("source", source).gte("at", hourAgo), sent().gte("at", dayAgo),
+  const claim = await db.from("events").insert({ session: text(b.session, 40) || "-", name: N("code_sent"), source, props: { e: eh } }).select("id,at").single();
+  if (claim.error || !claim.data) return json({ error: "server" }, 500);
+  const mine = Date.parse(String(claim.data.at)), ago = (s: number) => new Date(mine - s * 1000).toISOString();
+  // only rows up to this one's own id (events.id grows), so of requests sent together the earliest ones are sent
+  const sent = () => db.from("events").select("id", { count: "exact", head: true }).eq("name", N("code_sent")).lte("id", claim.data.id);
+  const [eMin, eHour, eDay, cHour, all] = await Promise.all([
+    sent().eq("props->>e", eh).gt("at", ago(RESEND_SECONDS)), sent().eq("props->>e", eh).gt("at", ago(3600)), sent().eq("props->>e", eh).gt("at", ago(86400)),
+    sent().eq("source", source).gt("at", ago(3600)), sent().gt("at", ago(86400)),
   ]);
-  if ([eHour, eDay, cHour, all].some((r) => r.error)) return json({ error: "server" }, 500);
-  if (!codeCapOk({ emailHour: eHour.count ?? 0, emailDay: eDay.count ?? 0, callerHour: cHour.count ?? 0, allDay: all.count ?? 0 })) return json({ error: "limit" }, 429);
+  const before = (r: { count: number | null }) => Math.max(0, (r.count ?? 1) - 1); // the counts include this request's own row
+  const failed = [eMin, eHour, eDay, cHour, all].some((r) => r.error);
+  const refused = failed ? "server" : before(eMin) > 0 ? "wait"
+    : !codeCapOk({ emailHour: before(eHour), emailDay: before(eDay), callerHour: before(cHour), allDay: before(all) }) ? "limit" : "";
+  if (refused) {
+    await db.from("events").delete().eq("id", claim.data.id);
+    return json({ error: refused }, refused === "server" ? 500 : 429);
+  }
   const code = newCode();
   const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
-  if (up.error) return json({ error: "server" }, 500);
-  await db.from("events").insert({ session: text(b.session, 40) || "-", name: N("code_sent"), source, props: { e: eh } });
+  if (up.error) { await db.from("events").delete().eq("id", claim.data.id); return json({ error: "server" }, 500); } // no code, so nothing is counted
   const m = codeEmail(code);
   const key = env("RESEND_API_KEY") || "";
   if (!key) return json({ error: "mail" }, 503);
@@ -282,6 +293,19 @@ async function verify(b: Record<string, unknown>, source: string) {
   if (up.error) return json({ error: "server" }, 500);
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: id, name: N("join"), source });
   return json({ ok: true, ticket: await ticket(id!) });
+}
+
+// Is this just-saved order over the customer's daily cap or the day's cap for everyone? Counts the orders saved in the
+// 24 hours up to and including it (each server counts only its own: test orders' notes start with TEST_NOTE).
+// A count that fails keeps the order: it already passed the caps before it was saved, and a database hiccup must not
+// cost the customer their spec until tomorrow (spec team review, 13.12).
+async function overCap(row: Found, uid: string) {
+  const at = row.created_at, since = new Date(Date.parse(at) - 24 * 3600 * 1000).toISOString();
+  const day = () => db.from("orders").select("id", { count: "exact", head: true }).gt("created_at", since).lte("created_at", at);
+  const [mine, every, tests] = await Promise.all([day().eq("user_id", uid), day(), day().like("note", TEST_NOTE + "%")]);
+  if (mine.error || every.error || tests.error) { console.error("order recount failed, order kept"); return false; }
+  const own = isNext ? (tests.count ?? 0) : (every.count ?? 0) - (tests.count ?? 0);
+  return (mine.count ?? 0) > (isNext ? ORDERS_PER_DAY_NEXT : ORDERS_PER_DAY) || own > (isNext ? ORDERS_ALL_DAY_NEXT : ORDERS_ALL_DAY);
 }
 
 async function order(b: Record<string, unknown>, source: string) {
@@ -382,6 +406,13 @@ async function order(b: Record<string, unknown>, source: string) {
     ins = { data: placed.row, error: null };
   } else ins = await put();
   if (ins.error || !ins.data) return json({ error: "server" }, 500);
+  // The caps above are counted before the spec is built, so requests sent at the same moment all pass them together.
+  // The saved order is counted again with the orders saved up to and including it, before anything is mailed; one
+  // over a cap is removed again (review 13.12: twelve specs at once used to mean twelve rep mails).
+  if (await overCap(ins.data, uid)) {
+    await db.from("orders").delete().eq("id", ins.data.id);
+    return json({ error: "limit" }, 429);
+  }
   const no = orderNo(ins.data.id);
   // the seating picture is kept with the order, in this customer's own folder, so a spec sent again has it too
   const pp = plan ? planPath(uid, ins.data.id) : "";

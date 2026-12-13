@@ -26,6 +26,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
 import { health, isHealth } from "./health.ts";
+import { isPicture } from "./picture.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -51,7 +52,7 @@ const says = (v: unknown, max: number) => {
   return dot > max * 0.5 ? cut.slice(0, dot + 1) : cut.slice(0, cut.lastIndexOf(" ")).replace(/[,\s]+$/, "") + ".";
 };
 const COLORS = ["white", "sand", "sage", "blue", "pink", "black"];
-const okPic = (p: unknown): p is string => typeof p === "string" && p.length >= 500 && p.length <= 1_500_000 && /^[A-Za-z0-9+/=]+$/.test(p.slice(0, 2000));
+const okPic = (p: unknown): p is string => typeof p === "string" && p.length >= 500 && p.length <= 1_500_000 && /^[A-Za-z0-9+/=]+$/.test(p.slice(0, 2000)) && isPicture(p);
 const plain = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "");
 const pick = (v: unknown, list: string[]) => (typeof v === "string" && list.includes(v) ? v : "");
 
