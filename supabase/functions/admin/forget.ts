@@ -7,6 +7,9 @@
 //   4. any sign-up code still waiting for their email,
 //   5. their sign-in account; their profile (email, phone) goes with it (on delete cascade).
 // The rep's email and the CRM keep their own copy; this can't reach them, and the back office says so.
+// Before any of that, one row goes into deletion_log (the account id, the time, and "forget" or "expire"; nothing else),
+// so a restore from an older backup deletes the customer again (supabase/BACKUP.md). If that row can't be written,
+// nothing is deleted: a deletion a restore could undo is not done.
 // The staff member confirms by typing the customer's email, which must match the profile exactly.
 // Pictures go first: if storage refuses, nothing else is touched and the action can simply be run again.
 // If a run stops after the specs are gone, the customer can't be found from a spec any more, so a second run finds
@@ -29,6 +32,7 @@ export type ForgetDeps = {
   deleteOrders(uid: string): Promise<string | null>;
   deleteCodes(email: string): Promise<string | null>;
   deleteUser(uid: string): Promise<string | null>;
+  logDeletion(uid: string, why: "forget" | "expire"): Promise<string | null>; // one row in deletion_log (id, time, why)
 };
 
 export type ForgetResult =
@@ -54,8 +58,9 @@ export async function forgetCustomer(d: ForgetDeps, orderId: unknown, typedEmail
 
 // The deleting itself, for a customer already found: "delete this customer" above, and the keeping period (expire.ts).
 // email is the profile's, for the sign-up codes; "" when the account has no profile.
-export async function eraseCustomer(d: ForgetDeps, uid: string, email: string): Promise<ForgetResult> {
+export async function eraseCustomer(d: ForgetDeps, uid: string, email: string, why: "forget" | "expire" = "forget"): Promise<ForgetResult> {
   if (!UUID.test(uid)) return { ok: false, error: "input" };
+  if (await d.logDeletion(uid, why)) return { ok: false, error: "server", done: [] };
   const orders = await d.ordersOf(uid);
   const paths = new Set<string>();
   for (const name of await d.folder(uid)) if (/^[\w.-]{1,120}$/.test(name)) paths.add(`${uid}/${name}`);

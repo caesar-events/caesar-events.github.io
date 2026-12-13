@@ -29,7 +29,7 @@ const LIVE_REFS = [
 
 db.serial.events = 0;
 function reset() {
-  resetDb({ events: [], orders: [], profiles: [], email_codes: [], order_followups: [], spec_deliveries: [], visualizations: [], admins: [] });
+  resetDb({ events: [], orders: [], profiles: [], email_codes: [], order_followups: [], spec_deliveries: [], visualizations: [], admins: [], deletion_log: [] });
   db.keys = { order_followups: 'order_id', email_codes: 'email' };
   db.refs = LIVE_REFS.map((r) => ({ ...r }));
 }
@@ -104,10 +104,15 @@ await t('a customer with data everywhere: every table, the account, and every fi
   assert.ok(r.body.files >= 1505, 'every file in their folder, past the first page, plus the old top-level picture (and the places an older spec\'s picture may sit)');
 
   const left = leftOf(c);
-  // kept on purpose (privacy map): picture counts by account id (no account to point to any more) and nothing else
-  const allowed = left.filter((h) => h.startsWith('visualizations:'));
+  // kept on purpose (privacy map): picture counts by account id (no account to point to any more), and one deletion log
+  // row (the id and the time, so a restore from an older backup deletes them again), nothing else
+  const allowed = left.filter((h) => h.startsWith('visualizations:') || h.startsWith('deletion_log:'));
   assert.deepEqual(left.filter((h) => !allowed.includes(h)), [], 'nothing else of theirs is left');
-  assert.equal(allowed.length, 2, 'the two picture-count rows stay, as the privacy map says');
+  assert.equal(allowed.filter((h) => h.startsWith('visualizations:')).length, 2, 'the two picture-count rows stay, as the privacy map says');
+  const logged = db.tables.deletion_log.filter((x) => x.user_id === c.uid);
+  assert.equal(logged.length, 1, 'one deletion log row');
+  assert.deepEqual(Object.keys(logged[0]).filter((k) => !['id', 'user_id', 'at', 'why', 'created_at'].includes(k)), [], 'the log row holds the id, the time and why only (created_at is the fake database adding its own time)');
+  assert.equal(logged[0].why, 'forget');
   assert.equal(db.tables.events.filter((e) => e.name === 'code_sent' && e.session === c.sess).length, 0, 'the pre-sign-up session rows go too');
   assert.equal(db.tables.profiles.some((p) => p.id === c.uid), false, 'the profile went with the account');
   assert.equal(db.tables.spec_deliveries.length, 2, 'only the other customer\'s delivery log is left');
@@ -142,7 +147,8 @@ await t('if the account step fails, a second run finishes from the email alone',
   db.refs.pop(); db.tables.admins = [];
   const r2 = await send({ action: 'customer_forget', email: c.email });
   assert.equal(r2.status, 200, JSON.stringify(r2.body));
-  assert.deepEqual(leftOf(c).filter((h) => !h.startsWith('visualizations:')), []);
+  assert.deepEqual(leftOf(c).filter((h) => !h.startsWith('visualizations:') && !h.startsWith('deletion_log:')), []);
+  assert.equal(db.tables.deletion_log.filter((x) => x.user_id === c.uid).length, 2, 'each run is logged; a restore deletes once either way');
 });
 
 console.error = quiet;

@@ -44,6 +44,7 @@ Row-level security is on for every table. The only table a page reads directly i
 | Resend (mail) | The rep mail and the customer mail: name, email, phone, address, the spec, picture links | To deliver the spec | The recipients' inboxes; Resend keeps send logs by its own terms |
 | Caesar's CRM (webhook, when connected) | The spec as JSON (`docs/crm.md`), with email and phone | Caesar's own system | Caesar's CRM |
 | Logs (Supabase function logs) | Error text from the functions. The chat function logs lengths and model names, not the customer's words | Fixing problems | Supabase's log retention |
+| `deletion_log` | Account id, time, and "forget" or "expire". No email, phone or name | A restore deletes these customers again (`supabase/BACKUP.md`) | Server only | At least as long as the oldest backup (30 days) |
 | Backups (`.github/workflows/backup.yml`, once its secrets are set) | Every table above, encrypted with BACKUP_KEY | Restoring after a failure | 30 days as a GitHub artifact |
 
 ## On the customer's phone
@@ -57,6 +58,6 @@ Row-level security is on for every table. The only table a page reads directly i
 ## Requests to see, fix or delete
 
 - **See or fix:** the back office shows a customer's specs, email and phone.
-- **Delete:** the back office "forget a customer" action removes the account, the profile, their specs (with their delivery log and rep follow-up), every picture in their folder (all pages), any waiting sign-up code, their usage events, and the events their phone sent in the same sessions before they signed up. It asks for the customer's email to be typed again. It keeps the picture-count rows (`visualizations`, account id only) and a count-only record of the delete. `tests/forget-e2e.test.mts` checks all of this against the live foreign keys. A nightly backup made before the delete still holds the customer until it ages out (30 days), so a restore from it means running the delete again.
+- **Delete:** the back office "forget a customer" action removes the account, the profile, their specs (with their delivery log and rep follow-up), every picture in their folder (all pages), any waiting sign-up code, their usage events, and the events their phone sent in the same sessions before they signed up. It asks for the customer's email to be typed again. It keeps the picture-count rows (`visualizations`, account id only), a count-only record of the delete, and one `deletion_log` row (account id and time). `tests/forget-e2e.test.mts` checks all of this against the live foreign keys. A nightly backup made before the delete still holds the customer until it ages out (30 days). A restore deletes every customer in the deletion log again, the backup's own and the newer rows from live (`supabase/BACKUP.md`, "After a restore"), so a restore doesn't bring them back. The nightly keeping-period job writes the same row.
 - **Not reached by delete:** mail already sent (the recipients' inboxes), the CRM copy, and backups until they age out after 30 days.
 - **Who answers:** the person who answers requests and their email are Caesar's to name (a blank in the notice).

@@ -114,6 +114,7 @@ const forgetDeps: ForgetDeps = {
   deleteOrders: async (uid) => err(await db.from("orders").delete().eq("user_id", uid)),
   deleteCodes: async (email) => err(await db.from("email_codes").delete().eq("email", email)),
   deleteUser: async (uid) => { const r = await db.auth.admin.deleteUser(uid); return r.error ? String(r.error.message || "error") : null; },
+  logDeletion: async (uid, why) => err(await db.from("deletion_log").insert({ user_id: uid, why })),
 };
 
 // Every account and every spec's dates, for the keeping period (expire.ts). Capped so one call stays short.
@@ -376,7 +377,7 @@ Deno.serve(async (req: Request) => {
       let erased = 0, failed = 0;
       for (const uid of due.slice(0, EXPIRE_PER_RUN)) {
         const prof = await forgetDeps.profileOf(uid);
-        const r = await eraseCustomer(forgetDeps, uid, prof?.email || "");
+        const r = await eraseCustomer(forgetDeps, uid, prof?.email || "", "expire");
         if (r.ok) erased++; else failed++;
       }
       await db.from("events").update({ props: { run, ...base, erased, failed } }).eq("id", mine.data.id);
