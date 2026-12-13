@@ -290,7 +290,7 @@ ${removedHtml(s, "מה שהורדנו לבקשתכם")}
 ${s.note ? `<h2 style="font-size:18px;margin:0 0 6px">הבקשה שלכם</h2><p style="margin:0 0 18px;white-space:pre-wrap">${esc(s.note)}</p>` : ""}
 <h2 style="font-size:18px;margin:0 0 6px">פרטי האירוע</h2>
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px">תאריך: ${esc(dayText(s.date))}<br>כתובת: ${esc(s.address)} (${esc(s.areaName || s.area)})<br>אורחים: ${esc(s.guests)}${s.style ? "<br>סגנון: " + esc(s.style) : ""}<br>מספר בקשה: ${esc(s.no)}</p>
-<p style="margin:0 0 18px">נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון ${esc(s.customer.phone)}.${canReply ? " " + REPLY_WORDS : ""}</p>
+<p style="margin:0 0 18px">נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>.${canReply ? " " + REPLY_WORDS : ""}</p>
 <p style="margin:0;color:#6B6863;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.</p>`, `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר. מספר בקשה ${s.no}.`);
   return { subject, html, text: customerText(s, picture, canReply) };
 }
