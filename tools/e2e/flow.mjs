@@ -254,7 +254,11 @@ async function admin(browser) {
     { id: "o2", no: "K-4D5E6F", name: "", created_at: new Date(Date.now() - 30 * 36e5).toISOString(), status: "confirmed", picture: "",
       kind: "יום הולדת", holiday: "", event_date: inDays(30), guests: 40, style: "", address: "תל אביב, גג בניין", area: "center",
       details: "", note: "", email: "someone@example.com", phone: "+44 7700 900123", track: { handler: "יוסי", follow_up: "in_talk", callback_on: inDays(-1), rep_note: "" },
-      lines: [{ name: "שולחן בר גבוה", q: 4, origin: "auto", reason: "אירוע קליל: שולחן בר לכל 10 אורחים" }] }];
+      lines: [{ name: "שולחן בר גבוה", q: 4, origin: "auto", reason: "אירוע קליל: שולחן בר לכל 10 אורחים" }] },
+    { id: "o3", no: "K-7A8B9C", name: "רון כהן", created_at: new Date(Date.now() - 50 * 36e5).toISOString(), status: "new", picture: "",
+      kind: "בר מצווה", holiday: "", event_date: inDays(3), guests: 60, style: "", address: "רעננה, אולם", area: "sharon",
+      details: "", note: "", email: "ron@example.com", phone: "052-7654321", track: { handler: "", follow_up: "", callback_on: "", rep_note: "" },
+      lines: [{ name: "שולחן עגול 180", q: 6, origin: "auto", reason: "שולחן לכל 10 סועדים" }] }];
   const ANSWERS = {
     stats: { stats: { days: 30, sessions: 120, joins: 40, orders: 12, realistic: 9, funnel: { home: 120, photo: 90, guests: 70, join: 40, result: 35, checkout: 14, done: 12 }, top: [{ id: "p1", n: 6 }], by_day: [0, 1, 2, 3, 4, 5, 6].map((n) => ({ d: day(n), n: n % 3 })) } },
     products: { products: [
@@ -295,9 +299,30 @@ async function admin(browser) {
   await fits(page, how, "specs tab");
   await see("the spec's lines", page.locator("#orders").getByText("שולחן עגול 180"));
 
+  // find a spec (ux-rep-efficiency.md item 1): the last digits of the phone find only that customer; nothing found says what to try
+  const hidden = async (what, sel) => { if (await page.locator(sel).isVisible()) await fail(page, `${how}: ${what} still shows`); step(`${how}: ${what} is hidden`); };
+  const search = page.getByRole("searchbox", { name: "חיפוש לפי שם, טלפון או מספר בקשה" }).and(page.locator(":visible")).first();
+  await search.fill("4567");
+  await see("search by the phone's last digits", page.locator("#o-K-1A2B3C"));
+  await hidden("a spec the search doesn't match", "#o-K-7A8B9C");
+  await search.fill("0599");
+  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה."));
+  await search.fill("");
+  await see("an empty search shows them all again", page.locator("#o-K-7A8B9C"));
+  // urgent (item 2): an event in 3 days that waits for a quote, with nobody talked to yet, is tagged and has its own filter
+  await see("the urgent tag", page.locator("#o-K-7A8B9C").getByText("האירוע בעוד 3 ימים ועוד לא דיברו"));
+  await page.locator("#ofl").selectOption("urgent");
+  await see("the urgent filter keeps the urgent spec", page.locator("#o-K-7A8B9C"));
+  await hidden("a spec that isn't urgent", "#o-K-1A2B3C");
+  await page.locator("#ofl").selectOption("");
+
+  // a status change moves on to the next spec in the list (item 3), and "למפרט הקודם" comes back to the one just handled
   await page.getByRole("combobox", { name: "מצב מפרט K-1A2B3C" }).selectOption("confirmed");
   await did("status change", (b) => b.action === "order_status" && b.id === "o1" && b.status === "confirmed");
-  await see("status saved line", page.locator("#msg").getByText("המצב עודכן."));
+  await see("status saved line", page.locator("#msg").getByText("המצב עודכן. עברנו למפרט הבא."));
+  await see("the next spec opens", page.locator("#o-K-4D5E6F.open"));
+  await page.locator("#msg").getByRole("button", { name: "למפרט הקודם" }).click();
+  await see("back to the spec just handled", page.locator("#o-K-1A2B3C.open").getByText("שולחן עגול 180"));
 
   // the follow-up form (who handles it, when to call back) is sent as the rep's save button sends it
   await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).evaluate((f) => f.requestSubmit());

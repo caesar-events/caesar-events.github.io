@@ -88,7 +88,7 @@ t('the drawing with no reading and more than 8 tables draws 8 and does not break
 });
 
 t('the screen head still says what the space fits when it was read', () => {
-  assert.ok(html.includes('יש מקום לעד ${Math.min(MAXG,pl.cap)} אורחים'));
+  assert.ok(html.includes('יש מקום ל־${MAXG} אורחים ויותר') && html.includes('יש מקום לעד ${pl.cap} אורחים'));
 });
 
 (async () => {
