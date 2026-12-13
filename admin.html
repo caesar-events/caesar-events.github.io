@@ -286,7 +286,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  #orders>*{grid-column:2;min-width:0}#orders>.flt{display:none}#orders>p:first-of-type{grid-column:1/-1;grid-row:1}
  /* UX rep day walk (13.12): the chips beside the list already carry the counts, so the count line keeps only "new since last time";
     and the customer's details with the call buttons come first in the spec, then the spec, then the tracking form: read, call, record. */
- #orders>.ocount .cl{display:none}#orders>.ocount:not(:has(.fl)){display:none}
+ #orders>.ocount .cl{display:none}#orders>.ocount:not(:has(.fl)){display:none}#orders>.ord:not(.sel) .tr::before{content:none}
  .ord .obody{display:flex;flex-direction:column}.ord .obody>footer{order:-1;border-top:0;border-bottom:1px solid var(--c-line)}
  #orders>.ord{display:none;margin-bottom:12px}#orders>.ord.sel{display:block}
  #orders>.olist{display:flex;flex-direction:column;grid-column:1;grid-row:2 / span 50;position:sticky;top:76px;max-height:calc(100vh - 92px);background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
