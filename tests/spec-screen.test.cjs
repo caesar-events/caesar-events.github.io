@@ -32,7 +32,7 @@ t('tableware on the screen (the add-on is on) is not counted again', () => {
   const sp = { engine: true, ...CaesarSpec.fromEngine(o, { ...ctx(40, {}), picked: ['tb-oval', 'ch-nap'] }) };
   assert.ok(sp.lines.some((l) => l.group === 'tableware' && !l.optional), 'firm tableware lines');
   const c = specCount(() => sp, () => [{ id: 'tb-oval' }, { id: 'ch-nap' }, { id: 'dish' }], P, CaesarSpec, { CaesarSpec }, [], () => false)();
-  assert.ok(!c.extra.includes('כלי אוכל לאורחים'));
+  assert.ok(!c.extra.includes('סט כלים לסועד'));
 });
 t('the tablecloth has the screen\'s name and colour on the page, the download and the order', () => {
   const o = E.compute({ guests: 30, event: { kind: 'birthday', style: 'קלאסי', layout: 'rows' }, table: 'tb-knight', chair: 'ch-louis', cloth: 'style' });

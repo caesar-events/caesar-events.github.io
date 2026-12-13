@@ -204,13 +204,20 @@ export function warm(style: string, guests: number) {
   return `האירוע שלכם מתחיל לקבל צורה: ${guests} אורחים, מקום אחד, וערב שכולם יזכרו.`;
 }
 
+// The grouped tableware line's name, the same as the app's (spec/spec.js setName, index.html P.dish): a meal set, the
+// light-refreshments set (plate, fork, cups, napkin) or cups and napkins only.
+export function setName(tw: { id: string }[]) {
+  const has = (id: string) => tw.some((l) => l.id === id);
+  return !has("plate") ? "כוסות ומפיות לסועד" : has("knife") || has("cutlery-set") || !has("fork") ? "סט כלים לסועד" : "סט כיבוד קל לסועד";
+}
+
 // The customer's copy shows the tableware lines (plates, forks, cups...) as one line, as the app's spec screen does.
 function customerLines(lines: Line[]): Line[] {
   const tw = lines.filter((l) => l.group === "tableware");
   if (tw.length < 2) return lines;
   // one number for the set, diners and the spare: the smallest piece count (each piece is n per diner), as the app shows it
   const sets = Math.min(...tw.map((l) => l.q).filter((n) => n > 0));
-  const one: Line = { id: "tableware", name: "כלי אוכל לאורחים", q: isFinite(sets) ? sets : tw.length, unit: isFinite(sets) ? "סטים" : "סוגים", group: "tableware",
+  const one: Line = { id: "tableware", name: setName(tw), q: isFinite(sets) ? sets : tw.length, unit: isFinite(sets) ? "סטים" : "סוגים", group: "tableware",
     origin: tw.every((l) => l.origin === "auto") ? "auto" : "picked", optional: tw.some((l) => l.optional),
     reason: tw.map((l) => `${l.name.replace(/\s*\([^)]*\)/g, "").trim()} ${l.q}`).join(", ") };
   const out: Line[] = []; let put = false;
