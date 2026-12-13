@@ -134,7 +134,9 @@
       const extra = up(guests / bt.stools_per) - n * bt.stools_included;
       if (extra > 0) add(bt.stool, extra, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
     } else if (alt > 0) {
-      const corners = alt < (R.alt_min || 0) ? 0 : up(alt / lc.per);   // fewer than alt_min standing (only after seat_never_drops): bar tables only
+      // fewer than alt_min standing (only after seat_never_drops): bar tables only. With next_at, a new corner only when at
+      // least next_at are left over past the last full corner (25 away: 1 corner, 30: 2), so one guest doesn't add a sofa
+      const corners = alt < (R.alt_min || 0) ? 0 : lc.next_at ? Math.max(1, Math.floor(alt / lc.per) + (alt % lc.per >= lc.next_at ? 1 : 0)) : up(alt / lc.per);
       const sw = lc.swap || {}, isCorner = id => id in lc.items || Object.values(sw).some(a => a.includes(id));
       const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(isCorner);
       const items = {};   // a wanted model of the same piece replaces the corner's default (e.g. sofa instead of sofam)
