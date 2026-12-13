@@ -37,7 +37,7 @@ await import('../supabase/functions/advise/index.ts');
 assert.ok(handler!, 'index.ts registered its handler');
 
 const T = tickets(KEY);
-const PLACE = 'A'.repeat(800);
+const PLACE = '/9j/' + 'A'.repeat(796); // starts like a JPEG
 const call = async (body: unknown, o: { next?: boolean; ip?: string; raw?: string } = {}) => {
   const r = await handler(new Request('https://fake.supabase.co/functions/v1/' + (o.next ? 'advise-next' : 'advise'), { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': o.ip || '10.0.0.1' }, body: o.raw ?? JSON.stringify(body) }));
   return { status: r.status, body: await r.json() };
@@ -141,6 +141,25 @@ await t('a failed model call still counts toward the day', async () => {
   assert.equal(r.status, 502);
   assert.equal(used('size').length, 1); assert.equal(used('size')[0].props.failed, true);
   assert.ok(calls.length >= 1 && calls.length <= 2, 'at most the two fast models were tried');
+});
+
+// ---- abuse and cost review, 13.12 ----
+await t('a "photo" that is not a picture is refused before the model', async () => {
+  const c = await customer();
+  for (const place of [btoa('<html>' + 'x'.repeat(700) + '</html>'), btoa('%PDF-1.7 ' + 'x'.repeat(700)), 'A'.repeat(800)]) {
+    const r = await call({ ticket: c.ticket, size: true, place, guests: 40, session: 's1' });
+    assert.equal(r.status, 400); assert.equal(r.body.error, 'picture');
+  }
+  assert.equal(calls.length, 0); assert.equal(used().length, 0);
+});
+await t('eight size requests at the same moment near the daily cap: only the slots left reach the model', async () => {
+  const c = await customer();
+  fill(PER_DAY - 3, { name: 'size', user_id: c.id, source: 'v:aaaa' });
+  db.latency = 2;
+  const r = await Promise.all(Array.from({ length: 8 }, () => size(c.ticket)));
+  assert.equal(r.filter((x) => x.status === 200).length, 3);
+  assert.equal(calls.length, 3);
+  assert.equal(used('size').length, PER_DAY, 'refused requests leave no row');
 });
 
 console.log('advise-handler: ' + n + ' passed');
