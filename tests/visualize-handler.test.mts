@@ -329,6 +329,29 @@ await t('panorama: a pending row older than the longest run no longer blocks (a 
   assert.equal(r.status, 200); assert.equal(pictureCalls().length, 1);
   assert.equal(rows('user:' + c.id).at(-1)!.provider, 'gemini:pano', 'the finished row no longer reads as in flight');
 });
+// with the unique index on pending 360 rows (migration 20261213_pano_pending_unique.sql), the second claim fails with 23505
+const panoIndex = () => { db.unique.visualizations = (a, b) => a.who === b.who && a.provider === b.provider && /^gemini:pano:pending:/.test(String(b.provider)); };
+await t('panorama with the unique index: a pending row still being made makes the second ask wait (202) and pays nothing', async () => {
+  const c = await customer(), pic = uuid(), who = 'user:' + c.id;
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  panoIndex();
+  db.tables.visualizations.push({ id: nextId('visualizations'), who, provider: 'gemini:pano:pending:' + pic, ms: 0, ok: false, at: new Date(Date.now() - 60e3).toISOString() });
+  const r = await pano(c.ticket, pic);
+  assert.equal(r.status, 202, JSON.stringify(r.body)); assert.equal(r.body.pending, true);
+  assert.equal(pictureCalls().length, 0, 'no engine call');
+  assert.deepEqual(rows(who).map((x) => x.provider), ['gemini:pano:pending:' + pic], 'the row being made is left alone');
+});
+await t('panorama with the unique index: a pending row a crash left behind is marked stale (still counted) and the 360 is made', async () => {
+  const c = await customer(), pic = uuid(), who = 'user:' + c.id;
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  panoIndex();
+  db.tables.visualizations.push({ id: nextId('visualizations'), who, provider: 'gemini:pano:pending:' + pic, ms: 0, ok: false, at: new Date(Date.now() - 4 * 60e3).toISOString() });
+  const r = await pano(c.ticket, pic);
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(pictureCalls().length, 1);
+  assert.deepEqual(rows(who).map((x) => x.provider), ['gemini:pano:stale', 'gemini:pano'], 'the crashed claim stays, renamed, so it still counts toward the day');
+  fill(who, 13); db.files.delete('viz/' + c.id + '/' + pic + '-pano.jpg');
+  assert.equal((await pano(c.ticket, pic)).status, 429, 'the stale row counts: 15 rows today, so the next 360 is over the limit');
+});
 await t('panorama: if the in-flight lookup fails, nothing is paid and the slot is handed back', async () => {
   const c = await customer(), pic = uuid(), who = 'user:' + c.id;
   db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
