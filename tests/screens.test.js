@@ -30,10 +30,11 @@ t('render() and every screen change run stepbar()', () => {
 t('the step bar is hidden on the home screen and shows the step on each question screen', () => {
   const s = stepper();
   assert.equal(s.go('home').hidden, true, 'home');
-  for (const [scr, k] of [['photo', 1], ['guests', 2], ['join', 3], ['scan', 3], ['result', 4], ['checkout', 5], ['done', 5]]) {
+  for (const [scr, k] of [['photo', 1], ['guests', 2], ['join', 3], ['scan', 3], ['result', 4], ['checkout', 5]]) {
     const b = s.go(scr); assert.equal(b.hidden, false, scr + ' shows the bar');
     assert.equal(b.attrs['aria-valuenow'], String(k), scr); assert.equal(b.attrs['aria-label'], 'שלב ' + k + ' מתוך 5', scr); assert.equal(lit(b), k, scr + ': ' + k + ' segments lit');
   }
+  assert.equal(s.go('done').hidden, true, 'done: no bar, the timeline on that screen says where things stand (design QA 13.12)');
 });
 t('going back to the home screen hides the step bar again', () => {
   const s = stepper(); s.go('photo'); s.go('result'); assert.equal(s.go('home').hidden, true, 'home after the result');

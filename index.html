@@ -1673,7 +1673,7 @@ function railNav(){for(const r of document.querySelectorAll('#scr .rail')){const
   pv.onclick=()=>r.scrollBy({left:-dir*step(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   nx.onclick=()=>r.scrollBy({left:dir*step(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   r.addEventListener('scroll',sync,{passive:true});sync()}}
-const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
+const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5}; // sign-up comes after the guest count, or just before sending. No bar on the done screen: its timeline already says where things stand (design QA 13.12)
 function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:S.scr==='guests'&&(S.advised||(typeof chatOpen==='function'&&chatOpen()))?3:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is. The questions are step 3, like sign-up before them, so the bar never goes back
   b.setAttribute('aria-valuenow',n);b.setAttribute('aria-label','שלב '+n+' מתוך 5');[...b.children].forEach((e,i)=>e.classList.toggle('on',i<n))}
 const GLYPH={dish:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>',crew:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14 14c3.5-1 7 1 7 5"/></svg>'};
