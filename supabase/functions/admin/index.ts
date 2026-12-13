@@ -10,7 +10,7 @@ import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./f
 import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
-import { fnError, health, isHealth } from "./health.ts";
+import { cleanErr, fnError, health, isHealth } from "./health.ts";
 import { isPicture } from "./picture.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
@@ -45,7 +45,7 @@ async function tracking() {
   trackAt = Date.now();
   const r = await db.from("order_followups").select("order_id," + TRACK_COLS.join(",")).limit(1);
   trackOn = !r.error;
-  if (r.error && !missingTable(r.error)) console.error("followups check failed", r.error.message);
+  if (r.error && !missingTable(r.error)) console.error("followups check failed", cleanErr(r.error.message));
   return trackOn;
 }
 
@@ -73,7 +73,7 @@ async function savePicture(id: string, b64: unknown, mime: unknown) {
   const type = mime === "image/png" ? "image/png" : mime === "image/webp" ? "image/webp" : "image/jpeg";
   const path = `${id}-${Date.now()}.${type.split("/")[1]}`;
   const up = await db.storage.from("products").upload(path, Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { contentType: type });
-  if (up.error) { console.error("picture failed", up.error.message); return null; }
+  if (up.error) { console.error("picture failed", cleanErr(up.error.message)); return null; }
   return db.storage.from("products").getPublicUrl(path).data.publicUrl;
 }
 
@@ -392,7 +392,7 @@ Deno.serve(async (req: Request) => {
     }
     return json({ error: "action" }, 400);
   } catch (e) {
-    console.error("admin failed", String(e));
+    console.error("admin failed", cleanErr(e));
     await fnError(req, db, "admin", e);
     return json({ error: "server" }, 500);
   }
