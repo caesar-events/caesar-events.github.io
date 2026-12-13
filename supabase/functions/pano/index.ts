@@ -28,6 +28,8 @@ const ENGINE_DEADLINE_MS = 165_000; // all engine tries together end before IN_F
 // any other address, the live function included, gets PER_PERSON_PER_DAY. Taken from the address, not a secret,
 // because secrets are shared with live and a deploy of this file as the live function must never raise the limit.
 const TEST_PER_PERSON_PER_DAY = 30;
+// The picture model when the GEMINI_IMAGE_MODEL secret is not set: the same word as IMAGE_MODEL in visualize/index.ts (tests/viz-cost-guards keeps them equal).
+const IMAGE_MODEL = "gemini-3-pro-image";
 const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
@@ -117,7 +119,7 @@ Deno.serve(async (req: Request) => {
 
   const data = b64(new Uint8Array(await src.arrayBuffer())), mime = src.type && src.type.startsWith("image/") ? src.type : "image/jpeg";
   const t = Date.now();
-  const model = Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3-pro-image";
+  const model = Deno.env.get("GEMINI_IMAGE_MODEL") || IMAGE_MODEL;
   // widest shape first; if the engine refuses a shape, the next one is tried. A reply with no picture is still billed,
   // so only one more try follows it.
   let empty = 0, unpaid = false; // unpaid: the last try that reached Google got a 5xx and nothing before it was billed
@@ -152,7 +154,12 @@ Deno.serve(async (req: Request) => {
       if (rt?.waitUntil) rt.waitUntil(after); else await after;
       console.log("pano ok", ar || "default", ms, "ms");
       return json({ image: img.data, mime: outMime, shape: ar || "default" });
-    } catch (e) { console.error("pano failed", cleanErr(e)); await fnError(req, db, "pano", e); }
+    } catch (e) {
+      // the request may already have reached the engine (a dropped connection, an unreadable reply), and then it is billed:
+      // count it like a reply with no picture, so one slot never pays for more than two engine runs (cost guards, 13.12)
+      console.error("pano failed", cleanErr(e)); await fnError(req, db, "pano", e);
+      if (++empty >= 2) break;
+    }
   }
   // Google down (5xx) and nothing billed: the customer gets the slot back; the row stays, under "returned:", for the
   // cost report and the site-wide 500 (coordinator decision 13.12)
