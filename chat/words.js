@@ -11,7 +11,7 @@ const KINDS=[
  {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|עלי[י]?ה לתורה|mitz?vah?/i},
  {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|מופלט|mimouna/i},
  {id:'bachelorette',n:'מסיבת רווקות',r:/רווק(?:ה|ות|ים)?(?![א-ת])|(?:^|[^א-ת])רוקות|bachelor|bridal\s*shower|(?:hen|stag)\s*(?:party|night|do)/i}, // "מסיבת רווקה" counts; "מפות ירוקות" does not
- {id:'toast',n:'הרמת כוסית',r:/כוסית|toast/i},
+ {id:'toast',n:'הרמת כוסית',r:/כוסית|(?:הרמת|להרים|נרים)\s+כוס(?:ות)?(?![א-ת])|toast/i}, // "הרמת כוס" is a toast too; "כוס קפה" is not
  {id:'wedding',n:'חתונה קטנה',r:/^(?![^]*(?:יום[\s-]+ה?נישואי|anniversary))[^]*?(?:חתונ|שבע[\s-]+ברכות|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement|(?:^|[^א-ת])ו?ש?(?:ב|ל|מה|ה|כ)?חופ[הת](?:$|[^א-ת])|chuppah|huppah)/i},
  {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת(?!י)|עובדים|(?:^|[^א-ת])[הלב]?כנס(?:ים)?(?:$|[^א-ת])|השקת|השקה|צוות|company|corporate|office|team|product launch/i},
  {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|(?:^|[^א-ת])[בלה]{0,2}סוכה(?:$|[^א-ת])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence|(?:ט["״]?ו|טו)[\s-]*ב?שבט|ל["״]?ג[\s-]*ב?עומר|tu b'?i?shvat|lag b'?a'?omer/i},

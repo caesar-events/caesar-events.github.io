@@ -1,4 +1,4 @@
-// 102 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
+// 112 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
 // what the chat says it understood, the event profile, and the quantity engine's list. The expected results are in
 // tools/chat-regression.json. After a deliberate change: node tests/chat-regression.js --update, then read the diff.
 // The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
@@ -73,6 +73,17 @@ const C=[
  ['company with a date','ai',80,'','אירוע חברה ב-15 במאי 2030 בערב בחוץ עם מזנון',{style:'עסקי נקי'}],
  ['december date, says summer','ai',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',place:'בחוץ, בחצר או בגינה'}], // decision 13.12: checked once, the date stands: heaters, no fans
  ['december date, then says the date was wrong','script',60,'','בר מצווה ב-20 בדצמבר 2030',{when:'בקיץ, בערב',seasonok:'לא, התאריך אחר',place:'בחוץ, בחצר או בגינה'}], // "עוד לא יודעים" at the date: summer, no date, date_off for the engine,
+ // round 64: the kinds, seasons and places the set had least of
+ ['bachelorette, rare words','ai',25,'','מסיבת רווקה לחברה הכי טובה',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל'}],
+ ['bridal shower in English','script',20,'','bridal shower on the roof, summer evening, just drinks and snacks',{}],
+ ['before the army','ai',40,'','מסיבה לפני הצבא לבן שלנו',{when:'חורף, בערב',place:'בפנים',food:'מזנון'}],
+ ['mimouna night','script',60,'','ערב מופלטות במוצאי פסח',{place:'גם וגם',food:'מזנון'}],
+ ['toast at work','ai',50,'','הרמת כוסית לחג במשרד',{when:'אביב או סתיו, ביום',place:'בפנים',food:'רק כיבוד קל'}],
+ ['toast, winter morning','script',30,'','הרמת כוס',{when:'חורף, ביום',place:'בפנים',food:'אין אוכל'}],
+ ['purim party outdoors','ai',45,'','מסיבת פורים בחצר',{food:'מזנון',style:'בוהו שיק'}],
+ ['rosh hashana dinner','script',24,'','ארוחת ראש השנה עם כל המשפחה',{place:'גם וגם',food:'הגשה לשולחנות'}],
+ ['winter morning brit, date','ai',35,'','ברית ב-14 בינואר 2031 בבוקר',{place:'בפנים',food:'מזנון'}],
+ ['october wedding garden','ai',90,'','חתונה קטנה באוקטובר בגינה',{when:'בערב',food:'הגשה לשולחנות',style:'כפרי'}],
  ['company free request','ai',70,'','אירוע חברה',{when:'אביב או סתיו, בערב',place:'בחוץ, בחצר או בגינה',food:'מזנון',style:'עסקי נקי',wish:'שולחן ארוך לכולם, בר משקאות, ותאורה צבעונית'}],
  ['script company cocktail said','script',50,'','אירוע חברה, קוקטייל בערב',{when:'קיץ, בערב',place:'בחוץ, בחצר או בגינה',food:'רק כיבוד קל',style:'מודרני'}],
  ['shavuot morning yard','ai',30,'','חג שבועות בבוקר בחצר',{food:'מזנון',style:'כפרי'}],
@@ -137,7 +148,7 @@ const C=[
  ['probe capitals in English','script',30,'','BIRTHDAY PARTY IN THE GARDEN',{when:'Summer evening',food:'Buffet',style:'כפרי'}],
  ['probe emoji','script',30,'','יום הולדת 🎉 בחצר',{when:'קיץ בערב',food:'מזנון',style:'כפרי'}],
 ];
-assert.equal(C.length,102);
+assert.equal(C.length,112);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){

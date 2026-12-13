@@ -777,6 +777,8 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   h=await go('חתונת קיץ בדצמבר',{seasonok:'לא, בחודש אחר'});assert.equal(h.ctx.S.event.season,'summer','a month the customer calls wrong: their word');assert.ok(h.ctx.CH.qs.every(q=>q[2]!=='datefix'),'a month asks no date');
   h=await go('בר מצווה ב-20 בדצמבר 2030',{});{const C=h.ctx.CH,i=C.qs.findIndex(q=>q[2]==='when');assert.ok(C.qs.every(q=>q[2]!=='seasonok'),'no clash, no check');assert.equal(C.qs[i][0],'20 בדצמבר, רשמתי. ביום או בערב?','the date says the season, so only the time is asked');
    assert.deepEqual(plain(C.qs[i][1]),['חורף, ביום','חורף, בערב']);assert.equal(h.ctx.S.event.season,'winter')}
+  {const W=require(path.join(__dirname,'..','chat','words.js'));assert.deepEqual(['הרמת כוס','הרמת כוסות לחג','נרים כוס יין','כוס קפה','חתונה עם כוסות יין'].map(t=>(W.kindOf(t)||{}).id),['toast','toast','toast',undefined,'wedding'],'"הרמת כוס" is a toast (round 64)')}
+  h=await go('חתונה קטנה באוקטובר בגינה',{when:'בערב'});assert.equal(h.ctx.S.event.season,'summer','a month in the first answer still says the season when the when answer gives only the time (round 64)');
   // holidays by their usual month (decision 13.12): an exact date still wins
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.deepEqual(['rosh','sukkot','shavuot','hanukkah','purim','pesach','independence'].map(id=>W.HOLIDAYS.find(x=>x.id===id).season),['summer','summer','summer','winter','winter','mid','mid'],'holiday seasons')}
   h=await go('ארוחת חג',{holiday:'סוכות'});assert.equal(h.ctx.S.event.season,'summer','סוכות is summer');
