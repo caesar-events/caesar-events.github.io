@@ -31,7 +31,8 @@ const HOLIDAYS=[ // mid: the one word for a spring or autumn holiday, so the cha
 const holidayOf=t=>{t=String(t||'');return HOLIDAYS.find(h=>h.n===t)||HOLIDAYS.find(h=>h.r.test(t))||null};
 const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id==='family')]; // 'a meal in the yard' is family only when nothing more specific is said
 const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
-function styleKeyOf(t){t=String(t||'').toLowerCase();return Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)))||null} // a style named in words (a function, so styleOf above can use it too)
+function styleKeyOf(t){t=String(t||'').toLowerCase();const hit=weak=>Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>(weak||!STYLE_WEAK.includes(w))&&t.includes(w)));return hit(false)||hit(true)||null}
+const STYLE_WEAK=['לבן','white']; // a colour alone points to a style (לבן to יווני), but "שחור ולבן, נקי" or "כפרי עם הרבה לבן" names its style in another word, which wins // a style named in words (a function, so styleOf above can use it too)
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
 const seasonOf=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer/.test(t)&&/חורף|חורפ(?:$|[^א-ת])|winter/.test(t)?'':/קיץ|קייץ|קיי?צ(?:$|[^א-ת])|summer|חופש\s+ה?גדול|יוני|יולי|אוגוסט|\bjune\b|\bjuly\b|\baugust\b|(^|[^א-ת])(חם|חמים)([^א-ת]|$)/.test(t)?'summer':/חורף|חורפ(?:$|[^א-ת])|winter|דצמבר|ינואר|פברואר|\bdecember\b|\bjanuary\b|\bfebruary\b|(^|[^א-ת])(קר|קריר)([^א-ת]|$)/.test(t)?'winter':/אביב|סתיו|spring|autumn|\bfall\b|\bmarch\b|\bapril\b|\bseptember\b|\boctober\b|\bnovember\b|מרץ|מרס|אפריל|מאי|ספטמבר|אוקטובר|נובמבר/.test(t)?'mid':dateSeason(t)||relSeason(t));
 // "בעוד חודשיים", "בשבוע הבא", "מחר": the season counted from today

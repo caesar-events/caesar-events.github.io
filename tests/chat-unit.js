@@ -439,6 +439,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   ok('reception chip, seating from earlier words, typed date, an answer for each request');}
  // 6i2. UX round 16: the example at the last question fits the style and the seating
  {const w0=html.indexOf('const STYLES={'),RS=vm.runInNewContext(html.slice(w0,html.indexOf('\n};',w0)+3).replace('const STYLES=','STYLES=')+';STYLES',{}); // the page's own styles
+  {const s=run('',()=>({}));s.ctx.STYLES=RS;const sk=vm.runInContext('styleKeyOf',s.ctx);assert.deepEqual(['שחור ולבן, נקי','כפרי עם הרבה לבן','יווני כחול לבן','הכל לבן','white and clean','בוהו'].map(sk),['business','rustic','greek','greek','business','boho'],'a colour alone points to a style; another style word wins over it')}
   const wq=async(ans)=>{const s=run('?live=1&chat=script',()=>null);s.ctx.STYLES=RS;s.ctx.S.guests=40;s.ctx.openChat();await idle(s);for(const a of ans){await s.ctx.answer(a);await idle(s)}const q=s.ctx.CH.qs[s.ctx.CH.a.length];return q&&q[2]==='wish'?q[0]:''};
   const stand=await wq(['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','רק כיבוד קל','קבלת פנים עם מקום לעמידה','יווני']);
   assert.ok(/שולחנות בר גבוהים/.test(stand)&&!/אבירים/.test(stand),'many standing: high bar tables, not a knights table: '+stand);
