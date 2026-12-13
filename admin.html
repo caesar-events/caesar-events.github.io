@@ -101,6 +101,8 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .oi img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-sm);background:var(--c-page)}.ob{flex:1;min-width:0}
 .ord p{margin:0 0 10px}.ord .ev b{font-weight:800}
 .ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
+/* What the customer asked in the chat: a question waiting for the rep, so it gets an outline instead of the soft fill of a plain note (design, 13.12.2026). */
+.ord .nt.ask{background:#fff;border:1px solid var(--c-gold);border-inline-start-width:4px}
 .ord ul{list-style:none;margin:0;padding:0}
 .ord li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--c-line);font-size:var(--t-sm)}
 .ord li b{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
@@ -138,6 +140,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ox{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;width:calc(100% - 32px);margin:0 16px 12px;min-height:var(--h-touch);padding:8px 14px;text-align:start;font-weight:400;background:var(--c-page);color:var(--c-ink);box-shadow:none;border-radius:var(--r-md)}
 .ox b{font-weight:700;color:var(--c-gold-deep)}.ord .fn{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
 @media(max-width:1099.98px){.ord:not(.open) .obody{display:none}}
+/* A folded spec's tracking title stays out of the page's text too, so nothing reads it out from a closed card (UX, 13.12) */
+@media(max-width:1099.98px){.ord:not(.open) .tr::before{content:none}}
 @media(min-width:1100px){.ox{display:none}}
 @media print{.ox{display:none!important}.ord .obody{display:block!important}}
 /* UX round 63: the line that says new specs came in (design to restyle) */
@@ -255,7 +259,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .og{display:block;padding:10px 0 0}
  .oi{display:block;width:auto;margin:0 0 10px;break-inside:avoid}.oi img{width:auto;max-width:100%;max-height:8cm;aspect-ratio:auto;object-fit:contain;margin:0 auto;border:1px solid #888;border-radius:6px}
  .ord .ev{font-size:11.5pt;margin:0 0 8px}.ord .ev small{color:#000}
- .ord .nt{background:none;border:1px solid #888;border-inline-start:3pt solid #000;border-radius:4px;padding:6px 10px;margin:0 0 10px}.ord .nt small{color:#000}
+ .ord .nt{background:none;border:1px solid #888;border-inline-start:3pt solid #000;border-radius:4px;padding:6px 10px;margin:0 0 10px}.ord .nt small{color:#000}.ord .nt.ask{border-color:#888;border-inline-start-color:#000}
  .ord ul{columns:2;column-gap:24px;column-rule:1px solid #ccc;border-top:1px solid #000}
  .ord li{break-inside:avoid;padding:4px 0;border-top:0;border-bottom:1px solid #ccc;font-size:10pt}.ord li b{font-size:10.5pt}
  .dv-auto{background:none;color:#000;border:1px solid #000;padding:0 5px;font-size:8pt}.dv-why{color:#444;font-size:8.5pt}
@@ -282,6 +286,10 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  main{max-width:1400px;padding-inline:24px}.tabs{margin-inline:-24px;padding-inline:24px}
  #orders{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);column-gap:20px;align-items:start}
  #orders>*{grid-column:2;min-width:0}#orders>.flt{display:none}#orders>p:first-of-type{grid-column:1/-1;grid-row:1}
+ /* UX rep day walk (13.12): the chips beside the list already carry the counts, so the count line keeps only "new since last time";
+    and the customer's details with the call buttons come first in the spec, then the spec, then the tracking form: read, call, record. */
+ #orders>.ocount .cl{display:none}#orders>.ocount:not(:has(.fl)){display:none}#orders>.ord:not(.sel) .tr::before{content:none}
+ .ord .obody{display:flex;flex-direction:column}.ord .obody>footer{order:-1;border-top:0;border-bottom:1px solid var(--c-line)}
  #orders>.ord{display:none;margin-bottom:12px}#orders>.ord.sel{display:block}
  #orders>.olist{display:flex;flex-direction:column;grid-column:1;grid-row:2 / span 50;position:sticky;top:76px;max-height:calc(100vh - 92px);background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
  .olist .qf{display:flex;flex-wrap:wrap;gap:6px;padding:12px 12px 8px}
@@ -431,7 +439,7 @@ const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni"
 // A tab that didn't load says what happened in its own words (UX 13.12), not why(), which already ends in "נסו שוב" beside the button.
 // No button where pressing it would only fail again: too many tries (429), a wrong code (401, the code field is the way on),
 // the test copy (403) and a server with no admin code yet (503).
-const failText=e=>e.status===429?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.':e.status===401||e.status===503||(e.status===403&&TEST_COPY)?why(e):e.status?'השרת לא הצליח לטעון את המידע.':'אין חיבור, ולכן המידע לא נטען.';
+const failText=e=>e.status===429?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.':e.status===401||e.status===503||(e.status===403&&TEST_COPY)?why(e):e.status===403?'אין הרשאה לראות את זה.':e.status?'השרת לא הצליח לטעון את המידע.':'אין חיבור, ולכן המידע לא נטען.';
 const failRetry=e=>![401,403,429,503].includes(e.status);
 // design 13.12: without a connection a strip says so above the tabs (the tabs move down under it); when it comes back, a short notice
 function net(){const b=$('offbar'),off=navigator.onLine===false;b.hidden=!off;document.documentElement.style.setProperty('--ob',off?b.offsetHeight+'px':'0px')}
@@ -563,7 +571,7 @@ function newWatch(){if(NEW_T)return;NEW_T=setInterval(newCheck,60e3);document.ad
 async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res.tracking,TODAY=res.today||'';window.TODAY=TODAY;if(SEEN===null)SEEN=seenGet()||String((orders[0]||{}).created_at||'');NEWEST=String((orders[0]||{}).created_at||NEWEST);NEW_AT=NEW_QUIET=Date.now();newWatch();const fresh=o=>!!SEEN&&String(o.created_at||'')>SEEN,nFresh=orders.filter(fresh).length;
   const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[],nDue=TR?orders.filter(o=>dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled').length:0;
   const when=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),day=d=>{const[y,m,x]=String(d||'').split('-'),w=x?new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay():-1;return x?`${w>=0?DAYS[w]+' ':''}${+x}.${+m}${+y===new Date().getFullYear()?'':'.'+y}`:''},later=o=>TR&&o.status!=='paid'&&o.status!=='cancelled'?`<button type="button" class="pr tm" onclick="tomorrow(this)">לא ענו, לנסות מחר</button>`:'',wa=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
-  $('orders').innerHTML=orders.length?`<p><small>${countLine(orders.filter(o=>o.status==='new').length,TR?nDue:-1)}${nFresh?' '+freshLine(nFresh):''}</small></p>`
+  $('orders').innerHTML=orders.length?`<p class="ocount"><small><span class="cl">${countLine(orders.filter(o=>o.status==='new').length,TR?nDue:-1)}</span>${nFresh?' <span class="fl">'+freshLine(nFresh)+'</span>':''}</small></p>`
    +`<div class="flt"><label>להציג <select id="ofl" onchange="filt()"><option value="">את כל המפרטים</option><option value="new" data-f="new" data-l="רק מה שמחכה להצעת מחיר">רק מה שמחכה להצעת מחיר</option><option value="week" data-f="week" data-l="רק אירועים בשבוע הקרוב">רק אירועים בשבוע הקרוב</option>${TR?`<option value="due" data-f="due" data-l="רק למי לחזור היום">רק למי לחזור היום</option><option value="none">רק בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">רק של ${esc(h)}</option>`).join('')}`:''}<option value="fail" data-f="fail" data-l="רק מה שהמייל לנציג לא נשלח">רק מה שהמייל לנציג לא נשלח</option></select></label><label>סדר <select id="ofs" onchange="phoneSort(this.value)"><option value="new">התקבלו לאחרונה</option><option value="event">האירוע הכי קרוב</option></select></label>${TR?`<datalist id="handlers">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>`:''}</div><div id="ofe" class="empty" hidden><b>אין מפרטים שמתאימים לבחירה</b><p>כדי לראות הכל, בחרו "את כל המפרטים".</p><button class="q" onclick="const f=$(\'ofl\');f.value=\'\';filt();f.focus()">להציג את כל המפרטים</button></div>`
    +orders.map(o=>`<article id="o-${esc(o.no)}" data-at="${esc(o.created_at)}" class="card ord${o.status==='new'?' new':''}${fresh(o)?' fresh':''}${orders.length===1||o.no===HASH?' open':''}"${TR?` data-h="${esc((o.track||{}).handler||'')}" data-due="${dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled'?1:''}"`:''}>
    <header><div><b>${esc(o.no)}${o.name?' · '+esc(o.name):''}</b><small>התקבל ${when(o.created_at)}</small>${fresh(o)?'<i class="fn">חדש מאז הפעם הקודמת</i>':''}${TR?`<span class="dslot">${o.status==='paid'||o.status==='cancelled'?'':dueTag((o.track||{}).callback_on,TODAY,day)}</span>`:''}</div><select aria-label="מצב מפרט ${esc(o.no)}" onchange="setStatus('${o.id}',this);this.closest('.ord').classList.toggle('new',this.value==='new')">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${o.status===k?'selected':''}>${n}</option>`).join('')}</select></header>
