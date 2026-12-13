@@ -650,7 +650,7 @@ function stash(){ // the event survives a refresh of this tab; the picture itsel
 // another day finds it waiting on the home screen. They pick the photo again, or start a new event, which forgets it.
 const EV_DAYS=7,EV_KEEP=['big','guests','area','date','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','layout'];
 let BACK=null; // a kept event offered on the home screen
-function saveEv(){try{if(!LIVE||S.order||!(S.advised||S.made))return;const o={};for(const k of EV_KEEP)o[k]=S[k];localStorage.setItem('ks_ev',JSON.stringify({t:Date.now(),o}))}catch(e){}}
+function saveEv(){try{if(!LIVE||!signedUp()||S.order||!(S.advised||S.made))return; /* after "לא אתם?" nothing is kept until the next person signs up */const o={};for(const k of EV_KEEP)o[k]=S[k];localStorage.setItem('ks_ev',JSON.stringify({t:Date.now(),o}))}catch(e){}}
 function dropEv(){BACK=null;try{localStorage.removeItem('ks_ev')}catch(e){}}
 function loadEv(now){try{const v=JSON.parse(localStorage.getItem('ks_ev')||'null');if(!v||!v.o||!(now-v.t>=0&&now-v.t<EV_DAYS*864e5)){dropEv();return null}return v.o}catch(e){dropEv();return null}}
 function resumeEvent(){const o=BACK;BACK=null;if(!o)return go('photo');for(const k of EV_KEEP)if(k in o)S[k]=o[k];S.guests=clampG(Math.round(+S.guests)||30);
@@ -1219,10 +1219,10 @@ function floorTop(canvas){
 
 const V={
 home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
- ${firstName()&&signedUp()?`<p class="hi">שמחים לראות אתכם שוב, ${esc(firstName())}.</p>`:''}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
+ ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:''})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
- ${BACK?`<p class="hi">${esc(evLine(BACK))}</p><button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
- <p class="fine">התמונה לא נשמרת בטלפון, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button></p>`:`<button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
+ ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
+ <p class="fine">התמונה לא נשמרת בטלפון, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>`:`<button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
  <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>`}</div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter')verifyCode()"></div>
@@ -1384,7 +1384,7 @@ function openPrivacy(){
    ${sec('מי רואה את זה',['נציגי קיסר אירועים.','הצילום, התשובות בשיחה והבקשה שכתבתם עוברים לשירות הבינה המלאכותית של Google, שמכין את ההדמיה ועוזר להתאים את הריהוט.','המיילים יוצאים דרך שירות דיוור (Resend), והמידע שמור אצל ספק אחסון (Supabase). חלק מהשירותים האלה שומרים מידע מחוץ לישראל.','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
    ${sec('כמה זמן',['הצילום וההדמיות של מפרט שלא נשלח נמחקים אחרי 30 יום. הקישור להדמיה שבמייל פועל 30 יום.','הצילום וההדמיות של מפרט שנשלח נמחקים אחרי 12 חודשים.','המפרט, השם, המייל והטלפון נשמרים [לקביעת קיסר: למשל עד 24 חודשים אחרי האירוע], ואז נמחקים.','קוד ההרשמה נמחק אחרי יום, והמידע על המסכים שעברתם אחרי 13 חודשים.','המייל עם המפרט שנשלח אליכם ולנציג נשאר בתיבות המייל.'])}
    ${sec('לראות, לתקן או למחוק','רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו ל-[מייל לפניות של קיסר אירועים]. אם תבקשו למחוק, נמחק את הפרטים, המפרטים והתמונות שלכם.')}
-   ${sec('בטלפון שלכם','השם, המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. במסך המפרט, "לא אתם? החלפת פרטים" מוחק אותם מהטלפון, ואפשר גם לנקות את נתוני האתר בדפדפן. גם פרטי האירוע, בלי הצילום ובלי הכתובת, נשמרים בדפדפן 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. "להתחיל אירוע חדש" במסך הפתיחה מוחק אותם.')}
+   ${sec('בטלפון שלכם','השם, המייל והטלפון נשמרים גם בדפדפן בטלפון, כדי שלא תצטרכו להירשם שוב. במסך המפרט, "לא אתם? החלפת פרטים" מוחק אותם מהטלפון, ואפשר גם לנקות את נתוני האתר בדפדפן. גם פרטי האירוע והתשובות שכתבתם בשיחה, בלי הצילום ובלי הכתובת, נשמרים בדפדפן 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. "להתחיל אירוע חדש" במסך הפתיחה מוחק אותם.')}
    <p class="prv-tip">עדיף לצלם את המקום בלי אנשים, כדי שאף אחד לא יופיע בתמונה שנשמרת.</p></div>
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}

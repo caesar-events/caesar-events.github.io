@@ -184,11 +184,11 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
 // ---- UX round 52: the event (not the photo) waits on this phone for 7 days ----
 {
   const evSrc = cut('const EV_DAYS=', '\nfunction stashPhoto(){');
-  const mk = (S, live = true) => {
+  const mk = (S, live = true, signed = true) => {
     const ls = { m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } }, went = [];
-    const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc',
+    const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp',
       evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
-      S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x));
+      S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => signed);
     return { api, ls, went };
   };
   const ev = () => ({ advised: true, made: true, guests: 40, date: '2027-03-20', style: 'עסקי נקי', pick: { chair: 'c2', table: 't1' }, event: { kind: 'company' }, add: { cloth: true },
@@ -225,6 +225,26 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
     const home = cut('home:()=>', ',\njoin:');
     assert.ok(home.includes('onclick="resumeEvent()">להמשיך את האירוע</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
     assert.ok(home.includes('התמונה לא נשמרת בטלפון, אז נבקש אותה שוב.'));
+  });
+  t('after "לא אתם?" (no sign-up any more) the event is not written back, until the next person signs up', () => {
+    let r = mk(ev(), true, false); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'nothing kept with no sign-up');
+    const S = ev(); r = mk(S); r.api.saveEv(); assert.ok(r.ls.m.ks_ev);
+    let signed = true; const ls = r.ls;
+    const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage', 'stashPhoto',
+      evSrc + '\n' + cut('var KEEP=', '\n// UX round 49') + '\nfunction dropTicket(){signedUp.off()}\n' + line(/function notMe\(\)\{.*\n/) + '\nreturn {notMe};')(
+      S, true, ls, () => {}, () => {}, ['c1', 'c2'], ['t1'], n => n, () => ({}), () => '2027-01-10', x => String(x), Object.assign(() => signed, { off() { signed = false; } }), { setItem() {}, getItem() { return null; } }, () => {});
+    S.scr = 'checkout'; api.notMe();
+    assert.ok(!ls.m.ks_ev, 'the real stash() after notMe() keeps nothing');
+  });
+  t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
+    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
+    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, () => 'האירוע שלכם ל־40 אורחים שמור בטלפון.', x => String(x))();
+    const both = draw('דנה כהן', true, { guests: 40 });
+    assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
+    assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
+    assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
+    assert.ok(both.includes('onclick="openPrivacy()">פרטיות</button>'), 'the privacy link is on the resume screen too');
+    assert.ok(html.includes('גם פרטי האירוע והתשובות שכתבתם בשיחה, בלי הצילום ובלי הכתובת, נשמרים בדפדפן 7 ימים'));
   });
   t('the kept event is forgotten when it is sent, on "start over", and on "not you?", and offered only on the home screen', () => {
     assert.ok(cut('function resetAll(){', '\n').startsWith('function resetAll(){dropEv();'));
