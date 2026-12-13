@@ -47,6 +47,8 @@
   },
   "lounge_corner": {
     "per": 20,
+    "next_at": 10,
+    "next_at_note": "(13.12, coordinator's call after the sanity sweep) one corner for the first guests away from the tables, then a new corner for every 20, but only when at least 10 are left over: 25 away get one corner, 30 get two. Without it 21 away got two corners, a jump of about 1,150 ILS for one guest. Remove next_at to go back to one corner per 20, rounded up.",
     "basis": "alt",
     "seats": 5,
     "items": {
@@ -210,6 +212,8 @@
   "max_guests": 100,
   "small_full_seating_max": 30,
   "alt_min": 5,
+  "seat_never_drops": true,
+  "seat_never_drops_note": "החלטת הצוות (13.12, אחרי בדיקת השפיות): אורח נוסף לא מוריד כיסאות. יושבים לפחות כמו בכל אירוע קטן יותר מאותו סוג. מעט אורחים שנשארים בעמידה (פחות מ-alt_min) מקבלים שולחן בר, בלי פינת ישיבה. שאלה לקיסר בסבב הבא.",
   "season_by_month": {
     "summer": [5, 6, 7, 8, 9, 10],
     "winter": [11, 12, 1, 2, 3, 4]

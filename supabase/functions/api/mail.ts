@@ -55,3 +55,20 @@ export function mailButton(href: string, label: string, gold: boolean): string {
   return `<td style="padding:0 0 0 8px"><table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:separate"><tr><td align="center" bgcolor="${bg}" style="background:${bg};border:1px solid ${GOLD};border-radius:99px">`
     + `<a href="${href}" style="display:inline-block;min-width:96px;padding:11px 18px;border-radius:99px;font-family:Heebo,Arial,Helvetica,sans-serif;font-weight:bold;font-size:16px;line-height:22px;text-align:center;text-decoration:none;${gold ? "color:#1E1710" : "color:#1F1F1F"}">${label}</a></td></tr></table></td>`;
 }
+
+// a section title with the gold bar on its start side, like the headings in the app (h3.cat). Physical side (right),
+// because Gmail drops logical CSS.
+export function mailTitle(inner: string, size = 17): string {
+  return `<h2 style="clear:both;font-size:${size}px;line-height:1.35;margin:0 0 8px;padding-right:9px;border-right:3px solid ${GOLD}">${inner}</h2>`;
+}
+
+// label and value pairs as two columns, so the eye runs down the values: grey label on the start side, value beside it.
+// rows hold HTML that is already escaped. A table, not floats or flex, so Outlook for Windows keeps the columns.
+export function mailFacts(rows: [string, string][], boxed = false): string {
+  const t = `<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;text-align:right">`
+    + rows.map(([k, v]) => `<tr><td align="right" valign="top" width="1%" style="padding:3px 0 3px 14px;color:#6B6863;font-size:14px;white-space:nowrap">${k}</td><td align="right" valign="top" style="padding:3px 0">${v}</td></tr>`).join("")
+    + `</table>`;
+  return boxed
+    ? `<div style="margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:12px">${t}</div>`
+    : `<div style="margin:0 0 18px">${t}</div>`;
+}
