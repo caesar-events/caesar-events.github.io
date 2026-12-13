@@ -483,4 +483,20 @@ await t('picture from a link: no mail says it is attached, and both carry an ope
   assert.ok(!customerEmail(spec,'cid:'+PICTURE_CID).html.includes('לפתוח את ההדמיה'));
 });
 
+await t('UX wording (13.12): one added item, the phone line, the special request, subject, price footer, link days', ()=>{
+  const one={...spec,note:'בלי פרחים',lines:[{id:'bar',name:'בר',q:1,reason:'בר לאירוע',origin:'auto'},{id:'chair',name:'כיסא',q:10,reason:'לבקשתכם',origin:'picked'}]};
+  const two={...one,lines:[...one.lines,{id:'bin',name:'פח',q:2,reason:'פח לכל 50',origin:'auto'}]};
+  for (const k of ['html','text'] as const) {
+    const r1=repEmail(one,'')[k], r2=repEmail(two,'')[k], c=customerEmail(one,'https://x.example/v.png')[k];
+    assert.ok(r1.includes('(פריט אחד נוסף אוטומטית לפי כללי הכמויות)') && !r1.includes('1 פריטים'), k+': one added item');
+    assert.ok(r2.includes('(2 פריטים נוספו אוטומטית לפי כללי הכמויות)'), k+': two added items');
+    assert.ok(c.includes('במייל, או בטלפון למספר') && !c.includes('במייל או בטלפון'), k+': the phone line');
+    assert.ok(c.includes('הבקשה המיוחדת שלכם') && !c.includes('הבקשה שלכם'), k+': special request heading');
+    assert.ok(c.includes('הצעת המחיר לא כוללת סבלות.'), k+': price footer');
+    assert.ok(/הקישור פתוח 30 ימים/.test(c), k+': the link says how long it works');
+  }
+  const sub=customerEmail(one,'').subject;
+  assert.ok(sub.includes('· מספר בקשה '+one.no), 'subject');
+});
+
 console.log(`deliver: ${n} tests passed`);
