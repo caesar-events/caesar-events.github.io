@@ -20,6 +20,9 @@ const errors = [], serverCalls = [], notes = [];
 const step = (n) => console.log("ok   " + n);
 const fail = async (page, m) => {
   console.error("FAIL " + m);
+  // what the page said at that moment, and any script errors so far, so a red run can be read from the log alone
+  try { console.error("page text: " + (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 900)); } catch {}
+  if (errors.length) console.error("script errors so far:\n" + errors.join("\n"));
   try { await page.screenshot({ path: "e2e-failure.png", fullPage: true }); console.error("screenshot: e2e-failure.png"); } catch {}
   throw new Error(m);
 };
@@ -241,7 +244,7 @@ async function admin(browser) {
       details: "", note: "", email: "someone@example.com", phone: "+44 7700 900123", track: { handler: "יוסי", follow_up: "in_talk", callback_on: inDays(-1), rep_note: "" },
       lines: [{ name: "שולחן בר גבוה", q: 4, origin: "auto", reason: "אירוע קליל: שולחן בר לכל 10 אורחים" }] }];
   const ANSWERS = {
-    stats: { stats: { days: 30, sessions: 120, joins: 40, orders: 12, realistic: 9, funnel: { home: 120, photo: 90, guests: 70, join: 40, result: 35, checkout: 14, done: 12 }, top: [{ id: "p1", n: 6 }], by_day: [0, 1, 2, 3, 4, 5, 6].map((n) => ({ day: day(n), n: n % 3 })) } },
+    stats: { stats: { days: 30, sessions: 120, joins: 40, orders: 12, realistic: 9, funnel: { home: 120, photo: 90, guests: 70, join: 40, result: 35, checkout: 14, done: 12 }, top: [{ id: "p1", n: 6 }], by_day: [0, 1, 2, 3, 4, 5, 6].map((n) => ({ d: day(n), n: n % 3 })) } },
     products: { products: [
       { id: "p1", name: "כיסא ביירון מושב שמנת", kind: "chair", description: "עץ כהה, גב קלוע", width_m: 0.5, depth_m: 0.55, height_m: 0.9, image_url: "assets/venue.jpg", active: true },
       { id: "p2", name: "שולחן עץ אלון ענק", kind: "table", description: "עד 10 סועדים", width_m: 2.4, depth_m: 1, height_m: 0.76, image_url: "assets/venue.jpg", active: true }] },
