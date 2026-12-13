@@ -610,8 +610,10 @@ div.itm:active{opacity:1;transform:none}
 @container (max-width:16em){.rows{padding-inline:10px}.row{grid-template-columns:minmax(0,1fr);gap:6px}.row img,.row .gl{width:36px;height:36px;padding:2px}.row .tot{max-width:none;text-align:start}.row .tot:empty{display:none}.row .tot:has(.spec-opt){align-items:flex-start}}
 /* the guest slider may shrink instead of pushing its numbers off the screen */
 .slide input{min-width:0}
-/* The privacy link on the opening screen sits on its own line instead of running on from the sentence, with a tap area of at least 24px */
-.hero .fine .lnk.inl{width:fit-content;margin:8px auto 0;padding-inline:6px;display:flex;align-items:center;min-height:var(--h-touch);margin-top:0;padding-block:0}
+/* The links on the opening screen (פרטיות · נגישות, and "להתחיל אירוע חדש" on the resume screen) sit together on their own line
+   under the sentence, with a tap area of at least 24px. Kept in one row so a dot never ends up alone on a line (UX persona walk, 13.12). */
+.hero .fine .lnk.inl{width:fit-content;margin:0;padding-inline:6px;display:inline-flex;align-items:center;min-height:var(--h-touch);padding-block:0}
+.hero .fine .fl{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:2px}
 /* the two photo-screen buttons (gallery / sample place) share the row evenly; at large text they still wrap to a line each */
 .alt .lnk{flex-basis:9em} /* kept apart: it refines the button-pairs rule above */
 /* Product pictures in the add-on list and the spec rows sit on a white tile with a thin line, so a back-office photo shot on white (bins, fans, heaters) no longer shows as a white box inside a grey tile; the cut-out photos look the same on white */

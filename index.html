@@ -408,7 +408,8 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .say li::before{content:counter(n);width:22px;height:22px;flex:none;border-radius:50%;border:1px solid rgba(224,195,156,.7);color:#E0C39C;font-size:12px;font-weight:700;display:grid;place-items:center;translate:0 -1px}
 .hero.dark .cta{margin:26px 0 12px;padding:19px 60px}
 .fine{margin:0;font-size:13px;opacity:.6;max-width:none;position:relative;z-index:2}
-@container (max-height:640px){.fine{display:none}.hero.dark h1{margin-top:calc(31cqh - 20px);font-size:38px}.hero.dark .cta{margin-top:18px}}
+@container (max-height:640px){.scr .fine:not(.plain .fine){font-size:0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px}.scr .fine:not(.plain .fine) .lnk{font-size:13px}.hero.dark h1{margin-top:calc(31cqh - 20px);font-size:38px}.hero.dark .cta{margin-top:18px}}
+/* short phones (under 640px): the small line on other screens (the photo screen) hides its sentence but keeps its links as a small row; .scr in front because ui.css, loaded later, sets the .fine size. The opening screen (.plain) keeps its whole line here, as before (the resume sentence matters); it drops the sentence only under 540px, below */
 
 /* opening page on a plain background: the words and the button, centred */
 .hero.dark.plain{background:linear-gradient(180deg,#1C1B1D,#141315)}
@@ -450,6 +451,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 @container (max-height:585px){.gshot{display:none}}
 @container (max-height:540px){
   .hero.dark.plain h1{font-size:32px}.hero.dark.plain .say{font-size:15px}.hero.dark.plain .fine{display:none}.hero.dark.plain .cta{padding:16px 48px}
+  @media (orientation:portrait){.scr .hero.dark.plain .fine{font-size:0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px}.scr .hero.dark.plain .fine .lnk{font-size:13px}.scr .hero.dark.plain .fine .lnk.inl{margin:0}.scr .hero.dark.plain .fine .why{font-size:13px;flex-basis:100%;margin-bottom:2px}} /* very short phones: the sentence goes (except the resume line that says why the photo is asked again), the links (privacy, accessibility, start over) stay as one small row; sideways keeps its whole line (ui.css) */
   .hero.dark.plain .hin{padding-top:56px}
 }
 .toast{bottom:88px} /* clear of the order bar and the swipe control */
@@ -569,7 +571,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
  <h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
  <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
- <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p></div></div></main>
+ <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <span class="fl"><button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></span></p></div></div></main>
     <script>/* a tap on the plain home screen before the app is in is kept: the button says so, and the app goes on from there once it is ready */var EARLY="";function go(to){EARLY=to;var b=document.querySelector("#scr .cta");if(b){b.setAttribute("aria-busy","true");b.textContent="רגע, טוענים…"}}function openPrivacy(e){EARLY="privacy"}</script>
     <script>/* light error reporting for launch day (docs/monitoring.md): a script error, an unhandled promise, or one of our
        functions or the product list answering 5xx, timing out or not answering (while the phone is online) is sent to the api as a "client_error" usage event. Only on the
@@ -1332,8 +1334,8 @@ home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img 
  ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:''})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
- <p class="fine">התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`:`<button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
- <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`}</div></div>`,
+ <p class="fine"><span class="why">התמונה לא נשמרת במכשיר, אז נבקש אותה שוב.</span> <span class="fl"><button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></span></p>`:`<button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
+ <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <span class="fl"><button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></span></p>`}</div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="000000" oninput="codeIn(this)" onkeydown="if(event.key==='Enter')verifyCode()"></div>
  <p class="fine">הקוד נבדק לבד כשמקלידים את כל 6 הספרות. לא הגיע תוך דקה? כדאי לבדוק בדואר הזבל.</p>

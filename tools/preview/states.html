@@ -10,6 +10,7 @@ iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px
 // Preview only (design, 13.12.2026). Loads the DEMO app (no ?live=1: nothing reaches a server, nothing costs money) and forces one
 // loading, empty or error state, so its look can be checked against docs/style-guide.md. The app itself is not changed by this page.
 const STATES = {
+  'פתיחה: אירוע שמור (חוזרים)': `BACK={guests:40,date:''};go('home')`,
   'בלי חיבור (הפס העליון)': `go('guests');offbar(false)`,
   'החיבור חזר (הודעה)': `go('guests');offbar(true);toast('החיבור חזר, אפשר להמשיך.','on')`,
   'הודעת שגיאה קופצת (אזהרה)': `go('guests');toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn')`,
