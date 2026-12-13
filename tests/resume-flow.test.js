@@ -12,9 +12,9 @@ const SNAP = { a: ['בר מצווה'], key: 'k1' };
 const stashOf = (S, ss, snap) => new Function('S', 'LIVE', 'sessionStorage', 'saveEv', 'chatSnap', keepSrc + '\nstash();')(S, true, ss, () => {}, () => snap);
 const restoreOf = (S, ss) => {
   const log = [];
-  new Function('S', 'SAVED', 'sessionStorage', 'go', 'signedUp', 'recover', 'CHAIRS', 'TABLES', 'MING', 'MAXG', 'KEEP', 'toast', 'RESUMED', 'chatLoad', 'openChat', restoreSrc)(
+  new Function('S', 'SAVED', 'sessionStorage', 'go', 'signedUp', 'recover', 'CHAIRS', 'TABLES', 'MING', 'MAXG', 'KEEP', 'toast', 'RESUMED', 'chatBack', restoreSrc)(
     S, ss.getItem('ks_s'), ss, s => { log.push('go:' + s); S.scr = s; }, () => true, () => {}, ['c1'], ['t1'], 10, 100,
-    new Function(keepSrc + '\nreturn KEEP;')(), (m, k) => log.push('toast:' + m), RESUMED, o => log.push('load:' + JSON.stringify(o)), () => log.push('open'));
+    new Function(keepSrc + '\nreturn KEEP;')(), (m, k) => log.push('toast:' + m), RESUMED, (o, open) => log.push('back:' + JSON.stringify(o) + ':' + open));
   return log;
 };
 const base = scr => ({ scr, user: 'dana@example.com', guests: 40, pick: { chair: 'c1', table: 't1' }, photo: 'blob:x', made: false, advised: false });
@@ -24,7 +24,7 @@ t('a chat left midway is saved with the tab and opens again on the same question
   const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf(base('guests'), ss, SNAP);
   assert.deepEqual(JSON.parse(ss.getItem('ks_s')).chat, SNAP);
   const log = restoreOf({ scr: 'home', user: 'dana@example.com', photo: null }, ss);
-  assert.deepEqual(log, ['go:guests', 'toast:' + RESUMED, 'load:' + JSON.stringify(SNAP), 'open']);
+  assert.deepEqual(log, ['go:guests', 'toast:' + RESUMED, 'back:' + JSON.stringify(SNAP) + ':1']);
 });
 t('a reload while the photo is read (scan) comes back to the guests screen, not the home screen', () => {
   const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf({ ...base('scan'), advised: true }, ss, null);
@@ -41,6 +41,22 @@ t('the code screen comes back without the line (nothing jumped)', () => {
 t('a chat left midway is kept for another day too (ks_ev), and loaded when the event is picked up', () => {
   const saveEv = cut('function saveEv(){', '\n'), resume = cut('function resumeEvent(){', '\nfunction newEvent');
   assert.ok(/S\.advised\|\|S\.made\|\|ch\)/.test(saveEv) && saveEv.includes('o.chat=ch'), 'saveEv keeps a started chat');
-  assert.ok(resume.includes("if(o.chat&&typeof chatLoad==='function')chatLoad(o.chat)"), 'resumeEvent puts the chat back');
+  assert.ok(resume.includes('CHAT_PEND=o.chat||null'), 'resumeEvent keeps the chat until the picture is back');
+  const goSrc = cut('function go(s){', '\n');
+  assert.ok(goSrc.includes("if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)}"), 'the guests screen loads it, without opening the chat');
+  assert.ok(cut('function resetAll(){', '\n').includes('CHAT_PEND=null'), '"מהתחלה" drops it');
 });
+{ // chatBack waits for chat.js, opens only a snapshot that fits, and never opens on the screen they already left
+  const src = cut('function chatBack(', '\n');
+  const run = async (scr, fits, open) => { const log = []; const S = { scr };
+    new Function('S', 'loadChat', 'chatLoad', 'openChat', src + '\nchatBack({a:[1]},' + open + ');')(S, () => Promise.resolve(log.push('load')), () => { log.push('fit'); return fits; }, () => log.push('open'));
+    await new Promise(r => setTimeout(r, 5)); return log; };
+  (async () => {
+    assert.deepEqual(await run('guests', true, 1), ['load', 'fit', 'open']);
+    assert.deepEqual(await run('guests', false, 1), ['load', 'fit'], 'a snapshot that does not fit (another picture kind) is not opened');
+    assert.deepEqual(await run('guests', true, 0), ['load', 'fit'], 'from another day: loaded, opened only by their tap');
+    assert.deepEqual(await run('photo', true, 1), ['load'], 'they moved on before chat.js loaded');
+    console.log('ok chatBack');
+  })().catch(e => { console.error(e); process.exit(1); });
+}
 console.log(n + ' resume flow tests passed');
