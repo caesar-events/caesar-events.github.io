@@ -1,4 +1,4 @@
-// 112 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
+// 124 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
 // what the chat says it understood, the event profile, and the quantity engine's list. The expected results are in
 // tools/chat-regression.json. After a deliberate change: node tests/chat-regression.js --update, then read the diff.
 // The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
@@ -147,8 +147,21 @@ const C=[
  ['probe meal in a sukkah','script',30,'','ארוחת חג בסוכה',{when:'סתיו בערב',food:'מנות',style:'כפרי'}],
  ['probe capitals in English','script',30,'','BIRTHDAY PARTY IN THE GARDEN',{when:'Summer evening',food:'Buffet',style:'כפרי'}],
  ['probe emoji','script',30,'','יום הולדת 🎉 בחצר',{when:'קיץ בערב',food:'מזנון',style:'כפרי'}],
+ // 12 more (Dec 13, chat): messy writing. side: the answer to a question asked again; unsure: the customer never said the season or the place, so the engine may say so
+ ['messy heavy typos','script',40,'','יומלדת לבעלי בחצאר',{when:'קייצ בערבב',food:'מיזנון',seating:'כולם סביב שולחנוט',style:'כפרי'}],
+ ['messy slang','script',30,'','מסיבה סבבה לחבר\'ה בחצר יאללה',{when:'קיץ בלילה',food:'נשנושים',seating:'רובם עומדים',style:'משהו קליל'}],
+ ['messy voice no punctuation','script',50,'','שלום רציתי לשאול על אירוע בר מצווה לבן שלי בקיץ בערב בגינה של הבית עם מזנון בערך חמישים איש',{style:'קלאסי'}],
+ ['messy hebrew and english','script',35,'','birthday לאשתי in the garden',{when:'summer בערב',food:'buffet',seating:'כולם יושבים',style:'boho'}],
+ ['messy hebrew and english ai','ai',35,'','ברית for my son בחצר',{when:'summer morning',food:'buffet',style:'כפרי'}],
+ ['messy dont know twice','script',30,'','יום הולדת',{side:'לא יודע',when:'לא יודע',place:'לא יודע',food:'לא יודע',seating:'לא יודע',style:'לא יודע',wish:'לא יודע',unsure:1}],
+ ['messy yes twice','script',30,'','יום הולדת',{side:'כן',when:'כן',place:'כן',food:'כן',seating:'כן',style:'כן',wish:'כן',unsure:1}],
+ ['messy question marks twice','script',30,'','יום הולדת',{side:'?',when:'?',place:'?',food:'?',seating:'?',style:'?',wish:'?',unsure:1}],
+ ['messy dont know twice ai','ai',30,'','יום הולדת',{side:'לא יודע',when:'לא יודע',place:'לא יודע',food:'לא יודע',style:'לא יודע',ai:'לא יודע',wish:'לא יודע',unsure:1}],
+ ['messy idk english','script',30,'','birthday',{side:'idk',when:'idk',place:'idk',food:'idk',seating:'idk',style:'whatever',wish:'no',unsure:1}],
+ ['messy kind dont know','script',30,'','לא יודע',{when:'קיץ בערב',place:'בחוץ',food:'מזנון',seating:'כולם יושבים',style:'כפרי'}],
+ ['messy short answers','script',30,'','ברית',{when:'קיץ',place:'חוץ',food:'בופה',seating:'יושבים',style:'כפרי',wish:'כן'}],
 ];
-assert.equal(C.length,112);
+assert.equal(C.length,124);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){
@@ -170,7 +183,7 @@ assert.equal(C.length,112);
    server:last?last.by:'',
    ...(S.date?{date:S.date}:{}),...(S.big?{big:S.big}:{}),...(CH.done?{replies:plain(CH.done)}:{}),
    engine:{type:o.event_type,unknown:o.assumptions.filter(a=>/לא ידוע/.test(a)).length,lines:o.lines.filter(l=>l.qty>0).map(l=>l.id+':'+l.qty).sort(),assume:o.assumptions}};
-  assert.equal(got[name].engine.unknown,0,name+': the engine guessed: '+o.assumptions.join(' | '));
+  if(!ans.unsure)assert.equal(got[name].engine.unknown,0,name+': the engine guessed: '+o.assumptions.join(' | '));
  }
  if(UPDATE||!fs.existsSync(FIX)){fs.writeFileSync(FIX,JSON.stringify(got,null,1)+'\n');console.log('wrote '+path.relative(R,FIX)+' ('+C.length+' customers)');return}
  const want=JSON.parse(fs.readFileSync(FIX,'utf8'));let bad=0;

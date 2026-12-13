@@ -16,6 +16,28 @@ jobs:
         with:
           node-version: 22
       - run: sh tools/test.sh
+  types:
+    # Type check of every server function (tools/tsc.sh). Each must stay at 0 errors. Types only: nothing is built or deployed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock typescript@6.0.2
+      - run: sh tools/tsc.sh
+  catalog-health:
+    # A report, never a failure: products with a 0 or missing price, a missing or shared picture, no size,
+    # no seats per table or no category (tools/catalog-health.mjs). It reads only repo files; the list is in the run summary.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/catalog-health.mjs | tee -a "$GITHUB_STEP_SUMMARY"
   e2e:
     # The customer flow in a headless phone browser (tools/e2e/flow.mjs). Demo mode, every outside request blocked:
     # it never reaches the server functions, so it costs nothing and needs no secrets.

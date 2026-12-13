@@ -45,4 +45,29 @@ t('no date, or a date that is not YYYY-MM-DD: the answer stays', () => {
     assert.equal(o.season, 'summer', String(d)); assert.equal(o.season_from, 'answer'); assert.equal(qty(o, 'fan'), 13);
   }
 });
+t('a holiday with no date and no season answered: Rosh Hashana, Sukkot, Shavuot summer; Hanukkah, Purim winter; Passover spring/autumn', () => {
+  const want = { rosh: 'summer', sukkot: 'summer', shavuot: 'summer', hanukkah: 'winter', purim: 'winter', pesach: 'mid', independence: 'mid' };
+  for (const [h, s] of Object.entries(want)) {
+    const o = E.compute({ guests: 40, event: { kind: 'holiday', holiday: h, setting: 'outdoor', time: 'day', food: 'served' } });
+    assert.equal(o.season, s, h); assert.equal(o.season_from, 'holiday', h);
+    assert.equal(qty(o, 'fan'), s === 'summer' ? 8 : 0, h + ' fans'); assert.equal(qty(o, 'heater'), s === 'winter' ? 8 : 0, h + ' heaters');
+  }
+});
+t('the holiday never beats an exact date or the customer\'s season answer', () => {
+  const ev = { kind: 'holiday', holiday: 'sukkot', setting: 'outdoor', time: 'evening', food: 'served' };
+  const dated = E.compute({ guests: 40, date: '2027-12-01', event: ev });
+  assert.equal(dated.season, 'winter'); assert.equal(dated.season_from, 'date');
+  const said = E.compute({ guests: 40, event: { ...ev, season: 'winter' } });
+  assert.equal(said.season, 'winter'); assert.equal(said.season_from, 'answer');
+  const other = E.compute({ guests: 40, event: { ...ev, holiday: 'other' } });
+  assert.equal(other.season, ''); assert.equal(other.season_from, '');
+});
+t('the engine and the chat give each holiday the same season', () => {
+  const src = require('fs').readFileSync(path.join(__dirname, '..', 'chat', 'words.js'), 'utf8');
+  const R = require('../engine/rules.json').season_by_holiday;
+  for (const [h, s] of Object.entries(R)) {
+    const m = new RegExp(`\\{id:'${h}'[^\\n]*?season:'(\\w*)'`).exec(src);
+    assert.ok(m, 'chat/words.js has ' + h); assert.equal(m[1], s, h);
+  }
+});
 console.log(`${n} season-from-date tests passed`);

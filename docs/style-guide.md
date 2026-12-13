@@ -100,7 +100,18 @@ Category headings carry a short gold bar at the start, and a grey hint ("בוח�
 
 **Sheets** (`.sheet`): white panel with `--r-xl` top corners sliding up over the scrim. The chat is a full sheet (`.sheet>div.full`).
 
-**Toast** (`.toast`): ink, radius 14, short message near the bottom.
+**Toast** (`.toast`): ink, radius 14, short message near the bottom. It sits above the cart bar or the swipe control when the screen has one, and low at the bottom when it doesn't, so it never covers the screen's main button. A warning toast (`data-k=warn`) is deep brick `#6B2A20` with a white "!" and is kept for things that stopped working right now (no connection, the chat didn't open). Toasts are for passing news; anything the person has to act on is a notice.
+
+**Notices** (`notice()` in index.html, `.notice`): a white card with a round icon on the right, a bold title and one short muted line, with any buttons under them.
+- Gold (tone `''`) is information. Warm red (tone `prob`) means something went wrong. A clock icon on gold means "wait": the daily picture limit is gold with a clock, not red, because nothing went wrong.
+- The title says what happened ("ההדמיה לא נוצרה", "המפרט עוד לא נשלח"); the line under it says what to do and never repeats the title.
+- The notice sits next to the thing it is about: under the picture for the picture, on the photo screen for the photo, right above the swipe control for a spec that didn't send. A failed send is not a mistake in a field, so it never paints a field red.
+- Lines in notices, the picture's wait card and toasts use `text-wrap:pretty`, so no single word sits alone on the last line.
+- On Caesar's site (wide layout) the pinned picture gives up height when a notice is under it, so the notice and its buttons stay on screen.
+
+**Waiting**: the picture keeps its frame and blurs under a white card (`.vwait`) with a gold progress line, the step it is on, and one muted line on how long it usually takes. The swipe control turns gold while the spec sends and says "שולחים לנציג…" in ink beside the spinner. No-connection is the warm strip at the top (`#offbar`) that stays until the connection is back.
+
+Every state can be seen without the server: open `tools/preview/states.html` (on a pushed branch, through raw.githack.com) and pick it from the list; "מחשב" shows Caesar's wide layout.
 
 **Step bar** (`.stepbar`): five thin segments under the logo, gold for done.
 

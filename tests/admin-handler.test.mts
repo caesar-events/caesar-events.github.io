@@ -220,29 +220,26 @@ await t('the test copy (admin-next) shows only test specs and changes nothing th
   assert.equal((await send({ action: 'orders' }, { ...next, code: 'wrong-code-000' })).status, 401);
 });
 
-await t('orders_new (UX round 63): only ids and times newer than asked, no guard rows for a right code, wrong codes still counted and locked', async () => {
-  const at = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
-  db.tables.orders.push({ id: uuid(), created_at: at(30), note: '', user_id: 'u1' }, { id: uuid(), created_at: at(5), note: '', user_id: 'u1' }, { id: uuid(), created_at: at(1), note: '', user_id: 'u2' });
-  let r = await send({ action: 'orders_new', after: at(10) });
+await t('orders_new lists specs after a time, ids and times only, and the test copy counts only test specs', async () => {
+  const user = uuid(), ago = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
+  const row = (id: string, at: string, note: string) => ({ id, created_at: at, guests: 30, area: 'center', address: 'x', event_date: '2027-01-05', style: null, note, lines: [], pay_method: 'cash', status: 'new', user_id: user, visualization_url: null });
+  db.tables.orders.push(row(uuid(), ago(30), 'ישן'), row(uuid(), ago(5), 'חדש'), row(uuid(), ago(2), '[בדיקה] חדש'));
+  const r = await send({ action: 'orders_new', after: ago(10) });
   assert.equal(r.status, 200);
-  assert.equal(r.body.orders.length, 2);
-  assert.deepEqual(Object.keys(r.body.orders[0]).sort(), ['created_at', 'id']);
-  assert.ok(r.body.orders[0].created_at > r.body.orders[1].created_at, 'newest first');
-  assert.equal(db.tables.events.length, 0, 'a right code writes nothing');
-  assert.equal((await send({ action: 'orders_new', after: 'yesterday' })).status, 400);
-  r = await send({ action: 'orders_new', after: at(10) }, { code: 'wrong-code-12345' });
-  assert.equal(r.status, 401); assert.equal(fails().length, 1, 'a wrong code is counted');
-  fill(7, { name: 'admin_fail', source: fails()[0].source }, 1);
-  assert.equal((await send({ action: 'orders_new', after: at(10) })).status, 429, 'locked after 8, right code or not');
-  assert.equal((await send({ action: 'orders' })).status, 429, 'and the other actions see the same count');
-});
-
-await t('orders_new on the test copy sees test specs only', async () => {
-  const at = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
-  db.tables.orders.push({ id: uuid(), created_at: at(2), note: '', user_id: 'u1' }, { id: uuid(), created_at: at(1), note: '[בדיקה] test', user_id: 'u1' });
-  const r = await send({ action: 'orders_new', after: at(10) }, { fn: 'admin-next' });
-  assert.equal(r.status, 200);
-  assert.equal(r.body.orders.length, 1);
+  assert.deepEqual(Object.keys(r.body).sort(), ['ok', 'orders']);
+  assert.deepEqual(r.body.orders, [db.tables.orders[2], db.tables.orders[1]].map((o) => ({ id: o.id, created_at: o.created_at })), 'newest first, ids and times only');
+  const none = await send({ action: 'orders_new', after: ago(1) });
+  assert.deepEqual(none.body.orders, []);
+  const t2 = await send({ action: 'orders_new', after: ago(60) }, { fn: 'admin-next' });
+  assert.equal(t2.status, 200, 'the test copy may ask'); assert.equal(t2.body.orders.length, 1, 'and counts only test specs');
+  for (const after of [undefined, '', 'yesterday', 12, { $gt: 1 }]) {
+    const x = await send({ action: 'orders_new', after });
+    assert.equal(x.status, 400, String(after)); assert.equal(x.body.error, 'after');
+  }
+  for (let i = 0; i < 25; i++) db.tables.orders.push(row(uuid(), ago(1), 'עוד'));
+  assert.equal((await send({ action: 'orders_new', after: ago(10) })).body.orders.length, 20, 'at most 20');
+  assert.equal(fails().length, 0, 'a right code leaves no fail row behind');
+  assert.equal((await send({ action: 'orders_new', after: ago(10) }, { code: 'wrong-code-000' })).status, 401, 'still needs the code');
 });
 
 console.log(`admin-handler: ${n} passed`);

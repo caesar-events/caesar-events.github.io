@@ -32,7 +32,7 @@ t('tableware on the screen (the add-on is on) is not counted again', () => {
   const sp = { engine: true, ...CaesarSpec.fromEngine(o, { ...ctx(40, {}), picked: ['tb-oval', 'ch-nap'] }) };
   assert.ok(sp.lines.some((l) => l.group === 'tableware' && !l.optional), 'firm tableware lines');
   const c = specCount(() => sp, () => [{ id: 'tb-oval' }, { id: 'ch-nap' }, { id: 'dish' }], P, CaesarSpec, { CaesarSpec }, [], () => false)();
-  assert.ok(!c.extra.includes('כלי אוכל לאורחים'));
+  assert.ok(!c.extra.includes('סט כלים לסועד'));
 });
 t('the tablecloth has the screen\'s name and colour on the page, the download and the order', () => {
   const o = E.compute({ guests: 30, event: { kind: 'birthday', style: 'קלאסי', layout: 'rows' }, table: 'tb-knight', chair: 'ch-louis', cloth: 'style' });
@@ -62,7 +62,7 @@ t('the spec page title line: event type, day, time of day', () => {
   assert.equal(CaesarSpec.headline({ eventType: 'יום הולדת', whenText: 'באביב או בסתיו' }), 'יום הולדת · באביב או בסתיו');
   assert.equal(CaesarSpec.headline({ eventType: 'בת מצווה', date: '2027-01-20', time: 'evening', whenText: 'בקיץ, בערב' }), 'בת מצווה · 20 בינואר · ערב', 'a picked day wins over the season');
   assert.ok(/\.\.\.eventFacts\(S\.event\)/.test(html), 'specNow passes whenText');
-  assert.ok(html.includes('CaesarSpec.headline(SP)'), 'the spec page shows it');
+  assert.ok(html.includes('CaesarSpec.headline(sp)') && html.includes('${ckHead(SP)}'), 'the spec page shows it (ckHead, which the date field also redraws)');
   assert.ok(/eventType:S\.event&&S\.event\.kind_name\|\|'',date:S\.date\|\|'',time:S\.event&&S\.event\.time/.test(html), 'specNow passes the date and time');
 });
 console.log(`${n} screen-and-spec tests passed`);
