@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, shortReason, errName } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, shortReason, errName, REPLY_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -427,6 +427,29 @@ await t('plain text: a style typed with a line break stays on its one line', asy
   reset();
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,style:'כפרי\nמזויף: שורה'});
   for (const x of calls) { assert.ok(x.b.text.includes('סגנון: כפרי מזויף: שורה')); assert.ok(!/\nמזויף/.test(x.b.text)); }
+});
+
+await t('customer mail: greets by name, weekday on the date, note keeps its lines, reply line only when a rep gets the answer', async()=>{
+  const named={...spec,customer:{...spec.customer,name:'דנה'},note:'שורה ראשונה\nשורה שנייה'};
+  const a=customerEmail(named,'',true), b=customerEmail(spec,'',false);
+  assert.ok(a.html.includes('>דנה, המפרט שלכם אצלנו</h1>') && a.text.includes('קיסר אירועים · דנה, המפרט שלכם אצלנו'));
+  assert.ok(b.html.includes('>המפרט שלכם אצלנו</h1>') && !b.text.includes(', המפרט'));
+  assert.ok(customerEmail({...spec,customer:{...spec.customer,name:'<b>x'}},'').html.includes('&lt;b&gt;x, המפרט'), 'the name is escaped');
+  const day=wd(spec.date); assert.ok(day);
+  assert.ok(a.html.includes('תאריך: '+day) && a.text.includes('תאריך: '+day));
+  assert.ok(a.html.includes('white-space:pre-wrap">שורה ראשונה\nשורה שנייה'));
+  assert.ok(a.html.includes(REPLY_WORDS) && a.text.includes(REPLY_WORDS));
+  assert.ok(!b.html.includes(REPLY_WORDS) && !b.text.includes(REPLY_WORDS));
+});
+
+await t('deliver: the reply line goes out only with a rep address, which is also the reply-to', async()=>{
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec);
+  const c=calls.find(x=>x.b.to[0]==='cust@example.com');
+  assert.equal(c.b.reply_to,'rep@example.com'); assert.ok(c.b.html.includes(REPLY_WORDS));
+  reset();
+  await deliver(mk({RESEND_API_KEY:'k'},ok),spec);
+  const d=calls.find(x=>x.b.to[0]==='cust@example.com');
+  assert.ok(d && !d.b.reply_to && !d.b.html.includes(REPLY_WORDS) && !d.b.text.includes(REPLY_WORDS));
 });
 
 console.log(`deliver: ${n} tests passed`);
