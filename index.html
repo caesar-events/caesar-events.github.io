@@ -237,6 +237,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .sty input{display:block;width:100%;min-width:0;border:0;border-radius:14px;padding:0 14px;min-height:46px;background:var(--paper);box-shadow:0 1px 0 var(--line);-webkit-appearance:none;appearance:none}
 .styc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 .styc .chipb{flex:none;min-height:40px;padding:0 13px}.styc .chipb[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.chipb.idea::before{content:"+" / "";margin-inline-end:5px;font-weight:800}.full .styc .chipb.idea[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none} /* idea chips at the chat's last question: a tap adds the words to the box (chat quick replies, 13.12) */
 .lnk.inl{display:inline;padding:0;min-height:0;font:inherit;text-decoration:underline;color:inherit}
 .pv{margin:0 0 12px;padding-inline-start:20px}.pv li{margin:2px 0}
 .opt{font-weight:400;color:var(--mute)}

@@ -54,16 +54,28 @@ async function run(browser, how) {
   await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
   const goOn = chat.getByRole("button", { name: "לראות את האירוע" });
   let answers = 0;
+  let tappedIdea = "";
   // after the last answer the chat either shows "לראות את האירוע" or goes straight on to the event screen by itself
   const bar = scr.locator(".cartbar");
   for (const until = Date.now() + 90000; Date.now() < until;) {
     if (await goOn.isVisible() || await bar.first().isVisible()) break;
+    // quick replies (13.12): on the uploaded-photo run, the last question is answered by tapping an idea chip and sending it
+    const idea = chat.getByRole("group", { name: "רעיונות לבקשה" }).getByRole("button").first();
+    if (how === "upload" && !tappedIdea && await idea.isVisible().catch(() => false)) {
+      await idea.click();
+      if ((await idea.getAttribute("aria-pressed")) !== "true") await fail(page, `${how}: the idea chip did not turn on`);
+      const typed = await chat.getByRole("textbox", { name: "בקשה במילים שלכם" }).inputValue();
+      if (!typed.trim()) await fail(page, `${how}: tapping an idea chip left the box empty`);
+      await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+      tappedIdea = typed; answers++; await page.waitForTimeout(300); continue;
+    }
     const chip = chat.getByRole("group", { name: "תשובות מוכנות" }).getByRole("button").first();
     if (await chip.isVisible().catch(() => false)) { await chip.click(); answers++; await page.waitForTimeout(300); }
     else await page.waitForTimeout(250);
   }
   if (!(await goOn.isVisible()) && !(await bar.first().isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
-  step(`${how}: chat answered (${answers} answers)`);
+  if (how === "upload" && !tappedIdea) await fail(page, `${how}: no idea chips at the last question`);
+  step(`${how}: chat answered (${answers} answers${tappedIdea ? `, idea chip: ${tappedIdea}` : ""})`);
   if (await goOn.isVisible()) await goOn.click();
 
   await see("event screen with the list", scr.locator(".cartbar"), 30000);

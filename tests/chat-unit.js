@@ -1078,5 +1078,41 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    ['change the order of the tables',''],['хочу заказать стулья',''],['אני רוצה להזמין כיסאות',''],['in order to seat everyone',''],['أريد أن أطلب كراسي',''],['30 гостей, заказ на субботу','']]){
    const a=vm.runInContext('askOf('+JSON.stringify(t)+')',h.ctx);assert.equal(a&&a[3]&&vm.runInContext('CALLBACK',h.ctx).includes(a[3])?a[3]:'',id,'callback id of "'+t+'"')}
   ok('upset, complaint, existing order, cancel: a representative calls back, nothing promised, callback on the event');}
+ // 6y. Quick replies (13.12): the last question offers its own two examples as idea chips, made from the event, never from the model.
+ // A tap puts the words in the box (several combine, a second tap takes one out); sent, they reach the list like typed words, in any language.
+ // An AI question with fewer than two options gets "תבחרו בשבילנו".
+ {const btn=v=>({dataset:{v},textContent:v,_p:'false',getAttribute(){return this._p},setAttribute(k,x){this._p=x}});
+  const walk=async(h,ans)=>{for(let i=0;i<12&&h.ctx.CH.qs[h.ctx.CH.a.length]&&h.ctx.CH.qs[h.ctx.CH.a.length][2]!=='wish';i++){const q=h.ctx.CH.qs[h.ctx.CH.a.length];await h.ctx.answer(ans[q[2]]||q[1][0]);await idle(h)}};
+  const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת');await idle(h);
+  await walk(h,{style:'כפרי'});const q=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q[2],'wish','reached the last question');
+  const ex=plain(vm.runInContext('wishEx()',h.ctx));assert.deepEqual(ex,['פינת ישיבה ליד הבר','פופים לילדים'],'a rustic style with oak tables: lounge and poufs');
+  assert.ok(q[0].includes(ex[0])&&q[0].includes(ex[1]),'the chips are the question\'s own examples');
+  const box=h.els.chctl.innerHTML;assert.ok(box.includes('aria-label="רעיונות לבקשה"')&&ex.every(e=>box.includes(`data-v="${e}" onclick="wishIdea(this)"`)),'two idea chips under the question');
+  assert.ok(box.indexOf('רעיונות לבקשה')<box.indexOf('class="cin"')&&box.includes('זה הכול, אפשר להמשיך'),'above the box, with "זה הכול" still there');
+  const a=btn(ex[0]),b=btn(ex[1]);h.ctx.wishIdea=vm.runInContext('wishIdea',h.ctx);
+  h.els.cti.value='';h.ctx.wishIdea(a);h.ctx.wishIdea(b);assert.equal(h.els.cti.value,'פינת ישיבה ליד הבר, פופים לילדים');assert.equal(a._p,'true');
+  h.ctx.wishIdea(a);assert.equal(h.els.cti.value,'פופים לילדים','a second tap takes it out');assert.equal(a._p,'false');
+  h.els.cti.value='בבקשה גם צל, פופים לילדים';h.ctx.wishIdea(a);assert.equal(h.els.cti.value,'בבקשה גם צל, פופים לילדים, פינת ישיבה ליד הבר','typed words stay');
+  await h.ctx.answer(h.els.cti.value);await idle(h);
+  const S=h.ctx.S;assert.ok(S.event,'finished');assert.ok(S.pick.x.sofa&&S.pick.x.pouf&&S.pick.x.umb,'lounge, poufs and shade are on the list: '+JSON.stringify(plain(S.pick.x)));
+  assert.ok(!S.note.includes('⟨'),'a Hebrew wish has no gloss');
+  const st=run('?live=1&chat=script',()=>null);st.ctx.S.guests=60;st.ctx.openChat();await idle(st);await st.ctx.answer('אירוע חברה');await idle(st);
+  await walk(st,{seating:'קבלת פנים עם מקום לעמידה'});assert.deepEqual(plain(vm.runInContext('wishEx()',st.ctx)),['עוד שולחנות בר גבוהים','פינת ישיבה ליד הבר'],'a standing event: more high tables');
+  const ru=run('?live=1&chat=script',()=>null);ru.ctx.S.guests=30;ru.ctx.openChat();await idle(ru);await ru.ctx.answer('день рождения у дочки');await idle(ru);
+  await walk(ru,{when:'летом вечером',place:'во дворе',food:'фуршет',style:'כפרי'});assert.equal(vm.runInContext('chatLang()',ru.ctx),'ru');
+  const rb=ru.els.chctl.innerHTML;assert.ok(rb.includes('>зона отдыха у бара<')&&rb.includes('>пуфы для детей<')&&rb.includes('data-v="פינת ישיבה ליד הבר"'),'Russian labels, Hebrew values');
+  assert.ok(ru.els.view().includes('Например: зона отдыха у бара или пуфы для детей.'),'the question in Russian too');
+  ru.els.cti.value='';const ra=btn('פינת ישיבה ליד הבר');ra.textContent='зона отдыха у бара';vm.runInContext('wishIdea',ru.ctx)(ra);assert.equal(ru.els.cti.value,'зона отдыха у бара');
+  await ru.ctx.answer(ru.els.cti.value);await idle(ru);
+  assert.ok(ru.ctx.CH.a.includes('зона отдыха у бара ⟨פינת ישיבה ליד הבר⟩'),'the rules read the Hebrew');assert.ok(ru.ctx.S.note.startsWith('зона отдыха у бара')&&!ru.ctx.S.note.includes('⟨'),'the order note keeps the customer\'s own words: '+ru.ctx.S.note);assert.ok(ru.ctx.S.pick.x.sofa,'and the lounge is on the list');
+  {const vw=ru.els.view(),i=vw.indexOf('⟨');assert.ok(i<0,'the customer never sees the gloss: '+vw.slice(Math.max(0,i-200),i+80))}
+  for(const [opts,pf] of [[['שולחנות רגילים','שולחן ארוך אחד'],false],[['כן'],true],[[],true]]){
+   const ai=run('?live=1&chatfn=advise-next',b=>b.chat&&!b.finish&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:opts}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'}:null);
+   ai.ctx.S.guests=40;ai.ctx.openChat();await idle(ai);await ai.ctx.answer('יום הולדת');await idle(ai);
+   for(let i=0;i<12&&ai.ctx.CH.qs[ai.ctx.CH.a.length]&&ai.ctx.CH.qs[ai.ctx.CH.a.length][2]!=='ai';i++){const q=ai.ctx.CH.qs[ai.ctx.CH.a.length];await ai.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',ai.ctx):q[1][0]);await idle(ai)}
+   assert.equal(ai.ctx.CH.qs[ai.ctx.CH.a.length][2],'ai','reached the AI question ('+opts.length+' options)');
+   assert.equal(ai.els.chctl.innerHTML.includes('data-v="תבחרו בשבילנו"'),pf,opts.length+' options from the model: "תבחרו בשבילנו" '+(pf?'added':'not added'));
+   assert.ok(!ai.els.chctl.innerHTML.includes('רעיונות לבקשה'),'no idea chips at an AI question')}
+  ok('quick replies: idea chips at the last question from the event, into the box, in any language; "תבחרו בשבילנו" at a thin AI question');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
