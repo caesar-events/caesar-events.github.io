@@ -45,7 +45,8 @@ function grow(el,r){let x0=r.left,y0=r.top,x1=r.right,y1=r.bottom;for(const p of
  return{w:x1-x0,h:y1-y0}}
 function targets(){const out=[],inl=[];const q='a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=radio],[role=checkbox],[role=tab],[role=switch],[tabindex="0"]';
  for(let el of document.querySelectorAll(q)){let tgt=el;const cs=getComputedStyle(el);
-  if(el.tagName==='INPUT'&&/radio|checkbox|file/.test(el.type)&&(+cs.opacity===0||el.getBoundingClientRect().width<2)){const lb=el.closest('label')||(el.id&&document.querySelector('label[for="'+el.id+'"]'));if(lb)tgt=lb}
+  // a tick box or radio inside a label is pressed through the whole label, so the label is its target
+  if(el.tagName==='INPUT'&&/radio|checkbox|file/.test(el.type)){const lb=el.closest('label')||(el.id&&document.querySelector('label[for="'+el.id+'"]'));if(lb)tgt=lb}
   if(!vis(tgt)||el.disabled)continue;const r=tgt.getBoundingClientRect(),g=grow(tgt,r);if(g.w>=43.5&&g.h>=43.5)continue;
   const tcs=getComputedStyle(tgt),inline=tcs.display==='inline'&&tgt.parentElement&&tgt.parentElement.textContent.trim().length>tgt.textContent.trim().length+8;
   (inline?inl:out).push({el:name(tgt),txt:(tgt.getAttribute('aria-label')||tgt.textContent||tgt.value||'').trim().slice(0,40),w:Math.round(g.w),h:Math.round(g.h)})}
@@ -108,7 +109,7 @@ async function runAdmin(w) {
   const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), base0 = win.fetch;
   const MORE = {
     stats: { stats: { days: 30, sessions: 120, joins: 40, orders: 12, realistic: 9, funnel: { home: 120, photo: 90, guests: 70, join: 40, result: 35, checkout: 14, done: 12 }, top: [{ id: 'p1', n: 6 }, { id: 'p2', n: 3 }], by_day: [0, 1, 2, 3, 4, 5, 6].map(n => ({ day: day(n), n: n % 3 })) } },
-    costs: { costs: { days: 30, image_ils: 0.41, chat_ils: 0.03, total_ils: 9.7, images: 20, chats: 50, customers: 40, specs: 12, by_day: [0, 1, 2, 3, 4, 5, 6].map(n => ({ day: day(n), ils: (n % 4) * 0.8, images: n % 4, chats: n })) } },
+    costs: { costs: { days: 30, image_ils: 0.41, chat_ils: 0.03, total_ils: 9.7, images: 20, chats: 50, customers: 40, specs: 12, by_day: [0, 1, 2, 3, 4, 5, 6].map(n => ({ d: day(n), ils: (n % 4) * 0.8, images: n % 4, chats: n })), by_customer: [{ who: 'דנה לוי', images: 3, chats: 6, ils: 1.41 }] } },
     products: { products: [{ id: 'p1', name: 'כיסא ביירון מושב שמנת', kind: 'chair', description: 'עץ כהה, גב קלוע', width_m: 0.5, depth_m: 0.55, height_m: 0.9, image_url: 'assets/venue.jpg', active: true }, { id: 'p2', name: 'שולחן עץ אלון ענק', kind: 'table', description: 'עד 10 סועדים', width_m: 2.4, depth_m: 1, height_m: 0.76, image_url: 'assets/venue.jpg', active: true }] },
   };
   win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action; return MORE[a] ? new Response(JSON.stringify(MORE[a]), { status: 200, headers: { 'Content-Type': 'application/json' } }) : base0(url, init); };
