@@ -55,7 +55,8 @@ function expected(c) {
   put(c.chair || 'ch-byron', seated ? up(seated * (1 + CEO.spare / 100)) : 0);
   if (layout === 'bar') { const n = up(g / CEO.barTablePer); put('hibar', n); put('barstool-cross', up(g / CEO.stoolsPer) - n * CEO.stoolsWithTable); }
   else if (alt > 0) {
-    const corners = alt < CEO.altMin ? 0 : up(alt / CEO.cornerPer);   // a few left standing get bar tables, not a lounge
+    // a few left standing get bar tables, not a lounge; ours (13.12): a new corner only from 10 left over past the last full one
+    const corners = alt < CEO.altMin ? 0 : Math.max(1, Math.floor(alt / CEO.cornerPer) + (alt % CEO.cornerPer >= 10 ? 1 : 0));
     if (LOW.includes(ev.kind)) { put('pouf', 2 * corners); put('coffee', corners); } else { put('sofam', corners); put('arm', corners); put('coffee', corners); }
     const n = up(alt / CEO.barTablePer); put('hibar', n); put('barstool-cross', up(n * CEO.barTablePer / CEO.stoolsPer) - n * CEO.stoolsWithTable);
   }

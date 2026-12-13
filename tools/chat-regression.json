@@ -422,13 +422,13 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:5",
     "barstool-cross:6",
     "bin:18",
     "buffet-classic-white:9",
     "ch-byron:67",
-    "coffee:2",
+    "coffee:1",
     "cup:190",
     "fan:18",
     "fork:190",
@@ -437,7 +437,7 @@
     "napkin:95",
     "plate:285",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-oak:7"
    ],
    "assume": [
@@ -652,13 +652,13 @@
    "type": "henna",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-rustic-market:7",
     "ch-byron:52",
-    "coffee:2",
+    "coffee:1",
     "cup:148",
     "fork:148",
     "hibar:3",
@@ -666,7 +666,7 @@
     "napkin:74",
     "plate:222",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-oak:5"
    ],
    "assume": [
@@ -1237,13 +1237,13 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:4",
     "barstool-cross:6",
     "bin:16",
     "buffet-classic-white:1",
     "ch-napblk:59",
-    "coffee:2",
+    "coffee:1",
     "cup:168",
     "fan:16",
     "fork:84",
@@ -1251,7 +1251,7 @@
     "napkin:84",
     "plate:84",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-round:7"
    ],
    "assume": [
@@ -1735,13 +1735,13 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:4",
     "barstool-cross:6",
     "bin:16",
     "buffet-classic-white:8",
     "ch-byron:59",
-    "coffee:2",
+    "coffee:1",
     "cup:168",
     "fan:16",
     "fork:168",
@@ -1750,7 +1750,7 @@
     "napkin:84",
     "plate:252",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-oak:6"
    ],
    "assume": [
@@ -2320,13 +2320,13 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-classic-white:7",
     "ch-byron:52",
-    "coffee:2",
+    "coffee:1",
     "cup:148",
     "fork:148",
     "hibar:3",
@@ -2334,7 +2334,7 @@
     "napkin:74",
     "plate:222",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-oak:5"
    ],
    "assume": [
@@ -2687,13 +2687,13 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-rustic-market:7",
     "ch-byron:52",
-    "coffee:2",
+    "coffee:1",
     "cup:148",
     "fan:14",
     "fork:148",
@@ -2702,7 +2702,7 @@
     "napkin:74",
     "plate:222",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-oak:5"
    ],
    "assume": [
@@ -3198,13 +3198,13 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:5",
     "barstool-cross:6",
     "bin:18",
     "buffet-rustic-market:9",
     "ch-byron:67",
-    "coffee:2",
+    "coffee:1",
     "cup:190",
     "fork:190",
     "hibar:3",
@@ -3212,7 +3212,7 @@
     "napkin:95",
     "plate:285",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-oak:7"
    ],
    "assume": [
@@ -3246,13 +3246,13 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:5",
     "barstool-cross:6",
     "bin:18",
     "buffet-rustic-market:9",
     "ch-byron:67",
-    "coffee:2",
+    "coffee:1",
     "cup:190",
     "fan:18",
     "fork:190",
@@ -3261,7 +3261,7 @@
     "napkin:95",
     "plate:285",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-oak:7"
    ],
    "assume": [
@@ -3295,13 +3295,13 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-rustic-market:7",
     "ch-byron:52",
-    "coffee:2",
+    "coffee:1",
     "cup:148",
     "fork:148",
     "hibar:3",
@@ -3309,7 +3309,7 @@
     "napkin:74",
     "plate:222",
     "reception:1",
-    "sofa:2",
+    "sofa:1",
     "tb-oak:5"
    ],
    "assume": [
@@ -4374,12 +4374,12 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "arm:2",
+    "arm:1",
     "bar-white:5",
     "barstool-cross:6",
     "bin:18",
     "ch-nap:67",
-    "coffee:2",
+    "coffee:1",
     "cup:190",
     "fork:190",
     "hibar:3",
@@ -4387,7 +4387,7 @@
     "napkin:95",
     "plate:285",
     "reception:1",
-    "sofam:2",
+    "sofam:1",
     "tb-round:8"
    ],
    "assume": [

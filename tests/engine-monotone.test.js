@@ -64,4 +64,28 @@ t('with seat_never_drops off, the old numbers come back', () => {
   finally { E.use(R, C); }
 });
 
+t('a new lounge corner only when at least next_at are left over past the last full corner', () => {
+  const lc = R.lounge_corner, q = (o, id) => (o.lines.find(l => l.id === id) || { qty: 0 }).qty;
+  assert.equal(lc.next_at, 10);
+  const want = a => a < R.alt_min ? 0 : Math.max(1, Math.floor(a / lc.per) + (a % lc.per >= lc.next_at ? 1 : 0));
+  const seen = {};
+  let prev = 0;
+  for (let g = 1; g <= 150; g++) {
+    const o = E.compute({ guests: g, event: { kind: 'company', food: 'buffet', layout: 'rows' } });
+    assert.equal(q(o, 'sofam'), want(o.alt), `corners for ${o.alt} away at ${g}`);
+    assert.ok(q(o, 'sofam') >= prev, `corners never drop (${g})`); prev = q(o, 'sofam');
+    seen[o.alt] = q(o, 'sofam');
+  }
+  for (const [a, c] of [[25, 1], [29, 1], [30, 2], [45, 2]]) if (a in seen) assert.equal(seen[a], c, `${a} away`);
+  assert.equal(want(21), 1); assert.equal(want(30), 2); assert.equal(want(50), 3);
+});
+
+t('without next_at, one corner per 20 rounded up comes back', () => {
+  E.use(Object.assign({}, R, { lounge_corner: Object.assign({}, R.lounge_corner, { next_at: 0 }) }), C);
+  try {
+    const o = E.compute({ guests: 70, event: { kind: 'company', food: 'buffet' } });
+    assert.equal((o.lines.find(l => l.id === 'sofam') || {}).qty, Math.ceil(o.alt / R.lounge_corner.per));
+  } finally { E.use(R, C); }
+});
+
 console.log(`all ${n} engine monotone tests passed`);
