@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, STEPS, CHANGE_WORDS, ASKED_NOTE, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -534,6 +534,26 @@ await t('UX wording (13.12): one added item, the phone line, the special request
   }
   const sub=customerEmail(one,'').subject;
   assert.ok(sub.includes('· מספר בקשה '+one.no), 'subject');
+});
+
+await t('customer mail: the three next steps, the change line, and the chat questions said once (UX + chat, 13.12)', ()=>{
+  const both={...spec,note:'שולחן אבירים ארוך. שאלה מהשיחה: כמה עולה המשלוח? שאלה מהשיחה: יש מפות בצבע זית?'};
+  const askOnly={...spec,note:'שאלה מהשיחה: כמה עולה המשלוח?'}, wishOnly={...spec,note:'שולחן אבירים ארוך'};
+  for (const k of ['html','text'] as const) {
+    const c=customerEmail(both,'')[k], r=customerEmail(both,'',true)[k];
+    for (const st of STEPS) assert.ok(c.includes(st), k+': step '+st);
+    assert.ok(c.includes(CHANGE_WORDS) && !c.includes(REPLY_WORDS), k+': no reply, so the change line');
+    assert.ok(r.includes(REPLY_WORDS) && !r.includes(CHANGE_WORDS), k+': can reply, so the reply line');
+    assert.ok(c.includes('שולחן אבירים ארוך') && c.includes(ASKED_NOTE), k+': the request and one line about the questions');
+    assert.ok(!c.includes('שאלה מהשיחה') && !c.includes('כמה עולה המשלוח'), k+': the questions are not listed');
+    const a=customerEmail(askOnly,'')[k];
+    assert.ok(a.includes('הבקשה המיוחדת שלכם') && a.includes(ASKED_NOTE) && !a.includes('כמה עולה'), k+': questions only');
+    const w=customerEmail(wishOnly,'')[k];
+    assert.ok(w.includes('שולחן אבירים ארוך') && !w.includes(ASKED_NOTE), k+': request only');
+    assert.ok(!customerEmail({...spec,note:''},'')[k].includes('הבקשה המיוחדת שלכם'), k+': no note, no heading');
+  }
+  // the rep still gets every question
+  assert.ok(repEmail(both,'').html.includes('כמה עולה המשלוח?') && repEmail(both,'').html.includes('יש מפות בצבע זית?'));
 });
 
 console.log(`deliver: ${n} tests passed`);
