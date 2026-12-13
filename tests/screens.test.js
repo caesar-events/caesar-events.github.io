@@ -89,6 +89,34 @@ t('a long photo reading shows a calm line under the steps, and it goes once the 
     assert.ok(!timers.some(x => x.ms === 6000), 'and the timer is cleared');
   }).then(() => { while (timers.length) timers.shift().f(); return run; });
 });
+// ---- UX round 48: a photo that takes a while to open says so ----
+t('a photo that takes over 0.6 s to open says it is opening; a quick one or a failed one leaves no such line', () => {
+  const src = cut('async function pickFile(inp){', '\nasync function analyze(){');
+  const mk = (decode) => {
+    const timers = [], log = [], S = { scr: 'photo' };
+    const fn = new Function('S', 'LIVE', 'decodePhoto', 'document', 'trimBars', 'floorTop', 'toast', 'hideToast', 'ANN', 'keep', 'URL', 'stashPhoto', 'startClear', 'go', 'setTimeout', 'clearTimeout',
+      'let PHOTO_ERR=null;' + src.replace(/^const SCAN_SLOW=.*$/m, '') + '\nreturn pickFile;')(S, false, decode,
+      { createElement: () => ({ getContext: () => ({ drawImage() {} }), toBlob: r => r('blob') }) }, null, () => 0,
+      m => log.push('toast:' + m), () => log.push('hide'), { clear() {} }, () => log.push('keep'), { createObjectURL: () => 'u', revokeObjectURL() {} }, () => {}, () => {}, s => log.push('go:' + s),
+      (f, ms) => { timers.push({ f, ms }); return timers.length; }, i => { if (timers[i - 1]) timers[i - 1].f = null; });
+    return { fn, timers, log, S };
+  };
+  // slow: the timer fires while the photo is still decoding
+  let ok; const slow = mk(() => new Promise(r => { ok = r; }));
+  const p1 = slow.fn({ files: ['f'], value: 'x' });
+  const t1 = slow.timers.find(x => x.ms === 600); assert.ok(t1, 'a 0.6 s timer starts'); t1.f();
+  assert.deepEqual(slow.log, ['toast:פותחים את התמונה…']);
+  ok({ width: 100, height: 100, src: {}, done() {} });
+  // quick: decoded before the timer, which is cleared; failed: the opening line is hidden before the error shows
+  const quick = mk(async () => ({ width: 100, height: 100, src: {}, done() {} }));
+  const bad = mk(async () => { throw new Error('no'); });
+  const p2 = quick.fn({ files: ['f'], value: 'x' }), p3 = bad.fn({ files: ['f'], value: 'x' });
+  return Promise.all([p1, p2, p3]).then(() => {
+    assert.ok(slow.log.includes('go:guests'), 'the slow photo still goes on');
+    assert.equal(quick.timers[0].f, null, 'the quick photo clears the timer'); assert.ok(!quick.log.some(x => x.startsWith('toast')), 'and shows nothing');
+    assert.equal(bad.timers[0].f, null); assert.deepEqual(bad.log, ['hide', 'keep'], 'a failed photo hides the line, then shows its error');
+  });
+});
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
   assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));

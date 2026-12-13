@@ -1431,7 +1431,7 @@ function trimBars(src,W,H){
   return{x:0,y:0,w:W,h:H}}
 async function pickFile(inp){
   const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
-  let blob=null,fit=100;
+  let blob=null,fit=100;const slow=setTimeout(()=>{if(S.scr==='photo')toast('פותחים את התמונה…')},600); // a big photo can take a few seconds to open on a phone; a quick one shows nothing
   try{ // centre-crop to the square the app shows, so what Claude analyses is exactly what the customer sees
     const bmp=await decodePhoto(f),c=document.createElement('canvas');
     if(LIVE){ // the picture engine gets the whole photo in its own shape (only extreme panoramas are trimmed to 16:9 / 9:16), so no floor is lost
@@ -1443,7 +1443,8 @@ async function pickFile(inp){
     fit=Math.round(Math.min(110,Math.max(50,(100-floorTop(c))/53*100)));}
     blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   }catch(e){}
-  if(!blob){ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה',b:'נסו תמונת JPG או PNG.'};if(S.scr==='photo')keep();else toast('לא הצלחנו לפתוח את הקובץ. נסו תמונת JPG או PNG.','warn');return}
+  clearTimeout(slow);
+  if(!blob){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה',b:'נסו תמונת JPG או PNG.'};if(S.scr==='photo')keep();else toast('לא הצלחנו לפתוח את הקובץ. נסו תמונת JPG או PNG.','warn');return}
   PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
 }
 const SCAN_SLOW='עוד רגע. לפעמים קריאת הצילום לוקחת עד חצי דקה, ואין צורך לצלם שוב.';
