@@ -9,6 +9,7 @@ import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
 import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
+import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -147,6 +148,16 @@ Deno.serve(async (req: Request) => {
     if (raw.length > 3_000_000) return json({ error: "too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
+  // the test copy (admin-next): only test specs, and nothing that changes what the real back office or the old site shows
+  const test = isTestCopy(req.url);
+  if (test) {
+    const why = testCopyRefusal(b);
+    if (why) return json({ error: "test_copy", detail: why }, 403);
+    if (b.action === "order_status" || b.action === "order_track") {
+      const o = await db.from("orders").select("note").eq("id", text(b.id, 36)).limit(1);
+      if (o.error || !isTestNote(o.data?.[0]?.note)) return json({ error: "test_copy", detail: "only test specs" }, 403);
+    }
+  }
   try {
     if (b.action === "stats") {
       const r = await db.rpc("admin_stats", { days: Math.round(Number(b.days)) || 30 });
@@ -158,7 +169,9 @@ Deno.serve(async (req: Request) => {
       return r.error ? json({ error: "server" }, 500) : json({ ok: true, costs: r.data });
     }
     if (b.action === "orders") {
-      const o = await db.from("orders").select("id,created_at,guests,area,address,event_date,style,note,lines,pay_method,status,user_id,visualization_url").order("created_at", { ascending: false }).limit(100);
+      let q = db.from("orders").select("id,created_at,guests,area,address,event_date,style,note,lines,pay_method,status,user_id,visualization_url");
+      if (test) q = q.like("note", TEST_NOTE + "%");
+      const o = await q.order("created_at", { ascending: false }).limit(100);
       if (o.error) return json({ error: "server" }, 500);
       const ids = [...new Set((o.data || []).map((x) => x.user_id))];
       const p = ids.length ? await db.from("profiles").select("id,email,phone").in("id", ids) : { data: [], error: null };

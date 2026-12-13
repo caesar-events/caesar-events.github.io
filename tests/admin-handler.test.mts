@@ -27,13 +27,13 @@ reset();
 await import('../supabase/functions/admin/index.ts');
 assert.ok(handler!, 'index.ts registered its handler');
 
-type Opt = { code?: string | null; ip?: string; xff?: string; raw?: string; method?: string };
+type Opt = { code?: string | null; ip?: string; xff?: string; raw?: string; method?: string; fn?: string };
 const send = async (body: unknown, o: Opt = {}) => {
   const h: Record<string, string> = { 'content-type': 'application/json', 'cf-connecting-ip': o.ip || '10.0.0.1' };
   if (o.code !== null) h['x-admin-code'] = o.code ?? CODE;
   if (o.xff) h['x-forwarded-for'] = o.xff;
   const m = o.method || 'POST';
-  const r = await handler(new Request('https://fake.supabase.co/functions/v1/admin', { method: m, headers: h, body: m === 'GET' || m === 'OPTIONS' ? undefined : o.raw ?? JSON.stringify(body) }));
+  const r = await handler(new Request('https://fake.supabase.co/functions/v1/' + (o.fn || 'admin'), { method: m, headers: h, body: m === 'GET' || m === 'OPTIONS' ? undefined : o.raw ?? JSON.stringify(body) }));
   return { status: r.status, body: m === 'OPTIONS' ? null : await r.json() };
 };
 const fails = () => db.tables.events.filter((e) => e.name === 'admin_fail');
@@ -181,6 +181,43 @@ await t('picture sweep: a count at most once a minute, a delete at most once an 
   assert.equal((await send({ action: 'pictures_sweep', run: true })).status, 429);
   reset(); fill(1, { name: 'admin_sweep', source: 'a:x', props: { run: true } }, 61);
   assert.equal((await send({ action: 'pictures_sweep', run: true })).status, 200);
+});
+
+await t('the test copy (admin-next) shows only test specs and changes nothing the real back office shows', async () => {
+  const next = { fn: 'admin-next' };
+  const real = uuid(), mine = uuid(), user = uuid();
+  db.tables.profiles.push({ id: user, email: 'a@example.com', phone: '0500000000' });
+  db.tables.orders.push(
+    { id: real, created_at: new Date().toISOString(), guests: 40, area: 'center', address: 'x', event_date: '2027-01-05', style: null, note: 'לקוח אמיתי', lines: [], pay_method: 'cash', status: 'new', user_id: user, visualization_url: null },
+    { id: mine, created_at: new Date().toISOString(), guests: 30, area: 'center', address: 'y', event_date: '2027-01-05', style: null, note: '[בדיקה] שתי\nשורות', lines: [], pay_method: 'cash', status: 'cancelled', user_id: user, visualization_url: null },
+  );
+  const all = await send({ action: 'orders' });
+  assert.equal(all.body.orders.length, 2, 'the real back office still shows every spec');
+  const r = await send({ action: 'orders' }, next);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.orders.map((o: any) => o.id), [mine], 'the test copy shows only test specs');
+  // a test spec can be marked, but never put back in the new list; a real spec can't be touched at all
+  assert.equal((await send({ action: 'order_status', id: mine, status: 'confirmed' }, next)).status, 200);
+  assert.equal(db.tables.orders.find((o) => o.id === mine)!.status, 'confirmed');
+  assert.equal((await send({ action: 'order_status', id: mine, status: 'new' }, next)).status, 403);
+  const no = await send({ action: 'order_status', id: real, status: 'cancelled' }, next);
+  assert.equal(no.status, 403); assert.equal(no.body.error, 'test_copy');
+  assert.equal(db.tables.orders.find((o) => o.id === real)!.status, 'new');
+  assert.equal((await send({ action: 'order_track', id: real, fields: {} }, next)).status, 403);
+  // deleting, product changes and a real price file are turned down before anything is written
+  const before = JSON.stringify(db.tables);
+  for (const b of [{ action: 'customer_forget', id: mine, email: 'a@example.com' }, { action: 'pictures_sweep', run: true },
+    { action: 'product_create', name: 'x' }, { action: 'product_update', id: 'plate', price_ils: 1 }, { action: 'product_delete', id: 'c-1234abcd' },
+    { action: 'products_import', csv: csv(['plate,צלחת לבנה,4,']), dry_run: false }]) {
+    const x = await send(b, next);
+    assert.equal(x.status, 403, b.action); assert.equal(x.body.error, 'test_copy', b.action);
+  }
+  assert.equal(JSON.stringify(db.tables), before, 'nothing changed');
+  assert.equal((await send({ action: 'products' }, next)).status, 200, 'reading the catalog is fine');
+  assert.equal((await send({ action: 'some_new_write' }, next)).status, 403, 'an action the test copy does not know is turned down');
+  assert.equal((await send({ action: 'some_new_write' })).status, 400, 'the real back office still says unknown action');
+  // a wrong code is still a wrong code
+  assert.equal((await send({ action: 'orders' }, { ...next, code: 'wrong-code-000' })).status, 401);
 });
 
 console.log(`admin-handler: ${n} passed`);

@@ -175,12 +175,21 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   await f.ctx.answer('15 באוגוסט בערב');await idle(f);const q=f.ctx.CH.qs[f.ctx.CH.a.length];assert.ok(q&&q[2]!=='side'&&q[2]!=='when','a typed date is taken, not asked again: '+(q&&q[2]));
   assert.equal(f.ctx.eventProfile().season,'summer','15 August is summer');assert.equal(f.ctx.eventProfile().time,'evening');}
  ok('the when question invites a typed date, and a date answers it');
+ // 4k. UX round 43: a typed date is said back ("15 באוגוסט, רשמתי."); a ready answer and a line with no date are not
+ {const spec=require(path.join(__dirname,'..','spec','spec.js'));const said=async(t,withSpec=true)=>{const f=run('?live=1&chat=script',()=>null);if(withSpec)f.ctx.CaesarSpec=spec;f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);await f.ctx.answer(t);await idle(f);return f};
+  let f=await said('15 באוגוסט בערב');assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, רשמתי.'),'a typed date is said back');
+  f=await said('ב-3 במרץ');assert.ok(f.els.chat.innerHTML.includes('3 במרץ, רשמתי.'),'another date is said back');
+  f=await said('קיץ, בערב');assert.ok(!f.els.chat.innerHTML.includes('רשמתי'),'a ready answer is not said back');
+  f=await said('בקיץ, בערב');assert.ok(!f.els.chat.innerHTML.includes('רשמתי'),'no date, nothing said back');
+  f=await said('15 באוגוסט בערב',false);assert.ok(!f.els.chat.innerHTML.includes('רשמתי')&&f.ctx.CH.a.length>=2,'without the spec file the chat still goes on');}
+ ok('a date typed in the chat is said back');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['שבע ברכות לזוג','wedding'],['שבע-ברכות בגינה','wedding'],['יום הלדת לאמא שלי בבית','birthday'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
  {const ho=t=>(vm.runInContext('holidayOf',c.ctx)(t)||{}).id;for(const [t,k,hol] of [['סדר ט"ו בשבט לחברים','holiday','other'],['Tu BiShvat seder','holiday','other'],['מדורת ל"ג בעומר בשכונה','holiday','other'],['lag baomer bonfire','holiday','other'],['סדר ט״ו בשבט','holiday','other'],['ל״ג בעומר בחורשה','holiday','other'],['ליל הסדר של פסח','holiday','pesach'],['סדר פסח','holiday','pesach']]){assert.equal(id(t),k,'kindOf('+t+')');assert.equal(ho(t),hol,'holidayOf('+t+'): ט"ו בשבט is no Passover seder')}}
  for(const [t,w] of [['חופה בחוץ וקבלת פנים באולם','wedding'],['החופה תהיה בגינה','wedding'],['חופת יחד לזוג','wedding'],['chuppah at sunset','wedding'],['בחוף הים',undefined],['חופשה עם חברים',undefined],['רחבה מחופה',undefined],['פרגולה מחופת עץ',undefined],['מרפסת מחופה בדק',undefined],['מהחופה לאולם','wedding'],['ובחופה','wedding']])assert.equal(id(t),w,'kindOf('+t+'): a chuppah is a wedding');
  for(const [t,w] of [['יום נישואין 25','family'],['יום הנישואין שלנו','family'],['anniversary dinner','family'],['מסיבת אירוסין','wedding'],['חגיגת נישואין','wedding'],['ארוחה בסוכה','holiday']])assert.equal(id(t),w,'kindOf('+t+')');
+for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מסיבת רווק לחבר','bachelorette'],['bridal shower','bachelorette'],['חתונה עם מפות ירוקות','wedding'],['מסיבת רוק בגינה',undefined],['מסיבת פרידה לפני הצבא','enlist'],['חוזר מהצבא','enlist'],['ערב יחידה צבאית',undefined],['ערב מופלטות במוצאי פסח','mimouna']])assert.equal(id(t),w,'kindOf('+t+'): the rarer kinds');
  {const tm=vm.runInContext('timeOf',c.ctx);for(const [t,w] of [['במוצאי שבת בחורף','evening'],['מוצ"ש','evening'],['בליל שישי','evening'],['בשבת בבוקר','morning'],['ליליאן','']])assert.equal(tm(t),w,'timeOf('+t+')');for(const [t,w] of [['סעודת הודיה','family'],['סעודת בר מצווה','mitzvah'],['סעודת חג','holiday']])assert.equal(id(t),w,'kindOf('+t+')')}
  {const T=vm.runInContext('THE_KIND',c.ctx),the=t=>{const f=T[id(t)];return typeof f==='function'?f(t):f};for(const [t,want,w] of [['קריאת שם לבת','brit','קריאת השם'],['פדיון הבן','brit','פדיון הבן'],['קידוש לבת שנולדה','brit','הבריתה'],['קידוש לכבוד הנכדה','brit','הבריתה'],['ברית מילה ואחריה קידוש','brit','הברית'],['ברית ואחר כך קידוש','brit','הברית'],['ברית','brit','הברית'],['מסיבת רווקים','bachelorette','מסיבת הרווקים'],['bachelor party','bachelorette','מסיבת הרווקים'],['מסיבת רווקות','bachelorette','מסיבת הרווקות'],['bachelorette party','bachelorette','מסיבת הרווקות']]){assert.equal(id(t),want,'kindOf('+t+')');assert.equal(the(t),w,'the kind said back for '+t)}}
  for(const [t,w] of [['קידוש לבת מצווה','mitzvah'],['קידוש לבר מצווה','mitzvah'],['קידוש בשבת בצהריים',undefined],['קידוש לתינוקת שלנו','brit'],['קידוש לבת-מצווה','mitzvah'],['קידוש לכבוד בתיה',undefined]])assert.equal(id(t),w,'kindOf('+t+'): a kiddush for a newborn girl is a brita, not one for a bat mitzvah');
@@ -431,6 +440,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   ok('reception chip, seating from earlier words, typed date, an answer for each request');}
  // 6i2. UX round 16: the example at the last question fits the style and the seating
  {const w0=html.indexOf('const STYLES={'),RS=vm.runInNewContext(html.slice(w0,html.indexOf('\n};',w0)+3).replace('const STYLES=','STYLES=')+';STYLES',{}); // the page's own styles
+  {const s=run('',()=>({}));s.ctx.STYLES=RS;const sk=vm.runInContext('styleKeyOf',s.ctx);assert.deepEqual(['שחור ולבן, נקי','כפרי עם הרבה לבן','יווני כחול לבן','הכל לבן','white and clean','בוהו'].map(sk),['business','rustic','greek','greek','business','boho'],'a colour alone points to a style; another style word wins over it')}
   const wq=async(ans)=>{const s=run('?live=1&chat=script',()=>null);s.ctx.STYLES=RS;s.ctx.S.guests=40;s.ctx.openChat();await idle(s);for(const a of ans){await s.ctx.answer(a);await idle(s)}const q=s.ctx.CH.qs[s.ctx.CH.a.length];return q&&q[2]==='wish'?q[0]:''};
   const stand=await wq(['ברית','קיץ, ביום','בחוץ, בחצר או בגינה','רק כיבוד קל','קבלת פנים עם מקום לעמידה','יווני']);
   assert.ok(/שולחנות בר גבוהים/.test(stand)&&!/אבירים/.test(stand),'many standing: high bar tables, not a knights table: '+stand);
@@ -655,7 +665,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
    assert.equal(W.holidayOf('בסדר, בערב'),null,'"בסדר" is not the seder');
   {const W=require(path.join(__dirname,'..','chat','words.js'));
    assert.equal(W.kindOf('בירת לבן שלי').id,'brit','a typo in "ברית"');assert.equal(W.settingOf('בחוצ'),'outdoor');assert.equal(W.foodOf('מזנוו'),'buffet');
-   assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');
+   assert.equal(W.seasonOf('בקיץ או בחורף, עוד לא יודעים'),'','both seasons named is not decided');assert.deepEqual(['August 15','in january','next october'].map(W.seasonOf),['summer','winter','mid'],'English months');assert.deepEqual(['בחופש הגדול אחר הצהריים','בחופש גדול','חופשה בצפון'].map(W.seasonOf),['summer','summer',''],'"החופש הגדול" is the summer break');
    assert.equal(W.numOf('לשלושים'),30,'a number word with ל');
    assert.deepEqual(['80% יושבים','50% עומדים','20% יושבים','מעט יושבים','150% יושבים'].map(W.seatingOf),['full','mixed','standing','standing',''],'a share of seated guests, and a few seated');
    assert.deepEqual(['summer at 8pm','10:30 PM','9 am','12pm','1am'].map(W.timeOf),['evening','evening','morning','day',''],'English am/pm hours');
