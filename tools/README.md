@@ -1,6 +1,6 @@
 # tools/
 
-Scripts for developers and CI. None of them holds a key beyond the public one.
+Scripts for developers and CI. None of them holds a key beyond the public one; the backup scripts read a key from the environment.
 
 | File | What it does |
 |---|---|
@@ -14,6 +14,7 @@ Scripts for developers and CI. None of them holds a key beyond the public one.
 | `sync-engine.sh` | copies `engine/` into the `api` function |
 | `rules-from-brief.mjs` | turns the CEO's questionnaire answers into `engine/rules.json` |
 | `catalog-health.mjs` | report of products with no price, picture, size or category (never fails the build) |
+| `backup.mjs`, `restore.mjs`, `backup-lib.mjs` | encrypted backup of the app's data, and its check and restore (`supabase/BACKUP.md`) |
 | `fake-supabase.mts` | the in-memory database the server tests use |
 | `coverage.sh` | which server and engine lines the tests run |
 | `e2e/` | the whole customer flow in a headless browser |

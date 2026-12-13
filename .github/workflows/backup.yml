@@ -1,0 +1,53 @@
+# Daily backup of the app's data (supabase/BACKUP.md). The Supabase free plan keeps no daily backups, so this does.
+# Read-only on the project: it reads every table and the sign-in accounts and keeps one encrypted file per day as a
+# workflow artifact for 30 days. It needs two repository secrets, set at go-live on Noam's yes (go-live runbook):
+#   SUPABASE_SERVICE_ROLE_KEY  the live project's service-role key
+#   BACKUP_KEY                 a long random passphrase, also kept by Noam outside GitHub (without it no backup opens)
+# Without them every run skips with a notice. Scheduled runs only happen from the default branch (main), so the
+# schedule starts by itself once the app is live. A failed run is the alert: GitHub emails whoever last changed it.
+name: backup
+on:
+  schedule:
+    - cron: "17 1 * * *" # 03:17 in Israel in winter
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Back up
+        id: backup
+        env:
+          SUPABASE_URL: ${{ vars.BACKUP_SUPABASE_URL || 'https://kizbawgcjjyhyvwvudgg.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$BACKUP_KEY" ]; then
+            echo "::notice::backup skipped: the secrets SUPABASE_SERVICE_ROLE_KEY and BACKUP_KEY are not set yet (go-live runbook)"
+            exit 0
+          fi
+          f="backup-$(date -u +%Y-%m-%dT%H-%M)Z.ceb"
+          node tools/backup.mjs "$f"
+          echo "file=$f" >> "$GITHUB_OUTPUT"
+      - name: Check the file opens and is whole
+        if: steps.backup.outputs.file != ''
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: node tools/restore.mjs --check "${{ steps.backup.outputs.file }}"
+      - name: Keep it for 30 days
+        if: steps.backup.outputs.file != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.backup.outputs.file }}
+          path: ${{ steps.backup.outputs.file }}
+          retention-days: 30
+          if-no-files-found: error
