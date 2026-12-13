@@ -937,8 +937,8 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   // the date chip (UX 13.12): the phone's own date picker at the when question, answered as words
   {const g=run('?live=1&chat=script',b=>null),E=g.els,C=()=>g.ctx.CH,nx=()=>C().qs[C().a.length];g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer('יום הולדת');await idle(g);
    assert.equal(nx()[2],'when');assert.ok(E.chctl.innerHTML.includes('>יש לי תאריך</button>')&&E.chctl.innerHTML.includes('type="date" min="2026-12-13" max="2028-12-13"'),'the when question offers the date picker, from today to two years ahead');
-   E.cdt={value:'',focus(){this.f=1}};g.ctx.dateGo('evening');await idle(g);assert.equal(nx()[2],'when','no date picked: nothing is sent');assert.ok(E.cdt.f,'and the picker gets focus');
-   E.cdt={value:'2029-03-01',focus(){}};g.ctx.dateGo('evening');await idle(g);assert.equal(nx()[2],'when','a date outside the window is not sent');
+   E.cdmsg={textContent:''};E.cdt={value:'',focus(){this.f=1}};g.ctx.dateGo('evening');await idle(g);assert.equal(nx()[2],'when','no date picked: nothing is sent');assert.ok(E.cdt.f,'and the picker gets focus');assert.equal(E.cdmsg.textContent,'בחרו תאריך ואז ביום או בערב.','and a line says why');
+   E.cdt={value:'2029-03-01',focus(){}};g.ctx.dateGo('evening');await idle(g);assert.equal(nx()[2],'when','a date outside the window is not sent');assert.equal(E.cdmsg.textContent,'התאריך צריך להיות מהיום ועד שנתיים קדימה.','and the line says the window');g.ctx.dateSay('');assert.equal(E.cdmsg.textContent,'','a new date clears it');
    E.cdt={value:'2027-08-15',focus(){}};g.ctx.dateGo('evening');await idle(g);assert.equal(C().a[C().a.length-1],'15 באוגוסט 2027, בערב','the pick goes in as words');
    assert.ok(E.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.'),'and is said back with the time (UX)');assert.equal(nx()[2],'place','the chat goes on');assert.ok(!E.chctl.innerHTML.includes('יש לי תאריך'),'the picker is only at the when question');
    for(const a of ['בפנים','מזנון','כולם יושבים','כפרי'])await g.ctx.answer(a),await idle(g);while(nx())await g.ctx.answer(vm.runInContext('NOSKIP',g.ctx)),await idle(g);
