@@ -100,8 +100,32 @@ const TR={
  'העברתי לנציג, והוא ייתן לכם הצעת מחיר.':['Passed to the representative, who will give you a quote.','Передал представителю, он пришлёт вам предложение с ценой.','حوّلته إلى المندوب، وسيعطيكم عرض سعر.'],
  'העברתי לנציג, והוא יאשר לכם את מועד ההובלה.':['Passed to the representative, who will confirm the delivery time.','Передал представителю, он подтвердит время доставки.','حوّلته إلى المندوب، وسيؤكد لكم موعد التوصيل.'],
  'אני עוזר דיגיטלי, לא אדם.':['I\'m a digital assistant, not a person.','Я цифровой помощник, а не человек.','أنا مساعد رقمي، ولست إنسانًا.'],
+ // real-questions pass (13.12): lines that showed in Hebrew inside an English, Russian or Arabic chat, and the off-topic answer
+ 'לא הבנתי עד הסוף.':['I didn\'t quite get that.','Я не совсем понял.','لم أفهم تمامًا.'],
+ 'בזה אני לא יכול לעזור.':['I can\'t help with that.','С этим я не помогу.','لا أستطيع المساعدة في ذلك.'],
+ 'אני כאן כדי להתאים לכם ציוד לאירוע, אז נמשיך עם זה.':['I\'m here to match equipment to your event, so let\'s carry on with that.','Я здесь, чтобы подобрать оборудование для вашего мероприятия, так что продолжим.','أنا هنا لأختار لكم معدات لمناسبتكم، فلنكمل بذلك.'],
  // the field and the header
  'כתבו כאן בקצרה מה חשוב לכם':['Write briefly what matters to you','Коротко напишите, что для вас важно','اكتبوا هنا باختصار ما يهمكم'],'או כתבו במילים שלכם':['Or write in your own words','Или напишите своими словами','أو اكتبوا بكلماتكم'],
  'מקליד…':['typing…','печатает…','يكتب…'],'סיימנו':['Done','Готово','انتهينا'],
 };
 const TRI={en:0,ru:1,ar:2};
+// Lines with a number or a date in them (real-questions pass, 13.12): "5 ביוני, רשמתי." and "הבנתי שיגיעו 60 אורחים, ועדכנתי את המספר."
+const MON_TR=[['January','February','March','April','May','June','July','August','September','October','November','December'],
+ ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
+ ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']];
+const MON_HE_ALL=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const ACKW={'קיץ':['Summer','Лето','الصيف'],'חורף':['Winter','Зима','الشتاء'],'אביב':['Spring','Весна','الربيع'],'סתיו':['Autumn','Осень','الخريف'],'אביב או סתיו':['Spring or autumn','Весна или осень','الربيع أو الخريف'],
+ 'בבוקר':['In the morning','Утром','في الصباح'],'ביום':['During the day','Днём','في النهار'],'בערב':['In the evening','Вечером','في المساء']};
+const NOTED=[' noted.',', записал.','، سجّلت ذلك.'];
+function trLine(s,L){const i=TRI[L];if(i===undefined)return '';let x;
+  if((x=s.match(/^הבנתי שיגיעו (\d+) אורחים, ועדכנתי את המספר\.$/)))return [`Got it, ${x[1]} guests. I updated the number.`,`Понял, гостей будет ${x[1]}. Я обновил число.`,`فهمت، سيحضر ${x[1]} ضيفًا. حدّثت العدد.`][i];
+  if((x=s.match(/^הבנתי שיגיעו בערך (\d+) אורחים\. נבנה רשימה ל-(\d+), ונציג של קיסר ישלים את השאר\.$/)))return [`Got it, about ${x[1]} guests. We'll build a list for ${x[2]}, and a Caesar representative will complete the rest.`,`Понял, около ${x[1]} гостей. Мы составим список на ${x[2]}, а представитель Caesar дополнит остальное.`,`فهمت، حوالي ${x[1]} ضيفًا. سنعدّ قائمة لـ ${x[2]}، وسيكمل مندوب قيصر الباقي.`][i];
+  if((x=s.match(/^(.+), רשמתי\.$/))){ // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
+    const parts=x[1].split(/,\s*/).map(p=>{let d;const t=p.trim();
+      if((d=t.match(/^(?:ב-?)?(\d{1,2}) ב(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)(?: (\d{4}))?$/))){const m=MON_HE_ALL.indexOf(d[2]==='מרס'?'מרץ':d[2]);
+        return (i===0?`${MON_TR[0][m]} ${d[1]}`:`${d[1]} ${MON_TR[i][m]}`)+(d[3]?(i===0?', ':' ')+d[3]:'')}
+      if(/^\d{4}$/.test(t))return t;
+      const m=MON_HE_ALL.indexOf(t==='מרס'?'מרץ':t);if(m>=0)return i===1?['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][m]:MON_TR[i][m];
+      return (ACKW[t]||[])[i]||''});
+    if(parts.every(Boolean)){const j=parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', ');return j+(i===0?', noted.':NOTED[i])}}
+  return ''}
