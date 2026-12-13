@@ -175,6 +175,14 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   await f.ctx.answer('15 באוגוסט בערב');await idle(f);const q=f.ctx.CH.qs[f.ctx.CH.a.length];assert.ok(q&&q[2]!=='side'&&q[2]!=='when','a typed date is taken, not asked again: '+(q&&q[2]));
   assert.equal(f.ctx.eventProfile().season,'summer','15 August is summer');assert.equal(f.ctx.eventProfile().time,'evening');}
  ok('the when question invites a typed date, and a date answers it');
+ // 4k. UX round 43: a typed date is said back ("15 באוגוסט, רשמתי."); a ready answer and a line with no date are not
+ {const spec=require(path.join(__dirname,'..','spec','spec.js'));const said=async(t,withSpec=true)=>{const f=run('?live=1&chat=script',()=>null);if(withSpec)f.ctx.CaesarSpec=spec;f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);await f.ctx.answer(t);await idle(f);return f};
+  let f=await said('15 באוגוסט בערב');assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, רשמתי.'),'a typed date is said back');
+  f=await said('ב-3 במרץ');assert.ok(f.els.chat.innerHTML.includes('3 במרץ, רשמתי.'),'another date is said back');
+  f=await said('קיץ, בערב');assert.ok(!f.els.chat.innerHTML.includes('רשמתי'),'a ready answer is not said back');
+  f=await said('בקיץ, בערב');assert.ok(!f.els.chat.innerHTML.includes('רשמתי'),'no date, nothing said back');
+  f=await said('15 באוגוסט בערב',false);assert.ok(!f.els.chat.innerHTML.includes('רשמתי')&&f.ctx.CH.a.length>=2,'without the spec file the chat still goes on');}
+ ok('a date typed in the chat is said back');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
  for(const [t,want] of [['עלייה לתורה','mitzvah'],['ארוחת חג פסח','holiday'],['יום הולדת 40','birthday'],['מסיבת שחרור','enlist'],['בר מצווה','mitzvah'],['אירוע חברה לעובדים','company'],['חתונה קטנה בחצר','wedding'],['שבע ברכות לזוג','wedding'],['שבע-ברכות בגינה','wedding'],['יום הלדת לאמא שלי בבית','birthday'],['חגיגה לסבתא',undefined],['מסיבה',undefined]])assert.equal(id(t),want,'kindOf('+t+')');
