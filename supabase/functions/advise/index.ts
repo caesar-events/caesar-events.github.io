@@ -25,7 +25,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
-import { health, isHealth } from "./health.ts";
+import { fnError, health, isHealth } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { promises, orders } from "./guard.ts";
 
@@ -104,17 +104,19 @@ async function ask(key: string, models: string[], parts: unknown[], temperature:
         signal: AbortSignal.timeout(ms),
       });
       if (r.status === 404 || r.status === 400) { console.error("model refused", model, r.status, (await r.text()).length, "chars"); continue; }
-      if (!r.ok) { console.error("provider error", model, r.status, (await r.text()).length, "chars"); continue; }
+      if (!r.ok) { console.error("provider error", model, r.status, (await r.text()).length, "chars"); void fnError(reqPath, db, "ask " + model, "provider " + r.status); continue; }
       const d = await r.json();
       const raw = (d?.candidates?.[0]?.content?.parts || []).map((p: Record<string, unknown>) => p.text || "").join("");
       return { model, raw, ms: Date.now() - t0, t: tokensOf(d?.usageMetadata), o: JSON.parse(raw.replace(/^```(?:json)?|```$/g, "").trim()) };
-    } catch (e) { console.error("ask failed", model, String(e)); }
+    } catch (e) { console.error("ask failed", model, String(e)); void fnError(reqPath, db, "ask " + model, e); }
   }
   return null;
 }
 const FAST = () => [Deno.env.get("GEMINI_TEXT_MODEL") || "", "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest"].filter(Boolean);
 
+let reqPath = "/advise"; // the running function's address, for fnError (advise or advise-next never share a copy)
 Deno.serve(async (req: Request) => {
+  reqPath = new URL(req.url).pathname;
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
   if (isHealth(req)) return await health(req, db, { model: !!key }, ["model"], cors); // docs/monitoring.md

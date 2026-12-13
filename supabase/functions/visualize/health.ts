@@ -19,3 +19,25 @@ export async function health(req: Request, store: Store, keys: Record<string, bo
     headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
+
+// Server-side errors, kept after the function's own logs expire (docs/monitoring.md, part 1b). A failure the
+// customer's phone can't see (a picture not stored, a delivery log not written, a model answer that fell back) is
+// written as an "fn_error" usage event, or "fn_error_next" from a -next copy, so the back office's health_report and
+// tools/monitor.mjs can count it. Only the function, the place in the code and the error's first words, with emails,
+// long numbers and web addresses blanked: never a request body or anything the customer typed. At most 20 a minute
+// from one running copy, and it never throws or delays the answer (the write is not awaited by callers that must not wait).
+type Sink = { from: (t: string) => { insert: (row: Record<string, unknown>) => PromiseLike<{ error: unknown }> } };
+let errWindow = 0, errCount = 0;
+export const cleanErr = (v: unknown) =>
+  String(v instanceof Error ? v.message || v.name : v ?? "").replace(/[^\s@'"<>]+@[^\s@'"<>]+/g, "@").replace(/\d{5,}/g, "#").replace(/https?:\/\/[^\s/]+/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
+export async function fnError(req: Request | string, store: Sink, where: string, e: unknown) {
+  try {
+    const now = Date.now();
+    if (now - errWindow > 60000) { errWindow = now; errCount = 0; }
+    if (++errCount > 20) return;
+    const path = typeof req === "string" ? req : new URL(req.url).pathname;
+    const fn = path.replace(/\/+$/, "").split("/").pop() || "";
+    const r = await store.from("events").insert({ session: "-", name: fn.endsWith("-next") ? "fn_error_next" : "fn_error", source: "fn", props: { fn, w: cleanErr(where).slice(0, 60), m: cleanErr(e) } });
+    if (r && r.error) console.error("fn_error not written", cleanErr((r.error as { message?: string }).message));
+  } catch { /* reporting never breaks the function */ }
+}

@@ -39,7 +39,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
-import { health, isHealth } from "./health.ts";
+import { fnError, health, isHealth } from "./health.ts";
 import { isPicture } from "./picture.ts";
 
 type Pic = { mime: string; data: string };
@@ -370,7 +370,7 @@ Deno.serve(async (req: Request) => {
         const up = await db.storage.from("viz").upload(small, out, { contentType: "image/jpeg", upsert: true });
         if (up.error) console.error("preview store failed", up.error.message);
         return json({ image: b64(out), mime: "image/jpeg", id, provider: "stored", preview: true });
-      } catch (e) { console.error("preview failed", String(e)); return json({ error: "preview failed" }, 500); }
+      } catch (e) { console.error("preview failed", String(e)); await fnError(req, db, "preview", e); return json({ error: "preview failed" }, 500); }
     }
     const f = await stored(b.fetch);
     if (!f) return json({ error: "not ready" }, 404);
@@ -423,12 +423,13 @@ Deno.serve(async (req: Request) => {
       const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
       const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
       await settle(slot.id, "clear", Date.now() - t, !up.error);
-      if (up.error) { console.error("clear store failed", up.error.message); return json({ error: "store failed" }, 502); }
+      if (up.error) { console.error("clear store failed", up.error.message); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
       return json({ id: job, cleared: true, provider: provider.name, ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await settle(slot.id, "clear", Date.now() - t, false);
       console.error("clear failed", String(e));
+      if (!String(e).includes("blocked")) await fnError(req, db, "clear", e); // a photo the model refuses is the customer's, not ours
       return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
     }
   }
@@ -489,7 +490,7 @@ Deno.serve(async (req: Request) => {
           const better = !!seen2 && score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5;
           console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "second", JSON.stringify(seen2), "kept", better ? "second" : "first");
           if (better) out = second;
-        } catch (e) { console.error("second try failed", String(e)); await settle(slot2.id, "styled", 0, false); }
+        } catch (e) { console.error("second try failed", String(e)); await fnError(req, db, "second try", e); await settle(slot2.id, "styled", 0, false); }
       } else console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "kept first");
     }
     const ms = Date.now() - t;
@@ -500,8 +501,8 @@ Deno.serve(async (req: Request) => {
       try {
         const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
         const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
-        if (up.error) console.error("store failed", up.error.message); else storedOk = true;
-      } catch (e) { console.error("store failed", String(e)); }
+        if (up.error) { console.error("store failed", up.error.message); await fnError(req, db, "store", up.error.message); } else storedOk = true;
+      } catch (e) { console.error("store failed", String(e)); await fnError(req, db, "store", e); }
       await settle(slot.id, input.prev ? "update" : "styled", ms, true);
       console.log("visualize stored", Date.now() - t, "ms");
     })();
@@ -521,6 +522,7 @@ Deno.serve(async (req: Request) => {
   } catch (e) {
     await settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false);
     console.error("visualize failed", String(e));
+    if (!String(e).includes("blocked")) await fnError(req, db, "visualize", e); // a photo the model refuses is the customer's, not ours
     return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
   }
 });

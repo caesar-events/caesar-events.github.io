@@ -3,7 +3,7 @@
 //   node tools/monitor.mjs next          the test copies (api-next, advise-next, visualize-next, pano-next, admin-next)
 //   node tools/monitor.mjs live          the live functions
 // Env: ADMIN_CODE (optional; without it only the health checks run), MONITOR_HOURS (default 1),
-//      MONITOR_MAX_ERRORS (screen errors per window before it fails, default 10), MONITOR_SOFT=1 (report, never fail).
+//      MONITOR_MAX_ERRORS (screen errors per window before it fails, default 10), MONITOR_MAX_FN_ERRORS (server errors, default 5), MONITOR_SOFT=1 (report, never fail).
 // Exit code 1 when a function is unhealthy, a spec failed to reach the rep, the customer or the CRM, or the screens
 // reported more errors than allowed. The scheduled workflow (.github/workflows/monitor.yml) turns that into an alert.
 import { execFileSync } from "node:child_process";
@@ -14,6 +14,7 @@ const BASE = process.env.MONITOR_FUNCTIONS || "https://kizbawgcjjyhyvwvudgg.supa
 const name = (f) => (target === "next" ? f + "-next" : f);
 const HOURS = Number(process.env.MONITOR_HOURS) || 1;
 const MAX_ERRORS = Number(process.env.MONITOR_MAX_ERRORS) || 10;
+const MAX_FN_ERRORS = Number(process.env.MONITOR_MAX_FN_ERRORS) || 5; // the functions' own failures (health.ts fnError) per window
 const SOFT = process.env.MONITOR_SOFT === "1";
 
 // behind a proxy (as on Claude's cloud machines) Node's fetch can't connect; curl can
@@ -54,11 +55,13 @@ else {
   const d = parse(r.text);
   if (r.status !== 200 || !d || !d.ok) fail(`problems report: HTTP ${r.status}${d?.error ? " (" + d.error + ")" : ""}`);
   else {
-    const e = d.client_errors, fd = d.failed_deliveries;
-    console.log(`last ${d.hours} h: ${d.specs ?? "?"} specs (last ${d.last_spec_at || "none"}), ${e ? e.count : "?"} screen errors, ${fd ? fd.count : "?"} failed deliveries`);
+    const e = d.client_errors, fd = d.failed_deliveries, se = d.server_errors;
+    console.log(`last ${d.hours} h: ${d.specs ?? "?"} specs (last ${d.last_spec_at || "none"}), ${e ? e.count : "?"} screen errors, ${se ? se.count : "?"} server errors, ${fd ? fd.count : "?"} failed deliveries`);
+    for (const x of se?.top || []) console.log(`     ${String(x.n).padStart(3)}x server ${x.fn} ${x.w}: ${x.m}`);
     for (const x of e?.top || []) console.log(`     ${String(x.n).padStart(3)}x ${x.k} ${x.m}${x.w ? " @ " + x.w : ""}${x.s ? " [" + x.s + "]" : ""}`);
     if (fd && fd.count) fail(`specs that didn't arrive: ${Object.entries(fd.by_channel).map(([c, n]) => `${c} ${n}`).join(", ")} (back office: deliveries, send again)`);
     if (e && e.count > MAX_ERRORS) fail(`${e.count} screen errors in ${d.hours} h (more than ${MAX_ERRORS})`);
+    if (se && se.count > MAX_FN_ERRORS) fail(`${se.count} server errors in ${d.hours} h (more than ${MAX_FN_ERRORS})`);
     if (!e || !fd) fail("problems report: a table couldn't be read");
   }
 }
