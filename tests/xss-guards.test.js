@@ -25,7 +25,9 @@ for (const [file, re] of CHECKS) {
 // the chat's bubbles and the back office's own esc() still escape the five HTML characters
 const chat = read('chat/chat.js');
 // in Hebrew the text itself, and for a customer who writes in another language its translation inside <bdi> (13.12): escaped either way
-assert.ok(/bub=\(t,me\)=>`<p class="cb\$\{me\?' me':''\}">\$\{who\(me\)\}\$\{L==='he'\?esc\(t\):`<bdi>\$\{esc\(me\?T1\(t\):T\(t\)\)\}<\/bdi>`\}<\/p>`/.test(chat), 'chat/chat.js: a chat bubble no longer escapes its text');
+// phone pass (13.12): the customer's words always sit in a <bdi> (dir auto), with lang= in another language; a phone number is isolated left to right after escaping
+assert.ok(chat.includes("bub=(t,me)=>`<p class=\"cb${me?' me':''}\">${who(me)}${L==='he'&&!me?ltrNums(esc(t)):`<bdi${L!=='he'?` lang=\"${L}\"`:''}>${ltrNums(esc(L==='he'?t:me?T1(t):T(t)))}</bdi>`}</p>`"), 'chat/chat.js: a chat bubble no longer escapes its text');
+assert.ok(chat.includes("const ltrNums=h=>h.replace(/(?:\\+|\\b0)\\d[\\d\\- ]{6,}\\d/g,m=>`<bdi dir=\"ltr\">${m}</bdi>`)"), 'chat/chat.js: ltrNums adds only a tag around digits');
 for (const f of ['index.html', 'admin.html', 'brief.html']) {
   const m = read(f).match(/\besc\s*=\s*(\w)\s*=>[^\n]*?\}\[c\]\)\)/);
   assert.ok(m, f + ': esc() not found');
