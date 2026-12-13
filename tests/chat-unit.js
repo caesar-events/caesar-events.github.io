@@ -934,6 +934,17 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   h=await go({when:['בשנה הבאה','לא יודע']});assert.ok(said(h).includes('באיזה חודש בערך?'),'"בשנה הבאה" asks for the month');assert.equal(whens(h),1,'and asks only once more');
   h=await go({when:'כ"ה בכסלו בערב'});assert.equal(h.ctx.S.date,'2027-12-25','a Hebrew calendar date fills the order form');assert.ok(said(h).includes('25 בדצמבר, רשמתי.'),'and is said back in the order form\'s calendar');
   h=await go({when:'15.8 בערב'});assert.equal(h.ctx.S.date,'2027-08-15');assert.ok(said(h).includes('15 באוגוסט, רשמתי.'),'what is said back is what the order form gets');
+  // the date chip (UX 13.12): the phone's own date picker at the when question, answered as words
+  {const g=run('?live=1&chat=script',b=>null),E=g.els,C=()=>g.ctx.CH,nx=()=>C().qs[C().a.length];g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer('יום הולדת');await idle(g);
+   assert.equal(nx()[2],'when');assert.ok(E.chctl.innerHTML.includes('>יש לי תאריך</button>')&&E.chctl.innerHTML.includes('type="date" min="2026-12-13" max="2028-12-13"'),'the when question offers the date picker, from today to two years ahead');
+   E.cdt={value:'',focus(){this.f=1}};g.ctx.dateGo('evening');await idle(g);assert.equal(nx()[2],'when','no date picked: nothing is sent');assert.ok(E.cdt.f,'and the picker gets focus');
+   E.cdt={value:'2029-03-01',focus(){}};g.ctx.dateGo('evening');await idle(g);assert.equal(nx()[2],'when','a date outside the window is not sent');
+   E.cdt={value:'2027-08-15',focus(){}};g.ctx.dateGo('evening');await idle(g);assert.equal(C().a[C().a.length-1],'15 באוגוסט 2027, בערב','the pick goes in as words');
+   assert.ok(E.chat.innerHTML.includes('15 באוגוסט, רשמתי.'),'and is said back');assert.equal(nx()[2],'place','the chat goes on');assert.ok(!E.chctl.innerHTML.includes('יש לי תאריך'),'the picker is only at the when question');
+   for(const a of ['בפנים','מזנון','כולם יושבים','כפרי'])await g.ctx.answer(a),await idle(g);while(nx())await g.ctx.answer(vm.runInContext('NOSKIP',g.ctx)),await idle(g);
+   assert.equal(g.ctx.S.date,'2027-08-15','the order form gets the date');assert.equal(g.ctx.S.event.season,'summer');assert.equal(g.ctx.S.event.time,'evening');
+   assert.equal(vm.runInContext("dateText('2026-12-20','day')",g.ctx),'20 בדצמבר, ביום','this year\'s date needs no year');
+   const ai=run('?live=1&chatfn=advise-next',b=>null);ai.ctx.S.guests=30;ai.ctx.openChat();await idle(ai);await ai.ctx.answer('ברית');await idle(ai);assert.ok(ai.els.chctl.innerHTML.includes('יש לי תאריך'),'the live chat offers it too');}
   ok('dates: every common way of writing one gives a date, a season, or one calm question');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
