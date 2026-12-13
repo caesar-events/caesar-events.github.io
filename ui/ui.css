@@ -755,3 +755,7 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
 }
 @media (min-width:1100px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .sheet>div,.hosted .phone:not(.home) .sheet.open>div{transition:none;transform:none}}
+
+/* design 13.12: the app frame never scrolls by itself. With overflow:hidden a browser still moves it when a field gets focus
+   (the date or address field near the send bar), which pushes the logo and step bar off the top; clip stops that, .scr still scrolls. */
+.phone{overflow:clip}
