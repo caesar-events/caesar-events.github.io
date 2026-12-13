@@ -695,7 +695,7 @@ function loadEv(now){try{const v=JSON.parse(localStorage.getItem('ks_ev')||'null
 function resumeEvent(){const o=BACK;BACK=null;if(!o)return go('photo');for(const k of EV_KEEP)if(k in o)S[k]=o[k];S.guests=clampG(Math.round(+S.guests)||30);CHAT_PEND=o.chat||null; /* the chat goes on from the same question once the picture is back, on the guests screen */
   if(!(S.pick&&CHAIRS.includes(S.pick.chair)&&TABLES.includes(S.pick.table)))S.pick=fresh();if(S.date&&S.date<today()){S.date='';S.dateChat=false}go('photo')} // a date that has passed since is dropped, and the date step asks again
 function newEvent(){dropEv();render()}
-const evLine=o=>{const g=Math.round(+o.guests)||0,d=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&o.date>=today()?o.date.split('-'):null;return `האירוע שלכם${g?` ל־${g} אורחים`:''}${d?`, ב־${+d[2]}.${+d[1]}`:''} שמור בטלפון.`};
+const evLine=o=>{const g=Math.round(+o.guests)||0,d=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&o.date>=today()?o.date.split('-'):null;return `האירוע שלכם${g?` ל־${g} אורחים`:''}${d?`, ב־${+d[2]}.${+d[1]}`:''} שמור במכשיר הזה.`};
 function stashPhoto(){if(!LIVE)return;const u=S.photo;try{sessionStorage.removeItem('ks_ph')}catch(e){}if(!u)return;jpegOf(u,1400).then(d=>{if(S.photo===u)try{sessionStorage.setItem('ks_ph',d)}catch(e){}}).catch(()=>{})}
 if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // after the app state exists
   try{const m=JSON.parse(localStorage.getItem('ks_me')||'null');if(m&&m.t&&m.u){TICKET=m.t;S.user=m.u;S.phone=m.p||'';S.name=m.n||'';if(S.scr==='home'&&firstName())render()}}catch(e){} // a returning customer is greeted by name on the first screen
@@ -1313,7 +1313,7 @@ home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img 
  ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:''})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
- <p class="fine">התמונה לא נשמרת בטלפון, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>`:`<button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
+ <p class="fine">התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>`:`<button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
  <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>`}</div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="000000" oninput="codeIn(this)" onkeydown="if(event.key==='Enter')verifyCode()"></div>
@@ -1614,10 +1614,12 @@ function resetAll(){dropEv();CHAT_PEND=null;if(typeof CH==='object'){CH.a=[];CH.
 function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
 // UX round 33: the phone's own back button steps back one screen (or closes an open sheet) instead of leaving the site.
 // One extra history entry is kept while the customer is past the home screen; each back press is caught, the entry is put back, and the app steps back itself.
+// On the sent screen back starts a new event on the home screen.
 const BACK_TO={photo:'home',guests:'photo',result:'guests',checkout:'result'};
 function backGuard(){try{if(!(history.state&&history.state.ks))history.pushState({ks:1},'')}catch(e){}}
 function stepBack(){const sh=$('sheet').classList.contains('open');if(!sh&&S.scr==='home')return; // on the home screen the next back leaves the site, as expected
   {const lay=$('vzv')||$('pano')||$('planv');if(lay){backGuard();if(lay.id==='vzv'&&typeof vizClose==='function')vizClose();else if(lay.id==='pano'&&typeof panoClose==='function')panoClose();else lay.remove();return}} // a full-screen picture, the 360 view or the seating plan closes first, so the screen under it doesn't change (viz review)
+  if(!sh&&S.scr==='done')return typeof resetAll==='function'?resetAll():go('home'); // after sending, back starts over on the home screen (the spec is in the mail), and the next back leaves the site, so nobody is stuck on the sent screen (edge flows, 13.12)
   const to=sh||S.busy||S.scr==='join'?'':BACK_TO[S.scr];if(to!=='home')backGuard();
   if(sh){if(typeof CH==='object'&&CH.done&&typeof chatOpen==='function'&&chatOpen())return chatGoOn();if(!(typeof CH==='object'&&CH.busy))closeSheet();return}
   if(S.busy)return;if(S.scr==='join')return joinBack();if(to)go(to)} // the scan and the sent screen stay put
