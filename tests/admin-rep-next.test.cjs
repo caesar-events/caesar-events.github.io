@@ -35,7 +35,7 @@ ctx.moveOn(arts[0], ctx.nextOf(arts[0]), 'המצב עודכן.'); eq(picked.at(-
 rows[0].hidden = true; arts[0]._row = rows[0]; ctx.goBack(); eq([all, picked.at(-1)], [true, ['a', true, true]]);
 // wiring: a status change other than back to "new", and only the "tomorrow" save of the tracking form
 ok(/async function setStatus\(id,el\)\{el\.disabled=true;const a=el\.closest\('\.ord'\),nx=a&&el\.value!=='new'\?nextOf\(a\):null;/.test(html), 'next is worked out before the save');
-ok(/if\(a&&el\.value!=='new'\)\{deskSync\(a\);moveOn\(a,nx,'המצב עודכן\.'\)\}else say\('המצב עודכן\.','ok'\)/.test(html));
+ok(/if\(a\)deskSync\(a\);if\(a&&el\.value!=='new'\)moveOn\(a,nx,'המצב עודכן\.'\);else say\('המצב עודכן\.','ok'\)/.test(html));
 ok(/f\.dataset\.next='1';f\.requestSubmit\(\)\}/.test(html), '"tomorrow" asks to move on');
 ok(/if\(f\.dataset\.next\)moveOn\(a,nx,/.test(html) && /catch\(e\)\{delete f\.dataset\.msg;delete f\.dataset\.next;/.test(html), 'a plain tracking save stays put, a failed one too');
 console.log(`ok admin rep next (${n} checks)`);
