@@ -374,10 +374,14 @@ async function phoneChat(browser, w, ios) {
   if (!dir.ltr) await fail(page, `${how}: an English answer in a Hebrew chat is drawn right to left`);
   if (dir.phone !== "+972 50-123-4567") await fail(page, `${how}: the phone number is not kept left to right in one piece (${dir.phone})`);
   step(`${how}: English answer left to right, phone number in one piece`);
-  // while the studio "types" the next line, the answer controls are away; check once the next question has its field again
-  await page.locator("#cti").waitFor({ state: "visible", timeout: chatWait + 3000 });
+  // while the studio "types" the next line, the field stays (empty and focused), so a phone keeps its keyboard and the chat does not jump
+  const typing = await page.evaluate(() => ({ focus: document.activeElement && document.activeElement.id, value: (document.querySelector("#cti") || {}).value, chips: document.querySelectorAll("#chctl .chipb:not(.snd)").length }));
+  if (typing.focus !== "cti" || typing.value !== "") await fail(page, `${how}: while the studio types, the field lost the keyboard or kept the sent words (${JSON.stringify(typing)})`);
+  await page.waitForFunction(() => !document.querySelector("#chctl.wait"), null, { timeout: chatWait + 3000 });
   await page.waitForTimeout(200);
-  await vis("after sending with the keyboard open");
+  const after = await vis("after sending with the keyboard open");
+  if (after.focus !== "cti") await fail(page, `${how}: the next question took the keyboard away (focus ${after.focus})`);
+  step(`${how}: the keyboard stays open from one answer to the next`);
   // a long word or link wraps inside the screen
   const box2 = chat.getByRole("textbox");
   await box2.first().fill("https://example.com/" + "a".repeat(180));
