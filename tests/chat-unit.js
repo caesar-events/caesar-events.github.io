@@ -369,7 +369,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {const R=path.join(__dirname,'..');
   if(fs.existsSync(path.join(R,'engine','engine.js'))){
    const eng=fs.readFileSync(path.join(R,'engine','engine.js'),'utf8'),rules=require(path.join(R,'engine','rules.json'));
-   const F=new Set([...eng.matchAll(/\bev\.([a-z_]+)/g)].map(m=>m[1]).filter(k=>!['qty','reason'].includes(k)));
+   const F=new Set([...eng.matchAll(/\bev\.([a-z_]+)/g)].map(m=>m[1]).filter(k=>!['qty','reason','holiday'].includes(k))); // holiday: only a holiday event fills it (the engine's season_by_holiday)
    const V={};(function w(o){if(Array.isArray(o))o.forEach(w);else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){if(k==='when')for(const [f,l] of Object.entries(v)){F.add(f);(V[f]=V[f]||new Set());l.forEach(x=>x&&V[f].add(x))}else w(v)}})(rules);
    const h=run('',()=>null),X=s=>vm.runInContext(s,h.ctx),Qs=X('Q');
    const byStyle=(map,s)=>map[Object.keys(map).find(w=>w!=='default'&&String(s).includes(w))||'default'];
