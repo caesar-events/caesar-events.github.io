@@ -73,7 +73,7 @@ models.js, before.jpg unused, kept until Noam says yes to deleting them
 
 | Function | Files | Notes |
 |---|---|---|
-| api | `index.ts` (every action: `join`, `verify`, `event`, `order`, `object`, `admin_deliveries`, `admin_redeliver`) · `verify.ts` (email codes) · `ticket.ts` (signed sign-up tickets) · `once.ts` (one order per click) · `lines.ts` (rebuilds the order lines with the server's engine) · `deliver.ts` (mail to the rep and customer, CRM webhook, delivery log) · `engine/` (copy of `engine/`, refreshed by `tools/sync-engine.sh`) | runs as `api` (live) and `api-next` (test); `-next` keeps its own counters and mails only test addresses |
+| api | `index.ts` (every action: `join`, `verify`, `event`, `order`, `object`, `admin_deliveries`, `admin_redeliver`) · `verify.ts` (email codes) · `ticket.ts` (signed sign-up tickets) · `once.ts` (one order per click) · `lines.ts` (rebuilds the order lines with the server's engine) · `deliver.ts` (mail to the rep and customer, CRM webhook, delivery log) · `mail.ts` (the look every mail shares: page, card, dark colours, buttons; previews in `tools/preview/mail`) · `engine/` (copy of `engine/`, refreshed by `tools/sync-engine.sh`) | runs as `api` (live) and `api-next` (test); `-next` keeps its own counters and mails only test addresses |
 | advise | `index.ts` (chat answers and end advice) · `limit.ts` (daily caps) · `ticket.ts` | its prompt repeats the seating words of `chat/words.js`; keep them in step |
 | visualize | `index.ts` (the furnished picture, with an optional seat check) · `words.ts` (product names to picture words) · `ticket.ts` | pictures are saved in the private `viz` bucket under the customer's folder |
 | pano | `index.ts` (360° from a saved picture) · `ticket.ts` | |
@@ -148,6 +148,8 @@ Which test covers which server function (they run the real handler against `tool
 To run one: `node --experimental-strip-types --no-warnings tests/api-handler.test.mts`.
 
 **Speed and accessibility** (`.github/workflows/speed.yml`, on every pull request): Lighthouse on a simulated slow phone for `index.html`, `admin.html` and `brief.html`, then `tools/perf/steps.mjs` walks the whole customer flow on a throttled phone and runs axe-core on each screen. The job log is the report. It fails under the floors in `tools/perf/summary.mjs` or on a serious accessibility problem. Raise the floors as pages get faster; don't lower them quietly.
+
+**After go-live:** errors from the customer screens, a health check on every function, and a monitor every 15 minutes. See `docs/monitoring.md`.
 
 ### 5. Test copies (-next) and live
 

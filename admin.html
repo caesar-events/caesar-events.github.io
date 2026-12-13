@@ -381,7 +381,7 @@ async function loadCatalog(){const{products}=await call('products');window.NAMES
     <div>תמונה<br><label class="fbtn"><span>בחירת תמונה</span><input type="file" name="image" accept="image/*" hidden onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'בחירת תמונה'"></label></div>
     <div style="align-self:end"><button>להוסיף לקטלוג</button></div></form></div>
   <div class="card" id="imp"><h2 style="margin-top:0">עדכון מחירים ותמונות מקובץ</h2>
-   <p><small>1. מורידים את הקובץ עם כל המוצרים. 2. ממלאים מחיר (בש״ח, לפני מע״מ) או כתובת תמונה מהאתר של קיסר, באקסל או ב-Google Sheets, ושומרים כ-CSV. 3. מעלים אותו כאן ולוחצים "בדיקה". שום דבר לא משתנה עד שלוחצים "לעדכן". מוצר במחיר 0 מוצג ללקוח כ"המחיר יימסר על ידי הנציג".</small></p>
+   <p><small>1. מורידים את הקובץ עם כל המוצרים. 2. ממלאים מחיר (בש״ח, לפני מע״מ) או כתובת תמונה מהאתר של קיסר, באקסל או ב-Google Sheets, ושומרים כ-CSV. 3. מעלים אותו כאן ולוחצים "בדיקה". שום דבר לא משתנה עד שלוחצים "לעדכן". מוצר במחיר 0 מוצג ללקוח כ"את המחיר ייתן לכם הנציג".</small></p>
    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="q" onclick="getTemplate(this)">הורדת הקובץ עם כל המוצרים</button>
     <label class="fbtn"><span>בחירת קובץ</span><input type="file" id="impf" accept=".csv,text/csv" hidden onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'בחירת קובץ';$('impr').innerHTML=''"></label>
     <button onclick="importCheck(this)">בדיקה</button></div><div id="impr" aria-live="polite"></div></div>

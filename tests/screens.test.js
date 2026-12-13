@@ -140,7 +140,7 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
 {
   const keepSrc = cut('var KEEP=', '\n// UX round 49'), restoreSrc = cut('  try{const o=JSON.parse(SAVED', '\n},0)}');
   const store = () => { const m = {}; return { m, getItem: k => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; };
-  const stashOf = (S, ss) => new Function('S', 'LIVE', 'sessionStorage', keepSrc + '\nstash();')(S, true, ss);
+  const stashOf = (S, ss) => new Function('S', 'LIVE', 'sessionStorage', 'saveEv', keepSrc + '\nstash();')(S, true, ss, () => {});
   const restoreOf = (S, ss, signed) => { const went = []; new Function('S', 'SAVED', 'sessionStorage', 'go', 'signedUp', 'recover', 'CHAIRS', 'TABLES', 'MING', 'MAXG', 'KEEP', restoreSrc)(S, ss.getItem('ks_s'), ss, s => { went.push(s); S.scr = s; }, () => signed, () => {}, ['c1'], ['t1'], 10, 100, new Function(keepSrc + '\nreturn KEEP;')()); return went; };
   const before = () => ({ scr: 'join', verify: 'dana@example.com', mail: 'dana@example.com', phone: '050-1234567', name: 'דנה', back: 'chat', guests: 40, pick: { chair: 'c1', table: 't1' }, photo: 'blob:x', made: false });
   t('a reload on the code screen comes back to the code screen with the email, phone and where it was going', () => {
@@ -159,7 +159,7 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
     assert.ok(cut('async function join(){', '\n').includes('S.mail=v;'), 'join() remembers the typed email');
     assert.ok(cut('<label for="em">', '</div>').includes('value="${esc(S.user||S.mail||\'\')}"'), 'the email box shows it again');
     const S = { user: 'a@b.co', mail: 'a@b.co', verify: 'a@b.co', phone: '050', name: 'דנה' };
-    new Function('S', 'dropTicket', 'stash', 'go', line(/function notMe\(\)\{.*\n/) + '\nnotMe();')(S, () => { S.user = null; }, () => {}, () => {});
+    new Function('S', 'dropTicket', 'dropEv', 'stash', 'go', line(/function notMe\(\)\{.*\n/) + '\nnotMe();')(S, () => { S.user = null; }, () => {}, () => {}, () => {});
     assert.equal(S.user || S.mail || '', '', '"לא אתם?" leaves the email box empty for the next person'); assert.equal(S.verify, null);
   });
 }
@@ -178,6 +178,89 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
   });
   t('the camera button calls it when the camera closes with no photo', () => {
     assert.ok(/<input id="fcam"[^>]*oncancel="camCancel\(\)"/.test(html));
+  });
+}
+// ---- UX round 51: one voice: the app speaks to the customer in the plural, and buttons start with a verb in the infinitive ----
+t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"), and no toast is missing its full stop', () => {
+  const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
+  const one = /(?:^|[\s>'"`(])(ראה|צור|לחץ|בחר|הקש|גרור|שלח|סובב|צלם)\s|אצלך|שלך(?![֐-׿])/g;
+  const hits = [...all.matchAll(one)].map(m => all.slice(Math.max(0, m.index - 20), m.index + 25));
+  assert.deepEqual(hits, [], 'speaks to one person: ' + hits.join(' | '));
+  const bare = [...all.matchAll(/toast\('([^']*[֐-׿][^']*)'(?:,'warn')?\)/g)].map(m => m[1]).filter(m => !/[.?…]\s*$/.test(m));
+  assert.deepEqual(bare, [], 'toast with no full stop');
+});
+
+// ---- UX round 52: the event (not the photo) waits on this phone for 7 days ----
+{
+  const evSrc = cut('const EV_DAYS=', '\nfunction stashPhoto(){');
+  const mk = (S, live = true, signed = true) => {
+    const ls = { m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } }, went = [];
+    const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp',
+      evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => signed);
+    return { api, ls, went };
+  };
+  const ev = () => ({ advised: true, made: true, guests: 40, date: '2027-03-20', style: 'עסקי נקי', pick: { chair: 'c2', table: 't1' }, event: { kind: 'company' }, add: { cloth: true },
+    addr: 'הרצל 1, חיפה', phone: '050', name: 'דנה', mail: 'a@b.co', photo: 'blob:x', job: 'j1', vid: 'v1' });
+  t('the event is kept on the phone without the photo, the address or the contact details', () => {
+    const { api, ls } = mk(ev()); api.saveEv(); const v = JSON.parse(ls.m.ks_ev);
+    assert.equal(v.o.guests, 40); assert.equal(v.o.style, 'עסקי נקי'); assert.deepEqual(v.o.add, { cloth: true });
+    for (const k of ['addr', 'phone', 'name', 'mail', 'photo', 'job', 'vid', 'made']) assert.ok(!(k in v.o), 'not kept: ' + k);
+  });
+  t('nothing is kept in the demo, before the event has answers, or once it was sent', () => {
+    let r = mk(ev(), false); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'demo');
+    r = mk({ guests: 30 }); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'no answers yet');
+    r = mk({ ...ev(), order: { no: 1 } }); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'sent');
+  });
+  t('a kept event comes back for 7 days, and after that it is forgotten', () => {
+    const { api, ls } = mk(ev()); api.saveEv(); const t0 = JSON.parse(ls.m.ks_ev).t;
+    assert.equal(api.loadEv(t0 + 6.9 * 864e5).guests, 40);
+    assert.equal(api.loadEv(t0 + 7.1 * 864e5), null); assert.ok(!ls.m.ks_ev, 'removed from the phone');
+  });
+  t('"continue the event" puts the answers back and asks for the photo; a passed date is dropped', () => {
+    const S = { guests: 30, pick: { chair: 'c1', table: 't1' } }, { api, went } = mk(S);
+    api.BACK = { ...ev(), date: '2027-01-01', addr: undefined }; api.resumeEvent();
+    assert.deepEqual(went, ['photo']); assert.equal(S.guests, 40); assert.equal(S.advised, true); assert.deepEqual(S.pick, { chair: 'c2', table: 't1' });
+    assert.equal(S.date, '', 'the date passed since'); assert.equal(api.BACK, null);
+  });
+  t('"start a new event" forgets the kept event', () => {
+    const { api, ls, went } = mk(ev()); api.saveEv(); api.BACK = { guests: 40 }; api.newEvent();
+    assert.ok(!ls.m.ks_ev); assert.equal(api.BACK, null); assert.deepEqual(went, ['render']);
+  });
+  t('the home screen offers the kept event in plain words, with a way to start a new one', () => {
+    const { api } = mk({});
+    assert.equal(api.evLine({ guests: 40, date: '2027-03-20' }), 'האירוע שלכם ל־40 אורחים, ב־20.3 שמור בטלפון.');
+    assert.equal(api.evLine({ guests: 40, date: '2026-12-01' }), 'האירוע שלכם ל־40 אורחים שמור בטלפון.', 'a passed date is not shown');
+    const home = cut('home:()=>', ',\njoin:');
+    assert.ok(home.includes('onclick="resumeEvent()">להמשיך את האירוע</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
+    assert.ok(home.includes('התמונה לא נשמרת בטלפון, אז נבקש אותה שוב.'));
+  });
+  t('after "לא אתם?" (no sign-up any more) the event is not written back, until the next person signs up', () => {
+    let r = mk(ev(), true, false); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'nothing kept with no sign-up');
+    const S = ev(); r = mk(S); r.api.saveEv(); assert.ok(r.ls.m.ks_ev);
+    let signed = true; const ls = r.ls;
+    const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage', 'stashPhoto',
+      evSrc + '\n' + cut('var KEEP=', '\n// UX round 49') + '\nfunction dropTicket(){signedUp.off()}\n' + line(/function notMe\(\)\{.*\n/) + '\nreturn {notMe};')(
+      S, true, ls, () => {}, () => {}, ['c1', 'c2'], ['t1'], n => n, () => ({}), () => '2027-01-10', x => String(x), Object.assign(() => signed, { off() { signed = false; } }), { setItem() {}, getItem() { return null; } }, () => {});
+    S.scr = 'checkout'; api.notMe();
+    assert.ok(!ls.m.ks_ev, 'the real stash() after notMe() keeps nothing');
+  });
+  t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
+    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
+    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, () => 'האירוע שלכם ל־40 אורחים שמור בטלפון.', x => String(x))();
+    const both = draw('דנה כהן', true, { guests: 40 });
+    assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
+    assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
+    assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
+    assert.ok(both.includes('onclick="openPrivacy()">פרטיות</button>'), 'the privacy link is on the resume screen too');
+    assert.ok(html.includes('גם פרטי האירוע והתשובות שכתבתם בשיחה, בלי הצילום ובלי הכתובת, נשמרים בדפדפן 7 ימים'));
+  });
+  t('the kept event is forgotten when it is sent, on "start over", and on "not you?", and offered only on the home screen', () => {
+    assert.ok(cut('function resetAll(){', '\n').startsWith('function resetAll(){dropEv();'));
+    assert.ok(line(/function notMe\(\)\{.*\n/).includes('dropEv();'));
+    assert.ok(html.includes("dropEv();go('done');"));
+    assert.ok(html.includes("if(S.scr==='home'&&(BACK=loadEv(Date.now())))render();"));
+    assert.ok(html.includes('נשמרים בדפדפן 7 ימים'), 'the privacy notice says so');
   });
 }
 
@@ -219,7 +302,7 @@ const PIC = { img: 'blob:x', key: 'now', id: 'v1' };
 t('before a picture: the photo waits in the picture frame with one button to make the picture', () => {
   const { h } = result();
   assert.ok(has(h, '<div class="shot vz"><img src="assets/venue.jpg"'), 'the sample photo in the frame');
-  assert.ok(btn(h, 'צור הדמיה לאירוע')); assert.ok(!has(h, 'vcmp') && !has(h, 'vpano') && !has(h, 'vwait'), 'no compare, no 360, no wait');
+  assert.ok(btn(h, 'ליצור הדמיה לאירוע')); assert.ok(!has(h, 'vcmp') && !has(h, 'vpano') && !has(h, 'vwait'), 'no compare, no 360, no wait');
   assert.ok(has(result({ S: { photo: 'blob:me' } }).h, '<img src="blob:me" alt="התמונה שלכם">'), "the customer's own photo when there is one");
 });
 t('while the picture is being made, a line says what this stage is about, quiet for screen readers', () => {
@@ -229,7 +312,7 @@ t('while the picture is being made, a line says what this stage is about, quiet 
 t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
   assert.ok(has(h, 'class="vwait" role="status"') && has(h, 'מכינים את ההדמיה'));
-  assert.ok(!btn(h, 'צור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp') && !has(h, 'vizOpen'), 'nothing opens full screen while the picture is being made');
+  assert.ok(!btn(h, 'ליצור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp') && !has(h, 'vizOpen'), 'nothing opens full screen while the picture is being made');
   assert.ok(btn(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה בינתיים'), 'the seating plan while waiting, when there is one');
 });
 t('a finished picture: the picture, compare with the photo, save, another picture, and 360', () => {
@@ -263,7 +346,7 @@ t('compare: the photo view adds the cmp class; a freshly arrived picture fades i
 t('a picture that failed: a problem notice and "try again"', () => {
   const { h } = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500 } });
   assert.ok(has(h, 'class="notice prob"') && has(h, '<b>ההדמיה לא נוצרה</b>') && has(h, '<p>נסו שוב.</p>'));
-  assert.ok(btn(h, 'לנסות שוב') && !btn(h, 'להמשיך למפרט') && !btn(h, 'צור הדמיה לאירוע'));
+  assert.ok(btn(h, 'לנסות שוב') && !btn(h, 'להמשיך למפרט') && !btn(h, 'ליצור הדמיה לאירוע'));
 });
 t('a second failure in a row: try again, or go on without a picture', () => {
   const one = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500, fails: 1 } }).h;
@@ -442,7 +525,7 @@ t('the list screen send bar says what the number counts: "11 פריטים במפ
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
 t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
   const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const mk = (name, signed) => new Function('S', 'signedUp', esc + fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed)();
+  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null)();
   assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
   assert.ok(!mk('דנה', false).includes('class="hi"'), 'not before sign-up');
   assert.ok(!mk('a@b.co', true).includes('class="hi"') && !mk('', true).includes('class="hi"'), 'no greeting without a real name');
@@ -462,7 +545,7 @@ t('the 3D button shows it is loading with aria-busy, not disabled, and ignores a
 // ---- UX round 38: the home screen is in the page itself, so a slow connection never shows an empty screen ----
 t('the page carries the home screen as plain HTML, the same as the one render() draws', () => {
   const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const drawn = new Function('S', 'signedUp', esc + fn + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false)();
+  const drawn = new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null)();
   const m = html.match(/<main class="scr" id="scr"><!--[^]*?-->([^]*?)<\/main>/);
   assert.ok(m, 'the main screen has the home screen in it');
   assert.equal(m[1], drawn, 'the plain HTML matches what render() draws; change both together');

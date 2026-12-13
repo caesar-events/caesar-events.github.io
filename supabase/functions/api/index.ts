@@ -26,6 +26,7 @@ const appNames = (a: AppNotes): Spec["app"] => {
   return a.big || a.nofit?.length || a.tight?.length ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample } : undefined;
 };
 import { tickets } from "./ticket.ts";
+import { health, isHealth } from "./health.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
 
 const cors = {
@@ -514,6 +515,7 @@ async function adminRedeliver(b: Record<string, unknown>) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   isNext = new URL(req.url).pathname.includes("api-next");
+  if (isHealth(req)) return await health(req, db, { mail: !!env("RESEND_API_KEY"), from: !!env("MAIL_FROM"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") }, ["mail", "rep"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ ok: true, verify_email: true, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://"),
     // on the test server only: which of its own settings are set (yes or no, never a value)
     ...(isNext ? { next: { key: !!Deno.env.get("RESEND_API_KEY_NEXT"), from: !!Deno.env.get("MAIL_FROM_NEXT"), rep: repList(nextRep()).length, test_list: repList(nextTest()).length, builtin: !!TEST_FALLBACK && !Deno.env.get("TEST_EMAILS_NEXT"), crm: !!Deno.env.get("CRM_WEBHOOK_URL_NEXT") } } : {}) });

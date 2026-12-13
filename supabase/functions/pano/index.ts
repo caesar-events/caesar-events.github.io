@@ -10,6 +10,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
+import { health, isHealth } from "./health.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -45,6 +46,7 @@ const PROMPT = [
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
+  if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: !!key }, ["model"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ enabled: !!key, beta: true, own_folders: true, verified_only: true, slot_claimed_first: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old" });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);

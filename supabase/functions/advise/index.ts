@@ -25,6 +25,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
+import { health, isHealth } from "./health.ts";
 import { isPicture } from "./picture.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
@@ -109,6 +110,7 @@ const FAST = () => [Deno.env.get("GEMINI_TEXT_MODEL") || "", "gemini-2.5-flash",
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
+  if (isHealth(req)) return await health(req, db, { model: !!key }, ["model"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ enabled: !!key, signup_required: true, size: true, chat: "focused", profile: 1 });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);
