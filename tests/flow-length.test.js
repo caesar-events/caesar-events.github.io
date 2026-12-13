@@ -1,0 +1,54 @@
+// Flow length (UX round 66): fewer taps on the way to the spec, nothing asked that wasn't asked before.
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+let n = 0; const t = (name, f) => { f(); n++; console.log('ok ' + name); };
+const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' is in index.html'); return m[0]; };
+
+// the area follows the town in the address
+const areaCode = grab(/const AREA_TOWNS=\{[\s\S]*?\n(?=const AREAS=)/, 'the town list');
+const ctx = { S: { area: 'sharon', addr: '', areaMine: false }, els: {}, $: id => ctx.els[id] || null };
+vm.createContext(ctx); vm.runInContext(areaCode + ';this.areaOf=areaOf;this.areaGuess=areaGuess;', ctx);
+t('a town in the address gives its area', () => {
+  assert.equal(ctx.areaOf('הרצל 5, חיפה'), 'far');
+  assert.equal(ctx.areaOf('דרך מנחם בגין 1 תל אביב'), 'center');
+  assert.equal(ctx.areaOf('הנשיא 3, ירושלים'), 'jlm');
+  assert.equal(ctx.areaOf('רחוב ירושלים 5, נתניה'), 'sharon', 'the last town named wins');
+  assert.equal(ctx.areaOf('השקד 4, כפר לא ידוע'), null, 'an unknown town gives nothing');
+  assert.equal(ctx.areaOf('נתניהו 4'), null, 'only whole words');
+});
+t('the guess fills the area and says so, until the customer picks one', () => {
+  ctx.els = { area: { value: 'sharon' }, areah: { textContent: '' } };
+  ctx.S.addr = 'הגפן 2, באר שבע'; ctx.areaGuess();
+  assert.equal(ctx.S.area, 'far'); assert.equal(ctx.els.area.value, 'far'); assert.ok(/לפי הכתובת/.test(ctx.els.areah.textContent));
+  ctx.S.areaMine = true; ctx.S.addr = 'הגפן 2, רעננה'; ctx.areaGuess(); assert.equal(ctx.S.area, 'far', 'a picked area stays');
+});
+t('on the order screen the address comes before the area, and a pick is remembered', () => {
+  assert.ok(html.indexOf('<label for="addr">') < html.indexOf('<label for="area">'));
+  assert.ok(/onchange="S\.area=this\.value;S\.areaMine=true;keep\(\)"/.test(html));
+  assert.ok(/EV_KEEP=\[[^\]]*'areaMine','areaAuto'/.test(html), 'kept across a refresh');
+});
+
+// the code checks itself
+const codeIn = grab(/function codeIn\(el\)\{[^\n]*\n/, 'codeIn');
+t('the code checks itself once 6 digits are in, once per code', () => {
+  const c = { calls: 0, S: { busy: false } }; vm.createContext(c);
+  vm.runInContext(codeIn + ';this.verifyCode=()=>{this.calls++};this.codeIn=codeIn;', c);
+  const el = { value: '4829', dataset: {} };
+  c.codeIn(el); assert.equal(c.calls, 0, 'not before 6 digits');
+  el.value = '482 915'; c.codeIn(el); assert.equal(c.calls, 1, 'a pasted code with a space');
+  c.codeIn(el); assert.equal(c.calls, 1, 'not twice for the same code');
+  el.value = '482916'; c.codeIn(el); assert.equal(c.calls, 2, 'a changed code tries again');
+  assert.ok(/<input id="code"[^>]*maxlength="9"[^>]*oninput="codeIn\(this\)"/.test(html));
+});
+
+// one-tap guest counts
+const chips = grab(/function guestChips\(\)\{[^\n]*\n/, 'guestChips');
+t('round guest counts in one tap, only what the place takes', () => {
+  const c = { MING: 10, S: { guests: 40 }, capV: 100 }; vm.createContext(c);
+  vm.runInContext(chips + ';this.cap=()=>this.capV;this.guestChips=guestChips;', c);
+  const all = c.guestChips(); assert.equal((all.match(/<button/g) || []).length, 5); assert.ok(/aria-pressed="true" onclick="setGuests\(40-S\.guests\)">40</.test(all));
+  c.capV = 64; assert.equal((c.guestChips().match(/<button/g) || []).length, 3, 'a small place: 20, 40, 60');
+  c.capV = 30; assert.equal(c.guestChips(), '', 'one chip is no choice');
+  assert.ok(/\$\{guestChips\(\)\}/.test(html), 'on the guests screen');
+});
+console.log(`flow length: ${n} tests passed`);
