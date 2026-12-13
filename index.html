@@ -1580,7 +1580,19 @@ if(typeof addEventListener==='function')addEventListener('popstate',stepBack);
 // a new screen after a tap: the button that was tapped is gone, so a screen reader would land nowhere; it lands on the new screen's title
 function toHead(sc){const a=document.activeElement;if(a&&a!==document.body&&a!==sc&&sc.contains(a))return;const h=sc.querySelector('h1,h2');if(!h)return;h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}
 function render(){stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='object')$('scr').querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')});/* a picture that loaded before is marked at once, so a redraw never fades it in again */{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
+  if(DESK)railNav()
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
+/* With a mouse a sideways rail has no way to move: two round arrows sit at the end of its heading. Mouse or trackpad
+   only (DESK), and only when the cards do not all fit; on Caesar's site from 1100px the rails are a grid and never get them. */
+const RN_I=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>`;
+function railNav(){for(const r of document.querySelectorAll('#scr .rail')){const h=r.previousElementSibling;if(!h||!h.matches('h3.cat')||h.querySelector('.rnav'))continue;
+  if(r.scrollWidth<=r.clientWidth+4)continue;const n=h.querySelector('span')?.textContent||'';
+  const nav=document.createElement('span');nav.className='rnav';nav.innerHTML=`<button type="button" aria-label="${esc(n)}: הקודמים">${RN_I(0)}</button><button type="button" aria-label="${esc(n)}: עוד">${RN_I(1)}</button>`;h.appendChild(nav);
+  const[pv,nx]=nav.querySelectorAll('button'),dir=getComputedStyle(r).direction==='rtl'?-1:1,step=()=>Math.max(160,r.clientWidth*.8);
+  const sync=()=>{const x=Math.abs(r.scrollLeft);pv.disabled=x<2;nx.disabled=x+r.clientWidth>=r.scrollWidth-2};
+  pv.onclick=()=>r.scrollBy({left:-dir*step(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  nx.onclick=()=>r.scrollBy({left:dir*step(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  r.addEventListener('scroll',sync,{passive:true});sync()}}
 const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
 function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:S.scr==='guests'&&(S.advised||(typeof chatOpen==='function'&&chatOpen()))?3:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is. The questions are step 3, like sign-up before them, so the bar never goes back
   b.setAttribute('aria-valuenow',n);b.setAttribute('aria-label','שלב '+n+' מתוך 5');[...b.children].forEach((e,i)=>e.classList.toggle('on',i<n))}
