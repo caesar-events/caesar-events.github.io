@@ -49,7 +49,13 @@ export async function forgetCustomer(d: ForgetDeps, orderId: unknown, typedEmail
   if (!uid || !UUID.test(uid)) return { ok: false, error: "not found" };
   const prof = await d.profileOf(uid);
   if (!prof || !sameEmail(typedEmail, prof.email)) return { ok: false, error: "confirm" };
+  return eraseCustomer(d, uid, prof.email);
+}
 
+// The deleting itself, for a customer already found: "delete this customer" above, and the keeping period (expire.ts).
+// email is the profile's, for the sign-up codes; "" when the account has no profile.
+export async function eraseCustomer(d: ForgetDeps, uid: string, email: string): Promise<ForgetResult> {
+  if (!UUID.test(uid)) return { ok: false, error: "input" };
   const orders = await d.ordersOf(uid);
   const paths = new Set<string>();
   for (const name of await d.folder(uid)) if (/^[\w.-]{1,120}$/.test(name)) paths.add(`${uid}/${name}`);
@@ -62,7 +68,7 @@ export async function forgetCustomer(d: ForgetDeps, orderId: unknown, typedEmail
   for (const [step, run] of [
     ["events", () => d.deleteEvents(uid)],
     ["specs", () => d.deleteOrders(uid)],
-    ["codes", () => d.deleteCodes(prof.email.trim().toLowerCase())],
+    ["codes", async () => (email.trim().length > 3 ? d.deleteCodes(email.trim().toLowerCase()) : null)],
     ["account", () => d.deleteUser(uid)],
   ] as const) {
     if (await run()) return { ok: false, error: "server", done };
