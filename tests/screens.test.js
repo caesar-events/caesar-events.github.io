@@ -136,6 +136,16 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
     assert.equal(bad.timers[0].f, null); assert.deepEqual(bad.log, ['hide', 'keep'], 'a failed photo hides the line, then shows its error');
   });
 });
+// ---- UX round 51: one voice: the app speaks to the customer in the plural, and buttons start with a verb in the infinitive ----
+t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"), and no toast is missing its full stop', () => {
+  const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
+  const one = /(?:^|[\s>'"`(])(ראה|צור|לחץ|בחר|הקש|גרור|שלח|סובב|צלם)\s|אצלך|שלך(?![֐-׿])/g;
+  const hits = [...all.matchAll(one)].map(m => all.slice(Math.max(0, m.index - 20), m.index + 25));
+  assert.deepEqual(hits, [], 'speaks to one person: ' + hits.join(' | '));
+  const bare = [...all.matchAll(/toast\('([^']*[֐-׿][^']*)'(?:,'warn')?\)/g)].map(m => m[1]).filter(m => !/[.?…]\s*$/.test(m));
+  assert.deepEqual(bare, [], 'toast with no full stop');
+});
+
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
   assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
@@ -174,7 +184,7 @@ const PIC = { img: 'blob:x', key: 'now', id: 'v1' };
 t('before a picture: the photo waits in the picture frame with one button to make the picture', () => {
   const { h } = result();
   assert.ok(has(h, '<div class="shot vz"><img src="assets/venue.jpg"'), 'the sample photo in the frame');
-  assert.ok(btn(h, 'צור הדמיה לאירוע')); assert.ok(!has(h, 'vcmp') && !has(h, 'vpano') && !has(h, 'vwait'), 'no compare, no 360, no wait');
+  assert.ok(btn(h, 'ליצור הדמיה לאירוע')); assert.ok(!has(h, 'vcmp') && !has(h, 'vpano') && !has(h, 'vwait'), 'no compare, no 360, no wait');
   assert.ok(has(result({ S: { photo: 'blob:me' } }).h, '<img src="blob:me" alt="התמונה שלכם">'), "the customer's own photo when there is one");
 });
 t('while the picture is being made, a line says what this stage is about, quiet for screen readers', () => {
@@ -184,7 +194,7 @@ t('while the picture is being made, a line says what this stage is about, quiet 
 t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
   assert.ok(has(h, 'class="vwait" role="status"') && has(h, 'מכינים את ההדמיה'));
-  assert.ok(!btn(h, 'צור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp') && !has(h, 'vizOpen'), 'nothing opens full screen while the picture is being made');
+  assert.ok(!btn(h, 'ליצור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp') && !has(h, 'vizOpen'), 'nothing opens full screen while the picture is being made');
   assert.ok(btn(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה בינתיים'), 'the seating plan while waiting, when there is one');
 });
 t('a finished picture: the picture, compare with the photo, save, another picture, and 360', () => {
@@ -218,7 +228,7 @@ t('compare: the photo view adds the cmp class; a freshly arrived picture fades i
 t('a picture that failed: a problem notice and "try again"', () => {
   const { h } = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500 } });
   assert.ok(has(h, 'class="notice prob"') && has(h, '<b>ההדמיה לא נוצרה</b>') && has(h, '<p>נסו שוב.</p>'));
-  assert.ok(btn(h, 'לנסות שוב') && !btn(h, 'להמשיך למפרט') && !btn(h, 'צור הדמיה לאירוע'));
+  assert.ok(btn(h, 'לנסות שוב') && !btn(h, 'להמשיך למפרט') && !btn(h, 'ליצור הדמיה לאירוע'));
 });
 t('a second failure in a row: try again, or go on without a picture', () => {
   const one = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500, fails: 1 } }).h;
