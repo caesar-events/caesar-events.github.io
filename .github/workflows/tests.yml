@@ -16,6 +16,17 @@ jobs:
         with:
           node-version: 22
       - run: sh tools/test.sh
+  types:
+    # The api server function's type check (tools/tsc.sh). It must stay at 0 errors. Types only: nothing is built or deployed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock typescript@6.0.2
+      - run: sh tools/tsc.sh
   e2e:
     # The customer flow in a headless phone browser (tools/e2e/flow.mjs). Demo mode, every outside request blocked:
     # it never reaches the server functions, so it costs nothing and needs no secrets.

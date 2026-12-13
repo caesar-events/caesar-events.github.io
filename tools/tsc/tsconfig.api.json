@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "allowJs": false,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "lib": [
+      "es2022",
+      "dom"
+    ]
+  },
+  "files": [
+    "edge-shim.d.ts",
+    "../../supabase/functions/api/deliver.ts",
+    "../../supabase/functions/api/health.ts",
+    "../../supabase/functions/api/index.ts",
+    "../../supabase/functions/api/lines.ts",
+    "../../supabase/functions/api/mail.ts",
+    "../../supabase/functions/api/once.ts",
+    "../../supabase/functions/api/ticket.ts",
+    "../../supabase/functions/api/verify.ts"
+  ]
+}
