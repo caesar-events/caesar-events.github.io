@@ -11,6 +11,8 @@
 //   CRM_WEBHOOK_URL  https address that receives every spec as JSON (schema caesar-spec/1, see docs/crm.md)
 //   CRM_WEBHOOK_KEY  sent as "Authorization: Bearer <key>" to the CRM address
 
+import { mailButton, mailHeader, mailShell } from "./mail.ts";
+
 export type Line = {
   id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
   // from the quantity engine (contract.md v1); missing on the app's older list
@@ -229,10 +231,9 @@ function itemRows(lines: Line[], forRep: boolean, sample = false) {
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the
 // event picture travels inside the mail (cid), and the CAESAR header is text.
-const wrap = (inner: string, preview = "") => `<div dir="rtl" lang="he" style="font-family:Heebo,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1F1F1F;max-width:600px;margin:0 auto;padding:8px;text-align:right;direction:rtl">${preview ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#ffffff">${esc(preview)}</div>` : ""}${inner}</div>`;
+const wrap = (inner: string, preview = "") => mailShell(inner, esc(preview)); // page, card and dark colours: mail.ts
 const table = (rows: string) => `<table role="presentation" dir="rtl" align="right" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px;text-align:right">${rows}</table>`;
-// a tappable button that holds up in Gmail and Outlook: a table cell with the colour, the link fills it (44px tall)
-const button = (href: string, label: string, gold: boolean) => `<td style="padding:0 0 0 8px"><a href="${esc(href)}" style="display:inline-block;min-width:96px;padding:11px 18px;border-radius:99px;font-weight:bold;font-size:16px;line-height:22px;text-align:center;text-decoration:none;${gold ? "background:#B18E66;color:#1E1710;border:1px solid #B18E66" : "background:#FFFFFF;color:#1F1F1F;border:1px solid #B18E66"}">${esc(label)}</a></td>`;
+const button = (href: string, label: string, gold: boolean) => mailButton(esc(href), esc(label), gold);
 
 function removedHtml(s: Spec, title: string) {
   const r = s.removed || [];
@@ -252,7 +253,7 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area, s.repeat ? "לקוח חוזר" : ""].filter(Boolean).join(" · ");
   const dt = detailsText(s.details);
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
-  const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><br><span style="color:#7E6039;font-weight:bold;font-size:14px">קיסר אירועים · מפרט מהאפליקציה</span></p>
+  const html = wrap(`${mailHeader("קיסר אירועים · מפרט מהאפליקציה", true)}
 ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
 <p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), `${s.guests} אורחים`, dayText(s.date), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="color:#8a3b12">${esc(until)}</b>` : ` · ${esc(until)}`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${dt ? "<br>" + esc(dt) : ""}</p>
@@ -279,7 +280,7 @@ ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף
 // canReply: a rep address is set, so the mail's reply-to is the rep and the customer can answer it
 export function customerEmail(s: Spec, picture: string, canReply = false) {
   const subject = `${s.test ? TEST_TAG : ""}המפרט שלכם לאירוע · בקשה ${s.no}`;
-  const html = wrap(`<p style="margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid #B18E66"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span><span style="color:#7E6039;font-weight:bold;margin-right:10px;padding-right:10px;border-right:1px solid #D3CEC5">קיסר אירועים</span></p>
+  const html = wrap(`${mailHeader("קיסר אירועים")}
 <h1 style="font-size:24px;margin:0 0 12px">${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו</h1>
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.guests))}</p>
 ${picture ? `<p style="margin:0 0 8px"><img src="${esc(picture)}" alt="הדמיה של האירוע" width="560" style="max-width:100%;height:auto;border-radius:14px;display:block"></p><p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד ומצורפת גם כקובץ. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ""}
