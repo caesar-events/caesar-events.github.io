@@ -659,6 +659,8 @@ const CHAIRS=['ch-byron','ch-zigi','ch-rio','ch-louis','ch-nap','ch-napgold','ch
 // The lounge pieces added later: [floor width used for placing in meters, drawn width in meters, where it stands when the photo could not be read]
 const MORE={sofam:[2,2,[70,47,18]],arm:[1.8,1.8,[30,47,15]],coffee:[1.2,1.2,[20,53,9]],umb:[1.4,2.7,[12,60,20]],pouf:[1,1,[60,54,8]],counter:[2,2,[50,44,16]],bed:[1.9,1.9,[82,60,16]]};
 const src=(k,z)=>`assets/products/f-${k}-${z||'sun'}.webp`;
+// a small copy (330x240, about a third of the bytes) for every place a product shows as a thumbnail: lists, rails, spec rows. The drawing and the pictures sent for the event picture keep the full ones (tests/thumbs.test.js checks every product has one)
+const tsrc=k=>`assets/products/t/f-${k}-sun.webp`;
 // The customer's own words about the event choose the starting furniture. In the product the model reads the text; here a few key words stand in for it.
 const STYLES={
  greek:{n:'יווני',k:['יווני','יוון','greek','ים תיכוני','לבן'],chair:'ch-nap',table:'tb-oval',cloth:true,x:{sofa:false,bar:true,hibar:true,umb:true}},
@@ -837,8 +839,8 @@ let ckSeen=''; // the list as last drawn on the order screen: ids and quantities
 const ckSig=sp=>sp&&sp.lines?sp.lines.map(l=>l.id+':'+l.q).join('|'):'';
 const ckHead=sp=>(h=>h?`<b class="spec-hl">${esc(h)}</b><br>`:'')(sp&&CaesarSpec.headline?CaesarSpec.headline(sp):'');
 function ckList(sp){ckSeen=ckSig(sp);ckLast=sp?sp.lines:null;return sp?CaesarSpec.listHTML(sp,ckRow):`<div class="rows">${lines().map(ckRow).join('')}</div>`}
-const ckRow=l=>{const x=P[l.id];if(!x)return window.CaesarSpec?CaesarSpec.rowHTML(l,l.img||'',isDrinksBar(l.id)?src(P.bar.q):''):''; // an engine line for an item the app's own list doesn't carry (bins, buffets, fans…)
-  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${src(x.q)}" alt="">`:`<span class="gl" aria-hidden="true">${GLYPH[l.id]}</span>`}<div class="nm">${esc(nameOf(l.id))}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?(pr>0?l.q+' × '+nis(pr):NO_PRICE):window.CaesarSpec?esc(CaesarSpec.qtyText(l)):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}${l.room?`<em class="spec-r">${CaesarSpec.ROOM_NOTE}</em>`:''}</div><div class="tot">${ITEM_PRICES?priceTxt(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};;
+const ckRow=l=>{const x=P[l.id];if(!x)return window.CaesarSpec?CaesarSpec.rowHTML(l,l.img||'',isDrinksBar(l.id)?tsrc(P.bar.q):''):''; // an engine line for an item the app's own list doesn't carry (bins, buffets, fans…)
+  const pr=priceOf(l.id);return `<div class="row" data-id="${l.id}">${x.q?`<img src="${tsrc(x.q)}" alt="">`:`<span class="gl" aria-hidden="true">${GLYPH[l.id]}</span>`}<div class="nm">${esc(nameOf(l.id))}<small>${l.id==='crew'?'לפי גודל האירוע':ITEM_PRICES?(pr>0?l.q+' × '+nis(pr):NO_PRICE):window.CaesarSpec?esc(CaesarSpec.qtyText(l)):l.q>1?l.q+' יחידות':'יחידה אחת'}</small>${l.reason?`<em class="spec-r">${esc(CaesarSpec.forCustomer(l.reason))}</em>`:''}${l.room?`<em class="spec-r">${CaesarSpec.ROOM_NOTE}</em>`:''}</div><div class="tot">${ITEM_PRICES?priceTxt(pr*l.q):(l.origin==='auto'?'<span class="spec-badge">הוספנו</span>':'')+(l.optional?' <span class="spec-badge spec-opt">לאישורכם</span>':'')}</div></div>`};;
 const CK_PL={fan:'מאווררים',heater:'פטריות חימום',umb:'שמשיות',bin:'פחים'}; // the season pieces, named as the customer would say them
 const ckName=l=>CK_PL[l.id]||l.name||(P[l.id]?nameOf(l.id):l.id);
 // What changed between two drawn lists, in one short line. Pure, so the tests can call it.
@@ -1341,7 +1343,7 @@ join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד ב
  ${LIVE?'<p class="demonote">מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הצעת מחיר. המייל והטלפון נשמרים גם במכשיר הזה, כדי שלא תצטרכו להירשם שוב. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית, והפרטים לא נשלחים לשום מקום. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)" oncancel="camCancel()"></label>
- <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue.jpg" alt="" width="56" height="56" decoding="async">לנסות במקום לדוגמה</button></div>
+ <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue-thumb.webp" alt="" width="32" height="32" decoding="async">לנסות במקום לדוגמה</button></div>
  <p class="fine">עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהמכשיר הזה.'} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>
  <div class="stack"><button class="lnk" onclick="go('home')">חזרה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
@@ -1401,7 +1403,7 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
  <ol class="next"><li class="done"><b>המפרט נשלח</b>עכשיו</li><li class="on"><b>נציג מכין הצעת מחיר</b>וחוזר אליכם${CONTACT.reply?' '+esc(CONTACT.reply)+',':''} ${S.phone?'בטלפון <bdi dir="ltr">'+esc(S.phone)+'</bdi> או במייל':'במייל או בטלפון'}</li><li><b>מאשרים את ההצעה</b>ורק אז ההזמנה נסגרת</li><li><b>${esc(o.dateText)}</b>האירוע שלכם</li></ol>
  ${o.saved?`<p class="cap">${(o.delivered?'<b>המפרט הגיע לנציג של קיסר אירועים.</b>':'<b>המפרט נשמר אצל קיסר אירועים.</b>')+(o.mailed?' שלחנו אליכם מייל עם המפרט'+(VZ.img?' וההדמיה':'')+'. לא רואים אותו? כדאי לבדוק בדואר הזבל.':'')}</p>`:''}
  <p class="cap" style="margin-bottom:18px">רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.${CONTACT.phone?' אפשר גם להתקשר לקיסר אירועים: <bdi dir="ltr">'+esc(CONTACT.phone)+'</bdi>'+(CONTACT.hours?' ('+esc(CONTACT.hours)+')':'')+'.':''} <button class="lnk inl faq" onclick="openFaq()">שאלות נפוצות</button></p>
- ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${CaesarSpec.forCustomerLines(o.spec.lines).map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?src(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
+ ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${CaesarSpec.forCustomerLines(o.spec.lines).map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?tsrc(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <button class="btn dark" onclick="resetAll()">אירוע חדש</button></div>`}
 };
 const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','bed','cloth','dish','crew'];
@@ -1423,7 +1425,7 @@ const eventFits=id=>{const R=window.CaesarEngine&&CaesarEngine.rules,f=R&&R.extr
 const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?nSets():TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
 const engAdded=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return!!l&&l.origin==='auto'}; // the engine (or the style) put it in the spec, the customer did not tap it
 const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]||(ENG_OK&&S.pick.x[id]!==false&&engQ(id)>0):id==='dish'?dishOn():!!S.add[id];
-const thumb=id=>id==='bar'&&barPic()?`<img src="${esc(barPic())}" data-fb="${src(P.bar.q)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${src(P[id].q)}" alt="" loading="lazy" decoding="async">`:`<span class="gl" aria-hidden="true">${GLYPH[id]}</span>`;
+const thumb=id=>id==='bar'&&barPic()?`<img src="${esc(barPic())}" data-fb="${tsrc(P.bar.q)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${tsrc(P[id].q)}" alt="" loading="lazy" decoding="async">`:`<span class="gl" aria-hidden="true">${GLYPH[id]}</span>`;
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
   closeSheet();
   if(CHAIRS.includes(id)){if(S.pick.chair!==id)setPick('chair',id)}
@@ -1768,7 +1770,10 @@ addEventListener('load',()=>setTimeout(()=>loadChat().catch(()=>{}),300)); // th
 // (about 1.5 MB in all, so a visitor who only looks at the home screen downloads none of it), and not at all on a slow or data-saving connection
 
 function warmAll(){if(warmed)return;warmed=true;const cn=navigator.connection||{};if(cn.saveData||/(^|-)(2g|3g)$/.test(cn.effectiveType||''))return;
-  const q=[...Object.keys(AR).flatMap(k=>[src(k),src(k,'far')]),'assets/venue.jpg'],next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
+  // the thumbnails first (small, and every list shows them), then the drawing's pictures of each chair and table in the swap rails, so a swap there never flashes.
+  // A lounge piece or a colour loads its picture when it is picked (warmShot, pickColor): warming all of them came to 1.5 MB, most never shown (caesar/perf-13-12.md)
+  const q=[...new Set([...CHAIRS,...TABLES,...EXTRAS].map(id=>P[id]&&P[id].q).filter(Boolean))].map(tsrc).concat(
+    [...CHAIRS.flatMap(id=>P[id]?[P[id].f,P[id].b]:[]),...TABLES.flatMap(id=>P[id]?[P[id].q,P[id].q+'-c']:[])].filter(k=>k&&AR[k]).flatMap(k=>[src(k),src(k,'far')]),'assets/venue.jpg'),next=()=>{const b=q.splice(0,6);if(!b.length)return;let left=b.length;for(const u of b){const im=new Image();im.onload=im.onerror=()=>{if(!--left)idle(next)};im.src=u;warm.push(im)}},
   idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)} // kept in memory so a swap never flashes
 addEventListener('load',()=>{if(S.scr!=='home')warmAll()}); // a customer who comes back mid-way
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
