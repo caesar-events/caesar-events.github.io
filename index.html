@@ -238,6 +238,8 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .styc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 .styc .chipb{flex:none;min-height:40px;padding:0 13px}.styc .chipb[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
 .lnk.inl{display:inline;padding:0;min-height:0;font:inherit;text-decoration:underline;color:inherit}
+/* The FAQ link sits at the end of the "want to change something" line on the sent screen; the invisible frame makes it a 44px tap target without changing the line (design, 13.12.2026). */
+.lnk.faq{position:relative;white-space:nowrap}.lnk.faq::after{content:"";position:absolute;inset:-12px -8px}
 .pv{margin:0 0 12px;padding-inline-start:20px}.pv li{margin:2px 0}
 .opt{font-weight:400;color:var(--mute)}
 .demonote{margin-top:14px;font-size:12.5px;color:var(--mute);text-align:center}
@@ -1382,8 +1384,7 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
  <ol class="next"><li class="done"><b>המפרט נשלח</b>עכשיו</li><li class="on"><b>נציג מכין הצעת מחיר</b>וחוזר אליכם${CONTACT.reply?' '+esc(CONTACT.reply)+',':''} ${S.phone?'בטלפון <bdi dir="ltr">'+esc(S.phone)+'</bdi> או במייל':'במייל או בטלפון'}</li><li><b>מאשרים את ההצעה</b>ורק אז ההזמנה נסגרת</li><li><b>${esc(o.dateText)}</b>האירוע שלכם</li></ol>
  ${o.saved?`<p class="cap">${(o.delivered?'<b>המפרט הגיע לנציג של קיסר אירועים.</b>':'<b>המפרט נשמר אצל קיסר אירועים.</b>')+(o.mailed?' שלחנו אליכם מייל עם המפרט'+(VZ.img?' וההדמיה':'')+'. לא רואים אותו? כדאי לבדוק בדואר הזבל.':'')}</p>`:''}
- <p class="cap">רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.${CONTACT.phone?' אפשר גם להתקשר לקיסר אירועים: <bdi dir="ltr">'+esc(CONTACT.phone)+'</bdi>'+(CONTACT.hours?' ('+esc(CONTACT.hours)+')':'')+'.':''}</p>
- <p class="cap" style="margin-bottom:18px"><button class="lnk inl" onclick="openFaq()">שאלות נפוצות</button></p>
+ <p class="cap" style="margin-bottom:18px">רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.${CONTACT.phone?' אפשר גם להתקשר לקיסר אירועים: <bdi dir="ltr">'+esc(CONTACT.phone)+'</bdi>'+(CONTACT.hours?' ('+esc(CONTACT.hours)+')':'')+'.':''} <button class="lnk inl faq" onclick="openFaq()">שאלות נפוצות</button></p>
  ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>המפרט ששלחתם</span></div><div class="rows">${CaesarSpec.forCustomerLines(o.spec.lines).map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?src(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}להוריד את המפרט</button>`:''}
  <button class="btn dark" onclick="resetAll()">אירוע חדש</button></div>`}
 };
