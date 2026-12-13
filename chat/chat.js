@@ -226,7 +226,7 @@ function sideTurn(v,q){ // true when the chat answers and asks the same question
   if(ask)CH.side.push((qPart(v,ask[0])||qPart(v,null,VAL[q[2]])||v).slice(0,120));
   const say=ask?ask[1]:blank?'לא הבנתי. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.':'אין בעיה. בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.',n=CH.a.length;
   const re=CH.re[q[2]]||0;if(!ask&&CH.re[q[2]+'?']){CH.reply[n]=q[2]==='style'?PICKSAY:idk?'אין בעיה, נמשיך. הנציג יבדוק את זה איתכם.':GOON;return false} // a second "don't know" or empty answer: the chat goes on, it never asks a third time
-  if((ask&&VAL[q[2]](v))||re>=2){CH.reply[n]=say;return false} // the message also answered the question, or it was asked again already (twice at most): the answer stands, with the reply after it
+  if((ask&&VAL[q[2]](v))||re>=2){CH.reply[n]=ask===OTHERQ&&!VAL[q[2]](v)?SIDEQ+' '+GOON:say;return false} // the message also answered the question, or it was asked again already (twice at most): the answer stands, with the reply after it (a third question about something else no longer says "choose the closest", since the chat goes on)
   CH.re[q[2]]=re+1;if(!ask)CH.re[q[2]+'?']=1;CH.qs.splice(n,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n]=say;CH.a.push(v.slice(0,300));nextQ();return true}
 async function answer(v){
   if(CH.ai)return answerAI(v);
