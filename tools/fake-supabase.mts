@@ -21,6 +21,8 @@ export type Row = Record<string, any>;
 export const db = {
   tables: {} as Record<string, Row[]>,
   users: [] as Row[],
+  rpcs: {} as Record<string, (args: Row) => unknown>, // database functions a test answers (db.rpc(name, args)); calls are kept in rpcCalls
+  rpcCalls: [] as { name: string; args: Row }[],
   files: new Map<string, Uint8Array>(),
   fileAt: new Map<string, string>(), // upload time per stored file (bucket/path), for storage list()
   failOn: {} as { table?: string; op?: string },
@@ -32,6 +34,7 @@ export const nextId = (table: string) => (db.serial[table] = (db.serial[table] |
 export function resetDb(tables: Record<string, Row[]> = {}) {
   db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {};
   for (const k of Object.keys(db.serial)) db.serial[k] = 0;
+  db.rpcs = {}; db.rpcCalls = [];
 }
 export const uuid = () => crypto.randomUUID();
 const field = (r: Row, k: string) => { const m = k.match(/^(\w+)->>(\w+)$/); return m ? (r[m[1]]?.[m[2]] == null ? undefined : String(r[m[1]][m[2]])) : r[k]; };
@@ -98,6 +101,12 @@ function query(table: string) {
 }
 (globalThis as any).__fakeSupabase = () => ({
   from: query,
+  // a database function: answered by db.rpcs[name]; failOn.table 'rpc' or a missing answer is an error
+  rpc: async (name: string, args: Row = {}) => {
+    db.rpcCalls.push({ name, args });
+    if (db.failOn.table === 'rpc' || !db.rpcs[name]) return { data: null, error: { message: 'boom' } };
+    return { data: db.rpcs[name](args), error: null };
+  },
   storage: { from: (bucket: string) => ({
     upload: async (p: string, data: Uint8Array) => { db.files.set(bucket + '/' + p, data); db.fileAt.set(bucket + '/' + p, new Date().toISOString()); return { data: { path: p }, error: null }; },
     // one level, like Supabase: files ({name, id, created_at}) and folders ({name, id: null}) right under the prefix, sorted by name

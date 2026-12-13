@@ -131,6 +131,7 @@ The service key also signs the sign-up tickets (`*/ticket.ts`), so rotating it s
 sh tools/test.sh          # or: npm test. Node 22.6+, installs nothing
 sh tools/smoke.sh next    # after a deploy: read-only check of the -next functions and site files (or: live)
 sh tools/sync-engine.sh   # after any change in engine/: copies it into supabase/functions/api/engine
+sh tools/coverage.sh      # which lines of the server functions and engine/ the tests run (fetches c8 with npx)
 ```
 
 Never push when `test.sh` prints "some tests failed". `tests/security-guards.test.js` fails if a security fix is undone; `tests/csp.test.js` fails if a page loads an outside script or talks to an address its security policy doesn't list.
@@ -139,10 +140,10 @@ Which test covers which server function (they run the real handler against `tool
 
 | Function | Tests |
 |---|---|
-| api | `api-handler`, `api-ticket`, `verify`, `once`, `lines`, `deliver`, `admin-viz` |
-| advise | `advise-handler`, `advise-limit`, `advise-ticket` |
+| api | `api-handler`, `api-spec-paths`, `api-ticket`, `verify`, `once`, `lines`, `deliver`, `admin-viz` |
+| advise | `advise-handler`, `advise-chat`, `advise-limit`, `advise-ticket` |
 | visualize, pano | `visualize-handler`, `ticket-viz`, `viz-words`, `viz-matrix` |
-| admin | `admin-handler`, `admin-forget`, `admin-sweep`, `admin-track`, `admin-extras`, `catalog-import` |
+| admin | `admin-handler`, `admin-actions`, `admin-forget`, `admin-sweep`, `admin-track`, `admin-extras`, `catalog-import` |
 | the pages | everything else in `tests/` (chat, engine, screens, spec, viz, security policy, accessibility) |
 
 To run one: `node --experimental-strip-types --no-warnings tests/api-handler.test.mts`.
