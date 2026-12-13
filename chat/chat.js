@@ -38,7 +38,7 @@ function guestsNow(v,i){const r=relOf(v),n=r?Math.max(1,(guestsIn(v)||S.big||S.g
 const FIXES=[['place',settingOf],['when',seasonOf],['when',timeOf]];
 function fixSay(v,i){if(!CHANGE.test(v))return '';const w=[];for(const [k,fn] of FIXES){const at=CH.qs.findIndex(q=>q[2]===k);if(at<0||at>=i)continue;const now=lastOf(fn,v)||fn(unsaid(v)),was=lastOf(fn,CH.a[at]);
   if(now&&now!==was)w.push(now==='mid'&&midWord(v)?midWord(v)[1]:EVW[now])}
-  const ki=CH.qs.findIndex(q=>q[2]==='kind'),kf=ki>=0&&ki<i?kindFix(i-1,i+1):'',kn=kf&&(kindOf(kf)||{}).id!==(kindOf(kindFix(ki,i)||CH.a[ki])||{}).id?kindOf(kf):null;
+  const ki=CH.qs.findIndex(q=>q[2]==='kind'),kf=ki>=0&&ki<i?kindFix(i-1,i+1):'',kn=kf&&(kindOf(kf)||{}).id!==(kindOf(kindFix(ki,i)||kindSelf(CH.a[ki]))||{}).id?kindOf(kf):null;
   const kd=kn&&(f=>typeof f==='function'?f(v):f)(THE_KIND[kn.id]),kw=kd&&kd!=='האירוע'?kd.split(' ').map((x,j,a)=>j===a.length-1?x.replace(/^ה/,''):x).join(' '):kn&&kn.n,ks=kn?`הבנתי שמדובר ב${kw}, ועדכנתי את זה.`:'';
   return [w.length?`הבנתי שהאירוע ${w.join(', ')}, ועדכנתי את זה.`:'',ks].filter(Boolean).join(' ')}
 function fixNow(v,i){const say=fixSay(v,i);if(say)CH.reply[i]=[CH.reply[i],say].filter(Boolean).join(' ')}
@@ -46,8 +46,9 @@ function eventFacts(e){e=e||{};const mw=e.season==='mid'&&midWord([e.kind_text,.
 const CH={a:[],busy:false,typing:false,qs:QS,lay:false};
 // A holiday that the answer did not name gets one more question right after it: which holiday.
 function askHoliday(v){const k=kindOf(v);if(k&&k.id==='holiday'&&!holidayOf(v)&&!CH.qs.includes(Q.holiday)){CH.qs.splice(CH.a.length,0,Q.holiday);CH.fixed++}}
-const KFIX=/בעצם|טעיתי|התבלבלתי|תיקון|actually|i meant/i,kindFix=(i,upto)=>{let n='';for(let j=i+1;j<Math.min(upto,CH.a.length);j++){const a=unsaid(CH.a[j]),m=a.match(KFIX);if(!m||['ai','wish'].includes((CH.qs[j]||[])[2]))continue;const w=a.slice(m.index+m[0].length).replace(/^[\s,.:;!\-]+/,'').split(/[,.;!?]/)[0].replace(/(?:^|\s)(?:כמו|דומה ל|like)(?:\s|$).*$/i,'').trim().split(/\s+/).slice(0,5).join(' ');const k=KINDS.find(x=>KIND_SWITCH.includes(x.id)&&x.r.test(w));if(k)n=k.n}return n}; // the kind must follow the correction word in the same clause: "בעצם בחוץ, כמו בחתונה של אחי" changes nothing // "בגינה. רגע, זה בעצם בר מצווה" at a later question: the kind the customer corrected to
-const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);if(i<0||i>=CH.a.length)return '';const f=k==='kind'?kindFix(i,CH.a.length):'';return f&&(kindOf(f)||{}).id!==(kindOf(CH.a[i])||{}).id?f:CH.a[i]};
+const KFIX=/בעצם|טעיתי|התבלבלתי|תיקון|actually|i meant/i,fixWords=a=>{const m=a.match(KFIX);return m?a.slice(m.index+m[0].length).replace(/^[\s,.:;!\-]+/,'').split(/[,.;!?]/)[0].replace(/(?:^|\s)(?:כמו|דומה ל|like)(?:\s|$).*$/i,'').trim().split(/\s+/).slice(0,5).join(' '):''},kindFix=(i,upto)=>{let n='';for(let j=i+1;j<Math.min(upto,CH.a.length);j++){const w=fixWords(unsaid(CH.a[j]));if(!w||['ai','wish'].includes((CH.qs[j]||[])[2]))continue;const k=KINDS.find(x=>KIND_SWITCH.includes(x.id)&&x.r.test(w));if(k)n=k.n}return n}; // the kind must follow the correction word in the same clause: "בעצם בחוץ, כמו בחתונה של אחי" changes nothing // "בגינה. רגע, זה בעצם בר מצווה" at a later question: the kind the customer corrected to
+const kindSelf=v=>{const w=fixWords(String(v||''));return w&&KINDS.some(x=>KIND_SWITCH.includes(x.id)&&x.r.test(w))?w:v}; // "ברית, בעצם יום הולדת לבן" in the first answer itself: the kind after the correction word (the same rule as a later answer)
+const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);if(i<0||i>=CH.a.length)return '';const f=k==='kind'?kindFix(i,CH.a.length):'';const a=k==='kind'?kindSelf(CH.a[i]):CH.a[i];return f&&(kindOf(f)||{}).id!==(kindOf(a)||{}).id?f:a};
 const tooSmall=()=>S.capG>0&&S.capFor===S.photo&&S.guests>S.capG*1.2;
 // A time limit for each server call. iPhones on iOS 15 have no AbortSignal.timeout: there the call would throw and the customer would silently get the rules chat, so build the limit by hand.
 const quit=ms=>{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return AbortSignal.timeout(ms);if(typeof AbortController==='function'){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}return undefined};
@@ -173,7 +174,7 @@ const PICKFOR='תבחרו בשבילנו',CHOOSE=/תבחרו\s+(?:אתם|בשב�
 // UX round 32: a short warm word after the event kind, and the header says how far along the questions are instead of "מחובר"
 const KIND_ACK={birthday:'יום הולדת, איזה כיף.',company:'מעולה.',family:'נשמע נהדר.',holiday:'נשמע נהדר.'};
 const MOURN=/אזכר|שבעה|שבעת\s+ימי|(?:^|[^א-ת])ה?לוו?יה|יארצייט|יאָרצייט|זיכרון|זכרון|memorial|shiva|shiv'?ah|funeral|yahrzeit/i; // a memorial or mourning event gets no cheerful word
-function kindAck(v,i){if(!CH.reply||CH.reply[i]||MOURN.test(v))return;const k=kindOf(v);if(k)CH.reply[i]=KIND_ACK[k.id]||'מזל טוב!'}
+function kindAck(v,i){if(!CH.reply||CH.reply[i]||MOURN.test(v))return;const k=kindOf(kindSelf(v));if(k)CH.reply[i]=KIND_ACK[k.id]||'מזל טוב!'}
 const chatStep=(QS,n)=>{const real=QS.filter(q=>q[2]!=='side'),at=QS.slice(0,n+1).filter(q=>q[2]!=='side').length;return n>=QS.length||!real.length?'סיימנו':`שאלה ${Math.min(at,real.length)} מתוך ${real.length}`};
 const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\d|[.\/]\d|\s*\+?\s*(?:איש|אורחים|אנשים|ילדים|משתתפים|מוזמנים|guests|people))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question ("יום הולדת 03/01/2027" is a date, not an age)
 const PICKSAY='אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע. אפשר להחליף אותו בשלב הבא.'; // the list then names the style we picked, so the chat says we pick one (UX round 27)
