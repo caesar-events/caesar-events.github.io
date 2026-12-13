@@ -73,6 +73,7 @@ const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחו�
 const TEST_PER_PERSON_PER_DAY = 30;
 const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 const ALL_PER_DAY = 500;
+const RETURNS_PER_DAY = 5; // slots given back to one customer in 24 hours when Google was down and nothing was billed; pano/index.ts has the same
 // The picture model when the GEMINI_IMAGE_MODEL secret is not set. pano/index.ts has the same line; tests/viz-cost-guards keeps the two equal.
 // Switching the model is this one word here and in pano (caesar/viz-cost-guards-13-12.md, "Model switch"); it reaches customers only with a deploy.
 const IMAGE_MODEL = "gemini-3-pro-image";
@@ -427,8 +428,14 @@ Deno.serve(async (req: Request) => {
   // A picture Google never made (it answered 5xx, nothing billed) gives the customer's slot back: the row stays, for the
   // cost report and the site-wide 500, but under "returned:" it no longer counts toward the customer's own 15.
   const unpaid = (e: unknown) => (e as { unpaid?: boolean })?.unpaid === true;
-  const giveBack = (id: number, kind: string, ms: number) =>
-    db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: provider.name + ":" + kind, ms, ok: false }).eq("id", id);
+  // At most RETURNS_PER_DAY slots come back to one customer in 24 hours; after that a 5xx counts as usual, so a long Google
+  // outage can't let one customer loop and drain the site-wide 500 (code review 13.12). If the lookup fails, the slot counts.
+  const giveBack = async (id: number, kind: string, ms: number) => {
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const back = await db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", (NEXT ? "next:" : "") + "returned:user:" + uid).gte("at", since);
+    if (back.error || (back.count ?? RETURNS_PER_DAY) >= RETURNS_PER_DAY) return settle(id, kind, ms, false);
+    return db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: provider.name + ":" + kind, ms, ok: false }).eq("id", id);
+  };
 
   // Step 1: empty the place and keep the emptied photo under the job name.
   if (b.clear === true) {

@@ -142,4 +142,32 @@ await t('the test copy marks its returned rows "next:" too: they count toward th
   assert.equal((await send('visualize', scene(c.ticket))).status, 200, 'live still has its 500th slot');
 });
 
+await t('at most 5 slots come back to one customer in 24 hours; after that Google down counts, so one customer cannot drain the site-wide 500', async () => {
+  const c = await customer();
+  for (let i = 0; i < 4; i++) { script = ['down']; assert.equal((await send('visualize', scene(c.ticket))).status, 502); }
+  script = ['down']; assert.equal((await pano(c)).status, 502, 'the 360 shares the same 5');
+  assert.equal(mine(c), 0); assert.equal(rows().filter((r) => r.who === 'returned:user:' + c.id).length, 5);
+  script = ['down']; assert.equal((await send('visualize', scene(c.ticket))).status, 502);
+  script = ['down']; assert.equal((await pano(c)).status, 502);
+  assert.equal(mine(c), 2, 'the 6th and 7th count toward the 15');
+  const d = await customer();
+  script = ['down']; await send('visualize', scene(d.ticket));
+  assert.equal(mine(d), 0, 'another customer still gets theirs back');
+});
+await t('if the give-back lookup fails, the slot counts as usual', async () => {
+  const c = await customer();
+  script = ['down'];
+  const f = (globalThis as any).fetch; // the lookup runs after the engine call, so database reads start failing from that moment
+  (globalThis as any).fetch = async (u: string, i: any) => { const r = await f(u, i); if (String(u).includes('generativelanguage')) db.failOn = { table: 'visualizations', op: 'select' }; return r; };
+  try { assert.equal((await send('visualize', scene(c.ticket))).status, 502); }
+  finally { (globalThis as any).fetch = f; db.failOn = {}; }
+  assert.equal(mine(c), 1);
+});
+await t('360: a dropped connection (may be billed) then Google down keeps the slot counted', async () => {
+  const c = await customer();
+  script = ['reset', 'down'];
+  assert.equal((await pano(c)).status, 502);
+  assert.equal(mine(c), 1);
+});
+
 console.log(`ok ${n} slot-back tests passed`);

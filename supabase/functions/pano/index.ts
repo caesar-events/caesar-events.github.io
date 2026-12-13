@@ -21,7 +21,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const PER_PERSON_PER_DAY = 15, ALL_PER_DAY = 500; // per person: 15, as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"); was 120, then 30
+const PER_PERSON_PER_DAY = 15, ALL_PER_DAY = 500, RETURNS_PER_DAY = 5; // per person: 15, as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"); was 120, then 30
 const IN_FLIGHT_MS = 180_000; // a 360 still being made blocks a second paid run for the same picture; longer than the function may run, so a row a crash left pending stops blocking
 const ENGINE_DEADLINE_MS = 165_000; // all engine tries together end before IN_FLIGHT_MS runs out, so a second ask can never start a paid run while the first is still running (code review 13.12)
 // The test copy (deployed as "<name>-next", so its address ends in -next) allows TEST_PER_PERSON_PER_DAY for testing;
@@ -163,7 +163,9 @@ Deno.serve(async (req: Request) => {
   }
   // Google down (5xx) and nothing billed: the customer gets the slot back; the row stays, under "returned:", for the
   // cost report and the site-wide 500 (coordinator decision 13.12)
-  if (unpaid) await db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: "gemini:pano", ms: Date.now() - t, ok: false }).eq("id", slot);
+  // at most RETURNS_PER_DAY a customer in 24 hours, as in visualize, so a long outage can't drain the site-wide 500; a failed lookup counts the slot
+  const back = unpaid ? await db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", (NEXT ? "next:" : "") + "returned:user:" + uid).gte("at", since) : null;
+  if (back && !back.error && (back.count ?? RETURNS_PER_DAY) < RETURNS_PER_DAY) await db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: "gemini:pano", ms: Date.now() - t, ok: false }).eq("id", slot);
   else await settle(Date.now() - t, false);
   return json({ error: "provider failed" }, 502);
 });
