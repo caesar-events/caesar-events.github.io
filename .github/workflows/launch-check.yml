@@ -4,7 +4,8 @@
 # How: on the branch "launch-check" (made from the launch commit, never merged), put the check in
 # .github/launch-check.txt, for example "live api" or "live visualize,pano" or "next", commit and push. The run
 # appears under Actions; a red run means that step failed (follow its rollback).
-# On a pull request that touches this file or the checks, it checks the test copies.
+# On a pull request that touches this file or the checks, it checks the test copies. With "next" it also runs the
+# abuse probe (requests that must be refused before anything costs money; test copies only).
 name: launch-check
 on:
   push:
@@ -15,6 +16,7 @@ on:
       - .github/launch-check.txt
       - tools/smoke.mjs
       - tools/monitor.mjs
+      - tools/abuse-probe.mjs
 permissions:
   contents: read
 concurrency:
@@ -51,3 +53,6 @@ jobs:
           ADMIN_CODE: ${{ github.event_name == 'push' && secrets.MONITOR_ADMIN_CODE || '' }}
           MONITOR_HOURS: "1"
         run: node tools/monitor.mjs "${{ steps.which.outputs.target }}"
+      - name: Abuse probe, test copies only (tools/abuse-probe.mjs; refusals only, nothing costs money)
+        if: always() && steps.which.outputs.target == 'next'
+        run: node tools/abuse-probe.mjs
