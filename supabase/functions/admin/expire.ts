@@ -1,6 +1,6 @@
 // Customers past the keeping period (privacy data map 13.12, the gap "no automatic end for accounts and specs").
 // The privacy notice promises that a customer's specs, details and pictures are deleted a set time after their event.
-// That time is one setting, the CUSTOMER_KEEP_MONTHS secret of the admin function. Caesar names it (CEO question 28);
+// That time is one setting, the CUSTOMER_KEEP_MONTHS secret of the admin function. Caesar names it (CEO question 34);
 // 24 months is only the placeholder.
 //   - Without the secret, the job only counts (the back office or the nightly workflow asks with run=false). Nothing is deleted.
 //   - With the secret set and run=true, it deletes up to EXPIRE_PER_RUN customers a call, each exactly as the back
