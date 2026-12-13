@@ -286,7 +286,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   });
   t('a table that comes with its own cloth does not list "מפות" as not included (its link would find no row)', () => {
     assert.ok(html.includes("missing=[!A.cloth&&!inSpec('textile')&&!(P[S.pick.table]||{}).cl&&'מפות',"));
-    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl))"), 'the list still hides the cloth row for that table');
+    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&"), 'the list still hides the cloth row for that table');
   });
   t('on a computer, the live pitch next to the card says something the card does not (it repeated "האירוע שלכם, מתמונה אחת.")', () => {
     assert.ok(html.includes('<h1 class="live-only">רואים את הריהוט של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>'));
@@ -615,5 +615,39 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
   assert.equal(engDate({ date: '', event: { answers: ans, date_off: true } }), '', 'not one the customer said was wrong: the list follows their season word');
   assert.equal(engDate({ date: '2031-07-03', event: { answers: ans, date_off: true } }), '2031-07-03', 'the order screen\'s date still counts');
 });
+
+// ---- which optional extras the list offers for the event (rules.json extra_fit) ----------------------------
+{
+  const rules = JSON.parse(fs.readFileSync(__dirname + '/../engine/rules.json', 'utf8'));
+  const src = cut('const eventFits=', '\nconst qtyOf=');
+  const fitsFor = (event, o = {}) => new Function('S', 'window', 'CaesarEngine', 'plan', src + '\nreturn eventFits;')({ event, note: o.note || '' }, { CaesarEngine: { rules } }, { rules }, () => o.place ? { place: o.place } : null);
+  const ans = a => [{ q: 'איפה?', a }];
+  t('a pool lounger is not offered at a bar mitzvah, a brit, a memorial or a shiva, even outdoors by a pool (UX review 13.12)', () => {
+    assert.equal(fitsFor({ kind: 'mitzvah', setting: 'outdoor', answers: ans('בחצר ליד הבריכה') })('bed'), false);
+    assert.equal(fitsFor({ kind: 'brit', setting: 'outdoor', answers: ans('בריכה') })('bed'), false);
+    for (const kind_text of ['אזכרה', 'ערב שבעה', 'יום השנה לפטירת סבא', 'memorial']) assert.equal(fitsFor({ kind: 'other', kind_text, setting: 'outdoor', answers: ans('בחצר עם בריכה') })('bed'), false, kind_text);
+    assert.equal(fitsFor({ kind: 'other', kind_text: 'מסיבת בריכה', setting: 'outdoor', answers: ans('בחצר עם בריכה') })('bed'), true, 'a pool party still gets it');
+  });
+  t('a pool lounger shows outdoors by a pool the customer named or the photo shows, and not without one', () => {
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה ליד הבריכה') })('bed'), true);
+    assert.equal(fitsFor({ kind: 'company', setting: 'both' }, { place: 'חצר עם בריכה' })('bed'), true, 'the photo shows a pool');
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה') })('bed'), false, 'no pool');
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor' }, { place: 'רחבה מרוצפת מול הים' })('bed'), false, 'the sample venue has no pool');
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'indoor', answers: ans('בריכה מקורה') })('bed'), false, 'indoors');
+    assert.equal(fitsFor({ kind: 'birthday', setting: '', answers: ans('בריכה') })('bed'), false, 'setting not known: kept off');
+  });
+  t('a sun umbrella is not offered indoors, but shows outdoors and when the setting is not known', () => {
+    assert.equal(fitsFor({ kind: 'family', setting: 'indoor' })('umb'), false);
+    for (const setting of ['outdoor', 'both', '', undefined]) assert.equal(fitsFor({ kind: 'family', setting })('umb'), true, String(setting));
+  });
+  t('every other extra is offered for every event, and a piece the customer or the engine chose always stays in the list', () => {
+    for (const id of ['sofa', 'bar', 'hibar', 'sofam', 'arm', 'coffee', 'pouf', 'counter', 'cloth', 'dish', 'crew']) assert.equal(fitsFor({ kind: 'mitzvah', setting: 'indoor' })(id), true, id);
+    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id)))"));
+  });
+  t('before the rules load, nothing is hidden', () => {
+    const f = new Function('S', 'window', 'CaesarEngine', 'plan', src + '\nreturn eventFits;')({ event: { kind: 'mitzvah', setting: 'indoor' } }, {}, undefined, () => null);
+    assert.equal(f('bed'), true); assert.equal(f('umb'), true);
+  });
+}
 
 console.log(n + ' tests passed');
