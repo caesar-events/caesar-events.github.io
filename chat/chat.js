@@ -73,12 +73,12 @@ const dateWrong=()=>{const s=seasonCheck();return !!(s&&s.byDate&&s.wrong&&!date
 function chatDate(){const s=seasonCheck(),drop=s&&s.wrong?s.k:-1;for(let i=CH.a.length-1;i>drop;i--){const d=dateIn(CH.a[i]);if(d)return d}return ''}
 const seasonNow=t=>seasonPick()||seasonOf(t);
 function askSeason(){const s=seasonCheck();
-  const f=qAt('datefix');if(f>=0&&f===CH.a.length-1){const nd=dateIn(CH.a[f]),c=seasonClash(whenText(qAt('seasonok')));CH.reply[f]=nd?`${dateWords(nd).replace(/^ב-/,'')}, רשמתי.`:c?`אין בעיה, נרשום ${SEASON_HE[c.w]}. את התאריך תבחרו במסך ההזמנה.`:''}
+  const f=qAt('datefix');if(f>=0&&f===CH.a.length-1){const nd=dateIn(CH.a[f]),c=seasonClash(whenText(qAt('seasonok')));CH.reply[f]=nd?`${dateWords(nd).replace(/^ב-/,'')}, רשמתי.`:c?`אין בעיה, נרשום ${SEASON_HE[c.w]}. את התאריך תבחרו במסך המפרט.`:''}
   if(s){if(s.byDate&&s.wrong&&qAt('datefix')<0&&s.k===CH.a.length-1){CH.qs.splice(CH.a.length,0,['מה התאריך הנכון?',['עוד לא יודעים'],'datefix']);CH.fixed++}return}
   if(qAt('seasonok')>=0)return;const t=whenText(CH.a.length),c=seasonClash(t);if(!c)return;const d=chatDate(),mo=(MONTHS[monthIn(t)-1]||'').split('|')[0];if(!d&&!mo)return;
   CH.qs.splice(CH.a.length,0,d?[`רק לוודא: האירוע ${dateWords(d)}? זה ב${SEASON_HE[c.d]}, וכתבתם ${SEASON_HE[c.w]}.`,['כן, התאריך נכון','לא, התאריך אחר'],'seasonok']:[`רק לוודא: האירוע ב${mo}? זה חודש ב${SEASON_HE[c.d]}, וכתבתם ${SEASON_HE[c.w]}.`,[`כן, ב${mo}`,'לא, בחודש אחר'],'seasonok']);CH.fixed++}
 // food served at the tables: everyone sits, so a seating question not yet asked is dropped (also when the food answer came from earlier words)
-function seatSkip(){const QS=CH.qs,f=QS.findIndex(q=>q[2]==='food');if(f<0||f>=CH.a.length||lastOf(foodOf,CH.a[f])!=='served')return;const i=QS.findIndex(q=>q[2]==='seating');if(i>=CH.a.length){QS.splice(i,1);(CH.pre||(CH.pre={}))[i]=SEAT_SKIP}} // served food means everyone sits: the seating question is dropped, and the customer is told so before the next one (UX, 13.12)
+function seatSkip(){const QS=CH.qs,f=QS.findIndex(q=>q[2]==='food');if(f<0||f>=CH.a.length||lastOf(foodOf,CH.a[f])!=='served')return;const i=QS.findIndex(q=>q[2]==='seating');if(i>=CH.a.length){QS.splice(i,1);const r=CH.reply||(CH.reply={});r[f]=[r[f],SEAT_SKIP].filter(Boolean).join(' ')}} // served food means everyone sits: the seating question is dropped, and the customer is told so right after the food answer (UX, 13.12; kept on the answer, so a question added later can't move it)
 const SEAT_SKIP='כולם יושבים ליד שולחנות, רשמתי.';
 // "רוב האורחים יושבים" seats everyone, so the chat says that in their words, not "כולם יושבים" (UX round 25)
 const MOST_SAT='הבנתי שרוב האורחים יושבים, אז נכין כיסא לכל אחד.';
@@ -128,7 +128,25 @@ function resumeChat(){
   setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button');if(f&&typeof f.focus==='function'){CH.kb='btn';f.focus({preventScroll:true})}},90); // after the dialog takes focus: on the first answer of the current question
   return true;
 }
-function openChat(){if(resumeChat())return;CH.fin=false;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.pre={};CH.reply={};CH.re={};CH.side=[];CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+// A chat left midway survives a reload of the tab (the phone reloads it when the customer switches apps): the page keeps
+// chatSnap() with the event and gives it back to chatLoad() after the reload, and the next openChat() goes on from the same
+// question, with the same counter and bubbles. No picture is kept. A finished chat is not kept.
+const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai'];
+const picKey=()=>S.photo?'photo':S.sample?'sample':''; // the photo's address changes on every reload, so the snapshot keeps only which kind of picture it was
+function chatSnap(){
+  if(!CH.a||!CH.a.length||CH.fin||CH.done||!CH.key)return null;
+  const o={v:1,pic:CH.key.split('|')[0]?(CH.key.startsWith('sample|')?'sample':'photo'):'',mode:CH.key.split('|').pop()};
+  for(const k of SNAP)o[k]=CH[k];
+  try{return JSON.parse(JSON.stringify(o))}catch(e){return null}}
+function chatLoad(o){
+  if(!o||o.v!==1||!Array.isArray(o.a)||!Array.isArray(o.qs)||!o.a.length||o.a.length>o.qs.length)return false;
+  if(o.pic!==picKey()||o.mode!==chatKey().split('|').pop())return false; // another picture kind or another chat mode (the customer signed out, or the demo): start again
+  const known=[...Object.values(Q),...AIQ],same=q=>known.find(k=>JSON.stringify(k)===JSON.stringify(q))||q; // the fixed questions are compared by identity further on
+  for(const k of SNAP)if(k in o)CH[k]=o[k];
+  CH.qs=o.qs.map(same);CH.auto=CH.auto||{};CH.reply=CH.reply||{};CH.re=CH.re||{};CH.side=CH.side||[];
+  CH.key=chatKey();CH.fin=false;CH.done=null;CH.busy=false;CH.typing=false;CH.place=null;CH.pend=null;CH.read=null;
+  return true}
+function openChat(){if(resumeChat())return;CH.fin=false;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -142,7 +160,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    wr=t=>{if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${esc(t)}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}<b>${esc(m[1])}:</b> ${esc(m[2])}</p>`:bub(t)},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const nm=String(typeof S==='object'&&S&&S.name||'').trim().split(/\s+/)[0],hi=/^[\p{L}'\u05f3-]{2,20}$/u.test(nm)?'היי '+nm+'!':'היי!'; // the customer's first name, when they gave one at sign-up
-  const msgs=[bub(hi+' כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.'),...CH.a.flatMap((a,i)=>[...(CH.pre&&CH.pre[i]?[bub(CH.pre[i])]:[]),...(CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[...(CH.pre&&CH.pre[n]?[bub(CH.pre[n])]:[]),bub(q[0])]:[])];
+  const msgs=[bub(hi+' כמה שאלות קצרות ואני מתאים לכם ריהוט לאירוע.'),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
   const body=$('sheetBody'),st=CH.typing||CH.busy?'מקליד…':chatStep(QS,n);let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
    body.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small id="chst">${st}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
