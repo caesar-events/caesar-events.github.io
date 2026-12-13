@@ -58,7 +58,7 @@ input[type=number]{direction:ltr;text-align:center;padding-inline:8px;-moz-appea
 #gate form{display:grid;gap:10px}#gate input,#gate button{width:100%}
 
 /* tabs: one row of pills, scrolls sideways if it must */
-.tabs{position:sticky;top:0;z-index:10;display:flex;gap:8px;margin:0 -16px 16px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;background:rgba(246,246,246,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--c-line)}.tabs::-webkit-scrollbar{display:none}
+.tabs{position:sticky;top:var(--ob,0px);z-index:10;display:flex;gap:8px;margin:0 -16px 16px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;background:rgba(246,246,246,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--c-line)}.tabs::-webkit-scrollbar{display:none}
 .tabs button,.tabs button.q{flex:none;white-space:nowrap;min-height:var(--h-touch);padding:8px 18px;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--c-line-strong);background:var(--c-paper);color:var(--c-ink)}
 .tabs button[aria-pressed=true]{background:var(--c-gold);color:var(--c-on-gold);box-shadow:none;font-weight:700}
 
@@ -317,10 +317,36 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  #ctw .cat td{padding-block:8px;vertical-align:middle}#ctw .cat td img{width:48px!important;height:48px!important}
  #ctw .cat td:last-child .q{min-height:36px;padding-block:4px}
 }
+/* design 13.12 (states): the first load of a tab, a tab that couldn't load, the offline strip and the delivery check,
+   in the customer app's look (notice and strip copied from ui/ui.css). Nothing moves with reduced motion. */
+.ld{display:grid;gap:12px}.ld i{display:block;height:140px;border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ad-shim 1.4s ease-in-out infinite}
+.ld i:first-of-type{height:44px;width:min(60%,420px)}.ld i:nth-of-type(2){height:220px}
+@keyframes ad-shim{from{background-position:100% 0}to{background-position:0 0}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.notice{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;padding:14px 16px;background:var(--c-paper);border-radius:var(--r-md);box-shadow:inset 0 0 0 1px #EBCFC6;text-align:start;color:var(--c-ink)}
+.notice .ni{flex:none;width:36px;height:36px;border-radius:50%;background:#FBEDE8;display:grid;place-items:center}
+.notice .ni svg{width:20px;height:20px;fill:none;stroke:var(--c-warn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.notice .nt{flex:1;min-width:0}.notice b{display:block;font-size:var(--t-lg);font-weight:700;line-height:1.35;text-wrap:pretty}
+.notice .na{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.offbar{position:sticky;top:0;z-index:11;display:flex;align-items:center;gap:8px;margin:0 -16px;padding:9px 16px;background:#FBEDE8;color:#7A2E1C;font-size:var(--t-sm);font-weight:600;line-height:1.4;border-bottom:1px solid #EBCFC6;text-wrap:pretty} /* 7.4:1 */
+.offbar[hidden]{display:none}.offbar i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c-warn)}
+.dv-wait{display:inline-flex;align-items:center;gap:8px;color:var(--c-mute);font-weight:600}
+.dv-wait::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--c-gold-soft);border-top-color:var(--c-gold);animation:ad-spin .9s linear infinite}
+@keyframes ad-spin{to{transform:rotate(360deg)}}
+.dv-err{font-weight:700;border-radius:var(--r-pill);padding:2px 10px;color:var(--c-mute);background:var(--c-page)}
+#ofe[hidden]{display:none}
+#ofe button{margin-top:8px;min-height:44px}
+.ord footer>span:first-child bdi:last-child{white-space:nowrap} /* a phone number never breaks at its dash */
+@media(prefers-reduced-motion:reduce){.ld i,.dv-wait::before{animation:none}}
+@media(min-width:1100px){.offbar{margin-inline:-24px;padding-inline:24px}
+ /* with no list beside it (first load, a failed load, no specs yet) the specs tab uses the whole width, not the right-hand column */
+ #orders:not(:has(.olist))>*{grid-column:1/-1}}
+#orders>.empty{margin-bottom:12px}
 </style>
 </head>
 <body>
 <main>
+<p id="offbar" class="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. אפשר להמשיך לקרוא, ושמירה תעבוד כשהחיבור יחזור.</p>
 <div class="top">
 <h1><img src="assets/caesar-logo.png" alt="קיסר סטודיו"><span>ניהול</span></h1>
 </div>
@@ -372,7 +398,17 @@ async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').text
   catch(e){CODE='';$('gmsg').textContent=why(e);$('gmsg').className='msg bad'}}
 function show(id,btn){for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
-  say('טוען…');({stats:loadStats,orders:loadOrders,catalog:loadCatalog,costs:loadCosts})[id]().then(()=>say('')).catch(e=>say(why(e),'bad'))}
+  // design 13.12: a tab's first load shows grey cards in its place; if that load fails, the tab says so and offers to try again
+  // (a red toast that went away left an empty page). Refreshing a tab that already shows content keeps the short toast.
+  const el=$(id),first=!el.innerHTML.trim()||!!el.querySelector('.ld,.notice.lf');
+  if(first){el.innerHTML=LD;el.setAttribute('aria-busy','true');say('')}else say('טוען…');
+  ({stats:loadStats,orders:loadOrders,catalog:loadCatalog,costs:loadCosts})[id]().then(()=>{el.removeAttribute('aria-busy');say('')})
+    .catch(e=>{el.removeAttribute('aria-busy');if(first){el.innerHTML=failBox(id,e);say('')}else say(why(e),'bad')})}
+const LD='<div class="ld"><span class="vh" role="status">טוען…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>';
+const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v5.5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><div class="nt"><b>${esc(why(e))}</b><div class="na"><button onclick="show('${id}',document.querySelector('.tabs [aria-pressed=true]'))">לנסות שוב</button></div></div></div>`;
+// design 13.12: without a connection a strip says so above the tabs (the tabs move down under it); when it comes back, a short notice
+function net(){const b=$('offbar'),off=navigator.onLine===false;b.hidden=!off;document.documentElement.style.setProperty('--ob',off?b.offsetHeight+'px':'0px')}
+addEventListener('offline',net);addEventListener('online',()=>{net();say('החיבור חזר.','ok')});addEventListener('resize',()=>{if(navigator.onLine===false)net()});net();
 // UX round 54: the steps in the order the customer meets them now (sign-up moved to after the guests, Dec 11). A customer who is already signed up skips sign-up, so that one bar can be shorter than the next (round 55 says so under the bars)
 const SCREENS=[['screen_photo','הגיעו לצילום המקום'],['screen_guests','בחרו מספר אורחים'],['screen_join','הגיעו להרשמה'],['screen_result','ראו את המקום מרוהט'],['screen_checkout','פתחו את המפרט'],['screen_done','שלחו לנציג']];
 // a day in a bar reads like the rest of the page ("יום א' 13.12"), not as 2026-12-13
@@ -486,7 +522,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
   const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[],nDue=TR?orders.filter(o=>dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled').length:0;
   const when=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),day=d=>{const[y,m,x]=String(d||'').split('-'),w=x?new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay():-1;return x?`${w>=0?DAYS[w]+' ':''}${+x}.${+m}${+y===new Date().getFullYear()?'':'.'+y}`:''},later=o=>TR&&o.status!=='paid'&&o.status!=='cancelled'?`<button type="button" class="pr tm" onclick="tomorrow(this)">לא ענו, לנסות מחר</button>`:'',wa=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
   $('orders').innerHTML=orders.length?`<p><small>${countLine(orders.filter(o=>o.status==='new').length,TR?nDue:-1)}${nFresh?' '+freshLine(nFresh):''}</small></p>`
-   +`<div class="flt"><label>להציג <select id="ofl" onchange="filt()"><option value="">את כל המפרטים</option><option value="new" data-f="new" data-l="רק מה שמחכה להצעת מחיר">רק מה שמחכה להצעת מחיר</option><option value="week" data-f="week" data-l="רק אירועים בשבוע הקרוב">רק אירועים בשבוע הקרוב</option>${TR?`<option value="due" data-f="due" data-l="רק למי לחזור היום">רק למי לחזור היום</option><option value="none">רק בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">רק של ${esc(h)}</option>`).join('')}`:''}<option value="fail" data-f="fail" data-l="רק מה שלא הגיע לנציג">רק מה שלא הגיע לנציג</option></select></label><label>סדר <select id="ofs" onchange="phoneSort(this.value)"><option value="new">התקבלו לאחרונה</option><option value="event">האירוע הכי קרוב</option></select></label>${TR?`<datalist id="handlers">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>`:''}</div><p id="ofe" hidden><small>אין מפרטים שמתאימים לבחירה. כדי לראות הכל, בחרו "את כל המפרטים".</small></p>`
+   +`<div class="flt"><label>להציג <select id="ofl" onchange="filt()"><option value="">את כל המפרטים</option><option value="new" data-f="new" data-l="רק מה שמחכה להצעת מחיר">רק מה שמחכה להצעת מחיר</option><option value="week" data-f="week" data-l="רק אירועים בשבוע הקרוב">רק אירועים בשבוע הקרוב</option>${TR?`<option value="due" data-f="due" data-l="רק למי לחזור היום">רק למי לחזור היום</option><option value="none">רק בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">רק של ${esc(h)}</option>`).join('')}`:''}<option value="fail" data-f="fail" data-l="רק מה שלא הגיע לנציג">רק מה שלא הגיע לנציג</option></select></label><label>סדר <select id="ofs" onchange="phoneSort(this.value)"><option value="new">התקבלו לאחרונה</option><option value="event">האירוע הכי קרוב</option></select></label>${TR?`<datalist id="handlers">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>`:''}</div><div id="ofe" class="empty" hidden><b>אין מפרטים שמתאימים לבחירה</b><p>כדי לראות הכל, בחרו "את כל המפרטים".</p><button class="q" onclick="const f=$(\'ofl\');f.value=\'\';filt();f.focus()">להציג את כל המפרטים</button></div>`
    +orders.map(o=>`<article id="o-${esc(o.no)}" data-at="${esc(o.created_at)}" class="card ord${o.status==='new'?' new':''}${fresh(o)?' fresh':''}${orders.length===1||o.no===HASH?' open':''}"${TR?` data-h="${esc((o.track||{}).handler||'')}" data-due="${dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled'?1:''}"`:''}>
    <header><div><b>${esc(o.no)}${o.name?' · '+esc(o.name):''}</b><small>התקבל ${when(o.created_at)}</small>${fresh(o)?'<i class="fn">חדש מאז הפעם הקודמת</i>':''}${TR?`<span class="dslot">${o.status==='paid'||o.status==='cancelled'?'':dueTag((o.track||{}).callback_on,TODAY,day)}</span>`:''}</div><select aria-label="מצב מפרט ${esc(o.no)}" onchange="setStatus('${o.id}',this);this.closest('.ord').classList.toggle('new',this.value==='new')">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${o.status===k?'selected':''}>${n}</option>`).join('')}</select></header>
    ${o.phone?`<p class="ct ct-top">${`<a href="tel:${esc(o.phone)}" aria-label="להתקשר ל${esc(o.name||'לקוח')}">להתקשר</a>`}${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener" aria-label="וואטסאפ ל${esc(o.name||'לקוח')}">וואטסאפ</a>`:''}${later(o)}</p>`:''}
@@ -497,7 +533,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    ${o.note?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(o.note)}</p>`:''}
    ${o.lines.some(l=>l.checked===false)?'<p class="nt"><small>הרשימה לא נבדקה מול כללי הכמויות</small>היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח.</p>':''}
    <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">הצעה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
-   <p class="dv" id="dv-${o.id}"><small>בודק אם המפרט הגיע לנציג…</small></p>
+   <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
    <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${wa(o.phone)}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
    <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></div></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc');
@@ -514,7 +550,7 @@ const CH={rep_mail:'מייל לנציג',customer_mail:'מייל ללקוח',crm
 async function appCall(action,body){const r=await fetch(APP_API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE},body:JSON.stringify({action,...body})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'server'),{status:r.status});return d}
 async function loadDeliveries(ids){
-  let d;try{d=await appCall('admin_deliveries',{ids})}catch(e){for(const id of ids){const el=$('dv-'+id);if(el)el.innerHTML='<small>לא הצלחנו לבדוק את המשלוח.</small>'}return}
+  let d;try{d=await appCall('admin_deliveries',{ids})}catch(e){for(const id of ids){const el=$('dv-'+id);if(el)el.innerHTML='<small class="dv-err">לא הצלחנו לבדוק את המשלוח.</small>'}return}
   const miss=[!d.setup.mail&&'שירות המייל',!d.setup.rep&&'כתובת הנציג',!d.setup.crm&&'ה-CRM'].filter(Boolean);
   if(miss.length)say('עוד לא מחובר: '+miss.join(', ')+'. מפרטים חדשים נשמרים כאן, אבל לא נשלחים לשם.','bad');
   for(const id of ids){const el=$('dv-'+id);if(!el)continue;const x=d.deliveries[id];
