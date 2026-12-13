@@ -1076,7 +1076,7 @@ function blocked(key,x,y){ // would this spot put the piece on top of another on
   return false;
 }
 const endDrag=()=>{if(!drag)return;const d=drag,key=d.g.dataset.g;drag=null;d.g.classList.remove('drag');
-  if(d.moved&&d.x!==undefined){if(blocked(key,d.x,d.y)){keep();toast('יש שם כבר רהיט. נסו מקום פנוי.','warn')}else{S.mv[key]=[d.x,d.y];keep()}}};
+  if(d.moved&&d.x!==undefined){if(blocked(key,d.x,d.y)){keep();toast('המקום הזה תפוס. נסו לגרור למקום פנוי.','warn')}else{S.mv[key]=[d.x,d.y];keep()}}};
 // ---- swipe to order: the knob has to travel most of the track, so an order is never placed by a stray tap
 // a "write your email / phone" message goes once that field has something in it, so it is not read out after it is fixed
 document.addEventListener('input',e=>{const id=e.target&&e.target.id,t=$('toast');if(!t||!t.textContent||!e.target.value||!e.target.value.trim())return;
@@ -1100,7 +1100,7 @@ const endSw=()=>{if(!sw)return;const v=sw;sw=null;v.k.style.transition='';
 document.addEventListener('pointerup',endSw);document.addEventListener('pointercancel',endSw);
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 function resetMoves(){S.mv={};keep();toast('חזרנו לסידור המקורי.')}
-const baseImg=()=>S.photo?`<img src="${S.photo}" alt="התמונה שלכם">`:'<img src="assets/venue.jpg" alt="רחבה מרוצפת עם פרגולה לבנה מול הים">';
+const baseImg=()=>S.photo?`<img src="${S.photo}" alt="התמונה שצילמתם של המקום">`:'<img src="assets/venue.jpg" alt="רחבה מרוצפת עם פרגולה לבנה מול הים">';
 const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.shadow][0]}deg;--shy:${SHADOW[pl.shadow][1]};`:'';return sh+(!S.photo?'':S.plan?`filter:brightness(${S.plan.bright});`:`transform-origin:50% 100%;transform:scale(${S.fit/100});`)};
 // ---- the realistic picture: the venue photo, a photo of every chosen piece and the list go to /visualize, which returns a photographic version of the event.
 // The button exists only when the server says a real image engine is connected, so without one nothing changes.
@@ -1283,7 +1283,7 @@ function vizOpen(){
   sc.addEventListener('touchmove',e=>{if(e.touches.length!==2||!VV.p)return;e.preventDefault();const[a,b]=e.touches,r=sc.getBoundingClientRect();
     zoom(VV.p.z*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/VV.p.d,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top)},{passive:false});
   sc.addEventListener('touchend',e=>{if(e.touches.length<2)VV.p=null},{passive:true});
-  im.alt=ph?(S.photo?'התמונה שלכם':'תמונה לדוגמה'):'הדמיה של המקום ערוך לאירוע עם הציוד שנבחר';im.src=ph?(S.photo||'assets/venue.jpg'):VZ.img; // set after onload, so a cached picture still fits
+  im.alt=ph?(S.photo?'התמונה שצילמתם של המקום':'רחבה מרוצפת עם פרגולה לבנה מול הים'):'הדמיה של המקום ערוך לאירוע עם הציוד שנבחר';im.src=ph?(S.photo||'assets/venue.jpg'):VZ.img; // set after onload, so a cached picture still fits
   x.focus();
 }
 function panoOk(){return!!VZ.id&&LIVE} // viz: only for a picture the live server stored; every open uses one of today's pictures
@@ -1291,7 +1291,7 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
   if(mode==='toggle'&&VZ.on){ // with an image engine connected the event picture is the only view: no paste-up
     const cur=vizShown(),has=!!VZ.img,fresh=VZ.fresh;VZ.fresh=0;if(fresh)CMP=0; // fresh: the picture just arrived, so it fades into place once
     const done=has&&cur&&!VZ.busy,was=S.photo?'התמונה שלכם':'תמונה לדוגמה'; // the sample photo is not theirs
-    const cmpUI=done?`<img class="vph" src="${S.photo||'assets/venue.jpg'}" alt="${was}"><div class="vcmp" role="group" aria-label="השוואה"><button aria-pressed="${!!CMP}" onclick="cmp(1)">${was}</button><button aria-pressed="${!CMP}" onclick="cmp(0)">ההדמיה</button></div>`:''; // two states, not a slider: the picture's frame and camera can differ from the photo
+    const cmpUI=done?`<img class="vph" src="${S.photo||'assets/venue.jpg'}" alt="${was}"><div class="vcmp" role="group" aria-label="השוואה בין התמונה להדמיה"><button aria-pressed="${!!CMP}" onclick="cmp(1)">${was}</button><button aria-pressed="${!CMP}" onclick="cmp(0)">ההדמיה</button></div>`:''; // two states, not a slider: the picture's frame and camera can differ from the photo
     const panoB=done&&panoOk()?'<button class="vpano" onclick="pano()"'+(PN.busy?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v3m0 12v3"/><path d="M17 15.5l2 .8-.9 1.9"/></svg><span><b>מבט מסביב 360°</b><small>עדיין בניסוי. נספר כהדמיה אחת מתוך ההדמיות של היום.</small></span></button>':'';
     if(VZ.busy)vstepRun();
     const wait=VZ.busy?`<div class="vwait" role="status"><div class="vwc"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i>${VZ.back?'<b>בודקים אם ההדמיה כבר מוכנה…</b><small>זה לוקח כמה שניות.</small>':`<b>מכינים את ההדמיה</b>${(v=>`<span class="vst"${v===VSLOW?'':' aria-hidden="true"'}>${v}</span>`)(vstep())}<small>${slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי':'בדרך כלל עד חצי דקה, באירוע גדול קצת יותר'}. אפשר להמשיך לשליחה בינתיים</small>`}</div></div>`:'';
@@ -1304,7 +1304,7 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
     return has?`<div class="shot vz${fresh?' fresh':''}${done&&CMP?' cmp':''}"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"${done?' onclick="vizOpen()"':''}>${cmpUI}${done?zoomB:''}<span class="vtag">${vizDemo()?'הדמיה לדוגמה':cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${vzNote}${bad&&(lim||noPic)?errAct:act}${bad&&(lim||noPic)?'':panoB}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לתמונה של המקום</button></div>':''}${vizDemo()?'<p class="vnote">בדמו ההדמיה מוכנה מראש ולא משתנה לפי הבחירות. בשימוש רגיל היא נבנית מהתמונה שלכם ומהציוד שבחרתם.</p>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot vz">${baseImg()}${wait}</div>${vzNote}${bad?errAct:act}`; // the photo waits in the same frame the picture will fill, so nothing jumps
   }
   if(mode==='toggle'&&vizShown())return `<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"><span class="vtag">הדמיה להמחשה</span><button class="ba vzb" onclick="realistic()">חזרה לעריכה</button></div>`;
-  const layer=mode==='empty'?'':`<div class="layer${S.anim?' in':''}${S.move&&mode==='toggle'?' mv':''}" id="layer" style="${fitCss()}${mode==='toggle'&&S.before?'opacity:0':''}">${(()=>{try{return sprites()}catch(e){return''}})()}</div>`;
+  const layer=mode==='empty'?'':`<div class="layer${S.anim?' in':''}${S.move&&mode==='toggle'?' mv':''}" id="layer"${S.move&&mode==='toggle'?'':` role="img" aria-label="ציור של הציוד שבחרתם על התמונה של המקום, ל־${S.guests} אורחים"`} style="${fitCss()}${mode==='toggle'&&S.before?'opacity:0':''}">${(()=>{try{return sprites()}catch(e){return''}})()}</div>`;
   const tog=mode==='toggle'?`<button class="ba" aria-label="${S.before?'עם הציוד: להחזיר את הציוד לתמונה':'בלי הציוד: להראות את המקום ריק'}" onclick="S.before=!S.before;S.move=false;keep()">${S.before?'עם הציוד':'בלי הציוד'}</button>${S.before?'':`<button class="ba mvb" aria-label="${S.move?'סיום הזזה':'להזיז את הציוד בתמונה'}" onclick="toggleMove()">${S.move?'סיום':'להזיז'}</button>${VZ.on&&!S.move?`<button class="ba vzb" ${VZ.busy?'disabled':''} onclick="realistic()">${VZ.busy?'מכינים הדמיה, כחצי דקה…':'הדמיית האירוע'}</button>`:''}`}`:'';
   return `<div class="shot${S.move&&mode==='toggle'?' moving':''}">${baseImg()}${layer}${tog}</div>`;
 }
@@ -1444,7 +1444,7 @@ const M3_NO='התצוגה בתלת־ממד לא עובדת במכשיר הזה. 
 async function open3d(id){
   const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id]||!btn)return;
   if(!has3d()){const no=document.createElement('p');no.className='m3n';no.setAttribute('role','status');no.textContent=M3_NO;btn.replaceWith(no);return}
-  if(btn.getAttribute('aria-busy')==='true')return;btn.setAttribute('aria-busy','true');btn.textContent='טוען…'; // aria-busy, not disabled: the design shows a spinner on it, and a second tap is ignored here
+  if(btn.getAttribute('aria-busy')==='true')return;btn.setAttribute('aria-busy','true');btn.textContent='טוענים…'; // aria-busy, not disabled: the design shows a spinner on it, and a second tap is ignored here
   try{await load3d();const k=M3[id],base=new URL('viz/models/m-'+k,location.href).href;
     if(!document.querySelector('#sheetBody .big'))return;
     box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">לראות אצלכם במקום</button></model-viewer>`;
@@ -1582,7 +1582,7 @@ function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.
 function setPick(k,v){const b=totals().total;if(k==='x'){S.pick.x[v]=!isOn(v);(S.xMine=S.xMine||{})[v]=true}else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 function setAdd(k){const b=totals().total;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 // Flow length (UX round 66): round counts in one tap instead of dragging the slider; + and − fine-tune. Only counts the place takes are offered.
-function guestChips(){const v=[20,40,60,80,100].filter(n=>n>=MING&&n<=cap());return v.length<2?'':`<div class="chipsrow gq" role="group" aria-label="מספר אורחים מהיר">${v.map(n=>`<button class="chipb" aria-pressed="${S.guests===n}" onclick="setGuests(${n}-S.guests)">${n}</button>`).join('')}</div>`}
+function guestChips(){const v=[20,40,60,80,100].filter(n=>n>=MING&&n<=cap());return v.length<2?'':`<div class="chipsrow gq" role="group" aria-label="בחירה מהירה של מספר אורחים">${v.map(n=>`<button class="chipb" aria-pressed="${S.guests===n}" onclick="setGuests(${n}-S.guests)">${n}</button>`).join('')}</div>`}
 function setGuests(d){const b=totals().total,was=overRoom();S.guests=clampG(S.guests+d);if(!was&&overRoom())toast(ROOM_LINE());if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 // the customer took no photo on the sample place, so the words name the sample place (UX round 19)
 const shotPlace=()=>!S.photo&&S.sample?'במקום לדוגמה':'במקום שצילמתם';
@@ -1619,7 +1619,7 @@ async function pickFile(inp){
     blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   }catch(e){}
   clearTimeout(slow);
-  if(!blob){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה',b:'נסו תמונת JPG או PNG.'};if(S.scr==='photo')keep();else toast('לא הצלחנו לפתוח את הקובץ. נסו תמונת JPG או PNG.','warn');return}
+  if(!blob){hideToast();ANN.clear();const dk=typeof DESK!=='undefined'&&DESK;PHOTO_ERR={t:'התמונה לא נפתחה',b:dk?'אפשר לבחור תמונה אחרת.':'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};if(S.scr==='photo')keep();else toast(dk?'לא הצלחנו לפתוח את התמונה הזו. אפשר לבחור תמונה אחרת.':'לא הצלחנו לפתוח את התמונה הזו. אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.','warn');return}
   PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
 }
 const SCAN_SLOW='עוד רגע. לפעמים קריאת התמונה לוקחת עד חצי דקה, ואין צורך לצלם שוב.';
