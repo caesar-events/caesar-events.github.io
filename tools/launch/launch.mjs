@@ -332,7 +332,7 @@ const STEPS = [
   // first (20261214_deletion_log.sql says so; preflight lists it as made here). Code review 14.12: no step made it before,
   // so step 0 would have stopped the real run on a missing table with no step to make it.
   { id: "deletion-log", he: "פותחים בבסיס הנתונים טבלה קטנה שרושמת מתי נמחק לקוח (רק מספר החשבון והתאריך), כדי ששחזור מגיבוי לא יחזיר לקוח שנמחק. בלי שינוי בנתונים הקיימים.",
-    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer)`,
+    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer; once it has rows it is kept and only admin goes back)`,
     async do(step) {
       const f = join(ROOT, "supabase/migrations/20261214_deletion_log.sql");
       if (!existsSync(f)) return note("this checkout has no deletion log migration: nothing to do here");
@@ -447,6 +447,13 @@ const STEPS = [
 for (const s of STEPS) s.rollback = s.rollback.replace(/\s+/g, " ");
 
 // ---- rollbacks, one command each (each asks yes first, except in a dry run)
+// Drops deletion_log only while it is empty; with any row it raises and the table stays (see "deletion-log" below).
+const DROP_EMPTY_DELETION_LOG = `do $$ begin
+  if to_regclass('public.deletion_log') is null then return; end if;
+  lock table public.deletion_log in access exclusive mode;
+  if exists (select 1 from public.deletion_log) then raise exception 'deletion_log has rows: keep it, roll back admin only'; end if;
+  drop table public.deletion_log;
+end $$;`;
 const ROLLBACKS = {
   secrets: ["מחזירים את הגדרות המייל ואת קוד הניהול הישן.", async () => {
     if (DRY) { note("(dry run) would delete MAIL_FROM, set REP_EMAIL to an address you type, and set ADMIN_CODE to the old code you type, after checking it against the saved digest"); return; }
@@ -484,9 +491,17 @@ const ROLLBACKS = {
     if (s?.digest && s.digest !== sha256(old)) note("that id's sha256 doesn't match the saved digest (or digests aren't plain sha256); setting it as typed");
     await mgmt("POST", "/secrets", [{ name: "GEMINI_IMAGE_MODEL", value: old }]); ok("GEMINI_IMAGE_MODEL set back");
   }],
-  "deletion-log": ["מוחקים את טבלת רישום המחיקות. עשו את זה רק אחרי שהחזרתם את דף הנציגים לגרסה הקודמת.", async () => {
-    if (DRY) return note("(dry run) would run: drop table if exists public.deletion_log;");
-    await sql("drop table if exists public.deletion_log;"); ok("deletion_log dropped");
+  "deletion-log": ["מוחקים את טבלת רישום המחיקות, רק אם היא ריקה. אם כבר נמחקו בה לקוחות היא נשארת, ומחזירים רק את דף הנציגים. עשו את זה רק אחרי שהחזרתם את דף הנציגים לגרסה הקודמת.", async () => {
+    // Engine review 14.12: the rows are who was deleted, and tools/restore.mjs needs them to delete those customers again
+    // after a restore. So a table with rows is never dropped: roll back admin only. The check and the drop run in one
+    // statement under a lock, so a row written between them can't be lost.
+    if (DRY) return note(`(dry run) would count public.deletion_log's rows and keep the table if it has any ("roll back admin only"); only an empty table is dropped, in one locked statement: ${DROP_EMPTY_DELETION_LOG.replace(/\s+/g, " ")}`);
+    const c = await sql("select case when to_regclass('public.deletion_log') is null then -1 else (select count(*) from public.deletion_log) end::int as n");
+    const n = Number(c?.[0]?.n);
+    if (n === -1) return ok("deletion_log isn't there; nothing to drop");
+    if (!Number.isInteger(n)) { bad("couldn't count deletion_log's rows; the table is kept"); process.exit(1); }
+    if (n > 0) { bad(`deletion_log has ${n} row(s): customers who were deleted, which a restore needs to delete them again. Keep it, and roll back admin only.`); process.exit(1); }
+    await sql(DROP_EMPTY_DELETION_LOG); ok("deletion_log was empty and is dropped");
   }],
   followups: ["מוחקים את טבלת המעקב של הנציגים, כולל ההערות שבה.", async () => {
     if (DRY) return note("(dry run) would run: drop table if exists public.order_followups;");

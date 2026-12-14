@@ -97,5 +97,11 @@ for (const args of [[...common.slice(0, -1), logs2], ["rollback", "secrets", "--
 assert.equal(go(["rollback", "help"]).status, 0);
 const r3 = go(["rollback", "secrets", "--dry-run", "--log-dir", logs]);
 assert.match(r3.stdout, /would delete MAIL_FROM[\s\S]*checking it against the saved digest/);
+// engine review 14.12: deletion_log is dropped only while empty (its rows are what a restore needs to delete customers again)
+const r4 = go(["rollback", "deletion-log", "--dry-run", "--log-dir", logs]);
+assert.equal(r4.status, 0);
+assert.match(r4.stdout, /keep the table if it has any[\s\S]*lock table public\.deletion_log[\s\S]*if exists \(select 1 from public\.deletion_log\) then raise exception[\s\S]*drop table public\.deletion_log/);
+const src = readFileSync(new URL("../tools/launch/launch.mjs", import.meta.url), "utf8");
+assert.ok(!/drop table if exists public\.deletion_log/.test(src), "no unconditional drop of deletion_log");
 assert.ok(!existsSync(calls));
 console.log(`launch script: dry run walks ${steps.length} steps, asks before each live one with its rollback, and touches nothing`);
