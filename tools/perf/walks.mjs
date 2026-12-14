@@ -46,6 +46,9 @@ async function slowPhone(browser, fake) { // fake: answers the rep desk's server
     return r.abort();
   });
   const page = await ctx.newPage();
+  // the 3D viewer (about 290 KB zipped) and the models load only when a customer taps the 3D button: every request for them is noted
+  const v3 = [];
+  page.on("request", (q) => { if (/\/viz\/(model-viewer\.min\.js|models\/)/.test(q.url())) v3.push(q.url().split("/").slice(-2).join("/")); });
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("Network.enable");
   await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
@@ -62,7 +65,7 @@ async function slowPhone(browser, fake) { // fake: answers the rep desk's server
     const r = { label, ms: Date.now() - t0, kb: kb(n.bytes - b0.bytes), img: kb(n.img - b0.img), js: kb(n.js - b0.js), files: n.files - b0.files };
     rows.push(r); return r;
   };
-  return { ctx, page, n, rows, step };
+  return { ctx, page, n, rows, step, v3 };
 }
 const print = (title, rows, total) => {
   console.log(`\n${title}\nstep                                   time   downloaded  images  scripts  files`);
@@ -71,7 +74,7 @@ const print = (title, rows, total) => {
 };
 
 async function customer(browser, p) {
-  const { ctx, page, n, rows, step } = await slowPhone(browser);
+  const { ctx, page, n, rows, step, v3 } = await slowPhone(browser);
   const home = await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "בואו נתחיל" }));
   await step("photo", () => page.getByRole("button", { name: "בואו נתחיל" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   await step("guests", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "כמה אורחים?" }));
@@ -102,6 +105,9 @@ async function customer(browser, p) {
   check(who, "chat open time", op.ms, BUDGET.chat.ms, "ms"); check(who, "chat open download", op.kb, BUDGET.chat.kb, "KB");
   check(who, "chat → list time", list.ms, BUDGET.list.ms, "ms"); check(who, "chat → list download", list.kb, BUDGET.list.kb, "KB");
   check(who, "whole walk download", total, BUDGET.walk.kb, "KB");
+  // no tap on 3D in this walk, so the viewer and the models must never have been fetched (not on home, the list or the spec)
+  if (v3.length) over.push(`${who}: the 3D viewer or a model was downloaded without a tap on the 3D button: ${[...new Set(v3)].join(", ")}`);
+  else console.log("3D viewer and models: not downloaded in this walk (they wait for a tap on the 3D button)");
   await ctx.close();
 }
 
@@ -147,7 +153,7 @@ async function view3d() {
   (await import("node:fs")).mkdirSync("shots-3d", { recursive: true });
   const b3 = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
   try {
-    const { ctx, page, rows, step } = await slowPhone(b3);
+    const { ctx, page, rows, step, v3 } = await slowPhone(b3);
     const models = [];
     page.on("response", async (r) => { if (/\/viz\/models\/m-[a-z]+\.glb$/.test(r.url())) models.push({ name: r.url().split("/").pop(), kb: kb((await r.body().catch(() => Buffer.alloc(0))).length) }); });
     await page.goto(BASE + "/index.html"); await page.getByRole("button", { name: "בואו נתחיל" }).waitFor();
@@ -160,12 +166,29 @@ async function view3d() {
     };
     // a picture of each model as the customer sees it, for the design check (the speed job keeps them as "3d-view")
     const shot = async (id) => { await page.waitForTimeout(1500); await page.locator("#sheetBody .big").screenshot({ path: `shots-3d/${id}.png` }).catch((e) => console.log("no picture of " + id + ": " + String(e.message || e).split("\n")[0])); };
-    const first = await step("3D: first item (viewer + model)", async () => (await open("tb-oak")).click(), ready, 40000);
+    // until the tap, nothing of 3D: the item sheet itself fetches neither the viewer nor a model
+    await open("tb-oak");
+    if (v3.length) over.push(`3D: fetched before the tap on the 3D button: ${[...new Set(v3)].join(", ")}`);
+    // while it loads the frame is never empty: the item's picture stays until the viewer arrives, then (design's #544)
+    // the viewer shows that picture as its poster until the model is ready
+    const usesPoster = /model-viewer[^`]*\$\{pic\?` poster=/.test(await (await fetch(BASE + "/index.html")).text());
+    let waitLook = "";
+    const first = await step("3D: first item (viewer + model)", async () => {
+      await page.locator("#b3d").click();
+      const pic0 = await page.locator("#sheetBody .big img").count();
+      await page.locator("#sheetBody model-viewer").waitFor({ state: "attached", timeout: 40000 });
+      const poster = await page.locator("#sheetBody model-viewer").getAttribute("poster");
+      waitLook = `item picture while the viewer downloads: ${pic0 ? "yes" : "NO"}; poster while the model loads: ${poster ? "yes" : usesPoster ? "NO" : "not set by the app yet (design's #544)"}`;
+      if (!pic0) over.push("3D: the frame was empty while the viewer downloaded");
+      if (usesPoster && !poster) over.push("3D: no poster while the model loads");
+    }, ready, 40000);
+    if (!v3.some((u) => u.endsWith("model-viewer.min.js"))) over.push("3D: the viewer was not fetched on the tap");
     await shot("tb-oak");
     const second = await step("3D: second item (its model only)", async () => (await open("tb-x")).click(), ready, 20000);
     await shot("tb-x");
     await (await open("hibar")).click(); await ready.first().waitFor({ timeout: 20000 }).then(() => shot("hibar"), () => console.log("hibar 3D did not load in time"));
     print("3D view of an item (Moto G4, CPU 6x, slow 4G, software WebGL)", rows);
+    console.log(waitLook);
     for (const m of models) console.log(`model ${m.name}: ${m.kb} KB`);
     check("3D", "first item time", first.ms, BUDGET.view3d.ms, "ms"); check("3D", "first item download", first.kb, BUDGET.view3d.kb, "KB");
     check("3D", "second item time", second.ms, BUDGET.next3d.ms, "ms"); check("3D", "second item download", second.kb, BUDGET.next3d.kb, "KB");
