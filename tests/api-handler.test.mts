@@ -424,6 +424,47 @@ await t('launch day: a key Resend saw with another body is logged as not deliver
   } finally { (globalThis as any).fetch = real; }
 });
 
+// ---- the monitor's sweep (admin_sweep): specs that never reached the rep go out without waiting for the next order ----
+const ageRows = (mins: number) => { for (const d of db.tables.spec_deliveries) d.at = new Date(Date.now() - mins * 60e3).toISOString(); };
+await t('monitor sweep: needs the admin code, waits 10 minutes, then re-sends a stuck spec to the rep only, with its first key', async () => {
+  const tk = await signUp('a@b.co');
+  mailStatus = 500;
+  await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.7.0.1' });
+  const first = db.tables.orders[0].id;
+  mailStatus = 200; sent = [];
+  assert.equal((await call({ action: 'admin_sweep' })).status, 401, 'no admin code: refused');
+  assert.equal((await call({ action: 'admin_sweep' }, { admin: 'wrong-code-wrong-code' })).status, 401);
+  const soon = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code' });
+  assert.equal(soon.status, 200); assert.deepEqual([soon.body.stuck, soon.body.sent], [0, 0], 'a try under 10 minutes old is left to the order and the phone');
+  assert.equal(mails().length, 0);
+  ageRows(11);
+  const r = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code' });
+  assert.deepEqual([r.body.ok, r.body.stuck, r.body.sent], [true, 1, 1]);
+  assert.deepEqual(mails().map((m) => m.key), [`spec/${first}/rep_mail`], 'one mail, to the rep, with the first key (no customer mail)');
+  sent = [];
+  const again = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code' });
+  assert.deepEqual([again.body.stuck, again.body.sent], [0, 0], 'delivered: not sent twice');
+  assert.equal(mails().length, 0);
+});
+await t('monitor sweep: after the mail plan\'s limit it waits an hour, and sends at most 3 a run', async () => {
+  const tk = await signUp('a@b.co');
+  mailStatus = 500;
+  for (let i = 0; i < 4; i++) await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.8.0.' + i });
+  ageRows(20);
+  db.tables.spec_deliveries.push({ id: 'q1', order_id: db.tables.orders[0].id, channel: 'rep_mail', ok: false, detail: 'daily_quota_exceeded: x', at: new Date(Date.now() - 5 * 60e3).toISOString() });
+  mailStatus = 200; sent = [];
+  const held = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code' });
+  assert.equal(held.body.skipped, 'mail plan limit'); assert.equal(mails().length, 0, 'nothing tried while the limit holds');
+  ageRows(70);
+  const r = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code' });
+  assert.deepEqual([r.body.stuck, r.body.sent], [4, 3]);
+  assert.equal(mailsTo('rep@caesar.test').length, 3);
+});
+await t('monitor sweep: the test server never re-sends specs', async () => {
+  const r = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code', next: true });
+  assert.equal(r.status, 200); assert.equal(r.body.skipped, 'test server'); assert.equal(mails().length, 0);
+});
+
 // ---- a database error never leaks ----
 await t('a database error answers "server" with no detail', async () => {
   db.failOn = { table: 'email_codes', op: 'select' };

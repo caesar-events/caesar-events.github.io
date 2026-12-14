@@ -11,7 +11,7 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, SAME_KEY, type Spec } from "./deliver.ts";
+import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, QUOTA_NAMES, repList, SAME_KEY, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
@@ -211,18 +211,28 @@ async function specOf(orderId: string): Promise<Spec | null> {
 async function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else await p; }
 
 // Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
-// go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
-async function sendStuck(exceptId: string) {
-  if (isNext) return; // the test server never re-sends real customers' specs
-  if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return;
-  const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
-  const tried = await db.from("spec_deliveries").select("order_id,ok,detail").eq("channel", "rep_mail").gte("at", since).limit(500);
-  if (tried.error || !tried.data) return;
-  const rows = tried.data as { order_id: string; ok: boolean; detail?: string }[];
+// go out with the next spec that does, and (when the repository variable MONITOR_SWEEP is on) every 15 minutes from the
+// monitor (admin_sweep below), so a quiet day doesn't leave them waiting for a person. Older ones are left to the back
+// office, so nothing stale is sent unasked. minAge: only tries older than this (the monitor gives the order's own
+// request and the phone's retries 10 minutes first). Never more than 3 a run.
+async function sendStuck(exceptId: string, minAge = 0): Promise<{ stuck: number; sent: number; skipped?: string }> {
+  if (isNext) return { stuck: 0, sent: 0, skipped: "test server" }; // the test server never re-sends real customers' specs
+  if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return { stuck: 0, sent: 0, skipped: "not configured" };
+  const now = Date.now(), since = new Date(now - 48 * 3600 * 1000).toISOString();
+  const tried = await db.from("spec_deliveries").select("order_id,ok,detail,at").eq("channel", "rep_mail").gte("at", since).limit(500);
+  if (tried.error || !tried.data) return { stuck: 0, sent: 0, skipped: "log not readable" };
+  const rows = tried.data as { order_id: string; ok: boolean; detail?: string; at?: string }[];
+  // the mail plan's day or month limit was the newest answer in the last hour: trying again now only adds refused rows
+  const newest = rows.reduce((a, x) => (!a || String(x.at || "") > String(a.at || "") ? x : a), null as (typeof rows)[number] | null);
+  if (newest && !newest.ok && QUOTA_NAMES.some((q) => String(newest.detail || "").includes(q)) && now - Date.parse(String(newest.at)) < 3600e3)
+    return { stuck: 0, sent: 0, skipped: "mail plan limit" };
   // done, or a key Resend already saw with another body (it would answer the same for 24h): left to "send again"
   const okIds = new Set(rows.filter((x) => x.ok || x.detail === SAME_KEY).map((x) => x.order_id));
-  const stuck = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId).map((x) => x.order_id))].slice(0, 3);
-  for (const id of stuck) { const s = await specOf(id); if (s) await deliver(deps, s, ["rep_mail"]); }
+  const fresh = new Set(rows.filter((x) => minAge && now - Date.parse(String(x.at || "")) < minAge).map((x) => x.order_id));
+  const all = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId && !fresh.has(x.order_id)).map((x) => x.order_id))];
+  let sent = 0;
+  for (const id of all.slice(0, 3)) { const s = await specOf(id); if (s && (await deliver(deps, s, ["rep_mail"])).rep_mail) sent++; }
+  return { stuck: all.length, sent };
 }
 
 // Step 1 of signing up: mail a 6-digit code to the address. Nothing else is sent to an address until it is proven.
@@ -586,9 +596,11 @@ Deno.serve(async (req: Request) => {
     if (b?.action === "verify") return await verify(b, await caller(req));
     if (b?.action === "order") return await order(b, await caller(req));
     if (b?.action === "event") return await track(b, req);
-    if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver") {
+    if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver" || b?.action === "admin_sweep") {
       const no = await adminOk(req);
       if (no) return no;
+      // admin_sweep: the monitor's 15-minute run sends specs that never reached the rep (rep mail only, never the customer)
+      if (b.action === "admin_sweep") return json({ ok: true, ...(await sendStuck("", 10 * 60e3)) });
       return b.action === "admin_deliveries" ? await adminDeliveries(b) : await adminRedeliver(b);
     }
     return json({ error: "action" }, 400);

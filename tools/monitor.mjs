@@ -1,9 +1,13 @@
-// Launch-day monitor (docs/monitoring.md). Read-only: it asks each function's health check and, with the admin code,
-// the back office's health_report for the last hour. It sends nothing to customers and writes nothing.
+// Launch-day monitor (docs/monitoring.md). It asks each function's health check and, with the admin code, the back
+// office's health_report for the last hour. It sends nothing to customers. One opt-in exception (MONITOR_SWEEP=on, off by
+// default): before the report it asks the api to re-send specs that never reached Caesar's rep (rep mail only, at most 3
+// a run, tries at least 10 minutes old, paused for an hour after the mail plan's limit), so a quiet day doesn't leave a
+// spec waiting for the next order. The test copy (api-next) never re-sends.
 //   node tools/monitor.mjs next          the test copies (api-next, advise-next, visualize-next, pano-next, admin-next)
 //   node tools/monitor.mjs live          the live functions
 // Env: ADMIN_CODE (optional; without it only the health checks run), MONITOR_HOURS (default 1),
 //      MONITOR_MAX_ERRORS (screen errors per window before it fails, default 10), MONITOR_MAX_FN_ERRORS (server errors, default 5), MONITOR_SOFT=1 (report, never fail).
+//      MONITOR_SWEEP=on (with ADMIN_CODE): the stuck-spec sweep above.
 //      Cost watch (tools/cost-watch.mjs): MONITOR_COST_EVERY_HOURS (1 in launch week, then 24), MONITOR_COST_NOW=1, MONITOR_MAX_* alert lines.
 // Exit code 1 when a function is unhealthy, a spec failed to reach the rep, the customer or the CRM, or the screens
 // reported more errors than allowed. The scheduled workflow (.github/workflows/monitor.yml) turns that into an alert.
@@ -53,6 +57,13 @@ for (const f of ["api", "advise", "visualize", "pano", "admin"]) {
 const code = process.env.ADMIN_CODE || "";
 if (!code) console.log(`skip problems report: no ADMIN_CODE (only the health checks ran)`);
 else {
+  if (process.env.MONITOR_SWEEP === "on") {
+    const w = await ask(`${BASE}/${name("api")}`, { method: "POST", headers: { "content-type": "application/json", "x-admin-code": code }, body: JSON.stringify({ action: "admin_sweep" }) });
+    const s = parse(w.text);
+    if (w.status !== 200 || !s || !s.ok) fail(`stuck-spec sweep: HTTP ${w.status}${s?.error ? " (" + s.error + ")" : ""}`);
+    else if (s.skipped) console.log(`     stuck-spec sweep skipped: ${s.skipped}`);
+    else if (s.stuck) console.log(`     stuck-spec sweep: ${s.sent} of ${s.stuck} stuck spec(s) re-sent to the rep${s.stuck > 3 ? " (3 a run)" : ""}`);
+  }
   const r = await ask(`${BASE}/${name("admin")}`, { method: "POST", headers: { "content-type": "application/json", "x-admin-code": code }, body: JSON.stringify({ action: "health_report", hours: HOURS }) });
   const d = parse(r.text);
   if (r.status !== 200 || !d || !d.ok) fail(`problems report: HTTP ${r.status}${d?.error ? " (" + d.error + ")" : ""}`);
