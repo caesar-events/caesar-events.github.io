@@ -33,6 +33,11 @@ Cases come from the engine itself. <b>?case=</b> shows one case at full size. No
     'big-landscape': make(big, { ...bigFacts, note: NOTE, picture: 'landscape.svg' }),
     'big-square': make(big, { ...bigFacts, note: NOTE, picture: 'square.svg' }),
   };
+  // past anything the engine makes today (17 lines at 600 guests): every line three times, the longest reasons, a long removed list,
+  // to see where pages break when it does run over one page
+  { const b = make(big, { ...bigFacts, note: NOTE, picture: '../../../assets/venue.jpg', removed: Array.from({ length: 12 }, (_, i) => ({ name: 'פריט שהורד מספר ' + (i + 1) })) });
+    b.lines = [0, 1, 2].flatMap((k) => b.lines.map((l) => ({ ...l, id: l.id + (k ? '-' + k : ''), reason: (l.reason || '') + (k ? ' ' + l.reason : '') })));
+    cases['stress-3x'] = b; }
   if (S.setLang && window.CaesarLang) cases['big-english'] = make(big, { ...bigFacts, note: 'Long table in the middle for the family, and a coffee bar at the entrance. ' + NOTE.slice(0, 150), picture: 'landscape.svg', lang: 'en' });
   // the print styles on screen, paged: @media print applies, and the body becomes one column per A4 page
   const paged = (html) => html.replace('@media print{', '@media all{').replace(/@page\{[^}]*\}/, '') .replace('</style>',
