@@ -610,8 +610,13 @@ div.itm:active{opacity:1;transform:none}
 @container (max-width:16em){.rows{padding-inline:10px}.row{grid-template-columns:minmax(0,1fr);gap:6px}.row img,.row .gl{width:36px;height:36px;padding:2px}.row .tot{max-width:none;text-align:start}.row .tot:empty{display:none}.row .tot:has(.spec-opt){align-items:flex-start}}
 /* the guest slider may shrink instead of pushing its numbers off the screen */
 .slide input{min-width:0}
-/* The privacy link on the opening screen sits on its own line instead of running on from the sentence, with a tap area of at least 24px */
-.hero .fine .lnk.inl{width:fit-content;margin:8px auto 0;padding-inline:6px;display:flex;align-items:center;min-height:var(--h-touch);margin-top:0;padding-block:0}
+/* The privacy and accessibility links on the opening screen share one row under the sentence, each with a full 44px tap height.
+   design 14.12: the old rule made each link a block of its own, so with two links they stacked with the dot alone between them.
+   This also keeps the line on short phones (320x568), where it used to be hidden: the screen has room for it there,
+   and the accessibility statement should be reachable from the first screen. Only a very short screen still hides it. */
+.hero.dark.plain .fine{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:2px}
+.hero .fine .lnk.inl{display:inline-flex;align-items:center;min-height:var(--h-touch);margin:0;padding-block:0;padding-inline:6px}
+@container (max-height:470px){.hero.dark.plain .fine{display:none}}
 /* the two photo-screen buttons (gallery / sample place) share the row evenly; at large text they still wrap to a line each */
 .alt .lnk{flex-basis:9em} /* kept apart: it refines the button-pairs rule above */
 /* Product pictures in the add-on list and the spec rows sit on a white tile with a thin line, so a back-office photo shot on white (bins, fans, heaters) no longer shows as a white box inside a grey tile; the cut-out photos look the same on white */
