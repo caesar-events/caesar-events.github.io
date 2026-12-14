@@ -243,13 +243,13 @@ function gemini(key: string): VisualizationProvider {
       const t0 = Date.now();
       const r = await call(model, parts, cfg);
       last = r.status;
-      if (r.status === 400 || r.status === 404) { console.error("model refused", model, JSON.stringify(cfg), r.status, (await r.text()).slice(0, 300)); continue; }
-      if (!r.ok) { console.error("provider error", model, r.status, (await r.text()).slice(0, 300)); break; }
+      if (r.status === 400 || r.status === 404) { console.error("model refused", model, JSON.stringify(cfg), r.status, cleanErr((await r.text()).slice(0, 300))); continue; }
+      if (!r.ok) { console.error("provider error", model, r.status, cleanErr((await r.text()).slice(0, 300))); break; }
       const d = await r.json();
       if (d?.promptFeedback?.blockReason) { console.error("blocked", model, d.promptFeedback.blockReason); throw new Error("blocked"); }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
       const img = found?.inlineData || found?.inline_data;
-      if (!img?.data) { console.error("no image", model, JSON.stringify(d).slice(0, 300)); last = 0; if (++empty >= 2) break; continue; }
+      if (!img?.data) { console.error("no image", model, cleanErr(d?.candidates?.[0]?.finishReason || "none")); last = 0; if (++empty >= 2) break; continue; }
       console.log("visualize ok", model, JSON.stringify(cfg), what, "model ms", Date.now() - t0);
       return { image: img.data, mime: img.mimeType || img.mime_type || "image/png", model: model + " " + JSON.stringify(cfg || {}) };
     }
@@ -304,7 +304,7 @@ function gemini(key: string): VisualizationProvider {
         const d = await r.json();
         const txt = (d?.candidates?.[0]?.content?.parts || []).map((x: Record<string, unknown>) => x.text || "").join("");
         const arr = JSON.parse(txt)?.chairs_at_each_table;
-        if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", txt.slice(0, 120)); return null; }
+        if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", cleanErr(txt.slice(0, 120))); return null; }
         const nums = arr.map((x: unknown) => Math.round(Number(x))).filter((x: number) => Number.isFinite(x) && x >= 0 && x <= 60);
         const seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0) };
         console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "ms", Date.now() - t0);
