@@ -58,8 +58,10 @@ export function qtyIn(he: string, L: MailLang): string {
 
 // "Thursday, 24 December 2026" in the customer's language (the date is the event's own day, so no time zone moves it)
 export function dateIn(iso: string, L: MailLang, soft = false): string {
-  const ok = /^\d{4}-\d{2}-\d{2}$/.test(iso || "");
-  const t = ok ? new Intl.DateTimeFormat(L === "en" ? "en-GB" : L, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z")) : (iso || "");
+  // A date that only looks right ("2026-99-99", "2026-02-31") is shown as it came, never thrown on or rolled over
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(iso || ""), d = new Date((iso || "") + "T12:00:00Z");
+  const real = ok && !isNaN(+d) && d.toISOString().slice(0, 10) === iso;
+  const t = real ? new Intl.DateTimeFormat(L === "en" ? "en-GB" : L, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d) : (iso || "");
   return t + (soft ? " " + mailWords(L)("(משוער)") : "");
 }
 export const guestsIn = (guests: number, big: number | undefined, L: MailLang) =>
