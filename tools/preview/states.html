@@ -33,6 +33,8 @@ const STATES = {
   'נשלח: מסך הסיום': `S.made=true;S.phone='050-1234567';S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות'};go('done')`,
   'נשלח: שאלות נפוצות': `S.made=true;S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות'};go('done');setTimeout(()=>{if(typeof openFaq==='function')openFaq()},300)`,
   'שיחה: מקליד': `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},300)`,
+  'שיחה: נפתחת ברשת איטית (לפני שהקבצים הגיעו)': `go('guests');chatSkel()`,
+  'רשימה: התמונות עוד בדרך': `S.made=true;go('result');setTimeout(()=>document.querySelectorAll('.itm img,.row img').forEach(i=>{i.classList.remove('ld');i.removeAttribute('src')}),300)`,
 };
 const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk'), wsel = document.getElementById('w'), out = document.getElementById('e');
 for (const k of Object.keys(STATES)) s.add(new Option(k, k));
