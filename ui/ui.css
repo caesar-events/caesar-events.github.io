@@ -856,6 +856,12 @@ div.itm:active{opacity:1;transform:none}
 .chipsrow.gq{justify-content:center}
 .alt+.fine{margin-top:var(--s-3)}
 
+/* The product's Hebrew name, small under its name in the chat's language (chat 14.12, for design to tune): one quiet line,
+   so a card in a rail keeps its height and the customer and the rep can still point at the same piece. */
+.he-nm{display:block;color:var(--mute);font-weight:400;font-size:var(--t-xs)}
+.rail .tx .he-nm,.duo .tx .he-nm{min-height:0;-webkit-line-clamp:1}
+.sheet .he-nm{margin-block-end:8px}
+
 /* ---------------------------------------------------------------------------------------------------------------------
    Left-to-right screens (design 14.12). After the chat the customer's screens follow the chat's language, so English and
    Russian run left to right (dir="ltr" on <html> or on any wrapper). Spacing and placement above use start/end
