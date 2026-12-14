@@ -1,6 +1,6 @@
 // UX 14.12: the rep's day on a phone, from the mail to the desk list.
 // - the mail's link lands with the spec's header in view (not under the sticky tabs)
-// - "דיברנו, לרשום הערה" logs a good call in one tap and opens the note
+// - "דיברנו" logs a good call in one tap and opens the note
 // - a missing CRM is no red message on every open; a missing mail service or rep address still warns
 // - the phone's password manager can keep the admin code (no 24 characters by hand on every mail link)
 // - the mail says right under the call buttons where to log what was agreed
@@ -11,7 +11,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 ok(/\.ord,\.chl\{scroll-margin-top:calc\(var\(--ob,0px\) \+ 76px\)\}/.test(html), 'the card and its chat land below the sticky tabs');
 
-ok(html.includes('onclick="talked(this)">דיברנו, לרשום הערה</button><button type="button" class="pr tm" onclick="tomorrow(this)">לא ענו, לנסות מחר</button>'), 'both quick buttons, side by side');
+ok(html.includes('onclick="talked(this)" aria-label="דיברנו, לרשום הערה">דיברנו</button><button type="button" class="pr tm" onclick="tomorrow(this)">לא ענו, לנסות מחר</button>'), 'both quick buttons, side by side');
 ok(/@media\(max-width:520px\)\{\.ord \.ct-top\{flex-wrap:wrap\}\.ord \.ct-top \.tm\{flex:1 1 calc\(50% - 4px\)/.test(html), 'half and half on a phone');
 {
   const src = html.match(/^function talked\(b\)\{[^\n]*\}$/m)[0];
