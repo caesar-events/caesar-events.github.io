@@ -703,7 +703,7 @@ var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read befor
 const RESUMED='המשכנו מאיפה שעצרתם.';
 var CHAT_PEND=null; /* a chat from another day waits until the picture is back (chatLoad matches the picture kind) */
 function chatBack(c,open){if(!c||typeof loadChat!=='function')return;loadChat().then(()=>{if(S.scr==='guests'&&typeof chatLoad==='function'&&chatLoad(c)&&open&&typeof openChat==='function')openChat()}).catch(()=>{})} /* chat.js loads on demand, so wait for it; a snapshot that doesn't fit is dropped and the chat starts fresh when they tap */
-var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig','areaMine','areaAuto','lost'];
+var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig','areaMine','areaAuto','edited','dark','lost'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
   try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':['guests','scan'].includes(S.scr)?'guests':S.scr==='join'?'join':'',sample:!S.photo,chat:typeof chatSnap==='function'?chatSnap():null};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
   saveEv()}
@@ -784,7 +784,7 @@ const firstName=()=>{const n=String(S.name||'').trim().split(/\s+/)[0];return /^
 const COLORS={white:['לבן','#F4EFE6'],sand:['חול','#CDB38A'],sage:['ירוק מרווה','#8FA67A'],blue:['כחול','#4F78A8'],pink:['ורוד עתיק','#D4938E'],black:['שחור','#2A2A2A']};
 const tint=id=>S.col[id]==='white'?'':'-'+S.col[id],nameOf=id=>P[id].n+(S.col[id]&&S.col[id]!=='white'?' · '+COLORS[S.col[id]][0]:'');
 const swatches=id=>`<div class="sw" role="radiogroup" aria-label="צבע">${Object.entries(COLORS).map(([k,[n,c]])=>`<button role="radio" aria-label="${n}" aria-checked="${S.col[id]===k}" style="--c:${c}" onclick="pickColor('${id}','${k}')"></button>`).join('')}<small>${COLORS[S.col[id]][0]}</small></div>`;
-function pickColor(id,k){S.col[id]=k;if(k!=='white')for(const q of id==='sofa'?['sofa']:['oak-c','oval-c','xt-c','knight-c'])for(const v of['sun','far']){const im=new Image();im.src=src(q+'-'+k,v);warm.push(im)}keep()}
+function pickColor(id,k){S.col[id]=k;S.edited=true;if(k!=='white')for(const q of id==='sofa'?['sofa']:['oak-c','oval-c','xt-c','knight-c'])for(const v of['sun','far']){const im=new Image();im.src=src(q+'-'+k,v);warm.push(im)}keep()}
 const fresh=()=>({table:TABLES.includes('tb-oak')?'tb-oak':TABLES[0],chair:CHAIRS.includes('ch-byron')?'ch-byron':CHAIRS[0],x:{sofa:true,bar:true,hibar:true}});
 const S={scr:'home',made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',user:null,phone:'',style:'',note:'',hinted:false,delta:0,before:false,anim:false};
 const $=id=>document.getElementById(id);
@@ -1167,7 +1167,7 @@ function placeOf(small){const u=S.photo||'assets/venue.jpg';if(PLACE.u!==u){PLAC
 // The event is then set up on the emptied photo, so old furniture cannot stay in the picture or be mistaken for the order.
 const CLR={p:null},CHAIN=/[?&]chain=1/.test(location.search);
 // Test aid (address ends with ?chain=1): the picture just made becomes the venue photo, so the next event is set up in a place that already has furniture.
-async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו התמונה של המקום.');keep()}
+async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;S.dark=false;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו התמונה של המקום.');keep()}
 // A reload while the place is being emptied keeps S.clr but not S.clrOk; the picture still names S.clr as its base, so the
 // emptied photo the server stored is used rather than paid for again (viz/README.md, "Same thing twice"), and the photo goes with it as a fallback.
 function startClear(){
@@ -1631,7 +1631,7 @@ function refocus(el,k,i){const all=[...el.querySelectorAll(FOC)],b=all.find(e=>f
 function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.layout==="bar"&&e==="hibar")).map(e=>P[e].n);
   return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${nChairs()} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+heAnd(x):'')+'.'}catch(e){return''}}
 function setPick(k,v){const b=totals().total;S.edited=true;if(k==='x'){S.pick.x[v]=!isOn(v);(S.xMine=S.xMine||{})[v]=true}else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
-function setAdd(k){const b=totals().total;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
+function setAdd(k){const b=totals().total;S.edited=true;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 // Flow length (UX round 66): round counts in one tap instead of dragging the slider; + and − fine-tune. Only counts the place takes are offered.
 function guestChips(fn='setGuests'){const v=[20,40,60,80,100].filter(n=>n>=MING&&n<=cap());return v.length<2?'':`<div class="chipsrow gq" role="group" aria-label="בחירה מהירה של מספר אורחים">${v.map(n=>`<button class="chipb" aria-pressed="${S.guests===n}" onclick="${fn}(${n}-S.guests)">${n}</button>`).join('')}</div>`}
 function setGuests(d){const b=totals().total,was=overRoom();S.guests=clampG(S.guests+d);if(!was&&overRoom())toast(ROOM_LINE());if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}

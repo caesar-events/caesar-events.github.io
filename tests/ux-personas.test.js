@@ -40,6 +40,12 @@ ok('back to the questions from the list, asked first when the list was changed',
   assert.ok(html.includes(`S.advised?'<button class="chipb" onclick="redoAsk()">להתאים מחדש</button>'`));
   assert.ok(html.includes('<button class="advc advb" onclick="redoAsk()">'));
   assert.ok(fn('setPick').includes('S.edited=true'));
+  // a tablecloth, tableware, crew or colour change counts too (code review on #592)
+  assert.ok(fn('setAdd').includes('S.edited=true'));
+  assert.ok(fn('pickColor').includes('S.edited=true'));
+  // the dark-photo warning belongs to one photo: a result picture taken as the new photo clears it, and a reload keeps both marks
+  assert.ok(fn('chain').includes('S.dark=false'));
+  assert.ok(/X/.test(html));
   const run = (edited, scr) => {
     const S = { edited, scr }, calls = [], el = {};
     const $ = id => (el[id] = el[id] || { classList: { add() {} }, focus() {} });
