@@ -9,6 +9,9 @@ export type Decoder = (bytes: Uint8Array) => Promise<Img>;
 export type Keep = { px: number; q: number };
 export const PICTURE: Keep = { px: 1600, q: 82 }; // a picture of the event: sharper than the 1024 px copy the phone shows
 export const PANORAMA: Keep = { px: 4096, q: 85 }; // a 360 view is looked at up close in the viewer, so it keeps more
+// A stored picture never changes under its name (each picture has its own), so the storage server may let a browser keep it
+// for 30 days, as long as the e-mail link to it lives: the rep opening the same link again gets it from the browser.
+export const PIC_CACHE = "2592000";
 const MIN_GAIN = 5 / 6;
 
 const imagescript: Decoder = async (bytes) => {
@@ -31,13 +34,13 @@ export async function smaller(bytes: Uint8Array, keep: Keep, decode: Decoder = i
 }
 
 // deno-lint-ignore no-explicit-any
-type Bucket = { upload(path: string, body: Uint8Array, o: { contentType: string; upsert: boolean }): Promise<{ error: any }> };
+type Bucket = { upload(path: string, body: Uint8Array, o: { contentType: string; upsert: boolean; cacheControl?: string }): Promise<{ error: any }> };
 // Store the smaller copy over the picture that is already stored. Never throws: the stored original stays on any failure.
 export async function keepSmaller(bucket: Bucket, path: string, bytes: Uint8Array, keep: Keep, decode?: Decoder): Promise<boolean> {
   const t0 = Date.now(), s = await smaller(bytes, keep, decode);
   if (!s) return false;
   try {
-    const up = await bucket.upload(path, s.bytes, { contentType: "image/jpeg", upsert: true });
+    const up = await bucket.upload(path, s.bytes, { contentType: "image/jpeg", upsert: true, cacheControl: PIC_CACHE });
     if (up.error) { console.error("smaller store failed", String(up.error.message || up.error).slice(0, 160)); return false; }
     console.log("stored smaller", bytes.length, "->", s.bytes.length, "bytes", s.width + "x" + s.height, Date.now() - t0, "ms");
     return true;

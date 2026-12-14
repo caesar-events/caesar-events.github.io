@@ -3,9 +3,11 @@
 // is taking longer; the request is dropped after two minutes (where the phone supports it), and then the customer is told it is
 // still being made and can be opened again (the server keeps it, so opening it again uses no new picture of the day).
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const src = html.match(/async function pano\(\)\{[\s\S]*?\n  clearTimeout\(slow\);PN\.busy=false;\n\}\n/); assert.ok(src, 'pano() not found');
 const VSLOW = html.match(/const VSLOW='([^']+)'/)[1];
+const flush = () => new Promise((z) => setImmediate(z)); // pano() first looks in the phone's picture store
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name); };
 
 function load(fetchImpl, { timeout = true, quick = false } = {}) {
@@ -28,13 +30,13 @@ const ok = () => Promise.resolve({ ok: true, status: 200, json: async () => ({ i
 (async () => {
   await t('the waiting box is a status, so a screen reader hears it', async () => {
     let release; const r = load(() => new Promise((res) => { release = res; }));
-    const p = r.run();
+    const p = r.run(); await flush();
     assert.ok(/<div class="pw" role="status">/.test(r.box.innerHTML));
     release({ ok: true, status: 200, json: async () => ({ image: 'AAAA', mime: 'image/jpeg' }) }); await p;
   });
   await t('past 45 seconds the box says it is taking longer, with no promise of when', async () => {
     let release; const r = load(() => new Promise((res) => { release = res; }));
-    const p = r.run();
+    const p = r.run(); await flush();
     const slow = r.env.timers.find((x) => x.ms === 45000); assert.ok(slow, 'a 45 s timer');
     slow.f(); assert.equal(r.box.small.textContent, VSLOW);
     release({ ok: false, status: 500, json: async () => ({}) }); await p;

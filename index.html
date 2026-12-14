@@ -705,7 +705,7 @@ function stash(){ // the event survives a refresh of this tab; the picture itsel
 const EV_DAYS=7,EV_KEEP=['big','guests','area','areaMine','areaAuto','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','layout'];
 let BACK=null; // a kept event offered on the home screen
 function saveEv(){try{const ch=typeof chatSnap==='function'?chatSnap():null;if(!LIVE||!signedUp()||S.order||!(S.advised||S.made||ch))return; /* after "לא אתם?" nothing is kept until the next person signs up; a chat left midway is kept too (resume flow, UX 13.12) */const o={};for(const k of EV_KEEP)o[k]=S[k];if(ch)o.chat=ch;localStorage.setItem('ks_ev',JSON.stringify({t:Date.now(),o}))}catch(e){}}
-function dropEv(){BACK=null;try{localStorage.removeItem('ks_ev')}catch(e){}}
+function dropEv(){BACK=null;picDrop();try{localStorage.removeItem('ks_ev')}catch(e){}}
 function loadEv(now){try{const v=JSON.parse(localStorage.getItem('ks_ev')||'null');if(!v||!v.o||!(now-v.t>=0&&now-v.t<EV_DAYS*864e5)){dropEv();return null}return v.o}catch(e){dropEv();return null}}
 function resumeEvent(){const o=BACK;BACK=null;if(!o)return go('photo');for(const k of EV_KEEP)if(k in o)S[k]=o[k];S.guests=clampG(Math.round(+S.guests)||30);CHAT_PEND=o.chat||null; /* the chat goes on from the same question once the picture is back, on the guests screen */
   if(!(S.pick&&CHAIRS.includes(S.pick.chair)&&TABLES.includes(S.pick.table)))S.pick=fresh();if(S.date&&S.date<today()){S.date='';S.dateChat=false}go('photo')} // a date that has passed since is dropped, and the date step asks again
@@ -748,7 +748,7 @@ async function verifyCode(){
 // Sign-up comes after the photo and the guest count, right before the questions and the picture:
 // the AI chat and the picture server serve only signed-up customers (their cost and daily quota), so this is as late as it can be without opening them up.
 const signedUp=()=>LIVE?!!TICKET:!!S.user;
-function dropTicket(){TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){}}
+function dropTicket(){TICKET='';picDrop();S.user=null;try{localStorage.removeItem('ks_me')}catch(e){}}
 // A sign-up remembered on this phone may no longer work (one from before email codes). The servers then answer 401.
 // It is checked once when the app opens, at no cost (asking for a picture that does not exist: 404 = the ticket works),
 // so the customer meets the sign-up before the questions, not at the very end.
@@ -1202,13 +1202,14 @@ async function pano(){
   const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירת המבט מסביב">✕</button><div class="ps" tabindex="0"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להסתכל מסביב. מה שלא נראה בתמונה שלכם, ההדמיה משלימה להמחשה.</p>';
     dlg(o,panoClose);const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
   if(PN.id===VZ.id&&PN.img)return show();
+  {const id=VZ.id;PN.busy=true;const h=await picGet('pano-'+id);PN.busy=false;if(h){if(!$('pano'))return;PN.id=id;PN.img=h;return show()}} // opened before on this phone: from its store, nothing downloaded
   PN.busy=true;const slow=setTimeout(()=>{const w=$('pano')&&$('pano').querySelector('.pw small');if(w)w.textContent=VSLOW},45000); // past the half minute it promised, it says so honestly
   try{const ask=async(wait)=>{const r=await fetch(PANO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,source:VZ.id,wait:wait||undefined}),signal:AbortSignal.timeout?AbortSignal.timeout(120000):undefined});return{r,d:await r.json().catch(()=>({}))}}; // a gateway error page is not JSON: still a server answer, not a lost connection
     let{r,d}=await ask();const t0=Date.now();
     // 202: this 360 is already being made (asked before a reload, or the phone gave up waiting); wait for that one, which costs nothing more
     while(r.status===202&&d.pending&&$('pano')&&Date.now()-t0<150000){await new Promise(z=>setTimeout(z,6000));if(!$('pano'))break;({r,d}=await ask(true))} // wait:true only picks it up; if that run failed, nothing new is paid for until they ask again
     if(r.status===202){if($('pano')){panoClose();toast('המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.')}} // closed while waiting: nothing to say, opening it again picks it up
-    else if(r.ok&&d.image){PN.id=VZ.id;PN.img=`data:${d.mime};base64,${d.image}`;show()}
+    else if(r.ok&&d.image){PN.id=VZ.id;PN.img=`data:${d.mime};base64,${d.image}`;picSave('pano-'+PN.id,PN.img);show()}
     else if(r.status===401){clearTimeout(slow);panoClose();PN.busy=false;stash();return reJoin(S.scr)} // a sign-up from before email codes: verify the email again, nothing chosen is lost
     else{panoClose();toast(r.status===429&&d&&d.error==='paused'?'המבט מסביב לא זמין כרגע. ההדמיה שיש לכם נשארת.':r.status===429?'המבט מסביב נספר כהדמיה, וההדמיות של היום נגמרו. ההדמיה שיש לכם נשארת, ואפשר לנסות שוב מחר.':r.status===404?'המבט מסביב לא זמין להדמיה הזו. אפשר ליצור הדמיה נוספת ולנסות ממנה.':'המבט מסביב לא נוצר הפעם. נסו שוב.','warn')} // 404: the stored picture is gone, so trying again would not help
   }catch(e){panoClose();toast(e&&e.name==='TimeoutError'?'המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.':'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.','warn')} // a dropped wait: the server goes on and keeps the panorama, and opening it again brings it back without using another picture of the day
@@ -1233,13 +1234,20 @@ async function realistic(again){ // again: the customer asked for another take o
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
     else if(r.status===422)VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
-    else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
+    else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
     stash();
   }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(VZ.err,'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
 }
 function vizFails(){VZ.fails=VZ.err&&![429,422].includes(VZ.code)?(VZ.fails||0)+1:VZ.err?VZ.fails||0:0} // failures in a row that another try could fix; a picture that arrives starts the count again
 const slowNet=()=>{const c=navigator.connection||{};return!!c.saveData||/(^|-)(2g|3g)$/.test(c.effectiveType||'')||(c.downlink>0&&c.downlink<2)};
+// The pictures this phone was shown, kept in the browser's own store (Cache Storage) by their name, so a reload of the page
+// or opening the 360 again shows them from the phone instead of downloading them again. The last 4 only (two pictures and
+// their 360s), and gone with "לא אתם?" or a new event. Without Cache Storage (an old browser, a private tab) it is asked as before.
+const PICS='ks-pics';
+async function picSave(id,src){try{if(!id||!src||typeof caches==='undefined')return;const c=await caches.open(PICS),b=await(await fetch(src)).blob();await c.put('/pic/'+encodeURIComponent(id),new Response(b,{headers:{'content-type':b.type||'image/jpeg'}}));const ks=await c.keys();for(const k of ks.slice(0,Math.max(0,ks.length-4)))await c.delete(k)}catch(e){}}
+async function picGet(id){try{if(!id||typeof caches==='undefined')return'';const r=await(await caches.open(PICS)).match('/pic/'+encodeURIComponent(id));if(!r)return'';const b=await r.blob();return await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(String(f.result||''));f.onerror=()=>ok('');f.readAsDataURL(b)})}catch(e){return''}}
+function picDrop(){try{if(typeof caches!=='undefined')caches.delete(PICS).catch(()=>{})}catch(e){}}
 // A stored picture by its name: the small copy for the screen when the server makes one, else (or if the copy fails) the full picture.
 // {r:null} when the phone has no connection. A 404 means it is not there yet.
 async function pullViz(id){const ask=async x=>{try{const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,fetch:id,...x})});return{r,d:await r.json().catch(()=>({}))}}catch(e){return{r:null,d:{}}}};
@@ -1253,9 +1261,10 @@ function uuid(){try{return crypto.randomUUID()}catch(e){return'xxxxxxxx-xxxx-4xx
 const LOST_MSG='ההדמיה עוד לא הגיעה. כשתנסו שוב, נבדוק קודם אם היא כבר מוכנה.';
 async function recover(id,key,tries,how){
   if(VZ.busy||!id||!LIVE)return;VZ.busy=true;VZ.back=how==='back';VZ.err='';ANN.clear();if(!VZ.t0||tries===1||how)VZ.t0=Date.now();if(S.scr==='result')keep();let got=false;
+  const kept=await picGet(id);if(kept){VZ.img=kept;VZ.fresh=1;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true} // shown before on this phone: from its store, nothing downloaded
   for(let i=0;i<tries&&!got;i++){
     const{r,d}=await pullViz(id);
-    if(r&&r.ok&&d.image){VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true}else if(r&&r.status!==404)break;
+    if(r&&r.ok&&d.image){VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true;picSave(id,VZ.img)}else if(r&&r.status!==404)break;
     if(!got&&i<tries-1)await new Promise(r=>setTimeout(r,4000));
   }
   S.job='';if(got)S.lost='';else{S.vid='';if(tries>1){S.lost={id,key};VZ.err=LOST_MSG}}
