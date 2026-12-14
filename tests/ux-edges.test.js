@@ -48,7 +48,7 @@ ok('the line names the request, and a number with markup in it is escaped', () =
 });
 
 // the home screen with a sent spec
-const homeSrc = cut('home:()=>', ',\njoin:'), fn = line(/const firstName=.*?;(?= \/\/)/), route = line(/const ROUTE=[^]*?\};/);
+const homeSrc = cut('home:()=>', ',\njoin:'), fn = line(/const firstName=.*?;(?= \/\/)/), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
 const home = (sent, back = null) => new Function('S', 'signedUp', 'BACK', 'SENT', 'location', 'evLine', 'sentLine', esc + fn + route + '\nreturn ({' + homeSrc + '}).home;')(
   { name: '' }, () => false, back, sent, { search: '' }, () => 'האירוע שלכם שמור במכשיר הזה.', v => `המפרט שלכם (בקשה ${v.no}) כבר אצל הנציג.`)();
 ok('coming back after sending: the home screen says the spec is with the rep and that changes go through the rep', () => {
@@ -76,7 +76,7 @@ ok('sending keeps it, "לא אתם?" forgets it, and the privacy notice says so'
 // a picture that failed twice
 ok('a second failure in a row that is not the limit, the photo or the connection: going on without a picture is the main button', () => {
   const s = line(/const lim=VZ\.code===429,bad=[^\n]*/);
-  assert.ok(s.includes("twice=bad&&!lim&&VZ.code!==422&&(VZ.fails||0)>=2&&navigator.onLine!==false"));
+  assert.ok(s.includes("twice=bad&&!lim&&!has&&VZ.code!==422&&VZ.code!=='floor'&&(VZ.fails||0)>=2&&navigator.onLine!==false"));
   assert.ok(html.includes(`twice?\`<button class="vb vzb go" onclick="go('checkout')">להמשיך בלי הדמיה</button><button class="vb alt" onclick="realistic()">לנסות שוב</button>\``));
   assert.ok(html.includes("twice?'ההדמיה לא נוצרה גם הפעם'") && html.includes("twice?'ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'"));
 });

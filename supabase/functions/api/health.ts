@@ -5,6 +5,12 @@
 type Store = { from: (t: string) => { select: (c: string, o: { head: boolean }) => { limit: (n: number) => PromiseLike<{ error: unknown }> } } };
 
 export const isHealth = (req: Request) => req.method === "GET" && new URL(req.url).searchParams.has("health");
+// A daily cap read from a secret that can only LOWER the cap written in code (caesar incident playbook, "pause"): unset,
+// empty or anything but a whole number keeps the code's cap, and 0 pauses. A typo in the secret can never raise spending.
+export const capOf = (code: number, raw: string | undefined | null): number => {
+  const t = (raw ?? "").trim();
+  return /^\d{1,9}$/.test(t) ? Math.min(code, Number(t)) : code;
+};
 
 // keys: each setting's name and whether it is set; need: the ones the function can't work without
 export async function health(req: Request, store: Store, keys: Record<string, boolean>, need: string[], headers: Record<string, string>) {

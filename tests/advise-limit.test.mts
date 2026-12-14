@@ -77,4 +77,16 @@ await t('ticket signatures compare in constant time and exactly', () => {
   assert.equal(same(undefined as unknown as string, 'a'), false);
 });
 
+await t('allCap 0 pauses: refused with paused before any row; a lower cap holds; a higher one never raises ALL_PER_DAY', async () => {
+  const t0 = table();
+  const p = await limiter(t0.store, who(), LIVE, undefined, 0).claim('size');
+  assert.deepEqual(p, { ok: false, status: 429, paused: true }); assert.equal(t0.rows.length, 0);
+  const t1 = table(fill(3, 'size', 'other'));
+  const low = await limiter(t1.store, who(), LIVE, undefined, 3).claim('size');
+  assert.equal(low.ok, false); assert.equal(t1.rows.length, 3, 'the refused row is removed');
+  const t2 = table(fill(ALL_PER_DAY, 'size', 'other'));
+  const high = await limiter(t2.store, who(), LIVE, undefined, ALL_PER_DAY * 10).claim('size');
+  assert.equal(high.ok, false, 'the code limit still holds');
+});
+
 console.log(`advise limits: ${n} tests passed`);

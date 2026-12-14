@@ -24,9 +24,14 @@ let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' = 'ok';
 let hold: Promise<void> | null = null;
 let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few
+let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
   calls.push({ url: u, init, body: init.body ? JSON.parse(init.body) : null });
+  if (u.includes('gemini-2.5-flash:generateContent') && String(init.body).includes('rental event furniture')) { // the floor check (floor.ts)
+    if (floorAns === 'down') return new Response('overloaded', { status: 503 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(floorAns) }] } }] }), { status: 200 });
+  }
   if (u.includes('gemini-2.5-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
     const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
@@ -45,13 +50,14 @@ let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tabl
   }
   throw new Error('unexpected fetch ' + u);
 };
+const floorCalls = () => calls.filter((c) => c.url.includes('gemini-2.5-flash') && String(c.init.body).includes('rental event furniture'));
 const pictureCalls = () => calls.filter((c) => c.url.startsWith('https://generativelanguage.googleapis.com/') && !c.url.includes('gemini-2.5-flash'));
 const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativelanguage.googleapis.com/'));
 
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = [];
+  calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test' }, env);
 }
@@ -175,6 +181,36 @@ await t('the overall live limit (500 a day) holds across customers; test picture
   const r = await call(scene((await customer()).ticket));
   assert.equal(r.status, 429); assert.equal(r.body.error, 'daily limit');
   assert.equal(pictureCalls().length, 1, 'only the first request reached the engine');
+});
+// ---- the pause switch (caesar incident playbook): PICTURES_PER_DAY can only lower the code's 500, and 0 pauses ----
+await t('pause: PICTURES_PER_DAY=0 refuses pictures and 360 views with "paused", before the engine, leaving no row; the test copy goes on', async () => {
+  ENV.PICTURES_PER_DAY = '0';
+  const c = await customer(), pic = uuid();
+  const r = await call(scene(c.ticket));
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'paused');
+  assert.equal((await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE })).body.error, 'paused', 'emptying is paused too');
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  const p = await call({ ticket: c.ticket, source: pic }, { fn: 'pano' });
+  assert.equal(p.status, 429); assert.equal(p.body.error, 'paused');
+  assert.equal(pictureCalls().length, 0); assert.equal(rows().length, 0);
+  assert.equal((await call(scene(c.ticket), { next: true })).status, 200, 'the live switch does not pause the test copy');
+  ENV.PICTURES_PER_DAY_NEXT = '0';
+  assert.equal((await call(scene(c.ticket), { next: true })).body.error, 'paused', 'the test copy has its own switch');
+});
+await t('pause: a lower PICTURES_PER_DAY holds as the site-wide limit', async () => {
+  ENV.PICTURES_PER_DAY = '3';
+  for (let i = 0; i < 3; i++) fill('user:' + uuid(), 1);
+  const r = await call(scene((await customer()).ticket));
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'daily limit'); assert.equal(pictureCalls().length, 0);
+});
+await t('pause: PICTURES_PER_DAY can never raise the code\'s 500, and a typo keeps 500', async () => {
+  for (const v of ['100000', '501', ' 9999 ', 'abc', '-1', '1e9', '']) {
+    reset({ PICTURES_PER_DAY: v });
+    for (let i = 0; i < 500; i++) fill('user:' + uuid(), 1);
+    const r = await call(scene((await customer()).ticket));
+    assert.equal(r.status, 429, 'refused at 500 with PICTURES_PER_DAY=' + JSON.stringify(v)); assert.equal(r.body.error, 'daily limit');
+  }
+  assert.equal(pictureCalls().length, 0);
 });
 await t('requests sent side by side never pass the daily limit together', async () => {
   const c = await customer();
@@ -429,6 +465,56 @@ await t('eight picture requests at the same moment near the daily cap: only the 
   assert.equal(r.filter((x) => x.status === 200).length, 3);
   assert.ok(r.filter((x) => x.status !== 200).every((x) => x.status === 429));
   assert.equal(rows().length, 15, 'refused requests leave no row');
+});
+
+// ---- server-side floor check (floor.ts, known-issues #42), OFF unless FLOOR_CHECK=on ----
+const FLOOR_OK = { usable: true, horizon: 55, floor: { farLeft: [0, 60], farRight: [78, 60], nearRight: [100, 100], nearLeft: [0, 100] }, farWidthM: 20, brightness: 1, shadow: 'right', place: 'רחבה' };
+const info = async () => (await handlers.visualize(new Request('https://fake.supabase.co/functions/v1/visualize'))).json();
+await t('floor check off (the default): emptying works exactly as before, no extra model call', async () => {
+  const c = await customer(), job = uuid();
+  floorAns = { usable: false };
+  const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
+  assert.equal(r.body.cleared, true); assert.ok(!('floor' in r.body) && !('usable' in r.body));
+  assert.equal(floorCalls().length, 0);
+  assert.equal((await info()).floor_check, false);
+});
+await t('floor check on, no free floor: nothing is emptied, no picture call, and the slot comes back', async () => {
+  reset({ FLOOR_CHECK: 'on' });
+  const c = await customer(), job = uuid();
+  floorAns = { usable: false, reason: 'תקריב של קיר' };
+  const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.cleared, r.body.usable, r.body.reason], [false, false, undefined], 'the model\'s words are not sent');
+  assert.equal(floorCalls().length, 1); assert.equal(pictureCalls().length, 0);
+  assert.ok(!db.files.has('viz/' + c.id + '/' + job + '.jpg'));
+  assert.deepEqual(rows().map((x) => [x.who, x.provider]), [['returned:user:' + c.id, 'gemini:floor']]);
+  assert.equal((await info()).floor_check, true);
+});
+await t('floor check on, a usable floor: emptied as before, and the reading (numbers only) goes back', async () => {
+  reset({ FLOOR_CHECK: 'on' });
+  const c = await customer();
+  floorAns = FLOOR_OK;
+  const r = await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE });
+  assert.equal(r.body.cleared, true); assert.equal(r.body.floor.usable, true);
+  assert.deepEqual(r.body.floor.floor.farRight, [78, 60]); assert.ok(!('place' in r.body.floor));
+  assert.deepEqual(rows().map((x) => x.provider), ['gemini:clear']);
+});
+await t('floor check on but the fast model is down or odd: emptied as before', async () => {
+  reset({ FLOOR_CHECK: 'on' });
+  const c = await customer();
+  for (const a of ['down', { usable: 'maybe' }]) {
+    floorAns = a;
+    const r = await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE });
+    assert.equal(r.body.cleared, true, JSON.stringify(a)); assert.ok(!('floor' in r.body));
+  }
+  assert.equal(pictureCalls().length, 2);
+});
+await t('floor check on: a customer at the daily limit gets no floor call either', async () => {
+  reset({ FLOOR_CHECK: 'on' });
+  const c = await customer();
+  fill('user:' + c.id, 15);
+  assert.equal((await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE })).status, 429);
+  assert.equal(floorCalls().length, 0);
 });
 
 console.log('visualize-handler: ' + n + ' passed');
