@@ -167,7 +167,7 @@ function resumeChat(){
 const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell','back'];
 const BACK_SAY='ממשיכים מאיפה שעצרנו.',BACK_OF=['kind','holiday','when','place','food','seating','style','lay'];
 // "ממשיכים מאיפה שעצרנו." and what the customer told us so far, in their own answers (a few words each), so nothing has to be asked again
-function backLine(n,T1){const said=CH.a.slice(0,n).map((a,i)=>BACK_OF.includes((CH.qs[i]||[])[2])&&!CH.auto[i]?String(T1(a)).replace(/ ⟨[^⟩]*⟩/g,'').replace(/\s+/g,' ').trim():'').filter(Boolean).slice(0,5).map(t=>t.length>32?t.slice(0,31).trim()+'…':t);return T1(BACK_SAY)+(said.length?' '+said.join(' · '):'')}
+function backLine(n,T1){const said=CH.a.slice(0,n).map((a,i)=>BACK_OF.includes((CH.qs[i]||[])[2])&&!CH.auto[i]?String(T1(a)).replace(/ ⟨[^⟩]*⟩/g,'').replace(/\s+/g,' ').trim():'').filter(Boolean).slice(0,5).map(t=>t.length>32?t.slice(0,31).trim()+'…':t);const b=T1(BACK_SAY);return said.length?b.replace(/[.]$/,'')+': '+said.join(' · '):b} // UX 14.12: a colon before the list ("ממשיכים מאיפה שעצרנו: חתונה · קיץ, בערב")
 const picKey=()=>S.photo?'photo':S.sample?'sample':''; // the photo's address changes on every reload, so the snapshot keeps only which kind of picture it was
 function chatSnap(){
   if(!CH.a||!CH.a.length||CH.fin||CH.done||!CH.key)return null;
