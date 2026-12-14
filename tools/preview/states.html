@@ -86,7 +86,7 @@ async function get(at, page) {
 // The state is put into the app's own page (not reached from here across frames), so it works however the host serves the frame.
 // It runs once the page has loaded (or after 4 s, when a slow or blocked picture keeps the load from ending) and the app is ready:
 // on a cold open the app's first render would otherwise paint over it.
-const runner = (code) => `<script>(function(){var go1=false;function start(){if(go1)return;go1=true;var n=0,t=setInterval(function(){if(typeof render==='function'&&typeof VZ==='object'&&typeof S==='object'||++n>100){clearInterval(t);setTimeout(function(){try{${code};setTimeout(function(){try{parent.document.getElementById('n').textContent+=' [dbg scr='+S.scr+' on='+VZ.on+' err='+(VZ.err||'').slice(0,10)+' live='+(typeof LIVE!=='undefined'&&LIVE)+']'}catch(_){}},1500)}catch(e){document.title='ERR '+e;console.error(e);try{parent.document.getElementById('e').textContent='שגיאה במצב: '+e}catch(_){}}},300)}},100)}addEventListener('load',start);setTimeout(start,4000)})()<\/script>`;
+const runner = (code) => `<script>(function(){var go1=false;function start(){if(go1)return;go1=true;var n=0,t=setInterval(function(){if(typeof render==='function'&&typeof VZ==='object'&&typeof S==='object'||++n>100){clearInterval(t);setTimeout(function(){try{${code}}catch(e){document.title='ERR '+e;console.error(e);try{parent.document.getElementById('e').textContent='שגיאה במצב: '+e}catch(_){}}},300)}},100)}addEventListener('load',start);setTimeout(start,4000)})()<\/script>`;
 async function show() {
   out.textContent = ''; note.textContent = '';
   let st = STATES[s.value]; if (typeof st === 'string') st = { run: st };
@@ -108,7 +108,9 @@ async function show() {
   if (st.page) {                                           // a plain page with absolute paths and its own strict rules: point them at the commit
     html = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/i, '').replace(/(src|href)="\//g, '$1="').replace(/url\(\//g, 'url(');
   } else {
-    html = html.replace('</body>', runner((desk.checked ? "document.documentElement.classList.add('hosted');" : '') + st.run) + '</body>');
+    // in the demo the app keeps pictures off (VZ.on reads false until a sample picture exists), so a picture state turns them on plainly
+    const vz = /VZ\.on=true/.test(st.run) ? "Object.defineProperty(VZ,'on',{value:true,writable:true,configurable:true});" : '';
+    html = html.replace('</body>', runner((desk.checked ? "document.documentElement.classList.add('hosted');" : '') + vz + st.run) + '</body>');
   }
   if (ltr) {
     const h = html.replace(/<html lang="he" dir="rtl">/, `<html lang="${d.value}" dir="ltr">`);
