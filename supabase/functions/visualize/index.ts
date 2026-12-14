@@ -35,14 +35,14 @@
 // Only a signed-up customer can ask for a picture (ticket from sign-up). Every picture made is logged.
 // Provider is chosen by secrets: mock unless GEMINI_API_KEY is set. GEMINI_IMAGE_MODEL overrides the model.
 // The spec sent to the rep is always built from the customer's choices, never from this picture.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
-import { keepSmaller, PICTURE } from "./smaller.ts";
+import { keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -382,7 +382,7 @@ Deno.serve(async (req: Request) => {
       try {
         const t0 = Date.now(), raw = new Uint8Array(await full.data.arrayBuffer()), out = await shrink(raw);
         console.log("preview made", raw.length, "->", out.length, "bytes", Date.now() - t0, "ms");
-        const up = await db.storage.from("viz").upload(small, out, { contentType: "image/jpeg", upsert: true });
+        const up = await db.storage.from("viz").upload(small, out, { contentType: "image/jpeg", upsert: true, cacheControl: PIC_CACHE });
         if (up.error) console.error("preview store failed", cleanErr(up.error.message));
         return json({ image: b64(out), mime: "image/jpeg", id, provider: "stored", preview: true });
       } catch (e) { console.error("preview failed", cleanErr(e)); await fnError(req, db, "preview", e); return json({ error: "preview failed" }, 500); }
@@ -467,7 +467,7 @@ Deno.serve(async (req: Request) => {
     try {
       const out = await provider.clear(placePic, aspect);
       const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
-      const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
+      const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true, cacheControl: PIC_CACHE });
       await settle(slot.id, "clear", Date.now() - t, !up.error);
       if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
@@ -550,7 +550,7 @@ Deno.serve(async (req: Request) => {
     const after = (async () => {
       try {
         if (!bytes.length) throw new Error("picture bytes unreadable");
-        const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
+        const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true, cacheControl: PIC_CACHE });
         if (up.error) { console.error("store failed", cleanErr(up.error.message)); await fnError(req, db, "store", up.error.message); } else storedOk = true;
       } catch (e) { console.error("store failed", cleanErr(e)); await fnError(req, db, "store", e); }
       await settle(slot.id, input.prev ? "update" : "styled", ms, true);

@@ -10,7 +10,7 @@ import { register } from 'node:module';
 const fakeClient = `export function createClient(){return globalThis.__fakeSupabase()}`;
 const hooks = `
 export async function resolve(spec, ctx, next) {
-  if (spec === 'jsr:@supabase/functions-js/edge-runtime.d.ts') return { url: 'data:text/javascript,export{}', shortCircuit: true };
+  if (spec === 'jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts') return { url: 'data:text/javascript,export{}', shortCircuit: true };
   if (spec.startsWith('jsr:@supabase/supabase-js')) return { url: 'data:text/javascript,' + encodeURIComponent(${JSON.stringify(fakeClient)}), shortCircuit: true };
   return next(spec, ctx);
 }`;
