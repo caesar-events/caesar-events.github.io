@@ -1,0 +1,63 @@
+// Run: node tests/ux-personas.test.js   (no dependencies)
+// UX 14.12, five customer walkthroughs (caesar/ux-personas-14-12.md):
+// - an older customer unsure how to take the photo has "איך מצלמים?" with three tips, and the sheet opens the camera
+// - a dark photo is told on the guests screen, before the questions
+// - a photo with no floor, found after the questions, says the answers are kept
+// - after the questions, the list has "להתאים מחדש"; a customer who changed the list is asked first, since the questions choose a new list
+// - a photo the server couldn't measure (weak connection) says the drawing is approximate
+// - the connection coming back on an unsent spec says it can be sent now
+const fs = require('fs'), assert = require('assert/strict');
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
+const fn = name => { const i = html.indexOf('function ' + name + '('); assert.ok(i >= 0, name); let d = 0, j = html.indexOf('{', i); for (let k = j; k < html.length; k++) { if (html[k] === '{') d++; else if (html[k] === '}' && !--d) return html.slice(i, k + 1); } };
+
+ok('photo tips: a link on the photo screen, three tips, the button opens the camera', () => {
+  assert.ok(html.includes('<button class="lnk inl" onclick="photoTips()">איך מצלמים?</button>'));
+  for (const DESK of [false, true]) {
+    const el = {}, S = {}, clicked = [];
+    const $ = id => id === 'fcam' ? { click: () => clicked.push(id) } : (el[id] = el[id] || { classList: { add() {} }, focus() {} });
+    new Function('$', 'DESK', 'setTimeout', 'closeSheet', fn('photoTips') + '\nphotoTips()')($, DESK, () => {}, () => {});
+    const h = el.sheetBody.innerHTML;
+    assert.equal((h.match(/<li>/g) || []).length, 3);
+    assert.ok(h.includes(DESK ? 'לבחור תמונה' : 'לפתוח מצלמה'));
+    assert.ok(h.includes("$('fcam').click()"));
+  }
+});
+
+ok('a dark photo: measured on the picked photo, told on the guests screen with a way back', () => {
+  const mk = v => ({ createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(256).fill(v) }) }) }) });
+  const dark = v => new Function('document', fn('photoDark') + '\nreturn photoDark({})')(mk(v));
+  assert.equal(dark(20), true); assert.equal(dark(140), false);
+  assert.ok(html.includes("dark=typeof photoDark==='function'&&photoDark(c);") && html.includes('S.dark=dark;'));
+  assert.ok(html.includes("${S.photo&&S.dark?`<p class=\"vnote\" role=\"status\">התמונה יצאה חשוכה"));
+});
+
+ok('no floor after the questions: the answers are kept', () => {
+  assert.ok(html.includes("(S.advised?' התשובות שלכם שמורות.':'')"));
+});
+
+ok('back to the questions from the list, asked first when the list was changed', () => {
+  assert.ok(html.includes(`S.advised?'<button class="chipb" onclick="redoAsk()">להתאים מחדש</button>'`));
+  assert.ok(html.includes('<button class="advc advb" onclick="redoAsk()">'));
+  assert.ok(fn('setPick').includes('S.edited=true'));
+  const run = (edited, scr) => {
+    const S = { edited, scr }, calls = [], el = {};
+    const $ = id => (el[id] = el[id] || { classList: { add() {} }, focus() {} });
+    new Function('S', '$', 'go', 'openChat', 'closeSheet', 'setTimeout', fn('redoChat') + fn('redoAsk') + '\nredoAsk();return el=>el')(S, $, s => calls.push('go:' + s), () => calls.push('chat'), () => {}, () => {});
+    return { S, calls, sheet: el.sheetBody && el.sheetBody.innerHTML };
+  };
+  const a = run(false, 'result');
+  assert.deepEqual(a.calls, ['go:guests', 'chat']);
+  const b = run(true, 'result');
+  assert.deepEqual(b.calls, []);
+  assert.ok(b.sheet.includes('השינויים שעשיתם ברשימה יתחלפו') && b.sheet.includes('onclick="redoChat()"'));
+});
+
+ok('a photo the server could not measure says the drawing is approximate', () => {
+  assert.ok(html.includes("LIVE&&S.photo&&!S.plan&&!VZ.on?'<p class=\"vnote\">לא הצלחנו למדוד את המקום מהתמונה"));
+});
+
+ok('the connection back on an unsent spec', () => {
+  assert.ok(html.includes("'החיבור חזר. אפשר לשלוח את המפרט עכשיו.'"));
+});
+console.log(n + ' ux-personas tests passed');
