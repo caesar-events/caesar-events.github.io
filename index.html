@@ -19,6 +19,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- Added to the home screen (design 14.12): it opens like an app, full screen without the address bar (manifest "standalone";
+     the two -capable lines are the same for older iPhones and Android), with the phone's clock bar in the page's light grey. -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="קיסר">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
@@ -287,7 +292,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
 .sheet .big{background:var(--stage);border-radius:22px;height:200px;display:grid;place-items:center;margin-bottom:16px;overflow:hidden}
 .sheet .big img{max-width:78%;height:168px;object-fit:contain}
-.sheet .big.m3{height:min(46vh,340px);display:block;position:relative}.sheet .big model-viewer{width:100%;height:100%;background:transparent}
+.sheet .big.m3{height:min(46vh,340px);display:block;position:relative}.sheet .big model-viewer{width:100%;height:100%;background:transparent;--poster-color:transparent}
 .arb{position:absolute;inset-inline:12px;bottom:12px;min-height:48px;border:0;border-radius:14px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700}
 .b3d{display:block;width:100%;min-height:48px;margin:0 0 12px;border:0;border-radius:14px;background:var(--accent-soft,var(--stage));color:var(--accent,var(--ink));font:inherit;font-weight:600;cursor:pointer}
 .m3n{font-size:12.5px;color:var(--mute);margin:0 0 12px}
@@ -607,9 +612,16 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 // Each file defines its real function under the same name, which replaces the stand-in. Everything else checks typeof CH.
 const CHAT_FILES=['chat/questions.js','chat/chat.js'];let chatLoading=null,chatAt=0; // chatAt: files already run, so a retry after a lost connection never runs one twice
 function loadChat(){return chatLoading||(chatLoading=new Promise((ok,bad)=>{const next=()=>{if(chatAt===CHAT_FILES.length)return ok();const el=document.createElement('script');el.src=CHAT_FILES[chatAt];el.onload=()=>{chatAt++;next()};el.onerror=()=>{el.remove();chatLoading=null;bad()};document.body.appendChild(el)};next()}))}
-const chatThen=(name,stub,args)=>loadChat().then(()=>{if(window[name]!==stub)window[name](...args)},()=>toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn'));
-function openChat(...a){chatThen('openChat',openChat,a)}
+// sk (design 14.12): while the files load, openChat shows the chat's frame with a placeholder (chatSkel below); sk() says whether it is still up.
+// Closed before the files came, the chat stays closed; a failed load closes it and says why.
+const chatThen=(name,stub,args,sk)=>loadChat().then(()=>{if(sk&&!sk())return;if(window[name]!==stub)window[name](...args)},()=>{if(sk&&sk())closeSheet();toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn')});
+function openChat(...a){chatThen('openChat',openChat,a,chatAt<CHAT_FILES.length&&typeof chatSkel==='function'&&chatSkel())}
 function setLayout(...a){chatThen('setLayout',setLayout,a)}
+// The chat's frame before its files arrive (design 14.12, polish): the same header the chat draws, its "typing" line, and two
+// shimmering bubbles where the first lines land. The real chat replaces all of it (drawChat builds its own frame on a new run).
+function chatSkel(){const b=$('sheetBody'),sh=$('sheet');if(!b||!sh)return null;b.classList.add('full');
+  b.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small>מקליד…</small></div><button class="cx" aria-label="סגירת השיחה" onclick="closeSheet()">✕</button></div><div class="chskel" role="status" aria-label="טוענים…"><i></i><i></i></div>`;
+  sh.classList.add('open');return()=>sh.classList.contains('open')&&!!b.querySelector('.chskel')}
 const VAT=0.18,SEATS=8,MING=10,MAXG=+new URLSearchParams(location.search).get('maxg')||100;
 const AR={"byron-q": 0.645, "byron-f": 0.594, "byron-b": 0.594, "zigi-q": 0.664, "zigi-f": 0.506, "zigi-b": 0.506, "nap-q": 0.552, "nap-f": 0.43, "nap-b": 0.43, "oak": 2.379, "oak-c": 2.379, "oval": 2.379, "oval-c": 2.379, "sofa": 2.336, "bar": 1.085, "xt": 2.162, "xt-c": 2.162, "hibar": 1.687, "rio-q": 0.661, "rio-f": 0.661, "rio-b": 0.661, "louis-q": 0.618, "louis-f": 0.618, "louis-b": 0.618, "knight": 2.126, "knight-c": 2.126, "napgold-q": 0.552, "napgold-f": 0.43, "napgold-b": 0.43, "napwal-q": 0.552, "napwal-f": 0.43, "napwal-b": 0.43, "napblk-q": 0.552, "napblk-f": 0.43, "napblk-b": 0.43, "sofam": 2.735, "umb": 0.969, "arm": 2.174, "coffee": 1.714, "round": 1.317, "round-c": 1.317, "counter": 1.871, "bed": 2.336, "pouf": 2.1};
 // Flow length (UX round 66): the area follows the town in the address, until the customer picks one themselves. Only towns whose area is
@@ -1457,9 +1469,9 @@ async function open3d(id){
   const box=document.querySelector('#sheetBody .big'),btn=$('b3d');if(!box||!M3[id]||!btn)return;
   if(!has3d()){const no=document.createElement('p');no.className='m3n';no.setAttribute('role','status');no.textContent=M3_NO;btn.replaceWith(no);return}
   if(btn.getAttribute('aria-busy')==='true')return;btn.setAttribute('aria-busy','true');btn.textContent='טוענים…'; // aria-busy, not disabled: the design shows a spinner on it, and a second tap is ignored here
-  try{await load3d();const k=M3[id],base=new URL('viz/models/m-'+k,location.href).href;
+  try{await load3d();const k=M3[id],base=new URL('viz/models/m-'+k,location.href).href,pic=P[id].img||(P[id].q?tsrc(P[id].q):''); // pic (design 14.12): the item's own picture stays in the frame until the model is ready, never an empty box
     if(!document.querySelector('#sheetBody .big'))return;
-    box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz" ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">לראות אצלכם במקום</button></model-viewer>`;
+    box.classList.add('m3');box.innerHTML=`<model-viewer src="${base}.glb" ios-src="${base}.usdz"${pic?` poster="${esc(pic)}"`:''} ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 68deg auto" alt="${esc(P[id].n)}"><button slot="ar-button" class="arb">לראות אצלכם במקום</button></model-viewer>`;
     const mv=box.querySelector('model-viewer'),note=document.createElement('p');note.className='m3n';note.setAttribute('role','status');note.textContent='טוענים את התצוגה בתלת־ממד…';btn.replaceWith(note);
     const say=()=>{note.textContent=M3_HINT(!!mv.canActivateAR,typeof DESK!=='undefined'&&DESK,INAPP())};
     let loaded=false;const slow=setTimeout(()=>{if(!loaded&&note.isConnected)note.textContent=M3_SLOW},15000);
