@@ -14,7 +14,7 @@ t('unknown codes and markup do not get through', () => {
   assert.ok(!e.kind.includes('<'));
   assert.equal(e.holiday, '');
   assert.equal(e.name, 'דנה');
-  assert.deepEqual(extrasOf(null, undefined), { kind: '', holiday: '', details: '', name: '' });
+  assert.deepEqual(extrasOf(null, undefined), { kind: '', holiday: '', details: '', name: '', brief: [], quotes: [], chat: [] });
 });
 t('the admin page shows the event type, name, chat answers, weekday and the to-confirm mark', () => {
   const h = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
@@ -27,16 +27,20 @@ t('the back office line adds the chat language and a call-back request (13.12)',
   assert.equal(detailsText({ season: 'summer', lang: 'xx', callback: ['<b>'] }), 'קיץ');
   assert.equal(detailsText({ season: 'summer' }), mailDetails({ season: 'summer' }));
 });
+t('the back office line says when the smart chat fell back (chat fallback 13.12)', () => {
+  for (const id of ['slow', 'cap', 'down', 'offline', 'cut']) assert.equal(detailsText({ season: 'summer', fallback: id }), "קיץ · הצ'אט החכם לא ענה", id);
+  for (const k of ['nope', 'constructor', '__proto__']) assert.equal(detailsText({ season: 'summer', fallback: k }), 'קיץ', k);
+});
 t('keys like "constructor" give no word in the back office (code review 13.12)', () => {
   for (const k of ['constructor', '__proto__', 'toString', 'valueOf']) {
-    const o = { season: k, time: k, setting: k, food: k, seating: k, lang: k, callback: [k] };
+    const o = { season: k, time: k, setting: k, food: k, seating: k, lang: k, callback: [k], fallback: k };
     assert.equal(detailsText(o), '', k);
     assert.ok(!/native code|function/.test(extrasOf({ details: o }, k).details), k);
   }
 });
 t('a link from the rep email opens that spec after the code', () => {
   const h = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
-  assert.ok(h.includes("/^#(K-[0-9A-F]{6})$/.exec(location.hash)"), 'only a spec number is taken from the address');
+  assert.ok(h.includes("/^#(K-[0-9A-F]{6})(-chat)?$/.exec(location.hash)"), 'only a spec number (and -chat, the whole chat) is taken from the address');
   assert.ok(h.includes('id="o-${esc(o.no)}"') && h.includes("$('o-'+HASH)"));
 });
 console.log(`${n} tests passed`);

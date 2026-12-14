@@ -73,6 +73,10 @@ const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחו�
 const TEST_PER_PERSON_PER_DAY = 30;
 const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 const ALL_PER_DAY = 500;
+const RETURNS_PER_DAY = 5; // slots given back to one customer in 24 hours when Google was down and nothing was billed; pano/index.ts has the same
+// The picture model when the GEMINI_IMAGE_MODEL secret is not set. pano/index.ts has the same line; tests/viz-cost-guards keeps the two equal.
+// Switching the model is this one word here and in pano (caesar/viz-cost-guards-13-12.md, "Model switch"); it reaches customers only with a deploy.
+const IMAGE_MODEL = "gemini-3-pro-image";
 const BIG_FROM = 40; // seats (the largest quantity in the order) from which the event counts as large
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "5:4", "4:5"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -226,7 +230,7 @@ function gemini(key: string): VisualizationProvider {
     });
   // best model in the photo's own aspect ratio; then with fewer settings; then the fast model
   async function make(parts: unknown[], aspect: string, what: string): Promise<Output> {
-    const best = Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3-pro-image";
+    const best = Deno.env.get("GEMINI_IMAGE_MODEL") || IMAGE_MODEL;
     const size = ["1K", "2K", "4K"].includes(Deno.env.get("GEMINI_IMAGE_SIZE") || "") ? Deno.env.get("GEMINI_IMAGE_SIZE")! : "1K";
     const ar: Record<string, string> = aspect ? { aspectRatio: aspect } : {};
     const tries: [string, Record<string, string> | undefined][] = [
@@ -247,7 +251,9 @@ function gemini(key: string): VisualizationProvider {
       console.log("visualize ok", model, JSON.stringify(cfg), what, "model ms", Date.now() - t0);
       return { image: img.data, mime: img.mimeType || img.mime_type || "image/png", model: model + " " + JSON.stringify(cfg || {}) };
     }
-    throw new Error(`provider ${last}`);
+    // Google down (5xx) on every try that reached it, and no billed reply with no picture before: nothing was paid, so
+    // the customer gets the slot back (coordinator decision 13.12). Anything else that failed was or may have been billed.
+    throw Object.assign(new Error(`provider ${last}`), { unpaid: last >= 500 && empty === 0 });
   }
   return {
     name: "gemini",
@@ -419,6 +425,17 @@ Deno.serve(async (req: Request) => {
   };
   const settle = (id: number, kind: string, ms: number, ok: boolean) =>
     db.from("visualizations").update({ provider: provider.name + ":" + kind, ms, ok }).eq("id", id);
+  // A picture Google never made (it answered 5xx, nothing billed) gives the customer's slot back: the row stays, for the
+  // cost report and the site-wide 500, but under "returned:" it no longer counts toward the customer's own 15.
+  const unpaid = (e: unknown) => (e as { unpaid?: boolean })?.unpaid === true;
+  // At most RETURNS_PER_DAY slots come back to one customer in 24 hours; after that a 5xx counts as usual, so a long Google
+  // outage can't let one customer loop and drain the site-wide 500 (code review 13.12). If the lookup fails, the slot counts.
+  const giveBack = async (id: number, kind: string, ms: number) => {
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const back = await db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", (NEXT ? "next:" : "") + "returned:user:" + uid).gte("at", since);
+    if (back.error || (back.count ?? RETURNS_PER_DAY) >= RETURNS_PER_DAY) return settle(id, kind, ms, false);
+    return db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: provider.name + ":" + kind, ms, ok: false }).eq("id", id);
+  };
 
   // Step 1: empty the place and keep the emptied photo under the job name.
   if (b.clear === true) {
@@ -435,7 +452,7 @@ Deno.serve(async (req: Request) => {
       console.log("clear done", Date.now() - t, "ms");
       return json({ id: job, cleared: true, provider: provider.name, ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
-      await settle(slot.id, "clear", Date.now() - t, false);
+      await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
       console.error("clear failed", cleanErr(e));
       if (!String(e).includes("blocked")) await fnError(req, db, "clear", e); // a photo the model refuses is the customer's, not ours
       return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
@@ -498,7 +515,7 @@ Deno.serve(async (req: Request) => {
           const better = !!seen2 && score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5;
           console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "second", JSON.stringify(seen2), "kept", better ? "second" : "first");
           if (better) out = second;
-        } catch (e) { console.error("second try failed", cleanErr(e)); await fnError(req, db, "second try", e); await settle(slot2.id, "styled", 0, false); }
+        } catch (e) { console.error("second try failed", cleanErr(e)); await fnError(req, db, "second try", e); await (unpaid(e) ? giveBack(slot2.id, "styled", 0) : settle(slot2.id, "styled", 0, false)); }
       } else console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "kept first");
     }
     const ms = Date.now() - t;
@@ -528,7 +545,7 @@ Deno.serve(async (req: Request) => {
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
     return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
   } catch (e) {
-    await settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false);
+    await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));
     if (!String(e).includes("blocked")) await fnError(req, db, "visualize", e); // a photo the model refuses is the customer's, not ours
     return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);

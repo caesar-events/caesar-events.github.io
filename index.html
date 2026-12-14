@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com https://kizbawgcjjyhyvwvudgg.supabase.co https://caesarevents.com; connect-src 'self' data: blob: https://raw.githubusercontent.com https://kizbawgcjjyhyvwvudgg.supabase.co; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>/* live mode is known before the first paint, so the "דמו" pill never flashes */if(/^caesar-events\.github\.io$|(^|\.)caesarevents\.co\.il$/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1')document.documentElement.classList.add('hosted')</script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <!-- First second on a slow phone (design, 13.12.2026): the home screen is plain HTML, so it can show before the scripts arrive. These start the three things it needs at once, instead of when the parser reaches them about 15 KB into the page: the style sheet (still applied at its place below, after the inline styles it refines), the Hebrew Heebo letters of the headline, and the logo. -->
 <link rel="preload" href="ui/ui.css" as="style">
 <link rel="preload" href="assets/fonts/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>
@@ -224,6 +224,9 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .advb{width:100%;min-height:46px;white-space:normal;line-height:1.3;padding:8px 14px}.advd{font-size:13.5px;margin:0 0 8px;color:var(--ink)}
 .chat{display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow-y:auto;margin:0 0 10px}.cb{margin:0;padding:9px 13px;border-radius:16px;background:var(--stage);max-width:85%;align-self:flex-start;font-size:15px}.cb.me{background:var(--accent);color:var(--on-accent);align-self:flex-end}#sheetBody .cb{margin:0;color:var(--ink)}#sheetBody .cb.me{color:var(--on-accent)}
 .sheet>div.full{height:100%;max-height:none;border-radius:0;display:flex;flex-direction:column;padding-top:max(14px,env(safe-area-inset-top))}
+/* chat on a phone (13.12): a long word or link wraps inside its bubble; the customer's words keep their own direction (an English answer in a Hebrew chat starts on the left); with the keyboard open on iOS the sheet takes only the visible part (kbFit in chat/chat.js) */
+.cb{overflow-wrap:anywhere;min-width:0}.cb>bdi{display:block;unicode-bidi:isolate}
+.sheet.kb{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}.sheet.kb>div.full{height:100%}
 .full .chat{flex:1;max-height:none;justify-content:flex-end;padding:8px 0}.full .chat>:first-child{margin-top:auto!important}.full .chat{justify-content:flex-start}
 .chead{display:flex;align-items:center;gap:10px;padding:0 0 10px;border-bottom:1px solid var(--line)}.chead div{flex:1;line-height:1.25}.chead b{display:block}.chead small{color:var(--mute);font-size:12.5px}
 .cav{width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:800}
@@ -1158,7 +1161,7 @@ async function vizBodyEngine(job){
   const imgOf=l=>{const q=P[l.id]&&P[l.id].q;if(!q)return l.img||(isDrinksBar(l.id)?src(P.bar.q):''); // a bar model with no picture: the app's own bar
     if(l.id===p.table)return src(q+(hasCloth||S.add.cloth?'-c'+tint('cloth'):''));if(l.id==='sofa')return src(q+tint('sofa'));return src(q)};
   const lines=eo.lines.map(l=>P[l.id]?{...l,name:nameOf(l.id)}:l);
-  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:eo.lines.some(l=>l.group==='tableware'&&!l.optional),guests:S.guests});
+  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:dishOn(),guests:S.guests}); // table settings are drawn whenever the screen shows tableware on (also the engine's suggested set), so the picture matches what the customer sees
   const {place,aspect}=await placeOf(S.photo&&S.clrOk);
   const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
     if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server

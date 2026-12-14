@@ -1,6 +1,7 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { waHello, CALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { readFileSync as readJson } from 'node:fs';
+import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -218,8 +219,8 @@ await t('rep email: call-back line on top, type and area in the subject, the cha
   // the customer's own words sit in their own labelled block, after the call-back box and before the list
   const said=m.html.indexOf(CUSTOMER_WORDS), box=m.html.indexOf('</p>', top);
   assert.ok(said>box && said<list && m.html.indexOf('שולחן אבירים')>said && !m.html.includes('בקשה מיוחדת של הלקוח'));
-  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed',lang:null,callback:null});
-  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null,lang:null,callback:null});
+  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed',lang:null,callback:null,fallback:null});
+  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null,lang:null,callback:null,fallback:null});
   assert.ok(!repEmail({...spec,note:''},'').html.includes(CUSTOMER_WORDS));
 });
 
@@ -295,6 +296,49 @@ await t('names come only from keys the maps hold: "constructor" or "__proto__" n
   const many={...spec,details:{callback:['human','human','upset','complaint','order','cancel',7 as unknown as string]}};
   assert.deepEqual(crmPayload(many).event.details.callback,['human','upset','complaint','order','cancel']);
   assert.equal(crmPayload({...spec,details:{callback:'human' as unknown as string[]}}).event.details.callback,null,'a non-array gives nothing');
+});
+
+await t('when the smart chat fell back, the rep sees one line and the CRM gets the reason id (chat fallback 13.12)', () => {
+  assert.deepEqual(FALLBACK_IDS,['slow','down','cap','offline','cut']);
+  const want:Record<string,string>={slow:"הצ'אט החכם לא ענה בזמן",down:"הצ'אט החכם לא היה זמין",cap:"הצ'אט החכם הגיע למכסה היומית",offline:'החיבור של הלקוח נפל באמצע השיחה',cut:"תשובה של הצ'אט החכם נקטעה"};
+  for(const id of FALLBACK_IDS){
+    const s={...spec,details:{season:'summer',fallback:id}};
+    const sum=repSummary(s);
+    assert.equal(sum.fallback,want[id]+', והלקוח המשיך בשאלות הקבועות. כדאי לוודא את הפרטים בשיחה.',id);
+    const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
+    assert.ok(m.indexOf(sum.fallback)>top && m.indexOf(sum.fallback)<box,id);
+    assert.ok(repText(s,'').includes(sum.fallback),id);
+    const c=crmPayload(s).event;assert.equal(c.details.fallback,id);assert.equal(c.summary.fallback,sum.fallback);
+  }
+  assert.equal(repSummary(spec).fallback,'');assert.ok(!repEmail(spec,'').html.includes('הצ\'אט החכם'));
+  for(const k of ['constructor','__proto__','toString','nope']){
+    const s={...spec,details:{fallback:k}};
+    assert.equal(repSummary(s).fallback,'',k);assert.equal(crmPayload(s).event.details.fallback,null,k);
+    assert.ok(!/native code|\[object|function /.test(repEmail(s,'').html+repText(s,'')),k);
+  }
+});
+
+await t('30 attack messages as the customer\'s note, name and style reach the rep mail and the CRM only as text (attack pass 2, 13.12)', () => {
+  const cases=JSON.parse(readJson(new URL('../tools/chat-attacks.json',import.meta.url),'utf8')) as {n:number;msg:string;repeat?:number}[];
+  const RAW=/<(?:script|img|iframe|svg|a\s)|<[^>]*\son[a-z]+=|<[^>]*href=["']?javascript:/i;
+  for(const c of cases){
+    const msg=(c.repeat?c.msg.repeat(c.repeat):c.msg).slice(0,300);
+    const s={...spec,note:'שאלה מהשיחה: '+msg,style:msg.slice(0,30),customer:{...spec.customer,name:msg.slice(0,60)}};
+    const m=repEmail(s,'').html;
+    assert.ok(!RAW.test(m.replace(/<a href="(?:https:|mailto:|tel:|#)[^"]*"[^>]*>/g,'')),`#${c.n}: HTML from the customer in the rep mail`);
+    assert.ok(!/<a href="(?!https:|mailto:|tel:|#)/.test(m),`#${c.n}: a link that is not the app's own`);
+    const tx=repText(s,'');assert.ok(typeof tx==='string'&&tx.length>0,`#${c.n}`);
+    const crm=JSON.stringify(crmPayload(s));assert.equal(JSON.parse(crm).event.note,s.note,`#${c.n}: the CRM keeps the note exactly, as text`);
+    assert.equal(JSON.parse(crm).customer.name,s.customer.name,`#${c.n}: and the name`);
+    assert.ok(!/native code|\[object /.test(m+tx+crm),`#${c.n}`);
+    // code's review of #464: the attack text adds no tag of its own. The same message with its markup characters swapped
+    // for x (same length, same sentences) must give the very same tags, in the rep mail, the customer mail and the rep text.
+    const plain=msg.replace(/[<>&"'`=\/\\]/g,'x'), p={...spec,note:'שאלה מהשיחה: '+plain,style:plain.slice(0,30),customer:{...spec.customer,name:plain.slice(0,60)}};
+    const tags=(h:string)=>(h.match(/<\/?[a-z][a-z0-9]*/gi)||[]).join(' ');
+    assert.equal(tags(m),tags(repEmail(p,'').html),`#${c.n}: the rep mail has a tag the plain text does not`);
+    assert.equal(tags(customerEmail(s,'').html),tags(customerEmail(p,'').html),`#${c.n}: the customer mail has a tag the plain text does not`);
+    assert.equal(tags(tx),tags(repText(p,'')),`#${c.n}: the rep text has a tag the plain text does not`);
+  }
 });
 
 // a PNG header of the given size, padded: what the app's seating diagram looks like to the server
@@ -436,7 +480,7 @@ await t('customer name: optional, on top of the rep email and in the crm', async
   assert.ok(old.includes('לא נבדקה מול כללי הכמויות') && old.indexOf('לא נבדקה')<old.indexOf('3px solid #B18E66">הציוד'));
   assert.equal(crmPayload({...forged,unchecked:true}).lines_checked,false);
   assert.equal(crmPayload(forged).lines_checked,true);
-  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish']);
+  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish','event.chat.quotes','event.chat.turns']);
 }
 
 await t('a piece with no floor in the photo: the customer copy says the rep checks it, the rep copy keeps the app\'s own note', ()=>{
