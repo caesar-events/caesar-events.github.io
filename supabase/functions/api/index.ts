@@ -29,6 +29,7 @@ const appNames = (a: AppNotes): Spec["app"] => {
 };
 import { tickets } from "./ticket.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
+import { humanCheck } from "./human.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
 
 const cors = {
@@ -104,7 +105,8 @@ const N = (name: string) => (isNext ? name + "_next" : name);
 const MAIL_KEYS = new Set(["RESEND_API_KEY", "MAIL_FROM", "REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
 // Who gets mail and where specs go stays apart from the live site: on api-next REP_EMAIL and the CRM come only from
 // their _NEXT secrets, never from the shared ones, so a test spec can't reach a real rep or Caesar's CRM.
-const NEXT_ONLY = new Set(["REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
+// TURNSTILE_SECRET too: the test page has its own site key (security/human-check.js), so api-next checks only with TURNSTILE_SECRET_NEXT.
+const NEXT_ONLY = new Set(["REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY", "TURNSTILE_SECRET"]);
 // When the test server's own secrets can't be stored, it mails only this built-in test address (the person testing).
 // It stays empty in git; only the deployed api-next copy carries an address. The live name (api) never reads it.
 const TEST_FALLBACK = "";
@@ -219,11 +221,13 @@ async function sendStuck(exceptId: string) {
 }
 
 // Step 1 of signing up: mail a 6-digit code to the address. Nothing else is sent to an address until it is proven.
-async function join(b: Record<string, unknown>, source: string) {
+async function join(b: Record<string, unknown>, source: string, ip = "") {
   const email = text(b.email, 120).toLowerCase(), phone = text(b.phone, 20).replace(/[^\d+]/g, "");
   if (!/^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(email)) return json({ error: "email" }, 400);
   if (!/^\+?\d{9,15}$/.test(phone)) return json({ error: "phone" }, 400);
   if (!mayMail(email)) return json({ error: "test_only" }, 403); // the test server signs up only the test addresses
+  // the human check (human.ts), before anything is counted, written or mailed; off while TURNSTILE_SECRET is unset
+  if (await humanCheck(env("TURNSTILE_SECRET") || "", b.human, ip) === "no") return json({ error: "human" }, 403);
   if (await tooMany(source)) return json({ error: "limit" }, 429);
   const had = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", email).limit(1);
   if (had.error) return json({ error: "server" }, 500);
@@ -546,7 +550,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   isNext = new URL(req.url).pathname.includes("api-next");
   if (isHealth(req)) return await health(req, db, { mail: !!env("RESEND_API_KEY"), from: !!env("MAIL_FROM"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") }, ["mail", "rep"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ ok: true, verify_email: true, engine: ENGINE_STAMP, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://"),
+  if (req.method === "GET") return json({ ok: true, verify_email: true, engine: ENGINE_STAMP, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://"), human: !!env("TURNSTILE_SECRET"),
     // on the test server only: which of its own settings are set (yes or no, never a value)
     ...(isNext ? { next: { key: !!Deno.env.get("RESEND_API_KEY_NEXT"), from: !!Deno.env.get("MAIL_FROM_NEXT"), rep: repList(nextRep()).length, test_list: repList(nextTest()).length, builtin: !!TEST_FALLBACK && !Deno.env.get("TEST_EMAILS_NEXT"), crm: !!Deno.env.get("CRM_WEBHOOK_URL_NEXT") } } : {}) });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -561,7 +565,7 @@ Deno.serve(async (req: Request) => {
     if (raw.length - pic > 20000) return json({ error: "too large" }, 413);
   } catch { return json({ error: "bad json" }, 400); }
   try {
-    if (b?.action === "join") return await join(b, await caller(req));
+    if (b?.action === "join") return await join(b, await caller(req), clientIp(req));
     if (b?.action === "verify") return await verify(b, await caller(req));
     if (b?.action === "order") return await order(b, await caller(req));
     if (b?.action === "event") return await track(b, req);
