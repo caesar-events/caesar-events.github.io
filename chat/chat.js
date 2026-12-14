@@ -155,6 +155,7 @@ function resumeChat(){
   if(!CH.qs[CH.a.length]){ // closed while the AI was still thinking of its next question: the last answer is asked again
     while(CH.a.length&&CH.auto[CH.a.length-1]){delete CH.auto[CH.a.length-1];CH.a.pop()}
     CH.a.pop();if(CH.reply)delete CH.reply[CH.a.length];if(!CH.a.length)return false}
+  (CH.back||(CH.back={}))[CH.a.length]=1;
   CH.run=Date.now();CH.typing=false; // a new run: the frame is drawn again with every earlier bubble, and a reply still on its way to the closed chat is dropped
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button');if(f&&typeof f.focus==='function'){CH.kb='btn';f.focus({preventScroll:true})}},90); // after the dialog takes focus: on the first answer of the current question
@@ -163,7 +164,10 @@ function resumeChat(){
 // A chat left midway survives a reload of the tab (the phone reloads it when the customer switches apps): the page keeps
 // chatSnap() with the event and gives it back to chatLoad() after the reload, and the next openChat() goes on from the same
 // question, with the same counter and bubbles. No picture is kept. A finished chat is not kept.
-const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell'];
+const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell','back'];
+const BACK_SAY='ממשיכים מאיפה שעצרנו.',BACK_OF=['kind','holiday','when','place','food','seating','style','lay'];
+// "ממשיכים מאיפה שעצרנו." and what the customer told us so far, in their own answers (a few words each), so nothing has to be asked again
+function backLine(n,T1){const said=CH.a.slice(0,n).map((a,i)=>BACK_OF.includes((CH.qs[i]||[])[2])&&!CH.auto[i]?String(T1(a)).replace(/ ⟨[^⟩]*⟩/g,'').replace(/\s+/g,' ').trim():'').filter(Boolean).slice(0,5).map(t=>t.length>32?t.slice(0,31).trim()+'…':t);const b=T1(BACK_SAY);return said.length?b.replace(/[.]$/,'')+': '+said.join(' · '):b} // UX 14.12: a colon before the list ("ממשיכים מאיפה שעצרנו: חתונה · קיץ, בערב")
 const picKey=()=>S.photo?'photo':S.sample?'sample':''; // the photo's address changes on every reload, so the snapshot keeps only which kind of picture it was
 function chatSnap(){
   if(!CH.a||!CH.a.length||CH.fin||CH.done||!CH.key)return null;
@@ -175,10 +179,10 @@ function chatLoad(o){
   if(o.pic!==picKey()||o.mode!==chatKey().split('|').pop())return false; // another picture kind or another chat mode (the customer signed out, or the demo): start again
   const known=[...Object.values(Q),...AIQ],same=q=>known.find(k=>JSON.stringify(k)===JSON.stringify(q))||q; // the fixed questions are compared by identity further on
   for(const k of SNAP)if(k in o)CH[k]=o[k];
-  CH.qs=o.qs.map(same);CH.auto=CH.auto||{};CH.reply=CH.reply||{};CH.re=CH.re||{};CH.side=CH.side||[];
+  CH.qs=o.qs.map(same);CH.back=CH.back&&typeof CH.back==='object'&&!Array.isArray(CH.back)?CH.back:{};CH.auto=CH.auto||{};CH.reply=CH.reply||{};CH.re=CH.re||{};CH.side=CH.side||[];
   CH.key=chatKey();CH.fin=false;CH.done=null;CH.busy=false;CH.typing=false;CH.place=null;CH.pend=null;CH.read=null;
   return true}
-function openChat(){CH.pin=true;if(resumeChat())return;CH.fin=false;CH.heat=0;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+function openChat(){CH.pin=true;if(resumeChat())return;CH.fin=false;CH.heat=0;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.back={};CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -192,7 +196,8 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    wr=t=>{if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${esc(t)}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}<b>${esc(m[1].replace(/ ⟨[^⟩]*⟩/g,''))}:</b> ${esc(T(m[2]))}</p>`:bub(t)},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const nm=String(typeof S==='object'&&S&&S.name||'').trim().split(/\s+/)[0],hey={he:'היי',en:'Hi',ru:'Привет',ar:'مرحبًا'}[L]||'היי',hi=/^[\p{L}'\u05f3-]{2,20}$/u.test(nm)?hey+' '+nm+'!':hey+'!'; // the customer's first name, when they gave one at sign-up
-  const msgs=[bub(hi+' '+T('כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.')),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
+  const bk=i=>CH.back&&CH.back[i]?[bub(backLine(i,T1))]:[]; // a customer who came back hears where the chat stands, once, before the question it goes on with
+  const msgs=[bub(hi+' '+T('כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.')),...CH.a.flatMap((a,i)=>[...bk(i),...(CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])])]),...bk(n),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
   const body=$('sheetBody'),st=T(CH.typing||CH.busy?'מקליד…':chatStep(QS,n)).replace(/^שאלה (\d+) מתוך (\d+)$/,(m,a,b)=>L==='he'?m:({en:`Question ${a} of ${b}`,ru:`Вопрос ${a} из ${b}`,ar:`السؤال ${a} من ${b}`})[L]);let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
    body.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small id="chst">${st}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>

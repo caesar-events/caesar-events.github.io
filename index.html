@@ -709,7 +709,7 @@ if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // af
     if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;S.sample=!!o.sample;
       go(o.scr==='result'&&S.made?'result':o.scr==='join'&&!signedUp()?'join':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1);else lostCheck()}
-      if(S.scr!=='join'&&typeof toast==='function')toast(RESUMED,'on'); /* the phone reloaded the tab (app switch, low memory): say so, so a screen that jumped back doesn't look like a fault */
+      if(S.scr!=='join'&&!(S.scr==='guests'&&o.chat)&&typeof toast==='function')toast(RESUMED,'on'); /* a chat that opens again says it in its own line (UX 14.12), so no toast then;  the phone reloaded the tab (app switch, low memory): say so, so a screen that jumped back doesn't look like a fault */
       if(S.scr==='guests'&&o.chat)chatBack(o.chat,1); /* a chat left midway opens again on the same question */}}catch(e){}
   if(S.scr==='home'&&(BACK=loadEv(Date.now())))render();
 },0)}
