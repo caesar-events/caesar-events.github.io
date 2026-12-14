@@ -16,6 +16,7 @@ t('a failure another try could fix counts, one more each time', () => {
 t('the daily limit and an unusable photo leave the count as it was', () => {
   assert.equal(run({ err: 'x', code: 429, fails: 1 }), 1);
   assert.equal(run({ err: 'x', code: 422 }), 0);
+  assert.equal(run({ err: 'x', code: 'floor', fails: 1 }), 1, 'no free floor in the photo (#532) does not count either');
 });
 t('a picture that arrives starts again from zero', () => {
   assert.equal(run({ err: '', code: 200, fails: 3 }), 0);

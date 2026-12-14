@@ -54,6 +54,7 @@ Row-level security is on for every table. The only table a page reads directly i
 | `localStorage ks_me` | email, phone, the signed ticket | Until "לא אתם? החלפת פרטים" or clearing site data; the ticket expires after 90 days |
 | `localStorage ks_ev` | event details and chat answers, without the address | 7 days, or "להתחיל אירוע חדש" |
 | `sessionStorage ks_ph`, `ks_s` | the photo and the progress | Until the tab closes |
+| `sessionStorage ks_fn` | which funnel steps this visit already counted (step names only) | Until the tab closes |
 
 ## Requests to see, fix or delete
 
