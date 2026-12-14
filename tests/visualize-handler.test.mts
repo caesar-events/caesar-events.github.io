@@ -265,6 +265,8 @@ await t('after the seat check, the picture that shows more seats is the one retu
   seenNext = [{ tables: 1, chairs: 2 }, { tables: 6, chairs: 48 }];
   let r = await call(body); await settled();
   assert.equal(r.status, 200); assert.equal(r.body.tries, 2);
+  const checks = calls.filter((x) => x.url.includes('gemini-2.5-flash:generateContent'));
+  assert.ok(checks.length >= 1 && checks.every((x) => x.body.generationConfig.maxOutputTokens === 4096), 'the seat check caps its output (thinking counts inside it)');
   assert.equal(r.body.image, PNG2, 'the second picture shows more seats, so the customer gets it');
   assert.deepEqual(db.files.get('viz/' + c.id + '/' + body.job + '.jpg'), new Uint8Array(bytes(PNG2)), 'and it is the one kept for the rep');
   reset(); c = await customer(); body = scene(c.ticket, ordered);
