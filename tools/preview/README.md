@@ -7,6 +7,7 @@ Developer pages, opened by hand in a browser to look at a screen or a state with
 | `phone375.html` | the customer app in a 375 px phone frame |
 | `frames-preview.html` | the app's screens side by side, portrait and landscape |
 | `hosted-desk.html` | the app on a desktop, framed the way it would sit on Caesar's site |
+| `site-entry.html` | a plain stand-in website showing where the app button goes (home banner, header button and phone bottom bar, product card, after the contact form, small strip) with its `?from=site&place=` links; the pictures in the website guide come from it. Not Caesar's real site |
 | `first-paint.html` | the first moment on a slow phone (what shows before scripts run) |
 | `states.html` | loading, empty and error states of the customer app |
 | `chat-live.html` | the chat on its own, for trying answers by hand |
@@ -16,6 +17,7 @@ Developer pages, opened by hand in a browser to look at a screen or a state with
 | `a11y-audit.html` | contrast and tap-target sizes across the app's colours and buttons |
 | `admin-desk.html` | the rep page on a desktop with a lot of sample data |
 | `admin-spec.html` | the rep's spec page with sample data |
+| `ltr.html` | the customer screens in Hebrew and left to right (English or Russian) side by side, at the same state, for the chat team's English and Russian screens: the words stay Hebrew, only the direction changes |
 | `admin-states.html` | the back office's loading, empty, error and offline states |
 | `mail/` | the three mails (customer, rep, sign-up code): `node --experimental-strip-types tools/preview/mail/build.mts` writes them with made-up data to `mail/out/`, and `mail/view.html` shows them at phone and desktop width, light and dark |
 

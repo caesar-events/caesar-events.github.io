@@ -51,7 +51,7 @@ t('sign-up says where the customer goes next: the questions, the list, or sendin
 // ---- UX round 44: missing tablecloths say they can be added ----
 t('the not-included list says tablecloths can be added on the screen before', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> <button class=\"lnk inl\" onclick=\"toItem('cloth')\">להוסיף מפות</button></span>`:heAnd(missing)"));
+  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${uiCap(uiAnd(missing.map(tu)))}.</b> <button class=\"lnk inl\" onclick=\"toItem('cloth')\">${tu('להוסיף מפות')}</button></span>`:uiCap(uiAnd(missing.map(tu)))"));
 });
 // ---- UX round 45: an empty date field recalls the season said in the chat ----
 t('an empty date field recalls the season from the chat and asks for the day', () => {
@@ -95,20 +95,23 @@ t('while the spec is on its way the send bar says so and the knob stays at the e
   const attrs = {}, props = {}, lab = { textContent: 'החליקו כדי לשלוח לנציג' };
   const bar = { style: { setProperty(k, v) { props[k] = v; } }, getBoundingClientRect: () => ({ width: 340 }), querySelector: q => (q === '.lab' ? lab : null) };
   const knob = { offsetWidth: 56, style: {}, parentElement: bar, setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; } };
-  const sendState = new Function('$', src + '\nreturn sendState;')(k => (k === 'knob' ? knob : null));
+  const sendState = new Function('$', 'tu', src + '\nreturn sendState;')(k => (k === 'knob' ? knob : null), s => s);
   sendState(1);
   assert.equal(lab.textContent, 'שולחים לנציג…'); assert.equal(attrs['aria-busy'], 'true'); assert.equal(attrs['aria-label'], 'שולחים לנציג');
   assert.equal(knob.style.transform, 'translateX(-276px)', 'the knob sits at the end of the track'); assert.equal(props['--p'], 1);
   sendState(0);
   assert.equal(lab.textContent, 'החליקו כדי לשלוח לנציג'); assert.equal(attrs['aria-busy'], undefined); assert.equal(attrs['aria-label'], 'לשלוח לנציג');
   assert.equal(knob.style.transform, ''); assert.equal(props['--p'], 0);
-  assert.doesNotThrow(() => new Function('$', src + '\nreturn sendState;')(() => null)(1), 'no send bar on screen: nothing to do');
+  // left to right (English and Russian after the chat, design 14.12): the knob starts on the left and ends on the right
+  const ltrState = new Function('$', 'getComputedStyle', 'tu', src + '\nreturn sendState;')(k => (k === 'knob' ? knob : null), () => ({ direction: 'ltr' }), s => s);
+  ltrState(1); assert.equal(knob.style.transform, 'translateX(276px)', 'in a left-to-right screen the knob ends on the right'); ltrState(0);
+  assert.doesNotThrow(() => new Function('$', 'tu', src + '\nreturn sendState;')(() => null, s => s)(1), 'no send bar on screen: nothing to do');
   const po = cut('async function placeOrder(){', '\nrender();checkTicket();');
   assert.equal((po.match(/S\.busy=true;sendState\(1\);/g) || []).length, 2, 'both waits (the picture, the send) show it');
   assert.ok(po.includes('S.order=null;sendState(0);return SEND_FAIL('), 'a failed send puts the bar back');
   // design 13.12: a failed send is not a field mistake, so it is a notice by the send bar, never the address field's error line (#334 paints that field red)
   assert.ok(html.includes('<div id="senderr"></div>') && html.indexOf('<div id="senderr"></div>') < html.indexOf('<div class="bar"><div class="swipe"'), 'the send notice sits above the send bar');
-  assert.ok(/function SEND_FAIL\(b\)\{[^\n]*notice\('המפרט עוד לא נשלח',b,'prob'\)/.test(html), 'it is a problem notice with its own title');
+  assert.ok(/function SEND_FAIL\(b\)\{[^\n]*notice\(tu\('המפרט עוד לא נשלח'\),tu\(b\),'prob'\)/.test(html), 'it is a problem notice with its own title');
   assert.ok(po.includes("const se=$('senderr');if(se)se.innerHTML=''"), 'a new try clears it');
   assert.ok(html.includes("const k=$('knob');if(k&&!S.busy){k.style.transform=''"), 'letting go of the knob does not pull it back while sending');
 });
@@ -250,7 +253,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(!ls.m.ks_ev, 'the real stash() after notMe() keeps nothing');
   });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
-    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
+    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
     const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x))();
     const both = draw('דנה כהן', true, { guests: 40 });
     assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
@@ -273,8 +276,8 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   const src = line(/function toItem\(id\)\{.*\n/);
   t('"להוסיף צוות הקמה" and "להוסיף מפות" open the list at that piece, lit up, with its button in focus', () => {
     const co = cut('checkout:()=>', '\ndone:()=>');
-    assert.ok(co.includes(`<button class="lnk inl" onclick="toItem(\\'crew\\')">להוסיף צוות הקמה</button>`), 'crew');
-    assert.ok(co.includes(`onclick="toItem('cloth')">להוסיף מפות</button>`), 'tablecloths');
+    assert.ok(co.includes(`<button class="lnk inl" onclick="toItem('crew')">\${tu('להוסיף צוות הקמה')}</button>`), 'crew');
+    assert.ok(co.includes(`onclick="toItem('cloth')">\${tu('להוסיף מפות')}</button>`), 'tablecloths');
     assert.ok(!/במסך הקודם/.test(html), 'no "the screen before"');
     const log = [], btn = { focus: o => log.push('focus:' + !!(o && o.preventScroll)) }, row = { scrollIntoView: o => log.push('scroll:' + o.block), querySelector: q => (log.push(q), btn) };
     const doc = { querySelector: q => (log.push(q), row) };
@@ -300,7 +303,7 @@ t('a missing event date says why it is needed', () => {
 });
 t('right above the send bar, the order screen says sending costs nothing and commits to nothing', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes(`השליחה בלי עלות ובלי התחייבות.\${LIVE?' המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button>':''}</p>\n <div class="bar">`));
+  assert.ok(co.includes("השליחה בלי עלות ובלי התחייבות.')}${LIVE?` ${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class=\"lnk inl\" onclick=\"openPrivacy()\">${tu('פרטיות')}</button>${UID()!=='he'?` ${tu('ההודעה המלאה על הפרטיות כתובה בעברית.')}`:''}`:''}</p>\n <div class=\"bar\">"), 'the privacy line, in the chat\'s language, says the full notice is in Hebrew');
 });
 t('a screen with no step (privacy, unknown) hides the step bar', () => {
   const s = stepper(); s.go('photo'); assert.equal(s.go('nowhere').hidden, true);
@@ -430,8 +433,8 @@ t('on a computer with no camera the photo screen says pick a photo, with one but
   assert.ok(has(photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'x', again: true }), `$('fgal').click()`), 'the phone keeps the gallery for another try');
 });
 t('the offline strip shows while the connection is gone and hides when it is back', () => {
-  const b = { hidden: true }, offbar = new Function('$', line(/const offbar=on=>\{.*?\};/) + 'return offbar;')(() => b);
-  offbar(false); assert.equal(b.hidden, false); offbar(true); assert.equal(b.hidden, true);
+  const b = { hidden: true, lastChild: { textContent: '' } }, offbar = new Function('$', 'tu', line(/const offbar=on=>\{.*?\};/) + 'return offbar;')(() => b, (s) => 'T:' + s);
+  offbar(false); assert.equal(b.hidden, false); assert.equal(b.lastChild.textContent, 'T:אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.', 'the strip speaks the screens\' language'); offbar(true); assert.equal(b.hidden, true);
   assert.ok(/<div[^>]*id="offbar"[^>]*hidden/.test(html), 'hidden when the page opens');
 });
 // ---- fans, heaters and bins on the list screen (UX round 24): on/off like an umbrella --------------------------
@@ -561,22 +564,22 @@ t('every screen change past home puts the guard in place, and the photo and gues
 t('the list screen send bar says what the number counts: "11 פריטים במפרט", with the full purpose for a screen reader', () => {
   const r = cut('result:()=>', '\ncheckout:()=>');
   assert.ok(!/<span class="t">לשליחה לנציג</.test(r));
-  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}, לבדיקה ולשליחה לנציג"/.test(r));
+  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}, \$\{tu\('לבדיקה ולשליחה לנציג'\)\}"/.test(r));
 });
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
 t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null)();
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
+  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null, { search: '' })();
   assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
-  assert.ok(!mk('דנה', false).includes('class="hi"'), 'not before sign-up');
-  assert.ok(!mk('a@b.co', true).includes('class="hi"') && !mk('', true).includes('class="hi"'), 'no greeting without a real name');
-  assert.ok(/<h2>\$\{firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\}<\/h2>/.test(html), 'the end screen thanks them by name');
+  assert.ok(!mk('דנה', false).includes('שמחים לראות'), 'not before sign-up');
+  assert.ok(!mk('a@b.co', true).includes('שמחים לראות') && !mk('', true).includes('שמחים לראות'), 'no greeting without a real name');
+  assert.ok(/<h2>\$\{tu\(firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\)\}<\/h2>/.test(html), 'the end screen thanks them by name');
 });
 // ---- UX round 37: the demo's end screen doesn't claim a request number, and says once that nothing was sent ----
 t('end screen: a real order shows its number; the demo says once that nothing was sent', () => {
   const done = cut('done:()=>', '\n};');
-  assert.ok(done.includes("${o.saved?'בקשה מס׳ '+esc(o.no):'דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.'}"), 'number only for a saved order');
+  assert.ok(done.includes("${o.saved?tu('בקשה מס׳ '+esc(o.no)):tu('דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.')}"), 'number only for a saved order');
   assert.ok(done.includes('${o.saved?`<p class="cap"'), 'the rep line shows only for a saved order');
   assert.equal(done.split('לא נשלח לאף אחד').length, 2, 'the demo says it once');
 });
@@ -586,8 +589,8 @@ t('the 3D button shows it is loading with aria-busy, not disabled, and ignores a
 });
 // ---- UX round 38: the home screen is in the page itself, so a slow connection never shows an empty screen ----
 t('the page carries the home screen as plain HTML, the same as the one render() draws', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const drawn = new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null)();
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
+  const drawn = new Function('S', 'signedUp', 'BACK', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null, { search: '' })();
   const m = html.match(/<main class="scr" id="scr"><!--[^]*?-->([^]*?)<\/main>/);
   assert.ok(m, 'the main screen has the home screen in it');
   assert.equal(m[1], drawn, 'the plain HTML matches what render() draws; change both together');

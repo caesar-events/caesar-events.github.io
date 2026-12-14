@@ -3,8 +3,9 @@
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { vizPaths } from "./viz.ts";
+import { placePath, planPathOf, vizPaths } from "./viz.ts";
 import { appIds, extrasOf, fromCounts } from "./extras.ts";
+import { funnelCounts } from "./funnel.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { eraseCustomer, forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
 import { type Account, EXPIRE_PER_RUN, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, type SpecDates } from "./expire.ts";
@@ -13,6 +14,7 @@ import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
+import { bounceCheck, sentId, undelivered } from "./deliveries.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -198,11 +200,13 @@ async function healthReport(test: boolean, hoursIn: number) {
     }
     fnErrors = { count: (fe.data || []).length - busy, busy, top: [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
   }
-  const dl = await db.from("spec_deliveries").select("order_id,channel,at").eq("ok", false).gte("at", since).limit(500);
+  const dl = await db.from("spec_deliveries").select("order_id,channel,at,detail").eq("ok", false).gte("at", since).limit(500);
   const od = await db.from("orders").select("id,note,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
   const mine = (note: unknown) => isTestNote(note) === test;
   type Row = Record<string, unknown>;
   let failed: { count: number; by_channel: Record<string, number> } | null = null;
+  // what is still undelivered after the stuck sweep or send-again (deliveries.ts); null: couldn't be worked out
+  let still: { count: number; by_channel: Record<string, number>; quota: number } | null = null;
   if (!dl.error) {
     const ids = [...new Set(((dl.data || []) as Row[]).map((r) => String(r.order_id)))];
     // order ids go in the request address, so they are read 100 at a time (hundreds of failures would pass its length limit)
@@ -217,10 +221,29 @@ async function healthReport(test: boolean, hoursIn: number) {
       const by_channel: Record<string, number> = {};
       for (const r of rows) by_channel[String(r.channel)] = (by_channel[String(r.channel)] || 0) + 1;
       failed = { count: rows.length, by_channel };
+      const mineIds = [...keep], good: Row[] = [];
+      let bad: unknown = null;
+      for (let i = 0; i < mineIds.length && !bad; i += 100) {
+        const part = await db.from("spec_deliveries").select("order_id,channel").eq("ok", true).in("order_id", mineIds.slice(i, i + 100)).limit(1000);
+        if (part.error) bad = part.error; else good.push(...((part.data || []) as Row[]));
+      }
+      if (!bad) still = undelivered(rows as { order_id: unknown; channel: unknown; detail?: unknown }[], good as { order_id: unknown; channel: unknown }[]);
     }
   }
   const specs = od.error ? null : ((od.data || []) as Row[]).filter((o: Row) => mine(o.note));
-  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null, usage: await usage24(test) };
+  // rep mails Resend took but the rep's mailbox may have refused: the newest few sent over 10 minutes ago, this copy's only
+  let bounces: Awaited<ReturnType<typeof bounceCheck>> = null;
+  const mailKey = Deno.env.get("RESEND_API_KEY") || "";
+  if (specs && mailKey) {
+    const ours = new Set(specs.map((o: Row) => String(o.id)));
+    const sent = await db.from("spec_deliveries").select("order_id,detail,at").eq("channel", "rep_mail").eq("ok", true).gte("at", since)
+      .lte("at", new Date(Date.now() - 10 * 60e3).toISOString()).order("at", { ascending: false }).limit(50);
+    if (!sent.error) {
+      const ids = ((sent.data || []) as Row[]).filter((r: Row) => ours.has(String(r.order_id))).map((r: Row) => sentId(r.detail)).filter(Boolean);
+      bounces = await bounceCheck(ids, mailKey, fetch);
+    }
+  }
+  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, undelivered: still, rep_mail_bounces: bounces, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null, usage: await usage24(test) };
 }
 
 // The cost watch's counts for the last 24 hours (caesar/cost-watch.md), so tools/monitor.mjs can alert on them every hour in
@@ -293,7 +316,16 @@ Deno.serve(async (req: Request) => {
       // where the specs came from (UX 14.12): read from the order events; the figures above still show if this read fails
       const since = new Date(Date.now() - Math.min(Math.max(days, 1), 365) * 864e5).toISOString();
       const fr = await db.from("events").select("from:props->>from").eq("name", test ? "order_next" : "order").gte("at", since).limit(5000);
-      return json({ ok: true, stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data) } });
+      // the customer funnel by route (UX 14.12): head counts only, no rows read; any failed count leaves the funnel out
+      const funnel = await funnelCounts(async (ev, route) => {
+        try {
+          let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", ev).gte("at", since);
+          q = route === "none" ? q.is("props->>from", null) : q.eq("props->>from", route);
+          const c = await q;
+          return c.error ? null : c.count ?? 0;
+        } catch { return null; }
+      }, test).catch(() => null);
+      return json({ ok: true, stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel } });
     }
     if (b.action === "costs") {
       const num = (v: unknown, d: number) => (Number(v) > 0 && Number(v) < 100 ? Number(v) : d);
@@ -342,7 +374,10 @@ Deno.serve(async (req: Request) => {
           picture = (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "";
           if (picture) break;
         }
-        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
+        // the place as the customer photographed it, emptied, and the seating plan: shown beside the picture (14.12)
+        const sign = async (path: string) => path ? (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "" : "";
+        const [place_photo, plan] = await Promise.all([sign(placePath(propsOf.get(String(x.id))?.place_photo, x.user_id)), sign(planPathOf(x.user_id, String(x.id)))]);
+        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
