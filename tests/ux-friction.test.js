@@ -14,7 +14,7 @@ function page(S) {
   const ctx = { S: Object.assign({ scr: 'checkout', busy: false, addr: '', date: '' }, S), $: id => (id === 'knob' ? knob : { textContent: '' }),
     Date, setTimeout: () => 0, placeOrder: () => { tried++ }, toast() {}, DESK: false };
   vm.createContext(ctx);
-  vm.runInContext(`var swLast=0,sendArm=0;${need}\n${labs}\n${upd}\n${grab("sendTap")}\nthis.sendNeed=sendNeed;this.needLab=needLab;this.sendTap=sendTap;`, ctx);
+  vm.runInContext(`var swLast=0,sendArm=0;${need}\n${labs}\n${upd}\n${grab("sendTap")}\n${grab("trackTap")}\nthis.sendNeed=sendNeed;this.needLab=needLab;this.sendTap=sendTap;this.trackTap=trackTap;`, ctx);
   return { ctx, lab, tried: () => tried };
 }
 
@@ -39,12 +39,21 @@ t('a tap while something is missing goes to it at once (placeOrder checks and se
   q.ctx.sendTap({ detail: 1 }); assert.equal(q.tried(), 0, 'with nothing missing the first tap still only arms');
 });
 t('the bar is drawn with the missing words, and typing the address or date refreshes it', () => {
-  assert.ok(html.includes('<span class="lab">${sendNeed()?NEED_LAB[sendNeed()]:DESK?'));
+  assert.ok(html.includes('<div class="swipe" id="swipe" onclick="trackTap(event)"><span class="lab">${sendNeed()?needText(sendNeed()):DESK?'));
   assert.ok(/<input id="addr"[^>]*oninput="[^"]*needLab\(\)"/.test(html));
   assert.ok(/<input id="date"[^>]*oninput="[^"]*needLab\(\)"/.test(html));
 });
 t('placeOrder still checks the same two things, so a tap that goes to a field can never send', () => {
   const po = html.slice(html.indexOf('async function placeOrder(){'), html.indexOf('async function placeOrder(){') + 1500);
   assert.ok(po.includes("if(addr.length<5)return fail(") && po.includes('if(!S.date)return fail('));
+});
+t('while something is missing, a tap anywhere on the bar goes to it; a tap on the knob is left to sendTap, and a full spec sends nothing from the track', () => {
+  const p = page({}), knob = { closest: s => s === '#knob' ? {} : null }, track = { closest: () => null };
+  p.ctx.trackTap({ target: track }); assert.equal(p.tried(), 1, 'the track goes to the missing field');
+  p.ctx.trackTap({ target: knob }); assert.equal(p.tried(), 1, 'the knob is sendTap\'s');
+  const q = page({ addr: 'הרצל 5, נתניה', date: '2027-03-15' }); q.ctx.trackTap({ target: track }); assert.equal(q.tried(), 0, 'nothing missing, nothing sent');
+});
+t('on a desktop the missing line says לחצו, as the rest of the bar does', () => {
+  const p = page({}); p.ctx.DESK = true; p.ctx.needLab(); assert.equal(p.lab.textContent, 'חסרה כתובת. לחצו כאן כדי להשלים');
 });
 console.log(`ux friction: ${n} tests passed`);

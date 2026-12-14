@@ -1087,9 +1087,11 @@ let sw=null,swLast=0,sendArm=0;
 // UX 13.12 (friction): the address and date sit at the bottom of a long spec. Until they are filled, the send bar says
 // what is missing, and a tap on it takes the customer to that field, rather than a swipe that only then says no.
 const sendNeed=()=>(S.addr||'').trim().length<5?'addr':!S.date?'date':'';
-const NEED_LAB={addr:'חסרה כתובת. הקישו כאן כדי להשלים',date:'חסר תאריך. הקישו כאן כדי להשלים'};
+const NEED_LAB={addr:'חסרה כתובת.',date:'חסר תאריך.'},needText=k=>NEED_LAB[k]+' '+((typeof DESK!=='undefined'&&DESK)?'לחצו':'הקישו')+' כאן כדי להשלים';
+// the label says "כאן", so while something is missing a tap anywhere on the bar (not only the knob) goes to it
+function trackTap(e){if(e.target.closest&&e.target.closest('#knob'))return;if(S.scr==='checkout'&&!S.busy&&sendNeed())placeOrder()}
 const needLab=()=>{if(sendArm||S.busy||S.scr!=='checkout')return;const k=$('knob'),l=k&&k.parentElement.querySelector('.lab'),n=sendNeed();
-  if(l)l.textContent=n?NEED_LAB[n]:((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')};
+  if(l)l.textContent=n?needText(n):((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')};
 // A tap on the knob, which is also how VoiceOver and other screen readers press it, asks for one more tap within 6 seconds,
 // so a stray tap still sends nothing; a press from the keyboard (event.detail 0) sends at once, as before.
 function sendTap(e){const drag=e.detail>0&&swLast>=6;swLast=0;if(S.scr!=='checkout'||S.busy||drag)return;
@@ -1402,7 +1404,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.Caesa
  <p class="err" id="cerr" role="alert"></p>
  <div id="senderr"></div>
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.${LIVE?' המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button>':''}</p>
- <div class="bar"><div class="swipe" id="swipe"><span class="lab">${sendNeed()?NEED_LAB[sendNeed()]:DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'}</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
+ <div class="bar"><div class="swipe" id="swipe" onclick="trackTap(event)"><span class="lab">${sendNeed()?needText(sendNeed()):DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'}</span><button class="knob" id="knob" aria-label="לשלוח לנציג" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
 done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25l8 8 16-18"/></svg></div>
  <h2>${firstName()?`תודה ${esc(firstName())}, המפרט נשלח`:'המפרט נשלח'}</h2><p class="sub">${o.saved?'בקשה מס׳ '+esc(o.no):'דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.'}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="הדמיה של האירוע"><span class="vtag">הדמיה להמחשה</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>לשמור או לשתף</button></div><p class="vnote" style="margin-bottom:16px">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:''}
  <div class="recap"><div><span>מתי</span><b>${esc(o.dateText)}</b></div><div><span>איפה</span><b>${esc(o.addr)}</b></div><div><span>מה</span><b>${esc(o.what)}</b></div></div>
