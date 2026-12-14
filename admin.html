@@ -112,6 +112,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 /* 14.12: the place, the picture and the seating plan side by side above the spec, each opens full size; the room note under them */
 .ops{padding:0 16px 12px}.opg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-width:720px}
 .ops .oi{width:auto}.ops .oi img{aspect-ratio:4/3}
+.ops .opl img{object-fit:contain;background:#fff} /* the seating plan is a drawing: shown whole, never cut at the edges (design 14.12) */
 .ops .oroom{margin:10px 0 0;max-width:720px;border-inline-start:3px solid var(--c-warn)}.ops .oroom small{color:var(--c-warn)}
 .ord p{margin:0 0 10px}.ord .ev b{font-weight:800}
 .ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
@@ -600,9 +601,9 @@ const SAID_T='מה סיפרו בשיחה';
 // The order's pictures side by side (14.12): the customer's place (the photo they sent, emptied by the app; the photo
 // itself isn't kept, the privacy notice says so), the event picture they saw, and the seating plan. Each opens full size.
 // When the phone found too little floor for some pieces (the lines tagged "לבדוק מקום"), the note sits right under them.
-function pics(o){const p=[[o.place_photo,'תמונת המקום','המקום: התמונה שהלקוח שלח, אחרי שהאפליקציה הוציאה ממנה את מה שעמד בו.'],[o.picture,'ההדמיה שהלקוח ראה','ההדמיה שהלקוח ראה. להמחשה בלבד, לא תמונה של המקום.'],[o.plan,'סידור הישיבה','סידור הישיבה שהלקוח ראה.']].filter(x=>x[0]);
+function pics(o){const p=[[o.place_photo,'תמונת המקום','המקום: התמונה שהלקוח שלח, אחרי שהאפליקציה רוקנה ממנה את מה שעמד בה.'],[o.picture,'ההדמיה שהלקוח ראה','ההדמיה שהלקוח ראה. להמחשה בלבד, לא תמונה של המקום.'],[o.plan,'סידור הישיבה','סידור הישיבה שהלקוח ראה.','opl']].filter(x=>x[0]);
   const room=(o.lines||[]).some(l=>l.room);if(!p.length&&!room)return '';
-  return `<div class="ops">${p.length?`<div class="opg">${p.map(([u,t,c])=>`<a class="oi" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${t}, בגודל מלא"><img src="${esc(u)}" alt="" loading="lazy"><small class="oc">${c}</small></a>`).join('')}</div>`:''}${room?'<p class="nt oroom"><small>לבדוק מקום</small>לפי התמונה, ייתכן שחלק מהציוד לא נכנס במקום. הפריטים מסומנים ברשימה. כדאי לבדוק עם הלקוח לפני שמאשרים.</p>':''}</div>`}
+  return `<div class="ops">${p.length?`<div class="opg">${p.map(([u,t,c,k])=>`<a class="oi${k?' '+k:''}" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${t}, בגודל מלא"><img src="${esc(u)}" alt="" loading="lazy"><small class="oc">${c}</small></a>`).join('')}</div>`:''}${room?'<p class="nt oroom"><small>לבדוק את המקום</small>לפי התמונה של המקום, ייתכן שחלק מהציוד לא נכנס. הפריטים האלה מסומנים ברשימה. כדאי לבדוק עם הלקוח לפני שמאשרים.</p>':''}</div>`}
 function briefBlock(o){const b=o.brief||[],q=o.quotes||[],c=o.chat||[];if(!b.length&&!q.length&&!c.length)return '';
   const top=b.length||q.length?`<p class="nt">${o.details?'':`<small>${SAID_T}</small>`}${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח, כמו שכתב:</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${x.lang||'he'}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
   return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">נבחר מהכפתורים</i>'}</li>`).join('')}</ol></details>`:'')}

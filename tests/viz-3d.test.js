@@ -41,7 +41,7 @@ function load({ webgl = true } = {}) {
     toast: (m) => env.toasts.push(m), DESK: false, location: { href: 'https://x/' }, URL,
     setTimeout: (f, ms) => { env.timers.push({ f, ms }); return env.timers.length; }, clearTimeout: () => {},
   };
-  const api = new Function(...Object.keys(fake), src + '\nreturn {open3d,has3d,M3_NO,M3_SLOW};')(...Object.values(fake));
+  const api = new Function(...Object.keys(fake), 'const tu=s=>s;' + src + '\nreturn {open3d,has3d,M3_NO,M3_SLOW};')(...Object.values(fake));
   return api;
 }
 

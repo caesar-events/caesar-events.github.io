@@ -23,7 +23,7 @@ function world() {
     document: Object.assign(doc, { createElement: layer, body: { appendChild: (o) => { doc.layers[o.id] = o; } } }),
     $: (id) => doc.layers[id] || null, seatPlan: () => ({ svg: '<svg></svg>' }),
   };
-  const api = new Function(...Object.keys(env), src + '\nreturn {dlg,panoClose,planOpen,planClose};')(...Object.values(env));
+  const api = new Function(...Object.keys(env), 'const tu=s=>s;' + src + '\nreturn {dlg,panoClose,planOpen,planClose};')(...Object.values(env));
   return { doc, btn, layer, api };
 }
 const key = (o, k, shift) => { let stopped = false; o.onkeydown({ key: k, shiftKey: !!shift, preventDefault() {}, stopPropagation() { stopped = true; } }); return stopped; };

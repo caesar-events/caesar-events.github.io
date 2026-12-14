@@ -95,13 +95,20 @@
   // The customer took no photo and the app read its sample place (UX round 19 names it the same way)
   const ROOM_NOTE_SAMPLE = 'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.';
   const roomNote = (l) => (l.room === 'sample' ? ROOM_NOTE_SAMPLE : ROOM_NOTE);
-  const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n} אורחים כאלה)`);
+  const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n === '1' ? 'אורח אחד כזה' : `${n} אורחים כאלה`})`);
   const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto, t = (s) => s) => (l.origin === 'auto' ? `<span class="${auto}">${t('הוספנו')}</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">${t('לאישורכם')}</span>` : '');
   // The customer's screens follow the chat's language: the app hands its translator here (index.html tu). Nothing else
   // goes through it: the rep's copy, the download and the CRM stay Hebrew, so every caller keeps its own text.
-  let T = (s) => s;
-  function setLang(fn) { T = typeof fn === 'function' ? fn : (s) => s; }
+  let T = (s) => s, N = null, H = null;
+  // nm(line): the line's name in the customer's language ('' when there is none, false on a Hebrew screen); the row then
+  // shows it with the Hebrew name small under it. th(text): a translated text as HTML, Hebrew left over marked lang=he.
+  function setLang(fn, nm, th) { T = typeof fn === 'function' ? fn : (s) => s; N = typeof nm === 'function' ? nm : null; H = typeof th === 'function' ? th : null; }
+  const TH = (s) => (H ? H(s) : esc(T(s)));
+  function nameHTML(l) {
+    const t = N ? N(l) : false, he = nameText(l);
+    return t ? `<span dir="auto">${esc(t)}</span><small class="he-nm" lang="he" dir="rtl">${esc(he)}</small>` : t === '' ? `<span lang="he" dir="rtl">${esc(he)}</span>` : esc(he);
+  }
 
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
   // how many. The rep's copy and the CRM keep every line as it is.
@@ -137,7 +144,7 @@
     const picked = lines.filter((l) => l.origin !== 'auto'), auto = lines.filter((l) => l.origin === 'auto');
     const block = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
     const gone = (spec.removed || []).length
-      ? `<p class="spec-why">${T('הורדנו לבקשתכם:')} ${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
+      ? `<p class="spec-why">${T('הורדנו לבקשתכם:')} ${spec.removed.map((r) => { const t = N ? N(r) : false; return t ? esc(t) : t === '' ? `<span lang="he" dir="rtl">${esc(r.name)}</span>` : esc(r.name); }).join(', ')}</p>` : '';
     if (!auto.length) return block(picked) + gone;
     return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}`
       + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T('לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}</p>${block(auto)}${gone}`;
@@ -145,7 +152,7 @@
   // A ready row, for screens that have no row renderer of their own.
   // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
   function rowHTML(l, img, fb) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(T(qtyText(l)))}</small><em class="spec-r">${esc(T(forCustomer(l.reason)))}</em>${l.room ? `<em class="spec-r">${T(roomNote(l))}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge', T)}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${nameHTML(l)}<small>${TH(qtyText(l))}</small><em class="spec-r">${TH(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${TH(roomNote(l))}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge', T)}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.

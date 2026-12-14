@@ -328,6 +328,17 @@ function uiMore(k,isKind,ex,L){const i=TRI[L],w=[isKind?'the kind of event':'the
  return [`Your list has ${k} more items we added based on ${w}, such as ${ex}. You'll see all of them, and why they're there, in the next step.`,`В списке есть ещё ${k} ${ruN(k,'позиция','позиции','позиций')}, которые мы добавили по ${w}, например ${ex}. Все их, и зачем они там, вы увидите на следующем шаге.`,`في القائمة ${k} ${k<11?'بنود أخرى':'بندًا آخر'} أضفناها حسب ${w}، مثل ${ex}. سترون جميعها، وسبب وجودها، في الخطوة التالية.`][i]}
 // the same screens' lines with a number or a name in them
 function uiLine(s,L){const i=TRI[L];let m;
+ if((m=s.match(/^(\d+) ברים$/))){const n=+m[1];return [`${n} bars`,`${n} ${ruN(n,'бар','бара','баров')}`,arN(n,'بارات','بارًا')][i]}
+ if((m=s.match(/^(\d+) שולחנות בר$/))){const n=+m[1];return [`${n} bar tables`,`${n} ${ruN(n,'барный стол','барных стола','барных столов')}`,arN(n,'طاولات بار','طاولة بار')][i]}
+ if((m=s.match(/^(\d+) מזנונים$/))){const n=+m[1];return [`${n} buffet tables`,`${n} ${ruN(n,'фуршетный стол','фуршетных стола','фуршетных столов')}`,arN(n,'بوفيهات','بوفيهًا')][i]}
+ if((m=s.match(/^עוד (\d+) אורחים בפינות הישיבה ובעמידה$/))){const n=+m[1];return [`${n} more guests in the lounge corners and standing`,`Ещё ${ruG(n)} в зонах отдыха и стоя`,`${arG(n)} آخرون في أركان الجلوس ووقوفًا`][i]}
+ if((m=s.match(/^(\d+) אורחים · (\d+) שולחנות · (\d+) מקומות ישיבה$/))){const g=+m[1],t=+m[2],q=+m[3];return [`${g} guests · ${t} ${t===1?'table':'tables'} · ${q} seats`,`${ruG(g)} · ${t} ${ruN(t,'стол','стола','столов')} · ${q} ${ruN(q,'место','места','мест')}`,`${arG(g)} · ${t===1?'طاولة واحدة':arN(t,'طاولات','طاولة')} · ${arN(q,'مقاعد','مقعدًا')}`][i]}
+ if((m=s.match(/^(\d+) אורחים · אירוע קליל, בלי שולחנות אוכל$/))){const g=+m[1];return [`${g} guests · a light event, no dining tables`,`${ruG(g)} · лёгкое мероприятие, без обеденных столов`,`${arG(g)} · مناسبة خفيفة، بدون طاولات طعام`][i]}
+ if((m=s.match(/^תרשים הושבה · (.+)$/))){const f=uiLine(m[1],L);if(f&&TR['תרשים הושבה'])return TR['תרשים הושבה'][i]+' · '+f}
+ if((m=s.match(/^ציור של הציוד שבחרתם על התמונה של המקום, ל־(\d+) אורחים$/))){const n=+m[1];return [`A drawing of the equipment you chose on the picture of the place, for ${n} guests`,`Рисунок выбранного оборудования на изображении места, на ${ruD(n)}`,`رسم للمعدات التي اخترتموها على صورة المكان، لـ${arG(n)}`][i]}
+ if((m=s.match(/^שלב (\d+) מתוך (\d+)$/)))return [`Step ${m[1]} of ${m[2]}`,`Шаг ${m[1]} из ${m[2]}`,`الخطوة ${m[1]} من ${m[2]}`][i];
+ if((m=s.match(/^בשיחה אמרתם שהאירוע (.+)\. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי\.$/))&&WHEN_TR[m[1]]){const w=WHEN_TR[m[1]][i];return [`In the chat you said the event is ${w}. Choose the day, so the representative can check the equipment is free.`,`В чате вы сказали, что мероприятие ${w}. Выберите день, чтобы представитель проверил, что оборудование свободно.`,`قلتم في المحادثة إن المناسبة ${w}. اختاروا اليوم ليتحقق المندوب من توفر المعدات.`][i]}
+ {const ps=s.split(', ').map(p=>p.match(/^(.+) (\d+)$/));if(ps.length>1&&ps.every(p=>p&&TWH[p[1]]&&CN[TWH[p[1]]]))return ps.map(p=>`${CN[TWH[p[1]]][i]} ${p[2]}`).join(i===2?'، ':', ')}
  if((m=s.match(/^(\d+) שולחנות בר, לכל אחד שני כיסאות בר\. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום\.$/))){const n=+m[1];
   return [`${n} bar ${n===1?'table':'tables'}, each with two bar stools. Some guests stand, which takes much less space.`,`${n} ${ruN(n,'барный стол','барных стола','барных столов')}, у каждого два барных стула. Часть гостей стоит, и это занимает гораздо меньше места.`,`${n===1?'طاولة بار واحدة':n===2?'طاولتا بار':n<=10?n+' طاولات بار':n+' طاولة بار'}، لكل منها كرسيّا بار. بعض الضيوف يقفون، وهذا يأخذ مساحة أقل بكثير.`][i]}
  if((m=s.match(/^נחבר את (\d+) השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו\.$/))){const n=+m[1];
@@ -424,3 +435,158 @@ const SN={
 };
 Object.assign(TR,{'לבן':['white','белый','أبيض'],'חול':['sand','песочный','رملي'],'ירוק מרווה':['sage green','шалфейный','أخضر مريمي'],
 'כחול':['blue','синий','أزرق'],'ורוד עתיק':['dusty pink','пыльно-розовый','وردي باهت'],'שחור':['black','чёрный','أسود']});
+// The engine's other pieces (bins, buffets, heaters, the tableware…) by catalog id, for the spec screen, the sent screen and
+// the event screen's engine cards: the name in the chat's language with the Hebrew small under it, like SN. Drafted by chat (#575).
+const CN={
+'tb-louis-160':['Louis round table, 1.6 m','Круглый стол «Луи», 1,6 м','طاولة لويس مستديرة 1.6 م'],
+'tb-louis-120':['Louis round table, 1.2 m','Круглый стол «Луи», 1,2 м','طاولة لويس مستديرة 1.2 م'],
+'ch-caesar':['Caesar chair','Стул «Цезарь»','كرسي قيصر'],
+'ch-caesar-white':['White Caesar chair','Белый стул «Цезарь»','كرسي قيصر أبيض'],
+'ch-gaston':['Gaston chair','Стул «Гастон»','كرسي غاستون'],
+'ch-cross-natural':['Cross-back chair, natural wood','Стул с X-спинкой, натуральное дерево','كرسي بظهر متقاطع، خشب طبيعي'],
+'ch-cross-white':['White cross-back chair','Белый стул с X-спинкой','كرسي أبيض بظهر متقاطع'],
+'barstool-cross':['Cross-back bar stool, natural wood','Барный стул с X-спинкой, натуральное дерево','كرسي بار بظهر متقاطع، خشب طبيعي'],
+'barstool-cross-white':['White cross-back bar stool','Белый барный стул с X-спинкой','كرسي بار أبيض بظهر متقاطع'],
+'barstool-caesar':['Caesar bar stool','Барный стул «Цезарь»','كرسي بار قيصر'],
+'barstool-caesar-white':['White Caesar bar stool','Белый барный стул «Цезарь»','كرسي بار قيصر أبيض'],
+'barstool-gaston':['Gaston bar stool','Барный стул «Гастон»','كرسي بار غاستون'],
+'bartable-louis-black':['Black Louis round bar table','Чёрный круглый барный стол «Луи»','طاولة بار لويس مستديرة سوداء'],
+'bartable-milano':['Milano bar table, dark oak','Барный стол «Милано», тёмный дуб','طاولة بار ميلانو، بلوط داكن'],
+'bartable-aviv-white':['White Aviv bar table','Белый барный стол «Авив»','طاولة بار أفيف بيضاء'],
+'bartable-cone-oak':['Oak cone bar table','Барный стол-конус из дуба','طاولة بار مخروطية من البلوط'],
+'bar-greek':['Greek drinks bar','Бар для напитков в греческом стиле','بار مشروبات يوناني'],
+'bar-rustic-steel':['Rustic drinks bar, steel top','Бар для напитков в деревенском стиле, столешница из нержавейки','بار مشروبات ريفي بسطح من الستانلس'],
+'bar-white':['White drinks bar','Белый бар для напитков','بار مشروبات أبيض'],
+'bar-black':['Black drinks bar','Чёрный бар для напитков','بار مشروبات أسود'],
+'reception':['Reception stand','Стойка встречи гостей','منصة استقبال'],
+'counter-wood-iron':['Wood and iron counter','Стойка из дерева и металла','كاونتر من الخشب والحديد'],
+'bin':['Decorative wooden bin','Декоративная деревянная урна','سلة مهملات خشبية مزخرفة'],
+'bin-plastic-black':['Black plastic bin','Чёрная пластиковая урна','سلة مهملات بلاستيكية سوداء'],
+'fan':['Fan','Вентилятор','مروحة'],
+'fan-cooler':['Air cooler','Охладитель воздуха','مبرد هواء'],
+'fan-retro':['Retro fan','Ретро-вентилятор','مروحة كلاسيكية'],
+'heater':['Patio heater','Уличный обогреватель','مدفأة خارجية'],
+'heater-flame':['Flame patio heater','Уличный обогреватель с живым пламенем','مدفأة خارجية باللهب'],
+'heater-lamp':['Heat lamp','Инфракрасная лампа','مصباح تدفئة'],
+'tablecloth':['Cotton tablecloth','Хлопковая скатерть','مفرش قطني'],
+'tablecloth-linen':['Linen tablecloth','Льняная скатерть','مفرش كتان'],
+'plate':['White plate','Белая тарелка','طبق أبيض'],
+'cutlery-set':['Cutlery set','Набор столовых приборов','طقم أدوات المائدة'],
+'cup':['Wine glass','Бокал для вина','كأس نبيذ'],
+'cup-soft':['Soft drink glass','Стакан для напитков','كوب مشروبات غازية'],
+'buffet-wash-white':['White-wash buffet','Буфет «беленое дерево»','بوفيه أبيض مغسول'],
+'buffet-rustic-market':['Rustic market buffet','Буфет «деревенский рынок»','بوفيه سوق ريفي'],
+'buffet-classic-white':['Classic white buffet','Классический белый буфет','بوفيه أبيض كلاسيكي'],
+'buffet-black-wood':['Black wood buffet','Буфет из чёрного дерева','بوفيه خشب أسود'],
+'buffet-slats':['Solid wood slat buffet','Буфет из массива с рейками','بوفيه خشب صلب بشرائح'],
+'buffet-forest':['Forest buffet','Буфет «Форест»','بوفيه فورست'],
+'buffet-greek':['Greek buffet','Буфет в греческом стиле','بوفيه يوناني'],
+'buffet-brick':['Brick buffet','Буфет «кирпич»','بوفيه طوب'],
+'buffet-tin-rusty':['Rusty corrugated tin buffet','Буфет из ржавого профлиста','بوفيه صفيح مموج صدئ'],
+'buffet-colorful-wood':['Colourful natural wood buffet','Буфет из натурального цветного дерева','بوفيه خشب طبيعي ملون'],
+'buffet-classic-white-canopy':['Classic white buffet with canopy','Классический белый буфет с навесом','بوفيه أبيض كلاسيكي مع مظلة'],
+'buffet-rustic-market-canopy':['Rustic market buffet with canopy','Буфет «деревенский рынок» с навесом','بوفيه سوق ريفي مع مظلة'],
+'buffet-slats-shelves':['Solid wood buffet with shelves','Буфет из массива с полками','بوفيه خشب صلب مع رفوف'],
+'buffet-colorful-shelves':['Colourful wood buffet with shelves','Цветной деревянный буфет с полками','بوفيه خشب ملون مع رفوف'],
+'buffet-tin-canopy':['Corrugated tin buffet with canopy','Буфет из профлиста с навесом','بوفيه صفيح مموج مع مظلة'],
+'buffet-greek-shelves':['Greek buffet with shelves','Греческий буфет с полками','بوفيه يوناني مع رفوف'],
+'fork':['Fork','Вилка','شوكة'],
+'knife':['Knife','Нож','سكين'],
+'napkin':['Cotton napkin','Хлопковая салфетка','منديل قطني'],
+'bar':['Rustic drinks bar','Бар для напитков в деревенском стиле','بار مشروبات ريفي'],
+};
+// The rest of the customer's screens after the chat (14.12, leftover-Hebrew sweep #575): the engine's other pieces, the
+// products' notes, the picture's buttons, the checkout's fields and the sent screen. [en, ru, ar] like TR.
+Object.assign(TR,{
+// the chat window's own frame (read out by screen readers)
+'קיסר סטודיו':['Caesar Studio','Caesar Studio','قيصر ستوديو'],'סגירת השיחה':['Close the chat','Закрыть чат','إغلاق المحادثة'],'השיחה':['The chat','Чат','المحادثة'],
+'תשובות מוכנות':['Ready answers','Готовые ответы','إجابات جاهزة'],'שליחה':['Send','Отправить','إرسال'],
+'תשובה במילים שלכם':['Your answer in your own words','Ответ своими словами','إجابتكم بكلماتكم'],'בקשה במילים שלכם':['Your request in your own words','Пожелание своими словами','طلبكم بكلماتكم'],
+'דמו':['Demo','Демо','تجريبي'],
+// the products' notes on the event screen and in the item sheet
+'עץ כהה, גב קלוע ומושב מרופד':['Dark wood, woven back and padded seat','Тёмное дерево, плетёная спинка и мягкое сиденье','خشب داكن، ظهر مجدول ومقعد مبطّن'],
+'עץ מתקפל עם קליעת חבל':['Folding wood with a rope weave','Складной, дерево с плетением из верёвки','خشب قابل للطي مع جدل من الحبال'],
+'לבן קלאסי עם כרית מושב':['Classic white with a seat cushion','Классический белый, с подушкой на сиденье','أبيض كلاسيكي مع وسادة مقعد'],
+'נפוליאון בגימור זהב עם כרית מושב':['Napoleon in a gold finish with a seat cushion','«Наполеон» с золотой отделкой и подушкой на сиденье','نابليون بلمسة ذهبية مع وسادة مقعد'],
+'נפוליאון בגוון עץ אגוז טבעי':['Napoleon in natural walnut','«Наполеон» цвета натурального ореха','نابليون بلون خشب الجوز الطبيعي'],
+'נפוליאון שחור עם כרית פשתן שחורה':['Black Napoleon with a black linen cushion','Чёрный «Наполеон» с чёрной льняной подушкой','نابليون أسود مع وسادة كتان سوداء'],
+'עץ עם מושב חבל קלוע, רוחב מושב 47 ס״מ':['Wood with a woven rope seat, seat width 47 cm','Дерево, плетёное сиденье из верёвки, ширина сиденья 47 см','خشب مع مقعد من الحبال المجدولة، عرض المقعد 47 سم'],
+'גב ומושב מרופדים, 52×60×99 ס״מ':['Padded back and seat, 52×60×99 cm','Мягкие спинка и сиденье, 52×60×99 см','ظهر ومقعد مبطّنان، 52×60×99 سم'],
+'עץ אלון מלא, עד 10 סועדים':['Solid oak, seats up to 10','Массив дуба, до 10 человек','خشب بلوط صلب، حتى 10 أشخاص'],
+'פלטת אלון על רגלי ברזל שחורות, עד 12 סועדים':['Oak top on black iron legs, seats up to 12','Дубовая столешница на чёрных железных ножках, до 12 человек','سطح بلوط على أرجل حديد سوداء، حتى 12 شخصًا'],
+'אלון פראי מבוקע, 2.2×1.0 מ׳, עד 10 סועדים':['Split wild oak, 2.2×1.0 m, seats up to 10','Колотый дикий дуб, 2,2×1,0 м, до 10 человек','بلوط بري مشقوق، 2.2×1.0 م، حتى 10 أشخاص'],
+'מתקפל, עד 10 סועדים, יפה עם מפה':['Folding, seats up to 10, looks good with a tablecloth','Складной, до 10 человек, хорошо смотрится со скатертью','قابلة للطي، حتى 10 أشخاص، جميلة مع مفرش'],
+'קוטר 1.6 מ׳, 8 סועדים, מגיע עם מפה עד הרצפה':['1.6 m across, seats 8, comes with a floor-length tablecloth','Диаметр 1,6 м, 8 человек, со скатертью до пола','قطر 1.6 م، 8 أشخاص، مع مفرش يصل إلى الأرض'],
+'שלושה מושבים, בד בהיר':['Three seats, light fabric','Трёхместный, светлая ткань','ثلاثة مقاعد، قماش فاتح'],
+'2.0 מ׳, שלושה מושבים, מסגרת עץ':['2.0 m, three seats, wooden frame','2,0 м, трёхместный, деревянный каркас','2.0 م، ثلاثة مقاعد، إطار خشبي'],
+'שתי כורסאות, 75 ס״מ כל אחת':['Two armchairs, 75 cm each','Два кресла, по 75 см','كرسيان بذراعين، 75 سم لكل منهما'],
+'עץ טיק מלא, קוטר 50 ס״מ':['Solid teak, 50 cm across','Массив тика, диаметр 50 см','خشب ساج صلب، قطر 50 سم'],
+'קוטר 2.7 מ׳, גובה 2.4 מ׳, עם בסיס':['2.7 m across, 2.4 m high, with a base','Диаметр 2,7 м, высота 2,4 м, с основанием','قطر 2.7 م، ارتفاع 2.4 م، مع قاعدة'],
+'שני הדומים מרובעים, 40×40 ס״מ':['Two square poufs, 40×40 cm','Два квадратных пуфа, 40×40 см','بوفان مربعان، 40×40 سم'],
+'משטח עץ על רגלי גזע, 2.0×0.4 מ׳, גובה 0.9':['Wooden top on trunk legs, 2.0×0.4 m, 0.9 m high','Деревянная столешница на ножках из стволов, 2,0×0,4 м, высота 0,9 м','سطح خشبي على أرجل من جذوع، 2.0×0.4 م، ارتفاع 0.9 م'],
+'מיטת שיזוף מעוצבת, 1.93 מ׳':['Designer sun lounger, 1.93 m','Дизайнерский шезлонг, 1,93 м','سرير تشمّس بتصميم أنيق، 1.93 م'],
+'שולחן עגול גבוה מאלון וכיסאות קרוס בר':['High round oak table with cross bar stools','Высокий круглый дубовый стол с барными стульями «кросс»','طاولة بلوط مستديرة عالية مع كراسي بار متقاطعة'],
+'מפה לכל שולחן, בצבע לבחירה':['A tablecloth for each table, in the colour you choose','Скатерть на каждый стол, цвет на выбор','مفرش لكل طاولة، باللون الذي تختارونه'],
+'נושאים את הציוד מהמשאית ומסדרים לפי התמונה':['They carry the equipment from the truck and set it up as in the picture','Переносят оборудование из грузовика и расставляют как на изображении','ينقلون المعدات من الشاحنة ويرتّبونها كما في الصورة'],
+'עמדת הגשה בדגם שמתאים לסגנון':['A serving station in a model that suits your style','Стойка для подачи в модели под ваш стиль','محطة تقديم بطراز يناسب أسلوبكم'],
+'עץ כפרי, עמדת הגשה':['Rustic wood, serving station','Деревенское дерево, стойка для подачи','خشب ريفي، محطة تقديم'],
+'צלחת קטנה, מזלג, 2 כוסות ומפית לכל אורח ועוד 5% רזרבה':['A small plate, a fork, 2 glasses and a napkin per guest, plus 5% spare','Маленькая тарелка, вилка, 2 стакана и салфетка на каждого гостя и ещё 5% запаса','طبق صغير وشوكة وكأسان ومنديل لكل ضيف، مع 5% احتياط'],
+'2 כוסות ומפית לכל אורח ועוד 5% רזרבה':['2 glasses and a napkin per guest, plus 5% spare','2 стакана и салфетка на каждого гостя и ещё 5% запаса','كأسان ومنديل لكل ضيف، مع 5% احتياط'],
+'סט לכל אורח ועוד 5% רזרבה':['A set per guest, plus 5% spare','Набор на каждого гостя и ещё 5% запаса','طقم لكل ضيف، مع 5% احتياط'],
+// the tableware set's names (spec.js setName, index.html P.dish)
+'סט כלים לסועד':['Place setting','Набор посуды на гостя','طقم أدوات لكل ضيف'],'סט כיבוד קל לסועד':['Light refreshments set','Набор для лёгкого угощения на гостя','طقم ضيافة خفيفة لكل ضيف'],
+'כוסות ומפיות לסועד':['Glasses and napkins','Стаканы и салфетки на гостя','أكواب ومناديل لكل ضيف'],
+// the event screen's cards and the item sheet
+'לא נכנס במקום לדוגמה':['Doesn\'t fit the sample place','Не помещается в примерном месте','لا يتسع في المكان النموذجي'],
+'לא נכנס במקום שצילמתם':['Doesn\'t fit the place you photographed','Не помещается в месте на вашем фото','لا يتسع في المكان الذي صوّرتموه'],
+'הוצאתם מהרשימה':['You took it off the list','Вы убрали это из списка','أزلتموه من القائمة'],'צבע':['Colour','Цвет','اللون'],
+'לבחור':['Choose','Выбрать','اختيار'],'להוסיף':['Add','Добавить','إضافة'],'להסיר':['Remove','Убрать','إزالة'],
+'נבחר לאירוע':['Chosen for the event','Выбрано для мероприятия','تم اختياره للمناسبة'],'להסיר מהאירוע':['Remove from the event','Убрать из мероприятия','إزالة من المناسبة'],
+'לראות בתלת־ממד ואצלכם במקום':["See it in 3D and in your place", "Посмотреть в 3D и у себя на месте", "شاهدوه بالأبعاد الثلاثية وفي مكانكم"],'לראות בתלת־ממד':["See it in 3D", "Посмотреть в 3D", "شاهدوه بالأبعاد الثلاثية"],
+'לנסות לטעון שוב':["Try loading again", "Загрузить снова", "محاولة التحميل مجددًا"],
+'התצוגה בתלת־ממד לא נטענה. נסו שוב.':["The 3D view did not load. Try again.", "3D-просмотр не загрузился. Попробуйте снова.", "لم يُحمَّل العرض ثلاثي الأبعاد. حاولوا مجددًا."],
+'המצלמה לא נפתחה כאן. פתחו את הדף בספארי או בכרום ונסו שוב. בינתיים אפשר לסובב את הדגם.':["The camera did not open here. Open the page in Safari or Chrome and try again. Meanwhile you can turn the model.", "Камера здесь не открылась. Откройте страницу в Safari или Chrome и попробуйте снова. Пока можно повращать модель.", "لم تُفتح الكاميرا هنا. افتحوا الصفحة في Safari أو Chrome وحاولوا مجددًا. في الأثناء يمكنكم تدوير النموذج."],
+'המצלמה לא נפתחה. אם לא אישרתם גישה למצלמה, אפשר לאשר אותה בהגדרות הדפדפן ולנסות שוב. בינתיים אפשר לסובב את הדגם.':["The camera did not open. If you did not allow camera access, you can allow it in the browser settings and try again. Meanwhile you can turn the model.", "Камера не открылась. Если вы не разрешили доступ к камере, разрешите его в настройках браузера и попробуйте снова. Пока можно повращать модель.", "لم تُفتح الكاميرا. إذا لم تسمحوا بالوصول إلى الكاميرا، يمكنكم السماح به في إعدادات المتصفح والمحاولة مجددًا. في الأثناء يمكنكم تدوير النموذج."],
+// the picture's buttons and descriptions
+'עם הציוד: להחזיר את הציוד לתמונה':['With the equipment: put it back in the picture','С оборудованием: вернуть его на изображение','مع المعدات: إعادتها إلى الصورة'],
+'בלי הציוד: להראות את המקום ריק':['Without the equipment: show the place empty','Без оборудования: показать место пустым','بدون المعدات: عرض المكان فارغًا'],
+'עם הציוד':['With equipment','С оборудованием','مع المعدات'],'בלי הציוד':['Without equipment','Без оборудования','بدون المعدات'],
+'סיום הזזה':['Done moving','Закончить перемещение','إنهاء التحريك'],'להזיז את הציוד בתמונה':['Move the equipment in the picture','Переместить оборудование на изображении','تحريك المعدات في الصورة'],
+'סיום':['Done','Готово','تم'],'להזיז':['Move','Переместить','تحريك'],
+'מכינים הדמיה, כחצי דקה…':['Making the picture, about half a minute…','Готовим изображение, около полуминуты…','نجهّز الصورة، نحو نصف دقيقة…'],'הדמיית האירוע':['Picture of the event','Изображение мероприятия','صورة المناسبة'],
+'התמונה שצילמתם של המקום':["The photo you took of the place", "Ваше фото площадки", "الصورة التي التقطتموها للمكان"],
+'רחבה מרוצפת עם פרגולה לבנה מול הים':["A paved terrace with a white pergola facing the sea", "Мощёная площадка с белой перголой у моря", "ساحة مرصوفة مع عريشة بيضاء مقابل البحر"],
+'הדמיה של המקום ערוך לאירוע עם הציוד שנבחר':["Visualization of the place set up for the event with the chosen equipment", "Визуализация площадки, подготовленной к мероприятию, с выбранным оборудованием", "تصور للمكان مجهزًا للمناسبة بالمعدات المختارة"],
+'רוצים סידור אחר? לחצו על ״להזיז״ בתמונה.':['Want a different layout? Tap "Move" on the picture.','Хотите другую расстановку? Нажмите «Переместить» на изображении.','تريدون ترتيبًا آخر؟ اضغطوا على «تحريك» في الصورة.'],
+'רחבה מרוצפת מול הים':['A paved plaza facing the sea','Мощёная площадка у моря','ساحة مرصوفة مقابل البحر'],
+// the checkout
+'רחוב, מספר, יישוב':['Street, number, town','Улица, дом, город','الشارع، الرقم، البلدة'],'למשל: שולחן אבירים ארוך במרכז':['For example: a long knights\' table in the middle','Например: длинный «рыцарский» стол в центре','مثلًا: طاولة فرسان طويلة في الوسط'],
+'השרון וקיסריה':['Sharon and Caesarea','Шарон и Кейсария','الشارون وقيسارية'],'גוש דן והמרכז':['Gush Dan and the centre','Гуш-Дан и центр','غوش دان والمركز'],
+'ירושלים והסביבה':['Jerusalem and the area','Иерусалим и окрестности','القدس والمنطقة'],'צפון / דרום':['North / South','Север / Юг','الشمال / الجنوب'],
+'בחרו יום משוער. נכתוב לנציג שהתאריך עוד לא סגור.':['Choose an approximate day. We\'ll tell the representative the date isn\'t fixed yet.','Выберите примерный день. Мы напишем представителю, что дата ещё не точная.','اختاروا يومًا تقريبيًا. سنكتب للمندوب أن التاريخ لم يُحدَّد بعد.'],
+'בעצם יש לנו יום':['Actually, we have a day','Вообще-то день уже есть','في الواقع لدينا يوم'],'התאריך מהשיחה. אפשר לשנות.':['The date from the chat. You can change it.','Дата из чата. Её можно изменить.','التاريخ من المحادثة. يمكنكم تغييره.'],
+'לראות ברשימה':['See it in the list','Посмотреть в списке','عرضه في القائمة'],
+'הקישו שוב כדי לשלוח':['Tap again to send','Нажмите ещё раз, чтобы отправить','اضغطوا مرة أخرى للإرسال'],'לחצו שוב כדי לשלוח':['Click again to send','Нажмите ещё раз, чтобы отправить','انقروا مرة أخرى للإرسال'],
+'הקישו שוב על העיגול כדי לשלוח לנציג.':['Tap the circle again to send to the representative.','Нажмите на круг ещё раз, чтобы отправить представителю.','اضغطوا على الدائرة مرة أخرى للإرسال إلى المندوب.'],
+'לחצו שוב על העיגול כדי לשלוח לנציג.':['Click the circle again to send to the representative.','Нажмите на круг ещё раз, чтобы отправить представителю.','انقروا على الدائرة مرة أخرى للإرسال إلى المندوب.'],
+'לשלוח לנציג, הקשה שנייה שולחת':['Send to the representative, a second tap sends','Отправить представителю, второе нажатие отправляет','إرسال إلى المندوب، الضغطة الثانية ترسل'],
+// the season pieces in the checkout's update line (index.html CK_PL)
+'מאווררים':['fans','вентиляторы','المراوح'],'פטריות חימום':['patio heaters','уличные обогреватели','الدفايات الخارجية'],'שמשיות':['umbrellas','зонты','المظلات'],'פחים':['bins','урны','سلال المهملات']
+});
+// The checkout's update line when the event date changes the list (index.html ckChange): its frame in each language.
+const CKF={pre:['Updated for your event date: ','Обновили по дате мероприятия: ','حدّثنا حسب تاريخ المناسبة: '],inst:[' instead of ',' вместо ',' بدلًا من '],
+ no:['no ','без ','بدون '],add:['added ','добавили ','أضفنا '],qty:['We updated the amounts in the list for your event date.','Мы обновили количества в списке по дате мероприятия.','حدّثنا الكميات في القائمة حسب تاريخ المناسبة.']};
+// The sent screen's "what" line (index.html placeOrder): the tables, the chairs and the screen's short names.
+const WS={'ספת בוקלה':['bouclé sofa','диван из букле','كنبة بوكليه'],'כורסאות':['armchairs','кресла','كراسي بذراعين'],'שולחנות צד':['side tables','приставные столики','طاولات جانبية'],
+ 'שמשיה':['umbrella','зонт','مظلة'],'הדומים':['poufs','пуфы','بوفات'],'קאונטר':['counter','стойка','كاونتر'],'מיטת בריכה':['pool lounger','шезлонг','سرير مسبح'],'ספה':['sofa','диван','كنبة'],
+ 'שולחן בר':['bar table','барный стол','طاولة بار'],'בר':['bar','бар','بار'],'מפות':['tablecloths','скатерти','مفارش'],'כלי אוכל':['tableware','посуда','أدوات المائدة'],'צוות הקמה':['setup crew','команда монтажа','طاقم التركيب']};
+const uiWhat=(t,ch,xs,L)=>{const i=TRI[L],p=[[t===1?'one table':t+' tables',`${t} ${ruN(t,'стол','стола','столов')}`,t===1?'طاولة واحدة':arN(t,'طاولات','طاولة')][i],
+ [ch===1?'one chair':ch+' chairs',`${ch} ${ruN(ch,'стул','стула','стульев')}`,ch===1?'كرسي واحد':arN(ch,'كراسي','كرسيًا')][i],...xs.map(x=>WS[x]?WS[x][i]:x)];return p.join(i===2?'، ':', ')};
+// The tableware line's reason on the spec screen ("צלחת לבנה 39, מזלג 26…", spec.js forCustomerLines): each piece's name from CN.
+const TWH={'צלחת לבנה':'plate','סט סכו״ם':'cutlery-set','כוס יין':'cup','כוס לשתייה קלה':'cup-soft','מזלג':'fork','סכין':'knife','מפית כותנה':'napkin'};
+// The seating-diagram dialog around the drawing (index.html); the drawing's own words come with viz/seatplan.js (#584)
+Object.assign(TR,{'תרשים הושבה':["Seating plan", "План рассадки", "مخطط الجلوس"],'סגירה':["Close", "Закрыть", "إغلاق"],'תרשים הושבה בינתיים':["Seating plan meanwhile", "План рассадки пока", "مخطط الجلوس في الأثناء"]});
+// UX's wording from the accessibility walk (#580, 14.12) wins where both teams wrote a line
+Object.assign(TR,{"צבע": ["Color", "Цвет", "اللون"], "לא נכנס במקום שצילמתם": ["Doesn't fit the place you photographed", "Не помещается на снятом вами месте", "لا يتّسع في المكان الذي صوّرتموه"], "לא נכנס במקום לדוגמה": ["Doesn't fit the sample place", "Не помещается на месте из примера", "لا يتّسع في المكان النموذجي"], "הוצאתם מהרשימה": ["You took this off the list", "Вы убрали это из списка", "أزلتم هذا من القائمة"], "למשל: שולחן אבירים ארוך במרכז": ["For example: one long banquet table in the middle", "Например: один длинный банкетный стол в центре", "مثلًا: طاولة مأدبة طويلة في الوسط"], "בחרו יום משוער. נכתוב לנציג שהתאריך עוד לא סגור.": ["Pick a rough date. We'll tell the representative it isn't final yet.", "Выберите примерную дату. Мы напишем представителю, что дата ещё не окончательная.", "اختاروا يومًا تقريبيًا. سنكتب للمندوب أن الموعد لم يُحسم بعد."], "בעצם יש לנו יום": ["Actually, we have a date", "Вообще-то дата у нас есть", "في الواقع، لدينا موعد"], "התאריך מהשיחה. אפשר לשנות.": ["The date from the chat. You can change it.", "Дата из чата. Её можно изменить.", "الموعد من المحادثة. يمكن تغييره."], "השרון וקיסריה": ["Sharon and Caesarea", "Шарон и Кесария", "الشارون وقيسارية"], "גוש דן והמרכז": ["Tel Aviv area and the center", "Гуш-Дан и центр", "غوش دان والمركز"], "הקודמים": ["previous", "предыдущие", "السابقة"], "עוד אפשרויות": ["more options", "ещё варианты", "خيارات أخرى"]});
+// the send bar while the address or date is missing (UX friction, 13.12)
+Object.assign(TR,{"חסרה כתובת. לחצו כאן כדי להשלים": ["Address missing. Click here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. انقروا هنا لإكماله"], "חסרה כתובת. הקישו כאן כדי להשלים": ["Address missing. Tap here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. اضغطوا هنا لإكماله"], "חסר תאריך. לחצו כאן כדי להשלים": ["Date missing. Click here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. انقروا هنا لإكماله"], "חסר תאריך. הקישו כאן כדי להשלים": ["Date missing. Tap here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. اضغطوا هنا لإكماله"]});

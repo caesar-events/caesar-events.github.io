@@ -64,8 +64,9 @@ async function fits(page, how, where) {
   const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   if (sw > w + 1) await fail(page, `${how}: the ${where} is ${sw}px wide on a ${w}px phone`);
 }
-const chatOf = (page) => page.getByRole("dialog", { name: "קיסר סטודיו" });
-const chipsOf = (page) => chatOf(page).getByRole("group", { name: "תשובות מוכנות" }).getByRole("button");
+const chatOf = (page) => page.getByRole("dialog", { name: /^(קיסר סטודיו|Caesar Studio|قيصر ستوديو)$/ });
+const SEND_NAME = /^(שליחה|Send|Отправить|إرسال)$/; // the send button follows the chat language
+const chipsOf = (page) => chatOf(page).getByRole("group", { name: /^(תשובות מוכנות|Ready answers|Готовые ответы|إجابات جاهزة)$/ }).getByRole("button");
 // the chat: tap the first ready answer until it is done (or after stopAfter answers); at the "when" question the date
 // chip can answer instead
 async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = false } = {}) {
@@ -93,7 +94,7 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
       if ((await ideaB.getAttribute("aria-pressed")) !== "true") await fail(page, `${how}: the idea chip did not turn on`);
       const typed = await chat.getByRole("textbox", { name: "בקשה במילים שלכם" }).inputValue();
       if (!typed.trim()) await fail(page, `${how}: tapping an idea chip left the box empty`);
-      await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+      await chat.getByRole("button", { name: SEND_NAME }).click();
       tappedIdea = typed; answers++; await page.waitForTimeout(300); continue;
     }
     const chip = chipsOf(page).first();
@@ -105,7 +106,7 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
   return { goOn, bar, answers, tappedIdea };
 }
 async function toGuests(page, see, upload = false) {
-  await page.getByRole("button", { name: "בואו נתחיל" }).click();
+  await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
   // a phone says "צלמו את המקום", a computer "בחרו תמונה של המקום"
   await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   // on a phone the gallery link (#fgal) is how a saved photo comes in; a computer has only #fcam
@@ -126,7 +127,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   const scr = page.locator("#scr"), see = seer(page, how);
 
   await page.goto(BASE + "/index.html");
-  await see("home screen", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await fits(page, how, "home screen");
   await toGuests(page, see, upload);
   await fits(page, how, "guests screen");
@@ -191,7 +192,7 @@ async function resume(browser) {
   // ?chat=script: the fixed questions, so the chat needs no AI server
   const URL0 = BASE + "/index.html?live=1&chat=script";
   await page.goto(URL0);
-  await see("home screen (hosted)", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await page.getByRole("button", { name: "אורח אחד יותר" }).click();
   await signUp(page, see);
@@ -366,7 +367,7 @@ async function phoneChat(browser, w, ios) {
   });
   const see = seer(page, how), chat = chatOf(page), log = page.locator("#chat");
   await page.goto(BASE + "/index.html");
-  await see("home screen", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
   await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
@@ -400,7 +401,7 @@ async function phoneChat(browser, w, ios) {
   };
   await vis("keyboard open");
   step(`${how}: keyboard open: field, send button and last line in view`);
-  await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+  await chat.getByRole("button", { name: SEND_NAME }).click();
   await page.waitForTimeout(300);
   const dir = await page.evaluate(() => { const b = [...document.querySelectorAll("#chat .cb.me > bdi")].pop(); const ph = b && b.querySelector('bdi[dir="ltr"]');
     return { ltr: !!b && b.matches(":dir(ltr)"), phone: ph ? ph.textContent : "", left: b ? getComputedStyle(b).textAlign : "" }; });
@@ -414,7 +415,7 @@ async function phoneChat(browser, w, ios) {
   // a long word or link wraps inside the screen
   const box2 = chat.getByRole("textbox");
   await box2.first().fill("https://example.com/" + "a".repeat(180));
-  await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+  await chat.getByRole("button", { name: SEND_NAME }).click();
   await page.waitForTimeout(400);
   const wide = await page.evaluate(() => { const c = document.querySelector("#chat"); return [...c.querySelectorAll(".cb")].some((b) => b.getBoundingClientRect().right > c.getBoundingClientRect().right + 1 || b.getBoundingClientRect().left < c.getBoundingClientRect().left - 1); });
   if (wide) await fail(page, `${how}: a long word ran out of its bubble`);

@@ -16,7 +16,7 @@ const stepbarSrc = cut('const STEPS=', '\nconst GLYPH=');
 function stepper(extra = {}) {
   const b = bar(); b.children.forEach(c => { c.classList.el = c; });
   const S = { scr: 'home', back: '', advised: false };
-  const run = new Function('S', '$', 'chatOpen', stepbarSrc + '\nreturn stepbar;')(S, () => b, extra.chatOpen || (() => false));
+  const run = new Function('S', '$', 'chatOpen', 'const tu=s=>s;' + stepbarSrc + '\nreturn stepbar;')(S, () => b, extra.chatOpen || (() => false));
   return { b, S, go(scr, o = {}) { Object.assign(S, { scr }, o); run(); return b; } };
 }
 const lit = b => b.children.filter(c => c.on).length;
@@ -66,7 +66,7 @@ t('an empty date field recalls the season from the chat and asks for the day', (
   assert.equal(hint(null), '', 'no chat answers');
   assert.equal(hint({ season: 'winter' }, false), '', 'the chat code never loaded');
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+esc(dateHint())+'</small>':''}"), 'shown only while the date is empty');
+  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+tuh(dateHint())+'</small>':''}"), 'shown only while the date is empty (tuh: in the chat\'s language, or marked Hebrew)');
 });
 // ---- UX round 46: a photo reading that runs long says so under the steps ----
 t('a long photo reading shows a calm line under the steps, and it goes once the reading is done', () => {
@@ -77,7 +77,7 @@ t('a long photo reading shows a calm line under the steps, and it goes once the 
   const plan = new Promise(r => { done = r; });
   const S = { photo: 'x', busy: false, advised: true, guests: 30, hinted: true };
   const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'askPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render', 'overRoom', 'ROOM_LINE',
-    src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {}, () => false, () => '');
+    'const tu=s=>s;' + src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {}, () => false, () => '');
   const run = analyze.analyze();
   const slow = timers.find(x => x.ms === 6000); assert.ok(slow, 'a 6-second timer starts with the first step');
   assert.equal(els.scanslow, undefined, 'nothing shows before it fires');
@@ -253,7 +253,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(!ls.m.ks_ev, 'the real stash() after notMe() keeps nothing');
   });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
-    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
+    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
     const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x))();
     const both = draw('דנה כהן', true, { guests: 40 });
     assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
@@ -324,7 +324,7 @@ const vstepSrc = line(/const VSLOW=.*\n/) + line(/const VSTEPS=.*\n/) + line(/fu
 function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
   const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
-  const f = new Function('env', esc + NI + 'const ANN=new Set();' + noticeSrc +
+  const f = new Function('env', esc + NI + 'const ANN=new Set(),tu=s=>s;' + noticeSrc +
     'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),vizDemo=()=>!LIVE&&VZ.on,slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
     vstepSrc + baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
   const h = f(env); return { h, env };
@@ -444,7 +444,7 @@ function engList(o = {}) {
   const CaesarEngine = { catalog: { fan: { name: 'מאוורר', img: 'https://caesarevents.com/f.jpg' }, heater: { name: 'פטריית חימום', img: 'https://caesarevents.com/h.png' }, bin: { name: 'פח אשפה דקורטיבי מעץ', img: '' } } };
   const env = { S, ENG_OK: o.ok !== false, engOut: () => ({ lines: lines.filter(l => S.pick.x[l.id] !== false) }), unitQty: (id, q) => q + ' יחידות', closeSheet() {}, describe: () => '', keep() { env.kept++; }, kept: 0, just: [], justRow(id) { env.just.push(id); } };
   env.engQ = id => { const l = env.engOut().lines.find(l => l.id === id); return l ? l.qty : 0; };
-  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
+  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;const tu=s=>s,uiLn=()=>\'\',uiAct=(v,n)=>v+\' \'+n,tuh=s=>esc(s),heNm=()=>\'\';' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
   return Object.assign(f(env, CaesarEngine), { S, env });
 }
 const FAN = { id: 'fan', qty: 3, origin: 'auto', reason: 'מאוורר לכל 10 אורחים' };
@@ -569,11 +569,11 @@ t('the list screen send bar says what the number counts: "11 פריטים במפ
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
 t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null)();
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
+  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null, { search: '' })();
   assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
-  assert.ok(!mk('דנה', false).includes('class="hi"'), 'not before sign-up');
-  assert.ok(!mk('a@b.co', true).includes('class="hi"') && !mk('', true).includes('class="hi"'), 'no greeting without a real name');
+  assert.ok(!mk('דנה', false).includes('שמחים לראות'), 'not before sign-up');
+  assert.ok(!mk('a@b.co', true).includes('שמחים לראות') && !mk('', true).includes('שמחים לראות'), 'no greeting without a real name');
   assert.ok(/<h2>\$\{tu\(firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\)\}<\/h2>/.test(html), 'the end screen thanks them by name');
 });
 // ---- UX round 37: the demo's end screen doesn't claim a request number, and says once that nothing was sent ----
@@ -589,8 +589,8 @@ t('the 3D button shows it is loading with aria-busy, not disabled, and ignores a
 });
 // ---- UX round 38: the home screen is in the page itself, so a slow connection never shows an empty screen ----
 t('the page carries the home screen as plain HTML, the same as the one render() draws', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const drawn = new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null)();
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
+  const drawn = new Function('S', 'signedUp', 'BACK', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null, { search: '' })();
   const m = html.match(/<main class="scr" id="scr"><!--[^]*?-->([^]*?)<\/main>/);
   assert.ok(m, 'the main screen has the home screen in it');
   assert.equal(m[1], drawn, 'the plain HTML matches what render() draws; change both together');
