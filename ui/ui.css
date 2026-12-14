@@ -416,6 +416,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .prv .prv-tip{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-mute)}
 .prv-go{position:sticky;bottom:-26px;margin-bottom:-26px;padding:var(--s-3) 0 26px;background:linear-gradient(to bottom,transparent,var(--c-paper) 30%)}
 .prv-go .btn{width:100%}
+/* The full-screen chat keeps its lines at the bottom without moving them (14.12). Before, the first line's margin-top:auto
+   pushed the lines down, so every new line, and every time the answer buttons came or went, moved the lines already there
+   (layout shift 0.141 in the speed walk, chat answers -> event list). Now an empty block as tall as the chat sits above
+   the first line, the chat always scrolls, and chatPin in chat/chat.js keeps it at the end. A move by scrolling is not a
+   layout shift, and the screen looks the same as before. */
+.full .chat::before{content:"";flex:0 0 100%}
 /* Motion. Small, quick moves that show cause and effect; every one is switched off by the reduced-motion rule in index.html.
    chat: each new bubble grows in from its own side (the studio from the right, the customer from the left); bubbles are only ever added, never redrawn, so each animates once */
 #chat .cb{animation:cb-in .26s cubic-bezier(.2,.9,.3,1.15) backwards;transform-origin:100% 100%}
