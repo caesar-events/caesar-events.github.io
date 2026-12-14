@@ -58,7 +58,8 @@ for (const [k, m] of Object.entries(pages)) {
     .replace(/<(p|div|span|a|h1|h2)\b([^>]*?)style="([^"]*)"/g, (_m, tag, pre, st) =>
       `<${tag}${pre}style="${st.replace(/(^|;)\s*(padding(-[a-z]+)?|border-radius|max-width|min-width|display:inline-block)[^;]*/g, "$1")}"`)
     .replace(/border-radius:[^;"]*;?/g, "")
-    .replace(/<img src="[^"]*"/g, '<img src=""');
+    .replace(/<img src="[^"]*"/g, '<img src=""')
+    .replace(/mso-padding-alt:/g, "padding:"); // what Outlook reads in place of padding
   writeFileSync(`${out}/${k}.outlook.html`, mso);
   writeFileSync(`${out}/${k}.gmail.html`, page.replace("</head>", "<style>html{background:#fff;filter:invert(1) hue-rotate(180deg)}img{filter:invert(1) hue-rotate(180deg)}</style></head>"));
 }
