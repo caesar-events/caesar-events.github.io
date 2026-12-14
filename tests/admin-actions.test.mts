@@ -15,7 +15,7 @@ let handler: (req: Request) => Promise<Response>;
 
 db.serial.events = 0;
 function reset() {
-  resetDb({ events: [], products: [{ id: 'plate', kind: 'extra', name: 'צלחת לבנה', price_ils: 3.5, image_url: null, sort: 1, active: true }], orders: [], profiles: [], email_codes: [], order_followups: [] });
+  resetDb({ events: [], products: [{ id: 'plate', kind: 'extra', name: 'צלחת לבנה', price_ils: 4, image_url: null, sort: 1, active: true }], orders: [], profiles: [], email_codes: [], order_followups: [] });
   db.keys = { order_followups: 'order_id' };
 }
 reset();
@@ -42,9 +42,17 @@ const PIC = Buffer.from(new Uint8Array(600).map((_, i) => (i < 3 ? [0xff, 0xd8, 
 let n = 0;
 const t = async (name: string, f: () => Promise<void>) => { reset(); try { await f(); } catch (e) { console.error('FAILED:', name); throw e; } n++; };
 
+await t('the spec list carries the phone\'s notes with the catalog\'s names and the call-back reason (UX rep audit 13.12)', async () => {
+  const c = customer();
+  db.tables.events.push({ id: 9001, name: 'order', session: '-', props: { order_id: c.oid, details: { callback: ['complaint'] }, app: { tight: ['plate', 'gone-id'], big: 60 } }, at: daysAgo(1) });
+  // id far from the door's own attempt rows (serial from 1), which the door deletes by id
+  const o = (await send({ action: 'orders' })).body.orders[0];
+  assert.deepEqual(o.app, { big: 60, tight: ['צלחת לבנה', 'gone-id'], nofit: [], sample: false });
+  assert.equal(o.callback, 'תלונה');
+});
 await t('stats and costs ask the database for whole days, and keep the per-picture and per-chat prices in range', async () => {
   db.rpcs = { admin_stats: (a) => ({ days: a.days }), admin_costs: (a) => a };
-  assert.deepEqual((await send({ action: 'stats', days: 7.4 })).body, { ok: true, stats: { days: 7 } });
+  assert.deepEqual((await send({ action: 'stats', days: 7.4 })).body, { ok: true, stats: { days: 7, from: { ad: 0, site: 0, rep: 0, none: 0 } } });
   assert.equal((await send({ action: 'stats' })).body.stats.days, 30, 'no days means 30');
   const c = await send({ action: 'costs', days: 14, image_ils: 0.5, chat_ils: 0.02 });
   assert.deepEqual(c.body.costs, { days: 14, image_ils: 0.5, chat_ils: 0.02 });
@@ -67,8 +75,29 @@ await t('the spec list gives the rep the customer\'s details, name, a picture li
   assert.ok(!('user_id' in o) && !('visualization_url' in o), 'no account id or storage name leaves the function');
   assert.ok(JSON.stringify(o).includes('דנה'), 'the name from the sign-up');
   assert.ok(r.body.tracking === true && o.track && typeof r.body.today === 'string');
+  assert.equal(o.verified, true, 'the rep sees whether the email was proven');
+  db.tables.profiles[0].verified = false;
+  assert.equal((await send({ action: 'orders' })).body.orders[0].verified, false);
   db.files.clear();
   assert.equal((await send({ action: 'orders' })).body.orders[0].picture, '', 'no picture, no link');
+});
+await t('the spec list gives the rep the place (emptied photo) and the seating plan beside the picture, from the customer\'s own folder only (14.12)', async () => {
+  const c = customer(), place = uuid(), other = customer('noa@example.com');
+  db.files.set(`viz/${c.uid}/${place}.jpg`, new Uint8Array([0xff, 0xd8, 0xff]));
+  db.files.set(`viz/${c.uid}/plan-${c.oid}.png`, new Uint8Array([0x89, 0x50]));
+  db.files.set(`viz/${other.uid}/${place}.jpg`, new Uint8Array([0xff, 0xd8, 0xff]));
+  db.tables.events.push({ id: 9101, name: 'order', session: '-', props: { order_id: c.oid, place_photo: place }, at: daysAgo(1) });
+  // the other customer's order names the same id: it's looked up in their folder, never in Dana's
+  db.tables.events.push({ id: 9102, name: 'order', session: '-', props: { order_id: other.oid, place_photo: '../' + c.uid + '/' + place }, at: daysAgo(1) });
+  const all = (await send({ action: 'orders' })).body.orders;
+  const o = all.find((x: Row) => x.email === 'dana@example.com'), p = all.find((x: Row) => x.email === 'noa@example.com');
+  assert.equal(o.place_photo, `https://signed.example/${c.uid}/${place}.jpg`);
+  assert.equal(o.plan, `https://signed.example/${c.uid}/plan-${c.oid}.png`);
+  assert.equal(p.place_photo, '', 'an id that is not a UUID gives no link');
+  assert.equal(p.plan, '', 'no plan kept, no link');
+  db.files.clear();
+  const again = (await send({ action: 'orders' })).body.orders.find((x: Row) => x.email === 'dana@example.com');
+  assert.equal(again.place_photo, ''); assert.equal(again.plan, '');
 });
 await t('a spec\'s status takes only the four known values and a real spec id', async () => {
   const c = customer();
