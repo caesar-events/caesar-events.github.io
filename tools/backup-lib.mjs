@@ -38,12 +38,14 @@ export function open(buf, pass) {
 }
 export const digest = (rows) => createHash("sha256").update(JSON.stringify(rows)).digest("hex").slice(0, 16);
 
-// REST helpers. url: https://<ref>.supabase.co ; key: that project's service-role key (never printed).
+// REST helpers. url: https://<ref>.supabase.co ; key: that project's service-role key, or a Supabase secret key
+// (sb_secret_…) made just for the backup so it can be revoked alone (never printed). A secret key isn't a JWT, so it goes
+// only in the apikey header; Authorization: Bearer carries a key only when it is a JWT (the legacy service-role key).
 export function client(url, key) {
   const base = String(url || "").replace(/\/+$/, "");
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) throw new Error("SUPABASE_URL must look like https://<ref>.supabase.co");
   if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set");
-  const h = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
+  const h = { apikey: key, ...(String(key).startsWith("eyJ") ? { Authorization: "Bearer " + key } : {}), "Content-Type": "application/json" };
   const call = async (path, init = {}) => {
     const r = await fetch(base + path, { ...init, headers: { ...h, ...(init.headers || {}) }, signal: AbortSignal.timeout(30000) });
     const text = await r.text();
