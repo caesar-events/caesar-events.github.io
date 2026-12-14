@@ -1382,7 +1382,7 @@ photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המ�
  <p class="fine">עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהמכשיר הזה.'} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>
  <div class="stack"><button class="lnk" onclick="go('home')">חזרה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
- <div class="gshot">${shot('empty')}</div>${S.photo&&S.dark?`<p class="vnote" role="status">התמונה יצאה חשוכה, ואולי לא נראה בה את הרצפה. אפשר להמשיך כך, או <button class="lnk inl" onclick="go('photo')">${DESK?'לבחור תמונה מוארת יותר':'לצלם שוב באור'}</button>.</p>`:''}
+ <div class="gshot">${shot('empty')}</div>${S.photo&&S.dark&&!(typeof noFloorG==='function'&&noFloorG())?`<p class="vnote" role="status">התמונה יצאה חשוכה, ואולי לא נראה בה את הרצפה. אפשר להמשיך כך, או <button class="lnk inl" onclick="go('photo')">${DESK?'לבחור תמונה מוארת יותר':'לצלם שוב באור'}</button>.</p>`:''}
  <div class="count"><button aria-label="אורח אחד פחות" aria-describedby="gnum" ${S.guests<=MING?'disabled':''} data-step="-1" onclick="setGuests(-1)">−</button><b id="gnum">${S.guests}</b><button aria-label="אורח אחד יותר" aria-describedby="gnum" ${S.guests>=MAXG?'disabled':''} data-step="1" onclick="setGuests(1)">+</button></div>
  <p class="gsub" id="gsub">${gsubText()}</p>
  <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>

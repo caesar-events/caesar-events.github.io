@@ -29,7 +29,7 @@ ok('a dark photo: measured on the picked photo, told on the guests screen with a
   const dark = v => new Function('document', fn('photoDark') + '\nreturn photoDark({})')(mk(v));
   assert.equal(dark(20), true); assert.equal(dark(140), false);
   assert.ok(html.includes("dark=typeof photoDark==='function'&&photoDark(c);") && html.includes('S.dark=dark;'));
-  assert.ok(html.includes("${S.photo&&S.dark?`<p class=\"vnote\" role=\"status\">התמונה יצאה חשוכה"));
+  assert.ok(html.includes("${S.photo&&S.dark&&!(typeof noFloorG==='function'&&noFloorG())?`<p class=\"vnote\" role=\"status\">התמונה יצאה חשוכה"), 'the dark note steps aside when the floor check already says no floor (#591)');
 });
 
 ok('no floor after the questions: the answers are kept', () => {
