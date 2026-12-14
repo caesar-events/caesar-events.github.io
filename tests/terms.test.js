@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const FILES = ['index.html', 'admin.html', 'accessibility.html', 'spec/spec.js', 'spec/order-send.js', 'chat/chat.js',
-  'chat/questions.js', 'supabase/functions/api/deliver.ts', 'supabase/functions/api/lines.ts', 'supabase/functions/api/mail.ts',
+  'chat/questions.js', 'chat/lang.js', 'supabase/functions/api/deliver.ts', 'supabase/functions/api/lines.ts', 'supabase/functions/api/mail.ts',
   'supabase/functions/advise/index.ts', 'supabase/functions/brief/index.ts'];
 // chat.js and words.js read what customers type, so they must still understand the words customers use
 const PARSERS = ['chat/chat.js', 'chat/words.js'];
