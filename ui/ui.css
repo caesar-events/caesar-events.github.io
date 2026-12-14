@@ -422,7 +422,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #chat .cb.me{transform-origin:0 100%}
 @keyframes cb-in{from{opacity:0;transform:translateY(8px) scale(.94)}}
 /* the typing bubble fades in, so the studio's turn reads as a beat, not a jump */
-#chdots .cb.dots{animation:cb-fade .2s ease-out backwards}
+#chdots .cb.dots,#chat .cb.dots{animation:cb-fade .2s ease-out backwards}
+#chctl.wait .styc{opacity:.45;pointer-events:none;transition:opacity .15s} /* the answers just given wait, faded, while the studio types (they keep their place, so the chat does not jump) */
 @keyframes cb-fade{from{opacity:0}}
 /* the answer buttons follow the question in a short wave instead of all at once (redrawn only when the question changes) */
 #chctl .styc:not(.cgo) .chipb{animation:chip-in .3s var(--ease) backwards}
