@@ -28,8 +28,10 @@ export async function health(req: Request, store: Store, keys: Record<string, bo
 // from one running copy, and it never throws or delays the answer (the write is not awaited by callers that must not wait).
 type Sink = { from: (t: string) => { insert: (row: Record<string, unknown>) => PromiseLike<{ error: unknown }> } };
 let errWindow = 0, errCount = 0;
+// A link keeps only its path: the host and any ?query or #part (a signed storage link carries its token there) go; so do
+// sign-in tokens (eyJ…) and token=, key=, code= values written anywhere in the message.
 export const cleanErr = (v: unknown) =>
-  String(v instanceof Error ? v.message || v.name : v ?? "").replace(/[^\s@'"<>]+@[^\s@'"<>]+/g, "@").replace(/\d{5,}/g, "#").replace(/https?:\/\/[^\s/]+/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
+  String(v instanceof Error ? v.message || v.name : v ?? "").replace(/https?:\/\/[^\s/?#]+([^\s?#]*)(?:[?#]\S*)?/g, "$1").replace(/eyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]+)?/g, "~").replace(/\b((?:token|key|apikey|secret|signature|sig|code)=)[^\s&"']+/gi, "$1~").replace(/[^\s@'"<>]+@[^\s@'"<>]+/g, "@").replace(/\d{5,}/g, "#").replace(/\s+/g, " ").trim().slice(0, 160);
 // A provider that is overloaded (429, 503, 504, "overloaded", "exhausted", "unavailable") or a call of ours that ran out of
 // time is marked busy: on a busy day the picture and chat models can be slow for an hour without anything being broken.
 // The back office shows busy failures apart, and the monitor doesn't count them toward its limit.
