@@ -257,7 +257,7 @@ await t('rep summary: questions from the chat go on top for the rep to answer, t
   // the note is free text: a typed count is a system line only when it is below what the spec is built for (chat.js sets it that way)
   assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 500'}).asks,[]);
   assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 10'}).asks,[]);
-  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top), said=m.indexOf(CUSTOMER_WORDS);
+  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</td>',top), said=m.indexOf(CUSTOMER_WORDS);
   // everything in the top box: how it runs, the style, then what to answer; each question shows once
   for(const x of ['שולחן אחד ארוך','סגנון: בוהו',ASKS_WORDS,'כמה עולה המשלוח?','בשיחה נכתב שיגיעו 8 אורחים']) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
   assert.equal(m.split('כמה עולה המשלוח?').length-1,1);
@@ -284,7 +284,7 @@ await t('the chat language and a call-back request reach the rep (13.12)', () =>
   const sum=repSummary(s);
   assert.equal(sum.lang,'הלקוח כתב בשיחה ברוסית. כדאי לחזור אליו ברוסית.');
   assert.equal(sum.callback,'בשיחה הלקוח ביקש שנציג יחזור אליו: תלונה, הזמנה קיימת.');
-  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
+  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</td>',top);
   for(const x of [sum.lang,sum.callback]) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
   const tx=repText(s,'');assert.ok(tx.includes(sum.callback) && tx.includes(sum.lang));
   const c=crmPayload(s).event;assert.equal(c.details.lang,'ru');assert.deepEqual(c.details.callback,['complaint','order'],'the CRM gets known ids only');assert.equal(c.summary.callback,sum.callback);
@@ -316,7 +316,7 @@ await t('when the smart chat fell back, the rep sees one line and the CRM gets t
     const s={...spec,details:{season:'summer',fallback:id}};
     const sum=repSummary(s);
     assert.equal(sum.fallback,want[id]+', והלקוח המשיך בשאלות הקבועות. כדאי לוודא את הפרטים בשיחה.',id);
-    const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
+    const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</td>',top);
     assert.ok(m.indexOf(sum.fallback)>top && m.indexOf(sum.fallback)<box,id);
     assert.ok(repText(s,'').includes(sum.fallback),id);
     const c=crmPayload(s).event;assert.equal(c.details.fallback,id);assert.equal(c.summary.fallback,sum.fallback);

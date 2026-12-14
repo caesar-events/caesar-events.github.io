@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { needs, judge, readFacts, check, listLines, codeEnvNames, DB_QUERY, CRON_QUERY, liveDeps } from "../tools/launch/preflight.mjs";
+import { needs, judge, readFacts, check, listLines, codeEnvNames, DB_QUERY, CRON_QUERY, liveDeps, sampleDeps } from "../tools/launch/preflight.mjs";
 
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 let n = 0; const ok = (m) => { n++; void m; };
@@ -64,12 +64,12 @@ assert.ok(has("note", /^VISUALIZE_PROVIDER .*set, value not shown/), "a non-mock
 assert.ok(has("note", /^MAIL_FROM .*not there yet, made by step secrets/));
 assert.ok(has("ok", /^BACKUP_KEY \(GitHub secret\): present/));
 assert.ok(has("note", /^MONITOR_ADMIN_CODE .*made by step monitoring/));
-assert.ok(has("FAIL", /^deletion_log \(database\): missing, needed before the launch/));
+assert.ok(has("note", /^deletion_log \(database\): not there yet, made by step deletion-log/), "launch step deletion-log makes the table (code review 14.12)");
 assert.ok(has("ok", /^events_name_at_idx/) && has("note", /^retention-sweep schedule/));
 assert.ok(has("note", /public sign-up is on/));
 assert.ok(has("note", /SOMETHING_NEW/));
 assert.ok(!r.lines.some(([, t]) => /^GEMINI_IMAGE_MODEL/.test(t)), "an unset optional item says nothing");
-assert.equal(r.fails, 3);
+assert.equal(r.fails, 2);
 const mock = await check(deps({ secrets: { ...VALUES, PICTURES_PER_DAY: "100", VISUALIZE_PROVIDER: "mock", RESEND_API_KEY: "k" } }), fake);
 assert.ok(mock.lines.some(([k, t]) => k === "FAIL" && /^VISUALIZE_PROVIDER/.test(t)), "mock on live stops the launch");
 assert.ok(mock.lines.some(([k, t]) => k === "note" && /^PICTURES_PER_DAY .*set/.test(t)), "a lower cap is only a note");
@@ -98,5 +98,11 @@ const t = spawnSync("node", ["tools/launch/preflight.mjs"], { env: { ...env, SUP
 assert.equal(t.status, 1); assert.match(t.stdout, /SUPABASE_ACCESS_TOKEN is not set/);
 assert.ok(!existsSync(rec), "ran: " + (existsSync(rec) ? readFileSync(rec, "utf8") : ""));
 ok("command line");
+
+// the dry run's made-up launch morning: every item a launch step makes is missing, and none of them stops step 0
+const smp = await check(sampleDeps(fake), fake);
+assert.equal(smp.fails, 0, smp.lines.filter(([k]) => k === "FAIL").map(([, t]) => t).join("\n"));
+assert.ok(smp.lines.some(([k, t]) => k === "note" && /^deletion_log .*made by step deletion-log/.test(t)));
+ok("sample answers");
 
 console.log(`launch preflight: ${n} checks passed (names only, read-only, missing before-launch items stop it)`);
