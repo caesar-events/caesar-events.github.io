@@ -16,7 +16,7 @@ iframe{border:0;width:var(--w,390px);max-width:100%;flex:1;background:#fff;box-s
 // A state is either app code to run (a string), or {run, at} where `at` is the commit of a PR that isn't merged yet (the label
 // names the PR), or {page, at} for a page other than index.html, or {url, w} for a rep page from this folder.
 // ?at=<commit> shows another branch's app for the states that don't name their own PR. ?s=<state>&d=en&w=375&desk=1 open one directly.
-const PR = { 537: '01c78b242a4209c0917dbb55556d37fc8b15720e', 539: '2c76d61a05757b38793800a5968c21d09d04b807', 540: '9fc4842d97a85beb8cc13de1d3bf742493279167', 549: '33b4ef3301b79a824db4454b03927427180dbc27' };
+const PR = { 537: '01c78b242a4209c0917dbb55556d37fc8b15720e', 539: '82ad64e46d051fb51ef728530b5f3e9c8ae57f6d', 540: '9fc4842d97a85beb8cc13de1d3bf742493279167', 549: '33b4ef3301b79a824db4454b03927427180dbc27' };
 const ORDER = `S.made=true;S.phone='050-1234567';S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות'};`;
 const VIZ = (code, fails, err) => `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=${JSON.stringify(code)};VZ.fails=${fails};VZ.err=${JSON.stringify(err)};go('result')`;
 const FAIL = 'ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
