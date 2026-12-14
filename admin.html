@@ -132,6 +132,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ord .tr label{flex:1 1 120px;min-width:0}.ord .tr label input,.ord .tr label select{width:100%}
 .due{display:inline-block}
 .dv-auto{font-style:normal;font-size:11.5px;font-weight:700;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap}
+/* UX 13.12 (rep audit): a piece the phone found no clear floor for, so the rep checks the space with the customer */
+.dv-room{background:#F8E9E5;color:var(--c-warn)}
 .dv-why{display:block;color:var(--c-mute);font-size:var(--t-xs)}
 .ord footer{display:flex;flex-direction:column;gap:10px;padding:12px 16px 14px;background:#FAF8F4;border-top:1px solid var(--c-line);font-size:var(--t-sm);color:var(--c-mute)}
 .ord footer>span:first-child{overflow-wrap:anywhere}
@@ -641,7 +643,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    ${briefBlock(o)}
    ${wishBlock(o)}
    ${o.lines.some(l=>l.checked===false)?'<p class="nt"><small>הרשימה לא נבדקה מול כללי הכמויות</small>היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח.</p>':''}
-   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
+   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.room?' <i class="dv-auto dv-room">לבדוק מקום</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
    <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
    <footer><span><bdi>${esc(o.email)}</bdi> · <bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
