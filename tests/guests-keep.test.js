@@ -21,7 +21,7 @@ function app(o = {}) {
   const toasts = [];
   const f = new Function('S', 'VZ', 'MAXG', 'MING', 'TIGHT', 'SAMPLE', 'EXTRAS', 'askPlan', 'toast', 'go', 'document', 'matchMedia', '$', 'setTimeout',
     'clearTimeout', 'ANN', 'warmShot', 'realistic', 'render', 'totals', 'keep', 'describe',
-    'const plan=()=>S.photo?S.plan:SAMPLE;\n' + parts + '\nreturn{cap,room,overRoom,ROOM_LINE,clampG,roomIds,analyze,setGuests};');
+    'const tu=s=>s;const plan=()=>S.photo?S.plan:SAMPLE;\n' + parts + '\nreturn{cap,room,overRoom,ROOM_LINE,clampG,roomIds,analyze,setGuests};');
   const api = f(S, { on: !!o.viz }, 100, 10, !!o.tight, o.sample || null, ['sofa', 'hibar', 'bar'], async () => (o.reading === undefined ? null : o.reading),
     m => toasts.push(m), () => {}, { querySelectorAll: () => [] }, () => ({ matches: true }), () => null, fn => { Promise.resolve().then(fn); return 0; },
     () => {}, { clear() {} }, () => {}, () => {}, () => {}, () => ({ total: 0 }), () => {}, () => '');
