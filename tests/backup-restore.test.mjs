@@ -29,7 +29,7 @@ function fakeProject(missing = []) {
   const srv = createServer(async (req, res) => {
     let raw = ""; for await (const ch of req) raw += ch;
     const u = new URL(req.url, "http://x"), send = (st, body, h = {}) => { res.writeHead(st, { "content-type": "application/json", ...h }); res.end(body === undefined ? "" : JSON.stringify(body)); };
-    if (req.headers.apikey !== KEY || req.headers.authorization !== "Bearer " + KEY) return send(401, { message: "no key" });
+    if (req.headers.apikey !== KEY || (req.headers.authorization !== undefined && req.headers.authorization !== "Bearer " + KEY)) return send(401, { message: "no key" }); // a secret key comes in apikey only (backup-key-headers.test)
     if (u.pathname === "/auth/v1/admin/users") {
       if (req.method === "GET") { const p = +u.searchParams.get("page"), n = +u.searchParams.get("per_page"); return send(200, { users: users.slice((p - 1) * n, p * n) }); }
       const b = JSON.parse(raw);
