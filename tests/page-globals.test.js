@@ -16,6 +16,8 @@ for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g)) {
 const later = (html.match(/CHAT_FILES=\[([^\]]+)\]/) || [])[1];
 assert.ok(later, 'index.html still lists CHAT_FILES');
 for (const f of later.match(/'[^']+'/g).map((s) => s.slice(1, -1))) scripts.push([f, fs.readFileSync(path.join(root, f), 'utf8')]);
+// chat/lang.js loads last, only for a chat in another language (chat.js loadLang)
+scripts.push(['chat/lang.js', fs.readFileSync(path.join(root, 'chat/lang.js'), 'utf8')]);
 assert.ok(scripts.some(([n]) => n === 'chat/chat.js') && scripts.some(([n]) => n === 'chat/words.js'), 'the chat files are checked');
 const ctx = vm.createContext({});
 for (const [name, code] of scripts) {
