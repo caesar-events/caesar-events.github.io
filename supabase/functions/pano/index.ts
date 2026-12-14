@@ -11,6 +11,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { keepSmaller, PANORAMA } from "./smaller.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -161,8 +162,10 @@ Deno.serve(async (req: Request) => {
       const outMime = img.mimeType || img.mime_type || "image/png";
       const ms = Date.now() - t;
       const after = (async () => {
-        try { await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)), { contentType: outMime, upsert: true }); } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
+        let stored = false; const bytes = Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0));
+        try { const up = await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), bytes, { contentType: outMime, upsert: true }); stored = !up.error; } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
         await settle(ms, true);
+        if (stored) await keepSmaller(db.storage.from("viz"), own(b.source + "-pano.jpg"), bytes, PANORAMA); // smaller.ts, after the usage log
       })();
       // deno-lint-ignore no-explicit-any
       const rt = (globalThis as any).EdgeRuntime;

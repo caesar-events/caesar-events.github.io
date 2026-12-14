@@ -41,6 +41,7 @@ import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
 import { cleanErr, fnError, health, isHealth } from "./health.ts";
 import { isPicture } from "./picture.ts";
+import { keepSmaller, PICTURE } from "./smaller.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -323,6 +324,9 @@ function pick(): VisualizationProvider {
 // {fetch: id, size: "preview"} and gets a copy of at most 1024 px at JPEG quality 80, made here and kept as <id>.p.jpg.
 // That is its own request on purpose: if making the copy fails or runs out of time, only the copy is lost and the phone
 // fetches the full picture as before.
+// Work that finishes after the reply: kept alive by the edge runtime where it has waitUntil, otherwise just left running.
+// deno-lint-ignore no-explicit-any
+function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else p.catch(() => {}); }
 const PREVIEW_PX = 1024, PREVIEW_Q = 80;
 async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
   const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts"); // loaded only for a preview
@@ -335,7 +339,7 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -450,6 +454,7 @@ Deno.serve(async (req: Request) => {
       await settle(slot.id, "clear", Date.now() - t, !up.error);
       if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
+      later(keepSmaller(db.storage.from("viz"), own(job), bytes, PICTURE)); // smaller.ts: after the reply, the stored copy is made smaller
       return json({ id: job, cleared: true, provider: provider.name, ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
@@ -522,17 +527,17 @@ Deno.serve(async (req: Request) => {
     // The picture goes back to the phone right away. Storing it (for the mail with the spec, and so the
     // phone can pick it up after a dropped connection) and the usage log finish in the background.
     let storedOk = false;
+    const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
     const after = (async () => {
       try {
-        const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
         const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
         if (up.error) { console.error("store failed", cleanErr(up.error.message)); await fnError(req, db, "store", up.error.message); } else storedOk = true;
       } catch (e) { console.error("store failed", cleanErr(e)); await fnError(req, db, "store", e); }
       await settle(slot.id, input.prev ? "update" : "styled", ms, true);
       console.log("visualize stored", Date.now() - t, "ms");
     })();
-    // deno-lint-ignore no-explicit-any
-    const rt = (globalThis as any).EdgeRuntime;
+    // smaller.ts: once the picture is stored, the stored copy is made smaller, after the reply (never before it)
+    const shrunk = after.then(() => storedOk ? keepSmaller(db.storage.from("viz"), own(job), bytes, PICTURE) : false);
     if (b.preview === true) {
       // the phone shows a small copy first: the full picture must be stored before the phone asks for the copy
       await after;
@@ -541,7 +546,8 @@ Deno.serve(async (req: Request) => {
         return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
       }
       console.error("preview: full picture not stored, sending it in the reply");
-    } else if (rt?.waitUntil) rt.waitUntil(after); else await after;
+    } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
+    later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
     return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
   } catch (e) {

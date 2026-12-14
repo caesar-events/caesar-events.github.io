@@ -47,7 +47,7 @@ Two steps, because one step kept leaving the venue's own furniture in the pictur
 
 **Who may ask:** only a signed-up, verified customer: a sign-up ticket checked in `ticket.ts` (an HMAC signed with the service-role key, 90 days; the format is in the project file `ticket.md`), plus `profiles.verified = true`. Anything else gets 401 and the phone sends the customer back to sign up.
 
-**Stored where:** the private `viz` bucket, in the customer's own folder: `<uid>/<job>.jpg`, its small copy `<uid>/<job>.p.jpg`, its 360° `<uid>/<job>-pano.jpg`. The rep's mail links to the picture, and that link works for 30 days. The back office's sweep (`supabase/functions/admin/sweep.ts`) keeps a picture that belongs to a sent spec for 12 months, and a picture that belongs to no spec for 30 days.
+**Stored where:** the private `viz` bucket, in the customer's own folder: `<uid>/<job>.jpg`, its small copy `<uid>/<job>.p.jpg`, its 360° `<uid>/<job>-pano.jpg`. Each picture is stored as the engine sent it first, then (after the reply) stored again smaller under the same name: at most 1600 px at JPEG quality 82, a 360° view at most 4096 px at quality 85, kept only when it saves a sixth (`smaller.ts`, the same file in `visualize/` and `pano/`). If that step fails, the original stays. The rep's mail links to the picture, and that link works for 30 days. The back office's sweep (`supabase/functions/admin/sweep.ts`) keeps a picture that belongs to a sent spec for 12 months, and a picture that belongs to no spec for 30 days.
 
 ## 4. Limits
 
