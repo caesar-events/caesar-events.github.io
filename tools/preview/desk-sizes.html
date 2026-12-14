@@ -12,8 +12,9 @@ figure{margin:0}figcaption{font-size:12px;margin:0 0 4px}iframe{border:0;backgro
 // "spec" and "print" open the customer's spec page (the copy they save or print) for the sample order; "print" applies the
 // page's print rules on a sheet 794px wide (A4 at 96dpi), close to what the print preview shows, not exact for any browser.
 const SIZES={768:[768,1024,'טאבלט 768×1024'],1024:[1024,768,'טאבלט לרוחב 1024×768'],1280:[1280,800,'מחשב נייד 1280×800'],1440:[1440,900,'מחשב 1440×900'],794:[794,1123,'דף A4 להדפסה']};
-// the order waits for chat/chat.js (loaded just after the first screen): the spec's event facts come from it
-const ORDER=`S.made=true;S.name='דנה';S.addr='הרצל 1, תל אביב';S.date='2027-06-01';S.pay=S.pay||'card';go('checkout');(function w(){if(typeof eventFacts!=='function')return setTimeout(w,200);setTimeout(function(){placeOrder()},400)})()`;
+// the order screen and the spec need chat/chat.js (loaded just after the first screen: the spec's event facts come from it), so these wait for it
+const CHAT=(js)=>`(function w(){if(typeof eventFacts!=='function')return setTimeout(w,200);${js}})()`;
+const ORDER=CHAT(`S.made=true;S.name='דנה';S.addr='הרצל 1, תל אביב';S.date='2027-06-01';S.pay=S.pay||'card';go('checkout');setTimeout(function(){placeOrder()},400)`);
 const DOC=function(print){var h=CaesarSpec.documentHTML(S.order.spec||specNow(S.order));if(print)h=h.replace(/@media print\s*\{/g,'@media all{');h=h.replace(/<head[^>]*>/i,function(m){return m+'<base href="'+document.baseURI+'">'});parent.document.getElementById('f').srcdoc=h};
 const STATES={
   home:['פתיחה',``],
@@ -21,7 +22,7 @@ const STATES={
   guests:['אורחים',`go('guests')`],
   list:['רשימת הציוד',`S.made=true;go('result')`],
   chat:['צ׳אט',`go('guests');setTimeout(function(){openChat()},500)`],
-  send:['שליחה לנציג',`S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout')`],
+  send:['שליחה לנציג',CHAT(`S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout')`)],
   done:['נשלח',ORDER],
   spec:['עמוד המפרט',ORDER+`;(function d(){if(!(S.order&&S.order.spec))return setTimeout(d,200);(${DOC.toString()})(false)})()`],
   print:['המפרט בהדפסה',ORDER+`;(function d(){if(!(S.order&&S.order.spec))return setTimeout(d,200);(${DOC.toString()})(true)})()`],
