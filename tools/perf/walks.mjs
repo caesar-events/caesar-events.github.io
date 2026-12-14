@@ -144,6 +144,7 @@ async function rep(browser) {
 // the item sheet is opened the way a tile on the list opens it (openItem), then the 3D button is tapped, until the line
 // under the model says it is ready (model-viewer's "load"). Then a second item, when only its model is new.
 async function view3d() {
+  (await import("node:fs")).mkdirSync("shots-3d", { recursive: true });
   const b3 = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
   try {
     const { ctx, page, rows, step } = await slowPhone(b3);
@@ -157,8 +158,13 @@ async function view3d() {
       if (!(await btn.count())) throw new Error("no 3D button on the item: this browser drew no WebGL, so the 3D view was not measured");
       return btn;
     };
+    // a picture of each model as the customer sees it, for the design check (the speed job keeps them as "3d-view")
+    const shot = async (id) => { await page.waitForTimeout(1500); await page.locator("#sheetBody .big").screenshot({ path: `shots-3d/${id}.png` }).catch((e) => console.log("no picture of " + id + ": " + String(e.message || e).split("\n")[0])); };
     const first = await step("3D: first item (viewer + model)", async () => (await open("tb-oak")).click(), ready, 40000);
+    await shot("tb-oak");
     const second = await step("3D: second item (its model only)", async () => (await open("tb-x")).click(), ready, 20000);
+    await shot("tb-x");
+    await (await open("hibar")).click(); await ready.first().waitFor({ timeout: 20000 }).then(() => shot("hibar"), () => console.log("hibar 3D did not load in time"));
     print("3D view of an item (Moto G4, CPU 6x, slow 4G, software WebGL)", rows);
     for (const m of models) console.log(`model ${m.name}: ${m.kb} KB`);
     check("3D", "first item time", first.ms, BUDGET.view3d.ms, "ms"); check("3D", "first item download", first.kb, BUDGET.view3d.kb, "KB");

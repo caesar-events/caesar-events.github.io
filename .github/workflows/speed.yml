@@ -47,3 +47,10 @@ jobs:
         run: node tools/perf/steps.mjs http://localhost:8080
       - name: Low-end Android, three customers, the rep desk and the 3D view, against the speed budget
         run: node tools/perf/walks.mjs http://localhost:8080
+      - name: Pictures of the 3D view, for the design check
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3d-view
+          path: shots-3d/
+          if-no-files-found: ignore
