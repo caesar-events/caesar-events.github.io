@@ -5,6 +5,7 @@
 const fs = require('fs'), assert = require('assert/strict');
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+Object.assign(globalThis, new Function(html.match(/^const PIC_RE=.*$/m)[0] + ';return {picURL,picOk};')()); // the page's own picture check
 const m = html.match(/async function pano\(\)\{[\s\S]*?\n\}\n/); assert.ok(m, 'pano() not found');
 const src = m[0];
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name); };
