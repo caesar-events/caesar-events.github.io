@@ -51,6 +51,8 @@ export function localRefs(html) {
   for (const m of html.matchAll(/["'(]((?:assets|ui|chat|viz|engine|spec)\/[A-Za-z0-9_./-]+\.[a-z0-9]{2,6})["')]/g)) keep(m[1]);
   return [...out].sort();
 }
+// Files a script loads later, which index.html never names: chat.js loads chat/lang.js for a chat in another language (14.12).
+export const LATER_FILES = ["chat/lang.js"];
 export const manifestRefs = (json) => (Array.isArray(json?.icons) ? json.icons.map((i) => String(i.src || "")).filter(Boolean) : []);
 // catalog.json keeps its products as an object by id (an array is read the same way).
 export const catalogRefs = (json) => {
@@ -120,7 +122,7 @@ async function checkSite(site) {
   report("ok", "site " + site);
   const base = new URL(".", site.split("?")[0]);
   const getJson = async (p) => { try { const r = await timed(new URL(p, base)); return r.ok ? await r.json() : null; } catch { return null; } };
-  const files = new Set([...localRefs(html), "engine/rules.json", "engine/catalog.json", ...modelRefs()]);
+  const files = new Set([...localRefs(html), ...LATER_FILES, "engine/rules.json", "engine/catalog.json", ...modelRefs()]);
   if (files.has("manifest.webmanifest")) manifestRefs(await getJson("manifest.webmanifest")).forEach((p) => files.add(p));
   const cat = await getJson("engine/catalog.json");
   if (!cat) report("FAIL", "engine/catalog.json", "not readable, so the product pictures were not checked");
