@@ -52,7 +52,7 @@ await t('the spec list carries the phone\'s notes with the catalog\'s names and 
 });
 await t('stats and costs ask the database for whole days, and keep the per-picture and per-chat prices in range', async () => {
   db.rpcs = { admin_stats: (a) => ({ days: a.days }), admin_costs: (a) => a };
-  assert.deepEqual((await send({ action: 'stats', days: 7.4 })).body, { ok: true, stats: { days: 7, from: { ad: 0, site: 0, rep: 0, none: 0 } } });
+  assert.deepEqual((await send({ action: 'stats', days: 7.4 })).body, { ok: true, stats: { days: 7, from: { ad: 0, site: 0, rep: 0, none: 0 }, by_from: Object.fromEntries(['open', 'photo', 'join', 'list', 'sent', 'qs', 'qs_done'].map((k) => [k, { ad: 0, site: 0, rep: 0, none: 0 }])) } });
   assert.equal((await send({ action: 'stats' })).body.stats.days, 30, 'no days means 30');
   const c = await send({ action: 'costs', days: 14, image_ils: 0.5, chat_ils: 0.02 });
   assert.deepEqual(c.body.costs, { days: 14, image_ils: 0.5, chat_ils: 0.02 });
