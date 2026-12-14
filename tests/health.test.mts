@@ -123,6 +123,68 @@ const report = async (fn: string, body: object = {}) => {
   assert.equal(live.all_events, db.tables.events.filter((e) => e.at >= ago(60 * 24)).length, 'every row of the day, test or live');
   assert.deepEqual({ ...test, all_events: 0 }, { pictures: 1, top_customer_pictures: 1, chat_calls: 1, codes_sent: 1, signups: 0, admin_fails: 0, all_events: 0 });
 }
+{ // launch-day delivery: a spec that a later try delivered isn't a problem any more; the mail plan's daily limit and a
+  // rep mailbox that bounced are named (deliveries.ts, tools/monitor.mjs). Resend is mocked: nothing leaves.
+  const { undelivered, sentId, bounceCheck, QUOTA_NAMES } = await import('../supabase/functions/admin/deliveries.ts');
+  const { QUOTA_NAMES: API_QUOTA } = await import('../supabase/functions/api/deliver.ts');
+  assert.deepEqual(QUOTA_NAMES, API_QUOTA, 'the report and delivery agree on what the daily limit is called');
+  assert.deepEqual(undelivered([], []), { count: 0, by_channel: {}, quota: 0 });
+  assert.deepEqual(undelivered(
+    [{ order_id: 'a', channel: 'rep_mail', detail: 'refused 503' }, { order_id: 'a', channel: 'rep_mail', detail: 'refused 503' }, { order_id: 'b', channel: 'rep_mail', detail: 'refused 429 daily_quota_exceeded' },
+     { order_id: 'c', channel: 'customer_mail', detail: 'no customer email' }, { order_id: 'd', channel: 'customer_mail', detail: 'test server: address not on the test list, not sent' }, { order_id: 'e', channel: 'crm', detail: 'failed: TimeoutError' }],
+    [{ order_id: 'b', channel: 'rep_mail' }, { order_id: 'e', channel: 'rep_mail' }]),
+    { count: 2, by_channel: { rep_mail: 1, crm: 1 }, quota: 1 }, 'two tries of one spec are one; b was sent later; c and d had nowhere to go; e reached the rep but not the CRM');
+  assert.equal(sentId('sent 4ef9a417-02e9-4d39-ad75-9611e0fcc33c'), '4ef9a417-02e9-4d39-ad75-9611e0fcc33c');
+  for (const d of ['sent ', 'already sent (same key)', 'refused 422', null, 'sent ../../x', 'sent a b']) assert.equal(sentId(d), '', 'no id in: ' + d);
+  const calls: { url: string; auth: string }[] = [], waits: number[] = [];
+  const events: Record<string, string> = { 'id1-mail': 'delivered', 'id2-mail': 'bounced', 'id3-mail': 'delivery_delayed', 'id4-mail': 'complained', 'id5-mail': 'opened', 'id6-mail': 'bounced' };
+  const fake = (async (u: string, init?: RequestInit) => {
+    calls.push({ url: String(u), auth: String((init?.headers as Record<string, string>)?.Authorization) });
+    const id = String(u).split('/').pop()!;
+    if (id === 'down') throw new TypeError('fetch failed');
+    if (!(id in events)) return new Response('{"name":"not_found"}', { status: 404 });
+    return new Response(JSON.stringify({ id, to: ['rep@example.com'], last_event: events[id] }), { status: 200 });
+  }) as typeof fetch;
+  const ids = ['id1-mail', 'id2-mail', 'id3-mail', 'id4-mail', 'id5-mail', 'id6-mail'];
+  assert.deepEqual(await bounceCheck(ids, 'k', fake, async (ms) => { waits.push(ms); }), { checked: 5, bounced: 2, delayed: 1, unknown: 0 }, 'the newest 5 only; complained counts as bounced');
+  assert.equal(calls.length, 5); assert.deepEqual(waits, [550, 550, 550, 550], 'spaced under the rate limit');
+  assert.ok(calls.every((c) => c.url.startsWith('https://api.resend.com/emails/') && c.auth === 'Bearer k'), 'only Resend, with the key');
+  assert.deepEqual(await bounceCheck(['down', 'gone'], 'k', fake, async () => {}), { checked: 0, bounced: 0, delayed: 0, unknown: 2 }, 'Resend down or an unknown id: counted, never thrown');
+  assert.equal(await bounceCheck(ids, '', fake), null, 'no mail key: no check');
+
+  // the report end to end
+  const A = uuid(), B = uuid(), C = uuid(), T = uuid();
+  db.tables.orders = [{ id: A, note: null, created_at: ago(45) }, { id: B, note: null, created_at: ago(40) }, { id: C, note: null, created_at: ago(3) }, { id: T, note: '[בדיקה] ניסיון', created_at: ago(35) }];
+  db.tables.spec_deliveries = [
+    { id: 11, order_id: A, channel: 'rep_mail', ok: false, detail: 'refused 429 daily_quota_exceeded', at: ago(44) },
+    { id: 12, order_id: A, channel: 'rep_mail', ok: true, detail: 'sent id2-mail', at: ago(30) }, // the stuck sweep sent it later
+    { id: 13, order_id: A, channel: 'customer_mail', ok: false, detail: 'no customer email', at: ago(44) },
+    { id: 14, order_id: B, channel: 'rep_mail', ok: false, detail: 'refused 503', at: ago(39) }, { id: 15, order_id: B, channel: 'rep_mail', ok: false, detail: 'refused 503', at: ago(39) },
+    { id: 16, order_id: B, channel: 'customer_mail', ok: true, detail: 'sent id1-mail', at: ago(39) },
+    { id: 17, order_id: C, channel: 'rep_mail', ok: true, detail: 'sent id6-mail', at: ago(2) }, // too new to have bounced yet
+    { id: 18, order_id: T, channel: 'rep_mail', ok: true, detail: 'sent id1-mail', at: ago(34) },
+  ];
+  calls.length = 0;
+  const was = globalThis.fetch;
+  (globalThis as any).fetch = fake;
+  try {
+    const live = (await report('admin')).body;
+    assert.deepEqual(live.failed_deliveries, { count: 4, by_channel: { rep_mail: 3, customer_mail: 1 } }, 'every failed try, as before');
+    assert.deepEqual(live.undelivered, { count: 1, by_channel: { rep_mail: 1 }, quota: 1 }, 'only B never reached the rep; the daily limit was hit');
+    assert.deepEqual(live.rep_mail_bounces, { checked: 1, bounced: 1, delayed: 0, unknown: 0 }, "A's rep mail bounced");
+    assert.deepEqual(calls.map((c) => c.url), ['https://api.resend.com/emails/id2-mail'], 'live rep mails only, none under 10 minutes old');
+    assert.ok(!JSON.stringify(live).includes('rep@example.com'), 'no address in the report');
+    const test = (await report('admin-next')).body;
+    assert.deepEqual(test.undelivered, { count: 0, by_channel: {}, quota: 0 }); assert.deepEqual(test.rep_mail_bounces, { checked: 1, bounced: 0, delayed: 0, unknown: 0 }, 'the test copy looks at its own');
+    (globalThis as any).fetch = async () => { throw new TypeError('fetch failed'); };
+    assert.deepEqual((await report('admin')).body.rep_mail_bounces, { checked: 0, bounced: 0, delayed: 0, unknown: 1 }, 'Resend down: the report still comes');
+    const key = ENV.RESEND_API_KEY; delete ENV.RESEND_API_KEY;
+    assert.equal((await report('admin')).body.rep_mail_bounces, null, 'no mail key: not checked'); ENV.RESEND_API_KEY = key;
+    db.failOn = { table: 'spec_deliveries', op: 'select' };
+    const down = (await report('admin')).body;
+    assert.equal(down.undelivered, null); assert.equal(down.rep_mail_bounces, null); db.failOn = {};
+  } finally { (globalThis as any).fetch = was; }
+}
 console.log('health checks: 5 functions, health_report real and test copy');
 
 // capOf (caesar incident playbook, the pause switch): a secret can only lower a cap written in code, never raise it.
