@@ -403,7 +403,7 @@ Deno.serve(async (req: Request) => {
       // The try is written down first and then counted, own row included, so requests sent together can't all pass.
       const mine = await db.from("events").insert({ session: "-", name: "admin_forget", source, props: { pending: true } }).select("id").single();
       if (mine.error || !mine.data) return json({ error: "server" }, 500);
-      const recent = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_forget").gte("at", hourAgo);
+      const recent = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_forget").like("source", "a:%").gte("at", hourAgo);
       if (recent.error || (recent.count ?? 0) > FORGET_PER_HOUR) {
         await db.from("events").delete().eq("id", mine.data.id);
         return recent.error ? json({ error: "server" }, 500) : json({ error: "busy" }, 429);
@@ -426,7 +426,7 @@ Deno.serve(async (req: Request) => {
       const mine = await db.from("events").insert({ session: "-", name: "admin_expire", source, props: { run, pending: true } }).select("id").single();
       if (mine.error || !mine.data) return json({ error: "server" }, 500);
       const since = new Date(Date.now() - (run ? 3600 : 60) * 1000).toISOString();
-      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_expire").gte("at", since);
+      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_expire").like("source", "a:%").gte("at", since);
       if (run) q = q.eq("props->>run", "true");
       const recent = await q;
       if (recent.error || (recent.count ?? 0) > 1) {
@@ -458,7 +458,7 @@ Deno.serve(async (req: Request) => {
       const mine = await db.from("events").insert({ session: "-", name: "admin_sweep", source, props: { run, pending: true } }).select("id").single();
       if (mine.error || !mine.data) return json({ error: "server" }, 500);
       const since = new Date(Date.now() - (run ? 3600 : 60) * 1000).toISOString();
-      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_sweep").gte("at", since);
+      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_sweep").like("source", "a:%").gte("at", since);
       if (run) q = q.eq("props->>run", "true");
       const recent = await q;
       if (recent.error || (recent.count ?? 0) > 1) {
