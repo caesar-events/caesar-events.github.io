@@ -12,6 +12,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { keepSmaller, PANORAMA, PIC_CACHE } from "./smaller.ts";
+import { isPicture } from "./picture.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -158,18 +159,31 @@ Deno.serve(async (req: Request) => {
           generationConfig: { responseModalities: ["IMAGE"], ...(ar ? { imageConfig: { imageSize: "2K", aspectRatio: ar } } : {}) },
         }),
       });
-      if (r.status === 400 || r.status === 404) { console.error("pano shape refused", ar, r.status, (await r.text()).slice(0, 200)); continue; }
-      if (!r.ok) { console.error("pano provider error", r.status, (await r.text()).slice(0, 200)); unpaid = r.status >= 500 && empty === 0; break; }
+      // Google's own words are logged only through cleanErr (no keys, tokens, addresses, emails or long numbers; 160 letters)
+      if (r.status === 400 || r.status === 404) { console.error("pano shape refused", ar, r.status, cleanErr((await r.text()).slice(0, 300))); continue; }
+      if (!r.ok) {
+        console.error("pano provider error", r.status, cleanErr((await r.text()).slice(0, 300))); unpaid = r.status >= 500 && empty === 0;
+        await fnError(req, db, "pano provider", "http " + r.status); // the monitor sees an outage (503 and 429 are marked busy, health.ts)
+        break;
+      }
       const d = await r.json();
       if (d?.promptFeedback?.blockReason) { console.error("pano blocked", d.promptFeedback.blockReason); break; }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
       const img = found?.inlineData || found?.inline_data;
-      if (!img?.data) { console.error("pano no image", JSON.stringify(d).slice(0, 200)); if (++empty >= 2) break; continue; }
+      // A reply with no picture, or with something that isn't one, is billed all the same: one more try at most. Only the
+      // reason is logged, never the reply itself (it can carry the model's text).
+      if (!img?.data || typeof img.data !== "string" || !isPicture(img.data)) { console.error("pano no image", img?.data ? "not a picture" : cleanErr(d?.candidates?.[0]?.finishReason || "none")); if (++empty >= 2) break; continue; }
+      let bytes: Uint8Array;
+      try { bytes = Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)); } catch (e) { console.error("pano picture unreadable", cleanErr(e)); if (++empty >= 2) break; continue; }
       const outMime = img.mimeType || img.mime_type || "image/png";
       const ms = Date.now() - t;
       const after = (async () => {
-        let stored = false; const bytes = Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0));
-        try { const up = await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), bytes, { contentType: outMime, upsert: true, cacheControl: PIC_CACHE }); stored = !up.error; } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
+        let stored = false;
+        try {
+          const up = await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), bytes, { contentType: outMime, upsert: true, cacheControl: PIC_CACHE });
+          stored = !up.error;
+          if (up.error) { console.error("pano store failed", cleanErr(up.error.message)); await fnError(req, db, "pano store", up.error.message); }
+        } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
         await settle(ms, true);
         if (stored) await keepSmaller(db.storage.from("viz"), own(b.source + "-pano.jpg"), bytes, PANORAMA); // smaller.ts, after the usage log
       })();
