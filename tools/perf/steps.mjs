@@ -58,8 +58,8 @@ async function step(screen, act, appear) {
   await axe(screen);
 }
 
-await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "בואו נתחיל" }));
-await step("photo", () => page.getByRole("button", { name: "בואו נתחיל" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
+await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "להתחיל מתמונה" }));
+await step("photo", () => page.getByRole("button", { name: "להתחיל מתמונה" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
 await step("guests", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "כמה אורחים?" }));
 await step("sign-up", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), page.getByRole("heading", { name: "רגע לפני שממשיכים" }));
 await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
