@@ -95,7 +95,7 @@
   // The customer took no photo and the app read its sample place (UX round 19 names it the same way)
   const ROOM_NOTE_SAMPLE = 'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.';
   const roomNote = (l) => (l.room === 'sample' ? ROOM_NOTE_SAMPLE : ROOM_NOTE);
-  const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n} אורחים כאלה)`);
+  const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n === '1' ? 'אורח אחד כזה' : `${n} אורחים כאלה`})`);
   const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
 
