@@ -15,6 +15,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, appendFileSync, copyFileSync, rmSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
+import { listLines, check as checkNeeds, liveDeps } from "./preflight.mjs";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -533,7 +534,18 @@ async function preflight() {
   if (PANO_READY()) ok("pano handles a refused pending insert (23505): step pano-index can run"); else note("pano doesn't handle a refused pending insert yet: step pano-index must be skipped (or wait for that fix)");
   for (const c of ["supabase", "gh"]) if (!onPath(c)) bad(`${c} is not installed`); else ok(`${c} found`);
   if (!process.env.SUPABASE_ACCESS_TOKEN) bad("SUPABASE_ACCESS_TOKEN is not set"); else ok("SUPABASE_ACCESS_TOKEN is set");
-  if (DRY) { note("(dry run) would run sh tools/test.sh, and read the live function versions (want " + JSON.stringify(LIVE_BEFORE) + ")"); return; }
+  if (DRY) {
+    note("(dry run) would run sh tools/test.sh, and read the live function versions (want " + JSON.stringify(LIVE_BEFORE) + ")");
+    log("== Before step 1, read-only (step 0, tools/launch/preflight.sh): what the launch needs, by name");
+    note("(dry run) would check each of these is present or missing, printing names only:");
+    for (const l of listLines()) note(l);
+    return;
+  }
+  if (failed) return;
+  // step 0: every secret, repo variable and database object the launch needs, by name, present or missing (no values)
+  log("== Before step 1, read-only (step 0, tools/launch/preflight.sh): what the launch needs, by name");
+  const need = await checkNeeds(liveDeps());
+  for (const [k, t] of need.lines) k === "FAIL" ? bad(t) : k === "ok" ? ok(t) : note(t);
   if (failed) return;
   if (run("sh", ["tools/test.sh"], { quiet: true }).status) bad("sh tools/test.sh failed on the launch commit"); else ok("sh tools/test.sh: all tests passed");
   try {
