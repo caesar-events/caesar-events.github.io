@@ -18,6 +18,7 @@ export function testCopyRefusal(b: Record<string, unknown>): string {
     case "order_status": return b.status === "new" ? "a test spec stays out of the new list" : "";
     case "products_import": return b.dry_run === false ? "the test copy writes no prices" : "";
     case "pictures_sweep": return b.run === true ? "the test copy deletes no pictures" : "";
+    case "customers_expire": return b.run === true ? "the test copy deletes no customer" : "";
     case "customer_forget": return "the test copy deletes no customer";
     case "product_create": case "product_update": case "product_delete": return "the test copy changes no products";
     default: return "the test copy does not know this action"; // a new action is refused here until someone adds it on purpose

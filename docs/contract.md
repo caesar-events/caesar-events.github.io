@@ -40,6 +40,9 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
     kind_text: "יום הולדת לילדים",   // (version 1.5) the customer's own words for the event type; the engine only tests them for a kids' event (rules.kids_event), never shows them. The server keeps 120 characters.
     layout: "rows"|"long"|"bar",
     style: "יווני"|"בוהו שיק"|"כפרי"|"קלאסי"|free text   // picks buffet/bar model
+    lang: "en"|"ru"|"ar",       // (chat, 13.12) only when the customer wrote in another language. The engine ignores it; the api keeps it in details for the rep
+    callback: ["human"|"upset"|"complaint"|"order"|"cancel"],  // (chat, 13.12) what the customer asked a rep to call back about. The engine ignores it; the api keeps known ids for the rep
+    fallback: "slow"|"down"|"cap"|"offline"|"cut",  // (chat, 13.12) the smart chat stopped answering and the customer went on with the fixed questions: slow = no answer in 8 seconds, down = error, cap = daily limit (429), offline = the customer's connection dropped, cut = a broken or half answer. The engine ignores it; the api keeps a known id for the rep
   },
   table: "tb-oak",            // chosen dining table id (S.pick.table). Default: rules.defaults.table
   chair: "ch-byron",          // chosen chair id (S.pick.chair). Default: rules.defaults.chair
@@ -50,7 +53,7 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
                               // a lounge item in want swaps low seating back to the sofa corner, and a wanted
                               // model of a corner piece replaces its default (sofa for sofam). off wins over want.
   mine: ["sofam"],             // (version 1.3) the extras the customer tapped themselves. An extra in want but not in mine (the style or the AI turned it on) is origin "auto", reason "לפי הסגנון שבחרתם", and shows under "מה שהוספנו". A bar on screen sets the bar model either way (reason "בדגם שבחרתם" or "בדגם שבתמונה"). No mine = every want counts as picked (older callers).
-  fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it
+  fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it, except the seating itself (dining tables and their chairs; the high bar tables in layout bar), which stays
 }
 ```
 
@@ -108,6 +111,7 @@ them as-is, and the order is this list.
   Food "light" uses the small set (1 plate, 1 fork, 2 cups, 1 napkin); food "none" (a toast) only cups and
   napkins (2 cups, 1 napkin), no plates or cutlery (team decision, 11.12).
 - Max 100 guests: output `over_max: true` above that, plus a Hebrew note; the chat should hand such requests to the rep.
+- `large_note` (string): empty unless guests (or `big`, the number typed over the counter's top) are over 100; then one customer-facing line (UX copy) that the rep will size the large items on the list (buffets, fans, umbrellas, heaters, only those on the list). Show it as plain information on the list screen, not a warning. Rules: `large_note` in rules.json.
 - No tablecloth on oak, bar/café tables, buffets, bars; plate tables need one; default cloth linen.
 - `rules.kit_overrides` lists the numbers aligned to his kits on Noam's request; tools/rules-from-brief.mjs keeps them.
 - `rules.kits` holds the CEO's base packages (mitzvah 20, home 30, meal 50, company 100) for the chat to offer or
@@ -115,6 +119,7 @@ them as-is, and the order is this list.
 - Buffet and bar model follow the style (CEO): all-white → white, boho/rustic → rustic, Greek → Greek. Default: white wash buffet, rustic bar.
 
 ## Notes for the other workstreams
+- (13.12, caesar-answers) `CaesarEngine.rules.set_price` ({light, none}, ₪ per guest) is absent until Caesar answers question 24. The engine ignores it. The site's tableware card (index.html setPrice) uses it over the share of the full set when the engine lists the light or no-food set. tools/caesar-answers writes it.
 - `chairs` includes the 5% spare. The visualization should seat `seated` guests and may leave the spare chairs out of
   the picture; the spec lists `chairs`.
 - Already changed in index.html on this branch: nTables(), chair count in pictured(), qtyOf(), the guest screen

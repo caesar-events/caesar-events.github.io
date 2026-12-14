@@ -9,7 +9,7 @@ const body = html.slice(a, b);
 const fail = (m) => { throw new Error('privacy notice: ' + m); };
 
 const slots = [...body.matchAll(/\[[א-ת][^\]\['`]*\]/g)].map(m => m[0]);
-const want = ['שם החברה הרשום', 'פרסום', 'לקביעת קיסר', 'מייל לפניות'];
+const want = ['שם החברה הרשום', 'פרסום', 'רק אם מחברים את ה-CRM', 'לאישור: Google', 'לקביעת קיסר', 'מייל לפניות', 'נענה בתוך 30 יום', 'תאריך עדכון'];
 if (slots.length !== want.length) fail(`expected ${want.length} [..] slots, found ${slots.length}: ${slots.join(' | ')}`);
 want.forEach((w, i) => { if (!slots[i].includes(w)) fail(`slot ${i + 1} should be about "${w}", is ${slots[i]}`); });
 
@@ -28,6 +28,10 @@ if (!/events e\s+where e\.at < now\(\) - interval '13 months'/.test(sql) || !bod
 
 if (!/function notMe\(\)\{dropTicket\(\)/.test(html) || !/function dropTicket\(\)\{[^}]*removeItem\('ks_me'\)/.test(html)) fail('"לא אתם?" must clear what the phone keeps, as the notice says');
 if (!body.includes('לא אתם? החלפת פרטים')) fail('the notice should name the "לא אתם?" button');
+// privacy data map 13.12: the IP is never stored (rate limits keep only a keyed hash of it), and a rep's WhatsApp chat stays in WhatsApp
+if (!body.includes('את כתובת ה-IP שלכם אנחנו לא שומרים')) fail('the notice should say the IP is not stored');
+if (!/"c:" \+ \(await hmac\("ip:" \+ clientIp\(req\)\)\)/.test(api)) fail('api must keep only a keyed hash of the IP, as the notice says');
+if (!body.includes('השיחה נשמרת גם בוואטסאפ')) fail('the notice should name WhatsApp, which the rep page opens');
 console.log(`ok privacy notice (${slots.length} slots for Caesar, periods match the code)`);
 
 // UX round 64: each step that hands something over says so in a line, with the privacy link, and matches what the code does

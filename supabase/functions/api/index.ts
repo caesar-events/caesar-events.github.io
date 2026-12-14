@@ -11,9 +11,10 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { type Channel, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
+import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
+import { cleanChat } from "./chatbrief.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
 import RULES from "./engine/rules.json" with { type: "json" };
@@ -27,7 +28,7 @@ const appNames = (a: AppNotes): Spec["app"] => {
   return a.big || a.nofit?.length || a.tight?.length ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample } : undefined;
 };
 import { tickets } from "./ticket.ts";
-import { fnError, health, isHealth } from "./health.ts";
+import { cleanErr, fnError, health, isHealth } from "./health.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
 
 const cors = {
@@ -152,7 +153,7 @@ async function keepName(uid: string, name: string) {
   const u = await db.auth.admin.getUserById(uid);
   if (u.error || !u.data?.user || u.data.user.user_metadata?.name === name) return;
   const r = await db.auth.admin.updateUserById(uid, { user_metadata: { ...(u.data.user.user_metadata || {}), name } });
-  if (r.error) console.error("keep name", r.error.message);
+  if (r.error) console.error("keep name", cleanErr(r.error.message));
 }
 
 // What the rep should know about the customer's past: specs sent before this one from the same email (one account per
@@ -192,6 +193,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
     lines: Array.isArray(r.lines) ? r.lines : [], unchecked: !(Array.isArray(r.lines) && r.lines.length && r.lines.every((l: Record<string, unknown>) => l?.checked === true)) || undefined, viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
     app: appNames(cleanAppNotes(pr.app, r.guests, ENGINE.catalog)),
     eventType: kindName(pr.kind) || undefined, holiday: holidayName(pr.holiday) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
+    chat: cleanChat(pr.chat).length ? cleanChat(pr.chat) : undefined,
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
     test: isNext || pr.test === true || String(r.note || "").startsWith(TEST_NOTE),
   };
@@ -258,7 +260,7 @@ async function join(b: Record<string, unknown>, source: string) {
       signal: AbortSignal.timeout(12000),
     });
     if (!r.ok) { console.error("code mail refused", r.status); return json({ error: "mail" }, 502); } // no body: it can hold the address
-  } catch (e) { console.error("code mail failed", String(e).slice(0, 80)); return json({ error: "mail" }, 502); }
+  } catch (e) { console.error("code mail failed", cleanErr(e)); return json({ error: "mail" }, 502); }
   return json({ ok: true, verify: true });
 }
 
@@ -392,8 +394,12 @@ async function order(b: Record<string, unknown>, source: string) {
   const eventType = kindName(ev.kind_name), holiday = holidayName(ev.holiday_name);
   // what the chat learned, for the rep: only the app's known codes pass
   const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : undefined);
+  // what the customer asked a rep to call back about (chat, 13.12): known ids only, each once
+  const callback = Array.isArray(ev.callback) ? [...new Set(ev.callback.filter((c): c is string => typeof c === "string" && CALLBACK_IDS.includes(c)))].slice(0, 5) : [];
   // the event date decides the season, as in the engine (13.12); the chat's word only when no date reached the engine
-  const details = { season: pick(dateSeason || ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]) };
+  const details = { season: pick(dateSeason || ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]), lang: pick(ev.lang, ["en", "ru", "ar"]), ...(callback.length ? { callback } : {}), fallback: pick(ev.fallback, FALLBACK_IDS) };
+  // the chat itself (chatbrief.ts): plain text, short, at most 40 turns; the rep reads a brief, and the whole chat in the back office
+  const chat = cleanChat(ev.answers);
   const pay = o.pay_method === "visa" ? "visa" : "apple";
   const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
   // no prices: the money columns stay at zero until a rep writes a quote
@@ -426,20 +432,20 @@ async function order(b: Record<string, unknown>, source: string) {
   const pp = plan ? planPath(uid, ins.data.id) : "";
   if (pp) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
-    if (up.error) console.error("plan not kept", up.error.message);
+    if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
-  if (name) await keepName(uid, name).catch((e) => console.error("keep name", String(e)));
+  if (name) await keepName(uid, name).catch((e) => console.error("keep name", cleanErr(e)));
   const customerName = name || (await nameOf(uid).catch(() => ""));
-  const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", String(e)); return {}; });
+  const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), ...past,
+    style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
-  await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", String(e)));
+  await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e)));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
   return json({ ok: true, order_id: ins.data.id, no, duplicate: false, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
 }
@@ -559,7 +565,7 @@ Deno.serve(async (req: Request) => {
     }
     return json({ error: "action" }, 400);
   } catch (e) {
-    console.error("api failed", String(e));
+    console.error("api failed", cleanErr(e));
     await fnError(req, db, "api", e);
     return json({ error: "server" }, 500);
   }

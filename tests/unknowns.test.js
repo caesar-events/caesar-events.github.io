@@ -83,20 +83,20 @@ t('every price on screen goes through priceTxt or checks for a known price', () 
 });
 
 // ---- the bar's picture ----
-const pics = (eo) => new Function('engOut', 'esc', 'src', 'P', 'GLYPH', line('const isDrinksBar=') + '\n' + line('const barPic=') + '\n' + line('const thumb=') + '\nreturn {barPic, thumb};')(
-  () => eo, (s) => String(s), (k, z) => `assets/products/f-${k}-${z || 'sun'}.webp`, { bar: { q: 'bar', img: '' }, umb: { q: 'umb' } }, {});
+const pics = (eo) => new Function('engOut', 'esc', 'src', 'tsrc', 'P', 'GLYPH', line('const isDrinksBar=') + '\n' + line('const barPic=') + '\n' + line('const thumb=') + '\nreturn {barPic, thumb};')(
+  () => eo, (s) => String(s), (k, z) => `assets/products/f-${k}-${z || 'sun'}.webp`, (k) => `assets/products/t/f-${k}-sun.webp`, { bar: { q: 'bar', img: '' }, umb: { q: 'umb' } }, {});
 const cat = catalog.items;
 t('a style\'s bar model shows its own picture, with the app\'s bar behind it', () => {
   const p = pics({ lines: [{ id: 'bar-white', img: cat['bar-white'].img }] });
   assert.strictEqual(p.barPic(), cat['bar-white'].img);
   const h = p.thumb('bar');
-  assert.ok(h.includes('src="' + cat['bar-white'].img + '"') && h.includes('data-fb="assets/products/f-bar-sun.webp"'), h);
+  assert.ok(h.includes('src="' + cat['bar-white'].img + '"') && h.includes('data-fb="assets/products/t/f-bar-sun.webp"'), h);
 });
 t('the rustic bar, or a model with no picture: the app\'s own bar', () => {
   assert.strictEqual(pics({ lines: [{ id: 'bar', img: cat.bar.img }] }).barPic(), '');
   assert.strictEqual(pics({ lines: [{ id: 'bar-black', img: null }] }).barPic(), '');
   assert.strictEqual(pics({ lines: [{ id: 'bar-greek', img: 'https://elsewhere.example/x.jpg' }] }).barPic(), '', 'only Caesar\'s own site');
-  assert.ok(pics(null).thumb('bar').includes('src="assets/products/f-bar-sun.webp"'));
+  assert.ok(pics(null).thumb('bar').includes('src="assets/products/t/f-bar-sun.webp"'));
 });
 t('a picture that doesn\'t load is swapped once by one listener', () => {
   assert.ok(/document\.addEventListener\('error',e=>\{const im=e\.target;if\(!im\|\|im\.tagName!=='IMG'\|\|!\('fb' in im\.dataset\)\)return;const fb=im\.dataset\.fb;delete im\.dataset\.fb;/.test(html));
@@ -106,6 +106,6 @@ t('the list rows from the spec carry the fallback (the bar row gets the app\'s b
   const l = { id: 'bar-white', name: cat['bar-white'].name, q: 1, reason: '' };
   assert.ok(S.rowHTML(l, cat['bar-white'].img, 'assets/products/f-bar-sun.webp').includes('data-fb="assets/products/f-bar-sun.webp"'));
   assert.ok(S.rowHTML(l, cat['bar-white'].img).includes('data-fb=""'), 'no fallback: a plain mark');
-  assert.ok(/CaesarSpec\.rowHTML\(l,l\.img\|\|'',isDrinksBar\(l\.id\)\?src\(P\.bar\.q\):''\)/.test(html));
+  assert.ok(/CaesarSpec\.rowHTML\(l,l\.img\|\|'',isDrinksBar\(l\.id\)\?tsrc\(P\.bar\.q\):''\)/.test(html));
 });
 console.log(n, 'tests passed');

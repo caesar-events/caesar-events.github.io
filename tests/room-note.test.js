@@ -13,14 +13,14 @@ let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const src = [line(/const fits=k=>.*;/), line(/const fitIds=ids=>.*;/), line(/const roomIds=ids=>.*;/),
   html.slice(html.indexOf('function pictured(){'), html.indexOf('\n}\n', html.indexOf('function pictured(){')) + 3)].join('\n');
 const noExpr = line(/no=EXTRAS\.includes\(id\)[^;,]*/).slice(3);
-const make = new Function('S', 'VZ', 'plan', 'EXTRAS', 'P', 'engQ', 'nTables', 'nChairs', 'nBar', 'TIGHT', 'ENG_OK',
+const make = new Function('S', 'VZ', 'plan', 'EXTRAS', 'P', 'engQ', 'nTables', 'nChairs', 'nBar', 'TIGHT', 'ENG_OK', 'overRoom',
   src + `\nreturn {fits,fitIds,roomIds,pictured,no:id=>${noExpr}};`);
 const P = { hibar: { n: 'שולחן בר' }, sofa: { n: 'ספה' }, bar: { n: 'בר' }, 'tb-oak': {}, 'tb-round': { cl: 1 }, 'ch-a': {} };
 const EXTRAS = ['hibar', 'sofa', 'bar'];
 const app = (o = {}) => {
   const S = Object.assign({ photo: 'blob:x', layout: '', add: { cloth: false }, pick: { table: 'tb-oak', chair: 'ch-a', x: {} } }, o.S || {});
   const room = o.room || {}, eng = o.eng || {};
-  return make(S, { on: !!o.viz }, () => room, EXTRAS, P, id => eng[id] || 0, () => 5, () => 40, () => 10, !!o.tight, !!o.engOk);
+  return make(S, { on: !!o.viz }, () => room, EXTRAS, P, id => eng[id] || 0, () => 5, () => 40, () => 10, !!o.tight, !!o.engOk, () => !!o.over);
 };
 
 t('an engine-added piece with no room: in the spec, not greyed out, the rep note asks to check', () => {
@@ -54,7 +54,7 @@ t('the round table comes with its cloth: no cloth line on top, and no cloth row 
   assert.ok(/'tb-round':\{[^}]*cl:1/.test(html), 'the round table is marked as coming with its cloth');
 });
 t('the app\'s own notes go out as ids beside the order, not inside the customer\'s note', () => {
-  assert.ok(html.includes("note:(S.note||'').trim()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),"));
+  assert.ok(html.includes("note:noteOut()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),"));
   assert.ok(/const appNotes=ids=>\{const a=\{big:S\.big\|\|undefined,nofit:fitIds\(ids\),tight:roomIds\(ids\)\}/.test(html));
 });
 t('test page ?room=tight: the sample place has no floor for the bar, the bar-height table or the sofa, and the rep note names what the engine added', () => {

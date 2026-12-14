@@ -16,7 +16,7 @@ ok(/const fresh=o=>!!SEEN&&/.test(html), 'a first visit marks nothing');
 // closest event first: coming events by date, then past ones, then no date
 const ks = ['', '2026-12-10', '2026-12-20', '2026-12-14'].sort((a, b) => ctx.evKey(a).localeCompare(ctx.evKey(b)));
 assert.deepEqual(ks, ['2026-12-14', '2026-12-20', '2026-12-10', '']); n++;
-ok(/<select id="ofs" onchange="phoneSort\(this\.value\)">/.test(html) && /\$\('dks'\)\.onchange=e=>phoneSort\(e\.target\.value\)/.test(html), 'phone and computer sort stay in step');
+ok(/<select id="ofs" onchange="defOff\(\);phoneSort\(this\.value\)">/.test(html) && /\$\('dks'\)\.onchange=e=>\{defOff\(\);phoneSort\(e\.target\.value\)\}/.test(html), 'phone and computer sort stay in step');
 // folding: the button says what it does and tells a screen reader whether it's open
 const cl = new Set(); let label = 'לפתוח את המפרט'; const attrs = {};
 const b = { closest: () => ({ classList: { contains: c => cl.has(c), toggle: (c, on) => on ? cl.add(c) : cl.delete(c) } }), setAttribute: (k, v) => { attrs[k] = String(v); }, querySelector: () => ({ set textContent(v) { label = v; } }) };
@@ -29,7 +29,7 @@ ok(/orders\.length===1\|\|o\.no===HASH\?' open':''/.test(html), 'the spec from t
 // call back tomorrow: tracking only, open specs only, through the same form and save as by hand
 const f = { callback_on: { value: '' }, follow_up: { value: '' }, dataset: {}, sent: 0, requestSubmit() { this.sent++; } };
 ctx.tomorrow({ closest: () => ({ querySelector: () => f }) });
-assert.deepEqual([f.callback_on.value, f.follow_up.value, f.sent, f.dataset.msg], ['2026-12-14', 'no_answer', 1, 'נשמר: לא ענו, לחזור מחר.']); n++;
+assert.deepEqual([f.callback_on.value, f.follow_up.value, f.sent, f.dataset.msg, f.dataset.next], ['2026-12-14', 'no_answer', 1, 'נשמר: לא ענו, לחזור מחר.', '1']); n++;
 ok(/later=o=>TR&&o\.status!=='paid'&&o\.status!=='cancelled'\?/.test(html), 'only with tracking on, only for open specs');
-ok(/say\(f\.dataset\.msg\|\|'המעקב נשמר\.','ok'\);delete f\.dataset\.msg\}/.test(html));
+ok(/else say\(f\.dataset\.msg\|\|'המעקב נשמר\.','ok'\);delete f\.dataset\.msg;delete f\.dataset\.next\}/.test(html)); // "tomorrow" also moves on to the next spec (admin-rep-next.test.cjs)
 console.log(`ok admin busy day (${n} checks)`);

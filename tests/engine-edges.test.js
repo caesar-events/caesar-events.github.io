@@ -117,4 +117,39 @@ t('standing: the reception share sits, whatever the kind, and alt_min still roun
   }
 });
 
+// round tables never join into one long table (sanity sweep 13.12): the reason doesn't say so, and a note explains the rows
+t('a long-table request with round tables keeps rows', () => {
+  for (const table of R.round_tables) {
+    const o = E.compute({ guests: 40, event: { kind: 'holiday', food: 'served', layout: 'long' }, table });
+    const tl = o.lines.find(l => l.id === table);
+    assert.ok(tl && !/ארוך/.test(tl.reason), `${table}: ${tl && tl.reason}`);
+    assert.ok(o.assumptions.some(a => /עגולים/.test(a)), table);
+  }
+  const o = E.compute({ guests: 40, event: { kind: 'holiday', food: 'served', layout: 'long' }, table: 'tb-oak' });
+  assert.ok(/מחוברים לשולחן ארוך/.test(o.lines.find(l => l.id === 'tb-oak').reason));
+  assert.ok(!o.assumptions.some(a => /עגולים/.test(a)));
+  for (const id of R.round_tables) assert.ok(CAT[id] && /עגול/.test(CAT[id].name), id);
+});
+
+// fits:{id:false} (no floor for it in the photo) never drops the seating itself, so no chairs or cloths are left without a table
+// (sanity sweep 13.12, latent). Other pieces still go, as before.
+t('fits never removes the dining tables, their chairs or a standing event\'s bar tables', () => {
+  const ev = { kind: 'company', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening' };
+  const base = E.compute({ guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true });
+  const o = E.compute({ guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true, fits: { 'tb-oak': false, 'ch-byron': false, sofam: false } });
+  assert.equal(qty(o, 'tb-oak'), qty(base, 'tb-oak'));
+  assert.equal(qty(o, 'ch-byron'), qty(base, 'ch-byron'));
+  assert.equal(qty(o, 'tablecloth'), qty(base, 'tablecloth'));
+  assert.ok(qty(o, 'tb-oak') > 0 && qty(o, 'tablecloth') > 0);
+  assert.ok(!o.removed.some(r => r.id === 'tb-oak' || r.id === 'ch-byron'), JSON.stringify(o.removed));
+  assert.ok(qty(base, 'sofam') > 0 && qty(base, R.bar_table.table) > 0, 'the base event has a lounge corner and a high table');
+  { assert.equal(qty(o, 'sofam'), 0); assert.ok(o.removed.some(r => r.id === 'sofam' && /אין מקום/.test(r.reason))); }
+  sound(o, 'fits seating');
+  const bar = E.compute({ guests: 40, event: Object.assign({}, ev, { layout: 'bar' }), fits: { [R.bar_table.table]: false, [R.bar_table.stool]: false } });
+  assert.ok(qty(bar, R.bar_table.table) > 0, 'bar layout keeps its high tables');
+  const rows = E.compute({ guests: 60, event: ev, fits: { [R.bar_table.table]: false } });
+  assert.equal(qty(rows, R.bar_table.table), 0, 'outside the bar layout a high table with no floor still goes');
+  assert.ok(rows.removed.some(r => r.id === R.bar_table.table));
+});
+
 console.log(`all ${n} engine edge tests passed`);

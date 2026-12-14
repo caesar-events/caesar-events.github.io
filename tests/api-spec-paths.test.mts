@@ -148,6 +148,42 @@ await t('the CRM gets each spec once with the order id as its key, and its refer
   assert.equal(o.crm_ref, 'crm-77');
   assert.ok(db.tables.spec_deliveries.some((d) => d.channel === 'crm' && d.ok));
 });
+await t('the api keeps only known call-back ids, each once, at most 5, and a known language, in the stored event and the CRM body (code review 13.12)', async () => {
+  const cases: [unknown, unknown, string[] | null, string | null][] = [
+    [['constructor', 'human', 'human', 'x'], 'constructor', ['human'], null],
+    [['human', 7, null, { a: 1 }, 'upset'], 'fr', ['human', 'upset'], null],
+    [['__proto__', 'toString'], 'ru', null, 'ru'],
+    [['human', 'upset', 'complaint', 'order', 'cancel', 'human'], 'ar', ['human', 'upset', 'complaint', 'order', 'cancel'], 'ar'],
+    ['human', ['en'], null, null],
+  ];
+  for (const [callback, lang, wantCb, wantLang] of cases) {
+    reset({ CRM_WEBHOOK_URL: 'https://crm.caesar.test/specs', CRM_WEBHOOK_KEY: 'crm-secret' });
+    const c = await signUp('a@b.co'); sent = [];
+    const r = await call({ action: 'order', ticket: c.ticket, order: spec({ event: { callback, lang } }) });
+    assert.equal(r.status, 200, JSON.stringify(callback));
+    const props = db.tables.events.find((e) => e.name === 'order')!.props as Row, d = props.details as Row;
+    assert.deepEqual(d.callback ?? null, wantCb, 'stored: ' + JSON.stringify(callback));
+    assert.equal(d.lang ?? null, wantLang, 'stored lang: ' + JSON.stringify(lang));
+    const crm = crmCalls()[0].body.event.details;
+    assert.deepEqual(crm.callback, wantCb, 'CRM: ' + JSON.stringify(callback)); assert.equal(crm.lang, wantLang);
+    const rep = mailsTo('rep@caesar.test')[0];
+    assert.ok(!/native code|\[object|function /.test(rep.body.html + rep.body.text), 'rep mail: ' + JSON.stringify(callback));
+  }
+});
+await t('the api keeps a known chat fallback reason in the stored event and the CRM, and drops anything else (chat fallback 13.12)', async () => {
+  const cases: [unknown, string | null][] = [['slow', 'slow'], ['cap', 'cap'], ['offline', 'offline'], ['constructor', null], ['nope', null], [['down'], null], [7, null]];
+  for (const [fallback, want] of cases) {
+    reset({ CRM_WEBHOOK_URL: 'https://crm.caesar.test/specs', CRM_WEBHOOK_KEY: 'crm-secret' });
+    const c = await signUp('a@b.co'); sent = [];
+    const r = await call({ action: 'order', ticket: c.ticket, order: spec({ event: { fallback } }) });
+    assert.equal(r.status, 200, JSON.stringify(fallback));
+    const d = (db.tables.events.find((e) => e.name === 'order')!.props as Row).details as Row;
+    assert.equal(d.fallback ?? null, want, 'stored: ' + JSON.stringify(fallback));
+    assert.equal(crmCalls()[0].body.event.details.fallback, want, 'CRM: ' + JSON.stringify(fallback));
+    const rep = mailsTo('rep@caesar.test')[0], body = rep.body.html + rep.body.text;
+    assert.equal(body.includes('והלקוח המשיך בשאלות הקבועות'), !!want, 'rep mail: ' + JSON.stringify(fallback));
+  }
+});
 await t('a busy CRM is tried once more; a refusal is final and logged; a plain http address is never called', async () => {
   reset({ CRM_WEBHOOK_URL: 'https://crm.caesar.test/specs' });
   const c = await signUp('a@b.co'); sent = [];

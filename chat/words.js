@@ -88,6 +88,7 @@ function dateParts(t){t=String(t||'').toLowerCase();let d=0,m=0,y=0,x; // the da
   else if((x=t.match(/(?:^|[^\d.\/])(\d{1,2})\.(1[0-2]|0?[1-9])(?![\d.])\s*,?\s*(?:בערב|בבוקר|בצהריים|בלילה|ביום|evening|morning|night)/))&&!/(?:שעה|at)\s*-?\s*$/.test(t.slice(0,x.index+1))&&!(/(?:^|\s)ב\s*-?\s*$/.test(t.slice(0,x.index+1))&&/^(?:05|10)$/.test(x[2]))){d=+x[1];m=+x[2]} // "15.8 בערב", "20.12, בערב": a date and then the time of day. A clock time: "בשעה 20.10 בערב", and "ב-7.10 בערב" (two-digit minutes in fives)
   else if((x=t.match(/(?:^|[^\d])(20\d\d)-(\d{1,2})-(\d{1,2})(?!\d)/))){y=+x[1];m=+x[2];d=+x[3]} // "2027-06-10"
   else if((x=t.match(/(?:^|[^א-תa-z])(?:ב|ל)?-?(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?(?![\d.\/:])(?!\s*(?:איש|אנשים|אורחים|מוזמנים|ילדים|משתתפים|people|guests|persons))(?:\s*,?\s*(20\d\d))?/))){m=mi(x[1]);d=+x[2];y=+x[3]||0} // month first: "דצמבר 20", "december 20th" ("בדצמבר 20 איש" is guests)
+  if(!d&&(x=t.match(/(?:^|[^\d.\/])(\d{1,2})\s*-?\s*(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр|يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)(?:[а-яё]*)(?:\s*,?\s*(20\d\d))?/))){d=+x[1];y=+x[3]||0;m=['январ','феврал','март','апрел','ма','июн','июл','август','сентябр','октябр','ноябр','декабр'].findIndex(r=>x[2].startsWith(r))+1||['يناير','فبراير','مارس','أبريل|ابريل','مايو','يونيو','يوليو','أغسطس|اغسطس','سبتمبر','أكتوبر|اكتوبر','نوفمبر','ديسمبر'].findIndex(r=>new RegExp('^(?:'+r+')$').test(x[2]))+1} // a date in a Russian or Arabic chat: "5 июня", "5 يونيو"
   return !d||!m||m>12||d>31?null:{d,m,y}}
 // A date the customer typed, as YYYY-MM-DD, from today up to two years ahead (as the spec page reads dates); '' if none.
 function dateIn(t,now){now=now||new Date();const h=hebDate(t,now);if(h)return h;const p=dateParts(t);if(!p)return '';const {d,m,y}=p;
@@ -148,3 +149,17 @@ function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two
     out.push(x)}}
   return out.map(x=>{x=x.replace(/\u2024/g,'.');for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1).slice(0,5)}
 if (typeof module !== 'undefined') module.exports = { wishedOf, clothWish, relSeason, lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, seasonWord, monthSeason, monthIn, seasonClash, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateOff, hebDate, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
+// A customer who types in Russian or Arabic (13.12): the words the fixed questions read are glossed in Hebrew after their answer,
+// between ⟨ ⟩, so the same Hebrew rules read them and the Hebrew-speaking rep sees what was understood. The customer never sees the gloss.
+const GLOSS=[[/день рождени|днюх|юбиле|عيد (?:ال)?ميلاد/i,'יום הולדת'],[/свадьб|помолвк|عرس|زفاف|خطوب|خطبة/i,'חתונה'],
+ [/корпоратив|компани|коллег|сотрудник|شركة|الشركة|زملاء|موظفين/i,'אירוע חברה'],[/семейн|семь[яи]|ужин|عائل|عشاء|غداء/i,'אירוח משפחתי'],
+ [/девичник|мальчишник/i,'מסיבת רווקות'],[/ба[рт][- ]?мицв/i,'בר מצווה'],[/(?:^|[^а-яё])брит|обрезани/i,'ברית'],[/(?:^|[^а-яё])х(?:и)?на(?![а-яё])|حناء|حنة|حنّة/i,'חינה'],
+ [/ханук/i,'חנוכה'],[/песах/i,'פסח'],[/рош[- ]а[- ]?шана/i,'ראש השנה'],[/праздник/i,'חג'],
+ [/(?:^|[^а-яё])лет(?:о|ом|а|ний|няя)(?![а-яё])|صيف/i,'קיץ'],[/(?:^|[^а-яё])зим|شتاء|شتوي/i,'חורף'],[/весн|осен|ربيع|خريف/i,'אביב או סתיו'],
+ [/вечер|ночь|ночью|مساء|مسائ|ليل/i,'בערב'],[/утр|صباح/i,'בבוקר'],[/днём|днем|(?:^|[^а-яё])дн[её]м|نهار|ظهر/i,'ביום'],
+ [/на улице|во дворе|двор|(?:^|[^а-яё])сад|на природе|на крыше|خارج|حديقة|ساحة|سطح/i,'בחוץ'],[/в помещении|в зале|(?:^|[^а-яё])дома(?![а-яё])|в доме|внутри|داخل|قاعة|(?:^|[^ء-ي])(?:ال)?بيت/i,'בפנים'],
+ [/шведск|фуршет|буфет|بوفيه|بوفية/i,'מזנון'],[/официант|подача к стол|تقديم على الطاولات|نادل/i,'הגשה לשולחנות'],[/закуск|л[её]гк|مقبلات|ضيافة خفيفة|خفيف/i,'רק כיבוד קל'],
+ // seating and style (fallback, 13.12): when the smart chat drops out, the script asks these too
+ [/(?:^|[^а-яё])(?:все|всё)\s+(?:сидят|за столами)|все гости сидят|الجميع يجلس|كلهم يجلس|الكل يجلس|الجميع إلى الطاولات/i,'כולם יושבים'],[/часть (?:сидит|сидят)|половина сид|кто-то сидит|بعضهم يجلس|نصفهم/i,'חלק יושבים וחלק עומדים'],[/(?:большинство|почти все|в основном)\s+(?:стоят|стоя)|معظمهم واقف|معظمهم يقف|أغلبهم واقف/i,'רובם עומדים'],
+ [/деревенск|рустик|ريفي/i,'כפרי'],[/классическ|كلاسيك/i,'קלאסי'],[/бохо|بوهو/i,'בוהו'],[/современн|модерн|عصري|مودرن/i,'מודרני'],[/делов|строг|رسمي|أعمال/i,'עסקי נקי']];
+const glossed=t=>{const g=GLOSS.filter(([r])=>r.test(t)).map(([,h])=>h);return g.length&&/[а-яёء-ي]/i.test(t)?t+' ⟨'+[...new Set(g)].join(', ')+'⟩':t};

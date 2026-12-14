@@ -76,8 +76,8 @@ t('a long photo reading shows a calm line under the steps, and it goes once the 
   els.prog = prog; let done;
   const plan = new Promise(r => { done = r; });
   const S = { photo: 'x', busy: false, advised: true, guests: 30, hinted: true };
-  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'askPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render',
-    src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {});
+  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'askPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render', 'overRoom', 'ROOM_LINE',
+    src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {}, () => false, () => '');
   const run = analyze.analyze();
   const slow = timers.find(x => x.ms === 6000); assert.ok(slow, 'a 6-second timer starts with the first step');
   assert.equal(els.scanslow, undefined, 'nothing shows before it fires');
@@ -233,11 +233,11 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   });
   t('the home screen offers the kept event in plain words, with a way to start a new one', () => {
     const { api } = mk({});
-    assert.equal(api.evLine({ guests: 40, date: '2027-03-20' }), 'האירוע שלכם ל־40 אורחים, ב־20.3 שמור בטלפון.');
-    assert.equal(api.evLine({ guests: 40, date: '2026-12-01' }), 'האירוע שלכם ל־40 אורחים שמור בטלפון.', 'a passed date is not shown');
+    assert.equal(api.evLine({ guests: 40, date: '2027-03-20' }), 'האירוע שלכם ל־40 אורחים, ב־20.3 שמור במכשיר הזה.');
+    assert.equal(api.evLine({ guests: 40, date: '2026-12-01' }), 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', 'a passed date is not shown');
     const home = cut('home:()=>', ',\njoin:');
     assert.ok(home.includes('onclick="resumeEvent()">להמשיך את האירוע</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
-    assert.ok(home.includes('התמונה לא נשמרת בטלפון, אז נבקש אותה שוב.'));
+    assert.ok(home.includes('התמונה לא נשמרת במכשיר, אז נבקש אותה שוב.'));
   });
   t('after "לא אתם?" (no sign-up any more) the event is not written back, until the next person signs up', () => {
     let r = mk(ev(), true, false); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'nothing kept with no sign-up');
@@ -251,11 +251,11 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
     const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, () => 'האירוע שלכם ל־40 אורחים שמור בטלפון.', x => String(x))();
+    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x))();
     const both = draw('דנה כהן', true, { guests: 40 });
     assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
-    assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
-    assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור בטלפון.</p>'));
+    assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
+    assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
     assert.ok(both.includes('onclick="openPrivacy()">פרטיות</button>'), 'the privacy link is on the resume screen too');
     assert.ok(html.includes("'פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת.") && html.includes("'התמונה נשמרת רק עד שסוגרים את הלשונית, ולא נשמרת עם האירוע ל-7 ימים.'"), 'the notice says what the phone keeps and for how long');
   });
@@ -271,9 +271,9 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
 // ---- UX round 53: "מה לא כלול" takes the customer to the piece in the list, and the demo sign-up doesn't contradict itself ----
 {
   const src = line(/function toItem\(id\)\{.*\n/);
-  t('"להוסיף צוות סידור" and "להוסיף מפות" open the list at that piece, lit up, with its button in focus', () => {
+  t('"להוסיף צוות הקמה" and "להוסיף מפות" open the list at that piece, lit up, with its button in focus', () => {
     const co = cut('checkout:()=>', '\ndone:()=>');
-    assert.ok(co.includes(`<button class="lnk inl" onclick="toItem(\\'crew\\')">להוסיף צוות סידור</button>`), 'crew');
+    assert.ok(co.includes(`<button class="lnk inl" onclick="toItem(\\'crew\\')">להוסיף צוות הקמה</button>`), 'crew');
     assert.ok(co.includes(`onclick="toItem('cloth')">להוסיף מפות</button>`), 'tablecloths');
     assert.ok(!/במסך הקודם/.test(html), 'no "the screen before"');
     const log = [], btn = { focus: o => log.push('focus:' + !!(o && o.preventScroll)) }, row = { scrollIntoView: o => log.push('scroll:' + o.block), querySelector: q => (log.push(q), btn) };
@@ -289,14 +289,14 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&"), 'the list still hides the cloth row for that table');
   });
   t('on a computer, the live pitch next to the card says something the card does not (it repeated "האירוע שלכם, מתמונה אחת.")', () => {
-    assert.ok(html.includes('<h1 class="live-only">רואים את הריהוט של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>'));
+    assert.ok(html.includes('<h1 class="live-only">רואים את הציוד של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>'));
     assert.ok(!html.includes('ואירוע שלם בציוד של קיסר'));
   });
 }
 
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
-  assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
+  assert.ok(html.includes("return fail(S.dateSoft?'בחרו יום משוער. הנציג יידע שהתאריך עוד לא סגור.':'חסר תאריך לאירוע. עוד לא סגרתם יום? בחרו יום משוער ולחצו על ״עוד לא סגרנו יום״.','date');"));
 });
 t('right above the send bar, the order screen says sending costs nothing and commits to nothing', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
@@ -333,7 +333,7 @@ t('before a picture: the photo waits in the picture frame with one button to mak
   const { h } = result();
   assert.ok(has(h, '<div class="shot vz"><img src="assets/venue.jpg"'), 'the sample photo in the frame');
   assert.ok(btn(h, 'ליצור הדמיה לאירוע')); assert.ok(!has(h, 'vcmp') && !has(h, 'vpano') && !has(h, 'vwait'), 'no compare, no 360, no wait');
-  assert.ok(has(result({ S: { photo: 'blob:me' } }).h, '<img src="blob:me" alt="התמונה שלכם">'), "the customer's own photo when there is one");
+  assert.ok(has(result({ S: { photo: 'blob:me' } }).h, '<img src="blob:me" alt="התמונה שצילמתם של המקום">'), "the customer's own photo when there is one");
 });
 t('while the picture is being made, a line says what this stage is about, quiet for screen readers', () => {
   const r = result({ VZ: { busy: true, t0: Date.now() } });
@@ -480,7 +480,7 @@ t('the drinks bar card does not say "one serving station" next to a count of 3 (
 // ---- hooks for the design team (UX round 35): error toasts, the changed row, pictures that finished loading ----
 t('error toasts carry "warn" so they look different from "done"; a warn toast does not follow the customer to the next screen', () => {
   const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
-  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'יש שם כבר רהיט', 'התלת־ממד לא נטען', 'המצלמה לא נפתחה', 'לא הצלחנו לפתוח את הקובץ', 'לא הצלחנו לשמור את התמונה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
+  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התצוגה בתלת־ממד לא נטענה', 'המצלמה לא נפתחה', 'לא הצלחנו לפתוח את התמונה הזו', 'לא הצלחנו לשמור את התמונה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
     let i = all.indexOf(m); assert.ok(i > 0, m);
     while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
   }
@@ -540,9 +540,11 @@ t('back closes an open sheet first, and a finished chat goes on to the event', (
   b = backer('guests', { sheet: true, done: ['x'] }); assert.deepEqual(b.back(), ['goOn']);
   b = backer('guests', { sheet: true, chatBusy: true }); assert.deepEqual(b.back(), [], 'a chat still thinking is not cut off');
 });
-t('back on sign-up uses its own way back; the scan, the sent screen and home stay put', () => {
+t('back on sign-up uses its own way back; the scan and home stay put; the sent screen starts over on home', () => {
   assert.deepEqual(backer('join').back(), ['joinBack']);
-  for (const s of ['scan', 'done']) { const b = backer(s); assert.deepEqual(b.back(), []); assert.equal(b.hist.pushes, 1, s + ' keeps the guard'); }
+  { const b = backer('scan'); assert.deepEqual(b.back(), []); assert.equal(b.hist.pushes, 1, 'scan keeps the guard'); }
+  { const b = backer('done'); assert.deepEqual(b.back(), ['go home']); assert.equal(b.hist.pushes, 0, 'sent: no guard, so the next back leaves instead of trapping the customer'); }
+  assert.deepEqual(backer('done', { sheet: true }).back(), ['close'], 'an open sheet on the sent screen (FAQ) closes first');
   const h = backer('home'); assert.deepEqual(h.back(), []); assert.equal(h.hist.pushes, 0);
   assert.deepEqual(backer('result', { busy: true }).back(), []);
 });

@@ -7,7 +7,7 @@ import { codeEmail } from "../../../supabase/functions/api/verify.ts";
 
 const out = process.argv[2] || new URL(".", import.meta.url).pathname + "out";
 mkdirSync(out, { recursive: true });
-const picture = "../../../../share.jpg"; // in a real mail the picture travels inside the mail (cid)
+const picture = process.argv[3] || "../../../../share.jpg"; // in a real mail the picture travels inside the mail (cid); a third argument sets another path
 const spec: any = {
   orderId: "00000000-0000-0000-0000-000000000000", no: "K-104208", guests: 60, date: "2027-01-21",
   address: "רחוב הדוגמה 1, עיר לדוגמה", area: "sharon", areaName: "השרון", style: "בוהו", layout: "", eventType: "יום הולדת",
@@ -40,6 +40,8 @@ for (const [k, m] of Object.entries(pages)) {
   // nodark: a dark mail window that keeps the mail's colours and paints its own dark background behind anything left transparent
   writeFileSync(`${out}/${k}.nodark.html`, page.replace("</head>", "<style>html{background:#1E1E1E}</style></head>"));
   // gmail: an approximation of the Gmail phone app's dark mode, which inverts the mail's colours itself and keeps pictures
+  // noimg: pictures blocked (Outlook's default, Gmail when asked): only the alt text and the box behind it show
+  writeFileSync(`${out}/${k}.noimg.html`, page.replace(/<img src="[^"]*"/g, '<img src=""'));
   writeFileSync(`${out}/${k}.gmail.html`, page.replace("</head>", "<style>html{background:#fff;filter:invert(1) hue-rotate(180deg)}img{filter:invert(1) hue-rotate(180deg)}</style></head>"));
 }
 console.log("saved", Object.keys(pages).join(", "), "in", out);

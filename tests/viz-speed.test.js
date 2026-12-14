@@ -12,7 +12,14 @@ t('the paste-up no longer goes to the picture server (it never read it)', () => 
 t('both request builders send the small place when the server has the emptied photo', () => {
   const uses = html.match(/await placeOf\(([^)]*)\)/g) || [];
   assert.strictEqual(uses.filter((u) => u === 'await placeOf(S.photo&&S.clrOk)').length, 2, uses.join(' | '));
-  assert.ok(/base:S\.photo&&S\.clrOk\?S\.clr:undefined/.test(html), 'base condition changed: keep it in step with placeOf');
+  // the base is named whenever an emptying was started, also before its answer came (a reload in between): the server
+  // uses it if it is stored, else the photo, which stays full size until the emptied photo is known to be there
+  assert.strictEqual((html.match(/base:S\.photo&&S\.clr\?S\.clr:undefined/g) || []).length, 2, 'base condition changed: keep it in step with placeOf');
+});
+t('a picture made on the emptied photo marks it as there, so the next request sends the small place', () => {
+  assert.ok(html.includes('if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}'), 'S.clrOk is set from the answer');
+  assert.ok(/KEEP=\[[^\]]*'clr','clrOk'/.test(html), 'both survive a reload');
+  assert.ok(html.includes("if(S.clr===id){if(r.ok)S.clrOk=true;else S.clr='';stash()}"), 'a final no from the server drops the emptied-photo id');
 });
 t('the place is 1024 px at 0.8 when small, 1600 px at 0.9 otherwise, and made once per photo', () => {
   const a = html.indexOf('async function placeNow(small)'), now = html.slice(a, html.indexOf('function placeOf(small)'));
