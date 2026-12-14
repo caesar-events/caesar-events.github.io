@@ -1047,7 +1047,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(L(r,'glossed("летом вечером во дворе")'),'летом вечером во дворе ⟨קיץ, בערב, בחוץ⟩');assert.equal(L(r,'glossed("summer evening")'),'summer evening','English needs no gloss');
   const he=run('?live=1&chat=script',()=>null);he.ctx.S.guests=30;he.ctx.openChat();await idle(he);await he.ctx.answer('יום הולדת לרון, theme boho');await idle(he);
   assert.equal(L(he,'chatLang()'),'he');assert.ok(!he.els.view().includes('<bdi lang=')&&!/קיסר: <\/span><bdi/.test(he.els.view()),'a Hebrew chat is drawn as before: only the customer\'s own words are isolated');
-  assert.equal(L(he,'tr("השאלה שלכם תגיע לנציג עם המפרט. נמשיך, והנציג ישלים את זה איתכם.","ar")'),'سيصل سؤالكم إلى مندوبنا مع القائمة. سنكمل، والمندوب سيكمل هذا معكم.','a reply made of two known sentences is translated sentence by sentence');
+  assert.equal(L(he,'tr("השאלה שלכם תגיע לנציג עם המפרט. נמשיך, והנציג ישלים את זה איתכם.","ar")'),'سيصل سؤالكم إلى مندوبنا مع القائمة. سنتابع، والمندوب سيكمل هذا معكم.','a reply made of two known sentences is translated sentence by sentence');
   assert.equal(L(he,'tr("משהו שאין בטבלה.","en")'),'משהו שאין בטבלה.','a line that is not in the table stays Hebrew');
   ok('other languages: detected from typed words, shown in the customer\'s language, Hebrew kept for the rep');}
 
@@ -1098,6 +1098,34 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);await h.ctx.answer('A birthday, we will have a DJ');await idle(h);
    assert.ok(h.els.chat.innerHTML.includes('Music and sound: I don&#39;t add this to the list, but I&#39;ve noted it for the representative, so they can plan space and power.')||h.els.chat.innerHTML.includes("Music and sound: I don't add this to the list, but I've noted it for the representative, so they can plan space and power."),'an English chat reads it in English: '+h.els.chat.innerHTML.slice(-400))}
   ok('outside the catalog: one honest line per topic, the same names as the rep brief, never on a chip or a "בלי X"');}
+ // 6z. Native pass (14.12): every fixed Hebrew line in chat.js has English, Russian and Arabic; lines with numbers, dates and product names are
+ // built in the customer's language; Hebrew product names inside an English line are isolated; a done line reads in the chat's direction.
+ {const h0=run('?live=1&chat=script',()=>null),Lx=e=>vm.runInContext(e,h0.ctx),TR=Lx('TR');
+  const code=/^(?:\|\||:|,|\s*:)/,known=new Set(['לא בציוד שאני מתאים כאן.']); // regex fragments in the source, and OUT_NOT, which is said with its topic (6y)
+  const sent=t=>(t.match(/[^.?!]+[.?!]*/g)||[]).map(x=>x.trim()).filter(Boolean);
+  const miss=[...new Set([...fs.readFileSync(path.join(__dirname,'..','chat','chat.js'),'utf8').matchAll(/'([^'\\\n]*[א-ת][^'\\\n]*)'/g)].map(m=>m[1]))]
+   .filter(t=>/[.?!]$/.test(t)&&!/\$\{/.test(t)&&!code.test(t)&&!known.has(t.trim())&&!TR[t]&&!TR[t.trim()]&&!sent(t).every(x=>TR[x]));
+  assert.deepEqual(miss,[],'a fixed chat line has no English, Russian and Arabic: '+miss.join(' | '));
+  for(const L of ['en','ru','ar'])for(const[k,v]of Object.entries(TR))assert.ok(v[{en:0,ru:1,ar:2}[L]]&&!/[א-ת]/.test(v[{en:0,ru:1,ar:2}[L]].replace(/[⁨][^⁩]*[⁩]/g,'')),L+': '+k);
+  const t=(x,L)=>Lx(`tr(${JSON.stringify(x)},${JSON.stringify(L)})`);
+  assert.equal(t('המקום שצילמתם נראה לי קטן ל-60 אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך 40. איך תרצו לסדר?','en'),'The space in your photo looks small for 60 guests at regular tables: about 40 fit comfortably. How would you like to arrange it?');
+  assert.ok(t('המקום לדוגמה נראה לי קטן ל-60 אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך 40.','ru').startsWith('Место для примера маловато для 60 гостей'));
+  assert.equal(t('בחרנו לכם ביירון עם שולחן עץ אלון ענק.','en'),'We picked ⁨ביירון⁩ with ⁨שולחן עץ אלון ענק⁩ for you.','Hebrew product names are isolated in an English line');
+  assert.equal(t('בחרנו לכם נפוליאון · שחור עם אבירים.','ar'),'اخترنا لكم ⁨נפוליאון · שחור⁩ مع ⁨אבירים⁩.');
+  assert.equal(t('יום הולדת 40, איזה כיף.','en'),'Turning 40, how fun.');assert.equal(t('יום הולדת 40, איזה כיף.','ru'),'Исполняется 40, как здорово.');
+  assert.equal(t('3 במרץ 2025 כבר עבר. אולי התכוונתם לשנה אחרת?','en'),'March 3, 2025 has already passed. Did you mean another year?');
+  assert.equal(t('3 במרץ 2025 כבר עבר.','ru'),'3 марта 2025 уже прошло.');
+  assert.equal(t('3 במרץ 2030 רחוק יותר משנתיים, ואת התאריך תסגרו עם הנציג.','ar'),'3 مارس 2030 بعد أكثر من سنتين، لذا ستحددون التاريخ مع المندوب.');
+  assert.equal(t('העברתי לנציג את השאלה: do you deliver on Friday? הוא יחזור אליכם על זה.','en'),"I've passed your question to the representative: ⁨do you deliver on Friday?⁩ They will get back to you about it.");
+  assert.equal(t('בחרו תאריך ואז ביום או בערב.','ru'),'Выберите дату, а потом «днём» или «вечером».');
+  // a done line in an English chat sits in <bdi lang="en">, the customer's words in their own <bdi>; a Hebrew chat keeps its plain line
+  const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);const C=h.ctx.CH;
+  C.a=['birthday for my son'];C.shown=[];C.done=['more high tables: נכנס למפרט.','העברתי לנציג את השאלה: can you come early? הוא יחזור אליכם על זה.'];vm.runInContext('drawChat()',h.ctx);
+  const v=h.els.chat.innerHTML;assert.ok(v.includes('<bdi lang="en"><b><bdi>more high tables</bdi>:</b> Added to the list.</bdi>'),'done line in English: '+v.slice(-500));
+  assert.ok(v.includes("<bdi lang=\"en\">I've passed your question to the representative:"),'the passed question in English');
+  const he=run('?live=1&chat=script',()=>null);he.ctx.openChat();await idle(he);he.ctx.CH.a=['יום הולדת'];he.ctx.CH.shown=[];he.ctx.CH.done=['עוד שולחנות: נכנס למפרט.'];vm.runInContext('drawChat()',he.ctx);
+  assert.ok(he.els.chat.innerHTML.includes('<b><bdi>עוד שולחנות</bdi>:</b> נכנס למפרט.')&&!he.els.chat.innerHTML.includes('<bdi lang='),'a Hebrew done line stays Hebrew, with no language box');
+  ok('native pass: every fixed line translated, numbers/dates/product names built per language, bidi-safe done lines');}
  {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);
   for(const [t,id] of [['נמאס לי, זה זוועה','upset'],['I am angry, this is ridiculous','upset'],['можно поговорить с менеджером?','human'],['اتصلوا بي من فضلكم','human'],['حفلة للموظفين','' ],['תבטלו את הפופים','' ],['cancel my booking please','cancel'],['номер заказа 51','order'],['أريد استرداد المبلغ','cancel']]){
    const a=vm.runInContext('askOf('+JSON.stringify(t)+')',h.ctx);assert.equal(a&&a[3]&&vm.runInContext('CALLBACK',h.ctx).includes(a[3])?a[3]:'',id,'callback id of "'+t+'"')}
