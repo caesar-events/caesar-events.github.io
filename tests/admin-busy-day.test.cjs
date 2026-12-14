@@ -29,7 +29,7 @@ ok(/orders\.length===1\|\|o\.no===HASH\?' open':''/.test(html), 'the spec from t
 // call back tomorrow: tracking only, open specs only, through the same form and save as by hand
 const f = { callback_on: { value: '' }, follow_up: { value: '' }, dataset: {}, sent: 0, requestSubmit() { this.sent++; } };
 ctx.tomorrow({ closest: () => ({ querySelector: () => f }) });
-assert.deepEqual([f.callback_on.value, f.follow_up.value, f.sent, f.dataset.msg], ['2026-12-14', 'no_answer', 1, 'נשמר: לא ענו, לחזור מחר.']); n++;
+assert.deepEqual([f.callback_on.value, f.follow_up.value, f.sent, f.dataset.msg, f.dataset.next], ['2026-12-14', 'no_answer', 1, 'נשמר: לא ענו, לחזור מחר.', '1']); n++;
 ok(/later=o=>TR&&o\.status!=='paid'&&o\.status!=='cancelled'\?/.test(html), 'only with tracking on, only for open specs');
-ok(/say\(f\.dataset\.msg\|\|'המעקב נשמר\.','ok'\);delete f\.dataset\.msg\}/.test(html));
+ok(/else say\(f\.dataset\.msg\|\|'המעקב נשמר\.','ok'\);delete f\.dataset\.msg;delete f\.dataset\.next\}/.test(html)); // "tomorrow" also moves on to the next spec (admin-rep-next.test.cjs)
 console.log(`ok admin busy day (${n} checks)`);

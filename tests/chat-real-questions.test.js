@@ -33,5 +33,20 @@ const lines=(h,from)=>[...h.els.chat.innerHTML.slice(from).matchAll(/<p class="c
     if(['price','delivery','order','complaint','cancel','human'].includes(c.ask))assert.ok(side.length||vm.runInContext('callbackOf()',h.ctx).length,name+': the question did not reach the representative');
     n++;
   }
+  // real event messages that only touch the weather or a capital city are not off topic (code review 13.12): the answer stands
+  const EVENT=['אירוע בחוץ בגינה, אם יהיה מזג אוויר גשום נרצה אוהל','outdoor in the garden, worried about the weather','на улице, если погода плохая нужен шатёр','في الحديقة، إذا كان الطقس ماطرًا نريد خيمة','חתונה בבירת הגליל','мы из столицы, свадьба на 80 человек'];
+  {const h=run('?live=1&chat=script',()=>null);const askOf=vm.runInContext('askOf',h.ctx);
+   for(const m of EVENT){const a=askOf(m);assert.ok(!a||a[3]!=='offtopic','read as off topic: '+m)}
+   const d=askOf('много свободного места');assert.ok(!d||d[3]!=='delivery','"plenty of free space" read as a delivery question')}
+  for(const [m,valid] of [['אירוע בחוץ בגינה, אם יהיה מזג אוויר גשום נרצה אוהל',1],['בחוץ בגינה. מה מזג האוויר מחר?',1]]){
+    const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+    await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('קיץ, בערב');await idle(h);
+    const at=h.ctx.CH.a.length;assert.equal(h.ctx.CH.qs[at][2],'place','the place question comes third');
+    await h.ctx.answer(m);await idle(h);
+    assert.notEqual(h.ctx.CH.qs[at][2],'side','the place answer was not taken: '+m);
+    assert.notEqual(h.ctx.CH.qs[h.ctx.CH.a.length][2],'place','the place question was asked again: '+m);
+    if(valid&&/מה מזג/.test(m))assert.equal(h.ctx.CH.reply[at],vm.runInContext('GOON',h.ctx),'a valid answer with an off-topic question goes on');
+    n++;
+  }
   console.log(`${n} real customer messages answered by the rules`);
 })().catch(e=>{console.error(e.message||e);process.exit(1)});
