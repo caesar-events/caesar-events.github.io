@@ -15,7 +15,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, appendFileSync, copyFileSync, rmSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
-import { listLines, check as checkNeeds, liveDeps } from "./preflight.mjs";
+import { listLines, check as checkNeeds, liveDeps, sampleDeps } from "./preflight.mjs";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -328,6 +328,20 @@ const STEPS = [
   { id: "api-v2", he: "מעלים שוב את השרת הראשי, הפעם עם כרטיסי כניסה שפגים אחרי זמן, כמו שתוכנן.",
     rollback: RB("api-old"),
     async do(step) { await deploy(step, "api", ROOT, { "ticket.ts": "ISSUE_V2 = true" }); smoke(step, "api"); await hand(step, ["sign in again on the phone with Noam's address, then one picture and one chat turn both work"]); } },
+  // The admin function writes a deletion_log row before it deletes a customer and stops if it can't, so the table comes
+  // first (20261214_deletion_log.sql says so; preflight lists it as made here). Code review 14.12: no step made it before,
+  // so step 0 would have stopped the real run on a missing table with no step to make it.
+  { id: "deletion-log", he: "פותחים בבסיס הנתונים טבלה קטנה שרושמת מתי נמחק לקוח (רק מספר החשבון והתאריך), כדי ששחזור מגיבוי לא יחזיר לקוח שנמחק. בלי שינוי בנתונים הקיימים.",
+    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer)`,
+    async do(step) {
+      const f = join(ROOT, "supabase/migrations/20261214_deletion_log.sql");
+      if (!existsSync(f)) return note("this checkout has no deletion log migration: nothing to do here");
+      if (DRY) { note("(dry run) would run supabase/migrations/20261214_deletion_log.sql and check the table exists with RLS on"); return; }
+      await sql(readFileSync(f, "utf8"));
+      const r = await sql("select relrowsecurity from pg_class where oid = 'public.deletion_log'::regclass");
+      if (!r?.[0]?.relrowsecurity) stepFailed(step, "deletion_log is missing or has RLS off");
+      ok("deletion_log exists, RLS on");
+    } },
   { id: "admin", he: "מעלים את שרת דף הנציגים החדש. דף הנציגים הישן ממשיך לעבוד איתו עד שהאתר החדש עולה.",
     rollback: `${RB("admin")}   (with the new site live, roll the site back too or tell the staff: admin v5 knows 7 of its 15 actions)`,
     async do(step) {
@@ -470,6 +484,10 @@ const ROLLBACKS = {
     if (s?.digest && s.digest !== sha256(old)) note("that id's sha256 doesn't match the saved digest (or digests aren't plain sha256); setting it as typed");
     await mgmt("POST", "/secrets", [{ name: "GEMINI_IMAGE_MODEL", value: old }]); ok("GEMINI_IMAGE_MODEL set back");
   }],
+  "deletion-log": ["מוחקים את טבלת רישום המחיקות. עשו את זה רק אחרי שהחזרתם את דף הנציגים לגרסה הקודמת.", async () => {
+    if (DRY) return note("(dry run) would run: drop table if exists public.deletion_log;");
+    await sql("drop table if exists public.deletion_log;"); ok("deletion_log dropped");
+  }],
   followups: ["מוחקים את טבלת המעקב של הנציגים, כולל ההערות שבה.", async () => {
     if (DRY) return note("(dry run) would run: drop table if exists public.order_followups;");
     await sql("drop table if exists public.order_followups;"); ok("order_followups dropped");
@@ -539,6 +557,10 @@ async function preflight() {
     log("== Before step 1, read-only (step 0, tools/launch/preflight.sh): what the launch needs, by name");
     note("(dry run) would check each of these is present or missing, printing names only:");
     for (const l of listLines()) note(l);
+    // the same judging on made-up answers (launch morning as it should be), so a name filed under the wrong need fails here
+    const smp = await checkNeeds(sampleDeps(ROOT), ROOT);
+    for (const [k, t] of smp.lines) if (k === "FAIL") bad(`step 0 on made-up answers would stop the launch: ${t}`);
+    if (!smp.fails) ok(`step 0 on made-up answers (launch morning as planned, nothing live read): ${smp.lines.filter(([k]) => k === "ok").length} present, ${smp.lines.filter(([k]) => k === "note").length} notes, 0 would stop the launch`);
     return;
   }
   if (failed) return;

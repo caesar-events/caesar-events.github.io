@@ -38,7 +38,7 @@ assert.ok(fails.every((l) => /rollback copy|uncommitted changes/.test(l)), "unex
 assert.ok(fails.some((l) => /rollback copy rollback\/api-v7/.test(l)), "the rollback copies' sha256 must be checked");
 assert.match(out, /ok {3}products SQL: 7 rows/);
 const steps = [...out.matchAll(/^== Step \d+\/\d+: ([a-z0-9-]+)/gm)].map((m) => m[1]);
-assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "pano-index", "model", "advise", "api-v2", "admin", "followups", "site", "first-spec", "monitoring", "backup", "cleanup"]);
+assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "pano-index", "model", "advise", "api-v2", "deletion-log", "admin", "followups", "site", "first-spec", "monitoring", "backup", "cleanup"]);
 // every live step: the ⛔ line in Hebrew, its rollback, and the yes question
 const blocks = out.split(/^== Step /m).slice(1);
 for (const b of blocks.slice(1)) {
@@ -56,6 +56,12 @@ assert.doesNotMatch(block("secrets"), /smoke\.mjs live --only api/);
 // the runbook's checks by hand wait for "done" after every deploy and after the site
 for (const id of ["api-old", "viz-pano", "advise", "api-v2", "admin", "model", "first-spec"]) assert.match(block(id), /here it waits for: done/, "no hand checks in " + id);
 assert.match(block("pano-index"), /rollback pano-index/);
+// the deletion log table comes before the admin deploy that writes it (code review 14.12), with its own rollback
+assert.match(block("deletion-log"), /20261214_deletion_log\.sql[\s\S]*/);
+assert.match(block("deletion-log"), /rollback deletion-log/);
+assert.ok(steps.indexOf("deletion-log") === steps.indexOf("admin") - 1, "deletion-log comes right before admin");
+// step 0's judging runs on made-up answers in a dry run, and nothing the launch makes itself stops it
+assert.match(out, /ok {3}step 0 on made-up answers \(launch morning as planned, nothing live read\): \d+ present, \d+ notes, 0 would stop the launch/);
 assert.match(block("model"), /rollback model[\s\S]*GEMINI_IMAGE_MODEL/);
 assert.match(block("first-spec"), /או skip/, "the real spec to the real rep can be skipped");
 assert.match(blocks[2], /digests of MAIL_FROM, REP_EMAIL and ADMIN_CODE \(never the values\)/);
