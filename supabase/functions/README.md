@@ -14,3 +14,16 @@ Each folder is one Supabase Edge Function, deployed by its folder name. Test cop
 `admin` and `brief` were copied on 11.12.2026 from the deployed versions (admin v5, brief v4) so the code is in git; they were not changed or redeployed.
 
 Every function except brief answers `GET ?health=1` (health.ts, the same file in each folder; docs/monitoring.md).
+
+## Files copied on purpose
+
+A deploy carries only its own folder, so a helper two functions share lives in each of them as an identical copy. Change one, then copy it to the others in the same commit; `tests/shared-copies.test.mjs` fails while they differ.
+
+| File | Same in |
+|---|---|
+| `health.ts` | admin, advise, api, pano, visualize |
+| `picture.ts` | admin, advise, visualize |
+| `smaller.ts` | pano, visualize |
+| `ticket.ts` | pano, visualize (api's and advise's are their own: api issues tickets, advise only reads them) |
+
+`api/engine/` is a copy of the repo's `engine/`, written by `tools/sync-engine.sh` and checked by its own tests; never edit it by hand.
