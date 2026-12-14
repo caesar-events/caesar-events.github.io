@@ -72,4 +72,16 @@ t('reply time and office phone: Hebrew mail gets both; other languages get the o
   assert.ok(!customerEmail(at('en'), 'cid:viz').html.includes('office'), 'empty CONTACT: no office line');
 });
 
+t('layout in another language: Hebrew address, style and removed items keep their direction; one unit is translated; Arabic comma', () => {
+  const one = { ...base, lines: [...base.lines, { id: 'sofa', name: 'ספה', q: 1, unit: 'יחידה', reason: '', origin: 'auto' }] };
+  for (const L of ['en', 'ru', 'ar']) {
+    const m = customerEmail({ ...one, details: { lang: L } }, 'cid:viz');
+    assert.ok(m.html.includes("<span dir='auto'>הרצל 1, חדרה (השרון)</span>"), `${L}: address`);
+    assert.ok(m.html.includes("<span dir='auto'>יווני</span>") && m.html.includes("<span dir='auto'>שמשייה</span>"), `${L}: style and removed`);
+    assert.ok(!/>1 יחידה</.test(m.html) && !m.text.includes('1 יחידה'), `${L}: one unit in the mail's language`);
+  }
+  assert.ok(customerEmail(at('ar'), 'cid:viz').html.includes('</b>، '), 'Arabic comma'); assert.ok(customerEmail(at('en'), 'cid:viz').html.includes('</b>, '));
+  assert.ok(!customerEmail(at(), 'cid:viz').html.includes("dir='auto'>הרצל"), 'Hebrew mail unchanged');
+});
+
 console.log(`deliver lang: ${n} tests passed`);

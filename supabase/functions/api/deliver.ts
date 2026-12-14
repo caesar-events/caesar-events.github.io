@@ -343,9 +343,12 @@ const wrap = (inner: string, preview = "") => mailShell(inner, esc(preview)); //
 const table = (rows: string) => `<table role="presentation" dir="rtl" align="right" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px;text-align:right">${rows}</table>`;
 const button = (href: string, label: string, gold: boolean) => mailButton(esc(href), esc(label), gold);
 
-function removedHtml(s: Spec, title: string) {
+// heRun: in a mail in another language, an address, style or item the customer or catalog wrote keeps its own direction (auto:
+// Hebrew reads right to left, an address typed in English left to right; single quotes: mailDir leaves them)
+const heRun = (html: string, L: MailLang) => L === "he" ? html : `<span dir='auto'>${html}</span>`;
+function removedHtml(s: Spec, title: string, L: MailLang = "he") {
   const r = s.removed || [];
-  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${r.map((x) => esc(x.name)).join(", ")}</p>` : "";
+  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${heRun(r.map((x) => esc(x.name)).join(", "), L)}</p>` : "";
 }
 
 function repeatText(r: Repeat) {
@@ -400,16 +403,16 @@ export function customerEmail(s: Spec, picture: string, canReply = false) {
   const subject = `${s.test ? TEST_TAG : ""}${he ? `קיבלנו את המפרט ל${kindText(s) || "אירוע"}${s.date ? " ב-" + day : ""} · בקשה ${s.no}` : subjectIn(s.no, s.date ? day : "", L)}`;
   const html = wrap(`${mailHeader(esc(w("קיסר אירועים")))}
 <h1 style="font-size:24px;margin:0 0 12px">${he ? `${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו` : esc(hiIn(s.customer.name || "", L))}</h1>
-${mailBox("margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px", `<b>${esc(nextWords(L))}</b>, ${esc(w("במייל או בטלפון"))} <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>.${canReply ? " " + esc(w(REPLY_WORDS)) : ""}${officeLine(L) ? `<br>${esc(officeLine(L)).replace(esc(CONTACT.phone), `<a href="tel:${esc(CONTACT.phone.replace(/[^\d+]/g, ""))}" dir="ltr" style="white-space:nowrap">${esc(CONTACT.phone)}</a>`)}` : ""}`)}
+${mailBox("margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px", `<b>${esc(nextWords(L))}</b>${L === "ar" ? "،" : ","} ${esc(w("במייל או בטלפון"))} <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>.${canReply ? " " + esc(w(REPLY_WORDS)) : ""}${officeLine(L) ? `<br>${esc(officeLine(L)).replace(esc(CONTACT.phone), `<a href="tel:${esc(CONTACT.phone.replace(/[^\d+]/g, ""))}" dir="ltr" style="white-space:nowrap">${esc(CONTACT.phone)}</a>`)}` : ""}`)}
 <p style="margin:0 0 18px">${esc(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L))}</p>
 ${picture ? `${mailPicture(esc(picture), esc(w("הדמיה של האירוע")))}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w("ההדמיה להמחשה בלבד"))}${picture.startsWith("cid:") ? esc(w(" ומצורפת גם כקובץ")) : ""}. ${esc(w("העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת."))}${vizLinkLine(picture, w)}</p>` : ""}
 ${mailTitle(esc(w("הציוד, ולמה הוא ברשימה")), 18)}
 ${he ? "" : `<p style="margin:0 0 8px;color:#6B6863;font-size:13px">${esc(w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."))}</p>`}
 ${table(itemRows(customerLines(s.lines), false, !!s.app?.sample, L))}
-${removedHtml(s, w("מה שהורדנו לבקשתכם"))}
+${removedHtml(s, w("מה שהורדנו לבקשתכם"), L)}
 ${customerNote(s) ? `${mailTitle(esc(w("הבקשה שלכם")), 18)}<p${he ? "" : " dir='auto'"} style="margin:0 0 18px;white-space:pre-wrap">${esc(customerNote(s))}</p>` : ""}
 ${mailTitle(esc(w("פרטי האירוע")), 18)}
-${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), `${esc(s.address)} (${esc(s.areaName || s.area)})`], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), esc(s.style)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
+${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), heRun(`${esc(s.address)} (${esc(s.areaName || s.area)})`, L)], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), heRun(esc(s.style), L)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
 <p style="margin:0;color:#6B6863;font-size:13px">${esc(w(CUST_FOOT))}</p>`, `${w(NEXT_WORDS)}. ${w("מספר בקשה")} ${s.no}.`);
   return { subject, html: mailDir(html, L), text: customerText(s, picture, canReply) };
 }
@@ -478,7 +481,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
   return lines(
     s.test && w("בדיקה בלבד.") + "\n",
     w("קיסר אירועים") + " · " + (he ? (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו" : hiIn(s.customer.name ? oneLine(s.customer.name) : "", L)), GAP,
-    `${nextWords(L)}, ${w("במייל או בטלפון")} ${s.customer.phone}.` + (canReply ? " " + w(REPLY_WORDS) : "") + (officeLine(L) ? " " + officeLine(L) : ""), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
+    `${nextWords(L)}${L === "ar" ? "،" : ","} ${w("במייל או בטלפון")} ${s.customer.phone}.` + (canReply ? " " + w(REPLY_WORDS) : "") + (officeLine(L) ? " " + officeLine(L) : ""), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
     w("הציוד, ולמה הוא ברשימה"), !he && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
     (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
     customerNote(s) && w("הבקשה שלכם") + ":", customerNote(s) && quoted(customerNote(s)), customerNote(s) && GAP,

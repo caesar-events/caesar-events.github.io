@@ -48,6 +48,8 @@ const UNITS: Record<string, [[string, string], [string, string, string], [string
   "סוגים": [["kind", "kinds"], ["вид", "вида", "видов"], ["أنواع", "نوعًا"]],
   "זוגות": [["pair", "pairs"], ["пара", "пары", "пар"], ["أزواج", "زوجًا"]],
 };
+// the engine writes the singular for one ("1 יחידה"): the same words as the plural
+Object.assign(UNITS, { "יחידה": UNITS["יחידות"], "סט": UNITS["סטים"], "סוג": UNITS["סוגים"], "זוג": UNITS["זוגות"] });
 // "4 יחידות" in the customer's language; a unit the engine names that is not here stays Hebrew ("3 פינות")
 export function qtyIn(he: string, L: MailLang): string {
   if (L === "he") return he;
