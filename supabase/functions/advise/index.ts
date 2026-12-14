@@ -23,9 +23,9 @@
 // app falls back to its own simple rules.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { type EventStore, limiter, namesFor } from "./limit.ts";
+import { ALL_PER_DAY, type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
-import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
+import { capOf, callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { promises, orders, unsafe } from "./guard.ts";
 
@@ -176,8 +176,10 @@ Deno.serve(async (req: Request) => {
       const r = await x; return r.error ? null : r.count ?? 0;
     },
   };
-  const lim = limiter(store, { session, user_id: uid, source }, N);
-  const refused = (c: { status: number }) => json({ error: c.status === 429 ? "limit" : "limit check failed" }, c.status);
+  // CHAT_PER_DAY (CHAT_PER_DAY_NEXT on the test copy) can only lower ALL_PER_DAY; 0 pauses the model (incident playbook).
+  const allCap = capOf(ALL_PER_DAY, Deno.env.get(N("chat_turn") === "chat_turn" ? "CHAT_PER_DAY" : "CHAT_PER_DAY_NEXT") /* N adds _next on advise-next */);
+  const lim = limiter(store, { session, user_id: uid, source }, N, undefined, allCap);
+  const refused = (c: { status: number; paused?: true }) => json({ error: c.status === 429 ? (c.paused ? "paused" : "limit") : "limit check failed" }, c.status);
 
   // ---- how many guests fit seated in the photographed place (fixed-script chat)
   if (b.size === true) {

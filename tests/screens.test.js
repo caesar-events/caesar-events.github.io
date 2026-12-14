@@ -250,7 +250,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(!ls.m.ks_ev, 'the real stash() after notMe() keeps nothing');
   });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
-    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = line(/const ROUTE=[^]*?\};/);
+    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
     const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x))();
     const both = draw('דנה כהן', true, { guests: 40 });
     assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
@@ -566,7 +566,7 @@ t('the list screen send bar says what the number counts: "11 פריטים במפ
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
 t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = line(/const ROUTE=[^]*?\};/);
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
   const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null, { search: '' })();
   assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
   assert.ok(!mk('דנה', false).includes('שמחים לראות'), 'not before sign-up');
@@ -586,7 +586,7 @@ t('the 3D button shows it is loading with aria-busy, not disabled, and ignores a
 });
 // ---- UX round 38: the home screen is in the page itself, so a slow connection never shows an empty screen ----
 t('the page carries the home screen as plain HTML, the same as the one render() draws', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = line(/const ROUTE=[^]*?\};/);
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
   const drawn = new Function('S', 'signedUp', 'BACK', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null, { search: '' })();
   const m = html.match(/<main class="scr" id="scr"><!--[^]*?-->([^]*?)<\/main>/);
   assert.ok(m, 'the main screen has the home screen in it');

@@ -55,7 +55,7 @@ await t('picture file not readable: the signed link is the fallback', async()=>{
 await t('unverified customer: no reply-to on the rep mail, and the rep is told to call', async()=>{
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.equal(calls[0].b.reply_to,undefined);
-  assert.ok(calls[0].b.html.includes('עוד לא אומתה'));
+  assert.ok(calls[0].b.html.includes('לא אומת, ותשובה כאן'));
 });
 
 await t('unverified customer: the warning sits in the top block next to the phone, once (UX rep audit 13.12)', ()=>{
