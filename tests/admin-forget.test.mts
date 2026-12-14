@@ -25,6 +25,7 @@ function fake(over: Partial<ForgetDeps> = {}) {
     deleteOrders: async () => { log.push("specs"); return null; },
     deleteCodes: async (e) => { log.push("codes:" + e); return null; },
     deleteUser: async () => { log.push("account"); return null; },
+    logDeletion: async (uid, why) => { log.push(`log:${why}`); return null; },
     ...over,
   };
   return { d, log };
@@ -34,15 +35,22 @@ await t("everything goes, pictures first, in a fixed order", async () => {
   const { d, log } = fake();
   const r = await forgetCustomer(d, ORD, " dana@example.COM ");
   assert.deepEqual(r, { ok: true, orders: 2, files: 4 });
-  assert.equal(log.length, 5);
-  assert.ok(log[0].startsWith("files:"));
-  assert.deepEqual(log.slice(1), ["events", "specs", "codes:dana@example.com", "account"]);
+  assert.equal(log.length, 6);
+  assert.equal(log[0], "log:forget", "the deletion log row comes before anything is deleted");
+  assert.ok(log[1].startsWith("files:"));
+  assert.deepEqual(log.slice(2), ["events", "specs", "codes:dana@example.com", "account"]);
+});
+
+await t("if the deletion log can't be written, nothing is deleted (a restore could bring them back)", async () => {
+  const { d, log } = fake({ logDeletion: async () => "no table" });
+  assert.deepEqual(await forgetCustomer(d, ORD, "dana@example.com"), { ok: false, error: "server", done: [] });
+  assert.equal(log.length, 0);
 });
 
 await t("only safe names from their own folder, plus an old order's top-level picture", async () => {
   const { d, log } = fake();
   await forgetCustomer(d, ORD, "dana@example.com");
-  const files = log[0].slice(6).split(",");
+  const files = log.find((l) => l.startsWith("files:"))!.slice(6).split(",");
   assert.deepEqual(files.sort(), [`${UID}/${VIZ}.jpg`, `${UID}/${VIZ2}.jpg`, `${UID}/x.png`, `${VIZ2}.jpg`].sort());
   assert.ok(!files.some((f) => f.includes("..") || f.includes(" ")));
 });
@@ -68,7 +76,7 @@ await t("bad input and unknown specs touch nothing", async () => {
 await t("if storage refuses, nothing else is deleted", async () => {
   const { d, log } = fake({ removeFiles: async () => "storage down" });
   assert.deepEqual(await forgetCustomer(d, ORD, "dana@example.com"), { ok: false, error: "storage" });
-  assert.equal(log.length, 0);
+  assert.deepEqual(log, ["log:forget"], "logged (the deletion was asked for; a second run finishes it), nothing deleted");
 });
 
 await t("a failure halfway says which steps were done and stops", async () => {
@@ -80,7 +88,7 @@ await t("a failure halfway says which steps were done and stops", async () => {
 await t("a customer with no pictures still goes, without calling storage", async () => {
   const { d, log } = fake({ folder: async () => [], ordersOf: async () => [{ id: ORD, visualization_url: null, created_at: "2026-12-10T10:00:00Z" }] });
   assert.deepEqual(await forgetCustomer(d, ORD, "dana@example.com"), { ok: true, orders: 1, files: 0 });
-  assert.deepEqual(log, ["events", "specs", "codes:dana@example.com", "account"]);
+  assert.deepEqual(log, ["log:forget", "events", "specs", "codes:dana@example.com", "account"]);
 });
 
 await t("a run that stopped after the specs were gone is finished by a second run, found by email", async () => {

@@ -117,6 +117,7 @@ const langOf=t=>{t=String(t||'');const he=(t.match(/[א-ת]/g)||[]).length;let b
 const chatLang=()=>langOf((CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP).join(' '));
 // What the customer reads, in their language where TR has it: the whole line, or else each sentence of it. The rest stays Hebrew.
 const tr=(t,L)=>{if(!L||L==='he'||!t)return t;const one=s=>TR[s]&&TR[s][TRI[L]]||trLine(s,L);if(one(t))return one(t);const p=(String(t).match(/[^.?!]+[.?!]*/g)||[]).map(s=>s.trim()).filter(Boolean);return p.length>1?p.map(s=>one(s)||s).join(' '):t};
+const typedAt=i=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes((CH.a||[])[i]); // the customer typed it (not a ready answer): only typed lines tell the rep something new (api/chatbrief.ts)
 const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
 // When the AI can't answer (fallback, 13.12), chatTurn throws why, and the chat goes on with the fixed questions (goScript):
 // slow = no answer in 8 seconds, cap = the day's limit (429), down = any other error, offline = the phone has no connection,
@@ -178,7 +179,7 @@ function chatLoad(o){
   CH.qs=o.qs.map(same);CH.auto=CH.auto||{};CH.reply=CH.reply||{};CH.re=CH.re||{};CH.side=CH.side||[];
   CH.key=chatKey();CH.fin=false;CH.done=null;CH.busy=false;CH.typing=false;CH.place=null;CH.pend=null;CH.read=null;
   return true}
-function openChat(){if(resumeChat())return;CH.fin=false;CH.heat=0;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+function openChat(){CH.pin=true;if(resumeChat())return;CH.fin=false;CH.heat=0;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -188,7 +189,7 @@ const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classLi
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
   // The frame is drawn once per chat. New messages are added to the end of #chat (a polite log, so a screen reader reads only the new one),
   // and only the answer buttons are redrawn, keeping the keyboard focus. Each bubble says who speaks ("קיסר:" / "אתם:"), hidden on screen.
-  const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',L=chatLang(),T=t=>tr(t,L),T1=t=>L!=='he'&&TR[t]&&TR[t][TRI[L]]||String(t).replace(/ ⟨[^⟩]*⟩/g,''),who=me=>`<span class="vh">${me?'אתם:':'קיסר:'} </span>`,bub=(t,me)=>`<p class="cb${me?' me':''}">${who(me)}${L==='he'?esc(t):`<bdi>${esc(me?T1(t):T(t))}</bdi>`}</p>`,
+  const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',L=chatLang(),T=t=>tr(t,L),T1=t=>L!=='he'&&TR[t]&&TR[t][TRI[L]]||String(t).replace(/ ⟨[^⟩]*⟩/g,''),who=me=>`<span class="vh">${esc(T1(me?'אתם:':'קיסר:'))} </span>`,bub=(t,me)=>`<p class="cb${me?' me':''}">${who(me)}${L==='he'&&!me?ltrNums(esc(t)):`<bdi${L!=='he'?` lang="${L}"`:''}>${ltrNums(esc(L==='he'?t:me?T1(t):T(t)))}</bdi>`}</p>`,
    wr=t=>{if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${esc(t)}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}<b>${esc(m[1].replace(/ ⟨[^⟩]*⟩/g,''))}:</b> ${esc(T(m[2]))}</p>`:bub(t)},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const nm=String(typeof S==='object'&&S&&S.name||'').trim().split(/\s+/)[0],hey={he:'היי',en:'Hi',ru:'Привет',ar:'مرحبًا'}[L]||'היי',hi=/^[\p{L}'\u05f3-]{2,20}$/u.test(nm)?hey+' '+nm+'!':hey+'!'; // the customer's first name, when they gave one at sign-up
@@ -199,7 +200,10 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
   const say=$('chst');if(say)say.textContent=st;
   const same=CH.shown.length<=msgs.length&&CH.shown.every((m,i)=>m===msgs[i]),add=(same?msgs.slice(CH.shown.length):msgs).join('');
-  if(!same)c.innerHTML='';if(add){if(typeof c.insertAdjacentHTML==='function')c.insertAdjacentHTML('beforeend',add);else c.innerHTML+=add}CH.shown=msgs; // only what is new is added
+  if(!same&&CH.shown.length&&msgs.length>1&&typeof c.setAttribute==='function'){ // the chat changed language: redraw it quietly, so a screen reader reads only the newest line, not the whole chat again
+   c.setAttribute('aria-live','off');c.innerHTML=msgs.slice(0,-1).join('');CH.shown=msgs.slice(0,-1);
+   setTimeout(()=>{c.setAttribute('aria-live','polite');if(chatOpen())drawChat()},60)}
+  else{if(!same)c.innerHTML='';if(add){if(typeof c.insertAdjacentHTML==='function')c.insertAdjacentHTML('beforeend',add);else c.innerHTML+=add}CH.shown=msgs} // only what is new is added
   const dt=$('chdots');if(dt)dt.innerHTML=CH.typing||CH.busy?dots:'';
   const ctl=(CH.done?`<div class="styc cgo"><button class="btn" onclick="chatGoOn()">${esc(T('לראות את האירוע'))}</button></div>`:'')+(q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}" role="group" aria-label="תשובות מוכנות">${(q[2]==='ai'&&q[1].length<2?[...q[1],PICKFOR]:q[1]).map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}${o===NOSKIP?' go':''}" data-v="${esc(o)}" onclick="answer(this.dataset.v)">${pic}${pic?`<span>${esc(T1(o))}</span>`:esc(T1(o))}</button>`}).join('')}</div>${q[2]==='style'?`<div class="styc pickfor"><button class="chipb" data-v="${PICKFOR}" onclick="answer(this.dataset.v)">${esc(T1(PICKFOR))}</button></div>`:''}${q[2]==='when'?datePick():''}${wish?`<div class="styc ideas" role="group" aria-label="${esc(T1('רעיונות לבקשה'))}">${wishEx().map(o=>`<button type="button" class="chipb idea" aria-pressed="false" data-v="${esc(o)}" onclick="wishIdea(this)">${esc(T1(o))}</button>`).join('')}</div>`:''}<form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="300" enterkeyhint="send" autocomplete="off" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${esc(T(wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'))}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:'');
   const box=$('chctl');
@@ -207,8 +211,26 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    const fe=typeof document==='object'?document.activeElement:null,inBox=!!fe&&typeof box.contains==='function'&&box.contains(fe);if(inBox)CH.kb=fe.id==='cti'?'cti':'btn';
    const back=!!CH.kb&&(inBox||fe===body);CH.ctl=ctl;box.innerHTML=ctl;
    if(back){const f=CH.kb==='cti'&&$('cti')||typeof box.querySelector==='function'&&box.querySelector('button')||body;if(typeof f.focus==='function')f.focus({preventScroll:true})}} // while the studio "types", focus waits on the dialog
-  c.scrollTop=c.scrollHeight;
+  chatPin(c);
 }
+// Phones (13.12): new lines keep the chat at its end, unless the customer scrolled up to read; their own answer brings it back.
+// The keyboard: Android resizes the page (viewport interactive-widget), and on iOS the sheet is fitted to the visible part
+// (visualViewport), so the field, the send button and the last answer stay above the keyboard.
+const ltrNums=h=>h.replace(/(?:\+|\b0)\d[\d\- ]{6,}\d/g,m=>`<bdi dir="ltr">${m}</bdi>`); // a phone number reads left to right inside Hebrew
+function chatPin(c){
+  if(!c||CH.pin===false)return;c.scrollTop=c.scrollHeight;
+  if(!c.dataset||c.dataset.pin)return;c.dataset.pin='1'; // once per chat frame: follow the customer's own scrolling, and keep the end in view when the chat gets shorter
+  if(typeof c.addEventListener==='function')c.addEventListener('scroll',()=>{CH.pin=c.scrollHeight-c.scrollTop-c.clientHeight<48},{passive:true});
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(CH.pin!==false)c.scrollTop=c.scrollHeight}).observe(c);
+}
+function kbFit(){
+  const vv=typeof window==='object'&&window.visualViewport,sh=typeof document==='object'&&document.getElementById('sheet');if(!vv||!sh)return;
+  const on=chatOpen()&&innerHeight-vv.height>120; // only iOS gets here with the keyboard open; Android's page is already resized
+  sh.classList.toggle('kb',on);
+  if(on){sh.style.setProperty('--vvh',vv.height+'px');sh.style.setProperty('--vvt',vv.offsetTop+'px')}else{sh.style.removeProperty('--vvh');sh.style.removeProperty('--vvt')}
+  const c=document.getElementById('chat');if(c&&chatOpen()&&CH.pin!==false)c.scrollTop=c.scrollHeight;
+}
+if(typeof window==='object'&&window.visualViewport&&typeof window.visualViewport.addEventListener==='function'){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit)}
 const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
 function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
   const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),ts=CH.a.filter((a,i)=>a!==NOSKIP&&!['lay','place'].includes(CH.qs[i][2])).join(' '); // the style the customer tapped wins; the place answer ("בחצר") never picks a style
@@ -227,7 +249,7 @@ function eventProfile(m){
   return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
    season:seasonPick()||monthSeason(+chatDate().slice(5,7))||changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||monthSeasonOf(whenText(CH.a.length))||((holidayOf(w)||{}).season||'')||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
    setting:changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf,false,'food')||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
-   seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a})=>({q,a})),...(dateWrong()?{date_off:true}:{}),...(chatLang()!=='he'?{lang:chatLang()}:{}),...(callbackOf().length?{callback:callbackOf()}:{}),...(FELL.includes(CH.fell)?{fallback:CH.fell}:{})};
+   seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a},i)=>({q,a,...(typedAt(i)?{free:1}:{})})),...(dateWrong()?{date_off:true}:{}),...(chatLang()!=='he'?{lang:chatLang()}:{}),...(callbackOf().length?{callback:callbackOf()}:{}),...(FELL.includes(CH.fell)?{fallback:CH.fell}:{})};
 }
 // A customer may ask something the chat can't answer at one of its fixed questions: a price, a delivery date, a person.
 // The chat never guesses: it says a representative will answer, keeps the question for the representative (it goes with the order's note),
@@ -308,6 +330,7 @@ function sideTurn(v,q){ // true when the chat answers and asks the same question
    CH.reply[n]=ask===OTHERQ&&!VAL[q[2]](v)?SIDEQ+' '+GOON:ask&&ask[3]==='offtopic'?(VAL[q[2]](rest)?GOON:'בזה אני לא יכול לעזור. '+GOON):say;return false} // the message also answered the question, or it was asked again already (twice at most): the answer stands, with the reply after it (a third question about something else no longer says "choose the closest", since the chat goes on)
   CH.re[q[2]]=re+1;if(!ask)CH.re[q[2]+'?']=1;CH.qs.splice(n,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n]=say;CH.a.push(v.slice(0,300));nextQ();return true}
 async function answer(v){
+  CH.pin=true; // the customer's own answer brings the chat back to its end
   {const q=CH.qs&&CH.qs[(CH.a||[]).length];if(typeof v==='string'&&q&&q[2]!=='ai'&&q[2]!=='wish')v=glossed(v);else if(typeof v==='string'&&q&&q[2]==='wish')v=ideaGloss(v)} // Russian or Arabic words get their Hebrew gloss
   if(CH.ai)return answerAI(v);
   v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='when')dateAck(v,CH.a.length-1);if(QS[CH.a.length-1][2]==='place')heatLine(CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(QS[CH.a.length-1][2]))askSeason()

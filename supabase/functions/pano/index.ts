@@ -10,7 +10,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -55,7 +55,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);
   let b: Record<string, unknown>;
-  try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch { return json({ error: "bad json" }, 400); }
+  const raw = await readBody(req, 8000);
+  if (raw === null) return json({ error: "too large" }, 413);
+  try { b = JSON.parse(raw.slice(0, 2000)); } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b.ticket);
   if (!uid) return json({ error: "join first" }, 401);
   if (typeof b.source !== "string" || !UUID.test(b.source)) return json({ error: "source" }, 400);
