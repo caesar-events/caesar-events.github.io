@@ -33,6 +33,8 @@ node tools/e2e/flow.mjs http://localhost:8080      # the whole customer flow in 
 node tools/perf/walks.mjs http://localhost:8080    # download budgets per screen (CI: "speed"; Lighthouse runs too, see speed.yml)
 ```
 
+Once #590 is in: `sh tools/deno-lock.sh` checks the server functions' outside packages against `tools/deno-lock/deno.lock` (CI: "deno-lock"; needs `npm ci --ignore-scripts`). To move a version (say supabase-js), change it in every function and in `tools/deno-lock/deps.ts`, run `sh tools/deno-lock.sh --update`, read the lock's diff, and commit it with the change (`tools/deno-lock/README.md`).
+
 One test alone: `node --experimental-strip-types --no-warnings tests/<name>`. The server tests run the real handler
 against `tools/fake-supabase.mts`, with no network. Which test covers which function: `handover.md` §4.
 
