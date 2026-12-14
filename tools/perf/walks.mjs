@@ -8,19 +8,20 @@
 import { chromium, devices } from "playwright";
 
 const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
-// Budgets (14.12, from the first runs of this file plus about 15% room). Bytes are steady between runs; times on a
+// Budgets (14.12, from the first run of this file, PR #524, plus about 15% room; small numbers get a floor). Bytes are steady between runs; times on a
 // shared runner are not, so their limits are wider. Change a number here only with the reason in caesar/perf notes.
 const BUDGET = {
   home: { ms: 6000, kb: 290, js: 110 },             // first load, until "בואו נתחיל" can be tapped
-  chat: { ms: 3000, kb: 160 },                      // the chat opens with its first question
+  chat: { ms: 3000, kb: 270 },                      // the chat opens with its first question (mostly the answer pictures)
   list: { ms: 20000, kb: 1700 },                    // chat answers → event list (includes the chat's typing pauses)
   walk: { kb: 2700 },                               // one customer's whole walk, home to sent
-  repList: { ms: 6000, kb: 260 },                   // the rep desk: sign in → the busy day's list
-  repOpen: { ms: 2500, kb: 400 },                   // opening the first spec with its picture
+  repHome: { ms: 4000, kb: 110 },                   // the rep desk's first load
+  repList: { ms: 3000, kb: 80 },                    // the rep desk: sign in → the busy day's list (pictures load as they scroll in)
+  repOpen: { ms: 2000, kb: 150 },                   // opening the first spec
 };
 const PERSONAS = [
   { name: "A: first answer to every question, 30 guests", chip: (n) => 0, guests: 0 },
-  { name: "B: last answer to every question, 150 guests", chip: (n) => n - 1, guests: +120 },
+  { name: "B: last answer to every question, most guests the slider takes", chip: (n) => n - 1, guests: +999 },
   { name: "C: second answer to every question, 80 guests", chip: (n) => Math.min(1, n - 1), guests: +50 },
 ];
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS" };
@@ -69,7 +70,7 @@ async function customer(browser, p) {
   const home = await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "בואו נתחיל" }));
   await step("photo", () => page.getByRole("button", { name: "בואו נתחיל" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   await step("guests", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "כמה אורחים?" }));
-  if (p.guests) { const g = page.getByRole("slider", { name: "מספר אורחים" }); const v = +(await g.inputValue()) + p.guests; await g.fill(String(v)); await g.dispatchEvent("change"); }
+  if (p.guests) { const g = page.getByRole("slider", { name: "מספר אורחים" }); const v = Math.min(+(await g.getAttribute("max")), +(await g.inputValue()) + p.guests); await g.fill(String(v)); await g.dispatchEvent("change"); }
   await step("sign-up", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), page.getByRole("heading", { name: "רגע לפני שממשיכים" }));
   await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
   await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
@@ -122,11 +123,12 @@ async function rep(browser) {
     return r.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify(ANSWERS[b.action] || { ok: true }) }).then(() => true);
   };
   const { ctx, page, rows, step } = await slowPhone(browser, fake);
-  await step("rep desk (first load)", () => page.goto(BASE + "/admin.html"), page.getByLabel("קוד ניהול"));
+  const h = await step("rep desk (first load)", () => page.goto(BASE + "/admin.html"), page.getByLabel("קוד ניהול"));
   await page.getByLabel("קוד ניהול").fill("perf-sample");
   const l = await step("sign in → busy day's list (60 specs)", () => page.getByRole("button", { name: "כניסה" }).click(), page.locator("#o-K-100000"));
   const o = await step("open the first spec", () => page.locator("#o-K-100000 .ox").click(), page.locator("#o-K-100000.open").getByText("שולחן עגול 180"));
   print("rep desk (Moto G4, CPU 6x, slow 4G)", rows);
+  check("rep", "first load time", h.ms, BUDGET.repHome.ms, "ms"); check("rep", "first load download", h.kb, BUDGET.repHome.kb, "KB");
   check("rep", "list time", l.ms, BUDGET.repList.ms, "ms"); check("rep", "list download", l.kb, BUDGET.repList.kb, "KB");
   check("rep", "open time", o.ms, BUDGET.repOpen.ms, "ms"); check("rep", "open download", o.kb, BUDGET.repOpen.kb, "KB");
   await ctx.close();
