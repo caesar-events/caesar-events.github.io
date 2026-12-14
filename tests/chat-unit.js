@@ -1101,7 +1101,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  // 6z. Native pass (14.12): every fixed Hebrew line in chat.js has English, Russian and Arabic; lines with numbers, dates and product names are
  // built in the customer's language; Hebrew product names inside an English line are isolated; a done line reads in the chat's direction.
  {const h0=run('?live=1&chat=script',()=>null),Lx=e=>vm.runInContext(e,h0.ctx),TR=Lx('TR');
-  const code=/^(?:\|\||:|,|\s*:)/,known=new Set(['לא בציוד שאני מתאים כאן.']); // regex fragments in the source, and OUT_NOT, which is said with its topic (6y)
+  const code=/^(?:\|\||:|,|\s*:)/,known=new Set(); // regex fragments in the source (OUT_NOT and its tails are said with the topic, 6y, and end with no full stop)
   const sent=t=>(t.match(/[^.?!]+[.?!]*/g)||[]).map(x=>x.trim()).filter(Boolean);
   const miss=[...new Set([...fs.readFileSync(path.join(__dirname,'..','chat','chat.js'),'utf8').matchAll(/'([^'\\\n]*[א-ת][^'\\\n]*)'/g)].map(m=>m[1]))]
    .filter(t=>/[.?!]$/.test(t)&&!/\$\{/.test(t)&&!code.test(t)&&!known.has(t.trim())&&!TR[t]&&!TR[t.trim()]&&!sent(t).every(x=>TR[x]));
@@ -1152,6 +1152,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const he=run('?live=1&chat=script',()=>null);he.ctx.openChat();await idle(he);he.ctx.CH.a=['יום הולדת'];he.ctx.CH.shown=[];he.ctx.CH.done=['60 איש: עדכנתי ל-60 אורחים.'];vm.runInContext('drawChat()',he.ctx);
   assert.ok(he.els.chat.innerHTML.includes('60 איש: עדכנתי ל-60 אורחים.')&&!he.els.chat.innerHTML.includes('<bdi lang='),'a Hebrew chat keeps the plain line');
   ok('second language pass: guest corrections, kind/season updates, date check, tablecloths, small place, with plurals and bidi');}
+ {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);const C=h.ctx.CH;
+  C.a=['A birthday for my son','15 באוגוסט 2027, בערב'];assert.equal(vm.runInContext('chatLang()',h.ctx),'en','the date picker\'s Hebrew words keep an English chat English');
+  assert.equal(vm.runInContext('typedAt(1)',h.ctx),false,'and a picked date is not quoted to the rep as typed');assert.equal(vm.runInContext('typedAt(0)',h.ctx),true);
+  ok('date picker answer: no language tip-back, not a typed line');}
  {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);
   for(const [t,id] of [['נמאס לי, זה זוועה','upset'],['I am angry, this is ridiculous','upset'],['можно поговорить с менеджером?','human'],['اتصلوا بي من فضلكم','human'],['حفلة للموظفين','' ],['תבטלו את הפופים','' ],['cancel my booking please','cancel'],['номер заказа 51','order'],['أريد استرداد المبلغ','cancel']]){
    const a=vm.runInContext('askOf('+JSON.stringify(t)+')',h.ctx);assert.equal(a&&a[3]&&vm.runInContext('CALLBACK',h.ctx).includes(a[3])?a[3]:'',id,'callback id of "'+t+'"')}

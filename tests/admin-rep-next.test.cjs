@@ -5,7 +5,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
 const grab = re => { const m = html.match(re); assert.ok(m, String(re)); return m[0]; };
 let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; }, ok = (c, m) => { assert.ok(c, m); n++; };
 const classes = () => { const s = new Set(); return { toggle: (c, on) => (on ? s.add(c) : s.delete(c)), contains: c => s.has(c) }; };
-const art = (id, hidden = false) => { const b = { attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, t: { textContent: '' }, querySelector() { return this.t; } };
+const art = (id, hidden = false) => { const b = { attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, t: { textContent: '' }, querySelector() { return this.t; }, focus(o) { this.f = (this.f || 0) + 1; this.fo = o; } };
   return { id, hidden, dataset: { oid: id }, classList: classes(), isConnected: true, scrolled: 0, ox: b, querySelector: q => (q === '.ox' ? b : null), scrollIntoView() { this.scrolled++; } }; };
 let WIDE = false, said = [], picked = [], msgHtml = '', all = false;
 const arts = [art('a'), art('b', true), art('c'), art('d')], rows = arts.map(a => ({ dataset: { oid: a.id }, hidden: a.hidden }));
@@ -35,7 +35,9 @@ ctx.moveOn(arts[0], ctx.nextOf(arts[0]), 'המצב עודכן.'); eq(picked.at(-
 rows[0].hidden = true; arts[0]._row = rows[0]; ctx.goBack(); eq([all, picked.at(-1)], [true, ['a', true, true]]);
 // wiring: a status change other than back to "new", and only the "tomorrow" save of the tracking form
 ok(/async function setStatus\(id,el\)\{el\.disabled=true;const a=el\.closest\('\.ord'\),nx=a&&el\.value!=='new'\?nextOf\(a\):null;/.test(html), 'next is worked out before the save');
-ok(/if\(a&&el\.value!=='new'\)\{deskSync\(a\);moveOn\(a,nx,'המצב עודכן\.'\)\}else say\('המצב עודכן\.','ok'\)/.test(html));
+ok(/if\(a\)deskSync\(a\);if\(a&&el\.value!=='new'\)moveOn\(a,nx,'המצב עודכן\.'\);else say\('המצב עודכן\.','ok'\)/.test(html));
 ok(/f\.dataset\.next='1';f\.requestSubmit\(\)\}/.test(html), '"tomorrow" asks to move on');
 ok(/if\(f\.dataset\.next\)moveOn\(a,nx,/.test(html) && /catch\(e\)\{delete f\.dataset\.msg;delete f\.dataset\.next;/.test(html), 'a plain tracking save stays put, a failed one too');
+// focus moves with the spec on the phone, without a second scroll
+ok(arts[2].ox.f > 0 && arts[2].ox.fo && arts[2].ox.fo.preventScroll === true, 'focus goes to the next card');
 console.log(`ok admin rep next (${n} checks)`);

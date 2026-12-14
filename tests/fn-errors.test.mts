@@ -21,6 +21,11 @@ const fnRows = (name = 'fn_error') => db.tables.events.filter((e: any) => e.name
 // 1. what is kept: no email, long number or address
 assert.equal(cleanErr(new Error('send to dana@example.com failed for 0541234567 at https://api.resend.com/emails')), 'send to @ failed for # at /emails');
 assert.equal(cleanErr('x'.repeat(400)).length, 160, 'first 160 characters only');
+// a signed storage link loses its token (only the path stays), and a sign-in token or key=value never reaches a log line
+assert.equal(cleanErr('fetch https://abc.supabase.co/storage/v1/object/sign/viz/a.jpg?token=eyJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aXoifQ.sig123 failed'), 'fetch /storage/v1/object/sign/viz/a.jpg failed');
+assert.equal(cleanErr('bad Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4eXoifQ.abc_def'), 'bad Bearer ~');
+assert.equal(cleanErr('rejected apikey=sk_live_abcdef&x=1 and code=Zz9-q'), 'rejected apikey=~&x=1 and code=~');
+assert.equal(cleanErr('see http://example.com#frag-secret now'), 'see now');
 assert.equal(cleanErr(undefined), '');
 
 // 2. a forced crash in the api and in the back office lands as one row each, named by the function

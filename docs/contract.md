@@ -119,6 +119,7 @@ them as-is, and the order is this list.
 - Buffet and bar model follow the style (CEO): all-white → white, boho/rustic → rustic, Greek → Greek. Default: white wash buffet, rustic bar.
 
 ## Notes for the other workstreams
+- (13.12, caesar-answers) `CaesarEngine.rules.set_price` ({light, none}, ₪ per guest) is absent until Caesar answers question 24. The engine ignores it. The site's tableware card (index.html setPrice) uses it over the share of the full set when the engine lists the light or no-food set. tools/caesar-answers writes it.
 - `chairs` includes the 5% spare. The visualization should seat `seated` guests and may leave the spare chairs out of
   the picture; the spec lists `chairs`.
 - Already changed in index.html on this branch: nTables(), chair count in pictured(), qtyOf(), the guest screen
