@@ -184,7 +184,10 @@ function chatLoad(o){
 // or when the customer writes in another language. Until it arrives the chat stays Hebrew; then it redraws in their language.
 let langLoading=null;const langOn=()=>Object.keys(TR).length>0;
 function loadLang(){if(langOn())return Promise.resolve();return langLoading||(langLoading=new Promise((ok,bad)=>{const el=document.createElement('script');el.src='chat/lang.js';el.onload=ok;el.onerror=()=>{el.remove();langLoading=null;bad()};document.body.appendChild(el)}))}
-const langNeed=()=>{if(!langOn()&&!langLoading&&(chatLang()!=='he'||!/^(?:he|iw)\b/i.test((typeof navigator==='object'&&navigator.language)||'he')))loadLang().then(()=>{if(chatOpen())drawChat()},()=>{})}; // a lost connection: the next drawing tries again
+let langLater=0;const langGo=()=>loadLang().then(()=>{if(chatOpen())drawChat()},()=>{}); // a lost connection: the next drawing tries again
+// a chat in another language needs lang.js now; a phone set to another language only might, so it comes a few seconds after the
+// first question is up, not with it (the chat's first download stays small: tools/perf walks, 14.12)
+const langNeed=()=>{if(langOn()||langLoading)return;if(chatLang()!=='he'){langGo();return}if(!langLater&&!/^(?:he|iw)\b/i.test((typeof navigator==='object'&&navigator.language)||'he'))langLater=setTimeout(()=>{if(!langOn()&&!langLoading)langGo()},4000)};
 function openChat(){CH.pin=true;langNeed();if(resumeChat())return;CH.fin=false;CH.heat=0;CH.out=[];CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();

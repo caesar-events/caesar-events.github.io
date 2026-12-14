@@ -11,19 +11,21 @@ const a = chat.indexOf('let langLoading='), b = chat.indexOf('\n', chat.indexOf(
 assert.ok(a > 0 && b > a, 'loadLang not found in chat.js');
 const block = chat.slice(a, b);
 function page(phone, said) {
-  const added = [], draws = [];
-  const ctx = { TR: {}, navigator: { language: phone }, chatLang: () => said, chatOpen: () => true, drawChat: () => draws.push(1),
+  const added = [], draws = [], timers = [];
+  const ctx = { TR: {}, navigator: { language: phone }, chatLang: () => said, chatOpen: () => true, drawChat: () => draws.push(1), setTimeout: (f, ms) => timers.push({ f, ms }),
     document: { createElement: () => ({ remove() { this.removed = true; } }), body: { appendChild: (el) => added.push(el) } } };
   vm.createContext(ctx); vm.runInContext('var TR=this.TR;' + block + '\n;this.langNeed=langNeed;this.setTR=(o)=>{TR=o};', ctx);
   const finish = (ok = true) => { const el = added.at(-1); if (ok) { ctx.setTR({ x: ['x', 'x', 'x'] }); el.onload(); } else el.onerror(); };
-  return { ctx, added, draws, finish };
+  return { ctx, added, draws, finish, timers };
 }
 const tick = () => new Promise((r) => setImmediate(r));
 (async () => {
   let n = 0;
   { const p = page('he-IL', 'he'); p.ctx.langNeed(); p.ctx.langNeed(); assert.equal(p.added.length, 0, 'a Hebrew chat loads lang.js'); n++; }
   { const p = page('iw', 'he'); p.ctx.langNeed(); assert.equal(p.added.length, 0, 'old Hebrew code iw loads lang.js'); n++; }
-  { const p = page('en-US', 'he'); p.ctx.langNeed(); p.ctx.langNeed(); assert.equal(p.added.length, 1, 'one load at a time');
+  { const p = page('en-US', 'he'); p.ctx.langNeed(); p.ctx.langNeed(); assert.equal(p.added.length, 0, 'a phone in English with a Hebrew chat: not with the first question');
+    assert.equal(p.timers.length, 1, 'one later load, not one per drawing'); assert.ok(p.timers[0].ms >= 3000, 'a few seconds after the chat opens');
+    p.timers[0].f(); p.ctx.langNeed(); assert.equal(p.added.length, 1, 'one load at a time');
     assert.equal(p.added[0].src, 'chat/lang.js'); p.finish(); await tick(); assert.equal(p.draws.length, 1, 'redraws once it is there');
     p.ctx.langNeed(); assert.equal(p.added.length, 1, 'never loads twice'); n++; }
   { const p = page('he-IL', 'ru'); p.ctx.langNeed(); assert.equal(p.added.length, 1, 'a customer writing Russian loads it'); n++; }
