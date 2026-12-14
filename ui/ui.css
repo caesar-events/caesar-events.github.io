@@ -279,7 +279,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* Error toast: toast(text,'warn') for something that went wrong, so it doesn't look like plain info.
    Deep brick red with white text (10.6:1) and a round "!" mark; no effect until a caller passes 'warn' (UX). */
 .toast[data-k=warn]{background:#6B2A20;box-shadow:0 10px 28px -10px rgba(107,42,32,.55)}
-.toast[data-k=warn]::before{content:"!";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-inline-end:8px;vertical-align:-3px;background:#fff;color:#6B2A20;font-size:var(--t-xs);font-weight:var(--w-black);line-height:1}
+.toast[data-k=warn]::before{content:"!";content:"!" / ""; /* the "!" is drawn, not read: the toast words say it (a11y walk 13.12); the first line is for older browsers */display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;margin-inline-end:8px;vertical-align:-3px;background:#fff;color:#6B2A20;font-size:var(--t-xs);font-weight:var(--w-black);line-height:1}
 /* ---------- waiting states: one spinner, one bar, one colour ---------- */
 .prog li.on::before{border-color:var(--c-gold-press);border-top-color:transparent}
 .prog li.done::before{background:var(--c-gold-press);border-color:var(--c-gold-press)}
@@ -610,8 +610,9 @@ div.itm:active{opacity:1;transform:none}
 @container (max-width:16em){.rows{padding-inline:10px}.row{grid-template-columns:minmax(0,1fr);gap:6px}.row img,.row .gl{width:36px;height:36px;padding:2px}.row .tot{max-width:none;text-align:start}.row .tot:empty{display:none}.row .tot:has(.spec-opt){align-items:flex-start}}
 /* the guest slider may shrink instead of pushing its numbers off the screen */
 .slide input{min-width:0}
-/* The privacy link on the opening screen sits on its own line instead of running on from the sentence, with a tap area of at least 24px */
-.hero .fine .lnk.inl{width:fit-content;margin:8px auto 0;padding-inline:6px;display:flex;align-items:center;min-height:var(--h-touch);margin-top:0;padding-block:0}
+/* The links in the opening screen's fine line (פרטיות · נגישות, and להתחיל אירוע חדש when they come back) run on in the line with their dots, each with a full-height tap area.
+   They used to be blocks, which put link, dot and link on three lines (a11y walk 13.12). */
+.hero .fine .lnk.inl{display:inline-flex;align-items:center;vertical-align:middle;min-height:var(--h-touch);margin:0;padding-block:0;padding-inline:6px}
 /* the two photo-screen buttons (gallery / sample place) share the row evenly; at large text they still wrap to a line each */
 .alt .lnk{flex-basis:9em} /* kept apart: it refines the button-pairs rule above */
 /* Product pictures in the add-on list and the spec rows sit on a white tile with a thin line, so a back-office photo shot on white (bins, fans, heaters) no longer shows as a white box inside a grey tile; the cut-out photos look the same on white */
@@ -801,6 +802,10 @@ div.itm:active{opacity:1;transform:none}
    The message empties as soon as the customer types, so the colour goes with it. */
 .f input:has(+ .err:not(:empty)),.f textarea:has(+ .err:not(:empty)){border-color:var(--c-warn)}
 .f input:focus:has(+ .err:not(:empty)),.f textarea:focus:has(+ .err:not(:empty)){border-color:var(--c-warn);box-shadow:0 0 0 4px rgba(179,69,44,.16)}
+/* a11y walk 13.12: a field marked aria-invalid (sign-up, whose message sits under the card) gets the same error look, also while it has focus:
+   the sign-up focuses the field it marks, and the gold focus rule above would otherwise cover the red at once */
+.f input[aria-invalid=true],.f textarea[aria-invalid=true]{border-color:var(--c-warn)}
+.f input[aria-invalid=true]:focus,.f textarea[aria-invalid=true]:focus{border-color:var(--c-warn);box-shadow:0 0 0 4px rgba(179,69,44,.16)}
 /* design 13.12 (states): on Caesar's site, when the picture failed, the picture gives up height so the notice and its buttons
    ("לנסות שוב", "להמשיך בלי הדמיה") show under it on a 1280×800 screen, instead of falling below the fold of the pinned column */
 @media (min-width:1100px){
@@ -840,14 +845,16 @@ div.itm:active{opacity:1;transform:none}
 /* ===== Mouse and trackpad (13.12) =====
    Arrows on a sideways rail (railNav in index.html), a hover mark on product cards and rows, and a send bar that is
    not 600px long at 768: dragging the circle across a tablet-wide bar with a mouse was a long trip. */
-.cat .rnav{margin-inline-start:auto;display:flex;gap:8px;align-self:center}
+.cath{display:flex;align-items:center;gap:var(--s-2);margin:var(--s-8) 0 var(--s-3)} /* a rail's heading and its arrows: the arrows are the heading's neighbour, not part of it (a11y walk 13.12) */
+.cath>.cat{margin:0;flex:1;min-width:0}
+.cath .rnav{margin-inline-start:auto;display:flex;gap:8px;flex:none}
 .rnav button{width:var(--h-touch);height:var(--h-touch);min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);cursor:pointer;transition:box-shadow .15s var(--ease),color .15s var(--ease),opacity .15s var(--ease)}
 .rnav button:disabled{opacity:.35;cursor:default}
 @media (hover:hover) and (pointer:fine){
   .rnav button:not(:disabled):hover{box-shadow:inset 0 0 0 1.5px var(--c-gold-press);color:var(--c-gold-deep)}
   .rail .it:not(.on):hover,.duo .it:not(.on):hover{border-color:var(--c-line-strong);box-shadow:var(--sh-float)}
-  .rail .itm,.duo .itm,.list .itm{cursor:pointer}
-  .list .itm:hover .tx>b{color:var(--c-gold-deep)}
+  .rail button.itm,.duo button.itm,.list button.itm{cursor:pointer} /* only rows that open something: the season rows the engine adds (fan, heater, bin) open nothing (a11y walk 13.12) */
+  .list button.itm:hover .tx>b{color:var(--c-gold-deep)}
   .pk:not(:disabled):not([aria-pressed="true"]):not(.on):hover{background:var(--c-gold-soft);color:var(--c-gold-deep);box-shadow:inset 0 0 0 1.5px var(--c-gold-press)}
 }
 @media (prefers-reduced-motion:reduce){.rnav button{transition:none}}

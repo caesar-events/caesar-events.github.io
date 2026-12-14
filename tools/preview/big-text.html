@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>טקסט גדול בטלפון קטן</title>
+<style>body{font-family:Heebo,Arial,sans-serif;background:#ddd;margin:0;padding:10px}.top{font-size:13px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}figure{margin:0}figcaption{font-size:12px;margin:0 0 4px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block}</style></head>
+<body>
+<div class="top"><label for="s">מסך:</label><select id="s"></select><label for="z">גודל טקסט:</label><select id="z"><option value="1">100%</option><option value="1.5">150%</option><option value="2" selected>200%</option></select><label><input type="checkbox" id="e"> לגלול לסוף</label></div>
+<div class="row" id="row"></div>
+<script>
+// Preview only (design, 13.12.2026). The DEMO app (no ?live=1: nothing reaches a server, nothing costs money) on two small phones with
+// the phone's text size turned up, roughly as Android's font size setting does it: every font size in the page's style sheets is
+// multiplied (the px sizes and the --t-* size tokens), while widths and spacing stay as they are. Not exact for any one phone;
+// a real phone test still decides. ?s=<key> opens a screen, ?z=1.5 or 2 sets the size, ?end=1 scrolls each phone to the bottom.
+const SIZES=[[320,568,'טלפון קטן מאוד 320×568'],[375,667,'אייפון SE ‏375×667']];
+const STATES={
+  home:['פתיחה',``],
+  photo:['צילום המקום',`go('photo')`],
+  join:['הרשמה עם שגיאה',`go('join');setTimeout(function(){join()},300)`],
+  guests:['אורחים',`go('guests')`],
+  list:['רשימת הציוד',`S.made=true;go('result')`],
+  toast:['הודעת שגיאה',`go('photo');setTimeout(function(){toast('כתבו מייל, כדי שנוכל לשלוח לכם את המפרט.','warn')},300)`],
+  send:['שליחה לנציג',`S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(function(){var b=document.querySelector('#scr');if(b)b.scrollTop=b.scrollHeight},400)`],
+};
+// runs inside each phone: multiply every font size in the style sheets once the page has them
+const GROW=function(k){function g(v){return v.replace(/(-?\d*\.?\d+)px/g,function(_,n){return (parseFloat(n)*k)+'px'})}
+  function walk(rules){for(const r of rules){if(r.cssRules)walk(r.cssRules);const st=r.style;if(!st)continue;
+    if(st.fontSize&&/px/.test(st.fontSize))st.fontSize=g(st.fontSize);
+    for(let i=0;i<st.length;i++){const p=st[i];if(/^--t-/.test(p)){const v=st.getPropertyValue(p);if(/px/.test(v))st.setProperty(p,g(v))}}}}
+  for(const s of document.styleSheets){try{walk(s.cssRules)}catch(e){}}};
+const END=function(){for(const el of document.querySelectorAll('*')){const o=getComputedStyle(el).overflowY;if((o==='auto'||o==='scroll')&&el.scrollHeight>el.clientHeight+2)el.scrollTop=el.scrollHeight}scrollTo(0,document.documentElement.scrollHeight)};
+const s=document.getElementById('s'),z=document.getElementById('z'),e=document.getElementById('e'),row=document.getElementById('row');
+for(const k in STATES)s.add(new Option(STATES[k][0],k));
+const q=new URLSearchParams(location.search);if(STATES[q.get('s')])s.value=q.get('s');if(['1','1.5','2'].includes(q.get('z')))z.value=q.get('z');if(q.get('end'))e.checked=true;
+let html=null;
+async function show(){
+  if(!html)html=await(await fetch('../../index.html')).text();
+  const base=new URL('../../',location.href).href,k=+z.value;
+  const run=`<script>window.addEventListener('load',function(){(${GROW.toString()})(${k});setTimeout(function(){try{${STATES[s.value][1]}}catch(e){document.title='ERR '+e}${e.checked?`setTimeout(${END.toString()},900)`:''}},400)})<\/script>`;
+  row.textContent='';
+  for(const [w,h,t] of SIZES){const fg=document.createElement('figure'),c=document.createElement('figcaption'),f=document.createElement('iframe');
+    c.textContent=t+' · טקסט '+Math.round(k*100)+'%';f.width=w;f.height=h;f.title=t;f.srcdoc=html.replace('<head>','<head><base href="'+base+'">').replace('</body>',run+'</body>');fg.append(c,f);row.append(fg)}
+}
+s.onchange=show;z.onchange=show;e.onchange=show;show();
+</script>
+</body></html>
