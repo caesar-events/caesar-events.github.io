@@ -168,6 +168,11 @@ await t('deleting customers: at most the hourly cap from the whole back office, 
   assert.equal(db.tables.events.filter((e) => e.name === 'admin_forget').length, FORGET_PER_HOUR);
   reset(); fill(FORGET_PER_HOUR, { name: 'admin_forget', source: 'a:x' }, 61);
   assert.equal((await send(body)).status, 404, 'tries over an hour ago do not count');
+  // rows under these names that did not come from the back office (an app's usage event, "e:…") never use up its caps
+  reset(); fill(FORGET_PER_HOUR + 5, { name: 'admin_forget', source: 'e:stranger' }, 5);
+  assert.equal((await send(body)).status, 404, 'planted admin_forget rows do not block deleting a customer');
+  reset(); fill(3, { name: 'admin_sweep', source: 'e:stranger', props: { run: true } }, 5);
+  assert.equal((await send({ action: 'pictures_sweep', run: true })).status, 200, 'planted admin_sweep rows do not block the sweep');
 });
 
 await t('picture sweep: a count at most once a minute, a delete at most once an hour, and a count does not use up the delete', async () => {
