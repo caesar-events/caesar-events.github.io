@@ -12,6 +12,7 @@
 //   CRM_WEBHOOK_KEY  sent as "Authorization: Bearer <key>" to the CRM address
 
 import { mailButton, mailHeader, mailShell, mailTitle, mailFacts, mailPicture } from "./mail.ts";
+import { type Brief, type Turn, briefLines, chatBrief, CHAT_LINK_WORDS, quoteText } from "./chatbrief.ts";
 
 export type Line = {
   id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
@@ -38,11 +39,12 @@ export type Spec = {
   test?: boolean;                                       // sent from the test server: marked in every subject, the rep email and the CRM payload
   repeat?: Repeat;                                      // this customer (same email or phone) sent specs before: the newest one before this
   downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
+  chat?: Turn[];                                        // the chat itself, question and answer (chatbrief.ts cleanChat): the rep gets the brief, the transcript is one tap away
 };
 export type Repeat = { count: number; no: string; at: string; eventDate: string };
-export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string; lang?: string; callback?: string[] };
+export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string; lang?: string; callback?: string[]; fallback?: string };
 // The chat's answers in the rep's words (codes from the app's eventProfile; anything else is dropped by the api)
-const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback">, Record<string, string>> = {
+const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallback">, Record<string, string>> = {
   season: { summer: "קיץ", mid: "אביב או סתיו", winter: "חורף" },
   time: { morning: "בבוקר", day: "ביום", evening: "בערב" },
   setting: { outdoor: "בחוץ", indoor: "בפנים", both: "בחוץ ובפנים" },
@@ -153,6 +155,11 @@ const LAYOUT_NAMES: Record<string, string> = { long: "שולחן אחד ארוך
 const LANG_NAMES: Record<string, string> = { en: "באנגלית", ru: "ברוסית", ar: "בערבית" };
 const CALLBACK_NAMES: Record<string, string> = { human: "בקשה לדבר עם נציג", upset: "הלקוח כתב בכעס", complaint: "תלונה", order: "הזמנה קיימת", cancel: "ביטול או החזר כספי" };
 export const CALLBACK_IDS = Object.keys(CALLBACK_NAMES);
+// The smart chat could not answer and the customer went on with the fixed questions (fallback, 13.12): the rep checks the
+// details on the call, since the chat asked fewer follow-up questions.
+const FALLBACK_NAMES: Record<string, string> = { slow: "הצ'אט החכם לא ענה בזמן", down: "הצ'אט החכם לא היה זמין", cap: "הצ'אט החכם הגיע למכסה היומית", offline: "החיבור של הלקוח נפל באמצע השיחה", cut: "תשובה של הצ'אט החכם נקטעה" };
+export const FALLBACK_IDS = Object.keys(FALLBACK_NAMES);
+export function fallbackText(d?: Details) { const f = own(FALLBACK_NAMES, d?.fallback); return f ? `${f}, והלקוח המשיך בשאלות הקבועות. כדאי לוודא את הפרטים בשיחה.` : ""; }
 export function langText(d?: Details) { const l = own(LANG_NAMES, d?.lang); return l ? `הלקוח כתב בשיחה ${l}. כדאי לחזור אליו ${l}.` : ""; }
 // the call-back ids the CRM gets: known ids only, each once, at most 5 (the same filter as the api's)
 const callbackIds = (d?: Details) => { const c = [...new Set((Array.isArray(d?.callback) ? d!.callback : []).filter((k) => typeof k === "string" && Object.hasOwn(CALLBACK_NAMES, k)))].slice(0, 5); return c.length ? c : null; };
@@ -165,9 +172,22 @@ export function repSummary(s: Spec) {
   const how = [detailsText(s.details), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
   const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
   if (n.few > 0 && n.few < s.guests) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
-  return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details) };
+  return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details), fallback: fallbackText(s.details) };
 }
 export const ASKS_WORDS = "לענות ללקוח על מה ששאל בשיחה:";
+// The chat brief (chatbrief.ts): worries and things outside the catalog as Hebrew topic names, a few of the customer's own
+// lines with their language, and a link to the whole chat in the back office. Questions already listed under ASKS_WORDS
+// and the request box are not quoted again.
+export function briefFor(chat: Turn[], note: string): Brief {
+  const n = noteParts(note);
+  return chatBrief(chat, n.wish, n.asks);
+}
+export const briefOf = (s: Spec) => briefFor(s.chat || [], s.note);
+export const BRIEF_WORDS = "מה סיפרו בשיחה", QUOTE_WORDS = "במילים של הלקוח, כמו שכתב:";
+export const chatLink = (s: Spec) => `${adminPage(s.test)}#${s.no}-chat`;
+// UX 13.12 (rep audit): a rep who replies to the mail out of habit gets no answer when the address is not verified, so this
+// sits in the top block, next to the phone, and not in small grey type under the customer's details.
+export const UNVERIFIED_WORDS = "המייל של הלקוח לא אומת, ותשובה כאן לא תגיע אליו. כדאי להתקשר קודם ולוודא שהלקוח ביקש את ההצעה.";
 
 // Above anything the customer typed, so a rep never reads it as the system's words.
 export const CUSTOMER_WORDS = "מה שהלקוח כתב, במילים שלו (לא נבדק על ידי המערכת):";
@@ -236,9 +256,12 @@ export function crmPayload(s: Spec, now = Date.now()) {
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone, whatsapp: wa || null,
       repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate } : null },
     event: { date: s.date, weekday: weekday(s.date) || null, days_until: daysUntil(s.date, now), address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, guests_said: s.app?.big && s.app.big > s.guests ? s.app.big : null, date_soft: softDate(s), over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
-      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: own(LANG_NAMES, s.details?.lang) ? s.details!.lang! : null, callback: callbackIds(s.details) },
+      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: own(LANG_NAMES, s.details?.lang) ? s.details!.lang! : null, callback: callbackIds(s.details), fallback: own(FALLBACK_NAMES, s.details?.fallback) ? s.details!.fallback! : null },
       // the rep's short summary, as on top of the rep mail: how it runs, the style, what to answer the customer, and the request alone
-      summary: repSummary(s) },
+      summary: repSummary(s),
+      // the chat brief and the chat itself (chatbrief.ts): worries and things outside the catalog as Hebrew names, the
+      // customer's own lines with the language they wrote in, and every question with its answer
+      chat: (s.chat || []).length ? { ...briefOf(s), turns: (s.chat || []).map((t) => ({ q: t.q, a: t.a, typed: !!t.free })) } : null },
     lines: s.lines.map((l) => ({
       id: l.id, name: l.name, qty: l.q, unit: l.unit || null, group: l.group || null, color: l.color || null, reason: l.reason || null,
       origin: l.origin === "auto" ? "auto" : "picked", optional: !!l.optional, rule: l.rule || null,
@@ -246,7 +269,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
     removed: s.removed || [],
     assumptions: s.assumptions || [],
     // lines_checked: the server recomputed the list with the quantity engine. customer_typed: the fields that are the customer's own words.
-    app_notes: appNoteLines(s), lines_checked: !s.unchecked, customer_typed: ["customer.name", "event.address", "event.note", "event.summary.asks", "event.summary.wish"],
+    app_notes: appNoteLines(s), lines_checked: !s.unchecked, customer_typed: ["customer.name", "event.address", "event.note", "event.summary.asks", "event.summary.wish", "event.chat.quotes", "event.chat.turns"],
     downloads: { count: s.downloads?.count || 0, last_at: s.downloads?.at || null },
     visualization: s.viz ? { id: s.viz } : null,
   };
@@ -296,10 +319,12 @@ export const REPLY_WORDS = "יש שאלה או שינוי? אפשר להשיב �
 // the same words as the app's spec screen (spec/spec.js ROOM_NOTE)
 export const ROOM_NOTE = "לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.";
 export const ROOM_NOTE_SAMPLE = "לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם."; // no photo: the sample place was read (spec/spec.js ROOM_NOTE_SAMPLE)
+// UX 13.12 (rep audit): the same pieces get a tag on their own row in the rep's copy, so the uncertain line shows while pricing
+export const ROOM_TAG = "לבדוק מקום";
 const ROW = "padding:8px 0;border-bottom:1px solid #E6E2DB;vertical-align:top";
 const TAG = "display:inline-block;white-space:nowrap;font-size:11px;line-height:16px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px"; // a tag never breaks across two lines on a phone
 function itemRows(lines: Line[], forRep: boolean, sample = false) {
-  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyText(l))}</td></tr>`).join("");
+  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyText(l))}</td></tr>`).join("");
 }
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the
@@ -318,6 +343,12 @@ function repeatText(r: Repeat) {
   return `לקוח חוזר: מפרט קודם ${r.no} נשלח ב-${dateText(r.at.slice(0, 10))}, לאירוע ב-${dateText(r.eventDate)}${more}`;
 }
 
+function briefHtml(s: Spec) {
+  const b = briefOf(s), ls = briefLines(b), n = (s.chat || []).length;
+  if (!ls.length && !n) return "";
+  return `<div style="margin:0 0 18px;padding:10px 14px;background:#fff;border:1px solid #E5DDD2;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${BRIEF_WORDS}</div>${ls.map((t) => `<div>${esc(t)}</div>`).join("")}${b.quotes.length ? `<div style="color:#6B6863;font-size:13px;margin:8px 0 2px">${QUOTE_WORDS}</div>${b.quotes.map((q) => `<div dir="auto"${q.lang ? ` lang="${q.lang}"` : ""}>${esc(quoteText(q))}</div>`).join("")}` : ""}${n ? `<div style="margin-top:8px"><a href="${esc(chatLink(s))}">${esc(CHAT_LINK_WORDS(n))}</a></div>` : ""}</div>`;
+}
+
 export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const days = daysUntil(s.date, now), soon = days !== null && days >= 0 && days <= SOON_DAYS, until = untilText(days);
   const wa = waRep(s);
@@ -329,14 +360,15 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const html = wrap(`${mailHeader("קיסר אירועים · מפרט מהאפליקציה", true)}
 ${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="white-space:nowrap;color:#8a3b12">${esc(until)}</b>` : ` · <span style="white-space:nowrap">${esc(until)}</span>`) : ""}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${sum.callback ? `<br><b>${esc(sum.callback)}</b>` : ""}${sum.lang ? `<br><b>${esc(sum.lang)}</b>` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="white-space:nowrap;color:#8a3b12">${esc(until)}</b>` : ` · <span style="white-space:nowrap">${esc(until)}</span>`) : ""}${s.customer.verified ? "" : `<br><b style="color:#8a3b12">${UNVERIFIED_WORDS}</b>`}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${sum.callback ? `<br><b>${esc(sum.callback)}</b>` : ""}${sum.lang ? `<br><b>${esc(sum.lang)}</b>` : ""}${sum.fallback ? `<br>${esc(sum.fallback)}` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}</p>
 ${tel ? `<table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:-8px 0 18px"><tr>${button("tel:" + tel, "להתקשר", true)}${wa ? button(wa, "וואטסאפ", false) : ""}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>` : ""}
+${briefHtml(s)}
 ${appNoteLines(s).length ? `<div style="margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${APP_WORDS}</div>${appNoteLines(s).map((t) => `<div>${esc(t)}</div>`).join("")}</div>` : ""}
 ${sum.wish ? `<div style="margin:0 0 18px;padding:10px 14px;border-right:4px solid #B18E66;background:#fff;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(sum.wish)}</div></div>` : ""}
 ${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.</p>` : ""}
 ${mailTitle(`הלקוח`)}
 ${mailFacts([...(s.customer.name ? [["שם", esc(s.customer.name)]] as [string, string][] : []), ["מייל", `<a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a>`], ["טלפון", `<a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}`]]).replace('margin:0 0 18px', 'margin:0 0 6px')}
-<p style="margin:0 0 18px">${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}<span style="color:#6B6863;font-size:13px">${s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון."}</span></p>
+<p style="margin:0 0 18px">${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}${s.customer.verified ? `<span style="color:#6B6863;font-size:13px">אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.</span>` : ""}</p>
 ${mailTitle(`האירוע`)}
 ${mailFacts([["תאריך", esc(dayText(s.date)) + (softDate(s) || until ? ` (${esc([softDate(s) ? "משוער, עוד לא סגור" : "", until].filter(Boolean).join(", "))})` : "")], ["כתובת", `${esc(s.address)} (${esc(s.areaName || s.area)})`], ["אורחים", esc(guestsRep(s).replace(/ אורחים/, ""))], ...(kindText(s) ? [["סוג האירוע", esc(kindText(s))]] as [string, string][] : []), ...(s.style ? [["סגנון", esc(s.style)]] as [string, string][] : [])])}
 ${s.unchecked ? `<p style="margin:0 0 12px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>הרשימה לא נבדקה מול כללי הכמויות.</b> היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח. כדאי לבדוק אותן לפני ההצעה.</p>` : ""}
@@ -382,7 +414,7 @@ const lines = (...parts: (string | false | null | undefined | 0)[]) =>
   parts.filter((x): x is string => typeof x === "string" && x !== "").join("\n").replace(/\u2063/g, "").replace(/\n{3,}/g, "\n\n").trim();
 function itemText(list: Line[], forRep: boolean, sample = false) {
   return list.map((l) => {
-    const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : "הוספנו") : "", l.optional ? (forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם") : ""].filter(Boolean);
+    const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : "הוספנו") : "", l.optional ? (forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם") : "", forRep && l.room ? ROOM_TAG : ""].filter(Boolean);
     const why = l.reason ? (forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))) : "";
     return lines(`- ${oneLine(nameText(l))}: ${qtyText(l)}${tags.length ? ` (${tags.join(", ")})` : ""}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE}`);
   }).join("\n");
@@ -390,22 +422,28 @@ function itemText(list: Line[], forRep: boolean, sample = false) {
 // the picture in words: attached (cid), a link when the file could not be read, or nothing
 const pictureText = (picture: string, cid: string, link: string) => !picture ? "" : picture.startsWith("cid:") ? cid : link + " " + picture;
 
+// The plain-text part of the rep mail. Angle brackets become ‹ › so the customer's words can never become a tag, even in a
+// mail program or CRM that pastes the text part into HTML (code's review of #464). The app's own "> " that opens a quoted line stays.
 export function repText(s: Spec, picture: string, now = Date.now()) {
   const days = daysUntil(s.date, now), until = untilText(days), wa = waLink(s.customer.phone), auto = s.lines.filter((l) => l.origin === "auto").length;
   const notes = appNoteLines(s), sum = repSummary(s), who = s.customer.name ? oneLine(s.customer.name) : "";
+  const brief = briefOf(s), bl = briefLines(brief), nChat = (s.chat || []).length;
   return lines(
     s.test && "בדיקה בלבד: המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.\n",
     `קיסר אירועים · מפרט חדש ${s.no} מחכה להצעת מחיר`, GAP,
     `לחזור ל${who || "לקוח"}: ${s.customer.phone}`,
     [kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area, until].filter(Boolean).join(" · "), wa && `וואטסאפ: ${wa}`,
-    s.repeat && repeatText(s.repeat), sum.callback, sum.lang, sum.how, sum.style && "סגנון: " + oneLine(sum.style),
+    !s.customer.verified && UNVERIFIED_WORDS,
+    s.repeat && repeatText(s.repeat), sum.callback, sum.lang, sum.fallback, sum.how, sum.style && "סגנון: " + oneLine(sum.style),
     sum.asks.length > 0 && ASKS_WORDS, ...sum.asks.map((q) => "- " + oneLine(q)), GAP,
+    (bl.length > 0 || nChat > 0) && BRIEF_WORDS, ...bl.map((t) => "- " + t), brief.quotes.length > 0 && QUOTE_WORDS, ...brief.quotes.map((q) => quoted(quoteText(q))),
+    nChat > 0 && `${CHAT_LINK_WORDS(nChat)}: ${chatLink(s)}`, (bl.length > 0 || nChat > 0) && GAP,
     notes.length > 0 && APP_WORDS, ...notes.map((t) => "- " + t), notes.length > 0 && GAP,
     sum.wish && CUSTOMER_WORDS, sum.wish && quoted(sum.wish), sum.wish && GAP,
     s.overMax && `אירוע של ${s.guests} אורחים, מעל 100. הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את ההצעה יחד עם הלקוח.\n`,
     "הלקוח", who && "שם: " + who, `מייל: ${oneLine(s.customer.email)}`, `טלפון: ${s.customer.phone}`,
     s.downloads?.count ? `הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.` : "",
-    s.customer.verified ? "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח." : "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון.", GAP,
+    s.customer.verified && "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.", GAP,
     "האירוע", `תאריך: ${dayText(s.date)}${softDate(s) || until ? ` (${[softDate(s) ? "משוער, עוד לא סגור" : "", until].filter(Boolean).join(", ")})` : ""}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${guestsRep(s).replace(/ אורחים/, "")}`,
     kindText(s) && "סוג האירוע: " + kindText(s), s.style && "סגנון: " + oneLine(s.style), GAP,
     s.unchecked && "הרשימה לא נבדקה מול כללי הכמויות. היא הגיעה מגרסה ישנה של האפליקציה, וכדאי לבדוק את הכמויות לפני ההצעה.",
@@ -416,7 +454,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     s.plan && "תרשים הושבה פשוט מצורף כקובץ. " + PLAN_WORDS, GAP,
     `לסמן בעמוד הניהול שנשלחה הצעת מחיר: ${adminPage(s.test)}#${s.no}`,
     `המפרט מצורף גם כקובץ spec-${s.no}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.`,
-  );
+  ).replace(/</g, "‹").replace(/(?<!^)>/gm, "›");
 }
 
 export function customerText(s: Spec, picture: string, canReply = false) {

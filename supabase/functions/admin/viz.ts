@@ -10,3 +10,13 @@ export function vizPaths(viz: unknown, owner: unknown, createdAt: unknown): stri
   const old = typeof createdAt === "string" && Date.parse(createdAt) < Date.parse(LEGACY_BEFORE) ? [`${viz}.jpg`] : [];
   return own.concat(old);
 }
+
+// The rep desk shows an order's other two pictures beside the event picture (14.12): the emptied photo of the place
+// (its id was kept with the order event, api "place") and the seating plan kept with the order (api planPath). Both
+// live in the customer's own folder; both ids must be UUIDs, so neither can climb out of it.
+export function placePath(place: unknown, owner: unknown): string {
+  return typeof place === "string" && UUID.test(place) && typeof owner === "string" && UUID.test(owner) ? `${owner}/${place}.jpg` : "";
+}
+export function planPathOf(owner: unknown, orderId: unknown): string {
+  return typeof owner === "string" && UUID.test(owner) && typeof orderId === "string" && UUID.test(orderId) ? `${owner}/plan-${orderId}.png` : "";
+}

@@ -31,5 +31,5 @@ const f = { callback_on: { value: '' }, follow_up: { value: '' }, dataset: {}, s
 ctx.tomorrow({ closest: () => ({ querySelector: () => f }) });
 assert.deepEqual([f.callback_on.value, f.follow_up.value, f.sent, f.dataset.msg, f.dataset.next], ['2026-12-14', 'no_answer', 1, 'נשמר: לא ענו, לחזור מחר.', '1']); n++;
 ok(/later=o=>TR&&o\.status!=='paid'&&o\.status!=='cancelled'\?/.test(html), 'only with tracking on, only for open specs');
-ok(/else say\(f\.dataset\.msg\|\|'המעקב נשמר\.','ok'\);delete f\.dataset\.msg;delete f\.dataset\.next\}/.test(html)); // "tomorrow" also moves on to the next spec (admin-rep-next.test.cjs)
+ok(/else if\(f\.dataset\.msg\)say\(f\.dataset\.msg,'ok'\);delete f\.dataset\.msg;delete f\.dataset\.next\}/.test(html)); // a plain autosave shows only "נשמר" beside the fields (UX on #491) // "tomorrow" also moves on to the next spec (admin-rep-next.test.cjs)
 console.log(`ok admin busy day (${n} checks)`);

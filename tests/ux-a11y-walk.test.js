@@ -29,7 +29,7 @@ t('typing in the marked field clears the error; typing in another field leaves i
   p.joinOk(p.d.ph); assert.equal(p.d.jerr.text, ''); assert.equal(p.d.ph.getAttribute('aria-invalid'), null);
 });
 t('every sign-up field error goes through joinErr, not a toast', () => {
-  const j = line(/async function join\(\)\{[\s\S]*?S\.busy=true;let r=null/);
+  const j = line(/async function join\(\)\{[\s\S]*?S\.busy=true;/);
   for (const m of ['כתבו מייל', 'כתבו טלפון', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם']) assert.ok(new RegExp("joinErr\\('(em|ph)','" + m).test(j), m);
   assert.ok(/<\/div><p class="err jerr" id="jerr" role="alert"><\/p>/.test(html));
   assert.equal((html.match(/oninput="joinOk\(this\)"/g) || []).length, 2);

@@ -30,6 +30,10 @@ const THE_KIND={brit:t=>/קריאת (?:ה)?שם|naming ceremony/i.test(t)?'קר�
 // What the chat says, for a customer who writes in English, Russian or Arabic (13.12). The keys are the Hebrew the chat uses;
 // the customer reads the translation, while answers, the spec and the rep's note stay Hebrew. A line that is not here stays Hebrew.
 const TR={
+ 'קיסר:':['Caesar:','Caesar:','قيصر:'],'אתם:':['You:','Вы:','أنتم:'], // who speaks, read by a screen reader only (phone pass, 13.12)
+ // the warm word after the kind of event (KIND_ACK in chat.js)
+ 'יום הולדת, איזה כיף.':['A birthday, how fun.','День рождения, как здорово.','عيد ميلاد، ما أجمل ذلك.'],'מעולה.':['Great.','Отлично.','ممتاز.'],
+ 'נשמע נהדר.':['Sounds wonderful.','Звучит чудесно.','يبدو رائعًا.'],'מזל טוב!':['Congratulations!','Поздравляем!','مبروك!'],
  'כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.':['A few short questions and I\'ll match equipment to your event.','Несколько коротких вопросов, и я подберу оборудование для вашего мероприятия.','بعض الأسئلة القصيرة وسأختار لكم المعدات المناسبة لمناسبتكم.'],
  'איזה אירוע אתם מתכננים?':['What event are you planning?','Какое мероприятие вы планируете?','ما المناسبة التي تخططون لها؟'],
  'כמה אורחים מגיעים?':['How many guests are coming?','Сколько будет гостей?','كم عدد الضيوف؟'],
@@ -100,8 +104,36 @@ const TR={
  'העברתי לנציג, והוא ייתן לכם הצעת מחיר.':['Passed to the representative, who will give you a quote.','Передал представителю, он пришлёт вам предложение с ценой.','حوّلته إلى المندوب، وسيعطيكم عرض سعر.'],
  'העברתי לנציג, והוא יאשר לכם את מועד ההובלה.':['Passed to the representative, who will confirm the delivery time.','Передал представителю, он подтвердит время доставки.','حوّلته إلى المندوب، وسيؤكد لكم موعد التوصيل.'],
  'אני עוזר דיגיטלי, לא אדם.':['I\'m a digital assistant, not a person.','Я цифровой помощник, а не человек.','أنا مساعد رقمي، ولست إنسانًا.'],
+ // real-questions pass (13.12): lines that showed in Hebrew inside an English, Russian or Arabic chat, and the off-topic answer
+ 'לא הבנתי עד הסוף.':['I didn\'t quite get that.','Я не совсем понял.','لم أفهم تمامًا.'],
+ 'בזה אני לא יכול לעזור.':['I can\'t help with that.','С этим я не помогу.','لا أستطيع المساعدة في ذلك.'],
+ 'העוזר החכם לא עונה כרגע, אז נמשיך בשאלות קצרות.':["The smart assistant isn't answering right now, so let's go on with a few short questions.",'Умный помощник сейчас не отвечает, поэтому продолжим с короткими вопросами.','المساعد الذكي لا يجيب الآن، لذلك نكمل بأسئلة قصيرة.'],
+ 'כל מה שעניתם נשמר.':['Everything you answered is saved.','Всё, что вы ответили, сохранено.','كل ما أجبتم عليه محفوظ.'],
+ 'נראה שהחיבור לאינטרנט נפל.':['It looks like the internet connection dropped.','Похоже, пропало подключение к интернету.','يبدو أن الاتصال بالإنترنت انقطع.'],
+ 'נמשיך בשאלות קצרות, וכל מה שעניתם נשמר.':["Let's go on with a few short questions, and everything you answered is saved.",'Продолжим с короткими вопросами, и всё, что вы ответили, сохранено.','نكمل بأسئلة قصيرة، وكل ما أجبتم عليه محفوظ.'],
+ 'אני כאן כדי להתאים לכם ציוד לאירוע, אז נמשיך עם זה.':['I\'m here to match equipment to your event, so let\'s carry on with that.','Я здесь, чтобы подобрать оборудование для вашего мероприятия, так что продолжим.','أنا هنا لأختار لكم معدات لمناسبتكم، فلنكمل بذلك.'],
  // the field and the header
  'כתבו כאן בקצרה מה חשוב לכם':['Write briefly what matters to you','Коротко напишите, что для вас важно','اكتبوا هنا باختصار ما يهمكم'],'או כתבו במילים שלכם':['Or write in your own words','Или напишите своими словами','أو اكتبوا بكلماتكم'],
  'מקליד…':['typing…','печатает…','يكتب…'],'סיימנו':['Done','Готово','انتهينا'],
 };
 const TRI={en:0,ru:1,ar:2};
+// Lines with a number or a date in them (real-questions pass, 13.12): "5 ביוני, רשמתי." and "הבנתי שיגיעו 60 אורחים, ועדכנתי את המספר."
+const MON_TR=[['January','February','March','April','May','June','July','August','September','October','November','December'],
+ ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
+ ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']];
+const MON_HE_ALL=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const ACKW={'קיץ':['Summer','Лето','الصيف'],'חורף':['Winter','Зима','الشتاء'],'אביב':['Spring','Весна','الربيع'],'סתיו':['Autumn','Осень','الخريف'],'אביב או סתיו':['Spring or autumn','Весна или осень','الربيع أو الخريف'],
+ 'בבוקר':['In the morning','Утром','في الصباح'],'ביום':['During the day','Днём','في النهار'],'בערב':['In the evening','Вечером','في المساء']};
+const NOTED=[' noted.',', записал.','، سجّلت ذلك.'];
+function trLine(s,L){const i=TRI[L];if(i===undefined)return '';let x;
+  if((x=s.match(/^הבנתי שיגיעו (\d+) אורחים, ועדכנתי את המספר\.$/)))return [`Got it, ${x[1]} guests. I updated the number.`,`Понял, гостей будет ${x[1]}. Я обновил число.`,`فهمت، سيحضر ${x[1]} ضيفًا. حدّثت العدد.`][i];
+  if((x=s.match(/^הבנתי שיגיעו בערך (\d+) אורחים\. נבנה רשימה ל-(\d+), ונציג של קיסר ישלים את השאר\.$/)))return [`Got it, about ${x[1]} guests. We'll build a list for ${x[2]}, and a Caesar representative will complete the rest.`,`Понял, около ${x[1]} гостей. Мы составим список на ${x[2]}, а представитель Caesar дополнит остальное.`,`فهمت، حوالي ${x[1]} ضيفًا. سنعدّ قائمة لـ ${x[2]}، وسيكمل مندوب قيصر الباقي.`][i];
+  if((x=s.match(/^(.+), רשמתי\.$/))){ // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
+    const parts=x[1].split(/,\s*/).map(p=>{let d;const t=p.trim();
+      if((d=t.match(/^(?:ב-?)?(\d{1,2}) ב(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)(?: (\d{4}))?$/))){const m=MON_HE_ALL.indexOf(d[2]==='מרס'?'מרץ':d[2]);
+        return (i===0?`${MON_TR[0][m]} ${d[1]}`:`${d[1]} ${MON_TR[i][m]}`)+(d[3]?(i===0?', ':' ')+d[3]:'')}
+      if(/^\d{4}$/.test(t))return t;
+      const m=MON_HE_ALL.indexOf(t==='מרס'?'מרץ':t);if(m>=0)return i===1?['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][m]:MON_TR[i][m];
+      return (ACKW[t]||[])[i]||''});
+    if(parts.every(Boolean)){const j=parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', ');return j+(i===0?', noted.':NOTED[i])}}
+  return ''}
