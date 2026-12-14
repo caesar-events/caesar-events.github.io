@@ -1,4 +1,4 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 
 // Questionnaire for the Caesar Events brief. The link carries a secret key; only its hash is stored.
@@ -17,12 +17,17 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const sha = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 const TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
 const MAX_FILES = 45; // 20 sample orders + photos + catalog + contract
+const MAX_BODY = 12_000_000; // characters of request body: one 11.5 MB file in base64 and room for its name and key
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "post only" }, 405);
-  let q: any;
-  try { q = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  // The largest real request is one file (11.5 MB of base64) and its name; anything bigger is refused before it is parsed.
+  if (Number(req.headers.get("content-length") || 0) > MAX_BODY) return json({ error: "too big" }, 413);
+  let raw: string, q: any;
+  try { raw = await req.text(); } catch { return json({ error: "bad json" }, 400); }
+  if (raw.length > MAX_BODY) return json({ error: "too big" }, 413);
+  try { q = JSON.parse(raw); } catch { return json({ error: "bad json" }, 400); }
   const k = typeof q?.k === "string" ? q.k : "";
   if (k.length < 20 || k.length > 80) return json({ error: "no key" }, 403);
   const h = await sha(k);

@@ -22,11 +22,14 @@
 | `viz/` | ההדמיה, תוכנית ההושבה ומודלי התלת־ממד |
 | `chat/` | הצ'אט: `words.js` מבין מה הלקוח כתב, `questions.js` השאלות הקבועות, `chat.js` השיחה עצמה |
 | `ui/` | העיצוב (`ui.css`) |
+| `security/` | בדיקת "אני לא רובוט" במסך ההרשמה (`human-check.js`, כבויה עד שמכניסים מפתח) |
 | `assets/` | תמונות המוצרים, האייקונים ותמונות הדפים |
 | `supabase/functions/` | הקוד שרץ בשרת: `api`, `advise`, `visualize`, `pano`, `admin`, `brief` |
 | `supabase/migrations/`, `supabase/sql/` | שינויים במסד הנתונים |
 | `tests/` | כל הבדיקות |
-| `tools/` | `test.sh`, `smoke.sh` (בדיקה אחרי העלאה) ודפי עזר למפתחים |
+| `tools/` | `test.sh`, `smoke.sh` (בדיקה אחרי העלאה), התסריט של יום ההשקה (`launch/`), הגיבוי (`backup.mjs`) ודפי עזר למפתחים |
+| `.github/workflows/` | הבדיקות האוטומטיות, הניטור כל 15 דקות, הגיבוי והמחיקה הלילית |
+| `caesar/chat-test/` | דוחות הבדיקה של צוות הצ'אט (טקסט בלבד, לא קוד) |
 | `docs/` | החוזה בין הצוותים (`contract.md`), מבנה התיקיות (`structure.md`) |
 
 כל הקבצים כבר בתיקיות האלה. המפה המלאה נמצאת ב-`docs/handover.md`, סעיף 1a.
@@ -112,11 +115,14 @@ Static site, no build step, no dependencies. Server code runs as Supabase Edge F
 | `viz/` | visualization, seat plan, 3D models |
 | `chat/` | the chat: `words.js` reads what the customer typed, `questions.js` holds the fixed questions, `chat.js` runs the conversation |
 | `ui/` | styles (`ui.css`) |
+| `security/` | the human check on the sign-up screen (`human-check.js`, off until a key is set) |
 | `assets/` | product pictures, icons, page images |
 | `supabase/functions/` | server code: `api`, `advise`, `visualize`, `pano`, `admin`, `brief` |
 | `supabase/migrations/`, `supabase/sql/` | database changes |
 | `tests/` | all tests |
-| `tools/` | `test.sh`, `smoke.sh` (post-deploy check) and developer helper pages |
+| `tools/` | `test.sh`, `smoke.sh` (post-deploy check), the launch-day script (`launch/`), the backup (`backup.mjs`) and developer helper pages |
+| `.github/workflows/` | CI tests, the 15-minute monitor, the backup and the nightly deletion job |
+| `caesar/chat-test/` | the chat team's test reports (text only, no code) |
 | `docs/` | team contract (`contract.md`), folder plan (`structure.md`) |
 
 Every file is already in these folders; the full map is in `docs/handover.md`, section 1a.
