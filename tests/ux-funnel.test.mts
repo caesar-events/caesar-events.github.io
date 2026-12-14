@@ -38,7 +38,9 @@ await t('the app sends each step where the customer reaches it', () => {
   assert.deepEqual([...steps].sort(), [...FUNNEL_STEPS, ...FUNNEL_SIDE].sort(), 'the app and the admin know the same steps');
 });
 await t('the test site keeps its funnel apart', () => {
-  assert.ok(api.includes('const stored = /^funnel_[a-z_]+$/.test(name) ? N(name) : name;') && api.includes('name: stored'));
+  assert.ok(api.includes('const stored = funnel ? N(name) : name;') && api.includes('name: stored'));
+  // funnel rows keep no account (data minimisation): no whoIs call, user_id null
+  assert.ok(api.includes('user_id: funnel ? null : await whoIs(b.ticket)'), 'funnel steps are stored without the user id');
   assert.equal(funnelEvent('open', true), 'funnel_open_next'); assert.equal(funnelEvent('open', false), 'funnel_open');
 });
 await t('the admin counts every step by route, and leaves the funnel out if any count fails', async () => {

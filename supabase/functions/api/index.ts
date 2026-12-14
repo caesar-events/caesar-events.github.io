@@ -491,8 +491,10 @@ async function track(b: Record<string, unknown>, req: Request) {
   const hour = await count(hourAgo, false);
   if (hour.error || (hour.count ?? 0) >= (isErr ? ERRORS_PER_HOUR_ALL : EVENTS_PER_HOUR_ALL)) return json({ error: "limit" }, 429);
   // funnel steps from the test site are kept apart (funnel_open_next …), so the stats tab's funnel counts only real visits
-  const stored = /^funnel_[a-z_]+$/.test(name) ? N(name) : name;
-  await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name: stored, props, source });
+  // and carry no account: the counts don't need it, so a visit's steps are never tied to a person
+  const funnel = /^funnel_[a-z_]+$/.test(name);
+  const stored = funnel ? N(name) : name;
+  await db.from("events").insert({ session, user_id: funnel ? null : await whoIs(b.ticket), name: stored, props, source });
   return json({ ok: true });
 }
 
