@@ -53,31 +53,48 @@ def is_gold(r, g, b):
     return s > 0.25
 
 
+def bolder(a, gold):
+    """At 174 px the laurel is a thin, soft line: in one colour or on dark it read as grey, so its edges get a little
+    more cover. The letters are solid already and stay as they are."""
+    return round(255 * (a / 255) ** 0.7) if gold else a
+
+
 def recolour(im, ink, gold):
     """Each opaque pixel becomes `ink` (the letters and the chair) or `gold` (the laurel); the edges keep their softness."""
     out = Image.new('RGBA', im.size)
-    px = [(*(gold if is_gold(r, g, b) else ink), a) if a else (0, 0, 0, 0) for r, g, b, a in im.getdata()]
+    px = []
+    for r, g, b, a in im.getdata():
+        if not a:
+            px.append((0, 0, 0, 0))
+            continue
+        gl = is_gold(r, g, b)
+        px.append((*(gold if gl else ink), bolder(a, gl)))
     out.putdata(px)
     return out
 
 
 def one_colour(im, rgb):
-    solid = Image.new('RGBA', im.size, (*rgb, 255))
-    solid.putalpha(im.getchannel('A'))
-    return solid
+    """The whole logo in one colour; the laurel gets the same extra cover as in the dark version."""
+    out = Image.new('RGBA', im.size)
+    out.putdata([(*rgb, bolder(a, is_gold(r, g, b))) if a else (0, 0, 0, 0) for r, g, b, a in im.getdata()])
+    return out
 
 
 def white_to_alpha(im):
-    """A mark drawn on white becomes a mark on transparent (GIMP's 'colour to alpha' for white)."""
+    """A mark drawn on white becomes a mark on transparent. Cover comes from how far a pixel is from white, so the gold
+    laurel (about 40% away from white) is fully solid and only the soft edges stay see-through; the edge colour is the
+    pixel's own colour taken back off the white it was blended with."""
     im = im.convert('RGB')
     out = []
     for r, g, b in im.getdata():
-        a = max(255 - r, 255 - g, 255 - b)
+        dist = max(255 - r, 255 - g, 255 - b)
+        a = min(255, round(dist * 255 / 90))
         if a == 0:
             out.append((0, 0, 0, 0))
             continue
-        k = 255 / a
-        out.append((round(255 - (255 - r) * k), round(255 - (255 - g) * k), round(255 - (255 - b) * k), a))
+        f = a / 255
+        un = lambda c: max(0, min(255, round(255 - (255 - c) / f)))
+        out.append((un(r), un(g), un(b), a))
     o = Image.new('RGBA', im.size)
     o.putdata(out)
     return o
