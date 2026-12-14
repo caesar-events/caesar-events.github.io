@@ -32,11 +32,14 @@ export interface EventStore {
   count(q: { user_id?: string; names: string[]; since: string; upTo: number }): Promise<number | null>; // rows with id <= upTo
 }
 
-export type Claim = { ok: true; id: number } | { ok: false; status: 429 | 503 };
+export type Claim = { ok: true; id: number } | { ok: false; status: 429 | 503; paused?: true };
 
-export function limiter(store: EventStore, who: { session: string; user_id: string; source: string }, N: (n: string) => string, now = () => Date.now()) {
+// allCap: the whole app's daily total, ALL_PER_DAY unless CHAT_PER_DAY lowers it (index.ts, capOf); 0 pauses the model: every
+// call is refused before a row is written, and the chat goes on with its own fixed questions (chat/chat.js, "cap").
+export function limiter(store: EventStore, who: { session: string; user_id: string; source: string }, N: (n: string) => string, now = () => Date.now(), allCap = ALL_PER_DAY) {
   return {
     async claim(name: string): Promise<Claim> {
+      if (allCap <= 0) return { ok: false, status: 429, paused: true };
       const id = await store.insert({ ...who, name: N(name), props: { pending: true } });
       if (id === null) return { ok: false, status: 503 };
       const since = new Date(now() - 24 * 3600 * 1000).toISOString();
@@ -44,7 +47,7 @@ export function limiter(store: EventStore, who: { session: string; user_id: stri
         store.count({ user_id: who.user_id, names: [N(name)], since, upTo: id }),
         store.count({ names: COUNTED.map(N), since, upTo: id }),
       ]);
-      if (mine === null || all === null || mine > (LIMITS[name] ?? PER_DAY) || all > ALL_PER_DAY) {
+      if (mine === null || all === null || mine > (LIMITS[name] ?? PER_DAY) || all > Math.min(allCap, ALL_PER_DAY)) {
         await store.remove(id);
         return { ok: false, status: mine === null || all === null ? 503 : 429 };
       }

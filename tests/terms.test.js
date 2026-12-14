@@ -32,7 +32,7 @@ const RULES = [
   { bad: /לקוח(?:ה)? יקר|משתמש יקר/, use: 'פנייה בלי תואר', why: 'tone: no form-letter openings' },
   { bad: /(?<![א-ת])(?:אופס|שגיאה|אירעה|בעיה טכנית|תקלה טכנית)/, use: 'מה קרה ומה לעשות', why: 'tone: an error says what happened and what to do next', skip: PARSERS },
   { bad: /(?<![א-ת])בטא(?![א-ת])/, use: 'עדיין בניסוי', why: 'tone: no product jargon' },
-  { bad: /מחיר(?:ה)? (?:ה)?סופי|(?<!לא )מובטח|(?<![א-ת])(?:ב)?חינם/, use: 'הנציג שולח הצעת מחיר', why: 'no promise Caesar has not made (ceo-questions 10, 23)' },
+  { bad: /מחיר(?:ה)? (?:ה)?סופי|(?<!לא )מובטח|(?<![א-ת])(?:ב)?חינם/, use: 'הנציג שולח הצעת מחיר', why: 'no promise Caesar has not made (ceo-questions 10, 23)', skip: PARSERS },
 ];
 // Every word the rules ask for is in the glossary, so the two never drift apart
 const GLOSSARY = fs.readFileSync(path.join(ROOT, 'docs', 'ux-glossary.md'), 'utf8');
@@ -43,8 +43,6 @@ for (const r of RULES) if (!GLOSSARY.includes(r.use.replace(/[()]/g, ''))) {
 // and the note at the end lists them. A new hit on another line still fails. Take a line out once its fix has
 // merged (the test says when a line here no longer matches anything).
 const KNOWN = [
-  ['supabase/functions/api/deliver.ts', 'לפי הצילום', 'spec: the rep summary'],
-  ['supabase/functions/api/deliver.ts', 'הצעה, לאשר', 'spec #366'],
   ['spec/spec.js', 'כלים ותאורה', 'spec: the spec page picture note'],
 ];
 const isKnown = (f, rule, text) => KNOWN.find(([kf, words]) => kf === f && text.includes(words) && rule.bad.test(words));

@@ -40,6 +40,14 @@ const MSO = `<!--[if mso]><style>body,table,td,div,p,a,span,h1,h2,li{font-family
 // invisible characters after the hidden first line, so the inbox list shows that line alone, not the mail's text after it
 const PREVIEW_PAD = "&#847;&zwnj;&nbsp;".repeat(60);
 
+// A link with no colour of its own gets the brand gold inline: the <style> block's a{color} is lost where a mail app drops
+// the block (the Gmail app with an Outlook, Yahoo or work address), and the phone or WhatsApp link would show browser blue
+// there (design, mail render check 13.12). Inline, the dark rules above still find it by its colour.
+export const LINK = "#7E6039";
+export function linkColour(html: string): string {
+  return html.replace(/<a href="([^"]*)">/g, (_m, href) => `<a href="${href}" style="color:${LINK}">`);
+}
+
 // the whole mail: page, card, and the hidden first line inbox lists show under the subject
 export function mailShell(inner: string, preview = "", width = 600): string {
   const hidden = preview ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#ffffff;mso-hide:all">${preview}${PREVIEW_PAD}</div>` : "";
@@ -48,7 +56,7 @@ export function mailShell(inner: string, preview = "", width = 600): string {
     + `<table role="presentation" class="cz-page" dir="rtl" width="100%" cellpadding="0" cellspacing="0" bgcolor="${PAGE}" style="background:${PAGE};border-collapse:collapse"><tr><td align="center" style="padding:16px 8px">`
     + `<!--[if mso]><table role="presentation" width="${width}" align="center" cellpadding="0" cellspacing="0"><tr><td dir="rtl" bgcolor="${CARD}" style="padding:20px 18px;background:${CARD};text-align:right"><![endif]-->`
     + `<div class="cz-card" dir="rtl" lang="he" style="font-family:${FONT};font-size:16px;line-height:1.6;color:#1F1F1F;max-width:${width}px;margin:0 auto;padding:20px 18px;text-align:right;direction:rtl;background:${CARD};border:1px solid ${LINE};border-radius:16px">`
-    + inner
+    + linkColour(inner)
     + `</div><!--[if mso]></td></tr></table><![endif]--></td></tr></table></body></html>`;
 }
 
