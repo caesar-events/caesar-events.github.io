@@ -517,4 +517,30 @@ await t('floor check on: a customer at the daily limit gets no floor call either
   assert.equal(floorCalls().length, 0);
 });
 
+// ---- the test copy has its own switches (14.12): live reads only FLOOR_CHECK / SEAT_CHECK, -next only the _NEXT names ----
+const infoNext = async () => (await handlers.visualize(new Request('https://fake.supabase.co/functions/v1/visualize-next'))).json();
+await t('floor check: FLOOR_CHECK switches only live, FLOOR_CHECK_NEXT only the test copy', async () => {
+  for (const [env, next, on] of [[{ FLOOR_CHECK: 'on' }, true, false], [{ FLOOR_CHECK_NEXT: 'on' }, false, false], [{ FLOOR_CHECK_NEXT: 'on' }, true, true], [{ FLOOR_CHECK: 'on' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
+    reset(env);
+    const c = await customer();
+    floorAns = { usable: false };
+    const r = await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE }, { next });
+    assert.equal(r.status, 200);
+    assert.equal(floorCalls().length, on ? 1 : 0, JSON.stringify(env) + (next ? ' on -next' : ' on live'));
+    assert.equal(r.body.cleared, !on);
+    assert.equal((await (next ? infoNext() : info())).floor_check, on);
+  }
+});
+await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
+  for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
+    reset(env);
+    const c = await customer();
+    seen = { tables: 1, chairs: 2 }; // far fewer than ordered: with the check on, a second picture is made
+    const r = await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] }), { next });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.tries, on ? 2 : 1, JSON.stringify(env) + (next ? ' on -next' : ' on live'));
+    assert.equal(!!(await (next ? infoNext() : info())).seat_check, on);
+  }
+});
+
 console.log('visualize-handler: ' + n + ' passed');
