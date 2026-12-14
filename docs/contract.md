@@ -119,7 +119,7 @@ them as-is, and the order is this list.
   Food "light" uses the small set (1 plate, 1 fork, 2 cups, 1 napkin); food "none" (a toast) only cups and
   napkins (2 cups, 1 napkin), no plates or cutlery (team decision, 11.12).
 - Max 100 guests: output `over_max: true` above that, plus a Hebrew note; the chat should hand such requests to the rep.
-- `large_note` (string): empty unless guests (or `big`, the number typed over the counter's top) are over 100; then one customer-facing line (UX copy) that the rep will size the large items on the list (buffets, fans, umbrellas, heaters, only those on the list). Show it as plain information on the list screen, not a warning. Rules: `large_note` in rules.json.
+- `large_note` (string): empty unless guests (or `big`, the number typed over the counter's top) are over 100; then one customer-facing line (UX copy) that the rep will size the large items on the list (buffets, bars, lounge corners, fans, umbrellas, heaters, only those on the list; bars and lounge corners added 14.12, #561). Show it as plain information on the list screen, not a warning. Rules: `large_note` in rules.json.
 - No tablecloth on oak, bar/café tables, buffets, bars; plate tables need one; default cloth linen.
 - (13.12, caesar-answers) `CaesarEngine.rules.set_price` ({light, none}, ₪ per guest) is absent until Caesar answers question 24. The engine ignores it. The site's tableware card (index.html setPrice) uses it over the share of the full set when the engine lists the light or no-food set. tools/caesar-answers writes it.
 - `CaesarEngine.rules.cloth_included` (["tb-round"]) and `cloth_needed` (["tb-oval"]) are read by the chat (#289, "בלי מפות"): those tables keep their cloth whatever the toggle says. Renaming or changing them needs a word to the chat team first. The site's product flag `cl:1` (index.html P, today only tb-round) must stay in step with `cloth_included`: the result screen uses it to leave "מפות" off "מה לא כלול" (#321).
@@ -192,3 +192,17 @@ The stats and the rep desk read these from the `order` event's `props`. All are 
 - **Rep desk:** the admin `orders` list adds `place_photo` and `plan` (signed links, 1 hour, empty when there is no file). The
   paths come only from the order's own user id and order id, so a phone can't point the desk into another folder.
 - The original photo is still never kept (privacy notice: "התמונה המקורית שצילמתם לא נשמרת אצלנו").
+
+## Change log 14.12 (integration 7b99a46)
+- `large_note` also names ברים (bar, bar-greek, bar-white; not barstools) and פינות ישיבה (sofam, sofa, pouf), in the order
+  in rules.json `large_note.items` (#561). Fields unchanged.
+- Product names on the customer screens in the chat's language live in chat/lang.js (chat's #573, not merged yet), not in
+  catalog.json: the draft `screen_names` key (#570) was closed. Engine lines, the spec, the rep mail and the CRM stay Hebrew.
+- Tableware share on the site's tableware card is rounded to whole shekels (#558, index.html; the engine output is unchanged).
+- The order screen opens when chat.js hasn't loaded: specNow() works without the chat's facts, the spec just lacks
+  "when / where / food" (#535).
+- tests/engine-wide-sweep.test.js runs every kind at 10 to 600 guests (~296,000 runs) for sound output and no seated
+  drop when a guest is added (#556); tools/sweep.js 3,900 cases and the 32 CEO samples still match (engine-sanity-sweep.md).
+- The api's engine copy (supabase/functions/api/engine/) carries all of the above after `sh tools/sync-engine.sh`; it reaches
+  the server only with the next api-next / api redeploy (Noam's yes).
+- No input or output field was added, renamed or removed today. rules_version stays "2026-12-11-ceo-final".
