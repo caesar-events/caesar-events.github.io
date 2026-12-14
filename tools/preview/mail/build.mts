@@ -30,6 +30,9 @@ const spec: any = {
 };
 const pages: Record<string, { subject: string; html: string }> = {
   customer: customerEmail(spec, picture, true),
+  // the same spec from a chat held in English and in Arabic (14.12): names and reasons as on the screens, the Hebrew name under each
+  "customer-en": customerEmail({ ...spec, details: { ...spec.details, lang: "en" } }, picture, true),
+  "customer-ar": customerEmail({ ...spec, details: { ...spec.details, lang: "ar" } }, picture, true),
   rep: repEmail(spec, picture, Date.parse("2027-01-10")),
   // the same spec from a customer whose address is not checked yet: the rep's top block says to call first
   "rep-unverified": repEmail({ ...spec, customer: { ...spec.customer, verified: false } }, picture, Date.parse("2027-01-10")),
