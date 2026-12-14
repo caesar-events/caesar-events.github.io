@@ -175,10 +175,12 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
    that loaded before right after each redraw, before paint. So only a
    picture seen for the first time fades in; a tap never makes the list
    blink. If a load is ever missed, the picture still shows after 3s. */
-.itm img,.row img{transition:opacity .25s ease-out}
-.itm img:not(.ld),.row img:not(.ld){opacity:0;animation:ldsafe 0s 3s forwards}
-@keyframes ldsafe{to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.itm img,.row img{transition:none}}
+/* Design 14.12 (polish): a list picture still on its way shows the soft shimmer of .skel below, the one
+   placeholder every wait uses, instead of an empty grey square. It stops when #283 marks the picture .ld
+   (loaded or failed; a failed picture has no alt text, so nothing but the grey square stays). The picture
+   now draws over the shimmer as it arrives rather than fading in: fading an image fades its background too,
+   so the shimmer could not show. Still, a tap never makes the list blink: a picture seen before is .ld at once. */
+.itm img:not(.ld),.row img:not(.ld){background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite}
 /* the plus / tick on each product */
 .pk,.rail .pk,.duo .pk{width:var(--h-touch);height:var(--h-touch);border-radius:50%;background:var(--c-gold-soft);color:var(--c-gold-deep);font-weight:var(--w-semi)}
 .rail .pk,.duo .pk{background:var(--c-paper);box-shadow:0 6px 14px -6px rgba(31,31,31,.45)}
@@ -290,6 +292,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* placeholder block for anything still loading: <div class="skel"></div> */
 .skel{border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite;min-height:1em}
 @keyframes ui-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+/* Design 14.12 (polish): the chat on a slow connection. A tap on "let's talk" opens the chat at once with its
+   header and two grey bubbles shimmering where the first lines will land (low down, on the studio's side, above where the answer box comes), until the chat's own files arrive (index.html, chatSkel).
+   Same bubble shapes and the same side as the real ones, so the first line lands where the eye already is. */
+.chskel{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:6px;padding:8px 0 64px}
+.chskel i{display:block;height:40px;width:min(78%,300px);border-radius:16px;background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite}
+.chskel i+i{width:min(52%,210px);animation-delay:.12s}
 
 /* Picture wait: the line that names each stage of the picture wait (#226) uses the small type size and the ink colour on the white card, so it reads as the main line under the title, above the grey time note */
 .vwait .vst{font-size:var(--t-xs);font-weight:var(--w-semi);color:var(--c-ink)}
@@ -320,7 +328,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .scr{scrollbar-width:none}
 .scr::-webkit-scrollbar{display:none}
 
-@media (prefers-reduced-motion:reduce){.skel,.btn[aria-busy="true"]::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.skel,.chskel i,.itm img,.row img,.btn[aria-busy="true"]::after{animation:none!important}}
 .cta{width:auto}
 .hin .fine{max-width:none;text-wrap:balance}
 .hin p{text-wrap:balance;opacity:1}

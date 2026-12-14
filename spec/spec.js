@@ -231,8 +231,12 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
   function download(spec) {
     const html = documentHTML(spec);
     const name = `caesar-spec${spec.no ? '-' + spec.no : ''}.html`;
+    // Opened from the home screen (manifest "standalone", design 14.12) there is no address bar or back button, and an
+    // empty new window there can leave the customer on a page with no way back: the file is saved instead.
+    let app = false;
+    try { app = navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); } catch (e) { app = false; }
     let w = null;
-    try { w = window.open('', '_blank'); } catch (e) { w = null; }
+    if (!app) try { w = window.open('', '_blank'); } catch (e) { w = null; }
     if (w && w.document) {
       w.document.open(); w.document.write(html); w.document.close();
       const go = () => { try { w.focus(); w.print(); } catch (e) {} };
