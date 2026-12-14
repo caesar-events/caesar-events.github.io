@@ -76,10 +76,12 @@
   }
   // Hebrew label, right aligned at x
   // (anchor "end": left aligned at x instead)
-  const heb = (x, y, t, size, color, weight, anchor) => `<text x="${x}" y="${y}" direction="rtl" text-anchor="${anchor || 'start'}" font-size="${size}" fill="${color}"${weight ? ` font-weight="${weight}"` : ''}>${esc(t)}</text>`;
+  // dir 'ltr' (an English or Russian customer): the same place on the drawing, the text ending where the Hebrew starts
+  const heb = (x, y, t, size, color, weight, anchor, dir) => `<text x="${x}" y="${y}" direction="${dir === 'ltr' ? 'ltr' : 'rtl'}" text-anchor="${dir === 'ltr' ? ({ start: 'end', end: 'start' })[anchor || 'start'] : anchor || 'start'}" font-size="${size}" fill="${color}"${weight ? ` font-weight="${weight}"` : ''}>${esc(t)}</text>`;
   // the label over the bars, with the same counts as the spec: "2 ברים, שולחן בר אחד" (bar tables only at a seated event,
   // where they are not drawn; at a standing event they are the floor itself)
-  const barsLabel = (p) => [p.bars === 1 ? 'בר אחד' : `${p.bars} ברים`, !p.bar && p.hibar ? (p.hibar === 1 ? 'שולחן בר אחד' : `${p.hibar} שולחנות בר`) : ''].filter(Boolean).join(', ');
+  // t: the customer's language (o.t in svg); each count is translated on its own
+  const barsLabel = (p, t = (x) => x) => [t(p.bars === 1 ? 'בר אחד' : `${p.bars} ברים`), !p.bar && p.hibar ? t(p.hibar === 1 ? 'שולחן בר אחד' : `${p.hibar} שולחנות בר`) : ''].filter(Boolean).join(', ');
 
   // Splits text at sep (falling back to spaces, then to a hard cut, for a piece longer than a line) into lines of at most
   // `per` characters. The fewest lines a greedy fill needs are kept, but the line length is the shortest that still fits
@@ -106,8 +108,12 @@
   }
 
   // Returns { svg, width, height, plan }. The numbers on the tables are the guests who sit there.
+  // o.t translates each line into the customer's language (index.html passes tu; the PNG for the rep is drawn in Hebrew,
+  // without it) and o.dir is that language's direction. Product names stay as nameOf gives them.
   function svg(out, o) {
     const p = build(out, o), parts = [], PAD = 24, GAP = 34;
+    const t = o && typeof o.t === 'function' ? (x) => o.t(x) || x : (x) => x, dir = o && o.dir === 'ltr' ? 'ltr' : 'rtl';
+    const say = (x, y, words, size, color, weight, anchor) => heb(x, y, t(words), size, color, weight, anchor, dir);
     // the dining floor
     let floorW = 0, floorH = 0;
     const floor = [];
@@ -164,23 +170,23 @@
     // wrapped onto up to 4 lines of even length, so no line ends up holding a single word on its own
     const para = (words, size, color, weight, sep) => {
       const per = Math.max(24, Math.floor((W - 2 * PAD) / (size * 0.58)));
-      for (const line of wrap(words, per, sep).slice(0, 4)) { parts.push(heb(W - PAD, y + size, line, size, color, weight)); y += Math.round(size * 1.5); }
+      for (const line of wrap(words, per, sep).slice(0, 4)) { parts.push(heb(W - PAD, y + size, line, size, color, weight, '', dir)); y += Math.round(size * 1.5); }
     };
     // title: guests, tables, seats
-    const facts = p.bar ? `${p.guests} אורחים · אירוע קליל, בלי שולחנות אוכל` : `${p.guests} אורחים · ${p.tables} שולחנות · ${p.seated} מקומות ישיבה`;
-    const head = 'תרשים הושבה · ' + facts;
+    const facts = (p.bar ? [`${p.guests} אורחים`, 'אירוע קליל, בלי שולחנות אוכל'] : [`${p.guests} אורחים`, `${p.tables} שולחנות`, `${p.seated} מקומות ישיבה`]).map(t).join(' · ');
+    const head = t('תרשים הושבה') + ' · ' + facts;
     // Caesar's name in the corner, so the PNG that travels to the rep says whose plan it is
     parts.push(`<text x="${PAD}" y="${y + 15}" font-size="12" font-weight="700" letter-spacing="3" fill="${C.tableLine}" direction="ltr" text-anchor="start">CAESAR</text>`);
-    parts.push(heb(W - PAD, y + 18, 'תרשים הושבה', 18, C.ink, 700)); y += 26;
+    parts.push(say(W - PAD, y + 18, 'תרשים הושבה', 18, C.ink, 700)); y += 26;
     para(facts, 15, C.ink, 600, ' · ');
     // the note on table numbers only where a table carries one
     // each sentence on a line of its own, so the second never breaks with its last words alone on a line
-    para('סקיצה לתכנון, לא בקנה מידה.', 13, C.mute, '', ' ');
-    if (p.tables && !p.bar) para('המספר על כל שולחן הוא כמה יושבים בו.', 13, C.mute, '', ' ');
+    para(t('סקיצה לתכנון, לא בקנה מידה.'), 13, C.mute, '', ' ');
+    if (p.tables && !p.bar) para(t('המספר על כל שולחן הוא כמה יושבים בו.'), 13, C.mute, '', ' ');
     y += 10;
     if (p.buffets) {
       const label = p.buffets === 1 ? 'מזנון אחד' : `${p.buffets} מזנונים`;
-      parts.push(heb(W - PAD, y + 13, label, 13, C.mute, 600)); y += 20;
+      parts.push(say(W - PAD, y + 13, label, 13, C.mute, 600)); y += 20;
       for (let i = 0; i < p.buffets; i++) {
         const cx = W - PAD - (i % bufCols) * (bufW + 10) - bufW, cy = y + Math.floor(i / bufCols) * (bufH + 10);
         parts.push(`<rect class="b" x="${cx}" y="${cy}" width="${bufW}" height="${bufH}" rx="4" fill="${C.sand}" stroke="${C.sandLine}" stroke-width="1.5"/>`);
@@ -191,7 +197,7 @@
     const floorY = y, floorX = W - PAD - floorW; // the floor stands at the right, the bars down the left side (Hebrew reads from the right)
     if (floor.length) parts.push(`<g transform="translate(${r1(floorX)},${floorY})">${floor.join('')}</g>`);
     if (p.bars) {
-      parts.push(heb(PAD, floorY - 6, barsLabel(p), 13, C.mute, 600, 'end'));
+      parts.push(heb(PAD, floorY - 6, barsLabel(p, t), 13, C.mute, 600, 'end', dir));
       for (let i = 0; i < p.bars; i++) {
         const bx = PAD + Math.floor(i / barRows) * (barW + 10), by = floorY + 6 + (i % barRows) * (barH + 10);
         parts.push(`<rect class="r" x="${bx}" y="${by}" width="${barW}" height="${barH}" rx="4" fill="${C.bar}"/>`);
@@ -205,18 +211,18 @@
       if (p.reception) {
         const x = W - PAD - 90;
         parts.push(`<rect class="e" x="${x}" y="${y}" width="90" height="22" rx="4" fill="${C.table}" stroke="${C.tableLine}" stroke-width="1.5"/>`);
-        parts.push(heb(x - 10, y + 16, 'עמדת קבלה, ליד הכניסה', 13, C.ink, 600)); y += 32;
+        parts.push(say(x - 10, y + 16, 'עמדת קבלה, ליד הכניסה', 13, C.ink, 600)); y += 32;
       }
       if (p.lounge) {
         const lx = W - PAD;
         parts.push(`<rect class="l" x="${lx - 90}" y="${y}" width="40" height="22" rx="6" fill="${C.lounge}"/><rect class="l" x="${lx - 44}" y="${y}" width="44" height="22" rx="6" fill="${C.lounge}"/>`);
-        parts.push(heb(lx - 100, y + 16, 'פינת ישיבה', 13, C.ink, 600)); y += 32;
+        parts.push(say(lx - 100, y + 16, 'פינת ישיבה', 13, C.ink, 600)); y += 32;
       }
       y += 2;
     }
-    if (p.alt && !p.bar) para(p.alt === 1 ? 'עוד אורח אחד בפינות הישיבה ובעמידה' : `עוד ${p.alt} אורחים בפינות הישיבה ובעמידה`, 13, C.mute, '', ' ');
+    if (p.alt && !p.bar) para(t(p.alt === 1 ? 'עוד אורח אחד בפינות הישיבה ובעמידה' : `עוד ${p.alt} אורחים בפינות הישיבה ובעמידה`), 13, C.mute, '', ' ');
     // the rest of what the picture shows, by name, so the diagram never hides a line of the list
-    if (p.rest.length) para('וגם: ' + p.rest.join(' · '), 13, C.mute, '', ' · ');
+    if (p.rest.length) para(t('וגם:') + ' ' + p.rest.join(' · '), 13, C.mute, '', ' · ');
     const H = Math.ceil(y + PAD - 6), Wc = Math.ceil(W);
     const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wc}" height="${H}" viewBox="0 0 ${Wc} ${H}" font-family="${FONT}" style="max-width:${Math.round(Wc * 1.15)}px;margin-inline:auto" role="img" aria-label="${esc(head)}">` +
       `<rect width="${Wc}" height="${H}" rx="16" fill="${C.paper}"/>${parts.join('')}</svg>`;

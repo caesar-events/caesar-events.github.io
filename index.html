@@ -1731,8 +1731,9 @@ function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='func
     return o&&Array.isArray(o.lines)?o:null}catch(e){return null}}
 // The seating diagram: a free drawing of the engine's list (viz/seatplan.js), no AI and no quota.
 // On the spec page, full screen when the picture did not come, and as a PNG that goes with the spec to the rep.
-function seatPlan(){const C=window.CaesarSeatPlan,eo=C&&engineOut();if(!eo)return null;
-  try{return C.svg(eo,{layout:S.layout||(S.event&&S.event.layout)||'',round:/round|louis-1/.test(S.pick.table||''),guests:S.guests,nameOf:l=>{const k=(window.CaesarSpec&&CaesarSpec.SAME_AS_SCREEN||{})[l.id]||l.id;return P[k]?nameOf(k):l.name||l.id}})}catch(e){return null}}
+// rep: the PNG for Caesar's rep stays in Hebrew; on screen and in the downloaded spec the words follow the customer's language
+function seatPlan(rep){const C=window.CaesarSeatPlan,eo=C&&engineOut();if(!eo)return null;const L=rep?'he':UID();
+  try{return C.svg(eo,{t:L==='he'?null:tu,dir:L==='en'||L==='ru'?'ltr':'rtl',layout:S.layout||(S.event&&S.event.layout)||'',round:/round|louis-1/.test(S.pick.table||''),guests:S.guests,nameOf:l=>{const k=(window.CaesarSpec&&CaesarSpec.SAME_AS_SCREEN||{})[l.id]||l.id;return P[k]?nameOf(k):l.name||l.id}})}catch(e){return null}}
 // viz: while the picture is made, one line under "מכינים את ההדמיה" says what that stage is about, moving on with the time.
 // The server sends no progress, so the line follows the clock: it never says done, and it stays on the last stage for a slow picture.
 // aria-hidden: the box is a status for screen readers already, and a line that changes every few seconds would keep talking.
@@ -1745,7 +1746,7 @@ function planOpen(){const sp=seatPlan();if(!sp)return;let o=$('planv');if(o)o.re
   o.innerHTML='<button class="px" aria-label="'+tu('סגירה')+'">✕</button><div class="pv" tabindex="0">'+sp.svg+'</div>';o.onclick=e=>{if(e.target===o||e.target.closest('.px'))planClose()};document.body.appendChild(o);dlg(o,planClose)}
 function planClose(){const o=$('planv');if(o){o.remove();dlgBack(o)}}
 // the diagram as a PNG (base64, no prefix), about 1200 pixels wide; undefined when the phone cannot draw it
-function planPng(){return new Promise(res=>{const sp=seatPlan();if(!sp)return res(undefined); // the seating diagram as a PNG for the rep; a big event is tried smaller until it fits
+function planPng(){return new Promise(res=>{const sp=seatPlan(true);if(!sp)return res(undefined); // the seating diagram as a PNG for the rep; a big event is tried smaller until it fits
   try{const im=new Image();im.onload=()=>{try{for(const k of CaesarSeatPlan.pngScales(sp.width,sp.height)){const c=document.createElement('canvas');c.width=Math.round(sp.width*k);c.height=Math.round(sp.height*k);
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/png').split(',')[1]||'';if(d&&d.length<480000)return res(d)}res(undefined)}catch(e){res(undefined)}};
     im.onerror=()=>res(undefined);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sp.svg)}catch(e){res(undefined)}})}
