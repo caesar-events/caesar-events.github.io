@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
 import { readFileSync as readJson } from 'node:fs';
-import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, CONTACT, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -615,6 +615,24 @@ await t('picture from a link: no mail says it is attached, and both carry an ope
   assert.ok(!customerEmail(spec,'cid:'+PICTURE_CID).html.includes('לפתוח את ההדמיה'));
 });
 
+await t('customer mail: reply time and office phone appear only once Caesar fills CONTACT, same fields as the app', async () => {
+  const before = customerEmail(spec, '');
+  assert.ok(before.html.includes(NEXT_WORDS) && before.text.includes(NEXT_WORDS));
+  assert.ok(!/להתקשר למשרד/.test(before.html + before.text), 'nothing promised while empty');
+  const app = readJson(new URL('../index.html', import.meta.url), 'utf8').match(/const CONTACT=\{([^}]*)\}/);
+  assert.ok(app, 'index.html has CONTACT');
+  assert.deepEqual(app[1].split(',').map((x) => x.split(':')[0].trim()), Object.keys(CONTACT), 'the app and the mail have the same fields');
+  assert.deepEqual(Object.values(CONTACT), ['', '', ''], 'ships empty until Caesar answers');
+  Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '04-1234567', hours: 'א-ה 9:00-17:00' });
+  try {
+    const m = customerEmail(spec, '');
+    assert.ok(m.html.includes('חוזר אליכם תוך יום עסקים עם הצעת מחיר') && m.text.includes('חוזר אליכם תוך יום עסקים עם הצעת מחיר'));
+    assert.ok(m.html.includes('<a href="tel:041234567" dir="ltr" style="white-space:nowrap">04-1234567</a> (א-ה 9:00-17:00)'));
+    assert.ok(m.text.includes('אפשר גם להתקשר למשרד: 04-1234567 (א-ה 9:00-17:00).'));
+    CONTACT.hours = '';
+    assert.ok(customerEmail(spec, '').text.includes('להתקשר למשרד: 04-1234567.'), 'no empty brackets without hours');
+  } finally { Object.assign(CONTACT, { reply: '', phone: '', hours: '' }); }
+});
 console.log(`deliver: ${n} tests passed`);
 
 await t('outgoing words match the screens: rough date, over 100, event in the customer subject, WhatsApp first line', ()=>{
