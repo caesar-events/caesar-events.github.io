@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "../index.html"), "utf8");
 assert.ok(html.includes('<title>קיסר סטודיו · קיסר אירועים</title>'), "the tab names the company people know");
 assert.ok(html.includes('<meta property="og:title" content="קיסר אירועים · האירוע שלכם, מתמונה אחת">'), "a shared link's preview leads with the company");
-assert.equal(html.split("בלי מדידות ובלי לנחש כמה ציוד צריך. בלי עלות ובלי התחייבות.").length - 1, 2, "both home screens (before and after the script) say it's free and binds nothing");
+assert.ok(/<p class="fine">בלי עלות ובלי התחייבות\. /.test(html) && /ROUTE_FINE=\{ad:'בלי עלות ובלי התחייבות\.'/.test(html), "both home screens (before and after the script) say it's free and binds nothing (the route-aware landing, #561, sets the words)");
 assert.ok(html.includes("תמונה אחת מספיקה כדי לראות את הציוד אצלכם במקום."), "the photo screen says why the photo");
 assert.ok(html.includes("במייל תקבלו את המפרט, ובטלפון נציג של קיסר אירועים יחזור אליכם עם הצעת מחיר."), "sign-up says what each detail is for");
 assert.ok(html.includes("<b>נציג של קיסר מכין הצעת מחיר</b>"), "the done screen says whose rep");
