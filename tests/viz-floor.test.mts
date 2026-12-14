@@ -17,6 +17,10 @@ await t('off unless the secret says "on"', () => {
   assert.equal(floorOn(() => undefined), false);
   for (const v of ['', 'off', 'true', '1', 'yes']) assert.equal(floorOn(() => v), false, v);
   for (const v of ['on', 'ON', ' on ']) assert.equal(floorOn(() => v), true, v);
+  // the test copy reads only FLOOR_CHECK_NEXT, live only FLOOR_CHECK
+  const only = (name: string) => (k: string) => (k === name ? 'on' : undefined);
+  assert.equal(floorOn(only('FLOOR_CHECK'), true), false); assert.equal(floorOn(only('FLOOR_CHECK_NEXT'), true), true);
+  assert.equal(floorOn(only('FLOOR_CHECK_NEXT')), false); assert.equal(floorOn(only('FLOOR_CHECK'), false), true);
 });
 await t('the question is the same one the phone asks (index.html ASK)', () => {
   const m = readFileSync('index.html', 'utf8').match(/const ASK=`([\s\S]*?)`;/);

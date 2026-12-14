@@ -6,6 +6,8 @@
 //   <uid>/<viz>.jpg, <uid>/<viz>.p.jpg, <uid>/<viz>-pano.jpg   the picture, its small copy, its 360 (viz = orders.visualization_url)
 //   <viz>.jpg, <viz>-pano.jpg                                  the same, from before pictures moved into the customer's folder
 //   <uid>/plan-<order id>.png                                  the seating plan of that spec
+//   <uid>/<place>.jpg                                          the place photo the app emptied (the order event's props.place_photo,
+//                                                              shown on the rep desk): kept with its spec, like the picture
 // Anything else, or a name that can't be read, is left alone.
 const U = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const VIZ_FILE = new RegExp(`^(?:(${U})/)?(${U})(?:\\.p)?(?:-pano)?\\.jpg$`);
@@ -52,11 +54,13 @@ export function idsInNames(files: StoredFile[]): { viz: string[]; orders: string
 }
 export async function specsFor(
   files: StoredFile[],
-  fetch: (by: "visualization_url" | "id", ids: string[]) => Promise<SpecRef[] | null>,
+  // place_photo: the specs whose order event names one of these ids as its emptied place photo, each returned with
+  // visualization_url set to that id, so oldPictures keeps the photo as long as the spec's own picture
+  fetch: (by: "visualization_url" | "place_photo" | "id", ids: string[]) => Promise<SpecRef[] | null>,
   batch = 100, // ids per in(): 100 uuids keep the URL near 4 KB, well under gateway limits
 ): Promise<SpecRef[] | null> {
   const { viz, orders } = idsInNames(files), out: SpecRef[] = [];
-  for (const [by, ids] of [["visualization_url", viz], ["id", orders]] as const) {
+  for (const [by, ids] of [["visualization_url", viz], ["place_photo", viz], ["id", orders]] as const) {
     for (let i = 0; i < ids.length; i += batch) {
       const got = await fetch(by, ids.slice(i, i + batch));
       if (!got) return null;
