@@ -47,7 +47,8 @@ async function show() {
   document.getElementById('cap').textContent = (l.value === 'ru' ? 'רוסית' : 'אנגלית') + ', משמאל לימין';
   if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
   const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
-  const run = `<script>setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
+  // after the page's own load (fonts, catalog), so the app's first render can't paint over the state on a cold open
+  const run = `<script>addEventListener('load',function(){setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)})<\/script>`;
   const page = html.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
   fr.rtl.srcdoc = page;
   const ltr = page.replace(/<html lang="he" dir="rtl">/, `<html lang="${l.value}" dir="ltr">`);
