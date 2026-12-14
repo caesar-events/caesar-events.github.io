@@ -159,6 +159,12 @@
       `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url("${new URL('assets/fonts/' + f + '.woff2', base).href}") format('woff2');unicode-range:${range}}`).join('\n');
   }
 
+  // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
+  const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ').replace(/</g, '\\3c ');
+  // Printed or saved as PDF it fits one A4 page up to the biggest event the engine makes (600 guests, 17 lines, a picture and a
+  // full note; tools/preview/spec-print shows the pages). Past one page: a row, a picture or a group's heading never splits
+  // from what follows it, and from page 2 on a line at the top names Caesar and the request number, with the page count at
+  // the bottom (@page margin boxes: Chrome and Edge print them; a browser without them prints the page as before).
   function documentHTML(spec) {
     let last = null;
     const rows = forCustomerLines(spec.lines).map((l) => {
@@ -196,7 +202,8 @@ h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22
 .p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
 @media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
-@page{size:A4;margin:12mm 13mm 14mm}
+@page{size:A4;margin:12mm 13mm 14mm;@top-right{content:"${cssText('קיסר אירועים · המפרט לאירוע' + (spec.no ? ' · ' + spec.no : ''))}";font:8pt Heebo,Arial,sans-serif;color:#444}@bottom-left{content:counter(page) "/" counter(pages);font:8pt Heebo,Arial,sans-serif;color:#444}}
+@page:first{@top-right{content:none}}
 @media print{
 html,body{background:#fff}body{padding:0;max-width:none;font-size:10pt;line-height:1.35;color:#000}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}button{display:none}

@@ -17,6 +17,7 @@ Developer pages, opened by hand in a browser to look at a screen or a state with
 | `admin-desk.html` | the rep page on a desktop with a lot of sample data |
 | `admin-spec.html` | the rep's spec page with sample data |
 | `admin-states.html` | the back office's loading, empty, error and offline states |
+| `spec-print/` | the customer's downloaded spec as A4 pages (print styles, one column per page, the browser's own page breaks) for engine cases from 10 to 600 guests, a full note, portrait, landscape and square pictures, and a stress case past one page. `?case=<name>` shows one case at full size. The running header and page count (@page margin boxes) show only in a real print |
 | `mail/` | the three mails (customer, rep, sign-up code): `node --experimental-strip-types tools/preview/mail/build.mts` writes them with made-up data to `mail/out/`, and `mail/view.html` shows them at phone and desktop width, light and dark |
 
 `mail/out/` holds the last build, committed so the mails can be looked at without running anything. Rebuild it after a change in `supabase/functions/api/mail.ts`.

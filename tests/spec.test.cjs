@@ -60,4 +60,17 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   assert.ok(S.rowHTML(sl, '').includes(S.ROOM_NOTE_SAMPLE) && !S.rowHTML(sl, '').includes(S.ROOM_NOTE));
   assert.ok(S.documentHTML(ss).includes(S.ROOM_NOTE_SAMPLE) && !S.documentHTML(ss).includes('שצילמתם'));
 }
+{ // printed on A4 (14.12): rows, pictures and group headings never split; from page 2 a line names Caesar and the request; a page count
+  const h = S.documentHTML({ ...spec, no: 'K-9"\\</style><script>x</script>' });
+  const css = h.slice(h.indexOf('<style>'), h.indexOf('</style>'));
+  assert.ok(/@page\{size:A4;/.test(css), 'A4');
+  assert.ok(css.includes('@page:first{@top-right{content:none}}'), 'page 1 has its own header, so the running line starts on page 2');
+  assert.ok(/@top-right\{content:"קיסר אירועים · המפרט לאירוע · K-9\\"\\\\\\3c \/style>\\3c script>x\\3c \/script>"/.test(css), 'the request number is kept inside the CSS string: ' + css.match(/@top-right\{content:"[^;]*/)[0]);
+  assert.strictEqual(h.split('</style>').length, 2, 'nothing in the request number ends the style early');
+  assert.ok(css.includes('content:counter(page) "/" counter(pages)'), 'page count with no spaces, so it reads 1/2 in a right-to-left page too');
+  const print = css.slice(css.indexOf('@media print{'));
+  assert.ok(/tr\{[^}]*break-inside:avoid/.test(print) && /img\{[^}]*break-inside:avoid/.test(print), 'a row or a picture never splits across pages');
+  assert.ok(/tr:has\(th\)\{[^}]*break-after:avoid/.test(print) && /h2\{[^}]*break-after:avoid/.test(print), 'a heading stays with what follows it');
+  assert.ok(!S.documentHTML({ ...spec, no: '' }).includes('המפרט לאירוע · "'), 'no request number: no trailing dot');
+}
 console.log('spec.js ok');
