@@ -200,6 +200,19 @@ async function healthReport(test: boolean, hoursIn: number) {
     }
     fnErrors = { count: (fe.data || []).length - busy, busy, top: [...by.values()].sort((a, b) => b.n - a.n).slice(0, 10) };
   }
+  // sign-up code mails that didn't go (api codemail.ts): the reason only. quota/key/busy are ours and stop sign-ups;
+  // address is a customer's typo, shown but not an alert. null: couldn't be read
+  const cm = await db.from("events").select("props").eq("name", test ? "code_mail_fail_next" : "code_mail_fail").gte("at", since).limit(1000);
+  let codeMail: { count: number; by_why: Record<string, number> } | null = null;
+  if (!cm.error) {
+    const by_why: Record<string, number> = {};
+    for (const r of (cm.data || []) as { props: unknown }[]) {
+      const w = text(((r.props || {}) as Record<string, unknown>).why, 10);
+      const k = ["address", "quota", "key", "busy"].includes(w) ? w : "busy";
+      by_why[k] = (by_why[k] || 0) + 1;
+    }
+    codeMail = { count: (cm.data || []).length, by_why };
+  }
   const dl = await db.from("spec_deliveries").select("order_id,channel,at,detail").eq("ok", false).gte("at", since).limit(500);
   const od = await db.from("orders").select("id,note,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
   const mine = (note: unknown) => isTestNote(note) === test;
@@ -243,7 +256,7 @@ async function healthReport(test: boolean, hoursIn: number) {
       bounces = await bounceCheck(ids, mailKey, fetch);
     }
   }
-  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, undelivered: still, rep_mail_bounces: bounces, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null, usage: await usage24(test) };
+  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, undelivered: still, rep_mail_bounces: bounces, code_mail: codeMail, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null, usage: await usage24(test) };
 }
 
 // The cost watch's counts for the last 24 hours (caesar/cost-watch.md), so tools/monitor.mjs can alert on them every hour in
