@@ -4,7 +4,7 @@
 .bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px}
 iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}</style></head>
 <body>
-<div class="bar"><label for="s">מצב:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"><option>360</option><option>375</option><option>414</option><option>768</option><option>1280</option></select><label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><output id="e"></output></div>
+<div class="bar"><label for="s">מצב:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"><option>360</option><option>375</option><option>414</option><option>768</option><option>1280</option></select><label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><label><input type="checkbox" id="dk"> מצב כהה</label><output id="e"></output></div>
 <iframe id="f" title="האפליקציה"></iframe>
 <script>
 // Preview only (design, 13.12.2026). Loads the DEMO app (no ?live=1: nothing reaches a server, nothing costs money) and forces one
@@ -39,7 +39,7 @@ const STATES = {
   'נשלח: שאלות נפוצות': `S.made=true;S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות'};go('done');setTimeout(()=>{if(typeof openFaq==='function')openFaq()},300)`,
   'שיחה: מקליד': `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},300)`,
 };
-const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk'), wsel = document.getElementById('w'), out = document.getElementById('e');
+const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk'), dk = document.getElementById('dk'), wsel = document.getElementById('w'), out = document.getElementById('e');
 for (const k of Object.keys(STATES)) s.add(new Option(k, k));
 // The state is put into the app's own page (not reached from here across frames), so it works however the host serves the frame.
 let html = null;
@@ -51,10 +51,12 @@ async function show() {
   if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
   const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
   const run = `<script>${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
-  f.srcdoc = html.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
+  // Dark (14.12): the phone's dark setting can't be switched from here, so the dark sheet is applied to every screen instead.
+  const page = dk.checked ? html.replace('media="(prefers-color-scheme: dark)"', 'media="all"') : html;
+  f.srcdoc = page.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
 }
-s.addEventListener('change', show); desk.addEventListener('change', show); wsel.addEventListener('change', show);
-const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (['360', '375', '414', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w');
+s.addEventListener('change', show); desk.addEventListener('change', show); dk.addEventListener('change', show); wsel.addEventListener('change', show);
+const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (q.get('dark')) dk.checked = true; if (['360', '375', '414', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w');
 show();
 </script>
 </body></html>
