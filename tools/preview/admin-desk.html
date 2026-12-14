@@ -7,6 +7,8 @@
 // Preview only (UI design team, 13.12.2026): admin.html filling the window, its fetch answered here with 16 sample specs
 // and a sample catalog, to check the rep's day on a computer (?tab=catalog opens the catalog, ?fresh=1 marks what came in the last 12 hours as new since last time, ?newspec=2 shows the new-specs line). Never loads real data.
 const q = new URLSearchParams(location.search), f = document.getElementById('f');
+// ?w=360 shows the page at a phone width (design QA, 13.12)
+{const W=+q.get('w');if(W>=300&&W<=1920){f.style.width=W+'px';f.style.margin='0 auto'}}
 const day0 = new Date(), iso = (n) => new Date(day0.getTime() + n * 864e5).toISOString().slice(0, 10), today = iso(0);
 const NAMES = ['דנה לוי', '', 'משפחת כהן', 'אורי בן דוד', 'מיכל אברהם', '', 'רונית ושי', 'נועה פרץ', 'עמית גולן', '', 'הילה מזרחי', 'יעל ודניאל', 'תומר שפירא', 'ליאת חדד', '', 'גיל רוזן'];
 const KINDS = ['חתונה', 'יום הולדת', 'בר מצווה', 'אירוע חברה', 'ברית', 'חינה'];

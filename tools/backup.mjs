@@ -13,6 +13,7 @@ export async function backup(url, key) {
     const rows = [];
     for (let off = 0; ; off += PAGE) {
       const r = await c.call(`/rest/v1/${t.name}?select=*&order=${t.order}.asc&limit=${PAGE}&offset=${off}`);
+      if (t.optional && off === 0 && r.status === 404) break; // not made yet in this project (go-live)
       if (!r.ok || !Array.isArray(r.body)) throw new Error(`${t.name}: read failed (HTTP ${r.status})`);
       rows.push(...r.body);
       if (r.body.length < PAGE) break;
