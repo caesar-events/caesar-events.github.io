@@ -18,6 +18,11 @@ const BUDGET = {
   repHome: { ms: 4000, kb: 110 },                   // the rep desk's first load
   repList: { ms: 3000, kb: 80 },                    // the rep desk: sign in → the busy day's list (pictures load as they scroll in)
   repOpen: { ms: 2000, kb: 150 },                   // opening the first spec
+  // the 3D view of an item (14.12, first set from the sizes: the viewer is about 290 KB zipped, a model 3-20 KB). The time
+  // stays under the 15 s after which the app tells the customer "התצוגה עדיין נטענת" (M3_SLOW in index.html).
+  view3d: { ms: 14000, kb: 360 },                   // the first item opened in 3D: the viewer itself and one model
+  next3d: { ms: 5000, kb: 40 },                     // a second item in 3D: only its model (the viewer is already loaded)
+  model: { kb: 40 },                                // any one model file (.glb) on its own
 };
 const PERSONAS = [
   { name: "A: first answer to every question, 30 guests", chip: (n) => 0, guests: 0 },
@@ -29,7 +34,7 @@ const kb = (b) => Math.round(b / 1024);
 const over = [];
 const check = (who, what, v, max, unit) => { if (max !== undefined && v > max) over.push(`${who}: ${what} ${v} ${unit} > budget ${max} ${unit}`); };
 
-async function slowPhone(browser, fake) {
+async function slowPhone(browser, fake) { // fake: answers the rep desk's server calls
   const ctx = await browser.newContext({ ...devices["Moto G4"], locale: "he-IL", timezoneId: "Asia/Jerusalem" });
   await ctx.route("**/*", async (r) => {
     const u = r.request().url();
@@ -134,10 +139,40 @@ async function rep(browser) {
   await ctx.close();
 }
 
+// The 3D view of an item ("לראות בתלת־ממד ואצלכם במקום"), on the same low-end phone. It needs WebGL, which a headless
+// browser draws in software (SwiftShader), so it gets its own browser started with that switched on. From the home screen
+// the item sheet is opened the way a tile on the list opens it (openItem), then the 3D button is tapped, until the line
+// under the model says it is ready (model-viewer's "load"). Then a second item, when only its model is new.
+async function view3d() {
+  const b3 = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
+  try {
+    const { ctx, page, rows, step } = await slowPhone(b3);
+    const models = [];
+    page.on("response", async (r) => { if (/\/viz\/models\/m-[a-z]+\.glb$/.test(r.url())) models.push({ name: r.url().split("/").pop(), kb: kb((await r.body().catch(() => Buffer.alloc(0))).length) }); });
+    await page.goto(BASE + "/index.html"); await page.getByRole("button", { name: "בואו נתחיל" }).waitFor();
+    const ready = page.getByText(/דגם להמחשה בגודל אמיתי/);
+    const open = async (id) => {
+      await page.evaluate((x) => window.openItem(x), id);
+      const btn = page.locator("#b3d");
+      if (!(await btn.count())) throw new Error("no 3D button on the item: this browser drew no WebGL, so the 3D view was not measured");
+      return btn;
+    };
+    const first = await step("3D: first item (viewer + model)", async () => (await open("tb-oak")).click(), ready, 40000);
+    const second = await step("3D: second item (its model only)", async () => (await open("tb-x")).click(), ready, 20000);
+    print("3D view of an item (Moto G4, CPU 6x, slow 4G, software WebGL)", rows);
+    for (const m of models) console.log(`model ${m.name}: ${m.kb} KB`);
+    check("3D", "first item time", first.ms, BUDGET.view3d.ms, "ms"); check("3D", "first item download", first.kb, BUDGET.view3d.kb, "KB");
+    check("3D", "second item time", second.ms, BUDGET.next3d.ms, "ms"); check("3D", "second item download", second.kb, BUDGET.next3d.kb, "KB");
+    for (const m of models) check("3D", "model " + m.name, m.kb, BUDGET.model.kb, "KB");
+    await ctx.close();
+  } finally { await b3.close(); }
+}
+
 const browser = await chromium.launch();
 const broke = [];
 for (const p of PERSONAS) { try { await customer(browser, p); } catch (e) { broke.push(`customer ${p.name}: ${String(e.message || e).split("\n")[0]}`); } }
 try { await rep(browser); } catch (e) { broke.push(`rep desk: ${String(e.message || e).split("\n")[0]}`); }
+try { await view3d(); } catch (e) { broke.push(`3D view: ${String(e.message || e).split("\n")[0]}`); }
 await browser.close();
 if (broke.length) { console.log("\nFAIL: a walk did not finish (the e2e check shows why):\n- " + broke.join("\n- ")); process.exitCode = 1; }
 if (over.length) { console.log("\nFAIL: over the speed budget (tools/perf/walks.mjs BUDGET):\n- " + over.join("\n- ")); process.exitCode = 1; }
