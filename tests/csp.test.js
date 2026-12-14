@@ -20,14 +20,17 @@ const allows = (list, url) => list.some((s) => s === "'self'" ? false : url.star
 const PAGES = ['index.html', 'admin.html', 'brief.html']; // brief.html: the CEO questionnaire
 const APP = ['index.html', 'admin.html']; // the pages that show the catalog, the photo and the 3D
 const SB = 'https://kizbawgcjjyhyvwvudgg.supabase.co';
+const HC_ON = !/var KEYS = \{ live: '', next: '' \};/.test(read('security/human-check.js')); // tools/human-check-on.mjs sets the key and the policy together
 
 for (const f of PAGES) {
   const html = read(f), d = policy(html, f);
   t(f + ' locks scripts to this site', () => {
-    assert.deepStrictEqual(d['script-src'], ["'self'", "'unsafe-inline'"], f + ': script-src must be exactly self and the inline code');
+    // the one exception: with a human-check key set (security/README.md), index.html also allows Cloudflare's widget, and nothing else
+    const cf = f === 'index.html' && HC_ON ? ['https://challenges.cloudflare.com'] : [];
+    assert.deepStrictEqual(d['script-src'], ["'self'", "'unsafe-inline'", ...cf], f + ': script-src must be exactly self and the inline code');
     for (const k of ['default-src', 'base-uri', 'form-action']) assert.deepStrictEqual(d[k], ["'self'"], f + ': ' + k);
     assert.deepStrictEqual(d['object-src'], ["'none'"], f + ': object-src');
-    assert.deepStrictEqual(d['frame-src'], ["'none'"], f + ': frame-src');
+    assert.deepStrictEqual(d['frame-src'], cf.length ? cf : ["'none'"], f + ': frame-src');
     assert.ok(!/unsafe-eval|\*/.test(Object.values(d).flat().join(' ')), f + ': no eval and no wildcard');
   });
   t(f + ' allows what it uses', () => {
