@@ -10,7 +10,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
-import { cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
+import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -94,6 +94,10 @@ Deno.serve(async (req: Request) => {
   // The slot is claimed before the engine is called: a pending row first, then the count includes it.
   // The pending row names the picture, so a second ask for the same 360 while the first is still being made (the phone
   // gave up waiting, the page was reloaded, a second tab) waits for that one instead of paying for another (viz/README.md, "Same thing twice").
+  // PICTURES_PER_DAY (PICTURES_PER_DAY_NEXT on the test copy) can only lower ALL_PER_DAY; 0 pauses pictures and 360 views
+  // with error "paused" (429, so the phone offers to go on without a picture). One secret for visualize and pano (incident playbook).
+  const allCap = capOf(ALL_PER_DAY, Deno.env.get(NEXT ? "PICTURES_PER_DAY_NEXT" : "PICTURES_PER_DAY"));
+  if (allCap === 0) return json({ error: "paused" }, 429);
   const pending = "gemini:pano:pending:" + b.source;
   const claim = () => db.from("visualizations").insert({ who, provider: pending, ms: 0, ok: false }).select("id").single();
   let ins = await claim();
@@ -128,7 +132,7 @@ Deno.serve(async (req: Request) => {
     db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since).lte("id", slot),
     (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since).lte("id", slot),
   ]);
-  if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
+  if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > allCap) {
     await db.from("visualizations").delete().eq("id", slot);
     return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
   }
