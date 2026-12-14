@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
 import { readFileSync as readJson } from 'node:fs';
-import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { TRY_MS, retryWait, waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -656,6 +656,23 @@ await t('launch day: "send again" gets its own key per channel, the order\'s key
   assert.notEqual(mailKey(spec.orderId,'rep_mail'),mailKey(spec.orderId,'rep_mail','again-1'));
 });
 
+
+await t('delivery drill 14.12: two tries fit inside the phone\'s 30 seconds; a 429 waits as long as it asks', async()=>{
+  assert.ok(TRY_MS[0] + 3000 + 500 + TRY_MS[1] + 2000 < 30000, 'two hung tries, the longest wait and the picture look stay under the phone\'s 30 s');
+  const hdr=(h:Record<string,string>,st=429)=>new Response('{}',{status:st,headers:h});
+  assert.equal(retryWait(hdr({'retry-after':'2'}),()=>0),2000);
+  assert.equal(retryWait(hdr({'retry-after':'60'}),()=>0),3000,'capped');
+  assert.equal(retryWait(hdr({}),()=>0),1500,'no Retry-After: the usual wait');
+  assert.equal(retryWait(hdr({'retry-after':'2'},500),()=>0),1500,'Retry-After only counts on a 429');
+  assert.equal(retryWait(null,()=>1),2000,'a timeout: the usual wait plus the random part');
+  const slept:number[]=[];
+  const d:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},(u,b,n)=>n===1?{status:429,body:'{"name":"rate_limit_exceeded"}'}:ok()),sleep:async(ms:number)=>{slept.push(ms)}};
+  const r=await deliver(d,spec,['rep_mail']);
+  assert.equal(r.rep_mail,true); assert.equal(slept.length,1); assert.ok(slept[0]>=1500 && slept[0]<=2000);
+  const q:number[]=[];
+  const dq:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},()=>({status:429,body:'{"name":"daily_quota_exceeded"}'})),sleep:async(ms:number)=>{q.push(ms)}};
+  assert.equal((await deliver(dq,spec,['rep_mail'])).rep_mail,false); assert.equal(q.length,0,'a day\'s limit is not tried again');
+});
 console.log(`deliver: ${n} tests passed`);
 
 await t('outgoing words match the screens: rough date, over 100, event in the customer subject, WhatsApp first line', ()=>{

@@ -489,17 +489,30 @@ export const QUOTA_NAMES = ["daily_quota_exceeded", "monthly_quota_exceeded"];
 // (the same key would get the same answer for 24 hours), and the rep's desk and the monitor show it as not delivered.
 export const SAME_KEY = "same key, different mail: check the rep inbox, then send again";
 export const mailKey = (orderId: string, channel: Channel, again = "") => `spec/${orderId}/${channel}${again ? "/" + again : ""}`.slice(0, 256);
+// Time for each try (delivery drill 14.12). The phone gives up on the order after 30 seconds (spec/order-send.js
+// TIMEOUT) and both mails go at once, so a mail service that hangs twice must still leave the answer time to get back:
+// 10 + 1.5 + 7 = 18.5 seconds at most, instead of 12 + 1.5 + 12 = 25.5 seconds with only a few seconds to spare.
+export const TRY_MS = [10000, 7000];
+// How long to wait before the second try. A 429 for sending too fast says how long in Retry-After (capped at 3 seconds,
+// so the order's answer stays inside the phone's 30); the rep and customer mails both leave at once, so a little random
+// extra keeps their second tries from hitting the limit together again.
+export function retryWait(r: Response | null, rnd = Math.random) {
+  const ra = r && r.status === 429 ? Number(r.headers.get("retry-after")) : NaN;
+  return Math.round(Math.min(3000, ra > 0 ? ra * 1000 : 1500) + rnd() * 500);
+}
 async function sendMail(d: Deps, msg: Record<string, unknown>, idem: string): Promise<{ ok: boolean; detail: string }> {
   const key = d.env("RESEND_API_KEY") || "";
   if (!key) return { ok: false, detail: "not configured: RESEND_API_KEY" };
   for (let attempt = 1; attempt <= 2; attempt++) {
+    let res: Response | null = null;
     try {
       const r = await d.fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "Idempotency-Key": idem },
         body: JSON.stringify({ from: d.env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", ...msg }),
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(TRY_MS[attempt - 1]),
       });
+      res = r;
       const body = await r.text();
       if (r.ok) { let id = ""; try { id = String(JSON.parse(body).id || ""); } catch { /* keep empty */ } return { ok: true, detail: "sent " + id }; }
       const why = shortReason(body), detail = `refused ${r.status}` + (why ? " " + why : "");
@@ -513,7 +526,7 @@ async function sendMail(d: Deps, msg: Record<string, unknown>, idem: string): Pr
     } catch (e) {
       if (attempt === 2) return { ok: false, detail: "failed: " + errName(e) };
     }
-    await (d.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))))(1500);
+    await (d.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))))(retryWait(res));
   }
   return { ok: false, detail: "failed" };
 }
