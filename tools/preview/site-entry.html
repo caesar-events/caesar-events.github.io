@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כניסה לאפליקציה מהאתר של קיסר: דוגמאות</title>
+<!--
+  UX 14.12.2026, preview only. Shows where the app's button can sit on Caesar's website and how it looks:
+  the home banner (computer and phone), the header button, the bar at the bottom of a phone, a card on a product page,
+  the line after the contact form, and a small strip. The "site" around them is a plain stand-in: we have not seen
+  Caesar's site, so nothing here copies it. The guide for whoever manages the site: caesar/site-entry-guide.md.
+  Each block's link is the real one with from=site&place=…; this page sends nothing, and opens no link by itself.
+-->
+<style>
+@font-face{font-family:Heebo;src:url(../../assets/fonts/heebo-hebrew.woff2) format("woff2");font-weight:100 900;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;src:url(../../assets/fonts/heebo-latin.woff2) format("woff2");font-weight:100 900}
+:root{--gold:#B18E66;--gold-deep:#7E6039;--on-gold:#1E1710;--gold-soft:#F3ECE2;--ink:#1F1F1F;--muted:#6B6863;--page:#F6F6F6;--line:#E4E0DA}
+*{box-sizing:border-box}body{margin:0;font-family:Heebo,Arial,sans-serif;background:#d9d9d9;color:var(--ink)}
+.shot{background:#fff;margin:24px auto;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.shot>.tag{font-size:12px;color:#fff;background:#555;padding:4px 10px}
+.desk{width:1200px}.phone{width:375px}
+/* the stand-in site */
+.top{display:flex;align-items:center;gap:24px;padding:14px 28px;border-bottom:1px solid var(--line);background:#fff}
+.top img{height:34px}.top nav{display:flex;gap:20px;font-size:15px;color:var(--muted);flex:1}.ph .top{padding:12px 16px}.ph .top nav{display:none}
+.ph .menu{width:26px;height:18px;border-top:2px solid #444;border-bottom:2px solid #444;position:relative;margin-inline-start:auto}.ph .menu::after{content:"";position:absolute;inset:6px 0 auto;border-top:2px solid #444}
+.grey{background:var(--page);padding:28px}.ph .grey{padding:16px}
+.fake{height:14px;border-radius:7px;background:#e3e3e3;margin:10px 0}.fake.s{width:60%}
+/* the parts to add */
+.ks-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 26px;border-radius:999px;background:var(--gold);color:var(--on-gold);font:700 17px/1.2 Heebo,Arial,sans-serif;text-decoration:none;box-shadow:0 6px 18px rgba(177,142,102,.28)}
+.ks-btn.sm{min-height:42px;padding:9px 18px;font-size:15px;box-shadow:none}
+.ks-banner{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;align-items:center;background:var(--gold-soft);border-radius:18px;padding:40px 44px}
+.ks-banner h2{font-size:40px;line-height:1.15;margin:0 0 14px}.ks-banner h2 em{font-style:normal;color:var(--gold-deep)}
+.ks-banner p{font-size:18px;color:#4A4A4A;margin:0 0 24px;line-height:1.5}.ks-banner small{display:block;margin-top:12px;color:var(--muted);font-size:14px}
+.ks-banner img{width:100%;border-radius:14px;display:block;aspect-ratio:4/3;object-fit:cover}
+.ph .ks-banner{grid-template-columns:1fr;gap:18px;padding:22px 18px;border-radius:16px}.ph .ks-banner h2{font-size:28px}.ph .ks-banner p{font-size:16px;margin-bottom:18px}.ph .ks-btn{width:100%}
+.ks-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+.ks-bar span{flex:1;font-size:14px;color:#4A4A4A;line-height:1.3}
+.ks-card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:#fff;display:flex;gap:18px;align-items:center}
+.ks-card b{display:block;font-size:18px;margin-bottom:4px}.ks-card p{margin:0;color:#4A4A4A;font-size:15px;line-height:1.45}.ks-card div{flex:1}
+.ph .ks-card{flex-direction:column;align-items:stretch}
+.ks-strip{display:flex;align-items:center;gap:16px;background:var(--gold-soft);border-radius:12px;padding:12px 18px}.ks-strip span{flex:1;font-size:16px}
+.ph .ks-strip{flex-direction:column;align-items:stretch;text-align:center}
+.prod{display:grid;grid-template-columns:1fr 1fr;gap:28px}.prod .pic{background:#ececec;border-radius:12px;aspect-ratio:1}.ph .prod{grid-template-columns:1fr}
+</style></head><body>
+
+<section class="shot desk" id="home-desk"><div class="tag">עמוד הבית, מחשב: באנר בראש העמוד וכפתור בכותרת</div>
+ <div class="top"><img src="../../assets/caesar-logo.png" alt="קיסר אירועים"><nav><span>ציוד לאירועים</span><span>קטגוריות</span><span>גלריה</span><span>צור קשר</span></nav><a class="ks-btn sm" href="https://caesar-events.github.io/?from=site&amp;place=header">לתכנן אירוע מתמונה</a></div>
+ <div class="grey"><div class="ks-banner"><div><h2>האירוע שלכם, <em>מתמונה אחת.</em></h2><p>מצלמים את המקום, מקבלים רשימת ציוד מוכנה, ונציג חוזר עם הצעת מחיר.</p><a class="ks-btn" href="https://caesar-events.github.io/?from=site&amp;place=home">מתמונה של המקום להצעת מחיר</a><small>בלי עלות ובלי התחייבות.</small></div><img src="../../assets/venue.jpg" alt="תמונה לדוגמה של מקום לאירוע"></div>
+ <div class="fake"></div><div class="fake s"></div></div>
+</section>
+
+<section class="shot phone ph" id="home-phone"><div class="tag">עמוד הבית, טלפון: הבאנר ופס קבוע בתחתית</div>
+ <div class="top"><img src="../../assets/caesar-logo.png" alt="קיסר אירועים"><i class="menu"></i></div>
+ <div class="grey"><div class="ks-banner"><img src="../../assets/venue.jpg" alt="תמונה לדוגמה של מקום לאירוע"><div><h2>האירוע שלכם, <em>מתמונה אחת.</em></h2><p>מצלמים את המקום, מקבלים רשימת ציוד מוכנה, ונציג חוזר עם הצעת מחיר.</p><a class="ks-btn" href="https://caesar-events.github.io/?from=site&amp;place=home">מתמונה של המקום להצעת מחיר</a><small>בלי עלות ובלי התחייבות.</small></div></div>
+ <div class="fake"></div><div class="fake s"></div><div class="fake"></div></div>
+ <div class="ks-bar"><span>מצלמים את המקום ומקבלים רשימת ציוד</span><a class="ks-btn sm" href="https://caesar-events.github.io/?from=site&amp;place=header">לתכנן אירוע מתמונה</a></div>
+</section>
+
+<section class="shot desk" id="product-desk"><div class="tag">עמוד מוצר, מחשב: כרטיס מתחת לתמונות המוצר</div>
+ <div class="top"><img src="../../assets/caesar-logo.png" alt="קיסר אירועים"><nav><span>ציוד לאירועים</span><span>קטגוריות</span><span>גלריה</span><span>צור קשר</span></nav><a class="ks-btn sm" href="https://caesar-events.github.io/?from=site&amp;place=header">לתכנן אירוע מתמונה</a></div>
+ <div class="grey"><div class="prod"><div><div class="pic"></div></div><div><div class="fake s"></div><div class="fake"></div><div class="fake"></div><div class="fake s"></div></div></div>
+ <div class="ks-card" style="margin-top:22px"><div><b>כמה ציוד צריך? בדקו בדקה</b><p>צלמו את המקום, ונגיד לכם כמה שולחנות, כיסאות ומזנונים צריך, עם הסבר לכל פריט.</p></div><a class="ks-btn" href="https://caesar-events.github.io/?from=site&amp;place=product">מתמונה של המקום להצעת מחיר</a></div></div>
+</section>
+
+<section class="shot phone ph" id="product-phone"><div class="tag">עמוד מוצר, טלפון</div>
+ <div class="top"><img src="../../assets/caesar-logo.png" alt="קיסר אירועים"><i class="menu"></i></div>
+ <div class="grey"><div class="prod"><div class="pic"></div></div><div class="fake s"></div><div class="fake"></div>
+ <div class="ks-card" style="margin-top:16px"><div><b>כמה ציוד צריך? בדקו בדקה</b><p>צלמו את המקום, ונגיד לכם כמה שולחנות, כיסאות ומזנונים צריך, עם הסבר לכל פריט.</p></div><a class="ks-btn" href="https://caesar-events.github.io/?from=site&amp;place=product">מתמונה של המקום להצעת מחיר</a></div></div>
+</section>
+
+<section class="shot phone ph" id="thanks-phone"><div class="tag">צור קשר: בהודעת התודה אחרי שליחת הטופס</div>
+ <div class="top"><img src="../../assets/caesar-logo.png" alt="קיסר אירועים"><i class="menu"></i></div>
+ <div class="grey"><h3 style="margin:6px 0 6px">תודה, קיבלנו את הפנייה.</h3><p style="margin:0 0 16px;color:#4A4A4A">נציג יחזור אליכם בהקדם.</p>
+ <div class="ks-card"><div><b>בינתיים, אפשר להתחיל</b><p>בזמן שנציג חוזר אליכם, אפשר כבר להכין רשימת ציוד מתמונה של המקום.</p></div><a class="ks-btn" href="https://caesar-events.github.io/?from=site&amp;place=thanks">מתמונה של המקום להצעת מחיר</a></div></div>
+</section>
+
+<section class="shot desk" id="strip-desk"><div class="tag">באנר קטן (פס), מחשב: מתאים לכל עמוד, למשל מעל הפוטר</div>
+ <div class="grey"><div class="fake"></div><div class="fake s"></div><div class="ks-strip" style="margin-top:18px"><span>יש לכם מקום לאירוע? צלמו אותו, וקבלו רשימת ציוד מוכנה והצעת מחיר.</span><a class="ks-btn sm" href="https://caesar-events.github.io/?from=site&amp;place=home">להתחיל מתמונה</a></div></div>
+</section>
+
+<section class="shot phone ph" id="strip-phone"><div class="tag">באנר קטן (פס), טלפון</div>
+ <div class="grey"><div class="fake"></div><div class="ks-strip" style="margin-top:14px"><span>יש לכם מקום לאירוע? צלמו אותו, וקבלו רשימת ציוד מוכנה והצעת מחיר.</span><a class="ks-btn sm" href="https://caesar-events.github.io/?from=site&amp;place=home">להתחיל מתמונה</a></div></div>
+</section>
+</body></html>
