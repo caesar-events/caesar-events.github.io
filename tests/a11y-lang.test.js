@@ -23,8 +23,9 @@ const heL = new Function('UID', `const heL=${html.match(/const heL=([^;]+);/)[1]
 assert.equal(heL(() => 'en')('כיסא נפוליאון'), ' lang="he" dir="rtl"');
 assert.equal(heL(() => 'en')('Chair'), '');
 assert.equal(heL(() => 'he')('כיסא'), '', 'a Hebrew screen needs no mark');
-for (const s of ['<b${heL(x.n)}>', '<small${heL(x.d)}>', '<span${heL(pl.place)}>', '<b${heL(nm)}>', '${heL(o.addr)}', '${heL(o.what)}', 'n=>`<span${heL(n)}>'])
+for (const s of ['<b${heL(x.n)}>', '<small${heL(x.d)}>', '<span${heL(pl.place)}>', '<b${heL(nm)}>', '${heL(o.addr)||\' dir="auto"\'}', '${heL(o.what)||\' dir="auto"\'}', 'n=>`<span${heL(n)}>'])
   assert.ok(html.includes(s), 'marked Hebrew: ' + s);
+assert.ok(!html.includes('dir="auto"${heL('), 'heL adds its own dir, so no second dir beside it (code 14.12)');
 assert.ok(html.includes('<div class="top" lang="he">'), 'the header (logo, studio, demo) is read as Hebrew');
 ok('Hebrew left in another language is marked lang="he"');
 
