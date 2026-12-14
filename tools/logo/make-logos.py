@@ -56,7 +56,7 @@ def is_gold(r, g, b):
 def bolder(a, gold):
     """At 174 px the laurel is a thin, soft line: in one colour or on dark it read as grey, so its edges get a little
     more cover. The letters are solid already and stay as they are."""
-    return round(255 * (a / 255) ** 0.7) if gold else a
+    return round(255 * (a / 255) ** 0.45) if gold else a
 
 
 def recolour(im, ink, gold):
