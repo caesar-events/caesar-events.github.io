@@ -455,6 +455,8 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 @container (max-height:585px){.gshot{display:none}}
 @container (max-height:540px){
   .hero.dark.plain h1{font-size:32px}.hero.dark.plain .say{font-size:15px}.hero.dark.plain .fine{display:none}.hero.dark.plain .cta{padding:16px 48px}
+  /* design 14.12 (#539): back after sending, the line under the button is the answer ("no need to send again"), so a short phone keeps it and drops the three steps instead */
+  .hero.dark.plain.sent .fine{display:block}.hero.dark.plain.sent .say{display:none}
   .hero.dark.plain .hin{padding-top:56px}
 }
 .toast{bottom:88px} /* clear of the order bar and the swipe control */
@@ -721,7 +723,7 @@ const SENT_DAYS=30;let SENT=null;
 function keepSent(o){if(!LIVE||!o||!o.saved||!o.no)return;try{localStorage.setItem('ks_sent',JSON.stringify({t:Date.now(),no:String(o.no).slice(0,20),d:/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date:''}))}catch(e){}}
 function dropSent(){SENT=null;try{localStorage.removeItem('ks_sent')}catch(e){}}
 function loadSent(now){try{const v=JSON.parse(localStorage.getItem('ks_sent')||'null');if(!v||!v.no||!(now-v.t>=0&&now-v.t<SENT_DAYS*864e5)||(v.d&&v.d<today())){dropSent();return null}return v}catch(e){dropSent();return null}} // an event that has passed needs no reminder
-const sentLine=v=>`המפרט שלכם (בקשה ${esc(v.no)}) כבר אצל הנציג.`;
+const sentLine=v=>`המפרט שלכם (בקשה <bdi class="no">${esc(v.no)}</bdi>) כבר אצל הנציג.`; // the number stays on one line (a phone would break it at the hyphen)
 const evLine=o=>{const g=Math.round(+o.guests)||0,d=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&o.date>=today()?o.date.split('-'):null;return `האירוע שלכם${g?` ל־${g} אורחים`:''}${d?`, ב־${+d[2]}.${+d[1]}`:''} שמור במכשיר הזה.`};
 function stashPhoto(){if(!LIVE)return;const u=S.photo;try{sessionStorage.removeItem('ks_ph')}catch(e){}if(!u)return;jpegOf(u,1400).then(d=>{if(S.photo===u)try{sessionStorage.setItem('ks_ph',d)}catch(e){}}).catch(()=>{})}
 if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // after the app state exists
@@ -1353,7 +1355,7 @@ function floorTop(canvas){
 }
 
 const V={
-home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
+home:()=>`<div class="hero dark plain${SENT?' sent':''}"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
  ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):SENT?sentLine(SENT):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:`<p class="hi" id="rhi">${ROUTE_HI[ROUTE]}</p>`})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר עם הצעת מחיר.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
