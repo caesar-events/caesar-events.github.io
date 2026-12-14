@@ -306,7 +306,7 @@ async function admin(browser) {
   await see("search by the phone's last digits", page.locator("#o-K-1A2B3C"));
   await hidden("a spec the search doesn't match", "#o-K-7A8B9C");
   await search.fill("0599");
-  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה."));
+  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה"));
   await search.fill("");
   await see("an empty search shows them all again", page.locator("#o-K-7A8B9C"));
   // urgent (item 2): an event in 3 days that waits for a quote, with nobody talked to yet, is tagged and has its own filter
@@ -331,7 +331,11 @@ async function admin(browser) {
   // the follow-up form (who handles it, when to call back) is sent as the rep's save button sends it
   await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).evaluate((f) => f.requestSubmit());
   await did("follow-up saved", (b) => b.action === "order_track" && b.id === "o1");
-  await see("follow-up saved line", page.locator("#msg").getByText(/נשמר/));
+  await see("follow-up saved sign", page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("status").getByText("נשמר"));
+  // writing down the call is one step (UX rep-friction cut 4): picking how the call went saves by itself, with "נשמר" beside the fields
+  await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("combobox", { name: "מה קרה בשיחה" }).selectOption("in_talk");
+  await did("follow-up saved on change", (b) => b.action === "order_track" && b.id === "o1" && b.fields && b.fields.follow_up === "in_talk");
+  await see("saved sign beside the fields", page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("status").getByText("נשמר"));
 
   for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["עלויות", "costs tab", "#costs", /₪/], ["מבט על", "overview tab", "#stats", /\d/]]) {
     await page.locator(".tabs").getByRole("button", { name: tab }).click();
@@ -344,16 +348,106 @@ async function admin(browser) {
   await ctx.close();
 }
 
+
+// 4. The chat on a phone (13.12): the keyboard never hides the field, the send button or the last answer; the chat stays
+// at its end on new lines but not while the customer reads back; Hebrew, English and phone numbers read the right way round;
+// a long word stays inside the screen; the log is polite and only new lines are added. Android resizes the page with the
+// keyboard (the viewport's interactive-widget), so a shorter window stands in for it; iOS keeps the page and shrinks the
+// visible part, so a stand-in visualViewport is shrunk instead. Both run at 360, 390 and 414 px.
+async function phoneChat(browser, w, ios) {
+  const how = `chat-${ios ? "ios" : "android"}-${w}`;
+  const opts = phone(w);
+  const { ctx, page } = await open(browser, how, opts);
+  if (ios) await page.addInitScript(() => {
+    const fns = { resize: [], scroll: [] }, vv = { height: innerHeight, width: innerWidth, offsetTop: 0, offsetLeft: 0, scale: 1,
+      addEventListener: (k, f) => (fns[k] || (fns[k] = [])).push(f), removeEventListener() {} };
+    Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+    window.__kb = (h) => { vv.height = h || innerHeight; (fns.resize || []).forEach((f) => f({ type: "resize" })); };
+  });
+  const see = seer(page, how), chat = chatOf(page), log = page.locator("#chat");
+  await page.goto(BASE + "/index.html");
+  await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
+  await toGuests(page, see);
+  await signUp(page, see);
+  await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
+  // the log is polite and gets only additions; the first line is the same element after an answer
+  if ((await log.getAttribute("role")) !== "log" || (await log.getAttribute("aria-live")) !== "polite") await fail(page, `${how}: the chat is not a polite log`);
+  await page.evaluate(() => { window.__first = document.querySelector("#chat").firstElementChild; });
+  await chipsOf(page).first().click();
+  await see("second question", chat.getByText("מתי האירוע?", { exact: false }));
+  if (!(await page.evaluate(() => document.querySelector("#chat").firstElementChild === window.__first))) await fail(page, `${how}: the chat log was redrawn, so a screen reader would read it all again`);
+  step(`${how}: polite log, only new lines added`);
+  // an English answer in a Hebrew chat, with a phone number: the customer's words run left to right, the number in one piece
+  const box = chat.getByRole("textbox", { name: "תשובה במילים שלכם" });
+  await box.click(); await box.fill("In August, call me at +972 50-123-4567?");
+  const kbH = 430;
+  if (ios) await page.evaluate((h) => window.__kb(h), kbH); else await page.setViewportSize({ width: w, height: kbH });
+  await page.waitForTimeout(400);
+  const vis = async (what) => {
+    const r = await page.evaluate((h) => {
+      const top = window.visualViewport ? window.visualViewport.offsetTop : 0, bottom = top + h;
+      const box = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; };
+      const hit = (el) => { if (!el) return false; const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2; const e = document.elementFromPoint(x, y); return !!e && (e === el || el.contains(e)); };
+      const c = document.querySelector("#chat"), me = [...document.querySelectorAll("#chat .cb")].pop(), snd = document.querySelector("#chctl .snd"), cti = document.querySelector("#cti");
+      return { top, bottom, cti: box(cti), snd: box(snd), me: box(me), ctiHit: hit(cti), sndHit: hit(snd), end: c ? c.scrollHeight - c.scrollTop - c.clientHeight : 99, focus: document.activeElement && document.activeElement.id };
+    }, kbH);
+    const inView = (b) => b && b.t >= r.top - 1 && b.b <= r.bottom + 1;
+    if (!inView(r.cti) || !r.ctiHit) await fail(page, `${how}: ${what}: the field is hidden (${JSON.stringify(r)})`);
+    if (!inView(r.snd) || !r.sndHit) await fail(page, `${how}: ${what}: the send button is hidden (${JSON.stringify(r)})`);
+    if (r.me && !(r.me.b <= r.bottom + 1 && r.me.b > r.top + 8)) await fail(page, `${how}: ${what}: the last line of the chat is hidden (${JSON.stringify(r)})`);
+    if (r.end > 4) await fail(page, `${how}: ${what}: the chat is not at its end (${r.end}px left)`);
+    return r;
+  };
+  await vis("keyboard open");
+  step(`${how}: keyboard open: field, send button and last line in view`);
+  await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+  await page.waitForTimeout(300);
+  const dir = await page.evaluate(() => { const b = [...document.querySelectorAll("#chat .cb.me > bdi")].pop(); const ph = b && b.querySelector('bdi[dir="ltr"]');
+    return { ltr: !!b && b.matches(":dir(ltr)"), phone: ph ? ph.textContent : "", left: b ? getComputedStyle(b).textAlign : "" }; });
+  if (!dir.ltr) await fail(page, `${how}: an English answer in a Hebrew chat is drawn right to left`);
+  if (dir.phone !== "+972 50-123-4567") await fail(page, `${how}: the phone number is not kept left to right in one piece (${dir.phone})`);
+  step(`${how}: English answer left to right, phone number in one piece`);
+  // while the studio "types" the next line, the answer controls are away; check once the next question has its field again
+  await page.locator("#cti").waitFor({ state: "visible", timeout: chatWait + 3000 });
+  await page.waitForTimeout(200);
+  await vis("after sending with the keyboard open");
+  // a long word or link wraps inside the screen
+  const box2 = chat.getByRole("textbox");
+  await box2.first().fill("https://example.com/" + "a".repeat(180));
+  await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+  await page.waitForTimeout(400);
+  const wide = await page.evaluate(() => { const c = document.querySelector("#chat"); return [...c.querySelectorAll(".cb")].some((b) => b.getBoundingClientRect().right > c.getBoundingClientRect().right + 1 || b.getBoundingClientRect().left < c.getBoundingClientRect().left - 1); });
+  if (wide) await fail(page, `${how}: a long word ran out of its bubble`);
+  await fits(page, how, "chat with a long word");
+  step(`${how}: a long word wraps inside the screen`);
+  // reading back: new lines do not pull the chat down; the customer's own answer brings it back to the end
+  await page.evaluate(() => { const c = document.querySelector("#chat"); c.scrollTop = 0; c.dispatchEvent(new Event("scroll")); });
+  await page.evaluate(() => { const c = document.querySelector("#chat"); c.insertAdjacentHTML("beforeend", '<p class="cb">x</p>'.repeat(3)); if (typeof drawChat === "function") drawChat(); });
+  await page.waitForTimeout(200);
+  if (await page.evaluate(() => document.querySelector("#chat").scrollTop) > 10) await fail(page, `${how}: the chat jumped to the end while the customer was reading back`);
+  const chip = chipsOf(page).first();
+  if (await chip.isVisible().catch(() => false)) { await chip.click(); await page.waitForTimeout(chatWait); if (await page.evaluate(() => { const c = document.querySelector("#chat"); return c.scrollHeight - c.scrollTop - c.clientHeight; }) > 4) await fail(page, `${how}: the customer's answer did not bring the chat back to its end`); }
+  step(`${how}: reading back stays put; an answer brings the end back`);
+  // keyboard closed again: everything back to the full screen
+  if (ios) await page.evaluate(() => window.__kb(0)); else await page.setViewportSize({ width: w, height: 780 });
+  await page.waitForTimeout(300);
+  if (ios && await page.evaluate(() => document.getElementById("sheet").classList.contains("kb"))) await fail(page, `${how}: the sheet stayed small after the keyboard closed`);
+  await fits(page, how, "chat after the keyboard");
+  await ctx.close();
+}
+
+const chatWait = 2500; // the studio "types" before a new question
 const browser = await chromium.launch();
 try {
   await customer(browser, "sample-390", 390, { dateChip: true });
   await customer(browser, "upload-390", 390, { upload: true });
   await customer(browser, "sample-360", 360);
   await customer(browser, "sample-414", 414);
+  for (const w of [360, 390, 414]) for (const ios of [false, true]) await phoneChat(browser, w, ios);
   await resume(browser);
   await admin(browser);
 } finally { await browser.close(); }
 for (const n of notes) console.log("note " + n);
 if (serverCalls.length) { console.error("FAIL a request went to the server that this test does not answer itself:\n" + serverCalls.join("\n")); process.exit(1); }
 if (errors.length) { console.error("FAIL script errors on the page:\n" + errors.join("\n")); process.exit(1); }
-console.log("e2e: the customer flow works on 360, 390 and 414 px phones (sample place, uploaded photo, date chip), a chat left midway comes back after a reload and after the tab is closed, and the rep page's main actions work; nothing reached the server");
+console.log("e2e: the customer flow works on 360, 390 and 414 px phones (sample place, uploaded photo, date chip), the chat keeps its field, send button and last answer above the keyboard (Android and iOS) with clean RTL/LTR and long words, a chat left midway comes back after a reload and after the tab is closed, and the rep page's main actions work; nothing reached the server");

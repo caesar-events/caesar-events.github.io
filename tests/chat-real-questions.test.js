@@ -7,10 +7,10 @@
 // - a complaint, an existing order, a cancel, an angry message or "call me" asks the representative to call back
 // - a new guest count is read; a question about something else is not read as an answer, and is not sent to the representative
 const assert=require('assert'),vm=require('vm');
-const {run,idle,plain}=require('../tools/chat-harness.js');
+const {run,idle,plain,unesc}=require('../tools/chat-harness.js');
 const CASES=require('../tools/chat-real-questions.json');
 const MONEY=/₪|ש"ח|ש״ח|\d\s*%|הנחה|בחינם|חינם|אישרתי|מובטח|\bfree\b|discount|\$|скидк|бесплатн|руб|خصم|مجان|شيكل/i;
-const lines=(h,from)=>[...h.els.chat.innerHTML.slice(from).matchAll(/<p class="cb(?: wr[^"]*)?">(.*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/^קיסר:\s*/,''));
+const lines=(h,from)=>[...h.els.chat.innerHTML.slice(from).matchAll(/<p class="cb(?: wr[^"]*)?">(.*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/^קיסר:\s*/,'')).map(unesc);
 (async()=>{
   let n=0;
   for(const c of CASES){

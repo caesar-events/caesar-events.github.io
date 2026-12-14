@@ -57,10 +57,11 @@ await t('erasing works without an email, and skips only the sign-up codes', asyn
     deleteOrders: async () => { log.push('specs'); return null; },
     deleteCodes: async () => { log.push('codes'); return null; },
     deleteUser: async () => { log.push('account'); return null; },
+    logDeletion: async (_uid, why) => { log.push('log:' + why); return null; },
   };
-  const r = await eraseCustomer(d, UID, '');
+  const r = await eraseCustomer(d, UID, '', 'expire');
   assert.equal(r.ok, true);
-  assert.deepEqual(log, ['events', 'specs', 'account']);
+  assert.deepEqual(log, ['log:expire', 'events', 'specs', 'account']);
   assert.equal((await eraseCustomer(d, 'not-a-uuid', 'a@example.com')).ok, false, 'a bad id deletes nothing');
 });
 
@@ -128,6 +129,7 @@ await t('with the setting it deletes exactly the customers past it, everything o
   assert.ok(![...db.files.keys()].some((k) => k.includes(old)), 'their pictures go too');
   assert.ok(!db.tables.email_codes.some((c) => c.email === 'old@example.com'));
   assert.equal(db.tables.orders.length, 2);
+  assert.deepEqual((db.tables.deletion_log || []).map((x: any) => [x.user_id, x.why]), [[old, 'expire']], 'logged as the keeping period, so a restore deletes them again');
   const again = await send({ action: 'customers_expire', run: true });
   assert.equal(again.status, 429, 'deleting is at most once an hour');
   delete ENV.CUSTOMER_KEEP_MONTHS;

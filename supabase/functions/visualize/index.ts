@@ -39,7 +39,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 
 type Pic = { mime: string; data: string };
@@ -340,8 +340,8 @@ Deno.serve(async (req: Request) => {
 
   let b: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (raw.length > MAX_BODY) return json({ error: "picture too large" }, 413);
+    const raw = await readBody(req, MAX_BODY + 1_000_000); // bytes (pictures are base64, one byte a character); characters checked after, as before
+    if (raw === null || raw.length > MAX_BODY) return json({ error: "picture too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b?.ticket);

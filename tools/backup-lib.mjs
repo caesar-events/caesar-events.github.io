@@ -9,6 +9,7 @@ export const LIVE_REF = "kizbawgcjjyhyvwvudgg"; // the live project: restore ref
 // The app's tables, in the order a restore must write them (a row's parent first). Each with the column it is read in
 // order of, and whether its id is "generated always" (then a restore lets the new project number the rows again).
 // merge: rows already there are overwritten by the backup's rows with the same id, instead of refusing.
+// optional: made at go-live; while the table isn't there yet, the backup holds it as empty instead of failing.
 // email_codes is left out on purpose: sign-up codes live a day and are worthless after a restore.
 export const TABLES = [
   { name: "products", order: "id", merge: true }, // the catalog SQL may already have filled it: the backup's rows win
@@ -16,10 +17,12 @@ export const TABLES = [
   { name: "admins", order: "user_id" },
   { name: "orders", order: "id" },
   { name: "spec_deliveries", order: "id", identity: true },
+  { name: "order_followups", order: "order_id", optional: true }, // the rep's follow-up on a spec (go-live step 5b)
   { name: "visualizations", order: "id", identity: true },
   { name: "events", order: "id", identity: true },
   { name: "brief", order: "key_hash" },
   { name: "brief_log", order: "id", identity: true },
+  { name: "deletion_log", order: "id", identity: true, optional: true }, // who was deleted and when: a restore deletes them again
 ];
 const MAGIC = Buffer.from("CEB1");
 

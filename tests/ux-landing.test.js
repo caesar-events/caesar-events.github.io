@@ -21,7 +21,7 @@ ok('the from= link picks the route, and anything else reads as an ad', () => {
 ok('every route says "בלי עלות ובלי התחייבות", and the rep route says why the list helps', () => {
   const { ROUTE_HI, ROUTE_FINE } = route('');
   for (const k of ['ad', 'site', 'rep']) { assert.ok(ROUTE_HI[k].endsWith('.'), k); assert.ok(ROUTE_FINE[k].includes('בלי עלות ובלי התחייבות'), k); }
-  assert.ok(ROUTE_FINE.rep.includes('הנציג מקבל רשימה מדויקת'));
+  assert.ok(ROUTE_FINE.rep.includes('הנציג מקבל רשימה מסודרת'));
 });
 
 ok('the plain HTML swaps to the same words render() uses, before the app is in', () => {
