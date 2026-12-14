@@ -4,6 +4,7 @@
 // all (the demo with the customer's own photo, a failed config fetch) nothing is limited and no "נכנסים עד" is shown.
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const line = re => { const m = html.match(re); assert.ok(m, 'not found in index.html: ' + re); return m[0]; };
 const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); return html.slice(i, html.indexOf(b, i)); };
