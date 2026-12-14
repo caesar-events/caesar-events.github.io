@@ -13,12 +13,13 @@ f.style.width = W + 'px'; f.style.height = H + 'px';
 f.src = '../../index.html' + (q.toString() ? '?' + q : '');
 if (CLS) f.addEventListener('load', () => {
   const o = document.createElement('output'); o.id = 'cls'; document.body.append(o);
-  // the badge also names what moved last (tag.class, how far down in px), so a jump can be traced to its element
+  // the badge also names what moved last (tag.class, how far down in px, when), so a jump can be traced to its element; an element
+  // the app has since replaced (the plain home screen) shows as ? with its height instead
   let v = 0, last = ''; const show = () => { o.textContent = 'CLS ' + v.toFixed(3) + last; }; show();
   const name = n => !n || !n.tagName ? '?' : n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (typeof n.className === 'string' && n.className ? '.' + n.className.trim().split(/\s+/).join('.') : '');
   // a browser leaves out of CLS whatever moves in the half second after a tap (the screen it opened), but a test robot's click is not always marked as a tap, so the badge leaves that out itself
   let tap = -1e9; f.contentWindow.addEventListener('pointerdown', () => { tap = f.contentWindow.performance.now(); }, true);
-  try { new f.contentWindow.PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput && e.startTime - tap > 500) { v += e.value; last = ' · ' + (e.sources || []).slice(0, 3).map(s => name(s.node) + ' ' + Math.round(s.currentRect.y - s.previousRect.y) + 'px').join(', '); } show(); }).observe({ type: 'layout-shift', buffered: true }); } catch (e) { o.textContent = 'CLS: not measured here'; }
+  try { new f.contentWindow.PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput && e.startTime - tap > 500) { v += e.value; last = ' · ' + (e.sources || []).slice(0, 3).map(s => (s.node ? name(s.node) : '? (' + Math.round(s.currentRect.height) + 'px tall)') + ' ' + Math.round(s.currentRect.y - s.previousRect.y) + 'px').join(', ') + ' at ' + Math.round(e.startTime) + ' ms'; } show(); }).observe({ type: 'layout-shift', buffered: true }); } catch (e) { o.textContent = 'CLS: not measured here'; }
 });
 </script>
 </body></html>
