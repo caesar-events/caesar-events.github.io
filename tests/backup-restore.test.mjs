@@ -148,7 +148,9 @@ src2.db.deletion_log = [{ id: 1, user_id: uid(4), at: "2026-12-13T01:00:00Z", wh
 const b2 = open(seal(await backup(src2.url, KEY), PASS), PASS);
 assert.equal(b2.manifest.counts.order_followups, 0, "a table not made yet is backed up as empty");
 await assert.rejects(restore(b2, dst2.url, KEY), /deletion_log: write failed|deletion_log/, "the log can't be dropped silently: the target must have the table");
-src2.db.deletion_log.push({ id: 2, user_id: uid(3), at: "2026-12-14T09:00:00Z", why: "forget" }, { id: 3, user_id: "not-an-id", at: "2026-12-14T09:00:01Z", why: "forget" });
+// logged after the backup: a minute after it was made, whatever the clock says (a fixed date passed on 14.12 at 09:00Z and broke this check)
+const after = (ms) => new Date(Date.parse(b2.manifest.at) + ms).toISOString();
+src2.db.deletion_log.push({ id: 2, user_id: uid(3), at: after(60000), why: "forget" }, { id: 3, user_id: "not-an-id", at: after(61000), why: "forget" });
 const exported = await deletionLog(src2.url, KEY, b2.manifest.at);
 assert.deepEqual(exported.rows.map((r) => r.user_id), [uid(3), "not-an-id"], "--since keeps only the rows logged after the backup");
 assert.deepEqual(deletedIds(b2, JSON.parse(JSON.stringify(exported))), [uid(4), uid(3)], "ids from the backup and the export; a bad id is dropped");
