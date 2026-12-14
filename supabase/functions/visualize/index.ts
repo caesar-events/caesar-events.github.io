@@ -39,8 +39,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
+import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -335,13 +336,13 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (raw.length > MAX_BODY) return json({ error: "picture too large" }, 413);
+    const raw = await readBody(req, MAX_BODY + 1_000_000); // bytes (pictures are base64, one byte a character); characters checked after, as before
+    if (raw === null || raw.length > MAX_BODY) return json({ error: "picture too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b?.ticket);
@@ -406,7 +407,11 @@ Deno.serve(async (req: Request) => {
   // are counted with it, up to and including its own id. Requests running side by side see each other's rows, so together
   // they pass the limit by at most a rare one (a row that took a lower id but became visible after a later request had
   // already counted). A refused request removes its own row. The row is filled in at the end.
+  // PICTURES_PER_DAY (PICTURES_PER_DAY_NEXT on the test copy) can only lower ALL_PER_DAY; 0 pauses pictures and 360 views
+  // with error "paused" (429, so the phone offers to go on without a picture). One secret for visualize and pano (incident playbook).
+  const allCap = capOf(ALL_PER_DAY, Deno.env.get(NEXT ? "PICTURES_PER_DAY_NEXT" : "PICTURES_PER_DAY"));
   const claim = async (kind: string): Promise<{ id: number } | Response> => {
+    if (allCap === 0) return json({ error: "paused" }, 429);
     const ins = await db.from("visualizations").insert({ who, provider: provider.name + ":" + kind + ":pending", ms: 0, ok: false }).select("id").single();
     if (ins.error || !ins.data) { console.error("claim failed", cleanErr(ins.error?.message)); return json({ error: "limit check failed" }, 503); }
     const id = ins.data.id as number;
@@ -417,7 +422,7 @@ Deno.serve(async (req: Request) => {
       db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since).lte("id", id),
       (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since).lte("id", id),
     ]);
-    if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
+    if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > allCap) {
       await db.from("visualizations").delete().eq("id", id);
       return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
     }
@@ -442,6 +447,17 @@ Deno.serve(async (req: Request) => {
     if (provider.name === "mock") return json({ id: job, cleared: false, provider: "mock" });
     const slot = await claim("clear");
     if (slot instanceof Response) return slot;
+    // floor.ts (OFF unless FLOOR_CHECK=on): a photo with clearly no free floor is not emptied, and the slot comes back.
+    // Any doubt goes on as before. With the check on, a usable reading goes back to the phone as `floor`.
+    let floor: FloorPlan | null = null;
+    if (floorOn()) {
+      floor = await checkFloor(placePic, Deno.env.get("GEMINI_API_KEY") || "");
+      if (floor?.usable === false) {
+        await giveBack(slot.id, "floor", 0);
+        console.log("clear skipped: no free floor in the photo");
+        return json({ id: job, cleared: false, usable: false, provider: provider.name });
+      }
+    }
     const t = Date.now();
     try {
       const out = await provider.clear(placePic, aspect);
@@ -450,7 +466,7 @@ Deno.serve(async (req: Request) => {
       await settle(slot.id, "clear", Date.now() - t, !up.error);
       if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
-      return json({ id: job, cleared: true, provider: provider.name, ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
+      return json({ id: job, cleared: true, provider: provider.name, ...(floor ? { floor } : {}), ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
       console.error("clear failed", cleanErr(e));

@@ -13,6 +13,7 @@ Developer pages, opened by hand in a browser to look at a screen or a state with
 | `chat-live.html` | the chat on its own, for trying answers by hand |
 | `seatplan-preview.html`, `seatplan-measure.html` | the seat plan (`viz/seatplan.js`) at many guest counts, and its measurements |
 | `photo-check.html` | loads the product pictures linked from Caesar's site and checks them against the picture server's rules |
+| `model-compare.html` | blind A/B judging of the picture model comparison: pick the folder the comparison wrote (`results.json` and the pictures, kept with the project files, never in this repo), score each picture on five checks, then reveal which model made it. Reads the files locally, sends nothing |
 | `a11y-audit.html` | contrast and tap-target sizes across the app's colours and buttons |
 | `admin-desk.html` | the rep page on a desktop with a lot of sample data |
 | `admin-spec.html` | the rep's spec page with sample data |

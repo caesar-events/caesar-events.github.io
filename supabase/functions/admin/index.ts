@@ -4,20 +4,21 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
-import { extrasOf } from "./extras.ts";
+import { appIds, extrasOf } from "./extras.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { eraseCustomer, forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
 import { type Account, EXPIRE_PER_RUN, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, type SpecDates } from "./expire.ts";
 import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
+// IPv6 callers are counted by their /64 (health.ts callerNet), so one line can't rotate addresses past the caps.
 const clientIp = (req: Request) =>
-  (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown";
+  callerNet((req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown");
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -90,12 +91,31 @@ const forgetDeps: ForgetDeps = {
     .filter((p: { email: string }) => sameEmail(p.email, email)).map((p: { id: string }) => p.id),
   profileOf: async (uid) => { const r = await db.from("profiles").select("email").eq("id", uid).maybeSingle(); return r.data ? { email: String(r.data.email || "") } : null; },
   ordersOf: async (uid) => (await db.from("orders").select("id,visualization_url,created_at").eq("user_id", uid)).data || [],
-  folder: async (uid) => ((await db.storage.from("viz").list(uid, { limit: 1000 })).data || []).map((f: { name: string }) => f.name),
+  // storage lists 1000 names a page; a customer who made many pictures over a year can have more, so read every page
+  folder: async (uid) => {
+    const names: string[] = [];
+    for (let page = 0; page < 50; page++) {
+      const got = (await db.storage.from("viz").list(uid, { limit: 1000, offset: page * 1000 })).data || [];
+      names.push(...got.map((f: { name: string }) => f.name));
+      if (got.length < 1000) break;
+    }
+    return names;
+  },
   removeFiles: async (paths) => err(await db.storage.from("viz").remove(paths)),
-  deleteEvents: async (uid) => err(await db.from("events").delete().eq("user_id", uid)),
+  // their own events, then the events their phone sent in the same sessions before they signed up (only the session ties
+  // those to them; a row with someone else's account on it is never touched, and the shared "-" session is left out)
+  deleteEvents: async (uid) => {
+    const s = await db.from("events").select("session").eq("user_id", uid).neq("session", "-").limit(1000);
+    if (s.error) return err(s);
+    const sessions = [...new Set(((s.data || []) as { session: string | null }[]).map((r) => String(r.session || "")).filter((x) => x && x !== "-"))];
+    const mine = err(await db.from("events").delete().eq("user_id", uid));
+    if (mine || !sessions.length) return mine;
+    return err(await db.from("events").delete().in("session", sessions).is("user_id", null));
+  },
   deleteOrders: async (uid) => err(await db.from("orders").delete().eq("user_id", uid)),
   deleteCodes: async (email) => err(await db.from("email_codes").delete().eq("email", email)),
   deleteUser: async (uid) => { const r = await db.auth.admin.deleteUser(uid); return r.error ? String(r.error.message || "error") : null; },
+  logDeletion: async (uid, why) => err(await db.from("deletion_log").insert({ user_id: uid, why })),
 };
 
 // Every account and every spec's dates, for the keeping period (expire.ts). Capped so one call stays short.
@@ -200,7 +220,29 @@ async function healthReport(test: boolean, hoursIn: number) {
     }
   }
   const specs = od.error ? null : ((od.data || []) as Row[]).filter((o: Row) => mine(o.note));
-  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null };
+  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null, usage: await usage24(test) };
+}
+
+// The cost watch's counts for the last 24 hours (caesar/cost-watch.md), so tools/monitor.mjs can alert on them every hour in
+// launch week. Read-only counts; null when a table can't be read. The test copy counts only test rows, live only live rows.
+async function usage24(test: boolean) {
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const N = (n: string) => (test ? n + "_next" : n);
+  const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => { const r = await q; return r.error ? null : r.count ?? 0; };
+  const ev = (names: string[]) => count(db.from("events").select("id", { count: "exact", head: true }).in("name", names).gte("at", since));
+  const pics = test ? db.from("visualizations").select("who").like("who", "next:%") : db.from("visualizations").select("who").not("who", "like", "next:%");
+  const pr = await pics.gte("at", since).limit(5000);
+  let pictures: number | null = null, topCustomer: number | null = null;
+  if (!pr.error) {
+    const by = new Map<string, number>();
+    for (const r of (pr.data || []) as { who: string }[]) { const w = String(r.who).replace(/^(next:)?returned:/, "$1"); by.set(w, (by.get(w) || 0) + 1); }
+    pictures = (pr.data || []).length; topCustomer = by.size ? Math.max(...by.values()) : 0;
+  }
+  const [chat, codes, joins, adminFails, events] = await Promise.all([
+    ev(["chat_turn", "size", "advise"].map(N)), ev([N("code_sent")]), ev([N("join")]), test ? Promise.resolve(0) : ev(["admin_fail"]),
+    count(db.from("events").select("id", { count: "exact", head: true }).gte("at", since)), // every row, test or live: a flood fills the same table
+  ]);
+  return { pictures, top_customer_pictures: topCustomer, chat_calls: chat, codes_sent: codes, signups: joins, admin_fails: adminFails, all_events: events };
 }
 
 Deno.serve(async (req: Request) => {
@@ -228,8 +270,8 @@ Deno.serve(async (req: Request) => {
 
   let b: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (raw.length > 3_000_000) return json({ error: "too large" }, 413);
+    const raw = await readBody(req, 9_000_000); // bytes (a Hebrew price file is up to 3 bytes a character); characters below
+    if (raw === null || raw.length > 3_000_000) return json({ error: "too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
   // the test copy (admin-next): only test specs, and nothing that changes what the real back office or the old site shows
@@ -273,13 +315,17 @@ Deno.serve(async (req: Request) => {
       const o = await q.order("created_at", { ascending: false }).limit(100);
       if (o.error) return json({ error: "server" }, 500);
       const ids = [...new Set((o.data || []).map((x: { user_id: string }) => x.user_id))];
-      const p = ids.length ? await db.from("profiles").select("id,email,phone").in("id", ids) : { data: [], error: null };
+      const p = ids.length ? await db.from("profiles").select("id,email,phone,verified").in("id", ids) : { data: [], error: null };
       if (p.error) return json({ error: "server" }, 500);
-      const who = new Map(((p.data || []) as { id: string; email: string | null; phone: string | null }[]).map((x) => [x.id, x]));
+      const who = new Map(((p.data || []) as { id: string; email: string | null; phone: string | null; verified: boolean | null }[]).map((x) => [x.id, x]));
       // the event type, holiday and chat answers are on the "order" event; the name is in the customer's sign-up
       const oids = (o.data || []).map((x: { id: unknown }) => String(x.id));
       const ev = oids.length ? await db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : { data: [] };
       const propsOf = new Map(((ev.data || []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
+      // the pieces the phone flagged are catalog ids; the desk shows their names (UX rep audit 13.12)
+      const flagged = [...new Set([...propsOf.values()].flatMap(appIds))];
+      const pn = flagged.length ? await db.from("products").select("id,name").in("id", flagged) : { data: [] };
+      const productName = new Map(((pn.data || []) as { id: string; name: string }[]).map((r) => [String(r.id), String(r.name || "")]));
       const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => u.data?.user?.user_metadata?.name).catch(() => "")] as const)));
       const tr = await tracking();
       const fu = tr && oids.length ? await db.from("order_followups").select("order_id," + TRACK_COLS.join(",")).in("order_id", oids) : { data: [] };
@@ -291,7 +337,7 @@ Deno.serve(async (req: Request) => {
           picture = (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "";
           if (picture) break;
         }
-        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id)), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
+        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
@@ -358,7 +404,7 @@ Deno.serve(async (req: Request) => {
       let erased = 0, failed = 0;
       for (const uid of due.slice(0, EXPIRE_PER_RUN)) {
         const prof = await forgetDeps.profileOf(uid);
-        const r = await eraseCustomer(forgetDeps, uid, prof?.email || "");
+        const r = await eraseCustomer(forgetDeps, uid, prof?.email || "", "expire");
         if (r.ok) erased++; else failed++;
       }
       await db.from("events").update({ props: { run, ...base, erased, failed } }).eq("id", mine.data.id);
