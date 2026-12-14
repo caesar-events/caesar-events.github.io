@@ -420,7 +420,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .hero.dark.plain .fine{display:block}
 
 /* swipe to order */
-.swipe{position:relative;flex:1;height:58px;border-radius:99px;background:var(--ink);overflow:hidden;--p:0;touch-action:none}
+.swipe{position:relative;flex:1;min-height:58px;border-radius:99px;background:var(--ink);overflow:hidden;--p:0;touch-action:none}
 .swipe::before{content:"";position:absolute;inset:0;background:var(--accent);opacity:var(--p)}
 .swipe .lab{position:absolute;inset:0;display:grid;place-items:center;padding-right:54px;color:#fff;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;opacity:calc(1 - var(--p)*1.5)}
 .knob{position:absolute;top:4px;right:4px;z-index:1;width:50px;height:50px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;touch-action:none;cursor:grab;transition:transform .25s}
@@ -1680,9 +1680,9 @@ function render(){stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='object')
 /* With a mouse a sideways rail has no way to move: two round arrows sit at the end of its heading. Mouse or trackpad
    only (DESK), and only when the cards do not all fit; on Caesar's site from 1100px the rails are a grid and never get them. */
 const RN_I=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>`;
-function railNav(){for(const r of document.querySelectorAll('#scr .rail')){const h=r.previousElementSibling;if(!h||!h.matches('h3.cat')||h.querySelector('.rnav'))continue;
+function railNav(){for(const r of document.querySelectorAll('#scr .rail')){const h=r.previousElementSibling;if(!h||!h.matches('h3.cat'))continue; // once the arrows are in, the rail follows their row (.cath), not the heading, so it is skipped
   if(r.scrollWidth<=r.clientWidth+4)continue;const n=h.querySelector('span')?.textContent||'';
-  const nav=document.createElement('span');nav.className='rnav';nav.innerHTML=`<button type="button" aria-label="${esc(n)}: הקודמים">${RN_I(0)}</button><button type="button" aria-label="${esc(n)}: עוד אפשרויות">${RN_I(1)}</button>`;h.appendChild(nav);
+  const nav=document.createElement('span');nav.className='rnav';nav.innerHTML=`<button type="button" aria-label="${esc(n)}: הקודמים">${RN_I(0)}</button><button type="button" aria-label="${esc(n)}: עוד אפשרויות">${RN_I(1)}</button>`;const row=document.createElement('div');row.className='cath';h.before(row);row.append(h,nav); // the arrows sit beside the heading, not inside it, so a screen reader reads the heading alone (a11y walk 13.12)
   const[pv,nx]=nav.querySelectorAll('button'),dir=getComputedStyle(r).direction==='rtl'?-1:1,step=()=>Math.max(160,r.clientWidth*.8);
   const sync=()=>{const x=Math.abs(r.scrollLeft);pv.disabled=x<2;nx.disabled=x+r.clientWidth>=r.scrollWidth-2};
   pv.onclick=()=>r.scrollBy({left:-dir*step(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
