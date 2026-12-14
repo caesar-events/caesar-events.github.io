@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
 import { readFileSync as readJson } from 'node:fs';
-import { CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -56,6 +56,17 @@ await t('unverified customer: no reply-to on the rep mail, and the rep is told t
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.equal(calls[0].b.reply_to,undefined);
   assert.ok(calls[0].b.html.includes('עוד לא אומתה'));
+});
+
+await t('unverified customer: the warning sits in the top block next to the phone, once (UX rep audit 13.12)', ()=>{
+  const h=repEmail(spec,'').html, x=repText(spec,'');
+  assert.equal(h.split(UNVERIFIED_WORDS).length,2,'once in the html');
+  assert.ok(h.indexOf(UNVERIFIED_WORDS)<h.indexOf('>להתקשר<'),'above the call button');
+  assert.equal(x.split(UNVERIFIED_WORDS).length,2,'once in the text');
+  assert.ok(x.indexOf(UNVERIFIED_WORDS)<x.indexOf('\nהלקוח\n'),'above the customer section in the text');
+  const v={...spec,customer:{...spec.customer,verified:true}};
+  assert.ok(!repEmail(v,'').html.includes(UNVERIFIED_WORDS)&&!repText(v,'').includes(UNVERIFIED_WORDS),'not for a verified customer');
+  assert.ok(repEmail(v,'').html.includes('אפשר להשיב למייל הזה'),'a verified customer still gets the reply line');
 });
 
 await t('verified customer: reply-to is the customer', async()=>{
@@ -433,7 +444,7 @@ await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and
   const s={...spec,repeat:{count:2,no:'K-AAAAAA',at:'2026-12-09T08:00:00Z',eventDate:'2026-12-24'},downloads:{count:1,at:'2026-12-10T08:00:00Z'}};
   const m=repEmail(s,'',now);
   assert.ok(m.subject.includes("יום ה' 24.12.2026") && m.subject.endsWith('לקוח חוזר'));
-  assert.ok(m.html.includes('href="https://wa.me/972501234567"'));
+  assert.ok(m.html.includes('href="https://wa.me/972501234567?text='));
   assert.ok(m.html.includes('בעוד 13 ימים') && m.html.includes('color:#8a3b12">בעוד 13 ימים'));
   assert.ok(m.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA נשלח ב-9.12.2026, לאירוע ב-24.12.2026 (2 מפרטים קודמים)'));
   assert.ok(m.html.includes('הלקוח הוריד את המפרט פעם אחת'));
@@ -480,7 +491,7 @@ await t('customer name: optional, on top of the rep email and in the crm', async
   assert.ok(old.includes('לא נבדקה מול כללי הכמויות') && old.indexOf('לא נבדקה')<old.indexOf('3px solid #B18E66">הציוד'));
   assert.equal(crmPayload({...forged,unchecked:true}).lines_checked,false);
   assert.equal(crmPayload(forged).lines_checked,true);
-  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish']);
+  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish','event.chat.quotes','event.chat.turns']);
 }
 
 await t('a piece with no floor in the photo: the customer copy says the rep checks it, the rep copy keeps the app\'s own note', ()=>{
@@ -491,6 +502,16 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   assert.ok(c.indexOf(ROOM_NOTE)>c.indexOf('שולחן בר')&&c.indexOf(ROOM_NOTE)<c.indexOf('פח'));
   assert.ok(!r.includes(ROOM_NOTE)&&r.includes('ייתכן שאין מקום ל: שולחן בר'));
   assert.ok(!customerEmail(spec,'').html.includes(ROOM_NOTE));
+});
+await t('a piece with no floor in the photo carries a "לבדוק מקום" tag on its own row in the rep copy only (UX rep audit 13.12)', ()=>{
+  const lines=[{id:'hibar',name:'שולחן בר',q:2,reason:'שולחן בר לכל 20 אורחים',origin:'auto',room:true},{id:'bin',name:'פח',q:3,reason:'פח לכל 10 אורחים',origin:'auto'}];
+  const s={...spec,lines,app:{tight:['שולחן בר']}};
+  const r=repEmail(s,'').html, x=repText(s,'');
+  assert.equal(r.split(ROOM_TAG).length-1,1,'one tag in the html');
+  assert.ok(r.indexOf(ROOM_TAG)>r.indexOf('<b>שולחן בר</b>')&&r.indexOf(ROOM_TAG)<r.indexOf('<b>פח</b>'),'on the bar table row');
+  assert.ok(new RegExp('- שולחן בר:[^\\n]*'+ROOM_TAG).test(x),'in the text row too');
+  assert.ok(!new RegExp('- פח:[^\\n]*'+ROOM_TAG).test(x),'not on other rows');
+  assert.ok(!customerEmail(s,'').html.includes(ROOM_TAG),'the customer reads ROOM_NOTE instead');
 });
 // no photo, the sample place was read: both copies say "the sample place", never "the photo" (UX round 19)
 {
@@ -595,3 +616,24 @@ await t('picture from a link: no mail says it is attached, and both carry an ope
 });
 
 console.log(`deliver: ${n} tests passed`);
+
+await t('outgoing words match the screens: rough date, over 100, event in the customer subject, WhatsApp first line', ()=>{
+  const now=Date.parse('2026-12-11T10:00:00Z');
+  const s:any={...spec,note:'התאריך משוער, עוד לא סגרנו יום. פינת ישיבה ליד הבר',eventType:'יום הולדת',customer:{...spec.customer,name:'דנה',verified:true}};
+  const r=repEmail(s,'',now), c=customerEmail(s,'');
+  assert.ok(r.subject.includes("יום ה' 24.12.2026 (משוער)") && c.subject.startsWith('קיבלנו את המפרט ליום הולדת ב-24.12.2026 (משוער)'));
+  assert.ok(r.html.includes('משוער, עוד לא סגור, בעוד 13 ימים'));
+  assert.ok(!c.html.includes('עוד לא סגרנו יום') && c.html.includes('פינת ישיבה ליד הבר') && c.text.includes('תאריך: יום ה\' 24.12.2026 (משוער)'));
+  assert.equal(repSummary(s).wish,'פינת ישיבה ליד הבר');
+  assert.equal(crmPayload(s,now).event.date_soft,true); assert.equal(crmPayload(spec,now).event.date_soft,false);
+  assert.equal(waHello(s),'שלום דנה, כאן קיסר אירועים, לגבי המפרט ששלחתם ליום הולדת (בקשה K-111111).');
+  assert.ok(r.html.includes('?text='+encodeURIComponent(waHello(s)).replace(/'/g,'&#39;')) || r.html.includes('?text='+encodeURIComponent(waHello(s))));
+  // the first three lines of the rep's plain text: phone, then the event line with guests and date
+  const top=repText(s,'',now).split('\n').filter(Boolean).slice(0,3).join('\n');
+  assert.ok(top.includes('0501234567') && top.includes('30 אורחים') && top.includes('24.12.2026'));
+  const big:any={...spec,guests:100,app:{big:150}};
+  assert.ok(repEmail(big,'',now).subject.includes('כ-150 אורחים (מפרט ל-100)'));
+  assert.ok(customerEmail(big,'').text.includes('אורחים: 100 מתוך כ-150') && customerEmail(big,'').text.includes('150'));
+  assert.equal(crmPayload(big,now).event.guests_said,150);
+  assert.ok(!repEmail({...spec,app:{sample:true,tight:['ספה']}},'',now).html.includes('ריהוט'));
+});

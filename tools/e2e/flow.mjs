@@ -306,7 +306,7 @@ async function admin(browser) {
   await see("search by the phone's last digits", page.locator("#o-K-1A2B3C"));
   await hidden("a spec the search doesn't match", "#o-K-7A8B9C");
   await search.fill("0599");
-  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה."));
+  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה"));
   await search.fill("");
   await see("an empty search shows them all again", page.locator("#o-K-7A8B9C"));
   // urgent (item 2): an event in 3 days that waits for a quote, with nobody talked to yet, is tagged and has its own filter
@@ -316,18 +316,26 @@ async function admin(browser) {
   await hidden("a spec that isn't urgent", "#o-K-1A2B3C");
   await page.locator("#ofl").selectOption("");
 
-  // a status change moves on to the next spec in the list (item 3), and "למפרט הקודם" comes back to the one just handled
+  // a status change moves on to the next spec in the list (item 3), and "למפרט הקודם" comes back to the one just handled;
+  // the count line above the list drops at once (item 5)
+  const countCl = page.locator("#orders .ocount .cl");
+  await see("the count line before", countCl.getByText("2 מפרטים מחכים להצעת מחיר."));
   await page.getByRole("combobox", { name: "מצב מפרט K-1A2B3C" }).selectOption("confirmed");
   await did("status change", (b) => b.action === "order_status" && b.id === "o1" && b.status === "confirmed");
   await see("status saved line", page.locator("#msg").getByText("המצב עודכן. עברנו למפרט הבא."));
   await see("the next spec opens", page.locator("#o-K-4D5E6F.open"));
+  await see("the count line drops without a reload", countCl.getByText("מפרט אחד מחכה להצעת מחיר."));
   await page.locator("#msg").getByRole("button", { name: "למפרט הקודם" }).click();
   await see("back to the spec just handled", page.locator("#o-K-1A2B3C.open").getByText("שולחן עגול 180"));
 
   // the follow-up form (who handles it, when to call back) is sent as the rep's save button sends it
   await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).evaluate((f) => f.requestSubmit());
   await did("follow-up saved", (b) => b.action === "order_track" && b.id === "o1");
-  await see("follow-up saved line", page.locator("#msg").getByText(/נשמר/));
+  await see("follow-up saved sign", page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("status").getByText("נשמר"));
+  // writing down the call is one step (UX rep-friction cut 4): picking how the call went saves by itself, with "נשמר" beside the fields
+  await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("combobox", { name: "מה קרה בשיחה" }).selectOption("in_talk");
+  await did("follow-up saved on change", (b) => b.action === "order_track" && b.id === "o1" && b.fields && b.fields.follow_up === "in_talk");
+  await see("saved sign beside the fields", page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("status").getByText("נשמר"));
 
   for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["עלויות", "costs tab", "#costs", /₪/], ["מבט על", "overview tab", "#stats", /\d/]]) {
     await page.locator(".tabs").getByRole("button", { name: tab }).click();

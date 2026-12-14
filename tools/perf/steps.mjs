@@ -18,8 +18,21 @@ const cdp = await ctx.newCDPSession(page);
 await cdp.send("Network.enable");
 await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
 await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-let bytes = 0, files = 0;
-cdp.on("Network.loadingFinished", (e) => { bytes += e.encodedDataLength || 0; files++; });
+let bytes = 0, files = 0, img = 0, js = 0;
+const kind = new Map(), early3d = [];
+cdp.on("Network.responseReceived", (e) => { kind.set(e.requestId, e.type); if (/model-viewer|\.glb|\.usdz/.test(e.response.url)) early3d.push(e.response.url); });
+cdp.on("Network.loadingFinished", (e) => { const b = e.encodedDataLength || 0, k = kind.get(e.requestId); bytes += b; files++; if (k === "Image") img += b; else if (k === "Script") js += b; });
+// layout shift on each screen (CLS without the shifts that follow a tap), read from the page itself
+await ctx.addInitScript(() => {
+  window.__cls = 0; window.__who = {};
+  const name = (n) => !n || !n.tagName ? "text" : n.tagName.toLowerCase() + (n.id ? "#" + n.id : "") + (typeof n.className === "string" && n.className.trim() ? "." + n.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value; for (const s of e.sources || []) { const k = name(s.node); window.__who[k] = (window.__who[k] || 0) + e.value; } } }).observe({ type: "layout-shift", buffered: true }); } catch (e) {}
+});
+const movers = [];
+// the shift on a screen, and (when it is noticeable) which elements moved most, for the table's notes
+const cls = async (screen) => { const r = await page.evaluate(() => { const v = window.__cls || 0, w = window.__who || {}; window.__cls = 0; window.__who = {}; return [v, w]; }).catch(() => [0, {}]);
+  if (screen && r[0] >= 0.05) movers.push(`${screen}: ` + Object.entries(r[1]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v.toFixed(3)}`).join(", "));
+  return r[0]; };
 
 const rows = [], issues = new Map();
 const kb = (b) => Math.round(b / 1024) + " KB";
@@ -37,11 +50,11 @@ async function axe(screen) {
   }
 }
 async function step(screen, act, appear) {
-  const b0 = bytes, f0 = files, t0 = Date.now();
+  const b0 = bytes, f0 = files, i0 = img, j0 = js, t0 = Date.now();
   await act();
   await appear.first().waitFor({ state: "visible", timeout: 60000 });
   await page.waitForLoadState("networkidle").catch(() => {});
-  rows.push([screen, Date.now() - t0, bytes - b0, files - f0]);
+  rows.push([screen, Date.now() - t0, bytes - b0, files - f0, img - i0, js - j0, await cls(screen)]);
   await axe(screen);
 }
 
@@ -54,23 +67,17 @@ await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
 const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
 await step("chat", () => page.getByRole("button", { name: "להמשיך", exact: true }).click(), chat.getByText("איזה אירוע אתם מתכננים?"));
 const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" });
-// Layout shift while the chat runs (CLS, as Lighthouse counts it: shifts not within half a second of a tap, grouped in
-// windows of at most 5 s with gaps under 1 s; the worst window is the score). Bubbles that move when a new line or new
-// answer buttons arrive show here. Google calls 0.1 or less good.
-await page.evaluate(() => { const w = window; w.__cls = { all: 0, worst: 0, cur: 0, start: 0, last: 0, n: 0 };
-  new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; const c = w.__cls; c.all += e.value; c.n++;
-    if (e.startTime - c.last > 1000 || e.startTime - c.start > 5000) { c.cur = 0; c.start = e.startTime; } c.cur += e.value; c.last = e.startTime; c.worst = Math.max(c.worst, c.cur); } }).observe({ type: "layout-shift" }); });
-const t0 = Date.now(), b0 = bytes, f0 = files;
+await cls();
+const t0 = Date.now(), b0 = bytes, f0 = files, i0 = img, j0 = js;
 for (const until = Date.now() + 120000; Date.now() < until;) {
   if (await goOn.isVisible() || await bar.first().isVisible()) break;
   const chip = chat.getByRole("group", { name: "תשובות מוכנות" }).getByRole("button").first();
   if (await chip.isVisible().catch(() => false)) await chip.click(); else await page.waitForTimeout(200);
 }
-const cls = await page.evaluate(() => window.__cls);
 if (await goOn.isVisible()) await goOn.click();
 await bar.first().waitFor({ state: "visible", timeout: 60000 });
 await page.waitForLoadState("networkidle").catch(() => {});
-rows.push(["chat answers → event list (includes the chat's typing pauses)", Date.now() - t0, bytes - b0, files - f0]);
+rows.push(["chat answers → event list (includes the chat's typing pauses)", Date.now() - t0, bytes - b0, files - f0, img - i0, js - j0, await cls("chat answers → event list")]);
 await axe("event list");
 await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "המפרט שלכם" }));
 await page.locator("#addr").fill("הרצל 1, תל אביב");
@@ -78,10 +85,13 @@ await page.locator("#date").fill(new Date(Date.now() + 40 * 86400000).toISOStrin
 await step("sent (demo)", async () => { await page.locator("#knob").click(); await page.waitForTimeout(300); await page.locator("#knob").click(); }, page.getByText("דמו: ככה נראה המסך אחרי השליחה"));
 await browser.close();
 
-console.log("\nstep on a slow phone (slow 4G, CPU 4x)          time     downloaded  files");
-for (const [s, t, b, f] of rows) console.log(`${s.padEnd(46).slice(0, 46)} ${(t / 1000).toFixed(1).padStart(5)} s  ${kb(b).padStart(9)}  ${String(f).padStart(5)}`);
-console.log(`total downloaded: ${kb(bytes)} in ${files} files`);
-console.log(`\nchat screen layout shift (CLS): ${cls.worst.toFixed(3)} (worst 5-second window; ${cls.n} shifts, ${cls.all.toFixed(3)} in all). Good is 0.1 or less.`);
+console.log("\nstep on a slow phone (slow 4G, CPU 4x)          time     downloaded  files    images   scripts  shift");
+for (const [s, t, b, f, i, j, c] of rows) console.log(`${s.padEnd(46).slice(0, 46)} ${(t / 1000).toFixed(1).padStart(5)} s  ${kb(b).padStart(9)}  ${String(f).padStart(5)} ${kb(i).padStart(9)} ${kb(j).padStart(9)}  ${c.toFixed(3)}`);
+if (movers.length) console.log("what moved (shift 0.05 or more): " + movers.join("; "));
+console.log(`total downloaded: ${kb(bytes)} in ${files} files (images ${kb(img)}, scripts ${kb(js)})`);
+// 3D (model-viewer, about 1 MB) and the 360 picture load only when someone opens them; the walk never opens them
+console.log(early3d.length ? `3D loaded before anyone opened it: ${early3d.join(", ")}` : "3D: nothing loaded before it was opened");
+if (early3d.length) process.exitCode = 1;
 console.log(`\naccessibility (axe-core, WCAG 2.1 AA): ${issues.size ? issues.size + " kinds of problem" : "nothing found"}`);
 for (const [k, e] of issues) {
   console.log(`- ${k} (${e.impact}): ${e.help}  [on: ${[...e.screens].join(", ")}]`);

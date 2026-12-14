@@ -4,7 +4,7 @@
 // with the same file and dry_run false, writes, and only when no row has a problem.
 // Columns (Hebrew or English headings, any order; only the id and one more column are needed):
 //   מזהה / id          the product's id, as in the back office's template file
-//   מחיר / price       in shekels, before VAT; "₪1,200" and "1200.50" both read; empty = leave as it is
+//   מחיר / price       in whole shekels, before VAT; "₪1,200" reads; "1200.50" reads but is a problem row (part shekels); empty = leave as it is
 //   תמונה / image      an https address of the picture on caesarevents.com or in the app's own picture store; empty = leave
 //   שם / name          optional; 2 to 80 characters; empty = leave
 
@@ -90,6 +90,8 @@ export function planImport(text: string, products: Product[], storeHost: string)
     if (Number.isNaN(price)) return bad(`המחיר "${cell("price").slice(0, 20)}" לא נקרא. כתבו מספר, למשל 120 או 1,200`);
     if (price !== null) {
       if (price < 0 || price > PRICE_MAX) return bad(`המחיר צריך להיות בין 0 ל-${PRICE_MAX.toLocaleString("he-IL")} ש"ח`);
+      // whole shekels only, as the live column (products.price_ils integer) and the back office box; never rounded quietly
+      if (!Number.isInteger(price)) return bad(`המחיר ${price} כולל אגורות. המחירים נשמרים בשקלים שלמים, אז כתבו מספר שלם, למשל ${Math.floor(price)} או ${Math.ceil(price)}`);
       if (Number(p.price_ils || 0) !== price) { set.price_ils = price; mine.push({ id, name: p.name, field: "price_ils", from: p.price_ils ?? 0, to: price }); }
     }
     const img = cell("image");
