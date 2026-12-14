@@ -10,7 +10,7 @@ import { register } from 'node:module';
 const fakeClient = `export function createClient(){return globalThis.__fakeSupabase()}`;
 const hooks = `
 export async function resolve(spec, ctx, next) {
-  if (spec === 'jsr:@supabase/functions-js/edge-runtime.d.ts') return { url: 'data:text/javascript,export{}', shortCircuit: true };
+  if (spec === 'jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts') return { url: 'data:text/javascript,export{}', shortCircuit: true };
   if (spec.startsWith('jsr:@supabase/supabase-js')) return { url: 'data:text/javascript,' + encodeURIComponent(${JSON.stringify(fakeClient)}), shortCircuit: true };
   return next(spec, ctx);
 }`;
@@ -135,7 +135,7 @@ function query(table: string) {
     return { data: db.rpcs[name](args), error: null };
   },
   storage: { from: (bucket: string) => ({
-    upload: async (p: string, data: Uint8Array) => { db.files.set(bucket + '/' + p, data); db.fileAt.set(bucket + '/' + p, new Date().toISOString()); return { data: { path: p }, error: null }; },
+    upload: async (p: string, data: Uint8Array) => { if (db.failOn.table === 'upload') return { data: null, error: { message: 'boom' } }; db.files.set(bucket + '/' + p, data); db.fileAt.set(bucket + '/' + p, new Date().toISOString()); return { data: { path: p }, error: null }; },
     // one level, like Supabase: files ({name, id, created_at}) and folders ({name, id: null}) right under the prefix, sorted by name
     list: async (prefix = '', o: { limit?: number; offset?: number } = {}) => {
       if (db.failOn.table === 'storage') return { data: null, error: { message: 'boom' } };

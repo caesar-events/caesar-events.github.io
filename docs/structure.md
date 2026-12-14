@@ -20,7 +20,7 @@ PRs go into `integration` only (never `main`), and the engine team (owner of `in
 engine/               quantity engine and its data
 spec/                 spec page, download and sending the order to the rep
 viz/                  visualization, seat plan, 3D models
-chat/                 the matching chat: words.js (reading what was typed), questions.js (the fixed questions), chat.js (the conversation)
+chat/                 the matching chat: words.js (reading what was typed), questions.js (the fixed questions), lang.js (English, Russian and Arabic lines, loaded only for a chat in another language), chat.js (the conversation)
 ui/                   styles (ui.css); the screen flow is still the script inside index.html
 assets/               pictures used by the pages
   products/           f-*.webp (one picture per product, "sun" and "far" light)
@@ -59,7 +59,7 @@ docs/                 contract.md, crm.md, this file, deploy.md
 | tools/test.sh, tools/sweep.js, tools/rules-from-brief.mjs, tools/chat-regression.json | stay | - | - |
 | tools/*.html (chat-live, frames-preview, phone375, seatplan-measure, seatplan-preview) | tools/preview/ | 2 | their `../` paths become `../../` |
 | models.js, before.jpg | not moved: unused, waiting for Noam's yes to delete | - | - |
-| the chat block inside index.html | chat/words.js, chat/questions.js, chat/chat.js | 7 | three script tags in index.html, loaded before the page script; tests/chat-unit.js and tests/chat-regression.js load the three files |
+| the chat block inside index.html | chat/words.js, chat/questions.js, chat/lang.js, chat/chat.js | 7 | three script tags in index.html, loaded before the page script; tests/chat-unit.js and tests/chat-regression.js load the three files |
 | the rest of the script inside index.html (screens, flow) | stays in index.html for now (a later ui/app.js) | later | - |
 
 ## Order of PRs

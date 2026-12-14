@@ -18,7 +18,8 @@ const WORDS: Record<string, [string, string, string]> = {
   " ומצורפת גם כקובץ": [" and is also attached as a file", " и также приложено файлом", " ومرفقة أيضًا كملف"],
   "העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.": ["Table styling (flowers, candles and lighting) isn't part of the equipment, and the list below is what counts.", "Оформление столов (цветы, свечи и освещение) не входит в оборудование, а решает список ниже.", "تزيين الطاولات (الزهور والشموع والإضاءة) غير مشمول في المعدات، والقائمة أدناه هي التي تحدد."],
   "לפתוח את ההדמיה": ["Open the picture", "Открыть изображение", "فتح الصورة"],
-  "(הקישור פתוח 30 ימים).": ["(the link works for 30 days).", "(ссылка действует 30 дней).", "(الرابط صالح لمدة 30 يومًا)."],
+  "(הקישור פתוח 30 ימים. אחרי זה אפשר לבקש את ההדמיה מהנציג).": ["(the link works for 30 days. After that, you can ask the representative for the picture).", "(ссылка действует 30 дней. После этого изображение можно попросить у представителя).", "(الرابط صالح لمدة 30 يومًا. بعد ذلك يمكنكم طلب الصورة من المندوب)."],
+  "ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):": ["The picture (the link works for 30 days, and after that you can ask the representative for it):", "Изображение (ссылка действует 30 дней, а после этого его можно попросить у представителя):", "الصورة (الرابط صالح لمدة 30 يومًا، وبعد ذلك يمكنكم طلبها من المندوب):"],
   "הציוד, ולמה הוא ברשימה": ["The equipment, and why it's on the list", "Оборудование и почему оно в списке", "المعدات، ولماذا هي في القائمة"],
   "שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה.": ["Item names, and some of the notes beside them, are in Hebrew. The representative will go over the list with you.", "Названия позиций и некоторые пояснения к ним на иврите. Представитель пройдёт по списку вместе с вами.", "أسماء البنود وبعض الملاحظات بجانبها بالعبرية. سيراجع المندوب القائمة معكم."],
   "מה שהורדנו לבקשתכם": ["What we removed at your request", "Что мы убрали по вашей просьбе", "ما أزلناه بناءً على طلبكم"],
@@ -40,12 +41,13 @@ export const mailWords = (L: MailLang) => (he: string) => L === "he" ? he : (WOR
 export const MAIL_WORD_KEYS = Object.keys(WORDS); // for the test: every key has three non-Hebrew words
 
 const ruN = (n: number, a: string, b: string, c: string) => { const r = n % 100, d = n % 10; return r > 10 && r < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
-const arN = (n: number, pl: string, acc: string) => `${n} ${n % 100 >= 3 && n % 100 <= 10 ? pl : acc}`;
-const UNITS: Record<string, [[string, string], [string, string, string], [string, string]]> = {
-  "יחידות": [["unit", "units"], ["штука", "штуки", "штук"], ["قطع", "قطعة"]],
-  "סטים": [["set", "sets"], ["набор", "набора", "наборов"], ["أطقم", "طقمًا"]],
-  "סוגים": [["kind", "kinds"], ["вид", "вида", "видов"], ["أنواع", "نوعًا"]],
-  "זוגות": [["pair", "pairs"], ["пара", "пары", "пар"], ["أزواج", "زوجًا"]],
+// Arabic counted nouns: 1 the singular, 2 the dual alone (no numeral), 3-10 the plural, 11-99 the singular accusative, 100, 101, 102... the singular
+const arN = (n: number, pl: string, acc: string, two: string, one: string) => { const r = n % 100; return n === 2 ? two : `${n} ${r >= 3 && r <= 10 ? pl : r >= 11 ? acc : one}`; };
+const UNITS: Record<string, [[string, string], [string, string, string], [string, string, string, string]]> = {
+  "יחידות": [["unit", "units"], ["штука", "штуки", "штук"], ["قطع", "قطعة", "قطعتان", "قطعة"]],
+  "סטים": [["set", "sets"], ["набор", "набора", "наборов"], ["أطقم", "طقمًا", "طقمان", "طقم"]],
+  "סוגים": [["kind", "kinds"], ["вид", "вида", "видов"], ["أنواع", "نوعًا", "نوعان", "نوع"]],
+  "זוגות": [["pair", "pairs"], ["пара", "пары", "пар"], ["أزواج", "زوجًا", "زوجان", "زوج"]],
 };
 // "4 יחידות" in the customer's language; a unit the engine names that is not here stays Hebrew ("3 פינות")
 export function qtyIn(he: string, L: MailLang): string {
