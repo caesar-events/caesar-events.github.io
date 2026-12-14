@@ -43,9 +43,6 @@ for (const r of RULES) if (!GLOSSARY.includes(r.use.replace(/[()]/g, ''))) {
 // and the note at the end lists them. A new hit on another line still fails. Take a line out once its fix has
 // merged (the test says when a line here no longer matches anything).
 const KNOWN = [
-  ['supabase/functions/api/deliver.ts', 'לפי הצילום', 'spec: the rep summary'],
-  ['supabase/functions/api/deliver.ts', 'הצעה, לאשר', 'spec #366'],
-  ['spec/spec.js', 'כלים ותאורה', 'spec: the spec page picture note'],
 ];
 const isKnown = (f, rule, text) => KNOWN.find(([kf, words]) => kf === f && text.includes(words) && rule.bad.test(words));
 // a "// " comment explains code and is not shown to anyone ("https://" has no space after the slashes)
