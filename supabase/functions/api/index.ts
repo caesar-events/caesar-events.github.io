@@ -9,9 +9,9 @@
 // those are display text for the rep and the customer, and never change a quantity.
 // Delivery (rep email, customer email, CRM) lives in deliver.ts; every attempt is logged in spec_deliveries.
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
+import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, SAME_KEY, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
@@ -31,6 +31,7 @@ import { tickets } from "./ticket.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { humanCheck } from "./human.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
+const PIC_CACHE = "3600"; // a browser may keep a stored picture an hour, never past its deletion (as in visualize/smaller.ts)
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -140,6 +141,11 @@ const deps: Deps = {
     }
     return null;
   },
+  vizSmall: async (viz, owner) => {
+    if (!owner || !UUID.test(owner)) return null;
+    const f = await db.storage.from("viz").download(`${owner}/${viz}.p.jpg`); // made by visualize when the phone asked for the small copy
+    return !f.error && f.data ? new Uint8Array(await f.data.arrayBuffer()) : null;
+  },
   vizLink: async (viz, owner, legacy) => {
     for (const p of vizPaths(viz, owner, legacy)) {
       const u = (await db.storage.from("viz").createSignedUrl(p, 60 * 60 * 24 * 30)).data?.signedUrl;
@@ -206,16 +212,21 @@ async function specOf(orderId: string): Promise<Spec | null> {
   };
 }
 
+// Work that may finish after the answer (Supabase keeps the function running for it); without that runtime, awaited.
+// deno-lint-ignore no-explicit-any
+async function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else await p; }
+
 // Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
 // go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
 async function sendStuck(exceptId: string) {
   if (isNext) return; // the test server never re-sends real customers' specs
   if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return;
   const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
-  const tried = await db.from("spec_deliveries").select("order_id,ok").eq("channel", "rep_mail").gte("at", since).limit(500);
+  const tried = await db.from("spec_deliveries").select("order_id,ok,detail").eq("channel", "rep_mail").gte("at", since).limit(500);
   if (tried.error || !tried.data) return;
-  const rows = tried.data as { order_id: string; ok: boolean }[];
-  const okIds = new Set(rows.filter((x) => x.ok).map((x) => x.order_id));
+  const rows = tried.data as { order_id: string; ok: boolean; detail?: string }[];
+  // done, or a key Resend already saw with another body (it would answer the same for 24h): left to "send again"
+  const okIds = new Set(rows.filter((x) => x.ok || x.detail === SAME_KEY).map((x) => x.order_id));
   const stuck = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId).map((x) => x.order_id))].slice(0, 3);
   for (const id of stuck) { const s = await specOf(id); if (s) await deliver(deps, s, ["rep_mail"]); }
 }
@@ -445,7 +456,7 @@ async function order(b: Record<string, unknown>, source: string) {
   // the seating picture is kept with the order, in this customer's own folder, so a spec sent again has it too
   const pp = plan ? planPath(uid, ins.data.id) : "";
   if (pp) {
-    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
+    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
@@ -459,7 +470,9 @@ async function order(b: Record<string, unknown>, source: string) {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
     style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
-  await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e)));
+  // Older specs that didn't reach the rep go out now, but only when this one did (when the mail service is slow or
+  // down, trying three more would only make this customer wait longer), and after the answer, so the phone isn't kept.
+  if (sent.rep_mail) await later(sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e))));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
   return json({ ok: true, order_id: ins.data.id, no, duplicate: false, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
 }
@@ -552,7 +565,8 @@ async function adminRedeliver(b: Record<string, unknown>) {
   if (!ch.length) return json({ error: "input" }, 400);
   const s = await specOf(id);
   if (!s) return json({ error: "not found" }, 404);
-  return json({ ok: true, sent: await deliver(deps, s, ch) });
+  // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
+  return json({ ok: true, sent: await deliver(deps, s, ch, "again-" + Date.now()) });
 }
 
 Deno.serve(async (req: Request) => {

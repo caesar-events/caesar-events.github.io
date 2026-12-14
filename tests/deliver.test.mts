@@ -1,12 +1,12 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
 import { readFileSync as readJson } from 'node:fs';
-import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { TRY_MS, retryWait, waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
   env:(k:string)=>env[k], sleep:async()=>{},
-  fetch: (async (url:string, init:any)=>{const b=JSON.parse(init.body); calls.push({url,b,h:init.headers}); const r=respond(url,b,calls.length); return new Response(r.body,{status:r.status});}) as any,
+  fetch: (async (url:string, init:any)=>{const b=JSON.parse(init.body); calls.push({url,b,h:init.headers,key:init.headers?.['Idempotency-Key']}); const r=respond(url,b,calls.length); return new Response(r.body,{status:r.status});}) as any,
   log: async (id:string,r:any)=>{logs.push(r)}, vizFile: async()=>new Uint8Array([1,2,3]), vizLink: async()=>'https://x/viz.jpg', setCrmRef: async()=>{},
 });
 const ok=()=>({status:200,body:'{"id":"x"}'});
@@ -615,6 +615,79 @@ await t('picture from a link: no mail says it is attached, and both carry an ope
   assert.ok(!customerEmail(spec,'cid:'+PICTURE_CID).html.includes('לפתוח את ההדמיה'));
 });
 
+await t('the picture in the mail body is the small copy when there is one; the full picture stays attached', async()=>{
+  const b64=(u:Uint8Array)=>Buffer.from(u).toString('base64');
+  const d:any=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok); const seen:any[]=[];
+  d.vizFile=async()=>new Uint8Array([1,2,3,4,5,6]); d.vizSmall=async(v:string,o?:string)=>{seen.push([v,o]);return new Uint8Array([7])};
+  await deliver(d,{...spec,viz:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',userId:'99999999-8888-7777-6666-555555555555'});
+  assert.deepEqual(seen,[['aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee','99999999-8888-7777-6666-555555555555']]);
+  for(const c of calls){
+    assert.equal(c.b.attachments.find((a:any)=>a.content_id).content,b64(new Uint8Array([7])),'inline = the small copy');
+    assert.equal(c.b.attachments.find((a:any)=>a.filename==='caesar-event.jpg').content,b64(new Uint8Array([1,2,3,4,5,6])),'attached = the full picture');
+  }
+  reset(); d.vizSmall=async()=>null; await deliver(d,{...spec,viz:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'});
+  assert.equal(calls[0].b.attachments.find((a:any)=>a.content_id).content,b64(new Uint8Array([1,2,3,4,5,6])),'no small copy: the full picture inline, as before');
+  reset(); d.vizSmall=async()=>{throw new Error('storage down')}; const r=await deliver(d,{...spec,viz:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'});
+  assert.equal(r.rep_mail,true,'a failing small copy never stops the mail');
+});
+await t('launch day: a slow mail service times out once, the second try reuses the key, and one mail goes', async()=>{
+  let tries=0;
+  const d:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},ok), fetch: (async (url:string, init:any)=>{ if(!url.includes('resend')) return new Response('{}',{status:200}); tries++; calls.push({url,key:init.headers['Idempotency-Key']}); if(tries===1){ const e=new Error('slow'); e.name='TimeoutError'; throw e; } return new Response('{"id":"m9"}',{status:200}); }) as any};
+  const r=await deliver(d,spec,['rep_mail']);
+  assert.equal(r.rep_mail,true); assert.equal(calls.length,2);
+  assert.equal(calls[0].key,calls[1].key); assert.equal(calls[0].key,mailKey(spec.orderId,'rep_mail'));
+  assert.ok(logs.some((l)=>l.channel==='rep_mail'&&l.ok&&/sent m9/.test(l.detail)));
+});
+await t('launch day: Resend busy (429 rate limit) gets one more try; a day or month limit does not', async()=>{
+  let i=0;
+  const r1=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>(++i===1?{status:429,body:'{"name":"rate_limit_exceeded"}'}:ok())),spec,['rep_mail']);
+  assert.equal(r1.rep_mail,true); assert.equal(calls.length,2);
+  for (const q of QUOTA_NAMES) {
+    reset();
+    const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:429,body:`{"name":"${q}"}`})),spec,['rep_mail']);
+    assert.equal(r.rep_mail,false); assert.equal(calls.length,1,q+': not tried again');
+    assert.equal(logs[0].detail,'refused 429 '+q);
+  }
+});
+await t('launch day: Resend down (5xx twice) is logged as failed, never thrown', async()=>{
+  const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:503,body:'{"name":"internal_server_error"}'})),spec);
+  assert.equal(r.rep_mail,false); assert.equal(r.customer_mail,false);
+  assert.ok(logs.some((l)=>l.channel==='rep_mail'&&!l.ok&&l.detail==='refused 503 internal_server_error'));
+});
+await t('launch day: a key Resend saw with another body is a failure the monitor names, never "delivered"; a key still in use is not doubled', async()=>{
+  // Resend: "this idempotency key has already been used on a request that had a different payload". It does not say that
+  // request went out (a refused first try may keep its key), so the spec counts as not delivered (code review on #562)
+  const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:409,body:'{"name":"invalid_idempotent_request"}'})),spec,['rep_mail']);
+  assert.equal(r.rep_mail,false); assert.equal(logs[0].ok,false); assert.equal(logs[0].detail,SAME_KEY); assert.equal(calls.length,1,'not tried again with the same key');
+  assert.ok(/send again/.test(SAME_KEY) && !/^(no customer email|test server:)/.test(SAME_KEY),'the monitor counts it (deliveries.ts NOT_A_FAULT does not match)');
+  reset();
+  const r2=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:409,body:'{"name":"concurrent_idempotent_requests"}'})),spec,['rep_mail']);
+  assert.equal(r2.rep_mail,false); assert.equal(logs[0].detail,'still sending (same key)'); assert.equal(calls.length,1);
+});
+await t('launch day: "send again" gets its own key per channel, the order\'s keys stay the same', async()=>{
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},ok),spec,['rep_mail','customer_mail'],'again-1');
+  const keys=calls.map((c)=>c.key).sort();
+  assert.deepEqual(keys,[mailKey(spec.orderId,'customer_mail','again-1'),mailKey(spec.orderId,'rep_mail','again-1')].sort());
+  assert.notEqual(mailKey(spec.orderId,'rep_mail'),mailKey(spec.orderId,'rep_mail','again-1'));
+});
+
+
+await t('delivery drill 14.12: two tries fit inside the phone\'s 30 seconds; a 429 waits as long as it asks', async()=>{
+  assert.ok(TRY_MS[0] + 3000 + 500 + TRY_MS[1] + 2000 < 30000, 'two hung tries, the longest wait and the picture look stay under the phone\'s 30 s');
+  const hdr=(h:Record<string,string>,st=429)=>new Response('{}',{status:st,headers:h});
+  assert.equal(retryWait(hdr({'retry-after':'2'}),()=>0),2000);
+  assert.equal(retryWait(hdr({'retry-after':'60'}),()=>0),3000,'capped');
+  assert.equal(retryWait(hdr({}),()=>0),1500,'no Retry-After: the usual wait');
+  assert.equal(retryWait(hdr({'retry-after':'2'},500),()=>0),1500,'Retry-After only counts on a 429');
+  assert.equal(retryWait(null,()=>1),2000,'a timeout: the usual wait plus the random part');
+  const slept:number[]=[];
+  const d:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},(u,b,n)=>n===1?{status:429,body:'{"name":"rate_limit_exceeded"}'}:ok()),sleep:async(ms:number)=>{slept.push(ms)}};
+  const r=await deliver(d,spec,['rep_mail']);
+  assert.equal(r.rep_mail,true); assert.equal(slept.length,1); assert.ok(slept[0]>=1500 && slept[0]<=2000);
+  const q:number[]=[];
+  const dq:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},()=>({status:429,body:'{"name":"daily_quota_exceeded"}'})),sleep:async(ms:number)=>{q.push(ms)}};
+  assert.equal((await deliver(dq,spec,['rep_mail'])).rep_mail,false); assert.equal(q.length,0,'a day\'s limit is not tried again');
+});
 console.log(`deliver: ${n} tests passed`);
 
 await t('outgoing words match the screens: rough date, over 100, event in the customer subject, WhatsApp first line', ()=>{
