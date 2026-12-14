@@ -614,7 +614,11 @@ function loadChat(){return chatLoading||(chatLoading=new Promise((ok,bad)=>{cons
 // from chat/lang.js, loaded with the chat when needed. Hebrew, or until lang.js is there, the line stays as written.
 const UIL=()=>{const l=S.event&&S.event.lang;return ['en','ru','ar'].includes(l)?l:'he'};const UID=()=>{const L=UIL();return L!=='he'&&typeof uiLine==='function'?L:'he'}; // the language shown: another only once its lines are here (design's left-to-right screens can follow it)
 let uiAsk=0;
-function tu(s){const L=UIL();if(L==='he')return s;if(typeof TR!=='object'||typeof uiLine!=='function'){if(!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>{if(['result','checkout','done'].includes(S.scr))render()},()=>{uiAsk=0})}return s}return TR[s]&&TR[s][TRI[L]]||uiLine(s,L)||s}
+// design 14.12 (#549): the page's lang and dir follow the language the screens are drawn in; Arabic stays right-to-left
+function uiDir(){const L=['result','checkout','done'].includes(S.scr)?UID():'he',h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr'}}
+// the guests chip on the result screen: "120 guests · 12 tables", in the screens' language once lang.js is here
+const uiChip=(g,big,bar,n)=>{const L=UID();return L!=='he'&&typeof uiChipL==='function'?uiChipL(g,big,bar,n,L):`${big?` מתוך כ־${big}`:''} אורחים · ${bar?(n==1?'שולחן בר אחד':n+' שולחנות בר'):tblN(n)}`};
+function tu(s){const L=UIL();if(L==='he')return s;if(typeof TR!=='object'||typeof uiLine!=='function'){if(!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>{if(['result','checkout','done'].includes(S.scr)){uiDir();keep()}},()=>{uiAsk=0})}return s}return TR[s]&&TR[s][TRI[L]]||uiLine(s,L)||s}
 if(window.CaesarSpec&&CaesarSpec.setLang)CaesarSpec.setLang(tu); // the spec's rows on the screens (reasons, amounts, badges) follow the chat's language too; the download and the rep's copy stay Hebrew
 const chatThen=(name,stub,args)=>loadChat().then(()=>{if(window[name]!==stub)window[name](...args)},()=>toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn'));
 function openChat(...a){chatThen('openChat',openChat,a)}
@@ -1283,7 +1287,7 @@ async function saveViz(){ // hand the picture to the phone's share sheet (save t
     if(navigator.canShare&&navigator.canShare(sh)){await navigator.share(sh);return}
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:sh.title});return} // a phone that takes the picture but not words with it
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='keisar-event.jpg';document.body.appendChild(a);a.click();a.remove();
-    toast((typeof DESK!=='undefined'&&DESK)?'ההדמיה ירדה למחשב, לתיקיית ההורדות.':'ההדמיה ירדה לטלפון, לתיקיית ההורדות.'); // a download makes no sound or sheet, so say where it went
+    toast(tu((typeof DESK!=='undefined'&&DESK)?'ההדמיה ירדה למחשב, לתיקיית ההורדות.':'ההדמיה ירדה לטלפון, לתיקיית ההורדות.')); // a download makes no sound or sheet, so say where it went
   }catch(e){if(e&&e.name==='AbortError')return;toast(((typeof DESK!=='undefined'&&DESK)?'לא הצלחנו לשמור את התמונה. לחצו עליה בכפתור הימני של העכבר ובחרו לשמור.':'לא הצלחנו לשמור את התמונה. לחצו עליה לחיצה ארוכה ובחרו לשמור.'),'warn')}
 }
 let CMP=0; // 1 while the customer looks at their own photo in place of the picture
@@ -1392,20 +1396,20 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
   return `<div class="it${sel?' on':''}" data-id="${id}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">'+tu('הכי משתלם')+'</em>':''}${thumb(id)}<span class="tx"><b>${esc(x.n)}</b><small>${esc(x.d)}</small>${id==='dish'&&sel&&twOpt()?'<span class="twb"><span class="spec-badge">הוספנו</span> <span class="spec-badge spec-opt">לאישורכם</span></span>':EXTRAS.includes(id)&&sel&&engAdded(id)?'<span class="twb"><span class="spec-badge">הוספנו</span></span>':''}<span class="pr">${no?'<bdi>לא נכנס '+shotPlace()+'</bdi>':!ITEM_PRICES?(q>1?`<i>${unitQty(id,q)}</i>`:''):`<bdi>${priceTxt(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${priceTxt(priceOf(id))}</bdi></i>`:'')}</span></span></button>${CHAIRS.includes(id)||TABLES.includes(id)?`<button class="pk" aria-label="לבחור ${esc(x.n)}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">`:`<button class="pk${sel?' on':''}" aria-label="${sel?'להסיר':'להוסיף'} ${esc(x.n)}" ${no?'disabled':''} onclick="choose('${id}')">`}<span aria-hidden="true">${sel?'✓':'+'}</span></button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
  return `<div class="stick">${shot('toggle')}</div>${vizListLine()}${S.hintOn&&!S.move&&!VZ.on?'<p class="vnote">רוצים סידור אחר? לחצו על ״להזיז״ בתמונה.</p>':''}
  <div class="head"><h2>${tu('האירוע שלכם')}</h2>${VZ.on?(S.advice?`<p>${esc(S.advice)}</p>`:`<p>${resHint()}</p>`):pl&&pl.place?`<p>${esc(pl.place)} · ${tu(pl.cap>=MAXG?`יש מקום ל־${MAXG} אורחים ויותר`:`יש מקום לעד ${pl.cap} אורחים`)}${styleOf()?' · '+tu('סגנון '+STYLES[styleOf()].n):''}</p>`:`<p>${resHint()}</p>`}</div>
- <div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b>${S.big&&g>=MAXG?` מתוך כ־${S.big}`:''} אורחים · ${S.layout==='bar'?(nBar()==1?'שולחן בר אחד':nBar()+' שולחנות בר'):tblN(nt)}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">'+tu('לסידור המקורי')+'</button>':''}${skipped()?'<button class="chipb" onclick="afterJoin(\'chat\')">'+tu('להתאים לאירוע שלכם')+'</button>':''}<button class="chipb ghost" onclick="askReset()">${tu('מהתחלה')}</button></div>${skipped()?'<p class="vnote">'+tu('זו רשימה כללית לפי מספר האורחים. כמה שאלות קצרות יתאימו אותה לאירוע שלכם.')+'</p>':''}${largeNote()}
+ <div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b>${uiChip(g,S.big&&g>=MAXG?S.big:0,S.layout==='bar',S.layout==='bar'?nBar():nt)}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">'+tu('לסידור המקורי')+'</button>':''}${skipped()?'<button class="chipb" onclick="afterJoin(\'chat\')">'+tu('להתאים לאירוע שלכם')+'</button>':''}<button class="chipb ghost" onclick="askReset()">${tu('מהתחלה')}</button></div>${skipped()?'<p class="vnote">'+tu('זו רשימה כללית לפי מספר האורחים. כמה שאלות קצרות יתאימו אותה לאירוע שלכם.')+'</p>':''}${largeNote()}
  ${S.layout==='bar'?`<div class="layc"><b>${tu('אירוע קליל')}</b><p>${tu(nBar()+' שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.')}</p><button class="chipb" onclick="setLayout('')">${tu('לעבור לשולחנות רגילים')}</button></div>`:`${S.layout==='long'?`<div class="layc"><b>${tu('שולחן אחד ארוך')}</b><p>${tu('נחבר את '+nt+' השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.')}</p><button class="chipb" onclick="setLayout('')">${tu('לחזור לשורות רגילות')}</button></div>`:''}
  <h3 class="cat"><span>${tu('כיסאות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>
  <h3 class="cat"><span>${tu('שולחנות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
  <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3><div class="list">${(L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id)))).map(id=>ENG_X.includes(id)?engRow(id):row(id)).join('')}</div>
  ${(()=>{const x=specCount().extra,k=x.length,ex=uiAnd(x.slice(0,3).map(esc)),why=S.event?'סוג האירוע':'מספר האורחים';return !k?'':`<p class="more">${moreLine(k,why,ex)}</p>`})()}
- ${(()=>{const k=specCount().all||lines().length,w=tu(k===1?'פריט במפרט':'פריטים במפרט');return `<button class="cartbar" aria-label="${k} ${w}, ${tu('לבדיקה ולשליחה לנציג')}" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
+ ${(()=>{const k=specCount().all||lines().length,w=UID()==='ru'?ruN(k,'позиция в списке','позиции в списке','позиций в списке'):tu(k===1?'פריט במפרט':'פריטים במפרט');return `<button class="cartbar" aria-label="${k} ${w}, ${tu('לבדיקה ולשליחה לנציג')}" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
  const t=totals();
  const A=S.add,g=S.guests,row=ckRow;
  const addon=(k,t,sub,price)=>`<button class="addon" aria-pressed="${A[k]}" onclick="setAdd('${k}')"><span class="box"></span><span class="nm"><b>${t}</b><small>${sub}</small></span><span class="p">${ITEM_PRICES?priceTxt(price):''}</span></button>`;
  const SP=window.CaesarSpec?specNow():null,inSpec=g=>!!SP&&SP.lines.some(l=>l.group===g); // what the spec already lists is not "not included"
  const missing=[!A.cloth&&!inSpec('textile')&&!(P[S.pick.table]||{}).cl&&'מפות',!A.dish&&!inSpec('tableware')&&'כלי אוכל','קישוט שולחן'].filter(Boolean);
- return `<button class="backb" aria-label="${tu('חזרה לאירוע')}" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>${tu('המפרט שלכם')}</h2><p class="sub"><span id="ckhl">${ckHead(SP)}</span>${S.big?'רשימה ל-'+S.guests+' אורחים מתוך כ-'+S.big+'. נציג של קיסר ישלים את השאר.':tu(S.guests+' אורחים.')} ${tu('ליד כל פריט כתוב למה הוא ברשימה.')}</p>
+ return `<button class="backb" aria-label="${tu('חזרה לאירוע')}" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>${tu('המפרט שלכם')}</h2><p class="sub"><span id="ckhl">${ckHead(SP)}</span>${tu(S.big?'רשימה ל-'+S.guests+' אורחים מתוך כ-'+S.big+'. נציג של קיסר ישלים את השאר.':S.guests+' אורחים.')} ${tu('ליד כל פריט כתוב למה הוא ברשימה.')}${UID()!=='he'?' '+tu('שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה.'):''}</p>
  <div id="cklist">${ckList(SP)}</div>
  ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}${tu('להוריד את המפרט')}</button>`:''}
  ${(sp=>sp?`<div class="splan">${sp.svg}</div>`:'')(seatPlan())}
@@ -1429,7 +1433,7 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
  <ol class="next"><li class="done"><b>${tu('המפרט נשלח')}</b>${tu('עכשיו')}</li><li class="on"><b>${tu('נציג מכין הצעת מחיר')}</b>${tu('וחוזר אליכם')}${CONTACT.reply?' <bdi>'+esc(CONTACT.reply)+'</bdi>,':''} ${S.phone?tu('בטלפון')+' <bdi dir="ltr">'+esc(S.phone)+'</bdi> '+tu('או במייל'):tu('במייל או בטלפון')}</li><li><b>${tu('מאשרים את ההצעה')}</b>${tu('ורק אז ההזמנה נסגרת')}</li><li><b>${esc(o.dateText)}</b>${tu('האירוע שלכם')}</li></ol>
  ${o.saved?`<p class="cap">${'<b>'+tu(o.delivered?'המפרט הגיע לנציג של קיסר אירועים.':'המפרט נשמר אצל קיסר אירועים.')+'</b>'+(o.mailed?' '+tu(VZ.img?'שלחנו אליכם מייל עם המפרט וההדמיה. לא רואים אותו? כדאי לבדוק בדואר הזבל.':'שלחנו אליכם מייל עם המפרט. לא רואים אותו? כדאי לבדוק בדואר הזבל.'):'')}</p>`:''}
- <p class="cap" style="margin-bottom:18px">${tu('רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}${CONTACT.phone?' אפשר גם להתקשר לקיסר אירועים: <bdi dir="ltr">'+esc(CONTACT.phone)+'</bdi>'+(CONTACT.hours?' ('+esc(CONTACT.hours)+')':'')+'.':''} <button class="lnk inl faq" onclick="openFaq()">${tu('שאלות נפוצות')}</button></p>
+ <p class="cap" style="margin-bottom:18px">${tu('רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}${CONTACT.phone?' '+tu('אפשר גם להתקשר לקיסר אירועים:')+' <bdi dir="ltr">'+esc(CONTACT.phone)+'</bdi>'+(CONTACT.hours?' ('+esc(CONTACT.hours)+')':'')+'.':''} <button class="lnk inl faq" onclick="openFaq()">${tu('שאלות נפוצות')}</button></p>
  ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>${tu('המפרט ששלחתם')}</span></div><div class="rows">${CaesarSpec.forCustomerLines(o.spec.lines).map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?tsrc(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}${tu('להוריד את המפרט')}</button>`:''}
  <button class="btn dark" onclick="resetAll()">${tu('אירוע חדש')}</button></div>`}
 };
@@ -1545,8 +1549,8 @@ function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.gue
 // office line. Empty fields are left out of the sent screen and of this sheet, so nothing is promised that Caesar did not say.
 const CONTACT={reply:'',phone:'',hours:''};
 function openFaq(){
-  const q=(t,a)=>`<section class="prv-s"><h5>${t}</h5><p>${a}</p></section>`;
-  $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>שאלות נפוצות</h4>
+  const q=(t,a)=>`<section class="prv-s"><h5>${tu(t)}</h5><p>${tu(a)}</p></section>`;
+  $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>${tu('שאלות נפוצות')}</h4>
    ${q('מתי יחזרו אליי?',CONTACT.reply?`נציג של קיסר אירועים חוזר אליכם ${esc(CONTACT.reply)} עם הצעת מחיר, במייל או בטלפון.`:'נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון.')}
    ${q('זו כבר הזמנה?','עדיין לא. זו בקשה להצעת מחיר, בלי עלות ובלי התחייבות. ההזמנה נסגרת רק אחרי שתאשרו את ההצעה, והכול כפוף לזמינות.')}
    ${q('כמה זה עולה?','באפליקציה אין מחירים, רק ציוד וכמויות. נציג של קיסר אירועים שולח לכם הצעת מחיר על המפרט.')}
@@ -1554,9 +1558,9 @@ function openFaq(){
    ${q('מה כלול במחיר?','הובלה ופריקה ליד המשאית, איסוף ביום שאחרי האירוע מאותה נקודה, וניקוי הציוד. נשיאת הציוד וסידורו במקום כלולים רק אם הוספתם צוות הקמה.')}
    ${q('ההדמיה מחייבת?','לא. ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, ורשימת הציוד היא שקובעת.')}
    ${q('לא קיבלתי מייל','המייל יוצא כמה דקות אחרי השליחה. כדאי לבדוק בדואר הזבל ובתיקיית קידומי מכירות. גם בלי המייל, המפרט נשמר אצל קיסר אירועים והנציג יחזור אליכם.')}
-   ${CONTACT.phone?q('איך מגיעים לקיסר אירועים?',`בטלפון <bdi dir="ltr">${esc(CONTACT.phone)}</bdi>${CONTACT.hours?' ('+esc(CONTACT.hours)+')':''}. כדאי להגיד את מספר הבקשה.`):''}
-   <p class="prv-tip"><button class="lnk inl" onclick="openPrivacy()">מה קורה עם הפרטים שלי</button></p></div>
-   <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
+   ${CONTACT.phone?q('איך מגיעים לקיסר אירועים?',`${tu('בטלפון')} <bdi dir="ltr">${esc(CONTACT.phone)}</bdi>${CONTACT.hours?' ('+esc(CONTACT.hours)+')':''}. ${tu('כדאי להגיד את מספר הבקשה.')}`):''}
+   <p class="prv-tip"><button class="lnk inl" onclick="openPrivacy()">${tu('מה קורה עם הפרטים שלי')}</button></p></div>
+   <div class="prv-go"><button class="btn" onclick="closeSheet()">${tu('הבנתי')}</button></div>`;
   $('sheet').classList.add('open')}
 const PRIVACY_DRAFT=true;
 function openPrivacy(){
@@ -1694,7 +1698,7 @@ function stepBack(){const sh=$('sheet').classList.contains('open');if(!sh&&S.scr
 if(typeof addEventListener==='function')addEventListener('popstate',stepBack);
 // a new screen after a tap: the button that was tapped is gone, so a screen reader would land nowhere; it lands on the new screen's title
 function toHead(sc){const a=document.activeElement;if(a&&a!==document.body&&a!==sc&&sc.contains(a))return;const h=sc.querySelector('h1,h2');if(!h)return;h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}
-function render(){stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='object')$('scr').querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')});/* a picture that loaded before is marked at once, so a redraw never fades it in again */{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
+function render(){uiDir();stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='object')$('scr').querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')});/* a picture that loaded before is marked at once, so a redraw never fades it in again */{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
   if(DESK)railNav()
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
 /* With a mouse a sideways rail has no way to move: two round arrows sit at the end of its heading. Mouse or trackpad
@@ -1774,20 +1778,20 @@ function downloadSpec(spec){if(!window.CaesarSpec)return;const how=CaesarSpec.do
 // While the spec is on its way (the picture it waits for, the seating diagram, the network: several seconds on a live phone), the send bar says so,
 // the knob stays at the end of the track and screen readers hear it is busy; a failure puts the bar back as it was.
 function sendState(on){const k=$('knob'),bar=k&&k.parentElement,l=bar&&bar.querySelector('.lab');if(!k)return;
-  if(on){k.style.transform=`translateX(${(typeof getComputedStyle==='function'&&getComputedStyle(k).direction==='ltr'?1:-1)*Math.max(0,bar.getBoundingClientRect().width-k.offsetWidth-8)}px)`;bar.style.setProperty('--p',1);k.setAttribute('aria-busy','true');k.setAttribute('aria-label','שולחים לנציג');if(l)l.textContent='שולחים לנציג…'}
-  else{k.style.transform='';bar.style.setProperty('--p',0);k.removeAttribute('aria-busy');k.setAttribute('aria-label','לשלוח לנציג');if(l)l.textContent=((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}}
+  if(on){k.style.transform=`translateX(${(typeof getComputedStyle==='function'&&getComputedStyle(k).direction==='ltr'?1:-1)*Math.max(0,bar.getBoundingClientRect().width-k.offsetWidth-8)}px)`;bar.style.setProperty('--p',1);k.setAttribute('aria-busy','true');k.setAttribute('aria-label',tu('שולחים לנציג'));if(l)l.textContent=tu('שולחים לנציג…')}
+  else{k.style.transform='';bar.style.setProperty('--p',0);k.removeAttribute('aria-busy');k.setAttribute('aria-label',tu('לשלוח לנציג'));if(l)l.textContent=tu((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}}
 // design 13.12: a send that failed is not a mistake in a field, so it shows as a notice by the send bar (not under the address, which #334 paints red)
-function SEND_FAIL(b){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=notice('המפרט עוד לא נשלח',b,'prob');e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function SEND_FAIL(b){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=notice(tu('המפרט עוד לא נשלח'),tu(b),'prob');e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 async function placeOrder(){
   if(S.scr!=='checkout'||S.busy)return; // an order can only be placed once, from the order screen
   {const se=$('senderr');if(se)se.innerHTML=''} // a new try clears the last send failure
-  const addr=S.addr.trim(),fail=(m,id)=>{const e=$('cerr');e.textContent=m;$(id).insertAdjacentElement('afterend',e);$(id).focus();$(id).scrollIntoView({block:'center'})};
+  const addr=S.addr.trim(),fail=(m,id)=>{const e=$('cerr');e.textContent=tu(m);$(id).insertAdjacentElement('afterend',e);$(id).focus();$(id).scrollIntoView({block:'center'})};
   if(addr.length<5)return fail('חסרה כתובת לאירוע. כתבו רחוב, מספר ויישוב.','addr');
   if(!S.date)return fail(S.dateSoft?'בחרו יום משוער. הנציג יידע שהתאריך עוד לא סגור.':'חסר תאריך לאירוע. עוד לא סגרתם יום? בחרו יום משוער ולחצו על ״עוד לא סגרנו יום״.','date');
   if(S.date<today())return fail('התאריך כבר עבר. בחרו תאריך מהיום והלאה.','date');
   if(dateChanged()){const u=$('ckupd');if(u)u.scrollIntoView({block:'center'});return} // the list changed and wasn't drawn yet: draw it with its line first, the next swipe sends
   if(LIVE&&VZ.busy){ // the picture is still being made: wait for it up to 25 seconds so it goes with the spec, never longer
-    S.busy=true;sendState(1);toast('מצרפים את ההדמיה למפרט, עוד רגע…');const t0=Date.now();
+    S.busy=true;sendState(1);toast(tu('מצרפים את ההדמיה למפרט, עוד רגע…'));const t0=Date.now();
     while(VZ.busy&&Date.now()-t0<25000)await new Promise(r=>setTimeout(r,500));
     S.busy=false;if(S.scr!=='checkout')return;
   }
@@ -1795,8 +1799,8 @@ async function placeOrder(){
   S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,dateText:`${+d}.${+m}.${y}`,nextText:`${nx.getDate()}.${nx.getMonth()+1}.${nx.getFullYear()}`,total:totals().total,what:`${c[p.table]==1?'שולחן אחד':c[p.table]+' שולחנות'}, ${c[p.chair]==1?'כיסא אחד':c[p.chair]+' כיסאות'}${EXTRAS.filter(k=>c[k]).map(k=>', '+P[k].s).join('')}${c.cloth?', מפות':''}${S.add.dish?', כלי אוכל':''}${S.add.crew?', צוות הקמה':''}`};
   if(LIVE){ // the server prices the order itself from the catalog; its number and total are the ones shown
     S.busy=true;sendState(1);const png=await Promise.race([planPng(),new Promise(r=>setTimeout(r,3000))]).catch(()=>undefined)||undefined; // the seating diagram goes to the rep as a picture; without it the spec still goes
-    let r=null;try{r=await CaesarOrder.send((b,sg)=>call('order',b,sg),{from:FROM.from||undefined,place:FROM.place||undefined,guests:S.guests,name:S.name||undefined,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:noteOut()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,plan_png:png,...(sp=>({engine:sp.engine?1:undefined,engine_input:sp.engine?engineIn():undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:l.color||(S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined),reason:l.reason,origin:l.origin}))}))(specNow())},{onRetry:()=>toast('החיבור איטי. מנסים שוב, המפרט לא יישלח פעמיים.','warn')})}catch(e){}S.busy=false;
-    if(r&&r.status===401){S.order=null;TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){};S.back='checkout';toast('רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם נשמר.');go('join');return} // a sign-up from before email codes
+    let r=null;try{r=await CaesarOrder.send((b,sg)=>call('order',b,sg),{from:FROM.from||undefined,place:FROM.place||undefined,guests:S.guests,name:S.name||undefined,area:S.area,address:addr,event_date:S.date,style:S.style,layout:S.layout||undefined,note:noteOut()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),pay_method:S.pay,viz:vizShown()&&VZ.id?VZ.id:undefined,plan_png:png,...(sp=>({engine:sp.engine?1:undefined,engine_input:sp.engine?engineIn():undefined,assumptions:sp.assumptions,removed:sp.removed,event:S.event||undefined,lines:sp.lines.map(l=>({id:l.id,q:sp.engine?l.q:undefined,name:sp.engine?l.name:undefined,unit:l.unit||undefined,group:l.group||undefined,optional:l.optional||undefined,rule:l.rule||undefined,color:l.color||(S.col[l.id]&&S.col[l.id]!=='white'?S.col[l.id]:undefined),reason:l.reason,origin:l.origin}))}))(specNow())},{onRetry:()=>toast(tu('החיבור איטי. מנסים שוב, המפרט לא יישלח פעמיים.'),'warn')})}catch(e){}S.busy=false;
+    if(r&&r.status===401){S.order=null;TICKET='';S.user=null;try{localStorage.removeItem('ks_me')}catch(e){};S.back='checkout';toast(tu('רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם נשמר.'));go('join');return} // a sign-up from before email codes
     if(!r||!r.ok||!(r.d.no||r.d.order_id)){S.order=null;sendState(0);return SEND_FAIL(!r||!r.status?'אין חיבור לאינטרנט. כל מה שבחרתם שמור, נסו שוב כשיש רשת.':r.status===429?'נשלחו היום הרבה מפרטים מהמכשיר הזה. נסו שוב מחר.':'כל מה שבחרתם שמור. נסו שוב בעוד רגע.')}
     S.order.no=r.d.no||r.d.order_id;S.order.total=r.d.total||S.order.total;S.order.saved=true;S.order.mailed=!!r.d.mailed;S.order.delivered=!!r.d.delivered}
   if(window.CaesarSpec)S.order.spec=specNow(S.order);
@@ -1817,8 +1821,8 @@ function warmAll(){if(warmed)return;warmed=true;const cn=navigator.connection||{
   idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)} // kept in memory so a swap never flashes
 addEventListener('load',()=>{if(S.scr!=='home')warmAll()}); // a customer who comes back mid-way
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
-const offbar=on=>{const b=$('offbar');if(b)b.hidden=on}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays
-addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast('החיבור חזר, אפשר להמשיך.','on');lostCheck()});if(navigator.onLine===false)offbar(false);
+const offbar=on=>{const b=$('offbar');if(!b)return;b.hidden=on;if(!on)b.lastChild.textContent=tu('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.')}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays
+addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast(tu('החיבור חזר, אפשר להמשיך.'),'on');lostCheck()});if(navigator.onLine===false)offbar(false);
 addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash();else lostCheck()});
 </script>
 </body>

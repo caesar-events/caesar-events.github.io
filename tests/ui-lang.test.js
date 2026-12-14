@@ -2,6 +2,8 @@
 // 1. Every fixed line index.html wraps in tu('…') has English, Russian and Arabic in chat/lang.js, with no Hebrew left.
 // 2. tu() keeps Hebrew for a Hebrew chat, and until lang.js is there it keeps Hebrew and asks for it once.
 // 3. The lines with a number or a name (bar tables, the long table, thanks, the request number, guests) are built in each language.
+// 5. On the way to sending (UX 14.12): the field hints, the send bar, a slow or lost connection, a failed send, the note that
+//    names stay Hebrew, the questions and answers, and the guests chip are in each language; the page's dir and lang follow (design).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -88,6 +90,29 @@ n++;
   // the screen's other wrapped lines: the badges, the room note, the not-included names and the privacy line
   for (const s of ['הוספנו', 'לאישורכם', 'יחידה אחת', 'זוג אחד', 'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.', 'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.', 'מפות', 'כלי אוכל', 'קישוט שולחן', 'ההודעה המלאה על הפרטיות כתובה בעברית.', 'בוקר', 'שעות היום', 'ערב', 'מה שבחרתם', 'מה שהוספנו בשבילכם', 'הורדנו לבקשתכם:'])
     assert.ok(TR[s] && TR[s].every((t) => t && !HE.test(t)), 'no translation for: ' + s);
+  n++;
+}
+{
+  // the messages index.html passes through fail(), SEND_FAIL() and q(), which wrap them in tu() themselves
+  const passed = [...html.matchAll(/\b(?:fail|SEND_FAIL|q)\(([^;]*?)\)(?:;|\}|\s*\$\{|\s*\n)/g)].flatMap((m) => [...m[1].matchAll(/'([^'$]*[א-ת][^'$]*)'/g)].map((x) => x[1]));
+  assert.ok(passed.length >= 20, 'found the passed messages: ' + passed.length);
+  const keepHe = (t) => /^נציג של קיסר אירועים חוזר אליכם/.test(t); // the CEO's own reply time goes inside, so it waits for Caesar's answer
+  for (const s of passed.filter((t) => !keepHe(t))) assert.ok(TR[s] && TR[s].every((t) => t && !HE.test(t)), 'no translation for: ' + s);
+  for (const s of ['שולחים לנציג', 'שולחים לנציג…', 'לשלוח לנציג', 'אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.', 'בטלפון'])
+    assert.ok(TR[s] && TR[s].every((t) => t && !HE.test(t)), 'no translation for: ' + s);
+  assert.match(html, /function render\(\)\{uiDir\(\);/, 'every draw sets the page language and direction');
+  assert.match(html, /h\.dir=\(L==='he'\|\|L==='ar'\)\?'rtl':'ltr'/, 'Arabic stays right to left');
+  assert.match(html, /\{uiDir\(\);keep\(\)\}/, 'lang.js arriving redraws with keep(), so focus and scroll stay');
+  assert.match(html, /UID\(\)!=='he'\?' '\+tu\('שמות הפריטים/, 'the checkout says item names stay Hebrew, only for another language');
+  const chip = vm.runInContext('uiChipL', ctx);
+  const want = { en: [/^ guests · 12 tables$/, /^ of about 600 guests · one bar table$/], ru: [/^ гостей · 12 столов$/, /^ из примерно 600 гостей · один барный стол$/], ar: [/^ ضيفًا · 12 طاولة$/, /^ من نحو 600 ضيفًا · طاولة بار واحدة$/] };
+  for (const L of ['en', 'ru', 'ar']) {
+    const a = chip(120, 0, false, 12, L), b = chip(400, 600, true, 1, L);
+    assert.ok(want[L][0].test(a) && !HE.test(a), `${L} chip: ${a}`);
+    assert.ok(want[L][1].test(b) && !HE.test(b), `${L} big chip: ${b}`);
+    const c = uiLine('רשימה ל-400 אורחים מתוך כ-600. נציג של קיסר ישלים את השאר.', L);
+    assert.ok(c && c.includes('400') && c.includes('600') && !HE.test(c), `${L} big list: ${c}`);
+  }
   n++;
 }
 console.log(`ui lang: ${n} checks passed, ${all.length} screen lines translated`);

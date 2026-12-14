@@ -95,7 +95,7 @@ t('while the spec is on its way the send bar says so and the knob stays at the e
   const attrs = {}, props = {}, lab = { textContent: 'החליקו כדי לשלוח לנציג' };
   const bar = { style: { setProperty(k, v) { props[k] = v; } }, getBoundingClientRect: () => ({ width: 340 }), querySelector: q => (q === '.lab' ? lab : null) };
   const knob = { offsetWidth: 56, style: {}, parentElement: bar, setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; } };
-  const sendState = new Function('$', src + '\nreturn sendState;')(k => (k === 'knob' ? knob : null));
+  const sendState = new Function('$', 'tu', src + '\nreturn sendState;')(k => (k === 'knob' ? knob : null), s => s);
   sendState(1);
   assert.equal(lab.textContent, 'שולחים לנציג…'); assert.equal(attrs['aria-busy'], 'true'); assert.equal(attrs['aria-label'], 'שולחים לנציג');
   assert.equal(knob.style.transform, 'translateX(-276px)', 'the knob sits at the end of the track'); assert.equal(props['--p'], 1);
@@ -103,15 +103,15 @@ t('while the spec is on its way the send bar says so and the knob stays at the e
   assert.equal(lab.textContent, 'החליקו כדי לשלוח לנציג'); assert.equal(attrs['aria-busy'], undefined); assert.equal(attrs['aria-label'], 'לשלוח לנציג');
   assert.equal(knob.style.transform, ''); assert.equal(props['--p'], 0);
   // left to right (English and Russian after the chat, design 14.12): the knob starts on the left and ends on the right
-  const ltrState = new Function('$', 'getComputedStyle', src + '\nreturn sendState;')(k => (k === 'knob' ? knob : null), () => ({ direction: 'ltr' }));
+  const ltrState = new Function('$', 'getComputedStyle', 'tu', src + '\nreturn sendState;')(k => (k === 'knob' ? knob : null), () => ({ direction: 'ltr' }), s => s);
   ltrState(1); assert.equal(knob.style.transform, 'translateX(276px)', 'in a left-to-right screen the knob ends on the right'); ltrState(0);
-  assert.doesNotThrow(() => new Function('$', src + '\nreturn sendState;')(() => null)(1), 'no send bar on screen: nothing to do');
+  assert.doesNotThrow(() => new Function('$', 'tu', src + '\nreturn sendState;')(() => null, s => s)(1), 'no send bar on screen: nothing to do');
   const po = cut('async function placeOrder(){', '\nrender();checkTicket();');
   assert.equal((po.match(/S\.busy=true;sendState\(1\);/g) || []).length, 2, 'both waits (the picture, the send) show it');
   assert.ok(po.includes('S.order=null;sendState(0);return SEND_FAIL('), 'a failed send puts the bar back');
   // design 13.12: a failed send is not a field mistake, so it is a notice by the send bar, never the address field's error line (#334 paints that field red)
   assert.ok(html.includes('<div id="senderr"></div>') && html.indexOf('<div id="senderr"></div>') < html.indexOf('<div class="bar"><div class="swipe"'), 'the send notice sits above the send bar');
-  assert.ok(/function SEND_FAIL\(b\)\{[^\n]*notice\('המפרט עוד לא נשלח',b,'prob'\)/.test(html), 'it is a problem notice with its own title');
+  assert.ok(/function SEND_FAIL\(b\)\{[^\n]*notice\(tu\('המפרט עוד לא נשלח'\),tu\(b\),'prob'\)/.test(html), 'it is a problem notice with its own title');
   assert.ok(po.includes("const se=$('senderr');if(se)se.innerHTML=''"), 'a new try clears it');
   assert.ok(html.includes("const k=$('knob');if(k&&!S.busy){k.style.transform=''"), 'letting go of the knob does not pull it back while sending');
 });
@@ -433,8 +433,8 @@ t('on a computer with no camera the photo screen says pick a photo, with one but
   assert.ok(has(photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'x', again: true }), `$('fgal').click()`), 'the phone keeps the gallery for another try');
 });
 t('the offline strip shows while the connection is gone and hides when it is back', () => {
-  const b = { hidden: true }, offbar = new Function('$', line(/const offbar=on=>\{.*?\};/) + 'return offbar;')(() => b);
-  offbar(false); assert.equal(b.hidden, false); offbar(true); assert.equal(b.hidden, true);
+  const b = { hidden: true, lastChild: { textContent: '' } }, offbar = new Function('$', 'tu', line(/const offbar=on=>\{.*?\};/) + 'return offbar;')(() => b, (s) => 'T:' + s);
+  offbar(false); assert.equal(b.hidden, false); assert.equal(b.lastChild.textContent, 'T:אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.', 'the strip speaks the screens\' language'); offbar(true); assert.equal(b.hidden, true);
   assert.ok(/<div[^>]*id="offbar"[^>]*hidden/.test(html), 'hidden when the page opens');
 });
 // ---- fans, heaters and bins on the list screen (UX round 24): on/off like an umbrella --------------------------
