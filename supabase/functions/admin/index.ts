@@ -273,9 +273,9 @@ Deno.serve(async (req: Request) => {
       const o = await q.order("created_at", { ascending: false }).limit(100);
       if (o.error) return json({ error: "server" }, 500);
       const ids = [...new Set((o.data || []).map((x: { user_id: string }) => x.user_id))];
-      const p = ids.length ? await db.from("profiles").select("id,email,phone").in("id", ids) : { data: [], error: null };
+      const p = ids.length ? await db.from("profiles").select("id,email,phone,verified").in("id", ids) : { data: [], error: null };
       if (p.error) return json({ error: "server" }, 500);
-      const who = new Map(((p.data || []) as { id: string; email: string | null; phone: string | null }[]).map((x) => [x.id, x]));
+      const who = new Map(((p.data || []) as { id: string; email: string | null; phone: string | null; verified: boolean | null }[]).map((x) => [x.id, x]));
       // the event type, holiday and chat answers are on the "order" event; the name is in the customer's sign-up
       const oids = (o.data || []).map((x: { id: unknown }) => String(x.id));
       const ev = oids.length ? await db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : { data: [] };
@@ -291,7 +291,7 @@ Deno.serve(async (req: Request) => {
           picture = (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "";
           if (picture) break;
         }
-        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id)), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
+        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id)), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
