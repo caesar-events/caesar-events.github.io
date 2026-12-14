@@ -403,6 +403,8 @@ async function order(b: Record<string, unknown>, source: string) {
   const eventType = kindName(ev.kind_name), holiday = holidayName(ev.holiday_name);
   // what the chat learned, for the rep: only the app's known codes pass
   const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : undefined);
+  // where the customer came from (?from= on the app link, UX 14.12): known words only, kept on the order event for the rep card and the counts
+  const from = pick(o.from, ["ad", "site", "rep"]), place = from === "site" ? pick(o.place, ["home", "header", "product", "thanks"]) : undefined;
   // what the customer asked a rep to call back about (chat, 13.12): known ids only, each once
   const callback = Array.isArray(ev.callback) ? [...new Set(ev.callback.filter((c): c is string => typeof c === "string" && CALLBACK_IDS.includes(c)))].slice(0, 5) : [];
   // the event date decides the season, as in the engine (13.12); the chat's word only when no date reached the engine
@@ -410,6 +412,9 @@ async function order(b: Record<string, unknown>, source: string) {
   // the chat itself (chatbrief.ts): plain text, short, at most 40 turns; the rep reads a brief, and the whole chat in the back office
   const chat = cleanChat(ev.answers);
   const pay = o.pay_method === "visa" ? "visa" : "apple";
+  // the emptied photo of the customer's place (visualize keeps it in their own folder): its id only, so the rep desk can show it
+  // beside the picture. The path is built from the signed-in customer's id, so an id can't point into anyone else's folder.
+  const place_photo = typeof o.place_photo === "string" && UUID.test(o.place_photo) ? o.place_photo : undefined; // not "place": that is the page on Caesar's site the customer came from (#526)
   const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
   // no prices: the money columns stay at zero until a rep writes a quote
   const put = (id?: string) => db.from("orders").insert({
@@ -443,7 +448,7 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;

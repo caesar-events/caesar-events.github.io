@@ -16,17 +16,23 @@ let handler: (req: Request) => Promise<Response>;
 (globalThis as any).Deno = { env: { get: (k: string) => ENV[k] }, serve: (h: any) => { handler = h; } };
 
 // ---- the outside world: the picture engine and Caesar's photo site ----
-const PNG = Buffer.from('fake picture bytes '.repeat(40)).toString('base64');
-const PNG2 = Buffer.from('second picture bytes '.repeat(40)).toString('base64'); // what the engine draws from its second picture call on
+const MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); // a PNG's first bytes, so a reply passes the picture check
+const PNG = Buffer.concat([MAGIC, Buffer.from('fake picture bytes '.repeat(40))]).toString('base64');
+const PNG2 = Buffer.concat([MAGIC, Buffer.from('second picture bytes '.repeat(40))]).toString('base64'); // what the engine draws from its second picture call on
 let seenNext: { tables: number; chairs: number }[] = []; // when set, each count call takes the next entry (first picture, then second)
 type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
-let engine: 'ok' | 'down' | 'blocked' = 'ok';
+let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
 let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few
+let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
   calls.push({ url: u, init, body: init.body ? JSON.parse(init.body) : null });
+  if (u.includes('gemini-2.5-flash:generateContent') && String(init.body).includes('rental event furniture')) { // the floor check (floor.ts)
+    if (floorAns === 'down') return new Response('overloaded', { status: 503 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(floorAns) }] } }] }), { status: 200 });
+  }
   if (u.includes('gemini-2.5-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
     const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
@@ -35,6 +41,11 @@ let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tabl
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
     if (engine === 'down') return new Response('overloaded', { status: 503 });
+    if (engine === 'leaky') return new Response('overloaded for key=AIzaSyFAKEFAKEFAKE1234 see https://quota.example.com/p?token=abc123 or owner@example.com', { status: 503 });
+    if (engine === 'text' || engine === 'broken') { // a reply that is not a picture, or one whose picture data cannot be read
+      const data = engine === 'text' ? Buffer.from('I cannot draw this room, but here is a description '.repeat(5)).toString('base64') : 'iVBORw0KGgoAAAAN' + '!'.repeat(40);
+      return new Response(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ inlineData: { mimeType: 'image/png', data } }] } }] }), { status: 200 });
+    }
     if (engine === 'blocked') return new Response(JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }), { status: 200 });
     const data = pictureCalls().length > 1 ? PNG2 : PNG;
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data } }] } }] }), { status: 200 });
@@ -45,13 +56,14 @@ let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tabl
   }
   throw new Error('unexpected fetch ' + u);
 };
+const floorCalls = () => calls.filter((c) => c.url.includes('gemini-2.5-flash') && String(c.init.body).includes('rental event furniture'));
 const pictureCalls = () => calls.filter((c) => c.url.startsWith('https://generativelanguage.googleapis.com/') && !c.url.includes('gemini-2.5-flash'));
 const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativelanguage.googleapis.com/'));
 
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = [];
+  calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test' }, env);
 }
@@ -442,6 +454,68 @@ await t('panorama: a failed engine call still counts; with no engine key it is s
   assert.equal((await pano(d.ticket, uuid())).status, 503); assert.equal(calls.length, 0);
 });
 
+// ---- the 360 at the same level as visualize (14.12): no Google text or keys in logs, only real pictures stored ----
+const quiet = async <T,>(f: () => Promise<T>) => { // runs f and returns what it logged, without printing it
+  const out: string[] = [], e = console.error, l = console.log;
+  console.error = (...a: unknown[]) => { out.push(a.map(String).join(' ')); }; console.log = (...a: unknown[]) => { out.push(a.map(String).join(' ')); };
+  try { return { value: await f(), logs: out.join('\n') }; } finally { console.error = e; console.log = l; }
+};
+const errEvents = () => (db.tables.events || []).filter((x: Row) => x.name === 'fn_error' || x.name === 'fn_error_next');
+await t('panorama: Google down (5xx) gives the slot back, tells the monitor, and logs no key, address or email from Google\'s reply', async () => {
+  const c = await customer(), pic = uuid();
+  db.tables.events = [];
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  engine = 'leaky';
+  const { value: r, logs } = await quiet(() => pano(c.ticket, pic));
+  assert.equal(r.status, 502);
+  assert.equal(pictureCalls().length, 1, 'a 5xx is not tried again');
+  assert.deepEqual(rows().map((x) => x.who), ['returned:user:' + c.id], 'the slot is given back');
+  for (const bad of ['AIzaSyFAKEFAKEFAKE1234', 'quota.example.com', 'token=abc123', 'owner@example.com']) assert.ok(!logs.includes(bad), 'log has ' + bad + ': ' + logs);
+  assert.ok(logs.includes('pano provider error 503'), logs);
+  const ev = errEvents();
+  assert.equal(ev.length, 1); assert.equal(ev[0].props.fn, 'pano'); assert.equal(ev[0].props.busy, true, 'a 503 is marked busy for the monitor');
+});
+await t('panorama: a reply that is not a picture is never stored or sent; it counts as billed (at most 2 tries) and logs only the reason', async () => {
+  const c = await customer(), pic = uuid();
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  engine = 'text';
+  const { value: r, logs } = await quiet(() => pano(c.ticket, pic));
+  assert.equal(r.status, 502); assert.equal(r.body.image, undefined);
+  assert.equal(pictureCalls().length, 2, 'two billed tries at most');
+  assert.ok(!db.files.has('viz/' + c.id + '/' + pic + '-pano.jpg'), 'nothing stored');
+  assert.deepEqual(rows().map((x) => [x.who, x.ok]), [['user:' + c.id, false]], 'billed tries keep the slot used');
+  assert.ok(logs.includes('pano no image not a picture'), logs); assert.ok(!logs.includes('description'), 'the model text is not logged');
+});
+await t('panorama: picture data that cannot be read is not stored and does not crash the function', async () => {
+  const c = await customer(), pic = uuid();
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  engine = 'broken';
+  const { value: r, logs } = await quiet(() => pano(c.ticket, pic));
+  assert.equal(r.status, 502); assert.equal(pictureCalls().length, 2);
+  assert.ok(!db.files.has('viz/' + c.id + '/' + pic + '-pano.jpg'));
+  assert.ok(logs.includes('pano picture unreadable'), logs);
+});
+await t('panorama: if storing fails the customer still gets the 360, the monitor hears of it, and nothing is made smaller', async () => {
+  const c = await customer(), pic = uuid();
+  db.tables.events = [];
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  db.failOn = { table: 'upload' };
+  const { value: r, logs } = await quiet(() => pano(c.ticket, pic));
+  assert.equal(r.status, 200); assert.equal(r.body.image, PNG);
+  assert.ok(!db.files.has('viz/' + c.id + '/' + pic + '-pano.jpg'));
+  assert.ok(logs.includes('pano store failed'), logs); assert.ok(!logs.includes('smaller failed'), 'keepSmaller is skipped');
+  assert.deepEqual(errEvents().map((x: Row) => x.props.w), ['pano store']);
+  assert.deepEqual(rows().map((x) => x.ok), [true], 'the made 360 is counted as made');
+});
+
+await t('visualize: Google\'s error text reaches the log only cleaned (no key, address or email), as in the 360', async () => {
+  const c = await customer();
+  engine = 'leaky';
+  const { value: r, logs } = await quiet(() => call(scene(c.ticket)));
+  assert.notEqual(r.status, 200);
+  for (const bad of ['AIzaSyFAKEFAKEFAKE1234', 'quota.example.com', 'token=abc123', 'owner@example.com']) assert.ok(!logs.includes(bad), 'log has ' + bad + ': ' + logs);
+});
+
 // ---- abuse and cost review, 13.12 ----
 await t('an upload that is not a picture is refused before a slot or the engine', async () => {
   const c = await customer();
@@ -459,6 +533,56 @@ await t('eight picture requests at the same moment near the daily cap: only the 
   assert.equal(r.filter((x) => x.status === 200).length, 3);
   assert.ok(r.filter((x) => x.status !== 200).every((x) => x.status === 429));
   assert.equal(rows().length, 15, 'refused requests leave no row');
+});
+
+// ---- server-side floor check (floor.ts, known-issues #42), OFF unless FLOOR_CHECK=on ----
+const FLOOR_OK = { usable: true, horizon: 55, floor: { farLeft: [0, 60], farRight: [78, 60], nearRight: [100, 100], nearLeft: [0, 100] }, farWidthM: 20, brightness: 1, shadow: 'right', place: 'רחבה' };
+const info = async () => (await handlers.visualize(new Request('https://fake.supabase.co/functions/v1/visualize'))).json();
+await t('floor check off (the default): emptying works exactly as before, no extra model call', async () => {
+  const c = await customer(), job = uuid();
+  floorAns = { usable: false };
+  const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
+  assert.equal(r.body.cleared, true); assert.ok(!('floor' in r.body) && !('usable' in r.body));
+  assert.equal(floorCalls().length, 0);
+  assert.equal((await info()).floor_check, false);
+});
+await t('floor check on, no free floor: nothing is emptied, no picture call, and the slot comes back', async () => {
+  reset({ FLOOR_CHECK: 'on' });
+  const c = await customer(), job = uuid();
+  floorAns = { usable: false, reason: 'תקריב של קיר' };
+  const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.cleared, r.body.usable, r.body.reason], [false, false, undefined], 'the model\'s words are not sent');
+  assert.equal(floorCalls().length, 1); assert.equal(pictureCalls().length, 0);
+  assert.ok(!db.files.has('viz/' + c.id + '/' + job + '.jpg'));
+  assert.deepEqual(rows().map((x) => [x.who, x.provider]), [['returned:user:' + c.id, 'gemini:floor']]);
+  assert.equal((await info()).floor_check, true);
+});
+await t('floor check on, a usable floor: emptied as before, and the reading (numbers only) goes back', async () => {
+  reset({ FLOOR_CHECK: 'on' });
+  const c = await customer();
+  floorAns = FLOOR_OK;
+  const r = await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE });
+  assert.equal(r.body.cleared, true); assert.equal(r.body.floor.usable, true);
+  assert.deepEqual(r.body.floor.floor.farRight, [78, 60]); assert.ok(!('place' in r.body.floor));
+  assert.deepEqual(rows().map((x) => x.provider), ['gemini:clear']);
+});
+await t('floor check on but the fast model is down or odd: emptied as before', async () => {
+  reset({ FLOOR_CHECK: 'on' });
+  const c = await customer();
+  for (const a of ['down', { usable: 'maybe' }]) {
+    floorAns = a;
+    const r = await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE });
+    assert.equal(r.body.cleared, true, JSON.stringify(a)); assert.ok(!('floor' in r.body));
+  }
+  assert.equal(pictureCalls().length, 2);
+});
+await t('floor check on: a customer at the daily limit gets no floor call either', async () => {
+  reset({ FLOOR_CHECK: 'on' });
+  const c = await customer();
+  fill('user:' + c.id, 15);
+  assert.equal((await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE })).status, 429);
+  assert.equal(floorCalls().length, 0);
 });
 
 console.log('visualize-handler: ' + n + ' passed');

@@ -149,6 +149,7 @@ Which test covers which server function (they run the real handler against `tool
 | api | `api-handler`, `api-spec-paths`, `api-ticket`, `verify`, `once`, `lines`, `deliver`, `admin-viz` |
 | advise | `advise-handler`, `advise-chat`, `advise-limit`, `advise-ticket` |
 | visualize, pano | `visualize-handler`, `ticket-viz`, `viz-words`, `viz-matrix` |
+| api, advise and visualize together | `golden-path`: one customer from sign-up code to the rep's mail, in Hebrew and English |
 | admin | `admin-handler`, `admin-actions`, `admin-forget`, `admin-sweep`, `admin-track`, `admin-extras`, `catalog-import` |
 | the pages | everything else in `tests/` (chat, engine, screens, spec, viz, security policy, accessibility) |
 

@@ -41,6 +41,7 @@ import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
+import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
 import { keepSmaller, PICTURE } from "./smaller.ts";
 
 type Pic = { mime: string; data: string };
@@ -242,13 +243,13 @@ function gemini(key: string): VisualizationProvider {
       const t0 = Date.now();
       const r = await call(model, parts, cfg);
       last = r.status;
-      if (r.status === 400 || r.status === 404) { console.error("model refused", model, JSON.stringify(cfg), r.status, (await r.text()).slice(0, 300)); continue; }
-      if (!r.ok) { console.error("provider error", model, r.status, (await r.text()).slice(0, 300)); break; }
+      if (r.status === 400 || r.status === 404) { console.error("model refused", model, JSON.stringify(cfg), r.status, cleanErr((await r.text()).slice(0, 300))); continue; }
+      if (!r.ok) { console.error("provider error", model, r.status, cleanErr((await r.text()).slice(0, 300))); break; }
       const d = await r.json();
       if (d?.promptFeedback?.blockReason) { console.error("blocked", model, d.promptFeedback.blockReason); throw new Error("blocked"); }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
       const img = found?.inlineData || found?.inline_data;
-      if (!img?.data) { console.error("no image", model, JSON.stringify(d).slice(0, 300)); last = 0; if (++empty >= 2) break; continue; }
+      if (!img?.data) { console.error("no image", model, cleanErr(d?.candidates?.[0]?.finishReason || "none")); last = 0; if (++empty >= 2) break; continue; }
       console.log("visualize ok", model, JSON.stringify(cfg), what, "model ms", Date.now() - t0);
       return { image: img.data, mime: img.mimeType || img.mime_type || "image/png", model: model + " " + JSON.stringify(cfg || {}) };
     }
@@ -303,7 +304,7 @@ function gemini(key: string): VisualizationProvider {
         const d = await r.json();
         const txt = (d?.candidates?.[0]?.content?.parts || []).map((x: Record<string, unknown>) => x.text || "").join("");
         const arr = JSON.parse(txt)?.chairs_at_each_table;
-        if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", txt.slice(0, 120)); return null; }
+        if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", cleanErr(txt.slice(0, 120))); return null; }
         const nums = arr.map((x: unknown) => Math.round(Number(x))).filter((x: number) => Number.isFinite(x) && x >= 0 && x <= 60);
         const seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0) };
         console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "ms", Date.now() - t0);
@@ -339,7 +340,7 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -450,6 +451,17 @@ Deno.serve(async (req: Request) => {
     if (provider.name === "mock") return json({ id: job, cleared: false, provider: "mock" });
     const slot = await claim("clear");
     if (slot instanceof Response) return slot;
+    // floor.ts (OFF unless FLOOR_CHECK=on): a photo with clearly no free floor is not emptied, and the slot comes back.
+    // Any doubt goes on as before. With the check on, a usable reading goes back to the phone as `floor`.
+    let floor: FloorPlan | null = null;
+    if (floorOn()) {
+      floor = await checkFloor(placePic, Deno.env.get("GEMINI_API_KEY") || "");
+      if (floor?.usable === false) {
+        await giveBack(slot.id, "floor", 0);
+        console.log("clear skipped: no free floor in the photo");
+        return json({ id: job, cleared: false, usable: false, provider: provider.name });
+      }
+    }
     const t = Date.now();
     try {
       const out = await provider.clear(placePic, aspect);
@@ -459,7 +471,7 @@ Deno.serve(async (req: Request) => {
       if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
       // not made smaller (smaller.ts): the emptied photo is the base of every event picture, and a second JPEG pass would soften them all
-      return json({ id: job, cleared: true, provider: provider.name, ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
+      return json({ id: job, cleared: true, provider: provider.name, ...(floor ? { floor } : {}), ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
       console.error("clear failed", cleanErr(e));

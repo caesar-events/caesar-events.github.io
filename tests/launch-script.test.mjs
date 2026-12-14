@@ -60,6 +60,10 @@ assert.match(block("model"), /rollback model[\s\S]*GEMINI_IMAGE_MODEL/);
 assert.match(block("first-spec"), /או skip/, "the real spec to the real rep can be skipped");
 assert.match(blocks[2], /digests of MAIL_FROM, REP_EMAIL and ADMIN_CODE \(never the values\)/);
 for (const fn of ["api", "visualize", "pano", "advise", "admin"]) assert.match(out, new RegExp(`would read ${fn} back`), `no read-back for ${fn}`);
+// step 0 (tools/launch/preflight.sh): the names the launch needs, listed in a dry run with nothing read
+assert.match(out, /step 0, tools\/launch\/preflight\.sh[\s\S]*would check each of these is present or missing, printing names only/);
+assert.match(out, /MONITOR_ADMIN_CODE: made by step monitoring/);
+assert.ok(out.indexOf("step 0, tools/launch/preflight.sh") < out.indexOf("== Step 1/"), "step 0 comes before step 1");
 assert.ok(!existsSync(calls), "a dry run ran: " + (existsSync(calls) ? readFileSync(calls, "utf8") : ""));
 assert.ok(!existsSync(logs), "a dry run wrote the log folder");
 assert.equal(git("worktree", "list"), trees, "a dry run added a git worktree");
