@@ -355,8 +355,12 @@ await t('sending a spec again from the back office reaches the rep and logs it',
   const tk = await signUp('a@b.co');
   await call({ action: 'order', ticket: tk, order: legacyOrder() });
   const id = db.tables.orders[0].id; sent = [];
+  // within 10 minutes of a good send, a press is taken as a double press: nothing goes out (tests/rep-desk-e2e.test.mts)
+  const soon = await call({ action: 'admin_redeliver', id, channels: ['rep_mail'] }, { admin: 'right-admin-code' });
+  assert.deepEqual([soon.body.sent.rep_mail, soon.body.already], [true, ['rep_mail']]); assert.equal(mails().length, 0);
+  for (const d of db.tables.spec_deliveries) d.at = new Date(Date.now() - 11 * 60e3).toISOString();
   const r = await call({ action: 'admin_redeliver', id, channels: ['rep_mail'] }, { admin: 'right-admin-code' });
-  assert.equal(r.status, 200); assert.equal(r.body.sent.rep_mail, true);
+  assert.equal(r.status, 200); assert.equal(r.body.sent.rep_mail, true); assert.equal(r.body.already, undefined);
   assert.equal(mailsTo('rep@caesar.test').length, 1); assert.equal(mailsTo('a@b.co').length, 0);
 });
 await t('launch day: the mail service down keeps the spec, logs it for the desk, and tries no older specs meanwhile', async () => {
@@ -384,6 +388,7 @@ await t('launch day: one key per order and channel; the stuck sweep reuses it, "
   await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.5.0.2' });
   assert.ok(mailsTo('rep@caesar.test').some((m) => m.key === `spec/${first}/rep_mail`), 'the sweep sends the stuck spec with its first key');
   sent = [];
+  for (const d of db.tables.spec_deliveries) d.at = new Date(Date.now() - 11 * 60e3).toISOString(); // past the double-press window
   await call({ action: 'admin_redeliver', id: first, channels: ['rep_mail'] }, { admin: 'right-admin-code' });
   const again = mailsTo('rep@caesar.test')[0].key || '';
   assert.ok(again.startsWith(`spec/${first}/rep_mail/again-`), 'send again: a new key, so the rep gets a new copy');

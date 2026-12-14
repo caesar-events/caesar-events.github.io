@@ -559,9 +559,24 @@ async function adminRedeliver(b: Record<string, unknown>) {
   if (!ch.length) return json({ error: "input" }, 400);
   const s = await specOf(id);
   if (!s) return json({ error: "not found" }, 404);
-  // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
-  return json({ ok: true, sent: await deliver(deps, s, ch, "again-" + Date.now()) });
+  // "Send again" is safe to press twice (two tabs, two reps, or a press while the first send is still on its way):
+  // - a send already running for this spec on this server answers busy, and nothing more is sent;
+  // - a channel that reached its target in the last 10 minutes is not sent again (already), so a slow success that the page
+  //   didn't see yet doesn't become a second copy. Older than that, a press is a real "send me another copy".
+  if (resending.has(id)) return json({ ok: true, busy: true, sent: {} });
+  resending.add(id);
+  try {
+    const since = new Date(Date.now() - 10 * 60e3).toISOString();
+    const done = await db.from("spec_deliveries").select("channel,ok").eq("order_id", id).eq("ok", true).gte("at", since).limit(20);
+    const already = ch.filter((c) => !done.error && (done.data || []).some((r: { channel: string }) => r.channel === c));
+    const todo = ch.filter((c) => !already.includes(c));
+    // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
+    const sent = todo.length ? await deliver(deps, s, todo, "again-" + Date.now()) : {} as Record<Channel, boolean>;
+    for (const c of already) sent[c] = true;
+    return json({ ok: true, sent, ...(already.length ? { already } : {}) });
+  } finally { resending.delete(id); }
 }
+const resending = new Set<string>(); // specs being sent again right now, on this server
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
