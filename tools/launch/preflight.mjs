@@ -54,7 +54,7 @@ const GH_VARS = [
 ];
 // database objects, each with the migration or step that makes it
 const DB = [
-  { name: "deletion_log", key: "deletion_log", need: "before", why: "20261214_deletion_log.sql, before the admin deploy", ifFile: "supabase/migrations/20261214_deletion_log.sql" },
+  { name: "deletion_log", key: "deletion_log", need: "step:deletion-log", why: "20261214_deletion_log.sql, before the admin deploy", ifFile: "supabase/migrations/20261214_deletion_log.sql" },
   { name: "events_name_at_idx (#317)", key: "events_index", need: "step:monitoring", why: "20261213_monitoring.sql" },
   { name: "visualizations_pano_pending_uq", key: "pano_index", need: "step:pano-index", why: "20261213_pano_pending_unique.sql" },
   { name: "order_followups", key: "followups", need: "optional", why: "20261212_order_followups.sql, only with decision 6" },
@@ -183,6 +183,24 @@ export function liveDeps(token = process.env.SUPABASE_ACCESS_TOKEN) {
       const out = execFileSync("gh", ["api", path, "--jq", jq], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
       return out.split("\n").map((s) => s.trim()).filter(Boolean);
     },
+  };
+}
+
+// Made-up answers for a dry run (launch.mjs --dry-run): the morning of launch day as it should be. Every function secret
+// needed before the launch is there, nothing a launch step makes exists yet, no GitHub names, public sign-up on. Nothing is
+// read or sent; it only walks the same judging as the real run, so an item filed under the wrong need shows up as a FAIL
+// in the dry run, not on the day (code review 14.12: deletion_log was "before" with no step to make it).
+export function sampleDeps(root = ROOT) {
+  const n = needs(root);
+  return {
+    async mgmt(method, path, body) {
+      if (method === "GET" && path === "/secrets") return n.fn.filter((x) => x.need === "before").map((x) => ({ name: x.name, value: "sample-digest" }));
+      if (method === "GET" && path === "/config/auth") return { disable_signup: false };
+      if (method === "POST" && body?.query === DB_QUERY) return [Object.fromEntries(n.db.map((x) => [x.key, false]).concat([["cron", true]]))];
+      if (method === "POST" && body?.query === CRON_QUERY) return [{ retention_job: false }];
+      throw new Error("internal: sample preflight got " + method + " " + path);
+    },
+    async ghNames() { return []; },
   };
 }
 

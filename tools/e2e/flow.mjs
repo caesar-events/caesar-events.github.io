@@ -106,7 +106,7 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
   return { goOn, bar, answers, tappedIdea };
 }
 async function toGuests(page, see, upload = false) {
-  await page.getByRole("button", { name: "בואו נתחיל" }).click();
+  await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
   // a phone says "צלמו את המקום", a computer "בחרו תמונה של המקום"
   await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   // on a phone the gallery link (#fgal) is how a saved photo comes in; a computer has only #fcam
@@ -127,7 +127,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   const scr = page.locator("#scr"), see = seer(page, how);
 
   await page.goto(BASE + "/index.html");
-  await see("home screen", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await fits(page, how, "home screen");
   await toGuests(page, see, upload);
   await fits(page, how, "guests screen");
@@ -192,7 +192,7 @@ async function resume(browser) {
   // ?chat=script: the fixed questions, so the chat needs no AI server
   const URL0 = BASE + "/index.html?live=1&chat=script";
   await page.goto(URL0);
-  await see("home screen (hosted)", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await page.getByRole("button", { name: "אורח אחד יותר" }).click();
   await signUp(page, see);
@@ -367,7 +367,7 @@ async function phoneChat(browser, w, ios) {
   });
   const see = seer(page, how), chat = chatOf(page), log = page.locator("#chat");
   await page.goto(BASE + "/index.html");
-  await see("home screen", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
   await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
