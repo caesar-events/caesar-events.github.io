@@ -142,6 +142,9 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ord .tr{background:#FCFAF7;row-gap:10px}
 .ord .tr::before{content:"מעקב נציגים";flex-basis:100%;font-size:var(--t-xs);font-weight:800;color:var(--c-gold-deep);letter-spacing:.02em}
 .ord .tr label{flex:1 1 120px;min-width:0}.ord .tr label input,.ord .tr label select{width:100%}
+/* Phone (design 14.12): "מה קרה בשיחה" gets its own full row, so "דיברו, ממשיכים" isn't cut;
+   the name and the call-back date share the row above it. */
+@media(max-width:720px){.ord .tr .fu{flex-basis:100%;order:1}.ord .tr .w{order:2}.ord .tr .tsv{order:3}}
 .due{display:inline-block}
 .dv-auto{font-style:normal;font-size:11.5px;font-weight:700;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap}
 /* UX 13.12 (rep audit): a piece the phone found no clear floor for, so the rep checks the space with the customer */
@@ -572,7 +575,7 @@ const dueTag=(d,t,day)=>{const w=dueOf(d,t);return w==='today'?'<i class="due to
 // "לא ענו, לחזור" fills tomorrow as the call-back date when none is set, and "נשמר" shows beside the fields.
 function trackForm(o){const x=o.track||{};return `<form class="tr" onsubmit="saveTrack(event,'${o.id}')" onchange="autoTrack(this,event)" oninput="trackEdit(this,event)" aria-label="מעקב הנציגים על ${esc(o.no)}">
    <label>בטיפול של<input name="handler" maxlength="40" list="handlers" value="${esc(x.handler||'')}" placeholder="שם הנציג" autocomplete="off"></label>
-   <label>מה קרה בשיחה<select name="follow_up">${Object.entries(FU).map(([k,n])=>`<option value="${k}" ${(x.follow_up||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label class="fu">מה קרה בשיחה<select name="follow_up">${Object.entries(FU).map(([k,n])=>`<option value="${k}" ${(x.follow_up||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>לחזור בתאריך<input type="date" name="callback_on" value="${esc(String(x.callback_on||'').slice(0,10))}"></label>
    <label class="w">הערה לנציגים<input name="rep_note" maxlength="300" value="${esc(x.rep_note||'')}" placeholder="למשל: ביקשו הצעת מחיר גם בלי הבר"></label>
    <small class="tsv" role="status"></small></form>`}
