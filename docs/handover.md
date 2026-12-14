@@ -15,7 +15,7 @@ Secret names only, never values. The team contract (the data the engine, chat, s
  Phone browser
  ┌──────────────────────────────────────────────────────────────────────────────┐
  │ index.html (customer app, GitHub Pages)                                      │
- │   chat/      words.js · questions.js · chat.js   (the conversation)          │
+ │   chat/      words.js · questions.js · lang.js · chat.js  (the conversation) │
  │   engine/    engine.js + rules.json + catalog.json (quantities, runs here    │
  │              and again on the server)                                        │
  │   viz/       seat plan, model-viewer 3D (.glb in viz/models)                 │
@@ -52,7 +52,7 @@ The page runs **live** on `*.github.io`, on a host containing `keisar`, or with 
 index.html            the customer app; the screen flow is the script inside it
 admin.html            back office (talks to the admin function)
 brief.html            the CEO's quantity questionnaire (talks to the brief function)
-chat/                 words.js (reading what was typed) · questions.js (the fixed questions) · chat.js (the conversation)
+chat/                 words.js (reading what was typed) · questions.js (the fixed questions) · lang.js (English, Russian, Arabic; loaded only when needed) · chat.js (the conversation)
 engine/               engine.js + rules.json + catalog.json: quantities from guests and answers
 spec/                 spec.js (the spec page and download) · order-send.js (sending the order)
 viz/                  viz.js (picture screen) · seatplan.js (seat plan) · model-viewer.min.js + models/ (3D)
