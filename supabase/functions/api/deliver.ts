@@ -170,7 +170,7 @@ export function repSummary(s: Spec) {
 export const ASKS_WORDS = "לענות ללקוח על מה ששאל בשיחה:";
 // UX 13.12 (rep audit): a rep who replies to the mail out of habit gets no answer when the address is not verified, so this
 // sits in the top block, next to the phone, and not in small grey type under the customer's details.
-export const UNVERIFIED_WORDS = "כתובת המייל של הלקוח עוד לא אומתה, לכן תשובה למייל הזה לא תגיע אליו. כדאי לחזור אליו קודם בטלפון.";
+export const UNVERIFIED_WORDS = "המייל של הלקוח לא אומת, ותשובה כאן לא תגיע אליו. כדאי להתקשר קודם ולוודא שהלקוח ביקש את ההצעה.";
 
 // Above anything the customer typed, so a rep never reads it as the system's words.
 export const CUSTOMER_WORDS = "מה שהלקוח כתב, במילים שלו (לא נבדק על ידי המערכת):";
