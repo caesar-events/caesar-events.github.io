@@ -317,7 +317,7 @@ const OUT=[
  {he:'אבטחה',r:OUT_R(OUT_HE('אבטחה|מאבטח|מאבטחים|מאבטחת')+'(?![א-ת])','\\bsecurity (?:guards?|staff)|\\bguards?\\b','(?:^|[^а-яё])охран','حراسة|حارس'),why:OUT_TAIL},
  {he:'ביטוח',r:OUT_R(OUT_HE('ביטוח'),'\\binsurance','страхов','تأمين'),line:'שאלה על ביטוח תגיע לנציג, והוא יענה.'},
 ];
-const OUT_NEG=/(?:^|[^א-ת])(?:בלי|ללא|אין לנו צורך ב|לא צריך|לא צריכים|without|no|без|بدون)\s+\S+(?:\s+(?:ו|and|и|و)?\S+)?/gi; // "בלי DJ" says nothing outside the catalog
+const OUT_NEG=/(?:^|[^א-תa-zа-яё])(?:בלי|ללא|אין לנו צורך ב|לא צריך|לא צריכים|without|no|без|بدون)\s+\S+(?:\s+(?:ו|and|и|و)?\S+)?/gi; // "בלי DJ" says nothing outside the catalog
 function outsideOf(v,at){const t=String(v||'').replace(OUT_NEG,' ');return OUT.filter(o=>o.notAt!==at&&o.r.test(t))}
 function outsideLine(v,i){const q=CH.qs[i];if(!CH.reply||!q||(q[1]||[]).includes(v)||v===PICKFOR||v===DATE_CHIP)return;CH.out=CH.out||[];const hit=outsideOf(v,q[2]).filter(o=>!CH.out.includes(o.he)).slice(0,2);if(!hit.length)return;hit.forEach(o=>CH.out.push(o.he));
   const say=hit.map(o=>o.line||`${o.he}: ${OUT_NOT}`),tail=hit.map(o=>o.why).filter(Boolean);if(tail.length&&!/לנציג/.test(CH.reply[i]||''))say.push(tail.length>1&&tail.includes(OUT_POWER)?OUT_POWER:tail[0]);CH.reply[i]=[CH.reply[i],...say].filter(Boolean).join(' ')} // at most two topics in one message (the rep still reads them all); one second sentence, left out when the reply already says it goes to the rep ("יש לכם גם אוהלים?")
