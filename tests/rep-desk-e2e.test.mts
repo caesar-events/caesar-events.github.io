@@ -26,8 +26,8 @@ const toRep = () => sent.filter((m) => m.to.includes('rep@caesar.test'));
 
 db.serial.events = 0;
 resetDb({ products: [{ id: 'ch1', kind: 'chair', name: 'כיסא', active: true }, { id: 'tb1', kind: 'table', name: 'שולחן', active: true }],
-  orders: [], profiles: [], email_codes: [], events: [], spec_deliveries: [], order_followups: [] });
-db.keys = { email_codes: 'email', profiles: 'id', order_followups: 'order_id' };
+  orders: [], profiles: [], email_codes: [], events: [], spec_deliveries: [], order_followups: [], spec_resends: [] });
+db.keys = { email_codes: 'email', profiles: 'id', order_followups: 'order_id', spec_resends: 'order_id' };
 serve = (h) => { apiH = h; }; await import('../supabase/functions/api/index.ts');
 serve = (h) => { adminH = h; }; await import('../supabase/functions/admin/index.ts');
 assert.ok(apiH! && adminH!, 'both functions registered');
@@ -123,6 +123,34 @@ await t('two presses at the same moment send one copy', async () => {
   assert.equal(first.body.sent.rep_mail, true);
   assert.equal(toRep().length, before + 1);
   assert.ok(html.includes('המפרט כבר בדרך לנציג.') && html.includes('כבר הגיע לנציג בדקות האחרונות'), 'the desk says so in words');
+});
+
+await t('two back-office servers: a press while the other server is sending is told it is on its way (the claim row)', async () => {
+  const t6 = await customer('k@l.co', '10.1.0.6');
+  mailStatus = 500; const no = (await order(t6, '10.1.0.6', 7)).body.no; mailStatus = 200;
+  const id = (await desk())[no].id, before = toRep().length;
+  // the other server holds the claim: its row is in the table, its memory is not ours
+  db.tables.spec_resends.push({ order_id: id, at: new Date().toISOString() });
+  const r = await post('api', { action: 'admin_redeliver', id, channels: ['rep_mail'] }, { admin: true });
+  assert.equal(r.body.busy, true, 'told it is already on its way');
+  assert.equal(toRep().length, before, 'no second copy');
+  assert.equal(db.tables.spec_resends.filter((x: any) => x.order_id === id).length, 1, 'the other server\'s claim is left alone');
+  // that server died mid-send: after two minutes its claim no longer blocks, and ours is cleared after the send
+  db.tables.spec_resends.find((x: any) => x.order_id === id).at = new Date(Date.now() - 3 * 60e3).toISOString();
+  const r2 = await post('api', { action: 'admin_redeliver', id, channels: ['rep_mail'] }, { admin: true });
+  assert.equal(r2.body.sent.rep_mail, true); assert.equal(toRep().length, before + 1);
+  assert.equal(db.tables.spec_resends.filter((x: any) => x.order_id === id).length, 0, 'no claim left behind');
+});
+
+await t('before the claim table exists (migration not run), "send again" still works as today', async () => {
+  const t7 = await customer('m@n.co', '10.1.0.7');
+  mailStatus = 500; const no = (await order(t7, '10.1.0.7', 8)).body.no; mailStatus = 200;
+  const id = (await desk())[no].id, before = toRep().length;
+  db.failOn = { table: 'spec_resends' };
+  try {
+    const r = await post('api', { action: 'admin_redeliver', id, channels: ['rep_mail'] }, { admin: true });
+    assert.equal(r.body.sent.rep_mail, true); assert.equal(toRep().length, before + 1);
+  } finally { db.failOn = {}; }
 });
 
 await t('the rep works the list: called, quote sent, closed; the desk shows each state', async () => {

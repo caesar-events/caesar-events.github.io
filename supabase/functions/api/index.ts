@@ -564,8 +564,11 @@ async function adminRedeliver(b: Record<string, unknown>) {
   // - a send already running for this spec on this server answers busy, and nothing more is sent;
   // - a channel that reached its target in the last 10 minutes is not sent again (already), so a slow success that the page
   //   didn't see yet doesn't become a second copy. Older than that, a press is a real "send me another copy".
+  // - two presses on two servers at once: the database claim (spec_resends, 20261214_spec_resends.sql) lets one through.
   if (resending.has(id)) return json({ ok: true, busy: true, sent: {} });
   resending.add(id);
+  const claim = await claimResend(id);
+  if (claim === "busy") { resending.delete(id); return json({ ok: true, busy: true, sent: {} }); }
   try {
     const since = new Date(Date.now() - 10 * 60e3).toISOString();
     const done = await db.from("spec_deliveries").select("channel,ok").eq("order_id", id).eq("ok", true).gte("at", since).limit(20);
@@ -575,9 +578,16 @@ async function adminRedeliver(b: Record<string, unknown>) {
     const sent = todo.length ? await deliver(deps, s, todo, "again-" + Date.now()) : {} as Record<Channel, boolean>;
     for (const c of already) sent[c] = true;
     return json({ ok: true, sent, ...(already.length ? { already } : {}) });
-  } finally { resending.delete(id); }
+  } finally { resending.delete(id); if (claim === "mine") await db.from("spec_resends").delete().eq("order_id", id); }
 }
 const resending = new Set<string>(); // specs being sent again right now, on this server
+// The claim across servers. "busy": another server holds it. "none": the table isn't there yet (or the read failed), so the
+// guard above is all there is, as before the migration. A claim older than 2 minutes is a server that stopped mid-send.
+async function claimResend(id: string): Promise<"mine" | "busy" | "none"> {
+  await db.from("spec_resends").delete().eq("order_id", id).lt("at", new Date(Date.now() - 2 * 60e3).toISOString());
+  const r = await db.from("spec_resends").insert({ order_id: id });
+  return !r.error ? "mine" : r.error.code === "23505" ? "busy" : "none";
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
