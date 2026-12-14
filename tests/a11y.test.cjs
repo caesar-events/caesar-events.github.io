@@ -7,7 +7,7 @@ const spec = fs.readFileSync(path.join(root, 'spec/spec.js'), 'utf8');
 let n = 0; const t = (name, fn) => { fn(); n++; };
 
 t('section titles are headings', () => {
-  for (const w of ['לאן ומתי', 'מה כלול', 'מה לא כלול']) assert.ok(html.includes(`<h3 class="lbl"`) && new RegExp(`<h3 class="lbl"[^>]*><span>${w}</span></h3>`).test(html), w);
+  for (const w of ['לאן ומתי', 'מה כלול', 'מה לא כלול']) assert.ok(html.includes(`<h3 class="lbl"`) && new RegExp(`<h3 class="lbl"[^>]*><span>(?:${w}|\\$\\{tu\\('${w}'\\)\\})</span></h3>`).test(html), w);
   for (const w of ['מה שבחרתם', 'מה שהוספנו בשבילכם']) assert.ok(spec.includes(`<h3 class="lbl"><span>${w}</span></h3>`), w);
   assert.ok(!/<div class="lbl"><span>(לאן ומתי|מה כלול|מה לא כלול)</.test(html));
   assert.ok(/<ul class="inc" aria-labelledby="inc-yes">/.test(html) && /<ul class="inc no" aria-labelledby="inc-no">/.test(html));
@@ -39,7 +39,7 @@ function page() {
     setTimeout: (f, ms) => { timers.push({ f, at: now + ms }); return timers.length }, clearTimeout: () => {},
     placeOrder: () => { sent++ }, swLast: 0, sendArm: 0, toastT: 0, toastC: 0 };
   vm.createContext(ctx);
-  vm.runInContext(`var swLast=0,sendArm=0,toastT,toastC;${grab('toast')}${grab('hideToast')}${grab('sendTap')}`, ctx);
+  vm.runInContext(`var tu=s=>s,swLast=0,sendArm=0,toastT,toastC;${grab('toast')}${grab('hideToast')}${grab('sendTap')}`, ctx);
   const tick = (ms) => { now += ms; for (const x of timers.splice(0)) if (x.at <= now) x.f(); else timers.push(x); };
   return { ctx, els, lab, tick, sent: () => sent };
 }

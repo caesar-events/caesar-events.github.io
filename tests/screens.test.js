@@ -561,7 +561,7 @@ t('every screen change past home puts the guard in place, and the photo and gues
 t('the list screen send bar says what the number counts: "11 פריטים במפרט", with the full purpose for a screen reader', () => {
   const r = cut('result:()=>', '\ncheckout:()=>');
   assert.ok(!/<span class="t">לשליחה לנציג</.test(r));
-  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}, לבדיקה ולשליחה לנציג"/.test(r));
+  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}, \$\{tu\('לבדיקה ולשליחה לנציג'\)\}"/.test(r));
 });
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
@@ -571,12 +571,12 @@ t('the home screen greets a signed-up customer by first name, and only a real-lo
   assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
   assert.ok(!mk('דנה', false).includes('class="hi"'), 'not before sign-up');
   assert.ok(!mk('a@b.co', true).includes('class="hi"') && !mk('', true).includes('class="hi"'), 'no greeting without a real name');
-  assert.ok(/<h2>\$\{firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\}<\/h2>/.test(html), 'the end screen thanks them by name');
+  assert.ok(/<h2>\$\{tu\(firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\)\}<\/h2>/.test(html), 'the end screen thanks them by name');
 });
 // ---- UX round 37: the demo's end screen doesn't claim a request number, and says once that nothing was sent ----
 t('end screen: a real order shows its number; the demo says once that nothing was sent', () => {
   const done = cut('done:()=>', '\n};');
-  assert.ok(done.includes("${o.saved?'בקשה מס׳ '+esc(o.no):'דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.'}"), 'number only for a saved order');
+  assert.ok(done.includes("${o.saved?tu('בקשה מס׳ '+esc(o.no)):tu('דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.')}"), 'number only for a saved order');
   assert.ok(done.includes('${o.saved?`<p class="cap"'), 'the rep line shows only for a saved order');
   assert.equal(done.split('לא נשלח לאף אחד').length, 2, 'the demo says it once');
 });
