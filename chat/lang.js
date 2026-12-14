@@ -248,6 +248,84 @@ Object.assign(TR,{
 'המפרט ששלחתם':['The list you sent','Список, который вы отправили','القائمة التي أرسلتموها'],
 'אירוע חדש':['New event','Новое мероприятие','مناسبة جديدة']
 });
+// The spec rows, the result screen and the checkout in the chat's language (14.12): headings, badges, amounts, the
+// room note, what is not included and the privacy line. Product names, the place and the tableware list stay Hebrew.
+Object.assign(TR,{
+'מה שבחרתם':['What you chose','Что вы выбрали','ما اخترتموه'],
+'מה שהוספנו בשבילכם':['What we added for you','Что мы добавили для вас','ما أضفناه لكم'],
+'לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.':['Based on the number of guests and the kind of event. An item marked "For your approval" is a suggestion, and the representative will confirm it with you. You can ask the representative to remove or change any item.','По числу гостей и типу мероприятия. Позиция с пометкой «На ваше согласие» является предложением, и представитель согласует её с вами. Можно попросить представителя убрать или изменить любую позицию.','حسب عدد الضيوف ونوع المناسبة. البند المعلَّم «بانتظار موافقتكم» هو اقتراح، وسيؤكده المندوب معكم. يمكنكم أن تطلبوا من المندوب إزالة أي بند أو تغييره.'],
+'הורדנו לבקשתכם:':['Removed at your request:','Убрали по вашей просьбе:','أزلنا بناءً على طلبكم:'],
+'הוספנו':['Added by us','Мы добавили','أضفناه'],'לאישורכם':['For your approval','На ваше согласие','بانتظار موافقتكم'],
+'יחידה אחת':['One unit','Одна штука','قطعة واحدة'],'זוג אחד':['One pair','Одна пара','زوج واحد'],'לפי גודל האירוע':['Sized to the event','По размеру мероприятия','حسب حجم المناسبة'],
+'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.':['Not sure it fits in the place you photographed. The representative will check with you.','Не уверены, что это поместится в месте на вашем фото. Представитель уточнит у вас.','لسنا متأكدين أنه يتسع في المكان الذي صوّرتموه. سيتحقق المندوب معكم.'],
+'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.':['Not sure it fits in the sample place. The representative will check with you.','Не уверены, что это поместится в примерном месте. Представитель уточнит у вас.','لسنا متأكدين أنه يتسع في المكان النموذجي. سيتحقق المندوب معكم.'],
+// why the engine listed a piece (spec/spec.js forCustomer, engine/engine.js); a reason with numbers is in uiReason below
+'בחרתם':['You chose this','Вы выбрали','اخترتم هذا'],'לפי מה שביקשתם':['As you asked','Как вы просили','كما طلبتم'],'לפי הסגנון שבחרתם':['To match the style you chose','Под выбранный вами стиль','بما يناسب الأسلوب الذي اخترتموه'],
+'השולחן הזה יוצא עם מפה':['This table comes with a tablecloth','Этот стол идёт со скатертью','تأتي هذه الطاولة مع مفرش'],'מפה לכל שולחן':['A tablecloth for every table','Скатерть на каждый стол','مفرش لكل طاولة'],
+'מפה לכל שולחן, לפי הסגנון שבחרתם':['A tablecloth for every table, to match the style you chose','Скатерть на каждый стол, под выбранный вами стиль','مفرش لكل طاولة، بما يناسب الأسلوب الذي اخترتموه'],
+'מפה לכל שולחן, בצבע לבחירה':['A tablecloth for every table, in a color of your choice','Скатерть на каждый стол, цвет на выбор','مفرش لكل طاولة، باللون الذي تختارونه'],
+'שולחן קבלה אחד לכל אירוע':['One reception table per event','Один стол для встречи гостей на мероприятие','طاولة استقبال واحدة لكل مناسبة'],'כיבוד קל: מזנון אחד':['Light refreshments: one buffet table','Лёгкое угощение: один фуршетный стол','ضيافة خفيفة: بوفيه واحد'],
+'סט כלי אוכל לכל אורח':['A tableware set for every guest','Набор посуды на каждого гостя','طقم أدوات طعام لكل ضيف'],
+'צוות שמסדר את הציוד במקום, לפי גודל האירוע':['A crew that sets up the equipment on site, sized to the event','Команда, которая расставит оборудование на месте, по размеру мероприятия','فريق يرتّب المعدات في المكان، حسب حجم المناسبة'],
+'נבחר בהתאמה לאירוע ולמקום שבתמונה':['Chosen to fit the event and the place in the photo','Подобрано под мероприятие и место на фото','اختير ليناسب المناسبة والمكان في الصورة'],
+// what is not included (lower case: they are joined into one list, and the screen capitalizes the first)
+'מפות':['tablecloths','скатерти','مفارش'],'כלי אוכל':['tableware','посуда','أدوات الطعام'],'קישוט שולחן':['table decorations','украшение стола','زينة الطاولة'],
+'סבלות וסידור הציוד במקום.':['Carrying and setting up the equipment on site.','Перенос и расстановка оборудования на месте.','حمل المعدات وترتيبها في المكان.'],
+'הציוד נפרק ליד המשאית בלבד.':['The equipment is unloaded next to the truck only.','Оборудование выгружается только у грузовика.','تُفرَّغ المعدات بجانب الشاحنة فقط.'],
+'להוסיף צוות הקמה':['Add a setup crew','Добавить команду расстановки','إضافة فريق تركيب'],'להוסיף מפות':['Add tablecloths','Добавить скатерти','إضافة مفارش'],
+'האזור לפי הכתובת. אפשר לשנות.':['Area set from the address. You can change it.','Район определён по адресу. Можно изменить.','المنطقة حسب العنوان. يمكنكم تغييرها.'],
+'לא אתם? החלפת פרטים':['Not you? Change details','Не вы? Изменить данные','لستم أنتم؟ تغيير البيانات'],
+'נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.':['A Caesar Events representative goes over your list and sends you a quote, subject to availability. Sending is free and commits you to nothing.','Представитель Caesar Events просмотрит ваш список и пришлёт предложение с ценой, в зависимости от наличия. Отправка бесплатна и ни к чему не обязывает.','يراجع مندوب من قيصر للمناسبات قائمتكم ويرسل لكم عرض سعر، حسب التوفر. الإرسال مجاني ودون أي التزام.'],
+'המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.':['Your list, address and picture are kept by Caesar Events.','Ваш список, адрес и изображение хранятся в Caesar Events.','تُحفظ قائمتكم وعنوانكم والصورة لدى قيصر للمناسبات.'],
+'פרטיות':['Privacy','Конфиденциальность','الخصوصية'],'ההודעה המלאה על הפרטיות כתובה בעברית.':['The full privacy notice is in Hebrew.','Полное уведомление о конфиденциальности написано на иврите.','إشعار الخصوصية الكامل مكتوب بالعبرية.'],
+// the spec's headline: the time of day
+'בוקר':['Morning','Утро','صباحًا'],'שעות היום':['Daytime','День','نهارًا'],'ערב':['Evening','Вечер','مساءً']
+});
+const STYLE_TR={'יווני':['Greek','греческий','يوناني'],'בוהו שיק':['Boho chic','бохо-шик','بوهو شيك'],'כפרי':['Rustic','деревенский','ريفي'],'קלאסי':['Classic','классический','كلاسيكي'],'עסקי נקי':['Clean business','строгий деловой','عملي أنيق'],'מודרני':['Modern','современный','عصري']};
+// Arabic count noun: 3-10 take the plural, 11 and up the singular in the accusative
+const arN=(n,pl,acc)=>`${n} ${n%1||n%100<11?pl:acc}`;
+// one piece of the engine's reason ("בר משקאות לכל 20 אורחים"); '' when it has another shape, so the whole reason stays Hebrew
+const R_ITEM={'בר משקאות':['A drinks bar','Барная стойка','بار مشروبات'],'בר לשתייה קלה בלבד':['A soft-drinks-only bar','Бар только с безалкогольными напитками','بار للمشروبات الخفيفة فقط'],'מזנון':['A buffet table','Фуршетный стол','بوفيه'],
+ 'מאוורר':['A fan','Вентилятор','مروحة'],'פטריית חימום':['A patio heater','Уличный обогреватель','مدفأة خارجية'],'שמשיה':['An umbrella','Зонт','مظلة'],'שולחן בר':['A bar table','Барный стол','طاولة بار'],'כיסא בר':['A bar stool','Барный стул','كرسي بار'],
+ 'פח':['A bin','Урна','سلة مهملات'],'ישיבה נמוכה':['Low seating','Низкая мебель для сидения','جلسة منخفضة'],'פינת ישיבה':['A lounge corner','Зона отдыха','ركن جلوس']};
+const R_PRE={'קיץ':['Summer','Лето','في الصيف'],'אירוע יום בחוץ':['Daytime outdoor event','Дневное мероприятие на улице','مناسبة نهارية في الخارج'],'אירוע בחוץ בחודשים הקרירים':['Outdoor event in the cooler months','Мероприятие на улице в прохладные месяцы','مناسبة في الخارج في الأشهر الباردة'],
+ 'חורף בחוץ':['Winter outdoors','Зима на улице','شتاء في الخارج'],'אירוע עמידה':['Standing event','Мероприятие стоя','مناسبة وقوف'],'אירוע קליל':['Casual event','Неформальное мероприятие','مناسبة خفيفة']};
+const R_NEAR={'מזנון':['buffet table','у каждого фуршетного стола','بوفيه'],'בר משקאות':['drinks bar','у каждой барной стойки','بار مشروبات'],'מזנון ובר משקאות':['buffet table and drinks bar','у каждого фуршетного стола и барной стойки','بوفيه وبار مشروبات']};
+const ruPer=n=>`на каждые ${String(n).replace('.',',')} ${n%1?'гостя':ruN(n,'гостя','гостя','гостей')}`;
+function uiReasonPart0(p,i){let m;const N='(\\d+(?:\\.\\d+)?)',re=s=>new RegExp('^'+s+'$');
+ if(TR[p])return TR[p][i];
+ let pre='';if((m=p.match(/^([^:]+): (.+)$/))&&R_PRE[m[1]]){pre=R_PRE[m[1]][i]+': ';p=m[2]}
+ const per=(it,n)=>[`${it} for every ${n} guests`,`${it} ${ruPer(n)}`,`${it} لكل ${n%1?n+' ضيوف':arG(n)}`][i];
+ if((m=p.match(re(N+' אורחים ליד שולחנות, עד '+N+' לשולחן(, מחוברים לשולחן ארוך אחד)?')))){const a=+m[1],b=m[2],c=!!m[3];
+  return pre+[`${a} guests at tables, up to ${b} per table${c?', joined into one long table':''}`,`${ruG(a)} за столами, до ${b} за столом${c?', столы соединены в один длинный':''}`,`${arG(a)} إلى الطاولات، حتى ${b} لكل طاولة${c?'، موصولة في طاولة طويلة واحدة':''}`][i]}
+ if((m=p.match(re('כיסא לכל אחד מ-'+N+' היושבים ליד שולחן, ועוד '+N+'% רזרבה'))))return pre+[`A chair for each of the ${m[1]} seated at tables, plus ${m[2]}% spare`,`Стул для каждого из ${m[1]} сидящих за столами, плюс ${m[2]}% запаса`,`كرسي لكل واحد من ${m[1]} الجالسين إلى الطاولات، و${m[2]}% احتياط`][i];
+ if((m=p.match(re('כיסא בר לכל '+N+' אורחים, מעבר ל-'+N+' שמגיעים עם כל שולחן'))))return pre+[`A bar stool for every ${m[1]} guests, on top of the ${m[2]} that come with each table`,`Барный стул ${ruPer(+m[1])}, сверх ${m[2]}, которые идут с каждым столом`,`كرسي بار لكل ${m[1]} ضيوف، إضافة إلى ${m[2]} تأتي مع كل طاولة`][i];
+ if((m=p.match(re(N+' כיסאות בר לכל שולחן בר, '+N+' כבר מגיעים איתו')))){const a=+m[1];return pre+[`${a} bar stools per bar table, ${m[2]} already come with it`,`${a} ${ruN(a,'барный стул','барных стула','барных стульев')} на барный стол, ${m[2]} уже идут с ним`,`${arN(a,'كراسي بار','كرسيّ بار')} لكل طاولة بار، ${m[2]} منها تأتي معها`][i]}
+ if((m=p.match(re('(ישיבה נמוכה|שולחן בר|פינת ישיבה) לכל '+N+' אורחים שלא יושבים ליד שולחן \\(אצלכם '+N+' אורחים כאלה\\)(, כמו שמציעים באירוע כזה)?')))){const k=+m[3],usual=!!m[4];
+  return pre+[`${per(R_ITEM[m[1]][0],+m[2])} not seated at a table (you have ${k} such guests)${usual?', as is usual at this kind of event':''}`,`${per(R_ITEM[m[1]][1],+m[2])}, которые не сидят за столом (у вас ${k} ${ruN(k,'такой гость','таких гостя','таких гостей')})${usual?', как обычно бывает на таком мероприятии':''}`,`${per(R_ITEM[m[1]][2],+m[2])} لا يجلسون إلى طاولة (لديكم ${arG(k)} كهؤلاء)${usual?'، كما هو معتاد في مناسبة كهذه':''}`][i]}
+ if((m=p.match(re('פח לכל '+N+' אורחים(?:: ליד כל (מזנון ובר משקאות|מזנון|בר משקאות), ועוד ברחבי האירוע|, ברחבי האירוע)')))){const b=per(R_ITEM['פח'][i],+m[1]),w=m[2]&&R_NEAR[m[2]];
+  return pre+b+(w?[`: next to every ${w[0]}, and more around the event`,`: ${w[1]}, и ещё по всей площадке`,`: بجانب كل ${w[2]}، وأخرى في أنحاء المناسبة`][i]:[', around the event',', по всей площадке','، في أنحاء المناسبة'][i])}
+ if((m=p.match(/^פח עץ ליד כל (מזנון ובר משקאות|מזנון|בר משקאות)$/))){const w=R_NEAR[m[1]];return pre+[`A wooden bin next to every ${w[0]}`,`Деревянная урна ${w[1]}`,`سلة مهملات خشبية بجانب كل ${w[2]}`][i]}
+ if((m=p.match(re('(.+?) לכל '+N+' אורחים')))&&R_ITEM[m[1]])return pre+per(R_ITEM[m[1]][i],+m[2]);
+ // spec/spec.js reasonFor, when the engine gave none
+ if((m=p.match(re('כיסא לכל אורח: '+N+' אורחים'))))return pre+[`A chair for every guest: ${m[1]} guests`,`Стул на каждого гостя: ${ruG(+m[1])}`,`كرسي لكل ضيف: ${arG(+m[1])}`][i];
+ if((m=p.match(re(N+' שולחנות של עד '+N+' סועדים, מחוברים לשולחן אחד ארוך ל-'+N+' אורחים')))){const a=+m[1],g=+m[3];
+  return pre+[`${a} tables of up to ${m[2]} diners, joined into one long table for ${g} guests`,`${a} ${ruN(a,'стол','стола','столов')} до ${m[2]} человек, соединены в один длинный стол на ${ruD(g)}`,`${arN(a,'طاولات','طاولة')} حتى ${m[2]} أشخاص، موصولة في طاولة طويلة واحدة لـ${arG(g)}`][i]}
+ if((m=p.match(re('שולחן לכל '+N+' סועדים: '+N+' אורחים הם '+N+' שולחנות')))){const g=+m[2],t=+m[3];
+  return pre+[`A table for every ${m[1]} diners: ${g} guests make ${t} tables`,`Стол на каждые ${m[1]} человек: ${ruG(g)}, это ${t} ${ruN(t,'стол','стола','столов')}`,`طاولة لكل ${m[1]} أشخاص: ${arG(g)} يعني ${arN(t,'طاولات','طاولة')}`][i]}
+ return ''}
+// after a lead-in ("Summer: ") the piece goes on in lower case
+function uiReasonPart(p,i){const t=uiReasonPart0(p,i),k=p.indexOf(': ');if(!t||TR[p]||k<0||!R_PRE[p.slice(0,k)])return t;const j=t.indexOf(': ')+2;return t.slice(0,j)+t.charAt(j).toLowerCase()+t.slice(j+1)}
+function uiReason(s,i){let pre='',suf='',m;
+ if(s.startsWith('לפי מה שביקשתם: ')){pre=['As you asked: ','Как вы просили: ','كما طلبتم: '][i];s=s.slice(16)}
+ if((m=s.match(/(, בדגם שבחרתם|, כמו שבחרתם, בדגם שמתאים לסגנון)$/))){suf=(m[1]===', בדגם שבחרתם'?[', in the model you chose',', в выбранной вами модели','، بالطراز الذي اخترتموه']:[', as you chose, in a model that fits the style',', как вы выбрали, в модели под стиль','، كما اخترتم، بطراز يناسب الأسلوب'])[i];s=s.slice(0,-m[1].length)}
+ const parts=s.split('; ').map(p=>uiReasonPart(p,i));if(parts.some(p=>!p))return '';
+ const t=pre+parts.join('; ')+suf;return pre?t.slice(0,pre.length)+t.charAt(pre.length).toLowerCase()+t.slice(pre.length+1):t}
+// the result screen's note on the engine's extra items (index.html moreLine); ex is the product names, already joined
+function uiMore(k,isKind,ex,L){const i=TRI[L],w=[isKind?'the kind of event':'the number of guests',isKind?'типу мероприятия':'числу гостей',isKind?'نوع المناسبة':'عدد الضيوف'][i];
+ if(k===1)return [`Your list has one more item we added based on ${w}: ${ex}. You'll see why it's there in the next step.`,`В списке есть ещё одна позиция, которую мы добавили по ${w}: ${ex}. На следующем шаге вы увидите, зачем она там.`,`في القائمة بند آخر أضفناه حسب ${w}: ${ex}. في الخطوة التالية سترون سبب وجوده.`][i];
+ if(k<=3)return [`Your list has ${k===2?'two':'three'} more items we added based on ${w}: ${ex}. You'll see why they're there in the next step.`,`В списке есть ещё ${k} ${ruN(k,'позиция','позиции','позиций')}, которые мы добавили по ${w}: ${ex}. На следующем шаге вы увидите, зачем они там.`,k===2?`في القائمة بندان آخران أضفناهما حسب ${w}: ${ex}. في الخطوة التالية سترون سبب وجودهما.`:`في القائمة 3 بنود أخرى أضفناها حسب ${w}: ${ex}. في الخطوة التالية سترون سبب وجودها.`][i];
+ return [`Your list has ${k} more items we added based on ${w}, such as ${ex}. You'll see all of them, and why they're there, in the next step.`,`В списке есть ещё ${k} ${ruN(k,'позиция','позиции','позиций')}, которые мы добавили по ${w}, например ${ex}. Все их, и зачем они там, вы увидите на следующем шаге.`,`في القائمة ${k} ${k<11?'بنود أخرى':'بندًا آخر'} أضفناها حسب ${w}، مثل ${ex}. سترون جميعها، وسبب وجودها، في الخطوة التالية.`][i]}
 // the same screens' lines with a number or a name in them
 function uiLine(s,L){const i=TRI[L];let m;
  if((m=s.match(/^(\d+) שולחנות בר, לכל אחד שני כיסאות בר\. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום\.$/))){const n=+m[1];
@@ -257,4 +335,15 @@ function uiLine(s,L){const i=TRI[L];let m;
  if((m=s.match(/^תודה (.+), המפרט נשלח$/)))return [`Thank you, ${m[1]}. Your list has been sent`,`Спасибо, ${m[1]}! Список отправлен`,`شكرًا يا ${m[1]}، تم إرسال القائمة`][i];
  if((m=s.match(/^בקשה מס׳ (.+)$/)))return [`Request no. ${m[1]}`,`Заявка № ${m[1]}`,`طلب رقم ${m[1]}`][i];
  if((m=s.match(/^(\d+) אורחים\.$/))){const n=+m[1];return [`${n} guests.`,ruG(n)+'.',`${arG(n)}.`][i]}
+ if((m=s.match(/^(\d+) (יחידות|סטים|סוגים|זוגות)$/))){const n=+m[1],u={'יחידות':[['unit','units'],['штука','штуки','штук'],['قطع','قطعة']],'סטים':[['set','sets'],['набор','набора','наборов'],['أطقم','طقمًا']],'סוגים':[['kind','kinds'],['вид','вида','видов'],['أنواع','نوعًا']],'זוגות':[['pair','pairs'],['пара','пары','пар'],['أزواج','زوجًا']]}[m[2]];
+  return [`${n} ${u[0][n===1?0:1]}`,`${n} ${ruN(n,...u[1])}`,arN(n,...u[2])][i]}
+ if((m=s.match(/^יש מקום לעד (\d+) אורחים$/))){const n=+m[1];return [`Room for up to ${n} guests`,`Места до ${ruD(n)}`,`يتسع لما يصل إلى ${arG(n)}`][i]}
+ if((m=s.match(/^יש מקום ל־(\d+) אורחים ויותר$/))){const n=+m[1];return [`Room for ${n} guests or more`,`Места на ${ruD(n)} и больше`,`يتسع لـ${arG(n)} أو أكثر`][i]}
+ if((m=s.match(/^סגנון (.+)$/))&&STYLE_TR[m[1]]){const x=STYLE_TR[m[1]];return [`${x[0]} style`,`Стиль: ${x[1]}`,`أسلوب ${x[2]}`][i]}
+ if((m=s.match(/^רשימה ל־(\d+) אורחים\. אפשר להחליף כל פריט, והרשימה מתעדכנת\.$/))){const n=+m[1];return [`A list for ${n} guests. You can swap any item, and the list updates.`,`Список на ${ruD(n)}. Любую позицию можно заменить, и список обновится.`,`قائمة لـ${arG(n)}. يمكنكم استبدال أي بند، وتتحدّث القائمة.`][i]}
+ // the spec's headline: "20 בינואר", the kind of event, or the season the customer gave
+ if((m=s.match(/^(\d{1,2}) ב(.+)$/))&&MON_HE_ALL.includes(m[2])){const k=MON_HE_ALL.indexOf(m[2]);return [`${MON_TR[0][k]} ${m[1]}`,`${m[1]} ${MON_TR[1][k]}`,`${m[1]} ${MON_TR[2][k]}`][i]}
+ if(KIND_TR[s])return cap1(KIND_TR[s][i].replace(/^(a|an) /,''));
+ if(WHEN_TR[s])return cap1(WHEN_TR[s][i]);
+ if((m=uiReason(s,i)))return m;
  return ''}

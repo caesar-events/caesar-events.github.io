@@ -47,4 +47,47 @@ for (const [s, ...want] of cases) ['en', 'ru', 'ar'].forEach((L, i) => {
   assert.ok(want[i].test(got) && !HE.test(got.replace(/דנה/g, '')), `${L}: ${s} → ${got}`);
 });
 n++;
+// 4. The spec rows and the result screen (14.12): every reason the engine gives, the amounts, the place's capacity, the
+// style, the list line, the headline's day, kind and season, and the note on the extra items. A reason with another
+// shape (the tableware set names its pieces) stays Hebrew whole, never half translated.
+{
+  const E = require('../engine/engine.js'), R = require('../engine/rules.json'), Sp = require('../spec/spec.js');
+  E.use(R, require('../engine/catalog.json'));
+  const seen = new Map();
+  for (const kind of Object.keys(R.kind_profile).concat([''])) for (const season of ['summer', 'winter', 'mid']) for (const setting of ['indoor', 'outdoor', 'both'])
+    for (const time of ['morning', 'day', 'evening']) for (const food of ['buffet', 'served', 'light', 'none']) for (const seating of ['full', 'partial', 'standing'])
+      for (const layout of ['rows', 'long', 'bar']) for (const g of [10, 37]) for (const want of [[], ['bar'], ['sofa']]) {
+        const o = E.compute({ guests: g, want, event: { kind, season, setting, time, food, seating, layout, style: 'כפרי' } });
+        for (const l of o.lines) if (l.group !== 'tableware') { const r = Sp.forCustomer(l.reason); const k = r.replace(/\d+(\.\d+)?/g, 'N'); if (!seen.has(k)) seen.set(k, r); }
+      }
+  assert.ok(seen.size >= 15, 'engine reasons found: ' + seen.size);
+  for (const r of seen.values()) ['en', 'ru', 'ar'].forEach((L) => {
+    const got = TR[r] ? TR[r][{ en: 0, ru: 1, ar: 2 }[L]] : uiLine(r, L);
+    assert.ok(got && !HE.test(got), `${L}: reason "${r}" → "${got}"`);
+  });
+  const more = [
+    ['כיסא לכל אורח: 30 אורחים', /^A chair for every guest: 30 guests$/, /30 гостей$/, /30/],
+    ['4 שולחנות של עד 8 סועדים, מחוברים לשולחן אחד ארוך ל-30 אורחים', /^4 tables of up to 8 diners, joined/, /^4 стола до 8/, /^4 طاولات/],
+    ['שולחן לכל 8 סועדים: 30 אורחים הם 4 שולחנות', /make 4 tables$/, /4 стола$/, /4 طاولات$/],
+    ['אירוע קליל: שולחן בר לכל 4 אורחים', /^Casual event: a bar table for every 4 guests$/, /^Неформальное мероприятие: барный стол на каждые 4 гостя$/, /طاولة بار/],
+    ['לפי מה שביקשתם: פינת ישיבה לכל 20 אורחים שלא יושבים ליד שולחן (אצלכם 11 אורחים כאלה)', /^As you asked: a lounge corner for every 20 guests not seated/, /^Как вы просили: зона отдыха/, /^كما طلبتم: /],
+    ['בר משקאות לכל 20 אורחים, בדגם שבחרתם', /drinks bar for every 20 guests, in the model you chose$/, /в выбранной вами модели$/, /اخترتموه$/],
+    ['12 יחידות', /^12 units$/, /^12 штук$/, /^12 قطعة$/], ['3 סטים', /^3 sets$/, /^3 набора$/, /^3 أطقم$/], ['2 זוגות', /^2 pairs$/, /^2 пары$/, /أزواج/],
+    ['יש מקום לעד 40 אורחים', /^Room for up to 40 guests$/, /^Места до 40 гостей$/, /40/], ['יש מקום ל־200 אורחים ויותר', /^Room for 200 guests or more$/, /200 гостей и больше$/, /200/],
+    ['סגנון בוהו שיק', /^Boho chic style$/, /^Стиль: бохо-шик$/, /بوهو/],
+    ['רשימה ל־30 אורחים. אפשר להחליף כל פריט, והרשימה מתעדכנת.', /^A list for 30 guests\./, /^Список на 30 гостей\./, /30/],
+    ['20 בינואר', /^January 20$/, /^20 января$/, /^20 يناير$/], ['בת מצווה', /^Bat mitzvah$/, /^Бат-мицва$/, /ميتسفا/], ['בחורף', /^In winter$/, /^Зимой$/, /الشتاء/]];
+  for (const [s, ...want] of more) ['en', 'ru', 'ar'].forEach((L, i) => {
+    const got = uiLine(s, L);
+    assert.ok(want[i].test(got) && !HE.test(got), `${L}: ${s} → ${got}`);
+  });
+  assert.equal(uiLine('צלחת 30, מזלג 30', 'en'), '', 'the tableware set stays Hebrew');
+  assert.equal(uiLine('בר משקאות לכל 20 אורחים; צלחת 30', 'en'), '', 'a reason with one unknown part stays Hebrew whole');
+  const uiMore = vm.runInContext('uiMore', ctx);
+  for (const k of [1, 2, 3, 5]) for (const L of ['en', 'ru', 'ar']) { const t = uiMore(k, k % 2 === 1, 'פוף', L); assert.ok(t && !HE.test(t.replace('פוף', '')) && t.includes('פוף'), `${L} more ${k}: ${t}`); }
+  // the screen's other wrapped lines: the badges, the room note, the not-included names and the privacy line
+  for (const s of ['הוספנו', 'לאישורכם', 'יחידה אחת', 'זוג אחד', 'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.', 'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.', 'מפות', 'כלי אוכל', 'קישוט שולחן', 'ההודעה המלאה על הפרטיות כתובה בעברית.', 'בוקר', 'שעות היום', 'ערב', 'מה שבחרתם', 'מה שהוספנו בשבילכם', 'הורדנו לבקשתכם:'])
+    assert.ok(TR[s] && TR[s].every((t) => t && !HE.test(t)), 'no translation for: ' + s);
+  n++;
+}
 console.log(`ui lang: ${n} checks passed, ${all.length} screen lines translated`);

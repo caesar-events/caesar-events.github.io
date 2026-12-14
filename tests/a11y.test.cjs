@@ -8,7 +8,7 @@ let n = 0; const t = (name, fn) => { fn(); n++; };
 
 t('section titles are headings', () => {
   for (const w of ['לאן ומתי', 'מה כלול', 'מה לא כלול']) assert.ok(html.includes(`<h3 class="lbl"`) && new RegExp(`<h3 class="lbl"[^>]*><span>(?:${w}|\\$\\{tu\\('${w}'\\)\\})</span></h3>`).test(html), w);
-  for (const w of ['מה שבחרתם', 'מה שהוספנו בשבילכם']) assert.ok(spec.includes(`<h3 class="lbl"><span>${w}</span></h3>`), w);
+  for (const w of ['מה שבחרתם', 'מה שהוספנו בשבילכם']) assert.ok(spec.includes(`<h3 class="lbl"><span>\${T('${w}')}</span></h3>`), w); // through T: the screens follow the chat's language
   assert.ok(!/<div class="lbl"><span>(לאן ומתי|מה כלול|מה לא כלול)</.test(html));
   assert.ok(/<ul class="inc" aria-labelledby="inc-yes">/.test(html) && /<ul class="inc no" aria-labelledby="inc-no">/.test(html));
 });

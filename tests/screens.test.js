@@ -51,7 +51,7 @@ t('sign-up says where the customer goes next: the questions, the list, or sendin
 // ---- UX round 44: missing tablecloths say they can be added ----
 t('the not-included list says tablecloths can be added on the screen before', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> <button class=\"lnk inl\" onclick=\"toItem('cloth')\">להוסיף מפות</button></span>`:heAnd(missing)"));
+  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${uiCap(uiAnd(missing.map(tu)))}.</b> <button class=\"lnk inl\" onclick=\"toItem('cloth')\">${tu('להוסיף מפות')}</button></span>`:uiCap(uiAnd(missing.map(tu)))"));
 });
 // ---- UX round 45: an empty date field recalls the season said in the chat ----
 t('an empty date field recalls the season from the chat and asks for the day', () => {
@@ -273,8 +273,8 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   const src = line(/function toItem\(id\)\{.*\n/);
   t('"להוסיף צוות הקמה" and "להוסיף מפות" open the list at that piece, lit up, with its button in focus', () => {
     const co = cut('checkout:()=>', '\ndone:()=>');
-    assert.ok(co.includes(`<button class="lnk inl" onclick="toItem(\\'crew\\')">להוסיף צוות הקמה</button>`), 'crew');
-    assert.ok(co.includes(`onclick="toItem('cloth')">להוסיף מפות</button>`), 'tablecloths');
+    assert.ok(co.includes(`<button class="lnk inl" onclick="toItem('crew')">\${tu('להוסיף צוות הקמה')}</button>`), 'crew');
+    assert.ok(co.includes(`onclick="toItem('cloth')">\${tu('להוסיף מפות')}</button>`), 'tablecloths');
     assert.ok(!/במסך הקודם/.test(html), 'no "the screen before"');
     const log = [], btn = { focus: o => log.push('focus:' + !!(o && o.preventScroll)) }, row = { scrollIntoView: o => log.push('scroll:' + o.block), querySelector: q => (log.push(q), btn) };
     const doc = { querySelector: q => (log.push(q), row) };
@@ -300,7 +300,7 @@ t('a missing event date says why it is needed', () => {
 });
 t('right above the send bar, the order screen says sending costs nothing and commits to nothing', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes(`השליחה בלי עלות ובלי התחייבות.\${LIVE?' המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button>':''}</p>\n <div class="bar">`));
+  assert.ok(co.includes("השליחה בלי עלות ובלי התחייבות.')}${LIVE?` ${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class=\"lnk inl\" onclick=\"openPrivacy()\">${tu('פרטיות')}</button>${UID()!=='he'?` ${tu('ההודעה המלאה על הפרטיות כתובה בעברית.')}`:''}`:''}</p>\n <div class=\"bar\">"), 'the privacy line, in the chat\'s language, says the full notice is in Hebrew');
 });
 t('a screen with no step (privacy, unknown) hides the step bar', () => {
   const s = stepper(); s.go('photo'); assert.equal(s.go('nowhere').hidden, true);
