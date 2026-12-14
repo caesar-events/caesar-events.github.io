@@ -58,7 +58,7 @@ console.log(`ok privacy notice (${slots.length} slots for Caesar, periods match 
   if (!/window\.HumanCheck&&HumanCheck\.on\(\)\?\['Cloudflare,/.test(body)) fail('Cloudflare must be named exactly when the human check is on');
   const dl = fs.readFileSync(path.join(root, 'supabase/migrations/20261214_deletion_log.sql'), 'utf8');
   if (/\b(email|phone|name)\b\s+text/.test(dl)) fail('deletion_log must hold no name, email or phone, as the notice says');
-  has('אחרי מחיקה נשאר רק רישום שחשבון נמחק ומתי', 'the notice should say a deletion record is kept');
+  has('אחרי מחיקה נשאר אצלנו רק רישום שהפרטים נמחקו ומתי', 'the notice should say a deletion record is kept');
   const bk = fs.readFileSync(path.join(root, '.github/workflows/backup.yml'), 'utf8');
   if (!/retention-days: 30\b/.test(bk) || !body.includes('גיבוי מוצפן של המאגר נשמר עד 30 יום')) fail('the backup period should say 30 days, as backup.yml keeps it');
   has('אחרי הפעם האחרונה שהשתמשתם באפליקציה', 'the keeping period starts from last use or the event, as admin/expire.ts counts it');
