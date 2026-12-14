@@ -29,6 +29,11 @@ t('ordinary words are not worries: no problem, a style "in the spirit of", dear 
   for (const p of plain) assert.deepEqual(chatBrief([T(p)]).worries, [], p);
   assert.deepEqual(chatBrief([T('במהלך הערב נעשה טקס')]).outside, [], 'במהלך is not a stage');
   assert.deepEqual(chatBrief([T('נצטרך במה קטנה לנאומים')]).outside, ['אוהל, במה או חופה']);
+  // outside-catalog map (13.12): catering, a dance floor, cleaning, security and insurance are leads for the rep too
+  assert.deepEqual(chatBrief([T('יש לנו קייטרינג, צריך רחבת ריקודים וגם מישהו לניקיון אחרי')]).outside, ['קייטרינג', 'רחבת ריקודים', 'ניקיון']);
+  assert.deepEqual(chatBrief([T('Do you have insurance? We need security guards')]).outside, ['אבטחה', 'ביטוח']);
+  assert.deepEqual(chatBrief([T('Сохраните, пожалуйста, и пинуй')]).outside, [], 'сохран is not охрана');
+  assert.deepEqual(chatBrief([T('פינוי הציוד בערב')]).outside, [], 'taking the gear back is Caesar\'s own');
 });
 t('only typed words are read and quoted, at most three, short, each once, never a question the rep already reads', () => {
   const ready = chatBrief([{ q: 'האירוע בחוץ או בפנים?', a: 'בחוץ, בחצר או בגינה' }, { q: 'x', a: 'גשם' }]);
