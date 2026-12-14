@@ -7,7 +7,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) +
 const pics = new Function('esc', src + '\nreturn pics;')(esc);
 const links = (h) => [...h.matchAll(/<a class="oi" href="([^"]+)" target="_blank" rel="noopener"/g)].map((m) => m[1]);
 
-let h = pics({ place: 'https://s/p.jpg', picture: 'https://s/v.jpg', plan: 'https://s/plan.png', lines: [{ room: false }] });
+let h = pics({ place_photo: 'https://s/p.jpg', picture: 'https://s/v.jpg', plan: 'https://s/plan.png', lines: [{ room: false }] });
 assert.deepEqual(links(h), ['https://s/p.jpg', 'https://s/v.jpg', 'https://s/plan.png'], 'place, picture, plan, in that order, each opens full size');
 assert.ok(h.includes('<div class="opg">') && !h.includes('לבדוק מקום'), 'side by side; no room note when no line asks for it');
 assert.ok(h.includes('להמחשה בלבד, לא תמונה של המקום') && h.includes('הוציאה ממנה את מה שעמד בו'), 'each says what it is');

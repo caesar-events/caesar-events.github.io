@@ -180,11 +180,11 @@ await t('a spec is saved with the server\'s own quantities, no prices, and reach
 });
 await t('the place photo\'s id is kept with the spec for the rep desk, and only when it is a UUID (14.12)', async () => {
   const tk = await signUp('a@b.co'), place = '6f1c2d3e-4a5b-4c6d-8e7f-901234567890';
-  assert.equal((await call({ action: 'order', ticket: tk, order: legacyOrder({ place }) })).status, 200);
-  assert.equal(db.tables.events.find((e) => e.name === 'order').props.place, place);
+  assert.equal((await call({ action: 'order', ticket: tk, order: legacyOrder({ place_photo: place }) })).status, 200);
+  assert.equal(db.tables.events.find((e) => e.name === 'order').props.place_photo, place);
   const tk2 = await signUp('c@d.co');
-  assert.equal((await call({ action: 'order', ticket: tk2, order: legacyOrder({ place: '../other/x' }) })).status, 200);
-  assert.equal(db.tables.events.filter((e) => e.name === 'order')[1].props.place, undefined, 'not a UUID: dropped, the spec still goes');
+  assert.equal((await call({ action: 'order', ticket: tk2, order: legacyOrder({ place_photo: '../other/x' }) })).status, 200);
+  assert.equal(db.tables.events.filter((e) => e.name === 'order')[1].props.place_photo, undefined, 'not a UUID: dropped, the spec still goes');
 });
 await t('the engine list is the server\'s own run, not the phone\'s lines', async () => {
   const tk = await signUp('a@b.co');
