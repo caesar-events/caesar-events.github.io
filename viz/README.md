@@ -4,6 +4,22 @@
 
 Written by the visualization team on 13.12.2026 against integration `92ef202`, for a developer who picks this up cold. Secret names only, never values. The whole system is in `docs/handover.md`. The data the teams pass to each other is in `docs/contract.md`. The launch steps are in the go-live runbook (kept with the project files, not in the repo).
 
+## At a glance
+
+```
+phone (index.html)                       server (supabase/functions)                    slot kind
+sign-up done → startClear()      ──────▶ visualize {clear}  → empties the place          clear
+result screen → realistic()      ──────▶ visualize {base}   → the event picture          styled
+                                          └ count check sees too few → one more try       styled-fix
+colour/model/extra changed       ──────▶ visualize {prev}   → edits the picture on screen update
+dropped connection, reload       ──────▶ visualize {fetch}  → the stored picture         (free)
+"מבט מסביב" button → pano()      ──────▶ pano               → 360° of the stored picture  360
+```
+
+- **Every slot** is claimed as a row in `visualizations` before Google is called, then settled. One customer gets **15 slots in any 24 hours** (rolling, not from midnight). The whole site gets **500**. A usual order uses 2 to 3 slots, about $0.45. Details in §4 and §5.
+- **When it fails**, the customer always has a way on: the free seating diagram, "try again", or "continue without a picture". The spec never waits for the picture (§6).
+- **The model** is one word in each of two files. §9 has the steps to switch it and how the current one was chosen.
+
 ## 1. What it does
 
 The customer's venue photo and their equipment list go in. One picture comes out: the same place, seen from the same camera, set up for the event with Caesar's own catalog pieces. It's for showing the idea, not a plan to scale. Optionally, a 360° view of that picture follows (beta). The seating diagram (`viz/seatplan.js`) is a separate, free sketch drawn on the phone. It's always there, including when a picture fails or the day's pictures are used up.
@@ -14,9 +30,9 @@ The customer's venue photo and their equipment list go in. One picture comes out
 |---|---|---|
 | Request builder | `viz/viz.js` | Which pieces are pictured, from the engine's `pictured` lines. Dining tables with the guests who really sit there, chairs per table. At most 12 product photos, ranked big pieces first, and 690 characters of order text. Pure, no DOM. |
 | Seating diagram | `viz/seatplan.js` | SVG sketch of tables, buffets, bars and lounge. No AI, no quota. It also goes to the rep as a PNG. |
-| 3D tables | `viz/model-viewer.min.js`, `viz/models/` (`m-*.glb`, `m-*.usdz`) | Product preview, not part of the picture. Vendored Google model-viewer (BSD-3). The file carries no version number. |
+| 3D tables | `viz/model-viewer.min.js`, `viz/models/` (`m-*.glb`, `m-*.usdz`) | Product preview, not part of the picture. Vendored Google model-viewer 4.4.0 (BSD-3), byte for byte the npm package's `dist/model-viewer.min.js` (sha256 `18b2e711…5ed5`, checked by `tests/deps-pinned.test.mjs`); it holds three.js r183 and Lit 3. It loads nothing from outside unless a model uses Draco or KTX2 compression, which none of ours do (the same test checks). |
 | Phone side | `index.html`, the functions below | Everything that talks to the server and shows the result. |
-| Server | `supabase/functions/visualize/` | `index.ts` (all of it), `words.ts` (product names in plain picture words, style words), `ticket.ts` (sign-up ticket check), `picture.ts` (is this really a JPEG/PNG/WebP), `health.ts` (`?health=1`). |
+| Server | `supabase/functions/visualize/` | `index.ts` (all of it), `words.ts` (product names in plain picture words, style words), `floor.ts` (the floor check, off unless `FLOOR_CHECK=on`), `ticket.ts` (sign-up ticket check), `picture.ts` (is this really a JPEG/PNG/WebP), `health.ts` (`?health=1`). |
 | 360° | `supabase/functions/pano/` | `index.ts`, `ticket.ts`, `health.ts`. |
 | Tests | `tests/viz-*.test.js`, `tests/viz-*.test.mts`, `tests/viz.test.js`, `tests/seatplan*.test.js`, `tests/reception-sketch.test.js`, `tests/seat-served.test.js`, `tests/pano-states.test.js`, `tests/ticket-viz.test.mts`, `tests/admin-viz.test.mts`, the result part of `tests/screens.test.js` | Run with `sh tools/test.sh`. Server tests use `tools/fake-supabase.mts`. |
 
@@ -47,20 +63,22 @@ Two steps, because one step kept leaving the venue's own furniture in the pictur
 
 **Who may ask:** only a signed-up, verified customer: a sign-up ticket checked in `ticket.ts` (an HMAC signed with the service-role key, 90 days; the format is in the project file `ticket.md`), plus `profiles.verified = true`. Anything else gets 401 and the phone sends the customer back to sign up.
 
-**Stored where:** the private `viz` bucket, in the customer's own folder: `<uid>/<job>.jpg`, its small copy `<uid>/<job>.p.jpg`, its 360° `<uid>/<job>-pano.jpg`. The rep's mail links to the picture, and that link works for 30 days. The back office's sweep (`supabase/functions/admin/sweep.ts`) keeps a picture that belongs to a sent spec for 12 months, and a picture that belongs to no spec for 30 days.
+**Stored where:** the private `viz` bucket, in the customer's own folder: `<uid>/<job>.jpg`, its small copy `<uid>/<job>.p.jpg`, its 360° `<uid>/<job>-pano.jpg`. Each picture is stored as the engine sent it first, then (after the reply) stored again smaller under the same name: at most 1600 px at JPEG quality 82, a 360° view at most 4096 px at quality 85, kept only when it saves a sixth (`smaller.ts`, the same file in `visualize/` and `pano/`). The emptied photo stays as it came, since every event picture is made from it. If that step fails, the original stays. The rep's mail links to the picture, and that link works for 30 days. The back office's sweep (`supabase/functions/admin/sweep.ts`) keeps a picture that belongs to a sent spec for 12 months, and a picture that belongs to no spec for 30 days.
+
+**Floor check on the server (off now):** `floor.ts`. The phone reads the floor of the photo with Claude's own sampler (`askPlan` in `index.html`), which the live site doesn't have. So a photo with no free floor (a close-up, a wall) is still emptied, and that costs the customer a picture. With the `FLOOR_CHECK` secret set to `on`, the emptying step first asks `gemini-2.5-flash` the same question as the phone (about a tenth of a cent). If the answer is a plain "no free floor", nothing is emptied, the reply is `{cleared: false, usable: false}` and the customer's slot comes back (the same give-back as a Google outage, at most 5 a day). If the answer is usable, it goes back as `floor` (numbers only). If there's no answer, a timeout (12 s) or an odd answer, the photo is emptied exactly as today. Switching on: set the `FLOOR_CHECK` secret to `on`. Live and test share secrets, so this switches all copies at once, and live needs Noam's yes. The phone today doesn't read `usable` or `floor`. Showing UX's message for "no free floor" and using `floor` when the sampler is missing is a separate change to `index.html`. Switching off: delete the secret. Tests: `tests/viz-floor.test.mts`, plus the floor block in `tests/visualize-handler.test.mts`.
 
 ## 4. Limits
 
 | Limit | Value | Where |
 |---|---|---|
-| Pictures per customer per day, live | **15** (Noam, 11.12.2026). Every slot counts: clear, styled, fix, update, 360°. A usual run uses 2 to 3. | `PER_PERSON_PER_DAY` in `visualize/index.ts` and `pano/index.ts` |
+| Pictures per customer per day, live | **15** in any 24 hours, counted back from now, not from midnight (Noam, 11.12.2026). Every slot counts: clear, styled, fix, update, 360°. A usual run uses 2 to 3. | `PER_PERSON_PER_DAY` in `visualize/index.ts` and `pano/index.ts` |
 | Pictures per customer per day, test copies | 30. Taken from the address (`-next`), not a secret. | `TEST_PER_PERSON_PER_DAY` |
-| Pictures per day, whole site | 500 | `ALL_PER_DAY` |
+| Pictures per day, whole site | 500 in any 24 hours. The test copies count apart from live (rows named `next:…`). | `ALL_PER_DAY` |
 | Request size | 14 MB body, 6 MB photo, 900 KB per product photo, 12 product photos | `MAX_BODY`, `MAX_PIC`, `MAX_REF`, `MAX_REFS` |
 | Product photos fetched by the server | only from `caesarevents.com`, at most 4 MB each | `PHOTO_HOSTS`, `MAX_FETCHED` |
 | Same thing twice | A job id that already has a stored picture is answered from storage (`stored: true`), never made again. A 360° still being made (its pending row is named `gemini:pano:pending:<picture>`) answers a second ask with **202** `{pending:true}`; the phone then asks with `wait:true`, which only picks it up (409 if that run failed, so nothing new is paid for by itself). | `IN_FLIGHT_MS` (180 s) in `pano/index.ts` All engine tries of one 360 end within 165 s, inside the 180 s window. Known rare gap: two asks in the very same moment can both pay; a unique index on pending 360 rows closes it (`supabase/migrations/20261213_pano_pending_unique.sql`, launch step pano-index, Noam's yes). With the index, a second claim gets Postgres 23505: a pending row younger than 180 s answers 202, an older one (a crash) is renamed `gemini:pano:stale`, still counted toward the day, and the claim is tried once more. |
 
-The slot is claimed in the `visualizations` table **before** the model is called, and settled afterwards with its time and `ok`, so two quick requests can't both pass the limit. When Google answers 5xx on every try that reached it and nothing in that slot was billed, the customer gets the slot back: the row stays as `returned:user:<id>` (`next:returned:…` on the test copy), so it still counts toward the 500 a day and the cost report, but not toward the customer's 15 At most 5 slots come back to one customer in 24 hours; after that a 5xx counts as usual, so a long outage cannot let one customer drain the 500 (`tests/viz-slot-back.test.mts`). `tests/smoke-paths.test.mjs` checks that the smoke check expects the same limits as the code.
+The slot is claimed in the `visualizations` table **before** the model is called, and settled afterwards with its time and `ok`, so two quick requests can't both pass the limit. When Google answers 5xx on every try that reached it and nothing in that slot was billed, the customer gets the slot back: the row stays as `returned:user:<id>` (`next:returned:…` on the test copy), so it still counts toward the 500 a day and the cost report, but not toward the customer's 15. At most 5 slots come back to one customer in 24 hours; after that a 5xx counts as usual, so a long outage cannot let one customer drain the 500 (`tests/viz-slot-back.test.mts`). `tests/smoke-paths.test.mjs` checks that the smoke check expects the same limits as the code.
 
 ## 5. Cost
 
@@ -105,4 +123,21 @@ Live and test share one Supabase project (`kizbawgcjjyhyvwvudgg`) and one databa
 
 **Live** (`visualize`, `pano`) is changed only on Noam's yes, as step 3 of the go-live runbook. The live copies that are running now are saved with the project files (`live-limit-15/visualize/index.ts`, `live-limit-15/pano/index.ts`, with their sha256 in the runbook). Rolling back live means deploying those files as `visualize` and `pano`. Pictures made in between stay in the customers' folders.
 
-**Secrets** the functions read (names only): `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `SEAT_CHECK`, `VISUALIZE_PROVIDER`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (also the key that signs tickets). Live and test share them.
+**Secrets** the functions read (names only): `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `SEAT_CHECK`, `FLOOR_CHECK` (off unless `on`), `VISUALIZE_PROVIDER`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (also the key that signs tickets). Live and test share them.
+
+## 9. Switching the picture model
+
+**Today:** `gemini-3-pro-image`, named once as `IMAGE_MODEL` near the top of `supabase/functions/visualize/index.ts` and of `supabase/functions/pano/index.ts`. `tests/viz-cost-guards.test.mts` fails if the two differ. The fallback after it (`gemini-3.1-flash-image`) and the count check (`gemini-2.5-flash`) are separate and stay as they are.
+
+**The secret wins over the code.** If the `GEMINI_IMAGE_MODEL` secret is set, both functions use it and ignore `IMAGE_MODEL`. Live and the test copies share secrets, so setting it switches all four functions at once, with no test step in between. So first check whether it is set, read-only: Supabase dashboard > Edge Functions > Secrets (it shows names, not values), or `supabase secrets list`.
+
+**To switch (secret not set):**
+1. Change `IMAGE_MODEL` in both files, and the price line in §5 and in the project file `viz-cost.md`.
+2. Run `sh tools/test.sh`. Open a PR and get it reviewed (code reviews `supabase/`).
+3. Redeploy `visualize-next` and `pano-next` from that commit (§8) and make a few pictures through the test link: the sample place, a 120-guest event, a change of colour, and a 360°.
+4. Live (`visualize`, `pano`) only on Noam's yes. Rolling back means putting the old word back and deploying again.
+
+**If the secret is set:** either remove it (then the code's word is used), or change it on Noam's yes, knowing that live switches the same moment.
+
+**How the model was chosen:** the side-by-side comparison of 13.12 (project file `model-compare-13-12.md`) runs the same requests on both models. They are judged blind on five checks with `tools/preview/model-compare.html`: counts right, looks like Caesar's catalog, venue kept, no made-up text, no extra items. The deciding rule was written down before the run. Do the same before any later switch: a new model that looks better on one picture can still lose the venue or invent text on another.
+

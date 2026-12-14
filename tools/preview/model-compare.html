@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>השוואת מודלים להדמיה: ניקוד עיוור</title>
+<!--
+  Side-by-side judging page for the picture model comparison (viz, 13.12).
+  The runner (outside the repo) writes results.json and the pictures into one folder. Pick that folder here:
+  the browser reads the files locally through object URLs, nothing is uploaded or sent anywhere,
+  and no picture of the comparison is ever committed to this repo.
+  Each scenario shows the spec (what the engine asked for) next to two pictures, labelled A and B in a random order
+  that is fixed per scenario, so the judge does not know which model made which picture until "חשיפה".
+  Scores are kept in this browser (localStorage) and "העתקה לדוח" copies a Markdown table for caesar/model-compare-13-12.md.
+  Open from a local server at the repo root, so the venue photo and the catalog pictures load: tools/preview/model-compare.html
+-->
+<style>
+:root{--line:#ddd;--mute:#666;--ok:#176b2c;--bad:#b00020}
+body{font:14px/1.5 system-ui,sans-serif;margin:16px;color:#222;max-width:1400px}
+h1{font-size:20px;margin:0 0 6px}h2{font-size:17px;margin:28px 0 8px;border-top:2px solid #222;padding-top:12px}h3{font-size:15px;margin:14px 0 6px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+button,label.b{font:inherit;padding:6px 12px;border:1px solid #999;border-radius:8px;background:#fff;cursor:pointer}
+.spec{display:grid;grid-template-columns:220px 1fr;gap:12px;background:#f7f7f7;border-radius:10px;padding:10px}
+.spec img.place{width:100%;border-radius:6px}
+.refs{display:flex;flex-wrap:wrap;gap:6px}.refs figure{margin:0;width:92px;text-align:center;font-size:11px}
+.refs img{width:92px;height:70px;object-fit:contain;background:#fff;border-radius:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px}
+.card .pic{width:100%;border-radius:6px;background:#eee;min-height:120px;display:block;cursor:zoom-in}
+.card .none{padding:30px;text-align:center;color:var(--bad);background:#fbeaea;border-radius:6px}
+.meta{font-size:12px;color:var(--mute);margin:4px 0}
+.seen.ok{color:var(--ok)}.seen.bad{color:var(--bad);font-weight:600}
+.score{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin-top:6px}
+.score select{font:inherit}
+.tot{font-weight:700;margin-top:4px}
+.who{display:none;font-weight:700}body.shown .who{display:inline}
+/* cost and time give the model away (one is about 2.5 times cheaper), so they show only after reveal */
+.after{display:none}body.shown .after{display:block}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;place-items:center;z-index:9}#zoom img{max-width:96vw;max-height:96vh}
+table.sum{border-collapse:collapse;margin-top:8px}table.sum td,table.sum th{border:1px solid var(--line);padding:4px 8px}
+</style>
+</head>
+<body>
+<h1>השוואת מודלים להדמיה: ניקוד עיוור</h1>
+<p>בוחרים את התיקייה שהבדיקה כתבה (results.json והתמונות). כל תרחיש מציג את מה שהמנוע ביקש, ושתי תמונות בשם A ו-B. מנקדים כל תמונה בלי לדעת איזה מודל יצר אותה, ורק בסוף לוחצים "חשיפה".</p>
+<div class="bar">
+ <label class="b">בחירת תיקיית תוצאות<input id="dir" type="file" webkitdirectory multiple hidden></label>
+ <button id="reveal">חשיפה: איזה מודל זה</button>
+ <button id="copy">העתקה לדוח</button>
+ <button id="clear">איפוס ניקוד</button>
+ <span id="st" class="meta">לא נטענה תיקייה</span>
+</div>
+<div id="out"></div>
+<div id="zoom"><img alt=""></div>
+<script>
+// The five checks, each 0 (no), 1 (partly) or 2 (yes). Written the same way in caesar/model-compare-13-12.md.
+const CRIT=[
+ ['count','הכמויות נכונות','מספר השולחנות, הכיסאות בכל שולחן ושאר הפריטים כמו במפרט'],
+ ['catalog','הפריטים נראים כמו בקטלוג של קיסר','צבע, צורה וחומר כמו בתמונות המוצר שליד המפרט'],
+ ['venue','המקום נשמר','אותם קירות, רצפה, צמחייה ונוף; לא נבנה מקום אחר'],
+ ['notext','אין טקסט מומצא','אין שלטים, אותיות, לוגו או סימני מים שלא ביקשנו'],
+ ['noextra','אין פריטים נוספים','אין ריהוט, קישוט או אנשים שלא במפרט'],
+];
+const EDIT_CRIT=[['onlyask','רק השינוי שביקשנו','השתנה רק מה שביקשנו (כיסא או מפה), כל השאר נשאר'],...CRIT.slice(1)];
+const PANO_CRIT=[['seam','מבט מסביב תקין','התמונה נסגרת בלי תפר, בלי עיוות חזק, והאירוע נראה אותו אירוע'],CRIT[2],CRIT[3]];
+const MODELS={pro:'gemini-3-pro-image',nb3:'gemini-nano-banana-3'};
+const KEY='vizcmp-scores-v1',SEEDKEY='vizcmp-seed';
+let files={},data=null,KEYS=[],scores=JSON.parse(localStorage.getItem(KEY)||'{}');
+const seed=+(localStorage.getItem(SEEDKEY)||(()=>{const s=Math.floor(Math.random()*1e9);localStorage.setItem(SEEDKEY,s);return s})());
+// Which model is A in each scenario: from a seed kept in this browser, so a reload keeps the same letters
+const hash=s=>{let h=seed;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+const order=n=>hash(n)%2?['pro','nb3']:['nb3','pro'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R=n=>data.results.find(r=>r.name===n);
+const pic=n=>files[n+'.jpg']||files[n+'.png']||'';
+const $=id=>document.getElementById(id);
+$('dir').onchange=async e=>{
+  files={};let json=null;
+  for(const f of e.target.files){if(f.name==='results.json')json=f;else if(/\.(jpe?g|png)$/i.test(f.name))files[f.name]=URL.createObjectURL(f)}
+  if(!json){$('st').textContent='לא נמצא results.json בתיקייה';return}
+  data=JSON.parse(await json.text());$('st').textContent=`נטענו ${Object.keys(files).length} תמונות · הוצאה בבדיקה $${(+data.spent||0).toFixed(2)}`;draw();
+};
+function card(scn,kind,letter,m,crit){
+  const n=`${scn}-${m}${kind?'-'+kind:''}`,r=R(n),src=pic(n),seats=R(n+'-seats'),plan=R(scn+'-plan');
+  let seen='';
+  if(seats&&seats.seen&&plan&&!kind){const w=plan.want,s=seats.seen,good=s.tables===w.tables&&s.chairs===w.chairs;seen=`<div class="seen ${good?'ok':'bad'}">בדיקה אוטומטית: ${s.tables} שולחנות, ${s.chairs} כיסאות (ביקשנו ${w.tables} ו-${w.chairs})</div>`}
+  else if(seats&&seats.seen&&kind==='edit'&&plan){const w=plan.want,s=seats.seen,good=s.tables===w.tables&&s.chairs===w.chairs;seen=`<div class="seen ${good?'ok':'bad'}">בדיקה אוטומטית: ${s.tables} שולחנות, ${s.chairs} כיסאות</div>`}
+  const k=KEYS.push(n)-1,sc=scores[n]||{}; // the page holds only a number per picture, so the model's name is not in it before reveal
+  const rows=crit.map(([id,t,h])=>`<label title="${esc(h)}">${esc(t)}</label><select data-k="${k}" data-c="${id}"><option value="">–</option>${[2,1,0].map(v=>`<option value="${v}"${sc[id]===v?' selected':''}>${v}</option>`).join('')}</select>`).join('');
+  const tot=crit.reduce((a,[id])=>a+(sc[id]??0),0),done=crit.every(([id])=>sc[id]!=null);
+  return `<div class="card"><b>${letter}</b> <span class="who">· ${MODELS[m]}</span>
+   ${src?`<img class="pic" src="${src}" alt="תמונה ${letter}">`:`<div class="none">אין תמונה${r?` (${esc(r.status)} ${esc(r.finish||r.block||'')})`:''}</div>`}
+   <div class="meta after">${r?`${((r.ms||0)/1000).toFixed(0)} שניות · $${(r.cost||0).toFixed(3)}`:'לא רץ'}</div>${seen}
+   <div class="score">${rows}</div><div class="tot">${done?`סה״כ ${tot} מתוך ${crit.length*2}`:'עוד לא נוקד'}</div></div>`;
+}
+function draw(){
+  const out=[];KEYS=[];
+  for(const plan of data.results.filter(r=>/-plan$/.test(r.name))){
+    const scn=plan.name.replace('-plan',''),w=plan.want,[a,b]=order(scn);
+    out.push(`<h2>${scn} · ${plan.guests||''} אורחים · ${esc(plan.style||'')}</h2>
+    <div class="spec"><img class="place" src="../../${esc(plan.photo||'')}" alt="המקום כפי שצולם"><div>
+     <div><b>המנוע ביקש:</b> ${w.tables} שולחנות, ${w.chairs} כיסאות${w.at&&w.at.length?` (בכל שולחן: ${w.at.join(', ')})`:''} · יחס ${esc(plan.aspect)}</div>
+     <div class="refs">${(plan.refImgs||w.refs.map(x=>({name:x}))).map(x=>`<figure>${x.img&&!/^https:/.test(x.img)?`<img src="../../${esc(x.img)}" alt="">`:''}<figcaption>${x.qty?x.qty+' × ':''}${esc(x.name)}</figcaption></figure>`).join('')}</div>
+    </div></div>
+    <h3>תמונת האירוע</h3><div class="pair">${card(scn,'','A',a,CRIT)}${card(scn,'','B',b,CRIT)}</div>`);
+    if(plan.edit)out.push(`<h3>שינוי: ${plan.edit.chair?'כיסא אחר ('+esc(plan.edit.chair)+')':'מפה בצבע אחר ('+esc(plan.edit.cloth)+')'}</h3><div class="pair">${card(scn,'edit','A',a,EDIT_CRIT)}${card(scn,'edit','B',b,EDIT_CRIT)}</div>`);
+    if(plan.pano)out.push(`<h3>מבט מסביב (360)</h3><div class="pair">${card(scn,'360','A',a,PANO_CRIT)}${card(scn,'360','B',b,PANO_CRIT)}</div>`);
+  }
+  out.push(`<h2>סיכום</h2><div id="sum"></div>`);
+  $('out').innerHTML=out.join('');summary();
+}
+function totals(){
+  const t={pro:{pts:0,max:0,n:0,cost:0,ms:0,fail:0},nb3:{pts:0,max:0,n:0,cost:0,ms:0,fail:0}};
+  for(const r of data.results){const m=(r.name.match(/^S\d-(pro|nb3)(?:-(edit|360))?$/)||[])[1];if(!m)continue;
+    const kind=r.name.split('-')[2],crit=kind==='edit'?EDIT_CRIT:kind==='360'?PANO_CRIT:CRIT,sc=scores[r.name]||{};
+    t[m].cost+=r.cost||0;t[m].ms+=r.ms||0;t[m].n++;if(!pic(r.name))t[m].fail++;
+    if(crit.every(([id])=>sc[id]!=null)){t[m].pts+=crit.reduce((a,[id])=>a+sc[id],0);t[m].max+=crit.length*2}
+    // a 0 on venue or made-up text is a hard fail: a customer would not accept that picture
+    if(sc.venue===0||sc.notext===0)t[m].fail++;}
+  for(const s of data.results.filter(r=>/-seats$/.test(r.name)))t[s.name.split('-')[1]].cost+=s.cost||0;
+  return t;
+}
+function summary(){
+  const t=totals(),shown=document.body.classList.contains('shown');
+  const row=m=>`<tr><td>${shown?MODELS[m]:'(מוסתר עד חשיפה)'}</td><td>${t[m].max?Math.round(100*t[m].pts/t[m].max)+'%':'–'}</td><td>${t[m].fail}</td><td>$${t[m].cost.toFixed(2)}</td><td>${t[m].n?(t[m].ms/t[m].n/1000).toFixed(0):'–'}</td></tr>`;
+  $('sum').innerHTML=`<table class="sum"><tr><th>מודל</th><th>ניקוד</th><th>פסילות</th><th>עלות בבדיקה</th><th>שניות לתמונה</th></tr>${row('pro')}${row('nb3')}</table>`;
+}
+document.addEventListener('change',e=>{const s=e.target;if(!s.dataset||!s.dataset.k)return;const k=KEYS[+s.dataset.k];scores[k]=scores[k]||{};if(s.value==='')delete scores[k][s.dataset.c];else scores[k][s.dataset.c]=+s.value;localStorage.setItem(KEY,JSON.stringify(scores));draw()});
+document.addEventListener('click',e=>{if(e.target.classList.contains('pic')){$('zoom').querySelector('img').src=e.target.src;$('zoom').style.display='grid'}else if(e.target.closest('#zoom'))$('zoom').style.display='none'});
+$('reveal').onclick=()=>{document.body.classList.toggle('shown');if(data)summary()};
+$('clear').onclick=()=>{if(confirm('למחוק את כל הניקוד בדפדפן הזה?')){scores={};localStorage.removeItem(KEY);if(data)draw()}};
+$('copy').onclick=()=>{if(!data)return;const t=totals(),lines=['| תמונה | מודל | '+CRIT.map(c=>c[1]).join(' | ')+' | סה״כ |','|'+'---|'.repeat(CRIT.length+3)];
+  for(const r of data.results){const m=r.name.match(/^(S\d)-(pro|nb3)(?:-(edit|360))?$/);if(!m)continue;const sc=scores[r.name]||{},kind=m[3],crit=kind==='edit'?EDIT_CRIT:kind==='360'?PANO_CRIT:CRIT;
+    lines.push(`| ${r.name} | ${MODELS[m[2]]} | ${CRIT.map(([id])=>sc[id]??(kind==='edit'&&id==='count'?'שינוי: '+(sc.onlyask??'–'):kind==='360'&&id==='count'?'360: '+(sc.seam??'–'):'–')).join(' | ')} | ${crit.reduce((a,[id])=>a+(sc[id]??0),0)}/${crit.length*2} |`)}
+  lines.push('',...['pro','nb3'].map(m=>`- ${MODELS[m]}: ${t[m].max?Math.round(100*t[m].pts/t[m].max):'–'}% · ${t[m].fail} פסילות · $${t[m].cost.toFixed(2)}`));
+  navigator.clipboard.writeText(lines.join('\n')).then(()=>$('st').textContent='הועתק');};
+</script>
+</body>
+</html>

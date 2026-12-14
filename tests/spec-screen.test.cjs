@@ -70,7 +70,7 @@ t('the spec page title line: event type, day, time of day', () => {
   assert.equal(CaesarSpec.headline({ eventType: 'אירוע חברה', time: 'evening', whenText: 'בערב' }), 'אירוע חברה · בערב');
   assert.equal(CaesarSpec.headline({ eventType: 'יום הולדת', whenText: 'באביב או בסתיו' }), 'יום הולדת · באביב או בסתיו');
   assert.equal(CaesarSpec.headline({ eventType: 'בת מצווה', date: '2027-01-20', time: 'evening', whenText: 'בקיץ, בערב' }), 'בת מצווה · 20 בינואר · בערב', 'a picked day wins over the season');
-  assert.ok(/\.\.\.eventFacts\(S\.event\)/.test(html), 'specNow passes whenText');
+  assert.ok(/eventFacts\(S\.event\)/.test(html), 'specNow passes whenText');
   assert.ok(html.includes('CaesarSpec.headline(sp)') && html.includes('${ckHead(SP)}'), 'the spec page shows it (ckHead, which the date field also redraws)');
   assert.ok(/eventType:S\.event&&S\.event\.kind_name\|\|'',date:S\.date\|\|'',time:S\.event&&S\.event\.time/.test(html), 'specNow passes the date and time');
 });

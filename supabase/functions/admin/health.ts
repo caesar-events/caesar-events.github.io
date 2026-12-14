@@ -5,6 +5,12 @@
 type Store = { from: (t: string) => { select: (c: string, o: { head: boolean }) => { limit: (n: number) => PromiseLike<{ error: unknown }> } } };
 
 export const isHealth = (req: Request) => req.method === "GET" && new URL(req.url).searchParams.has("health");
+// A daily cap read from a secret that can only LOWER the cap written in code (caesar incident playbook, "pause"): unset,
+// empty or anything but a whole number keeps the code's cap, and 0 pauses. A typo in the secret can never raise spending.
+export const capOf = (code: number, raw: string | undefined | null): number => {
+  const t = (raw ?? "").trim();
+  return /^\d{1,9}$/.test(t) ? Math.min(code, Number(t)) : code;
+};
 
 // keys: each setting's name and whether it is set; need: the ones the function can't work without
 export async function health(req: Request, store: Store, keys: Record<string, boolean>, need: string[], headers: Record<string, string>) {
@@ -28,8 +34,10 @@ export async function health(req: Request, store: Store, keys: Record<string, bo
 // from one running copy, and it never throws or delays the answer (the write is not awaited by callers that must not wait).
 type Sink = { from: (t: string) => { insert: (row: Record<string, unknown>) => PromiseLike<{ error: unknown }> } };
 let errWindow = 0, errCount = 0;
+// A link keeps only its path: the host and any ?query or #part (a signed storage link carries its token there) go; so do
+// sign-in tokens (eyJ…) and token=, key=, code= values written anywhere in the message.
 export const cleanErr = (v: unknown) =>
-  String(v instanceof Error ? v.message || v.name : v ?? "").replace(/[^\s@'"<>]+@[^\s@'"<>]+/g, "@").replace(/\d{5,}/g, "#").replace(/https?:\/\/[^\s/]+/g, "").replace(/\s+/g, " ").trim().slice(0, 160);
+  String(v instanceof Error ? v.message || v.name : v ?? "").replace(/https?:\/\/[^\s/?#]+([^\s?#]*)(?:[?#]\S*)?/g, "$1").replace(/eyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]+)?/g, "~").replace(/\b((?:token|key|apikey|secret|signature|sig|code)=)[^\s&"']+/gi, "$1~").replace(/[^\s@'"<>]+@[^\s@'"<>]+/g, "@").replace(/\d{5,}/g, "#").replace(/\s+/g, " ").trim().slice(0, 160);
 // A provider that is overloaded (429, 503, 504, "overloaded", "exhausted", "unavailable") or a call of ours that ran out of
 // time is marked busy: on a busy day the picture and chat models can be slow for an hour without anything being broken.
 // The back office shows busy failures apart, and the monitor doesn't count them toward its limit.
@@ -45,4 +53,40 @@ export async function fnError(req: Request | string, store: Sink, where: string,
     const r = await store.from("events").insert({ session: "-", name: fn.endsWith("-next") ? "fn_error_next" : "fn_error", source: "fn", props: { fn, w: cleanErr(where).slice(0, 60), m, ...(BUSY.test(m) ? { busy: true } : {}) } });
     if (r && r.error) console.error("fn_error not written", cleanErr((r.error as { message?: string }).message));
   } catch { /* reporting never breaks the function */ }
+}
+
+// The request body, read up to max bytes. A longer body is refused before it is read whole: at once when its
+// Content-Length says so, and when it comes without one (in chunks), as soon as it passes max. null = too large.
+// Without this a single huge request was read whole into memory before any size check (abuse pass 13.12).
+export async function readBody(req: Request, max: number): Promise<string | null> {
+  if (Number(req.headers.get("content-length") || 0) > max) return null;
+  if (!req.body) return "";
+  const reader = req.body.getReader(), parts: Uint8Array[] = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    got += value.byteLength;
+    if (got > max) { await reader.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  const all = new Uint8Array(got);
+  let at = 0;
+  for (const p of parts) { all.set(p, at); at += p.byteLength; }
+  return new TextDecoder().decode(all);
+}
+
+// The network a caller's address belongs to, for the per-caller caps: an IPv4 address as it is, an IPv6 address as its
+// /64. A home or phone line gets a whole /64 of IPv6 addresses, so counting each address on its own would let one line
+// use a new address for every request and pass every per-caller cap (abuse pass 13.12).
+export function callerNet(ip: string): string {
+  const a = String(ip || "").trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
+  if (!a.includes(":")) return a || "unknown";
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(a);
+  if (mapped) return mapped[1];
+  const gap = a.indexOf("::") >= 0, [head, tail = ""] = a.split("::");
+  const h = head ? head.split(":") : [], t = gap && tail ? tail.split(":") : [];
+  const groups = gap ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return a;
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }

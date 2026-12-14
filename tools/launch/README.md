@@ -9,6 +9,13 @@ sh tools/launch/launch.sh --dry-run --commit <launch commit> --hour 2027-01-01T1
 ```
 A dry run writes nothing, runs no command outside git and node, and sends no request. It prints every check, every step, the command each would run, and its rollback. It ends with how many checks would stop the real run.
 
+## Step 0: what the launch needs, by name
+```sh
+sh tools/launch/preflight.sh --list   # the names it checks and the launch step that needs each; reads nothing
+sh tools/launch/preflight.sh          # read-only: present or missing for each (needs SUPABASE_ACCESS_TOKEN and gh)
+```
+It covers the live function secrets, the GitHub repo secrets and variables, the database objects from the migrations (the #317 events index, the pano index, the follow-ups table, the nightly cleanup and its schedule, and the deletion log when that migration is in the checkout), and the public sign-up setting. It prints names and present or missing, never a value: function secrets come as digests and are only compared (VISUALIZE_PROVIDER must not be mock, a pause switch must not be 0), and the GitHub names are read with `--jq '.[].name'`, so values never reach it. The database is read with one fixed SELECT on the catalog. A missing item that is needed before step 1 fails it; items a launch step makes (MAIL_FROM, MONITOR_ADMIN_CODE, the events index…) are notes. A name the functions read that the list doesn't know is shown too, to check by hand. `launch.sh` runs it after the checks below and stops on a failure; a dry run only prints the list. Run it a day or two before, so a missing secret is found while there is time.
+
 ## On the day
 Needs a computer that reaches supabase.co, Node 22+, the Supabase CLI (logged in), gh (logged in), `SUPABASE_ACCESS_TOKEN` in the environment, a clean checkout of the launch commit, and the folder with the rollback copies and `products-sql-for-approval.md` (`--caesar-dir`, default `/mnt/project-files/caesar`).
 ```sh
@@ -20,7 +27,7 @@ Run it at a terminal: every answer is read from the keyboard, and answers piped 
 
 | Step | What it does | Rollback |
 |---|---|---|
-| checks | launch commit checked out and clean, LEGACY_BEFORE = `--hour`, ISSUE_V2 true, engine copy in sync, deploy lists, rollback copies' sha256, products SQL has 7 rows with rollbacks, tools and token, `sh tools/test.sh`, live versions = the rollback copies' | — |
+| checks | step 0 (`preflight.sh`: every secret, repo variable and database object by name, present or missing), launch commit checked out and clean, LEGACY_BEFORE = `--hour`, ISSUE_V2 true, engine copy in sync, deploy lists, rollback copies' sha256, products SQL has 7 rows with rollbacks, tools and token, `sh tools/test.sh`, live versions = the rollback copies' | — |
 | old-tickets | local copy of the launch commit with ISSUE_V2 = false (`tools/launch-prep.mjs tickets old`); only ticket.ts may change | — |
 | signup ⛔ | public sign-up off (by hand in the dashboard), then `tools/rls-probe.mjs` must say so | switch it back on |
 | secrets ⛔ | saves the sha256 digests of MAIL_FROM, REP_EMAIL, ADMIN_CODE, sets the two addresses and a new 32-character ADMIN_CODE (shown once, never logged), checks each digest, then a plain GET of api (ok, mail on): the live api is still v7 here, which has no rep or verify_email fields, so the full smoke check would fail | `rollback secrets` |
