@@ -25,10 +25,14 @@ const spec: any = {
   ],
   removed: [{ id: "umb", name: "שמשייה", reason: "" }],
   assumptions: ["יחס מזנונים: מזנון לכל 40 אורחים (הנחה עד שקיסר יאשר)"],
+  // what the phone noticed about the room, so the rep's "מה האפליקציה שמה לב אליו" block (with "כדאי לברר עם הלקוח") shows
+  app: { tight: ["ספה מודולרית מייזי שמנת"], nofit: ["עמדת קבלה"] },
 };
 const pages: Record<string, { subject: string; html: string }> = {
   customer: customerEmail(spec, picture, true),
   rep: repEmail(spec, picture, Date.parse("2027-01-10")),
+  // the same spec from a customer whose address is not checked yet: the rep's top block says to call first
+  "rep-unverified": repEmail({ ...spec, customer: { ...spec.customer, verified: false } }, picture, Date.parse("2027-01-10")),
   code: codeEmail("482915"),
 };
 for (const [k, m] of Object.entries(pages)) {
@@ -42,6 +46,9 @@ for (const [k, m] of Object.entries(pages)) {
   // gmail: an approximation of the Gmail phone app's dark mode, which inverts the mail's colours itself and keeps pictures
   // noimg: pictures blocked (Outlook's default, Gmail when asked): only the alt text and the box behind it show
   writeFileSync(`${out}/${k}.noimg.html`, page.replace(/<img src="[^"]*"/g, '<img src=""'));
+  // nostyle: a mail app that drops the <style> block and keeps only inline styles (the Gmail app with an Outlook, Yahoo or
+  // work address, and some web mail): the mail must still read right to left, in its own colours, in one column
+  writeFileSync(`${out}/${k}.nostyle.html`, page.replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, "").replace(/<style[\s\S]*?<\/style>/g, ""));
   writeFileSync(`${out}/${k}.gmail.html`, page.replace("</head>", "<style>html{background:#fff;filter:invert(1) hue-rotate(180deg)}img{filter:invert(1) hue-rotate(180deg)}</style></head>"));
 }
 console.log("saved", Object.keys(pages).join(", "), "in", out);
