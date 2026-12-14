@@ -39,7 +39,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { keepSmaller, PICTURE } from "./smaller.ts";
 
@@ -344,8 +344,8 @@ Deno.serve(async (req: Request) => {
 
   let b: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (raw.length > MAX_BODY) return json({ error: "picture too large" }, 413);
+    const raw = await readBody(req, MAX_BODY + 1_000_000); // bytes (pictures are base64, one byte a character); characters checked after, as before
+    if (raw === null || raw.length > MAX_BODY) return json({ error: "picture too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b?.ticket);
@@ -410,7 +410,11 @@ Deno.serve(async (req: Request) => {
   // are counted with it, up to and including its own id. Requests running side by side see each other's rows, so together
   // they pass the limit by at most a rare one (a row that took a lower id but became visible after a later request had
   // already counted). A refused request removes its own row. The row is filled in at the end.
+  // PICTURES_PER_DAY (PICTURES_PER_DAY_NEXT on the test copy) can only lower ALL_PER_DAY; 0 pauses pictures and 360 views
+  // with error "paused" (429, so the phone offers to go on without a picture). One secret for visualize and pano (incident playbook).
+  const allCap = capOf(ALL_PER_DAY, Deno.env.get(NEXT ? "PICTURES_PER_DAY_NEXT" : "PICTURES_PER_DAY"));
   const claim = async (kind: string): Promise<{ id: number } | Response> => {
+    if (allCap === 0) return json({ error: "paused" }, 429);
     const ins = await db.from("visualizations").insert({ who, provider: provider.name + ":" + kind + ":pending", ms: 0, ok: false }).select("id").single();
     if (ins.error || !ins.data) { console.error("claim failed", cleanErr(ins.error?.message)); return json({ error: "limit check failed" }, 503); }
     const id = ins.data.id as number;
@@ -421,7 +425,7 @@ Deno.serve(async (req: Request) => {
       db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since).lte("id", id),
       (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since).lte("id", id),
     ]);
-    if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
+    if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > allCap) {
       await db.from("visualizations").delete().eq("id", id);
       return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
     }
