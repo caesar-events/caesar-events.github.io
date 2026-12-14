@@ -110,9 +110,10 @@ const forgetDeps: ForgetDeps = {
     const s = await db.from("events").select("session").eq("user_id", uid).neq("session", "-").limit(1000);
     if (s.error) return err(s);
     const sessions = [...new Set(((s.data || []) as { session: string | null }[]).map((r) => String(r.session || "")).filter((x) => x && x !== "-"))];
-    const mine = err(await db.from("events").delete().eq("user_id", uid));
-    if (mine || !sessions.length) return mine;
-    return err(await db.from("events").delete().in("session", sessions).is("user_id", null));
+    // the session rows first: once their own rows are gone, nothing ties those sessions to them, so a failure in between
+    // would leave the session rows behind for good; this way a second try finds them again
+    if (sessions.length) { const pre = err(await db.from("events").delete().in("session", sessions).is("user_id", null)); if (pre) return pre; }
+    return err(await db.from("events").delete().eq("user_id", uid));
   },
   deleteOrders: async (uid) => err(await db.from("orders").delete().eq("user_id", uid)),
   deleteCodes: async (email) => err(await db.from("email_codes").delete().eq("email", email)),
