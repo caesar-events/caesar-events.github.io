@@ -312,9 +312,19 @@ function customerLines(lines: Line[]): Line[] {
 export const NEXT_WORDS = "נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר";
 // When the picture could not be read, the mail shows it from a signed link (30 days). Mail apps that block outside
 // pictures show nothing, so the link is also written out, and nobody is told it is attached when it is not.
+// "1 פריטים" is wrong Hebrew, so one added item gets its own words (UX review 13.12)
+export const autoWords = (n: number) => n === 1 ? "פריט אחד נוסף אוטומטית לפי כללי הכמויות" : `${n} פריטים נוספו אוטומטית לפי כללי הכמויות`;
 export const vizLinkLine = (picture: string) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">לפתוח את ההדמיה</a> (הקישור פתוח 30 ימים).`;
 
 // The customer's mail replies to the rep (deliver: reply_to), so it says so when a rep address is set
+// What happens after the customer sends, the same three steps as the app's sent screen (UX, 13.12). Delivery and pick-up
+// times are not promised: Caesar has not said them yet (a question in ceo-questions.md).
+export const STEPS_TITLE = "מה קורה עכשיו:";
+export const STEPS = ["מקבלים מהנציג הצעת מחיר.", "מאשרים את ההצעה, ורק אז ההזמנה נסגרת.", "את מועדי ההבאה והאיסוף של הציוד קובעים עם הנציג."];
+// When the customer can't reply to the mail, the way to change something is still there.
+export const CHANGE_WORDS = "רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.";
+// The chat's questions went to the rep (see repSummary); the customer mail says so once instead of listing them.
+export const ASKED_NOTE = "את השאלות מהשיחה העברנו לנציג, והוא יענה עליהן כשיחזור אליכם.";
 export const REPLY_WORDS = "יש שאלה או שינוי? אפשר להשיב למייל הזה, והתשובה תגיע לנציג.";
 // the same words as the app's spec screen (spec/spec.js ROOM_NOTE)
 export const ROOM_NOTE = "לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.";
@@ -372,7 +382,7 @@ ${mailFacts([...(s.customer.name ? [["שם", esc(s.customer.name)]] as [string, 
 ${mailTitle(`האירוע`)}
 ${mailFacts([["תאריך", esc(dayText(s.date)) + (softDate(s) || until ? ` (${esc([softDate(s) ? "משוער, עוד לא סגור" : "", until].filter(Boolean).join(", "))})` : "")], ["כתובת", `${esc(s.address)} (${esc(s.areaName || s.area)})`], ["אורחים", esc(guestsRep(s).replace(/ אורחים/, ""))], ...(kindText(s) ? [["סוג האירוע", esc(kindText(s))]] as [string, string][] : []), ...(s.style ? [["סגנון", esc(s.style)]] as [string, string][] : [])])}
 ${s.unchecked ? `<p style="margin:0 0 12px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>הרשימה לא נבדקה מול כללי הכמויות.</b> היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח. כדאי לבדוק אותן לפני הצעת המחיר.</p>` : ""}
-${mailTitle(`הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)</span>` : ""}`)}
+${mailTitle(`הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${autoWords(auto)})</span>` : ""}`)}
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
 ${s.assumptions && s.assumptions.length ? `${mailTitle(`הנחות של המערכת שכדאי לבדוק`)}<ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
@@ -385,19 +395,21 @@ ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף
 
 // canReply: a rep address is set, so the mail's reply-to is the rep and the customer can answer it
 export function customerEmail(s: Spec, picture: string, canReply = false) {
-  const subject = `${s.test ? TEST_TAG : ""}קיבלנו את המפרט ל${kindText(s) || "אירוע"}${s.date ? " ב-" + dateText(s.date) + (softDate(s) ? " (משוער)" : "") : ""} · בקשה ${s.no}`;
+  const note = noteParts(customerNote(s));
+  const subject = `${s.test ? TEST_TAG : ""}קיבלנו את המפרט ל${kindText(s) || "אירוע"}${s.date ? " ב-" + dateText(s.date) + (softDate(s) ? " (משוער)" : "") : ""} · מספר בקשה ${s.no}`;
   const html = wrap(`${mailHeader("קיסר אירועים")}
 <h1 style="font-size:24px;margin:0 0 12px">${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px"><b>${esc(NEXT_WORDS)}</b>, במייל או בטלפון <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>.${canReply ? " " + REPLY_WORDS : ""}</p>
+<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px"><b>${esc(NEXT_WORDS)}</b>, במייל, או בטלפון למספר <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>. ${esc(canReply ? REPLY_WORDS : CHANGE_WORDS)}</p>
+<p style="margin:0 0 4px;font-weight:bold">${STEPS_TITLE}</p><ol style="margin:0 0 18px;padding-right:20px;padding-left:0">${STEPS.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
 <p style="margin:0 0 18px">${esc(warm(s.style || "", s.app?.big || s.guests))}</p>
 ${picture ? `${mailPicture(esc(picture), "הדמיה של האירוע")}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">ההדמיה להמחשה בלבד${picture.startsWith("cid:") ? " ומצורפת גם כקובץ" : ""}. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.${vizLinkLine(picture)}</p>` : ""}
 ${mailTitle(`הציוד, ולמה הוא ברשימה`, 18)}
 ${table(itemRows(customerLines(s.lines), false, !!s.app?.sample))}
 ${removedHtml(s, "מה שהורדנו לבקשתכם")}
-${customerNote(s) ? `${mailTitle(`הבקשה שלכם`, 18)}<p style="margin:0 0 18px;white-space:pre-wrap">${esc(customerNote(s))}</p>` : ""}
+${note.wish || note.asks.length ? `${mailTitle(`הבקשה המיוחדת שלכם`, 18)}${note.wish ? `<p style="margin:0 0 ${note.asks.length ? 8 : 18}px;white-space:pre-wrap">${esc(note.wish)}</p>` : ""}${note.asks.length ? `<p style="margin:0 0 18px;color:#6B6863">${ASKED_NOTE}</p>` : ""}` : ""}
 ${mailTitle(`פרטי האירוע`, 18)}
 ${mailFacts([["תאריך", esc(dateLabel(s))], ["כתובת", `${esc(s.address)} (${esc(s.areaName || s.area)})`], ["אורחים", esc(guestsCustomer(s))], ...(s.style ? [["סגנון", esc(s.style)]] as [string, string][] : []), ["מספר בקשה", esc(s.no)]], true)}
-<p style="margin:0;color:#6B6863;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.</p>`, `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר. מספר בקשה ${s.no}.`);
+<p style="margin:0;color:#6B6863;font-size:13px">קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות. הצעת המחיר לא כוללת סבלות.</p>`, `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר. מספר בקשה ${s.no}.`);
   return { subject, html, text: customerText(s, picture, canReply) };
 }
 
@@ -447,7 +459,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     "האירוע", `תאריך: ${dayText(s.date)}${softDate(s) || until ? ` (${[softDate(s) ? "משוער, עוד לא סגור" : "", until].filter(Boolean).join(", ")})` : ""}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${guestsRep(s).replace(/ אורחים/, "")}`,
     kindText(s) && "סוג האירוע: " + kindText(s), s.style && "סגנון: " + oneLine(s.style), GAP,
     s.unchecked && "הרשימה לא נבדקה מול כללי הכמויות. היא הגיעה מגרסה ישנה של האפליקציה, וכדאי לבדוק את הכמויות לפני הצעת המחיר.",
-    `הציוד${auto ? ` (${auto} פריטים נוספו אוטומטית לפי כללי הכמויות)` : ""}`, itemText(s.lines, true), GAP,
+    `הציוד${auto ? ` (${autoWords(auto)})` : ""}`, itemText(s.lines, true), GAP,
     (s.removed || []).length > 0 && "מה שהלקוח הוריד: " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
     (s.assumptions || []).length > 0 && lines("הנחות של המערכת שכדאי לבדוק:", ...(s.assumptions || []).map((a) => "- " + oneLine(a))) + "\n",
     pictureText(picture, "ההדמיה שהלקוח ראה מצורפת כקובץ (להמחשה בלבד, העיצוב על השולחנות לא כלול בציוד).", "ההדמיה שהלקוח ראה:"),
@@ -458,16 +470,18 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
 }
 
 export function customerText(s: Spec, picture: string, canReply = false) {
+  const note = noteParts(s.note);
   return lines(
     s.test && "בדיקה בלבד.\n",
     "קיסר אירועים · " + (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו", GAP,
-    `${NEXT_WORDS}, במייל או בטלפון ${s.customer.phone}.` + (canReply ? " " + REPLY_WORDS : ""), GAP, oneLine(warm(s.style || "", s.app?.big || s.guests)), GAP,
+    `${NEXT_WORDS}, במייל, או בטלפון למספר ${s.customer.phone}. ${canReply ? REPLY_WORDS : CHANGE_WORDS}`, GAP,
+    STEPS_TITLE, ...STEPS.map((t, i) => `${i + 1}. ${t}`), GAP, oneLine(warm(s.style || "", s.app?.big || s.guests)), GAP,
     "הציוד, ולמה הוא ברשימה", itemText(customerLines(s.lines), false, !!s.app?.sample), GAP,
     (s.removed || []).length > 0 && "מה שהורדנו לבקשתכם: " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
-    customerNote(s) && "הבקשה שלכם:", customerNote(s) && quoted(customerNote(s)), customerNote(s) && GAP,
+    (note.wish || note.asks.length > 0) && "הבקשה המיוחדת שלכם:", note.wish && quoted(note.wish), note.asks.length > 0 && ASKED_NOTE, (note.wish || note.asks.length > 0) && GAP,
     "פרטי האירוע", `תאריך: ${dateLabel(s)}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${guestsCustomer(s)}`, s.style && "סגנון: " + oneLine(s.style), `מספר בקשה: ${s.no}`, GAP,
-    pictureText(picture, "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.", "ההדמיה:"), GAP,
-    "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.",
+    pictureText(picture, "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.", "ההדמיה (הקישור פתוח 30 ימים):"), GAP,
+    "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות. הצעת המחיר לא כוללת סבלות.",
   );
 }
 
