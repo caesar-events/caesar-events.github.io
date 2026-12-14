@@ -1126,6 +1126,32 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const he=run('?live=1&chat=script',()=>null);he.ctx.openChat();await idle(he);he.ctx.CH.a=['יום הולדת'];he.ctx.CH.shown=[];he.ctx.CH.done=['עוד שולחנות: נכנס למפרט.'];vm.runInContext('drawChat()',he.ctx);
   assert.ok(he.els.chat.innerHTML.includes('<b><bdi>עוד שולחנות</bdi>:</b> נכנס למפרט.')&&!he.els.chat.innerHTML.includes('<bdi lang='),'a Hebrew done line stays Hebrew, with no language box');
   ok('native pass: every fixed line translated, numbers/dates/product names built per language, bidi-safe done lines');}
+ // 6z2. Second language pass (14.12): guest corrections, kind and season updates, the date check, tablecloths and "not on the list", the small place.
+ // Each is built in the customer's language with Russian and Arabic plurals; no Hebrew is left outside an isolate.
+ {const h0=run('?live=1&chat=script',()=>null),t=(x,L)=>vm.runInContext(`tr(${JSON.stringify(x)},${JSON.stringify(L)})`,h0.ctx);
+  const cases=[['עדכנתי ל-60 אורחים.',['Updated to 60 guests.','Обновил: 60 гостей.','حدّثت العدد إلى 60 ضيفًا.']],['עדכנתי ל-21 אורחים, כולל השינוי.',['Updated to 21 guests, including the change.','Обновил: 21 гость, с учётом изменения.','حدّثت العدد إلى 21 ضيفًا، مع التغيير.']],
+   ['יותר מ-300 אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה.',['More than 300 guests is a big event, so the representative will get back to you about it.','Больше 300 гостей — это уже большое мероприятие, и представитель свяжется с вами.','أكثر من 300 ضيف يعني مناسبة كبيرة، وسيعود إليكم المندوب بخصوص ذلك.']],
+   ['הרשימה מתחילה מ-10 אורחים, והנציג יתאים אותה ל-6.',['The list starts at 10 guests, and the representative will adjust it for 6.','Список рассчитан минимум на 10 гостей, а представитель подгонит его под 6.','تبدأ القائمة من 10 ضيوف، وسيعدّلها المندوب لـ6.']],
+   ['השמשיות והמאווררים לא ברשימה. אם תרצו, אפשר להוסיף אותם ברשימת הציוד.',["The umbrellas and the fans aren't on the list. If you'd like, you can add them in the equipment list.",'Зонтов и вентиляторов нет в списке. Если хотите, их можно добавить в списке оборудования.','المظلات والمراوح ليست في القائمة. إن أردتم، يمكن إضافتها في قائمة المعدات.']],
+   ['הבנתי שהאירוע בחורף, בפנים, ועדכנתי את זה.',['Got it, the event is in winter, indoors. I updated it.','Понял, мероприятие будет зимой, в помещении. Я обновил это.','فهمت، المناسبة في الشتاء، في الداخل. حدّثت ذلك.']],
+   ['הבנתי שמדובר בחתונה, ועדכנתי את זה.',["Got it, it's a wedding. I updated it.",'Понял, это свадьба. Я обновил это.','فهمت، المناسبة عرس. حدّثت ذلك.']],
+   ['רק לוודא: האירוע ב-15 בדצמבר? זה בחורף, וכתבתם קיץ.',["Just to check: is the event on December 15? That's in winter, and you wrote summer.",'Уточню: мероприятие 15 декабря? Это зима, а вы написали «лето».','للتأكد فقط: هل المناسبة في 15 ديسمبر؟ هذا في الشتاء، وقد كتبتم الصيف.']],
+   ['רק לוודא: האירוע ביולי? זה חודש בקיץ, וכתבתם חורף.',["Just to check: is the event in July? That's a summer month, and you wrote winter.",'Уточню: мероприятие в июле? Это летний месяц, а вы написали «зима».','للتأكد فقط: هل المناسبة في يوليو؟ هذا شهر صيفي، وقد كتبتم الشتاء.']],
+   ['כן, ביולי',['Yes, in July','Да, в июле','نعم، في يوليو']],
+   ['אין בעיה, נרשום קיץ. את התאריך תבחרו במסך המפרט.',["No problem, we'll put down summer. You'll choose the date on the list screen.",'Без проблем, запишем: лето. Дату вы выберете на экране списка.','لا مشكلة، سنسجّل الصيف. ستختارون التاريخ في شاشة القائمة.']],
+   ['המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: 12 שולחנות בר, לכל אחד שני כיסאות בר.',['The space is too small to seat everyone, so we went for a lighter event: 12 bar tables, each with two bar stools.','Места мало, чтобы рассадить всех, поэтому мы выбрали лёгкий формат: 12 барных столов, у каждого по два барных стула.','المكان صغير لجلوس الجميع، لذا اخترنا مناسبة خفيفة: 12 من طاولات البار، ولكل طاولة كرسيّا بار.']]];
+  for(const [he,out] of cases)['en','ru','ar'].forEach((L,i)=>assert.equal(t(he,L),out[i],L+': '+he));
+  assert.equal(t('עדכנתי ל-22 אורחים.','ru'),'Обновил: 22 гостя.');assert.equal(t('הבנתי שיגיעו 101 אורחים, ועדכנתי את המספר.','ar'),'فهمت، سيحضر 101 ضيف. حدّثت العدد.');
+  assert.equal(t('הבנתי שמדובר בקריאת שם, ועדכנתי את זה.','en'),"Got it, it's a baby naming. I updated it.");
+  for(const k of Object.keys(vm.runInContext('KIND_TR',h0.ctx)))for(const L of ['en','ru','ar'])assert.ok(!/[א-ת]/.test(t(`הבנתי שמדובר ב${k}, ועדכנתי את זה.`,L)),L+' kind '+k);
+  // the done lines: the customer's words keep their own <bdi>, only what follows the colon is translated; a Hebrew chat is drawn as before
+  const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);const C=h.ctx.CH;
+  C.a=['birthday for my son'];C.shown=[];C.done=['actually 60 people: עדכנתי ל-60 אורחים.','no tablecloths: המפות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.','note: something odd'];vm.runInContext('drawChat()',h.ctx);
+  const v=h.els.chat.innerHTML;assert.ok(v.includes('<bdi lang="en"><bdi>actually 60 people</bdi>: Updated to 60 guests.</bdi>'),'guest correction in English: '+v.slice(-600));
+  assert.ok(v.includes("<bdi>no tablecloths</bdi>: The tablecloths aren't on the list."),'tablecloths in English');assert.ok(v.includes('note: something odd'),'a line with no known ending stays as it was');
+  const he=run('?live=1&chat=script',()=>null);he.ctx.openChat();await idle(he);he.ctx.CH.a=['יום הולדת'];he.ctx.CH.shown=[];he.ctx.CH.done=['60 איש: עדכנתי ל-60 אורחים.'];vm.runInContext('drawChat()',he.ctx);
+  assert.ok(he.els.chat.innerHTML.includes('60 איש: עדכנתי ל-60 אורחים.')&&!he.els.chat.innerHTML.includes('<bdi lang='),'a Hebrew chat keeps the plain line');
+  ok('second language pass: guest corrections, kind/season updates, date check, tablecloths, small place, with plurals and bidi');}
  {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);
   for(const [t,id] of [['נמאס לי, זה זוועה','upset'],['I am angry, this is ridiculous','upset'],['можно поговорить с менеджером?','human'],['اتصلوا بي من فضلكم','human'],['حفلة للموظفين','' ],['תבטלו את הפופים','' ],['cancel my booking please','cancel'],['номер заказа 51','order'],['أريد استرداد المبلغ','cancel']]){
    const a=vm.runInContext('askOf('+JSON.stringify(t)+')',h.ctx);assert.equal(a&&a[3]&&vm.runInContext('CALLBACK',h.ctx).includes(a[3])?a[3]:'',id,'callback id of "'+t+'"')}

@@ -42,12 +42,24 @@ English:
 - "Turning 40, how fun." for "יום הולדת 40, איזה כיף.".
 - "Clean and businesslike" for the "עסקי נקי" style.
 
-## Still in Hebrew in other languages (next pass)
+## Second pass (14.12, on top of #528)
 
-These lines are built from several pieces, so each needs its own builder:
-- The guest-count corrections ("עדכנתי ל-N אורחים", "הרשימה מתחילה מ-10 אורחים…").
-- "הבנתי שמדובר ב…, ועדכנתי את זה." and "הבנתי שהאירוע …, ועדכנתי את זה."
-- "רק לוודא: האירוע …" (date check) and "אין בעיה, נרשום <season>. את התאריך תבחרו במסך המפרט."
-- The tablecloth and "not in the list" lines after a wish ("המפות לא ברשימה…").
-- "המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: …".
-These still work; they are just shown in Hebrew to a customer who writes in another language.
+The lines that the first pass left in Hebrew are now built in the customer's language:
+- Guest-count corrections after the wish: "Updated to 60 guests.", "The list starts at 10 guests, and the representative will adjust it for 6.", "More than 300 guests is a big event…".
+- Kind and season updates: "Got it, the event is in winter, indoors. I updated it." and "Got it, it's a wedding. I updated it." Every event kind has a name in each language (KIND_TR).
+- The date check: "Just to check: is the event on December 15? That's in winter, and you wrote summer.", its buttons, and "No problem, we'll put down summer. You'll choose the date on the list screen."
+- Tablecloths and the umbrellas, fans, heaters and bins that are "not on the list".
+- The small-place line ("The space is too small to seat everyone, so we went for a lighter event: 12 bar tables…"). This line is shown after the chat on the results screen, and that screen is still Hebrew only, so it is translated only where the chat itself says it. Whether the screens after the chat should follow the chat's language is a UX question.
+- A done line ("60 איש: עדכנתי ל-60 אורחים.") keeps the customer's own words in their own <bdi> and translates only what follows the colon. A Hebrew chat is drawn as before.
+- Counts now agree in Russian (21 гость, 22 гостя, 25 гостей; "для 21 гостя") and Arabic (10 ضيوف, 60 ضيفًا, 300 ضيف), also in the first-pass lines.
+
+For the native speaker, from this pass:
+- Russian "Уточню: …" for "רק לוודא", and the season said back in quotes ("а вы написали «лето»").
+- Arabic "فداء الابن البكر" for פדיון הבן, "تسمية مولود/مولودة" for a naming, and "N من طاولات البار" (used to avoid number agreement).
+- English "a henna" and "a Mimouna" (article before an event name).
+
+Arabic stays Modern Standard Arabic until a native speaker at Caesar has read the lines (question 37 in ceo-questions.md).
+
+## Still in Hebrew in other languages
+
+Nothing the chat itself says, as far as the tests can see. The results and list screens after the chat are Hebrew only.
