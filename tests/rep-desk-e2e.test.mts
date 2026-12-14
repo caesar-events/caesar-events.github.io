@@ -122,7 +122,7 @@ await t('two presses at the same moment send one copy', async () => {
   assert.equal(second.body.busy, true, 'the second press is told it is already on its way');
   assert.equal(first.body.sent.rep_mail, true);
   assert.equal(toRep().length, before + 1);
-  assert.ok(html.includes('המפרט כבר בדרך לנציג.') && html.includes('כבר הגיע לנציג בדקות האחרונות'), 'the desk says so in words');
+  assert.ok(html.includes('המפרט כבר בדרך לנציג.') && html.includes('המפרט כבר נשלח לנציג לפני כמה דקות. לא הגיע? נסו שוב בעוד 10 דקות.'), 'the desk says so in words');
 });
 
 await t('two back-office servers: a press while the other server is sending is told it is on its way (the claim row)', async () => {
