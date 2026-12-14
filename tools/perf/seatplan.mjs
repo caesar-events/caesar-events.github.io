@@ -13,7 +13,9 @@ import { chromium, devices } from "playwright";
 const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
 const GUESTS = 400;
 // Budgets (14.12, first numbers from CI to follow; wide on purpose, a shared runner's times move).
-const BUDGET = { spec: 8000, build: 150, jank: 12, worst: 400, viewer: 1500, png: 4000 };
+// First CI run (14.12, c25bc16): spec 286 ms, build 1.1 ms, 0 janky frames, worst 17 ms, viewer 70 ms, PNG 304 ms.
+// The budget is about 5x that, so a real slowdown fails the run while a noisy runner does not.
+const BUDGET = { spec: 1500, build: 10, jank: 3, worst: 100, viewer: 400, png: 1500 };
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ...devices["Moto G4"], locale: "he-IL", timezoneId: "Asia/Jerusalem" });
