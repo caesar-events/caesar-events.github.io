@@ -11,15 +11,15 @@ const cut = (a, b) => { const s = html.indexOf(a), e = html.indexOf(b, s); asser
 const rooms = cut('const room=', '\nconst clampG=');
 const pp = cut('function photoPlan(){', '\nfunction clearIfFloor(){');
 const LINE = 'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.';
-const NOF = /const FLOOR='floor',NOFLOOR_T='([^']+)'/.exec(html)[1];
+const NOF = /const NOFLOOR_G='([^']+)'/.exec(html)[1];
 const tick = () => new Promise(r => setImmediate(r));
 function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
   const S = { photo: 'blob:a', plan: null, made: false, guests, scr, sample: false }, VZ = { on: viz }, log = { keep: 0, ask: 0 };
   let answer; const pending = new Promise(r => { answer = r; });
   const askPlan = () => { log.ask++; return reading === 'wait' ? pending : Promise.resolve(reading === undefined ? null : reading); };
-  const f = new Function('S', 'VZ', 'MAXG', 'TIGHT', 'askPlan', 'keep', 'tu', 'NOFLOOR_T', 'const plan=()=>S.photo?S.plan:null;\n' + rooms + '\n' + pp +
+  const f = new Function('S', 'VZ', 'MAXG', 'TIGHT', 'askPlan', 'keep', 'tu', 'const plan=()=>S.photo?S.plan:null;\n' + rooms + '\n' + pp +
     '\nreturn{room,overRoom,roomEarly,overRoomG,noFloorG,groomText,photoPlan};');
-  return Object.assign(f(S, VZ, 100, false, askPlan, () => log.keep++, tu, NOF), { S, VZ, log, answer });
+  return Object.assign(f(S, VZ, 100, false, askPlan, () => log.keep++, tu), { S, VZ, log, answer });
 }
 (async () => {
   await t('a reading that holds fewer than the count: the line stands under the count, before the list was made', async () => {

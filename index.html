@@ -805,7 +805,8 @@ const overRoom=()=>!!room()&&S.made&&S.guests>room();
 const roomEarly=()=>{if(room())return room();const v=S.photo&&!VZ.on&&S.planP&&S.planP.ph===S.photo?S.planP.v:null;return v&&v.usable!==false&&v.cap?Math.min(MAXG,v.cap):0};
 const overRoomG=()=>!!roomEarly()&&S.guests>roomEarly();
 const noFloorG=()=>!!S.photo&&!VZ.on&&(S.noFloor===S.photo||!!(S.planP&&S.planP.ph===S.photo&&S.planP.v&&S.planP.v.usable===false)); // no free floor in the picked photo: the server's clear step (#532) or the early reading said so
-const groomText=()=>{const t=noFloorG()?NOFLOOR_T:overRoomG()?ROOM_LINE():'';return t&&typeof tu==='function'?tu(t):t}; // one quiet line; the screen's own "תמונה אחרת" link is the way out // tu: the chat's language, once that lands
+const NOFLOOR_G='בתמונה הזאת לא רואים מספיק רצפה פנויה. אפשר לבחור תמונה אחרת, או להמשיך כך והנציג יבדוק איתכם.'; // UX 14.12: the guests screen's own line (NOFLOOR_T is a title)
+const groomText=()=>{const t=noFloorG()?NOFLOOR_G:overRoomG()?ROOM_LINE():'';return t&&typeof tu==='function'?tu(t):t}; // one quiet line; the screen's own "תמונה אחרת" link is the way out // tu: the chat's language, once that lands
 const ROOM_LINE=()=>!S.photo&&S.sample?'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.':'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.'; // the spec's ROOM_NOTE and ROOM_NOTE_SAMPLE (spec/spec.js)
 const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
 const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in the customer's photo
