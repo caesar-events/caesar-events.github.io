@@ -3,6 +3,7 @@
 // is taking longer; the request is dropped after two minutes (where the phone supports it), and then the customer is told it is
 // still being made and can be opened again (the server keeps it, so opening it again uses no new picture of the day).
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const src = html.match(/async function pano\(\)\{[\s\S]*?\n  clearTimeout\(slow\);PN\.busy=false;\n\}\n/); assert.ok(src, 'pano() not found');
 const VSLOW = html.match(/const VSLOW='([^']+)'/)[1];
