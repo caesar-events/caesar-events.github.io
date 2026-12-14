@@ -15,23 +15,27 @@ t('up to max_guests there is no line', () => {
 
 t('over max_guests, a summer day outside: buffets, fans and umbrellas, in UX\'s words', () => {
   assert.equal(note(101, { setting: 'outdoor', season: 'summer', time: 'day', food: 'buffet' }),
-    'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: מזנונים, מאווררים ושמשיות.');
+    'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: מזנונים, ברים, פינות ישיבה, מאווררים ושמשיות.');
 });
 
 t('names only what is on the list, in the set order', () => {
   // winter evening outside: buffets and heaters, no fans or umbrellas
   assert.equal(note(150, { setting: 'outdoor', season: 'winter', time: 'evening', food: 'buffet' }),
-    'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: מזנונים ופטריות חימום.');
-  // no food, indoors, spring: none of the large items, no line
-  assert.equal(note(120, { setting: 'indoor', season: 'mid', time: 'evening', food: 'none' }), '');
+    'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: מזנונים, ברים, פינות ישיבה ופטריות חימום.');
+  // no food, indoors, spring, everyone seated: none of the large items, no line
+  assert.equal(note(120, { setting: 'indoor', season: 'mid', time: 'evening', food: 'none', seating: 'full' }), '');
+  // the same with some guests away from the tables: their lounge corners are named (14.12)
+  assert.equal(note(120, { setting: 'indoor', season: 'mid', time: 'evening', food: 'none' }),
+    'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: פינות ישיבה.');
   // one item alone has no "ו"
-  const one = note(120, { setting: 'indoor', season: 'mid', time: 'evening', food: 'buffet' });
+  // (a family meal has no bar, and with everyone seated no lounge corner)
+  const one = note(120, { kind: 'family', setting: 'indoor', season: 'mid', time: 'evening', food: 'buffet', seating: 'full' });
   assert.ok(one.endsWith('הגדולים: מזנונים.'), one);
 });
 
 t('a model of an item counts (a retro fan is still a fan)', () => {
   // spring indoors with no food adds no fan by itself, so only the picked model can put fans in the line
-  const o = E.compute({ guests: 120, event: { kind: 'company', setting: 'indoor', season: 'mid', time: 'evening', food: 'none' }, want: ['fan-retro'] });
+  const o = E.compute({ guests: 120, event: { kind: 'company', setting: 'indoor', season: 'mid', time: 'evening', food: 'none', seating: 'full' }, want: ['fan-retro'] });
   assert.deepEqual(o.lines.filter(l => l.id.startsWith('fan') && l.qty > 0).map(l => l.id), ['fan-retro']);
   assert.ok(o.large_note.endsWith('הגדולים: מאווררים.'), o.large_note);
 });
@@ -40,7 +44,7 @@ t('the site keeps guests at 100 and sends the typed number as big: the line show
   const ev = { kind: 'company', setting: 'outdoor', season: 'summer', time: 'day', food: 'buffet' };
   const at100 = E.compute({ guests: 100, event: ev }), big = E.compute({ guests: 100, big: 250, event: ev });
   assert.equal(at100.large_note, '');
-  assert.equal(big.large_note, 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: מזנונים, מאווררים ושמשיות.');
+  assert.equal(big.large_note, 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: מזנונים, ברים, פינות ישיבה, מאווררים ושמשיות.');
   assert.deepEqual(big.lines.map(l => [l.id, l.qty]), at100.lines.map(l => [l.id, l.qty]));
   assert.equal(big.over_max, false, 'over_max is still about the guests counted');
   assert.equal(E.compute({ guests: 100, big: 100, event: ev }).large_note, '');
