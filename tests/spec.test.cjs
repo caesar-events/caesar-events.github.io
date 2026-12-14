@@ -60,4 +60,16 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   assert.ok(S.rowHTML(sl, '').includes(S.ROOM_NOTE_SAMPLE) && !S.rowHTML(sl, '').includes(S.ROOM_NOTE));
   assert.ok(S.documentHTML(ss).includes(S.ROOM_NOTE_SAMPLE) && !S.documentHTML(ss).includes('שצילמתם'));
 }
+
+// spec QA 14.12: a customer with about 800 guests reads the same count as in the mail; the engine's large-items line is kept; long text wraps
+{
+  const f = S.fromEngine({ lines: [{ id: 'tb-oak', qty: 10, group: 'tables', name: 'שולחן', origin: 'picked' }], large_note: 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות' }, { guests: 100 });
+  assert.strictEqual(f.largeNote, 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות');
+  const big = S.documentHTML({ guests: 100, big: 800, ...f, note: 'https://example.com/' + 'x'.repeat(80) });
+  assert.ok(big.includes('<b>100 מתוך כ-800</b>'), 'the guests row says 100 of about 800');
+  assert.ok(big.includes('<p class="p">באירוע של יותר מ-100 אורחים'), 'the large-items line is in the download');
+  assert.ok(/\.p\{[^}]*overflow-wrap:anywhere/.test(big), 'a long link in the note wraps');
+  const small = S.documentHTML({ guests: 40, big: 0, ...S.fromEngine({ lines: [{ id: 'tb-oak', qty: 4, group: 'tables', name: 'שולחן' }] }, { guests: 40 }) });
+  assert.ok(small.includes('<b>40</b>') && !small.includes('מתוך כ-'), 'a normal event keeps its plain count');
+}
 console.log('spec.js ok');
