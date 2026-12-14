@@ -49,6 +49,17 @@ for (const [k, m] of Object.entries(pages)) {
   // nostyle: a mail app that drops the <style> block and keeps only inline styles (the Gmail app with an Outlook, Yahoo or
   // work address, and some web mail): the mail must still read right to left, in its own colours, in one column
   writeFileSync(`${out}/${k}.nostyle.html`, page.replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, "").replace(/<style[\s\S]*?<\/style>/g, ""));
+  // outlook: a worst-case stand-in for Outlook for Windows (Word draws the mail): the <!--[if mso]> parts show, the
+  // <style> block and rounded corners are gone, padding and width hold only on table cells (not on p, div, span or a),
+  // and pictures are blocked as Outlook does by default. Not Outlook itself: a check that nothing needs what Word drops.
+  const mso = page
+    .replace(/<!--\[if mso\]>([\s\S]*?)<!\[endif\]-->/g, "$1").replace(/<!--\[if !mso\]><!-->[\s\S]*?<!--<!\[endif\]-->/g, "")
+    .replace(/<style>[\s\S]*?<\/style>/, "")
+    .replace(/<(p|div|span|a|h1|h2)\b([^>]*?)style="([^"]*)"/g, (_m, tag, pre, st) =>
+      `<${tag}${pre}style="${st.replace(/(^|;)\s*(padding(-[a-z]+)?|border-radius|max-width|min-width|display:inline-block)[^;]*/g, "$1")}"`)
+    .replace(/border-radius:[^;"]*;?/g, "")
+    .replace(/<img src="[^"]*"/g, '<img src=""');
+  writeFileSync(`${out}/${k}.outlook.html`, mso);
   writeFileSync(`${out}/${k}.gmail.html`, page.replace("</head>", "<style>html{background:#fff;filter:invert(1) hue-rotate(180deg)}img{filter:invert(1) hue-rotate(180deg)}</style></head>"));
 }
 console.log("saved", Object.keys(pages).join(", "), "in", out);
