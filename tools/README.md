@@ -22,6 +22,7 @@ Scripts for developers and CI. None of them holds a key beyond the public one; t
 | `e2e/` | the whole customer flow on 360, 390 and 414 px phones, the resume flow and the rep page's main actions, in a headless browser with fake server replies (CI job `e2e`) |
 | `perf/` | speed and accessibility on a slow phone (`speed` workflow) |
 | `preview/` | developer pages for screens, mails and the seat plan |
+| `css/prune-overridden.py` | finds (`--list`) or removes (`--write`) inline style declarations in `index.html` that `ui/ui.css` or a later inline rule always overrides, so they never show |
 | `launch-prep.mjs` | the two one-line code changes the go-live runbook makes on the launch commit |
 | `launch/` (`launch.mjs`, `preflight.mjs`) | launch day as one guided script: checks, then each live step after a typed yes, with its read-back and rollback (`--dry-run` touches nothing) |
 | `sweep.js` | runs the engine across every event type, guest count, season and layout |
