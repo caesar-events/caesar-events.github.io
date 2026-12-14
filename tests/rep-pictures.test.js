@@ -9,18 +9,18 @@ const links = (h) => [...h.matchAll(/<a class="oi(?: opl)?" href="([^"]+)" targe
 
 let h = pics({ place_photo: 'https://s/p.jpg', picture: 'https://s/v.jpg', plan: 'https://s/plan.png', lines: [{ room: false }] });
 assert.deepEqual(links(h), ['https://s/p.jpg', 'https://s/v.jpg', 'https://s/plan.png'], 'place, picture, plan, in that order, each opens full size');
-assert.ok(h.includes('<div class="opg">') && !h.includes('לבדוק מקום'), 'side by side; no room note when no line asks for it');
-assert.ok(h.includes('להמחשה בלבד, לא תמונה של המקום') && h.includes('הוציאה ממנה את מה שעמד בו'), 'each says what it is');
+assert.ok(h.includes('<div class="opg">') && !h.includes('לבדוק את המקום'), 'side by side; no room note when no line asks for it');
+assert.ok(h.includes('להמחשה בלבד, לא תמונה של המקום') && h.includes('רוקנה ממנה את מה שעמד בה'), 'each says what it is');
 assert.equal((h.match(/<img src=/g) || []).length, 3);
 assert.equal((h.match(/class="oi opl"/g) || []).length, 1, 'only the seating plan is shown whole (contain), the photos fill their frame');
 assert.match(admin, /\.ops \.opl img\{object-fit:contain/, 'the plan is never cut at the edges');
 
 h = pics({ picture: 'https://s/v.jpg', lines: [{ room: true }] });
 assert.deepEqual(links(h), ['https://s/v.jpg'], 'only what was kept');
-assert.ok(h.includes('class="nt oroom"><small>לבדוק מקום</small>'), 'the room note under the pictures');
+assert.ok(h.includes('class="nt oroom"><small>לבדוק את המקום</small>'), 'the room note under the pictures');
 
 h = pics({ lines: [{ room: true }] });
-assert.ok(!h.includes('opg') && h.includes('לבדוק מקום'), 'no pictures: the note alone');
+assert.ok(!h.includes('opg') && h.includes('לבדוק את המקום'), 'no pictures: the note alone');
 assert.equal(pics({ lines: [] }), '', 'nothing kept and nothing to check: nothing shown');
 assert.ok(!pics({ picture: 'x" onerror="a', lines: [] }).includes('" onerror="'), 'links are escaped');
 assert.ok(!/צילום|ריהוט/.test(src), 'glossary words');
