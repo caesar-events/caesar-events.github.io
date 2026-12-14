@@ -56,6 +56,17 @@ assert.doesNotMatch(block("secrets"), /smoke\.mjs live --only api/);
 // the runbook's checks by hand wait for "done" after every deploy and after the site
 for (const id of ["api-old", "viz-pano", "advise", "api-v2", "admin", "model", "first-spec"]) assert.match(block(id), /here it waits for: done/, "no hand checks in " + id);
 assert.match(block("pano-index"), /rollback pano-index/);
+assert.match(block("pano-index"), /valid \(pg_index\.indisvalid\)/, "the pano-index step must check the index is valid, not only listed");
+// the pano gate opens on the handling code only, never on a comment that mentions 23505
+{
+  const src = readFileSync("tools/launch/launch.mjs", "utf8").match(/const panoHandles23505 = (\(src\) => .*);$/m)[1];
+  const handles = (0, eval)(src);
+  assert.equal(handles('if (ins.error?.code === "23505") {'), true);
+  assert.equal(handles("if (error.code == '23505') return"), true);
+  assert.equal(handles('// TODO: treat 23505 as pending (error?.code === "23505")'), false);
+  assert.equal(handles("const x = 1; /* nothing */"), false);
+  assert.equal(handles(readFileSync("supabase/functions/pano/index.ts", "utf8")), true, "the pano on this commit handles 23505");
+}
 assert.match(block("model"), /rollback model[\s\S]*GEMINI_IMAGE_MODEL/);
 assert.match(block("first-spec"), /או skip/, "the real spec to the real rep can be skipped");
 assert.match(blocks[2], /digests of MAIL_FROM, REP_EMAIL and ADMIN_CODE \(never the values\)/);
@@ -89,6 +100,8 @@ for (const args of [[...common.slice(0, -1), logs2], ["rollback", "secrets", "--
 
 // 3. rollbacks: the list, and a dry rollback that touches nothing
 assert.equal(go(["rollback", "help"]).status, 0);
+const rm = go(["rollback", "model", "--dry-run", "--log-dir", logs]);
+assert.match(rm.stdout + rm.stderr, /cost per picture back to the old model's price/, "the model rollback must say to set the back-office cost back");
 const r3 = go(["rollback", "secrets", "--dry-run", "--log-dir", logs]);
 assert.match(r3.stdout, /would delete MAIL_FROM[\s\S]*checking it against the saved digest/);
 assert.ok(!existsSync(calls));

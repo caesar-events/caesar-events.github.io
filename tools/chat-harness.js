@@ -3,7 +3,7 @@
 // tests/chat-robustness.test.js. No server and no model is called.
 const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
 const R=path.join(__dirname,'..');
-const src=['words.js','questions.js','chat.js'].map(f=>fs.readFileSync(path.join(R,'chat',f),'utf8')).join('\n'); // the chat's three files, in the page's order
+const src=['words.js','questions.js','lang.js','chat.js'].map(f=>fs.readFileSync(path.join(R,'chat',f),'utf8')).join('\n'); // the chat's files, in the page's order (lang.js is loaded later in a real page, only for another language)
 // the page's own escape, taken from index.html, so a test sees exactly what the customer's browser would get (attack pass 2, 13.12)
 const ESC=vm.runInNewContext(/const esc=(t=>String\(t\)\.replace\([^\n]*?\}\[c\]\)\));/.exec(fs.readFileSync(path.join(R,'index.html'),'utf8'))[1]);
 const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
