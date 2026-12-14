@@ -92,7 +92,7 @@ async function customer(browser, lang, i) {
   try {
     // before the chat: Hebrew by design
     await page.goto(BASE + "/index.html");
-    await page.getByRole("button", { name: "בואו נתחיל" }).click();
+    await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
     await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
     await page.getByRole("heading", { name: "כמה אורחים?" }).waitFor({ timeout: 30000 });
     await page.locator('input[type="range"]').first().fill(String(GUESTS[i]));
