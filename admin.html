@@ -107,8 +107,12 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .ord.new header select{background-color:var(--c-gold-soft);border-color:var(--c-gold);color:var(--c-gold-deep)}
 .og{display:flex;gap:14px;padding:0 16px 12px;align-items:flex-start}.oi{flex:none;width:132px}
 .oi img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r-sm);background:var(--c-page)}
-/* UX 13.12 (rep audit): the original photo is not kept, so the rep is told the picture is the AI's drawing */
+/* UX 13.12 (rep audit): the original photo is not kept, so the rep is told the picture is the AI's drawing (14.12: the emptied photo of the place shows beside it, pics()) */
 .oi .oc{display:block;margin-top:4px;line-height:1.35;color:var(--c-mute);font-size:var(--t-xs)}.ob{flex:1;min-width:0}
+/* 14.12: the place, the picture and the seating plan side by side above the spec, each opens full size; the room note under them */
+.ops{padding:0 16px 12px}.opg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-width:720px}
+.ops .oi{width:auto}.ops .oi img{aspect-ratio:4/3}
+.ops .oroom{margin:10px 0 0;max-width:720px;border-inline-start:3px solid var(--c-warn)}.ops .oroom small{color:var(--c-warn)}
 .ord p{margin:0 0 10px}.ord .ev b{font-weight:800}
 .ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
 /* What the customer asked in the chat: a question waiting for the rep, so it gets an outline instead of the soft fill of a plain note (design, 13.12.2026). */
@@ -275,6 +279,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .ord header{padding:0 0 8px;border-bottom:1px solid #000;flex-wrap:nowrap}.ord header b{font-size:18pt}.ord header small{color:#444}
  .ord header select,.ord.new header select{appearance:none;-webkit-appearance:none;background:none!important;border:1px solid #000;border-radius:99px;color:#000;min-height:0;width:auto;padding:2px 12px;font-size:9.5pt;font-weight:700}
  .og{display:block;padding:10px 0 0}
+ .ops{padding:10px 0 0}.opg{grid-template-columns:repeat(3,minmax(0,1fr))}.ops .oi img{max-height:5cm}
  .oi{display:block;width:auto;margin:0 0 10px;break-inside:avoid}.oi img{width:auto;max-width:100%;max-height:8cm;aspect-ratio:auto;object-fit:contain;margin:0 auto;border:1px solid #888;border-radius:6px}
  .ord .ev{font-size:11.5pt;margin:0 0 8px}.ord .ev small{color:#000}
  .ord .nt{background:none;border:1px solid #888;border-inline-start:3pt solid #000;border-radius:4px;padding:6px 10px;margin:0 0 10px}.ord .nt small{color:#000}.ord .nt.ask{border-color:#888;border-inline-start-color:#000}
@@ -589,6 +594,12 @@ function askLines(o){const n=noteParts(o.note),g=+o.guests,a=[],ap=o.app||null,b
 const LANGM={en:'במקור באנגלית',ru:'במקור ברוסית',ar:'במקור בערבית'};
 // Under the same title as the desk's details block right above it, so the rep sees one name (UX 13.12); the title shows once.
 const SAID_T='מה סיפרו בשיחה';
+// The order's pictures side by side (14.12): the customer's place (the photo they sent, emptied by the app; the photo
+// itself isn't kept, the privacy notice says so), the event picture they saw, and the seating plan. Each opens full size.
+// When the phone found too little floor for some pieces (the lines tagged "לבדוק מקום"), the note sits right under them.
+function pics(o){const p=[[o.place_photo,'תמונת המקום','המקום: התמונה שהלקוח שלח, אחרי שהאפליקציה הוציאה ממנה את מה שעמד בו.'],[o.picture,'ההדמיה שהלקוח ראה','ההדמיה שהלקוח ראה. להמחשה בלבד, לא תמונה של המקום.'],[o.plan,'סידור הישיבה','סידור הישיבה שהלקוח ראה.']].filter(x=>x[0]);
+  const room=(o.lines||[]).some(l=>l.room);if(!p.length&&!room)return '';
+  return `<div class="ops">${p.length?`<div class="opg">${p.map(([u,t,c])=>`<a class="oi" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${t}, בגודל מלא"><img src="${esc(u)}" alt="" loading="lazy"><small class="oc">${c}</small></a>`).join('')}</div>`:''}${room?'<p class="nt oroom"><small>לבדוק מקום</small>לפי התמונה, ייתכן שחלק מהציוד לא נכנס במקום. הפריטים מסומנים ברשימה. כדאי לבדוק עם הלקוח לפני שמאשרים.</p>':''}</div>`}
 function briefBlock(o){const b=o.brief||[],q=o.quotes||[],c=o.chat||[];if(!b.length&&!q.length&&!c.length)return '';
   const top=b.length||q.length?`<p class="nt">${o.details?'':`<small>${SAID_T}</small>`}${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח, כמו שכתב:</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${x.lang||'he'}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
   return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">בחר מהכפתורים</i>'}</li>`).join('')}</ol></details>`:'')}
@@ -717,7 +728,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res,TR=!!res
    <header><div><b>${esc(o.no)}${o.name?' · '+esc(o.name):''}</b><small>התקבל ${when(o.created_at)}</small>${fresh(o)?'<i class="fn">חדש מאז הפעם הקודמת</i>':''}<span class="uslot"></span>${TR?`<span class="dslot">${o.status==='paid'||o.status==='cancelled'?'':dueTag((o.track||{}).callback_on,TODAY,day)}</span>`:''}</div><select aria-label="מצב מפרט ${esc(o.no)}" onchange="setStatus('${o.id}',this);this.closest('.ord').classList.toggle('new',this.value==='new')">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${o.status===k?'selected':''}>${n}</option>`).join('')}</select></header>
    ${o.phone?`<p class="ct ct-top">${`<a href="tel:${esc(o.phone)}" aria-label="להתקשר ל${esc(o.name||'לקוח')}">להתקשר</a>`}${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener" aria-label="וואטסאפ ל${esc(o.name||'לקוח')}">וואטסאפ</a>`:''}${later(o)}</p>`:''}
    <button type="button" class="ox" aria-expanded="${orders.length===1||o.no===HASH}" aria-controls="ob-${esc(o.id)}" onclick="fold(this)"><span>${o.kind?esc(o.kind)+' · ':''}${esc(dShort(o.event_date))}${softTag(o)}${o.status!=='cancelled'&&soonText(o.event_date,TODAY)?' · '+soonText(o.event_date,TODAY):''} · ${esc(o.guests)} אורחים</span><b>${orders.length===1||o.no===HASH?'לסגור':'לפתוח את המפרט'}</b></button>
-   <div class="obody" id="ob-${esc(o.id)}"><div class="og">${o.picture?`<a class="oi" href="${esc(o.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה שהלקוח ראה, בגודל מלא"><img src="${esc(o.picture)}" alt="" loading="lazy"><small class="oc">ההדמיה שהלקוח ראה. להמחשה בלבד, לא תמונה של המקום.</small></a>`:''}
+   <div class="obody" id="ob-${esc(o.id)}">${pics(o)}<div class="og">
    <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:''}<b>${esc(day(o.event_date))}${softTag(o)}</b>${(o.status==='new'||TEST_COPY)&&soonText(o.event_date,TODAY)?` <i class="soon">${soonText(o.event_date,TODAY)}</i>`:''} · ${o.guests} אורחים${o.style?' · '+esc(o.style):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}${o.from?' · הגיעו דרך '+esc(o.from):''}</small></p>
    ${askLines(o)}
    ${o.details?`<p class="nt"><small>מה סיפרו בשיחה</small>${esc(o.details)}</p>`:''}

@@ -144,3 +144,12 @@ Stops a second order, and a second email, when a phone loses the answer to a sen
 ### Order key: server answers (version 1.1, 11.12)
 - 200 `{ok, order_id, no, duplicate, mailed, delivered, pending?}`. `duplicate: true` means the order was already there; no second email goes out.
 - 409 `{error: "order_key"}`: the key belongs to another customer. The client (spec/order-send.js) drops the stored key and sends once with a new key. A second 409 is final.
+
+## Place photo with the order (14.12)
+- **Request:** the `order` body may carry `place_photo`, the id (UUID) of the emptied photo of the customer's place that `visualize`
+  already keeps in the customer's own folder (`<user id>/<place_photo>.jpg`). The phone sends it only when the emptying worked
+  for the photo in hand (`S.clrOk`). Anything that is not a UUID is dropped; the spec still goes.
+- **Kept:** on the order's own event row, `props.place_photo`. No new column. (Not `props.place`: UX's #526 uses that for the page on Caesar's site the customer came from.)
+- **Rep desk:** the admin `orders` list adds `place_photo` and `plan` (signed links, 1 hour, empty when there is no file). The
+  paths come only from the order's own user id and order id, so a phone can't point the desk into another folder.
+- The original photo is still never kept (privacy notice: "התמונה המקורית שצילמתם לא נשמרת אצלנו").
