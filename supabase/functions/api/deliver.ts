@@ -13,7 +13,7 @@
 
 import { mailBox, mailButton, mailHeader, mailShell, mailTitle, mailFacts, mailPicture } from "./mail.ts";
 import { type Brief, type Turn, briefLines, chatBrief, CHAT_LINK_WORDS, quoteText } from "./chatbrief.ts";
-import { type MailLang, mailLang, mailWords, qtyIn, dateIn, guestsIn, subjectIn, hiIn, warmIn, mailDir } from "./mail-lang.ts";
+import { type MailLang, mailLang, mailWords, qtyIn, dateIn, guestsIn, subjectIn, hiIn, warmIn, mailDir, trIn, nameIn } from "./mail-lang.ts";
 
 export type Line = {
   id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
@@ -195,6 +195,21 @@ export const CUSTOMER_WORDS = "מה שהלקוח כתב, במילים שלו (ל
 
 export const TEST_TAG = "[בדיקה] ";
 const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "בחרתם" }; // the engine writes for the rep; the customer copy says it to them
+// The reason the customer reads beside a line, the same as their spec screen (spec/spec.js forCustomer): "you picked",
+// no "at the customer's request", and the guests who are not at a table counted for them.
+export const custReason = (r: string) => CUST_REASON[r] || String(r || "").replace(/, לבקשת הלקוח$/, "")
+  .replace(/ שלא ליד שולחן \((\d+)\)/, (_m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n === "1" ? "אורח אחד כזה" : `${n} אורחים כאלה`})`);
+// A line in the customer's language (14.12), as their screens showed it (index.html uiLn and tu): the name, with the
+// colour after it as the screens add it, and the reason. '' where the screens had no translation; the Hebrew shows then.
+function lineIn(l: Line, L: MailLang) {
+  const n = nameIn(l.id, l.name, L), c = l.color && l.color !== "white" && COLOR_NAMES[l.color] ? trIn(COLOR_NAMES[l.color], L) || COLOR_NAMES[l.color] : "";
+  const why = l.reason ? custReason(l.reason) : "";
+  return { name: n ? n + (c ? " · " + c : "") : "", why, whyIn: why ? trIn(why, L) : "" };
+}
+// whether anything in the customer's list stays Hebrew in their language (then the mail says the rep goes over it)
+const heLeft = (lines: Line[], s: Spec, L: MailLang) => L !== "he" && (lines.some((l) => { const t = lineIn(l, L); return !t.name || (t.why && !t.whyIn); })
+  || (s.removed || []).some((x) => !nameIn(x.id, x.name, L)));
+const removedNames = (s: Spec, L: MailLang) => (s.removed || []).map((x) => (L !== "he" && nameIn(x.id, x.name, L)) || x.name);
 
 function b64(u: Uint8Array) {
   let s = "";
@@ -335,8 +350,15 @@ export const ROOM_TAG = "לבדוק מקום";
 const ROW = "padding:8px 0;border-bottom:1px solid #E6E2DB;vertical-align:top";
 const TAG = "display:inline-block;white-space:nowrap;font-size:11px;line-height:16px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px"; // a tag never breaks across two lines on a phone
 function itemRows(lines: Line[], forRep: boolean, sample = false, L: MailLang = "he") {
-  const w = mailWords(L), rtl = L !== "he" ? " dir='rtl'" : ""; // in another language the Hebrew name and reason keep their own direction (single quotes: mailDir leaves them)
-  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b${rtl}>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${l.reason ? `<div${rtl} style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
+  const w = mailWords(L), he = L === "he";
+  return lines.map((l) => {
+    // in another language: the translated name, with the Hebrew name small under it as on the screens; what has no
+    // translation keeps its own direction (lang and dir in single quotes: mailDir leaves them)
+    const t = forRep || he ? null : lineIn(l, L), heName = esc(nameText(l));
+    const name = t?.name ? `<b dir="auto">${esc(t.name)}</b>` : `<b${t ? " lang='he' dir='rtl'" : ""}>${heName}</b>`;
+    const why = !l.reason ? "" : forRep ? l.reason : he ? custReason(l.reason) : t!.whyIn || t!.why, whyHe = !!t && !t.whyIn;
+    return `<tr><td align="right" style="${ROW}">${name}${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${t?.name ? `<div lang='he' dir='rtl' style="color:#6B6863;font-size:12px">${heName}</div>` : ""}${why ? `<div${whyHe ? " lang='he' dir='rtl'" : t ? ' dir="auto"' : ""} style="color:#6B6863;font-size:13px">${esc(why)}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`;
+  }).join("");
 }
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the
@@ -345,9 +367,9 @@ const wrap = (inner: string, preview = "") => mailShell(inner, esc(preview)); //
 const table = (rows: string) => `<table role="presentation" dir="rtl" align="right" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px;text-align:right">${rows}</table>`;
 const button = (href: string, label: string, gold: boolean) => mailButton(esc(href), esc(label), gold);
 
-function removedHtml(s: Spec, title: string) {
-  const r = s.removed || [];
-  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${r.map((x) => esc(x.name)).join(", ")}</p>` : "";
+function removedHtml(s: Spec, title: string, L: MailLang = "he") {
+  const r = removedNames(s, L);
+  return r.length ? `${mailTitle(`${esc(title)}`)}<p${L === "he" ? "" : ' dir="auto"'} style="margin:0 0 18px">${r.map((x) => esc(x)).join(L === "ar" ? "، " : ", ")}</p>` : "";
 }
 
 function repeatText(r: Repeat) {
@@ -408,9 +430,9 @@ ${mailBox("margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12
 <p style="margin:0 0 18px">${esc(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L))}</p>
 ${picture ? `${mailPicture(esc(picture), esc(w("הדמיה של האירוע")))}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w("ההדמיה להמחשה בלבד"))}${picture.startsWith("cid:") ? esc(w(" ומצורפת גם כקובץ")) : ""}. ${esc(w("העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת."))}${vizLinkLine(picture, w)}</p>` : ""}
 ${mailTitle(esc(w("הציוד, ולמה הוא ברשימה")), 18)}
-${he ? "" : `<p style="margin:0 0 8px;color:#6B6863;font-size:13px">${esc(w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."))}</p>`}
+${heLeft(customerLines(s.lines), s, L) ? `<p style="margin:0 0 8px;color:#6B6863;font-size:13px">${esc(w("חלק מהשמות או מההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה."))}</p>` : ""}
 ${table(itemRows(customerLines(s.lines), false, !!s.app?.sample, L))}
-${removedHtml(s, w("מה שהורדנו לבקשתכם"))}
+${removedHtml(s, w("מה שהורדנו לבקשתכם"), L)}
 ${note.wish || note.asks.length ? `${mailTitle(esc(w("הבקשה המיוחדת שלכם")), 18)}${note.wish ? `<p${he ? "" : " dir='auto'"} style="margin:0 0 ${note.asks.length ? 8 : 18}px;white-space:pre-wrap">${esc(note.wish)}</p>` : ""}${note.asks.length ? `<p style="margin:0 0 18px;color:#6B6863">${esc(w(ASKED_NOTE))}</p>` : ""}` : ""}
 ${mailTitle(esc(w("פרטי האירוע")), 18)}
 ${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), `${esc(s.address)} (${esc(s.areaName || s.area)})`], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), esc(s.style)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
@@ -434,8 +456,9 @@ function itemText(list: Line[], forRep: boolean, sample = false, L: MailLang = "
   const w = mailWords(L);
   return list.map((l) => {
     const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : w("הוספנו")) : "", l.optional ? (forRep ? "המלצה, לאשר עם הלקוח" : w("לאישורכם")) : "", forRep && l.room ? ROOM_TAG : ""].filter(Boolean);
-    const why = l.reason ? (forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))) : "";
-    return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(", ")})` : ""}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
+    const t = forRep || L === "he" ? null : lineIn(l, L);
+    const why = !l.reason ? "" : forRep ? l.reason : t ? t.whyIn || t.why : custReason(l.reason);
+    return lines(`- ${oneLine(t?.name ? `${t.name} (${nameText(l)})` : nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(", ")})` : ""}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
   }).join("\n");
 }
 // the picture in words: attached (cid), a link when the file could not be read, or nothing
@@ -485,8 +508,8 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     w("קיסר אירועים") + " · " + (he ? (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו" : hiIn(s.customer.name ? oneLine(s.customer.name) : "", L)), GAP,
     `${w(NEXT_WORDS)}, ${w("במייל, או בטלפון למספר")} ${s.customer.phone}. ${w(canReply ? REPLY_WORDS : CHANGE_WORDS)}`, GAP,
     w(STEPS_TITLE), ...STEPS.map((t, i) => `${i + 1}. ${w(t)}`), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
-    w("הציוד, ולמה הוא ברשימה"), !he && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
-    (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
+    w("הציוד, ולמה הוא ברשימה"), heLeft(customerLines(s.lines), s, L) && w("חלק מהשמות או מההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה."), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
+    (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + removedNames(s, L).map(oneLine).join(L === "ar" ? "، " : ", ") + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
     w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${s.areaName || s.area})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(s.style), `${w("מספר בקשה")}: ${s.no}`, GAP,
     pictureText(picture, w("ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת."), w("ההדמיה (הקישור פתוח 30 ימים):")), GAP,

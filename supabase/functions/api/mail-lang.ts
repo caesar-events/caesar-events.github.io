@@ -2,6 +2,8 @@
 // The chat answers in English, Russian or Arabic (details.lang); the screens after it follow (chat/lang.js), and so does
 // this copy of the spec. Only the mail's own words change: item names, reasons, the address, the style's name and the
 // customer's note stay as they were written, and one line says so. Hebrew (or no language) gives the mail as before.
+import { chatWords } from "./engine/lang.js";
+
 export type MailLang = "he" | "en" | "ru" | "ar";
 export const MAIL_LANGS = ["en", "ru", "ar"] as const;
 export const mailLang = (l?: string | null): MailLang => (MAIL_LANGS as readonly string[]).includes(String(l)) ? l as MailLang : "he";
@@ -26,7 +28,7 @@ const WORDS: Record<string, [string, string, string]> = {
   "לפתוח את ההדמיה": ["Open the picture", "Открыть изображение", "فتح الصورة"],
   "(הקישור פתוח 30 ימים).": ["(the link works for 30 days).", "(ссылка действует 30 дней).", "(الرابط صالح لمدة 30 يومًا)."],
   "הציוד, ולמה הוא ברשימה": ["The equipment, and why it's on the list", "Оборудование и почему оно в списке", "المعدات، ولماذا هي في القائمة"],
-  "שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה.": ["Item names, and some of the notes beside them, are in Hebrew. The representative will go over the list with you.", "Названия позиций и некоторые пояснения к ним на иврите. Представитель пройдёт по списку вместе с вами.", "أسماء البنود وبعض الملاحظات بجانبها بالعبرية. سيراجع المندوب القائمة معكم."],
+  "חלק מהשמות או מההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.": ["Some names or notes on the list are in Hebrew. The representative will go over the list with you.", "Некоторые названия или пояснения в списке на иврите. Представитель пройдёт список вместе с вами.", "بعض الأسماء أو الملاحظات في القائمة مكتوبة بالعبرية. سيراجع المندوب القائمة معكم."],
   "מה שהורדנו לבקשתכם": ["What we removed at your request", "Что мы убрали по вашей просьбе", "ما أزلناه بناءً على طلبكم"],
   "הבקשה המיוחדת שלכם": ["Your special request", "Ваша особая просьба", "طلبكم الخاص"],
   "פרטי האירוע": ["Event details", "Детали мероприятия", "تفاصيل المناسبة"],
@@ -43,6 +45,23 @@ const WORDS: Record<string, [string, string, string]> = {
   "(משוער)": ["(approximate)", "(примерно)", "(تقريبي)"],
 };
 export const mailWords = (L: MailLang) => (he: string) => L === "he" ? he : (WORDS[he]?.[IX[L]] ?? he);
+
+// The product names and the reasons beside them, the way the customer's screens said them: the chat's own words
+// (chat/lang.js, copied by tools/sync-lang.mjs). Only the system's text goes through here (catalog names, the engine's
+// reasons, the set's pieces), never words the customer typed. '' when the screens had no translation either.
+let CW: ReturnType<typeof chatWords> | null = null;
+const cw = () => (CW ??= chatWords());
+export function trIn(he: string, L: MailLang): string {
+  if (L === "he" || !he) return "";
+  const c = cw(), i = c.TRI[L];
+  return c.TR[he]?.[i] || c.uiLine(he, L) || "";
+}
+// a line's name, as index.html uiLn: the screen's name, then the engine's, then the Hebrew name as a phrase
+export function nameIn(id: string, he: string, L: MailLang): string {
+  if (L === "he") return "";
+  const c = cw(), i = c.TRI[L];
+  return ((c.SN[id] || c.CN[id] || (he && c.TR[he]) || []) as string[])[i] || "";
+}
 export const MAIL_WORD_KEYS = Object.keys(WORDS); // for the test: every key has three non-Hebrew words
 
 const ruN = (n: number, a: string, b: string, c: string) => { const r = n % 100, d = n % 10; return r > 10 && r < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
