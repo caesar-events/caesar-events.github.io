@@ -141,6 +141,11 @@ const deps: Deps = {
     }
     return null;
   },
+  vizSmall: async (viz, owner) => {
+    if (!owner || !UUID.test(owner)) return null;
+    const f = await db.storage.from("viz").download(`${owner}/${viz}.p.jpg`); // made by visualize when the phone asked for the small copy
+    return !f.error && f.data ? new Uint8Array(await f.data.arrayBuffer()) : null;
+  },
   vizLink: async (viz, owner, legacy) => {
     for (const p of vizPaths(viz, owner, legacy)) {
       const u = (await db.storage.from("viz").createSignedUrl(p, 60 * 60 * 24 * 30)).data?.signedUrl;
