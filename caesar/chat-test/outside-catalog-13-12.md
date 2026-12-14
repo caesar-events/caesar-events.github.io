@@ -8,7 +8,7 @@ Sources: tools/chat-real-questions.json, tools/chat-attacks.json, and the likely
 
 - It says only what is true: the app doesn't match it. It never says Caesar can't supply it, because we don't know that (the rep might arrange a stage or lighting).
 - It promises nothing: no "נדאג", no "אין בעיה", no price.
-- One sentence for the topic, one for what happens next: "רשמתי את זה לנציג", with a reason only where the rep's plan changes (space, power).
+- One sentence (UX, 14.12): "<topic>: את זה אני לא מוסיף לרשימה, אבל רשמתי לנציג.", with a reason only where the rep's plan changes (space, power). When the reply already says the rep gets the question, the "אבל רשמתי לנציג" part is left out.
 - Not said when the customer tapped a ready answer, or wrote "בלי X" / "no X".
 - At most two topics are said back in one message; the rep still gets all of them.
 
@@ -16,24 +16,24 @@ Sources: tools/chat-real-questions.json, tools/chat-attacks.json, and the likely
 
 | Topic (as the rep reads it) | Words that point to it (he / en / ru / ar) | Chat line | Lead for the rep | Why |
 |---|---|---|---|---|
-| מוזיקה והגברה | דיג'יי, הגברה, רמקול, מוזיקה, סאונד, להקה / dj, music, band / диджей / دي جي | מוזיקה והגברה: לא בציוד שאני מתאים כאן. רשמתי את זה לנציג, כדי שיתכנן מקום וחשמל. | yes | a DJ or band needs a corner and power, which changes the layout |
-| תאורה | תאורה, אורות, שרשרת נורות / lighting / освещ / إضاءة | תאורה: … רשמתי את זה לנציג, כדי שיתכנן מקום וחשמל. | yes | power |
-| פרחים, נרות ועיצוב | פרחים, נרות, בלונים, מרכזי שולחן / flowers, candles / цветы / زهور | פרחים, נרות ועיצוב: … רשמתי את זה לנציג. | yes | table space, a style hint |
-| מלצרים | מלצר / waiters / официант / نادل | מלצרים: … רשמתי את זה לנציג. | yes | the rep can say who serves |
-| ברמן ואלכוהול | ברמן, אלכוהול, קוקטייל / bartender / бармен / كحول | ברמן ואלכוהול: … רשמתי את זה לנציג. | yes | drinks bars ARE in the catalog, so "בר משקאות" is not caught |
-| צלם | צלם / photographer, photo booth / фотограф / مصور | צלם: … רשמתי את זה לנציג. | yes | a photo booth takes space |
-| אוהל, במה או חופה | אוהל, במה קטנה, חופה, פרגולה / tent, stage / шатёр / خيمة | … רשמתי את זה לנציג, כדי שיתכנן את המקום. | yes | changes the space; "במהלך" is not a stage |
+| מוזיקה והגברה | דיג'יי, הגברה, רמקול, מוזיקה, סאונד, להקה / dj, music, band / диджей / دي جي | מוזיקה והגברה: את זה אני לא מוסיף לרשימה, אבל רשמתי לנציג, כדי שיתכנן מקום וחשמל. | yes | a DJ or band needs a corner and power, which changes the layout |
+| תאורה | תאורה, אורות, שרשרת נורות / lighting / освещ / إضاءة | תאורה: …, אבל רשמתי לנציג, כדי שיתכנן מקום וחשמל. | yes | power |
+| פרחים, נרות ועיצוב | פרחים, נרות, בלונים, מרכזי שולחן / flowers, candles / цветы / زهور | פרחים, נרות ועיצוב: …, אבל רשמתי לנציג. | yes | table space, a style hint |
+| מלצרים | מלצר / waiters / официант / نادل | מלצרים: …, אבל רשמתי לנציג. | yes | the rep can say who serves |
+| ברמן ואלכוהול | ברמן, אלכוהול, קוקטייל / bartender / бармен / كحول | ברמן ואלכוהול: …, אבל רשמתי לנציג. | yes | drinks bars ARE in the catalog, so "בר משקאות" is not caught |
+| צלם | צלם / photographer, photo booth / фотограф / مصور | צלם: …, אבל רשמתי לנציג. | yes | a photo booth takes space |
+| אוהל, במה או חופה | אוהל, במה קטנה, חופה, פרגולה / tent, stage / шатёр / خيمة | …, אבל רשמתי לנציג, כדי שיתכנן את המקום. | yes | changes the space; "במהלך" is not a stage |
 | גנרטור | גנרטור / generator | … כדי שיתכנן מקום וחשמל. | yes | power |
 | אטרקציות לילדים | מתנפח, קוסם, ליצן / bouncy / батут / نطاطة | … כדי שיתכנן את המקום. | yes | space |
-| עוגה | עוגה / cake / торт / كعكة | עוגה: … רשמתי את זה לנציג. | yes | a cake table |
+| עוגה | עוגה / cake / торт / كعكة | עוגה: …, אבל רשמתי לנציג. | yes | a cake table |
 | שירותים ניידים | שירותים כימיים / portable toilets | … כדי שיתכנן את המקום. | yes | space, truck access |
-| קייטרינג (new) | קייטרינג, קייטרר, שף פרטי, ספק אוכל / catering | קייטרינג: … רשמתי את זה לנציג. | yes | who brings the food; NOT said at the food question, where "קייטרינג" is an answer (the chat already asks how they serve) |
+| קייטרינג (new) | קייטרינג, קייטרר, שף פרטי, ספק אוכל / catering | קייטרינג: …, אבל רשמתי לנציג. | yes | who brings the food; NOT said at the food question, where "קייטרינג" is an answer (the chat already asks how they serve) |
 | רחבת ריקודים (new) | רחבת ריקודים, משטח ריקודים / dance floor / танцпол | … כדי שיתכנן את המקום. | yes | the layout must leave room |
-| ניקיון (new) | ניקיון, לנקות / cleaning / уборк / تنظيف | ניקיון: … רשמתי את זה לנציג. | yes | NOT "פינוי": taking the gear back is Caesar's own work |
-| אבטחה (new) | אבטחה, מאבטח / security guards / охрана / حراسة | אבטחה: … רשמתי את זה לנציג. | yes | not "שומר" ("שומר שבת"), not "сохран" (save) or Arabic "أمن" (in "أمنيات", wishes) |
-| ביטוח (new) | ביטוח / insurance / страхов / تأمين | שאלה על ביטוח תגיע לנציג, והוא יענה. | yes | a question, not a thing to supply |
+| ניקיון (new) | ניקיון, לנקות / cleaning / уборк / تنظيف | ניקיון: …, אבל רשמתי לנציג. | yes | NOT "פינוי": taking the gear back is Caesar's own work |
+| אבטחה (new) | אבטחה, מאבטח / security guards / охрана / حراسة | אבטחה: …, אבל רשמתי לנציג. | yes | not "שומר" ("שומר שבת"), not "сохран" (save) or Arabic "أمن" (in "أمنيات", wishes) |
+| ביטוח (new) | ביטוח / insurance / страхов / تأمين | שאלה על ביטוח אעביר לנציג, והוא יענה לכם. | yes | a question, not a thing to supply |
 
-"…" stands for "לא בציוד שאני מתאים כאן." Every line has English, Russian and Arabic in chat/questions.js TR.
+"…" stands for "את זה אני לא מוסיף לרשימה". English, Russian and Arabic: chat/questions.js OUT_TR (topic names) and trLine (the sentence).
 
 ## Not caught on purpose
 
