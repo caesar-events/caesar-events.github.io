@@ -214,7 +214,7 @@
       }
       y += 2;
     }
-    if (p.alt && !p.bar) para(`עוד ${p.alt} אורחים בפינות הישיבה ובעמידה`, 13, C.mute, '', ' ');
+    if (p.alt && !p.bar) para(p.alt === 1 ? 'עוד אורח אחד בפינות הישיבה ובעמידה' : `עוד ${p.alt} אורחים בפינות הישיבה ובעמידה`, 13, C.mute, '', ' ');
     // the rest of what the picture shows, by name, so the diagram never hides a line of the list
     if (p.rest.length) para('וגם: ' + p.rest.join(' · '), 13, C.mute, '', ' · ');
     const H = Math.ceil(y + PAD - 6), Wc = Math.ceil(W);
