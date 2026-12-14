@@ -216,7 +216,9 @@ const MODEL_HAND = ["one picture and one 360 on the phone come out right with th
   "in the back office, costs: set the cost per picture to the new model's price (the page starts at 0.41 ₪, the old model's)"];
 // The pano-index step needs a pano that treats a refused insert (23505) as "a 360 is already being made" and clears a
 // pending row older than its in-flight window, or a crashed run would block that picture's 360 for good.
-const PANO_READY = () => /23505/.test(readFileSync(join(ROOT, "supabase/functions/pano/index.ts"), "utf8"));
+// Only the handling code counts (error?.code === "23505"), with // comments taken out first, so a comment can't open the gate.
+const panoHandles23505 = (src) => /error\??\.code\s*===?\s*["']23505["']/.test(src.replace(/\/\/.*$/gm, ""));
+const PANO_READY = () => panoHandles23505(readFileSync(join(ROOT, "supabase/functions/pano/index.ts"), "utf8"));
 
 const STEPS = [
   { id: "old-tickets", he: "", rollback: "nothing to undo (a local folder, never pushed)", auto: true,
@@ -294,11 +296,14 @@ const STEPS = [
     async do(step) {
       if (!PANO_READY() && DRY) return note("(dry run) the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts): on the day, type skip here");
       if (!PANO_READY()) stop(step, "the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts); without that, a crashed 360 would block its picture for good. Type skip here, or wait for that fix.");
-      if (DRY) { note("(dry run) would run supabase/migrations/20261213_pano_pending_unique.sql alone and check the index"); return; }
+      if (DRY) { note("(dry run) would run supabase/migrations/20261213_pano_pending_unique.sql alone and check the index is there and valid (pg_index.indisvalid)"); return; }
       await sql(readFileSync(join(ROOT, "supabase/migrations/20261213_pano_pending_unique.sql"), "utf8").replace(/^--.*$/gm, "").trim());
       const r = await sql("select indexname from pg_indexes where indexname = 'visualizations_pano_pending_uq'");
       if (!r?.length) stepFailed(step, "the index visualizations_pano_pending_uq is not there");
-      ok("index visualizations_pano_pending_uq exists");
+      // CREATE INDEX CONCURRENTLY that fails (a duplicate pending row, a cancel) leaves an INVALID index behind, which pg_indexes still lists
+      const v = await sql("select i.indisvalid from pg_index i join pg_class c on c.oid = i.indexrelid where c.relname = 'visualizations_pano_pending_uq'");
+      if (v?.[0]?.indisvalid !== true) stepFailed(step, "the index visualizations_pano_pending_uq is there but INVALID (its build failed); run the rollback, then this step again");
+      ok("index visualizations_pano_pending_uq exists and is valid");
       smoke(step, "pano");
     } },
   { id: "model", he: "מחליפים את מודל התמונות (למשל ל-Nano Banana 3), רק אם בחרת להחליף, אחרת כתבו skip. ההגדרה משותפת: היא משנה מיד גם את האתר הישן ואת גרסאות הבדיקה.",
@@ -446,6 +451,19 @@ const STEPS = [
 ];
 for (const s of STEPS) s.rollback = s.rollback.replace(/\s+/g, " ");
 
+// The model rollback, then the back-office cost per picture, which the model step had set to the new price by hand.
+async function modelBack() {
+  if (DRY) return note("(dry run) would delete GEMINI_IMAGE_MODEL if it wasn't set before (back to gemini-3-pro-image), or set the old id you type after checking it against the saved digest");
+  const s = existsSync(modelSaved()) ? JSON.parse(readFileSync(modelSaved(), "utf8")) : null;
+  if (s && !s.had) { await mgmt("DELETE", "/secrets", ["GEMINI_IMAGE_MODEL"]); return ok("GEMINI_IMAGE_MODEL deleted: back to the code's default, gemini-3-pro-image"); }
+  const old = await line("   מזהה המודל הקודם, או ריק כדי למחוק (ואז gemini-3-pro-image): ");
+  if (!old) { await mgmt("DELETE", "/secrets", ["GEMINI_IMAGE_MODEL"]); return ok("GEMINI_IMAGE_MODEL deleted: back to gemini-3-pro-image"); }
+  if (s?.digest && s.digest !== sha256(old)) note("that id's sha256 doesn't match the saved digest (or digests aren't plain sha256); setting it as typed");
+  await mgmt("POST", "/secrets", [{ name: "GEMINI_IMAGE_MODEL", value: old }]); ok("GEMINI_IMAGE_MODEL set back");
+}
+function costBack() {
+  log("   בדיקה ידנית / By hand now: in the back office, costs: set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
+}
 // ---- rollbacks, one command each (each asks yes first, except in a dry run)
 // Drops deletion_log only while it is empty; with any row it raises and the table stays (see "deletion-log" below).
 const DROP_EMPTY_DELETION_LOG = `do $$ begin
@@ -482,15 +500,7 @@ const ROLLBACKS = {
     if (DRY) return note("(dry run) would run: drop index concurrently if exists public.visualizations_pano_pending_uq;");
     await sql("drop index concurrently if exists public.visualizations_pano_pending_uq"); ok("index dropped");
   }],
-  model: ["מחזירים את מודל התמונות למה שהיה.", async () => {
-    if (DRY) return note("(dry run) would delete GEMINI_IMAGE_MODEL if it wasn't set before (back to gemini-3-pro-image), or set the old id you type after checking it against the saved digest");
-    const s = existsSync(modelSaved()) ? JSON.parse(readFileSync(modelSaved(), "utf8")) : null;
-    if (s && !s.had) { await mgmt("DELETE", "/secrets", ["GEMINI_IMAGE_MODEL"]); return ok("GEMINI_IMAGE_MODEL deleted: back to the code's default, gemini-3-pro-image"); }
-    const old = await line("   מזהה המודל הקודם, או ריק כדי למחוק (ואז gemini-3-pro-image): ");
-    if (!old) { await mgmt("DELETE", "/secrets", ["GEMINI_IMAGE_MODEL"]); return ok("GEMINI_IMAGE_MODEL deleted: back to gemini-3-pro-image"); }
-    if (s?.digest && s.digest !== sha256(old)) note("that id's sha256 doesn't match the saved digest (or digests aren't plain sha256); setting it as typed");
-    await mgmt("POST", "/secrets", [{ name: "GEMINI_IMAGE_MODEL", value: old }]); ok("GEMINI_IMAGE_MODEL set back");
-  }],
+  model: ["מחזירים את מודל התמונות למה שהיה.", async () => { await modelBack(); costBack(); }],
   "deletion-log": ["מוחקים את טבלת רישום המחיקות, רק אם היא ריקה. אם כבר נמחקו בה לקוחות היא נשארת, ומחזירים רק את דף הנציגים. עשו את זה רק אחרי שהחזרתם את דף הנציגים לגרסה הקודמת.", async () => {
     // Engine review 14.12: the rows are who was deleted, and tools/restore.mjs needs them to delete those customers again
     // after a restore. So a table with rows is never dropped: roll back admin only. The check and the drop run in one
