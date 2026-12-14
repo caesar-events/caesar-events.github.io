@@ -566,11 +566,12 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <div class="stepbar" id="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
     <div class="offbar" id="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.</div>
     <main class="scr" id="scr"><!-- the home screen as plain HTML, so it shows at once on a slow connection; render() draws the same screen when the scripts are in (tests/screens.test.js checks the two match) --><div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
- <h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
- <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
- <button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
- <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p></div></div></main>
+ <p class="hi" id="rhi">מבית קיסר אירועים, ציוד לאירועים.</p><h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
+ <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר עם הצעת מחיר.</li></ol>
+ <button class="btn cta" onclick="go('photo')">להתחיל מתמונה</button>
+ <p class="fine">בלי עלות ובלי התחייבות. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p></div></div></main>
     <script>/* a tap on the plain home screen before the app is in is kept: the button says so, and the app goes on from there once it is ready */var EARLY="";function go(to){EARLY=to;var b=document.querySelector("#scr .cta");if(b){b.setAttribute("aria-busy","true");b.textContent="רגע, טוענים…"}}function openPrivacy(e){EARLY="privacy"}</script>
+    <script>/* the plain home screen speaks to where the visitor came from (?from=ad|site|rep), the same words V.home uses (tests/ux-landing.test.js) */(function(){var r=(new URLSearchParams(location.search).get("from")||"").toLowerCase(),k=/^(site|web)$/.test(r)?"site":/^(rep|wa|whatsapp)$/.test(r)?"rep":"";if(!k)return;var h=document.getElementById("rhi"),f=document.querySelector("#scr .fine");if(h)h.textContent=k==="site"?"ממשיכים מהאתר של קיסר אירועים.":"הקישור מהנציג שלכם בקיסר אירועים.";if(f&&k==="rep")f.firstChild.nodeValue="הנציג מקבל רשימה מדויקת, בלי עלות ובלי התחייבות. "})()</script>
     <script>/* light error reporting for launch day (docs/monitoring.md): a script error, an unhandled promise, or one of our
        functions or the product list answering 5xx, timing out or not answering (while the phone is online) is sent to the api as a "client_error" usage event. Only on the
        hosted app, at most 5 a visit, the same one once; no customer data (emails and long numbers are blanked). */
@@ -679,6 +680,10 @@ function applyStyle(){const v=STYLES[styleOf()];if(!v)return;S.pick={table:v.tab
 // Live by host only on the real site (caesar-events.github.io, caesarevents.co.il); any other host, a preview mirror on github.io included, needs ?live=1.
 const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(new URLSearchParams(location.search).get('api')==='api-next'?'api-next':'api'), // ?api=api-next tries the test server
  LIVE=/^caesar-events\.github\.io$|(^|\.)caesarevents\.co\.il$/.test(location.hostname)||new URLSearchParams(location.search).get('live')==='1';
+// where a cold visitor came from (?from=ad|site|rep, docs: caesar/entry-point-proposal.md): one line on the home screen says so; anything else reads as an ad
+const ROUTE=(r=>/^(site|web)$/.test(r)?'site':/^(rep|wa|whatsapp)$/.test(r)?'rep':'ad')((new URLSearchParams(location.search).get('from')||'').toLowerCase()),
+ ROUTE_HI={ad:'מבית קיסר אירועים, ציוד לאירועים.',site:'ממשיכים מהאתר של קיסר אירועים.',rep:'הקישור מהנציג שלכם בקיסר אירועים.'},
+ ROUTE_FINE={ad:'בלי עלות ובלי התחייבות.',site:'בלי עלות ובלי התחייבות.',rep:'הנציג מקבל רשימה מדויקת, בלי עלות ובלי התחייבות.'};
 const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body}),signal}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};
@@ -1332,11 +1337,11 @@ function floorTop(canvas){
 
 const V={
 home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
- ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:''})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
- <ol class="say"><li>מצלמים את המקום.</li><li>מרכיבים את האירוע בציוד של קיסר.</li><li>שולחים לנציג ומקבלים הצעת מחיר.</li></ol>
+ ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:`<p class="hi" id="rhi">${ROUTE_HI[ROUTE]}</p>`})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
+ <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר עם הצעת מחיר.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
- <p class="fine">התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`:`<button class="btn cta" onclick="go('photo')">בואו נתחיל</button>
- <p class="fine">לוקח כמה דקות, בלי מדידות ובלי לנחש כמה ציוד צריך. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`}</div></div>`,
+ <p class="fine">התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`:`<button class="btn cta" onclick="go('photo')">להתחיל מתמונה</button>
+ <p class="fine">${ROUTE_FINE[ROUTE]} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`}</div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="000000" oninput="codeIn(this)" onkeydown="if(event.key==='Enter')verifyCode()"></div>
  <p class="fine">הקוד נבדק לבד כשמקלידים את כל 6 הספרות. לא הגיע תוך דקה? כדאי לבדוק בדואר הזבל.</p>
