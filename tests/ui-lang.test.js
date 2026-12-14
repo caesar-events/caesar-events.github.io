@@ -4,6 +4,7 @@
 // 3. The lines with a number or a name (bar tables, the long table, thanks, the request number, guests) are built in each language.
 // 5. On the way to sending (UX 14.12): the field hints, the send bar, a slow or lost connection, a failed send, the note that
 //    names stay Hebrew, the questions and answers, and the guests chip are in each language; the page's dir and lang follow (design).
+// 6. The downloaded spec page (spec/spec.js documentHTML) follows the chat's language: headings, facts, badges, captions, dir and lang.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -113,6 +114,27 @@ n++;
     const c = uiLine('רשימה ל-400 אורחים מתוך כ-600. נציג של קיסר ישלים את השאר.', L);
     assert.ok(c && c.includes('400') && c.includes('600') && !HE.test(c), `${L} big list: ${c}`);
   }
+  n++;
+}
+{
+  const SP = require('../spec/spec.js');
+  const TRI = { en: 0, ru: 1, ar: 2 };
+  const out = { v: 1, guests: 50, seated: 35, lines: [
+    { id: 'tb-oak', qty: 4, group: 'tables', name: 'שולחן עץ אלון ענק', reason: '35 אורחים ליד שולחנות, 10 לשולחן', pictured: true },
+    { id: 'plates', qty: 74, group: 'tableware', name: 'צלחות', reason: '2 לכל סועד ועוד 5%', optional: true },
+    { id: 'bin', qty: 5, group: 'service', name: 'פח', reason: '' } ], removed: [{ id: 'umb', reason: 'הלקוח הוריד' }] };
+  const f = SP.fromEngine(out, { guests: 50, picked: ['tb-oak'], nameOf: (id) => ({ umb: 'שמשייה' }[id] || id) });
+  for (const L of ['en', 'ru', 'ar']) {
+    SP.setLang((t) => (TR[t] && TR[t][TRI[L]]) || uiLine(t, L) || t);
+    const doc = SP.documentHTML({ no: 'K-1', guests: 50, lang: L, picture: 'x.webp', note: 'בלי פרחים', ...f });
+    assert.match(doc, new RegExp(`<html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}">`), `${L}: page language and direction`);
+    const words = doc.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<b dir="auto">[^<]*<\/b>/g, '').replace(/<div class="r" dir="auto">[^<]*<\/div>/g, '').replace(/<p class="p" dir="auto">[^<]*<\/p>/g, '');
+    const left = (words.match(/[֐-׿][֐-׿ ,.:'"״-]*/g) || []).map((x) => x.trim()).filter(Boolean);
+    assert.deepEqual(left, [], `${L}: Hebrew left on the page outside names, reasons and the customer's words`);
+    assert.ok(doc.includes('<b dir="auto">שמשייה') || doc.includes('שמשייה'), `${L}: the removed item keeps its name`);
+  }
+  SP.setLang(null);
+  assert.match(SP.documentHTML({ guests: 50, ...f }), /<html lang="he" dir="rtl">[\s\S]*המפרט לאירוע שלכם/, 'a Hebrew chat keeps the Hebrew page');
   n++;
 }
 console.log(`ui lang: ${n} checks passed, ${all.length} screen lines translated`);
