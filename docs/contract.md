@@ -179,8 +179,16 @@ Stops a second order, and a second email, when a phone loses the answer to a sen
 The stats and the rep desk read these from the `order` event's `props`. All are optional; the api writes only what it checked.
 - `from`: `"ad"` | `"site"` | `"rep"` (#526, UX). Where the customer came from, from `from=` on the app link (the phone sends `order.from`). Anything else is dropped. The rep desk shows it in Hebrew (admin/extras.ts FROM_NAMES), and the stats count specs by it (`fromCounts`, `none` for no value).
 - `place`: `"home"` | `"header"` | `"product"` | `"thanks"` (#526, UX). Kept only when `from` is `"site"`: which page of Caesar's site had the link. This name belongs to the source of the visit; it is not the venue photo.
-- `place_photo`: reserved for the visualization team (#540) for anything about the venue photo on the order. Never reuse `place` for it.
-- `chat`: `[{q, a, free?}]` (#484, chat). The chat turns as the api's cleanChat keeps them (capped count and length; `free: true` when the customer typed the answer). The rep page shows the whole chat one tap away.
-- `brief`: the rep brief built from `chat` and the note (#484, deliver.ts briefFor): what the customer told the chat, in short lines. Written only when there is a chat or a note.
+- `place_photo`: the UUID of the emptied place photo (#540, viz). See "Place photo with the order" below. It is not `place`.
+- `chat`: `[{q, a, free?}]` (#484, chat). It comes from the phone's order event `answers` (api chatbrief.ts `cleanChat(ev.answers)`, capped count and length), not from an `order.chat` field. `free` is true when the customer typed the answer; the desk reads at most 40 turns and takes `free` as true or 1.
+- `brief`: an object, not lines (#484, deliver.ts `briefFor(chat, note)`): `{worries: string[], outside: string[], quotes?: [{text, lang}]}`. admin/extras.ts `chatOf` turns worries and outside into the Hebrew lines on the rep card and reads up to 3 quotes. Written only when there is a chat or a note.
 - Also there, unchanged: `guests`, `layout`, `order_id`, `test`, `kind`, `holiday`, `details` (lang, callback, fallback), `app` (the phone's tight/nofit ids and big count).
 
+## Place photo with the order (14.12)
+- **Request:** the `order` body may carry `place_photo`, the id (UUID) of the emptied photo of the customer's place that `visualize`
+  already keeps in the customer's own folder (`<user id>/<place_photo>.jpg`). The phone sends it only when the emptying worked
+  for the photo in hand (`S.clrOk`). Anything that is not a UUID is dropped; the spec still goes.
+- **Kept:** on the order's own event row, `props.place_photo`. No new column. (Not `props.place`: UX's #526 uses that for the page on Caesar's site the customer came from.)
+- **Rep desk:** the admin `orders` list adds `place_photo` and `plan` (signed links, 1 hour, empty when there is no file). The
+  paths come only from the order's own user id and order id, so a phone can't point the desk into another folder.
+- The original photo is still never kept (privacy notice: "התמונה המקורית שצילמתם לא נשמרת אצלנו").
