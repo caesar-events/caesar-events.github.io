@@ -306,7 +306,7 @@ async function admin(browser) {
   await see("search by the phone's last digits", page.locator("#o-K-1A2B3C"));
   await hidden("a spec the search doesn't match", "#o-K-7A8B9C");
   await search.fill("0599");
-  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה."));
+  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה"));
   await search.fill("");
   await see("an empty search shows them all again", page.locator("#o-K-7A8B9C"));
   // urgent (item 2): an event in 3 days that waits for a quote, with nobody talked to yet, is tagged and has its own filter
