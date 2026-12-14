@@ -162,13 +162,14 @@
   // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
   const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ').replace(/</g, '\\3c ');
   // Printed or saved as PDF the list fits one A4 page up to the biggest event the engine makes (600 guests, 17 lines, a picture
-  // and a full note; tools/preview/spec-print shows the pages); the seating diagram adds up to half a page, or a page for a big event. Past one page: a row, a picture or a group's heading never splits
+  // and a full note; tools/preview/spec-print shows the pages); the seating diagram comes after it: up to half a page, or a page of its own for a big event. Past one page: a row, a picture or a group's heading never splits
   // from what follows it, and from page 2 on a line at the top names Caesar and the request number, with the page count at
   // the bottom (@page margin boxes: Chrome and Edge print them; a browser without them prints the page as before).
   // The seating diagram (viz/seatplan.js; the phone passes {svg,width,height}): the same sketch the spec page shows, drawn
-  // from the same list. It goes in as a picture (a data: URL), so nothing inside it can run or restyle the page. Printed it
-  // takes up to half a page; a tall one (a big event, 3 times taller than wide at 600 guests) gets a page of its own so its
-  // numbers stay readable. The emptied venue photo never goes in: the customer has their own photo.
+  // from the same list. It goes in as a picture (a data: URL), so nothing inside it can run or restyle the page. It comes
+  // last, so the list, the note and the small print stay together on page 1. Printed it takes up to half a page; a tall one
+  // (a big event, 3 times taller than wide at 600 guests) gets a page of its own so its numbers stay readable.
+  // The emptied venue photo never goes in: the customer has their own photo.
   function planHTML(plan) {
     const w = plan ? +plan.width : 0, h = plan ? +plan.height : 0, svg = plan ? String(plan.svg || '') : '';
     if (!svg.startsWith('<svg ') || !svg.endsWith('</svg>') || !(w > 0) || !(h > 0)) return '';
@@ -238,11 +239,11 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="הדמיה של האירוע"><p class="cap">ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ''}
 <h2>הציוד</h2><table>${rows}</table>
-${planHTML(spec.plan)}${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` : ''}
+${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` : ''}
 <p class="p">זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.</p>
 <button onclick="print()">שמירה כ-PDF או הדפסה</button>
 <p class="s">הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.</p>
-</body></html>`;
+${planHTML(spec.plan)}</body></html>`;
   }
 
   // Opens the printable copy (the phone's print sheet saves it as PDF). If the browser blocks the new window,
