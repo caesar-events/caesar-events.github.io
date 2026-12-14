@@ -45,18 +45,25 @@ function scan() {
   };
   const marked = (el) => { const l = el.closest("[lang]"); return !!l && l !== document.documentElement && /^he\b/i.test(l.getAttribute("lang") || ""); };
   const where = (el) => { const p = []; for (let e = el, i = 0; e && e !== document.body && i < 4; e = e.parentElement, i++) p.unshift(e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.classList && e.classList.length ? "." + [...e.classList].slice(0, 2).join(".") : "")); return p.join(" > "); };
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  // With a dialog open (the seating diagram, or a sheet: the chat, an item, the questions) the customer reads only the
+  // dialog and the toast: the screen behind it is covered or inert, and before the first answer the chat can't know the
+  // language yet. So only those are scanned then.
+  const modal = document.querySelector("#planv") || document.querySelector("#sheet.open");
+  const roots = modal ? [modal, document.querySelector("#toast")].filter(Boolean) : [document.body];
+  for (const root of roots) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) {
     const t = n.nodeValue, el = n.parentElement;
-    if (!HE.test(t) || !el || el.closest("script,style,template") || marked(el) || !shown(el)) continue;
+    if (!HE.test(t) || !el || el.closest("script,style,template,[inert]") || marked(el) || !shown(el)) continue;
     out.push({ kind: "text", text: t.replace(/\s+/g, " ").trim().slice(0, 140), at: where(el) });
   }
-  for (const el of document.body.querySelectorAll("[aria-label],[alt],[title],[placeholder],[aria-description]")) {
-    if (marked(el) || !shown(el)) continue;
+  for (const el of [root, ...root.querySelectorAll("[aria-label],[alt],[title],[placeholder],[aria-description]")]) {
+    if (!el.getAttribute || marked(el) || el.closest("[inert]") || !shown(el)) continue;
     for (const a of ["aria-label", "alt", "title", "placeholder", "aria-description"]) {
       const v = el.getAttribute(a);
       if (v && HE.test(v)) out.push({ kind: a, text: v.slice(0, 140), at: where(el) });
     }
+  }
   }
   return out;
 }
