@@ -16,7 +16,7 @@ let handler: (req: Request) => Promise<Response>;
 
 db.serial.events = 0;
 const PRODUCTS = (): Row[] => [
-  { id: 'plate', kind: 'extra', name: 'צלחת לבנה', price_ils: 3.5, image_url: null, sort: 1, active: true },
+  { id: 'plate', kind: 'extra', name: 'צלחת לבנה', price_ils: 4, image_url: null, sort: 1, active: true },
   { id: 'c-1234abcd', kind: 'table', name: 'שולחן חדש', price_ils: 0, image_url: null, sort: 2, active: true },
 ];
 function reset(env: Record<string, string> = {}) {
@@ -135,22 +135,24 @@ await t('only products added in the back office can be deleted; built-in ones ar
 await t('product_update keeps prices between 0 and the cap and names between 2 and 80 letters', async () => {
   for (const price_ils of [-1, 100_001, 'abc', '1e6']) assert.equal((await send({ action: 'product_update', id: 'plate', fields: { price_ils } })).body.error, 'price', String(price_ils));
   assert.equal((await send({ action: 'product_update', id: 'plate', fields: { name: 'x' } })).body.error, 'name');
-  assert.equal(db.tables.products[0].price_ils, 3.5);
-  const r = await send({ action: 'product_update', id: 'plate', fields: { price_ils: '12.345', name: '  צלחת  ' } });
-  assert.equal(r.status, 200); assert.equal(db.tables.products[0].price_ils, 12.35); assert.equal(db.tables.products[0].name, 'צלחת');
+  assert.equal(db.tables.products[0].price_ils, 4);
+  for (const price_ils of ['12.345', 12.5, '0.5']) assert.equal((await send({ action: 'product_update', id: 'plate', fields: { price_ils } })).body.error, 'price_whole', 'part shekels are refused, not rounded: ' + price_ils);
+  assert.equal(db.tables.products[0].price_ils, 4);
+  const r = await send({ action: 'product_update', id: 'plate', fields: { price_ils: '12', name: '  צלחת  ' } });
+  assert.equal(r.status, 200); assert.equal(db.tables.products[0].price_ils, 12); assert.equal(db.tables.products[0].name, 'צלחת');
   assert.equal((await send({ action: 'product_update', id: 'nope', fields: { price_ils: 1 } })).status, 404);
 });
 
 await t('a file of prices is a dry run unless asked, and a file with a problem writes nothing', async () => {
   const good = csv(['plate,,7,']);
   let r = await send({ action: 'products_import', csv: good });
-  assert.equal(r.body.dry_run, true); assert.equal(r.body.changes.length, 1); assert.equal(db.tables.products[0].price_ils, 3.5);
+  assert.equal(r.body.dry_run, true); assert.equal(r.body.changes.length, 1); assert.equal(db.tables.products[0].price_ils, 4);
   r = await send({ action: 'products_import', csv: good, dry_run: 'false' });
   assert.equal(r.body.dry_run, true, 'only the boolean false writes');
   const bad = csv(['plate,,7,', 'c-1234abcd,,8,https://evil.example/x.jpg']);
   r = await send({ action: 'products_import', csv: bad, dry_run: false });
   assert.equal(r.body.dry_run, true); assert.ok(r.body.problems.length >= 1);
-  assert.equal(db.tables.products[0].price_ils, 3.5); assert.equal(db.tables.products[1].image_url, null);
+  assert.equal(db.tables.products[0].price_ils, 4); assert.equal(db.tables.products[1].image_url, null);
   r = await send({ action: 'products_import', csv: good, dry_run: false });
   assert.equal(r.status, 200); assert.equal(r.body.dry_run, false); assert.equal(r.body.updated, 1);
   assert.equal(db.tables.products[0].price_ils, 7);
@@ -206,7 +208,7 @@ await t('the test copy (admin-next) shows only test specs and changes nothing th
   assert.equal((await send({ action: 'order_track', id: real, fields: {} }, next)).status, 403);
   // deleting, product changes and a real price file are turned down before anything is written
   const before = JSON.stringify(db.tables);
-  for (const b of [{ action: 'customer_forget', id: mine, email: 'a@example.com' }, { action: 'pictures_sweep', run: true },
+  for (const b of [{ action: 'customer_forget', id: mine, email: 'a@example.com' }, { action: 'pictures_sweep', run: true }, { action: 'customers_expire', run: true },
     { action: 'product_create', name: 'x' }, { action: 'product_update', id: 'plate', price_ils: 1 }, { action: 'product_delete', id: 'c-1234abcd' },
     { action: 'products_import', csv: csv(['plate,צלחת לבנה,4,']), dry_run: false }]) {
     const x = await send(b, next);

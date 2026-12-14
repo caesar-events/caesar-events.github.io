@@ -17,6 +17,19 @@ t('engine not loaded yet, or tableware off: the card keeps its own price', () =>
   assert.equal(make(null)('dish'), 14);
   assert.equal(make(Object.assign(ev('light'), { tableware: 'no' }))('dish'), 14);
 });
+t('Caesar priced the sets (rules.json set_price, question 24): his price wins over the share', () => {
+  const R0 = E.rules; E.use(Object.assign({}, R0, { set_price: { light: 9, none: 4 } }), require(path.join(R, 'engine', 'catalog.json')));
+  try {
+    assert.equal(make(ev('light'))('dish'), 9);
+    assert.equal(make(ev('none'))('dish'), 4);
+    assert.equal(make(ev('served'))('dish'), 14, 'a meal keeps the full set price');
+  } finally { E.use(R0, require(path.join(R, 'engine', 'catalog.json'))); }
+});
+t('a set price of 0 or a missing one keeps the share', () => {
+  const R0 = E.rules; E.use(Object.assign({}, R0, { set_price: { light: 0 } }), require(path.join(R, 'engine', 'catalog.json')));
+  try { assert.equal(make(ev('light'))('dish'), Math.round(14 * 5 / 9 * 100) / 100); assert.equal(make(ev('none'))('dish'), Math.round(14 * 3 / 9 * 100) / 100); }
+  finally { E.use(R0, require(path.join(R, 'engine', 'catalog.json'))); }
+});
 t('other cards are unchanged', () => assert.equal(make(ev('light'))('umb'), 90));
 t('the card names the set it prices', () => {
   assert.ok(/t==='light'\?'סט כיבוד קל לסועד'/.test(html));

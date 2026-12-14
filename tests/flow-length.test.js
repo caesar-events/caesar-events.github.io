@@ -67,7 +67,7 @@ console.log(`flow length: ${n} tests passed`);
   A.equal((src.match(/\?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'/g) || []).length, 3, 'the label is the same wherever it is reset');
   A.ok(src.includes("'לחצו שוב על העיגול כדי לשלוח לנציג.'"), 'second press on a computer');
   A.ok(src.includes('לחצו עליה בכפתור הימני של העכבר'), 'save picture on a computer');
-  A.ok(src.includes("DESK)?tu('דגם להמחשה בגודל אמיתי. גררו כדי לסובב. "), '3D model on a computer'); // the hint after the model loads (before it: 'טוענים את התצוגה בתלת־ממד…')
+  A.ok(src.includes("'דגם להמחשה בגודל אמיתי. '+(ar?") && src.includes(":desk?'גררו כדי לסובב. "), '3D model on a computer'); // the hint after the model loads (before it: 'טוענים את התצוגה בתלת־ממד…')
   A.ok(src.includes("DESK)?tu('לחצו פעמיים כדי להגדיל"), 'zoom hint on a computer');
   A.ok(!/בטלפון הזה|בטלפון שלכם|יוצאת מהטלפון|נשארת רק בטלפון/.test(src), 'what stays on the device says "device", true on a tablet or computer too');
   console.log('ok computer wording');

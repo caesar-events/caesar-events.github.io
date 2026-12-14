@@ -4,9 +4,11 @@
 //   node tools/monitor.mjs live          the live functions
 // Env: ADMIN_CODE (optional; without it only the health checks run), MONITOR_HOURS (default 1),
 //      MONITOR_MAX_ERRORS (screen errors per window before it fails, default 10), MONITOR_MAX_FN_ERRORS (server errors, default 5), MONITOR_SOFT=1 (report, never fail).
+//      Cost watch (tools/cost-watch.mjs): MONITOR_COST_EVERY_HOURS (1 in launch week, then 24), MONITOR_COST_NOW=1, MONITOR_MAX_* alert lines.
 // Exit code 1 when a function is unhealthy, a spec failed to reach the rep, the customer or the CRM, or the screens
 // reported more errors than allowed. The scheduled workflow (.github/workflows/monitor.yml) turns that into an alert.
 import { execFileSync } from "node:child_process";
+import { costDue, costLine, costProblems } from "./cost-watch.mjs";
 
 const target = process.argv[2] === "live" ? "live" : process.argv[2] === "next" ? "next" : "";
 if (!target) { console.log("usage: node tools/monitor.mjs next|live"); process.exit(2); }
@@ -63,6 +65,10 @@ else {
     if (e && e.count > MAX_ERRORS) fail(`${e.count} screen errors in ${d.hours} h (more than ${MAX_ERRORS})`);
     if (se && se.count > MAX_FN_ERRORS) fail(`${se.count} server errors in ${d.hours} h (more than ${MAX_FN_ERRORS})`);
     if (!e || !fd) fail("problems report: a table couldn't be read");
+    // the cost watch (tools/cost-watch.mjs): counts always shown, judged hourly in launch week (MONITOR_COST_EVERY_HOURS)
+    console.log(costLine(d.usage));
+    if (costDue(process.env)) for (const p of costProblems(d.usage, process.env)) fail(p);
+    else console.log("cost lines not judged in this run (next due hour)");
   }
 }
 console.log(bad ? `${bad} problem(s)` : "all healthy");
