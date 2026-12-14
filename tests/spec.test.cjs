@@ -91,4 +91,7 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   assert.ok(!/lang="he"/.test(S.rowHTML(line)), 'Hebrew screen: no lang');
   S.setUiLang(null);
 }
+// guests away from the tables: one guest in the singular (UX, 13.12), more in the plural
+assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (1)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם אורח אחד כזה)');
+assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (12)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם 12 אורחים כאלה)');
 console.log('spec.js ok');
