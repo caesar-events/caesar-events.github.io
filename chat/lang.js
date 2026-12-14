@@ -420,8 +420,30 @@ function uiMore(k,isKind,ex,L){const i=TRI[L],w=[isKind?'the kind of event':'the
  if(k===1)return [`Your list has one more item we added based on ${w}: ${ex}. You'll see why it's there in the next step.`,`В списке есть ещё одна позиция, которую мы добавили по ${w}: ${ex}. На следующем шаге вы увидите, зачем она там.`,`في القائمة بند آخر أضفناه حسب ${w}: ${ex}. في الخطوة التالية سترون سبب وجوده.`][i];
  if(k<=3)return [`Your list has ${k===2?'two':'three'} more items we added based on ${w}: ${ex}. You'll see why they're there in the next step.`,`В списке есть ещё ${k} ${ruN(k,'позиция','позиции','позиций')}, которые мы добавили по ${w}: ${ex}. На следующем шаге вы увидите, зачем они там.`,k===2?`في القائمة بندان آخران أضفناهما حسب ${w}: ${ex}. في الخطوة التالية سترون سبب وجودهما.`:`في القائمة 3 بنود أخرى أضفناها حسب ${w}: ${ex}. في الخطوة التالية سترون سبب وجودها.`][i];
  return [`Your list has ${k} more items we added based on ${w}, such as ${ex}. You'll see all of them, and why they're there, in the next step.`,`В списке есть ещё ${k} ${ruN(k,'позиция','позиции','позиций')}, которые мы добавили по ${w}, например ${ex}. Все их, и зачем они там, вы увидите на следующем шаге.`,`في القائمة ${k} ${k<11?'بنود أخرى':'بندًا آخر'} أضفناها حسب ${w}، مثل ${ex}. سترون جميعها، وسبب وجودها، في الخطوة التالية.`][i]}
+// the seating diagram (viz/seatplan.js), on screen and in the downloaded spec; the rep's picture stays in Hebrew. Product names stay as the list shows them.
+Object.assign(TR,{
+'אירוע קליל, בלי שולחנות אוכל':['A light event, no dining tables','Лёгкое мероприятие, без обеденных столов','مناسبة خفيفة، بدون طاولات طعام'],
+'סקיצה לתכנון, לא בקנה מידה.':['A sketch for planning, not to scale.','Эскиз для планирования, не в масштабе.','رسم تقريبي للتخطيط، ليس بمقياس رسم.'],
+'המספר על כל שולחן הוא כמה יושבים בו.':['The number on each table is how many sit at it.','Число на каждом столе: сколько за ним сидят.','الرقم على كل طاولة هو عدد الجالسين عليها.'],
+'מזנון אחד':['One buffet','Один стол для фуршета','بوفيه واحد'],
+'בר אחד':['One bar','Один бар','بار واحد'],
+'שולחן בר אחד':['One bar table','Один барный стол','طاولة بار واحدة'],
+'עמדת קבלה, ליד הכניסה':['Reception, by the entrance','Стойка встречи, у входа','طاولة الاستقبال، بجانب المدخل'],
+'פינת ישיבה':['Lounge corner','Зона отдыха','ركن جلوس'],
+'וגם:':['Also:','А также:','وأيضًا:'],
+'עוד אורח אחד בפינות הישיבה ובעמידה':['One more guest in the lounge corners and standing','Ещё один гость в зонах отдыха и стоя','ضيف آخر في أركان الجلوس ووقوفًا'],
+});
 // the same screens' lines with a number or a name in them
 function uiLine(s,L){const i=TRI[L];let m;
+ // the seating diagram's counts (viz/seatplan.js)
+ const arC=(n,two,pl,acc)=>n===2?two:`${n} ${n%100>2&&n%100<11?pl:acc}`; // Arabic counts: the dual alone for 2, plural for 3 to 10, singular after 11 (chat, 14.12)
+ if((m=s.match(/^(\d+) אורחים$/))){const n=+m[1];return [`${n} guests`,ruG(n),arG(n)][i]}
+ if((m=s.match(/^(\d+) שולחנות$/))){const n=+m[1];return [`${n} tables`,`${n} ${ruN(n,'стол','стола','столов')}`,arC(n,'طاولتان','طاولات','طاولة')][i]}
+ if((m=s.match(/^(\d+) מקומות ישיבה$/))){const n=+m[1];return [`${n} seats`,`${n} ${ruN(n,'место','места','мест')}`,arC(n,'مقعدان','مقاعد','مقعدًا')][i]}
+ if((m=s.match(/^(\d+) מזנונים$/))){const n=+m[1];return [`${n} buffets`,`${n} ${ruN(n,'стол','стола','столов')} для фуршета`,arC(n,'بوفيهان','بوفيهات','بوفيهًا')][i]}
+ if((m=s.match(/^(\d+) ברים$/))){const n=+m[1];return [`${n} bars`,`${n} ${ruN(n,'бар','бара','баров')}`,arC(n,'باران','بارات','بارًا')][i]}
+ if((m=s.match(/^(\d+) שולחנות בר$/))){const n=+m[1];return [`${n} bar tables`,`${n} ${ruN(n,'барный стол','барных стола','барных столов')}`,arC(n,'طاولتا بار','طاولات بار','طاولة بار')][i]}
+ if((m=s.match(/^עוד (\d+) אורחים בפינות הישיבה ובעמידה$/))){const n=+m[1];return [`${n} more guests in the lounge corners and standing`,`Ещё ${ruG(n)} в зонах отдыха и стоя`,`${arG(n)} آخرون في أركان الجلوس ووقوفًا`][i]}
  if((m=s.match(/^(\d+) שולחנות בר, לכל אחד שני כיסאות בר\. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום\.$/))){const n=+m[1];
   return [`${n} bar ${n===1?'table':'tables'}, each with two bar stools. Some guests stand, which takes much less space.`,`${n} ${ruN(n,'барный стол','барных стола','барных столов')}, у каждого два барных стула. Часть гостей стоит, и это занимает гораздо меньше места.`,`${n===1?'طاولة بار واحدة':n===2?'طاولتا بار':n<=10?n+' طاولات بار':n+' طاولة بار'}، لكل منها كرسيّا بار. بعض الضيوف يقفون، وهذا يأخذ مساحة أقل بكثير.`][i]}
  if((m=s.match(/^נחבר את (\d+) השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו\.$/))){const n=+m[1];
