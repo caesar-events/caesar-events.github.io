@@ -31,6 +31,7 @@ import { tickets } from "./ticket.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { humanCheck } from "./human.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
+const PIC_CACHE = "3600"; // a browser may keep a stored picture an hour, never past its deletion (as in visualize/smaller.ts)
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -471,7 +472,7 @@ async function order(b: Record<string, unknown>, source: string) {
   // the seating picture is kept with the order, in this customer's own folder, so a spec sent again has it too
   const pp = plan ? planPath(uid, ins.data.id) : "";
   if (pp) {
-    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
+    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
