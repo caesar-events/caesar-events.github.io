@@ -479,21 +479,32 @@ export function shortReason(body: string): string {
 export const errName = (e: unknown) => { const n = e instanceof Error ? e.name : ""; return /^[A-Za-z]{1,30}$/.test(n) ? n : "error"; };
 
 // One mail through Resend, with one more try when the service is busy or briefly down.
-async function sendMail(d: Deps, msg: Record<string, unknown>): Promise<{ ok: boolean; detail: string }> {
+// Resend's own names for a day's or a month's limit (free plan: 100 mails a day). Trying again the same day can't help,
+// so these are final at once; the monitor names them (admin health_report "quota").
+export const QUOTA_NAMES = ["daily_quota_exceeded", "monthly_quota_exceeded"];
+// One key per order and channel (Resend keeps it 24 hours): our own second try after a timeout, the stuck-spec sweep and
+// a retry of the whole request all reuse it, so a mail that did reach Resend is not sent a second time. Only "send
+// again" in the back office makes a new key (deliver's again), because there the rep asks for a new copy.
+export const mailKey = (orderId: string, channel: Channel, again = "") => `spec/${orderId}/${channel}${again ? "/" + again : ""}`.slice(0, 256);
+async function sendMail(d: Deps, msg: Record<string, unknown>, idem: string): Promise<{ ok: boolean; detail: string }> {
   const key = d.env("RESEND_API_KEY") || "";
   if (!key) return { ok: false, detail: "not configured: RESEND_API_KEY" };
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const r = await d.fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+        headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "Idempotency-Key": idem },
         body: JSON.stringify({ from: d.env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", ...msg }),
         signal: AbortSignal.timeout(12000),
       });
       const body = await r.text();
       if (r.ok) { let id = ""; try { id = String(JSON.parse(body).id || ""); } catch { /* keep empty */ } return { ok: true, detail: "sent " + id }; }
       const why = shortReason(body), detail = `refused ${r.status}` + (why ? " " + why : "");
-      if (attempt === 2 || !(r.status === 429 || r.status >= 500)) return { ok: false, detail };
+      // 409 with this name: the key was already used for this order and channel, so that mail went out earlier
+      if (r.status === 409 && why === "invalid_idempotent_request") return { ok: true, detail: "already sent (same key)" };
+      // 409 concurrent: the same mail is being sent right now by another request; that one logs its own result
+      if (r.status === 409 && why === "concurrent_idempotent_requests") return { ok: false, detail: "still sending (same key)" };
+      if (attempt === 2 || QUOTA_NAMES.includes(why) || !(r.status === 429 || r.status >= 500)) return { ok: false, detail };
     } catch (e) {
       if (attempt === 2) return { ok: false, detail: "failed: " + errName(e) };
     }
@@ -528,7 +539,8 @@ async function toCrm(d: Deps, s: Spec, now = Date.now()): Promise<{ ok: boolean;
 
 // Sends the spec on every channel asked for (all three by default) and logs each result. Never throws.
 export const PICTURE_CID = "caesar-event";
-export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Record<Channel, boolean>> {
+// again: "send again" from the back office (a new mail key, see mailKey); empty for the order itself and every retry
+export async function deliver(d: Deps, s: Spec, only?: Channel[], again = ""): Promise<Record<Channel, boolean>> {
   const want = (c: Channel) => !only || only.includes(c);
   const now = (d.now || Date.now)();
   let attachments: Record<string, string>[] = [], inline: Record<string, string>[] = [], picture = "";
@@ -553,14 +565,14 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
     const m = repEmail(s, picture, now);
     const spec = { filename: `spec-${s.no}.json`, content: b64(new TextEncoder().encode(JSON.stringify(crmPayload(s, now), null, 2))) };
     const plan = s.plan ? [{ filename: `seating-plan-${s.no}.png`, content: s.plan }] : [];
-    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, text: m.text, attachments: [...inline, ...attachments, ...plan, spec] });
+    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, text: m.text, attachments: [...inline, ...attachments, ...plan, spec] }, mailKey(s.orderId, "rep_mail", again));
     return { channel: "rep_mail" as Channel, ...r };
   })());
   if (want("customer_mail")) jobs.push((async () => {
     if (!isMail(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "no customer email" };
     if (d.allow && !d.allow(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "test server: address not on the test list, not sent" };
     const m = customerEmail(s, picture, reps.length > 0);
-    const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, text: m.text, attachments: attachments.length ? [...inline, ...attachments] : undefined });
+    const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, text: m.text, attachments: attachments.length ? [...inline, ...attachments] : undefined }, mailKey(s.orderId, "customer_mail", again));
     return { channel: "customer_mail" as Channel, ...r };
   })());
   if (want("crm")) jobs.push(toCrm(d, s, now).then((r) => ({ channel: "crm" as Channel, ...r })));

@@ -10,12 +10,12 @@ import { db, nextId, resetDb, uuid, type Row } from '../tools/fake-supabase.mts'
 const ENV: Record<string, string> = {};
 let handler: (req: Request) => Promise<Response>;
 (globalThis as any).Deno = { env: { get: (k: string) => ENV[k] }, serve: (h: any) => { handler = h; } };
-type Sent = { url: string; body: any };
+type Sent = { url: string; body: any; key?: string };
 let sent: Sent[] = [];
 let mailStatus = 200;
 (globalThis as any).fetch = async (url: string, init: any) => {
   const body = init?.body ? JSON.parse(init.body) : null;
-  sent.push({ url: String(url), body });
+  sent.push({ url: String(url), body, key: init?.headers?.['Idempotency-Key'] });
   if (String(url).startsWith('https://api.resend.com/')) return new Response(JSON.stringify(mailStatus === 200 ? { id: 'm1' } : { message: 'refused' }), { status: mailStatus });
   if (String(url).startsWith('https://challenges.cloudflare.com/')) return new Response(JSON.stringify({ success: body?.response === 'solved', action: 'join' }), { status: 200 });
   return new Response(JSON.stringify({ id: 'crm-1' }), { status: 200 });
@@ -358,6 +358,48 @@ await t('sending a spec again from the back office reaches the rep and logs it',
   const r = await call({ action: 'admin_redeliver', id, channels: ['rep_mail'] }, { admin: 'right-admin-code' });
   assert.equal(r.status, 200); assert.equal(r.body.sent.rep_mail, true);
   assert.equal(mailsTo('rep@caesar.test').length, 1); assert.equal(mailsTo('a@b.co').length, 0);
+});
+await t('launch day: the mail service down keeps the spec, logs it for the desk, and tries no older specs meanwhile', async () => {
+  const tk = await signUp('a@b.co');
+  mailStatus = 500;
+  await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.4.0.1' });
+  const first = db.tables.orders[0].id; sent = [];
+  const r = await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.4.0.2' });
+  assert.equal(r.status, 200); assert.equal(r.body.ok, true); assert.equal(r.body.delivered, false);
+  assert.equal(db.tables.orders.length, 2, 'both specs are saved: the rep desk lists them');
+  const second = r.body.order_id;
+  // this order: rep and customer, two tries each; nothing for the first order while the service is down
+  assert.equal(mails().length, 4); assert.ok(mails().every((m) => m.key && m.key.includes(second)), 'only the new order was tried');
+  assert.ok(!db.tables.spec_deliveries.some((d) => d.order_id === first && d.ok));
+});
+await t('launch day: one key per order and channel; the stuck sweep reuses it, "send again" makes a new one', async () => {
+  const tk = await signUp('a@b.co');
+  mailStatus = 500;
+  await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.5.0.1' });
+  const first = db.tables.orders[0].id;
+  const tries = mailsTo('rep@caesar.test').map((m) => m.key);
+  assert.equal(tries.length, 2); assert.equal(tries[0], tries[1], 'our own second try uses the same key');
+  assert.equal(tries[0], `spec/${first}/rep_mail`);
+  mailStatus = 200; sent = [];
+  await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.5.0.2' });
+  assert.ok(mailsTo('rep@caesar.test').some((m) => m.key === `spec/${first}/rep_mail`), 'the sweep sends the stuck spec with its first key');
+  sent = [];
+  await call({ action: 'admin_redeliver', id: first, channels: ['rep_mail'] }, { admin: 'right-admin-code' });
+  const again = mailsTo('rep@caesar.test')[0].key || '';
+  assert.ok(again.startsWith(`spec/${first}/rep_mail/again-`), 'send again: a new key, so the rep gets a new copy');
+});
+await t('launch day: the free plan\'s daily limit is not tried twice and is logged by name', async () => {
+  const tk = await signUp('a@b.co');
+  const real = (globalThis as any).fetch;
+  (globalThis as any).fetch = async (url: string, init: any) => String(url).startsWith('https://api.resend.com/')
+    ? (sent.push({ url: String(url), body: JSON.parse(init.body), key: init.headers['Idempotency-Key'] }), new Response('{"name":"daily_quota_exceeded","message":"x"}', { status: 429 }))
+    : real(url, init);
+  try {
+    const r = await call({ action: 'order', ticket: tk, order: legacyOrder() });
+    assert.equal(r.status, 200); assert.equal(r.body.delivered, false);
+    assert.equal(mailsTo('rep@caesar.test').length, 1, 'no second try on a day limit');
+    assert.ok(db.tables.spec_deliveries.some((d) => d.channel === 'rep_mail' && !d.ok && /daily_quota_exceeded/.test(d.detail)));
+  } finally { (globalThis as any).fetch = real; }
 });
 
 // ---- a database error never leaks ----

@@ -206,6 +206,9 @@ async function specOf(orderId: string): Promise<Spec | null> {
   };
 }
 
+// Work that may finish after the answer (Supabase keeps the function running for it); without that runtime, awaited.
+async function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else await p; } // deno-lint-ignore no-explicit-any
+
 // Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
 // go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
 async function sendStuck(exceptId: string) {
@@ -459,7 +462,9 @@ async function order(b: Record<string, unknown>, source: string) {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
     style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
-  await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e)));
+  // Older specs that didn't reach the rep go out now, but only when this one did (when the mail service is slow or
+  // down, trying three more would only make this customer wait longer), and after the answer, so the phone isn't kept.
+  if (sent.rep_mail) await later(sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e))));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
   return json({ ok: true, order_id: ins.data.id, no, duplicate: false, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
 }
@@ -548,7 +553,8 @@ async function adminRedeliver(b: Record<string, unknown>) {
   if (!ch.length) return json({ error: "input" }, 400);
   const s = await specOf(id);
   if (!s) return json({ error: "not found" }, 404);
-  return json({ ok: true, sent: await deliver(deps, s, ch) });
+  // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
+  return json({ ok: true, sent: await deliver(deps, s, ch, "again-" + Date.now()) });
 }
 
 Deno.serve(async (req: Request) => {
