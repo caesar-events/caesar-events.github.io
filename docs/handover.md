@@ -57,6 +57,7 @@ engine/               engine.js + rules.json + catalog.json: quantities from gue
 spec/                 spec.js (the spec page and download) · order-send.js (sending the order)
 viz/                  viz.js (picture screen) · seatplan.js (seat plan) · model-viewer.min.js + models/ (3D)
 ui/ui.css             every style
+security/             human-check.js: the sign-up human check (off until its key is set; its README)
 assets/               logo, fonts, icons, products/ (one picture per product)
 supabase/functions/   the six server functions, one folder each (table in section 1b)
 supabase/migrations/  database changes, by date (section 2)
@@ -66,9 +67,10 @@ tools/                test.sh · smoke.sh/smoke.mjs (read-only check after a dep
                       fake-supabase.mts (the stand-in database the server tests use) · sweep.js ·
                       rules-from-brief.mjs (turns the CEO's answers into rules.json) · preview/ (developer pages) ·
                       e2e/ · perf/ · tsc/ · launch/ · backup, monitor and probe scripts (every file: tools/README.md)
+caesar/chat-test/     the chat team's written test reports (text only; caesar/README.md)
 docs/                 this file, ARCHITECTURE.md (the one-page map), contract.md, crm.md, data-map.md, monitoring.md,
                       style-guide.md + style-guide/, ux-glossary.md, structure.md (record of the 11-12.12 moves)
-.github/workflows/    CI: tests, speed, abuse-probe, launch-check, monitor, engine-drift, backup (its README)
+.github/workflows/    CI: tests, speed, abuse-probe, launch-check, monitor, engine-drift, backup, expire (its README)
 models.js, before.jpg unused, kept until Noam says yes to deleting them
 ```
 
@@ -76,14 +78,14 @@ models.js, before.jpg unused, kept until Noam says yes to deleting them
 
 | Function | Files | Notes |
 |---|---|---|
-| api | `index.ts` (every action: `join`, `verify`, `event`, `order`, `object`, `admin_deliveries`, `admin_redeliver`) · `verify.ts` (email codes) · `ticket.ts` (signed sign-up tickets) · `once.ts` (one order per click) · `lines.ts` (rebuilds the order lines with the server's engine) · `deliver.ts` (mail to the rep and customer, CRM webhook, delivery log) · `mail.ts` (the look every mail shares: page, card, dark colours, buttons; previews in `tools/preview/mail`) · `engine/` (copy of `engine/`, refreshed by `tools/sync-engine.sh`) | runs as `api` (live) and `api-next` (test); `-next` keeps its own counters and mails only test addresses |
-| advise | `index.ts` (chat answers and end advice) · `limit.ts` (daily caps) · `ticket.ts` | its prompt repeats the seating words of `chat/words.js`; keep them in step |
-| visualize | `index.ts` (the furnished picture, with an optional seat check) · `words.ts` (product names to picture words) · `ticket.ts` | pictures are saved in the private `viz` bucket under the customer's folder |
-| pano | `index.ts` (360° from a saved picture) · `ticket.ts` | |
-| admin | `index.ts` (actions `stats`, `costs`, `orders`, `order_status`, `order_track`, `customer_forget`, `pictures_sweep`, `products`, `product_create`, `product_update`, `product_delete`, `products_template`, `products_import`) · `forget.ts` (delete one customer on request) · `sweep.ts` (which old pictures to delete) · `import.ts` (prices and pictures from a CSV file) · `track.ts` (rep follow-ups) · `extras.ts` · `viz.ts` (picture paths) · `testcopy.ts` (what the test copy may do) | runs as `admin` (live) and `admin-next` (test, opened with `admin.html?admin=admin-next&api=api-next`; it lists only test specs and refuses every write the real back office would see); every call needs the `x-admin-code` header |
+| api | `index.ts` (every action: `join`, `verify`, `event`, `order`, `object`, `admin_deliveries`, `admin_redeliver`) · `verify.ts` (email codes) · `human.ts` (the sign-up human check, off until `TURNSTILE_SECRET` is set) · `chatbrief.ts` (the rep's short Hebrew brief of the chat, no model) · `ticket.ts` (signed sign-up tickets) · `once.ts` (one order per click) · `lines.ts` (rebuilds the order lines with the server's engine) · `deliver.ts` (mail to the rep and customer, CRM webhook, delivery log) · `mail.ts` (the look every mail shares: page, card, dark colours, buttons; previews in `tools/preview/mail`) · `engine/` (copy of `engine/`, refreshed by `tools/sync-engine.sh`) | runs as `api` (live) and `api-next` (test); `-next` keeps its own counters and mails only test addresses |
+| advise | `index.ts` (chat answers and end advice) · `limit.ts` (daily caps) · `guard.ts` (words the customer must never read from the model: prices, promises) · `picture.ts` · `ticket.ts` | its prompt repeats the seating words of `chat/words.js`; keep them in step |
+| visualize | `index.ts` (the furnished picture, with an optional seat check) · `words.ts` (product names to picture words) · `picture.ts` (an upload is a real picture) · `smaller.ts` (each picture stored again smaller) · `floor.ts` (server-side floor check, off unless `FLOOR_CHECK` is on) · `ticket.ts` | pictures are saved in the private `viz` bucket under the customer's folder |
+| pano | `index.ts` (360° from a saved picture) · `smaller.ts` · `ticket.ts` | |
+| admin | `index.ts` (actions `stats`, `costs`, `orders`, `order_status`, `order_track`, `customer_forget`, `pictures_sweep`, `products`, `product_create`, `product_update`, `product_delete`, `products_template`, `products_import`) · `forget.ts` (delete one customer on request) · `sweep.ts` (which old pictures to delete) · `import.ts` (prices and pictures from a CSV file) · `track.ts` (rep follow-ups) · `extras.ts` · `viz.ts` (picture paths) · `testcopy.ts` (what the test copy may do) · `expire.ts` (the customer keeping period, off until `CUSTOMER_KEEP_MONTHS`) · `funnel.ts` (the stats tab's customer funnel) · `picture.ts` | runs as `admin` (live) and `admin-next` (test, opened with `admin.html?admin=admin-next&api=api-next`; it lists only test specs and refuses every write the real back office would see); every call needs the `x-admin-code` header |
 | brief | `index.ts` | live only; the questionnaire is closed (11.12) |
 
-The four `ticket.ts` files must agree on the ticket format; `tests/ticket-viz.test.mts` and `tests/api-ticket.test.mts` check that.
+Every function but brief also has `health.ts` (`GET ?health=1`). Files with the same name in several functions are identical copies on purpose (`supabase/functions/README.md`, checked by `tests/shared-copies.test.mjs`). The four `ticket.ts` files must agree on the ticket format; `tests/ticket-viz.test.mts` and `tests/api-ticket.test.mts` check that.
 
 ### 2. Database and storage
 
@@ -122,11 +124,11 @@ Set in Supabase → Edge Functions → Secrets. `SUPABASE_URL` and `SUPABASE_SER
 
 | Function | Secrets |
 |---|---|
-| api | `ADMIN_CODE`, `MAIL_FROM`, `REP_EMAIL`, `RESEND_API_KEY`, `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_KEY`. The test copy (`env()` in `api/index.ts`): for `REP_EMAIL` and the CRM it reads only `REP_EMAIL_NEXT`, `CRM_WEBHOOK_URL_NEXT`, `CRM_WEBHOOK_KEY_NEXT`, so a test spec never reaches a real rep; for `MAIL_FROM` and `RESEND_API_KEY` it reads the `_NEXT` name when set and **otherwise the live value**, so setting the live `MAIL_FROM` also changes the test copy's sender; it also reads `TEST_EMAILS_NEXT`. `ADMIN_CODE` is shared and has no `_NEXT` |
+| api | `ADMIN_CODE`, `MAIL_FROM`, `REP_EMAIL`, `RESEND_API_KEY`, `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_KEY`, `TURNSTILE_SECRET` (human check; unset = off). The test copy (`env()` in `api/index.ts`): for `REP_EMAIL` and the CRM it reads only `REP_EMAIL_NEXT`, `CRM_WEBHOOK_URL_NEXT`, `CRM_WEBHOOK_KEY_NEXT`, so a test spec never reaches a real rep; for `MAIL_FROM` and `RESEND_API_KEY` it reads the `_NEXT` name when set and **otherwise the live value**, so setting the live `MAIL_FROM` also changes the test copy's sender; it also reads `TEST_EMAILS_NEXT`. `ADMIN_CODE` is shared and has no `_NEXT` |
 | advise | `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL` |
 | visualize | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `VISUALIZE_PROVIDER`, `SEAT_CHECK`, `FLOOR_CHECK`, `PICTURES_PER_DAY`. The test copy reads `SEAT_CHECK_NEXT`, `FLOOR_CHECK_NEXT` and `PICTURES_PER_DAY_NEXT` instead of those three, never the live names |
 | pano | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL` |
-| admin | `ADMIN_CODE` |
+| admin | `ADMIN_CODE`, `CUSTOMER_KEEP_MONTHS` (keeping period; unset = off) |
 | brief | (only the two Supabase ones) |
 
 The service key also signs the sign-up tickets (`*/ticket.ts`), so rotating it signs every customer out.
