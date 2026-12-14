@@ -1148,9 +1148,11 @@ async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.
 // A reload while the place is being emptied keeps S.clr but not S.clrOk; the picture still names S.clr as its base, so the
 // emptied photo the server stored is used rather than paid for again (viz/README.md, "Same thing twice"), and the photo goes with it as a fallback.
 function startClear(){
-  if(!LIVE||!S.photo||!TICKET)return;const id=uuid();S.clr=id;S.clrOk=false;
+  if(!LIVE||!S.photo||!TICKET)return;if(S.noFloor===S.photo)return; // the server found no free floor in this photo (#532): don't ask again
+  const id=uuid(),ph=S.photo;S.clr=id;S.clrOk=false;
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
-    if(S.clr===id){if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
+    const d=r.ok?await r.json().catch(()=>({})):{};
+    if(S.clr===id){if(d.usable===false){S.clr='';S.noFloor=ph}else if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
 }
 // Everything the picture engine gets for the event as it is chosen right now.
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
@@ -1216,6 +1218,7 @@ async function realistic(again){ // again: the customer asked for another take o
   const key=vizKey(),pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';ANN.clear();VZ.code=0;VZ.t0=Date.now();keep();let sent=false;
   try{
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little
+    if(S.photo&&S.noFloor===S.photo){VZ.code=FLOOR;VZ.err=NOFLOOR;VZ.busy=false;if(S.scr!=='result')toast(VZ.err,'warn');else keep();return} // the server's floor check (#532): no free floor in this photo, so no picture is asked for and none of the day's pictures is used
     const body=await vizBody(job),sig=[S.photo||'sample',S.guests,S.layout||''].join('|');
     if(!again&&VZ.img&&VZ.id&&VZ.sig===sig)body.prev=VZ.id; // a small change to the same event: the picture on screen is updated, not composed again
     if(VZ.pv)body.preview=true; // the server keeps the full picture and the phone fetches a small copy (a sixth of the download)
@@ -1232,7 +1235,8 @@ async function realistic(again){ // again: the customer asked for another take o
   }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(VZ.err,'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
 }
-function vizFails(){VZ.fails=VZ.err&&![429,422].includes(VZ.code)?(VZ.fails||0)+1:VZ.err?VZ.fails||0:0} // failures in a row that another try could fix; a picture that arrives starts the count again
+const FLOOR='floor',NOFLOOR='בתמונה הזאת לא רואים מספיק רצפה פנויה כדי להעמיד עליה ציוד. אפשר לבחור תמונה אחרת של המקום, או להמשיך בלי הדמיה.'; // UX's words go here
+function vizFails(){VZ.fails=VZ.err&&![429,422,'floor'].includes(VZ.code)?(VZ.fails||0)+1:VZ.err?VZ.fails||0:0} // failures in a row that another try could fix; a picture that arrives starts the count again
 const slowNet=()=>{const c=navigator.connection||{};return!!c.saveData||/(^|-)(2g|3g)$/.test(c.effectiveType||'')||(c.downlink>0&&c.downlink<2)};
 // A stored picture by its name: the small copy for the screen when the server makes one, else (or if the copy fails) the full picture.
 // {r:null} when the phone has no connection. A 404 means it is not there yet.
@@ -1308,7 +1312,7 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
     const zoomB='<button class="vzm" onclick="vizOpen()" aria-label="להגדלה במסך מלא"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg>הגדלה</button>'; // viz: full screen with zoom
     const lim=VZ.code===429,bad=!VZ.busy&&!!VZ.err; // the daily limit can't be retried today, so its way forward is sending without a picture
     const vzNote=bad?notice(lim?'נגמרו ההדמיות להיום':'ההדמיה לא נוצרה',lim?'אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.':VZ.err.replace(/^ההדמיה לא (נוצרה|הגיעה) הפעם\. /,''),lim?'':'prob','',lim?'wait':''):''; // design 13.12: the daily limit is nothing wrong, so it is told calmly in gold with a clock (back tomorrow), not in warm red
-    const noPic=VZ.code===422,skip=`<button class="vb alt" onclick="go('checkout')">להמשיך בלי הדמיה</button>`; // viz: a photo the server can't use fails again the same way, so its way forward is another photo, not "try again"; after two failures in a row, sending without a picture is one tap
+    const noPic=VZ.code===422||VZ.code==='floor',skip=`<button class="vb alt" onclick="go('checkout')">להמשיך בלי הדמיה</button>`; // viz: a photo the server can't use fails again the same way, so its way forward is another photo, not "try again"; after two failures in a row, sending without a picture is one tap
     const errAct=`<div class="vact">${lim?`<button class="vb vzb go" onclick="go('checkout')">להמשיך למפרט</button>`:noPic?`<button class="vb vzb go" onclick="go('photo')">תמונה אחרת</button>${skip}`:`<button class="vb vzb go" onclick="realistic()">לנסות שוב</button>${(VZ.fails||0)>=2?skip:''}`}${seatPlan()&&!noPic?'<button class="vb alt" onclick="planOpen()">תרשים הושבה</button>':''}</div>`;
     return has?`<div class="shot vz${fresh?' fresh':''}${done&&CMP?' cmp':''}"><img src="${VZ.img}" alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"${done?' onclick="vizOpen()"':''}>${cmpUI}${done?zoomB:''}<span class="vtag">${vizDemo()?'הדמיה לדוגמה':cur?'הדמיה להמחשה':'ההדמיה מלפני השינוי'}</span>${wait}</div>${vzNote}${bad&&(lim||noPic)?errAct:act}${bad&&(lim||noPic)?'':panoB}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לתמונה של המקום</button></div>':''}${vizDemo()?'<p class="vnote">בדמו ההדמיה מוכנה מראש ולא משתנה לפי הבחירות. בשימוש רגיל היא נבנית מהתמונה שלכם ומהציוד שבחרתם.</p>':''}<p class="vnote">ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.</p>`:`<div class="shot vz">${baseImg()}${wait}</div>${vzNote}${bad?errAct:act}`; // the photo waits in the same frame the picture will fill, so nothing jumps
   }
