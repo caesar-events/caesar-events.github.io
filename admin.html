@@ -512,7 +512,7 @@ const LANGM={en:'במקור באנגלית',ru:'במקור ברוסית',ar:'ב�
 const SAID_T='מה סיפרו בשיחה';
 function briefBlock(o){const b=o.brief||[],q=o.quotes||[],c=o.chat||[];if(!b.length&&!q.length&&!c.length)return '';
   const top=b.length||q.length?`<p class="nt">${o.details?'':`<small>${SAID_T}</small>`}${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח, כמו שכתב:</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${x.lang||'he'}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
-  return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">בחר מהכפתורים</i>'}</li>`).join('')}</ol></details>`:'')}
+  return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">נבחר מהכפתורים</i>'}</li>`).join('')}</ol></details>`:'')}
 function wishBlock(o){const w=noteParts(o.note).wish;return w?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(w)}</p>`:''}
 function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים להצעת מחיר.':nNew===1?'מפרט אחד מחכה להצעת מחיר.':`${nNew} מפרטים מחכים להצעת מחיר.`;
   const b=nDue<=0?'':nDue===1?' יש מפרט אחד שצריך לחזור אליו היום, או שמועד החזרה כבר עבר.':` יש ${nDue} מפרטים שצריך לחזור אליהם היום, או שמועד החזרה כבר עבר.`;return a+b}

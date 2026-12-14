@@ -164,7 +164,7 @@ function resumeChat(){
 // A chat left midway survives a reload of the tab (the phone reloads it when the customer switches apps): the page keeps
 // chatSnap() with the event and gives it back to chatLoad() after the reload, and the next openChat() goes on from the same
 // question, with the same counter and bubbles. No picture is kept. A finished chat is not kept.
-const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell'];
+const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell','heat','out'];
 const picKey=()=>S.photo?'photo':S.sample?'sample':''; // the photo's address changes on every reload, so the snapshot keeps only which kind of picture it was
 function chatSnap(){
   if(!CH.a||!CH.a.length||CH.fin||CH.done||!CH.key)return null;
@@ -179,7 +179,7 @@ function chatLoad(o){
   CH.qs=o.qs.map(same);CH.auto=CH.auto||{};CH.reply=CH.reply||{};CH.re=CH.re||{};CH.side=CH.side||[];
   CH.key=chatKey();CH.fin=false;CH.done=null;CH.busy=false;CH.typing=false;CH.place=null;CH.pend=null;CH.read=null;
   return true}
-function openChat(){CH.pin=true;if(resumeChat())return;CH.fin=false;CH.heat=0;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+function openChat(){CH.pin=true;if(resumeChat())return;CH.fin=false;CH.heat=0;CH.out=[];CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -294,6 +294,33 @@ function dateSay(m){const e=$('cdmsg');if(e)e.textContent=m}
 function dateGo(time){const i=$('cdt'),v=i&&i.value||'',t=dateText(v,time);if(!t||!dateIn(t)){dateSay(t?DATE_OUT:DATE_NONE);if(i&&typeof i.focus==='function')i.focus();return}answer(t)} // no date yet, or one outside the window: say why in words, and back to the picker
 const HEAT='בחוץ בחורף: נוסיף פטריות חימום.';
 function heatLine(i){if(CH.heat||!CH.reply)return;let e={};try{e=eventProfile()}catch(_){}if(e.season==='winter'&&['outdoor','both'].includes(e.setting)){CH.heat=1;CH.reply[i]=[CH.reply[i],HEAT].filter(Boolean).join(' ')}} // the engine adds heaters outside in winter (rules.heater): the customer hears it when the place is said (UX, 13.12)
+// Outside the catalog (chat team, 13.12): a typed wish for something Caesar's app does not match (a DJ, a photographer, catering) gets one honest
+// line, once per topic in a chat, and the rep reads it in the brief (api/chatbrief.ts OUTSIDE, same names). Nothing is promised either way.
+// he: the topic as the rep reads it; r: the words (Hebrew prefixes ו/ה/ב/ל/מ/ש/כ allowed, no lookbehind); why: the second sentence.
+const OUT_HE=w=>'(?:^|[^א-ת])[והבלמשכ]{0,2}(?:'+w+')',OUT_R=(...p)=>new RegExp(p.join('|'),'i');
+const OUT_TAIL=', אבל רשמתי לנציג',OUT_POWER=OUT_TAIL+', כדי שיתכנן מקום וחשמל',OUT_SPACE=OUT_TAIL+', כדי שיתכנן את המקום',OUT_NOT='את זה אני לא מוסיף לרשימה'; // UX, 14.12: "<topic>: את זה אני לא מוסיף לרשימה, אבל רשמתי לנציג."
+const OUT=[
+ {he:'מוזיקה והגברה',r:OUT_R(OUT_HE("דיג'יי|די ג'יי|דיג׳יי|די ג׳יי|הגברה|רמקול|מוזיקה|סאונד|תקליטן|להקה"),'\\b(?:dj|music|speakers?|sound system|band)\\b','диджей|музык|колонк','دي جي|موسيقى|سماعات'),why:OUT_POWER},
+ {he:'תאורה',r:OUT_R(OUT_HE('תאורה|תאורת|אורות|שרשרת נורות|לדים'),'\\b(?:lighting|lights|fairy lights|string lights)\\b','освещ|гирлянд|подсвет','إضاءة|أضواء'),why:OUT_POWER},
+ {he:'פרחים, נרות ועיצוב',r:OUT_R(OUT_HE('פרחים|נרות|בלונים|מרכזי שולחן|עיצוב שולחנות'),'\\b(?:flowers|floral|centerpieces?|candles|balloons|decorations?)\\b','цвет(?:ы|ов|ами)|свеч|шар(?:ы|ов|ики)|декор|украшен','زهور|ورود|شموع|بالونات|زينة'),why:OUT_TAIL},
+ {he:'מלצרים',r:OUT_R(OUT_HE('מלצר|מלצרית|מלצריות'),'\\b(?:waiters?|waitress|servers)\\b','официант','نادل|نُدُل'),why:OUT_TAIL},
+ {he:'ברמן ואלכוהול',r:OUT_R(OUT_HE('ברמן|ברמנים|ברמנית|אלכוהול|קוקטייל'),'\\b(?:bartenders?|alcohol|cocktails?)\\b','бармен|алкогол|коктейл','كحول'),why:OUT_TAIL}, // not drinks or wine: the catalog has drinks bars and wine glasses
+ {he:'צלם',r:OUT_R(OUT_HE('צלם|צלמת|צלמים')+'(?![א-ת])','\\b(?:photographers?|photo booth)\\b','фотограф','مصور'),why:OUT_TAIL},
+ {he:'אוהל, במה או חופה',r:OUT_R(OUT_HE('אוהל|אוהלים|הבמה|במה קטנה|במה גדולה|במה מוגבהת|במה ללהקה|במה לדיג|חופה|פרגולה'),'\\b(?:tents?|stage|canopy|chuppah|huppah|pergola)\\b','шат[её]р|сцен|хуп','خيمة|منصة|مسرح'),why:OUT_SPACE},
+ {he:'גנרטור',r:OUT_R(OUT_HE('גנרטור'),'\\bgenerator','генератор','مولد'),why:OUT_POWER},
+ {he:'אטרקציות לילדים',r:OUT_R(OUT_HE('מתנפח|אטרקציה|אטרקציות|קוסם|ליצן'),'\\b(?:bouncy|inflatable|attractions?|magician|clown)','батут|аниматор|фокусник|клоун','نطاطة|ساحر|مهرج'),why:OUT_SPACE},
+ {he:'עוגה',r:OUT_R(OUT_HE('עוגה|עוגות'),'\\bcakes?\\b','торт','كعكة|كيك'),why:OUT_TAIL},
+ {he:'שירותים ניידים',r:OUT_R(OUT_HE('שירותים כימיים|שירותים ניידים'),'\\b(?:portable toilets?|restrooms?)\\b','биотуалет','حمامات متنقلة'),why:OUT_SPACE},
+ {he:'קייטרינג',r:OUT_R(OUT_HE('קייטרינג|קייטרר|שף פרטי|ספק אוכל|ספק מזון'),'\\b(?:catering|caterer)\\b','кейтеринг','تموين|كاترينج'),why:OUT_TAIL,notAt:'food'}, // at the food question "קייטרינג" answers it (the chat asks how they serve)
+ {he:'רחבת ריקודים',r:OUT_R(OUT_HE('רחבת ריקודים|רחבה לריקודים|משטח ריקודים|רחבת ריקוד'),'\\bdance ?floor','танцпол','حلبة رقص|ساحة رقص'),why:OUT_SPACE},
+ {he:'ניקיון',r:OUT_R(OUT_HE('ניקיון|נקיון|לנקות|מנקים|מנקה')+'(?![א-ת])','\\b(?:cleaning|clean ?up|cleaners?)\\b','уборк','تنظيف'),why:OUT_TAIL}, // not פינוי: taking the gear back is Caesar's own
+ {he:'אבטחה',r:OUT_R(OUT_HE('אבטחה|מאבטח|מאבטחים|מאבטחת')+'(?![א-ת])','\\bsecurity (?:guards?|staff)|\\bguards?\\b','(?:^|[^а-яё])охран','حراسة|حارس'),why:OUT_TAIL},
+ {he:'ביטוח',r:OUT_R(OUT_HE('ביטוח'),'\\binsurance','страхов','تأمين'),line:'שאלה על ביטוח אעביר לנציג, והוא יענה לכם.'},
+];
+const OUT_NEG=/(?:^|[^א-תa-zа-яё])(?:בלי|ללא|אין לנו צורך ב|לא צריך|לא צריכים|without|no|без|بدون)\s+\S+(?:\s+(?:ו|and|и|و)?\S+)?/gi; // "בלי DJ" says nothing outside the catalog
+function outsideOf(v,at){const t=String(v||'').replace(OUT_NEG,' ');return OUT.filter(o=>o.notAt!==at&&o.r.test(t))}
+function outsideLine(v,i){const q=CH.qs[i];if(!CH.reply||!q||(q[1]||[]).includes(v)||v===PICKFOR||v===DATE_CHIP)return;CH.out=CH.out||[];const hit=outsideOf(v,q[2]).filter(o=>!CH.out.includes(o.he)).slice(0,2);if(!hit.length)return;hit.forEach(o=>CH.out.push(o.he));
+  const tail=hit.map(o=>o.why).filter(Boolean),why=tail.length&&!/לנציג/.test(CH.reply[i]||'')?(tail.length>1&&tail.includes(OUT_POWER)?OUT_POWER:tail[0]):'',last=hit.map(o=>!o.line).lastIndexOf(true),say=hit.map((o,k)=>o.line||`${o.he}: ${OUT_NOT}${k===last?why:''}.`);CH.reply[i]=[CH.reply[i],...say].filter(Boolean).join(' ')} // at most two topics in one message (the rep still reads them all); one second sentence, left out when the reply already says it goes to the rep ("יש לכם גם אוהלים?")
 function dateAck(v,i){const q=CH.qs[i];if(!CH.reply||(q&&(q[1]||[]).includes(v)))return;const d=/^\d{4}-(\d{2})-(\d{2})$/.exec(dateIn(v)||'');const ti=SAID.time[timeOf(v)]||'',m=d?0:monthIn(v),sk=seasonOf(v),se=d||m?'':((sk==='mid'&&midWord(v))||SAID.season[sk]||[])[0]||'',when=d?`${+d[2]} ב${MON_HE[+d[1]-1]}`:m?MON_HE[m-1]:se;if(!d&&(CH.reply[i]||dateOff(v)))return;if(when||ti)CH.reply[i]=[`${[when,ti].filter(Boolean).join(', ')}, רשמתי.`,CH.reply[i]].filter(Boolean).join(' ')} // also a month, a season or a time of day alone ("ביוני בערב" says "יוני, בערב, רשמתי.", UX 13.12) // a date typed at "מתי האירוע?" is said back with the time of day ("15 באוגוסט, בערב, רשמתי."), so the customer knows it was heard; the chat's own reader, so what is said back is what the order form gets
 function kindAck(v,i){if(!CH.reply||CH.reply[i]||MOURN.test(v))return;const k=kindOf(kindSelf(v));if(k)CH.reply[i]=KIND_ACK[k.id]||'מזל טוב!'}
 const willFill=q=>{const t=saidSoFar();return q[2]==='place'?!!(SEEN[CH.seen]&&!placeClash(t))||!!SAID.place[lastOf(settingOf,t)]:q[2]==='food'?!!SAID.food[lastOf(foodOf,t)]:q[2]==='seating'?!!SAID.seating[seatSaid()]:false}; // what autoFill will answer by itself once the chat gets there
@@ -333,7 +360,7 @@ async function answer(v){
   CH.pin=true; // the customer's own answer brings the chat back to its end
   {const q=CH.qs&&CH.qs[(CH.a||[]).length];if(typeof v==='string'&&q&&q[2]!=='ai'&&q[2]!=='wish')v=glossed(v);else if(typeof v==='string'&&q&&q[2]==='wish')v=ideaGloss(v)} // Russian or Arabic words get their Hebrew gloss
   if(CH.ai)return answerAI(v);
-  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='when')dateAck(v,CH.a.length-1);if(QS[CH.a.length-1][2]==='place')heatLine(CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(QS[CH.a.length-1][2]))askSeason()
+  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='when')dateAck(v,CH.a.length-1);if(QS[CH.a.length-1][2]==='place')heatLine(CH.a.length-1);outsideLine(v,CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(QS[CH.a.length-1][2]))askSeason()
   const just=QS[CH.a.length-1][2];if(just==='seating')seatEcho(v,CH.a.length-1);seatSkip();
   if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`${!S.photo&&S.sample?'המקום לדוגמה':'המקום שצילמתם'} נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,...(/עגול|round/i.test(CH.a.join(' '))?[]:[LAY.long]),'להשאיר שולחנות רגילים'],'lay'])}
   autoFill();seatSkip();if(QS[CH.a.length]===Q.wish)QS[CH.a.length]=wishQ();if(CH.a.length<QS.length)return nextQ();
@@ -348,7 +375,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   if(q[2]==='guests'&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG+'.','warn');return}
   if(sideTurn(v,q))return;
   if(q[2]==='ai'){const ak=askOf(v);if(ak){if(ak[3]!=='offtopic')CH.side.push((qPart(v,ak[0])||v).slice(0,120));CH.reply[CH.a.length]=ak[1]}} // a price question or "I want a person" at an AI question: the same plain answer as at a fixed one, and the AI goes on
-  CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(q[2]==='when')dateAck(v,CH.a.length-1);if(q[2]==='place')heatLine(CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(q[2]))askSeason();autoFill();CH.typing=true;drawChat();
+  CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(q[2]==='when')dateAck(v,CH.a.length-1);if(q[2]==='place')heatLine(CH.a.length-1);outsideLine(v,CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(q[2]))askSeason();autoFill();CH.typing=true;drawChat();
   if(q[2]==='guests'){S.guests=guestsFrom(v);stash()}
   const run=CH.run;
   if(q[2]==='wish'){ // the last word is the customer's; if they wrote something, the AI picks again with it in mind
