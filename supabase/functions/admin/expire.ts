@@ -5,9 +5,13 @@
 //   - Without the secret, the job only counts (the back office or the nightly workflow asks with run=false). Nothing is deleted.
 //   - With the secret set and run=true, it deletes up to EXPIRE_PER_RUN customers a call, each exactly as the back
 //     office's "delete this customer" does (forget.ts eraseCustomer): pictures, events, specs, sign-up codes, account.
-// A customer's last activity is the latest of: the date of any of their events, when they sent any spec, when they
-// signed in last, and when the account was made. Someone who keeps using the app is never deleted, and a spec for an
-// event that is still ahead keeps its customer until that event is the period past.
+// A customer's last activity is the latest of: the date of any of their events (the event they plan, on a spec), when
+// they sent any spec, when they signed in last, when the account was made, and anything the app recorded under their
+// account (the events table: sign-up, chat, pictures, specs). Someone who keeps using the app is never deleted, and a
+// spec for an event that is still ahead keeps its customer until that event is the period past.
+// Only activity after the cutoff can keep someone, so only that is read (recent specs, then the candidates' recent app
+// records). A read that hits its cap refuses the whole run instead of guessing: a missed row would delete an active
+// customer.
 export const PLACEHOLDER_MONTHS = 24;
 export const EXPIRE_PER_RUN = 50;
 const MIN_MONTHS = 6, MAX_MONTHS = 120;
@@ -43,4 +47,30 @@ export function expiredCustomers(accounts: Account[], specs: SpecDates[], now: n
     .filter((a) => { const t = last.get(a.id); return t !== undefined && t < before; })
     .sort((a, b) => (last.get(a.id)! - last.get(b.id)!))
     .map((a) => a.id);
+}
+
+export const RECENT_CAP = 50000;   // recent specs read in one call; more refuses the run
+export const CHECK_CAP = 2000;     // candidates whose app records are checked in one call; the rest wait for the next
+const CHUNK = 100;
+
+// Which of `ids` have any app record (events.user_id) at or after `sinceIso`. `read` returns the user_id of up to `limit`
+// such rows for a list of ids (null: the read failed). A chunk whose read comes back full is asked again one id at a
+// time, so a busy customer can't hide the others in the chunk. null: a read failed, so nothing may be deleted.
+export async function activeAmong(
+  ids: string[],
+  read: (ids: string[], limit: number) => Promise<string[] | null>,
+): Promise<Set<string> | null> {
+  const active = new Set<string>();
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const chunk = ids.slice(i, i + CHUNK);
+    const got = await read(chunk, 1000);
+    if (!got) return null;
+    if (got.length < 1000) { for (const u of got) active.add(u); continue; }
+    for (const id of chunk) {
+      const one = await read([id], 1);
+      if (!one) return null;
+      if (one.length) active.add(id);
+    }
+  }
+  return active;
 }
