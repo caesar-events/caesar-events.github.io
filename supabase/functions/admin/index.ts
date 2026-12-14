@@ -4,7 +4,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
-import { extrasOf } from "./extras.ts";
+import { appIds, extrasOf } from "./extras.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { eraseCustomer, forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
 import { type Account, EXPIRE_PER_RUN, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, type SpecDates } from "./expire.ts";
@@ -280,6 +280,10 @@ Deno.serve(async (req: Request) => {
       const oids = (o.data || []).map((x: { id: unknown }) => String(x.id));
       const ev = oids.length ? await db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : { data: [] };
       const propsOf = new Map(((ev.data || []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
+      // the pieces the phone flagged are catalog ids; the desk shows their names (UX rep audit 13.12)
+      const flagged = [...new Set([...propsOf.values()].flatMap(appIds))];
+      const pn = flagged.length ? await db.from("products").select("id,name").in("id", flagged) : { data: [] };
+      const productName = new Map(((pn.data || []) as { id: string; name: string }[]).map((r) => [String(r.id), String(r.name || "")]));
       const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => u.data?.user?.user_metadata?.name).catch(() => "")] as const)));
       const tr = await tracking();
       const fu = tr && oids.length ? await db.from("order_followups").select("order_id," + TRACK_COLS.join(",")).in("order_id", oids) : { data: [] };
@@ -291,7 +295,7 @@ Deno.serve(async (req: Request) => {
           picture = (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "";
           if (picture) break;
         }
-        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id)), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
+        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
