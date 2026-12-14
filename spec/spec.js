@@ -214,7 +214,7 @@ h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22
 .p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
 @media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
-@page{size:A4;margin:12mm 13mm 14mm;@top-right{content:"${cssText('קיסר אירועים · המפרט לאירוע' + (spec.no ? ' · ' + spec.no : ''))}";font:8pt Heebo,Arial,sans-serif;color:#444}@bottom-left{content:counter(page) "/" counter(pages);font:8pt Heebo,Arial,sans-serif;color:#444}}
+@page{size:A4;margin:12mm 13mm 14mm;@top-right{content:"${cssText('קיסר אירועים · המפרט לאירוע' + (spec.no ? ' · ' + spec.no : ''))}";font:8pt Heebo,Arial,sans-serif;color:#444}@bottom-center{content:counter(page) "/" counter(pages);font:8pt Heebo,Arial,sans-serif;color:#444}}
 @page:first{@top-right{content:none}}
 @media print{
 html,body{background:#fff}body{padding:0;max-width:none;font-size:10pt;line-height:1.35;color:#000}
