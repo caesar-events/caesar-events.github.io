@@ -110,7 +110,9 @@ async function show() {
   } else {
     // in the demo the app keeps pictures off (VZ.on reads false until a sample picture exists), so a picture state turns them on plainly
     const vz = /VZ\.on=true/.test(st.run) ? "Object.defineProperty(VZ,'on',{value:true,writable:true,configurable:true});" : '';
-    html = html.replace('</body>', runner((desk.checked ? "document.documentElement.classList.add('hosted');" : '') + vz + st.run) + '</body>');
+    // in English or Russian the app (from #546) also sets the page's direction from the chat's language, so the state says it
+    const lang = ltr ? `;if(typeof S==='object'&&S.event){S.event.lang='${d.value}';if(typeof render==='function')render()}` : '';
+    html = html.replace('</body>', runner((desk.checked ? "document.documentElement.classList.add('hosted');" : '') + vz + st.run + lang) + '</body>');
   }
   if (ltr) {
     const h = html.replace(/<html lang="he" dir="rtl">/, `<html lang="${d.value}" dir="ltr">`);
