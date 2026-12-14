@@ -47,7 +47,7 @@ function mk({ live = true, ticket = 't', reading } = {}) {
     const pick = cut('async function pickFile(inp){', '\nconst SCAN_SLOW=');
     assert.ok(/S\.clr='';S\.clrOk=false;stashPhoto\(\);clearIfFloor\(\);go\('guests'\)/.test(pick));
     assert.ok(!/startClear\(\)/.test(pick));
-    assert.ok(/function afterJoin\(b\)\{if\(b==='chat'\|\|b==='analyze'\)\{go\('guests'\);clearIfFloor\(\);/.test(html));
+    assert.ok(/function afterJoin\(b\)\{[^}]*fstep\('join'\);if\(b==='chat'\|\|b==='analyze'\)\{go\('guests'\);clearIfFloor\(\);/.test(html));
     assert.ok(/await Promise\.all\(\[S\.photo\?photoPlan\(\):null,wait\(d\)\]\)/.test(html));
   });
   console.log(`${n} floor-at-pick tests passed`);
