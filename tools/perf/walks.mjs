@@ -174,7 +174,7 @@ async function view3d() {
     const { ctx, page, rows, step, v3 } = await slowPhone(b3);
     const models = [];
     page.on("response", async (r) => { if (/\/viz\/models\/m-[a-z]+\.glb$/.test(r.url())) models.push({ name: r.url().split("/").pop(), kb: kb((await r.body().catch(() => Buffer.alloc(0))).length) }); });
-    await page.goto(BASE + "/index.html"); await page.getByRole("button", { name: "בואו נתחיל" }).waitFor();
+    await page.goto(BASE + "/index.html"); await page.getByRole("button", { name: "להתחיל מתמונה" }).waitFor();
     const ready = page.getByText(/דגם להמחשה בגודל אמיתי/);
     const open = async (id) => {
       await page.evaluate((x) => window.openItem(x), id);
