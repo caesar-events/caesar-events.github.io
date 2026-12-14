@@ -203,6 +203,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .scr.still .hin>*{animation:none} /* the redraw when the scripts arrive doesn't play it again */
 .hin>:nth-child(2){animation-delay:.1s}.hin>:nth-child(3){animation-delay:.2s}.hin>:nth-child(4){animation-delay:.35s}.hin>:nth-child(5){animation-delay:.5s}
 .gsub{text-align:center;color:var(--mute);font-weight:500;margin:0 0 14px;font-variant-numeric:tabular-nums}
+.groom{text-align:center;color:var(--ink);font-weight:500;margin:-6px 0 14px}.groom:empty{display:none} /* the floor reading: more guests than the photo holds */
 .facts{margin:2px 0 0;display:grid;gap:2px;font-size:14px}
 .facts b{font-weight:600;font-variant-numeric:tabular-nums}.facts span{color:var(--mute);font-size:13px}
 .next{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:0;text-align:start}
@@ -809,6 +810,14 @@ const plan=()=>S.photo?S.plan:SAMPLE;
 const cap=()=>MAXG;
 const room=()=>(S.photo||TIGHT)&&!VZ.on&&plan()&&plan().cap?Math.min(MAXG,plan().cap):0; // 0: not measured
 const overRoom=()=>!!room()&&S.made&&S.guests>room();
+// The guests screen (UX's follow-up to #518): the floor reading starts at photo pick, so it is often there before "להראות לי את האירוע".
+// Same rule as room() and overRoom(), from that early reading, and with no need to have seen the list: when the count is over what
+// the photo holds, ROOM_LINE stands under the count. The count is never cut, nothing is blocked, and no reading shows nothing.
+const roomEarly=()=>{if(room())return room();const v=S.photo&&!VZ.on&&S.planP&&S.planP.ph===S.photo?S.planP.v:null;return v&&v.usable!==false&&v.cap?Math.min(MAXG,v.cap):0};
+const overRoomG=()=>!!roomEarly()&&S.guests>roomEarly();
+const noFloorG=()=>!!S.photo&&!VZ.on&&(S.noFloor===S.photo||!!(S.planP&&S.planP.ph===S.photo&&S.planP.v&&S.planP.v.usable===false)); // no free floor in the picked photo: the server's clear step (#532) or the early reading said so
+const NOFLOOR_G='בתמונה הזאת לא רואים מספיק רצפה פנויה. אפשר לבחור תמונה אחרת, או להמשיך כך והנציג יבדוק איתכם.'; // UX 14.12: the guests screen's own line (NOFLOOR_T is a title)
+const groomText=()=>{const t=noFloorG()?NOFLOOR_G:overRoomG()?ROOM_LINE():'';return t&&typeof tu==='function'?tu(t):t}; // one quiet line; the screen's own "תמונה אחרת" link is the way out // tu: the chat's language, once that lands
 const ROOM_LINE=()=>!S.photo&&S.sample?'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.':'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.'; // the spec's ROOM_NOTE and ROOM_NOTE_SAMPLE (spec/spec.js)
 const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
 const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in the customer's photo
@@ -1184,7 +1193,8 @@ async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.
 // The floor check runs as soon as a photo is picked (the same free reading the scan screen waits on), and the paid emptying
 // of the photo starts only when that reading does not say "no floor here". A slow or failed reading starts it as before.
 // One reading per photo: the scan screen reuses it, so it is usually ready by the time the customer gets there.
-function photoPlan(){if(!S.photo)return Promise.resolve(null);if(!S.planP||S.planP.ph!==S.photo)S.planP={ph:S.photo,p:askPlan()};return S.planP.p}
+function photoPlan(){if(!S.photo)return Promise.resolve(null);if(!S.planP||S.planP.ph!==S.photo){const q={ph:S.photo};S.planP=q;
+  q.p=askPlan().then(v=>{q.v=v;if(S.planP===q&&S.scr==='guests'&&(overRoomG()||noFloorG()))keep();return v})}return S.planP.p} // v: the reading once it is there, for the guests screen's line
 function clearIfFloor(){if(!LIVE||!S.photo||!TICKET)return;const ph=S.photo; // before sign-up the photo stays on the phone: no reading, no emptying
   photoPlan().then(pl=>{if(S.photo===ph&&!(pl&&pl.usable===false))startClear()})}
 function startClear(){
@@ -1192,7 +1202,7 @@ function startClear(){
   const id=uuid(),ph=S.photo;S.clr=id;S.clrOk=false;
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
     const d=r.ok?await r.json().catch(()=>({})):{};
-    if(S.clr===id){if(d.usable===false){S.clr='';S.noFloor=ph}else if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
+    if(S.clr===id){if(d.usable===false){S.clr='';S.noFloor=ph;if(S.scr==='guests'&&$('groom'))$('groom').textContent=groomText()}else if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
 }
 // Everything the picture engine gets for the event as it is chosen right now.
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
@@ -1402,7 +1412,8 @@ guests:()=>`<h2>כמה אורחים?</h2>
  <div class="gshot">${shot('empty')}</div>
  <div class="count"><button aria-label="אורח אחד פחות" aria-describedby="gnum" ${S.guests<=MING?'disabled':''} data-step="-1" onclick="setGuests(-1)">−</button><b id="gnum">${S.guests}</b><button aria-label="אורח אחד יותר" aria-describedby="gnum" ${S.guests>=MAXG?'disabled':''} data-step="1" onclick="setGuests(1)">+</button></div>
  <p class="gsub" id="gsub">${gsubText()}</p>
- <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
+ <p class="groom" id="groom" aria-live="polite">${esc(groomText())}</p>
+ <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText();$('groom').textContent=groomText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
  ${guestChips()}
  ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
@@ -1644,7 +1655,7 @@ function setPick(k,v){const b=totals().total;if(k==='x'){S.pick.x[v]=!isOn(v);(S
 function setAdd(k){const b=totals().total;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 // Flow length (UX round 66): round counts in one tap instead of dragging the slider; + and − fine-tune. Only counts the place takes are offered.
 function guestChips(fn='setGuests'){const v=[20,40,60,80,100].filter(n=>n>=MING&&n<=cap());return v.length<2?'':`<div class="chipsrow gq" role="group" aria-label="בחירה מהירה של מספר אורחים">${v.map(n=>`<button class="chipb" aria-pressed="${S.guests===n}" onclick="${fn}(${n}-S.guests)">${n}</button>`).join('')}</div>`}
-function setGuests(d){const b=totals().total,was=overRoom();S.guests=clampG(S.guests+d);if(!was&&overRoom())toast(ROOM_LINE());if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
+function setGuests(d){const b=totals().total,was=overRoom();S.guests=clampG(S.guests+d);if(!was&&overRoom()&&S.scr!=='guests')toast(ROOM_LINE());if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()} // the toast stays off the guests screen: the line under the count says it there
 // the customer took no photo on the sample place, so the words name the sample place (UX round 19)
 const shotPlace=()=>!S.photo&&S.sample?'במקום לדוגמה':'במקום שצילמתם';
 function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.sample=true;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.fit=100;go('guests')}
@@ -1691,7 +1702,8 @@ async function analyze(){
   // a reading that runs long (up to the 40-second limit) gets a line under the steps, so the spinner does not look stuck
   mark(0,'on');const slow=setTimeout(()=>{const p=$('prog');if(p&&p.isConnected&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},6000);
   const[plan]=await Promise.all([S.photo?photoPlan():null,wait(d)]);clearTimeout(slow);const sl=$('scanslow');if(sl)sl.remove();
-  if(plan&&plan.usable===false){S.busy=false;ANN.clear();PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:plan.reason&&plan.reason.length<=90?plan.reason:'נסו תמונה רחבה יותר של המקום, מגובה העיניים.',again:1};go('photo');return}
+  // the guests screen already told this customer "no free floor: pick another photo, or carry on and the rep checks" (noFloorG), so carrying on is kept: no list-time bounce back to the photo
+  if(plan&&plan.usable===false&&!noFloorG()){S.busy=false;ANN.clear();PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:plan.reason&&plan.reason.length<=90?plan.reason:'נסו תמונה רחבה יותר של המקום, מגובה העיניים.',again:1};go('photo');return}
   S.plan=plan&&plan.cap?plan:null;if(!S.advised)applyStyle();warmShot(); // the result's own pieces load during the next steps
   mark(0,'done');mark(1,'on');await wait(d);mark(1,'done');mark(2,'on');await wait(d);mark(2,'done');await wait(250);
   S.made=true;S.guests=clampG(S.guests); // the customer's own count: never cut to the space in the photo
