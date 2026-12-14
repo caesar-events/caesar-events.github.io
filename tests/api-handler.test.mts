@@ -422,4 +422,32 @@ await t('when the code cannot be saved, the claimed send is taken back and count
   assert.equal((await call({ action: 'join', email: 'a@b.co', phone: '0501234567' })).status, 200, 'the next try is not held back by the failed one');
 });
 
+// ---- abuse pass 13.12 ----
+await t('usage events from everyone are capped by the hour too, so a flood on many addresses cannot fill the database', async () => {
+  db.tables.events = [];
+  const tenMinAgo = new Date(Date.now() - 10 * 60000).toISOString();
+  for (let i = 0; i < 2999; i++) db.tables.events.push({ id: uuid(), name: 'screen_view', source: 'e:bot' + i, at: tenMinAgo }); // none in the last minute
+  assert.equal((await call({ action: 'event', name: 'screen_view', session: 's1' }, { ip: '10.6.0.1' })).status, 200, 'the 3000th in the hour is kept');
+  assert.equal((await call({ action: 'event', name: 'screen_view', session: 's1' }, { ip: '10.6.0.2' })).status, 429, 'past 3000 an hour from everyone, dropped');
+  assert.equal((await call({ action: 'event', name: 'client_error', session: 's1', props: { k: 'js' } }, { ip: '10.6.0.3' })).status, 200, 'errors keep their own allowance');
+  for (let i = 0; i < 600; i++) db.tables.events.push({ id: uuid(), name: 'client_error', source: 'e:storm' + i, at: tenMinAgo });
+  assert.equal((await call({ action: 'event', name: 'client_error', session: 's2', props: { k: 'js' } }, { ip: '10.6.0.4' })).status, 429, 'and their own hourly cap');
+});
+await t('IPv6 callers count by their /64: one line rotating addresses is one caller', async () => {
+  let status = 200, i = 0;
+  for (; i < 50 && status === 200; i++) status = (await call({ action: 'join', email: `v${i}@b.co`, phone: '0501234567' }, { ip: `2a02:6680:1100:5a1e:${(i + 1).toString(16)}::7` })).status;
+  assert.equal(status, 429, 'a new address in the same /64 for every request is still stopped');
+  assert.ok(i <= 41);
+  assert.equal((await call({ action: 'join', email: 'w@b.co', phone: '0501234567' }, { ip: '2a02:6680:1100:5a1f::7' })).status, 200, 'the next /64 is another caller');
+});
+await t('a huge request is refused before it is read whole, with or without its length', async () => {
+  const big = '{"action":"event","pad":"' + 'x'.repeat(1_600_000) + '"}';
+  assert.equal((await call(null, { raw: big })).status, 413);
+  let pulled = 0;
+  const chunked = new ReadableStream({ pull(c) { pulled++; if (pulled > 1000) c.close(); else c.enqueue(new TextEncoder().encode('x'.repeat(64 * 1024))); } });
+  const r = await handler(new Request('https://fake.supabase.co/functions/v1/api', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.6.1.1' }, body: chunked, duplex: 'half' } as any));
+  assert.equal(r.status, 413);
+  assert.ok(pulled < 40, `stopped after about 1.5 MB, not 64 MB (read ${pulled} pieces)`);
+});
+
 console.log(`api-handler: ${n} passed`);

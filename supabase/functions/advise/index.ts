@@ -25,14 +25,15 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { promises, orders, unsafe } from "./guard.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
+// IPv6 callers are counted by their /64 (health.ts callerNet), so one line can't rotate addresses past the caps.
 const clientIp = (req: Request) =>
-  (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown";
+  callerNet((req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown");
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -153,7 +154,9 @@ Deno.serve(async (req: Request) => {
   if (!key) return json({ error: "disabled" }, 503);
 
   let b: Record<string, unknown>;
-  try { b = JSON.parse((await req.text()).slice(0, 1_600_000)); } catch { return json({ error: "bad json" }, 400); }
+  const raw = await readBody(req, 2_000_000); // the photo (base64, at most 1.5 million characters) and a little text
+  if (raw === null) return json({ error: "too large" }, 413);
+  try { b = JSON.parse(raw.slice(0, 1_600_000)); } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b.ticket);
   if (!uid) return json({ error: "join first" }, 401);
   const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);

@@ -28,7 +28,7 @@ const appNames = (a: AppNotes): Spec["app"] => {
   return a.big || a.nofit?.length || a.tight?.length ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample } : undefined;
 };
 import { tickets } from "./ticket.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
 
 const cors = {
@@ -56,6 +56,10 @@ const EVENTS_PER_HOUR = 300, EVENTS_PER_MINUTE_ALL = 300; // usage events per ca
 // events: a flood of usage events must not hide the errors, and a storm of errors must not stop the usage counts. Past 60
 // a minute from everyone the rest of that minute is dropped, so the back office still sees a sample of every storm.
 const ERROR_EVENTS = ["client_error", "client_error_next"], ERRORS_PER_HOUR = 30, ERRORS_PER_MINUTE_ALL = 60;
+// And from everyone in an hour: the minute caps alone let a script on many addresses write 432,000 usage rows a day
+// (about 170 MB), enough to fill the free database (500 MB) in three days and stop the whole app. An hour's cap keeps a
+// flood to about 50 MB a day; a real hour is far below it (13.12 the live site wrote 30 usage rows in a day). Abuse pass 13.12.
+const EVENTS_PER_HOUR_ALL = 3000, ERRORS_PER_HOUR_ALL = 600;
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
 const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next"]);
@@ -70,8 +74,9 @@ async function hmac(text: string) {
 // the old format until every function accepts v2.
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
+// IPv6 callers are counted by their /64 (health.ts callerNet), so one line can't rotate addresses past the caps.
 const clientIp = (req: Request) =>
-  (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown";
+  callerNet((req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown");
 const T = tickets(SERVICE);
 const ticket = (id: string) => T.issue(id);
 const whoIs = (t: unknown) => T.whoIs(t);
@@ -477,6 +482,8 @@ async function track(b: Record<string, unknown>, req: Request) {
   if (own.error || (own.count ?? 0) >= (isErr ? ERRORS_PER_HOUR : EVENTS_PER_HOUR)) return json({ error: "limit" }, 429);
   const all = await count(minuteAgo, false);
   if (all.error || (all.count ?? 0) >= (isErr ? ERRORS_PER_MINUTE_ALL : EVENTS_PER_MINUTE_ALL)) return json({ error: "limit" }, 429);
+  const hour = await count(hourAgo, false);
+  if (hour.error || (hour.count ?? 0) >= (isErr ? ERRORS_PER_HOUR_ALL : EVENTS_PER_HOUR_ALL)) return json({ error: "limit" }, 429);
   await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name, props, source });
   return json({ ok: true });
 }
@@ -545,8 +552,8 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let b: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (raw.length > 500000) return json({ error: "too large" }, 413);
+    const raw = await readBody(req, 1_500_000); // bytes; the checks below count characters
+    if (raw === null || raw.length > 500000) return json({ error: "too large" }, 413);
     b = JSON.parse(raw);
     // only an order's seating diagram (a PNG, checked in order()) may make a request longer than 20,000 characters
     const o = b?.action === "order" && b.order && typeof b.order === "object" ? b.order as Record<string, unknown> : null;

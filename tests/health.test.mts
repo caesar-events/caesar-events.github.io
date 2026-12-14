@@ -93,4 +93,21 @@ const report = async (fn: string, body: object = {}) => {
   const r = await handlers.admin(new Request('https://fake.supabase.co/functions/v1/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.0.0.8' }, body: '{"action":"health_report"}' }));
   assert.equal(r.status, 401);
 }
+{ // abuse pass 13.12: per-caller caps count an IPv6 line by its /64, and a body is read only up to its limit
+  const { callerNet, readBody } = await import('../supabase/functions/api/health.ts');
+  assert.equal(callerNet('203.0.113.9'), '203.0.113.9');
+  assert.equal(callerNet('2a02:6680:1100:5a1e:1::7'), '2a02:6680:1100:5a1e::/64');
+  assert.equal(callerNet('2A02:6680:1100:5A1E:FFFF:1:2:3'), '2a02:6680:1100:5a1e::/64');
+  assert.equal(callerNet('2a02:0db8:0000:0001::1'), '2a02:db8:0:1::/64', 'leading zeros and :: expand to the same network');
+  assert.equal(callerNet('2a02:db8::1'), '2a02:db8:0:0::/64');
+  assert.equal(callerNet('::ffff:198.51.100.4'), '198.51.100.4', 'an IPv4 address written as IPv6 is that IPv4 address');
+  assert.equal(callerNet('[2a02:db8:1:2::9]'), '2a02:db8:1:2::/64');
+  assert.equal(callerNet(''), 'unknown');
+  assert.equal(callerNet('not:an:address'), 'not:an:address', 'anything else is kept as it came');
+  const req = (body: BodyInit, h: Record<string, string> = {}) => new Request('https://x/', { method: 'POST', body, headers: h, duplex: 'half' } as any);
+  assert.equal(await readBody(req('שלום'), 100), 'שלום');
+  assert.equal(await readBody(req('x'.repeat(101)), 100), null);
+  assert.equal(await readBody(req('{}', { 'content-length': '999999' }), 100), null, 'a declared length over the limit is refused at once');
+  assert.equal(await readBody(new Request('https://x/'), 100), '');
+}
 console.log('health checks: 5 functions, health_report real and test copy');
