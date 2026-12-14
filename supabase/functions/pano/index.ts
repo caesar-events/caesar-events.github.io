@@ -10,7 +10,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
+import { keepSmaller, PANORAMA } from "./smaller.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -21,13 +22,15 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const PER_PERSON_PER_DAY = 15, ALL_PER_DAY = 500; // per person: 15, as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"); was 120, then 30
+const PER_PERSON_PER_DAY = 15, ALL_PER_DAY = 500, RETURNS_PER_DAY = 5; // per person: 15, as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"); was 120, then 30
 const IN_FLIGHT_MS = 180_000; // a 360 still being made blocks a second paid run for the same picture; longer than the function may run, so a row a crash left pending stops blocking
 const ENGINE_DEADLINE_MS = 165_000; // all engine tries together end before IN_FLIGHT_MS runs out, so a second ask can never start a paid run while the first is still running (code review 13.12)
 // The test copy (deployed as "<name>-next", so its address ends in -next) allows TEST_PER_PERSON_PER_DAY for testing;
 // any other address, the live function included, gets PER_PERSON_PER_DAY. Taken from the address, not a secret,
 // because secrets are shared with live and a deploy of this file as the live function must never raise the limit.
 const TEST_PER_PERSON_PER_DAY = 30;
+// The picture model when the GEMINI_IMAGE_MODEL secret is not set: the same word as IMAGE_MODEL in visualize/index.ts (tests/viz-cost-guards keeps them equal).
+const IMAGE_MODEL = "gemini-3-pro-image";
 const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
@@ -53,7 +56,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);
   let b: Record<string, unknown>;
-  try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch { return json({ error: "bad json" }, 400); }
+  const raw = await readBody(req, 8000);
+  if (raw === null) return json({ error: "too large" }, 413);
+  try { b = JSON.parse(raw.slice(0, 2000)); } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b.ticket);
   if (!uid) return json({ error: "join first" }, 401);
   if (typeof b.source !== "string" || !UUID.test(b.source)) return json({ error: "source" }, 400);
@@ -90,8 +95,27 @@ Deno.serve(async (req: Request) => {
   // The slot is claimed before the engine is called: a pending row first, then the count includes it.
   // The pending row names the picture, so a second ask for the same 360 while the first is still being made (the phone
   // gave up waiting, the page was reloaded, a second tab) waits for that one instead of paying for another (viz/README.md, "Same thing twice").
+  // PICTURES_PER_DAY (PICTURES_PER_DAY_NEXT on the test copy) can only lower ALL_PER_DAY; 0 pauses pictures and 360 views
+  // with error "paused" (429, so the phone offers to go on without a picture). One secret for visualize and pano (incident playbook).
+  const allCap = capOf(ALL_PER_DAY, Deno.env.get(NEXT ? "PICTURES_PER_DAY_NEXT" : "PICTURES_PER_DAY"));
+  if (allCap === 0) return json({ error: "paused" }, 429);
   const pending = "gemini:pano:pending:" + b.source;
-  const ins = await db.from("visualizations").insert({ who, provider: pending, ms: 0, ok: false }).select("id").single();
+  const claim = () => db.from("visualizations").insert({ who, provider: pending, ms: 0, ok: false }).select("id").single();
+  let ins = await claim();
+  // With the unique index on pending 360 rows (migration 20261213_pano_pending_unique.sql, launch step pano-index), a second
+  // claim for the same picture fails with Postgres code 23505. A row younger than IN_FLIGHT_MS is a 360 still being made:
+  // wait for it (202). An older one is a claim a crash left behind: it is renamed to gemini:pano:stale (it still counts
+  // toward the day, since the engine may have been paid) and the claim is tried once more.
+  if (ins.error?.code === "23505") {
+    const held = await db.from("visualizations").select("id, at").eq("who", who).eq("provider", pending).limit(1);
+    const row = held.data?.[0];
+    if (held.error || !row) return json({ error: "limit check failed" }, 503);
+    if (Date.parse(row.at) > Date.now() - IN_FLIGHT_MS) return json({ pending: true }, 202);
+    const stale = await db.from("visualizations").update({ provider: "gemini:pano:stale" }).eq("id", row.id).eq("provider", pending);
+    if (stale.error) return json({ error: "limit check failed" }, 503);
+    ins = await claim();
+    if (ins.error?.code === "23505") return json({ pending: true }, 202); // another ask claimed it in between
+  }
   if (ins.error || !ins.data) return json({ error: "limit check failed" }, 503);
   const slot = ins.data.id as number;
   const busySince = new Date(Date.now() - IN_FLIGHT_MS).toISOString();
@@ -109,7 +133,7 @@ Deno.serve(async (req: Request) => {
     db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since).lte("id", slot),
     (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since).lte("id", slot),
   ]);
-  if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
+  if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > allCap) {
     await db.from("visualizations").delete().eq("id", slot);
     return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
   }
@@ -117,10 +141,10 @@ Deno.serve(async (req: Request) => {
 
   const data = b64(new Uint8Array(await src.arrayBuffer())), mime = src.type && src.type.startsWith("image/") ? src.type : "image/jpeg";
   const t = Date.now();
-  const model = Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3-pro-image";
+  const model = Deno.env.get("GEMINI_IMAGE_MODEL") || IMAGE_MODEL;
   // widest shape first; if the engine refuses a shape, the next one is tried. A reply with no picture is still billed,
   // so only one more try follows it.
-  let empty = 0;
+  let empty = 0, unpaid = false; // unpaid: the last try that reached Google got a 5xx and nothing before it was billed
   const deadline = t + ENGINE_DEADLINE_MS;
   for (const ar of ["21:9", "16:9", ""]) {
     if (Date.now() >= deadline - 1000) { console.error("pano deadline reached before shape", ar || "default"); break; }
@@ -135,7 +159,7 @@ Deno.serve(async (req: Request) => {
         }),
       });
       if (r.status === 400 || r.status === 404) { console.error("pano shape refused", ar, r.status, (await r.text()).slice(0, 200)); continue; }
-      if (!r.ok) { console.error("pano provider error", r.status, (await r.text()).slice(0, 200)); break; }
+      if (!r.ok) { console.error("pano provider error", r.status, (await r.text()).slice(0, 200)); unpaid = r.status >= 500 && empty === 0; break; }
       const d = await r.json();
       if (d?.promptFeedback?.blockReason) { console.error("pano blocked", d.promptFeedback.blockReason); break; }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
@@ -144,16 +168,28 @@ Deno.serve(async (req: Request) => {
       const outMime = img.mimeType || img.mime_type || "image/png";
       const ms = Date.now() - t;
       const after = (async () => {
-        try { await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)), { contentType: outMime, upsert: true }); } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
+        let stored = false; const bytes = Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0));
+        try { const up = await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), bytes, { contentType: outMime, upsert: true }); stored = !up.error; } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
         await settle(ms, true);
+        if (stored) await keepSmaller(db.storage.from("viz"), own(b.source + "-pano.jpg"), bytes, PANORAMA); // smaller.ts, after the usage log
       })();
       // deno-lint-ignore no-explicit-any
       const rt = (globalThis as any).EdgeRuntime;
       if (rt?.waitUntil) rt.waitUntil(after); else await after;
       console.log("pano ok", ar || "default", ms, "ms");
       return json({ image: img.data, mime: outMime, shape: ar || "default" });
-    } catch (e) { console.error("pano failed", cleanErr(e)); await fnError(req, db, "pano", e); }
+    } catch (e) {
+      // the request may already have reached the engine (a dropped connection, an unreadable reply), and then it is billed:
+      // count it like a reply with no picture, so one slot never pays for more than two engine runs (cost guards, 13.12)
+      console.error("pano failed", cleanErr(e)); await fnError(req, db, "pano", e);
+      if (++empty >= 2) break;
+    }
   }
-  await settle(Date.now() - t, false);
+  // Google down (5xx) and nothing billed: the customer gets the slot back; the row stays, under "returned:", for the
+  // cost report and the site-wide 500 (coordinator decision 13.12)
+  // at most RETURNS_PER_DAY a customer in 24 hours, as in visualize, so a long outage can't drain the site-wide 500; a failed lookup counts the slot
+  const back = unpaid ? await db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", (NEXT ? "next:" : "") + "returned:user:" + uid).gte("at", since) : null;
+  if (back && !back.error && (back.count ?? RETURNS_PER_DAY) < RETURNS_PER_DAY) await db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: "gemini:pano", ms: Date.now() - t, ok: false }).eq("id", slot);
+  else await settle(Date.now() - t, false);
   return json({ error: "provider failed" }, 502);
 });
