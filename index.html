@@ -106,7 +106,7 @@ label.lnk{display:block}
 .grp.drag .sp{cursor:grabbing;filter:drop-shadow(0 0 6px rgba(75,59,255,.9))}
 .layer.in .grp{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0}}
-.ba{position:absolute;inset:12px auto auto 12px;z-index:3100;border:0;background:rgba(16,16,20,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:12.5px;font-weight:500;padding:8px 14px;border-radius:99px}
+.ba{position:absolute;inset-block:12px auto;inset-inline:auto 12px;z-index:3100;border:0;background:rgba(16,16,20,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:12.5px;font-weight:500;padding:8px 14px;border-radius:99px}
 .scanline{position:absolute;inset:0;z-index:3200;background:linear-gradient(180deg,transparent 46%,rgba(120,105,255,.55) 50%,transparent 54%);animation:scan 1.4s ease-in-out infinite alternate}
 @keyframes scan{from{transform:translateY(-48%)}to{transform:translateY(48%)}}
 .stick{position:sticky;top:-10px;z-index:5;background:var(--paper);padding:4px 0 10px}
@@ -206,10 +206,10 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .facts{margin:2px 0 0;display:grid;gap:2px;font-size:14px}
 .facts b{font-weight:600;font-variant-numeric:tabular-nums}.facts span{color:var(--mute);font-size:13px}
 .next{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:0;text-align:start}
-.next li{position:relative;padding:0 26px 16px 0;color:var(--mute);font-size:14px}
+.next li{position:relative;padding:0 0 16px;padding-inline-start:26px;color:var(--mute);font-size:14px}
 .next li b{display:block;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.next li::before{content:"";position:absolute;right:4px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
-.next li::after{content:"";position:absolute;right:8.5px;top:17px;bottom:-3px;width:1.5px;background:var(--line)}
+.next li::before{content:"";position:absolute;inset-inline-start:4px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.next li::after{content:"";position:absolute;inset-inline-start:8.5px;top:17px;bottom:-3px;width:1.5px;background:var(--line)}
 .next li:last-child{padding-bottom:0}.next li:last-child::after{display:none}
 .row .gl{width:44px;height:44px;background:var(--stage);border-radius:12px;display:grid;place-items:center;color:var(--mute)}
 .row .gl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
@@ -321,7 +321,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .btn.dark{background:var(--ink);color:#fff}
 .lnk{color:var(--mute)}
 .shot{box-shadow:0 18px 40px -22px rgba(31,31,31,.55)}
-.live{position:absolute;inset:12px 12px auto auto;z-index:3100;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:12px;font-weight:600;padding:7px 12px;border-radius:99px;display:flex;align-items:center;gap:7px}
+.live{position:absolute;inset-block:12px auto;inset-inline:12px auto;z-index:3100;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:12px;font-weight:600;padding:7px 12px;border-radius:99px;display:flex;align-items:center;gap:7px}
 .live i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.8s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
 .scanline{background:linear-gradient(180deg,transparent 46%,rgba(177,142,102,.7) 50%,transparent 54%)}
@@ -339,7 +339,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .it.on .itm b{color:var(--ink)}
 .pk{background:var(--accent-soft);color:var(--accent-ink)}
 .pk[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
-.bdg{position:absolute;inset:8px auto auto 8px;z-index:1;font-style:normal;background:var(--ink);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:99px}
+.bdg{position:absolute;inset-block:8px auto;inset-inline:auto 8px;z-index:1;font-style:normal;background:var(--ink);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:99px}
 /* a rail of cards for chairs */
 .rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -22px;padding:2px 22px 8px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
@@ -352,7 +352,7 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .rail .tx,.duo .tx{padding:0 6px}
 .rail .tx small,.duo .tx small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
 .rail .pr,.duo .pr{flex-direction:column;gap:0;align-items:flex-start}
-.rail .pk,.duo .pk{position:absolute;inset:82px auto auto 16px;width:36px;height:36px;box-shadow:0 6px 14px -6px rgba(31,31,31,.5);background:var(--paper)}
+.rail .pk,.duo .pk{position:absolute;inset-block:82px auto;inset-inline:auto 16px;width:36px;height:36px;box-shadow:0 6px 14px -6px rgba(31,31,31,.5);background:var(--paper)}
 .rail .pk[aria-pressed="true"],.duo .pk[aria-pressed="true"]{background:var(--accent)}
 /* add-ons as one white card of rows */
 .list{background:var(--paper);border-radius:24px;padding:2px 14px}
@@ -427,8 +427,8 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 /* swipe to order */
 .swipe{position:relative;flex:1;height:58px;border-radius:99px;background:var(--ink);overflow:hidden;--p:0;touch-action:none}
 .swipe::before{content:"";position:absolute;inset:0;background:var(--accent);opacity:var(--p)}
-.swipe .lab{position:absolute;inset:0;display:grid;place-items:center;padding-right:54px;color:#fff;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;opacity:calc(1 - var(--p)*1.5)}
-.knob{position:absolute;top:4px;right:4px;z-index:1;width:50px;height:50px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;touch-action:none;cursor:grab;transition:transform .25s}
+.swipe .lab{position:absolute;inset:0;display:grid;place-items:center;padding-inline-start:54px;color:#fff;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;opacity:calc(1 - var(--p)*1.5)}
+.knob{position:absolute;top:4px;inset-inline-start:4px;z-index:1;width:50px;height:50px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;touch-action:none;cursor:grab;transition:transform .25s}
 .knob svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 /* order tracking */
 .trk{display:flex;gap:6px;margin:4px 0 18px}
@@ -479,10 +479,10 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .shot.moving::before{content:"";position:absolute;inset:0;z-index:2999;pointer-events:none;box-shadow:inset 0 0 0 3px var(--accent),inset 0 0 40px rgba(177,142,102,.55);border-radius:inherit}
 .ba{min-height:40px;padding:0 16px;font-size:13px}
 .ba::after{content:"";position:absolute;inset:-6px}                        /* a bigger target than the pill itself */
-.mvb{inset:12px 12px auto auto}
-.vzb{inset:auto auto 12px 12px}
+.mvb{inset-block:12px auto;inset-inline:12px auto}
+.vzb{inset-block:auto 12px;inset-inline:auto 12px}
 .shot.vz,.stick .shot.vz,.stick.mini .shot.vz{aspect-ratio:auto;width:fit-content;max-width:100%;margin-inline:auto}.shot.vz img{position:static;display:block;width:auto;max-width:100%;height:auto;max-height:56cqh}.stick:has(.shot.vz){position:static}.hosted .pill{display:none}.vnote{font-size:12.5px;color:var(--mute);margin:8px 4px 0;text-align:center}.vzb[disabled]{opacity:.8}.vzb.go{background:var(--accent);color:var(--on-accent,#1f1f1f);font-weight:700}
-.vtag{position:absolute;inset:12px 12px auto auto;z-index:3100;background:rgba(16,16,20,.72);color:#fff;font-size:12px;padding:6px 12px;border-radius:99px}
+.vtag{position:absolute;inset-block:12px auto;inset-inline:12px auto;z-index:3100;background:rgba(16,16,20,.72);color:#fff;font-size:12px;padding:6px 12px;border-radius:99px}
 /* viz-view: list line (vizListLine), the line under the picture that leads to the equipment list */
 .vlist{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:44px;margin:2px 0 0;padding:0 12px;border:0;background:none;font:inherit;font-size:14px;color:var(--c-mute,#6b6b6b)}
 .vlist b{color:var(--c-ink,#1f1f1f);font-weight:600}.vlist svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -491,7 +491,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .live{display:none}
 /* comfortable targets */
 .pk,.rail .pk,.duo .pk{width:44px;height:44px}
-.rail .pk,.duo .pk{inset:76px auto auto 12px}
+.rail .pk,.duo .pk{inset-block:76px auto;inset-inline:auto 12px}
 .chipb{min-height:44px;padding:0 16px}
 .backb{width:44px;height:44px}
 .lnk{padding:13px 12px}
@@ -538,7 +538,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .splan{margin:24px 0 6px}.splan svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px}
 /* viz-view: the full-screen picture (vizOpen) and the הגדלה button on it. Viz owns this block; the look of the rest stays in ui/ui.css */
 .shot.vz>img:not(.vph)[onclick]{cursor:zoom-in}
-.vzm{position:absolute;inset:12px auto auto 12px;z-index:3100;display:flex;align-items:center;gap:4px;min-height:32px;padding:0 12px 0 10px;border:0;border-radius:99px;background:rgba(16,16,20,.72);color:#fff;font:inherit;font-size:12px;font-weight:600}
+.vzm{position:absolute;inset-block:12px auto;inset-inline:auto 12px;z-index:3100;display:flex;align-items:center;gap:4px;min-height:32px;padding:0 12px 0 10px;border:0;border-radius:99px;background:rgba(16,16,20,.72);color:#fff;font:inherit;font-size:12px;font-weight:600}
 .vzm::before{content:"";position:absolute;inset:-6px}.vzm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #vzv{position:fixed;inset:0;z-index:99;background:#0b0b0c;display:flex;flex-direction:column;direction:rtl}
 #vzv .zs{position:relative;flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;direction:ltr;display:flex}
@@ -549,7 +549,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 /* /viz-view */
 #planv{position:fixed;inset:0;z-index:99;background:var(--c-scrim,rgba(20,19,21,.5));display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
 #planv .pv{background:var(--paper);border-radius:20px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:12px}#planv .pv svg{display:block;width:100%;height:auto}
-#planv .px{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;width:44px;height:44px;border-radius:99px;border:0;background:var(--paper);color:var(--ink);font-size:18px}
+#planv .px{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;width:44px;height:44px;border-radius:99px;border:0;background:var(--paper);color:var(--ink);font-size:18px}
 #pano .px{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;z-index:2;width:44px;height:44px;border:0;border-radius:99px;background:rgba(255,255,255,.92);color:#111;font-size:18px}
 </style>
 <link rel="stylesheet" href="ui/ui.css">
@@ -1102,9 +1102,9 @@ function sendTap(e){const drag=e.detail>0&&swLast>=6;swLast=0;if(S.scr!=='checko
   toast((typeof DESK!=='undefined'&&DESK)?'לחצו שוב על העיגול כדי לשלוח לנציג.':'הקישו שוב על העיגול כדי לשלוח לנציג.');
   setTimeout(()=>{if(sendArm&&Date.now()-sendArm>=6000){sendArm=0;const k2=$('knob'),l2=k2&&k2.parentElement.querySelector('.lab');if(l2)l2.textContent=((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג');if(k2)k2.setAttribute('aria-label','לשלוח לנציג')}},6100)}
 document.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.closest('.knob');if(!k)return;
-  sw={k,max:k.parentElement.getBoundingClientRect().width-k.offsetWidth-8,sx:e.clientX,d:0};try{k.setPointerCapture(e.pointerId)}catch(_){}
+  sw={k,max:k.parentElement.getBoundingClientRect().width-k.offsetWidth-8,sx:e.clientX,d:0,s:getComputedStyle(k).direction==='rtl'?-1:1};try{k.setPointerCapture(e.pointerId)}catch(_){}
   k.style.transition='none';e.preventDefault()});
-document.addEventListener('pointermove',e=>{if(!sw)return;sw.d=Math.min(sw.max,Math.max(0,sw.sx-e.clientX));sw.k.style.transform=`translateX(${-sw.d}px)`;sw.k.parentElement.style.setProperty('--p',(sw.d/sw.max).toFixed(3))});
+document.addEventListener('pointermove',e=>{if(!sw)return;sw.d=Math.min(sw.max,Math.max(0,(e.clientX-sw.sx)*sw.s));sw.k.style.transform=`translateX(${sw.s*sw.d}px)`;sw.k.parentElement.style.setProperty('--p',(sw.d/sw.max).toFixed(3))});
 const endSw=()=>{if(!sw)return;const v=sw;sw=null;v.k.style.transition='';
   swLast=v.d;if(v.d>v.max*.85)placeOrder();// a short tap is handled by sendTap, so it is not answered twice
   const k=$('knob');if(k&&!S.busy){k.style.transform='';k.parentElement.style.setProperty('--p',0)}}; // while the spec is on its way the knob stays at the end (sendState)
@@ -1757,7 +1757,7 @@ function downloadSpec(spec){if(!window.CaesarSpec)return;const how=CaesarSpec.do
 // While the spec is on its way (the picture it waits for, the seating diagram, the network: several seconds on a live phone), the send bar says so,
 // the knob stays at the end of the track and screen readers hear it is busy; a failure puts the bar back as it was.
 function sendState(on){const k=$('knob'),bar=k&&k.parentElement,l=bar&&bar.querySelector('.lab');if(!k)return;
-  if(on){k.style.transform=`translateX(${-Math.max(0,bar.getBoundingClientRect().width-k.offsetWidth-8)}px)`;bar.style.setProperty('--p',1);k.setAttribute('aria-busy','true');k.setAttribute('aria-label','שולחים לנציג');if(l)l.textContent='שולחים לנציג…'}
+  if(on){k.style.transform=`translateX(${(typeof getComputedStyle==='function'&&getComputedStyle(k).direction==='ltr'?1:-1)*Math.max(0,bar.getBoundingClientRect().width-k.offsetWidth-8)}px)`;bar.style.setProperty('--p',1);k.setAttribute('aria-busy','true');k.setAttribute('aria-label','שולחים לנציג');if(l)l.textContent='שולחים לנציג…'}
   else{k.style.transform='';bar.style.setProperty('--p',0);k.removeAttribute('aria-busy');k.setAttribute('aria-label','לשלוח לנציג');if(l)l.textContent=((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}}
 // design 13.12: a send that failed is not a mistake in a field, so it shows as a notice by the send bar (not under the address, which #334 paints red)
 function SEND_FAIL(b){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=notice('המפרט עוד לא נשלח',b,'prob');e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}

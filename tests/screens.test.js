@@ -102,6 +102,9 @@ t('while the spec is on its way the send bar says so and the knob stays at the e
   sendState(0);
   assert.equal(lab.textContent, 'החליקו כדי לשלוח לנציג'); assert.equal(attrs['aria-busy'], undefined); assert.equal(attrs['aria-label'], 'לשלוח לנציג');
   assert.equal(knob.style.transform, ''); assert.equal(props['--p'], 0);
+  // left to right (English and Russian after the chat, design 14.12): the knob starts on the left and ends on the right
+  const ltrState = new Function('$', 'getComputedStyle', src + '\nreturn sendState;')(k => (k === 'knob' ? knob : null), () => ({ direction: 'ltr' }));
+  ltrState(1); assert.equal(knob.style.transform, 'translateX(276px)', 'in a left-to-right screen the knob ends on the right'); ltrState(0);
   assert.doesNotThrow(() => new Function('$', src + '\nreturn sendState;')(() => null)(1), 'no send bar on screen: nothing to do');
   const po = cut('async function placeOrder(){', '\nrender();checkTicket();');
   assert.equal((po.match(/S\.busy=true;sendState\(1\);/g) || []).length, 2, 'both waits (the picture, the send) show it');
