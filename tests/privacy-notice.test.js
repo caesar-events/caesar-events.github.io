@@ -44,3 +44,31 @@ console.log(`ok privacy notice (${slots.length} slots for Caesar, periods match 
   if (/const EV_KEEP=\[[^\]]*'addr'/.test(html)) fail('the notice says the address is not kept on the phone');
   console.log('ok privacy lines on photo, sign-up and spec');
 }
+
+// Privacy pass 14.12 (code team): what the app collects after the 13-14.12 merges is named in the notice, and the
+// EN/RU/AR summary for chat customers carries the same periods.
+{
+  const has = (s, m) => { if (!body.includes(s)) fail(m); };
+  has('באיזו שפה כתבתם בשיחה', 'the notice should say the chat language goes to the rep');
+  if (!/lang: langText\(s\.details\)/.test(fs.readFileSync(path.join(root, 'supabase/functions/api/deliver.ts'), 'utf8'))) fail('deliver.ts no longer tells the rep the chat language: update the notice');
+  has('ומאיפה הגעתם לאפליקציה', 'the notice should say where the customer came from (from=) is kept');
+  if (!/'ad':\/\^\(site\|web\)\$\/\.test\(r\)\?'site':\/\^\(rep\|wa\|whatsapp\)\$\/\.test\(r\)\?'rep':''/.test(html)) fail('from= must stay one of ad, site or rep, as the notice says');
+  has('מה שהנציג רושם על הפנייה שלכם', 'the notice should name the rep follow-up notes');
+  has('את התמונה של המקום אחרי שהאפליקציה הוציאה ממנה', 'the notice should say reps see the emptied place photo');
+  if (!/window\.HumanCheck&&HumanCheck\.on\(\)\?\['Cloudflare,/.test(body)) fail('Cloudflare must be named exactly when the human check is on');
+  const dl = fs.readFileSync(path.join(root, 'supabase/migrations/20261214_deletion_log.sql'), 'utf8');
+  if (/\b(email|phone|name)\b\s+text/.test(dl)) fail('deletion_log must hold no name, email or phone, as the notice says');
+  has('אחרי מחיקה נשאר רק רישום שחשבון נמחק ומתי', 'the notice should say a deletion record is kept');
+  const bk = fs.readFileSync(path.join(root, '.github/workflows/backup.yml'), 'utf8');
+  if (!/retention-days: 30\b/.test(bk) || !body.includes('גיבוי מוצפן של המאגר נשמר עד 30 יום')) fail('the backup period should say 30 days, as backup.yml keeps it');
+  has('אחרי הפעם האחרונה שהשתמשתם באפליקציה', 'the keeping period starts from last use or the event, as admin/expire.ts counts it');
+  const s = html.slice(html.indexOf('const PRIVACY_SHORT={'), html.indexOf('const privacyLang='));
+  for (const L of ['en', 'ru', 'ar']) {
+    const m2 = s.match(new RegExp(`\\n ${L}:\\[(.*)\\]`));
+    if (!m2) fail(`no ${L} summary`);
+    if (!m2[1].includes('30') || !m2[1].includes('12')) fail(`the ${L} summary should give the 30-day and 12-month picture periods`);
+    if (/\[[^\]]*\]/.test(m2[1].replace(/^'|'$/g, '').split("','").join(''))) fail(`the ${L} summary should have no [..] slot`);
+  }
+  if (!/\$\{esc\(l\)\}/.test(html.slice(a, b))) fail('the summary lines go through esc()');
+  console.log('ok privacy pass 14.12 (chat language, route, rep notes, Cloudflare, deletion record, backup, 3 summaries)');
+}
