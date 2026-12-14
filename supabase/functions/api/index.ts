@@ -542,15 +542,31 @@ async function adminOk(req: Request) {
   if (!right) return json({ error: "code" }, 401);
   return null;
 }
+// Which of these orders are test specs (their note starts with TEST_NOTE). null: the read failed.
+async function testOrders(ids: string[]): Promise<Set<string> | null> {
+  const out = new Set<string>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = await db.from("orders").select("id").in("id", ids.slice(i, i + 200)).like("note", TEST_NOTE + "%");
+    if (r.error) return null;
+    for (const x of (r.data || []) as { id: string }[]) out.add(String(x.id));
+  }
+  return out;
+}
 async function adminDeliveries(b: Record<string, unknown>) {
   const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => text(x, 36)).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 100);
   let q = db.from("spec_deliveries").select("order_id,channel,ok,detail,at").order("at", { ascending: false }).limit(1000);
   if (ids.length) q = q.in("order_id", ids);
   const r = await q;
   if (r.error) return json({ error: "server" }, 500);
+  let rows = (r.data || []) as { order_id: string; channel: string; ok: boolean; detail: string | null; at: string }[];
+  if (isNext) { // the test copy shows only test specs' deliveries, like admin-next lists only test specs
+    const tests = await testOrders([...new Set(rows.map((x) => x.order_id))]);
+    if (!tests) return json({ error: "server" }, 500);
+    rows = rows.filter((x) => tests.has(x.order_id));
+  }
   // newest attempt per order and channel
   const out: Record<string, Record<string, unknown>> = {};
-  for (const x of r.data || []) { out[x.order_id] ||= {}; if (!out[x.order_id][x.channel]) out[x.order_id][x.channel] = { ok: x.ok, detail: x.detail, at: x.at }; }
+  for (const x of rows) { out[x.order_id] ||= {}; if (!out[x.order_id][x.channel]) out[x.order_id][x.channel] = { ok: x.ok, detail: x.detail, at: x.at }; }
   return json({ ok: true, deliveries: out, setup: { mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") } });
 }
 async function adminRedeliver(b: Record<string, unknown>) {
@@ -558,6 +574,12 @@ async function adminRedeliver(b: Record<string, unknown>) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "input" }, 400);
   const ch = (Array.isArray(b.channels) ? b.channels : ["rep_mail"]).filter((c) => ["rep_mail", "customer_mail", "crm"].includes(String(c))) as Channel[];
   if (!ch.length) return json({ error: "input" }, 400);
+  if (isNext) { // the test copy never sends a real customer's spec again: it would go to the test rep list and log a
+    // delivery on the real order that the real back office would then show
+    const tests = await testOrders([id]);
+    if (!tests) return json({ error: "server" }, 500);
+    if (!tests.has(id)) return json({ error: "test_copy" }, 403);
+  }
   const s = await specOf(id);
   if (!s) return json({ error: "not found" }, 404);
   // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
