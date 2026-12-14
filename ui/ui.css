@@ -750,13 +750,13 @@ div.itm:active{opacity:1;transform:none}
   .scr.enter .tick path,.scr.enter .tick::after,.scr.enter .done>*,.scr.enter .done>.next li{animation:none}
 }
 
-/* ===== Computer, on Caesar's site (1100px and up) =====
+/* ===== Computer, on Caesar's site (1000px and up; was 1100px until 14.12, see the note below) =====
    Customers who open the link from Caesar's website on a computer. The home screen keeps the note beside the card.
    From the photo screen on, the card takes the screen: forms sit in one centred column, like a checkout page, and the
    result screen splits in two, the picture pinned on the start side and the list beside it. The chair and table rails
-   become a grid (a sideways rail is awkward with a mouse). Only .hosted at 1100px and up: phones, tablets, the demo
-   and smaller computers are untouched. */
-@media (min-width:1100px){
+   become a grid (a sideways rail is awkward with a mouse). Only .hosted at 1000px and up: phones, upright tablets, the demo
+   and narrow windows are untouched. */
+@media (min-width:1000px){
   .hosted .stage:has(>.phone:not(.home)){grid-template-columns:minmax(0,1fr);gap:0;max-width:1168px}
   .hosted .stage:has(>.phone:not(.home))>.pitch{display:none}
   .hosted .phone:not(.home){height:100%}
@@ -785,7 +785,7 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .stick .shot.vz img{max-height:min(calc(100svh - 190px),640px)}
   .hosted .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
 }
-@media (min-width:1100px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .sheet>div,.hosted .phone:not(.home) .sheet.open>div{transition:none;transform:none}}
+@media (min-width:1000px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .sheet>div,.hosted .phone:not(.home) .sheet.open>div{transition:none;transform:none}}
 
 /* design 13.12: the app frame never scrolls by itself. With overflow:hidden a browser still moves it when a field gets focus
    (the date or address field near the send bar), which pushes the logo and step bar off the top; clip stops that, .scr still scrolls. */
@@ -793,7 +793,7 @@ div.itm:active{opacity:1;transform:none}
 
 /* design 13.12 (desktop check): on Caesar's site the step bar keeps the width of the column below it. The spec and sent
    screens use a 640px column and the result screen 1056px, so a 560px bar sat narrower than the content there. */
-@media (min-width:1100px){
+@media (min-width:1000px){
   .hosted .phone:has(>.scr>.backb) .stepbar,.hosted .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
   .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1056px,100% - 64px)}
 }
@@ -803,7 +803,7 @@ div.itm:active{opacity:1;transform:none}
 .f input:focus:has(+ .err:not(:empty)),.f textarea:focus:has(+ .err:not(:empty)){border-color:var(--c-warn);box-shadow:0 0 0 4px rgba(179,69,44,.16)}
 /* design 13.12 (states): on Caesar's site, when the picture failed, the picture gives up height so the notice and its buttons
    ("לנסות שוב", "להמשיך בלי הדמיה") show under it on a 1280×800 screen, instead of falling below the fold of the pinned column */
-@media (min-width:1100px){
+@media (min-width:1000px){
   .hosted .phone:not(.home) .stick:has(.shot.vz+.notice) .shot.vz img{max-height:min(calc(100svh - 400px),560px)}
 }
 /* design 13.12 (states): a toast sits above the order bar and the swipe control only on the screens that have them;
@@ -853,9 +853,11 @@ div.itm:active{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rnav button{transition:none}}
 @media (min-width:640px){.bar .swipe{max-width:440px;margin-inline:auto}}
 /* design 14.12 (tablet and computer check, caesar/desktop-13-12/):
-   - On Caesar's site at 1100px and up the chair and table rails are a grid, so nothing scrolls sideways; the rail arrows
+   - On Caesar's site at 1000px and up the chair and table rails are a grid, so nothing scrolls sideways; the rail arrows
      (railNav) still showed there, and "more options" looked like it led somewhere.
    - At 768 the rail cards were 47% of the column (about 290px), so a tablet showed two big cards and a sliver; at 190px
-     it shows three and the edge of a fourth, the same hint as on a phone that the row goes on. */
-@media (min-width:1100px){.hosted .phone:not(.home) .rnav{display:none}}
+     it shows three and the edge of a fourth, the same hint as on a phone that the row goes on.
+   - The computer layout above starts at 1000px, not 1100px: a tablet held sideways (1024×768) and small laptop windows
+     got a 400px phone card with the opening pitch still beside it on every screen; now they get the full layout. */
+@media (min-width:1000px){.hosted .phone:not(.home) .rnav{display:none}}
 @media (min-width:640px) and (max-width:860px){.rail .it{flex-basis:190px}}
