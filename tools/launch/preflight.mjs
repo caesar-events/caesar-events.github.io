@@ -51,6 +51,7 @@ const GH_VARS = [
   { name: "BACKUP_SUPABASE_URL", need: "optional", why: "backup project; unset means the live one" },
   { name: "MONITOR_COST_EVERY_HOURS", need: "optional", why: "cost watch every N hours; unset means every hour", ifFile: "tools/cost-watch.mjs" },
   { name: "CUSTOMER_EXPIRE", need: "later", why: "the deletion job: count first, then on, after CUSTOMER_KEEP_MONTHS" },
+  { name: "MONITOR_SWEEP", need: "later", why: "the monitor re-sends stuck rep mails (on), after the api has admin_sweep; runbook switches table" },
 ];
 // database objects, each with the migration or step that makes it
 const DB = [
