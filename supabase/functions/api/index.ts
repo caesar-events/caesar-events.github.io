@@ -215,11 +215,13 @@ async function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeR
 // monitor (admin_sweep below), so a quiet day doesn't leave them waiting for a person. Older ones are left to the back
 // office, so nothing stale is sent unasked. minAge: only tries older than this (the monitor gives the order's own
 // request and the phone's retries 10 minutes first). Never more than 3 a run.
-async function sendStuck(exceptId: string, minAge = 0): Promise<{ stuck: number; sent: number; skipped?: string }> {
+const STUCK_TRIES = 6;
+async function sendStuck(exceptId: string, minAge = 0): Promise<{ stuck: number; sent: number; skipped?: string; left?: number }> {
   if (isNext) return { stuck: 0, sent: 0, skipped: "test server" }; // the test server never re-sends real customers' specs
   if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return { stuck: 0, sent: 0, skipped: "not configured" };
   const now = Date.now(), since = new Date(now - 48 * 3600 * 1000).toISOString();
-  const tried = await db.from("spec_deliveries").select("order_id,ok,detail,at").eq("channel", "rep_mail").gte("at", since).limit(500);
+  // newest first (review 14.12): in a bad stretch the 48 hours can hold more rows than one read, and the newest are the ones that count
+  const tried = await db.from("spec_deliveries").select("order_id,ok,detail,at").eq("channel", "rep_mail").gte("at", since).order("at", { ascending: false }).limit(1000);
   if (tried.error || !tried.data) return { stuck: 0, sent: 0, skipped: "log not readable" };
   const rows = tried.data as { order_id: string; ok: boolean; detail?: string; at?: string }[];
   // the mail plan's day or month limit was the newest answer in the last hour: trying again now only adds refused rows
@@ -229,10 +231,19 @@ async function sendStuck(exceptId: string, minAge = 0): Promise<{ stuck: number;
   // done, or a key Resend already saw with another body (it would answer the same for 24h): left to "send again"
   const okIds = new Set(rows.filter((x) => x.ok || x.detail === SAME_KEY).map((x) => x.order_id));
   const fresh = new Set(rows.filter((x) => minAge && now - Date.parse(String(x.at || "")) < minAge).map((x) => x.order_id));
+  // after STUCK_TRIES failed rep mails in 48 hours a spec is left to the back office's "send again" (the monitor already
+  // reports it), so a spec Resend keeps refusing doesn't add a row every 15 minutes for two days
+  const fails = new Map<string, number>(); for (const x of rows) if (!x.ok) fails.set(x.order_id, (fails.get(x.order_id) || 0) + 1);
   const all = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId && !fresh.has(x.order_id)).map((x) => x.order_id))];
+  const left = all.filter((id) => (fails.get(id) || 0) >= STUCK_TRIES).length, todo = all.filter((id) => (fails.get(id) || 0) < STUCK_TRIES);
   let sent = 0;
-  for (const id of all.slice(0, 3)) { const s = await specOf(id); if (s && (await deliver(deps, s, ["rep_mail"])).rep_mail) sent++; }
-  return { stuck: all.length, sent };
+  for (const id of todo.slice(0, 3)) {
+    // one exact look before sending: an ok row this read did not reach means it already arrived
+    const ok = await db.from("spec_deliveries").select("order_id").eq("channel", "rep_mail").eq("order_id", id).eq("ok", true).limit(1);
+    if (ok.error || ok.data?.length) continue;
+    const s = await specOf(id); if (s && (await deliver(deps, s, ["rep_mail"])).rep_mail) sent++;
+  }
+  return { stuck: all.length, sent, ...(left ? { left } : {}) };
 }
 
 // Step 1 of signing up: mail a 6-digit code to the address. Nothing else is sent to an address until it is proven.

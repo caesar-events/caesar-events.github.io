@@ -24,10 +24,10 @@ const MAX_FN_ERRORS = Number(process.env.MONITOR_MAX_FN_ERRORS) || 5; // the fun
 const SOFT = process.env.MONITOR_SOFT === "1";
 
 // behind a proxy (as on Claude's cloud machines) Node's fetch can't connect; curl can
-async function ask(url, init = {}) {
+async function ask(url, init = {}, secs = 20) {
   const t = Date.now();
   if (process.env.HTTPS_PROXY) {
-    const args = ["-s", "-m", "20", "-w", "\n%{http_code}", "-X", init.method || "GET", url];
+    const args = ["-s", "-m", String(secs), "-w", "\n%{http_code}", "-X", init.method || "GET", url];
     for (const [k, v] of Object.entries(init.headers || {})) args.push("-H", `${k}: ${v}`);
     if (init.body) args.push("--data-raw", init.body);
     try {
@@ -36,7 +36,7 @@ async function ask(url, init = {}) {
     } catch (e) { return { status: 0, text: String(e.message || e), ms: Date.now() - t }; }
   }
   try {
-    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(20000) });
+    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(secs * 1000) });
     return { status: r.status, text: await r.text(), ms: Date.now() - t };
   } catch (e) { return { status: 0, text: String(e.message || e), ms: Date.now() - t }; }
 }
@@ -58,11 +58,11 @@ const code = process.env.ADMIN_CODE || "";
 if (!code) console.log(`skip problems report: no ADMIN_CODE (only the health checks ran)`);
 else {
   if (process.env.MONITOR_SWEEP === "on") {
-    const w = await ask(`${BASE}/${name("api")}`, { method: "POST", headers: { "content-type": "application/json", "x-admin-code": code }, body: JSON.stringify({ action: "admin_sweep" }) });
+    const w = await ask(`${BASE}/${name("api")}`, { method: "POST", headers: { "content-type": "application/json", "x-admin-code": code }, body: JSON.stringify({ action: "admin_sweep" }) }, 75); // up to 3 sends of ~18s each (review 14.12)
     const s = parse(w.text);
     if (w.status !== 200 || !s || !s.ok) fail(`stuck-spec sweep: HTTP ${w.status}${s?.error ? " (" + s.error + ")" : ""}`);
     else if (s.skipped) console.log(`     stuck-spec sweep skipped: ${s.skipped}`);
-    else if (s.stuck) console.log(`     stuck-spec sweep: ${s.sent} of ${s.stuck} stuck spec(s) re-sent to the rep${s.stuck > 3 ? " (3 a run)" : ""}`);
+    else if (s.stuck) console.log(`     stuck-spec sweep: ${s.sent} of ${s.stuck} stuck spec(s) re-sent to the rep${s.stuck > 3 ? " (3 a run)" : ""}${s.left ? `; ${s.left} tried 6 times, left to "send again" in the back office` : ""}`);
   }
   const r = await ask(`${BASE}/${name("admin")}`, { method: "POST", headers: { "content-type": "application/json", "x-admin-code": code }, body: JSON.stringify({ action: "health_report", hours: HOURS }) });
   const d = parse(r.text);

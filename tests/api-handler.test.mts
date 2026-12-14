@@ -460,6 +460,41 @@ await t('monitor sweep: after the mail plan\'s limit it waits an hour, and sends
   assert.deepEqual([r.body.stuck, r.body.sent], [4, 3]);
   assert.equal(mailsTo('rep@caesar.test').length, 3);
 });
+await t('monitor sweep: after 6 failed tries a spec is left to the back office, and the newest rows count in a long log', async () => {
+  const tk = await signUp('a@b.co');
+  mailStatus = 500;
+  await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.9.0.1' });
+  const tired = db.tables.orders[0].id;
+  for (let i = 0; i < 5; i++) db.tables.spec_deliveries.push({ id: 'f' + i, order_id: tired, channel: 'rep_mail', ok: false, detail: 'http 500', at: '' });
+  // 1,100 old failed rows of specs already given up on, written before the one stuck spec (a long bad stretch, review 14.12)
+  for (let i = 0; i < 1100; i++) db.tables.spec_deliveries.push({ id: 'old' + i, order_id: 'gone-' + (i % 180), channel: 'rep_mail', ok: false, detail: 'http 500', at: new Date(Date.now() - 40 * 3600e3).toISOString() });
+  for (const d of db.tables.spec_deliveries) if (!String(d.id).startsWith('old')) d.at = new Date(Date.now() - 30 * 60e3).toISOString();
+  mailStatus = 200; sent = [];
+  const r = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code' });
+  assert.equal(r.body.sent, 0, 'six failed tries: not sent again by the sweep');
+  assert.ok(r.body.left >= 1, 'counted as left to "send again"');
+  assert.equal(mails().length, 0);
+  // a fresh stuck spec, written after all those rows, is still found and sent
+  mailStatus = 500;
+  await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.9.0.2' });
+  const fresh = db.tables.orders.at(-1).id;
+  for (const d of db.tables.spec_deliveries) if (d.order_id === fresh) d.at = new Date(Date.now() - 20 * 60e3).toISOString();
+  mailStatus = 200; sent = [];
+  const r2 = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code' });
+  assert.equal(r2.body.sent, 1); assert.deepEqual(mails().map((m) => m.key), [`spec/${fresh}/rep_mail`]);
+});
+await t('monitor sweep: an ok row the 48-hour read missed still stops a second mail', async () => {
+  const tk = await signUp('a@b.co');
+  mailStatus = 500;
+  await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.9.1.1' });
+  const id = db.tables.orders[0].id;
+  ageRows(30);
+  // delivered more than 48 hours ago by "send again" (outside the read), the failed try still inside it
+  db.tables.spec_deliveries.push({ id: 'okold', order_id: id, channel: 'rep_mail', ok: true, detail: '', at: new Date(Date.now() - 50 * 3600e3).toISOString() });
+  mailStatus = 200; sent = [];
+  const r = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code' });
+  assert.equal(r.body.sent, 0); assert.equal(mails().length, 0);
+});
 await t('monitor sweep: the test server never re-sends specs', async () => {
   const r = await call({ action: 'admin_sweep' }, { admin: 'right-admin-code', next: true });
   assert.equal(r.status, 200); assert.equal(r.body.skipped, 'test server'); assert.equal(mails().length, 0);
