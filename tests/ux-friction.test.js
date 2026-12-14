@@ -39,7 +39,7 @@ t('a tap while something is missing goes to it at once (placeOrder checks and se
   q.ctx.sendTap({ detail: 1 }); assert.equal(q.tried(), 0, 'with nothing missing the first tap still only arms');
 });
 t('the bar is drawn with the missing words, and typing the address or date refreshes it', () => {
-  assert.ok(html.includes('<div class="swipe" id="swipe" onclick="trackTap(event)"><span class="lab">${sendNeed()?needText(sendNeed()):DESK?'));
+  assert.ok(html.includes('<div class="swipe" id="swipe" onclick="trackTap(event)"><span class="lab" id="swlab">${sendNeed()?needText(sendNeed()):DESK?'));
   assert.ok(/<input id="addr"[^>]*oninput="[^"]*needLab\(\)"/.test(html));
   assert.ok(/<input id="date"[^>]*oninput="[^"]*needLab\(\)"/.test(html));
 });
@@ -57,3 +57,6 @@ t('on a desktop the missing line says לחצו, as the rest of the bar does', ()
   const p = page({}); p.ctx.DESK = true; p.ctx.needLab(); assert.equal(p.lab.textContent, 'חסרה כתובת. לחצו כאן כדי להשלים');
 });
 console.log(`ux friction: ${n} tests passed`);
+// a screen reader hears what is still missing when it reaches the knob (chat review of #482)
+assert.ok(html.includes('aria-label="לשלוח לנציג" aria-describedby="swlab"') && html.includes('<span class="lab" id="swlab">'), 'the knob is described by the bar words');
+console.log('ok the knob is described by the bar words, so a screen reader hears what is missing');
