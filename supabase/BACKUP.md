@@ -32,6 +32,9 @@ SUPABASE_URL=https://<new-ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<its key> B
 # the deletions made after the backup, read from the live project (read-only); the backup's time comes from --check
 SUPABASE_URL=https://<live-ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<live key> node tools/deletion-log.mjs --since <backup time> > deletions.json
 ```
+
+**Which key (14.12):** the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` can hold a Supabase **secret key** made just for the backup (Settings → API Keys → new secret key named `backup`) instead of the project's service-role key. Then it can be revoked alone, without touching the functions. A secret key is sent only in the `apikey` header; the legacy service-role JWT also goes as `Authorization: Bearer` (tests/backup-key-headers.test.mjs).
+
 The restore makes the accounts again with the same ids, so every order keeps its customer, then writes the tables.
 Rows numbered by the database (`events`, `brief_log`, `visualizations`, `spec_deliveries`) get new numbers; nothing
 points at those numbers. `products` may already hold the catalog, and the backup's rows replace those with the same id.
