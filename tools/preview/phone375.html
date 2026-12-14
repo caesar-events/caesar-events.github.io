@@ -5,5 +5,8 @@
 <p>האפליקציה במסך טלפון ברוחב 375 (אייפון רגיל). מה שכתוב אחרי סימן השאלה בכתובת עובר לאפליקציה.</p>
 <iframe id="f" width="375" height="812" title="האפליקציה"></iframe>
 <script>// UX 13.12: ?w=360 shows a narrow Android width; the other params go on to the app
-const q=new URLSearchParams(location.search),w=+q.get('w');q.delete('w');const f=document.getElementById('f');if(w>=300&&w<=430){f.width=w;document.querySelector('p').textContent='האפליקציה במסך טלפון ברוחב '+w+'.'}f.src='../../index.html'+(q.toString()?'?'+q:'');</script>
+// design 14.12: ?h=568 or ?h=667 sets the screen height (small phones), and ?ref=<commit> shows the app as it is on that commit, to look at a branch before it merges
+const q=new URLSearchParams(location.search),w=+q.get('w'),h=+q.get('h'),ref=(q.get('ref')||'').replace(/[^0-9a-f]/gi,'').slice(0,40);q.delete('w');q.delete('h');q.delete('ref');const f=document.getElementById('f');
+if(w>=300&&w<=430){f.width=w;document.querySelector('p').textContent='האפליקציה במסך טלפון ברוחב '+w+'.'}if(h>=480&&h<=932){f.height=h;document.querySelector('p').textContent+=' גובה '+h+'.'}
+f.src=(ref.length>=7?'https://raw.githack.com/caesar-events/caesar-events.github.io/'+ref+'/index.html':'../../index.html')+(q.toString()?'?'+q:'');</script>
 </body></html>

@@ -4,7 +4,7 @@ Developer pages, opened by hand in a browser to look at a screen or a state with
 
 | Page | What it shows |
 |---|---|
-| `phone375.html` | the customer app in a 375 px phone frame |
+| `phone375.html` | the customer app in a 375 px phone frame (`?w=` width, `?h=` height, `?ref=<commit>` to look at a branch) |
 | `frames-preview.html` | the app's screens side by side, portrait and landscape |
 | `hosted-desk.html` | the app on a desktop, framed the way it would sit on Caesar's site |
 | `first-paint.html` | the first moment on a slow phone (what shows before scripts run) |
