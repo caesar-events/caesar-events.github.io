@@ -9,7 +9,7 @@
 // those are display text for the rep and the customer, and never change a quantity.
 // Delivery (rep email, customer email, CRM) lives in deliver.ts; every attempt is logged in spec_deliveries.
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";

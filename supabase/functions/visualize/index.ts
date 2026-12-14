@@ -35,7 +35,7 @@
 // Only a signed-up customer can ask for a picture (ticket from sign-up). Every picture made is logged.
 // Provider is chosen by secrets: mock unless GEMINI_API_KEY is set. GEMINI_IMAGE_MODEL overrides the model.
 // The spec sent to the rep is always built from the customer's choices, never from this picture.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";

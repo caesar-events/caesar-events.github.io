@@ -7,7 +7,7 @@
 // NEXT (deployed as pano-next for testing): pictures are read from and stored in the customer's own folder
 // (<customer>/<id>.jpg), so nobody can turn another customer's picture into a panorama; the daily slot is
 // claimed before the engine is called, as in /visualize.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";

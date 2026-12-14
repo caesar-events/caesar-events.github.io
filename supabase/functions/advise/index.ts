@@ -21,7 +21,7 @@
 // Google counted (tin/tout/tcache, see tokensOf) only, never the answer itself (it can hold the customer's own words).
 // Needs GEMINI_API_KEY. GEMINI_TEXT_MODEL overrides the model. Without a key it answers 503 and the
 // app falls back to its own simple rules.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { ALL_PER_DAY, type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
