@@ -840,7 +840,7 @@ div.itm:active{opacity:1;transform:none}
 /* ===== Mouse and trackpad (13.12) =====
    Arrows on a sideways rail (railNav in index.html), a hover mark on product cards and rows, and a send bar that is
    not 600px long at 768: dragging the circle across a tablet-wide bar with a mouse was a long trip. */
-.cat .rnav{margin-inline-start:auto;display:flex;gap:8px;align-self:center}.cat .rnav{padding-inline-start:0}.cat .rnav::before{content:none} /* the arrows are a span too: no gold heading bar on them (QA 13.12) */
+.cathd{display:flex;align-items:center;gap:var(--s-2);margin:var(--s-8) 0 var(--s-3)}.cathd>.cat{margin:0;flex:1;min-width:0}.cathd .rnav{margin-inline-start:auto;display:flex;gap:8px;flex:none} /* the arrows are a span too: no gold heading bar on them (QA 13.12) */
 .rnav button{border:0;width:var(--h-touch);height:var(--h-touch);min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);cursor:pointer;transition:box-shadow .15s var(--ease),color .15s var(--ease),opacity .15s var(--ease)}
 .rnav button:disabled{opacity:.35;cursor:default}
 @media (hover:hover) and (pointer:fine){
@@ -855,3 +855,44 @@ div.itm:active{opacity:1;transform:none}
 /* Design QA 13.12: the quick guest counts sit centred under the centred slider; the photo screen's small print gets air under the buttons */
 .chipsrow.gq{justify-content:center}
 .alt+.fine{margin-top:var(--s-3)}
+
+/* ===== Motion pass (14.12) =====
+   One timing scale for the whole app, so every move feels like the same product:
+     --m-fast  150ms  a press, a colour or a ring that answers the finger
+     --m-mid   200ms  small pieces coming in or out (toast, sheet backdrop, cart number)
+     --m-slow  250ms  a screen change or a sheet sliding up
+   Picture reveals (the drawn event, the 360 view) keep their own slower timing on purpose: they are the moment, not a step.
+   When the phone asks for less motion, nothing moves at all, pseudo-elements included. */
+:root{--m-fast:150ms;--m-mid:200ms;--m-slow:250ms}
+/* press: every tappable thing answers in 150ms, the same curve */
+.btn,.vb,.arb,.pk,.chipb,.ba,.backb,.count button,.tile,.cta,.alt .lnk,.b3d,.cx,.advc,.vzb,.cartbar,.rnav button{
+  transition:transform var(--m-fast) var(--ease),background-color var(--m-fast),color var(--m-fast),box-shadow var(--m-fast),opacity var(--m-fast)}
+.itm{transition:transform var(--m-fast) var(--ease),opacity var(--m-fast),background-color var(--m-fast)}
+.rail .it,.duo .it{transition:border-color var(--m-mid) var(--ease),box-shadow var(--m-mid) var(--ease)}
+/* the cart bar: it presses like a button, and the count lands in 250ms instead of 350 */
+.cartbar:active{transform:scale(.98);box-shadow:var(--sh-card)}
+.cartbar b.bump,.bar .sum b.bump{animation-duration:var(--m-slow)}
+/* a screen change: 250ms, the pieces 30ms apart, so the whole screen has settled by about a third of a second */
+.scr.enter>*:not(.hero):not(.bar){animation-duration:var(--m-slow)}
+.scr.enter>*:nth-child(2){animation-delay:30ms}.scr.enter>*:nth-child(3){animation-delay:60ms}.scr.enter>*:nth-child(n+4){animation-delay:90ms}
+/* the sent screen keeps its order (tick, check, ring, words, steps) on the same scale */
+.tick{animation-duration:var(--m-slow)}
+.scr.enter .done>:not(.tick),.scr.enter .done>.next li{animation-duration:var(--m-slow)}
+/* sheets, toast, the picture shrinking as the list scrolls */
+.sheet{transition:background var(--m-mid)}
+.sheet>div{transition:transform var(--m-slow) cubic-bezier(.2,.9,.2,1)}
+.toast{transition:opacity var(--m-mid),transform var(--m-slow) var(--ease)}
+.stick .shot{transition:width var(--m-slow) cubic-bezier(.2,.8,.2,1)}
+.layer{transition:opacity var(--m-slow)}
+.styc.cgo{animation-duration:var(--m-slow)}
+#chctl .styc:not(.cgo) .chipb{animation-duration:var(--m-slow)}
+@media (min-width:1100px){
+  .hosted .phone:not(.home) .sheet>div{transition:transform var(--m-slow) var(--ease),opacity var(--m-mid),visibility 0s var(--m-slow)}
+  .hosted .phone:not(.home) .sheet.open>div{transition:transform var(--m-slow) var(--ease),opacity var(--m-mid)}
+}
+/* less motion: nothing moves, including the ::before/::after pieces (spinner rings, the light on the wait bar, the step fill).
+   Product pictures then show as they load instead of waiting for a fade that no longer runs; their boxes are fixed, so nothing jumps. */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .itm img:not(.ld),.row img:not(.ld){opacity:1}
+}
