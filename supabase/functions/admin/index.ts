@@ -4,7 +4,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
-import { extrasOf } from "./extras.ts";
+import { extrasOf, fromCounts } from "./extras.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { eraseCustomer, forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
 import { type Account, EXPIRE_PER_RUN, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, type SpecDates } from "./expire.ts";
@@ -245,8 +245,13 @@ Deno.serve(async (req: Request) => {
   try {
     if (b.action === "health_report") return json(await healthReport(test, Number(b.hours)));
     if (b.action === "stats") {
-      const r = await db.rpc("admin_stats", { days: Math.round(Number(b.days)) || 30 });
-      return r.error ? json({ error: "server" }, 500) : json({ ok: true, stats: r.data });
+      const days = Math.round(Number(b.days)) || 30;
+      const r = await db.rpc("admin_stats", { days });
+      if (r.error) return json({ error: "server" }, 500);
+      // where the specs came from (UX 14.12): read from the order events; the figures above still show if this read fails
+      const since = new Date(Date.now() - Math.min(Math.max(days, 1), 365) * 864e5).toISOString();
+      const fr = await db.from("events").select("from:props->>from").eq("name", test ? "order_next" : "order").gte("at", since).limit(5000);
+      return json({ ok: true, stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data) } });
     }
     if (b.action === "costs") {
       const num = (v: unknown, d: number) => (Number(v) > 0 && Number(v) < 100 ? Number(v) : d);
