@@ -804,7 +804,8 @@ const overRoom=()=>!!room()&&S.made&&S.guests>room();
 // the photo holds, ROOM_LINE stands under the count. The count is never cut, nothing is blocked, and no reading shows nothing.
 const roomEarly=()=>{if(room())return room();const v=S.photo&&!VZ.on&&S.planP&&S.planP.ph===S.photo?S.planP.v:null;return v&&v.usable!==false&&v.cap?Math.min(MAXG,v.cap):0};
 const overRoomG=()=>!!roomEarly()&&S.guests>roomEarly();
-const groomText=()=>overRoomG()?(typeof tu==='function'?tu(ROOM_LINE()):ROOM_LINE()):''; // tu: the chat's language, once that lands
+const noFloorG=()=>!!S.photo&&!VZ.on&&(S.noFloor===S.photo||!!(S.planP&&S.planP.ph===S.photo&&S.planP.v&&S.planP.v.usable===false)); // no free floor in the picked photo: the server's clear step (#532) or the early reading said so
+const groomText=()=>{const t=noFloorG()?NOFLOOR_T:overRoomG()?ROOM_LINE():'';return t&&typeof tu==='function'?tu(t):t}; // one quiet line; the screen's own "תמונה אחרת" link is the way out // tu: the chat's language, once that lands
 const ROOM_LINE=()=>!S.photo&&S.sample?'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.':'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.'; // the spec's ROOM_NOTE and ROOM_NOTE_SAMPLE (spec/spec.js)
 const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
 const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in the customer's photo
@@ -1181,7 +1182,7 @@ async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.
 // of the photo starts only when that reading does not say "no floor here". A slow or failed reading starts it as before.
 // One reading per photo: the scan screen reuses it, so it is usually ready by the time the customer gets there.
 function photoPlan(){if(!S.photo)return Promise.resolve(null);if(!S.planP||S.planP.ph!==S.photo){const q={ph:S.photo};S.planP=q;
-  q.p=askPlan().then(v=>{q.v=v;if(S.planP===q&&S.scr==='guests'&&overRoomG())keep();return v})}return S.planP.p} // v: the reading once it is there, for the guests screen's line
+  q.p=askPlan().then(v=>{q.v=v;if(S.planP===q&&S.scr==='guests'&&(overRoomG()||noFloorG()))keep();return v})}return S.planP.p} // v: the reading once it is there, for the guests screen's line
 function clearIfFloor(){if(!LIVE||!S.photo||!TICKET)return;const ph=S.photo; // before sign-up the photo stays on the phone: no reading, no emptying
   photoPlan().then(pl=>{if(S.photo===ph&&!(pl&&pl.usable===false))startClear()})}
 function startClear(){
@@ -1189,7 +1190,7 @@ function startClear(){
   const id=uuid(),ph=S.photo;S.clr=id;S.clrOk=false;
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
     const d=r.ok?await r.json().catch(()=>({})):{};
-    if(S.clr===id){if(d.usable===false){S.clr='';S.noFloor=ph}else if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
+    if(S.clr===id){if(d.usable===false){S.clr='';S.noFloor=ph;if(S.scr==='guests'&&$('groom'))$('groom').textContent=groomText()}else if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
 }
 // Everything the picture engine gets for the event as it is chosen right now.
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,

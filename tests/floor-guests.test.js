@@ -11,14 +11,15 @@ const cut = (a, b) => { const s = html.indexOf(a), e = html.indexOf(b, s); asser
 const rooms = cut('const room=', '\nconst clampG=');
 const pp = cut('function photoPlan(){', '\nfunction clearIfFloor(){');
 const LINE = 'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.';
+const NOF = /const FLOOR='floor',NOFLOOR_T='([^']+)'/.exec(html)[1];
 const tick = () => new Promise(r => setImmediate(r));
 function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
   const S = { photo: 'blob:a', plan: null, made: false, guests, scr, sample: false }, VZ = { on: viz }, log = { keep: 0, ask: 0 };
   let answer; const pending = new Promise(r => { answer = r; });
   const askPlan = () => { log.ask++; return reading === 'wait' ? pending : Promise.resolve(reading === undefined ? null : reading); };
-  const f = new Function('S', 'VZ', 'MAXG', 'TIGHT', 'askPlan', 'keep', 'tu', 'const plan=()=>S.photo?S.plan:null;\n' + rooms + '\n' + pp +
-    '\nreturn{room,overRoom,roomEarly,overRoomG,groomText,photoPlan};');
-  return Object.assign(f(S, VZ, 100, false, askPlan, () => log.keep++, tu), { S, VZ, log, answer });
+  const f = new Function('S', 'VZ', 'MAXG', 'TIGHT', 'askPlan', 'keep', 'tu', 'NOFLOOR_T', 'const plan=()=>S.photo?S.plan:null;\n' + rooms + '\n' + pp +
+    '\nreturn{room,overRoom,roomEarly,overRoomG,noFloorG,groomText,photoPlan};');
+  return Object.assign(f(S, VZ, 100, false, askPlan, () => log.keep++, tu, NOF), { S, VZ, log, answer });
 }
 (async () => {
   await t('a reading that holds fewer than the count: the line stands under the count, before the list was made', async () => {
@@ -28,8 +29,8 @@ function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
     a.S.guests = 48; assert.equal(a.groomText(), '', 'at the space or under it, no line');
     assert.equal(a.S.guests, 48, 'the count is the customer\'s own: never cut');
   });
-  await t('no reading, a failed one, "no floor", or the picture of the event: no line', async () => {
-    for (const r of [undefined, null, { usable: false }, { usable: true }]) { const a = mk({ reading: r }); await a.photoPlan(); assert.equal(a.groomText(), '', JSON.stringify(r)); }
+  await t('no reading, a failed one, or the picture of the event: no line', async () => {
+    for (const r of [undefined, null, { usable: true }]) { const a = mk({ reading: r }); await a.photoPlan(); assert.equal(a.groomText(), '', JSON.stringify(r)); }
     const v = mk({ reading: { usable: true, cap: 10 }, viz: true }); await v.photoPlan(); assert.equal(v.groomText(), '');
     const b = mk({ reading: { usable: true, cap: 10 } }); assert.equal(b.groomText(), '', 'nothing asked yet (before sign-up the photo stays on the phone)');
   });
@@ -53,6 +54,18 @@ function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
   await t("in the chat's language when tu is there", async () => {
     const a = mk({ reading: { usable: true, cap: 10 }, tu: (s) => (s === LINE ? 'Not sure it fits' : s) }); await a.photoPlan();
     assert.equal(a.groomText(), 'Not sure it fits');
+  });
+  await t('"no floor" in the picked photo (early reading or the server\'s clear step): the decided no-floor line, whatever the count', async () => {
+    const a = mk({ guests: 12, reading: { usable: false, reason: 'x' } }); await a.photoPlan();
+    assert.equal(a.noFloorG(), true); assert.equal(a.groomText(), NOF);
+    const b = mk({ guests: 12, reading: null }); await b.photoPlan(); b.S.noFloor = 'blob:a'; assert.equal(b.groomText(), NOF);
+    b.S.photo = 'blob:b'; assert.equal(b.groomText(), '', 'a new photo starts clean');
+    const c = mk({ reading: { usable: false }, viz: true }); await c.photoPlan(); assert.equal(c.groomText(), '', 'not for the picture of the event');
+    const d = mk({ reading: 'wait', guests: 12 }); d.photoPlan(); d.answer({ usable: false }); await tick(); assert.equal(d.log.keep, 1, 'arriving on the guests screen redraws it');
+    const e = mk({ reading: { usable: false }, tu: (s) => (s === NOF ? 'No free floor' : s) }); await e.photoPlan(); assert.equal(e.groomText(), 'No free floor');
+  });
+  await t('the server\'s clear step saying "no floor" updates the line in place on the guests screen', () => {
+    assert.ok(html.includes("S.noFloor=ph;if(S.scr==='guests'&&$('groom'))$('groom').textContent=groomText()"));
   });
   await t('the screen: the line under the count, the slider keeps it current, and no second toast on this screen', () => {
     const g = cut("guests:()=>`", '\nscan:()=>');
