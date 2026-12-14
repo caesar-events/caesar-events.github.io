@@ -408,3 +408,4 @@ Object.assign(TR,{
 });
 // Food values on the download's facts ("אוכל"); the other EVW values already have lines
 for(const [k,v] of Object.entries({'כיבוד קל':['Light refreshments','Лёгкие закуски','ضيافة خفيفة'],'בלי אוכל':['No food','Без еды','بدون طعام']}))if(!TR[k])TR[k]=v;
+Object.assign(TR,{"חסרה כתובת. לחצו כאן כדי להשלים": ["Address missing. Click here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. انقروا هنا لإكماله"], "חסרה כתובת. הקישו כאן כדי להשלים": ["Address missing. Tap here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. اضغطوا هنا لإكماله"], "חסר תאריך. לחצו כאן כדי להשלים": ["Date missing. Click here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. انقروا هنا لإكماله"], "חסר תאריך. הקישו כאן כדי להשלים": ["Date missing. Tap here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. اضغطوا هنا لإكماله"]});

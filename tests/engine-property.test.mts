@@ -70,7 +70,7 @@ const ware = (o: any, tag: string) => {
   const ids = o.lines.filter((l: any) => l.group === 'tableware').map((l: any) => l.id === 'cup-soft' ? 'cup' : l.id);
   for (const id of ids) assert.ok(id === 'cutlery-set' ? wareSets[set].fork || wareSets[set].knife : wareSets[set][id], `${tag}: ${id} is not in the ${set} set`);
   const share = set === 'full' ? 1 : sum(wareSets[set]) / sum(R.tableware);
-  assert.equal(builder(o)('dish'), Math.round(14 * share * 100) / 100, `${tag}: dish price for the ${set} set`);
+  assert.equal(builder(o)('dish'), Math.round(14 * share), `${tag}: dish price for the ${set} set`);
   checks++;
 };
 
