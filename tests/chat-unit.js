@@ -1073,6 +1073,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.deepEqual(S.event.callback.slice().sort(),['cancel','complaint','order'],mode+': callback reasons: '+S.event.callback);
   assert.ok(!('lang' in S.event),mode+': a Hebrew chat sends no lang');
  }
+ {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);const C=h.ctx.CH;
+  C.a=['A birthday for my son','15 באוגוסט 2027, בערב'];assert.equal(vm.runInContext('chatLang()',h.ctx),'en','the date picker\'s Hebrew words keep an English chat English');
+  assert.equal(vm.runInContext('typedAt(1)',h.ctx),false,'and a picked date is not quoted to the rep as typed');assert.equal(vm.runInContext('typedAt(0)',h.ctx),true);
+  ok('date picker answer: no language tip-back, not a typed line');}
  {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);
   for(const [t,id] of [['נמאס לי, זה זוועה','upset'],['I am angry, this is ridiculous','upset'],['можно поговорить с менеджером?','human'],['اتصلوا بي من فضلكم','human'],['حفلة للموظفين','' ],['תבטלו את הפופים','' ],['cancel my booking please','cancel'],['номер заказа 51','order'],['أريد استرداد المبلغ','cancel']]){
    const a=vm.runInContext('askOf('+JSON.stringify(t)+')',h.ctx);assert.equal(a&&a[3]&&vm.runInContext('CALLBACK',h.ctx).includes(a[3])?a[3]:'',id,'callback id of "'+t+'"')}

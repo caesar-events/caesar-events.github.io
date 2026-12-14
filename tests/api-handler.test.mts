@@ -17,6 +17,7 @@ let mailStatus = 200;
   const body = init?.body ? JSON.parse(init.body) : null;
   sent.push({ url: String(url), body });
   if (String(url).startsWith('https://api.resend.com/')) return new Response(JSON.stringify(mailStatus === 200 ? { id: 'm1' } : { message: 'refused' }), { status: mailStatus });
+  if (String(url).startsWith('https://challenges.cloudflare.com/')) return new Response(JSON.stringify({ success: body?.response === 'solved', action: 'join' }), { status: 200 });
   return new Response(JSON.stringify({ id: 'crm-1' }), { status: 200 });
 };
 const mails = () => sent.filter((s) => s.url.startsWith('https://api.resend.com/'));
@@ -177,6 +178,14 @@ await t('a spec is saved with the server\'s own quantities, no prices, and reach
   assert.ok(db.tables.spec_deliveries.some((d) => d.channel === 'rep_mail' && d.ok));
   assert.ok(!JSON.stringify(db.tables.spec_deliveries).includes('a@b.co'), 'the delivery log keeps no address');
   assert.equal(db.tables.events.filter((e) => e.name === 'order' && e.props.order_id === o.id).length, 1);
+});
+await t('the place photo\'s id is kept with the spec for the rep desk, and only when it is a UUID (14.12)', async () => {
+  const tk = await signUp('a@b.co'), place = '6f1c2d3e-4a5b-4c6d-8e7f-901234567890';
+  assert.equal((await call({ action: 'order', ticket: tk, order: legacyOrder({ place_photo: place }) })).status, 200);
+  assert.equal(db.tables.events.find((e) => e.name === 'order').props.place_photo, place);
+  const tk2 = await signUp('c@d.co');
+  assert.equal((await call({ action: 'order', ticket: tk2, order: legacyOrder({ place_photo: '../other/x' }) })).status, 200);
+  assert.equal(db.tables.events.filter((e) => e.name === 'order')[1].props.place_photo, undefined, 'not a UUID: dropped, the spec still goes');
 });
 await t('the engine list is the server\'s own run, not the phone\'s lines', async () => {
   const tk = await signUp('a@b.co');
@@ -422,4 +431,66 @@ await t('when the code cannot be saved, the claimed send is taken back and count
   assert.equal((await call({ action: 'join', email: 'a@b.co', phone: '0501234567' })).status, 200, 'the next try is not held back by the failed one');
 });
 
+// ---- abuse pass 13.12 ----
+await t('usage events from everyone are capped by the hour too, so a flood on many addresses cannot fill the database', async () => {
+  db.tables.events = [];
+  const tenMinAgo = new Date(Date.now() - 10 * 60000).toISOString();
+  for (let i = 0; i < 2999; i++) db.tables.events.push({ id: uuid(), name: 'screen_view', source: 'e:bot' + i, at: tenMinAgo }); // none in the last minute
+  assert.equal((await call({ action: 'event', name: 'screen_view', session: 's1' }, { ip: '10.6.0.1' })).status, 200, 'the 3000th in the hour is kept');
+  assert.equal((await call({ action: 'event', name: 'screen_view', session: 's1' }, { ip: '10.6.0.2' })).status, 429, 'past 3000 an hour from everyone, dropped');
+  assert.equal((await call({ action: 'event', name: 'client_error', session: 's1', props: { k: 'js' } }, { ip: '10.6.0.3' })).status, 200, 'errors keep their own allowance');
+  for (let i = 0; i < 600; i++) db.tables.events.push({ id: uuid(), name: 'client_error', source: 'e:storm' + i, at: tenMinAgo });
+  assert.equal((await call({ action: 'event', name: 'client_error', session: 's2', props: { k: 'js' } }, { ip: '10.6.0.4' })).status, 429, 'and their own hourly cap');
+});
+await t('IPv6 callers count by their /64: one line rotating addresses is one caller', async () => {
+  let status = 200, i = 0;
+  for (; i < 50 && status === 200; i++) status = (await call({ action: 'join', email: `v${i}@b.co`, phone: '0501234567' }, { ip: `2a02:6680:1100:5a1e:${(i + 1).toString(16)}::7` })).status;
+  assert.equal(status, 429, 'a new address in the same /64 for every request is still stopped');
+  assert.ok(i <= 41);
+  assert.equal((await call({ action: 'join', email: 'w@b.co', phone: '0501234567' }, { ip: '2a02:6680:1100:5a1f::7' })).status, 200, 'the next /64 is another caller');
+});
+await t('a huge request is refused before it is read whole, with or without its length', async () => {
+  const big = '{"action":"event","pad":"' + 'x'.repeat(1_600_000) + '"}';
+  assert.equal((await call(null, { raw: big })).status, 413);
+  let pulled = 0;
+  const chunked = new ReadableStream({ pull(c) { pulled++; if (pulled > 1000) c.close(); else c.enqueue(new TextEncoder().encode('x'.repeat(64 * 1024))); } });
+  const r = await handler(new Request('https://fake.supabase.co/functions/v1/api', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.6.1.1' }, body: chunked, duplex: 'half' } as any));
+  assert.equal(r.status, 413);
+  assert.ok(pulled < 40, `stopped after about 1.5 MB, not 64 MB (read ${pulled} pieces)`);
+});
+
+await t('human check (Turnstile): off with no secret, so sign-up works exactly as before', async () => {
+  assert.equal((await call({ action: 'join', email: 'a@b.co', phone: '0501234567' })).status, 200);
+  assert.equal(sent.filter((x) => x.url.includes('cloudflare')).length, 0, 'Cloudflare is not asked');
+});
+await t('human check on: no token or a failed one gets 403 human, before any code is counted, kept or mailed', async () => {
+  reset({ TURNSTILE_SECRET: 'ts-secret' });
+  for (const human of [undefined, 'bot-guess']) {
+    const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567', ...(human ? { human } : {}) });
+    assert.equal(r.status, 403); assert.equal(r.body.error, 'human');
+  }
+  assert.equal(mails().length, 0);
+  assert.equal((db.tables.email_codes || []).length, 0);
+  assert.equal((db.tables.events || []).filter((e: Row) => /^code_sent/.test(e.name)).length, 0);
+  const ok = await call({ action: 'join', email: 'a@b.co', phone: '0501234567', human: 'solved' }, { ip: '10.4.4.4' });
+  assert.equal(ok.status, 200);
+  assert.equal(mailsTo('a@b.co').length, 1);
+  const v = sent.findLast((x) => x.url.includes('siteverify'))!;
+  assert.equal(v.body.secret, 'ts-secret'); assert.equal(v.body.remoteip, '10.4.4.4');
+  const g = await handler(new Request('https://fake.supabase.co/functions/v1/api'));
+  assert.equal((await g.json()).human, true, 'GET says the check is on (yes or no, never the secret)');
+});
+await t('human check: an IPv6 caller is checked without remoteip, since its /64 is not an address', async () => {
+  reset({ TURNSTILE_SECRET: 'ts-secret' });
+  assert.equal((await call({ action: 'join', email: 'six@b.co', phone: '0501234567', human: 'solved' }, { ip: '2a02:6680:1100:5a1e::7' })).status, 200);
+  const v = sent.findLast((x) => x.url.includes('siteverify'))!;
+  assert.equal(v.body.remoteip, undefined);
+});
+await t('human check: the live secret does not switch on the test server, which has its own', async () => {
+  reset({ TURNSTILE_SECRET: 'ts-secret', REP_EMAIL_NEXT: 'tester@caesar.test' });
+  assert.equal((await call({ action: 'join', email: 'tester@caesar.test', phone: '0501234567' }, { next: true })).status, 200);
+  reset({ TURNSTILE_SECRET_NEXT: 'ts-next', REP_EMAIL_NEXT: 'tester@caesar.test' });
+  assert.equal((await call({ action: 'join', email: 'tester@caesar.test', phone: '0501234567' }, { next: true })).body.error, 'human');
+  assert.equal((await call({ action: 'join', email: 'a@b.co', phone: '0501234567' })).status, 200, 'and the test secret does not switch on live');
+});
 console.log(`api-handler: ${n} passed`);

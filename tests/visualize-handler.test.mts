@@ -182,6 +182,36 @@ await t('the overall live limit (500 a day) holds across customers; test picture
   assert.equal(r.status, 429); assert.equal(r.body.error, 'daily limit');
   assert.equal(pictureCalls().length, 1, 'only the first request reached the engine');
 });
+// ---- the pause switch (caesar incident playbook): PICTURES_PER_DAY can only lower the code's 500, and 0 pauses ----
+await t('pause: PICTURES_PER_DAY=0 refuses pictures and 360 views with "paused", before the engine, leaving no row; the test copy goes on', async () => {
+  ENV.PICTURES_PER_DAY = '0';
+  const c = await customer(), pic = uuid();
+  const r = await call(scene(c.ticket));
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'paused');
+  assert.equal((await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE })).body.error, 'paused', 'emptying is paused too');
+  db.files.set('viz/' + c.id + '/' + pic + '.jpg', new Uint8Array(1000).fill(3));
+  const p = await call({ ticket: c.ticket, source: pic }, { fn: 'pano' });
+  assert.equal(p.status, 429); assert.equal(p.body.error, 'paused');
+  assert.equal(pictureCalls().length, 0); assert.equal(rows().length, 0);
+  assert.equal((await call(scene(c.ticket), { next: true })).status, 200, 'the live switch does not pause the test copy');
+  ENV.PICTURES_PER_DAY_NEXT = '0';
+  assert.equal((await call(scene(c.ticket), { next: true })).body.error, 'paused', 'the test copy has its own switch');
+});
+await t('pause: a lower PICTURES_PER_DAY holds as the site-wide limit', async () => {
+  ENV.PICTURES_PER_DAY = '3';
+  for (let i = 0; i < 3; i++) fill('user:' + uuid(), 1);
+  const r = await call(scene((await customer()).ticket));
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'daily limit'); assert.equal(pictureCalls().length, 0);
+});
+await t('pause: PICTURES_PER_DAY can never raise the code\'s 500, and a typo keeps 500', async () => {
+  for (const v of ['100000', '501', ' 9999 ', 'abc', '-1', '1e9', '']) {
+    reset({ PICTURES_PER_DAY: v });
+    for (let i = 0; i < 500; i++) fill('user:' + uuid(), 1);
+    const r = await call(scene((await customer()).ticket));
+    assert.equal(r.status, 429, 'refused at 500 with PICTURES_PER_DAY=' + JSON.stringify(v)); assert.equal(r.body.error, 'daily limit');
+  }
+  assert.equal(pictureCalls().length, 0);
+});
 await t('requests sent side by side never pass the daily limit together', async () => {
   const c = await customer();
   fill('user:' + c.id, 12);
