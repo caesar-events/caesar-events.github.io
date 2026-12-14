@@ -49,7 +49,8 @@ t('every product has a picture: a file in this repo, or Caesar\'s own site', () 
 });
 
 t('no two products share an id or a name', () => {
-  const keys = [...raw.matchAll(/^\s+"([^"]+)": \{\s*$/gm)].map((m) => m[1]).filter((k) => k !== 'items'); // JSON.parse keeps only the last of a repeated key
+  const itemsRaw = raw.split('\n "screen_names": {')[0]; // only the items block: screen_names reuses the ids on purpose
+  const keys = [...itemsRaw.matchAll(/^\s+"([^"]+)": \{\s*$/gm)].map((m) => m[1]).filter((k) => k !== 'items'); // JSON.parse keeps only the last of a repeated key
   assert.strictEqual(keys.length, IDS.length, 'catalog.json lists ' + keys.length + ' products but parses to ' + IDS.length + ': a repeated id');
   const seen = {};
   for (const v of Object.values(CAT)) { assert.ok(!seen[v.name], v.id + ' and ' + seen[v.name] + ' share the name ' + v.name); seen[v.name] = v.id; }

@@ -138,6 +138,10 @@ them as-is, and the order is this list.
   ("N שולחנות של 10"), describe(). Nothing else in index.html, so the chat and spec branches should merge cleanly.
 - New product ids (buffets, bars, bins, Louis tables...) are in catalog.json, not in the in-page `P` object. Use
   `line.name` / `line.img` from the engine output instead of `P[id]`.
+- `catalog.json` `screen_names` (14.12): English, Russian and Arabic names for the 26 products in index.html `P`, keyed by the same
+  id: `en`, `en_short`, `ru`, `ru_short`, `ar`, `ar_short`. For the customer screen only (translated name, Hebrew name small
+  under it). The engine and the server ignore the key: engine lines, the spec, the rep mail and the CRM stay Hebrew.
+  Chat owns the wording; tests/catalog-screen-names.test.js checks all 26 are there, in the right script.
 
 ## Order key (version 1, 11.12.2026)
 Stops a second order, and a second email, when a phone loses the answer to a send.

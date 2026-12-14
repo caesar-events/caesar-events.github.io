@@ -783,5 +783,216 @@
    "in_app": false,
    "pictured": false
   }
+ },
+ "screen_names": {
+  "_note": "Customer-screen names in English, Russian and Arabic for the 26 products the app shows (ids as in index.html P and the live products table). Shown with the Hebrew name small under it; the rep, the spec, the mail and the CRM stay Hebrew. Draft by engine; chat owns the wording. The engine and the server ignore this key. bar and dish are generic on purpose: their Hebrew name follows the engine's bar model and tableware set.",
+  "ch-byron": {
+   "en": "Byron chair, cream seat",
+   "en_short": "Byron",
+   "ru": "Стул «Байрон», кремовое сиденье",
+   "ru_short": "Байрон",
+   "ar": "كرسي بايرون بمقعد كريمي",
+   "ar_short": "بايرون"
+  },
+  "ch-zigi": {
+   "en": "Zigi folding chair",
+   "en_short": "Zigi",
+   "ru": "Складной стул «Зиги»",
+   "ru_short": "Зиги",
+   "ar": "كرسي زيغي قابل للطي",
+   "ar_short": "زيغي"
+  },
+  "ch-nap": {
+   "en": "White Napoleon chair",
+   "en_short": "Napoleon",
+   "ru": "Белый стул «Наполеон»",
+   "ru_short": "Наполеон",
+   "ar": "كرسي نابليون أبيض",
+   "ar_short": "نابليون"
+  },
+  "ch-napgold": {
+   "en": "Gold Napoleon chair",
+   "en_short": "Gold Napoleon",
+   "ru": "Золотой стул «Наполеон»",
+   "ru_short": "Наполеон золотой",
+   "ar": "كرسي نابليون ذهبي",
+   "ar_short": "نابليون ذهبي"
+  },
+  "ch-napwal": {
+   "en": "Walnut Napoleon chair",
+   "en_short": "Walnut Napoleon",
+   "ru": "Стул «Наполеон», орех",
+   "ru_short": "Наполеон орех",
+   "ar": "كرسي نابليون بلون الجوز",
+   "ar_short": "نابليون جوز"
+  },
+  "ch-napblk": {
+   "en": "Black Napoleon chair",
+   "en_short": "Black Napoleon",
+   "ru": "Чёрный стул «Наполеон»",
+   "ru_short": "Наполеон чёрный",
+   "ar": "كرسي نابليون أسود",
+   "ar_short": "نابليون أسود"
+  },
+  "ch-rio": {
+   "en": "Rio chair",
+   "en_short": "Rio",
+   "ru": "Стул «Рио»",
+   "ru_short": "Рио",
+   "ar": "كرسي ريو",
+   "ar_short": "ريو"
+  },
+  "ch-louis": {
+   "en": "Louis chair, cream linen",
+   "en_short": "Louis",
+   "ru": "Стул «Луи», кремовый лён",
+   "ru_short": "Луи",
+   "ar": "كرسي لويس، كتان كريمي",
+   "ar_short": "لويس"
+  },
+  "tb-oak": {
+   "en": "Large oak table",
+   "en_short": "Oak",
+   "ru": "Большой дубовый стол",
+   "ru_short": "Дубовый",
+   "ar": "طاولة بلوط كبيرة",
+   "ar_short": "بلوط"
+  },
+  "tb-x": {
+   "en": "Oak table, black X legs",
+   "en_short": "X-leg",
+   "ru": "Дубовый стол на чёрных X-ножках",
+   "ru_short": "X-ножки",
+   "ar": "طاولة بلوط بأرجل سوداء متقاطعة",
+   "ar_short": "أرجل متقاطعة"
+  },
+  "tb-knight": {
+   "en": "Rustic oak table, knight legs",
+   "en_short": "Knight",
+   "ru": "Стол из дикого дуба, ножки «Рыцарь»",
+   "ru_short": "Рыцарь",
+   "ar": "طاولة بلوط خام بأرجل الفارس",
+   "ar_short": "الفارس"
+  },
+  "tb-oval": {
+   "en": "Folding oval wooden table",
+   "en_short": "Oval",
+   "ru": "Складной овальный деревянный стол",
+   "ru_short": "Овальный",
+   "ar": "طاولة خشبية بيضاوية قابلة للطي",
+   "ar_short": "بيضاوية"
+  },
+  "tb-round": {
+   "en": "Round 1.6 m table with tablecloth",
+   "en_short": "Round",
+   "ru": "Круглый стол 1,6 м со скатертью",
+   "ru_short": "Круглый",
+   "ar": "طاولة مستديرة 1.6 م مع مفرش",
+   "ar_short": "مستديرة"
+  },
+  "sofam": {
+   "en": "Miss M three-seat bouclé sofa, cream",
+   "en_short": "Bouclé sofa",
+   "ru": "Трёхместный диван Miss M, кремовое букле",
+   "ru_short": "Диван букле",
+   "ar": "كنبة Miss M بثلاثة مقاعد، بوكليه كريمي",
+   "ar_short": "كنبة بوكليه"
+  },
+  "arm": {
+   "en": "Pair of Miss M armchairs, brown bouclé",
+   "en_short": "Armchairs",
+   "ru": "Пара кресел Miss M, коричневое букле",
+   "ru_short": "Кресла",
+   "ar": "زوج كراسٍ بذراعين Miss M، بوكليه بني",
+   "ar_short": "كراسٍ بذراعين"
+  },
+  "coffee": {
+   "en": "Pair of teak side tables",
+   "en_short": "Side tables",
+   "ru": "Пара журнальных столиков из тика",
+   "ru_short": "Столики",
+   "ar": "زوج طاولات جانبية من خشب الساج",
+   "ar_short": "طاولات جانبية"
+  },
+  "umb": {
+   "en": "Cream fringed umbrella",
+   "en_short": "Umbrella",
+   "ru": "Кремовый зонт с бахромой",
+   "ru_short": "Зонт",
+   "ar": "مظلة كريمية بأهداب",
+   "ar_short": "مظلة"
+  },
+  "pouf": {
+   "en": "Pair of grey velvet poufs",
+   "en_short": "Poufs",
+   "ru": "Пара серых бархатных пуфов",
+   "ru_short": "Пуфы",
+   "ar": "زوج بوفات مخملية رمادية",
+   "ar_short": "بوفات"
+  },
+  "counter": {
+   "en": "Indonesian wood counter",
+   "en_short": "Counter",
+   "ru": "Стойка из индонезийского дерева",
+   "ru_short": "Стойка",
+   "ar": "كاونتر من خشب إندونيسي",
+   "ar_short": "كاونتر"
+  },
+  "bed": {
+   "en": "Luna white pool lounger",
+   "en_short": "Pool lounger",
+   "ru": "Белый шезлонг «Луна» для бассейна",
+   "ru_short": "Шезлонг",
+   "ar": "سرير مسبح أبيض لونا",
+   "ar_short": "سرير مسبح"
+  },
+  "sofa": {
+   "en": "Maisie modular sofa, cream",
+   "en_short": "Sofa",
+   "ru": "Модульный диван «Мейзи», кремовый",
+   "ru_short": "Диван",
+   "ar": "كنبة معيارية ميزي، كريمية",
+   "ar_short": "كنبة"
+  },
+  "hibar": {
+   "en": "Milano bar table with 2 bar stools",
+   "en_short": "Bar table",
+   "ru": "Барный стол «Милано» с 2 барными стульями",
+   "ru_short": "Барный стол",
+   "ar": "طاولة بار ميلانو مع كرسيَّي بار",
+   "ar_short": "طاولة بار"
+  },
+  "bar": {
+   "en": "Drinks bar",
+   "en_short": "Bar",
+   "ru": "Бар для напитков",
+   "ru_short": "Бар",
+   "ar": "بار مشروبات",
+   "ar_short": "بار"
+  },
+  "cloth": {
+   "en": "Tablecloth",
+   "en_short": "Tablecloths",
+   "ru": "Скатерть",
+   "ru_short": "Скатерти",
+   "ar": "مفرش طاولة",
+   "ar_short": "مفارش"
+  },
+  "dish": {
+   "en": "Tableware",
+   "en_short": "Tableware",
+   "ru": "Посуда",
+   "ru_short": "Посуда",
+   "ar": "أدوات المائدة",
+   "ar_short": "أدوات المائدة"
+  },
+  "crew": {
+   "en": "On-site setup crew",
+   "en_short": "Setup crew",
+   "ru": "Монтажная бригада на месте",
+   "ru_short": "Бригада",
+   "ar": "طاقم تركيب في الموقع",
+   "ar_short": "طاقم التركيب"
+  }
  }
 }
