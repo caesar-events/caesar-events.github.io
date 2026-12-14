@@ -402,6 +402,28 @@ await t('launch day: the free plan\'s daily limit is not tried twice and is logg
   } finally { (globalThis as any).fetch = real; }
 });
 
+await t('launch day: a key Resend saw with another body is logged as not delivered, and the stuck sweep leaves it to "send again"', async () => {
+  const tk = await signUp('a@b.co');
+  const real = (globalThis as any).fetch;
+  let reuse = true;
+  (globalThis as any).fetch = async (url: string, init: any) => String(url).startsWith('https://api.resend.com/')
+    ? (sent.push({ url: String(url), body: JSON.parse(init.body), key: init.headers['Idempotency-Key'] }),
+      reuse && /\/rep_mail$/.test(init.headers['Idempotency-Key']) ? new Response('{"name":"invalid_idempotent_request","message":"x"}', { status: 409 }) : new Response('{"id":"m1"}', { status: 200 }))
+    : real(url, init);
+  try {
+    const r = await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.6.0.1' });
+    assert.equal(r.status, 200); assert.equal(r.body.delivered, false, 'never reported as reaching Caesar');
+    const first = db.tables.orders[0].id;
+    assert.ok(db.tables.spec_deliveries.some((d) => d.order_id === first && d.channel === 'rep_mail' && !d.ok && /^same key, different mail/.test(d.detail)));
+    reuse = false; sent = [];
+    await call({ action: 'order', ticket: tk, order: legacyOrder() }, { ip: '10.6.0.2' });
+    assert.ok(!mailsTo('rep@caesar.test').some((m) => m.key === `spec/${first}/rep_mail`), 'the sweep does not try the same key again');
+    sent = [];
+    await call({ action: 'admin_redeliver', id: first, channels: ['rep_mail'] }, { admin: 'right-admin-code' });
+    assert.ok(db.tables.spec_deliveries.some((d) => d.order_id === first && d.channel === 'rep_mail' && d.ok), 'send again (a new key) delivers it');
+  } finally { (globalThis as any).fetch = real; }
+});
+
 // ---- a database error never leaks ----
 await t('a database error answers "server" with no detail', async () => {
   db.failOn = { table: 'email_codes', op: 'select' };

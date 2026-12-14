@@ -485,6 +485,9 @@ export const QUOTA_NAMES = ["daily_quota_exceeded", "monthly_quota_exceeded"];
 // One key per order and channel (Resend keeps it 24 hours): our own second try after a timeout, the stuck-spec sweep and
 // a retry of the whole request all reuse it, so a mail that did reach Resend is not sent a second time. Only "send
 // again" in the back office makes a new key (deliver's again), because there the rep asks for a new copy.
+// The delivery log's detail for a key Resend already saw with another body; the stuck sweep leaves such an order alone
+// (the same key would get the same answer for 24 hours), and the rep's desk and the monitor show it as not delivered.
+export const SAME_KEY = "same key, different mail: check the rep inbox, then send again";
 export const mailKey = (orderId: string, channel: Channel, again = "") => `spec/${orderId}/${channel}${again ? "/" + again : ""}`.slice(0, 256);
 async function sendMail(d: Deps, msg: Record<string, unknown>, idem: string): Promise<{ ok: boolean; detail: string }> {
   const key = d.env("RESEND_API_KEY") || "";
@@ -500,8 +503,10 @@ async function sendMail(d: Deps, msg: Record<string, unknown>, idem: string): Pr
       const body = await r.text();
       if (r.ok) { let id = ""; try { id = String(JSON.parse(body).id || ""); } catch { /* keep empty */ } return { ok: true, detail: "sent " + id }; }
       const why = shortReason(body), detail = `refused ${r.status}` + (why ? " " + why : "");
-      // 409 with this name: the key was already used for this order and channel, so that mail went out earlier
-      if (r.status === 409 && why === "invalid_idempotent_request") return { ok: true, detail: "already sent (same key)" };
+      // 409 with this name: the key was used before for a request with a different body (a retry's body can differ:
+      // the picture, the signed link, the days left). Resend does not say the earlier request went out, so this is
+      // NOT a delivery: it is logged as a failure the monitor names, and the back office's "send again" (new key) fixes it.
+      if (r.status === 409 && why === "invalid_idempotent_request") return { ok: false, detail: SAME_KEY };
       // 409 concurrent: the same mail is being sent right now by another request; that one logs its own result
       if (r.status === 409 && why === "concurrent_idempotent_requests") return { ok: false, detail: "still sending (same key)" };
       if (attempt === 2 || QUOTA_NAMES.includes(why) || !(r.status === 429 || r.status >= 500)) return { ok: false, detail };

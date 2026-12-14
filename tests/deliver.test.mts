@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
 import { readFileSync as readJson } from 'node:fs';
-import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -639,9 +639,12 @@ await t('launch day: Resend down (5xx twice) is logged as failed, never thrown',
   assert.equal(r.rep_mail,false); assert.equal(r.customer_mail,false);
   assert.ok(logs.some((l)=>l.channel==='rep_mail'&&!l.ok&&l.detail==='refused 503 internal_server_error'));
 });
-await t('launch day: a key Resend already used means that mail went out; a key still in use is not doubled', async()=>{
+await t('launch day: a key Resend saw with another body is a failure the monitor names, never "delivered"; a key still in use is not doubled', async()=>{
+  // Resend: "this idempotency key has already been used on a request that had a different payload". It does not say that
+  // request went out (a refused first try may keep its key), so the spec counts as not delivered (code review on #562)
   const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:409,body:'{"name":"invalid_idempotent_request"}'})),spec,['rep_mail']);
-  assert.equal(r.rep_mail,true); assert.equal(logs[0].detail,'already sent (same key)'); assert.equal(calls.length,1);
+  assert.equal(r.rep_mail,false); assert.equal(logs[0].ok,false); assert.equal(logs[0].detail,SAME_KEY); assert.equal(calls.length,1,'not tried again with the same key');
+  assert.ok(/send again/.test(SAME_KEY) && !/^(no customer email|test server:)/.test(SAME_KEY),'the monitor counts it (deliveries.ts NOT_A_FAULT does not match)');
   reset();
   const r2=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:409,body:'{"name":"concurrent_idempotent_requests"}'})),spec,['rep_mail']);
   assert.equal(r2.rep_mail,false); assert.equal(logs[0].detail,'still sending (same key)'); assert.equal(calls.length,1);

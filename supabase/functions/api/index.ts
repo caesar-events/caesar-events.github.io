@@ -11,7 +11,7 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
+import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, SAME_KEY, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
@@ -207,7 +207,8 @@ async function specOf(orderId: string): Promise<Spec | null> {
 }
 
 // Work that may finish after the answer (Supabase keeps the function running for it); without that runtime, awaited.
-async function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else await p; } // deno-lint-ignore no-explicit-any
+// deno-lint-ignore no-explicit-any
+async function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else await p; }
 
 // Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
 // go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
@@ -215,10 +216,11 @@ async function sendStuck(exceptId: string) {
   if (isNext) return; // the test server never re-sends real customers' specs
   if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return;
   const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
-  const tried = await db.from("spec_deliveries").select("order_id,ok").eq("channel", "rep_mail").gte("at", since).limit(500);
+  const tried = await db.from("spec_deliveries").select("order_id,ok,detail").eq("channel", "rep_mail").gte("at", since).limit(500);
   if (tried.error || !tried.data) return;
-  const rows = tried.data as { order_id: string; ok: boolean }[];
-  const okIds = new Set(rows.filter((x) => x.ok).map((x) => x.order_id));
+  const rows = tried.data as { order_id: string; ok: boolean; detail?: string }[];
+  // done, or a key Resend already saw with another body (it would answer the same for 24h): left to "send again"
+  const okIds = new Set(rows.filter((x) => x.ok || x.detail === SAME_KEY).map((x) => x.order_id));
   const stuck = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId).map((x) => x.order_id))].slice(0, 3);
   for (const id of stuck) { const s = await specOf(id); if (s) await deliver(deps, s, ["rep_mail"]); }
 }

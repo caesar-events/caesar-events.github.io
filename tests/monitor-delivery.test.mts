@@ -41,6 +41,6 @@ try {
   // Resend down for the bounce lookups: not an alert on its own
   report = { failed_deliveries: { count: 0, by_channel: {} }, undelivered: { count: 0, by_channel: {}, quota: 0 }, rep_mail_bounces: { checked: 0, bounced: 0, delayed: 0, unknown: 5 } };
   r = await run();
-  assert.equal(r.code, 0, r.out);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /5 rep mail\(s\) not checked for bounces/, 'a check that never ran is named, not shown as clean');
 } finally { server.close(); }
 console.log('monitor delivery alerts: 4 cases');
