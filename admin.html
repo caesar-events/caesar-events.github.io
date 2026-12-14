@@ -110,7 +110,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 /* UX 13.12 (rep audit): the original photo is not kept, so the rep is told the picture is the AI's drawing (14.12: the emptied photo of the place shows beside it, pics()) */
 .oi .oc{display:block;margin-top:4px;line-height:1.35;color:var(--c-mute);font-size:var(--t-xs)}.ob{flex:1;min-width:0}
 /* 14.12: the place, the picture and the seating plan side by side above the spec, each opens full size; the room note under them */
-.ops{padding:0 16px 12px}.opg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;max-width:720px} /* 130px: two to a row inside a 375px phone's card */
+.ops{padding:0 16px 12px}.opg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;max-width:720px} /* 130px: two to a row in a 375px phone card; auto-fit: three share the width on a desk */
 .ops .oi{width:auto;text-decoration:none}.ops .oi img{aspect-ratio:4/3}.ops .oi:hover .oc{text-decoration:underline}
 .ops .opl img{object-fit:contain;background:#fff;outline:1px solid var(--c-line);outline-offset:-1px} /* the seating plan is a drawing: shown whole, never cut at the edges (design 14.12) */
 .ops .oroom{margin:10px 0 0;max-width:720px;border-inline-start:3px solid var(--c-warn)}.ops .oroom small{color:var(--c-warn)}
