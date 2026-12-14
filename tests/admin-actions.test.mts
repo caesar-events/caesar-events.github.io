@@ -81,6 +81,24 @@ await t('the spec list gives the rep the customer\'s details, name, a picture li
   db.files.clear();
   assert.equal((await send({ action: 'orders' })).body.orders[0].picture, '', 'no picture, no link');
 });
+await t('the spec list gives the rep the place (emptied photo) and the seating plan beside the picture, from the customer\'s own folder only (14.12)', async () => {
+  const c = customer(), place = uuid(), other = customer('noa@example.com');
+  db.files.set(`viz/${c.uid}/${place}.jpg`, new Uint8Array([0xff, 0xd8, 0xff]));
+  db.files.set(`viz/${c.uid}/plan-${c.oid}.png`, new Uint8Array([0x89, 0x50]));
+  db.files.set(`viz/${other.uid}/${place}.jpg`, new Uint8Array([0xff, 0xd8, 0xff]));
+  db.tables.events.push({ id: 9101, name: 'order', session: '-', props: { order_id: c.oid, place }, at: daysAgo(1) });
+  // the other customer's order names the same id: it's looked up in their folder, never in Dana's
+  db.tables.events.push({ id: 9102, name: 'order', session: '-', props: { order_id: other.oid, place: '../' + c.uid + '/' + place }, at: daysAgo(1) });
+  const all = (await send({ action: 'orders' })).body.orders;
+  const o = all.find((x: Row) => x.email === 'dana@example.com'), p = all.find((x: Row) => x.email === 'noa@example.com');
+  assert.equal(o.place, `https://signed.example/${c.uid}/${place}.jpg`);
+  assert.equal(o.plan, `https://signed.example/${c.uid}/plan-${c.oid}.png`);
+  assert.equal(p.place, '', 'an id that is not a UUID gives no link');
+  assert.equal(p.plan, '', 'no plan kept, no link');
+  db.files.clear();
+  const again = (await send({ action: 'orders' })).body.orders.find((x: Row) => x.email === 'dana@example.com');
+  assert.equal(again.place, ''); assert.equal(again.plan, '');
+});
 await t('a spec\'s status takes only the four known values and a real spec id', async () => {
   const c = customer();
   assert.deepEqual((await send({ action: 'order_status', id: c.oid, status: 'confirmed' })).body, { ok: true });
