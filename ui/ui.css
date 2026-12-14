@@ -852,3 +852,10 @@ div.itm:active{opacity:1;transform:none}
 }
 @media (prefers-reduced-motion:reduce){.rnav button{transition:none}}
 @media (min-width:640px){.bar .swipe{max-width:440px;margin-inline:auto}}
+/* design 14.12 (tablet and computer check, caesar/desktop-13-12/):
+   - On Caesar's site at 1100px and up the chair and table rails are a grid, so nothing scrolls sideways; the rail arrows
+     (railNav) still showed there, and "more options" looked like it led somewhere.
+   - At 768 the rail cards were 47% of the column (about 290px), so a tablet showed two big cards and a sliver; at 190px
+     it shows three and the edge of a fourth, the same hint as on a phone that the row goes on. */
+@media (min-width:1100px){.hosted .phone:not(.home) .rnav{display:none}}
+@media (min-width:640px) and (max-width:860px){.rail .it{flex-basis:190px}}
