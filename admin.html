@@ -142,9 +142,9 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ord .tr{background:#FCFAF7;row-gap:10px}
 .ord .tr::before{content:"מעקב נציגים";flex-basis:100%;font-size:var(--t-xs);font-weight:800;color:var(--c-gold-deep);letter-spacing:.02em}
 .ord .tr label{flex:1 1 120px;min-width:0}.ord .tr label input,.ord .tr label select{width:100%}
-/* Phone (design 14.12): "מה קרה בשיחה" gets its own full row, so "דיברו, ממשיכים" isn't cut;
-   the name and the call-back date share the row above it. */
-@media(max-width:720px){.ord .tr .fu{flex-basis:100%;order:1}.ord .tr .w{order:2}.ord .tr .tsv{order:3}}
+/* Phone (design 14.12): "מה קרה בשיחה" gets its own full row, so "דיברו, ממשיכים" isn't cut.
+   No reordering, so what you see and the tab order stay the same. */
+@media(max-width:720px){.ord .tr .fu{flex-basis:100%}}
 .due{display:inline-block}
 .dv-auto{font-style:normal;font-size:11.5px;font-weight:700;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap}
 /* UX 13.12 (rep audit): a piece the phone found no clear floor for, so the rep checks the space with the customer */
