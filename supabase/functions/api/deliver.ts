@@ -11,7 +11,7 @@
 //   CRM_WEBHOOK_URL  https address that receives every spec as JSON (schema caesar-spec/1, see docs/crm.md)
 //   CRM_WEBHOOK_KEY  sent as "Authorization: Bearer <key>" to the CRM address
 
-import { mailButton, mailHeader, mailShell, mailTitle, mailFacts, mailPicture } from "./mail.ts";
+import { mailBox, mailButton, mailHeader, mailShell, mailTitle, mailFacts, mailPicture } from "./mail.ts";
 import { type Brief, type Turn, briefLines, chatBrief, CHAT_LINK_WORDS, quoteText } from "./chatbrief.ts";
 import { type MailLang, mailLang, mailWords, qtyIn, dateIn, guestsIn, subjectIn, hiIn, warmIn, mailDir } from "./mail-lang.ts";
 
@@ -358,7 +358,7 @@ function repeatText(r: Repeat) {
 function briefHtml(s: Spec) {
   const b = briefOf(s), ls = briefLines(b), n = (s.chat || []).length;
   if (!ls.length && !n) return "";
-  return `<div style="margin:0 0 18px;padding:10px 14px;background:#fff;border:1px solid #E5DDD2;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${BRIEF_WORDS}</div>${ls.map((t) => `<div>${esc(t)}</div>`).join("")}${b.quotes.length ? `<div style="color:#6B6863;font-size:13px;margin:8px 0 2px">${QUOTE_WORDS}</div>${b.quotes.map((q) => `<div dir="auto"${q.lang ? ` lang="${q.lang}"` : ""}>${esc(quoteText(q))}</div>`).join("")}` : ""}${n ? `<div style="margin-top:8px"><a href="${esc(chatLink(s))}">${esc(CHAT_LINK_WORDS(n))}</a></div>` : ""}</div>`;
+  return mailBox("margin:0 0 18px;padding:10px 14px;background:#fff;border:1px solid #E5DDD2;border-radius:6px", `<div style="color:#6B6863;font-size:13px;margin-bottom:4px">${BRIEF_WORDS}</div>${ls.map((t) => `<div>${esc(t)}</div>`).join("")}${b.quotes.length ? `<div style="color:#6B6863;font-size:13px;margin:8px 0 2px">${QUOTE_WORDS}</div>${b.quotes.map((q) => `<div dir="auto"${q.lang ? ` lang="${q.lang}"` : ""}>${esc(quoteText(q))}</div>`).join("")}` : ""}${n ? `<div style="margin-top:8px"><a href="${esc(chatLink(s))}">${esc(CHAT_LINK_WORDS(n))}</a></div>` : ""}`);
 }
 
 export function repEmail(s: Spec, picture: string, now = Date.now()) {
@@ -370,20 +370,20 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const sum = repSummary(s);
   const tel = s.customer.phone.replace(/[^\d+]/g, "");
   const html = wrap(`${mailHeader("קיסר אירועים · מפרט מהאפליקציה", true)}
-${s.test ? `<p style="margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12"><b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.</p>` : ""}
+${s.test ? mailBox("margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12", `<b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.`) : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה להצעת מחיר</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px"><b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="white-space:nowrap;color:#8a3b12">${esc(until)}</b>` : ` · <span style="white-space:nowrap">${esc(until)}</span>`) : ""}${s.customer.verified ? "" : `<br><b style="color:#8a3b12">${UNVERIFIED_WORDS}</b>`}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${sum.callback ? `<br><b>${esc(sum.callback)}</b>` : ""}${sum.lang ? `<br><b>${esc(sum.lang)}</b>` : ""}${sum.fallback ? `<br>${esc(sum.fallback)}` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}</p>
+${mailBox("margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px", `<b>לחזור ל${s.customer.name ? esc(s.customer.name) : "לקוח"}: <a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a></b>${waA}<br>${esc([kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="white-space:nowrap;color:#8a3b12">${esc(until)}</b>` : ` · <span style="white-space:nowrap">${esc(until)}</span>`) : ""}${s.customer.verified ? "" : `<br><b style="color:#8a3b12">${UNVERIFIED_WORDS}</b>`}${s.repeat ? `<br><b>${esc(repeatText(s.repeat))}</b>` : ""}${sum.callback ? `<br><b>${esc(sum.callback)}</b>` : ""}${sum.lang ? `<br><b>${esc(sum.lang)}</b>` : ""}${sum.fallback ? `<br>${esc(sum.fallback)}` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}`)}
 ${tel ? `<table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:-8px 0 18px"><tr>${button("tel:" + tel, "להתקשר", true)}${wa ? button(wa, "וואטסאפ", false) : ""}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div><p style="margin:-6px 0 18px;font-size:14px">אחרי השיחה: <a href="${esc(adminPage(s.test) + "#" + s.no)}">לרשום מה סוכם בעמוד הניהול</a></p>` : ""}
 ${briefHtml(s)}
-${appNoteLines(s).length ? `<div style="margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${APP_WORDS}</div>${appNoteLines(s).map((t) => `<div>${esc(t)}</div>`).join("")}</div>` : ""}
-${sum.wish ? `<div style="margin:0 0 18px;padding:10px 14px;border-right:4px solid #B18E66;background:#fff;border-radius:6px"><div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(sum.wish)}</div></div>` : ""}
-${s.overMax ? `<p style="margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את הצעת המחיר יחד עם הלקוח.</p>` : ""}
+${appNoteLines(s).length ? mailBox("margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:6px", `<div style="color:#6B6863;font-size:13px;margin-bottom:4px">${APP_WORDS}</div>${appNoteLines(s).map((t) => `<div>${esc(t)}</div>`).join("")}`) : ""}
+${sum.wish ? mailBox("margin:0 0 18px;padding:10px 14px;border-right:4px solid #B18E66;background:#fff;border-radius:6px", `<div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap">${esc(sum.wish)}</div>`) : ""}
+${s.overMax ? mailBox("margin:0 0 18px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12", `<b>אירוע של ${esc(s.guests)} אורחים, מעל 100.</b> הכמויות כאן הן הערכה של המערכת, וכדאי לבנות את הצעת המחיר יחד עם הלקוח.`) : ""}
 ${mailTitle(`הלקוח`)}
 ${mailFacts([...(s.customer.name ? [["שם", esc(s.customer.name)]] as [string, string][] : []), ["מייל", `<a href="mailto:${esc(s.customer.email)}">${esc(s.customer.email)}</a>`], ["טלפון", `<a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}`]]).replace('margin:0 0 18px', 'margin:0 0 6px')}
 <p style="margin:0 0 18px">${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}${s.customer.verified ? `<span style="color:#6B6863;font-size:13px">אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.</span>` : ""}</p>
 ${mailTitle(`האירוע`)}
 ${mailFacts([["תאריך", esc(dayText(s.date)) + (softDate(s) || until ? ` (${esc([softDate(s) ? "משוער, עוד לא סגור" : "", until].filter(Boolean).join(", "))})` : "")], ["כתובת", `${esc(s.address)} (${esc(s.areaName || s.area)})`], ["אורחים", esc(guestsRep(s).replace(/ אורחים/, ""))], ...(kindText(s) ? [["סוג האירוע", esc(kindText(s))]] as [string, string][] : []), ...(s.style ? [["סגנון", esc(s.style)]] as [string, string][] : [])])}
-${s.unchecked ? `<p style="margin:0 0 12px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12"><b>הרשימה לא נבדקה מול כללי הכמויות.</b> היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח. כדאי לבדוק אותן לפני הצעת המחיר.</p>` : ""}
+${s.unchecked ? mailBox("margin:0 0 12px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12", `<b>הרשימה לא נבדקה מול כללי הכמויות.</b> היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח. כדאי לבדוק אותן לפני הצעת המחיר.`) : ""}
 ${mailTitle(`הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${autoWords(auto)})</span>` : ""}`)}
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
@@ -403,7 +403,7 @@ export function customerEmail(s: Spec, picture: string, canReply = false) {
   const subject = `${s.test ? TEST_TAG : ""}${he ? `קיבלנו את המפרט ל${kindText(s) || "אירוע"}${s.date ? " ב-" + day : ""} · מספר בקשה ${s.no}` : subjectIn(s.no, s.date ? day : "", L)}`;
   const html = wrap(`${mailHeader(esc(w("קיסר אירועים")))}
 <h1 style="font-size:24px;margin:0 0 12px">${he ? `${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו` : esc(hiIn(s.customer.name || "", L))}</h1>
-<p style="margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px"><b>${esc(w(NEXT_WORDS))}</b>, ${esc(w("במייל, או בטלפון למספר"))} <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>. ${esc(w(canReply ? REPLY_WORDS : CHANGE_WORDS))}</p>
+${mailBox("margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px", `<b>${esc(w(NEXT_WORDS))}</b>, ${esc(w("במייל, או בטלפון למספר"))} <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>. ${esc(w(canReply ? REPLY_WORDS : CHANGE_WORDS))}`)}
 <p style="margin:0 0 4px;font-weight:bold">${esc(w(STEPS_TITLE))}</p><ol style="margin:0 0 18px;padding-right:20px;padding-left:0">${STEPS.map((t) => `<li>${esc(w(t))}</li>`).join("")}</ol>
 <p style="margin:0 0 18px">${esc(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L))}</p>
 ${picture ? `${mailPicture(esc(picture), esc(w("הדמיה של האירוע")))}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w("ההדמיה להמחשה בלבד"))}${picture.startsWith("cid:") ? esc(w(" ומצורפת גם כקובץ")) : ""}. ${esc(w("העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת."))}${vizLinkLine(picture, w)}</p>` : ""}

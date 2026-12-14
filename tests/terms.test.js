@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const FILES = ['index.html', 'admin.html', 'accessibility.html', 'spec/spec.js', 'spec/order-send.js', 'chat/chat.js',
-  'chat/questions.js', 'supabase/functions/api/deliver.ts', 'supabase/functions/api/lines.ts', 'supabase/functions/api/mail.ts',
+  'chat/questions.js', 'chat/lang.js', 'supabase/functions/api/deliver.ts', 'supabase/functions/api/lines.ts', 'supabase/functions/api/mail.ts',
   'supabase/functions/advise/index.ts', 'supabase/functions/brief/index.ts', 'chat/words.js', 'supabase/functions/api/index.ts',
   'supabase/functions/admin/extras.ts', 'supabase/functions/admin/index.ts', 'supabase/functions/admin/track.ts',
   'supabase/functions/admin/forget.ts', 'supabase/functions/admin/import.ts'];
