@@ -94,4 +94,7 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   for (const bad of [null, {}, { svg: '<img src=x onerror=alert(1)>', width: 10, height: 10 }, { svg: '<svg></svg>', width: 0, height: 10 }, { svg: '<svg x></svg>', width: 'a', height: 5 }])
     assert.ok(!S.documentHTML({ ...spec, plan: bad }).includes('<figure'), JSON.stringify(bad));
 }
+// guests away from the tables: one guest in the singular (UX, 13.12), more in the plural
+assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (1)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם אורח אחד כזה)');
+assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (12)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם 12 אורחים כאלה)');
 console.log('spec.js ok');
