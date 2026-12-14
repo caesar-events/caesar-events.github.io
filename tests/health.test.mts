@@ -94,3 +94,12 @@ const report = async (fn: string, body: object = {}) => {
   assert.equal(r.status, 401);
 }
 console.log('health checks: 5 functions, health_report real and test copy');
+
+// capOf (caesar incident playbook, the pause switch): a secret can only lower a cap written in code, never raise it.
+{
+  const { capOf } = await import('../supabase/functions/api/health.ts');
+  assert.equal(capOf(500, undefined), 500); assert.equal(capOf(500, null), 500); assert.equal(capOf(500, ''), 500);
+  assert.equal(capOf(500, '0'), 0, '0 pauses'); assert.equal(capOf(500, '120'), 120); assert.equal(capOf(500, ' 120 '), 120);
+  for (const v of ['501', '100000', '999999999', '1e9', '-1', '12.5', 'abc', '0x10', '1000000000']) assert.equal(capOf(500, v), 500, 'never above the code cap: ' + v);
+  console.log('capOf: lower-only caps');
+}
