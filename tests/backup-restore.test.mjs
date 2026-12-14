@@ -1,20 +1,35 @@
 // Backup and restore drill (supabase/BACKUP.md), against two fake Supabase projects on this machine: one full of
 // made-up rows, one empty. Backs up the first, seals and opens the file, restores into the second and compares.
 // Also: a wrong or short BACKUP_KEY fails, a damaged file is caught, the live project is refused, paging past 1000
-// rows works, and the restore refuses a project that already has data.
+// rows works, and the restore refuses a project that already has data. Then the deletion log: a restore deletes again every
+// customer in the backup's log and in a newer export (--replay), so an older backup can't bring a deleted customer back.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { backup } from "../tools/backup.mjs";
-import { restore, check } from "../tools/restore.mjs";
+import { restore, check, deletedIds, replayOnly } from "../tools/restore.mjs";
+import { deletionLog } from "../tools/deletion-log.mjs";
 import { LIVE_REF, open, seal, TABLES } from "../tools/backup-lib.mjs";
 
 const KEY = "service-role-test";
-function fakeProject() {
-  const db = Object.fromEntries(TABLES.map((t) => [t.name, []])), users = [], seq = {};
+// PostgREST filters the replay uses: col=eq.v, neq.v, is.null, in.("a","b")
+const keep = (u) => {
+  const f = [...u.searchParams].filter(([k]) => !["select", "order", "limit", "offset"].includes(k));
+  return (r) => f.every(([k, v]) => {
+    const x = r[k] ?? null;
+    if (v.startsWith("eq.")) return String(x) === v.slice(3);
+    if (v.startsWith("neq.")) return String(x) !== v.slice(4);
+    if (v === "is.null") return x === null;
+    if (v.startsWith("in.(")) return JSON.parse("[" + v.slice(4, -1) + "]").includes(x);
+    if (v.startsWith("gte.")) return String(x) >= v.slice(4);
+    throw new Error("filter not faked: " + k + "=" + v);
+  });
+};
+function fakeProject(missing = []) {
+  const db = Object.fromEntries(TABLES.filter((t) => !missing.includes(t.name)).map((t) => [t.name, []])), users = [], seq = {};
   const srv = createServer(async (req, res) => {
     let raw = ""; for await (const ch of req) raw += ch;
     const u = new URL(req.url, "http://x"), send = (st, body, h = {}) => { res.writeHead(st, { "content-type": "application/json", ...h }); res.end(body === undefined ? "" : JSON.stringify(body)); };
-    if (req.headers.apikey !== KEY || req.headers.authorization !== "Bearer " + KEY) return send(401, { message: "no key" });
+    if (req.headers.apikey !== KEY || (req.headers.authorization !== undefined && req.headers.authorization !== "Bearer " + KEY)) return send(401, { message: "no key" }); // a secret key comes in apikey only (backup-key-headers.test)
     if (u.pathname === "/auth/v1/admin/users") {
       if (req.method === "GET") { const p = +u.searchParams.get("page"), n = +u.searchParams.get("per_page"); return send(200, { users: users.slice((p - 1) * n, p * n) }); }
       const b = JSON.parse(raw);
@@ -22,14 +37,28 @@ function fakeProject() {
       users.push({ id: b.id, email: b.email || null, phone: b.phone || null, created_at: new Date().toISOString(), email_confirmed_at: b.email_confirm ? "2026-12-13T00:00:00Z" : null, phone_confirmed_at: null });
       return send(200, { id: b.id });
     }
+    const um = /^\/auth\/v1\/admin\/users\/([0-9a-f-]+)$/.exec(u.pathname);
+    if (um && req.method === "DELETE") {
+      const i = users.findIndex((x) => x.id === um[1]);
+      if (i < 0) return send(404, { msg: "User not found" });
+      users.splice(i, 1);
+      return send(200, {});
+    }
     const m = /^\/rest\/v1\/([a-z_]+)$/.exec(u.pathname), t = m && TABLES.find((x) => x.name === m[1]);
-    if (!t) return send(404, { message: "no table" });
+    if (!t || !db[t.name]) return send(404, { message: "no table" });
     const rows = db[t.name];
     if (req.method === "GET") {
       if (/count=exact/.test(req.headers.prefer || "")) return send(200, rows.slice(0, 1), { "content-range": `0-0/${rows.length}` });
-      const sorted = [...rows].sort((a, b) => (a[t.order] < b[t.order] ? -1 : a[t.order] > b[t.order] ? 1 : 0));
-      const off = +u.searchParams.get("offset"), lim = +u.searchParams.get("limit");
+      const sorted = rows.filter(keep(u)).sort((a, b) => (a[t.order] < b[t.order] ? -1 : a[t.order] > b[t.order] ? 1 : 0));
+      const off = +u.searchParams.get("offset") || 0, lim = +u.searchParams.get("limit") || Infinity;
       return send(200, sorted.slice(off, off + lim));
+    }
+    if (req.method === "DELETE") {
+      if (![...u.searchParams].length) return send(400, { message: "DELETE requires a WHERE clause" });
+      const k = keep(u), gone = rows.filter(k);
+      db[t.name] = rows.filter((r) => !k(r));
+      if (t.name === "orders") { const ids = gone.map((o) => o.id); for (const c of ["spec_deliveries", "order_followups"]) if (db[c]) db[c] = db[c].filter((r) => !ids.includes(r.order_id)); } // on delete cascade
+      return send(204);
     }
     if (req.method === "POST") {
       const merge = /merge-duplicates/.test(req.headers.prefer || "");
@@ -103,5 +132,47 @@ assert.equal(dst.db.orders.length, before);
 // 5. a wrong service key fails loudly
 await assert.rejects(backup(src.url, "nope"), /read failed \(HTTP 401\)/);
 
-src.srv.close(); dst.srv.close();
+// 6. the deletion log. Customer 3 was deleted after this backup was made (the export from live, --replay); customer 4's
+// deletion is in the backup's own log (it stopped halfway before the backup, so the rows were still there). Both are
+// deleted again after the restore; nobody else is touched, including another account's events in customer 3's session.
+// A project that hasn't made the go-live tables yet (order_followups, deletion_log) still backs up and restores.
+const src2 = await fakeProject(["order_followups"]), dst2 = await fakeProject(["order_followups", "deletion_log"]), dst3 = await fakeProject();
+for (const k of ["products", "profiles", "admins", "orders", "spec_deliveries", "visualizations", "brief", "brief_log"]) src2.db[k] = structuredClone(src.db[k]);
+src2.users.push(...structuredClone(src.users));
+src2.db.events = [
+  { id: 1, session: "s3", user_id: null, name: "open" }, { id: 2, session: "s3", user_id: uid(3), name: "order" },
+  { id: 3, session: "s3", user_id: uid(5), name: "step" }, { id: 4, session: "-", user_id: null, name: "admin_forget" },
+  { id: 5, session: "s4", user_id: uid(4), name: "order" }, { id: 6, session: "s9", user_id: null, name: "open" },
+];
+src2.db.deletion_log = [{ id: 1, user_id: uid(4), at: "2026-12-13T01:00:00Z", why: "forget" }];
+const b2 = open(seal(await backup(src2.url, KEY), PASS), PASS);
+assert.equal(b2.manifest.counts.order_followups, 0, "a table not made yet is backed up as empty");
+await assert.rejects(restore(b2, dst2.url, KEY), /deletion_log: write failed|deletion_log/, "the log can't be dropped silently: the target must have the table");
+src2.db.deletion_log.push({ id: 2, user_id: uid(3), at: "2026-12-14T09:00:00Z", why: "forget" }, { id: 3, user_id: "not-an-id", at: "2026-12-14T09:00:01Z", why: "forget" });
+const exported = await deletionLog(src2.url, KEY, b2.manifest.at);
+assert.deepEqual(exported.rows.map((r) => r.user_id), [uid(3), "not-an-id"], "--since keeps only the rows logged after the backup");
+assert.deepEqual(deletedIds(b2, JSON.parse(JSON.stringify(exported))), [uid(4), uid(3)], "ids from the backup and the export; a bad id is dropped");
+const ordersOf = (p, i) => p.db.orders.filter((o) => o.user_id === uid(i)).length;
+assert.ok(ordersOf(src2, 3) > 0 && ordersOf(src2, 4) > 0, "both customers have specs in the backup");
+const r3 = await restore(b2, dst3.url, KEY, { replay: [exported] });
+assert.equal(r3.deletedAgain, 2);
+for (const i of [3, 4]) {
+  assert.equal(ordersOf(dst3, i), 0, `customer ${i}: specs deleted again`);
+  assert.ok(!dst3.db.profiles.some((p) => p.id === uid(i)) && !dst3.users.some((x) => x.id === uid(i)), `customer ${i}: profile and account gone`);
+  assert.ok(!dst3.db.events.some((e) => e.user_id === uid(i)), `customer ${i}: events gone`);
+}
+const delivered = new Set(dst3.db.orders.map((o) => o.id));
+assert.ok(dst3.db.spec_deliveries.every((d) => delivered.has(d.order_id)), "their deliveries went with the specs");
+assert.deepEqual(dst3.db.events.map((e) => e.name).sort(), ["admin_forget", "open", "step"], "the other account's event in the same session, the shared '-' row and other sessions stay");
+assert.equal(dst3.users.length, 28);
+assert.equal(dst3.db.deletion_log.length, 1, "the log itself is restored");
+assert.equal((await restore(b2, dst3.url, KEY, { replay: [exported] }).catch((e) => e)).message.includes("not empty"), true);
+// --replay-only, after a restore made some other way (Supabase Pro's dashboard): the log was exported before restoring
+await assert.rejects(replayOnly(`https://${LIVE_REF}.supabase.co`, KEY, [exported]), /live project/, "live only when told twice");
+for (const k of ["orders", "profiles", "events"]) src2.db[k] = structuredClone(b2.data[k]);
+const back5 = (await replayOnly(src2.url, KEY, [exported])).deletedAgain;
+assert.equal(back5, 1, "the export's one good id (the bad one dropped)");
+assert.equal(ordersOf(src2, 3), 0); assert.ok(ordersOf(src2, 4) > 0, "only the export's customers: customer 4 is in the backup's log, not in this export");
+
+src.srv.close(); dst.srv.close(); src2.srv.close(); dst2.srv.close(); dst3.srv.close();
 console.log(`backup and restore drill: ${Object.values(b.manifest.counts).reduce((a, n) => a + n, 0)} rows and accounts round-tripped`);

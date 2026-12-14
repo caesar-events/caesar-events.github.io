@@ -114,10 +114,11 @@ const guestsFrom=t=>{const n=numOf(t);return n?Math.min(MAXG,Math.max(MING,n)):0
 // Another script wins only with at least 4 letters and 60% of all letters, so "בוהו chic" or "ok" stays Hebrew.
 const LANG_RE={en:/[a-z]/gi,ru:/[а-яё]/gi,ar:/[\u0621-\u064a]/g};
 const langOf=t=>{t=String(t||'');const he=(t.match(/[א-ת]/g)||[]).length;let best='he',m=0;for(const k in LANG_RE){const c=(t.match(LANG_RE[k])||[]).length;if(c>m){m=c;best=k}}return m>=4&&m>=(m+he)*0.6?best:'he'};
-const chatLang=()=>langOf((CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP).join(' '));
+const chatLang=()=>langOf((CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP&&!datePicked(a)).join(' '));
 // What the customer reads, in their language where TR has it: the whole line, or else each sentence of it. The rest stays Hebrew.
 const tr=(t,L)=>{if(!L||L==='he'||!t)return t;const one=s=>trWhole(s,L);if(one(t))return one(t);const p=(String(t).match(/[^.?!]+[.?!]*/g)||[]).map(s=>s.trim()).filter(Boolean);return p.length>1?p.map(s=>one(s)||s).join(' '):t};
-const typedAt=i=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes((CH.a||[])[i]); // the customer typed it (not a ready answer): only typed lines tell the rep something new (api/chatbrief.ts)
+const datePicked=a=>new RegExp(`^\\d{1,2} ב(?:${MON_HE.join('|')})(?: \\d{4})?, (?:ביום|בערב)$`).test(String(a)); // the date picker's answer is our own Hebrew words, so it says nothing about the customer's language and is not typed (promised to UX, 13.12)
+const typedAt=i=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes((CH.a||[])[i])&&!datePicked((CH.a||[])[i]); // the customer typed it (not a ready answer): only typed lines tell the rep something new (api/chatbrief.ts)
 const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
 // When the AI can't answer (fallback, 13.12), chatTurn throws why, and the chat goes on with the fixed questions (goScript):
 // slow = no answer in 8 seconds, cap = the day's limit (429), down = any other error, offline = the phone has no connection,
@@ -306,7 +307,7 @@ function heatLine(i){if(CH.heat||!CH.reply)return;let e={};try{e=eventProfile()}
 // line, once per topic in a chat, and the rep reads it in the brief (api/chatbrief.ts OUTSIDE, same names). Nothing is promised either way.
 // he: the topic as the rep reads it; r: the words (Hebrew prefixes ו/ה/ב/ל/מ/ש/כ allowed, no lookbehind); why: the second sentence.
 const OUT_HE=w=>'(?:^|[^א-ת])[והבלמשכ]{0,2}(?:'+w+')',OUT_R=(...p)=>new RegExp(p.join('|'),'i');
-const OUT_TAIL='רשמתי את זה לנציג.',OUT_POWER='רשמתי את זה לנציג, כדי שיתכנן מקום וחשמל.',OUT_SPACE='רשמתי את זה לנציג, כדי שיתכנן את המקום.',OUT_NOT='לא בציוד שאני מתאים כאן.';
+const OUT_TAIL=', אבל רשמתי לנציג',OUT_POWER=OUT_TAIL+', כדי שיתכנן מקום וחשמל',OUT_SPACE=OUT_TAIL+', כדי שיתכנן את המקום',OUT_NOT='את זה אני לא מוסיף לרשימה'; // UX, 14.12: "<topic>: את זה אני לא מוסיף לרשימה, אבל רשמתי לנציג."
 const OUT=[
  {he:'מוזיקה והגברה',r:OUT_R(OUT_HE("דיג'יי|די ג'יי|דיג׳יי|די ג׳יי|הגברה|רמקול|מוזיקה|סאונד|תקליטן|להקה"),'\\b(?:dj|music|speakers?|sound system|band)\\b','диджей|музык|колонк','دي جي|موسيقى|سماعات'),why:OUT_POWER},
  {he:'תאורה',r:OUT_R(OUT_HE('תאורה|תאורת|אורות|שרשרת נורות|לדים'),'\\b(?:lighting|lights|fairy lights|string lights)\\b','освещ|гирлянд|подсвет','إضاءة|أضواء'),why:OUT_POWER},
@@ -323,12 +324,12 @@ const OUT=[
  {he:'רחבת ריקודים',r:OUT_R(OUT_HE('רחבת ריקודים|רחבה לריקודים|משטח ריקודים|רחבת ריקוד'),'\\bdance ?floor','танцпол','حلبة رقص|ساحة رقص'),why:OUT_SPACE},
  {he:'ניקיון',r:OUT_R(OUT_HE('ניקיון|נקיון|לנקות|מנקים|מנקה')+'(?![א-ת])','\\b(?:cleaning|clean ?up|cleaners?)\\b','уборк','تنظيف'),why:OUT_TAIL}, // not פינוי: taking the gear back is Caesar's own
  {he:'אבטחה',r:OUT_R(OUT_HE('אבטחה|מאבטח|מאבטחים|מאבטחת')+'(?![א-ת])','\\bsecurity (?:guards?|staff)|\\bguards?\\b','(?:^|[^а-яё])охран','حراسة|حارس'),why:OUT_TAIL},
- {he:'ביטוח',r:OUT_R(OUT_HE('ביטוח'),'\\binsurance','страхов','تأمين'),line:'שאלה על ביטוח תגיע לנציג, והוא יענה.'},
+ {he:'ביטוח',r:OUT_R(OUT_HE('ביטוח'),'\\binsurance','страхов','تأمين'),line:'שאלה על ביטוח אעביר לנציג, והוא יענה לכם.'},
 ];
 const OUT_NEG=/(?:^|[^א-תa-zа-яё])(?:בלי|ללא|אין לנו צורך ב|לא צריך|לא צריכים|without|no|без|بدون)\s+\S+(?:\s+(?:ו|and|и|و)?\S+)?/gi; // "בלי DJ" says nothing outside the catalog
 function outsideOf(v,at){const t=String(v||'').replace(OUT_NEG,' ');return OUT.filter(o=>o.notAt!==at&&o.r.test(t))}
 function outsideLine(v,i){const q=CH.qs[i];if(!CH.reply||!q||(q[1]||[]).includes(v)||v===PICKFOR||v===DATE_CHIP)return;CH.out=CH.out||[];const hit=outsideOf(v,q[2]).filter(o=>!CH.out.includes(o.he)).slice(0,2);if(!hit.length)return;hit.forEach(o=>CH.out.push(o.he));
-  const say=hit.map(o=>o.line||`${o.he}: ${OUT_NOT}`),tail=hit.map(o=>o.why).filter(Boolean);if(tail.length&&!/לנציג/.test(CH.reply[i]||''))say.push(tail.length>1&&tail.includes(OUT_POWER)?OUT_POWER:tail[0]);CH.reply[i]=[CH.reply[i],...say].filter(Boolean).join(' ')} // at most two topics in one message (the rep still reads them all); one second sentence, left out when the reply already says it goes to the rep ("יש לכם גם אוהלים?")
+  const tail=hit.map(o=>o.why).filter(Boolean),why=tail.length&&!/לנציג/.test(CH.reply[i]||'')?(tail.length>1&&tail.includes(OUT_POWER)?OUT_POWER:tail[0]):'',last=hit.map(o=>!o.line).lastIndexOf(true),say=hit.map((o,k)=>o.line||`${o.he}: ${OUT_NOT}${k===last?why:''}.`);CH.reply[i]=[CH.reply[i],...say].filter(Boolean).join(' ')} // at most two topics in one message (the rep still reads them all); one second sentence, left out when the reply already says it goes to the rep ("יש לכם גם אוהלים?")
 function dateAck(v,i){const q=CH.qs[i];if(!CH.reply||(q&&(q[1]||[]).includes(v)))return;const d=/^\d{4}-(\d{2})-(\d{2})$/.exec(dateIn(v)||'');const ti=SAID.time[timeOf(v)]||'',m=d?0:monthIn(v),sk=seasonOf(v),se=d||m?'':((sk==='mid'&&midWord(v))||SAID.season[sk]||[])[0]||'',when=d?`${+d[2]} ב${MON_HE[+d[1]-1]}`:m?MON_HE[m-1]:se;if(!d&&(CH.reply[i]||dateOff(v)))return;if(when||ti)CH.reply[i]=[`${[when,ti].filter(Boolean).join(', ')}, רשמתי.`,CH.reply[i]].filter(Boolean).join(' ')} // also a month, a season or a time of day alone ("ביוני בערב" says "יוני, בערב, רשמתי.", UX 13.12) // a date typed at "מתי האירוע?" is said back with the time of day ("15 באוגוסט, בערב, רשמתי."), so the customer knows it was heard; the chat's own reader, so what is said back is what the order form gets
 function kindAck(v,i){if(!CH.reply||CH.reply[i]||MOURN.test(v))return;const k=kindOf(kindSelf(v));if(k)CH.reply[i]=KIND_ACK[k.id]||'מזל טוב!'}
 const willFill=q=>{const t=saidSoFar();return q[2]==='place'?!!(SEEN[CH.seen]&&!placeClash(t))||!!SAID.place[lastOf(settingOf,t)]:q[2]==='food'?!!SAID.food[lastOf(foodOf,t)]:q[2]==='seating'?!!SAID.seating[seatSaid()]:false}; // what autoFill will answer by itself once the chat gets there

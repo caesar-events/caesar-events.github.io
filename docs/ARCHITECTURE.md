@@ -87,13 +87,15 @@ Details: handover section 6a.
 
 | Workflow | When | What |
 |---|---|---|
-| tests | every push and PR | `sh tools/test.sh` (unit, handler tests against an in-memory database, end-to-end, types, catalog health) |
+| tests | every push and PR | `sh tools/test.sh` (unit, and handler tests against an in-memory database), the type check, the end-to-end flow in a headless browser (`tools/e2e/`), and the catalog health report |
 | speed | every PR and push to integration | Lighthouse and axe-core on a slow phone, 3 runs per page |
 | abuse-probe | by hand, or a PR touching the probes | requests that the test copies must refuse, plus the database permission probe |
 | launch-check | push to branch `launch-check` | read-only checks of the step being launched, live or next |
 | monitor | every 15 minutes from `main` (after launch) | health of every function and the back office's problems report (`docs/monitoring.md`) |
+| engine-drift | engine files reaching `integration`, or by hand after a redeploy | asks `api-next` which engine it runs and turns red if it isn't the one in `engine/` (read-only, one GET) |
+| backup | nightly from `main`, or by hand | encrypted backup of the app's data (`supabase/BACKUP.md`); skips until its secrets are set at go-live |
 
-None of them holds a write key. The monitor reads the admin code from a repository secret, set only at launch.
+None of them holds a write key. The monitor reads the admin code from a repository secret, set only at launch. The backup reads (never writes) with the server key, also a repository secret set at go-live. Details: `.github/workflows/README.md`.
 
 ## Where to go next
 
