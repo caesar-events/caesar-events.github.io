@@ -311,6 +311,14 @@ function customerLines(lines: Line[]): Line[] {
 
 // The first thing the customer reads under the title: what happens next (the app's spec screen says the same)
 export const NEXT_WORDS = "נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר";
+// How soon a rep calls back and the office line, the same three fields as CONTACT in index.html (sent screen and FAQ):
+// empty until Caesar answers (CEO questions 21 and 22, caesar/ceo-answers-fill-map.md row 8). Empty fields are left out of
+// the customer mail, so it promises nothing Caesar did not say. tests/deliver.test.mts keeps the two in step.
+export const CONTACT = { reply: "", phone: "", hours: "" };
+// In another language the reply time and office hours are Hebrew words that the mail can't translate, so the mail keeps the
+// plain sentence without the time and gives the office number without the hours (the rep says them on the call).
+export const nextWords = (L: MailLang = "he") => L !== "he" ? mailWords(L)(NEXT_WORDS) : CONTACT.reply ? `נציג של קיסר אירועים עובר על המפרט וחוזר אליכם ${CONTACT.reply} עם הצעת מחיר` : NEXT_WORDS;
+export const officeLine = (L: MailLang = "he") => !CONTACT.phone ? "" : L !== "he" ? `${mailWords(L)("אפשר גם להתקשר למשרד:")} ${CONTACT.phone}.` : `אפשר גם להתקשר למשרד: ${CONTACT.phone}${CONTACT.hours ? ` (${CONTACT.hours})` : ""}.`;
 // When the picture could not be read, the mail shows it from a signed link (30 days). Mail apps that block outside
 // pictures show nothing, so the link is also written out, and nobody is told it is attached when it is not.
 export const vizLinkLine = (picture: string, w = (t: string) => t) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">${esc(w("לפתוח את ההדמיה"))}</a> ${esc(w("(הקישור פתוח 30 ימים)."))}`;
@@ -392,7 +400,7 @@ export function customerEmail(s: Spec, picture: string, canReply = false) {
   const subject = `${s.test ? TEST_TAG : ""}${he ? `קיבלנו את המפרט ל${kindText(s) || "אירוע"}${s.date ? " ב-" + day : ""} · בקשה ${s.no}` : subjectIn(s.no, s.date ? day : "", L)}`;
   const html = wrap(`${mailHeader(esc(w("קיסר אירועים")))}
 <h1 style="font-size:24px;margin:0 0 12px">${he ? `${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו` : esc(hiIn(s.customer.name || "", L))}</h1>
-${mailBox("margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px", `<b>${esc(w(NEXT_WORDS))}</b>, ${esc(w("במייל או בטלפון"))} <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>.${canReply ? " " + esc(w(REPLY_WORDS)) : ""}`)}
+${mailBox("margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12px", `<b>${esc(nextWords(L))}</b>, ${esc(w("במייל או בטלפון"))} <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>.${canReply ? " " + esc(w(REPLY_WORDS)) : ""}${officeLine(L) ? `<br>${esc(officeLine(L)).replace(esc(CONTACT.phone), `<a href="tel:${esc(CONTACT.phone.replace(/[^\d+]/g, ""))}" dir="ltr" style="white-space:nowrap">${esc(CONTACT.phone)}</a>`)}` : ""}`)}
 <p style="margin:0 0 18px">${esc(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L))}</p>
 ${picture ? `${mailPicture(esc(picture), esc(w("הדמיה של האירוע")))}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w("ההדמיה להמחשה בלבד"))}${picture.startsWith("cid:") ? esc(w(" ומצורפת גם כקובץ")) : ""}. ${esc(w("העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת."))}${vizLinkLine(picture, w)}</p>` : ""}
 ${mailTitle(esc(w("הציוד, ולמה הוא ברשימה")), 18)}
@@ -470,7 +478,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
   return lines(
     s.test && w("בדיקה בלבד.") + "\n",
     w("קיסר אירועים") + " · " + (he ? (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו" : hiIn(s.customer.name ? oneLine(s.customer.name) : "", L)), GAP,
-    `${w(NEXT_WORDS)}, ${w("במייל או בטלפון")} ${s.customer.phone}.` + (canReply ? " " + w(REPLY_WORDS) : ""), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
+    `${nextWords(L)}, ${w("במייל או בטלפון")} ${s.customer.phone}.` + (canReply ? " " + w(REPLY_WORDS) : "") + (officeLine(L) ? " " + officeLine(L) : ""), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
     w("הציוד, ולמה הוא ברשימה"), !he && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
     (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
     customerNote(s) && w("הבקשה שלכם") + ":", customerNote(s) && quoted(customerNote(s)), customerNote(s) && GAP,

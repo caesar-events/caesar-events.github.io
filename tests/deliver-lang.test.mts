@@ -4,7 +4,7 @@
 // 3. English and Russian read left to right (dir, lang, align and physical sides flipped); Arabic stays right to left.
 // 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
 import assert from 'node:assert/strict';
-import { customerEmail, repEmail, repText } from '../supabase/functions/api/deliver.ts';
+import { customerEmail, repEmail, repText, CONTACT } from '../supabase/functions/api/deliver.ts';
 import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn } from '../supabase/functions/api/mail-lang.ts';
 const HE = /[֐-׿]/;
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
@@ -57,4 +57,19 @@ t('the flip swaps layout sides only', () => {
   assert.equal(h, '<html lang="en" dir="ltr"><style>[style*="border-left:1px"]{a}</style><td align="left" style="padding:3px 14px 3px 0;text-align:left;margin-left:4px">left right</td><a href="https://x/right">r</a>');
   assert.equal(mailDir('<p style="text-align:right">x</p>', 'he'), '<p style="text-align:right">x</p>');
 });
+t('reply time and office phone: Hebrew mail gets both; other languages get the office number without the Hebrew time or hours', () => {
+  Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '03-1234567', hours: "א'-ה' 9:00-17:00" });
+  try {
+    const he = customerEmail(at(), 'cid:viz');
+    assert.ok(he.html.includes('תוך יום עסקים') && he.html.includes('href="tel:031234567"') && he.text.includes("9:00-17:00"));
+    for (const [L, w] of [['en', 'You can also call the office:'], ['ru', 'Можно также позвонить в офис:'], ['ar', 'يمكنكم أيضًا الاتصال بالمكتب:']]) {
+      const m = customerEmail(at(L), 'cid:viz');
+      assert.ok(m.html.includes(w) && m.text.includes(w + ' 03-1234567.'), `${L}: office line`);
+      assert.ok(m.html.includes('href="tel:031234567"'), `${L}: the number is a link`);
+      assert.ok(!m.html.includes('תוך יום עסקים') && !m.html.includes('9:00-17:00') && !m.text.includes('9:00-17:00'), `${L}: no Hebrew time or hours`);
+    }
+  } finally { Object.assign(CONTACT, { reply: '', phone: '', hours: '' }); }
+  assert.ok(!customerEmail(at('en'), 'cid:viz').html.includes('office'), 'empty CONTACT: no office line');
+});
+
 console.log(`deliver lang: ${n} tests passed`);

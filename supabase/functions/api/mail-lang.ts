@@ -35,6 +35,7 @@ const WORDS: Record<string, [string, string, string]> = {
   "בדיקה בלבד.": ["Test only.", "Только проверка.", "اختبار فقط."],
   "כלול": ["Included", "Включено", "مشمول"], "יחידה אחת": ["1 unit", "1 штука", "قطعة واحدة"], "זוג אחד": ["1 pair", "1 пара", "زوج واحد"],
   "(משוער)": ["(approximate)", "(примерно)", "(تقريبي)"],
+  "אפשר גם להתקשר למשרד:": ["You can also call the office:", "Можно также позвонить в офис:", "يمكنكم أيضًا الاتصال بالمكتب:"],
 };
 export const mailWords = (L: MailLang) => (he: string) => L === "he" ? he : (WORDS[he]?.[IX[L]] ?? he);
 export const MAIL_WORD_KEYS = Object.keys(WORDS); // for the test: every key has three non-Hebrew words
