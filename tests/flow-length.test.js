@@ -6,7 +6,7 @@ const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' is 
 
 // the area follows the town in the address
 const areaCode = grab(/const AREA_TOWNS=\{[\s\S]*?\n(?=const AREAS=)/, 'the town list');
-const ctx = { S: { area: 'sharon', addr: '', areaMine: false }, els: {}, $: id => ctx.els[id] || null };
+const ctx = { S: { area: 'sharon', addr: '', areaMine: false }, els: {}, $: id => ctx.els[id] || null, tu: (s) => s };
 vm.createContext(ctx); vm.runInContext(areaCode + ';this.areaOf=areaOf;this.areaGuess=areaGuess;', ctx);
 t('a town in the address gives its area', () => {
   assert.equal(ctx.areaOf('הרצל 5, חיפה'), 'far');

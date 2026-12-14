@@ -585,7 +585,7 @@ div.itm:active{opacity:1;transform:none}
 .row .tot .spec-badge{display:inline-block;white-space:normal;overflow-wrap:normal}
 /* swipe to send: when the words take two lines the bar grows instead of hiding the second line */
 .swipe{height:auto;min-height:58px} /* kept apart from the bottom-bars rule: the loading-block rule sits between them */
-.swipe .lab{position:relative;min-height:58px;padding:6px 18px 6px 0;padding-right:62px;line-height:1.2;text-align:center}
+.swipe .lab{position:relative;min-height:58px;padding-block:6px;padding-inline:62px 18px;line-height:1.2;text-align:center}
 /* Large text and zoom on a small phone */
 /* the event picture: when the photo scrolls with the list (short screen for the text size) it can use the full width */
 @container (max-height:26em){.stick .shot,.stick.mini .shot{width:min(100%,30em)}}
@@ -605,7 +605,7 @@ div.itm:active{opacity:1;transform:none}
 .brand img{max-width:100%}
 @container (max-width:16em){.hero.dark .hin{padding-inline:16px}}
 /* the swipe label on a very narrow screen keeps clear of the rounded end */
-@container (max-width:16em){.swipe .lab{padding-left:14px;padding-right:58px;font-size:min(15px,8.5cqi)}}
+@container (max-width:16em){.swipe .lab{padding-inline:58px 14px;font-size:min(15px,8.5cqi)}}
 /* Spec rows on a very narrow screen (zoom): the picture, the name and the amount stack, so the name gets the full width; at 160px the name was one letter per line */
 @container (max-width:16em){.rows{padding-inline:10px}.row{grid-template-columns:minmax(0,1fr);gap:6px}.row img,.row .gl{width:36px;height:36px;padding:2px}.row .tot{max-width:none;text-align:start}.row .tot:empty{display:none}.row .tot:has(.spec-opt){align-items:flex-start}}
 /* the guest slider may shrink instead of pushing its numbers off the screen */
@@ -814,7 +814,7 @@ div.itm:active{opacity:1;transform:none}
 /* design 13.12 (states): the links inside "what's not included" keep their 44px tap area without pushing their line apart (same as .demonote) */
 .inc .lnk.inl{margin-block:-12px}
 /* design 13.12 (states): while the spec is sending, the bar says so in words; the label used to fade out with the swipe, leaving a gold bar and a spinner with nothing to read */
-.swipe:has(#knob[aria-busy=true]) .lab{opacity:1;color:var(--c-ink);padding-right:18px;padding-left:62px}
+.swipe:has(#knob[aria-busy=true]) .lab{opacity:1;color:var(--c-ink);padding-inline:18px 62px}
 
 /* design 13.12 (with UX #340): when the event date changes the season, the order list redraws and the line under the date
    (#ckupd, "hint upd") says what changed; its "לראות ברשימה" link marks the new row with .just.
@@ -855,3 +855,23 @@ div.itm:active{opacity:1;transform:none}
 /* Design QA 13.12: the quick guest counts sit centred under the centred slider; the photo screen's small print gets air under the buttons */
 .chipsrow.gq{justify-content:center}
 .alt+.fine{margin-top:var(--s-3)}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+   Left-to-right screens (design 14.12). After the chat the customer's screens follow the chat's language, so English and
+   Russian run left to right (dir="ltr" on <html> or on any wrapper). Spacing and placement above use start/end
+   (padding-inline, inset-inline...) and mirror by themselves; what can't be written that way is here:
+   - arrows that point "forward" or "back" turn around (scale, so it adds to any transform or animation on them)
+   - sweeps that run "the way the page reads" run the other way, bars fill from the other side
+   - fields typed left to right (email, phone, code) line up with the page's start
+   Not mirrored on purpose: the event picture and anything drawn on it in place (the pieces in the scene, the seating
+   plan), since those show the real room; the decorative photos on the home hero; the up arrow that sends in the chat.
+   Check with tools/preview/ltr.html.
+   --------------------------------------------------------------------------------------------------------------------- */
+[dir=ltr] :is(.advb,.backb,.knob,.vlist,.rnav button) svg,[dir=ltr] .cartbar b{scale:-1 1}
+[dir=ltr] :is(#em,#ph,#code){text-align:left}
+[dir=ltr] :is(.skel,.chskel i,.itm img,.row img),[dir=ltr] .vwait i::before,[dir=ltr] .trk i.a::after{animation-direction:reverse}
+[dir=ltr] .stepbar i::after,[dir=ltr] .vwait i::after{transform-origin:0 50%}
+[dir=ltr] #chat .cb{transform-origin:0 100%}
+[dir=ltr] #chat .cb.me{transform-origin:100% 100%}
+[dir=ltr] .shot.vz.fresh::before{background:linear-gradient(255deg,transparent 35%,rgba(255,240,214,.42) 50%,transparent 65%);transform:translateX(-110%);animation-name:vz-light-ltr}
+@keyframes vz-light-ltr{8%{opacity:1}to{transform:translateX(110%);opacity:1}}

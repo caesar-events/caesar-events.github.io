@@ -9,7 +9,7 @@ const code = html.slice(a, b) + "\n  $('sheet').classList.add('open')}";
 if (!/const CONTACT=\{reply:'',phone:'',hours:''\}/.test(code)) fail('CONTACT must stay empty until Caesar answers');
 const run = (contact) => {
   const el = { innerHTML: '', classList: { add() {} } };
-  const ctx = { $: () => el, esc: (s) => String(s).replace(/[<>&"]/g, '') };
+  const ctx = { $: () => el, tu: (s) => s, esc: (s) => String(s).replace(/[<>&"]/g, '') };
   vm.runInNewContext(code.replace(/const CONTACT=\{[^}]*\};/, 'var CONTACT=' + JSON.stringify(contact) + ';') + '\nopenFaq();', ctx);
   return el.innerHTML;
 };

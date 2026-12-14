@@ -2,6 +2,8 @@
 // 1. Every fixed line index.html wraps in tu('…') has English, Russian and Arabic in chat/lang.js, with no Hebrew left.
 // 2. tu() keeps Hebrew for a Hebrew chat, and until lang.js is there it keeps Hebrew and asks for it once.
 // 3. The lines with a number or a name (bar tables, the long table, thanks, the request number, guests) are built in each language.
+// 5. On the way to sending (UX 14.12): the field hints, the send bar, a slow or lost connection, a failed send, the note that
+//    names stay Hebrew, the questions and answers, and the guests chip are in each language; the page's dir and lang follow (design).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -47,4 +49,70 @@ for (const [s, ...want] of cases) ['en', 'ru', 'ar'].forEach((L, i) => {
   assert.ok(want[i].test(got) && !HE.test(got.replace(/דנה/g, '')), `${L}: ${s} → ${got}`);
 });
 n++;
+// 4. The spec rows and the result screen (14.12): every reason the engine gives, the amounts, the place's capacity, the
+// style, the list line, the headline's day, kind and season, and the note on the extra items. A reason with another
+// shape (the tableware set names its pieces) stays Hebrew whole, never half translated.
+{
+  const E = require('../engine/engine.js'), R = require('../engine/rules.json'), Sp = require('../spec/spec.js');
+  E.use(R, require('../engine/catalog.json'));
+  const seen = new Map();
+  for (const kind of Object.keys(R.kind_profile).concat([''])) for (const season of ['summer', 'winter', 'mid']) for (const setting of ['indoor', 'outdoor', 'both'])
+    for (const time of ['morning', 'day', 'evening']) for (const food of ['buffet', 'served', 'light', 'none']) for (const seating of ['full', 'partial', 'standing'])
+      for (const layout of ['rows', 'long', 'bar']) for (const g of [10, 37]) for (const want of [[], ['bar'], ['sofa']]) {
+        const o = E.compute({ guests: g, want, event: { kind, season, setting, time, food, seating, layout, style: 'כפרי' } });
+        for (const l of o.lines) if (l.group !== 'tableware') { const r = Sp.forCustomer(l.reason); const k = r.replace(/\d+(\.\d+)?/g, 'N'); if (!seen.has(k)) seen.set(k, r); }
+      }
+  assert.ok(seen.size >= 15, 'engine reasons found: ' + seen.size);
+  for (const r of seen.values()) ['en', 'ru', 'ar'].forEach((L) => {
+    const got = TR[r] ? TR[r][{ en: 0, ru: 1, ar: 2 }[L]] : uiLine(r, L);
+    assert.ok(got && !HE.test(got), `${L}: reason "${r}" → "${got}"`);
+  });
+  const more = [
+    ['כיסא לכל אורח: 30 אורחים', /^A chair for every guest: 30 guests$/, /30 гостей$/, /30/],
+    ['4 שולחנות של עד 8 סועדים, מחוברים לשולחן אחד ארוך ל-30 אורחים', /^4 tables of up to 8 diners, joined/, /^4 стола до 8/, /^4 طاولات/],
+    ['שולחן לכל 8 סועדים: 30 אורחים הם 4 שולחנות', /make 4 tables$/, /4 стола$/, /4 طاولات$/],
+    ['אירוע קליל: שולחן בר לכל 4 אורחים', /^Casual event: a bar table for every 4 guests$/, /^Неформальное мероприятие: барный стол на каждые 4 гостя$/, /طاولة بار/],
+    ['לפי מה שביקשתם: פינת ישיבה לכל 20 אורחים שלא יושבים ליד שולחן (אצלכם 11 אורחים כאלה)', /^As you asked: a lounge corner for every 20 guests not seated/, /^Как вы просили: зона отдыха/, /^كما طلبتم: /],
+    ['בר משקאות לכל 20 אורחים, בדגם שבחרתם', /drinks bar for every 20 guests, in the model you chose$/, /в выбранной вами модели$/, /اخترتموه$/],
+    ['12 יחידות', /^12 units$/, /^12 штук$/, /^12 قطعة$/], ['3 סטים', /^3 sets$/, /^3 набора$/, /^3 أطقم$/], ['2 זוגות', /^2 pairs$/, /^2 пары$/, /أزواج/],
+    ['יש מקום לעד 40 אורחים', /^Room for up to 40 guests$/, /^Места до 40 гостей$/, /40/], ['יש מקום ל־200 אורחים ויותר', /^Room for 200 guests or more$/, /200 гостей и больше$/, /200/],
+    ['סגנון בוהו שיק', /^Boho chic style$/, /^Стиль: бохо-шик$/, /بوهو/],
+    ['רשימה ל־30 אורחים. אפשר להחליף כל פריט, והרשימה מתעדכנת.', /^A list for 30 guests\./, /^Список на 30 гостей\./, /30/],
+    ['20 בינואר', /^January 20$/, /^20 января$/, /^20 يناير$/], ['בת מצווה', /^Bat mitzvah$/, /^Бат-мицва$/, /ميتسفا/], ['בחורף', /^In winter$/, /^Зимой$/, /الشتاء/]];
+  for (const [s, ...want] of more) ['en', 'ru', 'ar'].forEach((L, i) => {
+    const got = uiLine(s, L);
+    assert.ok(want[i].test(got) && !HE.test(got), `${L}: ${s} → ${got}`);
+  });
+  assert.equal(uiLine('צלחת 30, מזלג 30', 'en'), '', 'the tableware set stays Hebrew');
+  assert.equal(uiLine('בר משקאות לכל 20 אורחים; צלחת 30', 'en'), '', 'a reason with one unknown part stays Hebrew whole');
+  const uiMore = vm.runInContext('uiMore', ctx);
+  for (const k of [1, 2, 3, 5]) for (const L of ['en', 'ru', 'ar']) { const t = uiMore(k, k % 2 === 1, 'פוף', L); assert.ok(t && !HE.test(t.replace('פוף', '')) && t.includes('פוף'), `${L} more ${k}: ${t}`); }
+  // the screen's other wrapped lines: the badges, the room note, the not-included names and the privacy line
+  for (const s of ['הוספנו', 'לאישורכם', 'יחידה אחת', 'זוג אחד', 'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.', 'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.', 'מפות', 'כלי אוכל', 'קישוט שולחן', 'ההודעה המלאה על הפרטיות כתובה בעברית.', 'בוקר', 'שעות היום', 'ערב', 'מה שבחרתם', 'מה שהוספנו בשבילכם', 'הורדנו לבקשתכם:'])
+    assert.ok(TR[s] && TR[s].every((t) => t && !HE.test(t)), 'no translation for: ' + s);
+  n++;
+}
+{
+  // the messages index.html passes through fail(), SEND_FAIL() and q(), which wrap them in tu() themselves
+  const passed = [...html.matchAll(/\b(?:fail|SEND_FAIL|q)\(([^;]*?)\)(?:;|\}|\s*\$\{|\s*\n)/g)].flatMap((m) => [...m[1].matchAll(/'([^'$]*[א-ת][^'$]*)'/g)].map((x) => x[1]));
+  assert.ok(passed.length >= 20, 'found the passed messages: ' + passed.length);
+  const keepHe = (t) => /^נציג של קיסר אירועים חוזר אליכם/.test(t); // the CEO's own reply time goes inside, so it waits for Caesar's answer
+  for (const s of passed.filter((t) => !keepHe(t))) assert.ok(TR[s] && TR[s].every((t) => t && !HE.test(t)), 'no translation for: ' + s);
+  for (const s of ['שולחים לנציג', 'שולחים לנציג…', 'לשלוח לנציג', 'אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.', 'בטלפון'])
+    assert.ok(TR[s] && TR[s].every((t) => t && !HE.test(t)), 'no translation for: ' + s);
+  assert.match(html, /function render\(\)\{uiDir\(\);/, 'every draw sets the page language and direction');
+  assert.match(html, /h\.dir=\(L==='he'\|\|L==='ar'\)\?'rtl':'ltr'/, 'Arabic stays right to left');
+  assert.match(html, /\{uiDir\(\);keep\(\)\}/, 'lang.js arriving redraws with keep(), so focus and scroll stay');
+  assert.match(html, /UID\(\)!=='he'\?' '\+tu\('שמות הפריטים/, 'the checkout says item names stay Hebrew, only for another language');
+  const chip = vm.runInContext('uiChipL', ctx);
+  const want = { en: [/^ guests · 12 tables$/, /^ of about 600 guests · one bar table$/], ru: [/^ гостей · 12 столов$/, /^ из примерно 600 гостей · один барный стол$/], ar: [/^ ضيفًا · 12 طاولة$/, /^ من نحو 600 ضيفًا · طاولة بار واحدة$/] };
+  for (const L of ['en', 'ru', 'ar']) {
+    const a = chip(120, 0, false, 12, L), b = chip(400, 600, true, 1, L);
+    assert.ok(want[L][0].test(a) && !HE.test(a), `${L} chip: ${a}`);
+    assert.ok(want[L][1].test(b) && !HE.test(b), `${L} big chip: ${b}`);
+    const c = uiLine('רשימה ל-400 אורחים מתוך כ-600. נציג של קיסר ישלים את השאר.', L);
+    assert.ok(c && c.includes('400') && c.includes('600') && !HE.test(c), `${L} big list: ${c}`);
+  }
+  n++;
+}
 console.log(`ui lang: ${n} checks passed, ${all.length} screen lines translated`);
