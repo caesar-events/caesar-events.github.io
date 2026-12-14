@@ -328,6 +328,8 @@ function uiMore(k,isKind,ex,L){const i=TRI[L],w=[isKind?'the kind of event':'the
  return [`Your list has ${k} more items we added based on ${w}, such as ${ex}. You'll see all of them, and why they're there, in the next step.`,`В списке есть ещё ${k} ${ruN(k,'позиция','позиции','позиций')}, которые мы добавили по ${w}, например ${ex}. Все их, и зачем они там, вы увидите на следующем шаге.`,`في القائمة ${k} ${k<11?'بنود أخرى':'بندًا آخر'} أضفناها حسب ${w}، مثل ${ex}. سترون جميعها، وسبب وجودها، في الخطوة التالية.`][i]}
 // the same screens' lines with a number or a name in them
 function uiLine(s,L){const i=TRI[L];let m;
+  // "מתי" on the download: season and time together ("בחורף, בערב"); a part with no line keeps the whole value Hebrew
+  if((m=/^([^,]+), ([^,]+)$/.exec(s))&&WHEN_TR[m[1]]&&WHEN_TR[m[2]]){const a=WHEN_TR[m[1]][i],b=WHEN_TR[m[2]][i];return a.charAt(0).toUpperCase()+a.slice(1)+(L==='ar'?'، ':', ')+b}
  if((m=s.match(/^(\d+) שולחנות בר, לכל אחד שני כיסאות בר\. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום\.$/))){const n=+m[1];
   return [`${n} bar ${n===1?'table':'tables'}, each with two bar stools. Some guests stand, which takes much less space.`,`${n} ${ruN(n,'барный стол','барных стола','барных столов')}, у каждого два барных стула. Часть гостей стоит, и это занимает гораздо меньше места.`,`${n===1?'طاولة بار واحدة':n===2?'طاولتا بار':n<=10?n+' طاولات بار':n+' طاولة بار'}، لكل منها كرسيّا بار. بعض الضيوف يقفون، وهذا يأخذ مساحة أقل بكثير.`][i]}
  if((m=s.match(/^נחבר את (\d+) השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו\.$/))){const n=+m[1];
@@ -404,3 +406,5 @@ Object.assign(TR,{
 'שמירה כ-PDF או הדפסה':['Save as PDF or print','Сохранить как PDF или распечатать','حفظ كملف PDF أو طباعة'],
 'הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.':['Everything depends on availability. The price doesn\'t include carrying: the equipment is unloaded next to the truck.','Всё зависит от наличия. Цена не включает перенос: оборудование выгружается у грузовика.','كل شيء حسب التوفر. السعر لا يشمل الحمل: تُفرَّغ المعدات بجانب الشاحنة.']
 });
+// Food values on the download's facts ("אוכל"); the other EVW values already have lines
+for(const [k,v] of Object.entries({'כיבוד קל':['Light refreshments','Лёгкие закуски','ضيافة خفيفة'],'בלי אוכל':['No food','Без еды','بدون طعام']}))if(!TR[k])TR[k]=v;

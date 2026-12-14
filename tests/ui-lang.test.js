@@ -132,6 +132,11 @@ n++;
     const left = (words.match(/[֐-׿][֐-׿ ,.:'"״-]*/g) || []).map((x) => x.trim()).filter(Boolean);
     assert.deepEqual(left, [], `${L}: Hebrew left on the page outside names, reasons and the customer's words`);
     assert.ok(doc.includes('<b dir="auto">שמשייה') || doc.includes('שמשייה'), `${L}: the removed item keeps its name`);
+    if (L === 'en') {
+      assert.match(doc, /<th colspan="2">T[a-z]/, 'en: a group heading starts with a capital');
+      assert.match(SP.documentHTML({ guests: 50, ...f }), /<html lang="he" dir="rtl">[\s\S]*המפרט לאירוע שלכם/, 'the screens translate but the spec has no lang: the page stays Hebrew in words too, not English words on a Hebrew page');
+      assert.match(doc, /<p class="lnote">/, 'en: the Hebrew-names note has its own class, not the picture caption');
+    }
   }
   SP.setLang(null);
   assert.match(SP.documentHTML({ guests: 50, ...f }), /<html lang="he" dir="rtl">[\s\S]*המפרט לאירוע שלכם/, 'a Hebrew chat keeps the Hebrew page');
