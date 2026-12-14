@@ -3,7 +3,7 @@
 //    → spec → sent. Once with the sample place, once with an uploaded photo; the 390 sample run answers the chat's
 //    "when" question with the date chip and checks that the date reaches the spec. Every screen must fit the width.
 // 2. Coming back (resume flow): the hosted app (?live=1) with every server function answered here by fake replies.
-//    A chat left midway comes back after a reload on the same question, with "המשכנו מאיפה שעצרתם."; after the tab is
+//    A chat left midway comes back after a reload on the same question, with the chat's "ממשיכים מאיפה שעצרנו: …"; after the tab is
 //    closed, the home screen offers "להמשיך את האירוע" and the chat goes on from the same question.
 // 3. The rep page (admin.html) with sample specs: a wrong code, sign in, the spec from the email link opens, change its
 //    status, save the follow-up, and the catalog, costs and overview tabs draw.
