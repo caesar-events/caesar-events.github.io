@@ -99,7 +99,7 @@ async function show() {
   document.body.style.setProperty('--w', wsel.value + 'px');
   const ltr = d.value !== 'he';
   // the left-to-right look lives in #549 until it merges, so an LTR view of a state without its own PR uses #549's app
-  const at = st.at || AT || (ltr ? PR[549] : '');
+  const at = AT || st.at || (ltr ? PR[549] : ''); // ?at=<commit> wins, to look at a branch built on a state's PR
   if (ltr && st.at) note.textContent = 'המצב הזה מגיע מבקשת שינוי אחרת, אז הוא בלי עיצוב משמאל לימין של #549';
   const base = new URL(at ? '../../../' + at + '/' : '../../', location.href).href;
   let html;
