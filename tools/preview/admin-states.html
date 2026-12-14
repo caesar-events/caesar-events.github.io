@@ -7,7 +7,7 @@
 <script>
 // Preview only (design, 13.12.2026; built on the spec team's admin-spec.html): admin.html in a frame, its fetch answered here with sample data, so the
 // rep's spec view can be checked on a phone width without the admin code. Never loads real data.
-const q = new URLSearchParams(location.search), w = +q.get('w'), S = q.get('s') || 'loading'; const f = document.getElementById('f');
+const q = new URLSearchParams(location.search), w = +q.get('w'), S = q.get('s') || 'loading', AT = (q.get('at') || '').replace(/[^0-9a-f]/gi, '').slice(0, 40); const f = document.getElementById('f');
 if (w) f.style.width = w + 'px';
 const today = new Date().toISOString().slice(0, 10), inDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const ORDERS = [
@@ -50,6 +50,6 @@ f.onload = () => { try {
   doc.getElementById('code').value = 'preview';
   doc.querySelector('#gate form').requestSubmit();
   } catch (e) { document.querySelector('p').textContent = 'שגיאה בתצוגה: ' + e; } };
-f.src = '../../admin.html' + (location.hash || '#K-1A2B3C');
+f.src = (AT ? '../../../' + AT + '/admin.html' : '../../admin.html') + (location.hash || '#K-1A2B3C');
 </script>
 </body></html>

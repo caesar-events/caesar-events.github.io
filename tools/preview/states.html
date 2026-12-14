@@ -1,60 +1,123 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>מצבי טעינה, ריק ושגיאה</title>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>כל המצבים של הלקוח ושל הנציג, בלי שרת</title>
 <style>html,body{height:100%;margin:0}body{font-family:Heebo,Arial,sans-serif;background:#ddd;display:flex;flex-direction:column;align-items:center}
-.bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px}
-iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}</style></head>
+.bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px;max-width:92vw}
+iframe{border:0;width:var(--w,390px);max-width:100%;flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}#e{color:#a00}#n{color:#555}</style></head>
 <body>
-<div class="bar"><label for="s">מצב:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"><option>360</option><option>375</option><option>414</option><option>768</option><option>1280</option></select><label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><output id="e"></output></div>
+<div class="bar"><label for="s">מצב:</label><select id="s"></select>
+<label for="d">כיוון:</label><select id="d"><option value="he">עברית (מימין לשמאל)</option><option value="en">English (משמאל לימין)</option><option value="ru">Русский (משמאל לימין)</option></select>
+<label for="w">רוחב:</label><select id="w"><option>360</option><option>375</option><option>414</option><option>768</option><option>1280</option></select>
+<label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><span id="n"></span><output id="e"></output></div>
 <iframe id="f" title="האפליקציה"></iframe>
 <script>
-// Preview only (design, 13.12.2026). Loads the DEMO app (no ?live=1: nothing reaches a server, nothing costs money) and forces one
-// loading, empty or error state, so its look can be checked against docs/style-guide.md. The app itself is not changed by this page.
+// Preview only (design, 13-14.12.2026). Every customer and rep state, with made-up data and nothing sent anywhere: the DEMO app
+// (no ?live=1, so no server and no cost) is loaded and pushed into one state, so its look can be checked against docs/style-guide.md.
+// The app itself is not changed by this page.
+// A state is either app code to run (a string), or {run, at} where `at` is the commit of a PR that isn't merged yet (the label
+// names the PR), or {page, at} for a page other than index.html, or {url, w} for a rep page from this folder.
+// ?at=<commit> shows another branch's app for the states that don't name their own PR. ?s=<state>&d=en&w=375&desk=1 open one directly.
+const PR = { 537: '01c78b242a4209c0917dbb55556d37fc8b15720e', 539: '2c76d61a05757b38793800a5968c21d09d04b807', 540: '9fc4842d97a85beb8cc13de1d3bf742493279167', 549: '33b4ef3301b79a824db4454b03927427180dbc27' };
+const ORDER = `S.made=true;S.phone='050-1234567';S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות'};`;
+const VIZ = (code, fails, err) => `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=${JSON.stringify(code)};VZ.fails=${fails};VZ.err=${JSON.stringify(err)};go('result')`;
+const FAIL = 'ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
+const SLOW = `Object.defineProperty(navigator,'connection',{configurable:true,value:{effectiveType:'3g',downlink:1,saveData:false}});`;
 const STATES = {
-  'מסך: פתיחה': `go('home')`,
-  'מסך: צילום': `go('photo')`,
-  'מסך: אורחים': `go('guests')`,
-  'מסך: הרשמה': `go('join')`,
-  'מסך: סיכום והזמנה': `S.made=true;go('checkout')`,
-  'בלי חיבור (הפס העליון)': `go('guests');offbar(false)`,
-  'החיבור חזר (הודעה)': `go('guests');offbar(true);toast('החיבור חזר, אפשר להמשיך.','on')`,
-  'הודעת שגיאה קופצת (אזהרה)': `go('guests');toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn')`,
-  'צילום: התמונה לא נפתחה': `PHOTO_ERR={t:'התמונה לא נפתחה',b:'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};go('photo')`,
-  'צילום: לא מצאנו רצפה פנויה': `PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:'נסו צילום רחב יותר של המקום, מגובה העיניים.',again:1};go('photo')`,
-  'צילום: פותחים את התמונה': `go('photo');toast('פותחים את התמונה…')`,
-  'קריאת הצילום: לוקח זמן': `go('scan');setTimeout(()=>{const p=$('prog');if(p&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},50)`,
-  'הדמיה: בהכנה': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result')`,
-  'הדמיה: לוקח יותר זמן': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now()-50000;go('result')`,
-  'הדמיה: הגיעה (רגע התוצאה)': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result');setTimeout(()=>{VZ.busy=false;VZ.img='share.jpg';VZ.fresh=1;VZ.key=vizKey();keep()},1500)`,
-  'הדמיה: מוצגת (בלי חשיפה)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='share.jpg';VZ.key=vizKey();go('result')`,
-  'הדמיה: לא נוצרה': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=1;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
-  'הדמיה: לא נוצרה פעמיים': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=2;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
-  'הדמיה: בלי חיבור': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=0;VZ.fails=1;VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.';go('result')`,
-  'הדמיה: צילום שאי אפשר להשתמש בו': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=422;VZ.err='אי אפשר להכין הדמיה מהצילום הזה. אם רואים בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.';go('result')`,
-  'הדמיה: נגמרו להיום': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=429;VZ.err='נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.';go('result')`,
-  'מפרט: חסרה כתובת': `S.made=true;go('checkout');setTimeout(placeOrder,50)`,
-  'מפרט: נשלח עכשיו (שולחים…)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>sendState(1),50)`,
-  'מפרט: לא נשלח (בלי חיבור)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('אין חיבור לאינטרנט. כל מה שבחרתם שמור, נסו שוב כשיש רשת.'),50)`,
-  'מפרט: לא נשלח (שרת)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('כל מה שבחרתם שמור. נסו שוב בעוד רגע.'),50)`,
-  'נשלח: מסך הסיום': `S.made=true;S.phone='050-1234567';S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות'};go('done')`,
-  'נשלח: שאלות נפוצות': `S.made=true;S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות'};go('done');setTimeout(()=>{if(typeof openFaq==='function')openFaq()},300)`,
-  'שיחה: מקליד': `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},300)`,
+  'לקוח · מסך: פתיחה': `go('home')`,
+  'לקוח · מסך: פתיחה, חוזרים אחרי ששלחו (#539)': { run: `SENT={t:Date.now(),no:'K-123456',d:'2027-07-15'};BACK=null;go('home')`, at: PR[539] },
+  'לקוח · מסך: צילום': `go('photo')`,
+  'לקוח · מסך: אורחים': `go('guests')`,
+  'לקוח · מסך: הרשמה': `go('join')`,
+  'לקוח · מסך: סיכום והזמנה': `S.made=true;go('checkout')`,
+  'לקוח · בלי חיבור (הפס העליון)': `go('guests');offbar(false)`,
+  'לקוח · החיבור חזר (הודעה)': `go('guests');offbar(true);toast('החיבור חזר, אפשר להמשיך.','on')`,
+  'לקוח · הודעת שגיאה קופצת (אזהרה)': `go('guests');toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn')`,
+  'לקוח · צילום: התמונה לא נפתחה': `PHOTO_ERR={t:'התמונה לא נפתחה',b:'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};go('photo')`,
+  'לקוח · צילום: לא מצאנו רצפה פנויה': `PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:'נסו צילום רחב יותר של המקום, מגובה העיניים.',again:1};go('photo')`,
+  'לקוח · צילום: פותחים את התמונה': `go('photo');toast('פותחים את התמונה…')`,
+  'לקוח · קריאת הצילום: לוקח זמן': `go('scan');setTimeout(()=>{const p=$('prog');if(p&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},50)`,
+  'לקוח · הדמיה: בהכנה': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result')`,
+  'לקוח · הדמיה: בהכנה ברשת איטית': SLOW + `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result')`,
+  'לקוח · הדמיה: לוקח יותר זמן': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now()-50000;go('result')`,
+  'לקוח · הדמיה: לוקח יותר זמן ברשת איטית': SLOW + `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now()-95000;go('result')`,
+  'לקוח · הדמיה: הגיעה (רגע התוצאה)': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result');setTimeout(()=>{VZ.busy=false;VZ.img='share.jpg';VZ.fresh=1;VZ.key=vizKey();keep()},1500)`,
+  'לקוח · הדמיה: מוצגת (בלי חשיפה)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='share.jpg';VZ.key=vizKey();go('result')`,
+  'לקוח · הדמיה: לא נוצרה פעם אחת': VIZ(500, 1, FAIL),
+  'לקוח · הדמיה: לא נוצרה פעמיים': VIZ(500, 2, FAIL),
+  'לקוח · הדמיה: לא נוצרה פעמיים, להמשיך בלי הדמיה כראשי (#539)': { run: VIZ(500, 2, FAIL), at: PR[539] },
+  'לקוח · הדמיה: בלי חיבור': VIZ(0, 1, 'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'),
+  'לקוח · הדמיה: צילום שאי אפשר להשתמש בו': VIZ(422, 1, 'אי אפשר להכין הדמיה מהצילום הזה. אם רואים בו אנשים, פנים או שלטים, נסו צילום אחר של המקום.'),
+  'לקוח · הדמיה: אין רצפה פנויה בתמונה (#537)': { run: `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=FLOOR;VZ.fails=0;VZ.err=NOFLOOR;go('result')`, at: PR[537] },
+  'לקוח · הדמיה: נגמרו להיום': VIZ(429, 1, 'נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.'),
+  'לקוח · מפרט: חסרה כתובת': `S.made=true;go('checkout');setTimeout(placeOrder,50)`,
+  'לקוח · מפרט: נשלח עכשיו (שולחים…)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>sendState(1),50)`,
+  'לקוח · מפרט: לא נשלח (בלי חיבור)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('אין חיבור לאינטרנט. כל מה שבחרתם שמור, נסו שוב כשיש רשת.'),50)`,
+  'לקוח · מפרט: לא נשלח (שרת)': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('כל מה שבחרתם שמור. נסו שוב בעוד רגע.'),50)`,
+  'לקוח · נשלח: מסך הסיום': ORDER + `go('done')`,
+  'לקוח · נשלח: המייל לא יצא (#539)': { run: ORDER.replace('mailed:1', 'mailed:0') + `go('done')`, at: PR[539] },
+  'לקוח · נשלח: שאלות נפוצות': ORDER + `go('done');setTimeout(()=>{if(typeof openFaq==='function')openFaq()},300)`,
+  'לקוח · שיחה: מקליד': `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},300)`,
+  'לקוח · עמוד שלא קיים (404, #539)': { page: '404.html', at: PR[539] },
+  'נציג · מפרט במחשב': { url: 'admin-spec.html', w: 1280 },
+  'נציג · מפרט בטלפון': { url: 'admin-spec.html?w=375', w: 400 },
+  'נציג · מפרט עם שלוש התמונות (#540)': { url: 'admin-spec.html?pics=1&at=' + PR[540], w: 1280 },
+  'נציג · שלוש התמונות בטלפון (#540)': { url: 'admin-spec.html?pics=1&w=375&at=' + PR[540], w: 400 },
+  'נציג · "לבדוק מקום" (#540)': { url: 'admin-spec.html?pics=1&room=1&w=375&at=' + PR[540], w: 400 },
+  'נציג · יום עמוס (16 מפרטים)': { url: 'admin-spec.html?many=1', w: 1280 },
+  'נציג · טוען': { url: 'admin-states.html?s=loading&w=375', w: 400 },
+  'נציג · שגיאה בטעינה': { url: 'admin-states.html?s=fail&w=375', w: 400 },
+  'נציג · יותר מדי ניסיונות (429)': { url: 'admin-states.html?s=fail-429&w=375', w: 400 },
+  'נציג · שגיאת רשת': { url: 'admin-states.html?s=fail-net&w=375', w: 400 },
+  'נציג · בלי חיבור': { url: 'admin-states.html?s=offline&w=375', w: 400 },
+  'נציג · מייל לנציג בדרך': { url: 'admin-states.html?s=deliv-wait&w=375', w: 400 },
+  'נציג · מייל לנציג לא יצא': { url: 'admin-states.html?s=deliv-fail&w=375', w: 400 },
+  'נציג · אין מפרטים עדיין': { url: 'admin-states.html?s=empty&w=375', w: 400 },
+  'נציג · סינון בלי תוצאות': { url: 'admin-states.html?s=nomatch&w=375', w: 400 },
 };
-const f = document.getElementById('f'), s = document.getElementById('s'), desk = document.getElementById('desk'), wsel = document.getElementById('w'), out = document.getElementById('e');
+const f = document.getElementById('f'), s = document.getElementById('s'), d = document.getElementById('d'), desk = document.getElementById('desk'), wsel = document.getElementById('w'), out = document.getElementById('e'), note = document.getElementById('n');
 for (const k of Object.keys(STATES)) s.add(new Option(k, k));
+const hex = (v) => (v || '').replace(/[^0-9a-f]/gi, '').slice(0, 40);
+const q = new URLSearchParams(location.search), AT = hex(q.get('at'));
+const cache = {};
+async function get(at, page) {
+  const k = at + '/' + page;
+  if (!cache[k]) { const r = await fetch(at ? '../../../' + at + '/' + page : '../../' + page); if (!r.ok) throw new Error(page + ' ' + r.status); cache[k] = await r.text(); }
+  return cache[k];
+}
 // The state is put into the app's own page (not reached from here across frames), so it works however the host serves the frame.
-let html = null;
-// ?at=<commit> shows another branch's app (another team's PR) with these states, from the same test-link host.
-const AT = (new URLSearchParams(location.search).get('at') || '').replace(/[^0-9a-f]/gi, '').slice(0, 40);
+// It runs only once the page has loaded and the app is ready: on a cold open the app's first render would otherwise paint over it.
+const runner = (code) => `<script>addEventListener('load',function(){var n=0,t=setInterval(function(){if(typeof render==='function'&&typeof VZ==='object'&&typeof S==='object'||++n>100){clearInterval(t);setTimeout(function(){try{${code}}catch(e){document.title='ERR '+e;console.error(e);try{parent.document.getElementById('e').textContent='שגיאה במצב: '+e}catch(_){}}},300)}},100)})<\/script>`;
 async function show() {
+  out.textContent = ''; note.textContent = '';
+  let st = STATES[s.value]; if (typeof st === 'string') st = { run: st };
+  if (st.url) {                                            // a rep page from this folder, with its own sample data
+    document.body.style.setProperty('--w', (st.w || 1280) + 'px'); wsel.disabled = d.disabled = desk.disabled = true;
+    f.removeAttribute('srcdoc'); f.src = st.url; return;
+  }
+  wsel.disabled = d.disabled = desk.disabled = false;
   if (desk.checked && +wsel.value < 768) wsel.value = '1280';
   document.body.style.setProperty('--w', wsel.value + 'px');
-  if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
-  const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
-  const run = `<script>${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
-  f.srcdoc = html.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
+  const ltr = d.value !== 'he';
+  // the left-to-right look lives in #549 until it merges, so an LTR view of a state without its own PR uses #549's app
+  const at = st.at || AT || (ltr ? PR[549] : '');
+  if (ltr && st.at) note.textContent = 'המצב הזה מגיע מבקשת שינוי אחרת, אז הוא בלי עיצוב משמאל לימין של #549';
+  const base = new URL(at ? '../../../' + at + '/' : '../../', location.href).href;
+  let html;
+  try { out.textContent = 'טוען…'; html = await get(at, st.page || 'index.html'); out.textContent = ''; } catch (e) { out.textContent = 'לא נטען: ' + e.message; return; }
+  html = html.replace('<head>', '<head><base href="' + base + '">');
+  if (st.page) {                                           // a plain page with absolute paths and its own strict rules: point them at the commit
+    html = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/i, '').replace(/(src|href)="\//g, '$1="').replace(/url\(\//g, 'url(');
+  } else {
+    html = html.replace('</body>', runner((desk.checked ? "document.documentElement.classList.add('hosted');" : '') + st.run) + '</body>');
+  }
+  if (ltr) {
+    const h = html.replace(/<html lang="he" dir="rtl">/, `<html lang="${d.value}" dir="ltr">`);
+    if (h === html) out.textContent = 'לא מצאתי את <html lang="he" dir="rtl"> בעמוד'; html = h;
+  }
+  f.removeAttribute('src'); f.srcdoc = html;
 }
-s.addEventListener('change', show); desk.addEventListener('change', show); wsel.addEventListener('change', show);
-const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (['360', '375', '414', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w');
+s.addEventListener('change', show); d.addEventListener('change', show); desk.addEventListener('change', show); wsel.addEventListener('change', show);
+if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true;
+if (['360', '375', '414', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w'); if (['en', 'ru'].includes(q.get('d'))) d.value = q.get('d');
 show();
 </script>
 </body></html>

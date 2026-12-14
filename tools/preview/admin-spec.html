@@ -2,12 +2,13 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>עמוד המפרט של הנציג, עם נתוני דוגמה</title>
 <style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block;width:100%;height:1600px}p{font-size:13px;margin:0 0 6px}</style></head>
 <body>
-<p>עמוד הניהול כפי שהנציג רואה מפרט, עם נתוני דוגמה בלבד. שום דבר לא נשלח לשרת: כל קריאה עונה מכאן. ?w=375 מציג ברוחב טלפון.</p>
+<p>עמוד הניהול כפי שהנציג רואה מפרט, עם נתוני דוגמה בלבד. שום דבר לא נשלח לשרת: כל קריאה עונה מכאן. ?w=375 מציג ברוחב טלפון, ?many=1 יום עמוס, ?pics=1 שלוש התמונות (מקום, הדמיה, סידור), ?room=1 הערת "לבדוק מקום", ?at=&lt;commit&gt; קוד של בקשת שינוי אחרת.</p>
 <iframe id="f" title="עמוד הניהול"></iframe>
 <script>
 // Preview only (spec team, 12.12.2026): admin.html in a frame, its fetch answered here with sample data, so the
 // rep's spec view can be checked on a phone width without the admin code. Never loads real data.
-const w = +new URLSearchParams(location.search).get('w'); const f = document.getElementById('f');
+const Q = new URLSearchParams(location.search), w = +Q.get('w'); const f = document.getElementById('f');
+const AT = (Q.get('at') || '').replace(/[^0-9a-f]/gi, '').slice(0, 40); // another branch's admin.html, from the same test-link host
 if (w) f.style.width = w + 'px';
 const today = new Date().toISOString().slice(0, 10), inDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const ORDERS = [
@@ -28,8 +29,11 @@ const ORDERS = [
     kind: 'יום הולדת', holiday: '', event_date: inDays(30), guests: 40, style: '', address: 'תל אביב, גג בניין', area: 'center',
     details: '', note: '', email: 'someone@example.com', phone: '+44 7700 900123', track: { handler: 'יוסי', follow_up: 'in_talk', callback_on: inDays(-1), rep_note: 'ביקשו הצעה גם בלי הבר' },
     lines: [ { name: 'שולחן בר גבוה', q: 4, origin: 'auto', reason: 'אירוע קליל: שולחן בר לכל 10 אורחים' }, { name: 'שרפרף בר', q: 12, origin: 'picked', reason: '' } ] } ];
+// ?pics=1 gives the first spec the place photo and a seating plan next to its picture (#540); ?room=1 marks a line that may not fit.
+if (Q.get('pics')) Object.assign(ORDERS[0], { place_photo: 'assets/venue.jpg', plan: new URL('sample-plan.svg', location.href).href });
+if (Q.get('room')) ORDERS[0].lines.find((l) => l.name === 'בר עץ 2 מטר').room = true;
 // ?many=1 adds a busy day (14 more specs in every status), to judge how fast the computer list scans. Made-up data only.
-if (new URLSearchParams(location.search).get('many')) {
+if (Q.get('many')) {
   const N = ['נועה כהן', 'אבי מזרחי', '', 'מיכל ברק', 'יונתן לוי', 'שירה אדלר', '', 'רון שפירא', 'טל פרץ', 'הילה גולן', 'עומר דהן', '', 'ליאת נחום', 'גיל רוזן'];
   const K = ['חתונה', 'בר / בת מצווה', 'יום הולדת', 'אירוע חברה', 'ברית', 'חינה'], S = ['new', 'confirmed', 'new', 'paid', 'confirmed', 'cancelled', 'new'];
   N.forEach((name, k) => ORDERS.push({ id: 'm' + k, no: 'K-' + (700100 + k * 37), name, created_at: new Date(Date.now() - (5 + k * 7) * 36e5).toISOString(), status: S[k % S.length], picture: '',
@@ -49,6 +53,6 @@ f.onload = () => { try {
   doc.getElementById('code').value = 'preview';
   doc.querySelector('#gate form').requestSubmit();
   } catch (e) { document.querySelector('p').textContent = 'שגיאה בתצוגה: ' + e; } };
-f.src = '../../admin.html' + (location.hash || '#K-1A2B3C');
+f.src = (AT ? '../../../' + AT + '/admin.html' : '../../admin.html') + (location.hash || '#K-1A2B3C');
 </script>
 </body></html>
