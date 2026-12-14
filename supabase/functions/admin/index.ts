@@ -445,6 +445,13 @@ Deno.serve(async (req: Request) => {
       }
       const files = await vizFiles();
       const specs = files && await specsFor(files, async (by, ids) => {
+        if (by === "place_photo") { // the emptied place photo is named on the spec's order event (api order(), props.place_photo)
+          const e = await db.from("events").select("props,at").in("name", ["order", "order_next"]).in("props->>place_photo", ids).limit(1000);
+          if (e.error) return null;
+          return ((e.data || []) as { props: Record<string, unknown> | null; at: string }[])
+            .filter((x) => typeof x.props?.place_photo === "string" && typeof x.props?.order_id === "string")
+            .map((x) => ({ id: String(x.props!.order_id), visualization_url: String(x.props!.place_photo), created_at: x.at }));
+        }
         const r = await db.from("orders").select("id,visualization_url,created_at").in(by, ids);
         return r.error ? null : (r.data || []) as SpecRef[];
       });
