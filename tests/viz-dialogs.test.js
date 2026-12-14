@@ -3,6 +3,7 @@
 // like the picture viewer: focus lands on the ✕, Tab stays inside, Esc closes (and does not also close a sheet beneath),
 // and closing puts focus back on the button that opened the layer. The picture area can take focus, so arrows scroll it.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' not found'); return m[0]; };
 const src = grab(/function dlg\(o,close\)\{[\s\S]*?\n  const x=o\.querySelector\('\.px'\);if\(x&&x\.focus\)x\.focus\(\)\}\n/, 'dlg()')

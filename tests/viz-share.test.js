@@ -3,6 +3,7 @@
 // and the app's address; a phone that cannot take words with a file still gets the picture; with no share sheet it downloads;
 // a cancelled share says nothing. The picture is never sent as a link.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const m = html.match(/const SHARE_TXT=[^\n]*\nasync function saveViz\(\)\{[\s\S]*?\n\}\n/); assert.ok(m, 'saveViz() not found');
 const src = m[0];
