@@ -64,7 +64,7 @@ async function fits(page, how, where) {
   const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   if (sw > w + 1) await fail(page, `${how}: the ${where} is ${sw}px wide on a ${w}px phone`);
 }
-const chatOf = (page) => page.getByRole("dialog", { name: "קיסר סטודיו" });
+const chatOf = (page) => page.getByRole("dialog", { name: /^(קיסר סטודיו|Caesar Studio|قيصر ستوديو)$/ });
 const chipsOf = (page) => chatOf(page).getByRole("group", { name: "תשובות מוכנות" }).getByRole("button");
 // the chat: tap the first ready answer until it is done (or after stopAfter answers); at the "when" question the date
 // chip can answer instead
