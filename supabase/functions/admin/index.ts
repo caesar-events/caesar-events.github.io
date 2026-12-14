@@ -1,7 +1,7 @@
 // Back office for Caesar's staff: usage figures, AI costs, customer specs, and the catalog
 // (add, edit, hide or delete products, with a picture, name, measurements and price; prices and pictures also from a file, import.ts).
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { placePath, planPathOf, vizPaths } from "./viz.ts";
 import { appIds, extrasOf, fromCounts } from "./extras.ts";
