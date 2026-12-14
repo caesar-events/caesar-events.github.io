@@ -784,6 +784,8 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .stick .shot.vz{width:fit-content}
   .hosted .phone:not(.home) .stick .shot.vz img{max-height:min(calc(100svh - 190px),640px)}
   .hosted .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
+  /* design 14.12 (UX #531): the last quiet link of a screen ("תמונה אחרת" under the guests) sat about 20px from the frame's rounded bottom edge; give it room to breathe */
+  .hosted .phone:not(.home) .scr{padding-bottom:40px}
 }
 @media (min-width:1000px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .sheet>div,.hosted .phone:not(.home) .sheet.open>div{transition:none;transform:none}}
 
