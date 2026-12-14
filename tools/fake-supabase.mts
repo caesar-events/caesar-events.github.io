@@ -135,7 +135,7 @@ function query(table: string) {
     return { data: db.rpcs[name](args), error: null };
   },
   storage: { from: (bucket: string) => ({
-    upload: async (p: string, data: Uint8Array) => { db.files.set(bucket + '/' + p, data); db.fileAt.set(bucket + '/' + p, new Date().toISOString()); return { data: { path: p }, error: null }; },
+    upload: async (p: string, data: Uint8Array) => { if (db.failOn.table === 'upload') return { data: null, error: { message: 'boom' } }; db.files.set(bucket + '/' + p, data); db.fileAt.set(bucket + '/' + p, new Date().toISOString()); return { data: { path: p }, error: null }; },
     // one level, like Supabase: files ({name, id, created_at}) and folders ({name, id: null}) right under the prefix, sorted by name
     list: async (prefix = '', o: { limit?: number; offset?: number } = {}) => {
       if (db.failOn.table === 'storage') return { data: null, error: { message: 'boom' } };
