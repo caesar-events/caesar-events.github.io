@@ -576,7 +576,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
  <button class="btn cta" onclick="go('photo')">להתחיל מתמונה</button>
  <p class="fine">בלי עלות ובלי התחייבות. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p></div></div></main>
     <script>/* a tap on the plain home screen before the app is in is kept: the button says so, and the app goes on from there once it is ready */var EARLY="";function go(to){EARLY=to;var b=document.querySelector("#scr .cta");if(b){b.setAttribute("aria-busy","true");b.textContent="רגע, טוענים…"}}function openPrivacy(e){EARLY="privacy"}</script>
-    <script>/* the plain home screen speaks to where the visitor came from (?from=ad|site|rep), the same words V.home uses (tests/ux-landing.test.js) */(function(){var r=(new URLSearchParams(location.search).get("from")||"").toLowerCase(),k=/^(site|web)$/.test(r)?"site":/^(rep|wa|whatsapp)$/.test(r)?"rep":"";if(!k)return;var h=document.getElementById("rhi"),f=document.querySelector("#scr .fine");if(h)h.textContent=k==="site"?"ממשיכים מהאתר של קיסר אירועים.":"הקישור מהנציג שלכם בקיסר אירועים.";if(f&&k==="rep")f.firstChild.nodeValue="הנציג מקבל רשימה מדויקת, בלי עלות ובלי התחייבות. "})()</script>
+    <script>/* the plain home screen speaks to where the visitor came from (?from=ad|site|rep), the same words V.home uses (tests/ux-landing.test.js) */(function(){var r=(new URLSearchParams(location.search).get("from")||"").toLowerCase(),k=/^(site|web)$/.test(r)?"site":/^(rep|wa|whatsapp)$/.test(r)?"rep":"";if(!k)return;var h=document.getElementById("rhi"),f=document.querySelector("#scr .fine");if(h)h.textContent=k==="site"?"ממשיכים מהאתר של קיסר אירועים.":"הקישור מהנציג שלכם בקיסר אירועים.";if(f&&k==="rep")f.firstChild.nodeValue="הנציג מקבל רשימה מסודרת, בלי עלות ובלי התחייבות. "})()</script>
     <script>/* light error reporting for launch day (docs/monitoring.md): a script error, an unhandled promise, or one of our
        functions or the product list answering 5xx, timing out or not answering (while the phone is online) is sent to the api as a "client_error" usage event. Only on the
        hosted app, at most 5 a visit, the same one once; no customer data (emails and long numbers are blanked). */
@@ -689,7 +689,7 @@ const API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(new URLSearc
 // where a cold visitor came from (?from=ad|site|rep, docs: caesar/entry-point-proposal.md): one line on the home screen says so; anything else reads as an ad
 const ROUTE=(r=>/^(site|web)$/.test(r)?'site':/^(rep|wa|whatsapp)$/.test(r)?'rep':'ad')((new URLSearchParams(location.search).get('from')||'').toLowerCase()),
  ROUTE_HI={ad:'מבית קיסר אירועים, ציוד לאירועים.',site:'ממשיכים מהאתר של קיסר אירועים.',rep:'הקישור מהנציג שלכם בקיסר אירועים.'},
- ROUTE_FINE={ad:'בלי עלות ובלי התחייבות.',site:'בלי עלות ובלי התחייבות.',rep:'הנציג מקבל רשימה מדויקת, בלי עלות ובלי התחייבות.'};
+ ROUTE_FINE={ad:'בלי עלות ובלי התחייבות.',site:'בלי עלות ובלי התחייבות.',rep:'הנציג מקבל רשימה מסודרת, בלי עלות ובלי התחייבות.'};
 const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body}),signal}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{})};

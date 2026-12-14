@@ -366,7 +366,7 @@ async function phoneChat(browser, w, ios) {
   });
   const see = seer(page, how), chat = chatOf(page), log = page.locator("#chat");
   await page.goto(BASE + "/index.html");
-  await see("home screen", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
   await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
