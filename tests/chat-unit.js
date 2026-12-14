@@ -1084,19 +1084,19 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const cat=JSON.parse(fs.readFileSync(path.join(__dirname,'..','engine','catalog.json'),'utf8'));const items=Object.values(cat.items);assert.ok(items.length>50,"catalog read");for(const x of items)assert.deepEqual(of('נרצה גם '+x.name),[],x.name+' is a catalog product');
   const brief=fs.readFileSync(path.join(__dirname,'..','supabase','functions','api','chatbrief.ts'),'utf8');for(const he of plain(vm.runInContext('OUT.map(o=>o.he)',h0.ctx)))assert.ok(brief.includes(`he: "${he}"`),he+' is a topic in the rep brief too');
   assert.equal(vm.runInContext('OUT.map(o=>o.r.source).join("|")',h0.ctx).includes('(?<'),false,'no lookbehind');
-  const Tr=vm.runInContext('TR',h0.ctx);for(const o of vm.runInContext('OUT',h0.ctx)){const k=o.line||o.he+': לא בציוד שאני מתאים כאן.';assert.ok(Tr[k]&&Tr[k].length===3,'translated: '+k);if(o.why)assert.ok(Tr[o.why],'translated: '+o.why)}
+  const Tr=vm.runInContext('TR',h0.ctx);for(const o of vm.runInContext('OUT',h0.ctx)){if(o.line){assert.ok(Tr[o.line]&&Tr[o.line].length===3,'translated: '+o.line);continue}for(const w of ['',o.why])for(const L of ['en','ru','ar']){const k=o.he+': את זה אני לא מוסיף לרשימה'+w+'.',t=vm.runInContext('trLine('+JSON.stringify(k)+','+JSON.stringify(L)+')',h0.ctx);assert.ok(t&&!/[א-ת]/.test(t),'translated ('+L+'): '+k)}}
   for(const mode of ['script','ai']){
    const stub=mode==='ai'?b=>b.chat&&!b.finish&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'}:null:()=>null;
    const h=run(mode==='ai'?'?live=1&chatfn=advise-next':'?live=1&chat=script',stub),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
    await h.ctx.answer('יום הולדת עם דיג\'יי');await idle(h);
-   const LINE='מוזיקה והגברה: לא בציוד שאני מתאים כאן. רשמתי את זה לנציג, כדי שיתכנן מקום וחשמל.';
+   const LINE='מוזיקה והגברה: את זה אני לא מוסיף לרשימה, אבל רשמתי לנציג, כדי שיתכנן מקום וחשמל.';
    assert.ok(h.els.chat.innerHTML.includes(LINE),mode+': the DJ gets its line');
    for(let i=0;i<14&&next();i++){const q=next();await h.ctx.answer(q[2]==='wish'?'גם דיג\'יי, ביטוח וצלם':q[2]==='food'?'יש לנו קייטרינג שמגיש לשולחנות':q[2]==='ai'?'שולחנות רגילים':q[1][0]);await idle(h)}
    const v=h.els.chat.innerHTML;assert.equal(v.split('מוזיקה והגברה:').length,2,mode+': the DJ is said once');
-   assert.ok(v.includes('שאלה על ביטוח תגיע לנציג, והוא יענה.')&&v.includes('צלם: לא בציוד שאני מתאים כאן.'),mode+': insurance and the photographer at the wish');
-   assert.ok(!v.includes('קייטרינג: לא בציוד'),mode+': catering at the food question is an answer');assert.ok(!/נדאג|נביא לכם|מבטיח|אין בעיה/.test(v),mode+': promises nothing');}
+   assert.ok(v.includes('שאלה על ביטוח אעביר לנציג, והוא יענה לכם.')&&v.includes('צלם: את זה אני לא מוסיף לרשימה'),mode+': insurance and the photographer at the wish');
+   assert.ok(!v.includes('קייטרינג: את זה'),mode+': catering at the food question is an answer');assert.ok(!/נדאג|נביא לכם|מבטיח|אין בעיה/.test(v),mode+': promises nothing');}
   {const h=run('?live=1&chat=script',()=>null);h.ctx.openChat();await idle(h);await h.ctx.answer('A birthday, we will have a DJ');await idle(h);
-   assert.ok(h.els.chat.innerHTML.includes('Music and sound: not part of the equipment I match here. I noted it for the representative, so they can plan space and power.'),'an English chat reads it in English: '+h.els.chat.innerHTML.slice(-400))}
+   assert.ok(h.els.chat.innerHTML.includes('Music and sound: I don&#39;t add this to the list, but I&#39;ve noted it for the representative, so they can plan space and power.')||h.els.chat.innerHTML.includes("Music and sound: I don't add this to the list, but I've noted it for the representative, so they can plan space and power."),'an English chat reads it in English: '+h.els.chat.innerHTML.slice(-400))}
   ok('outside the catalog: one honest line per topic, the same names as the rep brief, never on a chip or a "בלי X"');}
  // 6z. Native pass (14.12): every fixed Hebrew line in chat.js has English, Russian and Arabic; lines with numbers, dates and product names are
  // built in the customer's language; Hebrew product names inside an English line are isolated; a done line reads in the chat's direction.
