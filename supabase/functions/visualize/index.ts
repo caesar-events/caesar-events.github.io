@@ -454,7 +454,7 @@ Deno.serve(async (req: Request) => {
       await settle(slot.id, "clear", Date.now() - t, !up.error);
       if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
-      later(keepSmaller(db.storage.from("viz"), own(job), bytes, PICTURE)); // smaller.ts: after the reply, the stored copy is made smaller
+      // not made smaller (smaller.ts): the emptied photo is the base of every event picture, and a second JPEG pass would soften them all
       return json({ id: job, cleared: true, provider: provider.name, ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
@@ -527,9 +527,12 @@ Deno.serve(async (req: Request) => {
     // The picture goes back to the phone right away. Storing it (for the mail with the spec, and so the
     // phone can pick it up after a dropped connection) and the usage log finish in the background.
     let storedOk = false;
-    const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
+    // base64 the model sent that can't be read: the picture still goes to the phone, only storing it fails (as before smaller.ts)
+    let bytes = new Uint8Array(0);
+    try { bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0)); } catch (e) { console.error("picture bytes unreadable", cleanErr(e)); }
     const after = (async () => {
       try {
+        if (!bytes.length) throw new Error("picture bytes unreadable");
         const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
         if (up.error) { console.error("store failed", cleanErr(up.error.message)); await fnError(req, db, "store", up.error.message); } else storedOk = true;
       } catch (e) { console.error("store failed", cleanErr(e)); await fnError(req, db, "store", e); }

@@ -49,9 +49,12 @@ await t('the picture and 360 functions carry the same file', () => {
 });
 await t('wiring: each picture is stored as it came first, then made smaller after the reply', () => {
   const v = read('supabase/functions/visualize/index.ts'), p = read('supabase/functions/pano/index.ts');
-  // emptied photo: after its upload succeeded and the slot was settled, before the reply
+  // emptied photo: kept as the engine sent it, since every event picture is made from it (no second JPEG pass)
   const c0 = v.indexOf('if (b.clear === true) {'), c = v.slice(c0, v.indexOf('// Step 2: set up the event.', c0));
-  assert.ok(c.indexOf('if (up.error)') < c.indexOf('later(keepSmaller(') && c.indexOf('later(keepSmaller(') < c.indexOf('return json({ id: job, cleared: true'));
+  assert.ok(!c.includes('keepSmaller('));
+  // unreadable base64 from the model: the picture still goes to the phone, only the store fails
+  assert.match(v, /try \{ bytes = Uint8Array\.from\(atob\(out\.image\)/);
+  assert.match(v, /if \(!bytes\.length\) throw new Error\("picture bytes unreadable"\);/);
   // event picture: only when the original is stored, never awaited before the reply
   assert.match(v, /const shrunk = after\.then\(\(\) => storedOk \? keepSmaller\(db\.storage\.from\("viz"\), own\(job\), bytes, PICTURE\) : false\);/);
   assert.ok(!/await shrunk/.test(v));
