@@ -72,4 +72,23 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   const small = S.documentHTML({ guests: 40, big: 0, ...S.fromEngine({ lines: [{ id: 'tb-oak', qty: 4, group: 'tables', name: 'שולחן' }] }, { guests: 40 }) });
   assert.ok(small.includes('<b>40</b>') && !small.includes('מתוך כ-'), 'a normal event keeps its plain count');
 }
+
+// UX #580: a Hebrew name or reason on a page in another language carries lang="he"
+{
+  const line = { id: 'fan', qty: 2, name: 'מאוורר', reason: 'חם בקיץ', group: 'climate', origin: 'auto' };
+  const heRow = S.rowHTML(line);
+  assert.ok(!/lang="he"/.test(heRow), 'no lang on a Hebrew page');
+  global.document = { documentElement: { lang: 'en' } };
+  const enRow = S.rowHTML(line);
+  assert.ok(/<span lang="he" dir="rtl">מאוורר<\/span>/.test(enRow), 'name marked Hebrew on an English page');
+  assert.ok(/<em class="spec-r" lang="he" dir="rtl">/.test(enRow), 'reason marked Hebrew on an English page');
+  const enOk = S.rowHTML({ ...line, name: 'Fan', reason: 'Hot in summer' });
+  assert.ok(!/lang="he"/.test(enOk), 'English text gets no lang');
+  delete global.document;
+  S.setUiLang(() => 'ar');
+  assert.ok(/lang="he"/.test(S.rowHTML(line)), 'the app\'s own language (setUiLang) decides');
+  S.setUiLang(() => 'he');
+  assert.ok(!/lang="he"/.test(S.rowHTML(line)), 'Hebrew screen: no lang');
+  S.setUiLang(null);
+}
 console.log('spec.js ok');
