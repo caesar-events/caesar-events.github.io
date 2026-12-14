@@ -31,7 +31,7 @@ import { tickets } from "./ticket.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { humanCheck } from "./human.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
-const PIC_CACHE = "2592000"; // stored pictures never change under their name: browsers may keep them 30 days (as in visualize/smaller.ts)
+const PIC_CACHE = "3600"; // a browser may keep a stored picture an hour, never past its deletion (as in visualize/smaller.ts)
 
 const cors = {
   "Access-Control-Allow-Origin": "*",

@@ -9,9 +9,10 @@ export type Decoder = (bytes: Uint8Array) => Promise<Img>;
 export type Keep = { px: number; q: number };
 export const PICTURE: Keep = { px: 1600, q: 82 }; // a picture of the event: sharper than the 1024 px copy the phone shows
 export const PANORAMA: Keep = { px: 4096, q: 85 }; // a 360 view is looked at up close in the viewer, so it keeps more
-// A stored picture never changes under its name (each picture has its own), so the storage server may let a browser keep it
-// for 30 days, as long as the e-mail link to it lives: the rep opening the same link again gets it from the browser.
-export const PIC_CACHE = "2592000";
+// A stored picture never changes under its name (each picture has its own), so a browser may keep it for an hour: reopening
+// the rep desk or the result gets it from the browser. Not longer: a picture can be deleted on purpose ("forget me", the
+// deletion job, the sweeps), and a copy kept past that would still show to anyone holding an issued link (code's review of #577).
+export const PIC_CACHE = "3600";
 const MIN_GAIN = 5 / 6;
 
 const imagescript: Decoder = async (bytes) => {

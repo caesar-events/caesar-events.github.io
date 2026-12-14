@@ -21,7 +21,7 @@ await t('a 2K picture is stored at 1600 px, quality 82, as a JPEG under the same
   const log: any = {}, b = bucket();
   assert.equal(await keepSmaller(b, 'u/x.jpg', MB, PICTURE, fake(2752, 1536, () => 300_000, log)), true);
   assert.deepEqual(log.resize, [1600, 893]); assert.equal(log.q, 82);
-  assert.deepEqual(b.ups, [{ path: 'u/x.jpg', len: 300_000, contentType: 'image/jpeg', upsert: true, cacheControl: '2592000' }]);
+  assert.deepEqual(b.ups, [{ path: 'u/x.jpg', len: 300_000, contentType: 'image/jpeg', upsert: true, cacheControl: '3600' }]);
 });
 await t('a 1K picture keeps its size and is only encoded again', async () => {
   const log: any = {};

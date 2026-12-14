@@ -74,7 +74,7 @@ const pics = (caches) => new Function('caches', 'fetch', 'FileReader', 'Response
     for (const f of ['visualize/index.ts', 'pano/index.ts', 'visualize/smaller.ts', 'pano/smaller.ts', 'api/index.ts']) {
       const s = fs.readFileSync(root + '/supabase/functions/' + f, 'utf8'), ups = s.match(/\.upload\([^;]*?\}\)/g) || [];
       assert.ok(ups.length, f); for (const u of ups) if (!/storage\.from\("(products|brief)"\)/.test(u)) assert.ok(u.includes('cacheControl: PIC_CACHE'), f + ': ' + u.slice(0, 80));
-      assert.ok(/PIC_CACHE = "2592000"/.test(s) || /import \{[^}]*PIC_CACHE[^}]*\} from "\.\/smaller\.ts"/.test(s), f);
+      assert.ok(/PIC_CACHE = "3600"/.test(s) || /import \{[^}]*PIC_CACHE[^}]*\} from "\.\/smaller\.ts"/.test(s), f);
     }
   });
   console.log(`${n} picture cache tests passed`);
