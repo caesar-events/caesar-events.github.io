@@ -12,6 +12,7 @@ on:
       - tools/monitor.mjs
       - .github/workflows/monitor.yml
       - "supabase/functions/*/health.ts"
+      - tools/cost-watch.mjs
 permissions:
   contents: read
 concurrency:
@@ -32,4 +33,7 @@ jobs:
           ADMIN_CODE: ${{ github.event_name != 'pull_request' && secrets.MONITOR_ADMIN_CODE || '' }}
           MONITOR_SOFT: ${{ github.event_name == 'pull_request' && '1' || '' }}
           TARGET: ${{ github.event_name == 'pull_request' && 'next' || vars.MONITOR_TARGET || 'live' }}
+          # cost watch: hourly in launch week; set the repository variable MONITOR_COST_EVERY_HOURS to 24 afterwards (tools/cost-watch.mjs)
+          MONITOR_COST_EVERY_HOURS: ${{ vars.MONITOR_COST_EVERY_HOURS || '1' }}
+          MONITOR_COST_NOW: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: node tools/monitor.mjs "$TARGET"

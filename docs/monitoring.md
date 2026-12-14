@@ -56,3 +56,14 @@ The "monitor" schedule and its Run button exist only once the workflow is on mai
 use the "launch-check" workflow: make a branch named `launch-check` from the launch commit, write the check in
 `.github/launch-check.txt` (for example `live api`), commit and push. The run under Actions does `tools/smoke.mjs` and
 `tools/monitor.mjs` for that target, read-only. Deploy file lists for each function: `node tools/deploy-files.mjs <name>`.
+
+## The cost watch, hourly in launch week
+The back office's `health_report` also returns `usage`: counts for the last 24 hours, with live and test copy counted apart. They are pictures (including 360 views), pictures by the busiest customer, chat model calls, sign-up code mails, sign-ups, wrong back-office codes and all usage rows. The monitor prints them on every run. `tools/cost-watch.mjs` judges them against the alert lines of the cost watch (caesar/cost-watch.md) in the first run of each due hour, so an alert repeats at most once an hour, not every 15 minutes.
+
+| Setting (repository variable or env) | Default | Meaning |
+|---|---|---|
+| `MONITOR_COST_EVERY_HOURS` | 1 | hourly for launch week. **Set it to 24 after launch week**, which means once a day at 18:00 UTC (20:00 Israel) |
+| `MONITOR_MAX_PICTURES`, `_CUSTOMER_PICTURES`, `_CHAT`, `_CODES`, `_ADMIN_FAILS`, `_EVENTS` | 150, 25, 400, 50, 4, 3000 | alert lines; raise them once real traffic is known |
+| `MONITOR_COST_NOW=1` | set on a manual run | judge now |
+
+It also alerts when there are 10+ code mails and fewer sign-ups than a third of them. All of it is read-only. Database and file-storage size aren't in it, because they need SQL: they stay in the daily query in cost-watch.md.

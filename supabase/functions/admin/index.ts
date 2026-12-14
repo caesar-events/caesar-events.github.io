@@ -200,7 +200,29 @@ async function healthReport(test: boolean, hoursIn: number) {
     }
   }
   const specs = od.error ? null : ((od.data || []) as Row[]).filter((o: Row) => mine(o.note));
-  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null };
+  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null, usage: await usage24(test) };
+}
+
+// The cost watch's counts for the last 24 hours (caesar/cost-watch.md), so tools/monitor.mjs can alert on them every hour in
+// launch week. Read-only counts; null when a table can't be read. The test copy counts only test rows, live only live rows.
+async function usage24(test: boolean) {
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const N = (n: string) => (test ? n + "_next" : n);
+  const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => { const r = await q; return r.error ? null : r.count ?? 0; };
+  const ev = (names: string[]) => count(db.from("events").select("id", { count: "exact", head: true }).in("name", names).gte("at", since));
+  const pics = test ? db.from("visualizations").select("who").like("who", "next:%") : db.from("visualizations").select("who").not("who", "like", "next:%");
+  const pr = await pics.gte("at", since).limit(5000);
+  let pictures: number | null = null, topCustomer: number | null = null;
+  if (!pr.error) {
+    const by = new Map<string, number>();
+    for (const r of (pr.data || []) as { who: string }[]) { const w = String(r.who).replace(/^(next:)?returned:/, "$1"); by.set(w, (by.get(w) || 0) + 1); }
+    pictures = (pr.data || []).length; topCustomer = by.size ? Math.max(...by.values()) : 0;
+  }
+  const [chat, codes, joins, adminFails, events] = await Promise.all([
+    ev(["chat_turn", "size", "advise"].map(N)), ev([N("code_sent")]), ev([N("join")]), test ? Promise.resolve(0) : ev(["admin_fail"]),
+    count(db.from("events").select("id", { count: "exact", head: true }).gte("at", since)), // every row, test or live: a flood fills the same table
+  ]);
+  return { pictures, top_customer_pictures: topCustomer, chat_calls: chat, codes_sent: codes, signups: joins, admin_fails: adminFails, all_events: events };
 }
 
 Deno.serve(async (req: Request) => {

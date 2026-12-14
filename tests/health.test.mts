@@ -93,4 +93,17 @@ const report = async (fn: string, body: object = {}) => {
   const r = await handlers.admin(new Request('https://fake.supabase.co/functions/v1/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.0.0.8' }, body: '{"action":"health_report"}' }));
   assert.equal(r.status, 401);
 }
+{ // usage: the cost watch's 24-hour counts (tools/cost-watch.mjs), live and test apart
+  db.tables.visualizations = [
+    ...Array.from({ length: 4 }, (_, i) => ({ id: 100 + i, who: 'user:a', at: ago(30) })), { id: 110, who: 'returned:user:a', at: ago(30) },
+    { id: 111, who: 'user:b', at: ago(30) }, { id: 112, who: 'user:c', at: ago(60 * 30) }, { id: 113, who: 'next:user:a', at: ago(5) },
+  ];
+  ev('chat_turn', {}, 5); ev('size', {}, 5); ev('advise', {}, 5); ev('chat_turn', {}, 60 * 30); ev('chat_turn_next', {}, 5);
+  ev('code_sent', {}, 5); ev('code_sent', {}, 6); ev('join', {}, 5); ev('admin_fail', {}, 5); ev('code_sent_next', {}, 5);
+  assert.equal(db.tables.events.filter((e) => e.name === 'admin_fail').length, 2, 'the call without the code above left one, plus this one');
+  const live = (await report('admin')).body.usage, test = (await report('admin-next')).body.usage;
+  assert.deepEqual(live, { pictures: 6, top_customer_pictures: 5, chat_calls: 3, codes_sent: 2, signups: 1, admin_fails: db.tables.events.filter((e) => e.name === 'admin_fail').length, all_events: live.all_events }, 'a given-back picture still counts toward its customer for the alert');
+  assert.equal(live.all_events, db.tables.events.filter((e) => e.at >= ago(60 * 24)).length, 'every row of the day, test or live');
+  assert.deepEqual({ ...test, all_events: 0 }, { pictures: 1, top_customer_pictures: 1, chat_calls: 1, codes_sent: 1, signups: 0, admin_fails: 0, all_events: 0 });
+}
 console.log('health checks: 5 functions, health_report real and test copy');
