@@ -12,7 +12,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 ok(/\.ord,\.chl\{scroll-margin-top:calc\(var\(--ob,0px\) \+ 76px\)\}/.test(html), 'the card and its chat land below the sticky tabs');
 
 ok(html.includes('onclick="talked(this)" aria-label="דיברנו, לרשום הערה">דיברנו</button><button type="button" class="pr tm" onclick="tomorrow(this)">לא ענו, לנסות מחר</button>'), 'both quick buttons, side by side');
-ok(/@media\(max-width:520px\)\{\.ord \.ct-top\{flex-wrap:wrap\}\.ord \.ct-top .tm\{flex:1 1 auto;margin-top:-4px;white-space:nowrap/.test(html), 'side by side on one line on a phone');
+ok(html.includes('@media(max-width:520px){.ord .ct-top{flex-wrap:wrap}.ord .ct-top .tm{flex:1 1 40%;margin-top:-4px;padding-inline:4px;white-space:nowrap}}'), 'on a phone the two quick buttons share their own row, under the call buttons');
 {
   const src = html.match(/^function talked\(b\)\{[^\n]*\}$/m)[0];
   const mk = (open, cb) => {
