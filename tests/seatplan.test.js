@@ -149,4 +149,10 @@ t('the buffets label reads in Hebrew order, with one buffet in the singular', ()
   assert.ok(plan(3).includes('>3 מזנונים<') && !plan(3).includes('מזנונים 3'));
   assert.ok(plan(1).includes('>מזנון אחד<'));
 });
+t('one guest left over reads "עוד אורח אחד", never "עוד 1 אורחים"', () => {
+  const o = E.compute({ guests: 31, event: ev('brit'), table: 'tb-oak', chair: 'ch-byron' });
+  const r = S.svg(o, { guests: 31 });
+  assert.equal(r.plan.alt, 1);
+  assert.ok(r.svg.includes('עוד אורח אחד בפינות הישיבה ובעמידה') && !r.svg.includes('עוד 1 אורחים'));
+});
 console.log(`${n} seating diagram tests passed`);

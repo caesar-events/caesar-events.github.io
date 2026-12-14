@@ -55,7 +55,7 @@ await t('picture file not readable: the signed link is the fallback', async()=>{
 await t('unverified customer: no reply-to on the rep mail, and the rep is told to call', async()=>{
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.equal(calls[0].b.reply_to,undefined);
-  assert.ok(calls[0].b.html.includes('עוד לא אומתה'));
+  assert.ok(calls[0].b.html.includes('לא אומת, ותשובה כאן'));
 });
 
 await t('unverified customer: the warning sits in the top block next to the phone, once (UX rep audit 13.12)', ()=>{
@@ -135,7 +135,7 @@ const eng:any={...spec,eventType:'ברית',lines:[{id:'lounge',name:'פינת �
 await t('engine lines: unit, optional, removed and assumptions reach the rep; rule ids only the crm', async()=>{
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},ok),eng,['rep_mail','crm']);
   const rm=calls.find(c=>c.url.includes('resend')).b.html, cp=calls.find(c=>c.url.includes('crm')).b;
-  for (const s of ['2 פינות','הצעה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע</td><td align="right" valign="top" style="padding:3px 0">ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
+  for (const s of ['2 פינות','המלצה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע</td><td align="right" valign="top" style="padding:3px 0">ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
   assert.ok(!rm.includes('alt.lounge'),'rule ids stay out of the rep email'); assert.equal(cp.lines[0].rule,'alt.lounge');
   assert.equal(cp.lines[0].optional,true); assert.equal(cp.lines[0].unit,'פינות'); assert.equal(cp.assumptions.length,1);
   assert.equal(cp.removed[0].name,'שמשייה'); assert.equal(cp.event.type,'ברית');
@@ -401,8 +401,8 @@ await t('the app\'s own notes reach the rep in their own box, never inside the c
   const h=rep.b.html, a=h.indexOf(APP_WORDS), c=h.indexOf(CUSTOMER_WORDS);
   assert.ok(a>0&&c>0);
   const custBox=h.slice(c,h.indexOf('</div></div>',c));
-  assert.ok(!custBox.includes('לפי הצילום'),'the app notes are not in the customer box');
-  assert.ok(!cust.b.html.includes('לפי הצילום')&&!cust.b.html.includes(APP_WORDS));
+  assert.ok(!custBox.includes('לפי התמונה של המקום'),'the app notes are not in the customer box');
+  assert.ok(!cust.b.html.includes('לפי התמונה של המקום')&&!cust.b.html.includes(APP_WORDS));
   assert.equal(crmPayload({...spec,app}).app_notes.length,3);
   assert.deepEqual(appNoteLines(spec),[]);
 });
@@ -500,7 +500,7 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   const c=customerEmail(s,'').html, r=repEmail(s,'').html;
   assert.equal(c.split(ROOM_NOTE).length-1,1,'one line, next to the bar table only');
   assert.ok(c.indexOf(ROOM_NOTE)>c.indexOf('שולחן בר')&&c.indexOf(ROOM_NOTE)<c.indexOf('פח'));
-  assert.ok(!r.includes(ROOM_NOTE)&&r.includes('ייתכן שאין מקום ל: שולחן בר'));
+  assert.ok(!r.includes(ROOM_NOTE)&&r.includes('לפי התמונה של המקום ייתכן שאין מקום ל: שולחן בר'));
   assert.ok(!customerEmail(spec,'').html.includes(ROOM_NOTE));
 });
 await t('a piece with no floor in the photo carries a "לבדוק מקום" tag on its own row in the rep copy only (UX rep audit 13.12)', ()=>{
@@ -519,7 +519,7 @@ await t('a piece with no floor in the photo carries a "לבדוק מקום" tag 
   const s={...spec,lines,app:{tight:['שולחן בר'],sample:true}};
   const c=customerEmail(s,'').html, r=repEmail(s,'').html;
   assert.ok(c.includes(ROOM_NOTE_SAMPLE)&&!c.includes(ROOM_NOTE)&&!c.includes('שצילמתם'));
-  assert.ok(r.includes('לפי המקום לדוגמה ייתכן שאין מקום ל: שולחן בר')&&r.includes('הלקוח לא צילם את המקום שלו')&&!r.includes('לפי הצילום'));
+  assert.ok(r.includes('לפי המקום לדוגמה ייתכן שאין מקום ל: שולחן בר')&&r.includes('הלקוח לא צילם את המקום שלו')&&!r.includes('לפי התמונה של המקום'));
   assert.ok(!customerEmail({...spec,lines,app:{tight:['שולחן בר']}},'').html.includes(ROOM_NOTE_SAMPLE),'with a photo the old words stay');
 }
 // the rep email links to this spec on the admin page, and the customer email does not

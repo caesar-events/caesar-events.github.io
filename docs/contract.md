@@ -33,6 +33,7 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
   event: {                    // S.event from the chat; every field may be "" or missing
     kind: "brit"|"henna"|"enlist"|"birthday"|"family"|"mitzvah"|"mimouna"|"bachelorette"|"toast"|"wedding"|"company"|"holiday"|"other",
     season: "summer"|"winter"|"mid"|"",
+    holiday: "rosh"|"sukkot"|"shavuot"|"hanukkah"|"purim"|"pesach"|"independence"|"",   // (13.12, #344) the chat's holiday id (chat/words.js HOLIDAYS). With no date and no season answer, the season comes from it (rules.season_by_holiday: rosh, sukkot, shavuot summer; hanukkah, purim winter; pesach, independence mid)
     time: "morning"|"day"|"evening"|"",
     setting: "outdoor"|"indoor"|"both"|"",
     food: "buffet"|"served"|"light"|"none"|"",
@@ -40,19 +41,23 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
     kind_text: "יום הולדת לילדים",   // (version 1.5) the customer's own words for the event type; the engine only tests them for a kids' event (rules.kids_event), never shows them. The server keeps 120 characters.
     layout: "rows"|"long"|"bar",
     style: "יווני"|"בוהו שיק"|"כפרי"|"קלאסי"|free text   // picks buffet/bar model
-    lang: "en"|"ru"|"ar",       // (chat, 13.12) only when the customer wrote in another language. The engine ignores it; the api keeps it in details for the rep
-    callback: ["human"|"upset"|"complaint"|"order"|"cancel"],  // (chat, 13.12) what the customer asked a rep to call back about. The engine ignores it; the api keeps known ids for the rep
-    fallback: "slow"|"down"|"cap"|"offline"|"cut",  // (chat, 13.12) the smart chat stopped answering and the customer went on with the fixed questions: slow = no answer in 8 seconds, down = error, cap = daily limit (429), offline = the customer's connection dropped, cut = a broken or half answer. The engine ignores it; the api keeps a known id for the rep
+    lang: "en"|"ru"|"ar",       // (chat, 13.12, #422/#430) only when the customer wrote in another language. The engine ignores it; the api keeps it in details for the rep
+    callback: ["human"|"upset"|"complaint"|"order"|"cancel"],  // (chat, 13.12, #430) what the customer asked a rep to call back about. The engine ignores it; the api keeps known ids for the rep
+    fallback: "slow"|"down"|"cap"|"offline"|"cut",  // (chat, 13.12, #459) the smart chat stopped answering and the customer went on with the fixed questions: slow = no answer in 8 seconds, down = error, cap = daily limit (429), offline = the customer's connection dropped, cut = a broken or half answer. The engine ignores it; the api keeps a known id for the rep
   },
   table: "tb-oak",            // chosen dining table id (S.pick.table). Default: rules.defaults.table
   chair: "ch-byron",          // chosen chair id (S.pick.chair). Default: rules.defaults.chair
   cloth: false,               // customer asked for cloths on every table (S.add.cloth)
+  date: "2026-12-24",         // (13.12, PR eng-season) optional event date YYYY-MM-DD. When set, the season comes from it (rules.season_by_month:
+                              // May to October summer, November to April winter) and wins over event.season. The page sends S.date or a date said
+                              // in the chat (engDate()); the api uses the order's own event_date (cleanInput third argument), not the phone's.
   tableware: "ask",           // "yes" | "no" | "ask" (default "ask": optional:true, except food "served" adds it)
   off: ["umb"],               // ids the customer removed; engine leaves them out and says so in removed[]
   want: ["sofam","arm"],       // ids the customer asked for in words (S.pick.x true): at least 1 of each, origin "picked";
                               // a lounge item in want swaps low seating back to the sofa corner, and a wanted
                               // model of a corner piece replaces its default (sofa for sofam). off wins over want.
   mine: ["sofam"],             // (version 1.3) the extras the customer tapped themselves. An extra in want but not in mine (the style or the AI turned it on) is origin "auto", reason "לפי הסגנון שבחרתם", and shows under "מה שהוספנו". A bar on screen sets the bar model either way (reason "בדגם שבחרתם" or "בדגם שבתמונה"). No mine = every want counts as picked (older callers).
+  asked: ["pouf"],            // (version 1.4, PR #98) the extras the customer's own wish words in the chat asked for: the page sends Object.keys(S.xWish), which the chat fills (PR #99). A want extra not in mine but in asked keeps origin "auto" and gets reason "לפי מה שביקשתם"; like mine, it also keeps a comfort piece (umbrella, heater, fan) whose time or place rule doesn't fit. When asked holds a lounge-corner piece, the corner's pieces keep the rule's count and their reason starts "לפי מה שביקשתם: ". mine still wins ("בחרתם"). asked adds nothing by itself. No asked = as before. The api (lines.ts) passes it through.
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it, except the seating itself (dining tables and their chairs; the high bar tables in layout bar), which stays
 }
 ```
@@ -64,11 +69,13 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
   rules_version: "2026-12-11-ceo-final",
   profile: "home",            // seat profile used: full|mitzvah|company|reception|home
   seat_pct: 70,
+  season: "winter", season_from: "date",   // (13.12) the season the engine used, and where from: "date" | "answer" | "holiday" | "". Order: date > answer > holiday (#344)
   event_type: "mitzvah", guests: 50, over_max: false, seated: 35, seated_guests: 35, alt: 15, reserve_pct: 5,
                                          // seated = at dining tables; alt = sofas / bar tables / standing
                                          // event_type = event.kind; seated_guests = seated; reserve_pct = spare %
   per_table: 10, tables: 4, chairs: 37,  // chairs include the 5% spare
   diners: 32,                       // tableware sets: one per guest plus the 5% spare (version 1.2); the app shows this number on the tableware add-on
+  tableware_set: 'full',            // which tableware the lines are (12.12): 'full' (a meal), 'light' (light refreshments: small plate, fork, 2 cups, napkin), 'none' (no food: cups and napkins), null when the customer took tableware out. The builder names its tableware card by it.
   lines: [
     { id: "tb-oak", qty: 4, group: "tables",
       name: "שולחן עץ אלון ענק",          // Hebrew, ready to show
@@ -99,7 +106,8 @@ them as-is, and the order is this list.
 - Diners per table: oak 10, wild oak 10, X 12, oval 10, round 160 8, Louis 160 8 (CEO wrote 8-10; his 30-guest kit uses 4 tables), Louis 120 6.
 - Spare: 5% on chairs and tableware (not on tables).
 - Alternative seating (the guests not at tables): 1 lounge corner (sofa + pair of armchairs + side tables) per 20,
-  1 high bar table per 10, 4 bar stools per bar table (1 per 2.5 guests).
+  1 high bar table per 10, 4 bar stools per bar table (1 per 2.5 guests); 2 of the 4 come with the Milano table, so the
+  list adds 2 `barstool-cross` per table (layout `bar`: ceil(guests/2.5) minus 2 per table).
 - Buffet 1 per 10 guests (only when food = buffet; "light" = 1 buffet); bins 1 per 5 guests (1 per 10 at the buffets plus the extra ones in his kits) and at least one wooden bin next to every buffet and drinks bar; drinks bar 1 per 20, none for kind `family` (his home and family-meal kits have none);
   reception table 1 per event; umbrella 1 per 5 guests (outdoor, daytime, not winter); heater 1 per 5 (outdoor, winter);
   fan 1 per 5 (summer); tableware per diner: 3 plates, 2 forks (one is the cake fork/teaspoon), 1 knife, 2 cups, 1 napkin.
@@ -113,13 +121,17 @@ them as-is, and the order is this list.
 - Max 100 guests: output `over_max: true` above that, plus a Hebrew note; the chat should hand such requests to the rep.
 - `large_note` (string): empty unless guests (or `big`, the number typed over the counter's top) are over 100; then one customer-facing line (UX copy) that the rep will size the large items on the list (buffets, fans, umbrellas, heaters, only those on the list). Show it as plain information on the list screen, not a warning. Rules: `large_note` in rules.json.
 - No tablecloth on oak, bar/café tables, buffets, bars; plate tables need one; default cloth linen.
+- (13.12, caesar-answers) `CaesarEngine.rules.set_price` ({light, none}, ₪ per guest) is absent until Caesar answers question 24. The engine ignores it. The site's tableware card (index.html setPrice) uses it over the share of the full set when the engine lists the light or no-food set. tools/caesar-answers writes it.
+- `CaesarEngine.rules.cloth_included` (["tb-round"]) and `cloth_needed` (["tb-oval"]) are read by the chat (#289, "בלי מפות"): those tables keep their cloth whatever the toggle says. Renaming or changing them needs a word to the chat team first. The site's product flag `cl:1` (index.html P, today only tb-round) must stay in step with `cloth_included`: the result screen uses it to leave "מפות" off "מה לא כלול" (#321).
 - `rules.kit_overrides` lists the numbers aligned to his kits on Noam's request; tools/rules-from-brief.mjs keeps them.
 - `rules.kits` holds the CEO's base packages (mitzvah 20, home 30, meal 50, company 100) for the chat to offer or
   check against; the engine does not compute from them.
+- (13.12) tests/engine-samples.test.js runs 32 sample events (10 to 500 guests, every kind and style) against the CEO's
+  answers written out on their own, not read from rules.json; the readable table is caesar/engine-sample-results.md.
+  Contract checked against the code on integration 72d0ce6: fields and rules match.
 - Buffet and bar model follow the style (CEO): all-white → white, boho/rustic → rustic, Greek → Greek. Default: white wash buffet, rustic bar.
 
 ## Notes for the other workstreams
-- (13.12, caesar-answers) `CaesarEngine.rules.set_price` ({light, none}, ₪ per guest) is absent until Caesar answers question 24. The engine ignores it. The site's tableware card (index.html setPrice) uses it over the share of the full set when the engine lists the light or no-food set. tools/caesar-answers writes it.
 - `chairs` includes the 5% spare. The visualization should seat `seated` guests and may leave the spare chairs out of
   the picture; the spec lists `chairs`.
 - Already changed in index.html on this branch: nTables(), chair count in pictured(), qtyOf(), the guest screen
@@ -144,6 +156,33 @@ Stops a second order, and a second email, when a phone loses the answer to a sen
 ### Order key: server answers (version 1.1, 11.12)
 - 200 `{ok, order_id, no, duplicate, mailed, delivered, pending?}`. `duplicate: true` means the order was already there; no second email goes out.
 - 409 `{error: "order_key"}`: the key belongs to another customer. The client (spec/order-send.js) drops the stored key and sends once with a new key. A second 409 is final.
+
+## Change log 12.12 (night, UX phone pass)
+- Drinks bar model: the style's model (rules.json bar_by_style) always wins over the builder's one generic bar `bar` (the rustic one, on by default). Only a specific bar model the customer picked or asked for (another `bar-*` id) is kept. A bar the customer picked is still counted toward a bar per 20 and its line has origin `picked`. The screen's `bar` card stands for whatever drinks-bar line the engine lists (index.html engQ('bar') sums them).
+- A drinks bar on screen that nobody picked adds no bar of its own when the bar ratio doesn't apply (family meal); one the customer picked or asked for comes once, in the style's model.
+- High bar table (`hibar`) from want: left out when everyone sits at a dining table (alt 0, layout not bar), unless the customer picked or asked for it. Standing guests still get bar tables by the rule.
+- New output field `tableware_set` (above).
+- kids_event.age (12.12 morning, chat team's find): a date after the keyword is no longer an age. "יום הולדת 03/01/2027" and "יום הולדת 12.12" no longer count as ages 3 and 12; with no age left, the kid words decide. Trade-off: "יום הולדת 7.5" has no age either.
+
+## Change log 12.12 (afternoon, product decisions)
+- No rule change. Most-stand seating (70%) and the ratios (buffet 10, bar 20, bin/umbrella/heater/fan 5) stay as the CEO answered; they are a question for him later. PR #211 (lower ratios) closed unmerged; the small-events branch 82b9814 is not merged.
+
+## Change log 12.12 (evening, #230 at integration 6d4f62a)
+- rules.cutlery: "separate" (default, unchanged output) or "set". In "set", every fork and knife entry of the tableware set in use is replaced by one line `cutlery-set` (catalog id, already in the catalog), qty = diners × rules.cutlery_set_per_diner (default 1), rule "tableware.cutlery-set". A question for Caesar (questions-for-caesar.md item 3).
+- Site: a product price of 0, missing or non-numeric reads "המחיר יימסר על ידי הנציג" (NO_PRICE); totals() adds only known prices and returns `unpriced` (count of lines with no price). Prices per product stay hidden (ITEM_PRICES=false).
+- Site: the bar card shows the style's bar model picture (https://caesarevents.com only); an <img data-fb> that fails to load swaps once to the app's own picture. spec.rowHTML(l, img, fb) takes the fallback.
+
+- 13.12 (#344 merged, integration a200e7b): input event.holiday and rules.season_by_holiday documented; season_from can be "holiday". #338 merged 13.12 (integration 802636a): the api passes the season (season_from date or holiday only) on to the rep line and CRM.
+- #377 merged 13.12 (integration 92ef202): input.date must be a real day (2027-02-30 is ignored, season then from answer or holiday); over max_guests the general guest-limit line in rules.pending is dropped (the over-limit line says it); a mixed event where alt_min seats everyone gets the note 'חלק מהאורחים עומדים, אבל הם מעטים, אז יש כיסא ליד שולחן לכל N האורחים.' No output fields changed.
+
+## Order event props (events row name "order", written by api/index.ts order(); 14.12)
+The stats and the rep desk read these from the `order` event's `props`. All are optional; the api writes only what it checked.
+- `from`: `"ad"` | `"site"` | `"rep"` (#526, UX). Where the customer came from, from `from=` on the app link (the phone sends `order.from`). Anything else is dropped. The rep desk shows it in Hebrew (admin/extras.ts FROM_NAMES), and the stats count specs by it (`fromCounts`, `none` for no value).
+- `place`: `"home"` | `"header"` | `"product"` | `"thanks"` (#526, UX). Kept only when `from` is `"site"`: which page of Caesar's site had the link. This name belongs to the source of the visit; it is not the venue photo.
+- `place_photo`: the UUID of the emptied place photo (#540, viz). See "Place photo with the order" below. It is not `place`.
+- `chat`: `[{q, a, free?}]` (#484, chat). It comes from the phone's order event `answers` (api chatbrief.ts `cleanChat(ev.answers)`, capped count and length), not from an `order.chat` field. `free` is true when the customer typed the answer; the desk reads at most 40 turns and takes `free` as true or 1.
+- `brief`: an object, not lines (#484, deliver.ts `briefFor(chat, note)`): `{worries: string[], outside: string[], quotes?: [{text, lang}]}`. admin/extras.ts `chatOf` turns worries and outside into the Hebrew lines on the rep card and reads up to 3 quotes. Written only when there is a chat or a note.
+- Also there, unchanged: `guests`, `layout`, `order_id`, `test`, `kind`, `holiday`, `details` (lang, callback, fallback), `app` (the phone's tight/nofit ids and big count).
 
 ## Place photo with the order (14.12)
 - **Request:** the `order` body may carry `place_photo`, the id (UUID) of the emptied photo of the customer's place that `visualize`
