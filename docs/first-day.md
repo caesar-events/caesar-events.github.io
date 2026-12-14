@@ -65,7 +65,7 @@ Each one is off until someone sets it, and none needs a code change. Set them on
 | `CUSTOMER_KEEP_MONTHS` | function secret (admin) | the admin function refuses to delete anyone for age | `admin/expire.ts`, `admin/index.ts` |
 | `MONITOR_COST_EVERY_HOURS` | repository variable | cost check every hour (launch week); set `24` afterwards | `.github/workflows/monitor.yml` |
 
-The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` have no test name: setting them changes live and test together.
+The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` get test names in #582 (`FLOOR_CHECK_NEXT`, `SEAT_CHECK_NEXT`). Until that merges and visualize-next is redeployed, setting either changes live and test together.
 
 ## 6. First-day checklist
 
