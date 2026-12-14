@@ -176,8 +176,8 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
 // a customer who comes back mid-chat reads one "ממשיכים מאיפה שעצרנו" line with what they told us, and no question is asked twice
 async function backLine(page, how) {
   const r = await page.evaluate(() => { const t = [...document.querySelectorAll("#chat .cb:not(.me):not(.dots)")].map((b) => b.textContent.replace(/^\S+:\s*/, "").trim());
-    return { back: t.filter((x) => x.startsWith("ממשיכים מאיפה שעצרנו.")), asks: t.filter((x) => x.includes("?") && !x.startsWith("ממשיכים")) }; });
-  if (r.back.length !== 1 || r.back[0] === "ממשיכים מאיפה שעצרנו.") await fail(page, `${how}: no single "ממשיכים מאיפה שעצרנו" line with the answers so far (${JSON.stringify(r.back)})`);
+    return { back: t.filter((x) => x.startsWith("ממשיכים מאיפה שעצרנו")), asks: t.filter((x) => x.includes("?") && !x.startsWith("ממשיכים")) }; });
+  if (r.back.length !== 1 || !r.back[0].startsWith("ממשיכים מאיפה שעצרנו: ")) await fail(page, `${how}: no single "ממשיכים מאיפה שעצרנו" line with the answers so far (${JSON.stringify(r.back)})`);
   const twice = r.asks.filter((x, i) => r.asks.indexOf(x) !== i);
   if (twice.length) await fail(page, `${how}: a question was asked again after coming back (${twice[0]})`);
   step(`${how}: "${r.back[0]}", and no question asked twice`);
@@ -216,7 +216,7 @@ async function resume(browser) {
 
   // the phone reloads the tab (app switch, low memory)
   await page.reload();
-  await see("the return line after a reload", page.locator("#toast").getByText("המשכנו מאיפה שעצרתם."));
+  // no toast here: the chat itself says "ממשיכים מאיפה שעצרנו: …" (backLine below), so the reload toast is skipped (#501)
   await chipsOf(page).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => fail(page, `${how}: the chat did not open again after the reload`));
   const back = (await chipsOf(page).allTextContents()).join("|");
   if (back !== at) await fail(page, `${how}: after the reload the chat asks another question ("${back}" instead of "${at}")`);
