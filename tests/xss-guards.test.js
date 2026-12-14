@@ -35,4 +35,18 @@ for (const f of ['index.html', 'admin.html', 'brief.html']) {
   const esc = new Function('return ' + m[0].replace(/^esc\s*=\s*/, ''))();
   assert.equal(esc(`<b a="1" b='2'>&`), '&lt;b a=&quot;1&quot; b=&#39;2&#39;&gt;&amp;', f + ': esc() no longer escapes all of & < > " \'');
 }
+// 14.12 security pass: a picture from the server goes into src="…" inside page HTML only through picURL()/picOk()
+{
+  const page = read('index.html');
+  assert.equal((page.match(/data:\$\{d\.mime\}/g) || []).length, 0, 'index.html: a server picture is turned into a data: address outside picURL()');
+  const line = page.match(/^const PIC_RE=.*$/m);
+  assert.ok(line, 'index.html: picURL() not found');
+  const { picURL, picOk } = new Function(line[0] + ';return {picURL,picOk}')();
+  assert.equal(picURL({ mime: 'image/png', image: 'iVBORw0K' }), 'data:image/png;base64,iVBORw0K');
+  assert.equal(picURL({ mime: 'application/octet-stream', image: 'AAAA' }), 'data:image/jpeg;base64,AAAA', 'an odd type is read as a JPEG');
+  assert.equal(picURL({ mime: 'image/png" onerror="alert(1)', image: 'AAAA' }), 'data:image/jpeg;base64,AAAA');
+  assert.equal(picURL({ mime: 'image/png', image: 'AA"><script>' }), '');
+  assert.equal(picOk('data:image/jpeg;base64,AAAA'), 'data:image/jpeg;base64,AAAA');
+  assert.equal(picOk('javascript:alert(1)'), ''); assert.equal(picOk(null), '');
+}
 console.log(`ok xss guards (${n} customer fields checked)`);

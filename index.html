@@ -861,6 +861,9 @@ let PHOTO_ERR=null; // why the last photo couldn't be used, shown on the photo s
 // a computer with a mouse and no touch: the camera button opens a file picker there, so the photo screen says so (UX round 21)
 const DESK=typeof matchMedia=='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches&&!matchMedia('(any-pointer:coarse)').matches;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// a picture the server sent, as a data: address only when it is plainly an image (it is put into an image tag inside page HTML)
+// (an odd type is read as a JPEG: the browser looks at the bytes anyway; anything but plain base64 is dropped)
+const PIC_RE=/^data:image\/[\w.+-]{1,30};base64,[A-Za-z0-9+\/]+=*$/,picURL=d=>{const m=/^image\/[\w.+-]{1,30}$/.test(String(d.mime))?d.mime:'image/jpeg',u=`data:${m};base64,${d.image}`;return PIC_RE.test(u)?u:''},picOk=u=>typeof u==='string'&&PIC_RE.test(u)?u:'';
 // A Hebrew list: "א, ב וג". The last item takes ו, or ו־ when it does not start with a Hebrew letter.
 const heAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(/^[א-ת]/.test(a[a.length-1])?' ו':' ו־')+a[a.length-1];
 // The order screen's list (UX round 57). The event date now sets the season (engine, 13.12), so typing a date here can swap
@@ -1233,14 +1236,14 @@ async function pano(){
   const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירת המבט מסביב">✕</button><div class="ps" tabindex="0"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להסתכל מסביב. מה שלא נראה בתמונה שלכם, ההדמיה משלימה להמחשה.</p>';
     dlg(o,panoClose);const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
   if(PN.id===VZ.id&&PN.img)return show();
-  {const id=VZ.id;PN.busy=true;const h=await picGet('pano-'+id);PN.busy=false;if(h){if(!$('pano'))return;PN.id=id;PN.img=h;return show()}} // opened before on this phone: from its store, nothing downloaded
+  {const id=VZ.id;PN.busy=true;const h=picOk(await picGet('pano-'+id));PN.busy=false;if(h){if(!$('pano'))return;PN.id=id;PN.img=h;return show()}} // opened before on this phone: from its store, nothing downloaded
   PN.busy=true;const slow=setTimeout(()=>{const w=$('pano')&&$('pano').querySelector('.pw small');if(w)w.textContent=VSLOW},45000); // past the half minute it promised, it says so honestly
   try{const ask=async(wait)=>{const r=await fetch(PANO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,source:VZ.id,wait:wait||undefined}),signal:AbortSignal.timeout?AbortSignal.timeout(120000):undefined});return{r,d:await r.json().catch(()=>({}))}}; // a gateway error page is not JSON: still a server answer, not a lost connection
     let{r,d}=await ask();const t0=Date.now();
     // 202: this 360 is already being made (asked before a reload, or the phone gave up waiting); wait for that one, which costs nothing more
     while(r.status===202&&d.pending&&$('pano')&&Date.now()-t0<150000){await new Promise(z=>setTimeout(z,6000));if(!$('pano'))break;({r,d}=await ask(true))} // wait:true only picks it up; if that run failed, nothing new is paid for until they ask again
     if(r.status===202){if($('pano')){panoClose();toast('המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.')}} // closed while waiting: nothing to say, opening it again picks it up
-    else if(r.ok&&d.image){PN.id=VZ.id;PN.img=`data:${d.mime};base64,${d.image}`;picSave('pano-'+PN.id,PN.img);show()}
+    else if(r.ok&&d.image){PN.id=VZ.id;PN.img=picURL(d);picSave('pano-'+PN.id,PN.img);show()}
     else if(r.status===401){clearTimeout(slow);panoClose();PN.busy=false;stash();return reJoin(S.scr)} // a sign-up from before email codes: verify the email again, nothing chosen is lost
     else{panoClose();toast(r.status===429&&d&&d.error==='paused'?'המבט מסביב לא זמין כרגע. ההדמיה שיש לכם נשארת.':r.status===429?'המבט מסביב נספר כהדמיה, וההדמיות של היום נגמרו. ההדמיה שיש לכם נשארת, ואפשר לנסות שוב מחר.':r.status===404?'המבט מסביב לא זמין להדמיה הזו. אפשר ליצור הדמיה נוספת ולנסות ממנה.':'המבט מסביב לא נוצר הפעם. נסו שוב.','warn')} // 404: the stored picture is gone, so trying again would not help
   }catch(e){panoClose();toast(e&&e.name==='TimeoutError'?'המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.':'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.','warn')} // a dropped wait: the server goes on and keeps the panorama, and opening it again brings it back without using another picture of the day
@@ -1266,7 +1269,7 @@ async function realistic(again){ // again: the customer asked for another take o
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
     else if(r.status===422)VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';
     else if(!r.ok||!d.image||d.provider==='mock')VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
-    else{VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
+    else{VZ.img=picURL(d);VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
     stash();
   }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(VZ.err,'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
@@ -1294,10 +1297,10 @@ function uuid(){try{return crypto.randomUUID()}catch(e){return'xxxxxxxx-xxxx-4xx
 const LOST_MSG='ההדמיה עוד לא הגיעה. כשתנסו שוב, נבדוק קודם אם היא כבר מוכנה.';
 async function recover(id,key,tries,how){
   if(VZ.busy||!id||!LIVE)return;VZ.busy=true;VZ.back=how==='back';VZ.err='';ANN.clear();if(!VZ.t0||tries===1||how)VZ.t0=Date.now();if(S.scr==='result')keep();let got=false;
-  const kept=await picGet(id);if(kept){VZ.img=kept;VZ.fresh=1;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true} // shown before on this phone: from its store, nothing downloaded
+  const kept=picOk(await picGet(id));if(kept){VZ.img=kept;VZ.fresh=1;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true} // shown before on this phone: from its store, nothing downloaded
   for(let i=0;i<tries&&!got;i++){
     const{r,d}=await pullViz(id);
-    if(r&&r.ok&&d.image){VZ.img=`data:${d.mime};base64,${d.image}`;VZ.fresh=1;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true;picSave(id,VZ.img)}else if(r&&r.status!==404)break;
+    if(r&&r.ok&&d.image){VZ.img=picURL(d);VZ.fresh=1;VZ.key=key;VZ.id=id;VZ.sig=S.vsig||'';S.vid=id;S.vidKey=key;got=true;picSave(id,VZ.img)}else if(r&&r.status!==404)break;
     if(!got&&i<tries-1)await new Promise(r=>setTimeout(r,4000));
   }
   S.job='';if(got)S.lost='';else{S.vid='';if(tries>1){S.lost={id,key};VZ.err=LOST_MSG}}
