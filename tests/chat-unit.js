@@ -1078,7 +1078,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {const h0=run('?live=1&chat=script',()=>null),of=(v,at)=>plain(vm.runInContext(`outsideOf(${JSON.stringify(v)},${JSON.stringify(at||'wish')}).map(o=>o.he)`,h0.ctx));
   assert.deepEqual(of("נרצה גם דיג'יי וצלם"),['מוזיקה והגברה','צלם']);assert.deepEqual(of('We want a photographer and a dance floor'),['צלם','רחבת ריקודים']);
   assert.deepEqual(of('Будет фотограф'),['צלם']);assert.deepEqual(of('نريد دي جي'),['מוזיקה והגברה']);
-  assert.deepEqual(of('בלי DJ'),[],'"בלי X" says nothing outside');assert.deepEqual(of('במהלך הערב נעשה טקס'),[],'במהלך is not a stage');
+  assert.deepEqual(of('בלי DJ'),[],'"בלי X" says nothing outside');assert.deepEqual(of('piano music please'),['מוזיקה והגברה'],'"no" inside "piano" is not a negation (code review)');assert.deepEqual(of('no music please'),[]);assert.deepEqual(of('במהלך הערב נעשה טקס'),[],'במהלך is not a stage');
   assert.deepEqual(of('אנחנו שומרי שבת'),[]);assert.deepEqual(of('Сохраните, пожалуйста'),[],'сохран is not охрана');assert.deepEqual(of('פינוי הציוד בערב'),[],'taking the gear back is Caesar\'s');
   assert.deepEqual(of('יש לנו קייטרינג','food'),[],'catering answers the food question');assert.deepEqual(of('יש לנו קייטרינג'),['קייטרינג']);
   const cat=JSON.parse(fs.readFileSync(path.join(__dirname,'..','engine','catalog.json'),'utf8'));const items=Object.values(cat.items);assert.ok(items.length>50,"catalog read");for(const x of items)assert.deepEqual(of('נרצה גם '+x.name),[],x.name+' is a catalog product');
