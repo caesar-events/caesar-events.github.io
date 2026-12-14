@@ -15,6 +15,8 @@ Cases come from the engine itself. <b>?case=</b> shows one case at full size. No
 <script src="../../../engine/engine.js"></script>
 <script src="../../../spec/spec.js"></script>
 <script src="../../../viz/seatplan.js"></script>
+<script src="../../../chat/questions.js"></script>
+<script src="../../../chat/lang.js"></script>
 <script>
 (async () => {
   const get = (f) => fetch('../../../engine/' + f).then((r) => r.json());
@@ -45,17 +47,34 @@ Cases come from the engine itself. <b>?case=</b> shows one case at full size. No
     b.lines = [0, 1, 2].flatMap((k) => b.lines.map((l) => ({ ...l, id: l.id + (k ? '-' + k : ''), reason: (l.reason || '') + (k ? ' ' + l.reason : '') })));
     cases['stress-3x'] = b; }
   if (S.setLang && window.CaesarLang) cases['big-english'] = make(big, { ...bigFacts, note: 'Long table in the middle for the family, and a coffee bar at the entrance. ' + NOTE.slice(0, 150), picture: 'landscape.svg', lang: 'en' });
+  // the four languages the chat speaks (14.12): the same 150-guest wedding with its seating diagram, as the phone downloads it in each.
+  // The app hands its translator to the spec (setLang) and to the diagram (t, dir) before it builds the page, so each case is built right after.
+  const tr = (L) => (s) => (typeof TR === 'object' && TR[s] && TR[s][TRI[L]]) || (typeof uiLine === 'function' && uiLine(s, L)) || s;
+  const DATES = { he: 'יום חמישי, 26 באוגוסט 2027', en: 'Thursday, 26 August 2027', ru: 'четверг, 26 августа 2027', ar: 'الخميس، 26 أغسطس 2027' };
+  const NOTES = { he: NOTE.slice(0, 160), en: 'Long table in the middle for the family, and a coffee bar at the entrance.', ru: 'Длинный стол в центре для семьи и кофейный бар у входа.', ar: 'طاولة طويلة في الوسط للعائلة، وبار قهوة عند المدخل.' };
+  const langCases = {};
+  if (typeof uiLine === 'function' && S.setLang) for (const L of ['he', 'en', 'ru', 'ar']) {
+    const inp = { guests: 150, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'wedding', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening' } };
+    const o = CaesarEngine.compute(inp), t = L === 'he' ? null : tr(L);
+    S.setLang(t);
+    const sp = CaesarSeatPlan.svg(o, { t, dir: L === 'en' || L === 'ru' ? 'ltr' : 'rtl', guests: 150, layout: '', round: false });
+    const spec = { guests: 150, ...S.fromEngine(o, { guests: 150, seats: 8, picked: [inp.table, inp.chair] }), eventType: o.event_type, plan: { svg: sp.svg, width: sp.width, height: sp.height },
+      ...bigFacts, guests: 150, dateText: DATES[L], note: NOTES[L], picture: 'landscape.svg', lang: L };
+    langCases['lang-' + L] = { spec, html: S.documentHTML(spec) };
+    S.setLang(null);
+  }
   // the print styles on screen, paged: @media print applies, and the body becomes one column per A4 page
   const paged = (html) => html.replace('@media print{', '@media all{').replace(/@page\{[^}]*\}/, '') .replace('</style>',
-    'html{background:#fff}body{direction:ltr;margin:0!important;padding:0!important;max-width:none!important;height:271mm;columns:184mm;column-gap:10mm;column-fill:auto;column-rule:10mm solid #888}body>*{direction:rtl}</style>');
+    'html{background:#fff}body{direction:ltr;margin:0!important;padding:0!important;max-width:none!important;height:271mm;columns:184mm;column-gap:10mm;column-fill:auto;column-rule:10mm solid #888}body>*{direction:' + (/<html[^>]*dir="ltr"/.test(html) ? 'ltr' : 'rtl') + '}</style>');
   const one = new URLSearchParams(location.search).get('case');
+  for (const [name, c] of Object.entries(langCases)) cases[name] = Object.assign(c.spec, { html: c.html });
   for (const [name, spec] of Object.entries(cases)) {
     if (one && one !== name) continue;
     const scale = one ? 1 : 0.42, pages = 4, w = Math.round(pages * 194 * 3.7795), h = Math.round(271 * 3.7795);
     const sec = document.createElement('section');
     sec.innerHTML = `<h2>${name}: ${spec.lines.length} lines, ${spec.guests} guests${spec.picture ? ', picture ' + spec.picture.split('/').pop() : ''}${spec.note ? ', note ' + spec.note.length + ' chars' : ''}${spec.plan ? ', seating diagram ' + spec.plan.width + '×' + spec.plan.height : ''}</h2><div class="wrap" style="width:${w * scale}px;height:${h * scale}px"><iframe style="width:${w}px;height:${h}px;transform:scale(${scale})"></iframe></div>`;
     document.getElementById('out').append(sec);
-    sec.querySelector('iframe').srcdoc = paged(S.documentHTML(spec));
+    sec.querySelector('iframe').srcdoc = paged(spec.html || S.documentHTML(spec));
   }
 })();
 </script>
