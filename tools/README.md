@@ -23,6 +23,9 @@ Scripts for developers and CI. None of them holds a key beyond the public one; t
 | `perf/` | speed and accessibility on a slow phone (`speed` workflow) |
 | `preview/` | developer pages for screens, mails and the seat plan |
 | `launch-prep.mjs` | the two one-line code changes the go-live runbook makes on the launch commit |
-| `launch/` | launch day as one guided script: checks, then each live step after a typed yes, with its read-back and rollback (`--dry-run` touches nothing) |
+| `launch/` (`launch.mjs`, `preflight.mjs`) | launch day as one guided script: checks, then each live step after a typed yes, with its read-back and rollback (`--dry-run` touches nothing) |
 | `sweep.js` | runs the engine across every event type, guest count, season and layout |
-| `chat-*` | chat test cases and the harness that runs them |
+| `chat-harness.js`, `chat-robustness-cases.js`, `chat-attacks.json`, `chat-real-questions.json`, `chat-regression.json` | the chat's test harness (the chat's own files in a sandbox, no server, no model) and its cases; the tests that use them are `tests/chat-*` (`chat/README.md`) |
+| `cost-watch.mjs` | the monitor's cost alert lines on the back office's 24-hour usage counts (project file `caesar/cost-watch.md`) |
+| `deletion-log.mjs` | read-only export of a project's deletion log, for a restore (`supabase/BACKUP.md`, "After a restore") |
+| `human-check-on.mjs` | puts the human check's site key in the sign-up page, or takes it out (`security/README.md`) |
