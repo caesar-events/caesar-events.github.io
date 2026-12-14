@@ -11,6 +11,7 @@ iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px
 // loading, empty or error state, so its look can be checked against docs/style-guide.md. The app itself is not changed by this page.
 const STATES = {
   'מסך: פתיחה': `go('home')`,
+  'מסך: פתיחה, חוזרים אחרי ששלחו': `SENT={t:Date.now(),no:'K-123456',d:'2027-07-15'};BACK=null;go('home')`,
   'מסך: צילום': `go('photo')`,
   'מסך: אורחים': `go('guests')`,
   'מסך: הרשמה': `go('join')`,
