@@ -208,10 +208,10 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   const a = s.app || {}, out: string[] = [];
   if (a.big) out.push(`באירוע יגיעו בערך ${a.big} אורחים. המפרט נבנה ל-${s.guests} אורחים, נציג ישלים את השאר.`);
   // no photo: the app read its sample place, so the rep reads that, not "the photo"
-  const by = a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום";
+  const by = a.sample ? "לפי המקום לדוגמה" : "לפי הצילום של המקום";
   if (a.sample && (a.nofit?.length || a.tight?.length)) out.push("הלקוח לא צילם את המקום שלו, והאפליקציה בדקה את הציוד במקום לדוגמה.");
   if (a.nofit?.length) out.push(`${by} לא נשאר מקום ל: ${a.nofit.join(", ")}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
-  if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי התמונה"} ייתכן שאין מקום ל: ${a.tight.join(", ")}, כדאי לברר עם הלקוח.`);
+  if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי הצילום"} ייתכן שאין מקום ל: ${a.tight.join(", ")}, כדאי לברר עם הלקוח.`);
   return out;
 }
 export function checkPlanPng(raw: unknown): string {
@@ -329,7 +329,7 @@ export const ROOM_NOTE_SAMPLE = "לא בטוח שנכנס במקום לדוגמ�
 const ROW = "padding:8px 0;border-bottom:1px solid #E6E2DB;vertical-align:top";
 const TAG = "display:inline-block;white-space:nowrap;font-size:11px;line-height:16px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px"; // a tag never breaks across two lines on a phone
 function itemRows(lines: Line[], forRep: boolean, sample = false) {
-  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyText(l))}</td></tr>`).join("");
+  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : "הוספנו"}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם"}</span>` : ""}${l.reason ? `<div style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyText(l))}</td></tr>`).join("");
 }
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the
@@ -421,7 +421,7 @@ const lines = (...parts: (string | false | null | undefined | 0)[]) =>
   parts.filter((x): x is string => typeof x === "string" && x !== "").join("\n").replace(/\u2063/g, "").replace(/\n{3,}/g, "\n\n").trim();
 function itemText(list: Line[], forRep: boolean, sample = false) {
   return list.map((l) => {
-    const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : "הוספנו") : "", l.optional ? (forRep ? "המלצה, לאשר עם הלקוח" : "לאישורכם") : ""].filter(Boolean);
+    const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : "הוספנו") : "", l.optional ? (forRep ? "הצעה, לאשר עם הלקוח" : "לאישורכם") : ""].filter(Boolean);
     const why = l.reason ? (forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))) : "";
     return lines(`- ${oneLine(nameText(l))}: ${qtyText(l)}${tags.length ? ` (${tags.join(", ")})` : ""}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE}`);
   }).join("\n");
