@@ -358,6 +358,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* Returning customer (UX #262): the "welcome back" line for a returning customer is a small soft-gold pill above the headline,
    so it reads as a warm hello, not as part of the title. A long name wraps inside the pill. Contrast of the gold text on its pill is about 5.5:1. */
 .hin .hi{width:fit-content;max-width:100%;margin:0 auto var(--s-3);padding:6px 14px;border-radius:var(--r-pill);background:var(--c-gold-soft);color:var(--c-gold-deep);font-size:var(--t-sm);font-weight:var(--w-semi);line-height:1.35;overflow-wrap:anywhere}
+.hin .hi .no{white-space:nowrap} /* design 14.12: the request number (K-123456) is never cut at its hyphen */
 
 /* =====================================================================
    PART 2: later refinements on top of the components above

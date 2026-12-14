@@ -43,7 +43,7 @@ ok('it is recalled for 30 days, and forgotten once the event date has passed', (
 });
 ok('the line names the request, and a number with markup in it is escaped', () => {
   const { api } = mk();
-  assert.equal(api.sentLine({ no: 'K-1A2B3C' }), 'המפרט שלכם (בקשה K-1A2B3C) כבר אצל הנציג.');
+  assert.equal(api.sentLine({ no: 'K-1A2B3C' }), 'המפרט שלכם (בקשה <bdi class="no">K-1A2B3C</bdi>) כבר אצל הנציג.');
   assert.ok(!api.sentLine({ no: '<b>x' }).includes('<b>'));
 });
 
