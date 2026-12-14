@@ -7,6 +7,7 @@ Developer pages, opened by hand in a browser to look at a screen or a state with
 | `phone375.html` | the customer app in a 375 px phone frame |
 | `frames-preview.html` | the app's screens side by side, portrait and landscape |
 | `hosted-desk.html` | the app on a desktop, framed the way it would sit on Caesar's site |
+| `desk-sizes.html` | the app on a tablet (768) and on computers (1280, 1440), any screen, plus the customer's spec page and its print view |
 | `first-paint.html` | the first moment on a slow phone (what shows before scripts run) |
 | `states.html` | loading, empty and error states of the customer app |
 | `chat-live.html` | the chat on its own, for trying answers by hand |

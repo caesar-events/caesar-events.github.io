@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>האפליקציה בטאבלט ובמחשב</title>
+<style>body{font-family:Heebo,Arial,sans-serif;background:#ddd;margin:0;padding:10px}.top{font-size:13px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+figure{margin:0}figcaption{font-size:12px;margin:0 0 4px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block}</style></head>
+<body>
+<div class="top"><label for="s">מסך:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"></select><label><input type="checkbox" id="h" checked> כמו באתר של קיסר</label><label><input type="checkbox" id="e"> לגלול לסוף</label></div>
+<figure><figcaption id="cap"></figcaption><iframe id="f" title="האפליקציה"></iframe></figure>
+<script>
+// Preview only (design, 14.12.2026). The DEMO app (no ?live=1: nothing reaches a server, nothing costs money) at tablet and
+// computer widths. "כמו באתר של קיסר" adds the .hosted class before the first paint, the way Caesar's own site shows the app.
+// ?s=<key> opens a screen, ?w=768|1024|1280|1440 sets the width, ?h=0 shows the demo framing, ?end=1 scrolls to the bottom.
+// "spec" and "print" open the customer's spec page (the copy they save or print) for the sample order; "print" applies the
+// page's print rules on a sheet 794px wide (A4 at 96dpi), close to what the print preview shows, not exact for any browser.
+const SIZES={768:[768,1024,'טאבלט 768×1024'],1024:[1024,768,'טאבלט לרוחב 1024×768'],1280:[1280,800,'מחשב נייד 1280×800'],1440:[1440,900,'מחשב 1440×900'],794:[794,1123,'דף A4 להדפסה']};
+// the order screen and the spec need chat/chat.js (loaded just after the first screen: the spec's event facts come from it), so these wait for it
+const CHAT=(js)=>`(function w(){if(typeof eventFacts!=='function')return setTimeout(w,200);${js}})()`;
+const ORDER=CHAT(`S.made=true;S.name='דנה';S.addr='הרצל 1, תל אביב';S.date='2027-06-01';S.pay=S.pay||'card';go('checkout');setTimeout(function(){placeOrder()},400)`);
+const DOC=function(print){var h=CaesarSpec.documentHTML(S.order.spec||specNow(S.order));if(print)h=h.replace(/@media print\s*\{/g,'@media all{');h=h.replace(/<head[^>]*>/i,function(m){return m+'<base href="'+document.baseURI+'">'});parent.document.getElementById('f').srcdoc=h};
+const STATES={
+  home:['פתיחה',``],
+  photo:['צילום המקום',`go('photo')`],
+  guests:['אורחים',`go('guests')`],
+  list:['רשימת הציוד',`S.made=true;go('result')`],
+  chat:['צ׳אט',`go('guests');setTimeout(function(){openChat()},500)`],
+  send:['שליחה לנציג',CHAT(`S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout')`)],
+  done:['נשלח',ORDER],
+  spec:['עמוד המפרט',ORDER+`;(function d(){if(!(S.order&&S.order.spec))return setTimeout(d,200);(${DOC.toString()})(false)})()`],
+  print:['המפרט בהדפסה',ORDER+`;(function d(){if(!(S.order&&S.order.spec))return setTimeout(d,200);(${DOC.toString()})(true)})()`],
+};
+const END=function(){for(const el of document.querySelectorAll('*')){const o=getComputedStyle(el).overflowY;if((o==='auto'||o==='scroll')&&el.scrollHeight>el.clientHeight+2)el.scrollTop=el.scrollHeight}scrollTo(0,document.documentElement.scrollHeight)};
+const s=document.getElementById('s'),w=document.getElementById('w'),h=document.getElementById('h'),e=document.getElementById('e'),f=document.getElementById('f'),cap=document.getElementById('cap');
+for(const k in STATES)s.add(new Option(STATES[k][0],k));
+for(const k of [768,1024,1280,1440])w.add(new Option(String(k),k));
+const q=new URLSearchParams(location.search);if(STATES[q.get('s')])s.value=q.get('s');if(SIZES[q.get('w')])w.value=q.get('w');if(q.get('h')==='0')h.checked=false;if(q.get('end'))e.checked=true;
+let html=null;
+async function show(){
+  if(!html)html=await(await fetch('../../index.html')).text();
+  const base=new URL('../../',location.href).href,[W,H,t]=SIZES[s.value==='print'?794:w.value];
+  const pre=`<base href="${base}">`+(h.checked?`<script>document.documentElement.classList.add('hosted')<\/script>`:'');
+  const run=`<script>window.addEventListener('load',function(){setTimeout(function(){try{${STATES[s.value][1]}}catch(e){parent.document.getElementById('cap').textContent+=' · שגיאה: '+e}${e.checked?`setTimeout(${END.toString()},2400)`:''}},400)})<\/script>`;
+  cap.textContent=t+(h.checked?' · כמו באתר של קיסר':' · קישור הדמו');f.width=W;f.height=H;
+  f.srcdoc=html.replace('<head>','<head>'+pre).replace('</body>',run+'</body>');
+}
+s.onchange=show;w.onchange=show;h.onchange=show;e.onchange=show;show();
+</script>
+</body></html>
