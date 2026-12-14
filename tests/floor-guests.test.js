@@ -74,5 +74,13 @@ function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
     assert.ok(/if\(!was&&overRoom\(\)&&S\.scr!=='guests'\)toast\(/.test(html));
     assert.ok(/\.groom:empty\{display:none\}/.test(html));
   });
+  await t('a customer told "carry on and the rep checks" is not sent back to the photo when the list is made; with the live picture on, the bounce stays', () => {
+    const scan = cut('const[plan]=await Promise.all([S.photo?photoPlan():null', 'S.plan=plan&&plan.cap?plan:null');
+    assert.ok(scan.includes('if(plan&&plan.usable===false&&!noFloorG()){'), 'the bounce steps aside only when the guests screen said so');
+    const a = mk({ reading: { usable: false } }); return a.photoPlan().then(() => {
+      assert.equal(a.noFloorG(), true);
+      const v = mk({ reading: { usable: false }, viz: true }); return v.photoPlan().then(() => assert.equal(v.noFloorG(), false, 'live picture: the floor is needed, so the old bounce'));
+    });
+  });
   console.log(`${n} floor-guests tests passed`);
 })().catch(e => { console.error(e); process.exit(1); });

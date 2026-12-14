@@ -1691,7 +1691,8 @@ async function analyze(){
   // a reading that runs long (up to the 40-second limit) gets a line under the steps, so the spinner does not look stuck
   mark(0,'on');const slow=setTimeout(()=>{const p=$('prog');if(p&&p.isConnected&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},6000);
   const[plan]=await Promise.all([S.photo?photoPlan():null,wait(d)]);clearTimeout(slow);const sl=$('scanslow');if(sl)sl.remove();
-  if(plan&&plan.usable===false){S.busy=false;ANN.clear();PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:plan.reason&&plan.reason.length<=90?plan.reason:'נסו תמונה רחבה יותר של המקום, מגובה העיניים.',again:1};go('photo');return}
+  // the guests screen already told this customer "no free floor: pick another photo, or carry on and the rep checks" (noFloorG), so carrying on is kept: no list-time bounce back to the photo
+  if(plan&&plan.usable===false&&!noFloorG()){S.busy=false;ANN.clear();PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:plan.reason&&plan.reason.length<=90?plan.reason:'נסו תמונה רחבה יותר של המקום, מגובה העיניים.',again:1};go('photo');return}
   S.plan=plan&&plan.cap?plan:null;if(!S.advised)applyStyle();warmShot(); // the result's own pieces load during the next steps
   mark(0,'done');mark(1,'on');await wait(d);mark(1,'done');mark(2,'on');await wait(d);mark(2,'done');await wait(250);
   S.made=true;S.guests=clampG(S.guests); // the customer's own count: never cut to the space in the photo
