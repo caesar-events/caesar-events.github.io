@@ -293,9 +293,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .skel{border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite;min-height:1em}
 @keyframes ui-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 /* Design 14.12 (polish): the chat on a slow connection. A tap on "let's talk" opens the chat at once with its
-   header and two grey bubbles shimmering where the first lines will land (at the bottom, on the studio's side), until the chat's own files arrive (index.html, chatSkel).
+   header and two grey bubbles shimmering where the first lines will land (low down, on the studio's side, above where the answer box comes), until the chat's own files arrive (index.html, chatSkel).
    Same bubble shapes and the same side as the real ones, so the first line lands where the eye already is. */
-.chskel{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:6px;padding:8px 0}
+.chskel{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:6px;padding:8px 0 64px}
 .chskel i{display:block;height:40px;width:min(78%,300px);border-radius:16px;background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite}
 .chskel i+i{width:min(52%,210px);animation-delay:.12s}
 
