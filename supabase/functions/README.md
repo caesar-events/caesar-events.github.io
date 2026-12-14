@@ -22,7 +22,7 @@ A deploy carries only its own folder, so a helper two functions share lives in e
 | File | Same in |
 |---|---|
 | `health.ts` | admin, advise, api, pano, visualize |
-| `picture.ts` | admin, advise, visualize |
+| `picture.ts` | admin, advise, pano, visualize |
 | `smaller.ts` | pano, visualize |
 | `ticket.ts` | pano, visualize (api's and advise's are their own: api issues tickets, advise only reads them) |
 
