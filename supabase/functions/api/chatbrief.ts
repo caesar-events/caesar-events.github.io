@@ -64,7 +64,7 @@ const NO_WORRY = /אין בעי[הו]ת?|לא בעיה|בלי בעיה|לא בע
 // What Caesar does not supply (none of these words is in engine/catalog.json; tests/chat-brief.test.mts checks it).
 // "Mentioned", not "asked for": a customer who brings their own DJ still tells the rep something (power, space).
 const OUTSIDE: Topic[] = [
-  { he: "מוזיקה והגברה", re: any(he("דיג'יי|די ג'יי|דיג׳יי|די ג׳יי|הגברה|רמקול|רמקולים|מוזיקה|סאונד|תקליטן"), en("dj|music|speakers?|sound system"), "диджей|музык|колонк", "دي جي|موسيقى|سماعات") },
+  { he: "מוזיקה והגברה", re: any(he("דיג'יי|די ג'יי|דיג׳יי|די ג׳יי|הגברה|רמקול|רמקולים|מוזיקה|סאונד|תקליטן|להקה"), en("dj|music|speakers?|sound system"), "диджей|музык|колонк", "دي جي|موسيقى|سماعات") },
   { he: "תאורה", re: any(he("תאורה|תאורת|אורות|שרשרת נורות|לדים"), en("lighting|lights|fairy lights|string lights"), "освещ|гирлянд|подсвет", "إضاءة|أضواء") },
   { he: "פרחים, נרות ועיצוב", re: any(he("פרחים|נרות|בלונים|מרכזי שולחן|עיצוב שולחנות"), en("flowers|floral|centerpieces?|candles|balloons|decorations?"), "цвет(?:ы|ов|ами)|свеч|шар(?:ы|ов|ики)|декор|украшен", "زهور|ورود|شموع|بالونات|زينة") },
   { he: "מלצרים", re: any(he("מלצר|מלצרים|מלצריות|מלצרית"), en("waiters?|waitress|servers"), "официант", "نادل|نُدُل") },
@@ -75,6 +75,12 @@ const OUTSIDE: Topic[] = [
   { he: "אטרקציות לילדים", re: any(he("מתנפח|מתנפחים|אטרקציה|אטרקציות|קוסם|ליצן"), en("bouncy|inflatable|attractions?|magician|clown"), "батут|аниматор|фокусник|клоун", "نطاطة|ساحر|مهرج") },
   { he: "עוגה", re: any(he("עוגה|עוגות"), en("cakes?"), "торт", "كعكة|كيك") },
   { he: "שירותים ניידים", re: any(he("שירותים כימיים|שירותים ניידים"), en("portable toilets?|restrooms?"), "биотуалет", "حمامات متنقلة") },
+  // chat team, 13.12 (outside-catalog map, caesar/chat-test/outside-catalog-13-12.md); the chat says the same names back (chat/chat.js OUT)
+  { he: "קייטרינג", re: any(he("קייטרינג|קייטרר|שף פרטי|ספק אוכל|ספק מזון"), en("catering|caterer"), "кейтеринг", "تموين|كاترينج") },
+  { he: "רחבת ריקודים", re: any(he("רחבת ריקודים|רחבה לריקודים|משטח ריקודים|רחבת ריקוד"), en("dance ?floor"), "танцпол", "حلبة رقص|ساحة رقص") },
+  { he: "ניקיון", re: any(heEnd("ניקיון|נקיון|לנקות|מנקים|מנקה"), en("cleaning|clean ?up|cleaners?"), "уборк", "تنظيف") }, // not פינוי: taking the gear back is Caesar's own
+  { he: "אבטחה", re: any(heEnd("אבטחה|מאבטח|מאבטחים|מאבטחת"), en("security (?:guards?|staff)|guards?\\b"), "(?:^|[^а-яё])охран", "حراسة|حارس") },
+  { he: "ביטוח", re: any(he("ביטוח"), en("insurance"), "страхов", "تأمين") },
 ];
 export const OUTSIDE_WORDS = OUTSIDE.map((t) => t.he);
 
