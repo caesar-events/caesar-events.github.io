@@ -57,7 +57,9 @@ n++;
 { const [o, q] = cases.find(([o]) => o.tables > 2);
   const he = S.svg(o, q).svg, en = S.svg(o, { ...q, t: tr('en', 0), dir: 'ltr' }).svg;
   const title = (svg) => /<text x="([\d.]+)" y="[\d.]+" direction="(\w+)" text-anchor="(\w+)"[^>]*>(?:Seating plan|תרשים הושבה)</.exec(svg).slice(1);
-  assert.deepEqual(title(he).slice(1), ['rtl', 'start']); assert.deepEqual(title(en).slice(1), ['ltr', 'end']); assert.equal(title(he)[0], title(en)[0]); n++; }
+  // Hebrew starts at the right edge, English at the left edge (design, 14.12)
+  assert.deepEqual(title(he).slice(1), ['rtl', 'start']); assert.deepEqual(title(en).slice(1), ['ltr', 'start']);
+  assert.ok(+title(en)[0] < 40 && +title(he)[0] > 300, 'English title at the left margin, Hebrew at the right'); n++; }
 
 // 3. no translation, or Hebrew passed through, is the Hebrew drawing
 for (const [o, q] of cases.slice(0, 60)) {
@@ -73,4 +75,11 @@ n++;
   assert.match(html, /function planPng\(\)\{return new Promise\(res=>\{const sp=seatPlan\(true\);/, "the rep's PNG asks for Hebrew");
   assert.ok(!/seatPlan\(true\)/.test(html.replace(/function planPng[^\n]*/, '')), 'only the PNG asks for Hebrew'); n++; }
 
+{ // the language names itself, and sets the direction when no dir is given
+  const o = E.compute({ guests: 60, event: { kind: 'wedding', layout: 'rows', seating: 'full', food: 'buffet', season: 'summer', setting: 'outdoor', time: 'evening' }, table: 'tb-oak', chair: 'ch-byron' });
+  const ru = S.svg(o, { guests: 60, layout: 'rows', lang: 'ru' }).svg, ar = S.svg(o, { guests: 60, layout: 'rows', lang: 'ar' }).svg, he = S.svg(o, { guests: 60, layout: 'rows', lang: 'he' }).svg;
+  assert.match(ru, /<svg [^>]*lang="ru"/); assert.match(ar, /<svg [^>]*lang="ar"/); assert.doesNotMatch(he, /<svg [^>]*lang=/);
+  const ltr = (x) => (x.match(/direction="ltr"/g) || []).length; // the CAESAR mark is always left-to-right
+  assert.ok(ltr(ru) > ltr(he)); assert.equal(ltr(ar), ltr(he));
+  assert.equal(he, S.svg(o, { guests: 60, layout: 'rows' }).svg, 'Hebrew unchanged'); n++; }
 console.log(`seating diagram language: ${n} checks passed, ${asked.size} lines in ${cases.length} cases`);

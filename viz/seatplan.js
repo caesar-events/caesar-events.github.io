@@ -112,8 +112,12 @@
   // without it) and o.dir is that language's direction. Product names stay as nameOf gives them.
   function svg(out, o) {
     const p = build(out, o), parts = [], PAD = 24, GAP = 34;
-    const t = o && typeof o.t === 'function' ? (x) => o.t(x) || x : (x) => x, dir = o && o.dir === 'ltr' ? 'ltr' : 'rtl';
+    // o.lang ('he'|'en'|'ru'|'ar') also sets the direction when o.dir is not given, and names the language of the words
+    const t = o && typeof o.t === 'function' ? (x) => o.t(x) || x : (x) => x;
+    const dir = o && (o.dir === 'ltr' || (!o.dir && (o.lang === 'en' || o.lang === 'ru'))) ? 'ltr' : 'rtl', L2R = dir === 'ltr';
     const say = (x, y, words, size, color, weight, anchor) => heb(x, y, t(words), size, color, weight, anchor, dir);
+    // a Hebrew product name inside a left-to-right line keeps its own direction, so "30 ×" never jumps to its other side
+    const iso = (x) => (L2R && /[\u0590-\u05FF]/.test(x) ? '\u2068' + x + '\u2069' : x);
     // the dining floor
     let floorW = 0, floorH = 0;
     const floor = [];
@@ -165,19 +169,22 @@
     const sideW = p.bars ? barCols * (barW + 10) + 16 : 0;
     const innerW = Math.max(floorW, bufCols * (bufW + 10) - 10, 300) + sideW;
     const W = Math.max(innerW + 2 * PAD, 360);
+    // the title block reads from where its language starts: the right edge in Hebrew and Arabic, the left edge in English and Russian
+    const colX = L2R ? PAD : W - PAD, colA = L2R ? 'end' : 'start'; // heb() turns 'end' into 'start' for left-to-right text
     let y = PAD;
     // text that may be longer than the drawing is wide goes on as many lines as it needs (at most 4), cut between words
     // wrapped onto up to 4 lines of even length, so no line ends up holding a single word on its own
     const para = (words, size, color, weight, sep) => {
       const per = Math.max(24, Math.floor((W - 2 * PAD) / (size * 0.58)));
-      for (const line of wrap(words, per, sep).slice(0, 4)) { parts.push(heb(W - PAD, y + size, line, size, color, weight, '', dir)); y += Math.round(size * 1.5); }
+      for (const line of wrap(words, per, sep).slice(0, 4)) { parts.push(heb(colX, y + size, line, size, color, weight, colA, dir)); y += Math.round(size * 1.5); }
     };
     // title: guests, tables, seats
     const facts = (p.bar ? [`${p.guests} אורחים`, 'אירוע קליל, בלי שולחנות אוכל'] : [`${p.guests} אורחים`, `${p.tables} שולחנות`, `${p.seated} מקומות ישיבה`]).map(t).join(' · ');
     const head = t('תרשים הושבה') + ' · ' + facts;
     // Caesar's name in the corner, so the PNG that travels to the rep says whose plan it is
-    parts.push(`<text x="${PAD}" y="${y + 15}" font-size="12" font-weight="700" letter-spacing="3" fill="${C.tableLine}" direction="ltr" text-anchor="start">CAESAR</text>`);
-    parts.push(say(W - PAD, y + 18, 'תרשים הושבה', 18, C.ink, 700)); y += 26;
+    // (in the corner the title does not start from: the left in Hebrew and Arabic, the right in English and Russian)
+    parts.push(`<text x="${L2R ? W - PAD : PAD}" y="${y + 15}" font-size="12" font-weight="700" letter-spacing="3" fill="${C.tableLine}" direction="ltr" text-anchor="${L2R ? 'end' : 'start'}">CAESAR</text>`);
+    parts.push(say(colX, y + 18, 'תרשים הושבה', 18, C.ink, 700, colA)); y += 26;
     para(facts, 15, C.ink, 600, ' · ');
     // the note on table numbers only where a table carries one
     // each sentence on a line of its own, so the second never breaks with its last words alone on a line
@@ -209,22 +216,24 @@
       parts.push(`<line x1="${PAD}" y1="${y}" x2="${W - PAD}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`); y += 14;
       // one row each, so the labels never run into each other on a narrow phone
       if (p.reception) {
-        const x = W - PAD - 90;
+        // the swatch first, then its words: from the right in Hebrew and Arabic, from the left in English and Russian
+        const x = L2R ? PAD : W - PAD - 90;
         parts.push(`<rect class="e" x="${x}" y="${y}" width="90" height="22" rx="4" fill="${C.table}" stroke="${C.tableLine}" stroke-width="1.5"/>`);
-        parts.push(say(x - 10, y + 16, 'עמדת קבלה, ליד הכניסה', 13, C.ink, 600)); y += 32;
+        parts.push(say(L2R ? x + 100 : x - 10, y + 16, 'עמדת קבלה, ליד הכניסה', 13, C.ink, 600, colA)); y += 32;
       }
       if (p.lounge) {
         const lx = W - PAD;
-        parts.push(`<rect class="l" x="${lx - 90}" y="${y}" width="40" height="22" rx="6" fill="${C.lounge}"/><rect class="l" x="${lx - 44}" y="${y}" width="44" height="22" rx="6" fill="${C.lounge}"/>`);
-        parts.push(say(lx - 100, y + 16, 'פינת ישיבה', 13, C.ink, 600)); y += 32;
+        if (L2R) parts.push(`<rect class="l" x="${PAD}" y="${y}" width="44" height="22" rx="6" fill="${C.lounge}"/><rect class="l" x="${PAD + 50}" y="${y}" width="40" height="22" rx="6" fill="${C.lounge}"/>`);
+        else parts.push(`<rect class="l" x="${lx - 90}" y="${y}" width="40" height="22" rx="6" fill="${C.lounge}"/><rect class="l" x="${lx - 44}" y="${y}" width="44" height="22" rx="6" fill="${C.lounge}"/>`);
+        parts.push(say(L2R ? PAD + 100 : lx - 100, y + 16, 'פינת ישיבה', 13, C.ink, 600, colA)); y += 32;
       }
       y += 2;
     }
     if (p.alt && !p.bar) para(t(p.alt === 1 ? 'עוד אורח אחד בפינות הישיבה ובעמידה' : `עוד ${p.alt} אורחים בפינות הישיבה ובעמידה`), 13, C.mute, '', ' ');
     // the rest of what the picture shows, by name, so the diagram never hides a line of the list
-    if (p.rest.length) para(t('וגם:') + ' ' + p.rest.join(' · '), 13, C.mute, '', ' · ');
+    if (p.rest.length) para(t('וגם:') + ' ' + p.rest.map(iso).join(' · '), 13, C.mute, '', ' · ');
     const H = Math.ceil(y + PAD - 6), Wc = Math.ceil(W);
-    const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wc}" height="${H}" viewBox="0 0 ${Wc} ${H}" font-family="${FONT}" style="max-width:${Math.round(Wc * 1.15)}px;margin-inline:auto" role="img" aria-label="${esc(head)}">` +
+    const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wc}" height="${H}" viewBox="0 0 ${Wc} ${H}" font-family="${FONT}" style="max-width:${Math.round(Wc * 1.15)}px;margin-inline:auto" role="img"${o && o.lang && o.lang !== 'he' && /^(en|ru|ar)$/.test(o.lang) ? ` lang="${o.lang}"` : ''} aria-label="${esc(head)}">` +
       `<rect width="${Wc}" height="${H}" rx="16" fill="${C.paper}"/>${parts.join('')}</svg>`;
     p.lines = p.long ? Math.ceil(p.tables / 6) : 0;
     return { svg: doc, width: Wc, height: H, plan: p };
