@@ -17,6 +17,7 @@ let mailStatus = 200;
   const body = init?.body ? JSON.parse(init.body) : null;
   sent.push({ url: String(url), body });
   if (String(url).startsWith('https://api.resend.com/')) return new Response(JSON.stringify(mailStatus === 200 ? { id: 'm1' } : { message: 'refused' }), { status: mailStatus });
+  if (String(url).startsWith('https://challenges.cloudflare.com/')) return new Response(JSON.stringify({ success: body?.response === 'solved', action: 'join' }), { status: 200 });
   return new Response(JSON.stringify({ id: 'crm-1' }), { status: 200 });
 };
 const mails = () => sent.filter((s) => s.url.startsWith('https://api.resend.com/'));
@@ -422,4 +423,32 @@ await t('when the code cannot be saved, the claimed send is taken back and count
   assert.equal((await call({ action: 'join', email: 'a@b.co', phone: '0501234567' })).status, 200, 'the next try is not held back by the failed one');
 });
 
+await t('human check (Turnstile): off with no secret, so sign-up works exactly as before', async () => {
+  assert.equal((await call({ action: 'join', email: 'a@b.co', phone: '0501234567' })).status, 200);
+  assert.equal(sent.filter((x) => x.url.includes('cloudflare')).length, 0, 'Cloudflare is not asked');
+});
+await t('human check on: no token or a failed one gets 403 human, before any code is counted, kept or mailed', async () => {
+  reset({ TURNSTILE_SECRET: 'ts-secret' });
+  for (const human of [undefined, 'bot-guess']) {
+    const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567', ...(human ? { human } : {}) });
+    assert.equal(r.status, 403); assert.equal(r.body.error, 'human');
+  }
+  assert.equal(mails().length, 0);
+  assert.equal((db.tables.email_codes || []).length, 0);
+  assert.equal((db.tables.events || []).filter((e: Row) => /^code_sent/.test(e.name)).length, 0);
+  const ok = await call({ action: 'join', email: 'a@b.co', phone: '0501234567', human: 'solved' }, { ip: '10.4.4.4' });
+  assert.equal(ok.status, 200);
+  assert.equal(mailsTo('a@b.co').length, 1);
+  const v = sent.findLast((x) => x.url.includes('siteverify'))!;
+  assert.equal(v.body.secret, 'ts-secret'); assert.equal(v.body.remoteip, '10.4.4.4');
+  const g = await handler(new Request('https://fake.supabase.co/functions/v1/api'));
+  assert.equal((await g.json()).human, true, 'GET says the check is on (yes or no, never the secret)');
+});
+await t('human check: the live secret does not switch on the test server, which has its own', async () => {
+  reset({ TURNSTILE_SECRET: 'ts-secret', REP_EMAIL_NEXT: 'tester@caesar.test' });
+  assert.equal((await call({ action: 'join', email: 'tester@caesar.test', phone: '0501234567' }, { next: true })).status, 200);
+  reset({ TURNSTILE_SECRET_NEXT: 'ts-next', REP_EMAIL_NEXT: 'tester@caesar.test' });
+  assert.equal((await call({ action: 'join', email: 'tester@caesar.test', phone: '0501234567' }, { next: true })).body.error, 'human');
+  assert.equal((await call({ action: 'join', email: 'a@b.co', phone: '0501234567' })).status, 200, 'and the test secret does not switch on live');
+});
 console.log(`api-handler: ${n} passed`);
