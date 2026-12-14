@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>איך הקישור ייראה כשמשתפים אותו</title>
+<!-- Reads the link-preview tags of ../../index.html (og:*, twitter:*, theme-color) and draws them the way WhatsApp (big card and the small square one),
+     Facebook, X and iMessage show a shared link, so the picture and the words can be checked without posting anything.
+     The picture comes from this copy of the site (share.jpg here), not from the address in the tag, so a new picture can be looked at before it goes live.
+     The crops follow what those apps do today: WhatsApp's small card cuts the middle square of the wide picture, Facebook and X show it at 1.91:1.
+     Checks at the bottom: tags present, picture size and weight (WhatsApp skips pictures over 300 KB), title and description length. -->
+<style>
+@font-face{font-family:'Heebo';font-weight:400 800;src:url(../../assets/fonts/heebo-hebrew.woff2) format('woff2');unicode-range:U+0590-05FF, U+200C-2010}
+@font-face{font-family:'Heebo';font-weight:400 800;src:url(../../assets/fonts/heebo-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+2000-206F}
+body{margin:0;background:#eee;font:15px/1.4 Heebo,Arial,sans-serif;color:#1F1F1F}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:28px 24px;align-items:start}
+h1{grid-column:1/-1;margin:0;font-size:20px}
+section>h2{margin:0 0 8px;font-size:13px;font-weight:600;color:#6B6863}
+.t{font-weight:700}.d{color:#555}.u{color:#888;font-size:13px}
+.clip2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.clip1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+img{display:block}
+/* WhatsApp: the chat wallpaper, a sent bubble about 330 px wide */
+.wa{background:#efeae2;padding:14px;border-radius:12px}
+.wa .b{background:#d9fdd3;border-radius:8px;padding:4px;max-width:330px;margin-inline-start:auto;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.wa .card{background:#cfe9c7;border-radius:6px;overflow:hidden}
+.wa .card img{width:100%;aspect-ratio:1.91;object-fit:cover}
+.wa .txt{padding:6px 10px 8px}.wa .txt .t{font-size:14px}.wa .txt .d{font-size:13px}
+.wa .msg{padding:6px 6px 2px;font-size:14px;color:#111;direction:ltr;text-align:left;word-break:break-all}
+.wa .msg a{color:#027eb5}
+.wa .small{display:flex;gap:0;align-items:stretch}
+.wa .small img{width:86px;height:86px;object-fit:cover;flex:none}
+.wa .small .txt{min-width:0}
+/* Facebook */
+.fb{background:#fff;border:1px solid #dadde1;max-width:500px}
+.fb img{width:100%;aspect-ratio:1.91;object-fit:cover}
+.fb .txt{background:#f0f2f5;padding:10px 12px;direction:rtl}
+.fb .u{text-transform:uppercase;font-size:12px;direction:ltr;text-align:right}
+.fb .t{font-size:16px}
+/* X */
+.x{max-width:500px;position:relative;border-radius:16px;overflow:hidden;border:1px solid #cfd9de}
+.x img{width:100%;aspect-ratio:1.91;object-fit:cover}
+.x .tag{position:absolute;bottom:12px;left:12px;right:auto;background:rgba(0,0,0,.77);color:#fff;border-radius:4px;padding:0 6px;font-size:13px;max-width:80%}
+.x+.u{margin-top:4px}
+/* iMessage */
+.im{max-width:300px;border-radius:18px;overflow:hidden;background:#e9e9eb;margin-inline-start:auto}
+.im img{width:100%;aspect-ratio:1.91;object-fit:cover}
+.im .txt{padding:8px 12px 10px}
+/* checks */
+#checks{grid-column:1/-1;background:#fff;border-radius:12px;padding:14px 18px}
+#checks li{margin:3px 0}.ok{color:#2e7d32}.bad{color:#b3261e}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #bbb;vertical-align:-2px;margin-inline-start:6px}
+</style></head>
+<body><main id="m"><h1>איך הקישור ייראה כשמשתפים אותו</h1></main>
+<script>
+const site = '../../';
+const m = document.getElementById('m');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const local = (u) => u ? site + u.replace(/^https?:\/\/[^/]+\//, '').replace(/[?#].*$/, '') : '';
+fetch(site + 'index.html').then((r) => r.text()).then(async (html) => {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const all = (sel) => [...doc.querySelectorAll(sel)].map((e) => e.getAttribute('content'));
+  const one = (k) => doc.querySelector(`meta[property="${k}"],meta[name="${k}"]`)?.getAttribute('content') || '';
+  const t = one('og:title'), d = one('og:description'), url = one('og:url'), imgs = all('meta[property="og:image"]');
+  const host = url ? new URL(url).host : '';
+  const pic = local(imgs[0]), sq = local(imgs[1] || imgs[0]);
+  const add = (title, body) => m.insertAdjacentHTML('beforeend', `<section><h2>${title}</h2>${body}</section>`);
+  add('וואטסאפ, כרטיס גדול (בהודעה עם הקישור)', `<div class="wa"><div class="b"><div class="card"><img src="${pic}" alt=""><div class="txt"><div class="t clip2">${esc(t)}</div><div class="d clip2">${esc(d)}</div><div class="u">${esc(host)}</div></div></div><div class="msg"><a>${esc(url)}</a></div></div></div>`);
+  add('וואטסאפ, כרטיס קטן (חותך את הריבוע שבאמצע)', `<div class="wa"><div class="b"><div class="card small"><img src="${pic}" alt=""><div class="txt"><div class="t clip2">${esc(t)}</div><div class="d clip2">${esc(d)}</div><div class="u">${esc(host)}</div></div></div><div class="msg"><a>${esc(url)}</a></div></div></div>`);
+  add('פייסבוק', `<div class="fb"><img src="${pic}" alt=""><div class="txt"><div class="u">${esc(host)}</div><div class="t clip1">${esc(t)}</div><div class="d clip1">${esc(d)}</div></div></div>`);
+  add('X (טוויטר)', `<div class="x"><img src="${local(one('twitter:image')) || pic}" alt=""><span class="tag clip1">${esc(one('twitter:title') || t)}</span></div><div class="u">From ${esc(host)}</div>`);
+  add('iMessage', `<div class="im"><img src="${pic}" alt=""><div class="txt"><div class="t clip2">${esc(t)}</div><div class="u">${esc(host)}</div></div></div>`);
+  add('הריבוע (לאפליקציות שמציגות ריבוע)', `<img src="${sq}" alt="" style="width:240px;height:240px;object-fit:cover;border-radius:10px">`);
+  // checks
+  const size = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok([0, 0]); i.src = src; });
+  const kb = async (src) => { try { const b = await (await fetch(src)).blob(); return Math.round(b.size / 1024); } catch { return 0; } };
+  const [w, h] = await size(pic), k = await kb(pic);
+  const rows = [
+    [!!t, `og:title: ${t.length} תווים${t.length > 65 ? ' (פייסבוק חותך אחרי כ־65)' : ''}`, t.length <= 65],
+    [!!d, `og:description: ${d.length} תווים${d.length > 110 ? ' (וואטסאפ מציג כ־2 שורות)' : ''}`, d.length <= 110],
+    [!!imgs[0], `og:image ${w}×${h}, ${k} KB`, w === 1200 && h === 630 && k > 0 && k < 300],
+    [!!one('og:image:alt'), 'og:image:alt', true],
+    [one('twitter:card') === 'summary_large_image', 'twitter:card summary_large_image', true],
+    [!!one('twitter:title') && !!one('twitter:image'), 'twitter:title ו־twitter:image', true],
+    [!!url, `og:url ${esc(url)}`, true],
+  ];
+  const tc = one('theme-color');
+  m.insertAdjacentHTML('beforeend', `<ul id="checks">${rows.map(([has, label, good]) => `<li class="${has && good ? 'ok' : 'bad'}">${has && good ? '✓' : '✗'} ${label}</li>`).join('')}<li class="${tc ? 'ok' : 'bad'}">${tc ? '✓' : '✗'} theme-color ${esc(tc)}<span class="sw" style="background:${esc(tc)}"></span></li></ul>`);
+});
+</script>
+</body></html>

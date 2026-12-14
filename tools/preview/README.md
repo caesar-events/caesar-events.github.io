@@ -18,6 +18,7 @@ Developer pages, opened by hand in a browser to look at a screen or a state with
 | `admin-spec.html` | the rep's spec page with sample data |
 | `admin-states.html` | the back office's loading, empty, error and offline states |
 | `share-card.html` | the picture apps show when the customer link is shared: `?s=wide` (1200x630, saved as `share.jpg`) and `?s=square` (1200x1200, `share-square.jpg`). How to remake them is at the top of the file |
+| `link-preview.html` | how the shared link looks in WhatsApp (big and small card), Facebook, X and iMessage, drawn from the tags in `index.html` and the picture in this copy, with checks on picture size and weight and on the words' length |
 | `mail/` | the three mails (customer, rep, sign-up code): `node --experimental-strip-types tools/preview/mail/build.mts` writes them with made-up data to `mail/out/`, and `mail/view.html` shows them at phone and desktop width, light and dark |
 
 `mail/out/` holds the last build, committed so the mails can be looked at without running anything. Rebuild it after a change in `supabase/functions/api/mail.ts`.

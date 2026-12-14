@@ -5,6 +5,7 @@
      How to remake them: open this page with ?s=wide or ?s=square in a browser, take a picture of #card at its own size (1200x630 or 1200x1200, one CSS pixel per picture pixel),
      save it as JPEG (quality about 82, under 300 KB, which WhatsApp needs) at the repo root, and bump ?v= on the og:image lines in index.html so apps fetch the new one.
      Words: the brand and line UX set for the link preview (#505). "CAESAR" is set in letters, not the logo picture, until Caesar sends the logo file (ours is 62 px tall, too small to enlarge).
+     The logo is swapped in one place: put the original file in assets/ and set LOGO below to its path (SVG, or PNG at least 1000 px wide); it then takes the place of the letters in both sizes.
      Keep the white card inside the middle square of the wide picture: small WhatsApp previews cut the middle square out of it. -->
 <style>
 @font-face{font-family:'Heebo';font-weight:400 800;src:url(../../assets/fonts/heebo-hebrew.woff2) format('woff2');unicode-range:U+0590-05FF, U+200C-2010}
@@ -16,6 +17,8 @@ html,body{margin:0;padding:0;background:#ddd}
 .mark{font-family:'Times New Roman','Liberation Serif',Georgia,serif;font-weight:400;letter-spacing:.32em;margin-left:-.32em;direction:ltr;color:#1F1F1F;line-height:1}
 .name{color:#7E6039;font-weight:700;line-height:1.2}
 .rule{background:#B18E66;margin:0 auto}
+.logo{display:block;margin:0 auto;height:auto}
+.wide .logo{width:300px}.square .logo{width:500px}
 h1{margin:0;font-weight:800;line-height:1.12;letter-spacing:-.01em}
 h1 b{color:#7E6039;font-weight:800}
 p{margin:0;color:#6B6863;font-weight:500}
@@ -44,5 +47,8 @@ p{margin:0;color:#6B6863;font-weight:500}
   <h1>האירוע שלכם,<br><b>מתמונה אחת.</b></h1>
   <p>מצלמים את המקום,<br>מקבלים רשימת ציוד והצעת מחיר</p>
 </div></div>
-<script>document.getElementById('card').className=new URLSearchParams(location.search).get('s')==='square'?'square':'wide';</script>
+<script>
+const LOGO = new URLSearchParams(location.search).get('logo') || ''; // ?logo= tries a file without editing; the one place to swap in Caesar's logo file, for example '../../assets/caesar-logo-original.svg'; empty keeps the letters
+if (LOGO) { const m = document.querySelector('.mark'), i = new Image(); i.className = 'logo'; i.alt = 'CAESAR'; i.src = LOGO; m.replaceWith(i); }
+document.getElementById('card').className=new URLSearchParams(location.search).get('s')==='square'?'square':'wide';</script>
 </body></html>
