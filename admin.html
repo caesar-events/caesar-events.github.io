@@ -124,6 +124,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 /* rep follow-up (shown once the order_followups table exists on the server) */
 .ord .tr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:12px 16px;border-top:1px solid var(--c-line)}
 .ord .tr label{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;font-size:var(--t-sm);font-weight:600}.ord .tr .w{flex-basis:100%}
+.ord .tr .tsv{align-self:center;min-width:4em;color:var(--c-ok);font-size:var(--t-sm);font-weight:600}.ord .tr .tsv:empty{visibility:hidden}
 .due{align-self:flex-start;font-style:normal;font-size:var(--t-xs);font-weight:700;border-radius:var(--r-pill);padding:2px 10px;margin-top:4px}.due.today{color:var(--c-gold-deep);background:var(--c-gold-soft)}.due.overdue{color:var(--c-warn);background:#F8E9E5}
 .flt{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px}.flt label{font-size:var(--t-sm);font-weight:600}
 /* design round 18: the follow-up form reads as the reps' own area (a small title, a quiet tint), and on a phone the short fields go two to a row */
@@ -495,12 +496,14 @@ const ST={new:'מחכה להצעת מחיר',confirmed:'נשלחה הצעת מח
 const FU={'':'עוד לא דיברו',in_talk:'דיברו, ממשיכים',no_answer:'לא ענו, לחזור'};
 const dueOf=(d,t)=>{d=String(d||'').slice(0,10);return!d||!t?'':d<t?'overdue':d===t?'today':''};
 const dueTag=(d,t,day)=>{const w=dueOf(d,t);return w==='today'?'<i class="due today">לחזור היום</i>':w==='overdue'?`<i class="due overdue">היה לחזור ב${esc(day(d))}</i>`:''};
-function trackForm(o){const x=o.track||{};return `<form class="tr" onsubmit="saveTrack(event,'${o.id}')" aria-label="מעקב הנציגים על ${esc(o.no)}">
+// UX rep-friction cut 4 (13.12): no save button. Each field saves when it changes (the note and the name when the rep leaves them),
+// "לא ענו, לחזור" fills tomorrow as the call-back date when none is set, and "נשמר" shows beside the fields.
+function trackForm(o){const x=o.track||{};return `<form class="tr" onsubmit="saveTrack(event,'${o.id}')" onchange="autoTrack(this,event)" oninput="trackEdit(this,event)" aria-label="מעקב הנציגים על ${esc(o.no)}">
    <label>בטיפול של<input name="handler" maxlength="40" list="handlers" value="${esc(x.handler||'')}" placeholder="שם הנציג" autocomplete="off"></label>
    <label>מה קרה בשיחה<select name="follow_up">${Object.entries(FU).map(([k,n])=>`<option value="${k}" ${(x.follow_up||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>לחזור בתאריך<input type="date" name="callback_on" value="${esc(String(x.callback_on||'').slice(0,10))}"></label>
    <label class="w">הערה לנציגים<input name="rep_note" maxlength="300" value="${esc(x.rep_note||'')}" placeholder="למשל: ביקשו הצעת מחיר גם בלי הבר"></label>
-   <button class="q sm">לשמור</button></form>`}
+   <small class="tsv" role="status"></small></form>`}
 // Phone (UX round 61): the same quick filters the computer list has, in one select that shows with or without rep tracking,
 // so a rep on a busy day can see just the new specs or the events of the coming week without scrolling every card.
 function filt(){const v=$('ofl')?.value||'';let n=0;for(const a of document.querySelectorAll('#orders .ord')){const i=deskInfo(a),ok=DK.q.trim()?i.hit:v===''||(v==='urgent'&&i.urgent)||(v==='new'&&i.s==='new')||(v==='week'&&i.week)||(v==='due'&&i.due)||(v==='fail'&&i.fail)||(v==='none'&&!i.h)||(v.startsWith('h:')&&i.h===v.slice(2));a.hidden=!ok;if(ok)n++}
@@ -677,11 +680,20 @@ async function loadDeliveries(ids){
 // Plain words for the server's delivery detail (shown on phones too, where nobody can point at the tag).
 function dvWhy(d){d=String(d||'');return /^not configured: REP_EMAIL/.test(d)?'עוד לא הוגדרה כתובת מייל לנציג.':/^not configured/.test(d)?'שירות המייל עוד לא מחובר.':/^(failed|refused)/.test(d)?'שירות המייל לא קיבל את ההודעה. נסו שוב בעוד כמה דקות.':'נסו שוב בעוד כמה דקות.'}
 async function resend(id,btn){btn.disabled=true;try{const r=await appCall('admin_redeliver',{id,channels:['rep_mail']});await loadDeliveries([id]);if(r.sent.rep_mail){say('המפרט נשלח לנציג.','ok')}else{const t=$('dv-'+id),n=t&&t.querySelector('.dv-no');say('גם הפעם לא נשלח. '+dvWhy(n&&n.title),'bad')}}catch(e){say(why(e),'bad')}btn.disabled=false}
-async function saveTrack(ev,id){ev.preventDefault();const f=ev.target,b=f.querySelector('button'),fields=Object.fromEntries(new FormData(f));b.disabled=true;const nx=f.dataset.next?nextOf(f.closest('.ord')):null;
+// A change while a save is on its way waits for it and is sent next, with every field as it is then, so the last word wins.
+const nextDay=d=>new Date(Date.parse(d+'T12:00:00Z')+864e5).toISOString().slice(0,10);
+function autoTrack(f,ev){const t=ev&&ev.target;if(!t||!t.name)return;
+  if(t.name==='callback_on'&&t.value&&!/^20\d\d-\d\d-\d\d$/.test(t.value))return; // half-typed year: wait for the whole date
+  if(t.name==='follow_up'&&t.value==='no_answer'&&!f.callback_on.value&&window.TODAY)f.callback_on.value=nextDay(window.TODAY);
+  clearTimeout(f._nt);f.requestSubmit()}
+// The note also saves a moment after the rep stops typing, so a phone locked mid-note keeps it.
+function trackEdit(f,ev){const s=f.querySelector('.tsv');if(s)s.textContent='';if(ev&&ev.target&&ev.target.name==='rep_note'){clearTimeout(f._nt);f._nt=setTimeout(()=>f.requestSubmit(),2000)}}
+async function saveTrack(ev,id){ev.preventDefault();const f=ev.target;if(f._busy){f._again=1;return}f._busy=1;const b=f.querySelector('button'),sv=f.querySelector('.tsv'),fields=Object.fromEntries(new FormData(f));if(b)b.disabled=true;const nx=f.dataset.next?nextOf(f.closest('.ord')):null;
   try{const r=await call('order_track',{id,fields}),t=r.track||{},a=f.closest('.ord'),done=/^(paid|cancelled)$/.test(a.querySelector('header select').value),dd=v=>{const[y,m,x]=String(v).slice(0,10).split('-');return`${DAYS[new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay()]} ${+x}.${+m}${+y===new Date().getFullYear()?'':'.'+y}`};
     a.dataset.h=t.handler||'';a.dataset.fu=t.follow_up||'';a.dataset.due=dueOf(t.callback_on,window.TODAY)&&!done?'1':'';const sl=a.querySelector('.dslot');if(sl)sl.innerHTML=done?'':dueTag(t.callback_on,window.TODAY,dd);
-    const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);deskSync(a);if(f.dataset.next)moveOn(a,nx,f.dataset.msg||'המעקב נשמר.');else say(f.dataset.msg||'המעקב נשמר.','ok');delete f.dataset.msg;delete f.dataset.next}
-  catch(e){delete f.dataset.msg;delete f.dataset.next;say(e.status===409?'המעקב עוד לא הופעל בשרת.':e.status===400&&e.message==='callback_on'?'תאריך החזרה לא תקין: אפשר מאתמול ועד שנה קדימה.':why(e),'bad')}b.disabled=false}
+    const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);if(sv)sv.textContent='נשמר';deskSync(a);if(f.dataset.next)moveOn(a,nx,f.dataset.msg||'המעקב נשמר.');else if(f.dataset.msg)say(f.dataset.msg,'ok');delete f.dataset.msg;delete f.dataset.next}
+  catch(e){delete f.dataset.msg;delete f.dataset.next;say(e.status===409?'המעקב עוד לא הופעל בשרת.':e.status===400&&e.message==='callback_on'?'תאריך החזרה לא תקין: אפשר מאתמול ועד שנה קדימה.':why(e),'bad');if(sv)sv.textContent='לא נשמר'}
+  if(b)b.disabled=false;f._busy=0;if(f._again){f._again=0;f.requestSubmit()}}
 // Delete a customer who asked for it: the server checks the typed email against their account and removes everything it holds
 const FG={confirm:'המייל שהוקלד לא תואם את המייל של הלקוח. שום דבר לא נמחק.',storage:'ההדמיות לא נמחקו, ולכן שום דבר לא נמחק. נסו שוב.','not found':'לא נמצא לקוח עם המייל הזה. אולי הוא כבר נמחק.',busy:'נמחקו כבר הרבה לקוחות בשעה האחרונה. נסו שוב בעוד שעה.'};
 async function forget(ev,id){ev.preventDefault();const f=ev.target,btn=f.querySelector('button');btn.disabled=true;say('מוחק…');
