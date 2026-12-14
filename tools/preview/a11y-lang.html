@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>נגישות בארבע השפות: המסכים אחרי הצ'אט</title>
+<style>html,body{height:100%;margin:0}body{font-family:Heebo,Arial,sans-serif;background:#ddd;display:flex;flex-direction:column}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px}
+iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb;align-self:center;margin-bottom:12px}</style></head>
+<body>
+<div class="bar"><label for="s">מסך:</label><select id="s"></select>
+<label for="l">שפת הצ'אט:</label><select id="l"><option value="he">עברית</option><option value="en" selected>English</option><option value="ru">Русский</option><option value="ar">العربية</option></select>
+<label for="w">רוחב:</label><select id="w"><option>360</option><option selected>390</option><option>768</option></select>
+<span id="e" role="status"></span></div>
+<iframe id="f" title="האפליקציה בשפה שנבחרה"></iframe>
+<script>
+// Preview only (UX, 14.12.2026), for the accessibility walk of the screens after the chat in Hebrew, English, Russian and
+// Arabic. Loads the DEMO app (no ?live=1: nothing reaches a server, nothing costs money), sets the chat's language and opens
+// a screen, so a screen reader, the browser's accessibility tree or a keyboard can check what is read out: button names,
+// picture descriptions, the announcements and lang="he" on the Hebrew names. Unlike ltr.html, the words change too.
+// ?at=<commit> shows another branch's app; ?s=<screen>&l=ar&w=360 open one directly.
+const STATES = {
+  'התוצאה והרשימה (ההדמיה מוצגת)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='share.jpg';VZ.key=vizKey();go('result')`,
+  'התוצאה, ההדמיה בהכנה': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result')`,
+  'המפרט (פס השליחה)': `S.made=true;S.addr='1 Herzl St, Tel Aviv';S.date='2027-06-01';go('checkout')`,
+  'המפרט, שגיאה בכתובת': `S.made=true;S.addr='';S.date='2027-06-01';go('checkout');setTimeout(()=>{try{placeOrder()}catch(e){}},400)`,
+  'מסך הסיום': `S.made=true;S.phone='050-1234567';S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'1 Herzl St, Tel Aviv',dateText:'1.6.2027',what:'10 tables, 100 chairs',total:2400};go('done')`,
+};
+const s = document.getElementById('s'), l = document.getElementById('l'), wsel = document.getElementById('w'), out = document.getElementById('e'), fr = document.getElementById('f');
+for (const k of Object.keys(STATES)) s.add(new Option(k, k));
+const AT = (new URLSearchParams(location.search).get('at') || '').replace(/[^0-9a-f]/gi, '').slice(0, 40);
+let html = null;
+async function show() {
+  document.body.style.setProperty('--w', wsel.value + 'px');
+  if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
+  const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
+  // the chat's language goes on the event, as the chat leaves it; the app then loads chat/lang.js itself (tu)
+  const lang = JSON.stringify(l.value);
+  const run = `<script>addEventListener('load',function(){setTimeout(function(){try{S.event=Object.assign({answers:{}},S.event||{},{lang:${lang}});${STATES[s.value]};setTimeout(function(){if(typeof keep==='function')keep()},1500)}catch(e){document.title='ERR '+e;console.error(e)}},700)})<\/script>`;
+  fr.srcdoc = html.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
+}
+s.addEventListener('change', show); l.addEventListener('change', show); wsel.addEventListener('change', show);
+const q = new URLSearchParams(location.search);
+if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s');
+if (['he', 'en', 'ru', 'ar'].includes(q.get('l'))) l.value = q.get('l');
+if (['360', '390', '768'].includes(q.get('w'))) wsel.value = q.get('w');
+show();
+</script>
+</body></html>
