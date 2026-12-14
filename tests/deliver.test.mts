@@ -135,7 +135,7 @@ const eng:any={...spec,eventType:'ברית',lines:[{id:'lounge',name:'פינת �
 await t('engine lines: unit, optional, removed and assumptions reach the rep; rule ids only the crm', async()=>{
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},ok),eng,['rep_mail','crm']);
   const rm=calls.find(c=>c.url.includes('resend')).b.html, cp=calls.find(c=>c.url.includes('crm')).b;
-  for (const s of ['2 פינות','הצעה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע</td><td align="right" valign="top" style="padding:3px 0">ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
+  for (const s of ['2 פינות','המלצה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע</td><td align="right" valign="top" style="padding:3px 0">ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
   assert.ok(!rm.includes('alt.lounge'),'rule ids stay out of the rep email'); assert.equal(cp.lines[0].rule,'alt.lounge');
   assert.equal(cp.lines[0].optional,true); assert.equal(cp.lines[0].unit,'פינות'); assert.equal(cp.assumptions.length,1);
   assert.equal(cp.removed[0].name,'שמשייה'); assert.equal(cp.event.type,'ברית');
@@ -257,7 +257,7 @@ await t('rep summary: questions from the chat go on top for the rep to answer, t
   // the note is free text: a typed count is a system line only when it is below what the spec is built for (chat.js sets it that way)
   assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 500'}).asks,[]);
   assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 10'}).asks,[]);
-  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top), said=m.indexOf(CUSTOMER_WORDS);
+  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</td>',top), said=m.indexOf(CUSTOMER_WORDS);
   // everything in the top box: how it runs, the style, then what to answer; each question shows once
   for(const x of ['שולחן אחד ארוך','סגנון: בוהו',ASKS_WORDS,'כמה עולה המשלוח?','בשיחה נכתב שיגיעו 8 אורחים']) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
   assert.equal(m.split('כמה עולה המשלוח?').length-1,1);
@@ -284,7 +284,7 @@ await t('the chat language and a call-back request reach the rep (13.12)', () =>
   const sum=repSummary(s);
   assert.equal(sum.lang,'הלקוח כתב בשיחה ברוסית. כדאי לחזור אליו ברוסית.');
   assert.equal(sum.callback,'בשיחה הלקוח ביקש שנציג יחזור אליו: תלונה, הזמנה קיימת.');
-  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
+  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</td>',top);
   for(const x of [sum.lang,sum.callback]) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
   const tx=repText(s,'');assert.ok(tx.includes(sum.callback) && tx.includes(sum.lang));
   const c=crmPayload(s).event;assert.equal(c.details.lang,'ru');assert.deepEqual(c.details.callback,['complaint','order'],'the CRM gets known ids only');assert.equal(c.summary.callback,sum.callback);
@@ -316,7 +316,7 @@ await t('when the smart chat fell back, the rep sees one line and the CRM gets t
     const s={...spec,details:{season:'summer',fallback:id}};
     const sum=repSummary(s);
     assert.equal(sum.fallback,want[id]+', והלקוח המשיך בשאלות הקבועות. כדאי לוודא את הפרטים בשיחה.',id);
-    const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
+    const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</td>',top);
     assert.ok(m.indexOf(sum.fallback)>top && m.indexOf(sum.fallback)<box,id);
     assert.ok(repText(s,'').includes(sum.fallback),id);
     const c=crmPayload(s).event;assert.equal(c.details.fallback,id);assert.equal(c.summary.fallback,sum.fallback);
@@ -401,8 +401,8 @@ await t('the app\'s own notes reach the rep in their own box, never inside the c
   const h=rep.b.html, a=h.indexOf(APP_WORDS), c=h.indexOf(CUSTOMER_WORDS);
   assert.ok(a>0&&c>0);
   const custBox=h.slice(c,h.indexOf('</div></div>',c));
-  assert.ok(!custBox.includes('לפי הצילום'),'the app notes are not in the customer box');
-  assert.ok(!cust.b.html.includes('לפי הצילום')&&!cust.b.html.includes(APP_WORDS));
+  assert.ok(!custBox.includes('לפי התמונה של המקום'),'the app notes are not in the customer box');
+  assert.ok(!cust.b.html.includes('לפי התמונה של המקום')&&!cust.b.html.includes(APP_WORDS));
   assert.equal(crmPayload({...spec,app}).app_notes.length,3);
   assert.deepEqual(appNoteLines(spec),[]);
 });
@@ -500,7 +500,7 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   const c=customerEmail(s,'').html, r=repEmail(s,'').html;
   assert.equal(c.split(ROOM_NOTE).length-1,1,'one line, next to the bar table only');
   assert.ok(c.indexOf(ROOM_NOTE)>c.indexOf('שולחן בר')&&c.indexOf(ROOM_NOTE)<c.indexOf('פח'));
-  assert.ok(!r.includes(ROOM_NOTE)&&r.includes('ייתכן שאין מקום ל: שולחן בר'));
+  assert.ok(!r.includes(ROOM_NOTE)&&r.includes('לפי התמונה של המקום ייתכן שאין מקום ל: שולחן בר'));
   assert.ok(!customerEmail(spec,'').html.includes(ROOM_NOTE));
 });
 await t('a piece with no floor in the photo carries a "לבדוק מקום" tag on its own row in the rep copy only (UX rep audit 13.12)', ()=>{
@@ -519,7 +519,7 @@ await t('a piece with no floor in the photo carries a "לבדוק מקום" tag 
   const s={...spec,lines,app:{tight:['שולחן בר'],sample:true}};
   const c=customerEmail(s,'').html, r=repEmail(s,'').html;
   assert.ok(c.includes(ROOM_NOTE_SAMPLE)&&!c.includes(ROOM_NOTE)&&!c.includes('שצילמתם'));
-  assert.ok(r.includes('לפי המקום לדוגמה ייתכן שאין מקום ל: שולחן בר')&&r.includes('הלקוח לא צילם את המקום שלו')&&!r.includes('לפי הצילום'));
+  assert.ok(r.includes('לפי המקום לדוגמה ייתכן שאין מקום ל: שולחן בר')&&r.includes('הלקוח לא צילם את המקום שלו')&&!r.includes('לפי התמונה של המקום'));
   assert.ok(!customerEmail({...spec,lines,app:{tight:['שולחן בר']}},'').html.includes(ROOM_NOTE_SAMPLE),'with a photo the old words stay');
 }
 // the rep email links to this spec on the admin page, and the customer email does not
