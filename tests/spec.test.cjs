@@ -60,6 +60,40 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   assert.ok(S.rowHTML(sl, '').includes(S.ROOM_NOTE_SAMPLE) && !S.rowHTML(sl, '').includes(S.ROOM_NOTE));
   assert.ok(S.documentHTML(ss).includes(S.ROOM_NOTE_SAMPLE) && !S.documentHTML(ss).includes('שצילמתם'));
 }
+{ // printed on A4 (14.12): rows, pictures and group headings never split; from page 2 a line names Caesar and the request; a page count
+  const h = S.documentHTML({ ...spec, no: 'K-9"\\</style><script>x</script>' });
+  const css = h.slice(h.indexOf('<style>'), h.indexOf('</style>'));
+  assert.ok(/@page\{size:A4;/.test(css), 'A4');
+  assert.ok(css.includes('@page:first{@top-right{content:none}}'), 'page 1 has its own header, so the running line starts on page 2');
+  assert.ok(/@top-right\{content:"קיסר אירועים · המפרט לאירוע · K-9\\"\\\\\\3c \/style>\\3c script>x\\3c \/script>"/.test(css), 'the request number is kept inside the CSS string: ' + css.match(/@top-right\{content:"[^;]*/)[0]);
+  assert.strictEqual(h.split('</style>').length, 2, 'nothing in the request number ends the style early');
+  const ff = S.documentHTML({ ...spec, no: 'K\f1\r\n2' });
+  assert.ok(/@top-right\{content:"[^"]*K 1 2"/.test(ff), 'form feed and line breaks become one space, so the CSS string stays closed');
+  assert.ok(css.includes('content:counter(page) "/" counter(pages)'), 'page count with no spaces, so it reads 1/2 in a right-to-left page too');
+  const print = css.slice(css.indexOf('@media print{'));
+  assert.ok(/tr\{[^}]*break-inside:avoid/.test(print) && /img\{[^}]*break-inside:avoid/.test(print), 'a row or a picture never splits across pages');
+  assert.ok(/tr:has\(th\)\{[^}]*break-after:avoid/.test(print) && /h2\{[^}]*break-after:avoid/.test(print), 'a heading stays with what follows it');
+  assert.ok(!S.documentHTML({ ...spec, no: '' }).includes('המפרט לאירוע · "'), 'no request number: no trailing dot');
+}
+{ // the seating diagram in the downloaded spec (14.12): a picture of the phone's own drawing, at the end; never raw SVG in the page
+  const P = require('../viz/seatplan.js');
+  const sm = P.svg(out, { guests: 50 });
+  const h = S.documentHTML({ ...spec, plan: { svg: sm.svg, width: sm.width, height: sm.height } });
+  const fig = h.match(/<figure class="plan( tall)?"><img src="data:image\/svg\+xml;charset=utf-8,([^"]+)" width="(\d+)" height="(\d+)" alt="תרשים הושבה"><\/figure>/);
+  assert.ok(fig, 'one figure with the drawing as a data: picture');
+  assert.strictEqual(decodeURIComponent(fig[2]), sm.svg, 'the drawing itself, unchanged');
+  assert.ok(!h.includes('<svg'), 'no SVG markup in the page: nothing inside the drawing can run or restyle it');
+  assert.ok(h.indexOf('<figure class="plan') > h.indexOf('<p class="s">'), 'last, after the small print: the list and the note stay together');
+  assert.strictEqual(!!fig[1], sm.height > sm.width * 1.3);
+  const print = h.slice(h.indexOf('@media print{'));
+  assert.ok(/\.plan\{[^}]*break-inside:avoid/.test(print) && /\.plan img\{[^}]*max-height:12\.5cm/.test(print) && /\.plan\.tall img\{max-height:24cm\}/.test(print), 'half a page at most; a tall one a page; never split');
+  // a tall drawing (a big event) gets a page of its own
+  const tall = S.documentHTML({ ...spec, plan: { svg: '<svg x="1"></svg>', width: 500, height: 1900 } });
+  assert.ok(tall.includes('<figure class="plan tall">'));
+  // anything that is not a drawing with a size is left out, and so is no plan at all
+  for (const bad of [null, {}, { svg: '<img src=x onerror=alert(1)>', width: 10, height: 10 }, { svg: '<svg></svg>', width: 0, height: 10 }, { svg: '<svg x></svg>', width: 'a', height: 5 }])
+    assert.ok(!S.documentHTML({ ...spec, plan: bad }).includes('<figure'), JSON.stringify(bad));
+}
 // guests away from the tables: one guest in the singular (UX, 13.12), more in the plural
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (1)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם אורח אחד כזה)');
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (12)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם 12 אורחים כאלה)');

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>Spec download: A4 pages</title>
+<style>
+body{font-family:Arial,sans-serif;margin:16px;background:#eee;direction:ltr}
+h2{font-size:15px;margin:22px 0 6px}
+.wrap{overflow:hidden;background:#888}
+iframe{border:0;background:#fff;transform-origin:0 0;display:block}
+p{font-size:13px;color:#333;max-width:1100px}
+</style></head><body>
+<h1 style="font-size:18px">The customer's downloaded spec (spec/spec.js documentHTML), as A4 pages</h1>
+<p>Each strip is one case laid out with the print styles on A4 (184 × 271 mm, the page minus the @page margins), one column per page,
+by the browser's own page-break rules (the same block fragmentation the print engine uses). Grey bars are page edges.
+Cases come from the engine itself. <b>?case=</b> shows one case at full size. Nothing is sent anywhere.</p>
+<div id="out"></div>
+<script src="../../../engine/engine.js"></script>
+<script src="../../../spec/spec.js"></script>
+<script src="../../../viz/seatplan.js"></script>
+<script>
+(async () => {
+  const get = (f) => fetch('../../../engine/' + f).then((r) => r.json());
+  CaesarEngine.use(await get('rules.json'), await get('catalog.json'));
+  const S = window.CaesarSpec;
+  const NOTE = 'שולחן אבירים ארוך במרכז לבני המשפחה, פינת ילדים ליד הדשא עם שולחנות נמוכים, ובר קפה בכניסה. הכלה ביקשה שהמזנונים יעמדו בצד הים ולא ליד הבמה, ושיהיו מספיק מאווררים כי האירוע בסוף אוגוסט. בנוסף: הגעה לאולם רק אחרי 14:00, ואין חניה למשאית ליד הכניסה הראשית.'.slice(0, 300);
+  const make = (inp, extra) => {
+    const o = CaesarEngine.compute(inp);
+    // the seating diagram as the phone passes it (index.html downloadSpec); extra.plan === false leaves it out
+    const sp = window.CaesarSeatPlan && CaesarSeatPlan.svg(o, { guests: inp.guests, layout: inp.event.layout || '', round: /round/.test(inp.table) });
+    return { guests: inp.guests, ...S.fromEngine(o, { guests: inp.guests, seats: 8, picked: [inp.table, inp.chair] }), eventType: o.event_type, plan: sp && { svg: sp.svg, width: sp.width, height: sp.height }, ...extra };
+  };
+  const big = { guests: 600, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'wedding', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening', seating: 'mixed' } };
+  const bigFacts = { no: 'K-2027-0412', dateText: 'יום חמישי, 26 באוגוסט 2027', address: 'שדרות הנשיא 118, קומת קרקע, כניסה מהחניון האחורי ליד המעלית', areaName: 'חיפה והקריות', eventType: 'חתונה', style: 'בוהו שיק', whenText: 'בקיץ, בערב', placeText: 'בחוץ, על הדשא', foodText: 'מזנון' };
+  const cases = {
+    small: make({ guests: 10, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'brit' } }, { no: 'K-2027-0007', eventType: 'ברית' }),
+    'mid-150': make({ guests: 150, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'wedding', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening' } }, { ...bigFacts, guests: 150, picture: 'landscape.svg' }),
+    'mid-150-long': make({ guests: 150, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'wedding', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening', layout: 'long' } }, { ...bigFacts, guests: 150, note: NOTE, picture: '../../../assets/venue.jpg' }),
+    'big-no-picture': make(big, { ...bigFacts, note: NOTE, removed: [{ name: 'רחבת ריקודים' }, { name: 'גזיבו לבן' }], plan: false }),
+    'big-round': make({ ...big, table: 'tb-round' }, { ...bigFacts, note: NOTE, picture: 'square.svg' }),
+    'big-portrait': make(big, { ...bigFacts, note: NOTE, picture: '../../../assets/venue.jpg' }),
+    'big-landscape': make(big, { ...bigFacts, note: NOTE, picture: 'landscape.svg' }),
+    'big-square': make(big, { ...bigFacts, note: NOTE, picture: 'square.svg' }),
+  };
+  // past anything the engine makes today (17 lines at 600 guests): every line three times, the longest reasons, a long removed list,
+  // to see where pages break when it does run over one page
+  { const b = make(big, { ...bigFacts, note: NOTE, picture: '../../../assets/venue.jpg', removed: Array.from({ length: 12 }, (_, i) => ({ name: 'פריט שהורד מספר ' + (i + 1) })) });
+    b.lines = [0, 1, 2].flatMap((k) => b.lines.map((l) => ({ ...l, id: l.id + (k ? '-' + k : ''), reason: (l.reason || '') + (k ? ' ' + l.reason : '') })));
+    cases['stress-3x'] = b; }
+  if (S.setLang && window.CaesarLang) cases['big-english'] = make(big, { ...bigFacts, note: 'Long table in the middle for the family, and a coffee bar at the entrance. ' + NOTE.slice(0, 150), picture: 'landscape.svg', lang: 'en' });
+  // the print styles on screen, paged: @media print applies, and the body becomes one column per A4 page
+  const paged = (html) => html.replace('@media print{', '@media all{').replace(/@page\{[^}]*\}/, '') .replace('</style>',
+    'html{background:#fff}body{direction:ltr;margin:0!important;padding:0!important;max-width:none!important;height:271mm;columns:184mm;column-gap:10mm;column-fill:auto;column-rule:10mm solid #888}body>*{direction:rtl}</style>');
+  const one = new URLSearchParams(location.search).get('case');
+  for (const [name, spec] of Object.entries(cases)) {
+    if (one && one !== name) continue;
+    const scale = one ? 1 : 0.42, pages = 4, w = Math.round(pages * 194 * 3.7795), h = Math.round(271 * 3.7795);
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h2>${name}: ${spec.lines.length} lines, ${spec.guests} guests${spec.picture ? ', picture ' + spec.picture.split('/').pop() : ''}${spec.note ? ', note ' + spec.note.length + ' chars' : ''}${spec.plan ? ', seating diagram ' + spec.plan.width + '×' + spec.plan.height : ''}</h2><div class="wrap" style="width:${w * scale}px;height:${h * scale}px"><iframe style="width:${w}px;height:${h}px;transform:scale(${scale})"></iframe></div>`;
+    document.getElementById('out').append(sec);
+    sec.querySelector('iframe').srcdoc = paged(S.documentHTML(spec));
+  }
+})();
+</script>
+</body></html>
