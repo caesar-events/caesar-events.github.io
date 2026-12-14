@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>כל קבצי הלוגו, על בהיר ועל כהה</title>
+<style>
+/* Preview only (design 14.12.2026): every logo file tools/logo/make-logos.py writes, on the backgrounds it is meant for. */
+body{margin:0;font:15px/1.5 "Heebo",Arial,sans-serif;background:#eee;color:#1F1F1F}
+h1{font-size:18px;margin:16px}p{margin:0 16px 12px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:0 16px 24px}
+figure{margin:0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #ddd;background:#fff}
+figure div{display:grid;place-items:center;min-height:130px;padding:16px}
+figure img{max-width:100%;max-height:110px}
+figcaption{padding:8px 12px;font-size:13px;border-top:1px solid #e5e5e5;background:#fafafa}
+figcaption b{display:block;font-size:14px}figcaption em{font-style:normal;color:#B3452C;font-weight:700}
+.l{background:#F6F6F6}.d{background:#141312}.p{background:#fff}.c{background:#B18E66}
+</style></head><body>
+<h1>כל קבצי הלוגו</h1>
+<p>כולם נוצרים מ־assets/logo/source בפקודה אחת: <code>python3 tools/logo/make-logos.py</code>. <em style="color:#B3452C;font-style:normal;font-weight:700">ממלא מקום</em> = עשוי מהלוגו הקטן שיש לנו (174 פיקסלים), עד שקיסר ישלחו את הקובץ המקורי.</p>
+<div class="g" id="g"></div>
+<script>
+const F = [
+  ['caesar-logo-light.webp','../../assets/logo/caesar-logo-light.webp','l','הלוגו על רקע בהיר: האפליקציה, המיילים, ה־PDF'],
+  ['caesar-logo-dark.webp','../../assets/logo/caesar-logo-dark.webp','d','הלוגו על רקע כהה: מצב כהה באפליקציה ובשולחן הנציג'],
+  ['caesar-logo-mono-black.png','../../assets/logo/caesar-logo-mono-black.png','p','צבע אחד, שחור: הדפסה, חותמת, פקס'],
+  ['caesar-logo-mono-white.png','../../assets/logo/caesar-logo-mono-white.png','c','צבע אחד, לבן: על תמונה או על זהב'],
+  ['caesar-emblem.png','../../assets/logo/caesar-emblem.png','l','הסמל לבד (C בעלי דפנה)'],
+  ['caesar-emblem-mono-black.png','../../assets/logo/caesar-emblem-mono-black.png','p','הסמל בשחור'],
+  ['caesar-emblem-mono-white.png','../../assets/logo/caesar-emblem-mono-white.png','d','הסמל בלבן'],
+  ['apple-touch-icon.png · 180','../../apple-touch-icon.png','l','אייקון במסך הבית של אייפון'],
+  ['icon-192.png · icon-512.png','../../assets/icons/icon-512.png','l','אייקון במסך הבית של אנדרואיד'],
+  ['icon-maskable-512.png','../../assets/icons/icon-maskable-512.png','l','אנדרואיד, אייקון בצורה (עיגול, טיפה): הסמל בתוך העיגול הבטוח'],
+  ['favicon-32.png · favicon.ico','../../assets/icons/favicon-32.png','l','לשונית בדפדפן (16, 32, 48)'],
+];
+const g = document.getElementById('g');
+for (const [name, src, bg, use] of F) {
+  const f = document.createElement('figure');
+  const round = name.startsWith('icon-maskable') ? ';border-radius:50%' : name.startsWith('apple') || name.startsWith('icon-192') ? ';border-radius:22%' : '';
+  f.innerHTML = `<div class="${bg}"><img src="${src}" alt="" style="${name.startsWith('favicon') ? 'width:32px;height:32px;image-rendering:pixelated' : ''}${round}"></div><figcaption><b>${name}</b>${use} · <em>ממלא מקום</em></figcaption>`;
+  g.append(f);
+}
+</script>
+</body></html>
