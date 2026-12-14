@@ -11,7 +11,7 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
+import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, SAME_KEY, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
@@ -206,16 +206,21 @@ async function specOf(orderId: string): Promise<Spec | null> {
   };
 }
 
+// Work that may finish after the answer (Supabase keeps the function running for it); without that runtime, awaited.
+// deno-lint-ignore no-explicit-any
+async function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else await p; }
+
 // Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
 // go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
 async function sendStuck(exceptId: string) {
   if (isNext) return; // the test server never re-sends real customers' specs
   if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return;
   const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
-  const tried = await db.from("spec_deliveries").select("order_id,ok").eq("channel", "rep_mail").gte("at", since).limit(500);
+  const tried = await db.from("spec_deliveries").select("order_id,ok,detail").eq("channel", "rep_mail").gte("at", since).limit(500);
   if (tried.error || !tried.data) return;
-  const rows = tried.data as { order_id: string; ok: boolean }[];
-  const okIds = new Set(rows.filter((x) => x.ok).map((x) => x.order_id));
+  const rows = tried.data as { order_id: string; ok: boolean; detail?: string }[];
+  // done, or a key Resend already saw with another body (it would answer the same for 24h): left to "send again"
+  const okIds = new Set(rows.filter((x) => x.ok || x.detail === SAME_KEY).map((x) => x.order_id));
   const stuck = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId).map((x) => x.order_id))].slice(0, 3);
   for (const id of stuck) { const s = await specOf(id); if (s) await deliver(deps, s, ["rep_mail"]); }
 }
@@ -459,7 +464,9 @@ async function order(b: Record<string, unknown>, source: string) {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
     style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
-  await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e)));
+  // Older specs that didn't reach the rep go out now, but only when this one did (when the mail service is slow or
+  // down, trying three more would only make this customer wait longer), and after the answer, so the phone isn't kept.
+  if (sent.rep_mail) await later(sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e))));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
   return json({ ok: true, order_id: ins.data.id, no, duplicate: false, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
 }
@@ -493,7 +500,11 @@ async function track(b: Record<string, unknown>, req: Request) {
   if (all.error || (all.count ?? 0) >= (isErr ? ERRORS_PER_MINUTE_ALL : EVENTS_PER_MINUTE_ALL)) return json({ error: "limit" }, 429);
   const hour = await count(hourAgo, false);
   if (hour.error || (hour.count ?? 0) >= (isErr ? ERRORS_PER_HOUR_ALL : EVENTS_PER_HOUR_ALL)) return json({ error: "limit" }, 429);
-  await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name, props, source });
+  // funnel steps from the test site are kept apart (funnel_open_next …), so the stats tab's funnel counts only real visits
+  // and carry no account: the counts don't need it, so a visit's steps are never tied to a person
+  const funnel = /^funnel_[a-z_]+$/.test(name);
+  const stored = funnel ? N(name) : name;
+  await db.from("events").insert({ session, user_id: funnel ? null : await whoIs(b.ticket), name: stored, props, source });
   return json({ ok: true });
 }
 
@@ -548,7 +559,8 @@ async function adminRedeliver(b: Record<string, unknown>) {
   if (!ch.length) return json({ error: "input" }, 400);
   const s = await specOf(id);
   if (!s) return json({ error: "not found" }, 404);
-  return json({ ok: true, sent: await deliver(deps, s, ch) });
+  // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
+  return json({ ok: true, sent: await deliver(deps, s, ch, "again-" + Date.now()) });
 }
 
 Deno.serve(async (req: Request) => {
