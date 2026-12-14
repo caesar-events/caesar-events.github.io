@@ -11,7 +11,7 @@ const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
 // Budgets (14.12, from the first run of this file, PR #524, plus about 15% room; small numbers get a floor). Bytes are steady between runs; times on a
 // shared runner are not, so their limits are wider. Change a number here only with the reason in caesar/perf notes.
 const BUDGET = {
-  home: { ms: 6000, kb: 290, js: 110 },             // first load, until "בואו נתחיל" can be tapped
+  home: { ms: 6000, kb: 290, js: 110 },             // first load, until "להתחיל מתמונה" can be tapped
   chat: { ms: 3000, kb: 270 },                      // the chat opens with its first question (mostly the answer pictures)
   list: { ms: 20000, kb: 1700 },                    // chat answers → event list (includes the chat's typing pauses)
   walk: { kb: 2700 },                               // one customer's whole walk, home to sent
@@ -85,8 +85,8 @@ const print = (title, rows, total) => {
 
 async function customer(browser, p) {
   const { ctx, page, n, rows, step } = await slowPhone(browser);
-  const home = await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "בואו נתחיל" }));
-  await step("photo", () => page.getByRole("button", { name: "בואו נתחיל" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
+  const home = await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "להתחיל מתמונה" }));
+  await step("photo", () => page.getByRole("button", { name: "להתחיל מתמונה" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   await step("guests", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "כמה אורחים?" }));
   if (p.guests) { const g = page.getByRole("slider", { name: "מספר אורחים" }); const v = Math.min(+(await g.getAttribute("max")), +(await g.inputValue()) + p.guests); await g.fill(String(v)); await g.dispatchEvent("change"); }
   await step("sign-up", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), page.getByRole("heading", { name: "רגע לפני שממשיכים" }));
