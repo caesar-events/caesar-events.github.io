@@ -14,6 +14,7 @@ Cases come from the engine itself. <b>?case=</b> shows one case at full size. No
 <div id="out"></div>
 <script src="../../../engine/engine.js"></script>
 <script src="../../../spec/spec.js"></script>
+<script src="../../../viz/seatplan.js"></script>
 <script>
 (async () => {
   const get = (f) => fetch('../../../engine/' + f).then((r) => r.json());
@@ -22,13 +23,18 @@ Cases come from the engine itself. <b>?case=</b> shows one case at full size. No
   const NOTE = 'שולחן אבירים ארוך במרכז לבני המשפחה, פינת ילדים ליד הדשא עם שולחנות נמוכים, ובר קפה בכניסה. הכלה ביקשה שהמזנונים יעמדו בצד הים ולא ליד הבמה, ושיהיו מספיק מאווררים כי האירוע בסוף אוגוסט. בנוסף: הגעה לאולם רק אחרי 14:00, ואין חניה למשאית ליד הכניסה הראשית.'.slice(0, 300);
   const make = (inp, extra) => {
     const o = CaesarEngine.compute(inp);
-    return { guests: inp.guests, ...S.fromEngine(o, { guests: inp.guests, seats: 8, picked: [inp.table, inp.chair] }), eventType: o.event_type, ...extra };
+    // the seating diagram as the phone passes it (index.html downloadSpec); extra.plan === false leaves it out
+    const sp = window.CaesarSeatPlan && CaesarSeatPlan.svg(o, { guests: inp.guests, layout: inp.event.layout || '', round: /round/.test(inp.table) });
+    return { guests: inp.guests, ...S.fromEngine(o, { guests: inp.guests, seats: 8, picked: [inp.table, inp.chair] }), eventType: o.event_type, plan: sp && { svg: sp.svg, width: sp.width, height: sp.height }, ...extra };
   };
   const big = { guests: 600, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'wedding', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening', seating: 'mixed' } };
   const bigFacts = { no: 'K-2027-0412', dateText: 'יום חמישי, 26 באוגוסט 2027', address: 'שדרות הנשיא 118, קומת קרקע, כניסה מהחניון האחורי ליד המעלית', areaName: 'חיפה והקריות', eventType: 'חתונה', style: 'בוהו שיק', whenText: 'בקיץ, בערב', placeText: 'בחוץ, על הדשא', foodText: 'מזנון' };
   const cases = {
     small: make({ guests: 10, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'brit' } }, { no: 'K-2027-0007', eventType: 'ברית' }),
-    'big-no-picture': make(big, { ...bigFacts, note: NOTE, removed: [{ name: 'רחבת ריקודים' }, { name: 'גזיבו לבן' }] }),
+    'mid-150': make({ guests: 150, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'wedding', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening' } }, { ...bigFacts, guests: 150, picture: 'landscape.svg' }),
+    'mid-150-long': make({ guests: 150, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'wedding', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening', layout: 'long' } }, { ...bigFacts, guests: 150, note: NOTE, picture: '../../../assets/venue.jpg' }),
+    'big-no-picture': make(big, { ...bigFacts, note: NOTE, removed: [{ name: 'רחבת ריקודים' }, { name: 'גזיבו לבן' }], plan: false }),
+    'big-round': make({ ...big, table: 'tb-round' }, { ...bigFacts, note: NOTE, picture: 'square.svg' }),
     'big-portrait': make(big, { ...bigFacts, note: NOTE, picture: '../../../assets/venue.jpg' }),
     'big-landscape': make(big, { ...bigFacts, note: NOTE, picture: 'landscape.svg' }),
     'big-square': make(big, { ...bigFacts, note: NOTE, picture: 'square.svg' }),
@@ -47,7 +53,7 @@ Cases come from the engine itself. <b>?case=</b> shows one case at full size. No
     if (one && one !== name) continue;
     const scale = one ? 1 : 0.42, pages = 4, w = Math.round(pages * 194 * 3.7795), h = Math.round(271 * 3.7795);
     const sec = document.createElement('section');
-    sec.innerHTML = `<h2>${name}: ${spec.lines.length} lines, ${spec.guests} guests${spec.picture ? ', picture ' + spec.picture.split('/').pop() : ''}${spec.note ? ', note ' + spec.note.length + ' chars' : ''}</h2><div class="wrap" style="width:${w * scale}px;height:${h * scale}px"><iframe style="width:${w}px;height:${h}px;transform:scale(${scale})"></iframe></div>`;
+    sec.innerHTML = `<h2>${name}: ${spec.lines.length} lines, ${spec.guests} guests${spec.picture ? ', picture ' + spec.picture.split('/').pop() : ''}${spec.note ? ', note ' + spec.note.length + ' chars' : ''}${spec.plan ? ', seating diagram ' + spec.plan.width + '×' + spec.plan.height : ''}</h2><div class="wrap" style="width:${w * scale}px;height:${h * scale}px"><iframe style="width:${w}px;height:${h}px;transform:scale(${scale})"></iframe></div>`;
     document.getElementById('out').append(sec);
     sec.querySelector('iframe').srcdoc = paged(S.documentHTML(spec));
   }

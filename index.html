@@ -1756,7 +1756,9 @@ function specCount(){try{const sp=specNow();if(!sp.engine)return{all:0,extra:[]}
   const onScreen=l=>shown.has(l.id)||shown.has(same[l.id])||(l.group==='tableware'&&shown.has('dish'))||(/^bar(-|$)/.test(l.id)&&shown.has('bar')); // the screen's one bar is the engine's drinks bar in the style's model // the screen's cloth and tableware add-ons are the spec's tablecloth and tableware lines
   const ls=window.CaesarSpec&&CaesarSpec.forCustomerLines?CaesarSpec.forCustomerLines(sp.lines):sp.lines; // the same lines the spec screen shows (tableware as one line)
   const extra=ls.filter(l=>!onScreen(l)&&!l.optional).map(l=>l.name||(P[l.id]&&P[l.id].n)||l.id);return{all:ls.length,extra}}catch(e){return{all:0,extra:[]}}}
-function downloadSpec(spec){if(!window.CaesarSpec)return;const how=CaesarSpec.download(spec||specNow(S.order));track('spec_download',{how,screen:S.scr})}
+// the seating diagram goes with it, drawn now from the list on screen; left out when that list is another event's (other guest count)
+function downloadSpec(spec){if(!window.CaesarSpec)return;const s=spec||specNow(S.order),sp=s.guests===S.guests?seatPlan():null;
+  const how=CaesarSpec.download(sp?{...s,plan:{svg:sp.svg,width:sp.width,height:sp.height}}:s);track('spec_download',{how,screen:S.scr})}
 // While the spec is on its way (the picture it waits for, the seating diagram, the network: several seconds on a live phone), the send bar says so,
 // the knob stays at the end of the track and screen readers hear it is busy; a failure puts the bar back as it was.
 function sendState(on){const k=$('knob'),bar=k&&k.parentElement,l=bar&&bar.querySelector('.lab');if(!k)return;
