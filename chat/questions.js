@@ -27,3 +27,5 @@ const SAID={place:{outdoor:['בחוץ','הבנתי שהאירוע בחוץ.'],in
  season:{summer:['קיץ','בקיץ'],winter:['חורף','בחורף'],mid:['אביב או סתיו','באביב או בסתיו']},time:{morning:'בבוקר',day:'ביום',evening:'בערב'}};
 const THE_KIND={brit:t=>/קריאת (?:ה)?שם|naming ceremony/i.test(t)?'קריאת השם':/פדיון (?:ה)?בן/.test(t)?'פדיון הבן':(/בריתה|זבד|שמחת בת/.test(t)||KIDDUSH_GIRL.test(t))?'הבריתה':'הברית',henna:'החינה',enlist:'מסיבת הגיוס',birthday:'יום ההולדת',family:'האירוח',mitzvah:t=>/בת[ -]?מצו/.test(t)?'בת המצווה':/בר[ -]?מצו/.test(t)?'בר המצווה':'האירוע',
  mimouna:'המימונה',bachelorette:t=>/רווקים|bachelor(?!ette)/i.test(t)&&!/רווקות|רוקות|bachelorette/i.test(t)?'מסיבת הרווקים':'מסיבת הרווקות',toast:'הרמת הכוסית',wedding:'החתונה',company:'אירוע החברה',holiday:'אירוע החג'};
+// The translations live in chat/lang.js, loaded only for a chat in another language (14.12). Until then nothing is translated.
+let TR={},trLine=()=>'';const TRI={en:0,ru:1,ar:2},trWhole=(s,L)=>TR[s]&&TR[s][TRI[L]]||trLine(s,L)||'';

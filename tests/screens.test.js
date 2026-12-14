@@ -250,7 +250,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(!ls.m.ks_ev, 'the real stash() after notMe() keeps nothing');
   });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
-    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
+    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
     const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x))();
     const both = draw('דנה כהן', true, { guests: 40 });
     assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
@@ -296,7 +296,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
 
 // ---- UX round 39: a missing date says why the rep needs it ----
 t('a missing event date says why it is needed', () => {
-  assert.ok(html.includes("return fail('חסר תאריך לאירוע. הנציג צריך אותו כדי לבדוק שהציוד פנוי ביום הזה.','date');"));
+  assert.ok(html.includes("return fail(S.dateSoft?'בחרו יום משוער. הנציג יידע שהתאריך עוד לא סגור.':'חסר תאריך לאירוע. עוד לא סגרתם יום? בחרו יום משוער ולחצו על ״עוד לא סגרנו יום״.','date');"));
 });
 t('right above the send bar, the order screen says sending costs nothing and commits to nothing', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
@@ -480,7 +480,7 @@ t('the drinks bar card does not say "one serving station" next to a count of 3 (
 // ---- hooks for the design team (UX round 35): error toasts, the changed row, pictures that finished loading ----
 t('error toasts carry "warn" so they look different from "done"; a warn toast does not follow the customer to the next screen', () => {
   const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
-  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התלת־ממד לא נטען', 'המצלמה לא נפתחה', 'לא הצלחנו לפתוח את התמונה הזו', 'לא הצלחנו לשמור את התמונה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
+  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התצוגה בתלת־ממד לא נטענה', 'המצלמה לא נפתחה', 'לא הצלחנו לפתוח את התמונה הזו', 'לא הצלחנו לשמור את התמונה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
     let i = all.indexOf(m); assert.ok(i > 0, m);
     while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
   }
@@ -566,11 +566,11 @@ t('the list screen send bar says what the number counts: "11 פריטים במפ
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
 t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null)();
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
+  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null, { search: '' })();
   assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
-  assert.ok(!mk('דנה', false).includes('class="hi"'), 'not before sign-up');
-  assert.ok(!mk('a@b.co', true).includes('class="hi"') && !mk('', true).includes('class="hi"'), 'no greeting without a real name');
+  assert.ok(!mk('דנה', false).includes('שמחים לראות'), 'not before sign-up');
+  assert.ok(!mk('a@b.co', true).includes('שמחים לראות') && !mk('', true).includes('שמחים לראות'), 'no greeting without a real name');
   assert.ok(/<h2>\$\{firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\}<\/h2>/.test(html), 'the end screen thanks them by name');
 });
 // ---- UX round 37: the demo's end screen doesn't claim a request number, and says once that nothing was sent ----
@@ -586,8 +586,8 @@ t('the 3D button shows it is loading with aria-busy, not disabled, and ignores a
 });
 // ---- UX round 38: the home screen is in the page itself, so a slow connection never shows an empty screen ----
 t('the page carries the home screen as plain HTML, the same as the one render() draws', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const drawn = new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null)();
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
+  const drawn = new Function('S', 'signedUp', 'BACK', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null, { search: '' })();
   const m = html.match(/<main class="scr" id="scr"><!--[^]*?-->([^]*?)<\/main>/);
   assert.ok(m, 'the main screen has the home screen in it');
   assert.equal(m[1], drawn, 'the plain HTML matches what render() draws; change both together');

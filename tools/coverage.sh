@@ -9,6 +9,6 @@ for t in tests/*; do
   case "$t" in *.md) continue ;; esac
   NODE_V8_COVERAGE="$dir" node --experimental-strip-types --no-warnings "$t" index.html >/dev/null 2>&1 || { echo "FAIL $t"; fail=1; }
 done
-npx -y c8@10 report --temp-directory "$dir" --reporter=text --include 'supabase/functions/**' --include 'engine/**' --exclude 'supabase/functions/api/engine/**'
+npx -y c8@10.1.3 report --temp-directory "$dir" --reporter=text --include 'supabase/functions/**' --include 'engine/**' --exclude 'supabase/functions/api/engine/**'
 rm -rf "$dir"
 exit $fail

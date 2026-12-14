@@ -32,7 +32,7 @@ const res = (status, body) => ({ ok: status < 300, status, json: async () => (ty
   });
   await t('the daily limit says so', async () => {
     const r = await run(res(429, { error: 'daily limit' }));
-    assert.deepEqual(r.said, ['נגמרו ההדמיות להיום. אפשר לנסות שוב מחר.']); assert.equal(r.PN.busy, false);
+    assert.deepEqual(r.said, ['המבט מסביב נספר כהדמיה, וההדמיות של היום נגמרו. ההדמיה שיש לכם נשארת, ואפשר לנסות שוב מחר.']); assert.equal(r.PN.busy, false);
   });
   await t('an old sign-up goes back to verifying the email, with nothing lost', async () => {
     const r = await run(res(401, { error: 'join first' }));

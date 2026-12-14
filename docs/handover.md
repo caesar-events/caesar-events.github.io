@@ -15,7 +15,7 @@ Secret names only, never values. The team contract (the data the engine, chat, s
  Phone browser
  ┌──────────────────────────────────────────────────────────────────────────────┐
  │ index.html (customer app, GitHub Pages)                                      │
- │   chat/      words.js · questions.js · chat.js   (the conversation)          │
+ │   chat/      words.js · questions.js · lang.js · chat.js  (the conversation) │
  │   engine/    engine.js + rules.json + catalog.json (quantities, runs here    │
  │              and again on the server)                                        │
  │   viz/       seat plan, model-viewer 3D (.glb in viz/models)                 │
@@ -52,7 +52,7 @@ The page runs **live** on `*.github.io`, on a host containing `keisar`, or with 
 index.html            the customer app; the screen flow is the script inside it
 admin.html            back office (talks to the admin function)
 brief.html            the CEO's quantity questionnaire (talks to the brief function)
-chat/                 words.js (reading what was typed) · questions.js (the fixed questions) · chat.js (the conversation)
+chat/                 words.js (reading what was typed) · questions.js (the fixed questions) · lang.js (English, Russian, Arabic; loaded only when needed) · chat.js (the conversation)
 engine/               engine.js + rules.json + catalog.json: quantities from guests and answers
 spec/                 spec.js (the spec page and download) · order-send.js (sending the order)
 viz/                  viz.js (picture screen) · seatplan.js (seat plan) · model-viewer.min.js + models/ (3D)
@@ -64,8 +64,11 @@ supabase/sql/         one-off SQL (the catalog load of 11.12)
 tests/                every test; tools/test.sh runs them all
 tools/                test.sh · smoke.sh/smoke.mjs (read-only check after a deploy) · sync-engine.sh ·
                       fake-supabase.mts (the stand-in database the server tests use) · sweep.js ·
-                      rules-from-brief.mjs (turns the CEO's answers into rules.json) · preview/ (developer pages)
-docs/                 this file, contract.md, crm.md, structure.md
+                      rules-from-brief.mjs (turns the CEO's answers into rules.json) · preview/ (developer pages) ·
+                      e2e/ · perf/ · tsc/ · launch/ · backup, monitor and probe scripts (every file: tools/README.md)
+docs/                 this file, ARCHITECTURE.md (the one-page map), contract.md, crm.md, data-map.md, monitoring.md,
+                      style-guide.md + style-guide/, ux-glossary.md, structure.md (record of the 11-12.12 moves)
+.github/workflows/    CI: tests, speed, abuse-probe, launch-check, monitor, engine-drift, backup (its README)
 models.js, before.jpg unused, kept until Noam says yes to deleting them
 ```
 
@@ -105,7 +108,10 @@ Migrations (`supabase/migrations/`), and whether each has run on the shared data
 |---|---|---|
 | `20261211_spec_deliveries.sql` | the delivery log | yes |
 | `20261212_order_followups.sql` | rep follow-ups | no, launch day, Noam's yes |
+| `20261213_monitoring.sql` | one index on `events (name, at)` for the health report and the usage caps | no, launch day, Noam's yes |
+| `20261213_pano_pending_unique.sql` | one 360 at a time per picture (unique index on pending 360 rows) | no, launch day, Noam's yes, only once pano handles a refused insert |
 | `20261213_retention.sql` | nightly cleanup: sign-up codes after 1 day, delivery log after 90 days, usage after 13 months | no, launch day, Noam's yes (it deletes data) |
+| `20261214_deletion_log.sql` | deletion log (account id + time) so a restore deletes deleted customers again | no, launch day, Noam's yes, before the admin function that writes it |
 
 Pictures in storage are not cleaned by SQL: the back office's `pictures_sweep` deletes pictures of unsent specs after 30 days and of sent specs after 12 months (`admin/sweep.ts`). The privacy notice in `index.html` quotes these periods, and `tests/privacy-notice.test.js` fails if they drift apart.
 One-off SQL: `supabase/sql/`.
@@ -118,7 +124,7 @@ Set in Supabase → Edge Functions → Secrets. `SUPABASE_URL` and `SUPABASE_SER
 |---|---|
 | api | `ADMIN_CODE`, `MAIL_FROM`, `REP_EMAIL`, `RESEND_API_KEY`, `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_KEY`. The test copy (`env()` in `api/index.ts`): for `REP_EMAIL` and the CRM it reads only `REP_EMAIL_NEXT`, `CRM_WEBHOOK_URL_NEXT`, `CRM_WEBHOOK_KEY_NEXT`, so a test spec never reaches a real rep; for `MAIL_FROM` and `RESEND_API_KEY` it reads the `_NEXT` name when set and **otherwise the live value**, so setting the live `MAIL_FROM` also changes the test copy's sender; it also reads `TEST_EMAILS_NEXT`. `ADMIN_CODE` is shared and has no `_NEXT` |
 | advise | `GEMINI_API_KEY`, `GEMINI_TEXT_MODEL` |
-| visualize | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `VISUALIZE_PROVIDER`, `SEAT_CHECK` |
+| visualize | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `VISUALIZE_PROVIDER`, `SEAT_CHECK`, `FLOOR_CHECK`, `PICTURES_PER_DAY`. The test copy reads `SEAT_CHECK_NEXT`, `FLOOR_CHECK_NEXT` and `PICTURES_PER_DAY_NEXT` instead of those three, never the live names |
 | pano | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL` |
 | admin | `ADMIN_CODE` |
 | brief | (only the two Supabase ones) |
@@ -143,6 +149,7 @@ Which test covers which server function (they run the real handler against `tool
 | api | `api-handler`, `api-spec-paths`, `api-ticket`, `verify`, `once`, `lines`, `deliver`, `admin-viz` |
 | advise | `advise-handler`, `advise-chat`, `advise-limit`, `advise-ticket` |
 | visualize, pano | `visualize-handler`, `ticket-viz`, `viz-words`, `viz-matrix` |
+| api, advise and visualize together | `golden-path`: one customer from sign-up code to the rep's mail, in Hebrew and English |
 | admin | `admin-handler`, `admin-actions`, `admin-forget`, `admin-sweep`, `admin-track`, `admin-extras`, `catalog-import` |
 | the pages | everything else in `tests/` (chat, engine, screens, spec, viz, security policy, accessibility) |
 

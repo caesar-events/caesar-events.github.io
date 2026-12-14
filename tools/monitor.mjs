@@ -4,9 +4,11 @@
 //   node tools/monitor.mjs live          the live functions
 // Env: ADMIN_CODE (optional; without it only the health checks run), MONITOR_HOURS (default 1),
 //      MONITOR_MAX_ERRORS (screen errors per window before it fails, default 10), MONITOR_MAX_FN_ERRORS (server errors, default 5), MONITOR_SOFT=1 (report, never fail).
+//      Cost watch (tools/cost-watch.mjs): MONITOR_COST_EVERY_HOURS (1 in launch week, then 24), MONITOR_COST_NOW=1, MONITOR_MAX_* alert lines.
 // Exit code 1 when a function is unhealthy, a spec failed to reach the rep, the customer or the CRM, or the screens
 // reported more errors than allowed. The scheduled workflow (.github/workflows/monitor.yml) turns that into an alert.
 import { execFileSync } from "node:child_process";
+import { costDue, costLine, costProblems } from "./cost-watch.mjs";
 
 const target = process.argv[2] === "live" ? "live" : process.argv[2] === "next" ? "next" : "";
 if (!target) { console.log("usage: node tools/monitor.mjs next|live"); process.exit(2); }
@@ -59,10 +61,24 @@ else {
     console.log(`last ${d.hours} h: ${d.specs ?? "?"} specs (last ${d.last_spec_at || "none"}), ${e ? e.count : "?"} screen errors, ${se ? se.count : "?"} server errors${se?.busy ? ` (+${se.busy} busy model)` : ""}, ${fd ? fd.count : "?"} failed deliveries`);
     for (const x of se?.top || []) console.log(`     ${String(x.n).padStart(3)}x server ${x.fn} ${x.w}${x.busy ? " (busy)" : ""}: ${x.m}`);
     for (const x of e?.top || []) console.log(`     ${String(x.n).padStart(3)}x ${x.k} ${x.m}${x.w ? " @ " + x.w : ""}${x.s ? " [" + x.s + "]" : ""}`);
-    if (fd && fd.count) fail(`specs that didn't arrive: ${Object.entries(fd.by_channel).map(([c, n]) => `${c} ${n}`).join(", ")} (back office: deliveries, send again)`);
+    // undelivered: failed tries that no later try (the stuck sweep, send again) made good. An older admin without it: every failed try.
+    const ud = d.undelivered, rb = d.rep_mail_bounces, list = (by) => Object.entries(by).map(([c, n]) => `${c} ${n}`).join(", ");
+    if (ud) {
+      if (ud.count) fail(`specs that never arrived: ${list(ud.by_channel)} (back office: deliveries, send again; the order is safe on the rep desk)`);
+      else if (fd && fd.count) console.log(`     ${fd.count} failed tries, all sent later`);
+      if (ud.quota) fail(`the mail plan's sending limit was reached ${ud.quota}x (Resend free plan: 100 a day, 3,000 a month): mails wait until it resets, or upgrade the plan`);
+    } else if (fd && fd.count) fail(`specs that didn't arrive: ${list(fd.by_channel)} (back office: deliveries, send again)`);
+    if (rb && rb.bounced) fail(`${rb.bounced} of the last ${rb.checked} rep mails bounced or were marked as spam: check the rep address (REP_EMAIL) and the rep's spam folder`);
+    if (rb && rb.delayed) console.log(`     ${rb.delayed} rep mail(s) delayed by the rep's mail server`);
+    // a sending-only Resend key can't read mails back (401/403): say so, so a check that never ran doesn't read as clean
+    if (rb && rb.unknown) console.log(`     ${rb.unknown} rep mail(s) not checked for bounces (Resend lookup failed, or the key can only send)`);
     if (e && e.count > MAX_ERRORS) fail(`${e.count} screen errors in ${d.hours} h (more than ${MAX_ERRORS})`);
     if (se && se.count > MAX_FN_ERRORS) fail(`${se.count} server errors in ${d.hours} h (more than ${MAX_FN_ERRORS})`);
     if (!e || !fd) fail("problems report: a table couldn't be read");
+    // the cost watch (tools/cost-watch.mjs): counts always shown, judged hourly in launch week (MONITOR_COST_EVERY_HOURS)
+    console.log(costLine(d.usage));
+    if (costDue(process.env)) for (const p of costProblems(d.usage, process.env)) fail(p);
+    else console.log("cost lines not judged in this run (next due hour)");
   }
 }
 console.log(bad ? `${bad} problem(s)` : "all healthy");

@@ -59,11 +59,14 @@
     const ownPick = id => !mine || mine.has(id);
     const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(id => ownPick(id) || asked.has(id)))); // what they asked for in words is theirs too: it shows under "מה שבחרתם", not "הוספנו" (UX round 9)
 
+    const seatingRule = rule => /^per_table\./.test(rule || '') || rule === 'spare_pct' || (layout === 'bar' && /^bar_table/.test(rule || ''));
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
       const c = CAT[id] || { name: id, group: 'service', pictured: true };
       if (off.has(id)) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
-      if (fits[id] === false) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
+      // fits never takes away the seating itself (the dining tables and their chairs, or the high bar tables of a standing event):
+      // without it the list would keep chairs and cloths with no table (sanity sweep 13.12, latent). A rep sizes a tight place.
+      if (fits[id] === false && !seatingRule(rule)) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
       const prev = lines.find(l => l.id === id);
       if (prev) { prev.qty += qty; prev.reason += '; ' + reason; return; }
       lines.push(Object.assign({
@@ -183,7 +186,7 @@
     const at = [lines.some(l => l.group === 'buffet') && 'מזנון', lines.some(l => /^bar(-|$)/.test(l.id)) && 'בר משקאות'].filter(Boolean).join(' ו');
     add('bin', bins, bins > q(rt.bin) ? `פח עץ ליד כל ${at}` : at ? `פח לכל ${rt.bin.per} אורחים: ליד כל ${at}, ועוד ברחבי האירוע` : `פח לכל ${rt.bin.per} אורחים, ברחבי האירוע`, 'ratios.bin');
     if (matches(rt.umb.when, ev)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb');
-    if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `חורף בחוץ: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
+    if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `אירוע בחוץ בחודשים הקרירים: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
     if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `קיץ: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
     if (!ev.season) assumptions.push('לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.');
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');

@@ -33,6 +33,20 @@
 
 מפתח שמקבל את הפרויקט מתחיל ב-`docs/handover.md`: איך החלקים מתחברים, מפה של כל תיקייה וכל קובץ בשרת, מסד הנתונים, שמות הסודות, בדיקות, העלאה, חזרה לגרסה קודמת ומה עוד פתוח.
 
+### להריץ הכול במחשב שלך
+
+צריך git ו-Node בגרסה 22.6 ומעלה. אין שלב בנייה ואין חבילות להתקנה.
+
+1. **בדיקות:** `sh tools/test.sh` (כל הבדיקות, בלי רשת ובלי עלות). `sh tools/tsc.sh` בודק את הטיפוסים של פונקציות השרת.
+2. **האפליקציה במצב דמו:** `node tools/perf/serve.mjs 8080` (או `python3 -m http.server 8080`) בשורש, ואז `http://localhost:8080/`. בכתובת מקומית האפליקציה רצה בדמו: היא לא פונה לשרת ולא שומרת כלום.
+3. **האפליקציה מול גרסאות הבדיקה:** `http://localhost:8080/?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. **חשוב:** `live=1` בלי שלושת הפרמטרים האחרים פונה לפונקציות החיות.
+4. **עמוד הניהול:** `http://localhost:8080/admin.html?admin=admin-next`, עם קוד הניהול. גרסת הבדיקה מראה רק מפרטי בדיקה ולא מוחקת כלום.
+5. **מסכים בלי לעבור את כל הדרך:** הדפים ב-`tools/preview/` (מסכי הטלפון, המצבים, הצ'אט לבד, המיילים ב-`tools/preview/mail/`).
+6. **כל הזרימה בדפדפן אמיתי:** `tools/e2e/README.md` (Playwright, כל הבקשות לשרת מזויפות).
+7. **העלאת גרסת בדיקה (`-next`):** הסעיף "למפתח אנושי" למטה, צעד 3. גרסה חיה רק באישור של נועם.
+
+הקבצים `go-live-runbook.md`, `api-launch.md` ו-`chat-launch.md` שמוזכרים כאן נמצאים בתיקייה המשותפת של הפרויקט (`caesar/`), לא ב-git. מפתח חדש מבקש אותם מנועם.
+
 ### איך מריצים את הבדיקות
 
 ```
@@ -108,6 +122,20 @@ Static site, no build step, no dependencies. Server code runs as Supabase Edge F
 Every file is already in these folders; the full map is in `docs/handover.md`, section 1a.
 
 A developer taking this over starts with `docs/handover.md`: how the parts fit, a map of every folder and server file, the database, secret names, tests, deploying, rollbacks and what is still open.
+
+### Run everything on your own computer
+
+You need git and Node 22.6+. There is no build step and nothing to install.
+
+1. **Tests:** `sh tools/test.sh` (every test, no network, no cost). `sh tools/tsc.sh` type-checks the server functions.
+2. **The app in demo mode:** `node tools/perf/serve.mjs 8080` (or `python3 -m http.server 8080`) at the repo root, then `http://localhost:8080/`. On a local address the app runs as a demo: it calls no server and saves nothing.
+3. **The app against the test copies:** `http://localhost:8080/?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. **Important:** `live=1` without the other three parameters calls the live functions.
+4. **The back office:** `http://localhost:8080/admin.html?admin=admin-next`, with the admin code. The test copy shows test specs only and deletes nothing.
+5. **Screens without the whole flow:** the pages in `tools/preview/` (phone frames, states, the chat alone, the mails in `tools/preview/mail/`).
+6. **The whole flow in a real browser:** `tools/e2e/README.md` (Playwright, every server request faked).
+7. **Deploying a test copy (`-next`):** "For a human developer" below, step 3. The live copy only with Noam's yes.
+
+`go-live-runbook.md`, `api-launch.md` and `chat-launch.md`, named in this file, live in the project's shared folder (`caesar/`), not in git. A new developer asks Noam for them.
 
 ### Running the tests
 

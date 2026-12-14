@@ -65,6 +65,10 @@
     const g = o.guests || (out && out.guests) || 0;
     let head;
     const hb = L.filter(l => l.rule === 'bar_table').reduce((a, l) => a + l.qty, 0);
+    // the guests away from the dining tables, told only with the seating the order really has: a sentence that says
+    // "lounge" when the spec has no lounge corner (31 at a company event, a bar mitzvah of 100) asks the drawing for sofas the rep never sees
+    const altLine = (n, lounge, bars) => !(n > 0) || !(lounge || bars) ? ''
+      : `The other ${n} guest${n === 1 ? ' uses' : 's use'} the ${lounge && bars ? 'lounge seating and high bar tables' : lounge ? 'lounge seating' : 'high bar tables'} listed. `;
     if (reception) {
       head = `${g} guests at a standing cocktail RECEPTION, not a seated dinner. ` +
         (hb ? `The ${hb} high bar tables with their stools are spread over the open floor nearest the camera, open standing space between them. ` : 'Open standing space on the floor nearest the camera. ') +
@@ -73,7 +77,7 @@
       head = `${g} guests. Exactly ${tables} dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${layout === 'long' ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), o.round, Math.min(...at))}. ` +
         (layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. '
           : tables > 1 ? `Keep the ${tables} dining tables apart: ${tables} separate tables with a walkway between them, each with its own chairs, never pushed together into one long table. ` : '') +
-        (out.alt > 0 ? `The other ${out.alt} guests use the lounge and bar seating listed. ` : '');
+        altLine(out.alt, L.some(l => l.group === 'lounge' || /^lounge_/.test(l.rule || '')), hb);
     } else {
       head = `${g} guests at a standing event: NO dining tables and NO dining chairs. `;
     }

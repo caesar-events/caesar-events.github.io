@@ -15,6 +15,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, appendFileSync, copyFileSync, rmSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
+import { listLines, check as checkNeeds, liveDeps, sampleDeps } from "./preflight.mjs";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,6 +23,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const REF = "kizbawgcjjyhyvwvudgg";
 const MGMT = `https://api.supabase.com/v1/projects/${REF}`;
 const SITE = "https://caesar-events.github.io/";
+const FN_URL = `https://${REF}.supabase.co/functions/v1`;
 const FUNCTIONS = ["api", "visualize", "pano", "advise", "admin"];
 // Live before the launch (read with list_edge_functions on 13.12; the saved rollback copies are these versions)
 const LIVE_BEFORE = { api: 7, advise: 8, admin: 5, visualize: 27, pano: 3 };
@@ -157,6 +159,24 @@ function smoke(step, only) {
   if (run("node", args).status) stepFailed(step, `tools/smoke.sh live ${only ? "--only " + only : ""} failed`);
   ok(`smoke check ${only || "everything"} passed`);
 }
+// A plain GET of one live function, for moments when the full smoke check can't pass yet (the old api v7 has no
+// verify_email or rep fields, so right after the secrets step only "it still answers, with mail on" can be checked).
+async function liveGet(step, fn, check, what) {
+  if (DRY) { note(`(dry run) would GET ${FN_URL}/${fn} and check: ${what}`); return; }
+  const d = await fetch(`${FN_URL}/${fn}`).then((r) => r.json()).catch(() => null);
+  if (!d || !check(d)) stepFailed(step, `${fn} did not answer as expected (${what}): ${JSON.stringify(d).slice(0, 200)}`);
+  ok(`${fn} answers: ${what}`);
+}
+// The runbook's checks by hand (on a phone, in the back office). The script waits for "done"; anything else stops it,
+// with this step's rollback printed, because a check nobody did is a check that failed.
+async function hand(step, lines) {
+  log("   בדיקה ידנית עכשיו, לפני הצעד הבא / By hand now, before the next step:");
+  for (const l of lines) log("   - " + l);
+  if (DRY) { note("(dry run) here it waits for: done"); return; }
+  const a = await line("   כשהכול עבד כתבו done (כל תשובה אחרת עוצרת): ");
+  log(`   answer: ${a || "(empty)"}`);
+  if (a !== "done") stepFailed(step, "the checks by hand were not confirmed");
+}
 async function deploy(step, fn, src, expect) {
   log(`deploying ${fn} from ${src === ROOT ? "the launch commit" : src}: ${deployFiles(fn, src).join(" ")}`);
   if (run("supabase", ["functions", "deploy", fn, "--project-ref", REF, "--no-verify-jwt", "--use-api"], { cwd: src }).status) stepFailed(step, `the deploy of ${fn} failed`);
@@ -191,6 +211,14 @@ let COMMIT = "";
 const OLD = () => join(LOG_DIR, "old-tickets");
 const saved = () => join(LOG_DIR, "secrets-before.json");
 const RB = (what) => `node tools/launch/launch.mjs rollback ${what}`;
+const modelSaved = () => join(LOG_DIR, "model-before.json");
+const MODEL_HAND = ["one picture and one 360 on the phone come out right with the new model (a wrong id falls back to an older model quietly, so look at the picture)",
+  "in the back office, costs: set the cost per picture to the new model's price (the page starts at 0.41 ₪, the old model's)"];
+// The pano-index step needs a pano that treats a refused insert (23505) as "a 360 is already being made" and clears a
+// pending row older than its in-flight window, or a crashed run would block that picture's 360 for good.
+// Only the handling code counts (error?.code === "23505"), with // comments taken out first, so a comment can't open the gate.
+const panoHandles23505 = (src) => /error\??\.code\s*===?\s*["']23505["']/.test(src.replace(/\/\/.*$/gm, ""));
+const PANO_READY = () => panoHandles23505(readFileSync(join(ROOT, "supabase/functions/pano/index.ts"), "utf8"));
 
 const STEPS = [
   { id: "old-tickets", he: "", rollback: "nothing to undo (a local folder, never pushed)", auto: true,
@@ -219,7 +247,7 @@ const STEPS = [
         note("(dry run) would save the sha256 digests of MAIL_FROM, REP_EMAIL and ADMIN_CODE (never the values) to " + saved());
         note("(dry run) would ask for MAIL_FROM (…@send.caesarevents.co.il) and REP_EMAIL, make a 32-character ADMIN_CODE, show it once and ask for its last 4 characters");
         note("(dry run) would set the three with the Management API and check each digest");
-        return smoke(step, "api");
+        return liveGet(step, "api", (d) => d.ok === true && d.mail === true, "ok and mail on (the old api v7 has no rep or verify_email fields yet)");
       }
       const before = Object.fromEntries((await mgmt("GET", "/secrets")).filter((s) => SECRETS.includes(s.name)).map((s) => [s.name, s.value]));
       if (!before.ADMIN_CODE) stepFailed(step, "ADMIN_CODE has no digest; refusing to change a code we can't put back");
@@ -245,27 +273,87 @@ const STEPS = [
       }
       // the rollback checks the old code against the saved digest only when digests are known to be plain sha256
       writeFileSync(saved(), JSON.stringify({ ...JSON.parse(readFileSync(saved(), "utf8")), plainSha256: plain }, null, 2) + "\n", { mode: 0o600 });
-      smoke(step, "api");
+      // not smoke(step, "api"): it checks the new api's fields and would fail here on the old v7, after the secrets are set
+      await liveGet(step, "api", (d) => d.ok === true && d.mail === true, "ok and mail on (the old api v7 has no rep or verify_email fields yet)");
     } },
   { id: "api-old", he: "מעלים את השרת הראשי החדש לאתר החי, בגרסה שעדיין מתאימה לשרתי התמונות והצ'אט הישנים.",
     rollback: RB("api"),
-    async do(step) { await deploy(step, "api", DRY ? ROOT : OLD(), { "ticket.ts": "ISSUE_V2 = false" }); smoke(step, "api"); } },
+    async do(step) {
+      await deploy(step, "api", DRY ? ROOT : OLD(), { "ticket.ts": "ISSUE_V2 = false" }); smoke(step, "api");
+      await hand(step, ["POST {\"action\":\"order\"} with no ticket gets 401", "on a phone, with Noam's own address: sign up, the code arrives, send a small spec",
+        "the rep mail reaches REP_EMAIL and the customer copy reaches Noam (greeting by name, weekday, Reply goes to the rep)", "mark that order cancelled in the back office"]);
+    } },
   { id: "viz-pano", he: "מעלים את שני שרתי התמונות החדשים (הדמיה ותמונת 360). כל לקוח עדיין יכול לייצר עד 15 תמונות ביום.",
     rollback: `${RB("visualize")}   and   ${RB("pano")}`,
     async do(step) {
       await deploy(step, "visualize", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
       await deploy(step, "pano", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
       smoke(step, "visualize,pano");
+      await hand(step, ["POST {} to visualize and to pano gets 401 (nothing is made, nothing is paid)", "on the phone: make one picture, open its 360, and see the picture in the spec"]);
+    } },
+  { id: "pano-index", he: "מוסיפים לטבלת התמונות כלל אחד: תמונת 360 אחת בכל רגע לכל תמונה, כדי ששתי לחיצות באותה שנייה לא ישלמו פעמיים. בלי שינוי בנתונים.",
+    rollback: RB("pano-index"), skip: true,
+    async do(step) {
+      if (!PANO_READY() && DRY) return note("(dry run) the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts): on the day, type skip here");
+      if (!PANO_READY()) stop(step, "the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts); without that, a crashed 360 would block its picture for good. Type skip here, or wait for that fix.");
+      if (DRY) { note("(dry run) would run supabase/migrations/20261213_pano_pending_unique.sql alone and check the index is there and valid (pg_index.indisvalid)"); return; }
+      await sql(readFileSync(join(ROOT, "supabase/migrations/20261213_pano_pending_unique.sql"), "utf8").replace(/^--.*$/gm, "").trim());
+      const r = await sql("select indexname from pg_indexes where indexname = 'visualizations_pano_pending_uq'");
+      if (!r?.length) stepFailed(step, "the index visualizations_pano_pending_uq is not there");
+      // CREATE INDEX CONCURRENTLY that fails (a duplicate pending row, a cancel) leaves an INVALID index behind, which pg_indexes still lists
+      const v = await sql("select i.indisvalid from pg_index i join pg_class c on c.oid = i.indexrelid where c.relname = 'visualizations_pano_pending_uq'");
+      if (v?.[0]?.indisvalid !== true) stepFailed(step, "the index visualizations_pano_pending_uq is there but INVALID (its build failed); run the rollback, then this step again");
+      ok("index visualizations_pano_pending_uq exists and is valid");
+      smoke(step, "pano");
+    } },
+  { id: "model", he: "מחליפים את מודל התמונות (למשל ל-Nano Banana 3), רק אם בחרת להחליף, אחרת כתבו skip. ההגדרה משותפת: היא משנה מיד גם את האתר הישן ואת גרסאות הבדיקה.",
+    rollback: RB("model"), skip: true,
+    async do(step) {
+      if (DRY) {
+        note("(dry run) would save whether GEMINI_IMAGE_MODEL is set and its sha256 digest (never the value) to " + modelSaved());
+        note("(dry run) would ask for the model id (gemini-…, as model-compare chose), set GEMINI_IMAGE_MODEL with the Management API and check its digest");
+        smoke(step, "visualize,pano");
+        return hand(step, MODEL_HAND);
+      }
+      const before = (await mgmt("GET", "/secrets")).find((s) => s.name === "GEMINI_IMAGE_MODEL");
+      writeFileSync(modelSaved(), JSON.stringify({ at: new Date().toISOString(), had: !!before, digest: before?.value ?? null }, null, 2) + "\n", { mode: 0o600 });
+      ok(`saved to ${modelSaved()}: GEMINI_IMAGE_MODEL was ${before ? "set (digest kept)" : "not set (code default gemini-3-pro-image)"}`);
+      const id = await line("   מזהה המודל (כמו שנבחר בהשוואה, למשל gemini-…): ");
+      if (!/^gemini-[a-z0-9][a-z0-9.-]{2,60}$/.test(id)) stop(step, "the model id must look like gemini-<name>; nothing was set.");
+      await mgmt("POST", "/secrets", [{ name: "GEMINI_IMAGE_MODEL", value: id }]);
+      const after = (await mgmt("GET", "/secrets")).find((s) => s.name === "GEMINI_IMAGE_MODEL");
+      if (!after) stepFailed(step, "GEMINI_IMAGE_MODEL is not set");
+      ok(after.value === sha256(id) ? "GEMINI_IMAGE_MODEL is set (its digest matches)" : "GEMINI_IMAGE_MODEL is set (digest not plain sha256; the picture below checks it)");
+      smoke(step, "visualize,pano");
+      await hand(step, MODEL_HAND);
     } },
   { id: "advise", he: "מעלים את שרת הצ'אט החדש. הוא משרת רק לקוחות שאישרו את המייל שלהם בקוד.",
     rollback: `${RB("advise")}   (if the new site is already live, roll the site back first)`,
-    async do(step) { await deploy(step, "advise", ROOT, { "limit.ts": "ALL_PER_DAY = 1500" }); smoke(step, "advise"); } },
+    async do(step) { await deploy(step, "advise", ROOT, { "limit.ts": "ALL_PER_DAY = 1500" }); smoke(step, "advise"); await hand(step, ["one chat on the phone with the verified account answers normally"]); } },
   { id: "api-v2", he: "מעלים שוב את השרת הראשי, הפעם עם כרטיסי כניסה שפגים אחרי זמן, כמו שתוכנן.",
     rollback: RB("api-old"),
-    async do(step) { await deploy(step, "api", ROOT, { "ticket.ts": "ISSUE_V2 = true" }); smoke(step, "api"); } },
+    async do(step) { await deploy(step, "api", ROOT, { "ticket.ts": "ISSUE_V2 = true" }); smoke(step, "api"); await hand(step, ["sign in again on the phone with Noam's address, then one picture and one chat turn both work"]); } },
+  // The admin function writes a deletion_log row before it deletes a customer and stops if it can't, so the table comes
+  // first (20261214_deletion_log.sql says so; preflight lists it as made here). Code review 14.12: no step made it before,
+  // so step 0 would have stopped the real run on a missing table with no step to make it.
+  { id: "deletion-log", he: "פותחים בבסיס הנתונים טבלה קטנה שרושמת מתי נמחק לקוח (רק מספר החשבון והתאריך), כדי ששחזור מגיבוי לא יחזיר לקוח שנמחק. בלי שינוי בנתונים הקיימים.",
+    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer; once it has rows it is kept and only admin goes back)`,
+    async do(step) {
+      const f = join(ROOT, "supabase/migrations/20261214_deletion_log.sql");
+      if (!existsSync(f)) return note("this checkout has no deletion log migration: nothing to do here");
+      if (DRY) { note("(dry run) would run supabase/migrations/20261214_deletion_log.sql and check the table exists with RLS on"); return; }
+      await sql(readFileSync(f, "utf8"));
+      const r = await sql("select relrowsecurity from pg_class where oid = 'public.deletion_log'::regclass");
+      if (!r?.[0]?.relrowsecurity) stepFailed(step, "deletion_log is missing or has RLS off");
+      ok("deletion_log exists, RLS on");
+    } },
   { id: "admin", he: "מעלים את שרת דף הנציגים החדש. דף הנציגים הישן ממשיך לעבוד איתו עד שהאתר החדש עולה.",
     rollback: `${RB("admin")}   (with the new site live, roll the site back too or tell the staff: admin v5 knows 7 of its 15 actions)`,
-    async do(step) { await deploy(step, "admin", ROOT); smoke(step, "admin"); } },
+    async do(step) {
+      await deploy(step, "admin", ROOT); smoke(step, "admin");
+      await hand(step, ["the back office opens with the new code and shows orders, stats and costs", "a wrong code is refused",
+        "picture sweep: press only count (deleting is its own yes, later)", "no price import or price edit today (its own yes)"]);
+    } },
   { id: "followups", he: "פותחים בבסיס הנתונים טבלה חדשה למעקב של הנציגים. רק אם אישרת את החלטה 6, אחרת כתבו skip.",
     rollback: `${RB("followups")}   (deletes the reps' notes: its own yes)`, skip: true,
     async do(step) {
@@ -309,6 +397,12 @@ const STEPS = [
         ok(`products: ${changed} rows changed, as expected`);
       }
       smoke(step, "");
+    } },
+  { id: "first-spec", he: "שולחים מפרט אמיתי אחד מהטלפון, בלי כתובת בדיקה, לנציג האמיתי. זה מייל לאדם אמיתי: נועם מודיע לנציג מראש. אחרת כתבו skip.",
+    rollback: "nothing to undo (one email to the rep); mark that spec cancelled in the back office", skip: true,
+    async do(step) {
+      await hand(step, ["Noam has told the rep that one test spec is coming", "on a phone, at the live address with no query string: the whole flow, ending with one spec",
+        "the rep mail arrives, its back-office link opens the spec, and the spec is marked cancelled afterwards"]);
     } },
   { id: "monitoring", he: "מוסיפים אינדקס אחד לטבלת האירועים כדי שהבדיקה כל 15 דקות תהיה מהירה, ושומרים את קוד הניהול בכספת של GitHub כדי שהבדיקה תראה גם תקלות.",
     rollback: RB("monitoring"),
@@ -357,7 +451,27 @@ const STEPS = [
 ];
 for (const s of STEPS) s.rollback = s.rollback.replace(/\s+/g, " ");
 
+// The model rollback, then the back-office cost per picture, which the model step had set to the new price by hand.
+async function modelBack() {
+  if (DRY) return note("(dry run) would delete GEMINI_IMAGE_MODEL if it wasn't set before (back to gemini-3-pro-image), or set the old id you type after checking it against the saved digest");
+  const s = existsSync(modelSaved()) ? JSON.parse(readFileSync(modelSaved(), "utf8")) : null;
+  if (s && !s.had) { await mgmt("DELETE", "/secrets", ["GEMINI_IMAGE_MODEL"]); return ok("GEMINI_IMAGE_MODEL deleted: back to the code's default, gemini-3-pro-image"); }
+  const old = await line("   מזהה המודל הקודם, או ריק כדי למחוק (ואז gemini-3-pro-image): ");
+  if (!old) { await mgmt("DELETE", "/secrets", ["GEMINI_IMAGE_MODEL"]); return ok("GEMINI_IMAGE_MODEL deleted: back to gemini-3-pro-image"); }
+  if (s?.digest && s.digest !== sha256(old)) note("that id's sha256 doesn't match the saved digest (or digests aren't plain sha256); setting it as typed");
+  await mgmt("POST", "/secrets", [{ name: "GEMINI_IMAGE_MODEL", value: old }]); ok("GEMINI_IMAGE_MODEL set back");
+}
+function costBack() {
+  log("   בדיקה ידנית / By hand now: in the back office, costs: set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
+}
 // ---- rollbacks, one command each (each asks yes first, except in a dry run)
+// Drops deletion_log only while it is empty; with any row it raises and the table stays (see "deletion-log" below).
+const DROP_EMPTY_DELETION_LOG = `do $$ begin
+  if to_regclass('public.deletion_log') is null then return; end if;
+  lock table public.deletion_log in access exclusive mode;
+  if exists (select 1 from public.deletion_log) then raise exception 'deletion_log has rows: keep it, roll back admin only'; end if;
+  drop table public.deletion_log;
+end $$;`;
 const ROLLBACKS = {
   secrets: ["מחזירים את הגדרות המייל ואת קוד הניהול הישן.", async () => {
     if (DRY) { note("(dry run) would delete MAIL_FROM, set REP_EMAIL to an address you type, and set ADMIN_CODE to the old code you type, after checking it against the saved digest"); return; }
@@ -382,6 +496,23 @@ const ROLLBACKS = {
   pano: ["מחזירים את שרת ה-360 לגרסה 3.", () => deployCopy("pano", ROLLBACK_COPY.pano[0])],
   advise: ["מחזירים את שרת הצ'אט לגרסה 8.", () => deployCopy("advise", ROLLBACK_COPY.advise[0])],
   admin: ["מחזירים את שרת דף הנציגים לגרסה 5.", () => deployCopy("admin", ROLLBACK_COPY.admin[0])],
+  "pano-index": ["מורידים את הכלל של תמונת 360 אחת בכל רגע.", async () => {
+    if (DRY) return note("(dry run) would run: drop index concurrently if exists public.visualizations_pano_pending_uq;");
+    await sql("drop index concurrently if exists public.visualizations_pano_pending_uq"); ok("index dropped");
+  }],
+  model: ["מחזירים את מודל התמונות למה שהיה.", async () => { await modelBack(); costBack(); }],
+  "deletion-log": ["מוחקים את טבלת רישום המחיקות, רק אם היא ריקה. אם כבר נמחקו בה לקוחות היא נשארת, ומחזירים רק את דף הנציגים. עשו את זה רק אחרי שהחזרתם את דף הנציגים לגרסה הקודמת.", async () => {
+    // Engine review 14.12: the rows are who was deleted, and tools/restore.mjs needs them to delete those customers again
+    // after a restore. So a table with rows is never dropped: roll back admin only. The check and the drop run in one
+    // statement under a lock, so a row written between them can't be lost.
+    if (DRY) return note(`(dry run) would count public.deletion_log's rows and keep the table if it has any ("roll back admin only"); only an empty table is dropped, in one locked statement: ${DROP_EMPTY_DELETION_LOG.replace(/\s+/g, " ")}`);
+    const c = await sql("select case when to_regclass('public.deletion_log') is null then -1 else (select count(*) from public.deletion_log) end::int as n");
+    const n = Number(c?.[0]?.n);
+    if (n === -1) return ok("deletion_log isn't there; nothing to drop");
+    if (!Number.isInteger(n)) { bad("couldn't count deletion_log's rows; the table is kept"); process.exit(1); }
+    if (n > 0) { bad(`deletion_log has ${n} row(s): customers who were deleted, which a restore needs to delete them again. Keep it, and roll back admin only.`); process.exit(1); }
+    await sql(DROP_EMPTY_DELETION_LOG); ok("deletion_log was empty and is dropped");
+  }],
   followups: ["מוחקים את טבלת המעקב של הנציגים, כולל ההערות שבה.", async () => {
     if (DRY) return note("(dry run) would run: drop table if exists public.order_followups;");
     await sql("drop table if exists public.order_followups;"); ok("order_followups dropped");
@@ -401,6 +532,7 @@ const ROLLBACKS = {
   }],
   monitoring: ["מבטלים את הבדיקה האוטומטית ואת האינדקס.", async () => {
     run("gh", ["workflow", "disable", "monitor.yml"]);
+    run("gh", ["secret", "delete", "MONITOR_ADMIN_CODE"]);
     if (DRY) return note("(dry run) would run: drop index concurrently if exists public.events_name_at_idx;");
     await sql("drop index concurrently if exists public.events_name_at_idx"); ok("index dropped");
   }],
@@ -442,9 +574,25 @@ async function preflight() {
   const p = productsSql();
   if (!p) bad(`products SQL not found: ${PRODUCTS_MD}`);
   else if (p.ids.length !== 7 || !p.back || !p.crewBack) bad(`products SQL: expected 7 rows with rollbacks, found ${p.ids.length}`); else ok(`products SQL: 7 rows (${p.ids.join(", ")}), each with its rollback`);
+  if (PANO_READY()) ok("pano handles a refused pending insert (23505): step pano-index can run"); else note("pano doesn't handle a refused pending insert yet: step pano-index must be skipped (or wait for that fix)");
   for (const c of ["supabase", "gh"]) if (!onPath(c)) bad(`${c} is not installed`); else ok(`${c} found`);
   if (!process.env.SUPABASE_ACCESS_TOKEN) bad("SUPABASE_ACCESS_TOKEN is not set"); else ok("SUPABASE_ACCESS_TOKEN is set");
-  if (DRY) { note("(dry run) would run sh tools/test.sh, and read the live function versions (want " + JSON.stringify(LIVE_BEFORE) + ")"); return; }
+  if (DRY) {
+    note("(dry run) would run sh tools/test.sh, and read the live function versions (want " + JSON.stringify(LIVE_BEFORE) + ")");
+    log("== Before step 1, read-only (step 0, tools/launch/preflight.sh): what the launch needs, by name");
+    note("(dry run) would check each of these is present or missing, printing names only:");
+    for (const l of listLines()) note(l);
+    // the same judging on made-up answers (launch morning as it should be), so a name filed under the wrong need fails here
+    const smp = await checkNeeds(sampleDeps(ROOT), ROOT);
+    for (const [k, t] of smp.lines) if (k === "FAIL") bad(`step 0 on made-up answers would stop the launch: ${t}`);
+    if (!smp.fails) ok(`step 0 on made-up answers (launch morning as planned, nothing live read): ${smp.lines.filter(([k]) => k === "ok").length} present, ${smp.lines.filter(([k]) => k === "note").length} notes, 0 would stop the launch`);
+    return;
+  }
+  if (failed) return;
+  // step 0: every secret, repo variable and database object the launch needs, by name, present or missing (no values)
+  log("== Before step 1, read-only (step 0, tools/launch/preflight.sh): what the launch needs, by name");
+  const need = await checkNeeds(liveDeps());
+  for (const [k, t] of need.lines) k === "FAIL" ? bad(t) : k === "ok" ? ok(t) : note(t);
   if (failed) return;
   if (run("sh", ["tools/test.sh"], { quiet: true }).status) bad("sh tools/test.sh failed on the launch commit"); else ok("sh tools/test.sh: all tests passed");
   try {

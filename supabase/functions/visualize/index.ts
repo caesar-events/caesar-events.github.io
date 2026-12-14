@@ -24,7 +24,7 @@
 // COUNT CHECK (one-sided on purpose, new pictures only): a fast vision model lists the dining tables in
 // the picture with the chairs at each. Only when it sees clearly TOO FEW is the picture made once more
 // with a correction note, and the second one is kept only if it shows more. It is never used to remove
-// furniture. A failed count never blocks a picture. SEAT_CHECK=off turns this off.
+// furniture. A failed count never blocks a picture. SEAT_CHECK=off turns this off (SEAT_CHECK_NEXT=off on the test copy).
 // Priority when things compete: 1) the place stays as photographed, 2) only catalog furniture,
 // 3) quantities. The prompt carries an explicit FORBIDDEN list.
 // Camera: for a normal event the camera does not move at all. For a LARGE event (BIG_FROM seats or
@@ -39,8 +39,10 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
-import { fnError, health, isHealth } from "./health.ts";
+import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
+import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
+import { keepSmaller, PICTURE } from "./smaller.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -73,6 +75,10 @@ const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחו�
 const TEST_PER_PERSON_PER_DAY = 30;
 const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 const ALL_PER_DAY = 500;
+const RETURNS_PER_DAY = 5; // slots given back to one customer in 24 hours when Google was down and nothing was billed; pano/index.ts has the same
+// The picture model when the GEMINI_IMAGE_MODEL secret is not set. pano/index.ts has the same line; tests/viz-cost-guards keeps the two equal.
+// Switching the model is this one word here and in pano (caesar/viz-cost-guards-13-12.md, "Model switch"); it reaches customers only with a deploy.
+const IMAGE_MODEL = "gemini-3-pro-image";
 const BIG_FROM = 40; // seats (the largest quantity in the order) from which the event counts as large
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "5:4", "4:5"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -102,7 +108,7 @@ async function photoAt(u: unknown): Promise<Pic | null> {
     const buf = new Uint8Array(await r.arrayBuffer());
     if (buf.length < 400 || buf.length > MAX_FETCHED) { console.error("photo size", buf.length); return null; }
     return { mime: type, data: b64(buf) };
-  } catch (e) { console.error("photo fetch failed", String(e)); return null; }
+  } catch (e) { console.error("photo fetch failed", cleanErr(e)); return null; }
 }
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
@@ -226,7 +232,7 @@ function gemini(key: string): VisualizationProvider {
     });
   // best model in the photo's own aspect ratio; then with fewer settings; then the fast model
   async function make(parts: unknown[], aspect: string, what: string): Promise<Output> {
-    const best = Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3-pro-image";
+    const best = Deno.env.get("GEMINI_IMAGE_MODEL") || IMAGE_MODEL;
     const size = ["1K", "2K", "4K"].includes(Deno.env.get("GEMINI_IMAGE_SIZE") || "") ? Deno.env.get("GEMINI_IMAGE_SIZE")! : "1K";
     const ar: Record<string, string> = aspect ? { aspectRatio: aspect } : {};
     const tries: [string, Record<string, string> | undefined][] = [
@@ -237,17 +243,19 @@ function gemini(key: string): VisualizationProvider {
       const t0 = Date.now();
       const r = await call(model, parts, cfg);
       last = r.status;
-      if (r.status === 400 || r.status === 404) { console.error("model refused", model, JSON.stringify(cfg), r.status, (await r.text()).slice(0, 300)); continue; }
-      if (!r.ok) { console.error("provider error", model, r.status, (await r.text()).slice(0, 300)); break; }
+      if (r.status === 400 || r.status === 404) { console.error("model refused", model, JSON.stringify(cfg), r.status, cleanErr((await r.text()).slice(0, 300))); continue; }
+      if (!r.ok) { console.error("provider error", model, r.status, cleanErr((await r.text()).slice(0, 300))); break; }
       const d = await r.json();
       if (d?.promptFeedback?.blockReason) { console.error("blocked", model, d.promptFeedback.blockReason); throw new Error("blocked"); }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
       const img = found?.inlineData || found?.inline_data;
-      if (!img?.data) { console.error("no image", model, JSON.stringify(d).slice(0, 300)); last = 0; if (++empty >= 2) break; continue; }
+      if (!img?.data) { console.error("no image", model, cleanErr(d?.candidates?.[0]?.finishReason || "none")); last = 0; if (++empty >= 2) break; continue; }
       console.log("visualize ok", model, JSON.stringify(cfg), what, "model ms", Date.now() - t0);
       return { image: img.data, mime: img.mimeType || img.mime_type || "image/png", model: model + " " + JSON.stringify(cfg || {}) };
     }
-    throw new Error(`provider ${last}`);
+    // Google down (5xx) on every try that reached it, and no billed reply with no picture before: nothing was paid, so
+    // the customer gets the slot back (coordinator decision 13.12). Anything else that failed was or may have been billed.
+    throw Object.assign(new Error(`provider ${last}`), { unpaid: last >= 500 && empty === 0 });
   }
   return {
     name: "gemini",
@@ -296,12 +304,12 @@ function gemini(key: string): VisualizationProvider {
         const d = await r.json();
         const txt = (d?.candidates?.[0]?.content?.parts || []).map((x: Record<string, unknown>) => x.text || "").join("");
         const arr = JSON.parse(txt)?.chairs_at_each_table;
-        if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", txt.slice(0, 120)); return null; }
+        if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", cleanErr(txt.slice(0, 120))); return null; }
         const nums = arr.map((x: unknown) => Math.round(Number(x))).filter((x: number) => Number.isFinite(x) && x >= 0 && x <= 60);
         const seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0) };
         console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "ms", Date.now() - t0);
         return seen;
-      } catch (e) { console.error("seat check failed", String(e)); return null; }
+      } catch (e) { console.error("seat check failed", cleanErr(e)); return null; }
     },
   };
 }
@@ -317,6 +325,9 @@ function pick(): VisualizationProvider {
 // {fetch: id, size: "preview"} and gets a copy of at most 1024 px at JPEG quality 80, made here and kept as <id>.p.jpg.
 // That is its own request on purpose: if making the copy fails or runs out of time, only the copy is lost and the phone
 // fetches the full picture as before.
+// Work that finishes after the reply: kept alive by the edge runtime where it has waitUntil, otherwise just left running.
+// deno-lint-ignore no-explicit-any
+function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else p.catch(() => {}); }
 const PREVIEW_PX = 1024, PREVIEW_Q = 80;
 async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
   const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts"); // loaded only for a preview
@@ -328,14 +339,18 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
+  // daily totals, and live pictures never block a test. Its switches have their own names (_NEXT): live reads only the plain ones.
+  const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
+  const seatCheckOn = () => Deno.env.get(NEXT ? "SEAT_CHECK_NEXT" : "SEAT_CHECK") !== "off";
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (raw.length > MAX_BODY) return json({ error: "picture too large" }, 413);
+    const raw = await readBody(req, MAX_BODY + 1_000_000); // bytes (pictures are base64, one byte a character); characters checked after, as before
+    if (raw === null || raw.length > MAX_BODY) return json({ error: "picture too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b?.ticket);
@@ -368,9 +383,9 @@ Deno.serve(async (req: Request) => {
         const t0 = Date.now(), raw = new Uint8Array(await full.data.arrayBuffer()), out = await shrink(raw);
         console.log("preview made", raw.length, "->", out.length, "bytes", Date.now() - t0, "ms");
         const up = await db.storage.from("viz").upload(small, out, { contentType: "image/jpeg", upsert: true });
-        if (up.error) console.error("preview store failed", up.error.message);
+        if (up.error) console.error("preview store failed", cleanErr(up.error.message));
         return json({ image: b64(out), mime: "image/jpeg", id, provider: "stored", preview: true });
-      } catch (e) { console.error("preview failed", String(e)); await fnError(req, db, "preview", e); return json({ error: "preview failed" }, 500); }
+      } catch (e) { console.error("preview failed", cleanErr(e)); await fnError(req, db, "preview", e); return json({ error: "preview failed" }, 500); }
     }
     const f = await stored(b.fetch);
     if (!f) return json({ error: "not ready" }, 404);
@@ -392,17 +407,18 @@ Deno.serve(async (req: Request) => {
   }
 
   // A real provider costs money: daily limits per customer and overall.
-  // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
-  // daily totals, and live pictures never block a test.
-  const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
   const who = (NEXT ? "next:" : "") + "user:" + uid;
   // NEXT: a slot is CLAIMED before the engine is called: a pending row goes in first, then the rows of the last day
   // are counted with it, up to and including its own id. Requests running side by side see each other's rows, so together
   // they pass the limit by at most a rare one (a row that took a lower id but became visible after a later request had
   // already counted). A refused request removes its own row. The row is filled in at the end.
+  // PICTURES_PER_DAY (PICTURES_PER_DAY_NEXT on the test copy) can only lower ALL_PER_DAY; 0 pauses pictures and 360 views
+  // with error "paused" (429, so the phone offers to go on without a picture). One secret for visualize and pano (incident playbook).
+  const allCap = capOf(ALL_PER_DAY, Deno.env.get(NEXT ? "PICTURES_PER_DAY_NEXT" : "PICTURES_PER_DAY"));
   const claim = async (kind: string): Promise<{ id: number } | Response> => {
+    if (allCap === 0) return json({ error: "paused" }, 429);
     const ins = await db.from("visualizations").insert({ who, provider: provider.name + ":" + kind + ":pending", ms: 0, ok: false }).select("id").single();
-    if (ins.error || !ins.data) { console.error("claim failed", ins.error?.message); return json({ error: "limit check failed" }, 503); }
+    if (ins.error || !ins.data) { console.error("claim failed", cleanErr(ins.error?.message)); return json({ error: "limit check failed" }, 503); }
     const id = ins.data.id as number;
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     // Only rows up to this one's own id count (ids grow), so of several requests sent together the earlier ones get
@@ -411,7 +427,7 @@ Deno.serve(async (req: Request) => {
       db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since).lte("id", id),
       (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since).lte("id", id),
     ]);
-    if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
+    if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > allCap) {
       await db.from("visualizations").delete().eq("id", id);
       return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
     }
@@ -419,24 +435,47 @@ Deno.serve(async (req: Request) => {
   };
   const settle = (id: number, kind: string, ms: number, ok: boolean) =>
     db.from("visualizations").update({ provider: provider.name + ":" + kind, ms, ok }).eq("id", id);
+  // A picture Google never made (it answered 5xx, nothing billed) gives the customer's slot back: the row stays, for the
+  // cost report and the site-wide 500, but under "returned:" it no longer counts toward the customer's own 15.
+  const unpaid = (e: unknown) => (e as { unpaid?: boolean })?.unpaid === true;
+  // At most RETURNS_PER_DAY slots come back to one customer in 24 hours; after that a 5xx counts as usual, so a long Google
+  // outage can't let one customer loop and drain the site-wide 500 (code review 13.12). If the lookup fails, the slot counts.
+  const giveBack = async (id: number, kind: string, ms: number) => {
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const back = await db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", (NEXT ? "next:" : "") + "returned:user:" + uid).gte("at", since);
+    if (back.error || (back.count ?? RETURNS_PER_DAY) >= RETURNS_PER_DAY) return settle(id, kind, ms, false);
+    return db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: provider.name + ":" + kind, ms, ok: false }).eq("id", id);
+  };
 
   // Step 1: empty the place and keep the emptied photo under the job name.
   if (b.clear === true) {
     if (provider.name === "mock") return json({ id: job, cleared: false, provider: "mock" });
     const slot = await claim("clear");
     if (slot instanceof Response) return slot;
+    // floor.ts (OFF unless FLOOR_CHECK=on; FLOOR_CHECK_NEXT=on on the test copy): a photo with clearly no free floor is not emptied, and the slot comes back.
+    // Any doubt goes on as before. With the check on, a usable reading goes back to the phone as `floor`.
+    let floor: FloorPlan | null = null;
+    if (floorOn(undefined, NEXT)) {
+      floor = await checkFloor(placePic, Deno.env.get("GEMINI_API_KEY") || "");
+      if (floor?.usable === false) {
+        await giveBack(slot.id, "floor", 0);
+        console.log("clear skipped: no free floor in the photo");
+        return json({ id: job, cleared: false, usable: false, provider: provider.name });
+      }
+    }
     const t = Date.now();
     try {
       const out = await provider.clear(placePic, aspect);
       const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
       const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
       await settle(slot.id, "clear", Date.now() - t, !up.error);
-      if (up.error) { console.error("clear store failed", up.error.message); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
+      if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
-      return json({ id: job, cleared: true, provider: provider.name, ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
+      // not made smaller (smaller.ts): the emptied photo is the base of every event picture, and a second JPEG pass would soften them all
+      return json({ id: job, cleared: true, provider: provider.name, ...(floor ? { floor } : {}), ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
-      await settle(slot.id, "clear", Date.now() - t, false);
-      console.error("clear failed", String(e));
+      await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
+      console.error("clear failed", cleanErr(e));
       if (!String(e).includes("blocked")) await fnError(req, db, "clear", e); // a photo the model refuses is the customer's, not ours
       return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
     }
@@ -481,7 +520,7 @@ Deno.serve(async (req: Request) => {
     const tables = refs[0]?.qty || 0, chairs = refs[1]?.qty || 0;
     const joined = /ONE long banquet table/.test(input.items); // table tops of one long table cannot be told apart
     // NEXT: the phone says whether the first two photos are dining tables and chairs (a standing event sends dining:false).
-    if (b.dining !== false && !input.prev && Deno.env.get("SEAT_CHECK") !== "off" && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
+    if (b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
       const seen = await provider.seats(out);
       const fewTables = !!seen && !joined && tables >= 4 && seen.tables <= tables - 2 && seen.tables < tables * 0.8;
       const fewChairs = !!seen && seen.chairs < chairs * 0.7;
@@ -498,24 +537,27 @@ Deno.serve(async (req: Request) => {
           const better = !!seen2 && score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5;
           console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "second", JSON.stringify(seen2), "kept", better ? "second" : "first");
           if (better) out = second;
-        } catch (e) { console.error("second try failed", String(e)); await fnError(req, db, "second try", e); await settle(slot2.id, "styled", 0, false); }
+        } catch (e) { console.error("second try failed", cleanErr(e)); await fnError(req, db, "second try", e); await (unpaid(e) ? giveBack(slot2.id, "styled", 0) : settle(slot2.id, "styled", 0, false)); }
       } else console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "kept first");
     }
     const ms = Date.now() - t;
     // The picture goes back to the phone right away. Storing it (for the mail with the spec, and so the
     // phone can pick it up after a dropped connection) and the usage log finish in the background.
     let storedOk = false;
+    // base64 the model sent that can't be read: the picture still goes to the phone, only storing it fails (as before smaller.ts)
+    let bytes = new Uint8Array(0);
+    try { bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0)); } catch (e) { console.error("picture bytes unreadable", cleanErr(e)); }
     const after = (async () => {
       try {
-        const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
+        if (!bytes.length) throw new Error("picture bytes unreadable");
         const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
-        if (up.error) { console.error("store failed", up.error.message); await fnError(req, db, "store", up.error.message); } else storedOk = true;
-      } catch (e) { console.error("store failed", String(e)); await fnError(req, db, "store", e); }
+        if (up.error) { console.error("store failed", cleanErr(up.error.message)); await fnError(req, db, "store", up.error.message); } else storedOk = true;
+      } catch (e) { console.error("store failed", cleanErr(e)); await fnError(req, db, "store", e); }
       await settle(slot.id, input.prev ? "update" : "styled", ms, true);
       console.log("visualize stored", Date.now() - t, "ms");
     })();
-    // deno-lint-ignore no-explicit-any
-    const rt = (globalThis as any).EdgeRuntime;
+    // smaller.ts: once the picture is stored, the stored copy is made smaller, after the reply (never before it)
+    const shrunk = after.then(() => storedOk ? keepSmaller(db.storage.from("viz"), own(job), bytes, PICTURE) : false);
     if (b.preview === true) {
       // the phone shows a small copy first: the full picture must be stored before the phone asks for the copy
       await after;
@@ -524,12 +566,13 @@ Deno.serve(async (req: Request) => {
         return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
       }
       console.error("preview: full picture not stored, sending it in the reply");
-    } else if (rt?.waitUntil) rt.waitUntil(after); else await after;
+    } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
+    later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
     return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
   } catch (e) {
-    await settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false);
-    console.error("visualize failed", String(e));
+    await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
+    console.error("visualize failed", cleanErr(e));
     if (!String(e).includes("blocked")) await fnError(req, db, "visualize", e); // a photo the model refuses is the customer's, not ours
     return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
   }

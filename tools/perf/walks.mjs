@@ -1,0 +1,162 @@
+// The regression speed pass on a LOW-END ANDROID phone (Moto G4 profile, CPU 6x slower, slow 4G: 150 ms round trip,
+// 1.6 Mbit/s down): the whole customer walk for three kinds of customer, and the rep desk with a busy day of specs.
+// For each it prints time and download per step, and it fails when a step goes over the budget in BUDGET below,
+// so a merge that makes the app slower or heavier shows in the speed check instead of on a customer's phone.
+// Nothing reaches a server: outside requests are blocked, and the rep desk's server is answered by sample data here.
+// Run:  node tools/perf/serve.mjs 8080 &   then   node tools/perf/walks.mjs http://localhost:8080
+// Needs the playwright package and its Chromium (the speed workflow installs them).
+import { chromium, devices } from "playwright";
+
+const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
+// Budgets (14.12, from the first run of this file, PR #524, plus about 15% room; small numbers get a floor). Bytes are steady between runs; times on a
+// shared runner are not, so their limits are wider. Change a number here only with the reason in caesar/perf notes.
+const BUDGET = {
+  home: { ms: 6000, kb: 290, js: 110 },             // first load, until "להתחיל מתמונה" can be tapped
+  chat: { ms: 3000, kb: 270 },                      // the chat opens with its first question (mostly the answer pictures)
+  list: { ms: 20000, kb: 1700 },                    // chat answers → event list (includes the chat's typing pauses)
+  walk: { kb: 2700 },                               // one customer's whole walk, home to sent
+  repHome: { ms: 4000, kb: 110 },                   // the rep desk's first load
+  repList: { ms: 3000, kb: 80 },                    // the rep desk: sign in → the busy day's list (pictures load as they scroll in)
+  repOpen: { ms: 2000, kb: 150 },                   // opening the first spec
+};
+const PERSONAS = [
+  { name: "A: first answer to every question, 30 guests", chip: (n) => 0, guests: 0 },
+  { name: "B: last answer to every question, most guests the slider takes", chip: (n) => n - 1, guests: +999 },
+  { name: "C: second answer to every question, 80 guests", chip: (n) => Math.min(1, n - 1), guests: +50 },
+];
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS" };
+const kb = (b) => Math.round(b / 1024);
+const over = [];
+const check = (who, what, v, max, unit, r) => {
+  if (max === undefined || v <= max) return;
+  // a download over budget lists its biggest files, so the log says what grew
+  const files = unit === "KB" && r?.top?.length ? "\n    " + r.top.map(([b, u]) => `${kb(b)} KB ${u.replace(BASE, "")}`).join("\n    ") : "";
+  over.push(`${who}: ${what} ${v} ${unit} > budget ${max} ${unit}${files}`);
+};
+
+async function slowPhone(browser, fake) {
+  const ctx = await browser.newContext({ ...devices["Moto G4"], locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+  await ctx.route("**/*", async (r) => {
+    const u = r.request().url();
+    if (u.startsWith(BASE)) return r.continue();
+    if (fake && /supabase\.co/.test(u)) {
+      if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: CORS });
+      if (await fake(u, r.request(), r)) return;
+    }
+    return r.abort();
+  });
+  const page = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  const n = { bytes: 0, img: 0, js: 0, files: 0 }, kind = new Map(), url = new Map(), open = new Set();
+  let got = [], lastDone = Date.now();
+  cdp.on("Network.requestWillBeSent", (e) => { open.add(e.requestId); url.set(e.requestId, e.request.url); });
+  cdp.on("Network.responseReceived", (e) => kind.set(e.requestId, e.type));
+  cdp.on("Network.loadingFailed", (e) => { open.delete(e.requestId); lastDone = Date.now(); });
+  cdp.on("Network.loadingFinished", (e) => {
+    const b = e.encodedDataLength || 0, k = kind.get(e.requestId); n.bytes += b; n.files++; if (k === "Image") n.img += b; else if (k === "Script") n.js += b;
+    open.delete(e.requestId); lastDone = Date.now(); got.push([b, url.get(e.requestId) || ""]);
+  });
+  // Each step ends only when nothing has been downloading for 500 ms. waitForLoadState("networkidle") resolves at once
+  // after the first load, so a file started in one step could finish in the next and be counted there: customer A's
+  // "chat opens" read 231 KB on some runs and 272 KB on others (14.12) with the same code.
+  const quiet = async (max = 15000) => { for (const until = Date.now() + max; Date.now() < until;) { if (!open.size && Date.now() - lastDone >= 500) return; await page.waitForTimeout(100); } };
+  const rows = [];
+  const step = async (label, act, appear, t = 60000) => {
+    await quiet();
+    const b0 = { ...n }, t0 = Date.now(); got = [];
+    await act();
+    await appear.first().waitFor({ state: "visible", timeout: t });
+    await page.waitForLoadState("networkidle").catch(() => {}); // the time is measured as before (the first load waits for the network)
+    const ms = Date.now() - t0;
+    await quiet();
+    const r = { label, ms, kb: kb(n.bytes - b0.bytes), img: kb(n.img - b0.img), js: kb(n.js - b0.js), files: n.files - b0.files, top: got.sort((x, y) => y[0] - x[0]).slice(0, 8) };
+    rows.push(r); return r;
+  };
+  return { ctx, page, n, rows, step };
+}
+const print = (title, rows, total) => {
+  console.log(`\n${title}\nstep                                   time   downloaded  images  scripts  files`);
+  for (const r of rows) console.log(`${r.label.padEnd(38).slice(0, 38)} ${(r.ms / 1000).toFixed(1).padStart(5)} s ${String(r.kb).padStart(7)} KB ${String(r.img).padStart(5)} KB ${String(r.js).padStart(5)} KB ${String(r.files).padStart(5)}`);
+  if (total !== undefined) console.log(`whole walk: ${total} KB`);
+};
+
+async function customer(browser, p) {
+  const { ctx, page, n, rows, step } = await slowPhone(browser);
+  const home = await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "להתחיל מתמונה" }));
+  await step("photo", () => page.getByRole("button", { name: "להתחיל מתמונה" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
+  await step("guests", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "כמה אורחים?" }));
+  if (p.guests) { const g = page.getByRole("slider", { name: "מספר אורחים" }); const v = Math.min(+(await g.getAttribute("max")), +(await g.inputValue()) + p.guests); await g.fill(String(v)); await g.dispatchEvent("change"); }
+  await step("sign-up", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), page.getByRole("heading", { name: "רגע לפני שממשיכים" }));
+  await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
+  await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
+  const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
+  const op = await step("chat opens", () => page.getByRole("button", { name: "להמשיך", exact: true }).click(), chat.getByText("איזה אירוע אתם מתכננים?"));
+  const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" });
+  const list = await step("chat answers → event list", async () => {
+    for (const until = Date.now() + 150000; Date.now() < until;) {
+      if (await goOn.isVisible() || await bar.first().isVisible()) break;
+      const chips = chat.getByRole("group", { name: "תשובות מוכנות" }).last().getByRole("button");
+      const c = await chips.count().catch(() => 0);
+      if (c) await chips.nth(p.chip(c)).click().catch(() => {}); else await page.waitForTimeout(200);
+    }
+    if (await goOn.isVisible()) await goOn.click();
+  }, bar, 90000);
+  await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "המפרט שלכם" }));
+  await page.locator("#addr").fill("הרצל 1, תל אביב");
+  await page.locator("#date").fill(new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10));
+  await step("sent (demo)", async () => { await page.locator("#knob").click(); await page.waitForTimeout(300); await page.locator("#knob").click(); }, page.getByText("דמו: ככה נראה המסך אחרי השליחה"));
+  const total = kb(n.bytes);
+  print(`customer ${p.name} (Moto G4, CPU 6x, slow 4G)`, rows, total);
+  const who = "customer " + p.name.slice(0, 1);
+  check(who, "home time", home.ms, BUDGET.home.ms, "ms"); check(who, "home download", home.kb, BUDGET.home.kb, "KB", home); check(who, "home scripts", home.js, BUDGET.home.js, "KB");
+  check(who, "chat open time", op.ms, BUDGET.chat.ms, "ms"); check(who, "chat open download", op.kb, BUDGET.chat.kb, "KB", op);
+  check(who, "chat → list time", list.ms, BUDGET.list.ms, "ms"); check(who, "chat → list download", list.kb, BUDGET.list.kb, "KB", list);
+  check(who, "whole walk download", total, BUDGET.walk.kb, "KB");
+  await ctx.close();
+}
+
+// A rep's busy day: 60 specs, each with a picture (the sample venue) and a small copy, the one from the email link first.
+async function rep(browser) {
+  const day = (k) => new Date(Date.now() + k * 864e5).toISOString().slice(0, 10);
+  const orders = Array.from({ length: 60 }, (_, i) => ({
+    id: "o" + i, no: "K-" + String(100000 + i), name: i % 3 ? "לקוח " + i : "", created_at: new Date(Date.now() - i * 36e5).toISOString(),
+    status: ["new", "confirmed", "quoted"][i % 3], picture: "assets/venue.jpg", picture_small: "assets/venue.jpg",
+    kind: ["חתונה", "בר מצווה", "יום הולדת"][i % 3], holiday: "", event_date: day((i % 40) - 5), guests: 40 + (i % 9) * 20, style: "כפרי",
+    address: "רעננה, אולם", area: "sharon", details: "", note: i % 4 ? "" : "אפשר מפות בצבע חול?", email: `c${i}@example.com`, phone: "050-12345" + String(i).padStart(2, "0"),
+    track: { handler: "", follow_up: "", callback_on: "", rep_note: "" },
+    lines: [{ name: "שולחן עגול 180", q: 6 + (i % 10), origin: "auto", reason: "שולחן לכל 10 סועדים" }, { name: "כיסא נייטיב עץ", q: 60 + i, origin: "picked", reason: "כיסא לכל אורח" }, { name: "צוות הקמה", q: 1, origin: "auto", reason: "לפי גודל האירוע" }],
+  }));
+  const ANSWERS = {
+    stats: { stats: { days: 30, sessions: 0, joins: 0, orders: 60, realistic: 0, funnel: {}, top: [], by_day: [] } },
+    products: { products: [] }, orders: { orders, tracking: true, today: day(0) }, orders_new: { orders: [], today: day(0) },
+    admin_deliveries: { setup: { mail: true, rep: true, crm: false }, deliveries: {} },
+  };
+  const fake = (u, req, r) => {
+    if (!/\/functions\/v1\/(admin|api)$/.test(u) || req.method() !== "POST") return false;
+    let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
+    if (req.headers()["x-admin-code"] !== "perf-sample") return r.fulfill({ status: 401, headers: CORS, contentType: "application/json", body: '{"error":"code"}' }).then(() => true);
+    return r.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify(ANSWERS[b.action] || { ok: true }) }).then(() => true);
+  };
+  const { ctx, page, rows, step } = await slowPhone(browser, fake);
+  const h = await step("rep desk (first load)", () => page.goto(BASE + "/admin.html"), page.getByLabel("קוד ניהול"));
+  await page.getByLabel("קוד ניהול").fill("perf-sample");
+  const l = await step("sign in → busy day's list (60 specs)", () => page.getByRole("button", { name: "כניסה" }).click(), page.locator("#o-K-100000"));
+  const o = await step("open the first spec", () => page.locator("#o-K-100000 .ox").click(), page.locator("#o-K-100000.open").getByText("שולחן עגול 180"));
+  print("rep desk (Moto G4, CPU 6x, slow 4G)", rows);
+  check("rep", "first load time", h.ms, BUDGET.repHome.ms, "ms"); check("rep", "first load download", h.kb, BUDGET.repHome.kb, "KB", h);
+  check("rep", "list time", l.ms, BUDGET.repList.ms, "ms"); check("rep", "list download", l.kb, BUDGET.repList.kb, "KB", l);
+  check("rep", "open time", o.ms, BUDGET.repOpen.ms, "ms"); check("rep", "open download", o.kb, BUDGET.repOpen.kb, "KB", o);
+  await ctx.close();
+}
+
+const browser = await chromium.launch();
+const broke = [];
+for (const p of PERSONAS) { try { await customer(browser, p); } catch (e) { broke.push(`customer ${p.name}: ${String(e.message || e).split("\n")[0]}`); } }
+try { await rep(browser); } catch (e) { broke.push(`rep desk: ${String(e.message || e).split("\n")[0]}`); }
+await browser.close();
+if (broke.length) { console.log("\nFAIL: a walk did not finish (the e2e check shows why):\n- " + broke.join("\n- ")); process.exitCode = 1; }
+if (over.length) { console.log("\nFAIL: over the speed budget (tools/perf/walks.mjs BUDGET):\n- " + over.join("\n- ")); process.exitCode = 1; }
+else if (!broke.length) console.log("\nall walks within the speed budget");
