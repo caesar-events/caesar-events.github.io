@@ -97,7 +97,18 @@
   const roomNote = (l) => (l.room === 'sample' ? ROOM_NOTE_SAMPLE : ROOM_NOTE);
   const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n === '1' ? 'אורח אחד כזה' : `${n} אורחים כאלה`})`);
   const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
-  const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
+  const badges = (l, auto, t = (s) => s) => (l.origin === 'auto' ? `<span class="${auto}">${t('הוספנו')}</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">${t('לאישורכם')}</span>` : '');
+  // The customer's screens follow the chat's language: the app hands its translator here (index.html tu). Nothing else
+  // goes through it: the rep's copy, the download and the CRM stay Hebrew, so every caller keeps its own text.
+  let T = (s) => s, N = null, H = null;
+  // nm(line): the line's name in the customer's language ('' when there is none, false on a Hebrew screen); the row then
+  // shows it with the Hebrew name small under it. th(text): a translated text as HTML, Hebrew left over marked lang=he.
+  function setLang(fn, nm, th) { T = typeof fn === 'function' ? fn : (s) => s; N = typeof nm === 'function' ? nm : null; H = typeof th === 'function' ? th : null; }
+  const TH = (s) => (H ? H(s) : esc(T(s)));
+  function nameHTML(l) {
+    const t = N ? N(l) : false, he = nameText(l);
+    return t ? `<span dir="auto">${esc(t)}</span><small class="he-nm" lang="he" dir="rtl">${esc(he)}</small>` : t === '' ? `<span lang="he" dir="rtl">${esc(he)}</span>` : esc(he);
+  }
 
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
   // how many. The rep's copy and the CRM keep every line as it is.
@@ -133,15 +144,15 @@
     const picked = lines.filter((l) => l.origin !== 'auto'), auto = lines.filter((l) => l.origin === 'auto');
     const block = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
     const gone = (spec.removed || []).length
-      ? `<p class="spec-why">הורדנו לבקשתכם: ${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
+      ? `<p class="spec-why">${T('הורדנו לבקשתכם:')} ${spec.removed.map((r) => { const t = N ? N(r) : false; return t ? esc(t) : t === '' ? `<span lang="he" dir="rtl">${esc(r.name)}</span>` : esc(r.name); }).join(', ')}</p>` : '';
     if (!auto.length) return block(picked) + gone;
-    return `<h3 class="lbl"><span>מה שבחרתם</span></h3>${block(picked)}`
-      + `<h3 class="lbl"><span>מה שהוספנו בשבילכם</span></h3><p class="spec-why">לפי מספר האורחים וסוג האירוע.${auto.some((l) => l.optional) ? ' פריט שמסומן "לאישורכם" הוא המלצה, והנציג יאשר אותו איתכם.' : ''} אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
+    return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}`
+      + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T('לפי מספר האורחים וסוג האירוע.')}${auto.some((l) => l.optional) ? ' ' + T('פריט שמסומן "לאישורכם" הוא המלצה, והנציג יאשר אותו איתכם.') : ''} ${T('אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}</p>${block(auto)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
   function rowHTML(l, img, fb) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${roomNote(l)}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${nameHTML(l)}<small>${TH(qtyText(l))}</small><em class="spec-r">${TH(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${TH(roomNote(l))}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge', T)}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
@@ -292,11 +303,12 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
   const TIME_HE = { morning: 'בבוקר', day: 'ביום', evening: 'בערב' };
   // whenText is eventFacts' "בחורף, בערב": its first part is the season unless the customer gave only a time of day
   const seasonWord = w => { const f = String(w || '').split(', ')[0].trim(); return f && !/^(בבוקר|ביום|בערב)$/.test(f) ? txt(f, 20) : ''; };
-  function headline(s) {
+  // t: the screens' translator for each part (index.html passes tu); the download and the rep's copy pass none
+  function headline(s, t) {
     s = s || {};
     const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(s.date || ''), m = d ? +d[1] : 0;
     const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
-    return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).join(' · ');
+    return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
   }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
   function dateFromAnswers(answers, todayIso) {
@@ -305,7 +317,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
     return '';
   }
 
-  const api = { setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { setLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
