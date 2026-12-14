@@ -60,3 +60,7 @@
 .vwait .vwc{background:rgba(30,28,26,.94)}
 .vwait i::before{background:linear-gradient(90deg,transparent 0,rgba(255,255,255,.18) 50%,transparent 100%)}
 .toast[data-k=warn]{background:#6B2A20}
+
+/* The logo: the file has black letters, so dark phones get the same logo in warm off-white with a full gold laurel
+   (assets/logo/caesar-logo-dark.webp, same size and shapes). One rule, so the swap lives here and not in three <img> tags. */
+img.logo{content:url(../assets/logo/caesar-logo-dark.webp)}
