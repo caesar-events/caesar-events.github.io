@@ -160,7 +160,7 @@
   }
 
   // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
-  const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ').replace(/</g, '\\3c ');
+  const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n\f]+/g, ' ').replace(/</g, '\\3c ');
   // Printed or saved as PDF the list fits one A4 page up to the biggest event the engine makes (600 guests, 17 lines, a picture
   // and a full note; tools/preview/spec-print shows the pages); the seating diagram comes after it: up to half a page, or a page of its own for a big event. Past one page: a row, a picture or a group's heading never splits
   // from what follows it, and from page 2 on a line at the top names Caesar and the request number, with the page count at

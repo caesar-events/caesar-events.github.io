@@ -67,6 +67,8 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   assert.ok(css.includes('@page:first{@top-right{content:none}}'), 'page 1 has its own header, so the running line starts on page 2');
   assert.ok(/@top-right\{content:"קיסר אירועים · המפרט לאירוע · K-9\\"\\\\\\3c \/style>\\3c script>x\\3c \/script>"/.test(css), 'the request number is kept inside the CSS string: ' + css.match(/@top-right\{content:"[^;]*/)[0]);
   assert.strictEqual(h.split('</style>').length, 2, 'nothing in the request number ends the style early');
+  const ff = S.documentHTML({ ...spec, no: 'K\f1\r\n2' });
+  assert.ok(/@top-right\{content:"[^"]*K 1 2"/.test(ff), 'form feed and line breaks become one space, so the CSS string stays closed');
   assert.ok(css.includes('content:counter(page) "/" counter(pages)'), 'page count with no spaces, so it reads 1/2 in a right-to-left page too');
   const print = css.slice(css.indexOf('@media print{'));
   assert.ok(/tr\{[^}]*break-inside:avoid/.test(print) && /img\{[^}]*break-inside:avoid/.test(print), 'a row or a picture never splits across pages');
