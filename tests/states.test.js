@@ -39,10 +39,10 @@ t('the daily image limit goes on to the spec without a picture, not to try again
   assert.ok(html.includes('VZ.code=r.status;if(r.status===429)'));  const body = s.match(/notice\((?:lim&&VZ\.paused\?VIZ_PAUSED\[0\]:)?lim\?'[^']+':'[^']+',(.*?),lim\?'':'prob','',lim\?'wait':''\)/)[1];
   assert.ok(s.includes("lim?'':'prob','',lim?'wait':''"), 'the daily limit is information, not a problem');
   const vz = { code: 500, err: 'ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.' }, lim = false;
-  assert.equal(new Function('VZ', 'lim', 'return ' + body)(vz, lim).startsWith('נסו שוב'), true, 'the body does not repeat the title');
-  assert.ok(!new Function('VZ', 'lim', 'return ' + body)({ err: 'x' }, true).includes('נגמרו'), 'the limit body does not repeat the title');
+  assert.equal(new Function('VZ', 'lim', 'has', 'return ' + body)(vz, lim, true).startsWith('נסו שוב'), true, 'the body does not repeat the title');
+  assert.ok(!(new Function('VZ', 'lim', 'has', 'return ' + body)({ err: 'x' }, true, true) + new Function('VZ', 'lim', 'has', 'return ' + body)({ err: 'x' }, true, false)).includes('נגמרו'), 'the limit body does not repeat the title');
   const PAUSED = ['ההדמיות לא זמינות כרגע', 'אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'];
-  assert.equal(new Function('VZ', 'lim', 'VIZ_PAUSED', 'return ' + body)({ err: 'x', paused: true }, true, PAUSED), PAUSED[1], 'pictures paused (incident playbook): no "try tomorrow"');
+  assert.equal(new Function('VZ', 'lim', 'has', 'VIZ_PAUSED', 'return ' + body)({ err: 'x', paused: true }, true, true, PAUSED), PAUSED[1], 'pictures paused (incident playbook): no "try tomorrow"');
   assert.ok(html.includes("VZ.paused=r.status===429&&!!d&&d.error==='paused'") && s.includes('lim&&VZ.paused?VIZ_PAUSED[0]'), 'a paused answer has its own title');
 });
 t('no connection is a strip that stays until it\'s back', () => {
