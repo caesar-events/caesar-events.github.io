@@ -3,6 +3,7 @@
 // or hides the wrong thing fails here. Background: a change once left the step bar showing on the home screen
 // (a "//" comment swallowed the line that hides it), and only a person caught it.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 // the source from `start` up to (not including) the first `end` after it
