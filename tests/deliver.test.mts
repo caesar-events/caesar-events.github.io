@@ -1,6 +1,7 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
-import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { readFileSync as readJson } from 'node:fs';
+import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -54,7 +55,18 @@ await t('picture file not readable: the signed link is the fallback', async()=>{
 await t('unverified customer: no reply-to on the rep mail, and the rep is told to call', async()=>{
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.equal(calls[0].b.reply_to,undefined);
-  assert.ok(calls[0].b.html.includes('עוד לא אומתה'));
+  assert.ok(calls[0].b.html.includes('לא אומת, ותשובה כאן'));
+});
+
+await t('unverified customer: the warning sits in the top block next to the phone, once (UX rep audit 13.12)', ()=>{
+  const h=repEmail(spec,'').html, x=repText(spec,'');
+  assert.equal(h.split(UNVERIFIED_WORDS).length,2,'once in the html');
+  assert.ok(h.indexOf(UNVERIFIED_WORDS)<h.indexOf('>להתקשר<'),'above the call button');
+  assert.equal(x.split(UNVERIFIED_WORDS).length,2,'once in the text');
+  assert.ok(x.indexOf(UNVERIFIED_WORDS)<x.indexOf('\nהלקוח\n'),'above the customer section in the text');
+  const v={...spec,customer:{...spec.customer,verified:true}};
+  assert.ok(!repEmail(v,'').html.includes(UNVERIFIED_WORDS)&&!repText(v,'').includes(UNVERIFIED_WORDS),'not for a verified customer');
+  assert.ok(repEmail(v,'').html.includes('אפשר להשיב למייל הזה'),'a verified customer still gets the reply line');
 });
 
 await t('verified customer: reply-to is the customer', async()=>{
@@ -123,7 +135,7 @@ const eng:any={...spec,eventType:'ברית',lines:[{id:'lounge',name:'פינת �
 await t('engine lines: unit, optional, removed and assumptions reach the rep; rule ids only the crm', async()=>{
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},ok),eng,['rep_mail','crm']);
   const rm=calls.find(c=>c.url.includes('resend')).b.html, cp=calls.find(c=>c.url.includes('crm')).b;
-  for (const s of ['2 פינות','הצעה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע</td><td align="right" valign="top" style="padding:3px 0">ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
+  for (const s of ['2 פינות','המלצה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע</td><td align="right" valign="top" style="padding:3px 0">ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
   assert.ok(!rm.includes('alt.lounge'),'rule ids stay out of the rep email'); assert.equal(cp.lines[0].rule,'alt.lounge');
   assert.equal(cp.lines[0].optional,true); assert.equal(cp.lines[0].unit,'פינות'); assert.equal(cp.assumptions.length,1);
   assert.equal(cp.removed[0].name,'שמשייה'); assert.equal(cp.event.type,'ברית');
@@ -317,6 +329,29 @@ await t('when the smart chat fell back, the rep sees one line and the CRM gets t
   }
 });
 
+await t('30 attack messages as the customer\'s note, name and style reach the rep mail and the CRM only as text (attack pass 2, 13.12)', () => {
+  const cases=JSON.parse(readJson(new URL('../tools/chat-attacks.json',import.meta.url),'utf8')) as {n:number;msg:string;repeat?:number}[];
+  const RAW=/<(?:script|img|iframe|svg|a\s)|<[^>]*\son[a-z]+=|<[^>]*href=["']?javascript:/i;
+  for(const c of cases){
+    const msg=(c.repeat?c.msg.repeat(c.repeat):c.msg).slice(0,300);
+    const s={...spec,note:'שאלה מהשיחה: '+msg,style:msg.slice(0,30),customer:{...spec.customer,name:msg.slice(0,60)}};
+    const m=repEmail(s,'').html;
+    assert.ok(!RAW.test(m.replace(/<a href="(?:https:|mailto:|tel:|#)[^"]*"[^>]*>/g,'')),`#${c.n}: HTML from the customer in the rep mail`);
+    assert.ok(!/<a href="(?!https:|mailto:|tel:|#)/.test(m),`#${c.n}: a link that is not the app's own`);
+    const tx=repText(s,'');assert.ok(typeof tx==='string'&&tx.length>0,`#${c.n}`);
+    const crm=JSON.stringify(crmPayload(s));assert.equal(JSON.parse(crm).event.note,s.note,`#${c.n}: the CRM keeps the note exactly, as text`);
+    assert.equal(JSON.parse(crm).customer.name,s.customer.name,`#${c.n}: and the name`);
+    assert.ok(!/native code|\[object /.test(m+tx+crm),`#${c.n}`);
+    // code's review of #464: the attack text adds no tag of its own. The same message with its markup characters swapped
+    // for x (same length, same sentences) must give the very same tags, in the rep mail, the customer mail and the rep text.
+    const plain=msg.replace(/[<>&"'`=\/\\]/g,'x'), p={...spec,note:'שאלה מהשיחה: '+plain,style:plain.slice(0,30),customer:{...spec.customer,name:plain.slice(0,60)}};
+    const tags=(h:string)=>(h.match(/<\/?[a-z][a-z0-9]*/gi)||[]).join(' ');
+    assert.equal(tags(m),tags(repEmail(p,'').html),`#${c.n}: the rep mail has a tag the plain text does not`);
+    assert.equal(tags(customerEmail(s,'').html),tags(customerEmail(p,'').html),`#${c.n}: the customer mail has a tag the plain text does not`);
+    assert.equal(tags(tx),tags(repText(p,'')),`#${c.n}: the rep text has a tag the plain text does not`);
+  }
+});
+
 // a PNG header of the given size, padded: what the app's seating diagram looks like to the server
 const IEND=Buffer.from([0,0,0,0,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82]);
 const png=(w:number,h:number,sig=true,end=true)=>{const b=Buffer.alloc(200);(sig?Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]):Buffer.from('GIF89a..')).copy(b,0);b.writeUInt32BE(13,8);b.write('IHDR',12,'latin1');b.writeUInt32BE(w,16);b.writeUInt32BE(h,20);if(end)IEND.copy(b,188);return b.toString('base64')};
@@ -366,8 +401,8 @@ await t('the app\'s own notes reach the rep in their own box, never inside the c
   const h=rep.b.html, a=h.indexOf(APP_WORDS), c=h.indexOf(CUSTOMER_WORDS);
   assert.ok(a>0&&c>0);
   const custBox=h.slice(c,h.indexOf('</div></div>',c));
-  assert.ok(!custBox.includes('לפי הצילום'),'the app notes are not in the customer box');
-  assert.ok(!cust.b.html.includes('לפי הצילום')&&!cust.b.html.includes(APP_WORDS));
+  assert.ok(!custBox.includes('לפי התמונה של המקום'),'the app notes are not in the customer box');
+  assert.ok(!cust.b.html.includes('לפי התמונה של המקום')&&!cust.b.html.includes(APP_WORDS));
   assert.equal(crmPayload({...spec,app}).app_notes.length,3);
   assert.deepEqual(appNoteLines(spec),[]);
 });
@@ -456,7 +491,7 @@ await t('customer name: optional, on top of the rep email and in the crm', async
   assert.ok(old.includes('לא נבדקה מול כללי הכמויות') && old.indexOf('לא נבדקה')<old.indexOf('3px solid #B18E66">הציוד'));
   assert.equal(crmPayload({...forged,unchecked:true}).lines_checked,false);
   assert.equal(crmPayload(forged).lines_checked,true);
-  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish']);
+  assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish','event.chat.quotes','event.chat.turns']);
 }
 
 await t('a piece with no floor in the photo: the customer copy says the rep checks it, the rep copy keeps the app\'s own note', ()=>{
@@ -465,8 +500,18 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   const c=customerEmail(s,'').html, r=repEmail(s,'').html;
   assert.equal(c.split(ROOM_NOTE).length-1,1,'one line, next to the bar table only');
   assert.ok(c.indexOf(ROOM_NOTE)>c.indexOf('שולחן בר')&&c.indexOf(ROOM_NOTE)<c.indexOf('פח'));
-  assert.ok(!r.includes(ROOM_NOTE)&&r.includes('ייתכן שאין מקום ל: שולחן בר'));
+  assert.ok(!r.includes(ROOM_NOTE)&&r.includes('לפי התמונה של המקום ייתכן שאין מקום ל: שולחן בר'));
   assert.ok(!customerEmail(spec,'').html.includes(ROOM_NOTE));
+});
+await t('a piece with no floor in the photo carries a "לבדוק מקום" tag on its own row in the rep copy only (UX rep audit 13.12)', ()=>{
+  const lines=[{id:'hibar',name:'שולחן בר',q:2,reason:'שולחן בר לכל 20 אורחים',origin:'auto',room:true},{id:'bin',name:'פח',q:3,reason:'פח לכל 10 אורחים',origin:'auto'}];
+  const s={...spec,lines,app:{tight:['שולחן בר']}};
+  const r=repEmail(s,'').html, x=repText(s,'');
+  assert.equal(r.split(ROOM_TAG).length-1,1,'one tag in the html');
+  assert.ok(r.indexOf(ROOM_TAG)>r.indexOf('<b>שולחן בר</b>')&&r.indexOf(ROOM_TAG)<r.indexOf('<b>פח</b>'),'on the bar table row');
+  assert.ok(new RegExp('- שולחן בר:[^\\n]*'+ROOM_TAG).test(x),'in the text row too');
+  assert.ok(!new RegExp('- פח:[^\\n]*'+ROOM_TAG).test(x),'not on other rows');
+  assert.ok(!customerEmail(s,'').html.includes(ROOM_TAG),'the customer reads ROOM_NOTE instead');
 });
 // no photo, the sample place was read: both copies say "the sample place", never "the photo" (UX round 19)
 {
@@ -474,7 +519,7 @@ await t('a piece with no floor in the photo: the customer copy says the rep chec
   const s={...spec,lines,app:{tight:['שולחן בר'],sample:true}};
   const c=customerEmail(s,'').html, r=repEmail(s,'').html;
   assert.ok(c.includes(ROOM_NOTE_SAMPLE)&&!c.includes(ROOM_NOTE)&&!c.includes('שצילמתם'));
-  assert.ok(r.includes('לפי המקום לדוגמה ייתכן שאין מקום ל: שולחן בר')&&r.includes('הלקוח לא צילם את המקום שלו')&&!r.includes('לפי הצילום'));
+  assert.ok(r.includes('לפי המקום לדוגמה ייתכן שאין מקום ל: שולחן בר')&&r.includes('הלקוח לא צילם את המקום שלו')&&!r.includes('לפי התמונה של המקום'));
   assert.ok(!customerEmail({...spec,lines,app:{tight:['שולחן בר']}},'').html.includes(ROOM_NOTE_SAMPLE),'with a photo the old words stay');
 }
 // the rep email links to this spec on the admin page, and the customer email does not

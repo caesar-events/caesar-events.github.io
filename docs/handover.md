@@ -15,7 +15,7 @@ Secret names only, never values. The team contract (the data the engine, chat, s
  Phone browser
  ┌──────────────────────────────────────────────────────────────────────────────┐
  │ index.html (customer app, GitHub Pages)                                      │
- │   chat/      words.js · questions.js · chat.js   (the conversation)          │
+ │   chat/      words.js · questions.js · lang.js · chat.js  (the conversation) │
  │   engine/    engine.js + rules.json + catalog.json (quantities, runs here    │
  │              and again on the server)                                        │
  │   viz/       seat plan, model-viewer 3D (.glb in viz/models)                 │
@@ -52,7 +52,7 @@ The page runs **live** on `*.github.io`, on a host containing `keisar`, or with 
 index.html            the customer app; the screen flow is the script inside it
 admin.html            back office (talks to the admin function)
 brief.html            the CEO's quantity questionnaire (talks to the brief function)
-chat/                 words.js (reading what was typed) · questions.js (the fixed questions) · chat.js (the conversation)
+chat/                 words.js (reading what was typed) · questions.js (the fixed questions) · lang.js (English, Russian, Arabic; loaded only when needed) · chat.js (the conversation)
 engine/               engine.js + rules.json + catalog.json: quantities from guests and answers
 spec/                 spec.js (the spec page and download) · order-send.js (sending the order)
 viz/                  viz.js (picture screen) · seatplan.js (seat plan) · model-viewer.min.js + models/ (3D)
@@ -111,6 +111,7 @@ Migrations (`supabase/migrations/`), and whether each has run on the shared data
 | `20261213_monitoring.sql` | one index on `events (name, at)` for the health report and the usage caps | no, launch day, Noam's yes |
 | `20261213_pano_pending_unique.sql` | one 360 at a time per picture (unique index on pending 360 rows) | no, launch day, Noam's yes, only once pano handles a refused insert |
 | `20261213_retention.sql` | nightly cleanup: sign-up codes after 1 day, delivery log after 90 days, usage after 13 months | no, launch day, Noam's yes (it deletes data) |
+| `20261214_deletion_log.sql` | deletion log (account id + time) so a restore deletes deleted customers again | no, launch day, Noam's yes, before the admin function that writes it |
 
 Pictures in storage are not cleaned by SQL: the back office's `pictures_sweep` deletes pictures of unsent specs after 30 days and of sent specs after 12 months (`admin/sweep.ts`). The privacy notice in `index.html` quotes these periods, and `tests/privacy-notice.test.js` fails if they drift apart.
 One-off SQL: `supabase/sql/`.
@@ -148,6 +149,7 @@ Which test covers which server function (they run the real handler against `tool
 | api | `api-handler`, `api-spec-paths`, `api-ticket`, `verify`, `once`, `lines`, `deliver`, `admin-viz` |
 | advise | `advise-handler`, `advise-chat`, `advise-limit`, `advise-ticket` |
 | visualize, pano | `visualize-handler`, `ticket-viz`, `viz-words`, `viz-matrix` |
+| api, advise and visualize together | `golden-path`: one customer from sign-up code to the rep's mail, in Hebrew and English |
 | admin | `admin-handler`, `admin-actions`, `admin-forget`, `admin-sweep`, `admin-track`, `admin-extras`, `catalog-import` |
 | the pages | everything else in `tests/` (chat, engine, screens, spec, viz, security policy, accessibility) |
 
