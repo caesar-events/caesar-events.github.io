@@ -5,6 +5,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { vizPaths } from "./viz.ts";
 import { appIds, extrasOf, fromCounts } from "./extras.ts";
+import { funnelCounts } from "./funnel.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { eraseCustomer, forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
 import { type Account, EXPIRE_PER_RUN, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, type SpecDates } from "./expire.ts";
@@ -293,7 +294,16 @@ Deno.serve(async (req: Request) => {
       // where the specs came from (UX 14.12): read from the order events; the figures above still show if this read fails
       const since = new Date(Date.now() - Math.min(Math.max(days, 1), 365) * 864e5).toISOString();
       const fr = await db.from("events").select("from:props->>from").eq("name", test ? "order_next" : "order").gte("at", since).limit(5000);
-      return json({ ok: true, stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data) } });
+      // the customer funnel by route (UX 14.12): head counts only, no rows read; any failed count leaves the funnel out
+      const funnel = await funnelCounts(async (ev, route) => {
+        try {
+          let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", ev).gte("at", since);
+          q = route === "none" ? q.is("props->>from", null) : q.eq("props->>from", route);
+          const c = await q;
+          return c.error ? null : c.count ?? 0;
+        } catch { return null; }
+      }, test).catch(() => null);
+      return json({ ok: true, stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel } });
     }
     if (b.action === "costs") {
       const num = (v: unknown, d: number) => (Number(v) > 0 && Number(v) < 100 ? Number(v) : d);

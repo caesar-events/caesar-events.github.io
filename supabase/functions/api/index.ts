@@ -490,7 +490,9 @@ async function track(b: Record<string, unknown>, req: Request) {
   if (all.error || (all.count ?? 0) >= (isErr ? ERRORS_PER_MINUTE_ALL : EVENTS_PER_MINUTE_ALL)) return json({ error: "limit" }, 429);
   const hour = await count(hourAgo, false);
   if (hour.error || (hour.count ?? 0) >= (isErr ? ERRORS_PER_HOUR_ALL : EVENTS_PER_HOUR_ALL)) return json({ error: "limit" }, 429);
-  await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name, props, source });
+  // funnel steps from the test site are kept apart (funnel_open_next …), so the stats tab's funnel counts only real visits
+  const stored = /^funnel_[a-z_]+$/.test(name) ? N(name) : name;
+  await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name: stored, props, source });
   return json({ ok: true });
 }
 
