@@ -30,7 +30,7 @@ The customer's venue photo and their equipment list go in. One picture comes out
 |---|---|---|
 | Request builder | `viz/viz.js` | Which pieces are pictured, from the engine's `pictured` lines. Dining tables with the guests who really sit there, chairs per table. At most 12 product photos, ranked big pieces first, and 690 characters of order text. Pure, no DOM. |
 | Seating diagram | `viz/seatplan.js` | SVG sketch of tables, buffets, bars and lounge. No AI, no quota. It also goes to the rep as a PNG. |
-| 3D tables | `viz/model-viewer.min.js`, `viz/models/` (`m-*.glb`, `m-*.usdz`) | Product preview, not part of the picture. Vendored Google model-viewer (BSD-3). The file carries no version number. |
+| 3D tables | `viz/model-viewer.min.js`, `viz/models/` (`m-*.glb`, `m-*.usdz`) | Product preview, not part of the picture. Vendored Google model-viewer 4.4.0 (BSD-3), byte for byte the npm package's `dist/model-viewer.min.js` (sha256 `18b2e711…5ed5`, checked by `tests/deps-pinned.test.mjs`); it holds three.js r183 and Lit 3. It loads nothing from outside unless a model uses Draco or KTX2 compression, which none of ours do (the same test checks). |
 | Phone side | `index.html`, the functions below | Everything that talks to the server and shows the result. |
 | Server | `supabase/functions/visualize/` | `index.ts` (all of it), `words.ts` (product names in plain picture words, style words), `ticket.ts` (sign-up ticket check), `picture.ts` (is this really a JPEG/PNG/WebP), `health.ts` (`?health=1`). |
 | 360° | `supabase/functions/pano/` | `index.ts`, `ticket.ts`, `health.ts`. |
