@@ -9,7 +9,8 @@ const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
 const line = (re) => { const m = html.match(re); assert.ok(m, 'not found: ' + re); return m[0]; };
 const routeSrc = line(/const FROM=[^\n]*/) + '\n' + line(/const ROUTE=[^]*?\};/);
-const route = (search, stored) => new Function('location', 'localStorage', routeSrc + '\nreturn {ROUTE,ROUTE_HI,ROUTE_FINE};')({ search }, (m => ({ getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }))(stored ? { ks_from: stored } : {}));
+const route = (search, stored) => new Function('location', 'localStorage', routeSrc + '\nreturn {ROUTE,ROUTE_HI,ROUTE_FINE};')({ search }, (m => ({ getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; } }))(stored ? { ks_from: stored } : {}));
+const fresh = s => s + '|' + (Date.now() - 864e5), stale = s => s + '|' + (Date.now() - 91 * 864e5);
 
 ok('the from= link picks the route, and anything else reads as an ad', () => {
   const r = s => route(s).ROUTE;
@@ -17,7 +18,9 @@ ok('the from= link picks the route, and anything else reads as an ad', () => {
   assert.equal(r('?from=site&place=home'), 'site'); assert.equal(r('?from=SITE'), 'site');
   assert.equal(r('?from=rep'), 'rep'); assert.equal(r('?from=wa'), 'rep'); assert.equal(r('?from=whatsapp'), 'rep');
   // a second visit with no from= reads the route kept from the first one (FROM), so the line agrees with what the rep sees
-  assert.equal(route('', 'site:home').ROUTE, 'site'); assert.equal(route('', 'rep').ROUTE, 'rep');
+  assert.equal(route('', fresh('site:home')).ROUTE, 'site'); assert.equal(route('', fresh('rep')).ROUTE, 'rep');
+  // the kept route lasts 90 days from the last link that named it (coordinator 14.12); older, or kept with no date, it is dropped
+  assert.equal(route('', stale('rep')).ROUTE, 'ad'); assert.equal(route('', 'rep').ROUTE, 'ad');
 });
 
 ok('every route says "בלי עלות ובלי התחייבות", and the rep route says why the list helps', () => {
@@ -34,7 +37,7 @@ ok('the plain HTML swaps to the same words render() uses, before the app is in',
     new Function('location', 'document', src)({ search: q }, { getElementById: id => id === 'rhi' ? h : null, querySelector: s => s === '#scr .fine' ? f : null });
     assert.equal(h.textContent, ROUTE_HI[k], 'pill ' + k); assert.equal(f.firstChild.nodeValue, ROUTE_FINE[k] + ' ', 'fine line ' + k);
   }
-  for (const [q, st, k] of [['', 'rep', 'rep'], ['', 'site:home', 'site'], ['?from=ig', 'rep', 'ad']]) {
+  for (const [q, st, k] of [['', fresh('rep'), 'rep'], ['', fresh('site:home'), 'site'], ['?from=ig', fresh('rep'), 'ad'], ['', stale('rep'), 'ad'], ['', 'rep', 'ad']]) {
     const h = { textContent: ROUTE_HI.ad }, f = { firstChild: { nodeValue: ROUTE_FINE.ad + ' ' } };
     new Function('location', 'document', 'localStorage', src)({ search: q }, { getElementById: id => id === 'rhi' ? h : null, querySelector: s => s === '#scr .fine' ? f : null }, { getItem: () => st });
     assert.equal(h.textContent, ROUTE_HI[k], 'second visit pill ' + q + ' ' + st);
