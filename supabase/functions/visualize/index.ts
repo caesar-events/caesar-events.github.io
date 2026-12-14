@@ -24,7 +24,7 @@
 // COUNT CHECK (one-sided on purpose, new pictures only): a fast vision model lists the dining tables in
 // the picture with the chairs at each. Only when it sees clearly TOO FEW is the picture made once more
 // with a correction note, and the second one is kept only if it shows more. It is never used to remove
-// furniture. A failed count never blocks a picture. SEAT_CHECK=off turns this off.
+// furniture. A failed count never blocks a picture. SEAT_CHECK=off turns this off (SEAT_CHECK_NEXT=off on the test copy).
 // Priority when things compete: 1) the place stays as photographed, 2) only catalog furniture,
 // 3) quantities. The prompt carries an explicit FORBIDDEN list.
 // Camera: for a normal event the camera does not move at all. For a LARGE event (BIG_FROM seats or
@@ -339,8 +339,12 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
+  // daily totals, and live pictures never block a test. Its switches have their own names (_NEXT): live reads only the plain ones.
+  const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
+  const seatCheckOn = () => Deno.env.get(NEXT ? "SEAT_CHECK_NEXT" : "SEAT_CHECK") !== "off";
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -403,9 +407,6 @@ Deno.serve(async (req: Request) => {
   }
 
   // A real provider costs money: daily limits per customer and overall.
-  // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
-  // daily totals, and live pictures never block a test.
-  const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
   const who = (NEXT ? "next:" : "") + "user:" + uid;
   // NEXT: a slot is CLAIMED before the engine is called: a pending row goes in first, then the rows of the last day
   // are counted with it, up to and including its own id. Requests running side by side see each other's rows, so together
@@ -451,10 +452,10 @@ Deno.serve(async (req: Request) => {
     if (provider.name === "mock") return json({ id: job, cleared: false, provider: "mock" });
     const slot = await claim("clear");
     if (slot instanceof Response) return slot;
-    // floor.ts (OFF unless FLOOR_CHECK=on): a photo with clearly no free floor is not emptied, and the slot comes back.
+    // floor.ts (OFF unless FLOOR_CHECK=on; FLOOR_CHECK_NEXT=on on the test copy): a photo with clearly no free floor is not emptied, and the slot comes back.
     // Any doubt goes on as before. With the check on, a usable reading goes back to the phone as `floor`.
     let floor: FloorPlan | null = null;
-    if (floorOn()) {
+    if (floorOn(undefined, NEXT)) {
       floor = await checkFloor(placePic, Deno.env.get("GEMINI_API_KEY") || "");
       if (floor?.usable === false) {
         await giveBack(slot.id, "floor", 0);
@@ -521,7 +522,7 @@ Deno.serve(async (req: Request) => {
     const tables = refs[0]?.qty || 0, chairs = refs[1]?.qty || 0;
     const joined = /ONE long banquet table/.test(input.items); // table tops of one long table cannot be told apart
     // NEXT: the phone says whether the first two photos are dining tables and chairs (a standing event sends dining:false).
-    if (b.dining !== false && !input.prev && Deno.env.get("SEAT_CHECK") !== "off" && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
+    if (b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
       const seen = await provider.seats(out);
       const fewTables = !!seen && !joined && tables >= 4 && seen.tables <= tables - 2 && seen.tables < tables * 0.8;
       const fewChairs = !!seen && seen.chairs < chairs * 0.7;
