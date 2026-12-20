@@ -8,9 +8,9 @@ const line = html.split('\n').find(l => l.startsWith(' ${o.saved?`<p class="cap"
 assert.ok(line, 'the done screen cap line');
 const cap = new Function('o', 'VZ', 'window', 'return `' + line.trim().replace(/^\$\{/, '${') + '`');
 const yes = cap({ saved: 1, delivered: 1, mailed: 1 }, {}, {});
-assert.ok(yes.includes('שלחנו אליכם מייל') && !yes.includes('לא נשלח'));
+assert.ok(yes.includes('שלחנו אליכם מייל') && !yes.includes('לא יצא'));
 const noDl = cap({ saved: 1, delivered: 1, mailed: 0, spec: { lines: [] } }, {}, { CaesarSpec: {} });
-assert.ok(noDl.includes('המפרט הגיע לנציג') && noDl.includes('המייל אליכם לא נשלח, אבל אפשר להוריד עותק של המפרט למטה.'), noDl);
+assert.ok(noDl.includes('המפרט הגיע לנציג') && noDl.includes('המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול, ואפשר להוריד עותק כאן למטה.'), noDl);
 const noSpec = cap({ saved: 1, delivered: 1, mailed: 0 }, {}, {});
-assert.ok(noSpec.includes('המייל אליכם לא נשלח, אבל הנציג יחזור אליכם עם כל הפרטים.'), noSpec);
+assert.ok(noSpec.includes('המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול.') && noSpec.includes('אפשר לסגור את הדף'), noSpec);
 console.log('ux-mail-fail: ok');

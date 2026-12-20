@@ -1,7 +1,7 @@
 // Back office for Caesar's staff: usage figures, AI costs, customer specs, and the catalog
 // (add, edit, hide or delete products, with a picture, name, measurements and price; prices and pictures also from a file, import.ts).
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { placePath, planPathOf, vizPaths } from "./viz.ts";
 import { appIds, extrasOf, fromCounts } from "./extras.ts";
@@ -142,6 +142,19 @@ async function customerDates(): Promise<{ accounts: Account[]; specs: SpecDates[
 
 // Every file in the viz storage with its upload time: the top level (old pictures) and each customer's folder.
 // Capped so one call stays short; whatever is past the cap is handled on the next run.
+// Signed links (an hour) for many viz pictures in one storage request; a path with no file is left out. If the batch call
+// itself fails, each path is asked on its own as before, so the list still shows its pictures.
+async function signAll(paths: string[]): Promise<Map<string, string>> {
+  const m = new Map<string, string>();
+  if (!paths.length) return m;
+  const s = await db.storage.from("viz").createSignedUrls(paths, 3600).catch(() => ({ data: null, error: true }));
+  if (!s.error && Array.isArray(s.data)) {
+    s.data.forEach((r: { signedUrl?: string | null; error?: unknown } | null, i: number) => { if (r && r.signedUrl && !r.error) m.set(paths[i], r.signedUrl); });
+    return m;
+  }
+  for (const p of paths) { const u = (await db.storage.from("viz").createSignedUrl(p, 3600)).data?.signedUrl; if (u) m.set(p, u); }
+  return m;
+}
 async function vizFiles(maxFolders = 3000): Promise<StoredFile[] | null> {
   type Item = { name: string; id: string | null; created_at: string | null };
   const list = async (prefix: string): Promise<Item[] | null> => {
@@ -367,17 +380,18 @@ Deno.serve(async (req: Request) => {
       const tr = await tracking();
       const fu = tr && oids.length ? await db.from("order_followups").select("order_id," + TRACK_COLS.join(",")).in("order_id", oids) : { data: [] };
       const trackOf = new Map(((fu.data || []) as Record<string, unknown>[]).map((r) => [String(r.order_id), { handler: r.handler, follow_up: r.follow_up, callback_on: r.callback_on, rep_note: r.rep_note }]));
+      // the pictures' signed links in one request (up to 100 orders were up to 100 storage calls one after another, before the
+      // first card could show), and the small copy (<id>.p.jpg, made when the phone asked for it) for the card's thumbnail
+      const rows = (o.data || []) as { id: unknown; visualization_url: unknown; user_id: unknown; created_at: unknown }[];
+      const full = rows.map((x) => vizPaths(x.visualization_url, x.user_id, x.created_at)), small = full.map((ps) => ps.map((p) => p.replace(/\.jpg$/, ".p.jpg")));
+      const placeP = rows.map((x) => placePath(propsOf.get(String(x.id))?.place_photo, x.user_id)), planP = rows.map((x) => planPathOf(x.user_id, String(x.id)));
+      const signed = await signAll([...new Set([...full.flat(), ...small.flat(), ...placeP, ...planP].filter(Boolean) as string[])]);
       const out = [];
-      for (const x of o.data || []) {
-        let picture = "";
-        for (const path of vizPaths(x.visualization_url, x.user_id, x.created_at)) {
-          picture = (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "";
-          if (picture) break;
-        }
+      for (const [i, x] of (o.data || []).entries()) {
+        const picture = full[i].map((p) => signed.get(p)).find(Boolean) || "", thumb = small[i].map((p) => signed.get(p)).find(Boolean) || "";
         // the place as the customer photographed it, emptied, and the seating plan: shown beside the picture (14.12)
-        const sign = async (path: string) => path ? (await db.storage.from("viz").createSignedUrl(path, 3600)).data?.signedUrl || "" : "";
-        const [place_photo, plan] = await Promise.all([sign(placePath(propsOf.get(String(x.id))?.place_photo, x.user_id)), sign(planPathOf(x.user_id, String(x.id)))]);
-        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
+        const place_photo = (placeP[i] && signed.get(placeP[i])) || "", plan = (planP[i] && signed.get(planP[i])) || "";
+        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
@@ -467,6 +481,13 @@ Deno.serve(async (req: Request) => {
       }
       const files = await vizFiles();
       const specs = files && await specsFor(files, async (by, ids) => {
+        if (by === "place_photo") { // the emptied place photo is named on the spec's order event (api order(), props.place_photo)
+          const e = await db.from("events").select("props,at").in("name", ["order", "order_next"]).in("props->>place_photo", ids).limit(1000);
+          if (e.error) return null;
+          return ((e.data || []) as { props: Record<string, unknown> | null; at: string }[])
+            .filter((x) => typeof x.props?.place_photo === "string" && typeof x.props?.order_id === "string")
+            .map((x) => ({ id: String(x.props!.order_id), visualization_url: String(x.props!.place_photo), created_at: x.at }));
+        }
         const r = await db.from("orders").select("id,visualization_url,created_at").in(by, ids);
         return r.error ? null : (r.data || []) as SpecRef[];
       });
