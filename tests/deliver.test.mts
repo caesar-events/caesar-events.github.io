@@ -615,6 +615,21 @@ await t('picture from a link: no mail says it is attached, and both carry an ope
   assert.ok(!customerEmail(spec,'cid:'+PICTURE_CID).html.includes('לפתוח את ההדמיה'));
 });
 
+await t('the picture in the mail body is the small copy when there is one; the full picture stays attached', async()=>{
+  const b64=(u:Uint8Array)=>Buffer.from(u).toString('base64');
+  const d:any=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok); const seen:any[]=[];
+  d.vizFile=async()=>new Uint8Array([1,2,3,4,5,6]); d.vizSmall=async(v:string,o?:string)=>{seen.push([v,o]);return new Uint8Array([7])};
+  await deliver(d,{...spec,viz:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',userId:'99999999-8888-7777-6666-555555555555'});
+  assert.deepEqual(seen,[['aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee','99999999-8888-7777-6666-555555555555']]);
+  for(const c of calls){
+    assert.equal(c.b.attachments.find((a:any)=>a.content_id).content,b64(new Uint8Array([7])),'inline = the small copy');
+    assert.equal(c.b.attachments.find((a:any)=>a.filename==='caesar-event.jpg').content,b64(new Uint8Array([1,2,3,4,5,6])),'attached = the full picture');
+  }
+  reset(); d.vizSmall=async()=>null; await deliver(d,{...spec,viz:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'});
+  assert.equal(calls[0].b.attachments.find((a:any)=>a.content_id).content,b64(new Uint8Array([1,2,3,4,5,6])),'no small copy: the full picture inline, as before');
+  reset(); d.vizSmall=async()=>{throw new Error('storage down')}; const r=await deliver(d,{...spec,viz:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'});
+  assert.equal(r.rep_mail,true,'a failing small copy never stops the mail');
+});
 await t('launch day: a slow mail service times out once, the second try reuses the key, and one mail goes', async()=>{
   let tries=0;
   const d:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},ok), fetch: (async (url:string, init:any)=>{ if(!url.includes('resend')) return new Response('{}',{status:200}); tries++; calls.push({url,key:init.headers['Idempotency-Key']}); if(tries===1){ const e=new Error('slow'); e.name='TimeoutError'; throw e; } return new Response('{"id":"m9"}',{status:200}); }) as any};

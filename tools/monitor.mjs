@@ -68,6 +68,15 @@ else {
       else if (fd && fd.count) console.log(`     ${fd.count} failed tries, all sent later`);
       if (ud.quota) fail(`the mail plan's sending limit was reached ${ud.quota}x (Resend free plan: 100 a day, 3,000 a month): mails wait until it resets, or upgrade the plan`);
     } else if (fd && fd.count) fail(`specs that didn't arrive: ${list(fd.by_channel)} (back office: deliveries, send again)`);
+    // sign-up code mails (api codemail.ts): anything on our side means customers can't sign up right now
+    const cm = d.code_mail;
+    if (cm && cm.count) {
+      const w = cm.by_why || {}, ours = (w.quota || 0) + (w.key || 0) + (w.busy || 0);
+      if (w.quota) fail(`sign-up code mails hit the mail plan's limit ${w.quota}x (Resend free plan: 100 a day, 3,000 a month): new customers can't sign up until it resets, or upgrade the plan`);
+      if (w.key) fail(`sign-up code mails refused our mail key or sender ${w.key}x: check RESEND_API_KEY and MAIL_FROM`);
+      if (w.busy) fail(`sign-up code mails failed ${w.busy}x after a retry (mail service down or slow): customers were told to try again`);
+      if (!ours) console.log(`     ${w.address || cm.count} sign-up code mail(s) refused for the address (customer typos)`);
+    }
     if (rb && rb.bounced) fail(`${rb.bounced} of the last ${rb.checked} rep mails bounced or were marked as spam: check the rep address (REP_EMAIL) and the rep's spam folder`);
     if (rb && rb.delayed) console.log(`     ${rb.delayed} rep mail(s) delayed by the rep's mail server`);
     // a sending-only Resend key can't read mails back (401/403): say so, so a check that never ran doesn't read as clean
