@@ -7,20 +7,22 @@ When Caesar sends the original logo:
      and the round mark alone (the C in the laurel), at least 1024 px, on white or transparent:
        assets/logo/source/emblem-on-white.png
      (An SVG/AI/EPS/PDF file opens in Illustrator, Inkscape or Figma and exports to PNG. Keep the same file names.)
-  2. Run:  python3 tools/logo/make-logos.py
+  2. Run:  python3 tools/logo/make-logos.py --live
   3. Open tools/preview/logos.html to see every result on light and dark, then commit.
+Without --live it writes only the variants in assets/logo/ (safe for tweaking a variant); the files the site serves
+(marked * below) are written only with --live, so a test run never swaps the live icons for placeholders.
 No page, mail or PDF needs a change: they all point at the files this script writes.
 
 Needs only Pillow (already on the build machine). Writes:
-  assets/caesar-logo.png, assets/caesar-logo.webp           the logo on light backgrounds (pages, mails, PDF)
+* assets/caesar-logo.png, assets/caesar-logo.webp           the logo on light backgrounds (pages, mails, PDF)
   assets/logo/caesar-logo-light.png/.webp                   the same, kept beside its variants
   assets/logo/caesar-logo-dark.png/.webp                    light letters, brighter gold, for dark backgrounds
   assets/logo/caesar-logo-mono-black.png, -mono-white.png   one colour, for print, stamps and single-colour use
   assets/logo/caesar-emblem.png, caesar-emblem-mono-black.png, caesar-emblem-mono-white.png
-  favicon.ico (16, 32, 48), assets/icons/favicon-32.png     browser tab
-  apple-touch-icon.png (180)                                iPhone home screen
-  assets/icons/icon-192.png, icon-512.png                   Android home screen (manifest)
-  assets/icons/icon-maskable-512.png                        Android shaped icons (mark inside the safe circle)
+* favicon.ico (16, 32, 48), assets/icons/favicon-32.png     browser tab
+* apple-touch-icon.png (180)                                iPhone home screen
+* assets/icons/icon-192.png, icon-512.png                   Android home screen (manifest)
+* assets/icons/icon-maskable-512.png                        Android shaped icons (mark inside the safe circle)
 """
 import colorsys
 import os
@@ -129,6 +131,7 @@ def save(im, *p, rgb=False):
 
 
 def main():
+    live = '--live' in sys.argv[1:]
     wm_file = os.path.join(SRC, 'wordmark.png')
     em_file = os.path.join(SRC, 'emblem-on-white.png')
     for f in (wm_file, em_file):
@@ -143,7 +146,8 @@ def main():
         print('note: wordmark source is', wm.width, 'px wide; a placeholder until Caesar sends the original (1000 px or more)')
 
     print('wordmark')
-    save(wm, 'assets', 'caesar-logo.png'); save(wm, 'assets', 'caesar-logo.webp')
+    if live:
+        save(wm, 'assets', 'caesar-logo.png'); save(wm, 'assets', 'caesar-logo.webp')
     save(wm, 'assets', 'logo', 'caesar-logo-light.png'); save(wm, 'assets', 'logo', 'caesar-logo-light.webp')
     dark = recolour(wm, DARK_INK, DARK_GOLD)
     save(dark, 'assets', 'logo', 'caesar-logo-dark.png'); save(dark, 'assets', 'logo', 'caesar-logo-dark.webp')
@@ -154,6 +158,9 @@ def main():
     save(em, 'assets', 'logo', 'caesar-emblem.png')
     save(one_colour(em, (0, 0, 0)), 'assets', 'logo', 'caesar-emblem-mono-black.png')
     save(one_colour(em, (255, 255, 255)), 'assets', 'logo', 'caesar-emblem-mono-white.png')
+    if not live:
+        print('site files (logo, icons, favicon) left as they are: run with --live to write them')
+        return
     white = (255, 255, 255, 255)
     save(fit(em, 180, ICON_FILL, ICON_DROP, white), 'apple-touch-icon.png', rgb=True)
     save(fit(em, 192, ICON_FILL, ICON_DROP, white), 'assets', 'icons', 'icon-192.png', rgb=True)

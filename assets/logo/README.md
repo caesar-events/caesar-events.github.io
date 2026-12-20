@@ -26,7 +26,7 @@ the original logo arrives.
 
 1. Put the wordmark (letters and laurel, transparent background) in `source/wordmark.png`, and the emblem on white in
    `source/emblem-on-white.png`. A vector file is turned into a PNG first, at least 1000 px wide.
-2. Run `python3 tools/logo/make-logos.py` from the repo root (needs Pillow).
+2. Run `python3 tools/logo/make-logos.py --live` from the repo root (needs Pillow). Without `--live` it only rewrites the variants in `assets/logo/`, never the logo, icons and favicon the site serves, so a test run can't swap them for placeholders.
 3. Check `tools/preview/logos.html`, run `sh tools/test.sh`, and open a PR.
 
 The pages always show the logo at 174 × 62, so a new wordmark should keep that shape (about 2.8 : 1), or the `width` and
