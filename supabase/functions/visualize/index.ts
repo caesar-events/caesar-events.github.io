@@ -42,7 +42,7 @@ import { plain, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
-import { keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
+import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -471,7 +471,9 @@ Deno.serve(async (req: Request) => {
       await settle(slot.id, "clear", Date.now() - t, !up.error);
       if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
-      // not made smaller (smaller.ts): the emptied photo is the base of every event picture, and a second JPEG pass would soften them all
+      // smaller.ts, after the reply: the emptied photo was about half of what we store (2.5 to 3.9 MB each on live, 14.12).
+      // It is kept at EMPTIED, sharper than an event picture, since every event picture is painted on it.
+      later(keepSmaller(db.storage.from("viz"), own(job), bytes, EMPTIED));
       return json({ id: job, cleared: true, provider: provider.name, ...(floor ? { floor } : {}), ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
