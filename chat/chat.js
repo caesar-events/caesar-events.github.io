@@ -209,7 +209,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
   const body=$('sheetBody'),st=T(CH.typing||CH.busy?'מקליד…':chatStep(QS,n)).replace(/^שאלה (\d+) מתוך (\d+)$/,(m,a,b)=>L==='he'?m:({en:`Question ${a} of ${b}`,ru:`Вопрос ${a} из ${b}`,ar:`السؤال ${a} من ${b}`})[L]);let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
    body.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small id="chst">${st}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
-   <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
+   <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה" tabindex="0"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
   const say=$('chst');if(say)say.textContent=st;
   const same=CH.shown.length<=msgs.length&&CH.shown.every((m,i)=>m===msgs[i]),add=(same?msgs.slice(CH.shown.length):msgs).join('');
   if(!same&&CH.shown.length&&msgs.length>1&&typeof c.setAttribute==='function'){ // the chat changed language: redraw it quietly, so a screen reader reads only the newest line, not the whole chat again
