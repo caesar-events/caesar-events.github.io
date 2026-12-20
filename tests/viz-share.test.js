@@ -16,7 +16,7 @@ async function run(nav, desk = false) {
     File: function (parts, name, o) { this.name = name; this.type = o.type; },
     navigator: nav(seen), URL: { createObjectURL: () => 'blob:x' },
     document: { createElement: () => ({ click() { seen.downloads++; }, remove() {} }), body: { appendChild() {} } },
-    toast: (s) => seen.said.push(s), DESK: desk,
+    toast: (s) => seen.said.push(s), tu: (s) => s, DESK: desk,
   };
   await new Function(...Object.keys(env), src + '\nreturn saveViz;')(...Object.values(env))();
   return seen;
