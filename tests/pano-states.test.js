@@ -3,6 +3,7 @@
 // a picture opens the view; the daily limit, a picture that is gone and a failure each say what happened in one line;
 // an old sign-up goes back to verifying the email; a server error page that is not JSON is not called a lost connection.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const m = html.match(/async function pano\(\)\{[\s\S]*?\n\}\n/); assert.ok(m, 'pano() not found');
 const src = m[0];
