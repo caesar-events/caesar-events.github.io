@@ -500,7 +500,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 <main>
 <p id="offbar" class="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. אפשר להמשיך לקרוא, ולשמור כשהחיבור יחזור.</p>
 <div class="top">
-<h1><img src="assets/caesar-logo.png" alt="קיסר סטודיו"><span>ניהול</span></h1>
+<h1><img src="assets/caesar-logo.png" alt="קיסר סטודיו" width="174" height="62"><span>ניהול</span></h1>
 </div>
 <div id="gate" class="card">
   <p id="gtxt" style="margin-top:0">נכנסים עם קוד הניהול.</p>
@@ -638,7 +638,7 @@ const SAID_T='מה סיפרו בשיחה';
 // When the phone found too little floor for some pieces (the lines tagged "לבדוק מקום"), the note sits right under them.
 function pics(o){const p=[[o.place_photo,'תמונת המקום','המקום: התמונה שהלקוח שלח, אחרי שהאפליקציה רוקנה ממנה את מה שעמד בה.'],[o.picture,'ההדמיה שהלקוח ראה','ההדמיה שהלקוח ראה. להמחשה בלבד, לא תמונה של המקום.'],[o.plan,'סידור הישיבה','סידור הישיבה שהלקוח ראה.','opl']].filter(x=>x[0]);
   const room=(o.lines||[]).some(l=>l.room);if(!p.length&&!room)return '';
-  return `<div class="ops">${p.length?`<div class="opg">${p.map(([u,t,c,k])=>`<a class="oi${k?' '+k:''}" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${t}, בגודל מלא"><img src="${esc(u)}" alt="" loading="lazy"><small class="oc">${c}</small></a>`).join('')}</div>`:''}${room?'<p class="nt oroom"><small>לבדוק את המקום</small>לפי התמונה של המקום, ייתכן שחלק מהציוד לא נכנס. הפריטים האלה מסומנים ברשימה. כדאי לבדוק עם הלקוח לפני שמאשרים.</p>':''}</div>`}
+  return `<div class="ops">${p.length?`<div class="opg">${p.map(([u,t,c,k])=>`<a class="oi${k?' '+k:''}" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${t}, בגודל מלא"><img src="${esc(u===o.picture&&o.thumb||u)}" alt="" loading="lazy" decoding="async"><small class="oc">${c}</small></a>`).join('')}</div>`:''}${room?'<p class="nt oroom"><small>לבדוק את המקום</small>לפי התמונה של המקום, ייתכן שחלק מהציוד לא נכנס. הפריטים האלה מסומנים ברשימה. כדאי לבדוק עם הלקוח לפני שמאשרים.</p>':''}</div>`}
 function briefBlock(o){const b=o.brief||[],q=o.quotes||[],c=o.chat||[];if(!b.length&&!q.length&&!c.length)return '';
   const top=b.length||q.length?`<p class="nt">${o.details?'':`<small>${SAID_T}</small>`}${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח, כמו שכתב:</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${x.lang||'he'}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
   return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">נבחר מהכפתורים</i>'}</li>`).join('')}</ol></details>`:'')}
