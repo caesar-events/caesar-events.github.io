@@ -76,7 +76,7 @@ n++;
     ['אירוע קליל: שולחן בר לכל 4 אורחים', /^Casual event: a bar table for every 4 guests$/, /^Неформальное мероприятие: барный стол на каждые 4 гостя$/, /طاولة بار/],
     ['לפי מה שביקשתם: פינת ישיבה לכל 20 אורחים שלא יושבים ליד שולחן (אצלכם 11 אורחים כאלה)', /^As you asked: a lounge corner for every 20 guests not seated/, /^Как вы просили: зона отдыха/, /^كما طلبتم: /],
     ['בר משקאות לכל 20 אורחים, בדגם שבחרתם', /drinks bar for every 20 guests, in the model you chose$/, /в выбранной вами модели$/, /اخترتموه$/],
-    ['12 יחידות', /^12 units$/, /^12 штук$/, /^12 قطعة$/], ['3 סטים', /^3 sets$/, /^3 набора$/, /^3 أطقم$/], ['2 זוגות', /^2 pairs$/, /^2 пары$/, /أزواج/],
+    ['12 יחידות', /^12 units$/, /^12 штук$/, /^12 قطعة$/], ['3 סטים', /^3 sets$/, /^3 набора$/, /^3 أطقم$/], ['2 זוגות', /^2 pairs$/, /^2 пары$/, /^زوجان$/], ['2 יחידות', /^2 units$/, /^2 штуки$/, /^قطعتان$/],
     ['יש מקום לעד 40 אורחים', /^Room for up to 40 guests$/, /^Места до 40 гостей$/, /40/], ['יש מקום ל־200 אורחים ויותר', /^Room for 200 guests or more$/, /200 гостей и больше$/, /200/],
     ['סגנון בוהו שיק', /^Boho chic style$/, /^Стиль: бохо-шик$/, /بوهو/],
     ['רשימה ל־30 אורחים. אפשר להחליף כל פריט, והרשימה מתעדכנת.', /^A list for 30 guests\./, /^Список на 30 гостей\./, /30/],
@@ -169,7 +169,7 @@ n++;
   for (const k of ['מאווררים', 'פטריות חימום', 'שמשיות', 'פחים', 'קיסר סטודיו', 'סגירת השיחה', 'השיחה', 'תשובות מוכנות', 'שליחה', 'רחוב, מספר, יישוב'])
     assert.ok(TR[k] && TR[k].every((x) => x && !HE.test(x)), 'no translation for ' + k);
   assert.ok(html.includes("CaesarSpec.setLang(tu,l=>UID()==='he'?false:"), 'the spec rows get the name hook');
-  assert.ok(html.includes('<small>${tuh(x.d)}</small>') && html.includes('<p>${tuh(x.d)}</p>'), 'the product notes on the card and in the item sheet');
+  assert.ok(html.includes("${(d=>d?`<small>${d}</small>`:'')(tud(x.d))}") && html.includes("${(d=>d?`<p>${d}</p>`:'')(tud(x.d))}") && html.includes("(L==='ru'||L==='ar')"), 'the product notes on the card and in the item sheet; a note with no translation is left out in Russian and Arabic');
   n++;
 }
 console.log(`ui lang: ${n} checks passed, ${all.length} screen lines translated`);
