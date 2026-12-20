@@ -12,6 +12,12 @@ export const PANORAMA: Keep = { px: 4096, q: 85 }; // a 360 view is looked at up
 // the emptied photo is the base the model paints every event picture on: kept sharper than a picture (2048 px, quality 90:
 // on our samples it looks the same as the original, SSIM 0.995 or more), and the model reads it at a lower size anyway
 export const EMPTIED: Keep = { px: 2048, q: 90 };
+// A browser may keep a stored picture for an hour, so reopening the rep desk or the result gets it from the browser. A name
+// always shows the same picture: the only rewrite under a name is the smaller copy saved right after the reply (keepSmaller,
+// also for the emptied photo), which looks the same, so a cached copy of either is fine. Not longer than an hour: a picture can
+// be deleted on purpose ("forget me", the deletion job, the sweeps), and a copy kept past that would still show to anyone
+// holding an issued link (code's review of #577).
+export const PIC_CACHE = "3600";
 const MIN_GAIN = 5 / 6;
 
 const imagescript: Decoder = async (bytes) => {
@@ -34,13 +40,13 @@ export async function smaller(bytes: Uint8Array, keep: Keep, decode: Decoder = i
 }
 
 // deno-lint-ignore no-explicit-any
-type Bucket = { upload(path: string, body: Uint8Array, o: { contentType: string; upsert: boolean }): Promise<{ error: any }> };
+type Bucket = { upload(path: string, body: Uint8Array, o: { contentType: string; upsert: boolean; cacheControl?: string }): Promise<{ error: any }> };
 // Store the smaller copy over the picture that is already stored. Never throws: the stored original stays on any failure.
 export async function keepSmaller(bucket: Bucket, path: string, bytes: Uint8Array, keep: Keep, decode?: Decoder): Promise<boolean> {
   const t0 = Date.now(), s = await smaller(bytes, keep, decode);
   if (!s) return false;
   try {
-    const up = await bucket.upload(path, s.bytes, { contentType: "image/jpeg", upsert: true });
+    const up = await bucket.upload(path, s.bytes, { contentType: "image/jpeg", upsert: true, cacheControl: PIC_CACHE });
     if (up.error) { console.error("smaller store failed", String(up.error.message || up.error).slice(0, 160)); return false; }
     console.log("stored smaller", bytes.length, "->", s.bytes.length, "bytes", s.width + "x" + s.height, Date.now() - t0, "ms");
     return true;
