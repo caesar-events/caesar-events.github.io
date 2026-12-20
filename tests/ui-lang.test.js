@@ -4,6 +4,7 @@
 // 3. The lines with a number or a name (bar tables, the long table, thanks, the request number, guests) are built in each language.
 // 5. On the way to sending (UX 14.12): the field hints, the send bar, a slow or lost connection, a failed send, the note that
 //    names stay Hebrew, the questions and answers, and the guests chip are in each language; the page's dir and lang follow (design).
+// 6. The downloaded spec page (spec/spec.js documentHTML) follows the chat's language: headings, facts, badges, captions, dir and lang.
 // 7. The 26 products (coordinator 14.12): each has its name in English, Russian and Arabic, the same as the catalog's
 //    screen_names when the catalog carries them; the list row, the card and the item sheet show it with the Hebrew name small under it.
 const assert = require('node:assert/strict');
@@ -117,7 +118,39 @@ n++;
   }
   n++;
 }
+// 5. The "sent" screen when the email didn't go out builds its line from parts (14.12): every combination has its translation.
 {
+  assert.ok(html.includes("tu('המייל עם המפרט לא יצא הפעם'+(o.delivered?', אבל הנציג קיבל הכול':'')+(o.spec&&window.CaesarSpec?', ואפשר להוריד עותק כאן למטה':'')+'.')"));
+  for (const d of ['', ', אבל הנציג קיבל הכול']) for (const c of ['', ', ואפשר להוריד עותק כאן למטה']) {
+    const s = 'המייל עם המפרט לא יצא הפעם' + d + c + '.';
+    assert.ok(TR[s], 'no translation for: ' + s); TR[s].forEach((t) => assert.ok(t && !HE.test(t), s));
+  }
+  n++;
+}
+{
+  const SP = require('../spec/spec.js');
+  const TRI = { en: 0, ru: 1, ar: 2 };
+  const out = { v: 1, guests: 50, seated: 35, lines: [
+    { id: 'tb-oak', qty: 4, group: 'tables', name: 'שולחן עץ אלון ענק', reason: '35 אורחים ליד שולחנות, 10 לשולחן', pictured: true },
+    { id: 'plates', qty: 74, group: 'tableware', name: 'צלחות', reason: '2 לכל סועד ועוד 5%', optional: true },
+    { id: 'bin', qty: 5, group: 'service', name: 'פח', reason: '' } ], removed: [{ id: 'umb', reason: 'הלקוח הוריד' }] };
+  const f = SP.fromEngine(out, { guests: 50, picked: ['tb-oak'], nameOf: (id) => ({ umb: 'שמשייה' }[id] || id) });
+  for (const L of ['en', 'ru', 'ar']) {
+    SP.setLang((t) => (TR[t] && TR[t][TRI[L]]) || uiLine(t, L) || t);
+    const doc = SP.documentHTML({ no: 'K-1', guests: 50, lang: L, picture: 'x.webp', note: 'בלי פרחים', ...f });
+    assert.match(doc, new RegExp(`<html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}">`), `${L}: page language and direction`);
+    const words = doc.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<b dir="auto">[^<]*<\/b>/g, '').replace(/<div class="r" dir="auto">[^<]*<\/div>/g, '').replace(/<p class="p" dir="auto">[^<]*<\/p>/g, '');
+    const left = (words.match(/[֐-׿][֐-׿ ,.:'"״-]*/g) || []).map((x) => x.trim()).filter(Boolean);
+    assert.deepEqual(left, [], `${L}: Hebrew left on the page outside names, reasons and the customer's words`);
+    assert.ok(doc.includes('<b dir="auto">שמשייה') || doc.includes('שמשייה'), `${L}: the removed item keeps its name`);
+    if (L === 'en') {
+      assert.match(doc, /<th colspan="2">T[a-z]/, 'en: a group heading starts with a capital');
+      assert.match(SP.documentHTML({ guests: 50, ...f }), /<html lang="he" dir="rtl">[\s\S]*המפרט לאירוע שלכם/, 'the screens translate but the spec has no lang: the page stays Hebrew in words too, not English words on a Hebrew page');
+      assert.match(doc, /<p class="lnote">/, 'en: the Hebrew-names note has its own class, not the picture caption');
+    }
+  }
+  SP.setLang(null);
+  assert.match(SP.documentHTML({ guests: 50, ...f }), /<html lang="he" dir="rtl">[\s\S]*המפרט לאירוע שלכם/, 'a Hebrew chat keeps the Hebrew page');
   const SN = vm.runInContext('SN', ctx);
   const ids = [...html.slice(html.indexOf('const P={'), html.indexOf('\n};', html.indexOf('const P={'))).matchAll(/^\s*['"]?([a-z][\w-]*)['"]?\s*:\s*\{/gm)].map((m) => m[1]);
   assert.equal(ids.length, 26, 'the 26 products in P: ' + ids.join(','));
