@@ -37,7 +37,8 @@ ok('no floor after the questions: the answers are kept', () => {
 });
 
 ok('back to the questions from the list, asked first when the list was changed', () => {
-  assert.ok(html.includes(`S.advised?'<button class="chipb" onclick="redoAsk()">להתאים מחדש</button>'`));
+  // design #624 keeps one "להתאים מחדש" (the advice card); it asks first when the list was changed by hand
+  assert.ok(html.includes('class="advc advb" onclick="redoAsk()"') && !html.includes('onclick="openChat()">להתאים מחדש'));
   assert.ok(html.includes('<button class="advc advb" onclick="redoAsk()">'));
   assert.ok(fn('setPick').includes('S.edited=true'));
   // a tablecloth, tableware, crew or colour change counts too (code review on #592)
