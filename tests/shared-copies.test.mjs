@@ -9,6 +9,7 @@ const SAME = {
   "picture.ts": ["admin", "advise", "pano", "visualize"],
   "smaller.ts": ["pano", "visualize"],
   "ticket.ts": ["pano", "visualize"],
+  "ticketkeys.ts": ["api", "advise", "pano", "visualize"],
 };
 let n = 0;
 for (const [file, fns] of Object.entries(SAME)) {

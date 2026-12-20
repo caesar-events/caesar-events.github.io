@@ -43,6 +43,7 @@ import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.t
 import { isPicture } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
 import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -112,7 +113,7 @@ async function photoAt(u: unknown): Promise<Pic | null> {
 }
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
-const whoIs = (t: unknown) => checkTicket(SERVICE, t);
+const whoIs = (t: unknown) => firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => checkTicket(k, t)); // TICKET_SECRET once set (ticketkeys.ts)
 
 const BUILT = "walls, floor and its pattern, ceiling, beams, columns, windows, doors, stairs, railings, bars, counters, cabinets and kitchens that are built into a wall or the floor, fireplaces, built-in shelving, wall-mounted screens, ceiling lamps and wall lamps, pergolas and other structures, poles, trees, hedges, plants growing in the ground, lawn edges, pools, sea, sky and clouds";
 const LOOSE = "chairs, tables (also tables already laid for an event, wherever they stand, including under a pergola or far in the background), desks, sofas, armchairs, stools, benches, beds, rugs and mats, floor lamps, a bar or counter that simply stands on the floor, loose plant pots and planters, umbrellas, cushions, tableware, flowers and decorations on furniture, computers, bins, boxes, bags and clutter, and also any people";
