@@ -1,5 +1,7 @@
 # docs/
 
+New here? `first-day.md` is one page: where things are, how to run every check, how a change gets in, the switches that ship off, and a first-day checklist.
+
 Start with `ARCHITECTURE.md` (how the pieces fit), then `handover.md` (every file, table, secret name, test, deploy and rollback).
 
 - `contract.md`: the data the engine, chat, spec and visualization pass to each other.
