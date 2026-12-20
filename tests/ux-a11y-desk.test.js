@@ -10,3 +10,6 @@ const app = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 assert.ok(app.includes("const sm=h.querySelector('small')?.textContent||'';h.setAttribute('aria-label',n+(sm?', '+sm:''));"), 'rail heading keeps its own name');
 assert.ok(app.indexOf("h.setAttribute('aria-label',n+") < app.indexOf("nav.className='rnav'"), 'named before the arrows go in');
 console.log('ux-a11y-rail: ok');
+// polish pass 20.12: the checkout's "who we'll call" line words it like the mail and the done screen ("במייל … או בטלפון …")
+assert.ok(app.includes('<p class="cap who">הנציג יחזור אליכם במייל <bdi dir="ltr">${esc(S.user)}</bdi> או בטלפון <bdi dir="ltr">'), 'checkout contact line');
+console.log('ux-polish-words: ok');

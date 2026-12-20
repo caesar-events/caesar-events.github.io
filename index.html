@@ -1448,7 +1448,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.Caesa
  <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה ליד המשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <h3 class="lbl" id="inc-no"><span>מה לא כלול</span></h3>
  <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. <button class="lnk inl" onclick="toItem(\'crew\')">להוסיף צוות הקמה</button></span></li>'}<li>${missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> <button class="lnk inl" onclick="toItem('cloth')">להוסיף מפות</button></span>`:heAnd(missing)}</li></ul>
- ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi> ובמייל <bdi dir="ltr">${esc(S.user)}</bdi>. <button class="lnk" onclick="notMe()">לא אתם? החלפת פרטים</button></p>`:''}
+ ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם במייל <bdi dir="ltr">${esc(S.user)}</bdi> או בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi>. <button class="lnk" onclick="notMe()">לא אתם? החלפת פרטים</button></p>`:''}
  <p class="err" id="cerr" role="alert"></p>
  <div id="senderr"></div>
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.${LIVE?' המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button>':''}</p>
