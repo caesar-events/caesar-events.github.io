@@ -339,6 +339,8 @@ function uiLine(s,L){const i=TRI[L];let m;
  if((m=s.match(/^שלב (\d+) מתוך (\d+)$/)))return [`Step ${m[1]} of ${m[2]}`,`Шаг ${m[1]} из ${m[2]}`,`الخطوة ${m[1]} من ${m[2]}`][i];
  if((m=s.match(/^בשיחה אמרתם שהאירוע (.+)\. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי\.$/))&&WHEN_TR[m[1]]){const w=WHEN_TR[m[1]][i];return [`In the chat you said the event is ${w}. Choose the day, so the representative can check the equipment is free.`,`В чате вы сказали, что мероприятие ${w}. Выберите день, чтобы представитель проверил, что оборудование свободно.`,`قلتم في المحادثة إن المناسبة ${w}. اختاروا اليوم ليتحقق المندوب من توفر المعدات.`][i]}
  {const ps=s.split(', ').map(p=>p.match(/^(.+) (\d+)$/));if(ps.length>1&&ps.every(p=>p&&TWH[p[1]]&&CN[TWH[p[1]]]))return ps.map(p=>`${CN[TWH[p[1]]][i]} ${p[2]}`).join(i===2?'، ':', ')}
+  // "מתי" on the download: season and time together ("בחורף, בערב"); a part with no line keeps the whole value Hebrew
+  if((m=/^([^,]+), ([^,]+)$/.exec(s))&&WHEN_TR[m[1]]&&WHEN_TR[m[2]]){const a=WHEN_TR[m[1]][i],b=WHEN_TR[m[2]][i];return a.charAt(0).toUpperCase()+a.slice(1)+(L==='ar'?'، ':', ')+b}
  if((m=s.match(/^(\d+) שולחנות בר, לכל אחד שני כיסאות בר\. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום\.$/))){const n=+m[1];
   return [`${n} bar ${n===1?'table':'tables'}, each with two bar stools. Some guests stand, which takes much less space.`,`${n} ${ruN(n,'барный стол','барных стола','барных столов')}, у каждого два барных стула. Часть гостей стоит, и это занимает гораздо меньше места.`,`${n===1?'طاولة بار واحدة':n===2?'طاولتا بار':n<=10?n+' طاولات بار':n+' طاولة بار'}، لكل منها كرسيّا بار. بعض الضيوف يقفون، وهذا يأخذ مساحة أقل بكثير.`][i]}
  if((m=s.match(/^נחבר את (\d+) השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו\.$/))){const n=+m[1];
@@ -410,6 +412,22 @@ Object.assign(TR,{
 });
 const uiChipL=(g,big,bar,n,L)=>{const i=TRI[L],t=bar?[n===1?'one bar table':n+' bar tables',n===1?'один барный стол':`${n} ${ruN(n,'барный стол','барных стола','барных столов')}`,n===1?'طاولة بار واحدة':arN(n,'طاولات بار','طاولة بار')][i]:[n===1?'one table':n+' tables',n===1?'один стол':`${n} ${ruN(n,'стол','стола','столов')}`,n===1?'طاولة واحدة':arN(n,'طاولات','طاولة')][i];
  return [`${big?` of about ${big}`:''} guests · ${t}`,`${big?` из примерно ${big}`:''} ${ruN(g,'гость','гостя','гостей')} · ${t}`,`${big?` من نحو ${big}`:''} ${g%100>2&&g%100<11?'ضيوف':'ضيفًا'} · ${t}`][i]};
+// the downloaded or printed spec page (spec/spec.js documentHTML, 14.12): group headings, the facts, captions and the button
+Object.assign(TR,{
+'ישיבה':['Seating','Сидячие места','الجلوس'],'פינות ישיבה':['Lounge corners','Зоны отдыха','زوايا جلوس'],'בר':['Bar','Бар','البار'],'מזנונים':['Buffets','Буфеты','البوفيهات'],
+'נוחות במקום':['Comfort on site','Комфорт на месте','الراحة في المكان'],'שירות ואירוח':['Service and hosting','Обслуживание и приём гостей','الخدمة والضيافة'],'מפות וטקסטיל':['Tablecloths and textiles','Скатерти и текстиль','المفارش والأقمشة'],
+'מספר בקשה':['Request number','Номер заявки','رقم الطلب'],'תאריך':['Date','Дата','التاريخ'],'כתובת':['Address','Адрес','العنوان'],'אורחים':['Guests','Гости','الضيوف'],
+'סוג האירוע':['Type of event','Тип мероприятия','نوع المناسبة'],'סגנון':['Style','Стиль','النمط'],'אוכל':['Food','Еда','الطعام'],
+'הציוד':['The equipment','Оборудование','المعدات'],'המפרט לאירוע':['Event equipment list','Список оборудования для мероприятия','قائمة معدات المناسبة'],
+'המפרט לאירוע שלכם':['Your event equipment list','Список оборудования для вашего мероприятия','قائمة معدات مناسبتكم'],'קיסר אירועים':['Caesar Events','Caesar Events','قيصر للمناسبات'],
+'מה שהורדנו לבקשתכם':['What we removed at your request','Что мы убрали по вашей просьбе','ما أزلناه بناءً على طلبكم'],'הבקשה שלכם':['Your request','Ваша просьба','طلبكم'],
+'ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.':['The picture is for illustration only. Table styling (flowers, candles and lighting) isn\'t part of the equipment, and the list below is what counts.','Изображение только для наглядности. Оформление столов (цветы, свечи и освещение) не входит в оборудование, а решает список ниже.','الصورة للتوضيح فقط. تزيين الطاولات (الزهور والشموع والإضاءة) غير مشمول في المعدات، والقائمة أدناه هي التي تحدد.'],
+'זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.':['This is a request for a quote, not an order. A Caesar Events representative goes over your list and gets back to you with a quote.','Это запрос предложения, а не заказ. Представитель Caesar Events просмотрит ваш список и свяжется с вами с предложением.','هذا طلب عرض سعر وليس طلبًا نهائيًا. يراجع مندوب من قيصر للمناسبات قائمتكم ويعود إليكم بعرض سعر.'],
+'שמירה כ-PDF או הדפסה':['Save as PDF or print','Сохранить как PDF или распечатать','حفظ كملف PDF أو طباعة'],
+'הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.':['Everything depends on availability. The price doesn\'t include carrying: the equipment is unloaded next to the truck.','Всё зависит от наличия. Цена не включает перенос: оборудование выгружается у грузовика.','كل شيء حسب التوفر. السعر لا يشمل الحمل: تُفرَّغ المعدات بجانب الشاحنة.']
+});
+// Food values on the download's facts ("אוכל"); the other EVW values already have lines
+for(const [k,v] of Object.entries({'כיבוד קל':['Light refreshments','Лёгкие закуски','ضيافة خفيفة'],'בלי אוכל':['No food','Без еды','بدون طعام']}))if(!TR[k])TR[k]=v;
 // The 26 products' names on the screens after the chat (14.12, coordinator's decision): the name in the chat's language,
 // with the Hebrew name small under it, so the customer and the rep can point at the same piece. Wording drafted by engine
 // (#570), checked by chat; only a non-Hebrew customer downloads this file, so a Hebrew customer's page carries none of it.
