@@ -68,6 +68,8 @@ export interface Deps {
   // owner: the customer's id, whose folder holds the picture; legacy: an order saved before pictures had folders may look at the old place too
   vizFile: (viz: string, owner?: string, legacy?: boolean) => Promise<Uint8Array | null>;
   vizLink: (viz: string, owner?: string, legacy?: boolean) => Promise<string>;
+  // the small copy of the picture the phone was shown (at most 1024 px, JPEG q80, about a sixth of the full one), when it was made
+  vizSmall?: (viz: string, owner?: string) => Promise<Uint8Array | null>;
   setCrmRef: (orderId: string, ref: string) => Promise<void>;
   sleep?: (ms: number) => Promise<void>;
   allow?: (email: string) => boolean;                   // the test server mails only addresses on its own list; others are logged, not sent
@@ -330,7 +332,7 @@ export const NEXT_WORDS = "נציג של קיסר אירועים עובר על �
 // pictures show nothing, so the link is also written out, and nobody is told it is attached when it is not.
 // "1 פריטים" is wrong Hebrew, so one added item gets its own words (UX review 13.12)
 export const autoWords = (n: number) => n === 1 ? "פריט אחד נוסף אוטומטית לפי כללי הכמויות" : `${n} פריטים נוספו אוטומטית לפי כללי הכמויות`;
-export const vizLinkLine = (picture: string, w = (t: string) => t) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">${esc(w("לפתוח את ההדמיה"))}</a> ${esc(w("(הקישור פתוח 30 ימים)."))}`;
+export const vizLinkLine = (picture: string, w = (t: string) => t) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">${esc(w("לפתוח את ההדמיה"))}</a> ${esc(w("(הקישור פתוח 30 ימים. אחרי זה אפשר לבקש את ההדמיה מהנציג)."))}`;
 
 // The customer's mail replies to the rep (deliver: reply_to), so it says so when a rep address is set
 // What happens after the customer sends, the same three steps as the app's sent screen (UX, 13.12). Delivery and pick-up
@@ -502,7 +504,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
 export function customerText(s: Spec, picture: string, canReply = false) {
   const L = mailLang(s.details?.lang), w = mailWords(L), he = L === "he";
   const day = he ? dateLabel(s) : dateIn(s.date, L, softDate(s));
-  const note = noteParts(s.note);
+  const note = noteParts(customerNote(s));
   return lines(
     s.test && w("בדיקה בלבד.") + "\n",
     w("קיסר אירועים") + " · " + (he ? (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו" : hiIn(s.customer.name ? oneLine(s.customer.name) : "", L)), GAP,
@@ -512,7 +514,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + removedNames(s, L).map(oneLine).join(L === "ar" ? "، " : ", ") + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
     w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${s.areaName || s.area})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(s.style), `${w("מספר בקשה")}: ${s.no}`, GAP,
-    pictureText(picture, w("ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת."), w("ההדמיה (הקישור פתוח 30 ימים):")), GAP,
+    pictureText(picture, w("ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת."), w("ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):")), GAP,
     w(CUST_FOOT),
   );
 }
@@ -525,25 +527,54 @@ export function shortReason(body: string): string {
 export const errName = (e: unknown) => { const n = e instanceof Error ? e.name : ""; return /^[A-Za-z]{1,30}$/.test(n) ? n : "error"; };
 
 // One mail through Resend, with one more try when the service is busy or briefly down.
-async function sendMail(d: Deps, msg: Record<string, unknown>): Promise<{ ok: boolean; detail: string }> {
+// Resend's own names for a day's or a month's limit (free plan: 100 mails a day). Trying again the same day can't help,
+// so these are final at once; the monitor names them (admin health_report "quota").
+export const QUOTA_NAMES = ["daily_quota_exceeded", "monthly_quota_exceeded"];
+// One key per order and channel (Resend keeps it 24 hours): our own second try after a timeout, the stuck-spec sweep and
+// a retry of the whole request all reuse it, so a mail that did reach Resend is not sent a second time. Only "send
+// again" in the back office makes a new key (deliver's again), because there the rep asks for a new copy.
+// The delivery log's detail for a key Resend already saw with another body; the stuck sweep leaves such an order alone
+// (the same key would get the same answer for 24 hours), and the rep's desk and the monitor show it as not delivered.
+export const SAME_KEY = "same key, different mail: check the rep inbox, then send again";
+export const mailKey = (orderId: string, channel: Channel, again = "") => `spec/${orderId}/${channel}${again ? "/" + again : ""}`.slice(0, 256);
+// Time for each try (delivery drill 14.12). The phone gives up on the order after 30 seconds (spec/order-send.js
+// TIMEOUT) and both mails go at once, so a mail service that hangs twice must still leave the answer time to get back:
+// 10 + 1.5 + 7 = 18.5 seconds at most, instead of 12 + 1.5 + 12 = 25.5 seconds with only a few seconds to spare.
+export const TRY_MS = [10000, 7000];
+// How long to wait before the second try. A 429 for sending too fast says how long in Retry-After (capped at 3 seconds,
+// so the order's answer stays inside the phone's 30); the rep and customer mails both leave at once, so a little random
+// extra keeps their second tries from hitting the limit together again.
+export function retryWait(r: Response | null, rnd = Math.random) {
+  const ra = r && r.status === 429 ? Number(r.headers.get("retry-after")) : NaN;
+  return Math.round(Math.min(3000, ra > 0 ? ra * 1000 : 1500) + rnd() * 500);
+}
+async function sendMail(d: Deps, msg: Record<string, unknown>, idem: string): Promise<{ ok: boolean; detail: string }> {
   const key = d.env("RESEND_API_KEY") || "";
   if (!key) return { ok: false, detail: "not configured: RESEND_API_KEY" };
   for (let attempt = 1; attempt <= 2; attempt++) {
+    let res: Response | null = null;
     try {
       const r = await d.fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+        headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "Idempotency-Key": idem },
         body: JSON.stringify({ from: d.env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", ...msg }),
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(TRY_MS[attempt - 1]),
       });
+      res = r;
       const body = await r.text();
       if (r.ok) { let id = ""; try { id = String(JSON.parse(body).id || ""); } catch { /* keep empty */ } return { ok: true, detail: "sent " + id }; }
       const why = shortReason(body), detail = `refused ${r.status}` + (why ? " " + why : "");
-      if (attempt === 2 || !(r.status === 429 || r.status >= 500)) return { ok: false, detail };
+      // 409 with this name: the key was used before for a request with a different body (a retry's body can differ:
+      // the picture, the signed link, the days left). Resend does not say the earlier request went out, so this is
+      // NOT a delivery: it is logged as a failure the monitor names, and the back office's "send again" (new key) fixes it.
+      if (r.status === 409 && why === "invalid_idempotent_request") return { ok: false, detail: SAME_KEY };
+      // 409 concurrent: the same mail is being sent right now by another request; that one logs its own result
+      if (r.status === 409 && why === "concurrent_idempotent_requests") return { ok: false, detail: "still sending (same key)" };
+      if (attempt === 2 || QUOTA_NAMES.includes(why) || !(r.status === 429 || r.status >= 500)) return { ok: false, detail };
     } catch (e) {
       if (attempt === 2) return { ok: false, detail: "failed: " + errName(e) };
     }
-    await (d.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))))(1500);
+    await (d.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))))(retryWait(res));
   }
   return { ok: false, detail: "failed" };
 }
@@ -574,7 +605,8 @@ async function toCrm(d: Deps, s: Spec, now = Date.now()): Promise<{ ok: boolean;
 
 // Sends the spec on every channel asked for (all three by default) and logs each result. Never throws.
 export const PICTURE_CID = "caesar-event";
-export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Record<Channel, boolean>> {
+// again: "send again" from the back office (a new mail key, see mailKey); empty for the order itself and every retry
+export async function deliver(d: Deps, s: Spec, only?: Channel[], again = ""): Promise<Record<Channel, boolean>> {
   const want = (c: Channel) => !only || only.includes(c);
   const now = (d.now || Date.now)();
   let attachments: Record<string, string>[] = [], inline: Record<string, string>[] = [], picture = "";
@@ -585,8 +617,11 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
       if (!f) { await (d.sleep || ((ms) => new Promise((res) => setTimeout(res, ms))))(2000); f = await d.vizFile(s.viz, s.userId, s.vizLegacy); }
       if (f) {
         const c = b64(f); // shown in the mail from inside it (Gmail and phones block or expire outside links), and attached as a file
+        // the picture in the mail's body is the small copy when there is one: the full picture stays attached, and the mail
+        // weighs about 1.4 MB instead of 2.4 MB (the same picture twice), so it opens faster in Gmail on a phone
+        const small = d.vizSmall ? await d.vizSmall(s.viz, s.userId).catch(() => null) : null;
         attachments = [{ filename: "caesar-event.jpg", content: c }];
-        inline = [{ filename: "caesar-event-view.jpg", content: c, content_id: PICTURE_CID }];
+        inline = [{ filename: "caesar-event-view.jpg", content: small && small.length ? b64(small) : c, content_id: PICTURE_CID }];
         picture = "cid:" + PICTURE_CID;
       } else picture = await d.vizLink(s.viz, s.userId, s.vizLegacy); // picture not readable: the signed link is the fallback
 
@@ -599,14 +634,14 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[]): Promise<Recor
     const m = repEmail(s, picture, now);
     const spec = { filename: `spec-${s.no}.json`, content: b64(new TextEncoder().encode(JSON.stringify(crmPayload(s, now), null, 2))) };
     const plan = s.plan ? [{ filename: `seating-plan-${s.no}.png`, content: s.plan }] : [];
-    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, text: m.text, attachments: [...inline, ...attachments, ...plan, spec] });
+    const r = await sendMail(d, { to: reps, reply_to: s.customer.verified && isMail(s.customer.email) ? s.customer.email : undefined, subject: m.subject, html: m.html, text: m.text, attachments: [...inline, ...attachments, ...plan, spec] }, mailKey(s.orderId, "rep_mail", again));
     return { channel: "rep_mail" as Channel, ...r };
   })());
   if (want("customer_mail")) jobs.push((async () => {
     if (!isMail(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "no customer email" };
     if (d.allow && !d.allow(s.customer.email)) return { channel: "customer_mail" as Channel, ok: false, detail: "test server: address not on the test list, not sent" };
     const m = customerEmail(s, picture, reps.length > 0);
-    const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, text: m.text, attachments: attachments.length ? [...inline, ...attachments] : undefined });
+    const r = await sendMail(d, { to: [s.customer.email], reply_to: reps[0], subject: m.subject, html: m.html, text: m.text, attachments: attachments.length ? [...inline, ...attachments] : undefined }, mailKey(s.orderId, "customer_mail", again));
     return { channel: "customer_mail" as Channel, ...r };
   })());
   if (want("crm")) jobs.push(toCrm(d, s, now).then((r) => ({ channel: "crm" as Channel, ...r })));
