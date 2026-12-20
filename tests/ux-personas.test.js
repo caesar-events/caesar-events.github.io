@@ -60,7 +60,11 @@ ok('back to the questions from the list, asked first when the list was changed',
 });
 
 ok('a photo the server could not measure says the drawing is approximate', () => {
-  assert.ok(html.includes("LIVE&&S.photo&&!S.plan&&!VZ.on?'<p class=\"vnote\">לא הצלחנו למדוד את המקום מהתמונה"));
+  assert.ok(html.includes("LIVE&&S.photo&&S.planFail&&!VZ.on?'<p class=\"vnote\">לא הצלחנו למדוד את המקום מהתמונה"));
+  // engine review: S.plan isn't kept over a reload, so the line tests a kept flag set only when measuring failed
+  assert.ok(/var KEEP=\[[^\]]*'planFail'/.test(html) && html.includes('S.planFail=!!S.photo&&!S.plan;'));
+  assert.ok((html.match(/S\.plan=null;S\.planFail=false;/g) || []).length === 3, 'a new photo clears the flag');
+  assert.ok(fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8').includes('S.advised=true;S.edited=false;'), 'a finished chat starts with nothing edited');
 });
 
 ok('the connection back on an unsent spec', () => {
