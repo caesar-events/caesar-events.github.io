@@ -77,7 +77,8 @@ for (const [name, engine, dev] of PHONES) {
     await page.waitForTimeout(400);
     m = await g();
     if (m.sw <= m.cw + 1) ok(`${name}: on its side the whole 360 fits the screen (${m.sw} px in ${m.cw})`);
-    else near((m.sl + m.cw / 2) / m.sw, 0.25, 0.02) ? ok(`${name}: turning the phone keeps the same spot in view`) : bad(`${name}: after turning, the middle is at ${((m.sl + m.cw / 2) / m.sw).toFixed(2)}`);
+    else { const want = Math.min(Math.max(0, 0.25 * m.sw - m.cw / 2), m.sw - m.cw); // as close to the spot as the wider screen lets it scroll
+      near(m.sl, want, 6) ? ok(`${name}: turning the phone keeps the same spot in view (as near as it scrolls)`) : bad(`${name}: after turning, scrolled to ${m.sl}, wanted ${Math.round(want)} of ${m.sw - m.cw}`); }
     await page.setViewportSize(dev.viewport);
     await page.waitForTimeout(700);
     m = await g();
