@@ -32,6 +32,8 @@ import { tickets } from "./ticket.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { humanCheck } from "./human.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
+import { withCors } from "./cors.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 const PIC_CACHE = "3600"; // a browser may keep a stored picture an hour, never past its deletion (as in visualize/smaller.ts)
 
 const cors = {
@@ -81,9 +83,10 @@ async function hmac(text: string) {
 // IPv6 callers are counted by their /64 (health.ts callerNet), so one line can't rotate addresses past the caps.
 const clientIp = (req: Request) =>
   callerNet((req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown");
-const T = tickets(SERVICE);
-const ticket = (id: string) => T.issue(id);
-const whoIs = (t: unknown) => T.whoIs(t);
+// the ticket key is read on each call (ticketkeys.ts): TICKET_SECRET once set, the service key until then
+const keys = () => ticketKeys(SERVICE, (k) => Deno.env.get(k));
+const ticket = (id: string) => tickets(keys().sign).issue(id);
+const whoIs = (t: unknown) => firstWho(keys().check, (k) => tickets(k).whoIs(t));
 const caller = async (req: Request) =>
   "c:" + (await hmac("ip:" + clientIp(req))).slice(0, 16);
 
@@ -643,7 +646,7 @@ async function claimResend(id: string): Promise<"mine" | "busy" | "none"> {
   return !r.error ? "mine" : r.error.code === "23505" ? "busy" : "none";
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   isNext = new URL(req.url).pathname.includes("api-next");
   if (isHealth(req)) return await health(req, db, { mail: !!env("RESEND_API_KEY"), from: !!env("MAIL_FROM"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") }, ["mail", "rep"], cors); // docs/monitoring.md
@@ -679,4 +682,4 @@ Deno.serve(async (req: Request) => {
     await fnError(req, db, "api", e);
     return json({ error: "server" }, 500);
   }
-});
+}));
