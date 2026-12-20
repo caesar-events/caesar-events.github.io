@@ -6,7 +6,7 @@ const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); return 
 let n = 0; const t = (name, f) => { f(); n++; };
 
 t('customer resend button only when the customer mail failed and the mail service is set up', () => {
-  assert.ok(html.includes(`+(x.customer_mail&&!x.customer_mail.ok&&!/^not configured/.test(x.customer_mail.detail||'')?' <button class="q sm" onclick="resend(\\''+id+'\\',this,\\'customer_mail\\')">לשלוח שוב ללקוח</button>':'')`));
+  assert.ok(html.includes(`+(x.customer_mail&&!x.customer_mail.ok&&!/^(not configured|no customer email|test server:|refused 422)/.test(x.customer_mail.detail||'')?' <button class="q sm" onclick="resend(\\''+id+'\\',this,\\'customer_mail\\')">לשלוח שוב ללקוח</button>':'')`));
   assert.ok(html.includes(`data-ch="\${k}"`), 'each tag names its channel, so a failure reads the right reason');
 });
 
@@ -38,6 +38,7 @@ t('quick buttons fill the rep name from this device, never over a name already t
   assert.strictEqual(run('מירב', 'יוסי'), 'יוסי');
   assert.strictEqual(run(null, ''), '');
   assert.ok(cut('function talked(', '\n').includes("typeof fillMe==='function'&&fillMe(f);") && cut('function tomorrow(', '\n').includes("typeof fillMe==='function'&&fillMe(f);"));
-  assert.ok(html.includes("if(fields.handler&&!myName())try{localStorage.setItem('rep_name',"), 'only the first name typed on the device is kept');
+  assert.ok(html.includes("if(f._myName&&fields.handler&&!myName())try{localStorage.setItem('rep_name',"), 'only a name the rep typed or picked is kept, never an autosaved colleague');
+  assert.ok(html.includes("if(ev&&ev.target&&ev.target.name==='handler')f._myName=1;"), 'typing in the name field marks it as theirs');
 });
 setTimeout(() => console.log('ux-rep-day: ' + n + ' ok'), 50);
