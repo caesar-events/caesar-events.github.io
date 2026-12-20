@@ -35,6 +35,7 @@ t('every fixed word has three translations with no Hebrew left', () => {
   for (const L of ['en', 'ru', 'ar'] as const) for (const k of MAIL_WORD_KEYS) { const v = mailWords(L)(k); assert.ok(v && v !== k && !HE.test(v), `${L}: ${k} → ${v}`); }
   assert.equal(qtyIn('5 יחידות', 'en'), '5 units'); assert.equal(qtyIn('5 יחידות', 'ru'), '5 штук'); assert.equal(qtyIn('22 סטים', 'ru'), '22 набора');
   assert.equal(qtyIn('3 פינות', 'en'), '3 פינות', 'an unknown unit stays Hebrew');
+  assert.equal(qtyIn('2 סטים', 'ar'), 'طقمان', 'Arabic two: the dual'); assert.equal(qtyIn('5 סטים', 'ar'), '5 أطقم'); assert.equal(qtyIn('12 סטים', 'ar'), '12 طقمًا'); assert.equal(qtyIn('100 סטים', 'ar'), '100 طقم'); assert.equal(qtyIn('2 יחידות', 'ar'), 'قطعتان');
   assert.equal(dateIn('2026-12-24', 'en'), 'Thursday, 24 December 2026'); assert.equal(dateIn('2026-12-24', 'en', true), 'Thursday, 24 December 2026 (approximate)');
   for (const L of ['en', 'ru', 'ar']) { assert.equal(dateIn('2026-99-99', L), '2026-99-99', L + ': a date that does not exist is shown as it came, not thrown on'); assert.equal(dateIn('2026-02-31', L), '2026-02-31', L + ': 31 February does not roll over to March'); }
 });

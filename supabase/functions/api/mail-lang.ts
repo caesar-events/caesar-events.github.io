@@ -65,12 +65,13 @@ export function nameIn(id: string, he: string, L: MailLang): string {
 export const MAIL_WORD_KEYS = Object.keys(WORDS); // for the test: every key has three non-Hebrew words
 
 const ruN = (n: number, a: string, b: string, c: string) => { const r = n % 100, d = n % 10; return r > 10 && r < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
-const arN = (n: number, pl: string, acc: string) => `${n} ${n % 100 >= 3 && n % 100 <= 10 ? pl : acc}`;
-const UNITS: Record<string, [[string, string], [string, string, string], [string, string]]> = {
-  "יחידות": [["unit", "units"], ["штука", "штуки", "штук"], ["قطع", "قطعة"]],
-  "סטים": [["set", "sets"], ["набор", "набора", "наборов"], ["أطقم", "طقمًا"]],
-  "סוגים": [["kind", "kinds"], ["вид", "вида", "видов"], ["أنواع", "نوعًا"]],
-  "זוגות": [["pair", "pairs"], ["пара", "пары", "пар"], ["أزواج", "زوجًا"]],
+// Arabic counted nouns: 1 the singular, 2 the dual alone (no numeral), 3-10 the plural, 11-99 the singular accusative, 100, 101, 102... the singular
+const arN = (n: number, pl: string, acc: string, two: string, one: string) => { const r = n % 100; return n === 2 ? two : `${n} ${r >= 3 && r <= 10 ? pl : r >= 11 ? acc : one}`; };
+const UNITS: Record<string, [[string, string], [string, string, string], [string, string, string, string]]> = {
+  "יחידות": [["unit", "units"], ["штука", "штуки", "штук"], ["قطع", "قطعة", "قطعتان", "قطعة"]],
+  "סטים": [["set", "sets"], ["набор", "набора", "наборов"], ["أطقم", "طقمًا", "طقمان", "طقم"]],
+  "סוגים": [["kind", "kinds"], ["вид", "вида", "видов"], ["أنواع", "نوعًا", "نوعان", "نوع"]],
+  "זוגות": [["pair", "pairs"], ["пара", "пары", "пар"], ["أزواج", "زوجًا", "زوجان", "زوج"]],
 };
 // "4 יחידות" in the customer's language; a unit the engine names that is not here stays Hebrew ("3 פינות")
 export function qtyIn(he: string, L: MailLang): string {
