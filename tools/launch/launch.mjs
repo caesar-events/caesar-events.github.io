@@ -336,16 +336,17 @@ const STEPS = [
   // The admin function writes a deletion_log row before it deletes a customer and stops if it can't, so the table comes
   // first (20261214_deletion_log.sql says so; preflight lists it as made here). Code review 14.12: no step made it before,
   // so step 0 would have stopped the real run on a missing table with no step to make it.
-  { id: "deletion-log", he: "פותחים בבסיס הנתונים טבלה קטנה שרושמת מתי נמחק לקוח (רק מספר החשבון והתאריך), כדי ששחזור מגיבוי לא יחזיר לקוח שנמחק. בלי שינוי בנתונים הקיימים.",
-    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer; once it has rows it is kept and only admin goes back)`,
+  { id: "deletion-log", he: "פותחים בבסיס הנתונים טבלה קטנה שרושמת מתי נמחק לקוח (רק מספר החשבון והתאריך), כדי ששחזור מגיבוי לא יחזיר לקוח שנמחק, וטבלה קטנה שמונעת ששני שרתים ישלחו לנציג את אותו מפרט פעמיים. בלי שינוי בנתונים הקיימים.",
+    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer; once it has rows it is kept and only admin goes back); the send-again claims: ${RB("spec-resends")}`,
     async do(step) {
       const f = join(ROOT, "supabase/migrations/20261214_deletion_log.sql");
       if (!existsSync(f)) return note("this checkout has no deletion log migration: nothing to do here");
-      if (DRY) { note("(dry run) would run supabase/migrations/20261214_deletion_log.sql and check the table exists with RLS on"); return; }
+      if (DRY) { note("(dry run) would run supabase/migrations/20261214_deletion_log.sql and check the table exists with RLS on"); await specResends(step); return; }
       await sql(readFileSync(f, "utf8"));
       const r = await sql("select relrowsecurity from pg_class where oid = 'public.deletion_log'::regclass");
       if (!r?.[0]?.relrowsecurity) stepFailed(step, "deletion_log is missing or has RLS off");
       ok("deletion_log exists, RLS on");
+      await specResends(step);
     } },
   { id: "admin", he: "מעלים את שרת דף הנציגים החדש. דף הנציגים הישן ממשיך לעבוד איתו עד שהאתר החדש עולה.",
     rollback: `${RB("admin")}   (with the new site live, roll the site back too or tell the staff: admin v5 knows 7 of its 15 actions)`,
@@ -465,6 +466,17 @@ function costBack() {
   log("   בדיקה ידנית / By hand now: in the back office, costs: set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
 }
 // ---- rollbacks, one command each (each asks yes first, except in a dry run)
+// #602: "send again" claims a row here before it mails the rep, so two back-office servers can't both send. The api works
+// without it (it falls back to its in-memory guard), so a checkout without the file, or the step's yes, is enough.
+async function specResends(step) {
+  const f = join(ROOT, "supabase/migrations/20261214_spec_resends.sql");
+  if (!existsSync(f)) return note("this checkout has no send-again claim table migration: nothing more here");
+  if (DRY) return note("(dry run) would also run supabase/migrations/20261214_spec_resends.sql and check spec_resends exists with RLS on");
+  await sql(readFileSync(f, "utf8"));
+  const r = await sql("select relrowsecurity from pg_class where oid = 'public.spec_resends'::regclass");
+  if (!r?.[0]?.relrowsecurity) stepFailed(step, "spec_resends is missing or has RLS off");
+  ok("spec_resends exists, RLS on");
+}
 // Drops deletion_log only while it is empty; with any row it raises and the table stays (see "deletion-log" below).
 const DROP_EMPTY_DELETION_LOG = `do $$ begin
   if to_regclass('public.deletion_log') is null then return; end if;
@@ -512,6 +524,10 @@ const ROLLBACKS = {
     if (!Number.isInteger(n)) { bad("couldn't count deletion_log's rows; the table is kept"); process.exit(1); }
     if (n > 0) { bad(`deletion_log has ${n} row(s): customers who were deleted, which a restore needs to delete them again. Keep it, and roll back admin only.`); process.exit(1); }
     await sql(DROP_EMPTY_DELETION_LOG); ok("deletion_log was empty and is dropped");
+  }],
+  "spec-resends": ["מוחקים את הטבלה הקטנה שמונעת שליחה כפולה לנציג. היא מחזיקה רק סימונים של שתי דקות, אז לא הולך לאיבוד כלום, והשליחה ממשיכה לעבוד כמו לפני.", async () => {
+    if (DRY) return note("(dry run) would run: drop table if exists public.spec_resends; (it only holds claims under 2 minutes; the api falls back to its in-memory guard)");
+    await sql("drop table if exists public.spec_resends;"); ok("spec_resends dropped; send again falls back to one server's guard");
   }],
   followups: ["מוחקים את טבלת המעקב של הנציגים, כולל ההערות שבה.", async () => {
     if (DRY) return note("(dry run) would run: drop table if exists public.order_followups;");

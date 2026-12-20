@@ -56,6 +56,7 @@ const GH_VARS = [
 // database objects, each with the migration or step that makes it
 const DB = [
   { name: "deletion_log", key: "deletion_log", need: "step:deletion-log", why: "20261214_deletion_log.sql, before the admin deploy", ifFile: "supabase/migrations/20261214_deletion_log.sql" },
+  { name: "spec_resends (#602)", key: "spec_resends", need: "step:deletion-log", why: "20261214_spec_resends.sql, the send-again claim; the api works without it", ifFile: "supabase/migrations/20261214_spec_resends.sql" },
   { name: "events_name_at_idx (#317)", key: "events_index", need: "step:monitoring", why: "20261213_monitoring.sql" },
   { name: "visualizations_pano_pending_uq", key: "pano_index", need: "step:pano-index", why: "20261213_pano_pending_unique.sql" },
   { name: "order_followups", key: "followups", need: "optional", why: "20261212_order_followups.sql, only with decision 6" },
@@ -65,6 +66,7 @@ const DB = [
 // the one query: catalog lookups only. An index made "concurrently" can be left invalid, so validity counts.
 export const DB_QUERY = `select
   to_regclass('public.deletion_log') is not null as deletion_log,
+  to_regclass('public.spec_resends') is not null as spec_resends,
   coalesce((select indisvalid from pg_catalog.pg_index where indexrelid = to_regclass('public.events_name_at_idx')), false) as events_index,
   coalesce((select indisvalid from pg_catalog.pg_index where indexrelid = to_regclass('public.visualizations_pano_pending_uq')), false) as pano_index,
   to_regclass('public.order_followups') is not null as followups,
