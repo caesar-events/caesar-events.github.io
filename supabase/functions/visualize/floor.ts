@@ -28,6 +28,7 @@ Return ONLY a JSON object with these keys:
 "place": two to four Hebrew words naming the space.`;
 
 export const FLOOR_MODEL = "gemini-2.5-flash";
+export const FLOOR_MAX_OUT = 8192; // a looping answer stops here instead of at 65k output tokens (about 2 cents, not 16)
 export const FLOOR_MS = 12000; // after this the check gives up and the photo is emptied as today
 
 // deno-lint-ignore no-explicit-any
@@ -70,7 +71,7 @@ export async function checkFloor(place: Pic, key: string, f: typeof fetch = fetc
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ parts: [{ text: FLOOR_ASK }, { inline_data: { mime_type: place.mime, data: place.data } }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0 },
+        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: FLOOR_MAX_OUT }, // thinking counts inside the cap; the answer is one short JSON
       }),
     });
     if (!r.ok) { console.error("floor check http", r.status); return null; }

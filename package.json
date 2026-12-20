@@ -7,6 +7,7 @@
   },
   "devDependencies": {
     "axe-core": "4.10.2",
+    "deno": "2.9.9",
     "lighthouse": "13.8.0",
     "playwright": "1.66.0",
     "typescript": "6.0.2"
