@@ -866,3 +866,15 @@ div.itm:active{opacity:1;transform:none}
 /* Design QA 13.12: the quick guest counts sit centred under the centred slider; the photo screen's small print gets air under the buttons */
 .chipsrow.gq{justify-content:center}
 .alt+.fine{margin-top:var(--s-3)}
+
+/* ---------- phone polish, 20.12 (360 and 414 wide) ---------- */
+/* The chat's ready answers: four or more line up in two even columns, so pairs read as pairs ("קיץ, ביום" beside "קיץ, בערב")
+   and eight event kinds make a tidy block instead of a ragged wrap with one left over. Fewer than four stay as a row of chips. */
+#chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2)}
+#chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4))>.chipb{width:100%;min-width:0;padding-inline:10px;white-space:normal;text-wrap:balance;line-height:1.2;text-align:center}
+/* The equipment list on a narrow phone: a little less side padding and a smaller picture, so names fit on one line more often
+   (at 360 "זוג כורסאות מיס M בוקלה חום" broke in two). The add/remove button keeps its full tap size. */
+@media (max-width:380px){
+  .list{padding-inline:var(--s-3)}
+  .list .itm img,.list .itm .gl{width:56px;height:56px}
+}
