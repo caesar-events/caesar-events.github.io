@@ -7,11 +7,11 @@
 // NEXT (deployed as pano-next for testing): pictures are read from and stored in the customer's own folder
 // (<customer>/<id>.jpg), so nobody can turn another customer's picture into a panorama; the daily slot is
 // claimed before the engine is called, as in /visualize.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
-import { keepSmaller, PANORAMA } from "./smaller.ts";
+import { keepSmaller, PANORAMA, PIC_CACHE } from "./smaller.ts";
 import { isPicture } from "./picture.ts";
 
 const cors = {
@@ -180,7 +180,7 @@ Deno.serve(async (req: Request) => {
       const after = (async () => {
         let stored = false;
         try {
-          const up = await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), bytes, { contentType: outMime, upsert: true });
+          const up = await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), bytes, { contentType: outMime, upsert: true, cacheControl: PIC_CACHE });
           stored = !up.error;
           if (up.error) { console.error("pano store failed", cleanErr(up.error.message)); await fnError(req, db, "pano store", up.error.message); }
         } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
