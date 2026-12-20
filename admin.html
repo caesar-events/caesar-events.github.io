@@ -209,6 +209,9 @@ input[type=search]{text-overflow:ellipsis}
   .flt label:not(.osq){flex-direction:row;align-items:center;gap:10px}
   .flt label:not(.osq) select{flex:1;min-width:0}
   .flt label:not(.osq){white-space:nowrap}
+  /* the "showing only the waiting specs" line: its "להציג הכל" is a quiet link, not a second gold button above the first card */
+  #orders>.odef{flex-wrap:nowrap;align-items:baseline}
+  #orders>.odef .sm{background:none;box-shadow:none;border:0;padding:12px 4px;margin-block:-12px;min-height:0;width:auto;color:var(--c-gold-deep);font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 }
 @keyframes onewin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){#onew{animation:none}}
