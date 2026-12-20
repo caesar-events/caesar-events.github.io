@@ -473,6 +473,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  h1 img{content:url(assets/logo/caesar-logo-dark.webp)}
  .tabs{background:rgba(20,19,18,.94)}
  #msg,.olist .qf button[aria-pressed=true]{background:var(--c-solid);color:var(--c-on-solid);box-shadow:inset 0 0 0 1px var(--c-line-strong),var(--sh-float)}
+ #msg.bad,#msg.ok{color:#1E1710} /* engine review: white on the lighter dark warn/ok was 2.3 and 2.1:1 */
  .olist .qf button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--c-line-strong)}
  .olist .qf button[aria-pressed=true] em{color:rgba(246,242,236,.72)}
  .ord .nt.ask{background:var(--c-paper)}
@@ -481,7 +482,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .olist li[data-s=confirmed] button::before,.ord[data-s=confirmed]::before{background:#7FA3C6}
  .ord header select:has(option[value=confirmed]:checked){border-color:#7FA3C6}
  button.danger{color:#1E1710}
- .due.overdue,.dv-room,.olist .ofl .fl8,.olist .ofl .ff{background:#3A1E18}
+ .due.overdue,.dv-room,.dv-no,.olist .ofl .fl8,.olist .ofl .ff{background:#3A1E18}
  .ord .tr,.ord footer{background:#24211E}
  .olist .ofl .fu,.ord header .fu,.olist .qf button.hot em{color:var(--c-on-gold)}
  .olist .ofl .fu::before,.ord header .fu::before{background:var(--c-on-gold)}

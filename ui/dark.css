@@ -47,7 +47,8 @@
 }
 
 /* ---------- PART 2: hand-written light colours ---------- */
-.btn.dark,.vb,.bdg,.cartbar,.swipe{background:var(--c-solid);color:var(--c-on-solid);box-shadow:inset 0 0 0 1px var(--c-line-strong),var(--sh-float)}
+.btn.dark,.vb,.bdg,.cartbar,.swipe,.toast{background:var(--c-solid);color:var(--c-on-solid);box-shadow:inset 0 0 0 1px var(--c-line-strong),var(--sh-float)}
+.toast{box-shadow:inset 0 0 0 1px var(--c-line-strong),var(--sh-float)} /* engine review: white on ink turned 1.16:1 in dark; the warn toast below keeps its own red */
 .bdg{box-shadow:none}
 .swipe:has(#knob[aria-busy=true]) .lab{color:var(--c-on-solid)}
 /* Product photos are cut out for a light page (some have a white square baked in): give them all one soft light tile */
@@ -57,7 +58,7 @@
 .bar{background:rgba(20,19,18,.94)}
 .skel{background:linear-gradient(90deg,#24211E 0,#2E2A26 40%,#24211E 80%);background-size:300% 100%}
 .hero.dark,.hero.dark.plain{background:radial-gradient(130% 70% at 50% 0%,#24211D 0,var(--c-page) 55%,#100F0E 100%)}
-.cav:has(img){background:#F6F4F0}  /* the seating drawing is drawn for white paper: keep it on light */
+.cav:has(img){background:#F6F4F0}  /* the chat avatar picture is cut out for a light page: keep it on light */
 .notice.prob{box-shadow:inset 0 0 0 1px #5A2E24}
 .notice.prob .ni{background:#3A1E18}
 .offbar{background:#3A1E18;color:#F6C9BB;border-bottom-color:#5A2E24}
@@ -65,6 +66,10 @@
 .vwait .vwc{background:rgba(30,28,26,.94)}
 .vwait i::before{background:linear-gradient(90deg,transparent 0,rgba(255,255,255,.18) 50%,transparent 100%)}
 .toast[data-k=warn]{background:#6B2A20}
+/* First 10 seconds (#458): the photo placeholder shimmer and the busy-tile sheen are light; in dark they flash bright */
+.gshot .shot,#scr>.shot{background:linear-gradient(90deg,#24211E 0,#2E2A26 40%,#24211E 80%);background-size:300% 100%}
+.tile.busy::after{background:linear-gradient(90deg,transparent 20%,rgba(255,255,255,.12) 50%,transparent 80%)}
+@media (prefers-reduced-motion:reduce){.tile.busy::after{background:rgba(255,255,255,.06)}}
 
 /* The logo: the file has black letters, so dark phones get the same logo in warm off-white with a full gold laurel
    (assets/logo/caesar-logo-dark.webp, same size and shapes). One rule, so the swap lives here and not in three <img> tags. */
