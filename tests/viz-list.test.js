@@ -48,6 +48,6 @@ t('no list heading: nothing happens', () => {
   const r = load({ noHead: true }); r.api.toList(); assert.equal(r.seen.scrolled, null);
 });
 t('the result screen puts the line right under the picture', () => {
-  assert.ok(html.includes("<div class=\"stick\">${shot('toggle')}</div>${vizListLine()}"));
+  assert.ok(html.includes("<div class=\"stick\">${shot('toggle')}</div>${vMiniBtn()}${vizListLine()}"));
 });
 console.log(n + ' tests passed');

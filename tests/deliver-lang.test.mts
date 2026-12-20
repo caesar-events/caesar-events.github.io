@@ -1,0 +1,103 @@
+// Run: node --experimental-strip-types tests/deliver-lang.test.mts — the customer's mail in the chat's language (14.12).
+// 1. Hebrew, or no language, gives the mail as before; the rep's mail stays Hebrew whatever the chat's language.
+// 2. English, Russian and Arabic: every fixed word is translated, the date is in that language, and the one line says names stay Hebrew.
+// 3. English and Russian read left to right (dir, lang, align and physical sides flipped); Arabic stays right to left.
+// 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
+import assert from 'node:assert/strict';
+import { customerEmail, repEmail, repText, CONTACT, TEST_TAG } from '../supabase/functions/api/deliver.ts';
+import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn } from '../supabase/functions/api/mail-lang.ts';
+const HE = /[֐-׿]/;
+let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
+const base: any = { orderId: '11111111-2222-3333-4444-555555555555', no: 'K-222222', guests: 40, date: '2026-12-24', address: 'הרצל 1, חדרה', area: 'sharon', areaName: 'השרון', style: 'יווני', layout: '',
+  note: 'בלי פרחים, all that is left', lines: [{ id: 'tb-oval', name: 'שולחן אובלי', q: 5, reason: 'שולחן לכל 8', origin: 'picked' }, { id: 'buffet', name: 'מזנון', q: 1, reason: 'מזנון לכל 40', origin: 'auto', optional: true, room: true }],
+  removed: [{ id: 'umb', name: 'שמשייה' }], customer: { email: 'c@example.com', phone: '0501234567', name: 'Dana' } };
+const at = (lang?: string) => ({ ...base, details: lang ? { lang } : undefined });
+
+t('Hebrew and no language give the same mail; the rep copy is Hebrew for every language', () => {
+  const a = customerEmail(at(), 'cid:viz'), b = customerEmail(at('he'), 'cid:viz');
+  assert.equal(a.html, b.html); assert.equal(a.subject, b.subject); assert.equal(a.text, b.text);
+  assert.match(a.html, /<html lang="he" dir="rtl">/); assert.ok(a.subject.startsWith('קיבלנו את המפרט'));
+  for (const L of ['en', 'ru', 'ar']) {
+    const r = repEmail(at(L), 'cid:viz');
+    assert.match(r.html, /<html lang="he" dir="rtl">/, `${L}: rep mail stays Hebrew`);
+    assert.ok(HE.test(r.subject) && HE.test(repText(at(L), 'cid:viz').split('\n')[0]), `${L}: rep subject and text stay Hebrew`);
+  }
+});
+
+t('every fixed word has three translations with no Hebrew left', () => {
+  for (const L of ['en', 'ru', 'ar'] as const) for (const k of MAIL_WORD_KEYS) { const v = mailWords(L)(k); assert.ok(v && v !== k && !HE.test(v), `${L}: ${k} → ${v}`); }
+  assert.equal(qtyIn('5 יחידות', 'en'), '5 units'); assert.equal(qtyIn('5 יחידות', 'ru'), '5 штук'); assert.equal(qtyIn('22 סטים', 'ru'), '22 набора');
+  assert.equal(qtyIn('3 פינות', 'en'), '3 פינות', 'an unknown unit stays Hebrew');
+  assert.equal(qtyIn('2 סטים', 'ar'), 'طقمان', 'Arabic two: the dual'); assert.equal(qtyIn('5 סטים', 'ar'), '5 أطقم'); assert.equal(qtyIn('12 סטים', 'ar'), '12 طقمًا'); assert.equal(qtyIn('100 סטים', 'ar'), '100 طقم'); assert.equal(qtyIn('2 יחידות', 'ar'), 'قطعتان');
+  assert.equal(dateIn('2026-12-24', 'en'), 'Thursday, 24 December 2026'); assert.equal(dateIn('2026-12-24', 'en', true), 'Thursday, 24 December 2026 (approximate)');
+  for (const L of ['en', 'ru', 'ar']) { assert.equal(dateIn('2026-99-99', L), '2026-99-99', L + ': a date that does not exist is shown as it came, not thrown on'); assert.equal(dateIn('2026-02-31', L), '2026-02-31', L + ': 31 February does not roll over to March'); }
+});
+
+for (const L of ['en', 'ru', 'ar'] as const) t(`${L}: subject, words, date, the names line, and the direction`, () => {
+  const m = customerEmail(at(L), 'cid:viz', true);
+  assert.ok(!HE.test(m.subject) && m.subject.includes('K-222222'), `${L} subject: ${m.subject}`);
+  assert.match(m.html, new RegExp(`<html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}">`));
+  // what stays Hebrew: names, reasons, the removed name, the address, the area, the style and the note; nothing else
+  const kept = ['שולחן אובלי', 'מזנון', 'שולחן לכל 8', 'מזנון לכל 40', 'שמשייה', 'הרצל 1, חדרה', 'השרון', 'יווני', 'בלי פרחים'].sort((a, b) => b.length - a.length);
+  let rest = m.html.replace(/<style>[\s\S]*?<\/style>/g, ''); for (const k of kept) rest = rest.split(k).join('');
+  assert.deepEqual(rest.match(/[֐-׿]+/g) || [], [], `${L}: Hebrew outside names and the customer's words`);
+  let txt = m.text; for (const k of kept) txt = txt.split(k).join('');
+  assert.deepEqual(txt.match(/[֐-׿]+/g) || [], [], `${L}: Hebrew in the text part`);
+  assert.ok(m.html.includes(mailWords(L)('שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה.')), `${L}: the names line`);
+  assert.ok(m.html.includes(dateIn('2026-12-24', L)), `${L}: the date in the language`);
+  assert.ok(m.html.includes('Dana'), `${L}: the name`);
+  if (L !== 'ar') {
+    assert.ok(!/ dir="rtl"/.test(m.html) && !/direction:rtl/.test(m.html), `${L}: no right-to-left layout left`);
+    assert.ok(m.html.includes("<b dir='rtl'>שולחן אובלי</b>"), `${L}: a Hebrew name keeps its direction`);
+    assert.ok(m.html.includes('all that is left'), `${L}: the customer's words are not flipped`);
+  } else assert.ok(!/ dir="ltr"/.test(m.html.replace(/<span dir="ltr"[^>]*>/g, '').replace(/<span dir="ltr"/g, '')), 'ar: stays right to left');
+});
+
+t('no Hebrew left in any branch of the customer mail (en/ru/ar): picture by link or attached, reply, office line, rough date, over 100, sample, test', () => {
+  const kept = ['שולחן אובלי', 'מזנון', 'שולחן לכל 8', 'מזנון לכל 40', 'שמשייה', 'הרצל 1, חדרה', 'השרון', 'יווני', 'בלי פרחים'].sort((a, b) => b.length - a.length);
+  const left = (x: string) => { let r = x.replace(/<style>[\s\S]*?<\/style>/g, ''); for (const k of kept) r = r.split(k).join(''); return r.match(/[֐-׿]+/g) || []; };
+  const soft = 'התאריך משוער, עוד לא סגרנו יום.';
+  for (const L of ['en', 'ru', 'ar'] as const) for (const pic of ['', 'cid:viz', 'https://example.com/v.jpg']) for (const reply of [false, true]) for (const filled of [false, true]) for (const extra of [{}, { test: true }, { app: { big: 150, sample: true } }, { note: soft + ' ' + base.note }]) {
+    if (filled) Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '03-1234567', hours: "א'-ה' 9:00-17:00" });
+    try {
+      const s = { ...at(L), ...extra }, m = customerEmail(s, pic, reply), what = `${L} pic=${pic || 'none'} reply=${reply} office=${filled} ${JSON.stringify(extra).slice(0, 40)}`;
+      assert.deepEqual(left(m.html), [], what + ' (html)');
+      assert.deepEqual(left(m.text), [], what + ' (text)');
+      assert.ok(!/[֐-׿]/.test(m.subject.replace(TEST_TAG, '')), what + ' (subject; the test server\'s own tag aside)');
+    } finally { Object.assign(CONTACT, { reply: '', phone: '', hours: '' }); }
+  }
+});
+
+t('the flip swaps layout sides only', () => {
+  const h = mailDir('<html lang="he" dir="rtl"><style>[style*="border-right:1px"]{a}</style><td align="right" style="padding:3px 0 3px 14px;text-align:right;margin-right:4px">left right</td><a href="https://x/right">r</a>', 'en');
+  assert.equal(h, '<html lang="en" dir="ltr"><style>[style*="border-left:1px"]{a}</style><td align="left" style="padding:3px 14px 3px 0;text-align:left;margin-left:4px">left right</td><a href="https://x/right">r</a>');
+  assert.equal(mailDir('<p style="text-align:right">x</p>', 'he'), '<p style="text-align:right">x</p>');
+});
+t('reply time and office phone: Hebrew mail gets both; other languages get the office number without the Hebrew time or hours', () => {
+  Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '03-1234567', hours: "א'-ה' 9:00-17:00" });
+  try {
+    const he = customerEmail(at(), 'cid:viz');
+    assert.ok(he.html.includes('תוך יום עסקים') && he.html.includes('href="tel:031234567"') && he.text.includes("9:00-17:00"));
+    for (const [L, w] of [['en', 'You can also call the office:'], ['ru', 'Можно также позвонить в офис:'], ['ar', 'يمكنكم أيضًا الاتصال بالمكتب:']]) {
+      const m = customerEmail(at(L), 'cid:viz');
+      assert.ok(m.html.includes(w) && m.text.includes(w + ' 03-1234567.'), `${L}: office line`);
+      assert.ok(m.html.includes('href="tel:031234567"'), `${L}: the number is a link`);
+      assert.ok(!m.html.includes('תוך יום עסקים') && !m.html.includes('9:00-17:00') && !m.text.includes('9:00-17:00'), `${L}: no Hebrew time or hours`);
+    }
+  } finally { Object.assign(CONTACT, { reply: '', phone: '', hours: '' }); }
+  assert.ok(!customerEmail(at('en'), 'cid:viz').html.includes('office'), 'empty CONTACT: no office line');
+});
+
+t('layout in another language: Hebrew address, style and removed items keep their direction; one unit is translated; Arabic comma', () => {
+  const one = { ...base, lines: [...base.lines, { id: 'sofa', name: 'ספה', q: 1, unit: 'יחידה', reason: '', origin: 'auto' }] };
+  for (const L of ['en', 'ru', 'ar']) {
+    const m = customerEmail({ ...one, details: { lang: L } }, 'cid:viz');
+    assert.ok(m.html.includes("<span dir='auto'>הרצל 1, חדרה (השרון)</span>"), `${L}: address`);
+    assert.ok(m.html.includes("<span dir='auto'>יווני</span>") && m.html.includes("<span dir='auto'>שמשייה</span>"), `${L}: style and removed`);
+    assert.ok(!/>1 יחידה</.test(m.html) && !m.text.includes('1 יחידה'), `${L}: one unit in the mail's language`);
+  }
+  assert.ok(customerEmail(at('ar'), 'cid:viz').html.includes('</b>، '), 'Arabic comma'); assert.ok(customerEmail(at('en'), 'cid:viz').html.includes('</b>, '));
+  assert.ok(!customerEmail(at(), 'cid:viz').html.includes("dir='auto'>הרצל"), 'Hebrew mail unchanged');
+});
+
+console.log(`deliver lang: ${n} tests passed`);
