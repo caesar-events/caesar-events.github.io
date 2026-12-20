@@ -131,6 +131,7 @@ Set in Supabase → Edge Functions → Secrets. `SUPABASE_URL` and `SUPABASE_SER
 | pano | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL` |
 | admin | `ADMIN_CODE`, `CUSTOMER_KEEP_MONTHS` (keeping period; unset = off) |
 | brief | (only the two Supabase ones) |
+| all six | `CORS_ORIGINS` (optional): a comma list of the sites whose pages may call the functions from a browser, e.g. `https://caesar-events.github.io,https://caesarevents.co.il`. Unset = any site (today). The test copies stay open. `*/cors.ts` |
 
 The service key also signs the sign-up tickets (`*/ticket.ts`) until `TICKET_SECRET` (32+ characters) is set on api, advise, pano and visualize; from then that secret signs them, so changing it signs customers out without touching the service key. `TICKET_SECRET_PREV` keeps a previous key's tickets valid during a switch (`service` = the service key). `*/ticketkeys.ts`, `caesar/ticket.md`.
 
