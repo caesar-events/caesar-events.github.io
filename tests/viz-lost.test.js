@@ -4,6 +4,7 @@
 // its name is kept (S.lost), it is looked for again without a word when the page is seen again or the connection returns,
 // and first thing when the customer asks to try again.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' not found'); return m[0]; };
 const src = grab(/const LOST_MSG=[^\n]*\n/, 'LOST_MSG') + grab(/async function recover\(id,key,tries,how\)\{[\s\S]*?\n\}\n/, 'recover()') + grab(/function lostCheck\(\)\{[^\n]*\n/, 'lostCheck()');
