@@ -6,7 +6,7 @@ declare namespace Deno {
   const env: { get(key: string): string | undefined };
   function serve(handler: (req: Request) => Response | Promise<Response>): unknown;
 }
-declare module "jsr:@supabase/functions-js/edge-runtime.d.ts" {}
+declare module "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts" {}
 declare module "jsr:@supabase/supabase-js@2.120.0" {
   // deno-lint-ignore no-explicit-any
   export function createClient(url: string, key: string, options?: unknown): any;
