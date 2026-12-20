@@ -32,7 +32,7 @@ function load(state) {
       body: { appendChild(o) { G.open = o; } }, querySelector: () => zoomBtn, get activeElement() { return G.focus; } },
     addEventListener: (k) => { if (k === 'resize') G.resize++; }, removeEventListener: (k) => { if (k === 'resize') G.resize--; },
   }, state);
-  const api = new Function(...Object.keys(env), src + '\nreturn {vizOpen, vizClose, VV};')(...Object.values(env));
+  const api = new Function(...Object.keys(env), 'const tu=s=>s;' + src + '\nreturn {vizOpen, vizClose, VV};')(...Object.values(env));
   return { api, zoomBtn };
 }
 const img = () => G.open.kids['.zs'].kids.img, sc = () => G.open.kids['.zs'];

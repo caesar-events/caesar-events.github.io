@@ -23,16 +23,21 @@ const heL = new Function('UID', `const heL=${html.match(/const heL=([^;]+);/)[1]
 assert.equal(heL(() => 'en')('כיסא נפוליאון'), ' lang="he" dir="rtl"');
 assert.equal(heL(() => 'en')('Chair'), '');
 assert.equal(heL(() => 'he')('כיסא'), '', 'a Hebrew screen needs no mark');
-for (const s of ['<b${heL(x.n)}>', '<small${heL(x.d)}>', '<span${heL(pl.place)}>', '<b${heL(nm)}>', '${heL(o.addr)||\' dir="auto"\'}', '${heL(o.what)||\' dir="auto"\'}', 'n=>`<span${heL(n)}>'])
+// heL marks a name with no translation and the address; tuh (the sweep, #575) translates or marks the rest the same way
+for (const s of ['<b${heL(x.n)}>', '<small>${tuh(x.d)}</small>', '${tuh(pl.place)}', '<b${heL(nm)}>', '${heL(o.addr)||\' dir="auto"\'}', ':tuh(o.what)}', ':tuh(n))('])
   assert.ok(html.includes(s), 'marked Hebrew: ' + s);
 assert.ok(!html.includes('dir="auto"${heL('), 'heL adds its own dir, so no second dir beside it (code 14.12)');
-assert.ok(html.includes('<div class="top" lang="he">'), 'the header (logo, studio, demo) is read as Hebrew');
+assert.ok(html.includes('<div class="brand" lang="he" dir="rtl">') && html.includes('<span class="pill" lang="he" dir="rtl">'), 'the header (logo, studio, demo) is read as Hebrew');
+const tuh = new Function('UID', 'tu', 'esc', `const tuh=${html.match(/const tuh=(s=>\{[^\n]*?\});/)[1]};return tuh`);
+assert.equal(tuh(() => 'en', (x) => x, (x) => x)('כיסא'), '<span lang="he" dir="rtl">כיסא</span>', 'tuh marks Hebrew it cannot translate');
 ok('Hebrew left in another language is marked lang="he"');
 
 // 3
 const n = { en: 'Step 4 of 5', ru: 'Шаг 4 из 5', ar: 'الخطوة 4 من 5' };
 for (const L of ['en', 'ru', 'ar']) assert.equal(uiStep(4, L), n[L]);
-assert.ok(html.includes("typeof uiStep==='function'?uiStep(n,L)"), 'the step bar uses it');
+assert.ok(html.includes("b.setAttribute('aria-label',tu('שלב '+n+' מתוך 5'))"), 'the step bar goes through tu()');
+const uiLine = vm.runInContext('uiLine', ctx);
+for (const L of ['en', 'ru', 'ar']) assert.equal(uiLine('שלב 4 מתוך 5', L), n[L], 'tu reads the step bar in ' + L);
 for (const k of ['השרון וקיסריה', 'גוש דן והמרכז', 'ירושלים והסביבה', 'צפון / דרום', 'לבן', 'חול', 'ירוק מרווה', 'כחול', 'ורוד עתיק', 'שחור', 'לא נכנס במקום שצילמתם'])
   assert.ok(TR[k] && TR[k].length === 3 && TR[k].every(t => t && !HE.test(t)), 'in each language: ' + k);
 ok('step bar, areas, colours and the no-room line in each language');
