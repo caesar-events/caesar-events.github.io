@@ -28,6 +28,7 @@ import { tickets } from "./ticket.ts";
 import { capOf, callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { promises, orders, unsafe } from "./guard.ts";
+import { withCors } from "./cors.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -147,7 +148,7 @@ async function ask(key: string, models: string[], parts: unknown[], temperature:
 const FAST = () => [Deno.env.get("GEMINI_TEXT_MODEL") || "", "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest"].filter(Boolean);
 
 let reqPath = "/advise"; // the running function's address, for fnError (advise or advise-next never share a copy)
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   reqPath = new URL(req.url).pathname;
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
@@ -340,4 +341,4 @@ Deno.serve(async (req: Request) => {
     return json({ ...c, profile: profileOf(got.o?.profile) });
   }
   return json({ error: "provider failed" }, 502);
-});
+}));

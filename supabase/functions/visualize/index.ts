@@ -43,6 +43,7 @@ import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.t
 import { isPicture } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
 import { keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
+import { withCors } from "./cors.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -337,7 +338,7 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
   return await im.encodeJPEG(PREVIEW_Q);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
   // daily totals, and live pictures never block a test. Its switches have their own names (_NEXT): live reads only the plain ones.
@@ -576,4 +577,4 @@ Deno.serve(async (req: Request) => {
     if (!String(e).includes("blocked")) await fnError(req, db, "visualize", e); // a photo the model refuses is the customer's, not ours
     return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
   }
-});
+}));

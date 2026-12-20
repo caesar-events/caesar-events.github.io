@@ -34,6 +34,7 @@ const FN_SECRETS = [
   { name: "CRM_WEBHOOK_KEY", need: "optional", why: "only with a CRM" },
   { name: "CUSTOMER_KEEP_MONTHS", need: "later", why: "the deletion job, before CUSTOMER_EXPIRE=on; Caesar names the period (Q34)" },
   { name: "TURNSTILE_SECRET", need: "later", why: "the human check; the site key goes in the page first", ifCode: true },
+  { name: "CORS_ORIGINS", need: "later", why: "only our own sites may call the functions from a browser (go-live security checklist item 2); unset means any site", ifFile: "supabase/functions/api/cors.ts" },
   { name: "VISUALIZE_PROVIDER", need: "optional", why: "must never be mock on live: mock returns the customer's own photo", bad: ["mock"] },
   { name: "PICTURES_PER_DAY", need: "optional", why: "pause switch; unset is normal", bad: ["0"], ifCode: true },
   { name: "CHAT_PER_DAY", need: "optional", why: "pause switch; unset is normal", bad: ["0"], ifCode: true },

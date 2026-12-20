@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const SAME = {
+  "cors.ts": ["admin", "advise", "api", "brief", "pano", "visualize"],
   "health.ts": ["admin", "advise", "api", "pano", "visualize"],
   "picture.ts": ["admin", "advise", "pano", "visualize"],
   "smaller.ts": ["pano", "visualize"],

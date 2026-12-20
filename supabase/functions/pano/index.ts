@@ -13,6 +13,7 @@ import { whoIs as checkTicket } from "./ticket.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { keepSmaller, PANORAMA, PIC_CACHE } from "./smaller.ts";
 import { isPicture } from "./picture.ts";
+import { withCors } from "./cors.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -49,7 +50,7 @@ const PROMPT = [
   "Keep the horizon level and straight across the whole width, with natural panoramic perspective and no visible seams, repeated objects or warped furniture. Photorealistic, sharp, evenly lit.",
 ].join("\n");
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: !!key }, ["model"], cors); // docs/monitoring.md
@@ -206,4 +207,4 @@ Deno.serve(async (req: Request) => {
   if (back && !back.error && (back.count ?? RETURNS_PER_DAY) < RETURNS_PER_DAY) await db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: "gemini:pano", ms: Date.now() - t, ok: false }).eq("id", slot);
   else await settle(Date.now() - t, false);
   return json({ error: "provider failed" }, 502);
-});
+}));
