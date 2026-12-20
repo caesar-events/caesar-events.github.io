@@ -180,4 +180,11 @@ await t('eight size requests at the same moment near the daily cap: only the slo
   assert.equal(used('size').length, PER_DAY, 'refused requests leave no row');
 });
 
+await t('every model call caps its output, so one answer can never run to 65k paid tokens (abuse-cost-14-12)', async () => {
+  const c = await customer();
+  assert.equal((await size(c.ticket)).status, 200);
+  assert.ok(calls.length >= 1);
+  for (const x of calls) assert.equal(x.body.generationConfig.maxOutputTokens, 8192);
+});
+
 console.log('advise-handler: ' + n + ' passed');
