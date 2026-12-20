@@ -3,6 +3,7 @@
 // nothing opens while a picture is being made; a double tap zooms in and back out; zoom stays between 1x and 4x;
 // ✕ and Esc close it and give focus back to the הגדלה button; the picture's address is set as a property, never written into HTML.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const m = html.match(/const VV=\{[\s\S]*?\nfunction vizOpen\(\)\{[\s\S]*?\n\}\n/); assert.ok(m, 'vizOpen() not found');
 const src = m[0];
