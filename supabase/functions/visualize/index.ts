@@ -35,14 +35,14 @@
 // Only a signed-up customer can ask for a picture (ticket from sign-up). Every picture made is logged.
 // Provider is chosen by secrets: mock unless GEMINI_API_KEY is set. GEMINI_IMAGE_MODEL overrides the model.
 // The spec sent to the rep is always built from the customer's choices, never from this picture.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
-import { keepSmaller, PICTURE } from "./smaller.ts";
+import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -296,7 +296,7 @@ function gemini(key: string): VisualizationProvider {
               { text: "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest: a dining table is a table top at which guests sit to eat (if several tables are pushed together into one long table, give one entry for each table top; high bar tables, coffee tables, bars and counters are not dining tables). For each dining table give the number of dining chairs standing at it, including chairs partly hidden behind the table or behind other chairs. Bar stools, sofas, armchairs and loungers are not dining chairs. Be careful and literal: list only tables that are really visible, never guess extra ones. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...]}" },
               { inline_data: { mime_type: p.mime, data: p.image } },
             ] }],
-            generationConfig: { responseMimeType: "application/json", temperature: 0, thinkingConfig: { thinkingBudget: 1024 } },
+            generationConfig: { responseMimeType: "application/json", temperature: 0, thinkingConfig: { thinkingBudget: 1024 }, maxOutputTokens: 4096 }, // the 1,024 thinking tokens count inside the cap; the answer is a list of at most 60 numbers
           }),
         });
         clearTimeout(timer);
@@ -382,7 +382,7 @@ Deno.serve(async (req: Request) => {
       try {
         const t0 = Date.now(), raw = new Uint8Array(await full.data.arrayBuffer()), out = await shrink(raw);
         console.log("preview made", raw.length, "->", out.length, "bytes", Date.now() - t0, "ms");
-        const up = await db.storage.from("viz").upload(small, out, { contentType: "image/jpeg", upsert: true });
+        const up = await db.storage.from("viz").upload(small, out, { contentType: "image/jpeg", upsert: true, cacheControl: PIC_CACHE });
         if (up.error) console.error("preview store failed", cleanErr(up.error.message));
         return json({ image: b64(out), mime: "image/jpeg", id, provider: "stored", preview: true });
       } catch (e) { console.error("preview failed", cleanErr(e)); await fnError(req, db, "preview", e); return json({ error: "preview failed" }, 500); }
@@ -467,11 +467,13 @@ Deno.serve(async (req: Request) => {
     try {
       const out = await provider.clear(placePic, aspect);
       const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
-      const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
+      const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true, cacheControl: PIC_CACHE });
       await settle(slot.id, "clear", Date.now() - t, !up.error);
       if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
-      // not made smaller (smaller.ts): the emptied photo is the base of every event picture, and a second JPEG pass would soften them all
+      // smaller.ts, after the reply: the emptied photo was about half of what we store (2.5 to 3.9 MB each on live, 14.12).
+      // It is kept at EMPTIED, sharper than an event picture, since every event picture is painted on it.
+      later(keepSmaller(db.storage.from("viz"), own(job), bytes, EMPTIED));
       return json({ id: job, cleared: true, provider: provider.name, ...(floor ? { floor } : {}), ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
@@ -550,7 +552,7 @@ Deno.serve(async (req: Request) => {
     const after = (async () => {
       try {
         if (!bytes.length) throw new Error("picture bytes unreadable");
-        const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
+        const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true, cacheControl: PIC_CACHE });
         if (up.error) { console.error("store failed", cleanErr(up.error.message)); await fnError(req, db, "store", up.error.message); } else storedOk = true;
       } catch (e) { console.error("store failed", cleanErr(e)); await fnError(req, db, "store", e); }
       await settle(slot.id, input.prev ? "update" : "styled", ms, true);

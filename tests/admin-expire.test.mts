@@ -4,7 +4,7 @@
 // steps as "delete this customer", the caps, and that the test copy deletes nobody.
 import assert from 'node:assert/strict';
 import { db, resetDb, uuid, type Row } from '../tools/fake-supabase.mts';
-import { cutoff, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, EXPIRE_PER_RUN } from '../supabase/functions/admin/expire.ts';
+import { activeAmong, cutoff, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, EXPIRE_PER_RUN } from '../supabase/functions/admin/expire.ts';
 import { eraseCustomer, type ForgetDeps } from '../supabase/functions/admin/forget.ts';
 
 let n = 0;
@@ -45,6 +45,25 @@ await t('last activity is the latest of every date, and only old customers are p
   assert.deepEqual(expiredCustomers(accounts, specs, NOW, 24), ['older', 'old'], 'oldest first; dateless, recent and still-ahead customers stay');
   assert.deepEqual(expiredCustomers(accounts, specs, NOW, 36), ['older']);
   assert.deepEqual(expiredCustomers([], specs, NOW, 24), []);
+});
+
+await t('activeAmong: a full chunk is asked again one id at a time; a failed read refuses', async () => {
+  const rows: Record<string, number> = { busy: 5000, quiet: 1, gone: 0 };
+  const calls: string[][] = [];
+  const read = async (ids: string[], limit: number) => {
+    calls.push(ids);
+    const out: string[] = [];
+    for (const id of ids) for (let i = 0; i < (rows[id] || 0) && out.length < limit; i++) out.push(id);
+    return out;
+  };
+  const got = await activeAmong(['busy', 'quiet', 'gone'], read);
+  assert.deepEqual([...got!].sort(), ['busy', 'quiet'], 'the busy customer filled the read, but quiet still counts and gone does not');
+  assert.ok(calls.length === 4, 'one chunk read, then one read per id');
+  const ids = Array.from({ length: 250 }, (_, i) => 'u' + i);
+  const seen: number[] = [];
+  assert.equal((await activeAmong(ids, async (x) => { seen.push(x.length); return []; }))!.size, 0);
+  assert.deepEqual(seen, [100, 100, 50]);
+  assert.equal(await activeAmong(['a'], async () => null), null);
 });
 
 await t('erasing works without an email, and skips only the sign-up codes', async () => {
@@ -141,6 +160,40 @@ await t('one run deletes at most EXPIRE_PER_RUN customers', async () => {
   const r = await send({ action: 'customers_expire', run: true });
   assert.equal(r.body.erased, EXPIRE_PER_RUN); assert.equal(r.body.left, 3);
   assert.equal(db.users.length, 3);
+  delete ENV.CUSTOMER_KEEP_MONTHS;
+});
+
+await t('anything the app recorded under their account after the cutoff keeps them; older records do not', async () => {
+  reset(); ENV.CUSTOMER_KEEP_MONTHS = '24';
+  const active = customer('active@example.com', 30), stale = customer('stale@example.com', 30);
+  db.tables.events.push({ id: 900001, session: 's1', name: 'chat_turn', user_id: active, at: monthsAgo(1) });
+  db.tables.events.push({ id: 900002, session: 's2', name: 'chat_turn', user_id: stale, at: monthsAgo(26) });
+  const r = await send({ action: 'customers_expire', run: true });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.expired, r.body.erased], [1, 1]);
+  assert.deepEqual(db.users.map((u) => u.id), [active], 'the customer who chatted last month stays, though the account and spec are old');
+  delete ENV.CUSTOMER_KEEP_MONTHS;
+});
+
+await t('a recent spec keeps its customer even behind thousands of older specs', async () => {
+  reset(); ENV.CUSTOMER_KEEP_MONTHS = '24';
+  const keep = customer('keep@example.com', 30);
+  for (let i = 0; i < 1500; i++) db.tables.orders.push({ id: uuid(), user_id: uuid(), created_at: monthsAgo(40), event_date: monthsAgo(40).slice(0, 10) });
+  db.tables.orders.push({ id: uuid(), user_id: keep, created_at: monthsAgo(2), event_date: null });
+  const r = await send({ action: 'customers_expire', run: true });
+  assert.equal(r.status, 200); assert.equal(r.body.expired, 0);
+  assert.ok(db.users.some((u) => u.id === keep));
+  delete ENV.CUSTOMER_KEEP_MONTHS;
+});
+
+await t('if the app records cannot be read, nobody is deleted', async () => {
+  reset(); ENV.CUSTOMER_KEEP_MONTHS = '24';
+  customer('old@example.com', 30);
+  // a record that breaks any read by account (the fake has no per-column failure); the per-call row count doesn't touch it
+  db.tables.events.push(Object.defineProperty({ id: 900003, session: 's3', name: 'chat_turn', at: monthsAgo(1) }, 'user_id', { get() { throw new Error('boom'); }, enumerable: true }));
+  const r = await send({ action: 'customers_expire', run: true });
+  assert.equal(r.status, 500); assert.equal(db.users.length, 1, 'still there');
+  assert.equal(db.tables.orders.length, 1);
   delete ENV.CUSTOMER_KEEP_MONTHS;
 });
 

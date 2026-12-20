@@ -474,7 +474,7 @@ const DROP_EMPTY_DELETION_LOG = `do $$ begin
 end $$;`;
 const ROLLBACKS = {
   secrets: ["מחזירים את הגדרות המייל ואת קוד הניהול הישן.", async () => {
-    if (DRY) { note("(dry run) would delete MAIL_FROM, set REP_EMAIL to an address you type, and set ADMIN_CODE to the old code you type, after checking it against the saved digest"); return; }
+    if (DRY) { note("(dry run) would delete MAIL_FROM, set REP_EMAIL to an address you type, and set ADMIN_CODE to the old code you type, after checking it against the saved digest; then, if the GitHub secret MONITOR_ADMIN_CODE exists, set it to the same old code"); return; }
     const s = existsSync(saved()) ? JSON.parse(readFileSync(saved(), "utf8")) : null;
     await mgmt("DELETE", "/secrets", ["MAIL_FROM"]); ok("MAIL_FROM deleted (mail falls back to Resend's test sender)");
     const rep = await line("   REP_EMAIL to go back to (Noam's address): ");
@@ -485,6 +485,13 @@ const ROLLBACKS = {
     if (s?.plainSha256) ok("the old code matches the digest saved before the change");
     else note("no usable saved digest (secrets-before.json missing, or digests aren't plain sha256), so the old code can't be checked; setting it as typed");
     await mgmt("POST", "/secrets", [{ name: "ADMIN_CODE", value: old }]); ok("ADMIN_CODE is the old code again");
+    // the monitor and the deletion job send MONITOR_ADMIN_CODE (key rotation R2 / step monitoring set it to the new code):
+    // left on the new code they would get 401s every 15 minutes. Only put back when it exists; never created here.
+    const has = run("gh", ["secret", "list", "--json", "name", "--jq", ".[].name"], { quiet: true });
+    if (has.status) return note("couldn't read the GitHub secrets list; if MONITOR_ADMIN_CODE was set to the new code, set it back by hand: gh secret set MONITOR_ADMIN_CODE");
+    if (!has.out.split("\n").map((x) => x.trim()).includes("MONITOR_ADMIN_CODE")) return note("MONITOR_ADMIN_CODE isn't set in GitHub, nothing to put back");
+    if (run("gh", ["secret", "set", "MONITOR_ADMIN_CODE"], { input: old, quiet: true }).status) { bad("gh secret set MONITOR_ADMIN_CODE failed: set it back by hand"); process.exit(1); }
+    ok("MONITOR_ADMIN_CODE is the old code again");
   }],
   api: ["מחזירים את השרת הראשי לגרסה 7.", () => deployCopy("api", ROLLBACK_COPY.api[0])],
   "api-old": ["מחזירים את השרת הראשי לגרסה עם הכרטיסים הישנים.", async () => {

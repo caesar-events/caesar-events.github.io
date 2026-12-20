@@ -3,7 +3,7 @@
 // at most 1600 px (360 views 4096 px), JPEG quality 82 (85), kept only when it saves a sixth, never losing the original.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { smaller, keepSmaller, PICTURE, PANORAMA, type Img } from '../supabase/functions/visualize/smaller.ts';
+import { smaller, keepSmaller, PICTURE, PANORAMA, EMPTIED, type Img } from '../supabase/functions/visualize/smaller.ts';
 let n = 0; const t = async (name: string, f: () => unknown) => { await f(); n++; console.log('ok', name); };
 const read = (p: string) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // a stand-in for the image library: records the resize and the quality, and "encodes" to a size we choose
@@ -21,7 +21,7 @@ await t('a 2K picture is stored at 1600 px, quality 82, as a JPEG under the same
   const log: any = {}, b = bucket();
   assert.equal(await keepSmaller(b, 'u/x.jpg', MB, PICTURE, fake(2752, 1536, () => 300_000, log)), true);
   assert.deepEqual(log.resize, [1600, 893]); assert.equal(log.q, 82);
-  assert.deepEqual(b.ups, [{ path: 'u/x.jpg', len: 300_000, contentType: 'image/jpeg', upsert: true }]);
+  assert.deepEqual(b.ups, [{ path: 'u/x.jpg', len: 300_000, contentType: 'image/jpeg', upsert: true, cacheControl: '3600' }]);
 });
 await t('a 1K picture keeps its size and is only encoded again', async () => {
   const log: any = {};
@@ -44,14 +44,19 @@ await t('a picture the library cannot read, or a failed store, never throws and 
   assert.equal(b.ups.length, 0);
   assert.equal(await keepSmaller(bucket(true), 'u/x.jpg', MB, PICTURE, fake(2000, 1000, () => 200_000)), false);
 });
+await t('the emptied photo keeps more than an event picture, and less than a 360 view', () => {
+  assert.ok(EMPTIED.px > PICTURE.px && EMPTIED.q > PICTURE.q && EMPTIED.px <= PANORAMA.px);
+});
 await t('the picture and 360 functions carry the same file', () => {
   assert.equal(read('supabase/functions/pano/smaller.ts'), read('supabase/functions/visualize/smaller.ts'));
 });
 await t('wiring: each picture is stored as it came first, then made smaller after the reply', () => {
   const v = read('supabase/functions/visualize/index.ts'), p = read('supabase/functions/pano/index.ts');
-  // emptied photo: kept as the engine sent it, since every event picture is made from it (no second JPEG pass)
+  // emptied photo (14.12): made smaller too, at EMPTIED, only after it is stored and its error checked, never before the reply
   const c0 = v.indexOf('if (b.clear === true) {'), c = v.slice(c0, v.indexOf('// Step 2: set up the event.', c0));
-  assert.ok(!c.includes('keepSmaller('));
+  const k = c.indexOf('later(keepSmaller(db.storage.from("viz"), own(job), bytes, EMPTIED));');
+  assert.ok(k > 0 && c.indexOf('if (up.error)') < k && k < c.indexOf('return json({ id: job, cleared: true'));
+  assert.ok(!/await keepSmaller/.test(c));
   // unreadable base64 from the model: the picture still goes to the phone, only the store fails
   assert.match(v, /try \{ bytes = Uint8Array\.from\(atob\(out\.image\)/);
   assert.match(v, /if \(!bytes\.length\) throw new Error\("picture bytes unreadable"\);/);
