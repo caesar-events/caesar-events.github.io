@@ -444,6 +444,8 @@ function uiLine(s,L){const i=TRI[L];let m;
  if((m=s.match(/^(\d+) ברים$/))){const n=+m[1];return [`${n} bars`,`${n} ${ruN(n,'бар','бара','баров')}`,arC(n,'باران','بارات','بارًا')][i]}
  if((m=s.match(/^(\d+) שולחנות בר$/))){const n=+m[1];return [`${n} bar tables`,`${n} ${ruN(n,'барный стол','барных стола','барных столов')}`,arC(n,'طاولتا بار','طاولات بار','طاولة بار')][i]}
  if((m=s.match(/^עוד (\d+) אורחים בפינות הישיבה ובעמידה$/))){const n=+m[1];return [`${n} more guests in the lounge corners and standing`,`Ещё ${ruG(n)} в зонах отдыха и стоя`,`${arG(n)} آخرون في أركان الجلوس ووقوفًا`][i]}
+  // "מתי" on the download: season and time together ("בחורף, בערב"); a part with no line keeps the whole value Hebrew
+  if((m=/^([^,]+), ([^,]+)$/.exec(s))&&WHEN_TR[m[1]]&&WHEN_TR[m[2]]){const a=WHEN_TR[m[1]][i],b=WHEN_TR[m[2]][i];return a.charAt(0).toUpperCase()+a.slice(1)+(L==='ar'?'، ':', ')+b}
  if((m=s.match(/^(\d+) שולחנות בר, לכל אחד שני כיסאות בר\. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום\.$/))){const n=+m[1];
   return [`${n} bar ${n===1?'table':'tables'}, each with two bar stools. Some guests stand, which takes much less space.`,`${n} ${ruN(n,'барный стол','барных стола','барных столов')}, у каждого два барных стула. Часть гостей стоит, и это занимает гораздо меньше места.`,`${n===1?'طاولة بار واحدة':n===2?'طاولتا بار':n<=10?n+' طاولات بار':n+' طاولة بار'}، لكل منها كرسيّا بار. بعض الضيوف يقفون، وهذا يأخذ مساحة أقل بكثير.`][i]}
  if((m=s.match(/^נחבר את (\d+) השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו\.$/))){const n=+m[1];
@@ -476,15 +478,18 @@ Object.assign(TR,{
 'רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם נשמר.':['One step before sending: let\'s verify your email. Everything you chose is saved.','Перед отправкой подтвердим вашу почту. Всё, что вы выбрали, сохранено.','قبل الإرسال: لنتحقق من بريدكم الإلكتروني. كل ما اخترتموه محفوظ.'],
 'המפרט עוד לא נשלח':['Your list hasn\'t been sent yet','Список ещё не отправлен','لم تُرسَل قائمتكم بعد'],
 'אין חיבור לאינטרנט. כל מה שבחרתם שמור, נסו שוב כשיש רשת.':['No internet connection. Everything you chose is saved. Try again when you\'re back online.','Нет подключения к интернету. Всё, что вы выбрали, сохранено. Попробуйте снова, когда появится сеть.','لا يوجد اتصال بالإنترنت. كل ما اخترتموه محفوظ، حاولوا مجددًا عند عودة الشبكة.'],
-'נשלחו היום הרבה מפרטים מהמכשיר הזה. נסו שוב מחר.':['Many lists were sent from this device today. Try again tomorrow.','Сегодня с этого устройства отправлено много списков. Попробуйте завтра.','أُرسلت اليوم قوائم كثيرة من هذا الجهاز. حاولوا مجددًا غدًا.'],
-'נשלחו היום הרבה מפרטים מהמכשיר הזה. כל מה שבחרתם שמור, ואפשר לשלוח מחר.':['Many lists were sent from this device today. Everything you chose is saved, and you can send it tomorrow.','Сегодня с этого устройства отправлено много списков. Всё, что вы выбрали, сохранено, отправить можно завтра.','أُرسلت اليوم قوائم كثيرة من هذا الجهاز. كل ما اخترتموه محفوظ، ويمكنكم الإرسال غدًا.'],
+'נשלחו היום הרבה מפרטים מהמכשיר הזה. כל מה שבחרתם שמור, ואפשר לשלוח מחר.':['Many lists were sent from this device today. Everything you chose is saved, and you can send it tomorrow.','Сегодня с этого устройства отправлено много списков. Всё, что вы выбрали, сохранено, отправить можно завтра.','أُرسلت اليوم قوائم كثيرة من هذا الجهاز. كل ما اخترتموه محفوظ، ويمكن الإرسال غدًا.'],
+ // the done screen when the mail to the customer did not go out (#539)
+ 'המייל עם המפרט לא יצא הפעם.':['The email with your list didn\'t go out this time.','Письмо со списком в этот раз не ушло.','لم تُرسَل الرسالة مع القائمة هذه المرة.'],
+ 'המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול.':['The email with your list didn\'t go out this time, but the representative got everything.','Письмо со списком в этот раз не ушло, но представитель получил всё.','لم تُرسَل الرسالة مع القائمة هذه المرة، لكن المندوب استلم كل شيء.'],
+ 'המייל עם המפרט לא יצא הפעם, ואפשר להוריד עותק כאן למטה.':['The email with your list didn\'t go out this time, and you can download a copy below.','Письмо со списком в этот раз не ушло, копию можно скачать ниже.','لم تُرسَل الرسالة مع القائمة هذه المرة، ويمكنكم تنزيل نسخة في الأسفل.'],
+ 'המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול, ואפשר להוריד עותק כאן למטה.':['The email with your list didn\'t go out this time, but the representative got everything, and you can download a copy below.','Письмо со списком в этот раз не ушло, но представитель получил всё, а копию можно скачать ниже.','لم تُرسَل الرسالة مع القائمة هذه المرة، لكن المندوب استلم كل شيء، ويمكنكم تنزيل نسخة في الأسفل.'],
+ 'המייל עם המפרט בדרך אליכם. לא הגיע בעוד כמה דקות? כדאי לבדוק בדואר הזבל.':['The email with your list is on its way. Not there in a few minutes? Check your spam folder.','Письмо со списком уже в пути. Не пришло через несколько минут? Проверьте папку «Спам».','الرسالة مع القائمة في الطريق إليكم. لم تصل خلال بضع دقائق؟ تحققوا من مجلد الرسائل غير المرغوب فيها.'],
+ 'חזרה לתמונה של האירוע':['Back to the picture of the event','Назад к изображению мероприятия','العودة إلى صورة المناسبة'],'לתמונה':['To the picture','К изображению','إلى الصورة'],
+ 'עוד רגע, המפרט בדרך…':['One moment, your list is on its way…','Ещё секунду, список уже в пути…','لحظة، القائمة في الطريق…'],
+ 'אפשר לסגור את הדף.':['You can close this page.','Эту страницу можно закрыть.','يمكنكم إغلاق هذه الصفحة.'],
 'ההדמיה לא נוצרה גם הפעם':['The visualization didn\'t come out this time either','Визуализация не получилась и в этот раз','لم تُنشأ المحاكاة هذه المرة أيضًا'],
 'ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.':['The visualization is only an illustration. You can continue to the list without it, and the representative will get back to you as usual.','Визуализация лишь для наглядности. Можно перейти к списку без неё, и представитель свяжется с вами как обычно.','المحاكاة للتوضيح فقط. يمكنكم المتابعة إلى القائمة بدونها، وسيعود إليكم المندوب كالمعتاد.'],
-'המייל עם המפרט לא יצא הפעם.':['The email with the list didn\'t go out this time.','Письмо со списком в этот раз не отправилось.','لم تُرسَل الرسالة مع القائمة هذه المرة.'],
-'המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול.':['The email with the list didn\'t go out this time, but the representative got everything.','Письмо со списком в этот раз не отправилось, но представитель получил всё.','لم تُرسَل الرسالة مع القائمة هذه المرة، لكن المندوب استلم كل شيء.'],
-'המייל עם המפרט לא יצא הפעם, ואפשר להוריד עותק כאן למטה.':['The email with the list didn\'t go out this time, and you can download a copy below.','Письмо со списком в этот раз не отправилось, копию можно скачать ниже.','لم تُرسَل الرسالة مع القائمة هذه المرة، ويمكنكم تنزيل نسخة في الأسفل.'],
-'המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול, ואפשר להוריד עותק כאן למטה.':['The email with the list didn\'t go out this time, but the representative got everything, and you can download a copy below.','Письмо со списком в этот раз не отправилось, но представитель получил всё, а копию можно скачать ниже.','لم تُرسَل الرسالة مع القائمة هذه المرة، لكن المندوب استلم كل شيء، ويمكنكم تنزيل نسخة في الأسفل.'],
-'אפשר לסגור את הדף.':['You can close this page.','Эту страницу можно закрыть.','يمكنكم إغلاق هذه الصفحة.'],
 'כל מה שבחרתם שמור. נסו שוב בעוד רגע.':['Everything you chose is saved. Try again in a moment.','Всё, что вы выбрали, сохранено. Попробуйте ещё раз через минуту.','كل ما اخترتموه محفوظ. حاولوا مجددًا بعد لحظة.'],
 'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.':['No internet connection right now. Check your network and try again.','Сейчас нет подключения к интернету. Проверьте сеть и попробуйте снова.','لا يوجد اتصال بالإنترنت حاليًا. تحققوا من الشبكة وحاولوا مجددًا.'],
 'החיבור חזר, אפשר להמשיך.':['You\'re back online, you can carry on.','Соединение восстановлено, можно продолжать.','عاد الاتصال، يمكنكم المتابعة.'],
@@ -492,7 +497,7 @@ Object.assign(TR,{
 'ההדמיה ירדה לטלפון, לתיקיית ההורדות.':['The picture was saved to your phone, in the Downloads folder.','Изображение сохранено на телефон, в папку «Загрузки».','حُفظت الصورة في هاتفكم، في مجلد التنزيلات.'],
 'ההדמיה ירדה למחשב, לתיקיית ההורדות.':['The picture was saved to your computer, in the Downloads folder.','Изображение сохранено на компьютер, в папку «Загрузки».','حُفظت الصورة في حاسوبكم، في مجلد التنزيلات.'],
 'שולחים לנציג…':['Sending to the representative…','Отправляем представителю…','نرسل إلى المندوب…'],'שולחים לנציג':['Sending to the representative','Отправляем представителю','نرسل إلى المندوب'],'לשלוח לנציג':['Send to the representative','Отправить представителю','إرسال إلى المندوب'],
-'שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה.':['Item names, and some of the notes beside them, are in Hebrew. The representative will go over the list with you.','Названия позиций и некоторые пояснения к ним на иврите. Представитель пройдёт по списку вместе с вами.','أسماء البنود وبعض الملاحظات بجانبها بالعبرية. سيراجع المندوب القائمة معكم.'],
+'חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.':['Some names and notes in the list are in Hebrew. The representative will go over the list with you.','Часть названий и пояснений в списке на иврите. Представитель пройдёт список вместе с вами.','بعض الأسماء والملاحظات في القائمة بالعبرية. سيراجع المندوب القائمة معكم.'],
 'אפשר גם להתקשר לקיסר אירועים:':['You can also call Caesar Events:','Можно также позвонить в Caesar Events:','يمكنكم أيضًا الاتصال بقيصر للمناسبات:'],
 'מתי יחזרו אליי?':['When will I hear back?','Когда со мной свяжутся?','متى سيعودون إليّ؟'],
 'נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון.':['A Caesar Events representative goes over your list and gets back to you with a quote, by email or phone.','Представитель Caesar Events просмотрит ваш список и свяжется с вами с предложением по почте или по телефону.','يراجع مندوب من قيصر للمناسبات قائمتكم ويعود إليكم بعرض سعر، عبر البريد الإلكتروني أو الهاتف.'],
@@ -514,6 +519,56 @@ Object.assign(TR,{
 });
 const uiChipL=(g,big,bar,n,L)=>{const i=TRI[L],t=bar?[n===1?'one bar table':n+' bar tables',n===1?'один барный стол':`${n} ${ruN(n,'барный стол','барных стола','барных столов')}`,n===1?'طاولة بار واحدة':arN(n,'طاولات بار','طاولة بار')][i]:[n===1?'one table':n+' tables',n===1?'один стол':`${n} ${ruN(n,'стол','стола','столов')}`,n===1?'طاولة واحدة':arN(n,'طاولات','طاولة')][i];
  return [`${big?` of about ${big}`:''} guests · ${t}`,`${big?` из примерно ${big}`:''} ${ruN(g,'гость','гостя','гостей')} · ${t}`,`${big?` من نحو ${big}`:''} ${g%100>2&&g%100<11?'ضيوف':'ضيفًا'} · ${t}`][i]};
+// the downloaded or printed spec page (spec/spec.js documentHTML, 14.12): group headings, the facts, captions and the button
+Object.assign(TR,{
+'ישיבה':['Seating','Сидячие места','الجلوس'],'פינות ישיבה':['Lounge corners','Зоны отдыха','زوايا جلوس'],'בר':['Bar','Бар','البار'],'מזנונים':['Buffets','Буфеты','البوفيهات'],
+'נוחות במקום':['Comfort on site','Комфорт на месте','الراحة في المكان'],'שירות ואירוח':['Service and hosting','Обслуживание и приём гостей','الخدمة والضيافة'],'מפות וטקסטיל':['Tablecloths and textiles','Скатерти и текстиль','المفارش والأقمشة'],
+'מספר בקשה':['Request number','Номер заявки','رقم الطلب'],'תאריך':['Date','Дата','التاريخ'],'כתובת':['Address','Адрес','العنوان'],'אורחים':['Guests','Гости','الضيوف'],
+'סוג האירוע':['Type of event','Тип мероприятия','نوع المناسبة'],'סגנון':['Style','Стиль','النمط'],'אוכל':['Food','Еда','الطعام'],
+'הציוד':['The equipment','Оборудование','المعدات'],'המפרט לאירוע':['Event equipment list','Список оборудования для мероприятия','قائمة معدات المناسبة'],
+'המפרט לאירוע שלכם':['Your event equipment list','Список оборудования для вашего мероприятия','قائمة معدات مناسبتكم'],'קיסר אירועים':['Caesar Events','Caesar Events','قيصر للمناسبات'],
+'מה שהורדנו לבקשתכם':['What we removed at your request','Что мы убрали по вашей просьбе','ما أزلناه بناءً على طلبكم'],'הבקשה שלכם':['Your request','Ваша просьба','طلبكم'],
+'ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.':['The picture is for illustration only. Table styling (flowers, candles and lighting) isn\'t part of the equipment, and the list below is what counts.','Изображение только для наглядности. Оформление столов (цветы, свечи и освещение) не входит в оборудование, а решает список ниже.','الصورة للتوضيح فقط. تزيين الطاولات (الزهور والشموع والإضاءة) غير مشمول في المعدات، والقائمة أدناه هي التي تحدد.'],
+'זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.':['This is a request for a quote, not an order. A Caesar Events representative goes over your list and gets back to you with a quote.','Это запрос предложения, а не заказ. Представитель Caesar Events просмотрит ваш список и свяжется с вами с предложением.','هذا طلب عرض سعر وليس طلبًا نهائيًا. يراجع مندوب من قيصر للمناسبات قائمتكم ويعود إليكم بعرض سعر.'],
+'שמירה כ-PDF או הדפסה':['Save as PDF or print','Сохранить как PDF или распечатать','حفظ كملف PDF أو طباعة'],
+'הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.':['Everything depends on availability. The price doesn\'t include carrying: the equipment is unloaded next to the truck.','Всё зависит от наличия. Цена не включает перенос: оборудование выгружается у грузовика.','كل شيء حسب التوفر. السعر لا يشمل الحمل: تُفرَّغ المعدات بجانب الشاحنة.']
+});
+// Food values on the download's facts ("אוכל"); the other EVW values already have lines
+for(const [k,v] of Object.entries({'כיבוד קל':['Light refreshments','Лёгкие закуски','ضيافة خفيفة'],'בלי אוכל':['No food','Без еды','بدون طعام']}))if(!TR[k])TR[k]=v;
+// The 26 products' names on the screens after the chat (14.12, coordinator's decision): the name in the chat's language,
+// with the Hebrew name small under it, so the customer and the rep can point at the same piece. Wording drafted by engine
+// (#570), checked by chat; only a non-Hebrew customer downloads this file, so a Hebrew customer's page carries none of it.
+// The spec, the rep's copy, the mail to the rep and the CRM keep the Hebrew names. [en, ru, ar] like TR.
+const SN={
+'ch-byron':["Byron chair, cream seat","Стул «Байрон», кремовое сиденье","كرسي بايرون بمقعد كريمي"],
+'ch-zigi':["Zigi folding chair","Складной стул «Зиги»","كرسي زيغي قابل للطي"],
+'ch-nap':["White Napoleon chair","Белый стул «Наполеон»","كرسي نابليون أبيض"],
+'ch-napgold':["Gold Napoleon chair","Золотой стул «Наполеон»","كرسي نابليون ذهبي"],
+'ch-napwal':["Walnut Napoleon chair","Стул «Наполеон», орех","كرسي نابليون بلون الجوز"],
+'ch-napblk':["Black Napoleon chair","Чёрный стул «Наполеон»","كرسي نابليون أسود"],
+'ch-rio':["Rio chair","Стул «Рио»","كرسي ريو"],
+'ch-louis':["Louis chair, cream linen","Стул «Луи», кремовый лён","كرسي لويس، كتان كريمي"],
+'tb-oak':["Large oak table","Большой дубовый стол","طاولة بلوط كبيرة"],
+'tb-x':["Oak table, black X legs","Дубовый стол на чёрных X-ножках","طاولة بلوط بأرجل سوداء متقاطعة"],
+'tb-knight':["Rustic oak table, knight legs","Стол из дикого дуба, ножки «Рыцарь»","طاولة بلوط خام بأرجل الفارس"],
+'tb-oval':["Folding oval wooden table","Складной овальный деревянный стол","طاولة خشبية بيضاوية قابلة للطي"],
+'tb-round':["Round 1.6 m table with tablecloth","Круглый стол 1,6 м со скатертью","طاولة مستديرة 1.6 م مع مفرش"],
+'sofam':["Miss M three-seat bouclé sofa, cream","Трёхместный диван Miss M, кремовое букле","كنبة Miss M بثلاثة مقاعد، بوكليه كريمي"],
+'arm':["Pair of Miss M armchairs, brown bouclé","Пара кресел Miss M, коричневое букле","زوج كراسٍ بذراعين Miss M، بوكليه بني"],
+'coffee':["Pair of teak side tables","Пара журнальных столиков из тика","زوج طاولات جانبية من خشب الساج"],
+'umb':["Cream fringed umbrella","Кремовый зонт с бахромой","مظلة كريمية بأهداب"],
+'pouf':["Pair of grey velvet poufs","Пара серых бархатных пуфов","زوج بوفات مخملية رمادية"],
+'counter':["Indonesian wood counter","Стойка из индонезийского дерева","كاونتر من خشب إندونيسي"],
+'bed':["Luna white pool lounger","Белый шезлонг «Луна» для бассейна","سرير مسبح أبيض لونا"],
+'sofa':["Maisie modular sofa, cream","Модульный диван «Мейзи», кремовый","كنبة معيارية ميزي، كريمية"],
+'hibar':["Milano bar table with 2 bar stools","Барный стол «Милано» с 2 барными стульями","طاولة بار ميلانو مع كرسيَّي بار"],
+'bar':["Drinks bar","Бар для напитков","بار مشروبات"],
+'cloth':["Tablecloth","Скатерть","مفرش طاولة"],
+'dish':["Tableware","Посуда","أدوات المائدة"],
+'crew':["On-site setup crew","Монтажная бригада на месте","طاقم تركيب في الموقع"]
+};
+Object.assign(TR,{'לבן':['white','белый','أبيض'],'חול':['sand','песочный','رملي'],'ירוק מרווה':['sage green','шалфейный','أخضر مريمي'],
+'כחול':['blue','синий','أزرق'],'ורוד עתיק':['dusty pink','пыльно-розовый','وردي باهت'],'שחור':['black','чёрный','أسود']});
 Object.assign(TR,{"חסרה כתובת. לחצו כאן כדי להשלים": ["Address missing. Click here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. انقروا هنا لإكماله"], "חסרה כתובת. הקישו כאן כדי להשלים": ["Address missing. Tap here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. اضغطوا هنا لإكماله"], "חסר תאריך. לחצו כאן כדי להשלים": ["Date missing. Click here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. انقروا هنا لإكماله"], "חסר תאריך. הקישו כאן כדי להשלים": ["Date missing. Tap here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. اضغطوا هنا لإكماله"]});
 // the floor check's words on the result screen (#532, UX 14.12)
 Object.assign(TR,{'בתמונה הזאת לא רואים מספיק רצפה פנויה להעמיד עליה את הציוד':["This photo doesn't show enough free floor to set the equipment on",'На этом фото не видно достаточно свободного пола, чтобы поставить оборудование','لا تظهر في هذه الصورة مساحة كافية من الأرض الفارغة لوضع المعدات عليها'],

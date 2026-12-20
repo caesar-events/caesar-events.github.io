@@ -5,6 +5,7 @@
 const fs = require('fs'), assert = require('assert/strict');
 globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
+Object.assign(globalThis, new Function(require('fs').readFileSync(__dirname + '/../index.html', 'utf8').match(/^const PIC_RE=.*$/m)[0] + ';return {picURL,picOk};')()); // the page's own picture check
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const src = html.match(/async function pano\(\)\{[\s\S]*?\n  clearTimeout\(slow\);PN\.busy=false;\n\}\n/); assert.ok(src, 'pano() not found');
 const VSLOW = html.match(/const VSLOW='([^']+)'/)[1];
