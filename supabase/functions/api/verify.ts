@@ -2,7 +2,7 @@
 // join  -> a 6-digit code is mailed and only its hash is kept in email_codes (one row per address)
 // verify -> the right code within 10 minutes, at most 5 tries, gives the ticket and marks the profile verified.
 // No Deno or Supabase imports here, so the rules are testable on their own (tests/verify.test.mts).
-import { mailHeader, mailShell } from "./mail.ts";
+import { mailBox, mailHeader, mailShell } from "./mail.ts";
 
 export const CODE_MINUTES = 10;   // the join screen tells the customer "valid for 10 minutes"
 export const MAX_TRIES = 5;       // wrong codes per sent code; then a new code is needed
@@ -70,7 +70,7 @@ export function codeEmail(code: string) {
   const subject = `${code} הוא הקוד שלכם לקיסר אירועים`;
   const html = mailShell(`${mailHeader("קיסר אירועים")}
 <p style="margin:0 0 12px">הקוד שלכם לאפליקציה של קיסר אירועים:</p>
-<p style="margin:0 0 12px;padding:14px 0;background:#F3ECE2;border-radius:14px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:6px;color:#1F1F1F" dir="ltr">${code}</p>
+${mailBox("margin:0 0 12px;padding:14px 0;background:#F3ECE2;border-radius:14px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:6px;color:#1F1F1F", `<span dir="ltr">${code}</span>`)}
 <p style="margin:0 0 12px">הקלידו אותו באפליקציה כדי להמשיך. הוא תקף ל-${CODE_MINUTES} דקות.</p>
 <p style="margin:0;color:#6B6863;font-size:13px">לא ביקשתם קוד? אפשר להתעלם מהמייל הזה, ולא יקרה כלום.</p>`, `הקלידו אותו באפליקציה כדי להמשיך. תקף ל-${CODE_MINUTES} דקות.`, 520);
   return { subject, html, text: `הקוד שלכם לאפליקציה של קיסר אירועים: ${code}\n\nהקלידו אותו באפליקציה כדי להמשיך. הוא תקף ל-${CODE_MINUTES} דקות.\n\nלא ביקשתם קוד? אפשר להתעלם מהמייל הזה.` };

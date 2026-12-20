@@ -1,9 +1,9 @@
 // Run: node --experimental-strip-types tests/picture.test.mts
-// The first-bytes check on uploaded pictures (admin/, advise/ and visualize/picture.ts, which must stay equal).
+// The first-bytes check on uploaded pictures (admin/, advise/, pano/ and visualize/picture.ts, which must stay equal).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { isPicture } from '../supabase/functions/visualize/picture.ts';
-for (const f of ['advise', 'admin']) assert.equal(readFileSync(`supabase/functions/${f}/picture.ts`, 'utf8'), readFileSync('supabase/functions/visualize/picture.ts', 'utf8'), `the ${f} copy is the same`);
+for (const f of ['advise', 'admin', 'pano']) assert.equal(readFileSync(`supabase/functions/${f}/picture.ts`, 'utf8'), readFileSync('supabase/functions/visualize/picture.ts', 'utf8'), `the ${f} copy is the same`);
 const b64 = (bytes: number[], tail = 'x'.repeat(40)) => Buffer.concat([Buffer.from(bytes), Buffer.from(tail)]).toString('base64');
 assert.ok(isPicture(b64([0xff, 0xd8, 0xff, 0xe0])), 'JPEG');
 assert.ok(isPicture(b64([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), 'PNG');

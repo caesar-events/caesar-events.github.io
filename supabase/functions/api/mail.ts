@@ -36,7 +36,7 @@ a{color:#D9BC95}
 // Hebrew. Outlook for Windows would fall back to Times New Roman once a font it lacks is named, so it gets Arial on
 // every element instead (the <!--[if mso]> style).
 export const FONT = "Heebo,Arial,Helvetica,sans-serif";
-const MSO = `<!--[if mso]><style>body,table,td,div,p,a,span,h1,h2,li{font-family:Arial,Helvetica,sans-serif!important}table{border-collapse:collapse}</style><![endif]-->`;
+const MSO = `<!--[if mso]><style>body,table,td,div,p,a,span,h1,h2,li{font-family:Arial,Helvetica,sans-serif!important}table{border-collapse:collapse}.cz-card{border:none!important;padding:0!important}</style><![endif]-->`;
 // invisible characters after the hidden first line, so the inbox list shows that line alone, not the mail's text after it
 const PREVIEW_PAD = "&#847;&zwnj;&nbsp;".repeat(60);
 
@@ -70,6 +70,18 @@ export function mailPicture(src: string, alt: string, radius = 14): string {
     + `<img src="${src}" alt="${alt}" width="${600 - 36 - 2}" style="display:block;width:100%;max-width:100%;height:auto;margin:0 auto;border:0;border-radius:${radius}px;background:#F3ECE2;font-family:${FONT};font-size:14px;line-height:1.4;color:#6B6863;text-align:center"></td></tr></table>`;
 }
 
+// A boxed block (a soft gold note, a warning, the customer's own words): a one-cell table, not a padded <p> or <div>,
+// because Outlook for Windows keeps padding and a background colour only on table cells, and the text would touch the
+// box's edges there. The style keeps the exact inline colours the dark rules look for; its margin moves to the table.
+// inner is HTML that is already escaped.
+export function mailBox(style: string, inner: string): string {
+  const margin = (style.match(/(?:^|;)\s*margin:([^;]*)/) || [])[1] || "0 0 18px";
+  const rest = style.replace(/(^|;)\s*margin:[^;]*/, "").replace(/^;+/, "");
+  const bg = (rest.match(/background:(#[0-9A-Fa-f]{3,6})\b/) || [])[1];
+  const centre = /text-align:center/.test(rest);
+  return `<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;clear:both;margin:${margin}"><tr><td dir="rtl" align="${centre ? "center" : "right"}"${bg ? ` bgcolor="${bg}"` : ""} style="${rest}${centre ? "" : ";text-align:right"}">${inner}</td></tr></table>`;
+}
+
 // the brand line at the top of every mail: CAESAR in the logo's serif, then the Hebrew name in gold
 export function mailHeader(sub: string, below = false): string {
   return `<p style="margin:0 0 16px;padding-bottom:12px;border-bottom:2px solid ${GOLD}"><span dir="ltr" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:3px;color:#1F1F1F">CAESAR</span>`
@@ -79,7 +91,7 @@ export function mailHeader(sub: string, below = false): string {
 // a tappable button that holds up in Outlook for Windows: the colour sits on a table cell (bgcolor), the link fills it (44px tall)
 export function mailButton(href: string, label: string, gold: boolean): string {
   const bg = gold ? GOLD : "#FFFFFF";
-  return `<td style="padding:0 0 0 8px"><table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:separate"><tr><td align="center" bgcolor="${bg}" style="background:${bg};border:1px solid ${GOLD};border-radius:99px">`
+  return `<td style="padding:0 0 0 8px"><table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:separate"><tr><td align="center" bgcolor="${bg}" style="background:${bg};border:1px solid ${GOLD};border-radius:99px;mso-padding-alt:11px 18px">`
     + `<a href="${href}" style="display:inline-block;min-width:96px;padding:11px 18px;border-radius:99px;font-family:${FONT};font-weight:bold;font-size:16px;line-height:22px;text-align:center;text-decoration:none;${gold ? "color:#1E1710" : "color:#1F1F1F"}">${label}</a></td></tr></table></td>`;
 }
 
@@ -96,6 +108,6 @@ export function mailFacts(rows: [string, string][], boxed = false): string {
     + rows.map(([k, v]) => `<tr><td align="right" valign="top" width="1%" style="padding:3px 0 3px 14px;color:#6B6863;font-size:14px;white-space:nowrap">${k}</td><td align="right" valign="top" style="padding:3px 0">${v}</td></tr>`).join("")
     + `</table>`;
   return boxed
-    ? `<div style="margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:12px">${t}</div>`
+    ? mailBox("margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:12px", t)
     : `<div style="margin:0 0 18px">${t}</div>`;
 }

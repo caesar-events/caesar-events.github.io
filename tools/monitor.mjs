@@ -61,7 +61,26 @@ else {
     console.log(`last ${d.hours} h: ${d.specs ?? "?"} specs (last ${d.last_spec_at || "none"}), ${e ? e.count : "?"} screen errors, ${se ? se.count : "?"} server errors${se?.busy ? ` (+${se.busy} busy model)` : ""}, ${fd ? fd.count : "?"} failed deliveries`);
     for (const x of se?.top || []) console.log(`     ${String(x.n).padStart(3)}x server ${x.fn} ${x.w}${x.busy ? " (busy)" : ""}: ${x.m}`);
     for (const x of e?.top || []) console.log(`     ${String(x.n).padStart(3)}x ${x.k} ${x.m}${x.w ? " @ " + x.w : ""}${x.s ? " [" + x.s + "]" : ""}`);
-    if (fd && fd.count) fail(`specs that didn't arrive: ${Object.entries(fd.by_channel).map(([c, n]) => `${c} ${n}`).join(", ")} (back office: deliveries, send again)`);
+    // undelivered: failed tries that no later try (the stuck sweep, send again) made good. An older admin without it: every failed try.
+    const ud = d.undelivered, rb = d.rep_mail_bounces, list = (by) => Object.entries(by).map(([c, n]) => `${c} ${n}`).join(", ");
+    if (ud) {
+      if (ud.count) fail(`specs that never arrived: ${list(ud.by_channel)} (back office: deliveries, send again; the order is safe on the rep desk)`);
+      else if (fd && fd.count) console.log(`     ${fd.count} failed tries, all sent later`);
+      if (ud.quota) fail(`the mail plan's sending limit was reached ${ud.quota}x (Resend free plan: 100 a day, 3,000 a month): mails wait until it resets, or upgrade the plan`);
+    } else if (fd && fd.count) fail(`specs that didn't arrive: ${list(fd.by_channel)} (back office: deliveries, send again)`);
+    // sign-up code mails (api codemail.ts): anything on our side means customers can't sign up right now
+    const cm = d.code_mail;
+    if (cm && cm.count) {
+      const w = cm.by_why || {}, ours = (w.quota || 0) + (w.key || 0) + (w.busy || 0);
+      if (w.quota) fail(`sign-up code mails hit the mail plan's limit ${w.quota}x (Resend free plan: 100 a day, 3,000 a month): new customers can't sign up until it resets, or upgrade the plan`);
+      if (w.key) fail(`sign-up code mails refused our mail key or sender ${w.key}x: check RESEND_API_KEY and MAIL_FROM`);
+      if (w.busy) fail(`sign-up code mails failed ${w.busy}x after a retry (mail service down or slow): customers were told to try again`);
+      if (!ours) console.log(`     ${w.address || cm.count} sign-up code mail(s) refused for the address (customer typos)`);
+    }
+    if (rb && rb.bounced) fail(`${rb.bounced} of the last ${rb.checked} rep mails bounced or were marked as spam: check the rep address (REP_EMAIL) and the rep's spam folder`);
+    if (rb && rb.delayed) console.log(`     ${rb.delayed} rep mail(s) delayed by the rep's mail server`);
+    // a sending-only Resend key can't read mails back (401/403): say so, so a check that never ran doesn't read as clean
+    if (rb && rb.unknown) console.log(`     ${rb.unknown} rep mail(s) not checked for bounces (Resend lookup failed, or the key can only send)`);
     if (e && e.count > MAX_ERRORS) fail(`${e.count} screen errors in ${d.hours} h (more than ${MAX_ERRORS})`);
     if (se && se.count > MAX_FN_ERRORS) fail(`${se.count} server errors in ${d.hours} h (more than ${MAX_FN_ERRORS})`);
     if (!e || !fd) fail("problems report: a table couldn't be read");
