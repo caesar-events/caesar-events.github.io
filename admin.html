@@ -202,6 +202,12 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 #onew button{flex:none;padding-inline:20px}
 @keyframes onewin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){#onew{animation:none}}
+/* design 20.12 (UX rep day): with the new-specs pill up, the page's own message rises above it instead of covering it, and the list ends
+   with room for the pill, so it never hides the last card's line */
+#orders:has(#onew){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+/* with "מחכים להצעת מחיר" picked, every row would say it again: the pill hides then, the other states still show */
+.olist:has(.qf button[data-f=new][aria-pressed=true]) .os.s-new{display:none}
 .ev .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
 
 /* catalog */
@@ -340,7 +346,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
  .olist .ofl .fl8,.olist .ofl .ff{background:#F8E9E5;color:var(--c-warn)}
  .olist .oe{margin:8px}
  /* the chosen spec: the follow-up fields on one row */
- .ord .tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr) auto;align-items:end}.ord .tr::before{grid-column:1/-1}.ord .tr .w{grid-column:auto}
+ .ord .tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end}.ord .tr::before{grid-column:1/-1}.ord .tr .w{grid-column:1/4}
+ /* design 20.12 (UX rep day): the note had a fifth of the row and its example was cut; it now takes the row under the three short fields, "נשמר" beside it */
  /* catalog: the two forms side by side, the table header stays in view, denser rows */
  #catalog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;align-items:start}#catalog>*{grid-column:1/-1}#catalog>.card:first-child,#catalog>#imp{grid-column:auto;align-self:stretch}
  #catalog #np{grid-template-columns:repeat(4,minmax(0,1fr))!important}#catalog #np>label:nth-child(3){grid-column:span 2}
