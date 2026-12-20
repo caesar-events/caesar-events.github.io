@@ -84,6 +84,7 @@
       removed: (out.removed || []).map((r) => ({ id: r.id, name: r.name || (ctx && ctx.nameOf ? ctx.nameOf(r.id) : r.id), reason: txt(r.reason, 160) })),
       assumptions: (out.assumptions || []).map((a) => txt(a, 200)).filter(Boolean),
       seated: out.seated, tables: out.tables, seatPct: out.seat_pct, profile: out.profile || '', rulesVersion: out.rules_version || '',
+      largeNote: txt(out.large_note, 300), // over 100 guests: the line that the rep sizes the large items with the customer (shown on the screen too)
     };
   }
 
@@ -107,7 +108,7 @@
   const TH = (s) => (H ? H(s) : esc(T(s)));
   function nameHTML(l) {
     const t = N ? N(l) : false, he = nameText(l);
-    return t ? `<span dir="auto">${esc(t)}</span><small class="he-nm" lang="he" dir="rtl">${esc(he)}</small>` : t === '' ? `<span lang="he" dir="rtl">${esc(he)}</span>` : esc(he);
+    return t ? `<span dir="auto">${esc(t)}</span><small class="he-nm" lang="he" dir="rtl">${esc(he)}</small>` : t === '' ? `<span lang="he" dir="rtl">${esc(he)}</span>` : heSpan(he); // no translator from the app: lang="he" when the page is in another language (#585)
   }
 
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
@@ -151,8 +152,16 @@
   }
   // A ready row, for screens that have no row renderer of their own.
   // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
+  // On a page in another language, a line that is still Hebrew gets lang="he" so a screen reader
+  // reads it with a Hebrew voice (UX accessibility walk, #580). The app tells us the language it shows
+  // with setUiLang(UID); without it, the page's own lang attribute decides.
+  let uiLang = null;
+  function setUiLang(fn) { uiLang = typeof fn === 'function' ? fn : null; }
+  const pageLang = () => (uiLang && uiLang()) || (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'he';
+  const heAttr = (t) => (/[\u0590-\u05FF]/.test(t) && !/^he/i.test(pageLang()) ? ' lang="he" dir="rtl"' : '');
+  const heSpan = (t) => { const a = heAttr(t); return a ? `<span${a}>${esc(t)}</span>` : esc(t); };
   function rowHTML(l, img, fb) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${nameHTML(l)}<small>${TH(qtyText(l))}</small><em class="spec-r">${TH(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${TH(roomNote(l))}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge', T)}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${nameHTML(l)}<small>${TH(qtyText(l))}</small>${H ? `<em class="spec-r">${TH(forCustomer(l.reason))}</em>` : ((r) => `<em class="spec-r"${heAttr(r)}>${esc(r)}</em>`)(T(forCustomer(l.reason)))}${l.room ? `<em class="spec-r">${TH(roomNote(l))}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge', T)}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
@@ -183,7 +192,8 @@
       spec.no && ['מספר בקשה', spec.no],
       spec.dateText && ['תאריך', spec.dateText],
       spec.address && ['כתובת', spec.address + (spec.areaName ? ` (${spec.areaName})` : '')],
-      ['אורחים', spec.guests],
+      // more guests than the app's list: the same words as the customer's mail (deliver.ts guestsCustomer), so the copy never reads as a smaller event
+      ['אורחים', spec.big > spec.guests ? `${spec.guests} מתוך כ-${spec.big}` : spec.guests],
       spec.eventType && ['סוג האירוע', spec.eventType],
       spec.style && ['סגנון', spec.style],
       spec.whenText && ['מתי', spec.whenText],
@@ -204,7 +214,7 @@ table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;bord
 th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:left;white-space:nowrap;padding-inline-start:16px}.r{color:#6B6863;font-size:13px}
 .b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
 h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
-.p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
+.p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
 @media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
 @page{size:A4;margin:12mm 13mm 14mm}
@@ -230,6 +240,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="הדמיה של האירוע"><p class="cap">ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ''}
 <h2>הציוד</h2><table>${rows}</table>
+${spec.largeNote ? `<p class="p">${esc(spec.largeNote)}</p>` : ''}
 ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` : ''}
 <p class="p">זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.</p>
 <button onclick="print()">שמירה כ-PDF או הדפסה</button>
@@ -317,7 +328,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
     return '';
   }
 
-  const api = { setLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

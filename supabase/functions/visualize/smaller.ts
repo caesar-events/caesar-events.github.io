@@ -9,9 +9,14 @@ export type Decoder = (bytes: Uint8Array) => Promise<Img>;
 export type Keep = { px: number; q: number };
 export const PICTURE: Keep = { px: 1600, q: 82 }; // a picture of the event: sharper than the 1024 px copy the phone shows
 export const PANORAMA: Keep = { px: 4096, q: 85 }; // a 360 view is looked at up close in the viewer, so it keeps more
-// A stored picture never changes under its name (each picture has its own), so a browser may keep it for an hour: reopening
-// the rep desk or the result gets it from the browser. Not longer: a picture can be deleted on purpose ("forget me", the
-// deletion job, the sweeps), and a copy kept past that would still show to anyone holding an issued link (code's review of #577).
+// the emptied photo is the base the model paints every event picture on: kept sharper than a picture (2048 px, quality 90:
+// on our samples it looks the same as the original, SSIM 0.995 or more), and the model reads it at a lower size anyway
+export const EMPTIED: Keep = { px: 2048, q: 90 };
+// A browser may keep a stored picture for an hour, so reopening the rep desk or the result gets it from the browser. A name
+// always shows the same picture: the only rewrite under a name is the smaller copy saved right after the reply (keepSmaller,
+// also for the emptied photo), which looks the same, so a cached copy of either is fine. Not longer than an hour: a picture can
+// be deleted on purpose ("forget me", the deletion job, the sweeps), and a copy kept past that would still show to anyone
+// holding an issued link (code's review of #577).
 export const PIC_CACHE = "3600";
 const MIN_GAIN = 5 / 6;
 
