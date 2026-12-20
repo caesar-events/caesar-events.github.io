@@ -310,7 +310,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
     assert.equal(o.event_type,'holiday','engine reads the holiday as a holiday');
     assert.ok(!o.assumptions.some(a=>/לא ידוע/.test(a)),'engine guesses for '+kind+': '+o.assumptions.join(' | '));
     const doc=SP.documentHTML({guests:S.guests,...SP.fromEngine(o,{guests:S.guests,seats:8,picked:[S.pick.table,S.pick.chair]}),eventType:ev.kind_name,...plain(vm.runInContext('eventFacts',h.ctx)(S.event))});
-    assert.ok(doc.includes('<span>סוג האירוע</span><b>'+ev.kind_name+'</b>'),'spec names the holiday for '+kind);}
+    assert.ok(doc.includes('<span>סוג האירוע</span><b dir="auto">'+ev.kind_name+'</b>'),'spec names the holiday for '+kind);}
   }
   {const h0=run('?live=1&chatfn=advise-next',stub);for(const x of vm.runInContext('HOLIDAYS',h0.ctx))assert.ok(x.n.length<=40,'every holiday name fits 40 characters: '+x.n);}
   ok('which holiday');}
@@ -877,7 +877,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    for(const id of ['umb','heater','fan'])assert.equal(sp.lines.some(l=>l.id===id),has(id),'spec shows '+id+' like the engine, '+tag);
    assert.ok(!sp.assumptions.some(a=>/לא ידוע/.test(a)),'spec says unknown for '+tag);
    const facts=plain(vm.runInContext('eventFacts',h.ctx)(S.event)),doc=SP.documentHTML({guests:S.guests,...sp,...facts});
-   for(const [k,v] of [['מתי',facts.whenText],['איפה',facts.placeText],['אוכל',facts.foodText]])assert.ok(v&&doc.includes('<span>'+k+'</span><b>'+v+'</b>'),'spec row '+k+' for '+tag);
+   for(const [k,v] of [['מתי',facts.whenText],['איפה',facts.placeText],['אוכל',facts.foodText]])assert.ok(v&&doc.includes('<span>'+k+'</span><b dir="auto">'+v+'</b>'),'spec row '+k+' for '+tag);
    runs++;
   }
   ok('chat answers reach the engine and the spec ('+runs+' combinations)');
