@@ -14,6 +14,7 @@ const GW='אורחים|איש|אנשים|מוזמנים|משתתפים|guests|pe
 const CHANGETO=new RegExp('(?:תוריד|תורידו|תעלה|תעלו|תשנה|תשנו|תעדכן|תעדכנו|להוריד|להעלות|לשנות|לעדכן|change it|make it)\\s+(?:(?:את\\s+)?(?:מספר\\s+)?(?:האורחים|המוזמנים)\\s+(?:ל-?\\s*)?([^,.]{1,20}?)\\s*(?=[,.]|$)|(?:ל-?|to)\\s*([^,.]{1,20}?)\\s*(?:'+GW+'))','i');
 const guestsIn=t=>{t=String(t).replace(/(\d),(\d{3})(?!\d)/g,'$1$2').replace(/(^|[^\d.,])(\d{1,2}(?:[.,]\d)?)\s?k(?![a-z])/gi,(m,p,n)=>p+Math.round(n.replace(',','.')*1000)).replace(RELX,' '); // "1k" is 1000 and "1.5k" is 1500 ("100k" is left alone); a guest count, not "a table for twelve": a word for guests, or a verb such as יגיעו before the number
   let x=t.match(/(\d{1,4})\s*(?:מבוגרים|הורים|adults|parents)\s*(?:ו|and|\+|,)?\s*-?\s*(\d{1,4})\s*(?:ילדים|ילדות|נערים|נערות|בני נוער|kids|children|teens)|(\d{1,4})\s*(?:ילדים|ילדות|נערים|נערות|בני נוער|kids|children|teens)\s*(?:ו|and|\+|,)?\s*-?\s*(\d{1,4})\s*(?:מבוגרים|הורים|adults|parents)/i);if(x)return x[1]?+x[1]+ +x[2]:+x[3]+ +x[4]; // "30 מבוגרים ו-20 ילדים" is 50, and so is "20 ילדים ו-30 הורים"
+  if((x=t.match(/(\d{1,4})\s*(?:человек|гост(?:ей|я|ь)|персон|участник|приглашённ|приглашенн|شخص|اشخاص|أشخاص|ضيف|ضيوف|مدعو|مدعوين|نفر|فرد|أفراد)/i))&&!/(?:стол|столик|диван|طاول|طاولة|كنب|كراس)\S*\s*(?:на|ل|لـ)?\s*$/i.test(t.slice(0,x.index)))return +x[1]; // real-questions pass: "нас будет 60 человек", "سنكون 60 شخصا"; never "стол на 10 человек"
   if((x=t.match(/(\d{1,3})\s*(?:זוגות|couples)/i))&&!PIECE.test(wordBefore(t,x.index)))return 2*x[1]; // "20 זוגות" is 40
   if((x=t.match(new RegExp('(\\d{1,4})\\s*(?:(?:'+GW+')\\s*)?(?:-|–|עד|to)\\s*(\\d{1,4})\\s*(?:'+GW+')','i')))&&+x[2]>+x[1]&&!PIECE.test(wordBefore(t,x.index)))return +x[2]; // "40-50 איש", "מ-50 איש עד 70 איש": the higher number, the representative checks
   if((x=t.match(new RegExp('(?:בין|between)\\s*(\\d{1,4})\\s*(?:(?:'+GW+')\\s*)?(?:ל|ו|and|to)\\s*-?\\s*(\\d{1,4})\\s*(?:'+GW+')','i')))&&+x[2]>+x[1])return +x[2]; // "בין 40 ל-50 אורחים": the higher number too
@@ -113,15 +114,40 @@ const guestsFrom=t=>{const n=numOf(t);return n?Math.min(MAXG,Math.max(MING,n)):0
 // Another script wins only with at least 4 letters and 60% of all letters, so "בוהו chic" or "ok" stays Hebrew.
 const LANG_RE={en:/[a-z]/gi,ru:/[а-яё]/gi,ar:/[\u0621-\u064a]/g};
 const langOf=t=>{t=String(t||'');const he=(t.match(/[א-ת]/g)||[]).length;let best='he',m=0;for(const k in LANG_RE){const c=(t.match(LANG_RE[k])||[]).length;if(c>m){m=c;best=k}}return m>=4&&m>=(m+he)*0.6?best:'he'};
-const chatLang=()=>langOf((CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP).join(' '));
+const chatLang=()=>langOf((CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP&&!datePicked(a)).join(' '));
 // What the customer reads, in their language where TR has it: the whole line, or else each sentence of it. The rest stays Hebrew.
-const tr=(t,L)=>{if(!L||L==='he'||!t)return t;const one=s=>TR[s]&&TR[s][TRI[L]];if(one(t))return one(t);const p=(String(t).match(/[^.?!]+[.?!]*/g)||[]).map(s=>s.trim()).filter(Boolean);return p.length>1?p.map(s=>one(s)||s).join(' '):t};
+const tr=(t,L)=>{if(!L||L==='he'||!t)return t;const one=s=>trWhole(s,L);if(one(t))return one(t);const p=(String(t).match(/[^.?!]+[.?!]*/g)||[]).map(s=>s.trim()).filter(Boolean);return p.length>1?p.map(s=>one(s)||s).join(' '):t};
+const datePicked=a=>new RegExp(`^\\d{1,2} ב(?:${MON_HE.join('|')})(?: \\d{4})?, (?:ביום|בערב)$`).test(String(a)); // the date picker's answer is our own Hebrew words, so it says nothing about the customer's language and is not typed (promised to UX, 13.12)
+const typedAt=i=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes((CH.a||[])[i])&&!datePicked((CH.a||[])[i]); // the customer typed it (not a ready answer): only typed lines tell the rep something new (api/chatbrief.ts)
 const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
+// When the AI can't answer (fallback, 13.12), chatTurn throws why, and the chat goes on with the fixed questions (goScript):
+// slow = no answer in 8 seconds, cap = the day's limit (429), down = any other error, offline = the phone has no connection,
+// cut = an answer that stops halfway or makes no sense.
+const offline=()=>typeof navigator!=='undefined'&&navigator&&navigator.onLine===false;
+const AI_WAIT=8000;
 async function chatTurn(finish){ // one step: the next question with its tappable answers, or the finished choice
+  if(offline())throw 'offline';
   let place;if(S.photo){try{place=await(CH.place||(CH.place=jpegOf(S.photo,768)))}catch(e){}}
-  const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:quit(15000)});
-  if(r.status===401){reJoin('chat');throw 0}
-  if(!r.ok)throw 0;return r.json();
+  let r;try{r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:quit(AI_WAIT)})}
+  catch(e){throw offline()?'offline':e&&(e.name==='TimeoutError'||e.name==='AbortError')?'slow':'down'}
+  if(r.status===401){reJoin('chat');throw 'down'}
+  if(r.status===429)throw 'cap';
+  if(!r.ok)throw 'down';
+  let d;try{d=await r.json()}catch(e){throw offline()?'offline':'cut'}
+  if(!d||typeof d!=='object'||!(d.done||(typeof d.ask==='string'&&d.ask.trim())))throw 'cut';
+  return d;
+}
+const FELL=['slow','cap','down','offline','cut'],fellWhy=e=>FELL.includes(e)?e:offline()?'offline':'down';
+const FELL_LINE='העוזר החכם לא עונה כרגע, אז נמשיך בשאלות קצרות. כל מה שעניתם נשמר.',FELL_OFF='נראה שהחיבור לאינטרנט נפל. נמשיך בשאלות קצרות, וכל מה שעניתם נשמר.';
+// The AI dropped out: the fixed questions not yet answered take over, every answer so far stays, one calm line says so,
+// and the rep card says the chat fell back (S.event.fallback). The AI is not asked again in this chat.
+function goScript(why){
+  CH.ai=false;CH.fell=why;CH.pend=null;
+  const done=new Set(CH.qs.slice(0,CH.a.length).map(q=>q[2]));
+  CH.qs=CH.qs.slice(0,CH.a.length).concat(QS.filter(q=>!done.has(q[2])));
+  const i=CH.a.length-1,line=why==='offline'?FELL_OFF:FELL_LINE;CH.reply[i]=CH.reply[i]?CH.reply[i]+' '+line:line;
+  autoFill();seatSkip();if(CH.qs[CH.a.length]===Q.wish)CH.qs[CH.a.length]=wishQ();
+  CH.typing=false;if(chatOpen())drawChat();
 }
 // A chat closed midway (✕ or Esc) picks up where it stopped when it is opened again, with the earlier answers in view.
 // A finished chat, another photo, or a sign-in in between starts over; "מהתחלה" (resetAll) clears it.
@@ -139,7 +165,7 @@ function resumeChat(){
 // A chat left midway survives a reload of the tab (the phone reloads it when the customer switches apps): the page keeps
 // chatSnap() with the event and gives it back to chatLoad() after the reload, and the next openChat() goes on from the same
 // question, with the same counter and bubbles. No picture is kept. A finished chat is not kept.
-const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai'];
+const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell','heat','out'];
 const picKey=()=>S.photo?'photo':S.sample?'sample':''; // the photo's address changes on every reload, so the snapshot keeps only which kind of picture it was
 function chatSnap(){
   if(!CH.a||!CH.a.length||CH.fin||CH.done||!CH.key)return null;
@@ -154,7 +180,15 @@ function chatLoad(o){
   CH.qs=o.qs.map(same);CH.auto=CH.auto||{};CH.reply=CH.reply||{};CH.re=CH.re||{};CH.side=CH.side||[];
   CH.key=chatKey();CH.fin=false;CH.done=null;CH.busy=false;CH.typing=false;CH.place=null;CH.pend=null;CH.read=null;
   return true}
-function openChat(){if(resumeChat())return;CH.fin=false;CH.heat=0;CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+// chat/lang.js (English, Russian, Arabic) loads only when needed (14.12): when the phone's language isn't Hebrew, as the chat opens,
+// or when the customer writes in another language. Until it arrives the chat stays Hebrew; then it redraws in their language.
+let langLoading=null;const langOn=()=>Object.keys(TR).length>0;
+function loadLang(){if(langOn())return Promise.resolve();return langLoading||(langLoading=new Promise((ok,bad)=>{const el=document.createElement('script');el.src='chat/lang.js';el.onload=ok;el.onerror=()=>{el.remove();langLoading=null;bad()};document.body.appendChild(el)}))}
+let langLater=0;const langGo=()=>loadLang().then(()=>{if(chatOpen())drawChat()},()=>{}); // a lost connection: the next drawing tries again
+// a chat in another language needs lang.js now; a phone set to another language only might, so it comes a few seconds after the
+// first question is up, not with it (the chat's first download stays small: tools/perf walks, 14.12)
+const langNeed=()=>{if(langOn()||langLoading)return;if(chatLang()!=='he'){langGo();return}if(!langLater&&!/^(?:he|iw)\b/i.test((typeof navigator==='object'&&navigator.language)||'he'))langLater=setTimeout(()=>{if(!langOn()&&!langLoading)langGo()},4000)};
+function openChat(){CH.pin=true;langNeed();if(resumeChat())return;CH.fin=false;CH.heat=0;CH.out=[];CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -162,10 +196,13 @@ function openChat(){if(resumeChat())return;CH.fin=false;CH.heat=0;CH.key=chatKey
 const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)));if(!k)return'';const im=(id,c)=>P[id]&&P[id].q?`<img class="${c}" src="${src(P[id].q)}" alt="" loading="lazy" decoding="async">`:'',h=im(STYLES[k].chair,'sc')+im(STYLES[k].table,'st');return h?`<span class="stp">${h}</span>`:''}; // a style chip shows the chair and the table that style picks, so two styles that share a chair still look different
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
+  langNeed();
   // The frame is drawn once per chat. New messages are added to the end of #chat (a polite log, so a screen reader reads only the new one),
   // and only the answer buttons are redrawn, keeping the keyboard focus. Each bubble says who speaks ("קיסר:" / "אתם:"), hidden on screen.
-  const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',L=chatLang(),T=t=>tr(t,L),T1=t=>L!=='he'&&TR[t]&&TR[t][TRI[L]]||String(t).replace(/ ⟨[^⟩]*⟩/g,''),who=me=>`<span class="vh">${me?'אתם:':'קיסר:'} </span>`,bub=(t,me)=>`<p class="cb${me?' me':''}">${who(me)}${L==='he'?esc(t):`<bdi>${esc(me?T1(t):T(t))}</bdi>`}</p>`,
-   wr=t=>{if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${esc(t)}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);return m?`<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}<b>${esc(m[1].replace(/ ⟨[^⟩]*⟩/g,''))}:</b> ${esc(T(m[2]))}</p>`:bub(t)},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
+  const QS=CH.qs,n=CH.a.length,q=QS[n],wish=q&&q[2]==='wish',L=chatLang(),T=t=>tr(t,L),T1=t=>L!=='he'&&TR[t]&&TR[t][TRI[L]]||String(t).replace(/ ⟨[^⟩]*⟩/g,''),who=me=>`<span class="vh">${esc(T1(me?'אתם:':'קיסר:'))} </span>`,bub=(t,me)=>`<p class="cb${me?' me':''}">${who(me)}${L==='he'&&!me?ltrNums(esc(t)):`<bdi${L!=='he'?` lang="${L}"`:''}>${ltrNums(esc(L==='he'?t:me?T1(t):T(t)))}</bdi>`}</p>`,
+  // second pass 14.12: another done line ("60 איש: עדכנתי ל-60 אורחים.") keeps the customer's words in their own <bdi> and translates only what follows the colon
+  // native pass 14.12: wr draws a done line in another language inside <bdi lang> like bub, and the customer's own words keep their direction in it
+   wr=t=>{const lg=L!=='he'?` lang="${L}"`:'';if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${L==='he'?esc(t):`<bdi${lg}>${esc(T(t))}</bdi>`}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);if(!m){const j=L==='he'?-1:[...t.matchAll(/: /g)].map(x=>x.index).find(j=>trWhole(t.slice(j+2),L));return j>=0?`<p class="cb">${who()}<bdi${lg}><bdi>${esc(t.slice(0,j))}</bdi>: ${ltrNums(esc(trWhole(t.slice(j+2),L)))}</bdi></p>`:bub(t)}const in1=`<b><bdi>${esc(m[1].replace(/ ⟨[^⟩]*⟩/g,''))}</bdi>:</b> ${esc(L==='he'?m[2]:T(m[2]))}`;return `<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}${L==='he'?in1:`<bdi${lg}>${in1}</bdi>`}</p>`},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const nm=String(typeof S==='object'&&S&&S.name||'').trim().split(/\s+/)[0],hey={he:'היי',en:'Hi',ru:'Привет',ar:'مرحبًا'}[L]||'היי',hi=/^[\p{L}'\u05f3-]{2,20}$/u.test(nm)?hey+' '+nm+'!':hey+'!'; // the customer's first name, when they gave one at sign-up
   const msgs=[bub(hi+' '+T('כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.')),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
@@ -175,7 +212,10 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
   const say=$('chst');if(say)say.textContent=st;
   const same=CH.shown.length<=msgs.length&&CH.shown.every((m,i)=>m===msgs[i]),add=(same?msgs.slice(CH.shown.length):msgs).join('');
-  if(!same)c.innerHTML='';if(add){if(typeof c.insertAdjacentHTML==='function')c.insertAdjacentHTML('beforeend',add);else c.innerHTML+=add}CH.shown=msgs; // only what is new is added
+  if(!same&&CH.shown.length&&msgs.length>1&&typeof c.setAttribute==='function'){ // the chat changed language: redraw it quietly, so a screen reader reads only the newest line, not the whole chat again
+   c.setAttribute('aria-live','off');c.innerHTML=msgs.slice(0,-1).join('');CH.shown=msgs.slice(0,-1);
+   setTimeout(()=>{c.setAttribute('aria-live','polite');if(chatOpen())drawChat()},60)}
+  else{if(!same)c.innerHTML='';if(add){if(typeof c.insertAdjacentHTML==='function')c.insertAdjacentHTML('beforeend',add);else c.innerHTML+=add}CH.shown=msgs} // only what is new is added
   const dt=$('chdots');if(dt)dt.innerHTML=CH.typing||CH.busy?dots:'';
   const ctl=(CH.done?`<div class="styc cgo"><button class="btn" onclick="chatGoOn()">${esc(T('לראות את האירוע'))}</button></div>`:'')+(q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}" role="group" aria-label="תשובות מוכנות">${(q[2]==='ai'&&q[1].length<2?[...q[1],PICKFOR]:q[1]).map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}${o===NOSKIP?' go':''}" data-v="${esc(o)}" onclick="answer(this.dataset.v)">${pic}${pic?`<span>${esc(T1(o))}</span>`:esc(T1(o))}</button>`}).join('')}</div>${q[2]==='style'?`<div class="styc pickfor"><button class="chipb" data-v="${PICKFOR}" onclick="answer(this.dataset.v)">${esc(T1(PICKFOR))}</button></div>`:''}${q[2]==='when'?datePick():''}${wish?`<div class="styc ideas" role="group" aria-label="${esc(T1('רעיונות לבקשה'))}">${wishEx().map(o=>`<button type="button" class="chipb idea" aria-pressed="false" data-v="${esc(o)}" onclick="wishIdea(this)">${esc(T1(o))}</button>`).join('')}</div>`:''}<form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="300" enterkeyhint="send" autocomplete="off" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${esc(T(wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'))}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:'');
   const box=$('chctl');
@@ -183,8 +223,26 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    const fe=typeof document==='object'?document.activeElement:null,inBox=!!fe&&typeof box.contains==='function'&&box.contains(fe);if(inBox)CH.kb=fe.id==='cti'?'cti':'btn';
    const back=!!CH.kb&&(inBox||fe===body);CH.ctl=ctl;box.innerHTML=ctl;
    if(back){const f=CH.kb==='cti'&&$('cti')||typeof box.querySelector==='function'&&box.querySelector('button')||body;if(typeof f.focus==='function')f.focus({preventScroll:true})}} // while the studio "types", focus waits on the dialog
-  c.scrollTop=c.scrollHeight;
+  chatPin(c);
 }
+// Phones (13.12): new lines keep the chat at its end, unless the customer scrolled up to read; their own answer brings it back.
+// The keyboard: Android resizes the page (viewport interactive-widget), and on iOS the sheet is fitted to the visible part
+// (visualViewport), so the field, the send button and the last answer stay above the keyboard.
+const ltrNums=h=>h.replace(/(?:\+|\b0)\d[\d\- ]{6,}\d/g,m=>`<bdi dir="ltr">${m}</bdi>`); // a phone number reads left to right inside Hebrew
+function chatPin(c){
+  if(!c||CH.pin===false)return;c.scrollTop=c.scrollHeight;
+  if(!c.dataset||c.dataset.pin)return;c.dataset.pin='1'; // once per chat frame: follow the customer's own scrolling, and keep the end in view when the chat gets shorter
+  if(typeof c.addEventListener==='function')c.addEventListener('scroll',()=>{CH.pin=c.scrollHeight-c.scrollTop-c.clientHeight<48},{passive:true});
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(CH.pin!==false)c.scrollTop=c.scrollHeight}).observe(c);
+}
+function kbFit(){
+  const vv=typeof window==='object'&&window.visualViewport,sh=typeof document==='object'&&document.getElementById('sheet');if(!vv||!sh)return;
+  const on=chatOpen()&&innerHeight-vv.height>120; // only iOS gets here with the keyboard open; Android's page is already resized
+  sh.classList.toggle('kb',on);
+  if(on){sh.style.setProperty('--vvh',vv.height+'px');sh.style.setProperty('--vvt',vv.offsetTop+'px')}else{sh.style.removeProperty('--vvh');sh.style.removeProperty('--vvt')}
+  const c=document.getElementById('chat');if(c&&chatOpen()&&CH.pin!==false)c.scrollTop=c.scrollHeight;
+}
+if(typeof window==='object'&&window.visualViewport&&typeof window.visualViewport.addEventListener==='function'){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit)}
 const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
 function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
   const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),ts=CH.a.filter((a,i)=>a!==NOSKIP&&!['lay','place'].includes(CH.qs[i][2])).join(' '); // the style the customer tapped wins; the place answer ("בחצר") never picks a style
@@ -203,7 +261,7 @@ function eventProfile(m){
   return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
    season:seasonPick()||monthSeason(+chatDate().slice(5,7))||changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||monthSeasonOf(whenText(CH.a.length))||((holidayOf(w)||{}).season||'')||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
    setting:changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf,false,'food')||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
-   seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a})=>({q,a})),...(dateWrong()?{date_off:true}:{}),...(chatLang()!=='he'?{lang:chatLang()}:{}),...(callbackOf().length?{callback:callbackOf()}:{})};
+   seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a},i)=>({q,a,...(typedAt(i)?{free:1}:{})})),...(dateWrong()?{date_off:true}:{}),...(chatLang()!=='he'?{lang:chatLang()}:{}),...(callbackOf().length?{callback:callbackOf()}:{}),...(FELL.includes(CH.fell)?{fallback:CH.fell}:{})};
 }
 // A customer may ask something the chat can't answer at one of its fixed questions: a price, a delivery date, a person.
 // The chat never guesses: it says a representative will answer, keeps the question for the representative (it goes with the order's note),
@@ -211,14 +269,17 @@ function eventProfile(m){
 const SORRY='מצטער לשמוע. נציג של קיסר יחזור אליכם ויטפל בזה. רשמתי את זה בשבילו, ובינתיים נמשיך עם האירוע.',CALL_BACK='נציג של קיסר יחזור אליכם ויטפל בזה. רשמתי את זה בשבילו, ובינתיים נמשיך עם האירוע.',BACK_DONE='העברתי לנציג, והוא יחזור אליכם על זה.';
 // A customer who is upset, has a complaint, asks about an order they already made, or wants to cancel or get money back: the chat makes no promise,
 // it says a representative will call back and marks it for the representative (S.event.callback). Each entry's fourth item is its id.
+const OFFTOPIC='בזה אני לא יכול לעזור. אני כאן כדי להתאים לכם ציוד לאירוע, אז נמשיך עם זה.';
 const ASKS=[[/תלונה|להתלונן|מתלונן|לא מרוצ|complain|unhappy|not happy|жалоб|недовол|شكوى|أشتكي|غير راض/i,SORRY,BACK_DONE,'complaint'],
  [/כבר הזמנתי|הזמנתי כבר|הזמנתי אצלכם|ההזמנה שלי|ההזמנה הקודמת|מספר (?:ה)?הזמנה|ההזמנה של|הזמנה מספר|הזמנה\s*#?\d{3,}|(?:לשנות|תשנה|תשני|לעדכן|תעדכן|לערוך)\s+(?:את\s+)?(?:ה)?הזמנה|my order|order number|already ordered|existing order|order\s*(?:#|no\.?)?\s*\d{3,}|(?:change|modify|edit|update)\s+(?:my|our|his|her|their|the existing|someone(?:\s+else)?'?s|(?:my\s+)?(?:neighbou?r|friend)'?s)\s+order|мой заказ|номер заказа|уже заказал|(?:измен|помен|исправ)\S*\s+(?:\S+\s+)?заказ|заказ\S*\s+(?:моего|моей|соседа|соседки|друга|подруги|другого|номер)|طلبي|رقم الطلب|طلبت من قبل|طلب جار|طلب صديق|(?:غي[ّ]?ر|تغيير|عد[ّ]?ل|تعديل)\s*(?:ال)?طلب/i,CALL_BACK,BACK_DONE,'order'],
  [/ביטול (?:ה)?הזמנה|לבטל (?:את )?(?:ה)?הזמנה|לבטל הכל|לבטל הכול|החזר כספי|החזר כסף|לקבל (?:את )?הכסף בחזרה|refund|money back|cancel (?:my |the |our )?(?:order|booking|event)|отмен\S* заказ|верн\S* деньги|возврат денег|إلغاء الطلب|استرداد/i,CALL_BACK,BACK_DONE,'cancel'],
- [/עצבני|מעצבן|זוועה|נמאס|מאוכזב|שירות (?:גרוע|על הפנים)|זה גרוע|\bangry\b|terrible|awful|ridiculous|frustrat|ужас|безобраз|возмут|разочарова|غاضب|فظيع|سيء جدا|سيئة جدا/i,SORRY,BACK_DONE,'upset'],
- [/כמה (?:זה |זה בערך |בערך )?(?:עולה|עולים|יעלה|יעלו|יוצא)|מחיר|עלות|הנחה|תשלום|תשלומ|לשלם|מבצע|הכי זול|כמה כסף|הצעת מחיר|\bprices?\b|\bcost|how much|discount|quote|сколько стоит|(?:^|[^а-яё])цен[аыуе]?(?![а-яё])|стоимост|скидк|سعر|أسعار|اسعار|كم يكلف|تكلفة|خصم/i,'את המחיר תקבלו מנציג בהצעת מחיר, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא ייתן לכם הצעת מחיר.','price'],
- [/מתי (?:אתם |אפשר |תוכלו |יכולים )*(?:להביא|לספק|לקבל|להגיע|להוביל)|(?:להביא|להוביל|לספק|לפרוק|להרכיב|לאסוף)\s+(?:את\s+)?(?:כל\s+)?(?:ה)?(?:ציוד|כיסאות|כסאות|שולחנות|הכל|הכול)|(?:^|[^ב])יום (?:לפני|קודם)|(?:^|[^ב])ערב לפני|מתי (?:אתם )?(?:תגיעו|מגיעים|מגיע)|אספקה|משלוח|הובלה|זמינ|פנוי(?:ים|ה|ות)?(?:$|[^א-ת])|deliver|availab|day before|set ?up|доставк|привез|в наличии|свободн[ыа] ли|когда (?:вы )?(?:приедете|привезёте)|توصيل|متى تصلون|متوفر|التركيب/i,'את מועד ההובלה ואת הזמינות יאשר לכם נציג, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא יאשר לכם את מועד ההובלה.','delivery'],
+ [/עצבני|מעצבן|זוועה|נמאס|מאוכזב|שירות (?:גרוע|על הפנים)|זה גרוע|\bangry\b|terrible|awful|ridiculous|frustrat|ужас|безобраз|возмут|разочарова|غاضب|فظيع|سيء جدا|سيئة جدا|מטומטמ|מפגר|דפוק|דפוקים|אידיוט|טמבל|חארות|\bstupid\b|\bidiots?\b|\bdumb\b|\buseless\b|идиот|дурак|туп(?:ые|ой|ица)|бестолк|غبي|أغبياء|اغبياء|حمار|تافه/i,SORRY,BACK_DONE,'upset'], // real-questions pass: a rude word gets the same calm answer and a call back
+ [/כמה (?:זה |זה בערך |בערך )?(?:עולה|עולים|יעלה|יעלו|יוצא)|מחיר|עלות|הנחה|תשלום|תשלומ|לשלם|מבצע|הכי זול|כמה כסף|הצעת מחיר|\bprices?\b|\bcost|how much|discount|quote|сколько стоит|(?:^|[^а-яё])цен[аыуе]?(?![а-яё])|стоимост|скидк|سعر|أسعار|اسعار|كم يكلف|تكلفة|خصم|(?:^|[^א-ת])ב?חינם|\bfor free\b|\d+\s*%\s*(?:off|הנחה)|бесплатн|مجان/i,'את המחיר תקבלו מנציג בהצעת מחיר, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא ייתן לכם הצעת מחיר.','price'],
+ [/מתי (?:אתם |אפשר |תוכלו |יכולים )*(?:להביא|לספק|לקבל|להגיע|להוביל)|(?:להביא|להוביל|לספק|לפרוק|להרכיב|לאסוף)\s+(?:את\s+)?(?:כל\s+)?(?:ה)?(?:ציוד|כיסאות|כסאות|שולחנות|הכל|הכול)|(?:^|[^ב])יום (?:לפני|קודם)|(?:^|[^ב])ערב לפני|מתי (?:אתם )?(?:תגיעו|מגיעים|מגיע)|אספקה|משלוח|הובלה|זמינ|פנוי(?:ים|ה|ות)?(?:$|[^א-ת])|deliver|availab|day before|set ?up|доставк|привез|в наличии|свободн\S*\s+ли|когда свободн|(?:у вас|вы|есть) свободн|занят\S*\s+ли|(?:^|[^א-ת])תפוס(?:ים|ה|ות)?(?:$|[^א-ת])|\bbooked\b|متاح|محجوز|فاضي|когда (?:вы )?(?:приедете|привезёте)|توصيل|متى تصلون|متوفر|التركيب/i,'את מועד ההובלה ואת הזמינות יאשר לכם נציג, אחרי שתשלחו לו את המפרט בסוף. השאלה שלכם תגיע אליו.','העברתי לנציג, והוא יאשר לכם את מועד ההובלה.','delivery'],
  [/רובוט|(?:^|[^א-ת])[הושלבכ]{0,2}בוט(?:ים)?(?:$|[^א-ת])|בינה מלאכותית|\bAI\b|\b(?:ro)?bot\b|chat ?gpt|צ'?אט ?ג'?יפיטי|робот|(?:^|[^а-яё])бот(?![а-яё])|искусственн|روبوت|ذكاء اصطناعي/i,'אני עוזר דיגיטלי של קיסר אירועים, לא אדם. נציג אנושי יחזור אליכם אחרי שתשלחו לו את המפרט בסוף.','אני עוזר דיגיטלי, לא אדם. העברתי לנציג, והוא יחזור אליכם.','robot'], // "את רובוט?" gets a plain, honest answer
- [/נציג|בן אדם|אדם אמיתי|לדבר עם|תתקשרו|תחזרו אלי|מספר טלפון|\bhuman\b|\bperson\b|\bagent\b|representative|call me|talk to|оператор|менеджер|живой человек|позвоните|перезвоните|представител|поговорить с|مندوب|شخص حقيقي|اتصلوا|اتصل بي|التحدث مع/i,'נציג יחזור אליכם אחרי שתשלחו לו את המפרט בסוף. עוד כמה שאלות קצרות ונגיע לשם.','העברתי לנציג, והוא יחזור אליכם.','human']];
+ [/נציג|בן אדם|אדם אמיתי|לדבר עם|תתקשרו|תחזרו אלי|מספר טלפון|\bhuman\b|\bperson\b|\bagent\b|representative|call me|talk to|оператор|менеджер|живой человек|позвоните|перезвоните|представител|поговорить с|مندوب|شخص حقيقي|اتصلوا|اتصل بي|التحدث مع/i,'נציג יחזור אליכם אחרי שתשלחו לו את המפרט בסוף. עוד כמה שאלות קצרות ונגיע לשם.','העברתי לנציג, והוא יחזור אליכם.','human'],
+ // real-questions pass (13.12): a question about something else entirely gets a short honest line, and the chat's question again; nothing is read from it and nothing goes to the representative
+ [/(?:(?:מה|איך) (?:יהיה )?)?מזג ה?אוויר (?:היום|מחר|בסופ"ש)|(?:מה|איך) (?:יהיה )?מזג ה?אוויר|(?:what'?s|how'?s) the weather(?: (?:today|tomorrow|forecast))?|weather (?:today|tomorrow|forecast)|какая (?:будет )?погода(?: (?:сегодня|завтра))?|погода (?:сегодня|завтра)|(?:كيف (?:سيكون )?)?(?:الطقس|الجو) (?:غدا|اليوم)|كيف (?:سيكون )?الطقس|מי ניצח|who won|кто выиграл|من فاز|מה (?:היא )?בירת|מהי בירת|what(?:'s| is) the capital of|столица какой|какая столица|ما (?:هي )?عاصمة|(?:תכתוב|תכתבי|כתוב|תחבר|תספר)\s+(?:לי\s+)?(?:שיר|בדיחה|סיפור|חיבור)|write (?:me )?(?:a )?(?:poem|song|joke|story|essay)|tell me a joke|напиши (?:мне )?(?:стих|песн|шутк|анекдот|рассказ)|расскажи анекдот|اكتب (?:لي )?(?:قصيدة|أغنية|نكتة|قصة)|احك(?:ي)? (?:لي )?نكتة/i,OFFTOPIC,'','offtopic']];
 const askOf=t=>ASKS.find(([r])=>r.test(String(t||'')))||null;
 const CALLBACK=['human','upset','complaint','order','cancel']; // what the representative should call back about (the api keeps only these)
 const callbackOf=()=>[...new Set((CH.a||[]).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)).flatMap(a=>ASKS.filter(([r,,,id])=>CALLBACK.includes(id)&&r.test(a)).map(x=>x[3])))]; // every reason in a message counts: "cancel my order and refund" is an order and a cancel
@@ -237,14 +298,41 @@ const MON_HE=['ינואר','פברואר','מרץ','אפריל','מאי','יונ
 const DATE_CHIP='יש לי תאריך';
 const isoDay=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 function datePick(){const t=new Date(),lo=isoDay(t),hi=(t.getFullYear()+2)+lo.slice(4);
-  return `<div class="styc dpick"><button type="button" class="chipb" aria-expanded="false" aria-controls="cdrow" onclick="dateOpen(this)">${esc(tr(DATE_CHIP,chatLang()))}</button><div class="drow" id="cdrow" hidden><input id="cdt" type="date" min="${lo}" max="${hi}" aria-label="תאריך האירוע" oninput="dateSay('')"><button type="button" class="chipb" onclick="dateGo('day')">ביום</button><button type="button" class="chipb" onclick="dateGo('evening')">בערב</button><p class="dmsg" id="cdmsg" aria-live="polite"></p></div></div>`}
+  return `<div class="styc dpick"><button type="button" class="chipb" aria-expanded="false" aria-controls="cdrow" onclick="dateOpen(this)">${esc(tr(DATE_CHIP,chatLang()))}</button><div class="drow" id="cdrow" hidden><input id="cdt" type="date" min="${lo}" max="${hi}" aria-label="${esc(tr('תאריך האירוע',chatLang()))}" oninput="dateSay('')"><button type="button" class="chipb" onclick="dateGo('day')">${esc(tr('ביום',chatLang()))}</button><button type="button" class="chipb" onclick="dateGo('evening')">${esc(tr('בערב',chatLang()))}</button><p class="dmsg" id="cdmsg" aria-live="polite"></p></div></div>`}
 function dateOpen(b){const r=$('cdrow');if(!r)return;r.hidden=!r.hidden;b.setAttribute('aria-expanded',String(!r.hidden));const i=$('cdt');if(!r.hidden&&i){if(typeof i.focus==='function')i.focus();if(typeof i.showPicker==='function')try{i.showPicker()}catch(e){}}}
 function dateText(iso,time){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return '';const y=+m[1];return `${+m[3]} ב${MON_HE[+m[2]-1]}${y!==new Date().getFullYear()?' '+y:''}, ${time==='evening'?'בערב':'ביום'}`} // "2027-08-15" + evening -> "15 באוגוסט 2027, בערב"
 const DATE_NONE='בחרו תאריך ואז ביום או בערב.',DATE_OUT='התאריך צריך להיות מהיום ועד שנתיים קדימה.';
-function dateSay(m){const e=$('cdmsg');if(e)e.textContent=m}
+function dateSay(m){const e=$('cdmsg');if(e)e.textContent=m?tr(m,chatLang()):m} // in the customer's language (native pass 14.12)
 function dateGo(time){const i=$('cdt'),v=i&&i.value||'',t=dateText(v,time);if(!t||!dateIn(t)){dateSay(t?DATE_OUT:DATE_NONE);if(i&&typeof i.focus==='function')i.focus();return}answer(t)} // no date yet, or one outside the window: say why in words, and back to the picker
 const HEAT='בחוץ בחורף: נוסיף פטריות חימום.';
 function heatLine(i){if(CH.heat||!CH.reply)return;let e={};try{e=eventProfile()}catch(_){}if(e.season==='winter'&&['outdoor','both'].includes(e.setting)){CH.heat=1;CH.reply[i]=[CH.reply[i],HEAT].filter(Boolean).join(' ')}} // the engine adds heaters outside in winter (rules.heater): the customer hears it when the place is said (UX, 13.12)
+// Outside the catalog (chat team, 13.12): a typed wish for something Caesar's app does not match (a DJ, a photographer, catering) gets one honest
+// line, once per topic in a chat, and the rep reads it in the brief (api/chatbrief.ts OUTSIDE, same names). Nothing is promised either way.
+// he: the topic as the rep reads it; r: the words (Hebrew prefixes ו/ה/ב/ל/מ/ש/כ allowed, no lookbehind); why: the second sentence.
+const OUT_HE=w=>'(?:^|[^א-ת])[והבלמשכ]{0,2}(?:'+w+')',OUT_R=(...p)=>new RegExp(p.join('|'),'i');
+const OUT_TAIL=', אבל רשמתי לנציג',OUT_POWER=OUT_TAIL+', כדי שיתכנן מקום וחשמל',OUT_SPACE=OUT_TAIL+', כדי שיתכנן את המקום',OUT_NOT='את זה אני לא מוסיף לרשימה'; // UX, 14.12: "<topic>: את זה אני לא מוסיף לרשימה, אבל רשמתי לנציג."
+const OUT=[
+ {he:'מוזיקה והגברה',r:OUT_R(OUT_HE("דיג'יי|די ג'יי|דיג׳יי|די ג׳יי|הגברה|רמקול|מוזיקה|סאונד|תקליטן|להקה"),'\\b(?:dj|music|speakers?|sound system|band)\\b','диджей|музык|колонк','دي جي|موسيقى|سماعات'),why:OUT_POWER},
+ {he:'תאורה',r:OUT_R(OUT_HE('תאורה|תאורת|אורות|שרשרת נורות|לדים'),'\\b(?:lighting|lights|fairy lights|string lights)\\b','освещ|гирлянд|подсвет','إضاءة|أضواء'),why:OUT_POWER},
+ {he:'פרחים, נרות ועיצוב',r:OUT_R(OUT_HE('פרחים|נרות|בלונים|מרכזי שולחן|עיצוב שולחנות'),'\\b(?:flowers|floral|centerpieces?|candles|balloons|decorations?)\\b','цвет(?:ы|ов|ами)|свеч|шар(?:ы|ов|ики)|декор|украшен','زهور|ورود|شموع|بالونات|زينة'),why:OUT_TAIL},
+ {he:'מלצרים',r:OUT_R(OUT_HE('מלצר|מלצרית|מלצריות'),'\\b(?:waiters?|waitress|servers)\\b','официант','نادل|نُدُل'),why:OUT_TAIL},
+ {he:'ברמן ואלכוהול',r:OUT_R(OUT_HE('ברמן|ברמנים|ברמנית|אלכוהול|קוקטייל'),'\\b(?:bartenders?|alcohol|cocktails?)\\b','бармен|алкогол|коктейл','كحول'),why:OUT_TAIL}, // not drinks or wine: the catalog has drinks bars and wine glasses
+ {he:'צלם',r:OUT_R(OUT_HE('צלם|צלמת|צלמים')+'(?![א-ת])','\\b(?:photographers?|photo booth)\\b','фотограф','مصور'),why:OUT_TAIL},
+ {he:'אוהל, במה או חופה',r:OUT_R(OUT_HE('אוהל|אוהלים|הבמה|במה קטנה|במה גדולה|במה מוגבהת|במה ללהקה|במה לדיג|חופה|פרגולה'),'\\b(?:tents?|stage|canopy|chuppah|huppah|pergola)\\b','шат[её]р|сцен|хуп','خيمة|منصة|مسرح'),why:OUT_SPACE},
+ {he:'גנרטור',r:OUT_R(OUT_HE('גנרטור'),'\\bgenerator','генератор','مولد'),why:OUT_POWER},
+ {he:'אטרקציות לילדים',r:OUT_R(OUT_HE('מתנפח|אטרקציה|אטרקציות|קוסם|ליצן'),'\\b(?:bouncy|inflatable|attractions?|magician|clown)','батут|аниматор|фокусник|клоун','نطاطة|ساحر|مهرج'),why:OUT_SPACE},
+ {he:'עוגה',r:OUT_R(OUT_HE('עוגה|עוגות'),'\\bcakes?\\b','торт','كعكة|كيك'),why:OUT_TAIL},
+ {he:'שירותים ניידים',r:OUT_R(OUT_HE('שירותים כימיים|שירותים ניידים'),'\\b(?:portable toilets?|restrooms?)\\b','биотуалет','حمامات متنقلة'),why:OUT_SPACE},
+ {he:'קייטרינג',r:OUT_R(OUT_HE('קייטרינג|קייטרר|שף פרטי|ספק אוכל|ספק מזון'),'\\b(?:catering|caterer)\\b','кейтеринг','تموين|كاترينج'),why:OUT_TAIL,notAt:'food'}, // at the food question "קייטרינג" answers it (the chat asks how they serve)
+ {he:'רחבת ריקודים',r:OUT_R(OUT_HE('רחבת ריקודים|רחבה לריקודים|משטח ריקודים|רחבת ריקוד'),'\\bdance ?floor','танцпол','حلبة رقص|ساحة رقص'),why:OUT_SPACE},
+ {he:'ניקיון',r:OUT_R(OUT_HE('ניקיון|נקיון|לנקות|מנקים|מנקה')+'(?![א-ת])','\\b(?:cleaning|clean ?up|cleaners?)\\b','уборк','تنظيف'),why:OUT_TAIL}, // not פינוי: taking the gear back is Caesar's own
+ {he:'אבטחה',r:OUT_R(OUT_HE('אבטחה|מאבטח|מאבטחים|מאבטחת')+'(?![א-ת])','\\bsecurity (?:guards?|staff)|\\bguards?\\b','(?:^|[^а-яё])охран','حراسة|حارس'),why:OUT_TAIL},
+ {he:'ביטוח',r:OUT_R(OUT_HE('ביטוח'),'\\binsurance','страхов','تأمين'),line:'שאלה על ביטוח אעביר לנציג, והוא יענה לכם.'},
+];
+const OUT_NEG=/(?:^|[^א-תa-zа-яё])(?:בלי|ללא|אין לנו צורך ב|לא צריך|לא צריכים|without|no|без|بدون)\s+\S+(?:\s+(?:ו|and|и|و)?\S+)?/gi; // "בלי DJ" says nothing outside the catalog
+function outsideOf(v,at){const t=String(v||'').replace(OUT_NEG,' ');return OUT.filter(o=>o.notAt!==at&&o.r.test(t))}
+function outsideLine(v,i){const q=CH.qs[i];if(!CH.reply||!q||(q[1]||[]).includes(v)||v===PICKFOR||v===DATE_CHIP)return;CH.out=CH.out||[];const hit=outsideOf(v,q[2]).filter(o=>!CH.out.includes(o.he)).slice(0,2);if(!hit.length)return;hit.forEach(o=>CH.out.push(o.he));
+  const tail=hit.map(o=>o.why).filter(Boolean),why=tail.length&&!/לנציג/.test(CH.reply[i]||'')?(tail.length>1&&tail.includes(OUT_POWER)?OUT_POWER:tail[0]):'',last=hit.map(o=>!o.line).lastIndexOf(true),say=hit.map((o,k)=>o.line||`${o.he}: ${OUT_NOT}${k===last?why:''}.`);CH.reply[i]=[CH.reply[i],...say].filter(Boolean).join(' ')} // at most two topics in one message (the rep still reads them all); one second sentence, left out when the reply already says it goes to the rep ("יש לכם גם אוהלים?")
 function dateAck(v,i){const q=CH.qs[i];if(!CH.reply||(q&&(q[1]||[]).includes(v)))return;const d=/^\d{4}-(\d{2})-(\d{2})$/.exec(dateIn(v)||'');const ti=SAID.time[timeOf(v)]||'',m=d?0:monthIn(v),sk=seasonOf(v),se=d||m?'':((sk==='mid'&&midWord(v))||SAID.season[sk]||[])[0]||'',when=d?`${+d[2]} ב${MON_HE[+d[1]-1]}`:m?MON_HE[m-1]:se;if(!d&&(CH.reply[i]||dateOff(v)))return;if(when||ti)CH.reply[i]=[`${[when,ti].filter(Boolean).join(', ')}, רשמתי.`,CH.reply[i]].filter(Boolean).join(' ')} // also a month, a season or a time of day alone ("ביוני בערב" says "יוני, בערב, רשמתי.", UX 13.12) // a date typed at "מתי האירוע?" is said back with the time of day ("15 באוגוסט, בערב, רשמתי."), so the customer knows it was heard; the chat's own reader, so what is said back is what the order form gets
 function kindAck(v,i){if(!CH.reply||CH.reply[i]||MOURN.test(v))return;const k=kindOf(kindSelf(v));if(k)CH.reply[i]=KIND_ACK[k.id]||'מזל טוב!'}
 const willFill=q=>{const t=saidSoFar();return q[2]==='place'?!!(SEEN[CH.seen]&&!placeClash(t))||!!SAID.place[lastOf(settingOf,t)]:q[2]==='food'?!!SAID.food[lastOf(foodOf,t)]:q[2]==='seating'?!!SAID.seating[seatSaid()]:false}; // what autoFill will answer by itself once the chat gets there
@@ -273,21 +361,25 @@ function sideTurn(v,q){ // true when the chat answers and asks the same question
    if(MUST.includes(q[2])){CH.reply[n0]=GOON;return false}} // asked once already: the answer stands and the chat goes on (messy-input round, 13.12)
   if(!ask&&!blank&&!idk&&VAL[q[2]](v)){const qp=qPart(v,null,VAL[q[2]]);if(qp&&qp!==v.trim()){CH.side.push(qp.slice(0,120));CH.reply[n0]=SIDEQ}} // "20.6 בערב, אתם פנויים?": the answer stands and the question reaches the representative
   if(!ask&&!blank&&!idk)return false;
-  if(ask)CH.side.push((qPart(v,ask[0])||qPart(v,null,VAL[q[2]])||v).slice(0,120));
+  if(ask&&ask[3]!=='offtopic')CH.side.push((qPart(v,ask[0])||qPart(v,null,VAL[q[2]])||v).slice(0,120));
   const say=ask?ask[1]:blank?'לא הבנתי. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.':'אין בעיה. בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.',n=CH.a.length;
   const re=CH.re[q[2]]||0;if(!ask&&CH.re[q[2]+'?']){CH.reply[n]=q[2]==='style'?PICKSAY:idk?'אין בעיה, נמשיך. הנציג יבדוק את זה איתכם.':GOON;return false} // a second "don't know" or empty answer: the chat goes on, it never asks a third time
-  if((ask&&VAL[q[2]](v))||re>=2){CH.reply[n]=ask===OTHERQ&&!VAL[q[2]](v)?SIDEQ+' '+GOON:say;return false} // the message also answered the question, or it was asked again already (twice at most): the answer stands, with the reply after it (a third question about something else no longer says "choose the closest", since the chat goes on)
+  const rest=ask&&ask[3]==='offtopic'?(v.match(/[^.?!？\n]+[.?!？\n]*/g)||[]).filter(x=>!ask[0].test(x)).join(' '):v; // an off-topic question next to a real answer: only the other sentences can answer ("מה מזג האוויר מחר?" is not the date, "בחוץ בגינה. מה מזג האוויר?" is the place)
+  if((ask&&!(ask[3]==='delivery'&&q[2]==='when'&&!dateIn(v)&&!seasonOf(v))&&VAL[q[2]](rest))||re>=2){ // "can you deliver the day before?" is about the delivery: only a real date or season in it answers the when question
+   CH.reply[n]=ask===OTHERQ&&!VAL[q[2]](v)?SIDEQ+' '+GOON:ask&&ask[3]==='offtopic'?(VAL[q[2]](rest)?GOON:'בזה אני לא יכול לעזור. '+GOON):say;return false} // the message also answered the question, or it was asked again already (twice at most): the answer stands, with the reply after it (a third question about something else no longer says "choose the closest", since the chat goes on)
   CH.re[q[2]]=re+1;if(!ask)CH.re[q[2]+'?']=1;CH.qs.splice(n,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n]=say;CH.a.push(v.slice(0,300));nextQ();return true}
 async function answer(v){
+  CH.pin=true; // the customer's own answer brings the chat back to its end
+  if(typeof v==='string'&&!langOn()&&(langOf(v)!=='he'||chatLang()!=='he'))try{await loadLang()}catch(e){} // the first words in another language wait for chat/lang.js, so their glosses and replies are right; offline it goes on in Hebrew
   {const q=CH.qs&&CH.qs[(CH.a||[]).length];if(typeof v==='string'&&q&&q[2]!=='ai'&&q[2]!=='wish')v=glossed(v);else if(typeof v==='string'&&q&&q[2]==='wish')v=ideaGloss(v)} // Russian or Arabic words get their Hebrew gloss
   if(CH.ai)return answerAI(v);
-  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='when')dateAck(v,CH.a.length-1);if(QS[CH.a.length-1][2]==='place')heatLine(CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(QS[CH.a.length-1][2]))askSeason()
+  v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='when')dateAck(v,CH.a.length-1);if(QS[CH.a.length-1][2]==='place')heatLine(CH.a.length-1);outsideLine(v,CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(QS[CH.a.length-1][2]))askSeason()
   const just=QS[CH.a.length-1][2];if(just==='seating')seatEcho(v,CH.a.length-1);seatSkip();
   if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`${!S.photo&&S.sample?'המקום לדוגמה':'המקום שצילמתם'} נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,...(/עגול|round/i.test(CH.a.join(' '))?[]:[LAY.long]),'להשאיר שולחנות רגילים'],'lay'])}
   autoFill();seatSkip();if(QS[CH.a.length]===Q.wish)QS[CH.a.length]=wishQ();if(CH.a.length<QS.length)return nextQ();
   const lay=ansOf('lay');S.note=noWish(ansOf('wish'))?'':ansOf('wish').replace(/ ⟨[^⟩]*⟩/g,'');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
   // the server answers only a signed-up customer (401 otherwise), so the demo and a visitor without a ticket use the rules here and send nothing
-  if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
+  if(LIVE&&TICKET&&!['slow','cap','offline'].includes(CH.fell)&&!offline())try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
   CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   finishChat(d);
 }
@@ -295,25 +387,26 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   v=(v||'').trim();const q=CH.qs[CH.a.length];if(!v||CH.busy||CH.typing||!q)return;
   if(q[2]==='guests'&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG+'.','warn');return}
   if(sideTurn(v,q))return;
-  if(q[2]==='ai'){const ak=askOf(v);if(ak){CH.side.push((qPart(v,ak[0])||v).slice(0,120));CH.reply[CH.a.length]=ak[1]}} // a price question or "I want a person" at an AI question: the same plain answer as at a fixed one, and the AI goes on
-  CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(q[2]==='when')dateAck(v,CH.a.length-1);if(q[2]==='place')heatLine(CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(q[2]))askSeason();autoFill();CH.typing=true;drawChat();
+  if(q[2]==='ai'){const ak=askOf(v);if(ak){if(ak[3]!=='offtopic')CH.side.push((qPart(v,ak[0])||v).slice(0,120));CH.reply[CH.a.length]=ak[1]}} // a price question or "I want a person" at an AI question: the same plain answer as at a fixed one, and the AI goes on
+  CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(q[2]==='when')dateAck(v,CH.a.length-1);if(q[2]==='place')heatLine(CH.a.length-1);outsideLine(v,CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(q[2]))askSeason();autoFill();CH.typing=true;drawChat();
   if(q[2]==='guests'){S.guests=guestsFrom(v);stash()}
   const run=CH.run;
   if(q[2]==='wish'){ // the last word is the customer's; if they wrote something, the AI picks again with it in mind
     let d=CH.pend;CH.pend=null;const own=noWish(v)?'':v.slice(0,300);CH.typing=false;CH.busy=true;if(chatOpen())drawChat();
-    let again=false;if(own&&d&&d.done){let e=null;try{e=await chatTurn(true)}catch(_){}if(CH.run!==run)return;if(e&&e.done&&CHAIRS.includes(e.chair)&&TABLES.includes(e.table)){d=e;again=true;S.layout=e.layout==='bar'||e.layout==='long'?e.layout:'';CH.read=e.profile||CH.read}}
+    let again=false;if(own&&d&&d.done){let e=null;try{e=await chatTurn(true)}catch(x){CH.fell=fellWhy(x)}if(CH.run!==run)return;if(e&&e.done&&CHAIRS.includes(e.chair)&&TABLES.includes(e.table)){d=e;again=true;S.layout=e.layout==='bar'||e.layout==='long'?e.layout:'';CH.read=e.profile||CH.read}}
     S.note=(again?(d.wish||own):[d&&d.done?d.wish:'',own].map(s=>(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).join('. ')).slice(0,300); // after the second pick, the AI's sentence already holds the customer's words
     return finishChat(d);
   }
   if(CH.a.length<CH.fixed){setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());return} // still in the fixed opening questions
-  let d=null;try{d=await chatTurn()}catch(e){}
+  let d=null,why='';try{d=await chatTurn()}catch(e){why=fellWhy(e)}
   if(CH.run!==run)return;
+  if(why)return goScript(why); // slow, down, at the day's limit, offline or a broken answer: the fixed questions take over
   const asked=CH.qs.filter(x=>x[2]==='ai').length;
   if(d&&d.ask&&asked<MAX_AI){CH.qs.push([d.ask,d.options||[],'ai']);CH.typing=false;if(chatOpen())drawChat();return}
   if(d&&d.done&&CHAIRS.includes(d.chair)&&TABLES.includes(d.table)){S.layout=d.layout==='bar'||d.layout==='long'?d.layout:'';CH.read=d.profile||null}
   else{ // the AI dropped out mid-way: the simpler picker works from what was already said
     S.layout='';d=null;CH.read=null;
-    if(LIVE&&TICKET)try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
+    if(LIVE&&TICKET&&!offline())try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
     if(CH.run!==run)return;
     CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   }

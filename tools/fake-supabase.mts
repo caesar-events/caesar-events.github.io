@@ -10,7 +10,7 @@ import { register } from 'node:module';
 const fakeClient = `export function createClient(){return globalThis.__fakeSupabase()}`;
 const hooks = `
 export async function resolve(spec, ctx, next) {
-  if (spec === 'jsr:@supabase/functions-js/edge-runtime.d.ts') return { url: 'data:text/javascript,export{}', shortCircuit: true };
+  if (spec === 'jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts') return { url: 'data:text/javascript,export{}', shortCircuit: true };
   if (spec.startsWith('jsr:@supabase/supabase-js')) return { url: 'data:text/javascript,' + encodeURIComponent(${JSON.stringify(fakeClient)}), shortCircuit: true };
   return next(spec, ctx);
 }`;
@@ -24,19 +24,34 @@ export const db = {
   rpcs: {} as Record<string, (args: Row) => unknown>, // database functions a test answers (db.rpc(name, args)); calls are kept in rpcCalls
   rpcCalls: [] as { name: string; args: Row }[],
   files: new Map<string, Uint8Array>(),
+  signBatches: 0, // how many createSignedUrls requests were made (tests check that a list signs its pictures in one)
   fileAt: new Map<string, string>(), // upload time per stored file (bucket/path), for storage list()
   failOn: {} as { table?: string; op?: string },
   keys: {} as Record<string, string>, // the unique column per table for insert/upsert (default id)
   unique: {} as Record<string, (a: Row, b: Row) => boolean>, // a unique index a test turns on: true when two rows may not both be in the table (Postgres answers 23505)
   latency: 0, // ms each query waits before it runs, like a network round trip; lets tests send requests side by side
   serial: {} as Record<string, number>, // tables whose id is a growing number, like a bigint identity column: the last id given
+  // foreign keys a test turns on, like the live database's: deleting a parent row (a table's row by id, or a sign-in user,
+  // parent "users") removes the child rows (cascade) or is refused with 23503 while any remain (restrict)
+  refs: [] as { table: string; col: string; parent: string; onDelete: 'cascade' | 'restrict' }[],
 };
+// a parent's rows are going: refuse (restrict) or remove the child rows (cascade). Returns the refusal, or null.
+function dropChildren(parent: string, ids: string[]): { code: string; message: string } | null {
+  const mine = db.refs.filter((r) => r.parent === parent), hit = (r: { table: string; col: string }) => (x: Row) => ids.includes(String(x[r.col]));
+  for (const r of mine) if (r.onDelete === 'restrict' && (db.tables[r.table] || []).some(hit(r))) return { code: '23503', message: 'violates foreign key constraint on ' + r.table };
+  for (const r of mine) if (r.onDelete === 'cascade' && db.tables[r.table]) {
+    const gone = db.tables[r.table].filter(hit(r)).map((x) => String(x.id ?? x[r.col]));
+    db.tables[r.table] = db.tables[r.table].filter((x) => !hit(r)(x));
+    const deeper = dropChildren(r.table, gone); if (deeper) return deeper;
+  }
+  return null;
+}
 // the next id of a serial table (for rows a test puts in by hand)
 export const nextId = (table: string) => (db.serial[table] = (db.serial[table] || 0) + 1);
 export function resetDb(tables: Record<string, Row[]> = {}) {
   db.tables = tables; db.users = []; db.files = new Map(); db.fileAt = new Map(); db.failOn = {}; db.latency = 0; db.unique = {};
   for (const k of Object.keys(db.serial)) db.serial[k] = 0;
-  db.rpcs = {}; db.rpcCalls = [];
+  db.rpcs = {}; db.rpcCalls = []; db.refs = [];
 }
 export const uuid = () => crypto.randomUUID();
 let lastStamp = 0;
@@ -64,7 +79,12 @@ function query(table: string) {
         t().push(r); rows.push(r);
       }
     } else if (st.op === 'update') { rows = t().filter(match); for (const r of rows) Object.assign(r, st.payload); }
-    else if (st.op === 'delete') { rows = t().filter(match); db.tables[table] = t().filter((r) => !match(r)); }
+    else if (st.op === 'delete') {
+      rows = t().filter(match);
+      const refused = dropChildren(table, rows.map((r) => String(r.id)));
+      if (refused) return { data: null, error: refused, count: null };
+      db.tables[table] = t().filter((r) => !match(r));
+    }
     else rows = t().filter(match);
     if (st.order) rows = [...rows].sort((a, c) => (a[st.order.col] < c[st.order.col] ? -1 : 1) * (st.order.asc ? 1 : -1));
     const all = rows.length;
@@ -84,6 +104,7 @@ function query(table: string) {
     update(p: any) { st.op = 'update'; st.payload = p; return b; },
     delete() { st.op = 'delete'; return b; },
     eq: (k: string, v: any) => where((r) => String(field(r, k)) === String(v)),
+    is: (k: string, v: any) => where((r) => (field(r, k) ?? null) === v),
     neq: (k: string, v: any) => where((r) => String(field(r, k)) !== String(v)),
     in: (k: string, v: any[]) => where((r) => v.map(String).includes(String(field(r, k)))),
     gte: (k: string, v: any) => where((r) => field(r, k) >= v),
@@ -115,7 +136,7 @@ function query(table: string) {
     return { data: db.rpcs[name](args), error: null };
   },
   storage: { from: (bucket: string) => ({
-    upload: async (p: string, data: Uint8Array) => { db.files.set(bucket + '/' + p, data); db.fileAt.set(bucket + '/' + p, new Date().toISOString()); return { data: { path: p }, error: null }; },
+    upload: async (p: string, data: Uint8Array) => { if (db.failOn.table === 'upload') return { data: null, error: { message: 'boom' } }; db.files.set(bucket + '/' + p, data); db.fileAt.set(bucket + '/' + p, new Date().toISOString()); return { data: { path: p }, error: null }; },
     // one level, like Supabase: files ({name, id, created_at}) and folders ({name, id: null}) right under the prefix, sorted by name
     list: async (prefix = '', o: { limit?: number; offset?: number } = {}) => {
       if (db.failOn.table === 'storage') return { data: null, error: { message: 'boom' } };
@@ -133,12 +154,18 @@ function query(table: string) {
     getPublicUrl: (p: string) => ({ data: { publicUrl: 'https://fake.supabase.co/storage/v1/object/public/' + bucket + '/' + p } }),
     download: async (p: string) => db.files.has(bucket + '/' + p) ? { data: new Blob([db.files.get(bucket + '/' + p)!]), error: null } : { data: null, error: { message: 'not found' } },
     createSignedUrl: async (p: string) => db.files.has(bucket + '/' + p) ? { data: { signedUrl: 'https://signed.example/' + p }, error: null } : { data: null, error: { message: 'not found' } },
+    // one request for many paths, as storage-js: an entry for every path in order, an error on the ones with no file
+    createSignedUrls: async (ps: string[]) => { db.signBatches++; return { data: ps.map((p) => db.files.has(bucket + '/' + p) ? { path: p, signedUrl: 'https://signed.example/' + p, error: null } : { path: p, signedUrl: null, error: 'Either the object does not exist or you do not have access to it' }), error: null }; },
   }) },
   auth: { admin: {
     createUser: async (o: Row) => { const u = { id: uuid(), email: o.email, user_metadata: o.user_metadata || {} }; db.users.push(u); return { data: { user: u }, error: null }; },
     getUserById: async (id: string) => { const u = db.users.find((x) => x.id === id); return u ? { data: { user: u }, error: null } : { data: { user: null }, error: { message: 'no user' } }; },
     listUsers: async (o: { page?: number; perPage?: number } = {}) => { if (db.failOn.table === 'auth') return { data: null, error: { message: 'boom' } }; const per = o.perPage || 50, from = ((o.page || 1) - 1) * per; return { data: { users: db.users.slice(from, from + per).map((u) => ({ ...u })) }, error: null }; },
-    deleteUser: async (id: string) => { db.users = db.users.filter((x) => x.id !== id); return { data: {}, error: null }; },
+    deleteUser: async (id: string) => {
+      const refused = dropChildren('users', [id]);
+      if (refused) return { data: null, error: refused };
+      db.users = db.users.filter((x) => x.id !== id); return { data: {}, error: null };
+    },
     updateUserById: async (id: string, o: Row) => { const u = db.users.find((x) => x.id === id); if (u) Object.assign(u, o); return { data: { user: u }, error: null }; },
   } },
 });

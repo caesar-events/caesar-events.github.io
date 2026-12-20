@@ -76,7 +76,7 @@ const pageRefs = () => {
 };
 // Product ids are quoted words that start like one ("tb-", "ch-", "buffet-"...): any such word in the app's code must be a product.
 const PREFIX = /^(tb|ch|bar|barstool|bartable|buffet|fan|heater|bin|cup|tablecloth|counter)-[a-z0-9-]+$/;
-const CODE = ['engine/engine.js', 'chat/chat.js', 'chat/questions.js', 'chat/words.js', 'viz/viz.js', 'viz/seatplan.js', 'spec/spec.js', 'spec/order-send.js', 'index.html',
+const CODE = ['engine/engine.js', 'chat/chat.js', 'chat/questions.js', 'chat/lang.js', 'chat/words.js', 'viz/viz.js', 'viz/seatplan.js', 'spec/spec.js', 'spec/order-send.js', 'index.html',
   'supabase/functions/api/index.ts', 'supabase/functions/api/lines.ts', 'supabase/functions/api/deliver.ts', 'supabase/functions/advise/index.ts', 'supabase/functions/visualize/index.ts'];
 const codeRefs = () => {
   const out = [];

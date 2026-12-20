@@ -3,6 +3,7 @@
 // or hides the wrong thing fails here. Background: a change once left the step bar showing on the home screen
 // (a "//" comment swallowed the line that hides it), and only a person caught it.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 // the source from `start` up to (not including) the first `end` after it
@@ -163,7 +164,7 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
     assert.ok(cut('async function join(){', '\n').includes('S.mail=v;'), 'join() remembers the typed email');
     assert.ok(cut('<label for="em">', '</div>').includes('value="${esc(S.user||S.mail||\'\')}"'), 'the email box shows it again');
     const S = { user: 'a@b.co', mail: 'a@b.co', verify: 'a@b.co', phone: '050', name: 'דנה' };
-    new Function('S', 'dropTicket', 'dropEv', 'stash', 'go', line(/function notMe\(\)\{.*\n/) + '\nnotMe();')(S, () => { S.user = null; }, () => {}, () => {}, () => {});
+    new Function('S', 'dropTicket', 'dropEv', 'dropSent', 'stash', 'go', line(/function notMe\(\)\{.*\n/) + '\nnotMe();')(S, () => { S.user = null; }, () => {}, () => {}, () => {}, () => {});
     assert.equal(S.user || S.mail || '', '', '"לא אתם?" leaves the email box empty for the next person'); assert.equal(S.verify, null);
   });
 }
@@ -250,8 +251,8 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(!ls.m.ks_ev, 'the real stash() after notMe() keeps nothing');
   });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
-    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x))();
+    const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
+    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'SENT', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, null, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x))();
     const both = draw('דנה כהן', true, { guests: 40 });
     assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
     assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
@@ -262,8 +263,8 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   t('the kept event is forgotten when it is sent, on "start over", and on "not you?", and offered only on the home screen', () => {
     assert.ok(cut('function resetAll(){', '\n').startsWith('function resetAll(){dropEv();'));
     assert.ok(line(/function notMe\(\)\{.*\n/).includes('dropEv();'));
-    assert.ok(html.includes("dropEv();go('done');"));
-    assert.ok(html.includes("if(S.scr==='home'&&(BACK=loadEv(Date.now())))render();"));
+    assert.ok(html.includes("dropEv();keepSent(S.order);SENT=null;go('done');"));
+    assert.ok(html.includes("if(S.scr==='home'&&((BACK=loadEv(Date.now()))||(SENT=loadSent(Date.now()))))render();"), 'a kept event comes first; only without one does the home screen recall a sent spec');
     assert.ok(html.includes('והתשובות בשיחה, 7 ימים,'), 'the privacy notice says so');
   });
 }
@@ -388,7 +389,9 @@ t('a second failure in a row: try again, or go on without a picture', () => {
   const one = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500, fails: 1 } }).h;
   assert.ok(btn(one, 'לנסות שוב') && !btn(one, 'להמשיך בלי הדמיה'), 'after one failure only "try again"');
   const two = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500, fails: 2 } }).h;
-  assert.ok(btn(two, 'לנסות שוב') && has(two, `<button class="vb alt" onclick="go('checkout')">להמשיך בלי הדמיה</button>`));
+  // UX edge screens 14.12: the second failure says so plainly, and going on without a picture becomes the main button
+  assert.ok(has(two, `<button class="vb vzb go" onclick="go('checkout')">להמשיך בלי הדמיה</button><button class="vb alt" onclick="realistic()">לנסות שוב</button>`));
+  assert.ok(has(two, '<b>ההדמיה לא נוצרה גם הפעם</b>') && has(two, 'ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'));
 });
 t('a photo the server can\'t use: another photo or go on without a picture, never "try again"', () => {
   const { h } = result({ VZ: { err: 'אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.', code: 422 }, plan: {} });
@@ -566,11 +569,11 @@ t('the list screen send bar says what the number counts: "11 פריטים במפ
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
 t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null)();
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
+  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', 'SENT', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null, null, { search: '' })();
   assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
-  assert.ok(!mk('דנה', false).includes('class="hi"'), 'not before sign-up');
-  assert.ok(!mk('a@b.co', true).includes('class="hi"') && !mk('', true).includes('class="hi"'), 'no greeting without a real name');
+  assert.ok(!mk('דנה', false).includes('שמחים לראות'), 'not before sign-up');
+  assert.ok(!mk('a@b.co', true).includes('שמחים לראות') && !mk('', true).includes('שמחים לראות'), 'no greeting without a real name');
   assert.ok(/<h2>\$\{firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\}<\/h2>/.test(html), 'the end screen thanks them by name');
 });
 // ---- UX round 37: the demo's end screen doesn't claim a request number, and says once that nothing was sent ----
@@ -586,8 +589,8 @@ t('the 3D button shows it is loading with aria-busy, not disabled, and ignores a
 });
 // ---- UX round 38: the home screen is in the page itself, so a slow connection never shows an empty screen ----
 t('the page carries the home screen as plain HTML, the same as the one render() draws', () => {
-  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:');
-  const drawn = new Function('S', 'signedUp', 'BACK', esc + fn + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null)();
+  const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
+  const drawn = new Function('S', 'signedUp', 'BACK', 'SENT', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name: '' }, () => false, null, null, { search: '' })();
   const m = html.match(/<main class="scr" id="scr"><!--[^]*?-->([^]*?)<\/main>/);
   assert.ok(m, 'the main screen has the home screen in it');
   assert.equal(m[1], drawn, 'the plain HTML matches what render() draws; change both together');

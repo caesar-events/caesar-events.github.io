@@ -37,7 +37,7 @@ t('every promise matches the app', () => {
   says('מוקראים בלי לעבור מקום'); assert.ok(app.includes('<b id="g2n" aria-live="polite">') && app.includes('id="toast" role="status"'));
   says('לפחות 44 על 44'); assert.ok(read('tools/preview/a11y-audit.html').includes('44'));
   says('לפחות ביחס 4.5 ל-1'); assert.ok(read('tools/preview/a11y-audit.html').includes('4.5'));
-  says('אפשר להגדיל את העמוד'); assert.ok(/name="viewport" content="width=device-width, initial-scale=1"/.test(app) && !/maximum-scale|user-scalable/.test(app));
+  says('אפשר להגדיל את העמוד'); assert.ok(/name="viewport" content="width=device-width, initial-scale=1(?:, interactive-widget=resizes-content)?"/.test(app) && !/maximum-scale|user-scalable/.test(app));
   says('בלי אנימציה'); assert.ok(app.includes('prefers-reduced-motion: reduce'));
   says('בהחלקה או בלחיצה רגילה'); assert.ok(app.includes('onclick="sendTap(event)"'));
   says('להמשיך עם מקום לדוגמה'); assert.ok(app.includes('onclick="useSample()"') && app.includes('id="fgal" type="file" accept="image/*"'));

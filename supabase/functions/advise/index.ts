@@ -21,18 +21,19 @@
 // Google counted (tin/tout/tcache, see tokensOf) only, never the answer itself (it can hold the customer's own words).
 // Needs GEMINI_API_KEY. GEMINI_TEXT_MODEL overrides the model. Without a key it answers 503 and the
 // app falls back to its own simple rules.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { type EventStore, limiter, namesFor } from "./limit.ts";
+import { ALL_PER_DAY, type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { capOf, callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
-import { promises, orders } from "./guard.ts";
+import { promises, orders, unsafe } from "./guard.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
+// IPv6 callers are counted by their /64 (health.ts callerNet), so one line can't rotate addresses past the caps.
 const clientIp = (req: Request) =>
-  (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown";
+  callerNet((req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown");
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -118,11 +119,14 @@ const tokensOf = (u: unknown) => {
   const m = (u && typeof u === "object" ? u : {}) as Record<string, unknown>, n = (k: string) => (Number.isFinite(Number(m[k])) ? Math.max(0, Math.round(Number(m[k]))) : 0);
   return { tin: n("promptTokenCount"), tout: n("candidatesTokenCount") + n("thoughtsTokenCount"), tcache: n("cachedContentTokenCount") };
 };
+const MAX_OUT = 8192;
 // Ask the text model for a JSON answer; tries the listed models in order. 2.5 models answer faster with thinking off.
 async function ask(key: string, models: string[], parts: unknown[], temperature: number, ms: number) {
   for (const model of models) {
     try {
-      const generationConfig: Record<string, unknown> = { responseMimeType: "application/json", temperature };
+      // maxOutputTokens: every answer here is a short JSON (well under 2,000 tokens); the cap, which also counts a fallback
+      // model's thinking, keeps a looping or talked-into-it answer from costing up to 65k output tokens (abuse-cost-14-12)
+      const generationConfig: Record<string, unknown> = { responseMimeType: "application/json", temperature, maxOutputTokens: MAX_OUT };
       if (/2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
       const t0 = Date.now();
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -153,7 +157,9 @@ Deno.serve(async (req: Request) => {
   if (!key) return json({ error: "disabled" }, 503);
 
   let b: Record<string, unknown>;
-  try { b = JSON.parse((await req.text()).slice(0, 1_600_000)); } catch { return json({ error: "bad json" }, 400); }
+  const raw = await readBody(req, 2_000_000); // the photo (base64, at most 1.5 million characters) and a little text
+  if (raw === null) return json({ error: "too large" }, 413);
+  try { b = JSON.parse(raw.slice(0, 1_600_000)); } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b.ticket);
   if (!uid) return json({ error: "join first" }, 401);
   const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
@@ -173,8 +179,10 @@ Deno.serve(async (req: Request) => {
       const r = await x; return r.error ? null : r.count ?? 0;
     },
   };
-  const lim = limiter(store, { session, user_id: uid, source }, N);
-  const refused = (c: { status: number }) => json({ error: c.status === 429 ? "limit" : "limit check failed" }, c.status);
+  // CHAT_PER_DAY (CHAT_PER_DAY_NEXT on the test copy) can only lower ALL_PER_DAY; 0 pauses the model (incident playbook).
+  const allCap = capOf(ALL_PER_DAY, Deno.env.get(N("chat_turn") === "chat_turn" ? "CHAT_PER_DAY" : "CHAT_PER_DAY_NEXT") /* N adds _next on advise-next */);
+  const lim = limiter(store, { session, user_id: uid, source }, N, undefined, allCap);
+  const refused = (c: { status: number; paused?: true }) => json({ error: c.status === 429 ? (c.paused ? "paused" : "limit") : "limit check failed" }, c.status);
 
   // ---- how many guests fit seated in the photographed place (fixed-script chat)
   if (b.size === true) {
@@ -218,7 +226,7 @@ Deno.serve(async (req: Request) => {
     let reason = says(o.reason, 260, lang);
     // The sentence must not praise an item that was taken out; then a plain sentence from the chosen names.
     const STEM: Record<string, RegExp> = { umb: /שמשי|umbrella|parasol|зонт|مظل/i, bed: /מיטת|sun ?bed|lounger|шезлонг|سرير/i };
-    if (dropped.some((x) => STEM[x]?.test(reason)) || !reason || promises(reason)) { // a price, a discount or a delivery promise in the sentence: the plain sentence instead
+    if (dropped.some((x) => STEM[x]?.test(reason)) || !reason || promises(reason) || unsafe(reason)) { // a price, a discount or a delivery promise in the sentence: the plain sentence instead
       const name = (id: unknown) => cat.data!.find((q: Product) => q.id === id)?.name || "";
       const more = extras.map(name).filter(Boolean);
       reason = PLAIN[lang] ? PLAIN[lang] + (wish ? " " + PLAIN_WISH[lang] : "") : `בחרנו עבורכם ${name(table)} עם ${name(chair)}${more.length ? `, ולצדם ${more.slice(0, -1).join(", ")}${more.length > 1 ? " ו" : ""}${more[more.length - 1]}` : ""}, שמתאימים לאירוע ולסגנון שבחרתם.${wish ? " את הבקשה שלכם יראה גם הנציג." : ""}`;
@@ -273,7 +281,7 @@ Deno.serve(async (req: Request) => {
     // A question that was already asked (same words, or the same seating question again) is never sent to the customer.
     const asked = turns.map((x) => plain(x.q));
     const repeats = (q: string) => { const p = plain(q); return !p || asked.some((a) => a === p || (p.length > 12 && (a.includes(p) || p.includes(a)))); };
-    if (got.o?.done !== true && (forced || repeats(text(got.o?.ask, 220)) || promises(text(got.o?.ask, 220)))) { // a question that names a price or promises delivery is never sent: the finish instead
+    if (got.o?.done !== true && (forced || repeats(text(got.o?.ask, 220)) || promises(text(got.o?.ask, 220)) || unsafe(text(got.o?.ask, 220)))) { // a question that names a price or promises delivery is never sent: the finish instead
       console.error("question instead of a finish, asking again for the finish", got.model);
       forced = true;
       const again = await run(true);
@@ -284,18 +292,20 @@ Deno.serve(async (req: Request) => {
     const o = got.o || {};
     if (o.done === true) {
       // the customer's own requests exist only after the app asked for them, and it then sends finish
-      const wish = b.finish === true ? text(o.wish, 300) : "";
+      const said = turns.map((x) => x.a).join(" ");
+      // the request is the customer's own words: one with a link, a spec number or someone's details that they never typed is dropped (attack pass 2, 13.12)
+      const w = b.finish === true ? text(o.wish, 300) : "", wish = unsafe(w) && !said.includes(w) ? "" : w;
       const c = choice(o, turns.map((x) => x.a).join(" "), wish);
       if (!c) { console.error("bad pick", got.model, "answer", got.raw.length, "chars"); return json({ error: "bad pick" }, 502); }
       const layout = o.layout === "bar" || o.layout === "long" ? o.layout : "rows";
       const profile = profileOf(o.profile);
       await db.from("events").insert({ session, user_id: uid, name: N("advise"), source, props: { model: got.model, chat: turns.length, layout, kind: profile.kind } }); // a record of the finished chat (its model calls were counted as chat_turn)
       console.log("chat done", got.model, "turns", turns.length, "layout", layout, got.ms, "ms");
-      return json({ ...c, done: true, layout, style: text(o.style, 30), wish, profile });
+      return json({ ...c, done: true, layout, style: unsafe(text(o.style, 30)) || promises(text(o.style, 30)) ? "" : text(o.style, 30), wish, profile });
     }
     const question = says(o.ask, 220, lang);
     if (!question || forced) { console.error("no question / would not finish", got.model, "answer", got.raw.length, "chars"); return json({ error: "provider failed" }, 502); }
-    let options = (Array.isArray(o.options) ? o.options : []).map((x: unknown) => says(x, 34, lang)).filter((x: string) => x && !promises(x)).slice(0, 4);
+    let options = (Array.isArray(o.options) ? o.options : []).map((x: unknown) => says(x, 34, lang)).filter((x: string) => x && !promises(x) && !unsafe(x)).slice(0, 4);
     // every question comes with buttons, so the customer can answer with one tap
     if (options.length < 2) options = BUTTONS[lang][own === 0 ? 0 : 1];
     console.log("chat ask", got.model, "turn", turns.length, got.ms, "ms");

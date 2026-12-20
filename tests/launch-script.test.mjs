@@ -38,7 +38,7 @@ assert.ok(fails.every((l) => /rollback copy|uncommitted changes/.test(l)), "unex
 assert.ok(fails.some((l) => /rollback copy rollback\/api-v7/.test(l)), "the rollback copies' sha256 must be checked");
 assert.match(out, /ok {3}products SQL: 7 rows/);
 const steps = [...out.matchAll(/^== Step \d+\/\d+: ([a-z0-9-]+)/gm)].map((m) => m[1]);
-assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "pano-index", "model", "advise", "api-v2", "admin", "followups", "site", "first-spec", "monitoring", "backup", "cleanup"]);
+assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "pano-index", "model", "advise", "api-v2", "deletion-log", "admin", "followups", "site", "first-spec", "monitoring", "backup", "cleanup"]);
 // every live step: the ⛔ line in Hebrew, its rollback, and the yes question
 const blocks = out.split(/^== Step /m).slice(1);
 for (const b of blocks.slice(1)) {
@@ -56,10 +56,31 @@ assert.doesNotMatch(block("secrets"), /smoke\.mjs live --only api/);
 // the runbook's checks by hand wait for "done" after every deploy and after the site
 for (const id of ["api-old", "viz-pano", "advise", "api-v2", "admin", "model", "first-spec"]) assert.match(block(id), /here it waits for: done/, "no hand checks in " + id);
 assert.match(block("pano-index"), /rollback pano-index/);
+// the deletion log table comes before the admin deploy that writes it (code review 14.12), with its own rollback
+assert.match(block("deletion-log"), /20261214_deletion_log\.sql[\s\S]*/);
+assert.match(block("deletion-log"), /rollback deletion-log/);
+assert.ok(steps.indexOf("deletion-log") === steps.indexOf("admin") - 1, "deletion-log comes right before admin");
+// step 0's judging runs on made-up answers in a dry run, and nothing the launch makes itself stops it
+assert.match(out, /ok {3}step 0 on made-up answers \(launch morning as planned, nothing live read\): \d+ present, \d+ notes, 0 would stop the launch/);
+assert.match(block("pano-index"), /valid \(pg_index\.indisvalid\)/, "the pano-index step must check the index is valid, not only listed");
+// the pano gate opens on the handling code only, never on a comment that mentions 23505
+{
+  const src = readFileSync("tools/launch/launch.mjs", "utf8").match(/const panoHandles23505 = (\(src\) => .*);$/m)[1];
+  const handles = (0, eval)(src);
+  assert.equal(handles('if (ins.error?.code === "23505") {'), true);
+  assert.equal(handles("if (error.code == '23505') return"), true);
+  assert.equal(handles('// TODO: treat 23505 as pending (error?.code === "23505")'), false);
+  assert.equal(handles("const x = 1; /* nothing */"), false);
+  assert.equal(handles(readFileSync("supabase/functions/pano/index.ts", "utf8")), true, "the pano on this commit handles 23505");
+}
 assert.match(block("model"), /rollback model[\s\S]*GEMINI_IMAGE_MODEL/);
 assert.match(block("first-spec"), /או skip/, "the real spec to the real rep can be skipped");
 assert.match(blocks[2], /digests of MAIL_FROM, REP_EMAIL and ADMIN_CODE \(never the values\)/);
 for (const fn of ["api", "visualize", "pano", "advise", "admin"]) assert.match(out, new RegExp(`would read ${fn} back`), `no read-back for ${fn}`);
+// step 0 (tools/launch/preflight.sh): the names the launch needs, listed in a dry run with nothing read
+assert.match(out, /step 0, tools\/launch\/preflight\.sh[\s\S]*would check each of these is present or missing, printing names only/);
+assert.match(out, /MONITOR_ADMIN_CODE: made by step monitoring/);
+assert.ok(out.indexOf("step 0, tools/launch/preflight.sh") < out.indexOf("== Step 1/"), "step 0 comes before step 1");
 assert.ok(!existsSync(calls), "a dry run ran: " + (existsSync(calls) ? readFileSync(calls, "utf8") : ""));
 assert.ok(!existsSync(logs), "a dry run wrote the log folder");
 assert.equal(git("worktree", "list"), trees, "a dry run added a git worktree");
@@ -85,7 +106,15 @@ for (const args of [[...common.slice(0, -1), logs2], ["rollback", "secrets", "--
 
 // 3. rollbacks: the list, and a dry rollback that touches nothing
 assert.equal(go(["rollback", "help"]).status, 0);
+const rm = go(["rollback", "model", "--dry-run", "--log-dir", logs]);
+assert.match(rm.stdout + rm.stderr, /cost per picture back to the old model's price/, "the model rollback must say to set the back-office cost back");
 const r3 = go(["rollback", "secrets", "--dry-run", "--log-dir", logs]);
 assert.match(r3.stdout, /would delete MAIL_FROM[\s\S]*checking it against the saved digest/);
+// engine review 14.12: deletion_log is dropped only while empty (its rows are what a restore needs to delete customers again)
+const r4 = go(["rollback", "deletion-log", "--dry-run", "--log-dir", logs]);
+assert.equal(r4.status, 0);
+assert.match(r4.stdout, /keep the table if it has any[\s\S]*lock table public\.deletion_log[\s\S]*if exists \(select 1 from public\.deletion_log\) then raise exception[\s\S]*drop table public\.deletion_log/);
+const src = readFileSync(new URL("../tools/launch/launch.mjs", import.meta.url), "utf8");
+assert.ok(!/drop table if exists public\.deletion_log/.test(src), "no unconditional drop of deletion_log");
 assert.ok(!existsSync(calls));
 console.log(`launch script: dry run walks ${steps.length} steps, asks before each live one with its rollback, and touches nothing`);

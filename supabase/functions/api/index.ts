@@ -9,11 +9,13 @@
 // those are display text for the rep and the customer, and never change a quantity.
 // Delivery (rep email, customer email, CRM) lives in deliver.ts; every attempt is logged in spec_deliveries.
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { CALLBACK_IDS, type Channel, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, type Spec } from "./deliver.ts";
+import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, SAME_KEY, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
+import { cleanChat } from "./chatbrief.ts";
+import { sendCodeMail } from "./codemail.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
 import RULES from "./engine/rules.json" with { type: "json" };
@@ -27,8 +29,10 @@ const appNames = (a: AppNotes): Spec["app"] => {
   return a.big || a.nofit?.length || a.tight?.length ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample } : undefined;
 };
 import { tickets } from "./ticket.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
+import { humanCheck } from "./human.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
+const PIC_CACHE = "3600"; // a browser may keep a stored picture an hour, never past its deletion (as in visualize/smaller.ts)
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -55,9 +59,13 @@ const EVENTS_PER_HOUR = 300, EVENTS_PER_MINUTE_ALL = 300; // usage events per ca
 // events: a flood of usage events must not hide the errors, and a storm of errors must not stop the usage counts. Past 60
 // a minute from everyone the rest of that minute is dropped, so the back office still sees a sample of every storm.
 const ERROR_EVENTS = ["client_error", "client_error_next"], ERRORS_PER_HOUR = 30, ERRORS_PER_MINUTE_ALL = 60;
+// And from everyone in an hour: the minute caps alone let a script on many addresses write 432,000 usage rows a day
+// (about 170 MB), enough to fill the free database (500 MB) in three days and stop the whole app. An hour's cap keeps a
+// flood to about 50 MB a day; a real hour is far below it (13.12 the live site wrote 30 usage rows in a day). Abuse pass 13.12.
+const EVENTS_PER_HOUR_ALL = 3000, ERRORS_PER_HOUR_ALL = 600;
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
-const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next"]);
+const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next", "code_mail_fail", "code_mail_fail_next"]);
 
 const enc = new TextEncoder();
 async function hmac(text: string) {
@@ -69,8 +77,9 @@ async function hmac(text: string) {
 // the old format until every function accepts v2.
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
+// IPv6 callers are counted by their /64 (health.ts callerNet), so one line can't rotate addresses past the caps.
 const clientIp = (req: Request) =>
-  (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown";
+  callerNet((req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown");
 const T = tickets(SERVICE);
 const ticket = (id: string) => T.issue(id);
 const whoIs = (t: unknown) => T.whoIs(t);
@@ -98,7 +107,8 @@ const N = (name: string) => (isNext ? name + "_next" : name);
 const MAIL_KEYS = new Set(["RESEND_API_KEY", "MAIL_FROM", "REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
 // Who gets mail and where specs go stays apart from the live site: on api-next REP_EMAIL and the CRM come only from
 // their _NEXT secrets, never from the shared ones, so a test spec can't reach a real rep or Caesar's CRM.
-const NEXT_ONLY = new Set(["REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY"]);
+// TURNSTILE_SECRET too: the test page has its own site key (security/human-check.js), so api-next checks only with TURNSTILE_SECRET_NEXT.
+const NEXT_ONLY = new Set(["REP_EMAIL", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_KEY", "TURNSTILE_SECRET"]);
 // When the test server's own secrets can't be stored, it mails only this built-in test address (the person testing).
 // It stays empty in git; only the deployed api-next copy carries an address. The live name (api) never reads it.
 const TEST_FALLBACK = "";
@@ -131,6 +141,11 @@ const deps: Deps = {
       if (!f.error && f.data) return new Uint8Array(await f.data.arrayBuffer());
     }
     return null;
+  },
+  vizSmall: async (viz, owner) => {
+    if (!owner || !UUID.test(owner)) return null;
+    const f = await db.storage.from("viz").download(`${owner}/${viz}.p.jpg`); // made by visualize when the phone asked for the small copy
+    return !f.error && f.data ? new Uint8Array(await f.data.arrayBuffer()) : null;
   },
   vizLink: async (viz, owner, legacy) => {
     for (const p of vizPaths(viz, owner, legacy)) {
@@ -192,10 +207,15 @@ async function specOf(orderId: string): Promise<Spec | null> {
     lines: Array.isArray(r.lines) ? r.lines : [], unchecked: !(Array.isArray(r.lines) && r.lines.length && r.lines.every((l: Record<string, unknown>) => l?.checked === true)) || undefined, viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
     app: appNames(cleanAppNotes(pr.app, r.guests, ENGINE.catalog)),
     eventType: kindName(pr.kind) || undefined, holiday: holidayName(pr.holiday) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
+    chat: cleanChat(pr.chat).length ? cleanChat(pr.chat) : undefined,
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
     test: isNext || pr.test === true || String(r.note || "").startsWith(TEST_NOTE),
   };
 }
+
+// Work that may finish after the answer (Supabase keeps the function running for it); without that runtime, awaited.
+// deno-lint-ignore no-explicit-any
+async function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else await p; }
 
 // Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
 // go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
@@ -203,20 +223,23 @@ async function sendStuck(exceptId: string) {
   if (isNext) return; // the test server never re-sends real customers' specs
   if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return;
   const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
-  const tried = await db.from("spec_deliveries").select("order_id,ok").eq("channel", "rep_mail").gte("at", since).limit(500);
+  const tried = await db.from("spec_deliveries").select("order_id,ok,detail").eq("channel", "rep_mail").gte("at", since).limit(500);
   if (tried.error || !tried.data) return;
-  const rows = tried.data as { order_id: string; ok: boolean }[];
-  const okIds = new Set(rows.filter((x) => x.ok).map((x) => x.order_id));
+  const rows = tried.data as { order_id: string; ok: boolean; detail?: string }[];
+  // done, or a key Resend already saw with another body (it would answer the same for 24h): left to "send again"
+  const okIds = new Set(rows.filter((x) => x.ok || x.detail === SAME_KEY).map((x) => x.order_id));
   const stuck = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId).map((x) => x.order_id))].slice(0, 3);
   for (const id of stuck) { const s = await specOf(id); if (s) await deliver(deps, s, ["rep_mail"]); }
 }
 
 // Step 1 of signing up: mail a 6-digit code to the address. Nothing else is sent to an address until it is proven.
-async function join(b: Record<string, unknown>, source: string) {
+async function join(b: Record<string, unknown>, source: string, ip = "") {
   const email = text(b.email, 120).toLowerCase(), phone = text(b.phone, 20).replace(/[^\d+]/g, "");
   if (!/^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(email)) return json({ error: "email" }, 400);
   if (!/^\+?\d{9,15}$/.test(phone)) return json({ error: "phone" }, 400);
   if (!mayMail(email)) return json({ error: "test_only" }, 403); // the test server signs up only the test addresses
+  // the human check (human.ts), before anything is counted, written or mailed; off while TURNSTILE_SECRET is unset
+  if (await humanCheck(env("TURNSTILE_SECRET") || "", b.human, ip) === "no") return json({ error: "human" }, 403);
   if (await tooMany(source)) return json({ error: "limit" }, 429);
   const had = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", email).limit(1);
   if (had.error) return json({ error: "server" }, 500);
@@ -248,17 +271,18 @@ async function join(b: Record<string, unknown>, source: string) {
   const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
   if (up.error) { await db.from("events").delete().eq("id", claim.data.id); return json({ error: "server" }, 500); } // no code, so nothing is counted
   const m = codeEmail(code);
-  const key = env("RESEND_API_KEY") || "";
-  if (!key) return json({ error: "mail" }, 503);
   if (!mayMail(email)) return json({ error: "test_only" }, 403);
-  try {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", to: [email], subject: (isNext ? "[בדיקה] " : "") + m.subject, html: m.html, text: m.text }),
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!r.ok) { console.error("code mail refused", r.status); return json({ error: "mail" }, 502); } // no body: it can hold the address
-  } catch (e) { console.error("code mail failed", cleanErr(e)); return json({ error: "mail" }, 502); }
+  // one more try when the mail service is busy (codemail.ts); the key is this request's own claim, so a retry never mails twice
+  const sentMail = await sendCodeMail({ fetch }, env("RESEND_API_KEY") || "", {
+    from: env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", to: [email], subject: (isNext ? "[בדיקה] " : "") + m.subject, html: m.html, text: m.text,
+  }, "code/" + claim.data.id);
+  if (!sentMail.ok) {
+    console.error("code mail", sentMail.why, sentMail.detail); // never the address
+    // the monitor's alert (admin health_report code_mail): the reason only, nothing about the customer
+    await db.from("events").insert({ session: "-", name: N("code_mail_fail"), source: "fn", props: { why: sentMail.why, d: sentMail.detail.slice(0, 60) } }).then(() => {}, () => {});
+    // only a refused address is the customer's to fix; anything on our side gets its own answer, so the app doesn't say "check the address"
+    return sentMail.why === "address" ? json({ error: "mail" }, 502) : json({ error: "mail_busy" }, 503);
+  }
   return json({ ok: true, verify: true });
 }
 
@@ -392,11 +416,18 @@ async function order(b: Record<string, unknown>, source: string) {
   const eventType = kindName(ev.kind_name), holiday = holidayName(ev.holiday_name);
   // what the chat learned, for the rep: only the app's known codes pass
   const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : undefined);
+  // where the customer came from (?from= on the app link, UX 14.12): known words only, kept on the order event for the rep card and the counts
+  const from = pick(o.from, ["ad", "site", "rep"]), place = from === "site" ? pick(o.place, ["home", "header", "product", "thanks"]) : undefined;
   // what the customer asked a rep to call back about (chat, 13.12): known ids only, each once
   const callback = Array.isArray(ev.callback) ? [...new Set(ev.callback.filter((c): c is string => typeof c === "string" && CALLBACK_IDS.includes(c)))].slice(0, 5) : [];
   // the event date decides the season, as in the engine (13.12); the chat's word only when no date reached the engine
-  const details = { season: pick(dateSeason || ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]), lang: pick(ev.lang, ["en", "ru", "ar"]), ...(callback.length ? { callback } : {}) };
+  const details = { season: pick(dateSeason || ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]), lang: pick(ev.lang, ["en", "ru", "ar"]), ...(callback.length ? { callback } : {}), fallback: pick(ev.fallback, FALLBACK_IDS) };
+  // the chat itself (chatbrief.ts): plain text, short, at most 40 turns; the rep reads a brief, and the whole chat in the back office
+  const chat = cleanChat(ev.answers);
   const pay = o.pay_method === "visa" ? "visa" : "apple";
+  // the emptied photo of the customer's place (visualize keeps it in their own folder): its id only, so the rep desk can show it
+  // beside the picture. The path is built from the signed-in customer's id, so an id can't point into anyone else's folder.
+  const place_photo = typeof o.place_photo === "string" && UUID.test(o.place_photo) ? o.place_photo : undefined; // not "place": that is the page on Caesar's site the customer came from (#526)
   const style = [text(o.style, 40), LAYOUT_NAMES[layout] || ""].filter(Boolean).join(" · ") || null;
   // no prices: the money columns stay at zero until a rep writes a quote
   const put = (id?: string) => db.from("orders").insert({
@@ -427,10 +458,10 @@ async function order(b: Record<string, unknown>, source: string) {
   // the seating picture is kept with the order, in this customer's own folder, so a spec sent again has it too
   const pp = plan ? planPath(uid, ins.data.id) : "";
   if (pp) {
-    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
+    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
@@ -439,9 +470,11 @@ async function order(b: Record<string, unknown>, source: string) {
   const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), ...past,
+    style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
-  await sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e)));
+  // Older specs that didn't reach the rep go out now, but only when this one did (when the mail service is slow or
+  // down, trying three more would only make this customer wait longer), and after the answer, so the phone isn't kept.
+  if (sent.rep_mail) await later(sendStuck(ins.data.id).catch((e) => console.error("stuck specs", cleanErr(e))));
   // delivered = Caesar actually has it (rep's inbox or CRM), not just our database
   return json({ ok: true, order_id: ins.data.id, no, duplicate: false, mailed: sent.customer_mail, delivered: sent.rep_mail || sent.crm });
 }
@@ -473,7 +506,13 @@ async function track(b: Record<string, unknown>, req: Request) {
   if (own.error || (own.count ?? 0) >= (isErr ? ERRORS_PER_HOUR : EVENTS_PER_HOUR)) return json({ error: "limit" }, 429);
   const all = await count(minuteAgo, false);
   if (all.error || (all.count ?? 0) >= (isErr ? ERRORS_PER_MINUTE_ALL : EVENTS_PER_MINUTE_ALL)) return json({ error: "limit" }, 429);
-  await db.from("events").insert({ session, user_id: await whoIs(b.ticket), name, props, source });
+  const hour = await count(hourAgo, false);
+  if (hour.error || (hour.count ?? 0) >= (isErr ? ERRORS_PER_HOUR_ALL : EVENTS_PER_HOUR_ALL)) return json({ error: "limit" }, 429);
+  // funnel steps from the test site are kept apart (funnel_open_next …), so the stats tab's funnel counts only real visits
+  // and carry no account: the counts don't need it, so a visit's steps are never tied to a person
+  const funnel = /^funnel_[a-z_]+$/.test(name);
+  const stored = funnel ? N(name) : name;
+  await db.from("events").insert({ session, user_id: funnel ? null : await whoIs(b.ticket), name: stored, props, source });
   return json({ ok: true });
 }
 
@@ -528,21 +567,22 @@ async function adminRedeliver(b: Record<string, unknown>) {
   if (!ch.length) return json({ error: "input" }, 400);
   const s = await specOf(id);
   if (!s) return json({ error: "not found" }, 404);
-  return json({ ok: true, sent: await deliver(deps, s, ch) });
+  // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
+  return json({ ok: true, sent: await deliver(deps, s, ch, "again-" + Date.now()) });
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   isNext = new URL(req.url).pathname.includes("api-next");
   if (isHealth(req)) return await health(req, db, { mail: !!env("RESEND_API_KEY"), from: !!env("MAIL_FROM"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") }, ["mail", "rep"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ ok: true, verify_email: true, engine: ENGINE_STAMP, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://"),
+  if (req.method === "GET") return json({ ok: true, verify_email: true, engine: ENGINE_STAMP, mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://"), human: !!env("TURNSTILE_SECRET"),
     // on the test server only: which of its own settings are set (yes or no, never a value)
     ...(isNext ? { next: { key: !!Deno.env.get("RESEND_API_KEY_NEXT"), from: !!Deno.env.get("MAIL_FROM_NEXT"), rep: repList(nextRep()).length, test_list: repList(nextTest()).length, builtin: !!TEST_FALLBACK && !Deno.env.get("TEST_EMAILS_NEXT"), crm: !!Deno.env.get("CRM_WEBHOOK_URL_NEXT") } } : {}) });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let b: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (raw.length > 500000) return json({ error: "too large" }, 413);
+    const raw = await readBody(req, 1_500_000); // bytes; the checks below count characters
+    if (raw === null || raw.length > 500000) return json({ error: "too large" }, 413);
     b = JSON.parse(raw);
     // only an order's seating diagram (a PNG, checked in order()) may make a request longer than 20,000 characters
     const o = b?.action === "order" && b.order && typeof b.order === "object" ? b.order as Record<string, unknown> : null;
@@ -550,7 +590,7 @@ Deno.serve(async (req: Request) => {
     if (raw.length - pic > 20000) return json({ error: "too large" }, 413);
   } catch { return json({ error: "bad json" }, 400); }
   try {
-    if (b?.action === "join") return await join(b, await caller(req));
+    if (b?.action === "join") return await join(b, await caller(req), clientIp(req));
     if (b?.action === "verify") return await verify(b, await caller(req));
     if (b?.action === "order") return await order(b, await caller(req));
     if (b?.action === "event") return await track(b, req);

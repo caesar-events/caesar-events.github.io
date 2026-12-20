@@ -25,10 +25,14 @@ const spec: any = {
   ],
   removed: [{ id: "umb", name: "שמשייה", reason: "" }],
   assumptions: ["יחס מזנונים: מזנון לכל 40 אורחים (הנחה עד שקיסר יאשר)"],
+  // what the phone noticed about the room, so the rep's "מה האפליקציה שמה לב אליו" block (with "כדאי לברר עם הלקוח") shows
+  app: { tight: ["ספה מודולרית מייזי שמנת"], nofit: ["עמדת קבלה"] },
 };
 const pages: Record<string, { subject: string; html: string }> = {
   customer: customerEmail(spec, picture, true),
   rep: repEmail(spec, picture, Date.parse("2027-01-10")),
+  // the same spec from a customer whose address is not checked yet: the rep's top block says to call first
+  "rep-unverified": repEmail({ ...spec, customer: { ...spec.customer, verified: false } }, picture, Date.parse("2027-01-10")),
   code: codeEmail("482915"),
 };
 for (const [k, m] of Object.entries(pages)) {
@@ -42,6 +46,21 @@ for (const [k, m] of Object.entries(pages)) {
   // gmail: an approximation of the Gmail phone app's dark mode, which inverts the mail's colours itself and keeps pictures
   // noimg: pictures blocked (Outlook's default, Gmail when asked): only the alt text and the box behind it show
   writeFileSync(`${out}/${k}.noimg.html`, page.replace(/<img src="[^"]*"/g, '<img src=""'));
+  // nostyle: a mail app that drops the <style> block and keeps only inline styles (the Gmail app with an Outlook, Yahoo or
+  // work address, and some web mail): the mail must still read right to left, in its own colours, in one column
+  writeFileSync(`${out}/${k}.nostyle.html`, page.replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, "").replace(/<style[\s\S]*?<\/style>/g, ""));
+  // outlook: a worst-case stand-in for Outlook for Windows (Word draws the mail): the <!--[if mso]> parts show, the
+  // <style> block and rounded corners are gone, padding and width hold only on table cells (not on p, div, span or a),
+  // and pictures are blocked as Outlook does by default. Not Outlook itself: a check that nothing needs what Word drops.
+  const mso = page
+    .replace(/<!--\[if mso\]>([\s\S]*?)<!\[endif\]-->/g, "$1").replace(/<!--\[if !mso\]><!-->[\s\S]*?<!--<!\[endif\]-->/g, "")
+    .replace(/<style>[\s\S]*?<\/style>/, "")
+    .replace(/<(p|div|span|a|h1|h2)\b([^>]*?)style="([^"]*)"/g, (_m, tag, pre, st) =>
+      `<${tag}${pre}style="${st.replace(/(^|;)\s*(padding(-[a-z]+)?|border-radius|max-width|min-width|display:inline-block)[^;]*/g, "$1")}"`)
+    .replace(/border-radius:[^;"]*;?/g, "")
+    .replace(/<img src="[^"]*"/g, '<img src=""')
+    .replace(/mso-padding-alt:/g, "padding:"); // what Outlook reads in place of padding
+  writeFileSync(`${out}/${k}.outlook.html`, mso);
   writeFileSync(`${out}/${k}.gmail.html`, page.replace("</head>", "<style>html{background:#fff;filter:invert(1) hue-rotate(180deg)}img{filter:invert(1) hue-rotate(180deg)}</style></head>"));
 }
 console.log("saved", Object.keys(pages).join(", "), "in", out);

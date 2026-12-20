@@ -17,7 +17,7 @@ const ENV: Record<string, string> = {};
 let handler: (req: Request) => Promise<Response>;
 (globalThis as any).Deno = { env: { get: (k: string) => ENV[k] }, serve: (h: any) => { handler = h; } };
 
-const PNG = Buffer.from('engine picture '.repeat(40)).toString('base64');
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('engine picture '.repeat(40))]).toString('base64'); // a PNG's first bytes: the 360 stores only real pictures
 type Answer = 'ok' | 'refused' | 'empty' | 'down' | 'garbled' | 'reset';
 let script: Answer[] = []; // the engine's answers, in order; 'ok' once the script runs out
 let calls: { url: string; model: string; body: any }[] = [];

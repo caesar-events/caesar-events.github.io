@@ -7,10 +7,12 @@
 // NEXT (deployed as pano-next for testing): pictures are read from and stored in the customer's own folder
 // (<customer>/<id>.jpg), so nobody can turn another customer's picture into a panorama; the daily slot is
 // claimed before the engine is called, as in /visualize.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
-import { cleanErr, fnError, health, isHealth } from "./health.ts";
+import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
+import { keepSmaller, PANORAMA, PIC_CACHE } from "./smaller.ts";
+import { isPicture } from "./picture.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -55,7 +57,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!key) return json({ error: "disabled" }, 503);
   let b: Record<string, unknown>;
-  try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch { return json({ error: "bad json" }, 400); }
+  const raw = await readBody(req, 8000);
+  if (raw === null) return json({ error: "too large" }, 413);
+  try { b = JSON.parse(raw.slice(0, 2000)); } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b.ticket);
   if (!uid) return json({ error: "join first" }, 401);
   if (typeof b.source !== "string" || !UUID.test(b.source)) return json({ error: "source" }, 400);
@@ -92,6 +96,10 @@ Deno.serve(async (req: Request) => {
   // The slot is claimed before the engine is called: a pending row first, then the count includes it.
   // The pending row names the picture, so a second ask for the same 360 while the first is still being made (the phone
   // gave up waiting, the page was reloaded, a second tab) waits for that one instead of paying for another (viz/README.md, "Same thing twice").
+  // PICTURES_PER_DAY (PICTURES_PER_DAY_NEXT on the test copy) can only lower ALL_PER_DAY; 0 pauses pictures and 360 views
+  // with error "paused" (429, so the phone offers to go on without a picture). One secret for visualize and pano (incident playbook).
+  const allCap = capOf(ALL_PER_DAY, Deno.env.get(NEXT ? "PICTURES_PER_DAY_NEXT" : "PICTURES_PER_DAY"));
+  if (allCap === 0) return json({ error: "paused" }, 429);
   const pending = "gemini:pano:pending:" + b.source;
   const claim = () => db.from("visualizations").insert({ who, provider: pending, ms: 0, ok: false }).select("id").single();
   let ins = await claim();
@@ -126,7 +134,7 @@ Deno.serve(async (req: Request) => {
     db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", who).gte("at", since).lte("id", slot),
     (NEXT ? db.from("visualizations").select("id", { count: "exact", head: true }).like("who", "next:%") : db.from("visualizations").select("id", { count: "exact", head: true }).not("who", "like", "next:%")).gte("at", since).lte("id", slot),
   ]);
-  if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > ALL_PER_DAY) {
+  if (mine.error || all.error || (mine.count ?? 0) > perPersonPerDay(req) || (all.count ?? 0) > allCap) {
     await db.from("visualizations").delete().eq("id", slot);
     return mine.error || all.error ? json({ error: "limit check failed" }, 503) : json({ error: "daily limit" }, 429);
   }
@@ -151,18 +159,33 @@ Deno.serve(async (req: Request) => {
           generationConfig: { responseModalities: ["IMAGE"], ...(ar ? { imageConfig: { imageSize: "2K", aspectRatio: ar } } : {}) },
         }),
       });
-      if (r.status === 400 || r.status === 404) { console.error("pano shape refused", ar, r.status, (await r.text()).slice(0, 200)); continue; }
-      if (!r.ok) { console.error("pano provider error", r.status, (await r.text()).slice(0, 200)); unpaid = r.status >= 500 && empty === 0; break; }
+      // Google's own words are logged only through cleanErr (no keys, tokens, addresses, emails or long numbers; 160 letters)
+      if (r.status === 400 || r.status === 404) { console.error("pano shape refused", ar, r.status, cleanErr((await r.text()).slice(0, 300))); continue; }
+      if (!r.ok) {
+        console.error("pano provider error", r.status, cleanErr((await r.text()).slice(0, 300))); unpaid = r.status >= 500 && empty === 0;
+        await fnError(req, db, "pano provider", "http " + r.status); // the monitor sees an outage (503 and 429 are marked busy, health.ts)
+        break;
+      }
       const d = await r.json();
       if (d?.promptFeedback?.blockReason) { console.error("pano blocked", d.promptFeedback.blockReason); break; }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
       const img = found?.inlineData || found?.inline_data;
-      if (!img?.data) { console.error("pano no image", JSON.stringify(d).slice(0, 200)); if (++empty >= 2) break; continue; }
+      // A reply with no picture, or with something that isn't one, is billed all the same: one more try at most. Only the
+      // reason is logged, never the reply itself (it can carry the model's text).
+      if (!img?.data || typeof img.data !== "string" || !isPicture(img.data)) { console.error("pano no image", img?.data ? "not a picture" : cleanErr(d?.candidates?.[0]?.finishReason || "none")); if (++empty >= 2) break; continue; }
+      let bytes: Uint8Array;
+      try { bytes = Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)); } catch (e) { console.error("pano picture unreadable", cleanErr(e)); if (++empty >= 2) break; continue; }
       const outMime = img.mimeType || img.mime_type || "image/png";
       const ms = Date.now() - t;
       const after = (async () => {
-        try { await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), Uint8Array.from(atob(img.data), (c) => c.charCodeAt(0)), { contentType: outMime, upsert: true }); } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
+        let stored = false;
+        try {
+          const up = await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), bytes, { contentType: outMime, upsert: true, cacheControl: PIC_CACHE });
+          stored = !up.error;
+          if (up.error) { console.error("pano store failed", cleanErr(up.error.message)); await fnError(req, db, "pano store", up.error.message); }
+        } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
         await settle(ms, true);
+        if (stored) await keepSmaller(db.storage.from("viz"), own(b.source + "-pano.jpg"), bytes, PANORAMA); // smaller.ts, after the usage log
       })();
       // deno-lint-ignore no-explicit-any
       const rt = (globalThis as any).EdgeRuntime;
