@@ -4,7 +4,7 @@
 // 3. English and Russian read left to right (dir, lang, align and physical sides flipped); Arabic stays right to left.
 // 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
 import assert from 'node:assert/strict';
-import { customerEmail, repEmail, repText, CONTACT } from '../supabase/functions/api/deliver.ts';
+import { customerEmail, repEmail, repText, CONTACT, TEST_TAG } from '../supabase/functions/api/deliver.ts';
 import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn } from '../supabase/functions/api/mail-lang.ts';
 const HE = /[֐-׿]/;
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
@@ -51,6 +51,21 @@ for (const L of ['en', 'ru', 'ar'] as const) t(`${L}: subject, words, date, the 
     assert.ok(m.html.includes("<b dir='rtl'>שולחן אובלי</b>"), `${L}: a Hebrew name keeps its direction`);
     assert.ok(m.html.includes('all that is left'), `${L}: the customer's words are not flipped`);
   } else assert.ok(!/ dir="ltr"/.test(m.html.replace(/<span dir="ltr"[^>]*>/g, '').replace(/<span dir="ltr"/g, '')), 'ar: stays right to left');
+});
+
+t('no Hebrew left in any branch of the customer mail (en/ru/ar): picture by link or attached, reply, office line, rough date, over 100, sample, test', () => {
+  const kept = ['שולחן אובלי', 'מזנון', 'שולחן לכל 8', 'מזנון לכל 40', 'שמשייה', 'הרצל 1, חדרה', 'השרון', 'יווני', 'בלי פרחים'].sort((a, b) => b.length - a.length);
+  const left = (x: string) => { let r = x.replace(/<style>[\s\S]*?<\/style>/g, ''); for (const k of kept) r = r.split(k).join(''); return r.match(/[֐-׿]+/g) || []; };
+  const soft = 'התאריך משוער, עוד לא סגרנו יום.';
+  for (const L of ['en', 'ru', 'ar'] as const) for (const pic of ['', 'cid:viz', 'https://example.com/v.jpg']) for (const reply of [false, true]) for (const filled of [false, true]) for (const extra of [{}, { test: true }, { app: { big: 150, sample: true } }, { note: soft + ' ' + base.note }]) {
+    if (filled) Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '03-1234567', hours: "א'-ה' 9:00-17:00" });
+    try {
+      const s = { ...at(L), ...extra }, m = customerEmail(s, pic, reply), what = `${L} pic=${pic || 'none'} reply=${reply} office=${filled} ${JSON.stringify(extra).slice(0, 40)}`;
+      assert.deepEqual(left(m.html), [], what + ' (html)');
+      assert.deepEqual(left(m.text), [], what + ' (text)');
+      assert.ok(!/[֐-׿]/.test(m.subject.replace(TEST_TAG, '')), what + ' (subject; the test server\'s own tag aside)');
+    } finally { Object.assign(CONTACT, { reply: '', phone: '', hours: '' }); }
+  }
 });
 
 t('the flip swaps layout sides only', () => {
