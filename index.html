@@ -15,8 +15,9 @@
 <link rel="preload" href="assets/caesar-logo.webp" as="image" type="image/webp">
 <title>קיסר סטודיו</title>
 <meta name="description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר, שולחים לנציג ומקבלים הצעת מחיר.">
-<meta name="color-scheme" content="only light">
-<meta name="theme-color" content="#F6F6F6">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F6F6F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -46,7 +47,6 @@
 <style>
 /* layout idea: one calm white column, the photo is the hero of every screen, one filled button per screen */
 :root{
-  color-scheme: only light;
   --stage:#EFEFEB; --paper:#FFFFFF; --ink:#101014; --mute:#73737E; --line:#E7E7EC;
   --accent:#4B3BFF; --accent-soft:#EEECFF; --ok:#0E9F6E; --warn:#C8472D;
   --font:"Rubik","Heebo",Arial,sans-serif;
@@ -556,6 +556,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 #pano .px{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;z-index:2;width:44px;height:44px;border:0;border-radius:99px;background:rgba(255,255,255,.92);color:#111;font-size:18px}
 </style>
 <link rel="stylesheet" href="ui/ui.css">
+<link rel="stylesheet" href="ui/dark.css" media="(prefers-color-scheme: dark)">
 </head>
 <body>
 <div class="rot" role="status"><span class="demo-only">הדמו בנוי למסך אנכי.<br>סובבו את הטלפון.</span><span class="live-only">המסך הזה נוח יותר לאורך.<br>סובבו את הטלפון.</span></div>
