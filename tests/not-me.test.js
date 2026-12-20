@@ -1,5 +1,6 @@
 // Privacy item 3: on a shared phone the spec screen shows whose details the spec goes with, and "לא אתם?" forgets them.
 const assert = require("node:assert/strict");
+globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const fs = require("node:fs");
 const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");

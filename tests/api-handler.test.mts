@@ -13,10 +13,14 @@ let handler: (req: Request) => Promise<Response>;
 type Sent = { url: string; body: any; key?: string };
 let sent: Sent[] = [];
 let mailStatus = 200;
+let mailQueue: { status: number; name?: string }[] = []; // answers for the next mail calls, in order; then mailStatus
 (globalThis as any).fetch = async (url: string, init: any) => {
   const body = init?.body ? JSON.parse(init.body) : null;
   sent.push({ url: String(url), body, key: init?.headers?.['Idempotency-Key'] });
-  if (String(url).startsWith('https://api.resend.com/')) return new Response(JSON.stringify(mailStatus === 200 ? { id: 'm1' } : { message: 'refused' }), { status: mailStatus });
+  if (String(url).startsWith('https://api.resend.com/')) {
+    const q = mailQueue.shift(), st = q ? q.status : mailStatus;
+    return new Response(JSON.stringify(st === 200 ? { id: 'm1' } : { name: q?.name || 'refused', message: 'refused' }), { status: st });
+  }
   if (String(url).startsWith('https://challenges.cloudflare.com/')) return new Response(JSON.stringify({ success: body?.response === 'solved', action: 'join' }), { status: 200 });
   return new Response(JSON.stringify({ id: 'crm-1' }), { status: 200 });
 };
@@ -30,7 +34,7 @@ function reset(env: Record<string, string> = {}) {
     { id: 'cloth', kind: 'textile', name: 'מפה', active: true }, { id: 'hibar', kind: 'table', name: 'שולחן בר', active: true },
   ] });
   db.keys = { email_codes: 'email', profiles: 'id' };
-  sent = []; mailStatus = 200;
+  sent = []; mailStatus = 200; mailQueue = [];
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'test-service-key-for-hmac', RESEND_API_KEY: 're_test', REP_EMAIL: 'rep@caesar.test', ADMIN_CODE: 'right-admin-code' }, env);
 }
@@ -108,16 +112,48 @@ await t('one mailbox is capped on codes, however the address is written', async 
   assert.equal(r.status, 429); assert.equal(r.body.error, 'limit');
   assert.ok(i <= 4, 'stopped within a few codes an hour');
 });
-await t('with no mail key the code is not mailed and the app hears so', async () => {
+const mailFails = () => (db.tables.events || []).filter((e: Row) => e.name === 'code_mail_fail').map((e: Row) => e.props.why);
+await t('with no mail key the code is not mailed, the app hears it is our side, and the monitor sees it', async () => {
   delete ENV.RESEND_API_KEY;
   const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
-  assert.equal(r.status, 503); assert.equal(r.body.error, 'mail');
+  assert.equal(r.status, 503); assert.equal(r.body.error, 'mail_busy');
   assert.equal(mails().length, 0);
+  assert.deepEqual(mailFails(), ['key']);
 });
-await t('a refused code mail is an error, and its answer is not passed on', async () => {
+await t('a code mail refused for the address is the customer\'s to fix, and its answer is not passed on', async () => {
   mailStatus = 422;
   const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
   assert.equal(r.status, 502); assert.deepEqual(r.body, { error: 'mail' });
+  assert.equal(mails().length, 1, 'no retry for a refused address');
+  assert.deepEqual(mailFails(), ['address']);
+  assert.ok(!JSON.stringify(db.tables.events).includes('a@b.co'), 'the alert row has no address');
+});
+await t('a busy mail service gets one more try with the same key, so the code goes once', async () => {
+  mailQueue = [{ status: 503 }];
+  const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(mails().length, 2);
+  assert.ok(mails()[0].key && mails()[0].key === mails()[1].key, 'both tries carry one idempotency key');
+  assert.deepEqual(mailFails(), []);
+});
+await t('a mail service down on both tries: the app hears it is our side, the monitor sees it', async () => {
+  mailStatus = 500;
+  const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  assert.equal(r.status, 503); assert.equal(r.body.error, 'mail_busy');
+  assert.equal(mails().length, 2);
+  assert.deepEqual(mailFails(), ['busy']);
+});
+await t('the mail plan\'s daily limit is final at once, never "check the address"', async () => {
+  mailQueue = [{ status: 429, name: 'daily_quota_exceeded' }];
+  const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  assert.equal(r.status, 503); assert.equal(r.body.error, 'mail_busy');
+  assert.equal(mails().length, 1, 'no retry the same day');
+  assert.deepEqual(mailFails(), ['quota']);
+});
+await t('the app cannot post a code-mail alert itself', async () => {
+  const r = await call({ action: 'event', session: 's1', name: 'code_mail_fail', props: { why: 'quota' } });
+  assert.notEqual(r.status, 200);
+  assert.deepEqual(mailFails(), []);
 });
 await t('the test server mails a code only to its test list', async () => {
   ENV.REP_EMAIL_NEXT = 'tester@caesar.test';
