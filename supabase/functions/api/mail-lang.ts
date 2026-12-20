@@ -38,7 +38,7 @@ const WORDS: Record<string, [string, string, string]> = {
   "(משוער)": ["(approximate)", "(примерно)", "(تقريبي)"],
   "אפשר גם להתקשר למשרד:": ["You can also call the office:", "Можно также позвонить в офис:", "يمكنكم أيضًا الاتصال بالمكتب:"],
 };
-export const mailWords = (L: MailLang) => (he: string) => L === "he" ? he : (WORDS[he]?.[IX[L]] ?? he);
+export const mailWords = (L: MailLang) => (he: string) => L === "he" ? he : ((Object.hasOwn(WORDS, he) ? WORDS[he][IX[L]] : undefined) ?? he);
 export const MAIL_WORD_KEYS = Object.keys(WORDS); // for the test: every key has three non-Hebrew words
 
 const ruN = (n: number, a: string, b: string, c: string) => { const r = n % 100, d = n % 10; return r > 10 && r < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
@@ -56,7 +56,7 @@ Object.assign(UNITS, { "יחידה": UNITS["יחידות"], "סט": UNITS["סט�
 export function qtyIn(he: string, L: MailLang): string {
   if (L === "he") return he;
   const w = mailWords(L)(he); if (w !== he) return w;
-  const m = he.match(/^(\d+) (\S+)$/); const u = m && UNITS[m[2]]; if (!m || !u) return he;
+  const m = he.match(/^(\d+) (\S+)$/); const u = m && Object.hasOwn(UNITS, m[2]) ? UNITS[m[2]] : undefined; if (!m || !u) return he;
   const n = +m[1];
   return L === "en" ? `${n} ${u[0][n === 1 ? 0 : 1]}` : L === "ru" ? `${n} ${ruN(n, ...u[1])}` : arN(n, ...u[2]);
 }

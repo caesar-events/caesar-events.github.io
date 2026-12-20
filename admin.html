@@ -465,12 +465,14 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 <main>
 <p id="offbar" class="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. אפשר להמשיך לקרוא, ולשמור כשהחיבור יחזור.</p>
 <div class="top">
-<h1><img src="assets/caesar-logo.png" alt="קיסר סטודיו"><span>ניהול</span></h1>
+<h1><img src="assets/caesar-logo.png" alt="קיסר סטודיו" width="174" height="62"><span>ניהול</span></h1>
 </div>
 <div id="gate" class="card">
   <p id="gtxt" style="margin-top:0">נכנסים עם קוד הניהול.</p>
-  <form onsubmit="enter(event)">
-    <input name="username" autocomplete="username" value="ניהול קיסר אירועים" readonly hidden aria-hidden="true"><input id="code" name="password" type="password" autocomplete="current-password" aria-label="קוד ניהול" placeholder="קוד ניהול">
+  <!-- the rep desk may run on a shared office computer: nothing here asks the browser to save the code (no user-name
+       field to pair it with, autocomplete off, a name that isn't "password"); the code lives only in this tab's memory -->
+  <form onsubmit="enter(event)" autocomplete="off">
+    <input id="code" name="admin-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="קוד ניהול" placeholder="קוד ניהול">
     <button>כניסה</button>
   </form>
   <p id="gmsg" class="msg" role="status"></p>
@@ -603,9 +605,9 @@ const SAID_T='מה סיפרו בשיחה';
 // When the phone found too little floor for some pieces (the lines tagged "לבדוק מקום"), the note sits right under them.
 function pics(o){const p=[[o.place_photo,'תמונת המקום','המקום: התמונה שהלקוח שלח, אחרי שהאפליקציה רוקנה ממנה את מה שעמד בה.'],[o.picture,'ההדמיה שהלקוח ראה','ההדמיה שהלקוח ראה. להמחשה בלבד, לא תמונה של המקום.'],[o.plan,'סידור הישיבה','סידור הישיבה שהלקוח ראה.','opl']].filter(x=>x[0]);
   const room=(o.lines||[]).some(l=>l.room);if(!p.length&&!room)return '';
-  return `<div class="ops">${p.length?`<div class="opg">${p.map(([u,t,c,k])=>`<a class="oi${k?' '+k:''}" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${t}, בגודל מלא"><img src="${esc(u)}" alt="" loading="lazy"><small class="oc">${c}</small></a>`).join('')}</div>`:''}${room?'<p class="nt oroom"><small>לבדוק את המקום</small>לפי התמונה של המקום, ייתכן שחלק מהציוד לא נכנס. הפריטים האלה מסומנים ברשימה. כדאי לבדוק עם הלקוח לפני שמאשרים.</p>':''}</div>`}
+  return `<div class="ops">${p.length?`<div class="opg">${p.map(([u,t,c,k])=>`<a class="oi${k?' '+k:''}" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${t}, בגודל מלא"><img src="${esc(u===o.picture&&o.thumb||u)}" alt="" loading="lazy" decoding="async"><small class="oc">${c}</small></a>`).join('')}</div>`:''}${room?'<p class="nt oroom"><small>לבדוק את המקום</small>לפי התמונה של המקום, ייתכן שחלק מהציוד לא נכנס. הפריטים האלה מסומנים ברשימה. כדאי לבדוק עם הלקוח לפני שמאשרים.</p>':''}</div>`}
 function briefBlock(o){const b=o.brief||[],q=o.quotes||[],c=o.chat||[];if(!b.length&&!q.length&&!c.length)return '';
-  const top=b.length||q.length?`<p class="nt">${o.details?'':`<small>${SAID_T}</small>`}${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח, כמו שכתב:</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${x.lang||'he'}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
+  const top=b.length||q.length?`<p class="nt">${o.details?'':`<small>${SAID_T}</small>`}${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח, כמו שכתב:</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${esc(x.lang||'he')}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
   return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">נבחר מהכפתורים</i>'}</li>`).join('')}</ol></details>`:'')}
 function wishBlock(o){const w=noteParts(o.note).wish;return w?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(w)}</p>`:''}
 function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים להצעת מחיר.':nNew===1?'מפרט אחד מחכה להצעת מחיר.':`${nNew} מפרטים מחכים להצעת מחיר.`;
@@ -777,7 +779,7 @@ async function loadDeliveries(ids){
 }
 // Plain words for the server's delivery detail (shown on phones too, where nobody can point at the tag).
 function dvWhy(d){d=String(d||'');return /^not configured: REP_EMAIL/.test(d)?'עוד לא הוגדרה כתובת מייל לנציג.':/^not configured/.test(d)?'שירות המייל עוד לא מחובר.':/^(failed|refused)/.test(d)?'שירות המייל לא קיבל את ההודעה. נסו שוב בעוד כמה דקות.':'נסו שוב בעוד כמה דקות.'}
-async function resend(id,btn){btn.disabled=true;try{const r=await appCall('admin_redeliver',{id,channels:['rep_mail']});await loadDeliveries([id]);if(r.sent.rep_mail){say('המפרט נשלח לנציג.','ok')}else{const t=$('dv-'+id),n=t&&t.querySelector('.dv-no');say('גם הפעם לא נשלח. '+dvWhy(n&&n.title),'bad')}}catch(e){say(why(e),'bad')}btn.disabled=false}
+async function resend(id,btn){btn.disabled=true;try{const r=await appCall('admin_redeliver',{id,channels:['rep_mail']});await loadDeliveries([id]);if(r.busy){say('המפרט כבר בדרך לנציג.','ok')}else if((r.already||[]).includes('rep_mail')){say('המפרט כבר נשלח לנציג לפני כמה דקות. לא הגיע? נסו שוב בעוד 10 דקות.','ok')}else if(r.sent.rep_mail){say('המפרט נשלח לנציג.','ok')}else{const t=$('dv-'+id),n=t&&t.querySelector('.dv-no');say('גם הפעם לא נשלח. '+dvWhy(n&&n.title),'bad')}}catch(e){say(why(e),'bad')}btn.disabled=false}
 // A change while a save is on its way waits for it and is sent next, with every field as it is then, so the last word wins.
 const nextDay=d=>new Date(Date.parse(d+'T12:00:00Z')+864e5).toISOString().slice(0,10);
 function autoTrack(f,ev){const t=ev&&ev.target;if(!t||!t.name)return;

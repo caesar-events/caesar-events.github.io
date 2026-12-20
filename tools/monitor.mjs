@@ -1,9 +1,13 @@
-// Launch-day monitor (docs/monitoring.md). Read-only: it asks each function's health check and, with the admin code,
-// the back office's health_report for the last hour. It sends nothing to customers and writes nothing.
+// Launch-day monitor (docs/monitoring.md). It asks each function's health check and, with the admin code, the back
+// office's health_report for the last hour. It sends nothing to customers. One opt-in exception (MONITOR_SWEEP=on, off by
+// default): before the report it asks the api to re-send specs that never reached Caesar's rep (rep mail only, at most 3
+// a run, tries at least 10 minutes old, paused for an hour after the mail plan's limit), so a quiet day doesn't leave a
+// spec waiting for the next order. The test copy (api-next) never re-sends.
 //   node tools/monitor.mjs next          the test copies (api-next, advise-next, visualize-next, pano-next, admin-next)
 //   node tools/monitor.mjs live          the live functions
 // Env: ADMIN_CODE (optional; without it only the health checks run), MONITOR_HOURS (default 1),
 //      MONITOR_MAX_ERRORS (screen errors per window before it fails, default 10), MONITOR_MAX_FN_ERRORS (server errors, default 5), MONITOR_SOFT=1 (report, never fail).
+//      MONITOR_SWEEP=on (with ADMIN_CODE): the stuck-spec sweep above.
 //      Cost watch (tools/cost-watch.mjs): MONITOR_COST_EVERY_HOURS (1 in launch week, then 24), MONITOR_COST_NOW=1, MONITOR_MAX_* alert lines.
 // Exit code 1 when a function is unhealthy, a spec failed to reach the rep, the customer or the CRM, or the screens
 // reported more errors than allowed. The scheduled workflow (.github/workflows/monitor.yml) turns that into an alert.
@@ -20,10 +24,10 @@ const MAX_FN_ERRORS = Number(process.env.MONITOR_MAX_FN_ERRORS) || 5; // the fun
 const SOFT = process.env.MONITOR_SOFT === "1";
 
 // behind a proxy (as on Claude's cloud machines) Node's fetch can't connect; curl can
-async function ask(url, init = {}) {
+async function ask(url, init = {}, secs = 20) {
   const t = Date.now();
   if (process.env.HTTPS_PROXY) {
-    const args = ["-s", "-m", "20", "-w", "\n%{http_code}", "-X", init.method || "GET", url];
+    const args = ["-s", "-m", String(secs), "-w", "\n%{http_code}", "-X", init.method || "GET", url];
     for (const [k, v] of Object.entries(init.headers || {})) args.push("-H", `${k}: ${v}`);
     if (init.body) args.push("--data-raw", init.body);
     try {
@@ -32,7 +36,7 @@ async function ask(url, init = {}) {
     } catch (e) { return { status: 0, text: String(e.message || e), ms: Date.now() - t }; }
   }
   try {
-    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(20000) });
+    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(secs * 1000) });
     return { status: r.status, text: await r.text(), ms: Date.now() - t };
   } catch (e) { return { status: 0, text: String(e.message || e), ms: Date.now() - t }; }
 }
@@ -53,6 +57,13 @@ for (const f of ["api", "advise", "visualize", "pano", "admin"]) {
 const code = process.env.ADMIN_CODE || "";
 if (!code) console.log(`skip problems report: no ADMIN_CODE (only the health checks ran)`);
 else {
+  if (process.env.MONITOR_SWEEP === "on") {
+    const w = await ask(`${BASE}/${name("api")}`, { method: "POST", headers: { "content-type": "application/json", "x-admin-code": code }, body: JSON.stringify({ action: "admin_sweep" }) }, 75); // up to 3 sends of ~18s each (review 14.12)
+    const s = parse(w.text);
+    if (w.status !== 200 || !s || !s.ok) fail(`stuck-spec sweep: HTTP ${w.status}${s?.error ? " (" + s.error + ")" : ""}`);
+    else if (s.skipped) console.log(`     stuck-spec sweep skipped: ${s.skipped}`);
+    else if (s.stuck) console.log(`     stuck-spec sweep: ${s.sent} of ${s.stuck} stuck spec(s) re-sent to the rep${s.stuck > 3 ? " (3 a run)" : ""}${s.left ? `; ${s.left} tried 6 times, left to "send again" in the back office` : ""}`);
+  }
   const r = await ask(`${BASE}/${name("admin")}`, { method: "POST", headers: { "content-type": "application/json", "x-admin-code": code }, body: JSON.stringify({ action: "health_report", hours: HOURS }) });
   const d = parse(r.text);
   if (r.status !== 200 || !d || !d.ok) fail(`problems report: HTTP ${r.status}${d?.error ? " (" + d.error + ")" : ""}`);
@@ -68,6 +79,15 @@ else {
       else if (fd && fd.count) console.log(`     ${fd.count} failed tries, all sent later`);
       if (ud.quota) fail(`the mail plan's sending limit was reached ${ud.quota}x (Resend free plan: 100 a day, 3,000 a month): mails wait until it resets, or upgrade the plan`);
     } else if (fd && fd.count) fail(`specs that didn't arrive: ${list(fd.by_channel)} (back office: deliveries, send again)`);
+    // sign-up code mails (api codemail.ts): anything on our side means customers can't sign up right now
+    const cm = d.code_mail;
+    if (cm && cm.count) {
+      const w = cm.by_why || {}, ours = (w.quota || 0) + (w.key || 0) + (w.busy || 0);
+      if (w.quota) fail(`sign-up code mails hit the mail plan's limit ${w.quota}x (Resend free plan: 100 a day, 3,000 a month): new customers can't sign up until it resets, or upgrade the plan`);
+      if (w.key) fail(`sign-up code mails refused our mail key or sender ${w.key}x: check RESEND_API_KEY and MAIL_FROM`);
+      if (w.busy) fail(`sign-up code mails failed ${w.busy}x after a retry (mail service down or slow): customers were told to try again`);
+      if (!ours) console.log(`     ${w.address || cm.count} sign-up code mail(s) refused for the address (customer typos)`);
+    }
     if (rb && rb.bounced) fail(`${rb.bounced} of the last ${rb.checked} rep mails bounced or were marked as spam: check the rep address (REP_EMAIL) and the rep's spam folder`);
     if (rb && rb.delayed) console.log(`     ${rb.delayed} rep mail(s) delayed by the rep's mail server`);
     // a sending-only Resend key can't read mails back (401/403): say so, so a check that never ran doesn't read as clean
