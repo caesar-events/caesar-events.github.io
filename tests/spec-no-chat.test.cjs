@@ -7,7 +7,8 @@ const a = html.indexOf('function specNow(o){'), b = html.indexOf('\n}\n', a);
 assert.ok(a >= 0 && b > a, 'specNow not found in index.html');
 const src = html.slice(a, b + 3);
 const globals = ['window', 'S', 'SEATS', 'nameOf', 'P', 'AREAS', 'VZ', 'vizShown', 'noteOut', 'lines', 'roomIds', 'engineOut', 'NOTE_MAX', 'SOFT_NOTE'];
-const make = (extra) => new Function(...globals, (extra || '') + src + '\nreturn specNow;');
+const make = (extra) => new Function(...globals, "const UID=()=>'he';" + (extra || '') + src + '\nreturn specNow;');
+// UID (the screens' language, in index.html itself, not chat.js) is 'he' here: the spec carries lang:'he'
 const S = { guests: 40, layout: 'rows', addr: ' רחוב הים 1 ', area: 'sharon', date: '2027-01-21', style: 'בוהו', pick: { table: 'tb-oak', chair: 'ch-byron' }, add: {}, col: {}, event: { kind_name: 'יום הולדת', time: 'evening', season: 'winter' } };
 const args = [{}, S, 8, (id) => id, {}, { sharon: ['השרון'] }, {}, () => false, () => '', () => [{ id: 'tb-oak', q: 5 }], () => [], () => null, 300, ''];
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
