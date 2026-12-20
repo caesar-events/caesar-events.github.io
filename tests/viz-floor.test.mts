@@ -17,6 +17,10 @@ await t('off unless the secret says "on"', () => {
   assert.equal(floorOn(() => undefined), false);
   for (const v of ['', 'off', 'true', '1', 'yes']) assert.equal(floorOn(() => v), false, v);
   for (const v of ['on', 'ON', ' on ']) assert.equal(floorOn(() => v), true, v);
+  // the test copy reads only FLOOR_CHECK_NEXT, live only FLOOR_CHECK
+  const only = (name: string) => (k: string) => (k === name ? 'on' : undefined);
+  assert.equal(floorOn(only('FLOOR_CHECK'), true), false); assert.equal(floorOn(only('FLOOR_CHECK_NEXT'), true), true);
+  assert.equal(floorOn(only('FLOOR_CHECK_NEXT')), false); assert.equal(floorOn(only('FLOOR_CHECK'), false), true);
 });
 await t('the question is the same one the phone asks (index.html ASK)', () => {
   const m = readFileSync('index.html', 'utf8').match(/const ASK=`([\s\S]*?)`;/);
@@ -44,6 +48,7 @@ await t('one call to the fast model, with the photo and the question, JSON only'
   assert.equal(seen.body.contents[0].parts[0].text, FLOOR_ASK);
   assert.deepEqual(seen.body.contents[0].parts[1], { inline_data: { mime_type: 'image/jpeg', data: PLACE.data } });
   assert.equal(seen.body.generationConfig.responseMimeType, 'application/json');
+  assert.equal(seen.body.generationConfig.maxOutputTokens, 8192, 'the output is capped (abuse-cost-14-12)');
 });
 await t('any doubt gives null (the photo is emptied as before): an error, odd text, a thrown fetch, a timeout', async () => {
   assert.equal(await quiet(() => checkFloor(PLACE, 'k', answer(GOOD, 503))), null);

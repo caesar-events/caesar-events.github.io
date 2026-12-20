@@ -188,5 +188,25 @@ await t('the picture sweep deletes only pictures of no spec after 30 days and of
   assert.deepEqual(db.tables.events.filter((e) => e.name === 'admin_sweep').at(-1)!.props, { run: true, orphans: 1, sent: 1, removed: 2 });
   assert.equal(db.tables.orders.length, 2, 'the sweep never deletes a spec');
 });
+await t('the emptied place photo of a sent spec stays as long as the spec\'s picture, and goes with an old or unsent one', async () => {
+  db.files.clear(); db.fileAt.clear(); db.tables.orders.length = 0;
+  const put = (k: string, at: string) => { db.files.set(k, new Uint8Array(1)); db.fileAt.set(k, at); };
+  const sent = customer('c@example.com'), place = uuid(); // sent yesterday, the place photo made 40 days ago (a long first visit)
+  put(`viz/${sent.uid}/${place}.jpg`, daysAgo(40));
+  db.tables.events.push({ name: 'order', user_id: sent.uid, at: daysAgo(1), props: { order_id: sent.oid, place_photo: place } });
+  const test = customer('t@example.com'), tplace = uuid(); // the test copy's order event
+  put(`viz/${test.uid}/${tplace}.jpg`, daysAgo(40));
+  db.tables.events.push({ name: 'order_next', user_id: test.uid, at: daysAgo(1), props: { order_id: test.oid, place_photo: tplace } });
+  const old = customer('o@example.com', { created_at: daysAgo(400) }), oplace = uuid();
+  db.fileAt.set(`viz/${old.uid}/${old.viz}.jpg`, daysAgo(400)); put(`viz/${old.uid}/${oplace}.jpg`, daysAgo(400));
+  db.tables.events.push({ name: 'order', user_id: old.uid, at: daysAgo(400), props: { order_id: old.oid, place_photo: oplace } });
+  const tried = `viz/${sent.uid}/${uuid()}.jpg`; put(tried, daysAgo(31)); // a place photo with no spec: the 30-day rule
+  const count = await send({ action: 'pictures_sweep' });
+  assert.deepEqual(count.body, { ok: true, orphans: 1, sent: 2 });
+  await send({ action: 'pictures_sweep', run: true });
+  assert.ok(db.files.has(`viz/${sent.uid}/${place}.jpg`), 'the rep desk keeps the place photo of a sent spec');
+  assert.ok(db.files.has(`viz/${test.uid}/${tplace}.jpg`), 'the test copy\'s too');
+  assert.ok(!db.files.has(`viz/${old.uid}/${oplace}.jpg`) && !db.files.has(tried), 'an old spec\'s and an unsent one\'s go');
+});
 
 console.log(`${n} tests passed`);
