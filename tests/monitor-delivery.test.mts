@@ -42,5 +42,15 @@ try {
   report = { failed_deliveries: { count: 0, by_channel: {} }, undelivered: { count: 0, by_channel: {}, quota: 0 }, rep_mail_bounces: { checked: 0, bounced: 0, delayed: 0, unknown: 5 } };
   r = await run();
   assert.equal(r.code, 0, r.out); assert.match(r.out, /5 rep mail\(s\) not checked for bounces/, 'a check that never ran is named, not shown as clean');
+  // sign-up code mails (api codemail.ts): ours alert, a customer's typo is only shown
+  const fine = { failed_deliveries: { count: 0, by_channel: {} }, undelivered: { count: 0, by_channel: {}, quota: 0 } };
+  report = { ...fine, code_mail: { count: 4, by_why: { quota: 2, busy: 1, address: 1 } } };
+  r = await run();
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /FAIL sign-up code mails hit the mail plan's limit 2x/);
+  assert.match(r.out, /FAIL sign-up code mails failed 1x after a retry/);
+  report = { ...fine, code_mail: { count: 2, by_why: { address: 2 } } };
+  r = await run();
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /2 sign-up code mail\(s\) refused for the address/);
 } finally { server.close(); }
-console.log('monitor delivery alerts: 4 cases');
+console.log('monitor delivery alerts: 6 cases');
