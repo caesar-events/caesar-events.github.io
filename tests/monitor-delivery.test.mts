@@ -7,11 +7,13 @@ import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 
 let report: Record<string, unknown> = {};
+let sweep: Record<string, unknown> = { ok: true, stuck: 0, sent: 0 }, sweeps = 0;
 const server = createServer((req, res) => {
   const name = String(req.url).split('?')[0].split('/').pop()!.replace(/-next$/, '');
   res.setHeader('content-type', 'application/json');
   if (req.method === 'GET') return res.end(JSON.stringify({ ok: true, fn: name + '-next', db: true, ms: 3, missing: [], keys: {} }));
   if (req.headers['x-admin-code'] !== 'test-code') { res.statusCode = 401; return res.end('{}'); }
+  if (name === 'api') { sweeps++; return res.end(JSON.stringify(sweep)); }
   res.end(JSON.stringify({ ok: true, test: true, hours: 1, specs: 3, last_spec_at: null, client_errors: { count: 0, top: [] }, server_errors: { count: 0, busy: 0, top: [] },
     usage: { pictures: 0, top_customer_pictures: 0, chat_calls: 0, codes_sent: 0, signups: 0, admin_fails: 0, all_events: 0 }, ...report }));
 });
@@ -42,6 +44,18 @@ try {
   report = { failed_deliveries: { count: 0, by_channel: {} }, undelivered: { count: 0, by_channel: {}, quota: 0 }, rep_mail_bounces: { checked: 0, bounced: 0, delayed: 0, unknown: 5 } };
   r = await run();
   assert.equal(r.code, 0, r.out); assert.match(r.out, /5 rep mail\(s\) not checked for bounces/, 'a check that never ran is named, not shown as clean');
+  // the sweep: off unless MONITOR_SWEEP=on; when on, it runs before the report and its result is shown
+  assert.equal(sweeps, 0, 'no sweep without MONITOR_SWEEP=on');
+  env.MONITOR_SWEEP = 'on'; sweep = { ok: true, stuck: 4, sent: 3 };
+  r = await run();
+  assert.equal(sweeps, 1); assert.equal(r.code, 0, r.out); assert.match(r.out, /stuck-spec sweep: 3 of 4 stuck spec\(s\) re-sent to the rep \(3 a run\)/);
+  sweep = { ok: true, stuck: 0, sent: 0, skipped: 'mail plan limit' };
+  r = await run();
+  assert.match(r.out, /stuck-spec sweep skipped: mail plan limit/);
+  sweep = { error: 'server' };
+  r = await run();
+  assert.equal(r.code, 1); assert.match(r.out, /FAIL stuck-spec sweep/);
+  env.MONITOR_SWEEP = ''; // the code-mail cases below run without the sweep
   // sign-up code mails (api codemail.ts): ours alert, a customer's typo is only shown
   const fine = { failed_deliveries: { count: 0, by_channel: {} }, undelivered: { count: 0, by_channel: {}, quota: 0 } };
   report = { ...fine, code_mail: { count: 4, by_why: { quota: 2, busy: 1, address: 1 } } };
@@ -53,4 +67,4 @@ try {
   r = await run();
   assert.equal(r.code, 0, r.out); assert.match(r.out, /2 sign-up code mail\(s\) refused for the address/);
 } finally { server.close(); }
-console.log('monitor delivery alerts: 6 cases');
+console.log('monitor delivery alerts: 8 cases');

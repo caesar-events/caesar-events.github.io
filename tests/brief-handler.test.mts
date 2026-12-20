@@ -29,6 +29,13 @@ await t('a body that is bigger than one file is refused before it is parsed', as
   const r = await post('{"k":"' + KEY + '","pad":"' + 'x'.repeat(12_000_000) + '"}');
   assert.deepEqual([r.status, r.body.error], [413, 'too big']);
 });
+await t('a chunked body with no length is cut off once it passes the limit, not read to the end', async () => {
+  let pulled = 0; const piece = new Uint8Array(1_000_000).fill(120); // 1 MB of "x", up to 40 MB on offer
+  const body = new ReadableStream({ pull(c) { if (pulled++ >= 40) c.close(); else c.enqueue(piece); } });
+  const r = await handler(new Request('https://fake.supabase.co/functions/v1/brief', { method: 'POST', headers: { 'content-type': 'application/json' }, body, duplex: 'half' } as RequestInit));
+  assert.deepEqual([r.status, (await r.json()).error], [413, 'too big']);
+  assert.ok(pulled < 20, 'stopped soon after 12 MB, read ' + pulled + ' MB');
+});
 await t('broken JSON and a missing or unknown key are refused', async () => {
   assert.equal((await post('{not json')).status, 400);
   assert.equal((await post(JSON.stringify({}))).status, 403);

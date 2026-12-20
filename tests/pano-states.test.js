@@ -5,6 +5,7 @@
 const fs = require('fs'), assert = require('assert/strict');
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+Object.assign(globalThis, new Function(html.match(/^const PIC_RE=.*$/m)[0] + ';return {picURL,picOk};')()); // the page's own picture check
 const m = html.match(/async function pano\(\)\{[\s\S]*?\n\}\n/); assert.ok(m, 'pano() not found');
 const src = m[0];
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name); };
@@ -50,6 +51,10 @@ const res = (status, body) => ({ ok: status < 300, status, json: async () => (ty
   await t('a gateway error page that is not JSON is a failure, not a lost connection', async () => {
     const r = await run(res(502, '<html>Bad gateway</html>'));
     assert.deepEqual(r.said, ['המבט מסביב לא נוצר הפעם. נסו שוב.']); assert.equal(r.PN.busy, false);
+  });
+  await t('a picture that fails the image check is a failure: nothing shown, nothing kept', async () => {
+    const r = await run(res(200, { image: 'AA"><img src=x onerror=alert(1)>', mime: 'image/png' }));
+    assert.deepEqual(r.said, ['המבט מסביב לא נוצר הפעם. נסו שוב.']); assert.equal(r.PN.img, ''); assert.ok(!r.el.innerHTML.includes('onerror'));
   });
   await t('no connection says so', async () => {
     assert.deepEqual((await run('offline')).said, ['אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.']);

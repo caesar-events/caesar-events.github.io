@@ -218,8 +218,9 @@ for (const L of RUNS) {
     assert.ok(html.includes(no) && html.includes(L.address.split(',')[0]), 'the confirmation shows the request number and the address');
     assert.ok(html.includes('cid:caesar-event'), 'the customer sees the picture too');
     assert.equal(m.reply_to, REP, 'an answer to the confirmation reaches the rep');
-    // the confirmation is written in Hebrew for every customer today (deliver.ts customerEmail); this pins it so a change is seen
-    assert.ok(html.includes('המפרט שלכם אצלנו'), 'the confirmation text is the Hebrew one');
+    // since 14.12 the confirmation is in the chat's language (deliver.ts customerEmail, mail-lang.ts); the rep's mail stays Hebrew
+    if (L.lang === 'en') assert.ok(/we have your list/i.test(html) && /<html lang="en" dir="ltr">/.test(html) && !html.includes('המפרט שלכם אצלנו'), 'an English customer gets the English confirmation');
+    else assert.ok(html.includes('המפרט שלכם אצלנו') && /<html lang="he" dir="rtl">/.test(html), 'a Hebrew customer gets the Hebrew confirmation');
   });
   console.log(`golden path ${L.lang}: ${no}, ${db.tables.orders[0].lines.length} lines, ${mailsTo(REP).length + 1} mails`);
 }

@@ -5,6 +5,7 @@ Developer pages, opened by hand in a browser to look at a screen or a state with
 | Page | What it shows |
 |---|---|
 | `phone375.html` | the customer app in a 375 px phone frame |
+| `phone.html` | the customer app in a phone frame of any size (`?w=390&h=844`, default 390×844); with `?cls=1` a badge measures layout jumps (CLS), leaving out the half second after a tap, and names the element that moved |
 | `frames-preview.html` | the app's screens side by side, portrait and landscape |
 | `hosted-desk.html` | the app on a desktop, framed the way it would sit on Caesar's site |
 | `site-entry.html` | a plain stand-in website showing where the app button goes (home banner, header button and phone bottom bar, product card, after the contact form, small strip) with its `?from=site&place=` links; the pictures in the website guide come from it. Not Caesar's real site |
