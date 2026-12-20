@@ -35,8 +35,9 @@ ok(html.includes('.ct .qk{display:flex;flex:1 1 100%;gap:8px}.ct .qk .tm{flex:1 
 
 ok(!html.includes("!d.setup.crm&&'ה-CRM'") && html.includes("const miss=[!d.setup.mail&&'שירות המייל',!d.setup.rep&&'כתובת הנציג'].filter(Boolean)"), 'only the mail service and the rep address warn');
 
-ok(html.includes('<input id="code" name="password" type="password" autocomplete="current-password"'), 'the code field can be filled by the password manager');
-ok(/<input name="username" autocomplete="username" value="[^"]+" readonly hidden aria-hidden="true">/.test(html), 'with a fixed account name, so it is saved under one entry');
+// coordinator's product call 14.12: the rep desk may run on a shared office computer, so the browser is not asked to save the code
+ok(html.includes('<input id="code" name="admin-code" type="password" autocomplete="off"'), 'the code field does not invite the browser to save it');
+ok(!/autocomplete="(username|current-password)"/.test(html), 'no user-name field to pair the code with');
 
 ok(deliver.includes('אחרי השיחה: <a href="${esc(adminPage(s.test) + "#" + s.no)}">לרשום מה סוכם בעמוד הניהול</a>'), 'the mail: where to log, right under the call buttons');
 ok(deliver.includes('"לרשום שיחה או הצעת מחיר בעמוד הניהול", false)') && !deliver.includes('לסמן בעמוד הניהול שנשלחה'), 'the bottom button says it is for a call or a quote');

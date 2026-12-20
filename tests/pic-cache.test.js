@@ -16,6 +16,8 @@ function store() {
   return { all, caches: { open: async () => cache, delete: async () => { all.clear(); return true; } } };
 }
 class FileReader { readAsDataURL(b) { b.arrayBuffer().then((a) => { this.result = `data:${b.type};base64,` + Buffer.from(a).toString('base64'); this.onload(); }); } }
+// the page's own check that a picture is plainly an image (picURL/picOk), for the code cut out below
+const pagePics = new Function(html.match(/^const PIC_RE=.*$/m)[0] + ';return {picURL,picOk};')();
 const picSrc = cut(html, /const PICS='ks-pics';\n[\s\S]*?\nfunction picDrop\(\)\{[^\n]*\n/);
 const pics = (caches) => new Function('caches', 'fetch', 'FileReader', 'Response', picSrc + 'return {picSave,picGet,picDrop};')(caches, fetch, FileReader, Response);
 
@@ -37,7 +39,7 @@ const pics = (caches) => new Function('caches', 'fetch', 'FileReader', 'Response
     const src = cut(html, /async function recover\(id,key,tries,how\)\{[\s\S]*?\n\}\n/);
     const run = async (kept) => {
       const env = { VZ: {}, S: { scr: 'checkout' }, ANN: { clear() {} }, LIVE: true, asked: 0, saved: [], keep() {}, stash() {}, vizFails() {}, LOST_MSG: 'x',
-        picGet: async (id) => (kept && id === 'v1' ? 'data:image/jpeg;base64,KEPT' : ''), picSave: async (id, s) => env.saved.push(id),
+        ...pagePics, picGet: async (id) => (kept && id === 'v1' ? 'data:image/jpeg;base64,KEPT' : ''), picSave: async (id, s) => env.saved.push(id),
         pullViz: async () => { env.asked++; return { r: { ok: true, status: 200 }, d: { image: 'NEW', mime: 'image/jpeg' } }; }, setTimeout };
       await new Function(...Object.keys(env), src + 'return recover;')(...Object.values(env))('v1', 'k', 1);
       return env;
