@@ -149,6 +149,7 @@ const KIND_TR={'ברית':['a brit','брит','بريت'],'בריתה':['a baby
  'חנוכה':['Hanukkah','Ханука','حانوكا'],'פורים':['Purim','Пурим','بوريم'],'פסח':['Passover','Песах','عيد الفصح اليهودي'],'שבועות':['Shavuot','Шавуот','شفوعوت'],'יום העצמאות':['Independence Day','День независимости','يوم الاستقلال'],'חג אחר':['another holiday','другой праздник','عيد آخر']};
 const WHEN_TR={'בקיץ':['in summer','летом','في الصيف'],'בחורף':['in winter','зимой','في الشتاء'],'באביב':['in spring','весной','في الربيع'],'בסתיו':['in autumn','осенью','في الخريف'],'באביב או בסתיו':['in spring or autumn','весной или осенью','في الربيع أو الخريف'],
  'בבוקר':['in the morning','утром','في الصباح'],'ביום':['during the day','днём','في النهار'],'בערב':['in the evening','вечером','في المساء'],'בחוץ':['outdoors','на улице','في الخارج'],'בפנים':['indoors','в помещении','في الداخل'],'בפנים ובחוץ':['indoors and outdoors','и в помещении, и на улице','في الداخل والخارج']};
+const WT=k=>Object.hasOwn(WHEN_TR,k)?WHEN_TR[k]:null; // a typed answer like "constructor" is not a line (code review 14.12)
 const SEAS_TR={'קיץ':['summer','лето','الصيف','summer','летний','صيفي'],'חורף':['winter','зима','الشتاء','winter','зимний','شتوي']},RU_IN=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
 const OFF_TR={'השמשיות':['the umbrellas','зонтов','المظلات'],'המאווררים':['the fans','вентиляторов','المراوح'],'תנורי החימום':['the heaters','обогревателей','المدافئ'],'הפחים':['the bins','мусорных баков','حاويات القمامة']};
 const cap1=t=>t.charAt(0).toUpperCase()+t.slice(1);
@@ -173,7 +174,7 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
   if((x=s.match(/^יותר מ-(\d+) אורחים זה כבר אירוע גדול, והנציג יחזור אליכם על זה\.$/)))return [`More than ${x[1]} guests is a big event, so the representative will get back to you about it.`,`Больше ${ruD(+x[1])} — это уже большое мероприятие, и представитель свяжется с вами.`,`أكثر من ${arG(+x[1])} يعني مناسبة كبيرة، وسيعود إليكم المندوب بخصوص ذلك.`][i];
   if((x=s.match(/^הרשימה מתחילה מ-(\d+) אורחים, והנציג יתאים אותה ל-(\d+)\.$/)))return [`The list starts at ${x[1]} guests, and the representative will adjust it for ${x[2]}.`,`Список рассчитан минимум на ${ruD(+x[1])}, а представитель подгонит его под ${x[2]}.`,`تبدأ القائمة من ${arG(+x[1])}، وسيعدّلها المندوب لـ${x[2]}.`][i];
   if((x=s.match(/^(.+) לא ברשימה\. אם תרצו, אפשר להוסיף (?:אותם|אותן) ברשימת הציוד\.$/))){const o=x[1].split(' ו').map(w=>(OFF_TR[w]||[])[i]);if(o.every(Boolean))return [`${cap1(o.join(' and '))} aren't on the list. If you'd like, you can add them in the equipment list.`,`${cap1(o.join(' и '))} нет в списке. Если хотите, их можно добавить в списке оборудования.`,`${o.join(' و')} ليست في القائمة. إن أردتم، يمكن إضافتها في قائمة المعدات.`][i]}
-  if((x=s.match(/^הבנתי שהאירוע (.+), ועדכנתי את זה\.$/))){const w=x[1].split(', ').map(t=>(WHEN_TR[t]||[])[i]);if(w.every(Boolean))return [`Got it, the event is ${w.join(', ')}. I updated it.`,`Понял, мероприятие ${w.join(', ')}, обновил.`,`فهمت، المناسبة ${w.join('، ')}. حدّثت ذلك.`][i]}
+  if((x=s.match(/^הבנתי שהאירוע (.+), ועדכנתי את זה\.$/))){const w=x[1].split(', ').map(t=>(WT(t)||[])[i]);if(w.every(Boolean))return [`Got it, the event is ${w.join(', ')}. I updated it.`,`Понял, мероприятие ${w.join(', ')}, обновил.`,`فهمت، المناسبة ${w.join('، ')}. حدّثت ذلك.`][i]}
   if((x=s.match(/^הבנתי שמדובר ב(.+), ועדכנתי את זה\.$/))){const k=(KIND_TR[x[1]]||[])[i]||iso(x[1]);return [`Got it, it's ${k}. I updated it.`,`Понял, это ${k}, обновил.`,`فهمت، المناسبة ${k}. حدّثت ذلك.`][i]}
   if((x=s.match(/^אין בעיה, נרשום (קיץ|חורף)\.$/))){const z=SEAS_TR[x[1]];return [`No problem, we'll put down ${z[0]}.`,`Без проблем, запишем: ${z[1]}.`,`لا مشكلة، سنسجّل ${z[2]}.`][i]}
   if((x=s.match(/^רק לוודא: האירוע (?:ב-(\d{1,2}) ב(\S+)|ב(\S+))\? זה (חודש )?ב(קיץ|חורף), וכתבתם (קיץ|חורף)\.$/))){const mh=x[2]||x[3],m=MON_HE_ALL.indexOf(mh==='מרס'?'מרץ':mh),a=SEAS_TR[x[5]],b=SEAS_TR[x[6]];if(m>=0){const d=x[1];
@@ -344,8 +345,10 @@ function uiLine(s,L){const i=TRI[L];let m;
  if((m=s.match(/^תרשים הושבה · (.+)$/))){const f=uiLine(m[1],L);if(f&&TR['תרשים הושבה'])return TR['תרשים הושבה'][i]+' · '+f}
  if((m=s.match(/^ציור של הציוד שבחרתם על התמונה של המקום, ל־(\d+) אורחים$/))){const n=+m[1];return [`A drawing of the equipment you chose on the picture of the place, for ${n} guests`,`Рисунок выбранного оборудования на изображении места, на ${ruD(n)}`,`رسم للمعدات التي اخترتموها على صورة المكان، لـ${arG(n)}`][i]}
  if((m=s.match(/^שלב (\d+) מתוך (\d+)$/)))return [`Step ${m[1]} of ${m[2]}`,`Шаг ${m[1]} из ${m[2]}`,`الخطوة ${m[1]} من ${m[2]}`][i];
- if((m=s.match(/^בשיחה אמרתם שהאירוע (.+)\. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי\.$/))&&WHEN_TR[m[1]]){const w=WHEN_TR[m[1]][i];return [`In the chat you said the event is ${w}. Choose the day, so the representative can check the equipment is free.`,`В чате вы сказали, что мероприятие ${w}. Выберите день, чтобы представитель проверил, что оборудование свободно.`,`قلتم في المحادثة إن المناسبة ${w}. اختاروا اليوم ليتحقق المندوب من توفر المعدات.`][i]}
+ if((m=s.match(/^בשיחה אמרתם שהאירוע (.+)\. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי\.$/))&&WT(m[1])){const w=WT(m[1])[i];return [`In the chat you said the event is ${w}. Choose the day, so the representative can check the equipment is free.`,`В чате вы сказали, что мероприятие ${w}. Выберите день, чтобы представитель проверил, что оборудование свободно.`,`قلتم في المحادثة إن المناسبة ${w}. اختاروا اليوم ليتحقق المندوب من توفر المعدات.`][i]}
  {const ps=s.split(', ').map(p=>p.match(/^(.+) (\d+)$/));if(ps.length>1&&ps.every(p=>p&&TWH[p[1]]&&CN[TWH[p[1]]]))return ps.map(p=>`${CN[TWH[p[1]]][i]} ${p[2]}`).join(i===2?'، ':', ')}
+  // "מתי" on the download: season and time together ("בחורף, בערב"); a part with no line keeps the whole value Hebrew
+  if((m=/^([^,]+), ([^,]+)$/.exec(s))&&WT(m[1])&&WT(m[2])){const a=WT(m[1])[i],b=WT(m[2])[i];return a.charAt(0).toUpperCase()+a.slice(1)+(L==='ar'?'، ':', ')+b}
  if((m=s.match(/^(\d+) שולחנות בר, לכל אחד שני כיסאות בר\. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום\.$/))){const n=+m[1];
   return [`${n} bar ${n===1?'table':'tables'}, each with two bar stools. Some guests stand, which takes much less space.`,`${n} ${ruN(n,'барный стол','барных стола','барных столов')}, у каждого два барных стула. Часть гостей стоит, и это занимает гораздо меньше места.`,`${n===1?'طاولة بار واحدة':n===2?'طاولتا بار':n<=10?n+' طاولات بار':n+' طاولة بار'}، لكل منها كرسيّا بار. بعض الضيوف يقفون، وهذا يأخذ مساحة أقل بكثير.`][i]}
  if((m=s.match(/^נחבר את (\d+) השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו\.$/))){const n=+m[1];
@@ -362,7 +365,7 @@ function uiLine(s,L){const i=TRI[L];let m;
  // the spec's headline: "20 בינואר", the kind of event, or the season the customer gave
  if((m=s.match(/^(\d{1,2}) ב(.+)$/))&&MON_HE_ALL.includes(m[2])){const k=MON_HE_ALL.indexOf(m[2]);return [`${MON_TR[0][k]} ${m[1]}`,`${m[1]} ${MON_TR[1][k]}`,`${m[1]} ${MON_TR[2][k]}`][i]}
  if(KIND_TR[s])return cap1(KIND_TR[s][i].replace(/^(a|an) /,''));
- if(WHEN_TR[s])return cap1(WHEN_TR[s][i]);
+ if(WT(s))return cap1(WT(s)[i]);
  if((m=s.match(/^רשימה ל-(\d+) אורחים מתוך כ-(\d+)\. נציג של קיסר ישלים את השאר\.$/))){const n=+m[1];return [`A list for ${n} guests out of about ${m[2]}. A Caesar representative will complete the rest.`,`Список на ${ruD(n)} из примерно ${m[2]}. Представитель Caesar дополнит остальное.`,`قائمة لـ${arG(n)} من نحو ${m[2]}. سيُكمل مندوب قيصر الباقي.`][i]}
  if((m=uiReason(s,i)))return m;
  return ''}
@@ -417,6 +420,22 @@ Object.assign(TR,{
 });
 const uiChipL=(g,big,bar,n,L)=>{const i=TRI[L],t=bar?[n===1?'one bar table':n+' bar tables',n===1?'один барный стол':`${n} ${ruN(n,'барный стол','барных стола','барных столов')}`,n===1?'طاولة بار واحدة':arN(n,'طاولات بار','طاولة بار')][i]:[n===1?'one table':n+' tables',n===1?'один стол':`${n} ${ruN(n,'стол','стола','столов')}`,n===1?'طاولة واحدة':arN(n,'طاولات','طاولة')][i];
  return [`${big?` of about ${big}`:''} guests · ${t}`,`${big?` из примерно ${big}`:''} ${ruN(g,'гость','гостя','гостей')} · ${t}`,`${big?` من نحو ${big}`:''} ${g%100>2&&g%100<11?'ضيوف':'ضيفًا'} · ${t}`][i]};
+// the downloaded or printed spec page (spec/spec.js documentHTML, 14.12): group headings, the facts, captions and the button
+Object.assign(TR,{
+'ישיבה':['Seating','Сидячие места','الجلوس'],'פינות ישיבה':['Lounge corners','Зоны отдыха','زوايا جلوس'],'בר':['Bar','Бар','البار'],'מזנונים':['Buffets','Буфеты','البوفيهات'],
+'נוחות במקום':['Comfort on site','Комфорт на месте','الراحة في المكان'],'שירות ואירוח':['Service and hosting','Обслуживание и приём гостей','الخدمة والضيافة'],'מפות וטקסטיל':['Tablecloths and textiles','Скатерти и текстиль','المفارش والأقمشة'],
+'מספר בקשה':['Request number','Номер заявки','رقم الطلب'],'תאריך':['Date','Дата','التاريخ'],'כתובת':['Address','Адрес','العنوان'],'אורחים':['Guests','Гости','الضيوف'],
+'סוג האירוע':['Type of event','Тип мероприятия','نوع المناسبة'],'סגנון':['Style','Стиль','النمط'],'אוכל':['Food','Еда','الطعام'],
+'הציוד':['The equipment','Оборудование','المعدات'],'המפרט לאירוע':['Event equipment list','Список оборудования для мероприятия','قائمة معدات المناسبة'],
+'המפרט לאירוע שלכם':['Your event equipment list','Список оборудования для вашего мероприятия','قائمة معدات مناسبتكم'],'קיסר אירועים':['Caesar Events','Caesar Events','قيصر للمناسبات'],
+'מה שהורדנו לבקשתכם':['What we removed at your request','Что мы убрали по вашей просьбе','ما أزلناه بناءً على طلبكم'],'הבקשה שלכם':['Your request','Ваша просьба','طلبكم'],
+'ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.':['The picture is for illustration only. Table styling (flowers, candles and lighting) isn\'t part of the equipment, and the list below is what counts.','Изображение только для наглядности. Оформление столов (цветы, свечи и освещение) не входит в оборудование, а решает список ниже.','الصورة للتوضيح فقط. تزيين الطاولات (الزهور والشموع والإضاءة) غير مشمول في المعدات، والقائمة أدناه هي التي تحدد.'],
+'זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.':['This is a request for a quote, not an order. A Caesar Events representative goes over your list and gets back to you with a quote.','Это запрос предложения, а не заказ. Представитель Caesar Events просмотрит ваш список и свяжется с вами с предложением.','هذا طلب عرض سعر وليس طلبًا نهائيًا. يراجع مندوب من قيصر للمناسبات قائمتكم ويعود إليكم بعرض سعر.'],
+'שמירה כ-PDF או הדפסה':['Save as PDF or print','Сохранить как PDF или распечатать','حفظ كملف PDF أو طباعة'],
+'הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.':['Everything depends on availability. The price doesn\'t include carrying: the equipment is unloaded next to the truck.','Всё зависит от наличия. Цена не включает перенос: оборудование выгружается у грузовика.','كل شيء حسب التوفر. السعر لا يشمل الحمل: تُفرَّغ المعدات بجانب الشاحنة.']
+});
+// Food values on the download's facts ("אוכל"); the other EVW values already have lines
+for(const [k,v] of Object.entries({'כיבוד קל':['Light refreshments','Лёгкие закуски','ضيافة خفيفة'],'בלי אוכל':['No food','Без еды','بدون طعام']}))if(!TR[k])TR[k]=v;
 // The 26 products' names on the screens after the chat (14.12, coordinator's decision): the name in the chat's language,
 // with the Hebrew name small under it, so the customer and the rep can point at the same piece. Wording drafted by engine
 // (#570), checked by chat; only a non-Hebrew customer downloads this file, so a Hebrew customer's page carries none of it.

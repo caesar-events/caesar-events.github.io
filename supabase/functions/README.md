@@ -21,6 +21,7 @@ A deploy carries only its own folder, so a helper two functions share lives in e
 
 | File | Same in |
 |---|---|
+| `cors.ts` | admin, advise, api, brief, pano, visualize |
 | `health.ts` | admin, advise, api, pano, visualize |
 | `picture.ts` | admin, advise, pano, visualize |
 | `smaller.ts` | pano, visualize |
