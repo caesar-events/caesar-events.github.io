@@ -448,7 +448,7 @@ function engList(o = {}) {
   const CaesarEngine = { catalog: { fan: { name: 'מאוורר', img: 'https://caesarevents.com/f.jpg' }, heater: { name: 'פטריית חימום', img: 'https://caesarevents.com/h.png' }, bin: { name: 'פח אשפה דקורטיבי מעץ', img: '' } } };
   const env = { S, ENG_OK: o.ok !== false, engOut: () => ({ lines: lines.filter(l => S.pick.x[l.id] !== false) }), unitQty: (id, q) => q + ' יחידות', closeSheet() {}, describe: () => '', keep() { env.kept++; }, kept: 0, just: [], justRow(id) { env.just.push(id); } };
   env.engQ = id => { const l = env.engOut().lines.find(l => l.id === id); return l ? l.qty : 0; };
-  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;const tu=s=>s,uiLn=()=>\'\',uiAct=(v,n)=>v+\' \'+n,tuh=s=>esc(s),heNm=()=>\'\';' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
+  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;const tu=s=>s,uiLn=()=>\'\',uiAct=(v,n)=>v+\' \'+n,tuh=s=>esc(s),heNm=()=>\'\',heL=()=>\'\';' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
   return Object.assign(f(env, CaesarEngine), { S, env });
 }
 const FAN = { id: 'fan', qty: 3, origin: 'auto', reason: 'מאוורר לכל 10 אורחים' };
