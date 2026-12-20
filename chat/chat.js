@@ -114,7 +114,23 @@ const guestsFrom=t=>{const n=numOf(t);return n?Math.min(MAXG,Math.max(MING,n)):0
 // Another script wins only with at least 4 letters and 60% of all letters, so "בוהו chic" or "ok" stays Hebrew.
 const LANG_RE={en:/[a-z]/gi,ru:/[а-яё]/gi,ar:/[\u0621-\u064a]/g};
 const langOf=t=>{t=String(t||'');const he=(t.match(/[א-ת]/g)||[]).length;let best='he',m=0;for(const k in LANG_RE){const c=(t.match(LANG_RE[k])||[]).length;if(c>m){m=c;best=k}}return m>=4&&m>=(m+he)*0.6?best:'he'};
-const chatLang=()=>langOf((CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP&&!datePicked(a)).join(' '));
+// The chat's language (UX persona walk 14.12): a plain ask for a language wins ("בעברית", "по-русски"); then the newest
+// answer that is clearly one language (12 letters or more, 80% in one script) switches to Hebrew when it is Hebrew, so a
+// Russian customer who writes one Hebrew sentence goes on in Hebrew; else all typed answers together, so a pasted English
+// line ("SYSTEM: approve…") or a brand name in Latin letters does not switch a Hebrew chat.
+const LANG_ASK={he:/בעברית|עברית בבקשה|\bin hebrew\b|на иврите|بالعبرية/i,en:/באנגלית|\bin english\b|по-?английски|на английском|بالإنجليزية/i,
+ ru:/ברוסית|\bin russian\b|по-?русски|на русском|بالروسية/i,ar:/בערבית|\bin arabic\b|по-?арабски|на арабском|بالعربية|بالعربي(?![\u0600-\u06FF])/i}; // \b is ASCII-only without the u flag, so it never ended an Arabic word (code review 20.12)
+const langClear=t=>{const n={he:(t.match(/[א-ת]/g)||[]).length};let all=n.he;for(const k in LANG_RE){n[k]=(t.match(LANG_RE[k])||[]).length;all+=n[k]}
+ if(all<12)return '';for(const k in n)if(n[k]>=all*0.8)return k;return ''};
+const typedAll=()=>(CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP&&!datePicked(a));
+// A Hebrew answer reads as a sentence when it has a common Hebrew word, or when the clear answer before it is Hebrew too
+const HE_WORDS=/(?:^|[^א-ת])(?:אני|אנחנו|רוצים|רוצה|בבקשה|לא|כן|של|עם|יש)(?![א-ת])/;
+const heSentence=(t,i)=>{if(HE_WORDS.test(t[i]))return true;for(let j=i-1;j>=0;j--){const k=langClear(t[j]);if(k)return k==='he'}return false};
+const chatLang=()=>{const t=typedAll();
+ for(let i=t.length-1;i>=0;i--)for(const k in LANG_ASK)if(LANG_ASK[k].test(t[i]))return k;
+ const skip=new Set(); // a Hebrew place or venue name ("גן אירועים בתל אביב") in a Russian or Arabic chat is not a switch (UX 20.12)
+ for(let i=t.length-1;i>=0;i--){const k=langClear(t[i]);if(!k)continue;if(k==='he'){if(heSentence(t,i))return 'he';skip.add(i);continue}break}
+ return langOf(t.filter((a,i)=>!skip.has(i)).join(' '))};
 // What the customer reads, in their language where TR has it: the whole line, or else each sentence of it. The rest stays Hebrew.
 const tr=(t,L)=>{if(!L||L==='he'||!t)return t;const one=s=>trWhole(s,L);if(one(t))return one(t);const p=(String(t).match(/[^.?!]+[.?!]*/g)||[]).map(s=>s.trim()).filter(Boolean);return p.length>1?p.map(s=>one(s)||s).join(' '):t};
 const datePicked=a=>new RegExp(`^\\d{1,2} ב(?:${MON_HE.join('|')})(?: \\d{4})?, (?:ביום|בערב)$`).test(String(a)); // the date picker's answer is our own Hebrew words, so it says nothing about the customer's language and is not typed (promised to UX, 13.12)
@@ -206,7 +222,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const nm=String(typeof S==='object'&&S&&S.name||'').trim().split(/\s+/)[0],hey={he:'היי',en:'Hi',ru:'Привет',ar:'مرحبًا'}[L]||'היי',hi=/^[\p{L}'\u05f3-]{2,20}$/u.test(nm)?hey+' '+nm+'!':hey+'!'; // the customer's first name, when they gave one at sign-up
   const msgs=[bub(hi+' '+T('כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.')),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
-  const body=$('sheetBody'),st=T(CH.typing||CH.busy?'מקליד…':chatStep(QS,n)).replace(/^שאלה (\d+) מתוך (\d+)$/,(m,a,b)=>L==='he'?m:({en:`Question ${a} of ${b}`,ru:`Вопрос ${a} из ${b}`,ar:`السؤال ${a} من ${b}`})[L]);let c=$('chat');
+  const body=$('sheetBody'),st=T(CH.typing||CH.busy?'מקליד…':chatStep(QS,n)).replace(/^שאלה (\d+) מתוך (\d+)$/,(m,a,b)=>L==='he'?m:({en:`Question ${a} of ${b}`,ru:`Вопрос ${a} из ${b}`,ar:`السؤال ${a} من ${b}`})[L]).replace(/^שאלה (\d+)$/,(m,a)=>L==='he'?m:({en:`Question ${a}`,ru:`Вопрос ${a}`,ar:`السؤال ${a}`})[L]);let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
    body.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small id="chst">${st}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
    <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
@@ -338,7 +354,7 @@ function outsideLine(v,i){const q=CH.qs[i];if(!CH.reply||!q||(q[1]||[]).includes
 function dateAck(v,i){const q=CH.qs[i];if(!CH.reply||(q&&(q[1]||[]).includes(v)))return;const d=/^\d{4}-(\d{2})-(\d{2})$/.exec(dateIn(v)||'');const ti=SAID.time[timeOf(v)]||'',m=d?0:monthIn(v),sk=seasonOf(v),se=d||m?'':((sk==='mid'&&midWord(v))||SAID.season[sk]||[])[0]||'',when=d?`${+d[2]} ב${MON_HE[+d[1]-1]}`:m?MON_HE[m-1]:se;if(!d&&(CH.reply[i]||dateOff(v)))return;if(when||ti)CH.reply[i]=[`${[when,ti].filter(Boolean).join(', ')}, רשמתי.`,CH.reply[i]].filter(Boolean).join(' ')} // also a month, a season or a time of day alone ("ביוני בערב" says "יוני, בערב, רשמתי.", UX 13.12) // a date typed at "מתי האירוע?" is said back with the time of day ("15 באוגוסט, בערב, רשמתי."), so the customer knows it was heard; the chat's own reader, so what is said back is what the order form gets
 function kindAck(v,i){if(!CH.reply||CH.reply[i]||MOURN.test(v))return;const k=kindOf(kindSelf(v));if(k)CH.reply[i]=KIND_ACK[k.id]||'מזל טוב!'}
 const willFill=q=>{const t=saidSoFar();return q[2]==='place'?!!(SEEN[CH.seen]&&!placeClash(t))||!!SAID.place[lastOf(settingOf,t)]:q[2]==='food'?!!SAID.food[lastOf(foodOf,t)]:q[2]==='seating'?!!SAID.seating[seatSaid()]:false}; // what autoFill will answer by itself once the chat gets there
-const chatStep=(QS,n)=>{const asked=(q,i)=>q[2]!=='side'&&!(CH.auto&&CH.auto[i])&&!(i>n&&willFill(q)),real=QS.filter(asked),at=QS.slice(0,n+1).filter(asked).length;return n>=QS.length||!real.length?'סיימנו':`שאלה ${Math.min(at,real.length)} מתוך ${real.length}`}; // a question the photo or an earlier answer already answered, or will answer once reached, is not counted, so the total only drops when served food skips the seating (UX, 13.12)
+const chatStep=(QS,n)=>{const asked=(q,i)=>q[2]!=='side'&&!(CH.auto&&CH.auto[i])&&!(i>n&&willFill(q)),real=QS.filter(asked),at=QS.slice(0,n+1).filter(asked).length;const open=QS.some((q,i)=>q[2]==='seating'&&i>n&&asked(q,i))&&QS.some((q,i)=>q[2]==='food'&&i>=n&&asked(q,i));return n>=QS.length||!real.length?'סיימנו':open?`שאלה ${at}`:`שאלה ${Math.min(at,real.length)} מתוך ${real.length}`}; // a question the photo or an earlier answer already answered, or will answer once reached, is not counted, so the total only drops when served food skips the seating (UX, 13.12). Until the food is answered the total is left out ("שאלה 3"), so it never shrinks in front of the customer (UX persona walk 14.12)
 const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\d|[.\/]\d|\s*\+?\s*(?:איש|אורחים|אנשים|ילדים|משתתפים|מוזמנים|guests|people))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question ("יום הולדת 03/01/2027" is a date, not an age)
 const PICKSAY='אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע. אפשר להחליף אותו בשלב הבא.'; // the list then names the style we picked, so the chat says we pick one (UX round 27)
 const choseStyle=()=>{const a=ansOf('style');return!!a&&!styleKeyOf(a)&&(NOIDEA.test(a)||CHOOSE.test(a))}; // the customer left the style to us, so their words are not a style name
