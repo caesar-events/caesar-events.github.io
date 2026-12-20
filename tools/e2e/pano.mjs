@@ -72,11 +72,16 @@ for (const [name, engine, dev] of PHONES) {
     if (name.startsWith("Android")) m.ob === "contain" ? ok(`${name}: a drag past the end stays in the 360 (no swipe back)`) : bad(`${name}: overscroll-behavior-x is ${m.ob}`);
     // the customer looks a quarter of the way in, then turns the phone
     await page.evaluate(() => { const s = document.querySelector("#pano .ps"); s.scrollLeft = s.scrollWidth * 0.25 - s.clientWidth / 2; s.dispatchEvent(new Event("scroll")); });
+    await page.waitForTimeout(100);
     await page.setViewportSize({ width: dev.viewport.height, height: dev.viewport.width });
     await page.waitForTimeout(400);
     m = await g();
-    near((m.sl + m.cw / 2) / m.sw, 0.25, 0.02) ? ok(`${name}: turning the phone keeps the same spot in view`) : bad(`${name}: after turning, the middle is at ${((m.sl + m.cw / 2) / m.sw).toFixed(2)}`);
+    if (m.sw <= m.cw + 1) ok(`${name}: on its side the whole 360 fits the screen (${m.sw} px in ${m.cw})`);
+    else near((m.sl + m.cw / 2) / m.sw, 0.25, 0.02) ? ok(`${name}: turning the phone keeps the same spot in view`) : bad(`${name}: after turning, the middle is at ${((m.sl + m.cw / 2) / m.sw).toFixed(2)}`);
     await page.setViewportSize(dev.viewport);
+    await page.waitForTimeout(700);
+    m = await g();
+    near((m.sl + m.cw / 2) / m.sw, 0.25, 0.02) ? ok(`${name}: turning it back, the same spot is in view again`) : bad(`${name}: after turning back, the middle is at ${((m.sl + m.cw / 2) / m.sw).toFixed(2)}`);
     // the phone's back button
     await page.goBack();
     await page.waitForTimeout(400);
