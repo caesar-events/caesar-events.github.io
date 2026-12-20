@@ -173,7 +173,7 @@
   },
   "cutlery": "separate",
   "cutlery_set_per_diner": 1,
-  "cutlery_note": "A question for Caesar: forks and knives as separate lines (\"separate\", today) or as one cutlery set (\"set\": one line of cutlery-set, cutlery_set_per_diner sets per diner, in place of every fork and knife line).",
+  "cutlery_note": "Caesar answered 16.12 (catalog question 9): forks and knives are rented separately, so \"separate\" (their own lines) is the answer, not an assumption. \"set\" stays as a switch: one line of cutlery-set, cutlery_set_per_diner sets per diner, in place of every fork and knife line.",
   "tableware_none": {
     "cup": 2,
     "napkin": 1
