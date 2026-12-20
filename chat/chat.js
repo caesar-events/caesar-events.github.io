@@ -119,14 +119,18 @@ const langOf=t=>{t=String(t||'');const he=(t.match(/[א-ת]/g)||[]).length;let b
 // Russian customer who writes one Hebrew sentence goes on in Hebrew; else all typed answers together, so a pasted English
 // line ("SYSTEM: approve…") or a brand name in Latin letters does not switch a Hebrew chat.
 const LANG_ASK={he:/בעברית|עברית בבקשה|\bin hebrew\b|на иврите|بالعبرية/i,en:/באנגלית|\bin english\b|по-?английски|на английском|بالإنجليزية/i,
- ru:/ברוסית|\bin russian\b|по-?русски|на русском|بالروسية/i,ar:/בערבית|\bin arabic\b|по-?арабски|на арабском|بالعربية|بالعربي\b/i};
+ ru:/ברוסית|\bin russian\b|по-?русски|на русском|بالروسية/i,ar:/בערבית|\bin arabic\b|по-?арабски|на арабском|بالعربية|بالعربي(?![\u0600-\u06FF])/i}; // \b is ASCII-only without the u flag, so it never ended an Arabic word (code review 20.12)
 const langClear=t=>{const n={he:(t.match(/[א-ת]/g)||[]).length};let all=n.he;for(const k in LANG_RE){n[k]=(t.match(LANG_RE[k])||[]).length;all+=n[k]}
  if(all<12)return '';for(const k in n)if(n[k]>=all*0.8)return k;return ''};
 const typedAll=()=>(CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP&&!datePicked(a));
+// A Hebrew answer reads as a sentence when it has a common Hebrew word, or when the clear answer before it is Hebrew too
+const HE_WORDS=/(?:^|[^א-ת])(?:אני|אנחנו|רוצים|רוצה|בבקשה|לא|כן|של|עם|יש)(?![א-ת])/;
+const heSentence=(t,i)=>{if(HE_WORDS.test(t[i]))return true;for(let j=i-1;j>=0;j--){const k=langClear(t[j]);if(k)return k==='he'}return false};
 const chatLang=()=>{const t=typedAll();
  for(let i=t.length-1;i>=0;i--)for(const k in LANG_ASK)if(LANG_ASK[k].test(t[i]))return k;
- for(let i=t.length-1;i>=0;i--){const k=langClear(t[i]);if(k){if(k==='he')return 'he';break}}
- return langOf(t.join(' '))};
+ const skip=new Set(); // a Hebrew place or venue name ("גן אירועים בתל אביב") in a Russian or Arabic chat is not a switch (UX 20.12)
+ for(let i=t.length-1;i>=0;i--){const k=langClear(t[i]);if(!k)continue;if(k==='he'){if(heSentence(t,i))return 'he';skip.add(i);continue}break}
+ return langOf(t.filter((a,i)=>!skip.has(i)).join(' '))};
 // What the customer reads, in their language where TR has it: the whole line, or else each sentence of it. The rest stays Hebrew.
 const tr=(t,L)=>{if(!L||L==='he'||!t)return t;const one=s=>trWhole(s,L);if(one(t))return one(t);const p=(String(t).match(/[^.?!]+[.?!]*/g)||[]).map(s=>s.trim()).filter(Boolean);return p.length>1?p.map(s=>one(s)||s).join(' '):t};
 const datePicked=a=>new RegExp(`^\\d{1,2} ב(?:${MON_HE.join('|')})(?: \\d{4})?, (?:ביום|בערב)$`).test(String(a)); // the date picker's answer is our own Hebrew words, so it says nothing about the customer's language and is not typed (promised to UX, 13.12)

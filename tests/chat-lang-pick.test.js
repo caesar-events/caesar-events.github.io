@@ -4,7 +4,7 @@ const assert=require('assert'),fs=require('fs'),vm=require('vm');
 const src=fs.readFileSync(__dirname+'/../chat/chat.js','utf8');
 const line=name=>{const m=src.match(new RegExp('^const '+name+'=[\\s\\S]*?;\\n(?=const |function |//|let )','m'));assert.ok(m,name);return m[0]};
 const ctx={CH:{a:[],qs:[]},PICKFOR:'__pick',DATE_CHIP:'__date',datePicked:()=>false};vm.createContext(ctx);
-vm.runInContext(['LANG_RE','langOf','LANG_ASK','langClear','typedAll','chatLang'].map(line).join('').replace(/^const /gm,'var ')+';this.chatLang=chatLang;',ctx);
+vm.runInContext(['LANG_RE','langOf','LANG_ASK','langClear','typedAll','HE_WORDS','heSentence','chatLang'].map(line).join('').replace(/^const /gm,'var ')+';this.chatLang=chatLang;',ctx);
 const lang=(...a)=>{ctx.CH={a,qs:[]};return ctx.chatLang()};
 let n=0;const t=(what,got,want)=>{assert.equal(got,want,what);n++};
 t('Russian answers', lang('день рождения дочери','летом вечером'), 'ru');
@@ -18,4 +18,9 @@ t('a brand name in Latin letters', lang('חתונה בחצר','בוהו שיק �
 t('Arabic asks for Arabic after Hebrew', lang('حفلة عيد ميلاد','ممكن بالعربية'), 'ar');
 t('an Arabic customer who writes a Hebrew sentence', lang('حفلة عيد ميلاد لابني','في الصيف','אנחנו מעדיפים להמשיך בעברית עכשיו'), 'he');
 t('the newest ask wins', lang('можно по-русски?','בעצם בעברית'), 'he');
+t('a Hebrew venue name in a Russian chat does not switch', lang('день рождения дочери','летом вечером','גן אירועים בתל אביב'), 'ru');
+t('a Hebrew hall name in an Arabic chat does not switch', lang('حفلة عيد ميلاد لابني','في الصيف','אולם הכרمل בחיפה'.replace('م','מ')), 'ar');
+t('two Hebrew answers in a row do switch', lang('день рождения дочери','גן אירועים בתל אביב','בערב בחוץ ליד הבריכה הגדולה'), 'he');
+t('"بالعربي من فضلك" asks for Arabic', lang('יום הולדת לבת שלי','بالعربي من فضلك'), 'ar');
+t('"بالعربي" alone asks for Arabic', lang('יום הולדת לבת שלי','بالعربي'), 'ar');
 console.log('chat lang pick: '+n+' checks passed');
