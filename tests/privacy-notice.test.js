@@ -37,7 +37,7 @@ console.log(`ok privacy notice (${slots.length} slots for Caesar, periods match 
 // UX round 64: each step that hands something over says so in a line, with the privacy link, and matches what the code does
 {
   const need = (s, m) => { if (!html.includes(s)) fail(m); };
-  need("עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהמכשיר הזה.'} <button class=\"lnk inl\" onclick=\"openPrivacy()\">פרטיות</button>", 'the photo screen says the photo stays on the phone until sign-up');
+  need("עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהמכשיר הזה.'}&nbsp;<button class=\"lnk inl\" onclick=\"openPrivacy()\">פרטיות</button>", 'the photo screen says the photo stays on the phone until sign-up');
   if (!/function startClear\(\)\{\n  if\(!LIVE\|\|!S\.photo\|\|!TICKET\)return;/.test(html)) fail('the photo must not leave the phone before sign-up (startClear needs a ticket), as the photo screen says');
   need('מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הצעת מחיר. המייל והטלפון נשמרים גם במכשיר הזה', 'sign-up says what it hands over and what the phone keeps');
   need("המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים. <button class=\"lnk inl\" onclick=\"openPrivacy()\">פרטיות</button>", 'the spec says what sending keeps');
