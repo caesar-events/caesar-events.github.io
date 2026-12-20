@@ -20,6 +20,7 @@ let serve: (h: any) => void = () => {};
 (globalThis as any).Deno = { env: { get: (k: string) => ENV[k] }, serve: (h: any) => serve(h) };
 const mails: { to: string[]; subject: string; text: string }[] = [];
 const realFetch = globalThis.fetch;
+const offNet: string[] = []; // calls this run doesn't fake: refused, never sent (a new CRM, model or other URL must not reach the internet)
 globalThis.fetch = (async (url: any, init: any = {}) => {
   if (String(url).startsWith('https://api.resend.com/')) {
     const b = JSON.parse(String(init.body || '{}'));
@@ -27,7 +28,9 @@ globalThis.fetch = (async (url: any, init: any = {}) => {
     return new Response('{"id":"m-e2e"}', { status: 200 });
   }
   if (String(url).startsWith('https://fake.supabase.co')) return new Response('{}', { status: 200 });
-  return realFetch(url, init);
+  if (/^(data|blob):/.test(String(url))) return realFetch(url, init); // in-memory only
+  offNet.push(String(url).split('?')[0]);
+  throw new TypeError('e2e: no network for ' + String(url).split('?')[0]);
 }) as typeof fetch;
 console.error = () => {}; console.log = ((log) => (...a: unknown[]) => { if (String(a[0]).startsWith('{"status"')) log(...a); })(console.log);
 
@@ -49,7 +52,7 @@ const post = async (fn: 'api' | 'admin', body: unknown, admin = false) => {
 const input = JSON.parse(readFileSync(0, 'utf8'));
 const page = input.order as Record<string, any>, email = String(input.email || 'test@example.com'), phone = String(input.phone || '0500000000');
 const problems: string[] = [];
-const out = (status: number, body: unknown) => { console.log(JSON.stringify({ status, body, problems })); process.exit(0); };
+const out = (status: number, body: unknown) => { for (const u of new Set(offNet)) problems.push(`the real server tried to reach ${u}, which this run does not fake`); console.log(JSON.stringify({ status, body, problems })); process.exit(0); };
 
 // 1. a real ticket for the page's customer
 const j = await post('api', { action: 'join', email, phone, session: 'e2e' });
