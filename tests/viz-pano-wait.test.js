@@ -3,6 +3,7 @@
 // is taking longer; the request is dropped after two minutes (where the phone supports it), and then the customer is told it is
 // still being made and can be opened again (the server keeps it, so opening it again uses no new picture of the day).
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 Object.assign(globalThis, new Function(require('fs').readFileSync(__dirname + '/../index.html', 'utf8').match(/^const PIC_RE=.*$/m)[0] + ';return {picURL,picOk};')()); // the page's own picture check
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');

@@ -118,6 +118,15 @@ n++;
   }
   n++;
 }
+// 5. The "sent" screen when the email didn't go out builds its line from parts (14.12): every combination has its translation.
+{
+  assert.ok(html.includes("tu('המייל עם המפרט לא יצא הפעם'+(o.delivered?', אבל הנציג קיבל הכול':'')+(o.spec&&window.CaesarSpec?', ואפשר להוריד עותק כאן למטה':'')+'.')"));
+  for (const d of ['', ', אבל הנציג קיבל הכול']) for (const c of ['', ', ואפשר להוריד עותק כאן למטה']) {
+    const s = 'המייל עם המפרט לא יצא הפעם' + d + c + '.';
+    assert.ok(TR[s], 'no translation for: ' + s); TR[s].forEach((t) => assert.ok(t && !HE.test(t), s));
+  }
+  n++;
+}
 {
   const SP = require('../spec/spec.js');
   const TRI = { en: 0, ru: 1, ar: 2 };

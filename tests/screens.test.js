@@ -3,6 +3,7 @@
 // or hides the wrong thing fails here. Background: a change once left the step bar showing on the home screen
 // (a "//" comment swallowed the line that hides it), and only a person caught it.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
@@ -447,7 +448,7 @@ function engList(o = {}) {
   const CaesarEngine = { catalog: { fan: { name: 'מאוורר', img: 'https://caesarevents.com/f.jpg' }, heater: { name: 'פטריית חימום', img: 'https://caesarevents.com/h.png' }, bin: { name: 'פח אשפה דקורטיבי מעץ', img: '' } } };
   const env = { S, ENG_OK: o.ok !== false, engOut: () => ({ lines: lines.filter(l => S.pick.x[l.id] !== false) }), unitQty: (id, q) => q + ' יחידות', closeSheet() {}, describe: () => '', keep() { env.kept++; }, kept: 0, just: [], justRow(id) { env.just.push(id); } };
   env.engQ = id => { const l = env.engOut().lines.find(l => l.id === id); return l ? l.qty : 0; };
-  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;const tu=s=>s,uiLn=()=>\'\',uiAct=(v,n)=>v+\' \'+n,tuh=s=>esc(s),heNm=()=>\'\';' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
+  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;const tu=s=>s,uiLn=()=>\'\',uiAct=(v,n)=>v+\' \'+n,tuh=s=>esc(s),heNm=()=>\'\',heL=()=>\'\';' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
   return Object.assign(f(env, CaesarEngine), { S, env });
 }
 const FAN = { id: 'fan', qty: 3, origin: 'auto', reason: 'מאוורר לכל 10 אורחים' };
@@ -490,7 +491,7 @@ t('error toasts carry "warn" so they look different from "done"; a warn toast do
     let i = all.indexOf(m); assert.ok(i > 0, m);
     while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
   }
-  assert.ok(has(html, "toast(VZ.err,'warn')"));
+  assert.ok(has(html, "toast(tu(VZ.err),'warn')"));
   for (const m of ['חזרנו לסידור המקורי', 'החיבור חזר, אפשר להמשיך.', 'עדכנו ל-']) { const i = html.indexOf(m); assert.ok(!html.slice(i, html.indexOf(';', i)).includes("'warn'"), 'not an error: ' + m); }
   assert.ok(has(cut('function go(s){', '\n'), "!['on','off'].includes($('toast').dataset.k)"), 'go() hides a warn toast');
 });
