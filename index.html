@@ -1458,7 +1458,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.Caesa
  <ul class="inc" aria-labelledby="inc-yes"><li>הובלה ופריקה ליד המשאית</li>${A.crew?'<li>צוות שנושא את הציוד ומסדר אותו במקום</li>':''}<li>איסוף ביום שאחרי האירוע, מאותה נקודה</li><li>ניקוי הציוד אחרי השימוש</li></ul>
  <h3 class="lbl" id="inc-no"><span>מה לא כלול</span></h3>
  <ul class="inc no" aria-labelledby="inc-no">${A.crew?'':'<li><span><b>סבלות וסידור הציוד במקום.</b> הציוד נפרק ליד המשאית בלבד. <button class="lnk inl" onclick="toItem(\'crew\')">להוסיף צוות הקמה</button></span></li>'}<li>${missing.includes('מפות')?`<span><b>${heAnd(missing)}.</b> <button class="lnk inl" onclick="toItem('cloth')">להוסיף מפות</button></span>`:heAnd(missing)}</li></ul>
- ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi> ובמייל <bdi dir="ltr">${esc(S.user)}</bdi>. <button class="lnk" onclick="notMe()">לא אתם? החלפת פרטים</button></p>`:''}
+ ${signedUp()&&S.user?`<p class="cap who">הנציג יחזור אליכם במייל <bdi dir="ltr">${esc(S.user)}</bdi> או בטלפון <bdi dir="ltr">${esc(S.phone||'')}</bdi>. <button class="lnk" onclick="notMe()">לא אתם? החלפת פרטים</button></p>`:''}
  <p class="err" id="cerr" role="alert"></p>
  <div id="senderr"></div>
  <p class="cap">נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.${LIVE?' המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button>':''}</p>
@@ -1750,7 +1750,7 @@ function render(){stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='object')
 const RN_I=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>`;
 function railNav(){for(const r of document.querySelectorAll('#scr .rail')){const h=r.previousElementSibling;if(!h||!h.matches('h3.cat')||h.querySelector('.rnav'))continue;
   if(r.scrollWidth<=r.clientWidth+4)continue;const n=h.querySelector('span')?.textContent||'';
-  const nav=document.createElement('span');nav.className='rnav';nav.innerHTML=`<button type="button" aria-label="${esc(n)}: הקודמים">${RN_I(0)}</button><button type="button" aria-label="${esc(n)}: עוד אפשרויות">${RN_I(1)}</button>`;h.appendChild(nav);
+  const sm=h.querySelector('small')?.textContent||'';h.setAttribute('aria-label',n+(sm?', '+sm:'')); /* the arrows sit inside the heading for the look; the heading's own name stays its words (UX a11y 20.12) */const nav=document.createElement('span');nav.className='rnav';nav.innerHTML=`<button type="button" aria-label="${esc(n)}: הקודמים">${RN_I(0)}</button><button type="button" aria-label="${esc(n)}: עוד אפשרויות">${RN_I(1)}</button>`;h.appendChild(nav);
   const[pv,nx]=nav.querySelectorAll('button'),dir=getComputedStyle(r).direction==='rtl'?-1:1,step=()=>Math.max(160,r.clientWidth*.8);
   const sync=()=>{const x=Math.abs(r.scrollLeft);pv.disabled=x<2;nx.disabled=x+r.clientWidth>=r.scrollWidth-2};
   pv.onclick=()=>r.scrollBy({left:-dir*step(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
