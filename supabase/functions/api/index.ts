@@ -15,6 +15,7 @@ import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type 
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
+import { sendCodeMail } from "./codemail.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
 import RULES from "./engine/rules.json" with { type: "json" };
@@ -64,8 +65,9 @@ const ERROR_EVENTS = ["client_error", "client_error_next"], ERRORS_PER_HOUR = 30
 const EVENTS_PER_HOUR_ALL = 3000, ERRORS_PER_HOUR_ALL = 600;
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
-const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next"]);
+const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next", "code_mail_fail", "code_mail_fail_next"]);
 
+const SERVER_ONLY = /^(admin_|fn_error|code_)/;
 const enc = new TextEncoder();
 async function hmac(text: string) {
   const key = await crypto.subtle.importKey("raw", enc.encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -270,17 +272,18 @@ async function join(b: Record<string, unknown>, source: string, ip = "") {
   const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
   if (up.error) { await db.from("events").delete().eq("id", claim.data.id); return json({ error: "server" }, 500); } // no code, so nothing is counted
   const m = codeEmail(code);
-  const key = env("RESEND_API_KEY") || "";
-  if (!key) return json({ error: "mail" }, 503);
   if (!mayMail(email)) return json({ error: "test_only" }, 403);
-  try {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", to: [email], subject: (isNext ? "[בדיקה] " : "") + m.subject, html: m.html, text: m.text }),
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!r.ok) { console.error("code mail refused", r.status); return json({ error: "mail" }, 502); } // no body: it can hold the address
-  } catch (e) { console.error("code mail failed", cleanErr(e)); return json({ error: "mail" }, 502); }
+  // one more try when the mail service is busy (codemail.ts); the key is this request's own claim, so a retry never mails twice
+  const sentMail = await sendCodeMail({ fetch }, env("RESEND_API_KEY") || "", {
+    from: env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", to: [email], subject: (isNext ? "[בדיקה] " : "") + m.subject, html: m.html, text: m.text,
+  }, "code/" + claim.data.id);
+  if (!sentMail.ok) {
+    console.error("code mail", sentMail.why, sentMail.detail); // never the address
+    // the monitor's alert (admin health_report code_mail): the reason only, nothing about the customer
+    await db.from("events").insert({ session: "-", name: N("code_mail_fail"), source: "fn", props: { why: sentMail.why, d: sentMail.detail.slice(0, 60) } }).then(() => {}, () => {});
+    // only a refused address is the customer's to fix; anything on our side gets its own answer, so the app doesn't say "check the address"
+    return sentMail.why === "address" ? json({ error: "mail" }, 502) : json({ error: "mail_busy" }, 503);
+  }
   return json({ ok: true, verify: true });
 }
 
@@ -488,7 +491,10 @@ async function repeated(f: Found) {
 
 async function track(b: Record<string, unknown>, req: Request) {
   const name = text(b.name, 40), session = text(b.session, 40);
-  if (!/^[a-z_]{2,40}$/.test(name) || SERVER_EVENTS.has(name) || !session) return json({ error: "event" }, 400);
+  // SERVER_ONLY: every name family the functions write and count (the back office's caps on forget, the keeping-period run
+  // and the picture sweep count admin_* rows; the monitor reads fn_error and code_* rows). A row posted here under one of
+  // them could block a customer's deletion or a run for an hour, or fake an alert (security pass 14.12).
+  if (!/^[a-z_]{2,40}$/.test(name) || SERVER_EVENTS.has(name) || SERVER_ONLY.test(name) || !session) return json({ error: "event" }, 400);
   const props = b.props && typeof b.props === "object" && JSON.stringify(b.props).length < 600 ? b.props : {};
   // the caller is kept as "e:" and a hash, so one phone (or script) can't fill the table
   const source = "e:" + (await caller(req)).slice(2);
@@ -547,15 +553,31 @@ async function adminOk(req: Request) {
   if (!right) return json({ error: "code" }, 401);
   return null;
 }
+// Which of these orders are test specs (their note starts with TEST_NOTE). null: the read failed.
+async function testOrders(ids: string[]): Promise<Set<string> | null> {
+  const out = new Set<string>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = await db.from("orders").select("id").in("id", ids.slice(i, i + 200)).like("note", TEST_NOTE + "%");
+    if (r.error) return null;
+    for (const x of (r.data || []) as { id: string }[]) out.add(String(x.id));
+  }
+  return out;
+}
 async function adminDeliveries(b: Record<string, unknown>) {
   const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => text(x, 36)).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 100);
   let q = db.from("spec_deliveries").select("order_id,channel,ok,detail,at").order("at", { ascending: false }).limit(1000);
   if (ids.length) q = q.in("order_id", ids);
   const r = await q;
   if (r.error) return json({ error: "server" }, 500);
+  let rows = (r.data || []) as { order_id: string; channel: string; ok: boolean; detail: string | null; at: string }[];
+  if (isNext) { // the test copy shows only test specs' deliveries, like admin-next lists only test specs
+    const tests = await testOrders([...new Set(rows.map((x) => x.order_id))]);
+    if (!tests) return json({ error: "server" }, 500);
+    rows = rows.filter((x) => tests.has(x.order_id));
+  }
   // newest attempt per order and channel
   const out: Record<string, Record<string, unknown>> = {};
-  for (const x of r.data || []) { out[x.order_id] ||= {}; if (!out[x.order_id][x.channel]) out[x.order_id][x.channel] = { ok: x.ok, detail: x.detail, at: x.at }; }
+  for (const x of rows) { out[x.order_id] ||= {}; if (!out[x.order_id][x.channel]) out[x.order_id][x.channel] = { ok: x.ok, detail: x.detail, at: x.at }; }
   return json({ ok: true, deliveries: out, setup: { mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") } });
 }
 async function adminRedeliver(b: Record<string, unknown>) {
@@ -563,6 +585,12 @@ async function adminRedeliver(b: Record<string, unknown>) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "input" }, 400);
   const ch = (Array.isArray(b.channels) ? b.channels : ["rep_mail"]).filter((c) => ["rep_mail", "customer_mail", "crm"].includes(String(c))) as Channel[];
   if (!ch.length) return json({ error: "input" }, 400);
+  if (isNext) { // the test copy never sends a real customer's spec again: it would go to the test rep list and log a
+    // delivery on the real order that the real back office would then show
+    const tests = await testOrders([id]);
+    if (!tests) return json({ error: "server" }, 500);
+    if (!tests.has(id)) return json({ error: "test_copy" }, 403);
+  }
   const s = await specOf(id);
   if (!s) return json({ error: "not found" }, 404);
   // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
