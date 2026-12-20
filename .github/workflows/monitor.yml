@@ -1,4 +1,4 @@
-# Launch-day monitor (docs/monitoring.md). Read-only: asks each function's health check and, with the admin code, the
+# Launch-day monitor (docs/monitoring.md). Asks each function's health check and, with the admin code, the
 # back office's problems report for the last hour. A failed scheduled run is the alert: GitHub emails the account that
 # last changed this file's schedule. Scheduled runs only happen from the default branch (main), so the schedule starts
 # by itself when the app goes live. On a pull request that touches the monitor it checks the test copies and only reports.
@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -31,6 +33,9 @@ jobs:
         env:
           # the admin code is a repository secret set at go-live (runbook); never on pull requests
           ADMIN_CODE: ${{ github.event_name != 'pull_request' && secrets.MONITOR_ADMIN_CODE || '' }}
+          # stuck-spec sweep: re-sends specs that never reached Caesar's rep (rep mail only). Off until the repository
+          # variable MONITOR_SWEEP is set to "on" (runbook); never on pull requests
+          MONITOR_SWEEP: ${{ github.event_name != 'pull_request' && vars.MONITOR_SWEEP || '' }}
           MONITOR_SOFT: ${{ github.event_name == 'pull_request' && '1' || '' }}
           TARGET: ${{ github.event_name == 'pull_request' && 'next' || vars.MONITOR_TARGET || 'live' }}
           # cost watch: hourly in launch week; set the repository variable MONITOR_COST_EVERY_HOURS to 24 afterwards (tools/cost-watch.mjs)

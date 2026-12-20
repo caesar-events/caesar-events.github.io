@@ -7,6 +7,8 @@
 //    closed, the home screen offers "להמשיך את האירוע" and the chat goes on from the same question.
 // 3. The rep page (admin.html) with sample specs: a wrong code, sign in, the spec from the email link opens, change its
 //    status, save the follow-up, and the catalog, costs and overview tabs draw.
+// 5. Live send: the hosted app to "sent", where the order the page builds goes to the REAL api function and the rep desk
+//    (tools/e2e/real-server.mts, offline), so a page/server mismatch on a customer's spec fails here.
 // Every request that leaves the local server is either answered by a fake reply in this file or blocked, so no run can
 // reach the server functions, Google or a mail service, cost money or use up a daily limit.
 // It fails on: a step that doesn't appear, a screen wider than the phone, a script error on the page, or any request to
@@ -14,6 +16,7 @@
 // Run:  python3 -m http.server 8080 &   then   node tools/e2e/flow.mjs http://localhost:8080
 // Needs the playwright package and its Chromium (CI installs both; see .github/workflows/tests.yml).
 import { chromium, devices } from "playwright";
+import { spawnSync } from "node:child_process";
 
 const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
 const errors = [], serverCalls = [], notes = [];
@@ -465,7 +468,7 @@ async function aiChat(browser) {
   const { ctx, page } = await open(browser, how, phone(390), fake);
   const see = seer(page, how), chat = chatOf(page);
   await page.goto(BASE + "/index.html?live=1");
-  await see("home screen (hosted)", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
   await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
@@ -502,6 +505,56 @@ async function aiChat(browser) {
   await ctx.close();
 }
 
+// 5. Live send (20.12): the hosted app (?live=1) all the way to "sent", where the order the page really builds is handed to
+// the REAL api function (tools/e2e/real-server.mts, offline: in-memory database, mail answered there), and the rep desk
+// is asked for it. A change on either side that breaks a real customer's spec (a field the server refuses, a body too big,
+// a spec that never reaches the rep or the desk) fails here, while the demo runs above and the server tests alone pass.
+async function liveSend(browser) {
+  const how = "live-send";
+  let bridge = null;
+  const fake = (u, req, r) => {
+    if (/\/rest\/v1\/products/.test(u)) return json(r, []);
+    if (/\/functions\/v1\/(visualize|pano)$/.test(u)) return json(r, { error: "not found" }, 404);
+    if (/\/functions\/v1\/advise$/.test(u)) return json(r, { error: "not found" }, 404); // the chat's last pick falls back to the page's own rules
+    if (/\/functions\/v1\/api$/.test(u) && req.method() === "POST") {
+      let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
+      if (b.action === "join") return json(r, { ticket: "e2e-ticket" });
+      if (b.action === "event") return json(r, { ok: true });
+      if (b.action === "order") {
+        const run = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "tools/e2e/real-server.mts"], { input: JSON.stringify({ order: b, email: "test@example.com", phone: "0500000000" }), encoding: "utf8", timeout: 60000 });
+        try { bridge = JSON.parse((run.stdout || "").trim().split("\n").pop()); } catch { bridge = { status: 500, body: { error: "server" }, problems: ["the real api could not run: " + (run.stderr || run.stdout || "").slice(0, 400)] }; }
+        return json(r, bridge.body, bridge.status);
+      }
+    }
+    return false;
+  };
+  const { ctx, page } = await open(browser, how, phone(390), fake);
+  const scr = page.locator("#scr"), see = seer(page, how);
+  await page.goto(BASE + "/index.html?live=1&chat=script");
+  await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
+  await toGuests(page, see);
+  await signUp(page, see);
+  await see("chat opens", chatOf(page).getByText("איזה אירוע אתם מתכננים?"));
+  const { goOn, bar, answers } = await answerChat(page, how);
+  if (!(await goOn.isVisible()) && !(await bar.first().isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
+  if (await goOn.isVisible()) await goOn.click();
+  await see("event screen with the list", scr.locator(".cartbar"), 30000);
+  await scr.locator(".cartbar").click();
+  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await page.locator("#addr").fill("הרצל 1, תל אביב");
+  await page.locator("#date").fill(inDays(40));
+  await page.locator("#knob").click();
+  await page.waitForTimeout(400);
+  await page.locator("#knob").click();
+  for (const until = Date.now() + 70000; !bridge && Date.now() < until;) await page.waitForTimeout(300);
+  if (!bridge) await fail(page, `${how}: the page never sent the order`);
+  if (bridge.problems.length) await fail(page, `${how}: the real server: ${bridge.problems.join("; ")}`);
+  step(`${how}: the real api took the page's order (${bridge.body.no}), the rep got it and the desk lists it`);
+  await see("sent screen (real number)", scr.getByText(String(bridge.body.no)), 20000);
+  await see("sent screen says the rep has it", scr.getByText("המפרט הגיע לנציג של קיסר אירועים."));
+  await ctx.close();
+}
+
 const chatWait = 2500; // the studio "types" before a new question
 const browser = await chromium.launch();
 try {
@@ -512,6 +565,7 @@ try {
   for (const w of [360, 390, 414]) for (const ios of [false, true]) await phoneChat(browser, w, ios);
   await aiChat(browser);
   await resume(browser);
+  await liveSend(browser);
   await admin(browser);
 } finally { await browser.close(); }
 for (const n of notes) console.log("note " + n);
