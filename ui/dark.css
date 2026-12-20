@@ -66,6 +66,8 @@
 .vwait .vwc{background:rgba(30,28,26,.94)}
 .vwait i::before{background:linear-gradient(90deg,transparent 0,rgba(255,255,255,.18) 50%,transparent 100%)}
 .toast[data-k=warn]{background:#6B2A20}
+/* UX review: the chat's own bubbles were darker than the sheet behind them (page on paper); one step lighter with a hairline separates them */
+.cb:not(.me){background:#2A2622;box-shadow:inset 0 0 0 1px var(--c-line)}
 /* First 10 seconds (#458): the photo placeholder shimmer and the busy-tile sheen are light; in dark they flash bright */
 .gshot .shot,#scr>.shot{background:linear-gradient(90deg,#24211E 0,#2E2A26 40%,#24211E 80%);background-size:300% 100%}
 .tile.busy::after{background:linear-gradient(90deg,transparent 20%,rgba(255,255,255,.12) 50%,transparent 80%)}
