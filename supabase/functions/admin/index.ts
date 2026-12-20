@@ -15,6 +15,7 @@ import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.t
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { bounceCheck, sentId, undelivered } from "./deliveries.ts";
+import { withCors } from "./cors.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -316,7 +317,7 @@ async function usage24(test: boolean) {
   return { pictures, top_customer_pictures: topCustomer, chat_calls: chat, codes_sent: codes, signups: joins, admin_fails: adminFails, all_events: events };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const code = Deno.env.get("ADMIN_CODE") || "";
   if (isHealth(req)) return await health(req, db, { code: code.length >= 8 }, ["code"], cors); // docs/monitoring.md
@@ -599,4 +600,4 @@ Deno.serve(async (req: Request) => {
     await fnError(req, db, "admin", e);
     return json({ error: "server" }, 500);
   }
-});
+}));
