@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..');
 const css = fs.readFileSync(path.join(root, 'ui/ui.css'), 'utf8');
-assert.ok(/\.full \.chat::before\{content:"";flex:0 0 100%\}/.test(css), 'ui.css: an empty block as tall as the chat sits above the first line');
+assert.ok(/\.full \.chat::before\{content:"";flex:none;height:100vh;height:100dvh\}/.test(css), 'ui.css: an empty block one screen tall sits above the first line, a fixed size so the lines stay put when the chat changes height');
 assert.ok(/\.full \.chat\{justify-content:flex-start\}/.test(css), 'ui.css: the lines flow from the top, so what overflows is below and can be scrolled to (flex-end put it above, out of reach)');
 const chat = fs.readFileSync(path.join(root, 'chat/chat.js'), 'utf8');
 assert.ok(/function chatPin\(c\)\{[^]*?c\.scrollTop=c\.scrollHeight/.test(chat), 'chat.js: chatPin keeps the chat at its end');
