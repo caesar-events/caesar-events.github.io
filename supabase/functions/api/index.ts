@@ -9,12 +9,13 @@
 // those are display text for the rep and the customer, and never change a quantity.
 // Delivery (rep email, customer email, CRM) lives in deliver.ts; every attempt is logged in spec_deliveries.
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, SAME_KEY, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
+import { sendCodeMail } from "./codemail.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
 import RULES from "./engine/rules.json" with { type: "json" };
@@ -31,6 +32,7 @@ import { tickets } from "./ticket.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { humanCheck } from "./human.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
+const PIC_CACHE = "3600"; // a browser may keep a stored picture an hour, never past its deletion (as in visualize/smaller.ts)
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -63,7 +65,7 @@ const ERROR_EVENTS = ["client_error", "client_error_next"], ERRORS_PER_HOUR = 30
 const EVENTS_PER_HOUR_ALL = 3000, ERRORS_PER_HOUR_ALL = 600;
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
-const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next"]);
+const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next", "code_mail_fail", "code_mail_fail_next"]);
 
 const SERVER_ONLY = /^(admin_|fn_error|code_)/;
 const enc = new TextEncoder();
@@ -140,6 +142,11 @@ const deps: Deps = {
       if (!f.error && f.data) return new Uint8Array(await f.data.arrayBuffer());
     }
     return null;
+  },
+  vizSmall: async (viz, owner) => {
+    if (!owner || !UUID.test(owner)) return null;
+    const f = await db.storage.from("viz").download(`${owner}/${viz}.p.jpg`); // made by visualize when the phone asked for the small copy
+    return !f.error && f.data ? new Uint8Array(await f.data.arrayBuffer()) : null;
   },
   vizLink: async (viz, owner, legacy) => {
     for (const p of vizPaths(viz, owner, legacy)) {
@@ -265,17 +272,18 @@ async function join(b: Record<string, unknown>, source: string, ip = "") {
   const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
   if (up.error) { await db.from("events").delete().eq("id", claim.data.id); return json({ error: "server" }, 500); } // no code, so nothing is counted
   const m = codeEmail(code);
-  const key = env("RESEND_API_KEY") || "";
-  if (!key) return json({ error: "mail" }, 503);
   if (!mayMail(email)) return json({ error: "test_only" }, 403);
-  try {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", to: [email], subject: (isNext ? "[בדיקה] " : "") + m.subject, html: m.html, text: m.text }),
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!r.ok) { console.error("code mail refused", r.status); return json({ error: "mail" }, 502); } // no body: it can hold the address
-  } catch (e) { console.error("code mail failed", cleanErr(e)); return json({ error: "mail" }, 502); }
+  // one more try when the mail service is busy (codemail.ts); the key is this request's own claim, so a retry never mails twice
+  const sentMail = await sendCodeMail({ fetch }, env("RESEND_API_KEY") || "", {
+    from: env("MAIL_FROM") || "Caesar Events <onboarding@resend.dev>", to: [email], subject: (isNext ? "[בדיקה] " : "") + m.subject, html: m.html, text: m.text,
+  }, "code/" + claim.data.id);
+  if (!sentMail.ok) {
+    console.error("code mail", sentMail.why, sentMail.detail); // never the address
+    // the monitor's alert (admin health_report code_mail): the reason only, nothing about the customer
+    await db.from("events").insert({ session: "-", name: N("code_mail_fail"), source: "fn", props: { why: sentMail.why, d: sentMail.detail.slice(0, 60) } }).then(() => {}, () => {});
+    // only a refused address is the customer's to fix; anything on our side gets its own answer, so the app doesn't say "check the address"
+    return sentMail.why === "address" ? json({ error: "mail" }, 502) : json({ error: "mail_busy" }, 503);
+  }
   return json({ ok: true, verify: true });
 }
 
@@ -451,7 +459,7 @@ async function order(b: Record<string, unknown>, source: string) {
   // the seating picture is kept with the order, in this customer's own folder, so a spec sent again has it too
   const pp = plan ? planPath(uid, ins.data.id) : "";
   if (pp) {
-    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false });
+    const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
   await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
