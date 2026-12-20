@@ -37,8 +37,9 @@ const WORDS: Record<string, [string, string, string]> = {
   "בדיקה בלבד.": ["Test only.", "Только проверка.", "اختبار فقط."],
   "כלול": ["Included", "Включено", "مشمول"], "יחידה אחת": ["1 unit", "1 штука", "قطعة واحدة"], "זוג אחד": ["1 pair", "1 пара", "زوج واحد"],
   "(משוער)": ["(approximate)", "(примерно)", "(تقريبي)"],
+  "אפשר גם להתקשר למשרד:": ["You can also call the office:", "Можно также позвонить в офис:", "يمكنكم أيضًا الاتصال بالمكتب:"],
 };
-export const mailWords = (L: MailLang) => (he: string) => L === "he" ? he : (WORDS[he]?.[IX[L]] ?? he);
+export const mailWords = (L: MailLang) => (he: string) => L === "he" ? he : ((Object.hasOwn(WORDS, he) ? WORDS[he][IX[L]] : undefined) ?? he);
 export const MAIL_WORD_KEYS = Object.keys(WORDS); // for the test: every key has three non-Hebrew words
 
 const ruN = (n: number, a: string, b: string, c: string) => { const r = n % 100, d = n % 10; return r > 10 && r < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
@@ -50,11 +51,13 @@ const UNITS: Record<string, [[string, string], [string, string, string], [string
   "סוגים": [["kind", "kinds"], ["вид", "вида", "видов"], ["أنواع", "نوعًا", "نوعان", "نوع"]],
   "זוגות": [["pair", "pairs"], ["пара", "пары", "пар"], ["أزواج", "زوجًا", "زوجان", "زوج"]],
 };
+// the engine writes the singular for one ("1 יחידה"): the same words as the plural
+Object.assign(UNITS, { "יחידה": UNITS["יחידות"], "סט": UNITS["סטים"], "סוג": UNITS["סוגים"], "זוג": UNITS["זוגות"] });
 // "4 יחידות" in the customer's language; a unit the engine names that is not here stays Hebrew ("3 פינות")
 export function qtyIn(he: string, L: MailLang): string {
   if (L === "he") return he;
   const w = mailWords(L)(he); if (w !== he) return w;
-  const m = he.match(/^(\d+) (\S+)$/); const u = m && UNITS[m[2]]; if (!m || !u) return he;
+  const m = he.match(/^(\d+) (\S+)$/); const u = m && Object.hasOwn(UNITS, m[2]) ? UNITS[m[2]] : undefined; if (!m || !u) return he;
   const n = +m[1];
   return L === "en" ? `${n} ${u[0][n === 1 ? 0 : 1]}` : L === "ru" ? `${n} ${ruN(n, ...u[1])}` : arN(n, ...u[2]);
 }
