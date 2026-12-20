@@ -14,7 +14,7 @@ assert.ok(h.includes("'משהו השתבש אצלנו. נסו שוב בעוד ר
 assert.ok(h.includes("empty:'הקובץ ריק. הורידו את הקובץ מכאן, מלאו אותו ונסו שוב.'"));
 assert.ok(h.includes("אפשר להעלות את אותו הקובץ שוב."));
 // resend reads the reason after the list is refreshed
-assert.match(h,/await loadDeliveries\(\[id\]\);if\(r\.sent&&r\.sent\[ch\]\)/); // UX 14.12: one resend for the rep copy and the customer copy
+assert.match(h,/await loadDeliveries\(\[id\]\);if\(r\.busy\)\{[^}]*\}else if\(\(r\.already\|\|\[\]\)\.includes\(ch\)\)\{[^}]*\}else if\(r\.sent&&r\.sent\[ch\]\)/); // #602's busy and already first; UX 14.12: one resend for the rep copy and the customer copy
 console.log('admin-rep-words ok');
 // each product row's inputs say which product they belong to (screen readers)
 assert.ok(h.includes('aria-label="שם המוצר ${esc(p.name)}"')&&h.includes('aria-label="תיאור של ${esc(p.name)}"'));
