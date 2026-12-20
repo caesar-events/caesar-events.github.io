@@ -11,7 +11,7 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, repList, SAME_KEY, type Spec } from "./deliver.ts";
+import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, QUOTA_NAMES, repList, SAME_KEY, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
@@ -67,6 +67,7 @@ const EVENTS_PER_HOUR_ALL = 3000, ERRORS_PER_HOUR_ALL = 600;
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
 const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next", "code_mail_fail", "code_mail_fail_next"]);
 
+const SERVER_ONLY = /^(admin_|fn_error|code_)/;
 const enc = new TextEncoder();
 async function hmac(text: string) {
   const key = await crypto.subtle.importKey("raw", enc.encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -218,18 +219,39 @@ async function specOf(orderId: string): Promise<Spec | null> {
 async function later(p: Promise<unknown>) { const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(p); else await p; }
 
 // Specs from the last two days that never reached the rep (say, the mail service was down or not set up yet)
-// go out with the next spec that does. Older ones are left to the back office, so nothing stale is sent unasked.
-async function sendStuck(exceptId: string) {
-  if (isNext) return; // the test server never re-sends real customers' specs
-  if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return;
-  const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
-  const tried = await db.from("spec_deliveries").select("order_id,ok,detail").eq("channel", "rep_mail").gte("at", since).limit(500);
-  if (tried.error || !tried.data) return;
-  const rows = tried.data as { order_id: string; ok: boolean; detail?: string }[];
+// go out with the next spec that does, and (when the repository variable MONITOR_SWEEP is on) every 15 minutes from the
+// monitor (admin_sweep below), so a quiet day doesn't leave them waiting for a person. Older ones are left to the back
+// office, so nothing stale is sent unasked. minAge: only tries older than this (the monitor gives the order's own
+// request and the phone's retries 10 minutes first). Never more than 3 a run.
+const STUCK_TRIES = 6;
+async function sendStuck(exceptId: string, minAge = 0): Promise<{ stuck: number; sent: number; skipped?: string; left?: number }> {
+  if (isNext) return { stuck: 0, sent: 0, skipped: "test server" }; // the test server never re-sends real customers' specs
+  if (!repList(env("REP_EMAIL")).length || !env("RESEND_API_KEY")) return { stuck: 0, sent: 0, skipped: "not configured" };
+  const now = Date.now(), since = new Date(now - 48 * 3600 * 1000).toISOString();
+  // newest first (review 14.12): in a bad stretch the 48 hours can hold more rows than one read, and the newest are the ones that count
+  const tried = await db.from("spec_deliveries").select("order_id,ok,detail,at").eq("channel", "rep_mail").gte("at", since).order("at", { ascending: false }).limit(1000);
+  if (tried.error || !tried.data) return { stuck: 0, sent: 0, skipped: "log not readable" };
+  const rows = tried.data as { order_id: string; ok: boolean; detail?: string; at?: string }[];
+  // the mail plan's day or month limit was the newest answer in the last hour: trying again now only adds refused rows
+  const newest = rows.reduce((a, x) => (!a || String(x.at || "") > String(a.at || "") ? x : a), null as (typeof rows)[number] | null);
+  if (newest && !newest.ok && QUOTA_NAMES.some((q) => String(newest.detail || "").includes(q)) && now - Date.parse(String(newest.at)) < 3600e3)
+    return { stuck: 0, sent: 0, skipped: "mail plan limit" };
   // done, or a key Resend already saw with another body (it would answer the same for 24h): left to "send again"
   const okIds = new Set(rows.filter((x) => x.ok || x.detail === SAME_KEY).map((x) => x.order_id));
-  const stuck = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId).map((x) => x.order_id))].slice(0, 3);
-  for (const id of stuck) { const s = await specOf(id); if (s) await deliver(deps, s, ["rep_mail"]); }
+  const fresh = new Set(rows.filter((x) => minAge && now - Date.parse(String(x.at || "")) < minAge).map((x) => x.order_id));
+  // after STUCK_TRIES failed rep mails in 48 hours a spec is left to the back office's "send again" (the monitor already
+  // reports it), so a spec Resend keeps refusing doesn't add a row every 15 minutes for two days
+  const fails = new Map<string, number>(); for (const x of rows) if (!x.ok) fails.set(x.order_id, (fails.get(x.order_id) || 0) + 1);
+  const all = [...new Set(rows.filter((x) => !x.ok && !okIds.has(x.order_id) && x.order_id !== exceptId && !fresh.has(x.order_id)).map((x) => x.order_id))];
+  const left = all.filter((id) => (fails.get(id) || 0) >= STUCK_TRIES).length, todo = all.filter((id) => (fails.get(id) || 0) < STUCK_TRIES);
+  let sent = 0;
+  for (const id of todo.slice(0, 3)) {
+    // one exact look before sending: an ok row this read did not reach means it already arrived
+    const ok = await db.from("spec_deliveries").select("order_id").eq("channel", "rep_mail").eq("order_id", id).eq("ok", true).limit(1);
+    if (ok.error || ok.data?.length) continue;
+    const s = await specOf(id); if (s && (await deliver(deps, s, ["rep_mail"])).rep_mail) sent++;
+  }
+  return { stuck: all.length, sent, ...(left ? { left } : {}) };
 }
 
 // Step 1 of signing up: mail a 6-digit code to the address. Nothing else is sent to an address until it is proven.
@@ -490,7 +512,10 @@ async function repeated(f: Found) {
 
 async function track(b: Record<string, unknown>, req: Request) {
   const name = text(b.name, 40), session = text(b.session, 40);
-  if (!/^[a-z_]{2,40}$/.test(name) || SERVER_EVENTS.has(name) || !session) return json({ error: "event" }, 400);
+  // SERVER_ONLY: every name family the functions write and count (the back office's caps on forget, the keeping-period run
+  // and the picture sweep count admin_* rows; the monitor reads fn_error and code_* rows). A row posted here under one of
+  // them could block a customer's deletion or a run for an hour, or fake an alert (security pass 14.12).
+  if (!/^[a-z_]{2,40}$/.test(name) || SERVER_EVENTS.has(name) || SERVER_ONLY.test(name) || !session) return json({ error: "event" }, 400);
   const props = b.props && typeof b.props === "object" && JSON.stringify(b.props).length < 600 ? b.props : {};
   // the caller is kept as "e:" and a hash, so one phone (or script) can't fill the table
   const source = "e:" + (await caller(req)).slice(2);
@@ -549,15 +574,31 @@ async function adminOk(req: Request) {
   if (!right) return json({ error: "code" }, 401);
   return null;
 }
+// Which of these orders are test specs (their note starts with TEST_NOTE). null: the read failed.
+async function testOrders(ids: string[]): Promise<Set<string> | null> {
+  const out = new Set<string>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = await db.from("orders").select("id").in("id", ids.slice(i, i + 200)).like("note", TEST_NOTE + "%");
+    if (r.error) return null;
+    for (const x of (r.data || []) as { id: string }[]) out.add(String(x.id));
+  }
+  return out;
+}
 async function adminDeliveries(b: Record<string, unknown>) {
   const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => text(x, 36)).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 100);
   let q = db.from("spec_deliveries").select("order_id,channel,ok,detail,at").order("at", { ascending: false }).limit(1000);
   if (ids.length) q = q.in("order_id", ids);
   const r = await q;
   if (r.error) return json({ error: "server" }, 500);
+  let rows = (r.data || []) as { order_id: string; channel: string; ok: boolean; detail: string | null; at: string }[];
+  if (isNext) { // the test copy shows only test specs' deliveries, like admin-next lists only test specs
+    const tests = await testOrders([...new Set(rows.map((x) => x.order_id))]);
+    if (!tests) return json({ error: "server" }, 500);
+    rows = rows.filter((x) => tests.has(x.order_id));
+  }
   // newest attempt per order and channel
   const out: Record<string, Record<string, unknown>> = {};
-  for (const x of r.data || []) { out[x.order_id] ||= {}; if (!out[x.order_id][x.channel]) out[x.order_id][x.channel] = { ok: x.ok, detail: x.detail, at: x.at }; }
+  for (const x of rows) { out[x.order_id] ||= {}; if (!out[x.order_id][x.channel]) out[x.order_id][x.channel] = { ok: x.ok, detail: x.detail, at: x.at }; }
   return json({ ok: true, deliveries: out, setup: { mail: !!env("RESEND_API_KEY"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") } });
 }
 async function adminRedeliver(b: Record<string, unknown>) {
@@ -565,10 +606,41 @@ async function adminRedeliver(b: Record<string, unknown>) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "input" }, 400);
   const ch = (Array.isArray(b.channels) ? b.channels : ["rep_mail"]).filter((c) => ["rep_mail", "customer_mail", "crm"].includes(String(c))) as Channel[];
   if (!ch.length) return json({ error: "input" }, 400);
+  if (isNext) { // the test copy never sends a real customer's spec again: it would go to the test rep list and log a
+    // delivery on the real order that the real back office would then show
+    const tests = await testOrders([id]);
+    if (!tests) return json({ error: "server" }, 500);
+    if (!tests.has(id)) return json({ error: "test_copy" }, 403);
+  }
   const s = await specOf(id);
   if (!s) return json({ error: "not found" }, 404);
-  // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
-  return json({ ok: true, sent: await deliver(deps, s, ch, "again-" + Date.now()) });
+  // "Send again" is safe to press twice (two tabs, two reps, or a press while the first send is still on its way):
+  // - a send already running for this spec on this server answers busy, and nothing more is sent;
+  // - a channel that reached its target in the last 10 minutes is not sent again (already), so a slow success that the page
+  //   didn't see yet doesn't become a second copy. Older than that, a press is a real "send me another copy".
+  // - two presses on two servers at once: the database claim (spec_resends, 20261214_spec_resends.sql) lets one through.
+  if (resending.has(id)) return json({ ok: true, busy: true, sent: {} });
+  resending.add(id);
+  const claim = await claimResend(id);
+  if (claim === "busy") { resending.delete(id); return json({ ok: true, busy: true, sent: {} }); }
+  try {
+    const since = new Date(Date.now() - 10 * 60e3).toISOString();
+    const done = await db.from("spec_deliveries").select("channel,ok").eq("order_id", id).eq("ok", true).gte("at", since).limit(20);
+    const already = ch.filter((c) => !done.error && (done.data || []).some((r: { channel: string }) => r.channel === c));
+    const todo = ch.filter((c) => !already.includes(c));
+    // a new mail key: the rep asked for another copy, so the mail service must not treat it as the first one again
+    const sent = todo.length ? await deliver(deps, s, todo, "again-" + Date.now()) : {} as Record<Channel, boolean>;
+    for (const c of already) sent[c] = true;
+    return json({ ok: true, sent, ...(already.length ? { already } : {}) });
+  } finally { resending.delete(id); if (claim === "mine") await db.from("spec_resends").delete().eq("order_id", id); }
+}
+const resending = new Set<string>(); // specs being sent again right now, on this server
+// The claim across servers. "busy": another server holds it. "none": the table isn't there yet (or the read failed), so the
+// guard above is all there is, as before the migration. A claim older than 2 minutes is a server that stopped mid-send.
+async function claimResend(id: string): Promise<"mine" | "busy" | "none"> {
+  await db.from("spec_resends").delete().eq("order_id", id).lt("at", new Date(Date.now() - 2 * 60e3).toISOString());
+  const r = await db.from("spec_resends").insert({ order_id: id });
+  return !r.error ? "mine" : r.error.code === "23505" ? "busy" : "none";
 }
 
 Deno.serve(async (req: Request) => {
@@ -594,9 +666,11 @@ Deno.serve(async (req: Request) => {
     if (b?.action === "verify") return await verify(b, await caller(req));
     if (b?.action === "order") return await order(b, await caller(req));
     if (b?.action === "event") return await track(b, req);
-    if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver") {
+    if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver" || b?.action === "admin_sweep") {
       const no = await adminOk(req);
       if (no) return no;
+      // admin_sweep: the monitor's 15-minute run sends specs that never reached the rep (rep mail only, never the customer)
+      if (b.action === "admin_sweep") return json({ ok: true, ...(await sendStuck("", 10 * 60e3)) });
       return b.action === "admin_deliveries" ? await adminDeliveries(b) : await adminRedeliver(b);
     }
     return json({ error: "action" }, 400);
