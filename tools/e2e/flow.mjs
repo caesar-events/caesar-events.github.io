@@ -449,6 +449,7 @@ async function liveSend(browser) {
   const fake = (u, req, r) => {
     if (/\/rest\/v1\/products/.test(u)) return json(r, []);
     if (/\/functions\/v1\/(visualize|pano)$/.test(u)) return json(r, { error: "not found" }, 404);
+    if (/\/functions\/v1\/advise$/.test(u)) return json(r, { error: "not found" }, 404); // the chat's last pick falls back to the page's own rules
     if (/\/functions\/v1\/api$/.test(u) && req.method() === "POST") {
       let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
       if (b.action === "join") return json(r, { ticket: "e2e-ticket" });
