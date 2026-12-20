@@ -25,7 +25,7 @@ const ansBy=h=>Object.fromEntries(h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).map((q,
    ok(keyNow(h)==='retune','asks what to change');
    ok(JSON.stringify(plain(h.ctx.CH.a))===JSON.stringify(before),'every answer is still there');
    const q=h.ctx.CH.qs[h.ctx.CH.a.length];
-   ok(['סוג האירוע','מתי','המקום','האוכל','הישיבה','הסגנון'].every(t=>q[1].includes(t))&&q[1].includes('משהו אחר, במילים שלי')&&q[1].includes('שום דבר, להשאיר כמו שהיה'),'a chip for each topic answered, something else, and nothing');
+   ok(['סוג האירוע','התאריך','המקום','האוכל','הישיבה','הסגנון'].every(t=>q[1].includes(t))&&q[1].includes('משהו אחר, במילים שלי')&&q[1].includes('שום דבר, להשאיר כמו שהיה'),'a chip for each topic answered, something else, and nothing');
    ok(lines(h).includes(ANS.food)&&lines(h).includes(ANS.wish),'the earlier conversation is in view');
    ok(/משנים תשובה/.test(h.els.sheetBody.innerHTML),'the header says an answer is being changed, not a question count');
    // nothing: back as it was, closed
@@ -91,6 +91,7 @@ const ansBy=h=>Object.fromEntries(h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).map((q,
    ok(/What would you like to change\?/.test(html)&&/Changing an answer/.test(html),'English question and header');
    ok(chips.includes('The food')&&chips.includes('Nothing, keep it as it was')&&chips.includes('Something else, in my own words'),'English chips');
    ok(!chips.some(c=>/[\u0590-\u05ff]/.test(c))&&!/מה תרצו לשנות/.test(html),'no Hebrew left in them');
+   ok(chips.includes('The date')&&['ru','ar'].every(L=>{const t=G(h,`tr('התאריך','${L}')`);return t&&!/[\u0590-\u05ff]/.test(t)}),'the date chip in English, Russian and Arabic (UX: "התאריך")');
    await h.ctx.answer('האוכל');await idle(h);await h.ctx.answer('הגשה לשולחנות');await idle(h);
    ok(h.ctx.CH.fin&&h.ctx.S.event.food==='served'&&/Updated\. The other answers stayed as they were\./.test(unesc(h.els.chat.innerHTML)),'an English change finishes, with the English line');}
 

@@ -199,7 +199,7 @@ function openChat(){CH.pin=true;langNeed();if(resumeChat()||retuneChat())return;
 // is put back as it was (questions that no longer apply drop out, and a question the change brings in is asked). "Something
 // else" asks for the change in their own words, and those words join the request they wrote the first time. "Nothing" puts the
 // chat back as it was. The AI chat starts over as before (its questions are its own, so there is nothing to keep).
-const TOPIC={kind:'סוג האירוע',when:'מתי',place:'המקום',food:'האוכל',seating:'הישיבה',style:'הסגנון'},TOPIC_OTHER='משהו אחר, במילים שלי',TOPIC_SAME='שום דבר, להשאיר כמו שהיה',
+const TOPIC={kind:'סוג האירוע',when:'התאריך',place:'המקום',food:'האוכל',seating:'הישיבה',style:'הסגנון'},TOPIC_OTHER='משהו אחר, במילים שלי',TOPIC_SAME='שום דבר, להשאיר כמו שהיה',
  TOPIC_Q='מה תרצו לשנות? שאר התשובות נשארות כמו שהן.',KEPT_LINE='עדכנתי. שאר התשובות נשארו כמו שהיו.',WISH_AGAIN='מה תרצו לשנות? כתבו במילים שלכם.';
 function retuneChat(){
   if(!CH.fin||CH.ai||!CH.a||!CH.a.length||CH.key!==chatKey()||!(typeof S==='object'&&S&&S.advised))return false;
