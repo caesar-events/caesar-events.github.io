@@ -105,6 +105,7 @@
   // nm(line): the line's name in the customer's language ('' when there is none, false on a Hebrew screen); the row then
   // shows it with the Hebrew name small under it. th(text): a translated text as HTML, Hebrew left over marked lang=he.
   function setLang(fn, nm, th) { T = typeof fn === 'function' ? fn : (s) => s; N = typeof nm === 'function' ? nm : null; H = typeof th === 'function' ? th : null; }
+  const TT = (s) => T(s); // the download's own translator (documentHTML picks it only for spec.lang en/ru/ar)
   const TH = (s) => (H ? H(s) : esc(T(s)));
   function nameHTML(l) {
     const t = N ? N(l) : false, he = nameText(l);
