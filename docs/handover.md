@@ -132,7 +132,7 @@ Set in Supabase → Edge Functions → Secrets. `SUPABASE_URL` and `SUPABASE_SER
 | admin | `ADMIN_CODE`, `CUSTOMER_KEEP_MONTHS` (keeping period; unset = off) |
 | brief | (only the two Supabase ones) |
 
-The service key also signs the sign-up tickets (`*/ticket.ts`), so rotating it signs every customer out.
+The service key also signs the sign-up tickets (`*/ticket.ts`) until `TICKET_SECRET` (32+ characters) is set on api, advise, pano and visualize; from then that secret signs them, so changing it signs customers out without touching the service key. `TICKET_SECRET_PREV` keeps a previous key's tickets valid during a switch (`service` = the service key). `*/ticketkeys.ts`, `caesar/ticket.md`.
 
 ### 4. Tests
 
