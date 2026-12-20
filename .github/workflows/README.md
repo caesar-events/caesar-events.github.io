@@ -2,7 +2,7 @@
 
 | Workflow | When | What |
 |---|---|---|
-| `tests.yml` | every push and PR | all tests, type check, end-to-end flow, catalog health |
+| `tests.yml` | every push and PR | all tests, type check, end-to-end flow, catalog health, the server functions' outside code against `tools/deno-lock/deno.lock` |
 | `speed.yml` | every PR and push to integration | Lighthouse and axe-core on a slow phone |
 | `abuse-probe.yml` | by hand, or a PR that touches the probes | refusals on the test copies and the database permission probe |
 | `launch-check.yml` | push to branch `launch-check` | read-only checks for each launch step (`.github/launch-check.txt` names it) |

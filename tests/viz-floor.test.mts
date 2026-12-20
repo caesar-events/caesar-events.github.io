@@ -48,6 +48,7 @@ await t('one call to the fast model, with the photo and the question, JSON only'
   assert.equal(seen.body.contents[0].parts[0].text, FLOOR_ASK);
   assert.deepEqual(seen.body.contents[0].parts[1], { inline_data: { mime_type: 'image/jpeg', data: PLACE.data } });
   assert.equal(seen.body.generationConfig.responseMimeType, 'application/json');
+  assert.equal(seen.body.generationConfig.maxOutputTokens, 8192, 'the output is capped (abuse-cost-14-12)');
 });
 await t('any doubt gives null (the photo is emptied as before): an error, odd text, a thrown fetch, a timeout', async () => {
   assert.equal(await quiet(() => checkFloor(PLACE, 'k', answer(GOOD, 503))), null);
