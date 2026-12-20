@@ -13,4 +13,8 @@ const noDl = cap({ saved: 1, delivered: 1, mailed: 0, spec: { lines: [] } }, {},
 assert.ok(noDl.includes('המפרט הגיע לנציג') && noDl.includes('המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול, ואפשר להוריד עותק כאן למטה.'), noDl);
 const noSpec = cap({ saved: 1, delivered: 1, mailed: 0 }, {}, {});
 assert.ok(noSpec.includes('המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול.') && noSpec.includes('אפשר לסגור את הדף'), noSpec);
+// a second send while the first copy is still going out (api answers pending:true, mailed:false): never say it didn't go out
+const pend = cap({ saved: 1, delivered: 0, mailed: 0, pending: 1 }, {}, {});
+assert.ok(pend.includes('המייל עם המפרט בדרך אליכם') && !pend.includes('לא יצא'), pend);
+assert.ok(html.includes('S.order.pending=!!r.d.pending'), 'the order answer keeps pending');
 console.log('ux-mail-fail: ok');
