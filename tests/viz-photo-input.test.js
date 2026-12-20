@@ -75,7 +75,7 @@ t('a black photo never reaches the paid step: the dark line shows', async () => 
 });
 t('a HEIC the browser cannot open gets its own line; any other file that will not open keeps the old one', async () => {
   const a = await run({ decodeFails: true, file: { type: 'image/heic', name: 'IMG_1.HEIC' } });
-  assert.equal(a.err.t, 'התמונה לא נפתחה בדפדפן הזה'); assert.match(a.err.b, /תמונת מסך/); assert.ok(!a.log.includes('startClear'));
+  assert.equal(a.err.t, 'התמונה לא נפתחה בדפדפן הזה'); assert.match(a.err.b, /לצלם מסך של התמונה ולבחור את תמונת המסך/); assert.ok(!a.log.includes('startClear'));
   const b = await run({ decodeFails: true });
   assert.equal(b.err.t, 'התמונה לא נפתחה'); assert.ok(!b.log.includes('startClear'));
 });

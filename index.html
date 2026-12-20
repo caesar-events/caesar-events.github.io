@@ -1694,7 +1694,7 @@ async function pickFile(inp){
   }catch(e){}
   clearTimeout(slow);
   if(bad){hideToast();ANN.clear();PHOTO_ERR=bad;if(S.scr==='photo')keep();else toast(bad.t+'. '+bad.b,'warn');return}
-  if(!blob&&isHeic(f)){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה בדפדפן הזה',b:'זו תמונה בפורמט של אייפון. אפשר לצלם את המקום ישר מכאן, או לבחור תמונת מסך שלה.',again:1};if(S.scr==='photo')keep();else toast(PHOTO_ERR.t+'. '+PHOTO_ERR.b,'warn');return}
+  if(!blob&&isHeic(f)){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה בדפדפן הזה',b:'זו תמונה בפורמט של אייפון. אפשר לצלם את המקום ישר מכאן, או לצלם מסך של התמונה ולבחור את תמונת המסך.',again:1};if(S.scr==='photo')keep();else toast(PHOTO_ERR.t+'. '+PHOTO_ERR.b,'warn');return}
   if(!blob){hideToast();ANN.clear();const dk=typeof DESK!=='undefined'&&DESK;PHOTO_ERR={t:'התמונה לא נפתחה',b:dk?'אפשר לבחור תמונה אחרת.':'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};if(S.scr==='photo')keep();else toast(dk?'לא הצלחנו לפתוח את התמונה הזו. אפשר לבחור תמונה אחרת.':'לא הצלחנו לפתוח את התמונה הזו. אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.','warn');return}
   PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
 }
