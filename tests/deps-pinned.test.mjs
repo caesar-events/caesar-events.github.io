@@ -53,7 +53,7 @@ test('tools fetched by npx outside CI name an exact version', () => {
 test('server functions import exact versions only', () => {
   let n = 0;
   for (const f of walk('supabase/functions', x => /\.(ts|js|mts)$/.test(x))) {
-    for (const m of read(f).matchAll(/(?:from\s*|import\()\s*["'`]((?:jsr:|npm:|https?:)[^"'`]+)/g)) {
+    for (const m of read(f).matchAll(/(?:from\s*|import\(|^\s*import\s+)\s*["'`]((?:jsr:|npm:|https?:)[^"'`]+)/gm)) { // import "x" too (the runtime types), not only from "x" and import("x")
       n++;
       const spec = m[1];
       if (spec.startsWith('jsr:') || spec.startsWith('npm:')) assert.match(spec, /^(jsr|npm):(@[\w-]+\/)?[\w.-]+@\d+\.\d+\.\d+(\/|$)/, `${f}: ${spec} needs an exact version`);

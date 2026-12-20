@@ -1,7 +1,7 @@
 // Back office for Caesar's staff: usage figures, AI costs, customer specs, and the catalog
 // (add, edit, hide or delete products, with a picture, name, measurements and price; prices and pictures also from a file, import.ts).
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { placePath, planPathOf, vizPaths } from "./viz.ts";
 import { appIds, extrasOf, fromCounts } from "./extras.ts";
@@ -467,6 +467,13 @@ Deno.serve(async (req: Request) => {
       }
       const files = await vizFiles();
       const specs = files && await specsFor(files, async (by, ids) => {
+        if (by === "place_photo") { // the emptied place photo is named on the spec's order event (api order(), props.place_photo)
+          const e = await db.from("events").select("props,at").in("name", ["order", "order_next"]).in("props->>place_photo", ids).limit(1000);
+          if (e.error) return null;
+          return ((e.data || []) as { props: Record<string, unknown> | null; at: string }[])
+            .filter((x) => typeof x.props?.place_photo === "string" && typeof x.props?.order_id === "string")
+            .map((x) => ({ id: String(x.props!.order_id), visualization_url: String(x.props!.place_photo), created_at: x.at }));
+        }
         const r = await db.from("orders").select("id,visualization_url,created_at").in(by, ids);
         return r.error ? null : (r.data || []) as SpecRef[];
       });
