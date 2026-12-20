@@ -14,7 +14,7 @@ await t('visualize and pano carry the very same ticket.ts', () =>
 await t('both functions check the ticket only through ticket.ts', () => {
   for (const f of ['visualize', 'pano']) {
     const s = readFileSync(`supabase/functions/${f}/index.ts`, 'utf8');
-    assert.ok(s.includes('import { whoIs as checkTicket } from "./ticket.ts";') && s.includes('checkTicket(SERVICE, t)'), f);
+    assert.ok(s.includes('import { whoIs as checkTicket } from "./ticket.ts";') && s.includes('firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => checkTicket(k, t))'), f); // the key: ticketkeys.ts (service key until TICKET_SECRET is set)
     assert.ok(!/encode\("user:"/.test(s), `${f} still signs the old way itself`);
   }
 });

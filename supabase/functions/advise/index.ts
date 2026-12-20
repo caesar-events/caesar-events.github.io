@@ -28,6 +28,8 @@ import { tickets } from "./ticket.ts";
 import { capOf, callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { promises, orders, unsafe } from "./guard.ts";
+import { withCors } from "./cors.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -112,7 +114,8 @@ async function digest(t: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const whoIs = tickets(SERVICE).whoIs; // v2 tickets with an expiry, and old ones until 1.3.2027 (ticket.ts)
+// v2 tickets with an expiry, and old ones until 1.3.2027 (ticket.ts); the key: TICKET_SECRET once set (ticketkeys.ts)
+const whoIs = (t: unknown) => firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => tickets(k).whoIs(t));
 // The tokens a model call used, as Google reports them, for the cost report (numbers only, never the text):
 // tin = prompt in (text and photo), tout = answer out, tcache = the part of tin Google served from its cache at a lower price.
 const tokensOf = (u: unknown) => {
@@ -147,7 +150,7 @@ async function ask(key: string, models: string[], parts: unknown[], temperature:
 const FAST = () => [Deno.env.get("GEMINI_TEXT_MODEL") || "", "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest"].filter(Boolean);
 
 let reqPath = "/advise"; // the running function's address, for fnError (advise or advise-next never share a copy)
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   reqPath = new URL(req.url).pathname;
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
@@ -340,4 +343,4 @@ Deno.serve(async (req: Request) => {
     return json({ ...c, profile: profileOf(got.o?.profile) });
   }
   return json({ error: "provider failed" }, 502);
-});
+}));
