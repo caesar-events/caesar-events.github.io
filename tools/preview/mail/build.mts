@@ -30,6 +30,8 @@ const spec: any = {
 };
 const pages: Record<string, { subject: string; html: string }> = {
   customer: customerEmail(spec, picture, true),
+  // the same customer mail in the three other languages the chat speaks (details.lang); the rep's copy stays Hebrew
+  ...Object.fromEntries(["en", "ru", "ar"].map((lang) => [`customer-${lang}`, customerEmail({ ...spec, customer: { ...spec.customer, name: lang === "he" ? "דנה" : "Dana" }, details: { ...spec.details, lang } }, picture, true)])),
   rep: repEmail(spec, picture, Date.parse("2027-01-10")),
   // the same spec from a customer whose address is not checked yet: the rep's top block says to call first
   "rep-unverified": repEmail({ ...spec, customer: { ...spec.customer, verified: false } }, picture, Date.parse("2027-01-10")),
