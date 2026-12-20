@@ -6,6 +6,7 @@
 // nothing is emptied and the customer's slot is given back. Any doubt (no answer, a timeout, an odd answer) goes on
 // exactly as today: the check can only stop a picture, never break one.
 // Switch on: set the FLOOR_CHECK secret to "on" (Supabase > Edge Functions > Secrets); off: delete it or set "off".
+// The test copy (visualize-next) reads only FLOOR_CHECK_NEXT and live reads only FLOOR_CHECK, so it can be tried on test first.
 
 type Pic = { mime: string; data: string };
 type Pt = [number, number];
@@ -27,11 +28,12 @@ Return ONLY a JSON object with these keys:
 "place": two to four Hebrew words naming the space.`;
 
 export const FLOOR_MODEL = "gemini-2.5-flash";
+export const FLOOR_MAX_OUT = 8192; // a looping answer stops here instead of at 65k output tokens (about 2 cents, not 16)
 export const FLOOR_MS = 12000; // after this the check gives up and the photo is emptied as today
 
 // deno-lint-ignore no-explicit-any
-export const floorOn = (get: (k: string) => string | undefined = (k) => (globalThis as any).Deno?.env.get(k)) =>
-  (get("FLOOR_CHECK") || "").trim().toLowerCase() === "on";
+export const floorOn = (get: (k: string) => string | undefined = (k) => (globalThis as any).Deno?.env.get(k), next = false) =>
+  (get(next ? "FLOOR_CHECK_NEXT" : "FLOOR_CHECK") || "").trim().toLowerCase() === "on";
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -69,7 +71,7 @@ export async function checkFloor(place: Pic, key: string, f: typeof fetch = fetc
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ parts: [{ text: FLOOR_ASK }, { inline_data: { mime_type: place.mime, data: place.data } }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0 },
+        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: FLOOR_MAX_OUT }, // thinking counts inside the cap; the answer is one short JSON
       }),
     });
     if (!r.ok) { console.error("floor check http", r.status); return null; }

@@ -67,6 +67,8 @@ export interface Deps {
   // owner: the customer's id, whose folder holds the picture; legacy: an order saved before pictures had folders may look at the old place too
   vizFile: (viz: string, owner?: string, legacy?: boolean) => Promise<Uint8Array | null>;
   vizLink: (viz: string, owner?: string, legacy?: boolean) => Promise<string>;
+  // the small copy of the picture the phone was shown (at most 1024 px, JPEG q80, about a sixth of the full one), when it was made
+  vizSmall?: (viz: string, owner?: string) => Promise<Uint8Array | null>;
   setCrmRef: (orderId: string, ref: string) => Promise<void>;
   sleep?: (ms: number) => Promise<void>;
   allow?: (email: string) => boolean;                   // the test server mails only addresses on its own list; others are logged, not sent
@@ -312,7 +314,7 @@ function customerLines(lines: Line[]): Line[] {
 export const NEXT_WORDS = "נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר";
 // When the picture could not be read, the mail shows it from a signed link (30 days). Mail apps that block outside
 // pictures show nothing, so the link is also written out, and nobody is told it is attached when it is not.
-export const vizLinkLine = (picture: string) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">לפתוח את ההדמיה</a> (הקישור פתוח 30 ימים).`;
+export const vizLinkLine = (picture: string) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">לפתוח את ההדמיה</a> (הקישור פתוח 30 ימים. אחרי זה אפשר לבקש את ההדמיה מהנציג).`;
 
 // The customer's mail replies to the rep (deliver: reply_to), so it says so when a rep address is set
 export const REPLY_WORDS = "יש שאלה או שינוי? אפשר להשיב למייל הזה, והתשובה תגיע לנציג.";
@@ -466,7 +468,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     (s.removed || []).length > 0 && "מה שהורדנו לבקשתכם: " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
     customerNote(s) && "הבקשה שלכם:", customerNote(s) && quoted(customerNote(s)), customerNote(s) && GAP,
     "פרטי האירוע", `תאריך: ${dateLabel(s)}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${guestsCustomer(s)}`, s.style && "סגנון: " + oneLine(s.style), `מספר בקשה: ${s.no}`, GAP,
-    pictureText(picture, "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.", "ההדמיה:"), GAP,
+    pictureText(picture, "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.", "ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):"), GAP,
     "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.",
   );
 }
@@ -569,8 +571,11 @@ export async function deliver(d: Deps, s: Spec, only?: Channel[], again = ""): P
       if (!f) { await (d.sleep || ((ms) => new Promise((res) => setTimeout(res, ms))))(2000); f = await d.vizFile(s.viz, s.userId, s.vizLegacy); }
       if (f) {
         const c = b64(f); // shown in the mail from inside it (Gmail and phones block or expire outside links), and attached as a file
+        // the picture in the mail's body is the small copy when there is one: the full picture stays attached, and the mail
+        // weighs about 1.4 MB instead of 2.4 MB (the same picture twice), so it opens faster in Gmail on a phone
+        const small = d.vizSmall ? await d.vizSmall(s.viz, s.userId).catch(() => null) : null;
         attachments = [{ filename: "caesar-event.jpg", content: c }];
-        inline = [{ filename: "caesar-event-view.jpg", content: c, content_id: PICTURE_CID }];
+        inline = [{ filename: "caesar-event-view.jpg", content: small && small.length ? b64(small) : c, content_id: PICTURE_CID }];
         picture = "cid:" + PICTURE_CID;
       } else picture = await d.vizLink(s.viz, s.userId, s.vizLegacy); // picture not readable: the signed link is the fallback
 
