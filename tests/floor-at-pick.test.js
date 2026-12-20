@@ -12,7 +12,7 @@ const tick = () => new Promise(r => setImmediate(r));
 function mk({ live = true, ticket = 't', reading } = {}) {
   const S = { photo: 'blob:a' }, log = { ask: 0, clear: 0 };
   let answer; const pending = new Promise(r => { answer = r; });
-  const askPlan = () => { log.ask++; return reading === 'wait' ? pending : Promise.resolve(reading === undefined ? null : reading); };
+  const askPlan = () => { log.ask++; return reading === 'wait' ? pending : reading === 'throws' ? Promise.reject(new Error('sampler')) : Promise.resolve(reading === undefined ? null : reading); };
   const api = new Function('S', 'LIVE', 'TICKET', 'askPlan', 'startClear', src + '\nreturn{photoPlan,clearIfFloor};')(S, live, ticket, askPlan, () => log.clear++);
   return Object.assign(api, { S, log, answer });
 }
@@ -28,6 +28,10 @@ function mk({ live = true, ticket = 't', reading } = {}) {
   await t('a slow or failed reading (null) starts the emptying as before', async () => {
     const a = mk({ reading: null }); a.clearIfFloor(); await tick();
     assert.equal(a.log.clear, 1);
+  });
+  await t('a reading that throws (the sampler fails) counts as no reading: the emptying still starts, nothing unhandled', async () => {
+    const a = mk({ reading: 'throws' }); a.clearIfFloor(); await tick(); await tick();
+    assert.equal(a.log.clear, 1); assert.equal(await a.photoPlan(), null);
   });
   await t('before sign-up (or in the demo) the photo stays on the phone: no reading, no emptying', async () => {
     for (const a of [mk({ ticket: '' }), mk({ live: false })]) { a.clearIfFloor(); await tick(); assert.deepEqual(a.log, { ask: 0, clear: 0 }); }

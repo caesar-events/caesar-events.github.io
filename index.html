@@ -1184,7 +1184,7 @@ async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.
 // The floor check runs as soon as a photo is picked (the same free reading the scan screen waits on), and the paid emptying
 // of the photo starts only when that reading does not say "no floor here". A slow or failed reading starts it as before.
 // One reading per photo: the scan screen reuses it, so it is usually ready by the time the customer gets there.
-function photoPlan(){if(!S.photo)return Promise.resolve(null);if(!S.planP||S.planP.ph!==S.photo)S.planP={ph:S.photo,p:askPlan()};return S.planP.p}
+function photoPlan(){if(!S.photo)return Promise.resolve(null);if(!S.planP||S.planP.ph!==S.photo)S.planP={ph:S.photo,p:askPlan().catch(()=>null)}; /* a reading that throws counts as no reading, so the emptying still starts as before (code's review) */return S.planP.p}
 function clearIfFloor(){if(!LIVE||!S.photo||!TICKET)return;const ph=S.photo; // before sign-up the photo stays on the phone: no reading, no emptying
   photoPlan().then(pl=>{if(S.photo===ph&&!(pl&&pl.usable===false))startClear()})}
 function startClear(){
