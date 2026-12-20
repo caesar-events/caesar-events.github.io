@@ -24,17 +24,18 @@ ok('no AbortSignal.timeout (iOS 15) just waits, as before', () => {
 ok('join and verify pass a time limit and show the busy button', () => {
   const join = line(/async function join\(\)[\s\S]*?\nconst firstName/);
   assert.ok(join.includes("call('join',human?{email:v,phone:t,human}:{email:v,phone:t},tmo(20000))"));
-  assert.ok(join.includes('S.busy=true;jBusy(1)'));
+  assert.ok(join.includes("S.busy=true;jBusy(1,'שולחים קוד למייל…')"));
   assert.equal((join.match(/S\.busy=false;jBusy\(0\)/g) || []).length, 2, 'both ways out give the button back');
   assert.ok(join.includes("toast(NET_MSG(ne),'warn')"));
   const ver = line(/async function verifyCode\(\)[\s\S]*?\n  if\(!r\)[^\n]*/);
-  assert.ok(ver.includes(',tmo(20000))') && ver.includes('jBusy(1)') && ver.includes('S.busy=false;jBusy(0)') && ver.includes('NET_MSG(ne)'));
+  assert.ok(ver.includes(',tmo(20000))') && ver.includes("jBusy(1,'בודקים את הקוד…')") && ver.includes('S.busy=false;jBusy(0)') && ver.includes('NET_MSG(ne)'));
 });
-ok('jBusy sets and clears aria-busy on the form button', () => {
+ok('jBusy sets and clears aria-busy and a spoken name on the form button', () => {
   const attrs = {}, b = { setAttribute: (k, v) => { attrs[k] = v }, removeAttribute: (k) => { delete attrs[k] } };
-  const jb = new Function('document', line(/function jBusy\(on\)[^\n]*/) + '\nreturn jBusy;')({ querySelector: () => b });
-  jb(1); assert.equal(attrs['aria-busy'], 'true'); jb(0); assert.equal(attrs['aria-busy'], undefined);
-  const none = new Function('document', line(/function jBusy\(on\)[^\n]*/) + '\nreturn jBusy;')({ querySelector: () => null });
+  const jb = new Function('document', line(/function jBusy\(on,say\)[^\n]*/) + '\nreturn jBusy;')({ querySelector: () => b });
+  jb(1, 'בודקים את הקוד…'); assert.equal(attrs['aria-busy'], 'true'); assert.equal(attrs['aria-label'], 'בודקים את הקוד…', 'a screen reader hears what is happening');
+  jb(0); assert.equal(attrs['aria-busy'], undefined); assert.equal(attrs['aria-label'], undefined, 'the button gets its own name back');
+  const none = new Function('document', line(/function jBusy\(on,say\)[^\n]*/) + '\nreturn jBusy;')({ querySelector: () => null });
   none(1); // no button on screen: nothing breaks
 });
 ok('a slow send says it is still on its way, and the note stops when the answer comes', () => {

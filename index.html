@@ -703,7 +703,7 @@ const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type
 const tmo=ms=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
 const NET_MSG=e=>e&&(e.name==='TimeoutError'||e.name==='AbortError')?'הרשת איטית כרגע ולא קיבלנו תשובה. נסו שוב בעוד רגע.':'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.';
 // the main button of the sign-up or code form shows the busy look while the server answers, so a slow wait doesn't read as a dead button
-function jBusy(on){const b=document.querySelector('#scr .stack .btn');if(!b)return;if(on)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')}
+function jBusy(on,say){const b=document.querySelector('#scr .stack .btn');if(!b)return;if(on){b.setAttribute('aria-busy','true');if(say)b.setAttribute('aria-label',say)}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-label')}} // the spinner is silent, so the focused button's name says what's happening (UX a11y pass 20.12)
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{});if(name==='chat_done')typeof fstep==='function'&&fstep('qs_done')};
 // UX 14.12, the funnel on the stats tab: each step is sent once per visit (a reload of the tab doesn't count it again), with only the route (from=). Nothing about the customer.
 const FUNNEL=['open','photo','join','qs','qs_done','list','sent'];
@@ -764,7 +764,7 @@ if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=
 function codeIn(el){const c=(el.value||'').replace(/\D/g,'');if(c.length===6&&!S.busy&&el.dataset.tried!==c){el.dataset.tried=c;verifyCode()}}
 async function verifyCode(){
   const c=($('code').value||'').replace(/\D/g,'');if(c.length!==6){toast('הקוד שקיבלתם במייל הוא 6 ספרות.','warn');return}if(S.busy)return;
-  S.busy=true;jBusy(1);let r=null,ne=null;try{r=await call('verify',{email:S.verify,code:c,phone:S.phone||undefined},tmo(20000))}catch(e){ne=e}S.busy=false;jBusy(0);
+  S.busy=true;jBusy(1,'בודקים את הקוד…');let r=null,ne=null;try{r=await call('verify',{email:S.verify,code:c,phone:S.phone||undefined},tmo(20000))}catch(e){ne=e}S.busy=false;jBusy(0);
   if(!r){toast(NET_MSG(ne),'warn');return}
   if(!r.ok||!r.d.ticket){toast(r.status===429?'היו יותר מדי ניסיונות. בקשו קוד חדש.':r.status===409?'הקוד הקודם שהקלדתם עוד בבדיקה. נסו שוב בעוד רגע.':'הקוד לא מתאים, או שעברו 10 דקות. בדקו את המייל האחרון מאיתנו, או בקשו קוד חדש.','warn');return}
   TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,n:S.name||'',t:TICKET}))}catch(e){}
@@ -793,7 +793,7 @@ async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.mail
   if(LIVE){if(S.busy)return;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v))return joinErr('em','המייל לא נראה שלם. בדקו אותו ונסו שוב.')
     if(!/^\+?\d{9,15}$/.test(t.replace(/[^\d+]/g,'')))return joinErr('ph','מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.')
-    const H=window.HumanCheck&&HumanCheck.on()?HumanCheck:null; /* the human check (security/README.md), off until its key is set */S.busy=true;jBusy(1);const human=H?await H.wait(6000):'';if(H&&!human){S.busy=false;jBusy(0);toast('רגע, בודקים שאתם לא רובוט. אם מופיעה תיבה, סמנו אותה ונסו שוב.','warn');return}let r=null,ne=null;try{r=await call('join',human?{email:v,phone:t,human}:{email:v,phone:t},tmo(20000))}catch(e){ne=e}S.busy=false;jBusy(0);if(H)H.reset();if(r&&r.d&&r.d.error==='human'){toast('לא הצלחנו לוודא שאתם לא רובוט. נסו שוב.','warn');return}
+    const H=window.HumanCheck&&HumanCheck.on()?HumanCheck:null; /* the human check (security/README.md), off until its key is set */S.busy=true;jBusy(1,'שולחים קוד למייל…');const human=H?await H.wait(6000):'';if(H&&!human){S.busy=false;jBusy(0);toast('רגע, בודקים שאתם לא רובוט. אם מופיעה תיבה, סמנו אותה ונסו שוב.','warn');return}let r=null,ne=null;try{r=await call('join',human?{email:v,phone:t,human}:{email:v,phone:t},tmo(20000))}catch(e){ne=e}S.busy=false;jBusy(0);if(H)H.reset();if(r&&r.d&&r.d.error==='human'){toast('לא הצלחנו לוודא שאתם לא רובוט. נסו שוב.','warn');return}
     if(!r){toast(NET_MSG(ne),'warn');return}
     if(r.ok&&r.d.verify){S.verify=v;keep();const c=$('code');if(c)c.focus({preventScroll:true});return} // a11y: the code form replaces the sign-up form, so focus goes to its field, not to the nearest button by position
     if(!r.ok||!r.d.ticket){toast(r.d.error==='email'?'המייל לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='phone'?'מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='wait'?'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה.':r.d.error==='mail'?'לא הצלחנו לשלוח קוד למייל הזה. בדקו את הכתובת ונסו שוב.':r.status===429?'היו היום יותר מדי ניסיונות. נסו שוב מחר.':'לא הצלחנו לרשום אתכם הפעם. נסו שוב בעוד רגע.','warn');return}
