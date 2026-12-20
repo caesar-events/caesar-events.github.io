@@ -859,7 +859,7 @@ div.itm:active{opacity:1;transform:none}
 /* The product's Hebrew name, small under its name in the chat's language (chat 14.12, for design to tune): one quiet line,
    so a card in a rail keeps its height and the customer and the rep can still point at the same piece. */
 .he-nm{display:block;color:var(--mute);font-weight:400;font-size:var(--t-xs)}
-.rail .tx .he-nm,.duo .tx .he-nm{min-height:0;-webkit-line-clamp:1}
+.rail .tx .he-nm,.duo .tx .he-nm{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet .he-nm{margin-block-end:8px}
 
 /* ---------------------------------------------------------------------------------------------------------------------
