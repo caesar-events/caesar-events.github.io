@@ -29,6 +29,7 @@ const FN_SECRETS = [
   { name: "ADMIN_CODE", need: "before", why: "the back office; step secrets replaces it" },
   { name: "MAIL_FROM", need: "step:secrets", why: "Caesar's sender address" },
   { name: "REP_EMAIL", need: "step:secrets", why: "the rep's address" },
+  { name: "RESEND_API_KEY_NEXT", need: "optional", why: "the test copy's own mail key; missing means api-next mails with the live key, so make the new live key (key rotation R4) without the domain limit, or set this first" },
   { name: "GEMINI_IMAGE_MODEL", need: "optional", why: "only if the image model changes, in step model" },
   { name: "CRM_WEBHOOK_URL", need: "optional", why: "only with a CRM" },
   { name: "CRM_WEBHOOK_KEY", need: "optional", why: "only with a CRM" },
