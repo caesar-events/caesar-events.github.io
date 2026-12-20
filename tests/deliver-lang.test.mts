@@ -4,7 +4,7 @@
 // 3. English and Russian read left to right (dir, lang, align and physical sides flipped); Arabic stays right to left.
 // 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
 import assert from 'node:assert/strict';
-import { customerEmail, repEmail, repText } from '../supabase/functions/api/deliver.ts';
+import { customerEmail, customerText, repEmail, repText } from '../supabase/functions/api/deliver.ts';
 import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn } from '../supabase/functions/api/mail-lang.ts';
 const HE = /[֐-׿]/;
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
@@ -57,5 +57,16 @@ t('the flip swaps layout sides only', () => {
   const h = mailDir('<html lang="he" dir="rtl"><style>[style*="border-right:1px"]{a}</style><td align="right" style="padding:3px 0 3px 14px;text-align:right;margin-right:4px">left right</td><a href="https://x/right">r</a>', 'en');
   assert.equal(h, '<html lang="en" dir="ltr"><style>[style*="border-left:1px"]{a}</style><td align="left" style="padding:3px 14px 3px 0;text-align:left;margin-left:4px">left right</td><a href="https://x/right">r</a>');
   assert.equal(mailDir('<p style="text-align:right">x</p>', 'he'), '<p style="text-align:right">x</p>');
+});
+t('"the price doesn\'t include carrying" shows only when no setup crew is on the list (UX 20.12), in every language', () => {
+  const crew = (lang?: string) => ({ ...at(lang), lines: [...base.lines, { id: 'crew', name: 'צוות הקמה', q: 1, reason: '', origin: 'picked' }] });
+  const NO = { he: 'המחיר לא כולל סבלות', en: "doesn't include carrying", ru: 'не включает перенос', ar: 'لا يشمل الحمل' } as Record<string, string>;
+  for (const L of ['he', 'en', 'ru', 'ar']) {
+    const lang = L === 'he' ? undefined : L;
+    assert.ok(customerEmail(at(lang), 'cid:viz').html.includes(NO[L]) && customerText(at(lang), 'cid:viz').includes(NO[L]), `${L}: without crew the line is there`);
+    const m = customerEmail(crew(lang), 'cid:viz');
+    assert.ok(!m.html.includes(NO[L]) && !customerText(crew(lang), 'cid:viz').includes(NO[L]), `${L}: with crew it is gone`);
+    if (L !== 'he') assert.ok(!/קיבלתם את המייל הזה/.test(m.html), `${L}: the shorter footer is translated too`);
+  }
 });
 console.log(`deliver lang: ${n} tests passed`);
