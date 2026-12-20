@@ -69,6 +69,8 @@ for (let i = 0; i < 3; i++) ev('client_error', { k: 'server', m: 'advise 502', w
 ev('client_error', { k: 'js', m: 'x is not defined', w: '/index.html:12', s: 'home' }, 5);
 ev('client_error', { k: 'js', m: 'old', w: '', s: '' }, 60 * 30);
 ev('client_error_next', { k: 'timeout', m: 'visualize-next', w: '', s: 'result' }, 3);
+ev('code_mail_fail', { why: 'quota' }, 4); ev('code_mail_fail', { why: 'quota' }, 6); ev('code_mail_fail', { why: 'address' }, 7);
+ev('code_mail_fail', { why: 'odd' }, 8); ev('code_mail_fail_next', { why: 'busy' }, 2);
 const report = async (fn: string, body: object = {}) => {
   const r = await handlers.admin(new Request('https://fake.supabase.co/functions/v1/' + fn, { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-code': SECRET.ADMIN_CODE, 'cf-connecting-ip': '10.0.0.9' }, body: JSON.stringify({ action: 'health_report', ...body }) }));
   return { status: r.status, body: await r.json() };
@@ -80,12 +82,14 @@ const report = async (fn: string, body: object = {}) => {
   assert.deepEqual(r.body.client_errors.top[0], { ...r.body.client_errors.top[0], k: 'server', m: 'advise 502', n: 3 }, 'grouped, most first');
   assert.deepEqual(r.body.failed_deliveries, { count: 1, by_channel: { rep_mail: 1 } }, 'a real spec that did not reach the rep');
   assert.equal(r.body.specs, 1); assert.equal(r.body.last_spec_at, db.tables.orders.find((o) => o.id === realO).created_at);
+  assert.deepEqual(r.body.code_mail, { count: 4, by_why: { quota: 2, address: 1, busy: 1 } }, 'sign-up code mails that failed, real only; an unknown reason counts as ours');
 }
 {
   const r = await report('admin-next');
   assert.equal(r.status, 200, 'the test copy may read it'); assert.equal(r.body.test, true);
   assert.equal(r.body.client_errors.count, 1); assert.equal(r.body.client_errors.top[0].k, 'timeout');
   assert.deepEqual(r.body.failed_deliveries, { count: 1, by_channel: { crm: 1 } }); assert.equal(r.body.specs, 1);
+  assert.deepEqual(r.body.code_mail, { count: 1, by_why: { busy: 1 } });
 }
 { const r = await report('admin', { hours: 48 }); assert.equal(r.body.hours, 48); assert.equal(r.body.client_errors.count, 5); assert.equal(r.body.failed_deliveries.count, 2); }
 { const r = await report('admin', { hours: 9999 }); assert.equal(r.body.hours, 24, 'out of range falls back to a day'); }
