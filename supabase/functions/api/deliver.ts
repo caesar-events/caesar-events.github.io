@@ -405,9 +405,9 @@ ${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כת�
 <p style="margin:0;color:#6B6863;font-size:13px">${esc(w(custFoot(s)))}</p>`, `${w(NEXT_WORDS)}. ${w("מספר בקשה")} ${s.no}.`);
   return { subject, html: mailDir(html, L), text: customerText(s, picture, canReply) };
 }
-const CUST_FOOT = "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות. המחיר לא כולל סבלות.";
+const CUST_FOOT = "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול בכפוף לזמינות. המחיר לא כולל סבלות.";
 // with a setup crew ("צוות הקמה") on the list, "the price doesn't include carrying" would contradict it, so that sentence goes (UX 20.12)
-const CUST_FOOT_CREW = "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול כפוף לאישור זמינות.";
+const CUST_FOOT_CREW = "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול בכפוף לזמינות.";
 const custFoot = (s: Spec) => (s.lines || []).some((l) => l.id === "crew") ? CUST_FOOT_CREW : CUST_FOOT;
 
 // Plain-text copies of both mails, sent next to the HTML (Resend's "text"). Mail apps that show no HTML, watches and
