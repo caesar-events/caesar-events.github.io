@@ -89,9 +89,10 @@ ok('the daily send limit says that what they chose is kept, and when they can se
 // the end screen
 ok('the end screen says when the email did not go out, points to the download, and says the page can be closed', () => {
   const d = cut('done:()=>', '\n};');
-  assert.ok(d.includes("' '+tu('המייל עם המפרט לא יצא הפעם'+(o.delivered?', אבל הנציג קיבל הכול':'')+(o.spec&&window.CaesarSpec?', ואפשר להוריד עותק כאן למטה':'')+'.')"));
+  assert.ok(d.includes("tu('המייל עם המפרט לא יצא הפעם'+(o.delivered?', אבל הנציג קיבל הכול':'')+(o.spec&&window.CaesarSpec?', ואפשר להוריד עותק כאן למטה':'')+'.')"));
   assert.ok(d.includes("+' '+tu('אפשר לסגור את הדף.')"));
-  const cap = (o) => new Function('o', 'VZ', 'window', 'tu', "return " + d.match(/('<b>'\+tu\(o\.delivered\?[^]*?\+' '\+tu\('אפשר לסגור את הדף\.'\))/)[1])(o, {}, { CaesarSpec: {} }, (x) => x);
+  // the lines go through tu() for an English, Russian or Arabic customer (chat/lang.js); here tu leaves the Hebrew
+  const cap = (o) => new Function('o', 'VZ', 'window', 'tu', "return " + d.match(/('<b>'\+tu\(o\.delivered\?[^]*?tu\('אפשר לסגור את הדף\.'\))/)[1])(o, {}, { CaesarSpec: {} }, (x) => x);
   assert.equal(cap({ delivered: true, mailed: false, spec: {} }), '<b>המפרט הגיע לנציג של קיסר אירועים.</b> המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול, ואפשר להוריד עותק כאן למטה. אפשר לסגור את הדף.');
   assert.equal(cap({ delivered: false, mailed: false }), '<b>המפרט נשמר אצל קיסר אירועים.</b> המייל עם המפרט לא יצא הפעם. אפשר לסגור את הדף.', 'no claim that the rep has it');
   assert.ok(cap({ delivered: true, mailed: true }).includes('שלחנו אליכם מייל עם המפרט'));
