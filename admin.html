@@ -469,8 +469,10 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 </div>
 <div id="gate" class="card">
   <p id="gtxt" style="margin-top:0">נכנסים עם קוד הניהול.</p>
-  <form onsubmit="enter(event)">
-    <input name="username" autocomplete="username" value="ניהול קיסר אירועים" readonly hidden aria-hidden="true"><input id="code" name="password" type="password" autocomplete="current-password" aria-label="קוד ניהול" placeholder="קוד ניהול">
+  <!-- the rep desk may run on a shared office computer: nothing here asks the browser to save the code (no user-name
+       field to pair it with, autocomplete off, a name that isn't "password"); the code lives only in this tab's memory -->
+  <form onsubmit="enter(event)" autocomplete="off">
+    <input id="code" name="admin-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="קוד ניהול" placeholder="קוד ניהול">
     <button>כניסה</button>
   </form>
   <p id="gmsg" class="msg" role="status"></p>

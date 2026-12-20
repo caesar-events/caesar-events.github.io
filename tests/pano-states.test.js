@@ -51,6 +51,10 @@ const res = (status, body) => ({ ok: status < 300, status, json: async () => (ty
     const r = await run(res(502, '<html>Bad gateway</html>'));
     assert.deepEqual(r.said, ['המבט מסביב לא נוצר הפעם. נסו שוב.']); assert.equal(r.PN.busy, false);
   });
+  await t('a picture that fails the image check is a failure: nothing shown, nothing kept', async () => {
+    const r = await run(res(200, { image: 'AA"><img src=x onerror=alert(1)>', mime: 'image/png' }));
+    assert.deepEqual(r.said, ['המבט מסביב לא נוצר הפעם. נסו שוב.']); assert.equal(r.PN.img, ''); assert.ok(!r.el.innerHTML.includes('onerror'));
+  });
   await t('no connection says so', async () => {
     assert.deepEqual((await run('offline')).said, ['אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.']);
   });

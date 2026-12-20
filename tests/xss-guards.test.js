@@ -46,6 +46,8 @@ for (const f of ['index.html', 'admin.html', 'brief.html']) {
   assert.equal(picURL({ mime: 'application/octet-stream', image: 'AAAA' }), 'data:image/jpeg;base64,AAAA', 'an odd type is read as a JPEG');
   assert.equal(picURL({ mime: 'image/png" onerror="alert(1)', image: 'AAAA' }), 'data:image/jpeg;base64,AAAA');
   assert.equal(picURL({ mime: 'image/png', image: 'AA"><script>' }), '');
+  assert.equal(picURL({ mime: 'image/png' }), '', 'no picture at all'); assert.equal(picURL(null), '');
+  assert.ok(!/d\.image\)\{(VZ|PN)\.img=picURL/.test(page) && !page.includes('||!d.image||'), 'a picture that fails the check is treated as no picture');
   assert.equal(picOk('data:image/jpeg;base64,AAAA'), 'data:image/jpeg;base64,AAAA');
   assert.equal(picOk('javascript:alert(1)'), ''); assert.equal(picOk(null), '');
 }
