@@ -13,10 +13,14 @@ let handler: (req: Request) => Promise<Response>;
 type Sent = { url: string; body: any; key?: string };
 let sent: Sent[] = [];
 let mailStatus = 200;
+let mailQueue: { status: number; name?: string }[] = []; // answers for the next mail calls, in order; then mailStatus
 (globalThis as any).fetch = async (url: string, init: any) => {
   const body = init?.body ? JSON.parse(init.body) : null;
   sent.push({ url: String(url), body, key: init?.headers?.['Idempotency-Key'] });
-  if (String(url).startsWith('https://api.resend.com/')) return new Response(JSON.stringify(mailStatus === 200 ? { id: 'm1' } : { message: 'refused' }), { status: mailStatus });
+  if (String(url).startsWith('https://api.resend.com/')) {
+    const q = mailQueue.shift(), st = q ? q.status : mailStatus;
+    return new Response(JSON.stringify(st === 200 ? { id: 'm1' } : { name: q?.name || 'refused', message: 'refused' }), { status: st });
+  }
   if (String(url).startsWith('https://challenges.cloudflare.com/')) return new Response(JSON.stringify({ success: body?.response === 'solved', action: 'join' }), { status: 200 });
   return new Response(JSON.stringify({ id: 'crm-1' }), { status: 200 });
 };
@@ -30,7 +34,7 @@ function reset(env: Record<string, string> = {}) {
     { id: 'cloth', kind: 'textile', name: 'מפה', active: true }, { id: 'hibar', kind: 'table', name: 'שולחן בר', active: true },
   ] });
   db.keys = { email_codes: 'email', profiles: 'id' };
-  sent = []; mailStatus = 200;
+  sent = []; mailStatus = 200; mailQueue = [];
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'test-service-key-for-hmac', RESEND_API_KEY: 're_test', REP_EMAIL: 'rep@caesar.test', ADMIN_CODE: 'right-admin-code' }, env);
 }
@@ -108,16 +112,48 @@ await t('one mailbox is capped on codes, however the address is written', async 
   assert.equal(r.status, 429); assert.equal(r.body.error, 'limit');
   assert.ok(i <= 4, 'stopped within a few codes an hour');
 });
-await t('with no mail key the code is not mailed and the app hears so', async () => {
+const mailFails = () => (db.tables.events || []).filter((e: Row) => e.name === 'code_mail_fail').map((e: Row) => e.props.why);
+await t('with no mail key the code is not mailed, the app hears it is our side, and the monitor sees it', async () => {
   delete ENV.RESEND_API_KEY;
   const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
-  assert.equal(r.status, 503); assert.equal(r.body.error, 'mail');
+  assert.equal(r.status, 503); assert.equal(r.body.error, 'mail_busy');
   assert.equal(mails().length, 0);
+  assert.deepEqual(mailFails(), ['key']);
 });
-await t('a refused code mail is an error, and its answer is not passed on', async () => {
+await t('a code mail refused for the address is the customer\'s to fix, and its answer is not passed on', async () => {
   mailStatus = 422;
   const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
   assert.equal(r.status, 502); assert.deepEqual(r.body, { error: 'mail' });
+  assert.equal(mails().length, 1, 'no retry for a refused address');
+  assert.deepEqual(mailFails(), ['address']);
+  assert.ok(!JSON.stringify(db.tables.events).includes('a@b.co'), 'the alert row has no address');
+});
+await t('a busy mail service gets one more try with the same key, so the code goes once', async () => {
+  mailQueue = [{ status: 503 }];
+  const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(mails().length, 2);
+  assert.ok(mails()[0].key && mails()[0].key === mails()[1].key, 'both tries carry one idempotency key');
+  assert.deepEqual(mailFails(), []);
+});
+await t('a mail service down on both tries: the app hears it is our side, the monitor sees it', async () => {
+  mailStatus = 500;
+  const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  assert.equal(r.status, 503); assert.equal(r.body.error, 'mail_busy');
+  assert.equal(mails().length, 2);
+  assert.deepEqual(mailFails(), ['busy']);
+});
+await t('the mail plan\'s daily limit is final at once, never "check the address"', async () => {
+  mailQueue = [{ status: 429, name: 'daily_quota_exceeded' }];
+  const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  assert.equal(r.status, 503); assert.equal(r.body.error, 'mail_busy');
+  assert.equal(mails().length, 1, 'no retry the same day');
+  assert.deepEqual(mailFails(), ['quota']);
+});
+await t('the app cannot post a code-mail alert itself', async () => {
+  const r = await call({ action: 'event', session: 's1', name: 'code_mail_fail', props: { why: 'quota' } });
+  assert.notEqual(r.status, 200);
+  assert.deepEqual(mailFails(), []);
 });
 await t('the test server mails a code only to its test list', async () => {
   ENV.REP_EMAIL_NEXT = 'tester@caesar.test';
@@ -281,7 +317,7 @@ await t('the customer\'s note keeps its line breaks, and nothing else of the con
 
 // ---- usage events ----
 await t('the app cannot post the server\'s own event names', async () => {
-  for (const name of ['order', 'join', 'code_sent', 'admin_fail', 'chat_turn'])
+  for (const name of ['order', 'join', 'code_sent', 'admin_fail', 'chat_turn', 'admin_forget', 'admin_expire', 'admin_sweep', 'admin_anything', 'fn_error_x', 'code_mail_fail'])
     assert.equal((await call({ action: 'event', name, session: 's1' })).body.error, 'event');
   assert.equal((await call({ action: 'event', name: 'screen_view', session: 's1' })).status, 200);
 });
@@ -358,6 +394,22 @@ await t('sending a spec again from the back office reaches the rep and logs it',
   const r = await call({ action: 'admin_redeliver', id, channels: ['rep_mail'] }, { admin: 'right-admin-code' });
   assert.equal(r.status, 200); assert.equal(r.body.sent.rep_mail, true);
   assert.equal(mailsTo('rep@caesar.test').length, 1); assert.equal(mailsTo('a@b.co').length, 0);
+});
+await t('the test copy shows and re-sends only test specs, never a real customer\'s', async () => {
+  const tk = await signUp('a@b.co');
+  await call({ action: 'order', ticket: tk, order: legacyOrder() });
+  const real = db.tables.orders[0].id;
+  db.tables.orders.push({ id: '00000000-0000-4000-8000-000000000001', user_id: db.tables.orders[0].user_id, note: '[בדיקה] x', created_at: new Date().toISOString() });
+  db.tables.spec_deliveries.push({ order_id: '00000000-0000-4000-8000-000000000001', channel: 'rep_mail', ok: true, detail: null, at: new Date().toISOString() });
+  sent = []; const before = db.tables.spec_deliveries.length;
+  const no = await call({ action: 'admin_redeliver', id: real, channels: ['rep_mail'] }, { admin: 'right-admin-code', next: true });
+  assert.equal(no.status, 403); assert.equal(no.body.error, 'test_copy');
+  assert.equal(mails().length, 0); assert.equal(db.tables.spec_deliveries.length, before, 'no delivery logged on the real order');
+  const list = await call({ action: 'admin_deliveries' }, { admin: 'right-admin-code', next: true });
+  assert.equal(list.status, 200);
+  assert.deepEqual(Object.keys(list.body.deliveries), ['00000000-0000-4000-8000-000000000001']);
+  const all = await call({ action: 'admin_deliveries' }, { admin: 'right-admin-code' });
+  assert.ok(real in all.body.deliveries, 'the real back office still sees the real order');
 });
 await t('launch day: the mail service down keeps the spec, logs it for the desk, and tries no older specs meanwhile', async () => {
   const tk = await signUp('a@b.co');

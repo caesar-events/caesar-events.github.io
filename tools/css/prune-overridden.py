@@ -109,7 +109,8 @@ def decls(text, base):
     for part in split_top(c,';'):
         st=pos; pos+=len(part)+1
         if ':' not in part or not part.strip(): continue
-        prop=part.split(':',1)[0].strip().lower()
+        prop=part.split(':',1)[0].strip()
+        if not prop.startswith('--'): prop=prop.lower()  # custom properties are case-sensitive
         imp=bool(re.search(r'!\s*important\s*$',part.strip()))
         res.append((prop,imp,base+st,base+min(pos,len(c))))
     return res
@@ -127,6 +128,12 @@ def collect(src, items, srcid):
         elif it[0]=='at':
             out.append(dict(kind='at',src=srcid,ctx=it[1],pre=it[2],start=it[3],end=it[4]))
     return out
+
+# Kept inline on purpose even when ui.css overrides them (code review of #609):
+# - the colour tokens, so the page still has its colours if ui.css fails to load
+# - .shot.vz img max-width:100%, the fallback for ui.css's max-width:100cqw on Safari before 16
+KEEP=[(':root',lambda p:p.startswith('--')),('.shot.vz img',lambda p:p=='max-width')]
+def keep(sels,prop): return any(s in sels and f(prop) for s,f in KEEP)
 
 def main():
     write='--write' in sys.argv
@@ -150,7 +157,7 @@ def main():
                             if covers(p2,prop) and (i2 or not imp): hit=True;break
                     if hit:break
                 if not hit: ok=False;break
-            if ok: dead.append((ds,de,prop,r['sels'][0]))
+            if ok and not keep(r['sels'],prop): dead.append((ds,de,prop,r['sels'][0]))
     # duplicate @keyframes: an earlier one with the same name in the same context is dead
     deadat=[]
     for idx,r in enumerate(seq):
@@ -159,14 +166,17 @@ def main():
     tot=sum(e-s for s,e,_,_ in dead)+sum(e-s for s,e,_ in deadat)
     print('dead declarations',len(dead),'dead keyframes',len(deadat),'bytes',tot)
     if '--list' in sys.argv:
-        for s,e,p,sel in dead[:400]: print(sel,'|',html[s:e].strip()[:90])
+        for s,e,p,sel in dead: print(sel,'|',html[s:e].strip()[:90])
         for s,e,p in deadat: print('KF',p)
     if write:
         spans=sorted([(s,e) for s,e,_,_ in dead]+[(s,e) for s,e,_ in deadat],reverse=True)
         out=html
         for s,e in spans: out=out[:s]+out[e:]
         # drop rules left with no declarations
+        # only inside <style> blocks: the head's scripts and comments are left alone
+        empty=lambda m: re.sub(r'(?:(?<=[}{;])|(?<=\*/))\s*(?:(?!/\*|\*/)[^{}@;])+\{\s*;*\s*\}','',m.group(0))  # a comment before an emptied rule stays
         for _ in range(3):
-            out=re.sub(r'(?<=[}{;])\s*[^{}@;]+\{\s*;*\s*\}', '', out[:out.find('<body')])+out[out.find('<body'):]
+            head=out[:out.find('<body')]
+            out=re.sub(r'<style>.*?</style>',empty,head,flags=re.S)+out[out.find('<body'):]
         open('index.html','w').write(out)
 main()
