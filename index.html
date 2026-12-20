@@ -1401,7 +1401,7 @@ join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד ב
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)" oncancel="camCancel()"></label>
  <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue-thumb.webp" alt="" width="56" height="56" decoding="async">אין תמונה? להמשיך במקום לדוגמה</button></div>
- <p class="fine">עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהמכשיר הזה.'}&nbsp;<button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>
+ <p class="fine">עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהמכשיר הזה.'} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>
  <div class="stack"><button class="lnk" onclick="go('home')">חזרה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
  <div class="gshot">${shot('empty')}</div>

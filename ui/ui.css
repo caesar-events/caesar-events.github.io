@@ -900,3 +900,5 @@ div.itm:active{opacity:1;transform:none}
 .tile.upb:hover::before,.tile.upb:focus-within::before{border-color:var(--c-gold)}
 /* Reading the photo: the scan band was a wide brown smudge; it is now a thin gold line with a soft glow on each side */
 .scanline{background:linear-gradient(180deg,transparent 43%,rgba(214,182,140,.16) 48%,var(--c-gold) 49.6%,var(--c-gold) 50.4%,rgba(214,182,140,.16) 52%,transparent 57%)}
+/* the photo screen's small print: balanced lines, so the privacy link isn't left alone on the last line (it was at 360) */
+.alt~.fine{text-wrap:balance}
