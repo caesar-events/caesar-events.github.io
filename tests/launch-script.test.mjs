@@ -114,6 +114,10 @@ assert.match(r3.stdout, /would delete MAIL_FROM[\s\S]*checking it against the sa
 const r4 = go(["rollback", "deletion-log", "--dry-run", "--log-dir", logs]);
 assert.equal(r4.status, 0);
 assert.match(r4.stdout, /keep the table if it has any[\s\S]*lock table public\.deletion_log[\s\S]*if exists \(select 1 from public\.deletion_log\) then raise exception[\s\S]*drop table public\.deletion_log/);
+// #602's send-again claim table rides on the deletion-log step's yes, with its own rollback (spec, 20.12)
+assert.match(block("deletion-log"), /20261214_spec_resends\.sql/); assert.match(block("deletion-log"), /rollback spec-resends/);
+const r5 = go(["rollback", "spec-resends", "--dry-run", "--log-dir", logs]);
+assert.equal(r5.status, 0); assert.match(r5.stdout, /drop table if exists public\.spec_resends/);
 const src = readFileSync(new URL("../tools/launch/launch.mjs", import.meta.url), "utf8");
 assert.ok(!/drop table if exists public\.deletion_log/.test(src), "no unconditional drop of deletion_log");
 assert.ok(!existsSync(calls));
