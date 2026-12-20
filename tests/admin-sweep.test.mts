@@ -56,7 +56,7 @@ await (async () => {
     calls.push(`${by}:${ids.length}`);
     return ids.filter((id) => id.endsWith("14") || id === O1).map((id) => ({ id: by === "id" ? id : "o-" + id, visualization_url: by === "id" ? null : id, created_at: ago(20) }));
   }, 2);
-  assert.deepEqual(calls, ["visualization_url:2", "visualization_url:2", "visualization_url:1", "id:1"]);
+  assert.deepEqual(calls, ["visualization_url:2", "visualization_url:2", "visualization_url:1", "place_photo:2", "place_photo:2", "place_photo:1", "id:1"]);
   const r = oldPictures(files, specs!, NOW);
   assert.equal(r.orphans.length, 4);
   assert.ok(!r.orphans.some((p) => p.includes("00000000001") && p.endsWith("14.jpg")));
