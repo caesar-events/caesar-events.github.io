@@ -5,6 +5,8 @@
 // 5. On the way to sending (UX 14.12): the field hints, the send bar, a slow or lost connection, a failed send, the note that
 //    names stay Hebrew, the questions and answers, and the guests chip are in each language; the page's dir and lang follow (design).
 // 6. The downloaded spec page (spec/spec.js documentHTML) follows the chat's language: headings, facts, badges, captions, dir and lang.
+// 7. The 26 products (coordinator 14.12): each has its name in English, Russian and Arabic, the same as the catalog's
+//    screen_names when the catalog carries them; the list row, the card and the item sheet show it with the Hebrew name small under it.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -104,7 +106,7 @@ n++;
   assert.match(html, /function render\(\)\{uiDir\(\);/, 'every draw sets the page language and direction');
   assert.match(html, /h\.dir=\(L==='he'\|\|L==='ar'\)\?'rtl':'ltr'/, 'Arabic stays right to left');
   assert.match(html, /\{uiDir\(\);keep\(\)\}/, 'lang.js arriving redraws with keep(), so focus and scroll stay');
-  assert.match(html, /UID\(\)!=='he'\?' '\+tu\('שמות הפריטים/, 'the checkout says item names stay Hebrew, only for another language');
+  assert.match(html, /UID\(\)!=='he'\?' '\+tu\('חלק מהשמות וההסברים/, 'the checkout says some names and notes stay Hebrew, only for another language');
   const chip = vm.runInContext('uiChipL', ctx);
   const want = { en: [/^ guests · 12 tables$/, /^ of about 600 guests · one bar table$/], ru: [/^ гостей · 12 столов$/, /^ из примерно 600 гостей · один барный стол$/], ar: [/^ ضيفًا · 12 طاولة$/, /^ من نحو 600 ضيفًا · طاولة بار واحدة$/] };
   for (const L of ['en', 'ru', 'ar']) {
@@ -149,6 +151,28 @@ n++;
   }
   SP.setLang(null);
   assert.match(SP.documentHTML({ guests: 50, ...f }), /<html lang="he" dir="rtl">[\s\S]*המפרט לאירוע שלכם/, 'a Hebrew chat keeps the Hebrew page');
+  const SN = vm.runInContext('SN', ctx);
+  const ids = [...html.slice(html.indexOf('const P={'), html.indexOf('\n};', html.indexOf('const P={'))).matchAll(/^\s*['"]?([a-z][\w-]*)['"]?\s*:\s*\{/gm)].map((m) => m[1]);
+  assert.equal(ids.length, 26, 'the 26 products in P: ' + ids.join(','));
+  for (const id of ids) {
+    assert.ok(SN[id] && SN[id].length === 3, 'no screen name for ' + id);
+    SN[id].forEach((t, i) => { assert.ok(t && !HE.test(t), `${id}: ${t}`); if (i === 2) assert.match(t, /[\u0600-\u06FF]/, `${id} Arabic`); if (i === 1) assert.match(t, /[А-яЁё]/, `${id} Russian`); });
+  }
+  const cat = JSON.parse(fs.readFileSync('engine/catalog.json', 'utf8')).screen_names;
+  if (cat) for (const id of ids) assert.deepEqual(SN[id], [cat[id].en, cat[id].ru, cat[id].ar], 'lang.js and the catalog differ for ' + id);
+  for (const k of ['לבן', 'חול', 'ירוק מרווה', 'כחול', 'ורוד עתיק', 'שחור']) assert.ok(TR[k] && TR[k].every((t) => t && !HE.test(t)), 'colour ' + k);
+  // the helper itself: Hebrew alone for a Hebrew chat or before lang.js; the chat's language plus the colour once it is here
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  const COLORS = { white: ['לבן'], black: ['שחור'] };
+  for (const [lang, loaded, want] of [['he', true, ''], ['ru', false, ''], ['en', true, 'Black Napoleon chair · black'], ['ar', true, 'كرسي نابليون أسود · أسود']]) {
+    const p = page(lang, loaded); Object.assign(p, { SN: loaded ? SN : undefined, COLORS, esc }); p.S.col = { 'ch-napblk': 'black' };
+    vm.runInContext('this.uiNm=uiNm;this.heNm=heNm', p);
+    assert.equal(p.uiNm('ch-napblk', 1), want, lang + ' name');
+    if (want) assert.equal(p.uiNm('ch-napblk'), SN['ch-napblk'][{ en: 0, ar: 2 }[lang]], 'no colour on the card');
+    assert.equal(p.heNm('כיסא'), '<small class="he-nm" lang="he" dir="rtl">כיסא</small>');
+  }
+  assert.ok(html.includes('(uiNm(l.id,1))}<small>') && html.includes('${heNm(nameOf(l.id))}'), 'the list row shows the name and the Hebrew under it');
+  assert.ok(html.includes('<b dir="auto">${esc(t)}</b>${heNm(x.n)}') && html.includes('<h4 dir="auto">${esc(t)}</h4>${heNm(x.n)}'), 'the card and the item sheet too');
   n++;
 }
 console.log(`ui lang: ${n} checks passed, ${all.length} screen lines translated`);

@@ -475,7 +475,7 @@ Object.assign(TR,{
 'ההדמיה ירדה לטלפון, לתיקיית ההורדות.':['The picture was saved to your phone, in the Downloads folder.','Изображение сохранено на телефон, в папку «Загрузки».','حُفظت الصورة في هاتفكم، في مجلد التنزيلات.'],
 'ההדמיה ירדה למחשב, לתיקיית ההורדות.':['The picture was saved to your computer, in the Downloads folder.','Изображение сохранено на компьютер, в папку «Загрузки».','حُفظت الصورة في حاسوبكم، في مجلد التنزيلات.'],
 'שולחים לנציג…':['Sending to the representative…','Отправляем представителю…','نرسل إلى المندوب…'],'שולחים לנציג':['Sending to the representative','Отправляем представителю','نرسل إلى المندوب'],'לשלוח לנציג':['Send to the representative','Отправить представителю','إرسال إلى المندوب'],
-'שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה.':['Item names, and some of the notes beside them, are in Hebrew. The representative will go over the list with you.','Названия позиций и некоторые пояснения к ним на иврите. Представитель пройдёт по списку вместе с вами.','أسماء البنود وبعض الملاحظات بجانبها بالعبرية. سيراجع المندوب القائمة معكم.'],
+'חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.':['Some names and notes in the list are in Hebrew. The representative will go over the list with you.','Часть названий и пояснений в списке на иврите. Представитель пройдёт список вместе с вами.','بعض الأسماء والملاحظات في القائمة بالعبرية. سيراجع المندوب القائمة معكم.'],
 'אפשר גם להתקשר לקיסר אירועים:':['You can also call Caesar Events:','Можно также позвонить в Caesar Events:','يمكنكم أيضًا الاتصال بقيصر للمناسبات:'],
 'מתי יחזרו אליי?':['When will I hear back?','Когда со мной свяжутся?','متى سيعودون إليّ؟'],
 'נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון.':['A Caesar Events representative goes over your list and gets back to you with a quote, by email or phone.','Представитель Caesar Events просмотрит ваш список и свяжется с вами с предложением по почте или по телефону.','يراجع مندوب من قيصر للمناسبات قائمتكم ويعود إليكم بعرض سعر، عبر البريد الإلكتروني أو الهاتف.'],
@@ -513,6 +513,40 @@ Object.assign(TR,{
 });
 // Food values on the download's facts ("אוכל"); the other EVW values already have lines
 for(const [k,v] of Object.entries({'כיבוד קל':['Light refreshments','Лёгкие закуски','ضيافة خفيفة'],'בלי אוכל':['No food','Без еды','بدون طعام']}))if(!TR[k])TR[k]=v;
+// The 26 products' names on the screens after the chat (14.12, coordinator's decision): the name in the chat's language,
+// with the Hebrew name small under it, so the customer and the rep can point at the same piece. Wording drafted by engine
+// (#570), checked by chat; only a non-Hebrew customer downloads this file, so a Hebrew customer's page carries none of it.
+// The spec, the rep's copy, the mail to the rep and the CRM keep the Hebrew names. [en, ru, ar] like TR.
+const SN={
+'ch-byron':["Byron chair, cream seat","Стул «Байрон», кремовое сиденье","كرسي بايرون بمقعد كريمي"],
+'ch-zigi':["Zigi folding chair","Складной стул «Зиги»","كرسي زيغي قابل للطي"],
+'ch-nap':["White Napoleon chair","Белый стул «Наполеон»","كرسي نابليون أبيض"],
+'ch-napgold':["Gold Napoleon chair","Золотой стул «Наполеон»","كرسي نابليون ذهبي"],
+'ch-napwal':["Walnut Napoleon chair","Стул «Наполеон», орех","كرسي نابليون بلون الجوز"],
+'ch-napblk':["Black Napoleon chair","Чёрный стул «Наполеон»","كرسي نابليون أسود"],
+'ch-rio':["Rio chair","Стул «Рио»","كرسي ريو"],
+'ch-louis':["Louis chair, cream linen","Стул «Луи», кремовый лён","كرسي لويس، كتان كريمي"],
+'tb-oak':["Large oak table","Большой дубовый стол","طاولة بلوط كبيرة"],
+'tb-x':["Oak table, black X legs","Дубовый стол на чёрных X-ножках","طاولة بلوط بأرجل سوداء متقاطعة"],
+'tb-knight':["Rustic oak table, knight legs","Стол из дикого дуба, ножки «Рыцарь»","طاولة بلوط خام بأرجل الفارس"],
+'tb-oval':["Folding oval wooden table","Складной овальный деревянный стол","طاولة خشبية بيضاوية قابلة للطي"],
+'tb-round':["Round 1.6 m table with tablecloth","Круглый стол 1,6 м со скатертью","طاولة مستديرة 1.6 م مع مفرش"],
+'sofam':["Miss M three-seat bouclé sofa, cream","Трёхместный диван Miss M, кремовое букле","كنبة Miss M بثلاثة مقاعد، بوكليه كريمي"],
+'arm':["Pair of Miss M armchairs, brown bouclé","Пара кресел Miss M, коричневое букле","زوج كراسٍ بذراعين Miss M، بوكليه بني"],
+'coffee':["Pair of teak side tables","Пара журнальных столиков из тика","زوج طاولات جانبية من خشب الساج"],
+'umb':["Cream fringed umbrella","Кремовый зонт с бахромой","مظلة كريمية بأهداب"],
+'pouf':["Pair of grey velvet poufs","Пара серых бархатных пуфов","زوج بوفات مخملية رمادية"],
+'counter':["Indonesian wood counter","Стойка из индонезийского дерева","كاونتر من خشب إندونيسي"],
+'bed':["Luna white pool lounger","Белый шезлонг «Луна» для бассейна","سرير مسبح أبيض لونا"],
+'sofa':["Maisie modular sofa, cream","Модульный диван «Мейзи», кремовый","كنبة معيارية ميزي، كريمية"],
+'hibar':["Milano bar table with 2 bar stools","Барный стол «Милано» с 2 барными стульями","طاولة بار ميلانو مع كرسيَّي بار"],
+'bar':["Drinks bar","Бар для напитков","بار مشروبات"],
+'cloth':["Tablecloth","Скатерть","مفرش طاولة"],
+'dish':["Tableware","Посуда","أدوات المائدة"],
+'crew':["On-site setup crew","Монтажная бригада на месте","طاقم تركيب في الموقع"]
+};
+Object.assign(TR,{'לבן':['white','белый','أبيض'],'חול':['sand','песочный','رملي'],'ירוק מרווה':['sage green','шалфейный','أخضر مريمي'],
+'כחול':['blue','синий','أزرق'],'ורוד עתיק':['dusty pink','пыльно-розовый','وردي باهت'],'שחור':['black','чёрный','أسود']});
 Object.assign(TR,{"חסרה כתובת. לחצו כאן כדי להשלים": ["Address missing. Click here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. انقروا هنا لإكماله"], "חסרה כתובת. הקישו כאן כדי להשלים": ["Address missing. Tap here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. اضغطوا هنا لإكماله"], "חסר תאריך. לחצו כאן כדי להשלים": ["Date missing. Click here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. انقروا هنا لإكماله"], "חסר תאריך. הקישו כאן כדי להשלים": ["Date missing. Tap here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. اضغطوا هنا لإكماله"]});
 // the floor check's words on the result screen (#532, UX 14.12)
 Object.assign(TR,{'בתמונה הזאת לא רואים מספיק רצפה פנויה להעמיד עליה את הציוד':["This photo doesn't show enough free floor to set the equipment on",'На этом фото не видно достаточно свободного пола, чтобы поставить оборудование','لا تظهر في هذه الصورة مساحة كافية من الأرض الفارغة لوضع المعدات عليها'],
