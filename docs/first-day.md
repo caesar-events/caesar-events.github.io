@@ -1,0 +1,82 @@
+# יום ראשון למפתח · A developer's first day
+
+עמוד אחד שמתחילים ממנו. כל השאר כבר כתוב ב-`handover.md` וב-`ARCHITECTURE.md`, וכאן רק מפנים אליהם.
+
+This is the page to start from. It points into the longer documents instead of repeating them:
+`ARCHITECTURE.md` (how the pieces fit, one page) and `handover.md` (every file, table, secret name, test, deploy and rollback).
+
+## 1. Where things are
+
+One folder per subject. One line each, with the full map in `handover.md` §1a and every tool in `tools/README.md`.
+
+| Folder | What it holds |
+|---|---|
+| `index.html`, `admin.html`, `brief.html` | the customer app, the back office, the CEO's quantity questionnaire (static pages, no build) |
+| `chat/` `engine/` `spec/` `viz/` | the conversation, the quantity engine and its rules, the spec page and sending, the picture and seating plan |
+| `ui/` `assets/` | every style; logo, fonts, icons, product pictures |
+| `supabase/functions/` | six server functions, one folder each: `api`, `advise`, `visualize`, `pano`, `admin`, `brief` (`handover.md` §1b) |
+| `supabase/migrations/` `supabase/sql/` | database changes by date; one-off SQL |
+| `tests/` `tools/` | every test; the scripts that run them, check a deploy, back up, monitor and launch |
+| `security/` | the security notes and how to switch the protections on (Turnstile, etc.) |
+| `docs/` | these documents; `contract.md` is the data the parts pass each other |
+| `.github/workflows/` | CI and the scheduled jobs (`.github/workflows/README.md`) |
+
+## 2. Run every check yourself
+
+Node 22.6 or newer. The tests install nothing; the type check, e2e and speed need `npm ci --ignore-scripts` first (and `npx playwright install chromium` for the last two).
+
+```
+sh tools/test.sh                        # every test (CI: "test"). Never push when it says "some tests failed"
+sh tools/tsc.sh                         # type check of every server function (CI: "types")
+node tools/catalog-health.mjs           # the catalog and rules agree (CI: "catalog-health")
+node tools/e2e/flow.mjs http://localhost:8080      # the whole customer flow in a browser (CI: "e2e"); serve the folder first: python3 -m http.server 8080
+node tools/perf/walks.mjs http://localhost:8080    # download budgets per screen (CI: "speed"; Lighthouse runs too, see speed.yml)
+```
+
+Once #590 is in: `sh tools/deno-lock.sh` checks the server functions' outside packages against `tools/deno-lock/deno.lock` (CI: "deno-lock"; needs `npm ci --ignore-scripts`). To move a version (say supabase-js), change it in every function and in `tools/deno-lock/deps.ts`, run `sh tools/deno-lock.sh --update`, read the lock's diff, and commit it with the change (`tools/deno-lock/README.md`).
+
+One test alone: `node --experimental-strip-types --no-warnings tests/<name>`. The server tests run the real handler
+against `tools/fake-supabase.mts`, with no network. Which test covers which function: `handover.md` §4.
+
+## 3. Test copies and live
+
+- `api`, `advise`, `visualize` and `pano` each exist twice: `-next` (test) and live. `admin` and `brief` exist only live.
+- Both share **one database and one set of secrets**. Only the `_NEXT` secret names are separate, and some test copies fall back to the live value when the `_NEXT` one is unset. `handover.md` §3 lists which.
+- The old live site reads the same secrets, so changing a shared secret changes the live site.
+- Secret **names** are in `handover.md` §3. Values are never in the repository. The go-live steps live in a runbook outside the repository; ask the project owner.
+
+## 4. How a change gets in
+
+1. A branch and a draft pull request into `integration`, never into `main`.
+2. Another team reviews it: server, admin, privacy, security and money changes get a code-and-security review; customer wording gets a wording review.
+3. The engine team merges into `integration` once CI and the review agree.
+4. `main` is the live site. Nothing reaches `main`, a live function, a live secret or the live database without the project owner's yes.
+
+## 5. Switches that ship off
+
+Each one is off until someone sets it, and none needs a code change. Set them only with the owner's yes, since each touches the live site.
+
+| Switch | Kind | Off means | Read in |
+|---|---|---|---|
+| `TURNSTILE_SECRET` | function secret (api) | no human check on sign-up. The page key goes in first; steps in `security/README.md` | `api/index.ts`, `api/human.ts` |
+| `FLOOR_CHECK` = `on` | function secret (visualize) | no server-side check of the floor in the photo | `visualize/floor.ts` |
+| `CHAT_PER_DAY` | function secret (advise) | the code's daily chat total (1,500). A number can only lower it; `0` pauses the chat model | `advise/index.ts`, `capOf` in `*/health.ts` |
+| `PICTURES_PER_DAY` | function secret (pano) | the code's daily picture total (500). Lower only; `0` pauses it | `pano/index.ts`, `capOf` |
+| `SEAT_CHECK` = `off` | function secret (visualize) | this one ships **on**; `off` stops the per-table seat count | `visualize/index.ts` |
+| `CUSTOMER_EXPIRE` | repository variable | no nightly deletion job. `count` only counts; `on` deletes, and only if the next row is set | `.github/workflows/expire.yml` |
+| `CUSTOMER_KEEP_MONTHS` | function secret (admin) | the admin function refuses to delete anyone for age | `admin/expire.ts`, `admin/index.ts` |
+| `MONITOR_COST_EVERY_HOURS` | repository variable | cost check every hour (launch week); set `24` afterwards | `.github/workflows/monitor.yml` |
+
+The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` get test names in #582 (`FLOOR_CHECK_NEXT`, `SEAT_CHECK_NEXT`). Until that merges and visualize-next is redeployed, setting either changes live and test together.
+
+## 6. First-day checklist
+
+- [ ] Read `ARCHITECTURE.md`, then `handover.md` §1 to §5.
+- [ ] Clone, run `sh tools/test.sh` and `sh tools/tsc.sh`, and see both pass.
+- [ ] Open the app at any commit: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html` (demo, nothing is sent).
+- [ ] Open `tools/preview/` pages for the screens you will touch (`tools/preview/README.md`).
+- [ ] Read `contract.md` before changing what the engine, chat, spec or picture pass each other.
+- [ ] Read `data-map.md` before storing anything about a customer, and `security/README.md` before touching sign-up or limits.
+- [ ] Read `monitoring.md`: what wakes someone up after launch.
+- [ ] Open a first small draft PR into `integration` and watch all five CI checks.
+- [ ] Open items: `handover.md` §8.

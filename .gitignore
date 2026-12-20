@@ -9,3 +9,4 @@ node_modules/
 *.log
 # a failed end-to-end run leaves its screenshot here
 e2e-failure.png
+shots-3d/
