@@ -42,7 +42,8 @@ import { plain, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
-import { keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
+import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -112,7 +113,7 @@ async function photoAt(u: unknown): Promise<Pic | null> {
 }
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
-const whoIs = (t: unknown) => checkTicket(SERVICE, t);
+const whoIs = (t: unknown) => firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => checkTicket(k, t)); // TICKET_SECRET once set (ticketkeys.ts)
 
 const BUILT = "walls, floor and its pattern, ceiling, beams, columns, windows, doors, stairs, railings, bars, counters, cabinets and kitchens that are built into a wall or the floor, fireplaces, built-in shelving, wall-mounted screens, ceiling lamps and wall lamps, pergolas and other structures, poles, trees, hedges, plants growing in the ground, lawn edges, pools, sea, sky and clouds";
 const LOOSE = "chairs, tables (also tables already laid for an event, wherever they stand, including under a pergola or far in the background), desks, sofas, armchairs, stools, benches, beds, rugs and mats, floor lamps, a bar or counter that simply stands on the floor, loose plant pots and planters, umbrellas, cushions, tableware, flowers and decorations on furniture, computers, bins, boxes, bags and clutter, and also any people";
@@ -471,7 +472,9 @@ Deno.serve(async (req: Request) => {
       await settle(slot.id, "clear", Date.now() - t, !up.error);
       if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
-      // not made smaller (smaller.ts): the emptied photo is the base of every event picture, and a second JPEG pass would soften them all
+      // smaller.ts, after the reply: the emptied photo was about half of what we store (2.5 to 3.9 MB each on live, 14.12).
+      // It is kept at EMPTIED, sharper than an event picture, since every event picture is painted on it.
+      later(keepSmaller(db.storage.from("viz"), own(job), bytes, EMPTIED));
       return json({ id: job, cleared: true, provider: provider.name, ...(floor ? { floor } : {}), ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));

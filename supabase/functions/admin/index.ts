@@ -8,7 +8,7 @@ import { appIds, extrasOf, fromCounts } from "./extras.ts";
 import { funnelCounts } from "./funnel.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { eraseCustomer, forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
-import { type Account, EXPIRE_PER_RUN, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, type SpecDates } from "./expire.ts";
+import { type Account, activeAmong, CHECK_CAP, cutoff, EXPIRE_PER_RUN, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, RECENT_CAP, type SpecDates } from "./expire.ts";
 import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
@@ -110,9 +110,10 @@ const forgetDeps: ForgetDeps = {
     const s = await db.from("events").select("session").eq("user_id", uid).neq("session", "-").limit(1000);
     if (s.error) return err(s);
     const sessions = [...new Set(((s.data || []) as { session: string | null }[]).map((r) => String(r.session || "")).filter((x) => x && x !== "-"))];
-    const mine = err(await db.from("events").delete().eq("user_id", uid));
-    if (mine || !sessions.length) return mine;
-    return err(await db.from("events").delete().in("session", sessions).is("user_id", null));
+    // the session rows first: once their own rows are gone, nothing ties those sessions to them, so a failure in between
+    // would leave the session rows behind for good; this way a second try finds them again
+    if (sessions.length) { const pre = err(await db.from("events").delete().in("session", sessions).is("user_id", null)); if (pre) return pre; }
+    return err(await db.from("events").delete().eq("user_id", uid));
   },
   deleteOrders: async (uid) => err(await db.from("orders").delete().eq("user_id", uid)),
   deleteCodes: async (email) => err(await db.from("email_codes").delete().eq("email", email)),
@@ -120,8 +121,9 @@ const forgetDeps: ForgetDeps = {
   logDeletion: async (uid, why) => err(await db.from("deletion_log").insert({ user_id: uid, why })),
 };
 
-// Every account and every spec's dates, for the keeping period (expire.ts). Capped so one call stays short.
-async function customerDates(): Promise<{ accounts: Account[]; specs: SpecDates[] } | null> {
+// Every account, and the dates of every spec sent or planned on or after the cutoff, for the keeping period
+// (expire.ts). Older specs can't keep anyone, so they aren't read. null: a read failed or came back at its cap.
+async function customerDates(cut: number): Promise<{ accounts: Account[]; specs: SpecDates[] } | null> {
   const accounts: Account[] = [];
   for (let page = 1; page <= 20; page++) {
     const r = await db.auth.admin.listUsers({ page, perPage: 1000 });
@@ -131,13 +133,33 @@ async function customerDates(): Promise<{ accounts: Account[]; specs: SpecDates[
     if (users.length < 1000) break;
   }
   const specs: SpecDates[] = [];
-  for (let from = 0; from < 50000; from += 1000) {
-    const r = await db.from("orders").select("user_id,event_date,created_at").order("created_at").range(from, from + 999);
-    if (r.error) return null;
-    specs.push(...((r.data || []) as SpecDates[]));
-    if ((r.data || []).length < 1000) break;
+  const iso = new Date(cut).toISOString();
+  for (const [col, from] of [["created_at", iso], ["event_date", iso.slice(0, 10)]] as const) {
+    for (let at = 0; ; at += 1000) {
+      if (at >= RECENT_CAP) return null;
+      const r = await db.from("orders").select("user_id,event_date,created_at").gte(col, from).order("id").range(at, at + 999);
+      if (r.error) return null;
+      specs.push(...((r.data || []) as SpecDates[]));
+      if ((r.data || []).length < 1000) break;
+    }
   }
   return { accounts, specs };
+}
+
+// The customers past the keeping period: no account date, spec or app record on or after the cutoff. Checks at most
+// CHECK_CAP candidates a call (oldest first); `more` says others wait for the next call. null: a read failed.
+async function dueCustomers(months: number): Promise<{ due: string[]; accounts: number; more: boolean } | null> {
+  const cut = cutoff(Date.now(), months);
+  const got = await customerDates(cut);
+  if (!got) return null;
+  const candidates = expiredCustomers(got.accounts, got.specs, Date.now(), months);
+  const checked = candidates.slice(0, CHECK_CAP), since = new Date(cut).toISOString();
+  const active = await activeAmong(checked, async (ids, limit) => {
+    const r = await db.from("events").select("user_id").in("user_id", ids).gte("at", since).limit(limit);
+    return r.error ? null : ((r.data || []) as { user_id: string }[]).map((x) => String(x.user_id));
+  });
+  if (!active) return null;
+  return { due: checked.filter((id) => !active.has(id)), accounts: got.accounts.length, more: candidates.length > checked.length };
 }
 
 // Every file in the viz storage with its upload time: the top level (old pictures) and each customer's folder.
@@ -430,7 +452,7 @@ Deno.serve(async (req: Request) => {
       // The try is written down first and then counted, own row included, so requests sent together can't all pass.
       const mine = await db.from("events").insert({ session: "-", name: "admin_forget", source, props: { pending: true } }).select("id").single();
       if (mine.error || !mine.data) return json({ error: "server" }, 500);
-      const recent = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_forget").gte("at", hourAgo);
+      const recent = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_forget").like("source", "a:%").gte("at", hourAgo);
       if (recent.error || (recent.count ?? 0) > FORGET_PER_HOUR) {
         await db.from("events").delete().eq("id", mine.data.id);
         return recent.error ? json({ error: "server" }, 500) : json({ error: "busy" }, 429);
@@ -453,17 +475,20 @@ Deno.serve(async (req: Request) => {
       const mine = await db.from("events").insert({ session: "-", name: "admin_expire", source, props: { run, pending: true } }).select("id").single();
       if (mine.error || !mine.data) return json({ error: "server" }, 500);
       const since = new Date(Date.now() - (run ? 3600 : 60) * 1000).toISOString();
-      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_expire").gte("at", since);
+      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_expire").like("source", "a:%").gte("at", since);
       if (run) q = q.eq("props->>run", "true");
       const recent = await q;
       if (recent.error || (recent.count ?? 0) > 1) {
         await db.from("events").delete().eq("id", mine.data.id);
         return recent.error ? json({ error: "server" }, 500) : json({ error: "busy" }, 429);
       }
-      const got = await customerDates();
-      if (!got) return json({ error: "server" }, 500);
-      const use = months ?? PLACEHOLDER_MONTHS, due = expiredCustomers(got.accounts, got.specs, Date.now(), use);
-      const base = { months: use, on: months !== null, expired: due.length, accounts: got.accounts.length };
+      const use = months ?? PLACEHOLDER_MONTHS, got = await dueCustomers(use);
+      if (!got) {
+        await db.from("events").update({ props: { run, months: use, failed: "read" } }).eq("id", mine.data.id);
+        return json({ error: "server" }, 500);
+      }
+      const due = got.due;
+      const base = { months: use, on: months !== null, expired: due.length, accounts: got.accounts, ...(got.more ? { more: true } : {}) };
       if (!run) {
         await db.from("events").update({ props: { run, ...base } }).eq("id", mine.data.id);
         return json({ ok: true, ...base });
@@ -485,7 +510,7 @@ Deno.serve(async (req: Request) => {
       const mine = await db.from("events").insert({ session: "-", name: "admin_sweep", source, props: { run, pending: true } }).select("id").single();
       if (mine.error || !mine.data) return json({ error: "server" }, 500);
       const since = new Date(Date.now() - (run ? 3600 : 60) * 1000).toISOString();
-      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_sweep").gte("at", since);
+      let q = db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_sweep").like("source", "a:%").gte("at", since);
       if (run) q = q.eq("props->>run", "true");
       const recent = await q;
       if (recent.error || (recent.count ?? 0) > 1) {
