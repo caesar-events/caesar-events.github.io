@@ -530,8 +530,8 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .f .err{margin:6px 2px 0;font-size:14px;font-weight:600}.f .err:empty{display:none}.f input[type=date]{text-align:start}.f input[type=date]::-webkit-date-and-time-value{text-align:start}
 .full .styc{gap:8px;margin:10px 0 12px}.full .styc .chipb{min-height:44px;padding:0 16px;font-size:14.5px;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--accent)}.full .styc .chipb:active{background:var(--accent);color:var(--on-accent)}
 .beta{font-size:11px;font-weight:700;background:var(--accent);color:var(--on-accent);border-radius:99px;padding:2px 8px;margin-inline-start:6px}
-#pano{position:fixed;inset:0;z-index:99;background:#0b0b0b;display:flex;flex-direction:column;justify-content:center;direction:rtl}
-#pano .ps{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;direction:ltr;display:flex;align-items:center}
+#pano{position:fixed;inset:0;z-index:99;background:#0b0b0b;display:flex;flex-direction:column;justify-content:center;direction:rtl;overscroll-behavior:contain;touch-action:none}/* phones (viz 20.12): a pinch or a drag on the dark parts moves nothing behind the 360 */
+#pano .ps{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;direction:ltr;display:flex;align-items:center;touch-action:pan-x;overscroll-behavior-x:contain}/* sideways only: no page zoom, and dragging past the end doesn't trigger Android's swipe back */
 #pano .ps img{height:100%;max-height:100%;width:auto;max-width:none;display:block}
 #pano .pn{color:#cfc8bc;font-size:13px;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 #pano .pw{color:#fff;text-align:center;display:flex;flex-direction:column;gap:6px}#pano .pw small{color:#cfc8bc}
@@ -1225,13 +1225,13 @@ function dlg(o,close){o.setAttribute('aria-modal','true');if(!o.dlgFrom)o.dlgFro
   o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Tab'){const f=[...o.querySelectorAll('button,[tabindex="0"]')];if(!f.length)return;e.preventDefault();const i=f.indexOf(document.activeElement);f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}};
   const x=o.querySelector('.px');if(x&&x.focus)x.focus()}
 function dlgBack(o){const b=o&&o.dlgFrom;if(b&&b.isConnected&&b.focus)b.focus()}
-function panoClose(){const o=$('pano');if(o){o.remove();dlgBack(o)}}
+function panoClose(){const o=$('pano');if(o){if(o.rz)removeEventListener('resize',o.rz);o.remove();dlgBack(o)}}
 async function pano(){
   if(PN.busy||!VZ.id)return;panoClose();
   const o=document.createElement('div');o.id='pano';o.setAttribute('role','dialog');o.setAttribute('aria-label','מבט מסביב על האירוע');
   o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירת המבט מסביב">✕</button><div class="pw" role="status"><b>מכינים מבט מסביב</b><small>כחצי דקה. האפשרות עדיין בניסוי.</small></div>';document.body.appendChild(o);dlg(o,panoClose);
   const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="סגירת המבט מסביב">✕</button><div class="ps" tabindex="0"><img src="'+PN.img+'" alt="מבט מסביב על האירוע, 360 מעלות"></div><p class="pn">גררו לצדדים כדי להסתכל מסביב. מה שלא נראה בתמונה שלכם, ההדמיה משלימה להמחשה.</p>';
-    dlg(o,panoClose);const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
+    dlg(o,panoClose);const sc=o.querySelector('.ps'),im=sc.querySelector('img'),dir=()=>getComputedStyle(sc).direction==='rtl'?-1:1;let mid=.5;const put=()=>{sc.scrollLeft=Math.max(0,mid*sc.scrollWidth-sc.clientWidth/2)*dir()};sc.onscroll=()=>{if(sc.scrollWidth)mid=(Math.abs(sc.scrollLeft)+sc.clientWidth/2)/sc.scrollWidth};im.onload=put;if(o.rz)removeEventListener('resize',o.rz);o.rz=()=>requestAnimationFrame(put);addEventListener('resize',o.rz)}; // opens at the middle; turning the phone keeps the same spot in view (viz 20.12)
   if(PN.id===VZ.id&&PN.img)return show();
   {const id=VZ.id;PN.busy=true;const h=await picGet('pano-'+id);PN.busy=false;if(h){if(!$('pano'))return;PN.id=id;PN.img=h;return show()}} // opened before on this phone: from its store, nothing downloaded
   PN.busy=true;const slow=setTimeout(()=>{const w=$('pano')&&$('pano').querySelector('.pw small');if(w)w.textContent=VSLOW},45000); // past the half minute it promised, it says so honestly
