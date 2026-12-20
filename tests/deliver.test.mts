@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
 import { readFileSync as readJson } from 'node:fs';
-import { TRY_MS, retryWait, waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { TRY_MS, retryWait, waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd , CONTACT } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -579,7 +579,7 @@ await t('customer mail: greets by name, weekday on the date, note keeps its line
   assert.ok(customerEmail({...spec,customer:{...spec.customer,name:'<b>x'}},'').html.includes('&lt;b&gt;x, המפרט'), 'the name is escaped');
   const day=wd(spec.date); assert.ok(day);
   assert.ok(a.html.includes('>תאריך</td><td align="right" valign="top" style="padding:3px 0">'+day) && a.text.includes('תאריך: '+day));
-  assert.ok(a.html.includes('white-space:pre-wrap">שורה ראשונה\nשורה שנייה'));
+  assert.ok(a.html.includes('white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">שורה ראשונה\nשורה שנייה'));
   assert.ok(a.html.includes(REPLY_WORDS) && a.text.includes(REPLY_WORDS));
   assert.ok(!b.html.includes(REPLY_WORDS) && !b.text.includes(REPLY_WORDS));
 });
@@ -613,6 +613,39 @@ await t('picture from a link: no mail says it is attached, and both carry an ope
   assert.ok(customerEmail(spec,'cid:'+PICTURE_CID).html.includes('מצורפת גם כקובץ'));
   assert.ok(repEmail(spec,'cid:'+PICTURE_CID).html.includes('התמונה מצורפת גם כקובץ'));
   assert.ok(!customerEmail(spec,'cid:'+PICTURE_CID).html.includes('לפתוח את ההדמיה'));
+});
+
+await t('spec QA 14.12: a name in another script after "ל", and long words in the note wrap', () => {
+  const now = Date.parse('2026-12-14');
+  const en = repEmail({ ...spec, customer: { ...spec.customer, name: 'John Smith' } }, '', now);
+  assert.ok(en.html.includes('לחזור ל-<bdi>John Smith</bdi>: '), 'a Latin name keeps its own direction');
+  assert.ok(!en.html.includes('לחזור לJohn'));
+  const he = repEmail({ ...spec, customer: { ...spec.customer, name: 'דנה' } }, '', now);
+  assert.ok(he.html.includes('לחזור לדנה: ') && !he.html.includes('<bdi>דנה'), 'a Hebrew name reads as before');
+  assert.ok(repText({ ...spec, customer: { ...spec.customer, name: 'أحمد' } }, '', now).includes('לחזור ל-أحمد: '), 'the plain-text copy too');
+  const long = { ...spec, note: 'חניה: https://example.com/' + 'x'.repeat(80) };
+  assert.match(customerEmail(long, '').html, /white-space:pre-wrap;overflow-wrap:anywhere/);
+});
+
+await t('customer mail: reply time and office phone appear only once Caesar fills CONTACT, same fields as the app', async () => {
+  const before = customerEmail(spec, '');
+  assert.ok(before.html.includes(NEXT_WORDS) && before.text.includes(NEXT_WORDS));
+  assert.ok(!/להתקשר למשרד/.test(before.html + before.text), 'nothing promised while empty');
+  const app = readJson(new URL('../index.html', import.meta.url), 'utf8').match(/const CONTACT=\{([^}]*)\}/);
+  assert.ok(app, 'index.html has CONTACT');
+  assert.deepEqual(app[1].split(',').map((x) => x.split(':')[0].trim()), Object.keys(CONTACT), 'the app and the mail have the same fields');
+  const appContact = Function(`return {${app[1]}}`)();
+  assert.deepEqual(appContact, { ...CONTACT }, 'the app and the mail say the same reply time, phone and hours (fill both together)');
+  assert.deepEqual(Object.values(CONTACT), ['', '', ''], 'ships empty until Caesar answers');
+  Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '04-1234567', hours: 'א-ה 9:00-17:00' });
+  try {
+    const m = customerEmail(spec, '');
+    assert.ok(m.html.includes('חוזר אליכם תוך יום עסקים עם הצעת מחיר') && m.text.includes('חוזר אליכם תוך יום עסקים עם הצעת מחיר'));
+    assert.ok(m.html.includes('<a href="tel:041234567" dir="ltr" style="white-space:nowrap">04-1234567</a> (א-ה 9:00-17:00)'));
+    assert.ok(m.text.includes('אפשר גם להתקשר למשרד: 04-1234567 (א-ה 9:00-17:00).'));
+    CONTACT.hours = '';
+    assert.ok(customerEmail(spec, '').text.includes('להתקשר למשרד: 04-1234567.'), 'no empty brackets without hours');
+  } finally { Object.assign(CONTACT, { reply: '', phone: '', hours: '' }); }
 });
 
 await t('the picture in the mail body is the small copy when there is one; the full picture stays attached', async()=>{
@@ -710,3 +743,4 @@ await t('outgoing words match the screens: rough date, over 100, event in the cu
   assert.equal(crmPayload(big,now).event.guests_said,150);
   assert.ok(!repEmail({...spec,app:{sample:true,tight:['ספה']}},'',now).html.includes('ריהוט'));
 });
+

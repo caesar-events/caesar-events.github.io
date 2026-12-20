@@ -26,6 +26,7 @@ jobs:
         run: |
           test -n "$ADMIN_CODE" || { echo "MONITOR_ADMIN_CODE is not set"; exit 1; }
           if [ "$MODE" = on ]; then BODY='{"action":"customers_expire","run":true}'; else BODY='{"action":"customers_expire"}'; fi
-          code=$(curl -sS -o out.json -w '%{http_code}' -X POST "$BASE/admin" -H 'content-type: application/json' -H "x-admin-code: $ADMIN_CODE" --data "$BODY")
+          # the code goes in on stdin (-H @-), so it never shows in the runner's process list
+          code=$(printf 'x-admin-code: %s\n' "$ADMIN_CODE" | curl -sS -o out.json -w '%{http_code}' -X POST "$BASE/admin" -H 'content-type: application/json' -H @- --data "$BODY")
           cat out.json; echo
           test "$code" = 200
