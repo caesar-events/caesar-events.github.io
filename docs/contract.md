@@ -205,4 +205,6 @@ The stats and the rep desk read these from the `order` event's `props`. All are 
   drop when a guest is added (#556); tools/sweep.js 3,900 cases and the 32 CEO samples still match (engine-sanity-sweep.md).
 - The api's engine copy (supabase/functions/api/engine/) carries all of the above after `sh tools/sync-engine.sh`; it reaches
   the server only with the next api-next / api redeploy (Noam's yes).
+- Caesar answered catalog question 9 on 16.12: forks and knives are rented separately. `rules.cutlery` stays "separate" (the
+  value it already had); only `cutlery_note` changed to say it is answered. The "set" switch stays for a later change.
 - No input or output field was added, renamed or removed today. rules_version stays "2026-12-11-ceo-final".
