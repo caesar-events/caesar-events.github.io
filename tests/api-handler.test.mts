@@ -395,6 +395,22 @@ await t('sending a spec again from the back office reaches the rep and logs it',
   assert.equal(r.status, 200); assert.equal(r.body.sent.rep_mail, true);
   assert.equal(mailsTo('rep@caesar.test').length, 1); assert.equal(mailsTo('a@b.co').length, 0);
 });
+await t('the test copy shows and re-sends only test specs, never a real customer\'s', async () => {
+  const tk = await signUp('a@b.co');
+  await call({ action: 'order', ticket: tk, order: legacyOrder() });
+  const real = db.tables.orders[0].id;
+  db.tables.orders.push({ id: '00000000-0000-4000-8000-000000000001', user_id: db.tables.orders[0].user_id, note: '[בדיקה] x', created_at: new Date().toISOString() });
+  db.tables.spec_deliveries.push({ order_id: '00000000-0000-4000-8000-000000000001', channel: 'rep_mail', ok: true, detail: null, at: new Date().toISOString() });
+  sent = []; const before = db.tables.spec_deliveries.length;
+  const no = await call({ action: 'admin_redeliver', id: real, channels: ['rep_mail'] }, { admin: 'right-admin-code', next: true });
+  assert.equal(no.status, 403); assert.equal(no.body.error, 'test_copy');
+  assert.equal(mails().length, 0); assert.equal(db.tables.spec_deliveries.length, before, 'no delivery logged on the real order');
+  const list = await call({ action: 'admin_deliveries' }, { admin: 'right-admin-code', next: true });
+  assert.equal(list.status, 200);
+  assert.deepEqual(Object.keys(list.body.deliveries), ['00000000-0000-4000-8000-000000000001']);
+  const all = await call({ action: 'admin_deliveries' }, { admin: 'right-admin-code' });
+  assert.ok(real in all.body.deliveries, 'the real back office still sees the real order');
+});
 await t('launch day: the mail service down keeps the spec, logs it for the desk, and tries no older specs meanwhile', async () => {
   const tk = await signUp('a@b.co');
   mailStatus = 500;
