@@ -200,6 +200,19 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 #onew span{display:inline-flex;align-items:center;gap:8px;font-weight:700;text-wrap:pretty}
 #onew span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c-gold);flex:none}
 #onew button{flex:none;padding-inline:20px}
+/* phone polish 20.12: at 360 the search hint was cut mid-word ("…מספר בקש"); it now ends with an ellipsis */
+input[type=search]{text-overflow:ellipsis}
+/* phone polish 20.12 (UX walk: the first whole card started ~515 px down at 360). "איך זה עובד" becomes a quiet link at the end of the
+   summary instead of a button on its own row, and on a phone "להציג" and "סדר" sit beside their selects instead of above them */
+.ocount #tipsag:not([hidden]){display:inline;background:none;box-shadow:none;border:0;padding:12px 4px;margin-block:-12px;min-height:0;width:auto;color:var(--c-gold-deep);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:440px){
+  .flt label:not(.osq){flex-direction:row;align-items:center;gap:10px}
+  .flt label:not(.osq) select{flex:1;min-width:0}
+  .flt label:not(.osq){white-space:nowrap}
+  /* the "showing only the waiting specs" line: its "להציג הכל" is a quiet link, not a second gold button above the first card */
+  #orders>.odef{flex-wrap:nowrap;align-items:baseline}
+  #orders>.odef .sm{background:none;box-shadow:none;border:0;padding:12px 4px;margin-block:-12px;min-height:0;width:auto;color:var(--c-gold-deep);font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+}
 @keyframes onewin{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){#onew{animation:none}}
 .ev .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
