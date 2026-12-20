@@ -317,7 +317,7 @@ await t('the customer\'s note keeps its line breaks, and nothing else of the con
 
 // ---- usage events ----
 await t('the app cannot post the server\'s own event names', async () => {
-  for (const name of ['order', 'join', 'code_sent', 'admin_fail', 'chat_turn'])
+  for (const name of ['order', 'join', 'code_sent', 'admin_fail', 'chat_turn', 'admin_forget', 'admin_expire', 'admin_sweep', 'admin_anything', 'fn_error_x', 'code_mail_fail'])
     assert.equal((await call({ action: 'event', name, session: 's1' })).body.error, 'event');
   assert.equal((await call({ action: 'event', name: 'screen_view', session: 's1' })).status, 200);
 });

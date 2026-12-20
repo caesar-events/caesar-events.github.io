@@ -67,6 +67,7 @@ const EVENTS_PER_HOUR_ALL = 3000, ERRORS_PER_HOUR_ALL = 600;
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
 const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next", "code_mail_fail", "code_mail_fail_next"]);
 
+const SERVER_ONLY = /^(admin_|fn_error|code_)/;
 const enc = new TextEncoder();
 async function hmac(text: string) {
   const key = await crypto.subtle.importKey("raw", enc.encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -490,7 +491,10 @@ async function repeated(f: Found) {
 
 async function track(b: Record<string, unknown>, req: Request) {
   const name = text(b.name, 40), session = text(b.session, 40);
-  if (!/^[a-z_]{2,40}$/.test(name) || SERVER_EVENTS.has(name) || !session) return json({ error: "event" }, 400);
+  // SERVER_ONLY: every name family the functions write and count (the back office's caps on forget, the keeping-period run
+  // and the picture sweep count admin_* rows; the monitor reads fn_error and code_* rows). A row posted here under one of
+  // them could block a customer's deletion or a run for an hour, or fake an alert (security pass 14.12).
+  if (!/^[a-z_]{2,40}$/.test(name) || SERVER_EVENTS.has(name) || SERVER_ONLY.test(name) || !session) return json({ error: "event" }, 400);
   const props = b.props && typeof b.props === "object" && JSON.stringify(b.props).length < 600 ? b.props : {};
   // the caller is kept as "e:" and a hash, so one phone (or script) can't fill the table
   const source = "e:" + (await caller(req)).slice(2);
