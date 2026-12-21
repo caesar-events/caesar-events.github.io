@@ -188,7 +188,10 @@
     const rows = forCustomerLines(spec.lines).map((l) => {
       const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(up(T(GROUP_NAMES[l.group])))}</th></tr>` : '';
       last = l.group;
-      return `${head}<tr><td><b dir="auto">${esc(nameText(l))}</b> ${badges(l, 'b', T)}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
+      // the name in the page's language with the Hebrew small under it, as on the screens (spec QA 8, 9): the app's name hook,
+      // else the line's Hebrew name through the translator (the tableware set); with neither, the Hebrew name alone
+      const he = nameText(l), tn = L === 'he' ? '' : (N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '');
+      return `${head}<tr><td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
       ? `<h2>${esc(T('מה שהורדנו לבקשתכם'))}</h2><p class="p" dir="auto">${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
@@ -217,7 +220,7 @@ h1{font-size:26px;font-weight:800;margin:14px 0 14px}
 img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
 .lnote{color:#6B6863;font-size:12.5px;margin:4px 0 8px;width:auto}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #E6E2DB;vertical-align:top}
-th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px}.r{color:#6B6863;font-size:13px}
+th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px}.hn{display:block;color:#6B6863;font-size:12px}.r{color:#6B6863;font-size:13px}
 .b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
 h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
 .p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
