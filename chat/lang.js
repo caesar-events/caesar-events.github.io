@@ -395,7 +395,7 @@ Object.assign(TR,{
 // the spec's headline: the time of day
 'בוקר':['Morning','Утро','صباحًا'],'שעות היום':['Daytime','День','نهارًا'],'ערב':['Evening','Вечер','مساءً']
 });
-const STYLE_TR={'יווני':['Greek','греческий','يوناني'],'בוהו שיק':['Boho chic','бохо-шик','بوهو شيك'],'כפרי':['Rustic','деревенский','ريفي'],'קלאסי':['Classic','классический','كلاسيكي'],'עסקי נקי':['Clean business','строгий деловой','عملي أنيق'],'מודרני':['Modern','современный','عصري']};
+const STYLE_TR={'יווני':['Greek','греческий','يوناني'],'בוהו שיק':['Boho chic','бохо-шик','بوهو شيك'],'כפרי':['Rustic','деревенский','ريفي'],'קלאסי':['Classic','классический','كلاسيكي'],'עסקי נקי':['Clean and businesslike','строгий деловой','عملي أنيق'],'מודרני':['Modern','современный','عصري']};
 // Arabic count noun: 3-10 take the plural, 11 and up the singular in the accusative
 const arN=(n,pl,acc,two)=>n===2&&two?two:`${n} ${n%1||n%100<11?pl:acc}`; // two: the dual alone, no numeral ("قطعتان", UX 14.12)
 // one piece of the engine's reason ("בר משקאות לכל 20 אורחים"); '' when it has another shape, so the whole reason stays Hebrew
