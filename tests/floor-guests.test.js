@@ -82,5 +82,9 @@ function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
       const v = mk({ reading: { usable: false }, viz: true }); return v.photoPlan().then(() => assert.equal(v.noFloorG(), false, 'live picture: the floor is needed, so the old bounce'));
     });
   });
+  await t('the no-floor line has its translations (the guests screen follows the chat language)', () => {
+    const vm = require('vm'), ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'chat', 'lang.js'), 'utf8'), ctx);
+    const tr = vm.runInContext('TR', ctx)[NOF]; assert.ok(tr && tr.length === 3 && tr.every((x) => x && !/[\u0590-\u05FF]/.test(x)));
+  });
   console.log(`${n} floor-guests tests passed`);
 })().catch(e => { console.error(e); process.exit(1); });
