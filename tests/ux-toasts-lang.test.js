@@ -1,5 +1,6 @@
 // Run: node tests/ux-toasts-lang.test.js — the toasts after the chat follow the chat's language (UX 21.12).
 // toast() runs its line through tu(), and every toast the customer can meet after the chat has English, Russian and Arabic.
+// The scan screen after the chat takes the chat's direction (live RU walk 21.12).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -22,4 +23,6 @@ for (const [s, en] of [['עדכנו ל-150 אורחים.', 'Updated to 150 guest
   for (const L of ['ru', 'ar']) { const t = uiLine(s, L); assert.ok(t && !HE.test(t), L + ': ' + s); }
 }
 assert.ok(html.includes("toast('עדכנו ל-'+S.guests+' אורחים.')") && html.includes("toast('הרשימה עודכנה ל־'+S.guests+' אורחים.')"), 'the guests toasts keep the shape uiLine reads');
+// the scan screen right after the chat ("Секунду, расставляем.") takes the chat's direction, so a Russian line isn't laid out right to left
+assert.match(html, /function uiDir\(\)\{const L=\['scan','result','checkout','done'\]\.includes\(S\.scr\)\?UID\(\):'he'/, 'scan follows the chat language direction');
 console.log('ux-toasts-lang: ok');
