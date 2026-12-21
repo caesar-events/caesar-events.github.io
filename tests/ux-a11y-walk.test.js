@@ -41,6 +41,6 @@ t('on a short screen only the old dark hero hides its fine print; the home line 
   assert.ok(html.includes('.hero.dark.plain .fine{display:block}'));
 });
 t('each colour group says which item it colours', () => {
-  assert.ok(line(/const swatches=.*\n/).includes('aria-label="צבע: ${esc((P[id]||{}).n||\'\')}"'));
+  assert.ok(line(/const swatches=.*\n/).includes('aria-label="${tu(\'צבע\')}: ${esc(uiNm(id)||(P[id]||{}).n||\'\')}"'));
 });
 console.log(n + ' tests passed');

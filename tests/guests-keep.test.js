@@ -4,6 +4,7 @@
 // all (the demo with the customer's own photo, a failed config fetch) nothing is limited and no "נכנסים עד" is shown.
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const line = re => { const m = html.match(re); assert.ok(m, 'not found in index.html: ' + re); return m[0]; };
 const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); return html.slice(i, html.indexOf(b, i)); };
@@ -20,7 +21,7 @@ function app(o = {}) {
   const toasts = [];
   const f = new Function('S', 'VZ', 'MAXG', 'MING', 'TIGHT', 'SAMPLE', 'EXTRAS', 'askPlan', 'toast', 'go', 'document', 'matchMedia', '$', 'setTimeout',
     'clearTimeout', 'ANN', 'warmShot', 'realistic', 'render', 'totals', 'keep', 'describe',
-    'const plan=()=>S.photo?S.plan:SAMPLE;\n' + parts + '\nreturn{cap,room,overRoom,ROOM_LINE,clampG,roomIds,analyze,setGuests};');
+    'const tu=s=>s;const plan=()=>S.photo?S.plan:SAMPLE;\n' + parts + '\nreturn{cap,room,overRoom,ROOM_LINE,clampG,roomIds,analyze,setGuests};');
   const api = f(S, { on: !!o.viz }, 100, 10, !!o.tight, o.sample || null, ['sofa', 'hibar', 'bar'], async () => (o.reading === undefined ? null : o.reading),
     m => toasts.push(m), () => {}, { querySelectorAll: () => [] }, () => ({ matches: true }), () => null, fn => { Promise.resolve().then(fn); return 0; },
     () => {}, { clear() {} }, () => {}, () => {}, () => {}, () => ({ total: 0 }), () => {}, () => '');

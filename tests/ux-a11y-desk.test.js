@@ -11,5 +11,5 @@ assert.ok(app.includes("const sm=h.querySelector('small')?.textContent||'';h.set
 assert.ok(app.indexOf("h.setAttribute('aria-label',n+") < app.indexOf("nav.className='rnav'"), 'named before the arrows go in');
 console.log('ux-a11y-rail: ok');
 // polish pass 20.12: the checkout's "who we'll call" line words it like the mail and the done screen ("במייל … או בטלפון …")
-assert.ok(app.includes('<p class="cap who">הנציג יחזור אליכם במייל <bdi dir="ltr">${esc(S.user)}</bdi> או בטלפון <bdi dir="ltr">'), 'checkout contact line');
+assert.ok(app.includes('<p class="cap who">${whoLine(`<bdi dir="ltr">${esc(S.user)}</bdi>`,`<bdi dir="ltr">${esc(S.phone||\'\')}</bdi>`)}') && app.includes('`הנציג יחזור אליכם במייל ${ml} או בטלפון ${ph}.`'), 'checkout contact line (whoLine, in the chat\'s language)');
 console.log('ux-polish-words: ok');

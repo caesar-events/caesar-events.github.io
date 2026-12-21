@@ -6,7 +6,8 @@ assert.ok(html.includes("r.d.error==='mail_busy'?'לא הצלחנו לשלוח �
 // done screen: the rep has it, the customer's mail didn't go
 const line = html.split('\n').find(l => l.startsWith(' ${o.saved?`<p class="cap">'));
 assert.ok(line, 'the done screen cap line');
-const cap = new Function('o', 'VZ', 'window', 'return `' + line.trim().replace(/^\$\{/, '${') + '`');
+const capT = new Function('o', 'VZ', 'window', 'tu', 'return `' + line.trim().replace(/^\$\{/, '${') + '`');
+const cap = (o, vz, w) => capT(o, vz, w, (x) => x); // tu(): the chat's language; Hebrew here
 const yes = cap({ saved: 1, delivered: 1, mailed: 1 }, {}, {});
 assert.ok(yes.includes('שלחנו אליכם מייל') && !yes.includes('לא יצא'));
 const noDl = cap({ saved: 1, delivered: 1, mailed: 0, spec: { lines: [] } }, {}, { CaesarSpec: {} });

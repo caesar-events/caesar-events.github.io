@@ -83,3 +83,28 @@ jobs:
           name: e2e-failure
           path: e2e-failure.png
           if-no-files-found: ignore
+  lang-sweep:
+    # Leftover Hebrew (14.12): ten demo customers each in English, Russian and Arabic go from the chat to the sent screen,
+    # and any Hebrew they see or hear outside an element marked lang="he" fails the run (tools/e2e/lang-sweep.mjs).
+    # Demo mode with every outside request blocked: no server, no cost, no secrets.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npx playwright install --with-deps chromium
+      - shell: bash # pipefail, so the tee keeps the sweep's result
+        run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 1
+          node tools/e2e/lang-sweep.mjs http://localhost:8080 | tee lang-sweep.log
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lang-sweep
+          path: |
+            lang-sweep.log
+            sweep-*.png
+          if-no-files-found: ignore

@@ -47,6 +47,8 @@ f.onload = () => { try {
   win.fetch = async (url, init) => { const bd = JSON.parse((init && init.body) || '{}'), a = bd.action;
     // order_track answers with what was saved, as the server does, so a walk through the desk sees the badges change (UX rep day 14.12)
     return new Response(JSON.stringify(ANSWERS[a] || { ok: true, track: a === 'order_track' ? (bd.fields || {}) : {} }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  // ?dark=1: show the desk's dark mode whatever this computer is set to (design 14.12)
+  if (q.get('dark')) for (const sh of doc.styleSheets) for (const r of sh.cssRules) if (r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)) r.media.mediaText = 'screen';
   doc.getElementById('code').value = 'preview';
   doc.querySelector('#gate form').requestSubmit();
   if (q.get('tab') === 'catalog') setTimeout(() => doc.querySelector("[onclick^=\"show('catalog'\"]").click(), 400);
