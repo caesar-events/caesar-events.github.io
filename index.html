@@ -366,7 +366,8 @@ select{width:100%;font-weight:500}
 .hero.dark.plain .say{margin-top:10px}
 .hero.dark.plain .cta{margin:34px 0 14px}
 .hero.dark.plain .fine{display:block}
-.langs{margin:0 0 6px;font-size:14px;position:relative;z-index:2;opacity:.85}.langs .lnk[aria-pressed="true"]{font-weight:700;text-decoration:none}
+.langs{margin:0 0 10px;font-size:14px;position:relative;z-index:2;opacity:.85;white-space:nowrap;max-width:none}.langs .lnk[aria-pressed="true"]{font-weight:700;text-decoration:none}
+html:is([lang=ru],[lang=en]) .hero h1,html:is([lang=ru],[lang=en]) .hero.dark h1{font-size:34px;line-height:1.1} /* Russian and English words run longer than the Hebrew headline (UX 21.12) */
 
 /* swipe to order */
 .swipe{position:relative;flex:1;border-radius:99px;overflow:hidden;--p:0;touch-action:none}
@@ -579,7 +580,7 @@ const heL=s=>UID()!=='he'&&/[\u0590-\u05FF]/.test(s||'')?' lang="he" dir="rtl"':
 // each Hebrew line is swapped for its translation once drawn: the whole line, or else sentence by sentence (UX 21.12).
 // A line with no translation stays Hebrew, marked lang="he". The logo row and the language row are left as they are.
 const tuAll=t=>{const r=tu(t);if(r!==t)return r;const p=(t.match(/[^.?!]+[.?!]*/g)||[]).map(x=>x.trim()).filter(Boolean),q=p.map(x=>tu(x));return p.length>1&&q.every((x,i)=>x!==p[i])?q.join(' '):t};
-function uiSweep(el){const L=UID();if(L==='he'||!['home','photo','guests','join'].includes(S.scr)||typeof document.createTreeWalker!=='function')return;const he=/[\u0590-\u05FF]/,w=document.createTreeWalker(el,4),ns=[];while(w.nextNode())ns.push(w.currentNode);
+function uiSweep(el){const L=UID();if(L==='he'&&UIL()!=='he')tu(' '); /* a language kept from an earlier visit: its lines load now, and the screen is drawn again in it */if(L==='he'||!['home','photo','guests','join'].includes(S.scr)||typeof document.createTreeWalker!=='function')return;const he=/[\u0590-\u05FF]/,w=document.createTreeWalker(el,4),ns=[];while(w.nextNode())ns.push(w.currentNode);
   for(const n of ns){const pe=n.parentElement;if(!pe||pe.closest('.brand,.langs,bdi'))continue;const v=n.nodeValue,t=v.trim();if(!t||!he.test(t))continue;const r=tuAll(t);if(r!==t)n.nodeValue=v.replace(t,r);else if(!pe.hasAttribute('lang')&&pe.childNodes.length===1){pe.setAttribute('lang','he');pe.setAttribute('dir','rtl')}}
   el.querySelectorAll('[aria-label],[placeholder]').forEach(e=>{if(e.closest('.brand,.langs'))return;for(const a of['aria-label','placeholder']){const v=e.getAttribute(a);if(v&&he.test(v)){const r=tuAll(v);if(r!==v)e.setAttribute(a,r)}}})}
 function tu(s){const L=UIL();if(L==='he')return s;if(typeof TR!=='object'||typeof uiLine!=='function'){if(!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>{{uiDir();keep()}},()=>{uiAsk=0})}return s}return TR[s]&&TR[s][TRI[L]]||uiLine(s,L)||s}
