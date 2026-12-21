@@ -33,7 +33,7 @@ node tools/e2e/flow.mjs http://localhost:8080      # the whole customer flow in 
 node tools/perf/walks.mjs http://localhost:8080    # download budgets per screen (CI: "speed"; Lighthouse runs too, see speed.yml)
 ```
 
-Once #590 is in: `sh tools/deno-lock.sh` checks the server functions' outside packages against `tools/deno-lock/deno.lock` (CI: "deno-lock"; needs `npm ci --ignore-scripts`). To move a version (say supabase-js), change it in every function and in `tools/deno-lock/deps.ts`, run `sh tools/deno-lock.sh --update`, read the lock's diff, and commit it with the change (`tools/deno-lock/README.md`).
+`sh tools/deno-lock.sh` checks the server functions' outside packages against `tools/deno-lock/deno.lock` (CI: "deno-lock"; needs `npm ci --ignore-scripts`). To move a version (say supabase-js), change it in every function and in `tools/deno-lock/deps.ts`, run `sh tools/deno-lock.sh --update`, read the lock's diff, and commit it with the change (`tools/deno-lock/README.md`).
 
 One test alone: `node --experimental-strip-types --no-warnings tests/<name>`. The server tests run the real handler
 against `tools/fake-supabase.mts`, with no network. Which test covers which function: `handover.md` §4.
@@ -66,8 +66,11 @@ Each one is off until someone sets it, and none needs a code change. Set them on
 | `CUSTOMER_EXPIRE` | repository variable | no nightly deletion job. `count` only counts; `on` deletes, and only if the next row is set | `.github/workflows/expire.yml` |
 | `CUSTOMER_KEEP_MONTHS` | function secret (admin) | the admin function refuses to delete anyone for age | `admin/expire.ts`, `admin/index.ts` |
 | `MONITOR_COST_EVERY_HOURS` | repository variable | cost check every hour (launch week); set `24` afterwards | `.github/workflows/monitor.yml` |
+| `MONITOR_SWEEP` = `on` | repository variable | the 15-minute monitor doesn't re-send specs that never reached the rep (they wait for the next order or "send again") | `tools/monitor.mjs`, `admin_sweep` in `api/index.ts` |
 
-The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` get test names in #582 (`FLOOR_CHECK_NEXT`, `SEAT_CHECK_NEXT`). Until that merges and visualize-next is redeployed, setting either changes live and test together.
+The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` have test names too (`FLOOR_CHECK_NEXT`, `SEAT_CHECK_NEXT`), read once visualize-next runs today's code (until that redeploy, setting either changes live and test together).
+
+On their way in (draft PRs on 20.12; add them to the table when they merge): `CORS_ORIGINS` (#620, which sites' pages may call the functions), `TICKET_SECRET` / `TICKET_SECRET_PREV` (#625, the sign-up tickets' own key), and the storage limits migration (#622, not a switch: a SQL file run once).
 
 ## 6. First-day checklist
 
@@ -78,5 +81,5 @@ The test copies read their own names for the human check and the two daily total
 - [ ] Read `contract.md` before changing what the engine, chat, spec or picture pass each other.
 - [ ] Read `data-map.md` before storing anything about a customer, and `security/README.md` before touching sign-up or limits.
 - [ ] Read `monitoring.md`: what wakes someone up after launch.
-- [ ] Open a first small draft PR into `integration` and watch all five CI checks.
+- [ ] Open a first small draft PR into `integration` and watch all six CI checks (test, types, catalog-health, e2e, speed, deno-lock).
 - [ ] Open items: `handover.md` §8.
