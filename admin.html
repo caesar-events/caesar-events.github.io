@@ -9,13 +9,14 @@
 <script>if(window.top!==window.self)document.documentElement.style.display="none"</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- design 13.12: the page is drawn light only, so a phone's forced dark mode (Chrome "dark theme for sites") leaves it as designed instead of guessing at its colours -->
-<meta name="color-scheme" content="only light">
+<meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex,nofollow">
 <title>קיסר סטודיו · ניהול</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><!-- a rep who adds the page to the phone's home screen gets the Caesar icon -->
-<meta name="theme-color" content="#F6F6F6">
+<meta name="theme-color" content="#F6F6F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="assets/fonts/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <style>/* the fonts come from our own site, so the page doesn't wait on Google */
 @font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/heebo-hebrew.woff2) format('woff2');unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F}
@@ -263,8 +264,7 @@ input[type=search]{text-overflow:ellipsis}
 .ord header select{min-height:var(--h-touch)}
 .fl{display:inline-flex;align-items:center;min-height:var(--h-touch);margin-top:0}
 .tg{min-height:var(--h-touch)}
-/* design round 14: always light (a phone's forced dark mode leaves this page alone), and large text on a small phone */
-:root{color-scheme:only light}
+/* design round 14: large text on a small phone. (Light/dark: see the dark block at the end, design 14.12.) */
 @media screen{
  .tabs{flex-wrap:wrap}.tabs button,.tabs button.q{flex:1 1 auto}
  .ct{flex-wrap:wrap}.ct a,.ct .pr{flex:1 1 max-content}
@@ -472,6 +472,41 @@ input[type=search]{text-overflow:ellipsis}
 .olist .oe .q,.osn .q{margin-top:6px;min-height:var(--h-touch,44px)}
 .olist .oe.wk::before,#ofe.wk::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237E6039' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5.5' width='16' height='14' rx='2.5'/%3E%3Cpath d='M4 10h16M8.5 3.5v4M15.5 3.5v4'/%3E%3C/svg%3E")}
 @media(prefers-reduced-motion:reduce){.ct a,.ct .pr,.olist .qf button{transition:none}}
+</style>
+<style>
+/* Dark mode for the rep desk (design 14.12). Same tokens as ui/dark.css, so the desk and the customer app match.
+   Screen only: printing a spec stays black on white whatever the phone is set to. Pictures keep their own colours;
+   the seating plan stays on its white card on purpose, so its lines read the same as in the PDF. */
+@media screen and (prefers-color-scheme:dark){
+ :root{color-scheme:dark;
+  --c-gold:#C9A67A;--c-gold-press:#D6B68C;--c-gold-deep:#D9BC92;--c-gold-soft:#2D261D;--c-sand:#2A2621;--c-on-gold:#1E1710;
+  --c-ink:#F2EEE8;--c-page:#141312;--c-paper:#1E1C1A;--c-mute:#ABA59C;--c-line:#2F2C28;--c-line-strong:#423D37;--c-field:#807A72;--c-ok:#63C795;--c-warn:#F0937A;
+  --c-solid:#36312B;--c-on-solid:#F6F2EC;
+  --sh-card:0 0 0 1px rgba(255,255,255,.06);--sh-float:0 14px 32px -14px rgba(0,0,0,.8);--sh-gold:0 10px 24px -12px rgba(0,0,0,.7);--ring:0 0 0 3px rgba(201,166,122,.45)}
+ h1 img{content:url(assets/logo/caesar-logo-dark.webp)}
+ .tabs{background:rgba(20,19,18,.94)}
+ #msg,.olist .qf button[aria-pressed=true]{background:var(--c-solid);color:var(--c-on-solid);box-shadow:inset 0 0 0 1px var(--c-line-strong),var(--sh-float)}
+ #msg.bad,#msg.ok{color:#1E1710} /* engine review: white on the lighter dark warn/ok was 2.3 and 2.1:1 */
+ .olist .qf button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+ .olist .qf button[aria-pressed=true] em{color:rgba(246,242,236,.72)}
+ .ord .nt.ask{background:var(--c-paper)}
+ .dv-ok,.olist .os.s-paid,.ord header select:has(option[value=paid]:checked){color:#7FD3A6;background-color:#1C3327}
+ .olist .os.s-confirmed,.ord header select:has(option[value=confirmed]:checked){color:#A9C4DE;background-color:#1E2A36}
+ .olist li[data-s=confirmed] button::before,.ord[data-s=confirmed]::before{background:#7FA3C6}
+ .ord header select:has(option[value=confirmed]:checked){border-color:#7FA3C6}
+ button.danger{color:#1E1710}
+ .due.overdue,.dv-room,.dv-no,.olist .ofl .fl8,.olist .ofl .ff{background:#3A1E18}
+ .ord .tr,.ord footer{background:#24211E}
+ .olist .ofl .fu,.ord header .fu,.olist .qf button.hot em{color:var(--c-on-gold)}
+ .olist .ofl .fu::before,.ord header .fu::before{background:var(--c-on-gold)}
+ .olist .qf button.hot[aria-pressed=true] em{background:var(--c-gold);color:var(--c-on-gold)}
+ .ld i{background:linear-gradient(90deg,#24211E 0,#2E2A26 40%,#24211E 80%);background-size:300% 100%}
+ .notice{box-shadow:inset 0 0 0 1px #5A2E24}.notice .ni{background:#3A1E18}
+ .offbar{background:#3A1E18;color:#F6C9BB;border-bottom-color:#5A2E24}
+ /* the empty-list icons are brown line drawings: they sit on a light gold circle so they stay visible */
+ .olist .oe::before,.osn::before,#ofe::before{background-color:#E6D6BE}
+ input::-webkit-calendar-picker-indicator{filter:invert(.85)}
+}
 </style>
 </head>
 <body>
