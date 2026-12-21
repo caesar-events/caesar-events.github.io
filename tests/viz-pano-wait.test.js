@@ -3,7 +3,9 @@
 // is taking longer; the request is dropped after two minutes (where the phone supports it), and then the customer is told it is
 // still being made and can be opened again (the server keeps it, so opening it again uses no new picture of the day).
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
+Object.assign(globalThis, new Function(require('fs').readFileSync(__dirname + '/../index.html', 'utf8').match(/^const PIC_RE=.*$/m)[0] + ';return {picURL,picOk};')()); // the page's own picture check
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const src = html.match(/async function pano\(\)\{[\s\S]*?\n  clearTimeout\(slow\);PN\.busy=false;\n\}\n/); assert.ok(src, 'pano() not found');
 const VSLOW = html.match(/const VSLOW='([^']+)'/)[1];
@@ -72,6 +74,20 @@ const ok = () => Promise.resolve({ ok: true, status: 200, json: async () => ({ i
     const r = load(() => { const a = answers.shift(); return Promise.resolve({ ok: a.status < 300, status: a.status, json: async () => a.body }); }, { quick: true });
     await r.run();
     assert.equal(answers.length, 0); assert.equal(r.env.toasts.length, 1); assert.ok(r.env.toasts[0].includes('לא נוצר הפעם'));
+  });
+  await t('closed while the 360 is made: a tap opens the same waiting box again (no second request), and the 360 lands in it', async () => {
+    let release, asks = 0; const r = load(() => { asks++; return new Promise((res) => { release = res; }); });
+    const p = r.run(); await flush(); assert.equal(r.env.open, r.box);
+    r.env.panoClose(); assert.equal(r.env.open, null);
+    await r.run(); assert.equal(r.env.open, r.box, 'the same waiting box is back'); assert.equal(asks, 1, 'nothing new is asked or paid for');
+    release({ ok: true, status: 200, json: async () => ({ image: 'AAAA', mime: 'image/jpeg' }) }); await p;
+    assert.ok(r.box.innerHTML.includes('data:image/jpeg;base64,AAAA'), 'the 360 is shown in the box that is open'); assert.equal(r.env.PN.busy, false);
+  });
+  await t('a 360 that arrives after a new picture is kept for the picture it was made from', async () => {
+    let release; const r = load(() => new Promise((res) => { release = res; }));
+    const p = r.run(); await flush(); r.env.VZ.id = 'v2';
+    release({ ok: true, status: 200, json: async () => ({ image: 'AAAA', mime: 'image/jpeg' }) }); await p;
+    assert.equal(r.env.PN.id, 'v1');
   });
   console.log(n + ' tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

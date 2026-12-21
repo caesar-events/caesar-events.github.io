@@ -3,6 +3,7 @@
 // four stages and stays on the last one for a slow picture; it never says the picture is ready; one timer at a time,
 // and the timer stops by itself when the picture comes or the waiting box is gone.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const m = html.match(/const VSLOW=[^\n]*\nconst VSTEPS=[^\n]*\nlet VST=0;\nfunction vstep\(\)\{[^\n]*\nfunction vstepRun\(\)\{[^\n]*\n/); assert.ok(m, 'vstep() not found');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };

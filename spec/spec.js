@@ -84,6 +84,7 @@
       removed: (out.removed || []).map((r) => ({ id: r.id, name: r.name || (ctx && ctx.nameOf ? ctx.nameOf(r.id) : r.id), reason: txt(r.reason, 160) })),
       assumptions: (out.assumptions || []).map((a) => txt(a, 200)).filter(Boolean),
       seated: out.seated, tables: out.tables, seatPct: out.seat_pct, profile: out.profile || '', rulesVersion: out.rules_version || '',
+      largeNote: txt(out.large_note, 300), // over 100 guests: the line that the rep sizes the large items with the customer (shown on the screen too)
     };
   }
 
@@ -97,7 +98,19 @@
   const roomNote = (l) => (l.room === 'sample' ? ROOM_NOTE_SAMPLE : ROOM_NOTE);
   const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n === '1' ? 'אורח אחד כזה' : `${n} אורחים כאלה`})`);
   const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
-  const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
+  const badges = (l, auto, t = (s) => s) => (l.origin === 'auto' ? `<span class="${auto}">${t('הוספנו')}</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">${t('לאישורכם')}</span>` : '');
+  // The customer's screens follow the chat's language: the app hands its translator here (index.html tu). Nothing else
+  // goes through it: the rep's copy, the download and the CRM stay Hebrew, so every caller keeps its own text.
+  let T = (s) => s, N = null, H = null;
+  // nm(line): the line's name in the customer's language ('' when there is none, false on a Hebrew screen); the row then
+  // shows it with the Hebrew name small under it. th(text): a translated text as HTML, Hebrew left over marked lang=he.
+  function setLang(fn, nm, th) { T = typeof fn === 'function' ? fn : (s) => s; N = typeof nm === 'function' ? nm : null; H = typeof th === 'function' ? th : null; }
+  const TT = (s) => T(s); // the download's own translator (documentHTML picks it only for spec.lang en/ru/ar)
+  const TH = (s) => (H ? H(s) : esc(T(s)));
+  function nameHTML(l) {
+    const t = N ? N(l) : false, he = nameText(l);
+    return t ? `<span dir="auto">${esc(t)}</span><small class="he-nm" lang="he" dir="rtl">${esc(he)}</small>` : t === '' ? `<span lang="he" dir="rtl">${esc(he)}</span>` : heSpan(he); // no translator from the app: lang="he" when the page is in another language (#585)
+  }
 
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
   // how many. The rep's copy and the CRM keep every line as it is.
@@ -133,15 +146,23 @@
     const picked = lines.filter((l) => l.origin !== 'auto'), auto = lines.filter((l) => l.origin === 'auto');
     const block = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
     const gone = (spec.removed || []).length
-      ? `<p class="spec-why">הורדנו לבקשתכם: ${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
+      ? `<p class="spec-why">${T('הורדנו לבקשתכם:')} ${spec.removed.map((r) => { const t = N ? N(r) : false; return t ? esc(t) : t === '' ? `<span lang="he" dir="rtl">${esc(r.name)}</span>` : esc(r.name); }).join(', ')}</p>` : '';
     if (!auto.length) return block(picked) + gone;
-    return `<h3 class="lbl"><span>מה שבחרתם</span></h3>${block(picked)}`
-      + `<h3 class="lbl"><span>מה שהוספנו בשבילכם</span></h3><p class="spec-why">לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
+    return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}`
+      + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T('לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}</p>${block(auto)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
+  // On a page in another language, a line that is still Hebrew gets lang="he" so a screen reader
+  // reads it with a Hebrew voice (UX accessibility walk, #580). The app tells us the language it shows
+  // with setUiLang(UID); without it, the page's own lang attribute decides.
+  let uiLang = null;
+  function setUiLang(fn) { uiLang = typeof fn === 'function' ? fn : null; }
+  const pageLang = () => (uiLang && uiLang()) || (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'he';
+  const heAttr = (t) => (/[\u0590-\u05FF]/.test(t) && !/^he/i.test(pageLang()) ? ' lang="he" dir="rtl"' : '');
+  const heSpan = (t) => { const a = heAttr(t); return a ? `<span${a}>${esc(t)}</span>` : esc(t); };
   function rowHTML(l, img, fb) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${esc(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r">${esc(forCustomer(l.reason))}</em>${l.room ? `<em class="spec-r">${roomNote(l)}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${nameHTML(l)}<small>${TH(qtyText(l))}</small>${H ? `<em class="spec-r">${TH(forCustomer(l.reason))}</em>` : ((r) => `<em class="spec-r"${heAttr(r)}>${esc(r)}</em>`)(T(forCustomer(l.reason)))}${l.room ? `<em class="spec-r">${TH(roomNote(l))}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge', T)}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
@@ -161,26 +182,31 @@
 
   function documentHTML(spec) {
     let last = null;
+    const L = ['en', 'ru', 'ar'].includes(spec.lang) ? spec.lang : 'he'; // the chat's language (14.12); item names, the place and the customer's note stay as written
+    const T = L === 'he' ? (s) => s : TT; // the words follow the page's own lang, never only the screens' translator
+    const up = (s) => (L === 'he' ? s : String(s).charAt(0).toUpperCase() + String(s).slice(1)); // headings and values start with a capital
     const rows = forCustomerLines(spec.lines).map((l) => {
-      const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(GROUP_NAMES[l.group])}</th></tr>` : '';
+      const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(up(T(GROUP_NAMES[l.group])))}</th></tr>` : '';
       last = l.group;
-      return `${head}<tr><td><b>${esc(nameText(l))}</b> ${badges(l, 'b')}<div class="r">${esc(forCustomer(l.reason))}</div>${l.room ? `<div class="r">${roomNote(l)}</div>` : ''}</td><td class="q">${esc(qtyText(l))}</td></tr>`;
+      return `${head}<tr><td><b dir="auto">${esc(nameText(l))}</b> ${badges(l, 'b', T)}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
-      ? `<h2>מה שהורדנו לבקשתכם</h2><p class="p">${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
+      ? `<h2>${esc(T('מה שהורדנו לבקשתכם'))}</h2><p class="p" dir="auto">${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
+    const TV = new Set(['סוג האירוע', 'מתי', 'איפה', 'אוכל']); // values the screens translate too; the address, style and date stay as they are
     const facts = [
       spec.no && ['מספר בקשה', spec.no],
       spec.dateText && ['תאריך', spec.dateText],
       spec.address && ['כתובת', spec.address + (spec.areaName ? ` (${spec.areaName})` : '')],
-      ['אורחים', spec.guests],
+      // more guests than the app's list: the same words as the customer's mail (deliver.ts guestsCustomer), so the copy never reads as a smaller event
+      ['אורחים', spec.big > spec.guests ? ({ he: `${spec.guests} מתוך כ-${spec.big}`, en: `${spec.guests} of about ${spec.big}`, ru: `${spec.guests} из примерно ${spec.big}`, ar: `${spec.guests} من نحو ${spec.big}` })[L] : String(spec.guests)],
       spec.eventType && ['סוג האירוע', spec.eventType],
       spec.style && ['סגנון', spec.style],
       spec.whenText && ['מתי', spec.whenText],
       spec.placeText && ['איפה', spec.placeText],
       spec.foodText && ['אוכל', spec.foodText],
-    ].filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
-    return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>המפרט לאירוע${spec.no ? ' · ' + esc(spec.no) : ''} · קיסר אירועים</title>
+    ].filter(Boolean).map(([k, v]) => `<div><span>${esc(T(k))}</span><b dir="auto">${esc(TV.has(k) ? up(T(String(v))) : v)}</b></div>`).join('');
+    return `<!DOCTYPE html><html lang="${L}" dir="${L === 'he' || L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(T('המפרט לאירוע'))}${spec.no ? ' · ' + esc(spec.no) : ''} · ${esc(T('קיסר אירועים'))}</title>
 <style>
 ${fontFaces()}
 *{box-sizing:border-box}body{font-family:Heebo,Arial,Helvetica,sans-serif;color:#1F1F1F;margin:0;padding:28px;line-height:1.5;max-width:760px;margin-inline:auto}
@@ -189,11 +215,12 @@ h1{font-size:26px;font-weight:800;margin:14px 0 14px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;background:#F3ECE2;border-radius:14px;padding:14px 18px;margin:0 0 18px}
 .f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E6E2DB;padding:4px 0}.f span{color:#6B6863}
 img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
+.lnote{color:#6B6863;font-size:12.5px;margin:4px 0 8px;width:auto}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #E6E2DB;vertical-align:top}
-th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:left;white-space:nowrap;padding-inline-start:16px}.r{color:#6B6863;font-size:13px}
+th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px}.r{color:#6B6863;font-size:13px}
 .b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
 h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
-.p{margin:0 0 18px}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
+.p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
 @media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
 @page{size:A4;margin:12mm 13mm 14mm}
@@ -203,9 +230,9 @@ html,body{background:#fff}body{padding:0;max-width:none;font-size:10pt;line-heig
 .k{padding-bottom:6px;margin:0;border-bottom:1.5pt solid #000}.k b{font-size:16pt;color:#000}.k span{color:#000;border-color:#888}
 h1{font-size:16pt;margin:6px 0 8px}
 .f{background:none;border:1px solid #888;border-radius:6px;padding:4px 10px;gap:0 20px;margin:0 0 10px;break-inside:avoid}.f div{border-color:#ccc;padding:2px 0}.f span{color:#444}.f b{color:#000;text-align:end}
-.f:has(+img){float:right;width:53%;grid-template-columns:1fr;margin-inline-end:0}
+.f:has(+img){float:right;width:53%;grid-template-columns:1fr;margin-inline-end:0}[dir=ltr] .f:has(+img){float:left}
 img{width:auto;height:auto;max-width:44%;max-height:7cm;object-fit:contain;margin:0 0 3px;margin-inline-start:auto;border-radius:6px;border:1px solid #888;break-inside:avoid}
-.cap{color:#444;font-size:8pt;line-height:1.3;width:44%;margin:0 0 10px;margin-inline-start:auto}
+.cap{color:#444;font-size:8pt;line-height:1.3;width:44%;margin:0 0 10px;margin-inline-start:auto}.lnote{color:#444;font-size:8pt;margin:2px 0 6px}
 h2{clear:both;font-size:11.5pt;margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #000;break-after:avoid;page-break-after:avoid}
 table,table>tbody{display:block}table{margin:0 0 8px}table>tbody{columns:2;column-gap:22px;column-rule:1px solid #ccc}
 tr{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #ccc;break-inside:avoid;page-break-inside:avoid}tr:has(th){border:0;break-after:avoid;page-break-after:avoid}
@@ -215,14 +242,15 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 .p{margin:0 0 6px}.s{color:#444;font-size:8pt;margin-top:8px;padding-top:5px;border-top:1px solid #bbb}
 }
 </style></head><body>
-<p class="k"><b>CAESAR</b><span>קיסר אירועים</span></p><h1>המפרט לאירוע שלכם</h1>
+<p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>
 <div class="f">${facts}</div>
-${spec.picture ? `<img src="${esc(spec.picture)}" alt="הדמיה של האירוע"><p class="cap">ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ''}
-<h2>הציוד</h2><table>${rows}</table>
-${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` : ''}
-<p class="p">זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.</p>
-<button onclick="print()">שמירה כ-PDF או הדפסה</button>
-<p class="s">הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.</p>
+${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
+<h2>${esc(T('הציוד'))}</h2>${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
+${spec.largeNote ? `<p class="p">${esc(spec.largeNote)}</p>` : ''}
+${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
+<p class="p">${esc(T('זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.'))}</p>
+<button onclick="print()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
+<p class="s">${esc(T((spec.lines || []).some((l) => l.id === 'crew') ? 'הכול בכפוף לזמינות.' : 'הכול בכפוף לזמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.'))}</p>
 </body></html>`;
   }
 
@@ -292,11 +320,12 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
   const TIME_HE = { morning: 'בוקר', day: 'שעות היום', evening: 'ערב' };
   // whenText is eventFacts' "בחורף, בערב": its first part is the season unless the customer gave only a time of day
   const seasonWord = w => { const f = String(w || '').split(', ')[0].trim(); return f && !/^(בבוקר|ביום|בערב)$/.test(f) ? txt(f, 20) : ''; };
-  function headline(s) {
+  // t: the screens' translator for each part (index.html passes tu); the download and the rep's copy pass none
+  function headline(s, t) {
     s = s || {};
     const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(s.date || ''), m = d ? +d[1] : 0;
     const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
-    return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).join(' · ');
+    return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
   }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
   function dateFromAnswers(answers, todayIso) {
@@ -305,7 +334,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
     return '';
   }
 
-  const api = { setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

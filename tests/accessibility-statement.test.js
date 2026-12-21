@@ -32,10 +32,10 @@ t('the privacy notice links to it', () => {
 t('every promise matches the app', () => {
   const says = (w) => assert.ok(page.includes(w), 'the statement says: ' + w);
   says('מוגדרים בעברית ומימין לשמאל'); assert.ok(/<html lang="he" dir="rtl">/.test(app));
-  says('קורא המסך מתחיל מהכותרת החדשה'); assert.ok(/function go\(s\)\{[^\n]*toHead\(el\)/.test(app) && /function keep\(\)\{[^\n]*refocus\(/.test(app));
-  says('ומקש Esc סוגר אותם'); assert.ok(/id="sheetBody" role="dialog" aria-modal="true"/.test(app) && app.includes("Escape'){e.preventDefault()"));
-  says('מוקראים בלי לעבור מקום'); assert.ok(app.includes('<b id="g2n" aria-live="polite">') && app.includes('id="toast" role="status"'));
-  says('לפחות 44 על 44'); assert.ok(read('tools/preview/a11y-audit.html').includes('44'));
+  says('קורא המסך מתחיל מהכותרת שלו'); assert.ok(/function go\(s\)\{[^\n]*toHead\(el\)/.test(app) && /function keep\(\)\{[^\n]*refocus\(/.test(app));
+  says('מקש Esc סוגר אותו'); assert.ok(/id="sheetBody" role="dialog" aria-modal="true"/.test(app) && app.includes("Escape'){e.preventDefault()"));
+  says('בלי להזיז אתכם'); assert.ok(app.includes('<b id="g2n" aria-live="polite">') && app.includes('id="toast" role="status"'));
+  says('44 על 44 נקודות לפחות'); assert.ok(read('tools/preview/a11y-audit.html').includes('44'));
   says('לפחות ביחס 4.5 ל-1'); assert.ok(read('tools/preview/a11y-audit.html').includes('4.5'));
   says('אפשר להגדיל את העמוד'); assert.ok(/name="viewport" content="width=device-width, initial-scale=1(?:, interactive-widget=resizes-content)?"/.test(app) && !/maximum-scale|user-scalable/.test(app));
   says('בלי אנימציה'); assert.ok(app.includes('prefers-reduced-motion: reduce'));

@@ -60,7 +60,45 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   assert.ok(S.rowHTML(sl, '').includes(S.ROOM_NOTE_SAMPLE) && !S.rowHTML(sl, '').includes(S.ROOM_NOTE));
   assert.ok(S.documentHTML(ss).includes(S.ROOM_NOTE_SAMPLE) && !S.documentHTML(ss).includes('שצילמתם'));
 }
+
+// spec QA 14.12: a customer with about 800 guests reads the same count as in the mail; the engine's large-items line is kept; long text wraps
+{
+  const f = S.fromEngine({ lines: [{ id: 'tb-oak', qty: 10, group: 'tables', name: 'שולחן', origin: 'picked' }], large_note: 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות' }, { guests: 100 });
+  assert.strictEqual(f.largeNote, 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות');
+  const big = S.documentHTML({ guests: 100, big: 800, ...f, note: 'https://example.com/' + 'x'.repeat(80) });
+  assert.ok(big.includes('<b dir="auto">100 מתוך כ-800</b>'), 'the guests row says 100 of about 800');
+  assert.ok(big.includes('<p class="p">באירוע של יותר מ-100 אורחים'), 'the large-items line is in the download');
+  assert.ok(/\.p\{[^}]*overflow-wrap:anywhere/.test(big), 'a long link in the note wraps');
+  const small = S.documentHTML({ guests: 40, big: 0, ...S.fromEngine({ lines: [{ id: 'tb-oak', qty: 4, group: 'tables', name: 'שולחן' }] }, { guests: 40 }) });
+  assert.ok(small.includes('<b dir="auto">40</b>') && !small.includes('מתוך כ-'), 'a normal event keeps its plain count');
+}
+
+// UX #580: a Hebrew name or reason on a page in another language carries lang="he"
+{
+  const line = { id: 'fan', qty: 2, name: 'מאוורר', reason: 'חם בקיץ', group: 'climate', origin: 'auto' };
+  const heRow = S.rowHTML(line);
+  assert.ok(!/lang="he"/.test(heRow), 'no lang on a Hebrew page');
+  global.document = { documentElement: { lang: 'en' } };
+  const enRow = S.rowHTML(line);
+  assert.ok(/<span lang="he" dir="rtl">מאוורר<\/span>/.test(enRow), 'name marked Hebrew on an English page');
+  assert.ok(/<em class="spec-r" lang="he" dir="rtl">/.test(enRow), 'reason marked Hebrew on an English page');
+  const enOk = S.rowHTML({ ...line, name: 'Fan', reason: 'Hot in summer' });
+  assert.ok(!/lang="he"/.test(enOk), 'English text gets no lang');
+  delete global.document;
+  S.setUiLang(() => 'ar');
+  assert.ok(/lang="he"/.test(S.rowHTML(line)), 'the app\'s own language (setUiLang) decides');
+  S.setUiLang(() => 'he');
+  assert.ok(!/lang="he"/.test(S.rowHTML(line)), 'Hebrew screen: no lang');
+  S.setUiLang(null);
+}
 // guests away from the tables: one guest in the singular (UX, 13.12), more in the plural
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (1)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם אורח אחד כזה)');
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (12)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם 12 אורחים כאלה)');
+// the downloaded page says what the mail and the app say (UX 20.12): "בכפוף לזמינות", and "no carrying" only without a setup crew
+{
+  const plain = S.documentHTML(spec), crew = S.documentHTML({ ...spec, lines: [...spec.lines, { id: 'crew', name: 'צוות הקמה', q: 1, reason: '' }] });
+  assert.ok(plain.includes('הכול בכפוף לזמינות.') && !plain.includes('כפוף לאישור זמינות'));
+  assert.ok(plain.includes('המחיר לא כולל סבלות'), 'no crew: the carrying line is there');
+  assert.ok(crew.includes('הכול בכפוף לזמינות.') && !crew.includes('המחיר לא כולל סבלות'), 'with a setup crew it is gone');
+}
 console.log('spec.js ok');

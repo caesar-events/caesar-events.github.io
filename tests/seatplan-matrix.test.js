@@ -93,5 +93,20 @@ for (const kind of kinds) for (const seating of seatings) for (const layout of l
   const d = check(r, tag, fails); n++;
   maxH = Math.max(maxH, d.H); maxPng = Math.max(maxPng, d.pw * d.ph);
 }
+// the same rules in the customer's language (14.12): English and Russian run left to right and are longer than the Hebrew,
+// Arabic runs right to left. Every third case, with the words chat/lang.js gives them and product names in Latin letters.
+const vm = require('vm'), fs = require('fs');
+const lc = vm.createContext({});
+for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'chat', f + '.js'), 'utf8'), lc, { filename: f });
+const TR = vm.runInContext('TR', lc), uiLine = vm.runInContext('uiLine', lc);
+let nl = 0, i3 = 0;
+for (const [L, li] of [['en', 0], ['ru', 1], ['ar', 2]]) for (const kind of kinds) for (const seating of seatings) for (const layout of layouts) for (const table of tables) for (const g of guests) {
+  if (i3++ % 3) continue;
+  const ev = { kind, seating, layout, food: foods[i3 % 3], season: 'summer', setting: 'outdoor', time: 'evening' };
+  const o = E.compute({ guests: g, event: ev, table, chair: 'ch-byron' });
+  const t = (x) => (TR[x] ? TR[x][li] : uiLine(x, L)) || x;
+  const r = S.svg(o, { guests: g, layout, round: /round|louis-1/.test(table), t, dir: L === 'ar' ? 'rtl' : 'ltr', nameOf: (l) => 'Item ' + l.id });
+  check(r, JSON.stringify({ L, g, kind, seating, layout, table }), fails); nl++;
+}
 if (fails.length) { console.error(fails.join('\n')); process.exit(1); }
-console.log(`seating diagram matrix: ${n} cases clean (tallest ${maxH}px, largest picture ${(maxPng / 1e6).toFixed(1)} megapixels)`);
+console.log(`seating diagram matrix: ${n} cases clean, ${nl} more in English, Russian and Arabic (tallest ${maxH}px, largest picture ${(maxPng / 1e6).toFixed(1)} megapixels)`);

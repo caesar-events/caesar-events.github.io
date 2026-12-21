@@ -114,6 +114,8 @@ Migrations (`supabase/migrations/`), and whether each has run on the shared data
 | `20261213_pano_pending_unique.sql` | one 360 at a time per picture (unique index on pending 360 rows) | no, launch day, Noam's yes, only once pano handles a refused insert |
 | `20261213_retention.sql` | nightly cleanup: sign-up codes after 1 day, delivery log after 90 days, usage after 13 months | no, launch day, Noam's yes (it deletes data) |
 | `20261214_deletion_log.sql` | deletion log (account id + time) so a restore deletes deleted customers again | no, launch day, Noam's yes, before the admin function that writes it |
+| `20261220_storage_limits.sql` | size and type limits on the viz, products and brief buckets (`tests/storage-limits.test.mjs` keeps them above what the functions write) | no, launch day, Noam's yes |
+| `20261214_spec_resends.sql` | one row while a spec is sent again, so two "send again" presses on two servers mail one copy | no, Noam's yes; the api works without it (one server at a time) |
 
 Pictures in storage are not cleaned by SQL: the back office's `pictures_sweep` deletes pictures of unsent specs after 30 days and of sent specs after 12 months (`admin/sweep.ts`). The privacy notice in `index.html` quotes these periods, and `tests/privacy-notice.test.js` fails if they drift apart.
 One-off SQL: `supabase/sql/`.
@@ -130,8 +132,9 @@ Set in Supabase → Edge Functions → Secrets. `SUPABASE_URL` and `SUPABASE_SER
 | pano | `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL` |
 | admin | `ADMIN_CODE`, `CUSTOMER_KEEP_MONTHS` (keeping period; unset = off) |
 | brief | (only the two Supabase ones) |
+| all six | `CORS_ORIGINS` (optional): a comma list of the sites whose pages may call the functions from a browser, e.g. `https://caesar-events.github.io,https://caesarevents.co.il`. Unset = any site (today). The test copies stay open. `*/cors.ts` |
 
-The service key also signs the sign-up tickets (`*/ticket.ts`), so rotating it signs every customer out.
+The service key also signs the sign-up tickets (`*/ticket.ts`) until `TICKET_SECRET` (32+ characters) is set on api, advise, pano and visualize; from then that secret signs them, so changing it signs customers out without touching the service key. `TICKET_SECRET_PREV` keeps a previous key's tickets valid during a switch (`service` = the service key). `*/ticketkeys.ts`, `caesar/ticket.md`.
 
 ### 4. Tests
 
