@@ -273,6 +273,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
   if(body.querySelector&&c.setAttribute){const hb=body.querySelector('[data-dlg-name]'),cx=body.querySelector('.chead .cx'),nm=T1('קיסר סטודיו'); // the frame follows the language once the first answer sets it
    if(hb&&hb.textContent!==nm){hb.textContent=nm;body.setAttribute('aria-label',nm)}if(cx)cx.setAttribute('aria-label',T1('סגירת השיחה'));c.setAttribute('aria-label',T1('השיחה'))}
+  {const d=L==='en'||L==='ru'?'ltr':'rtl';for(const el of [body.querySelector&&body.querySelector('.chead'),c,$('chctl'),$('chdots')])if(el&&typeof el.setAttribute==='function'&&(typeof el.getAttribute!=='function'||el.getAttribute('dir')!==d)){el.setAttribute('dir',d);el.setAttribute('lang',L)}} // the chat's own direction: English and Russian read left to right (UX langs walk 14.12)
   const say=$('chst');if(say)say.textContent=st;
   const same=CH.shown.length<=msgs.length&&CH.shown.every((m,i)=>m===msgs[i]),add=(same?msgs.slice(CH.shown.length):msgs).join('');
   if(!same&&CH.shown.length&&msgs.length>1&&typeof c.setAttribute==='function'){ // the chat changed language: redraw it quietly, so a screen reader reads only the newest line, not the whole chat again
