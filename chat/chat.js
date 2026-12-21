@@ -329,13 +329,15 @@ function kbFit(){
 }
 if(typeof window==='object'&&window.visualViewport&&typeof window.visualViewport.addEventListener==='function'){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit)}
 const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
+// No style question since 21.12 (Noam): a company event gets the business set, a wedding the classic one; the rest the white set (ruleAdvice)
+const kindStyle=t=>{const kd=(kindOf(ansOf('kind'))||{}).id;return kd==='company'||/חברה|עובדים|צוות/.test(t)?'business':kd==='wedding'||/חתונה/.test(t)?'classic':''};
 function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
   const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),ts=CH.a.filter((a,i)=>a!==NOSKIP&&!['lay','place'].includes(CH.qs[i][2])).join(' '); // the style the customer tapped wins; the place answer ("בחצר") never picks a style
-  const pk=styleKeyOf(ansOf('style'))||styleKeyOf(ts),kd=(kindOf(ansOf('kind'))||{}).id,k=pk||(kd==='company'||/חברה|עובדים|צוות/.test(t)?'business':kd==='wedding'||/חתונה/.test(t)?'classic':'boho'),v=STYLES[k],x=pk?{...v.x}:{};
+  const pk=styleKeyOf(ansOf('style'))||styleKeyOf(ts),kd=(kindOf(ansOf('kind'))||{}).id,k=pk||kindStyle(t)||'greek',v=STYLES[k]||STYLES.greek,x=pk?{...v.x}:{};
   if(/קוקטייל|עומדים|cocktail|standing/i.test(t)||['mixed','standing'].includes(seatsOf(ansOf('seating')))){x.hibar=true;x.sofa=true}if(/בר משקאות|drinks? bar/i.test(t))x.bar=true;if(/לאונג|פינת ישיבה|lounge/i.test(t)){x.sofa=true;x.arm=true;x.coffee=true}
   if(/צל|שמשי|מטרי(?:י?ה|י?ות)(?![א-ת])|shade|umbrella/i.test(t)||((changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place')))==='outdoor'&&(changedTo(timeOf,false,'when')||timeOf(ansOf('when')))!=='evening'&&(seasonPick()||monthSeason(+chatDate().slice(5,7))||changedTo(seasonOf,false,'when')||whenSeason(ansOf('when')))!=='winter'))x.umb=true;
   const tb=/אבירים|knight/i.test(t)?'tb-knight':/עגול|round table/i.test(t)?'tb-round':v.table;
-  return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}, בסגנון ${v.n}.`,style:v.n};
+  return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}.`,style:v.n}; // with no style question (21.12) the default is the white set; the reason names the pieces, not a style
 }
 // What the chat learned, in the shape the quantity engine reads. m: the AI's reading of answers typed in other words.
 function eventProfile(m){
@@ -504,7 +506,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
 }
 // the example at the last question fits the event: a knights table only where the style has one, high bar tables where many stand (UX round 16)
 // The same two examples are the idea chips under the question (quick replies, 13.12): made from the event so far, never from the model.
-const wishEx=()=>{const sk=styleKeyOf(ansOf('style')),tb=sk&&STYLES[sk]?STYLES[sk].table:'',st=['mixed','standing'].includes(seatSaid()||seatsOf(ansOf('seating')));
+const wishEx=()=>{const sk=styleKeyOf(ansOf('style'))||kindStyle(CH.a.join(' '))||'greek',tb=sk&&STYLES[sk]?STYLES[sk].table:'',st=['mixed','standing'].includes(seatSaid()||seatsOf(ansOf('seating')));
   return st?['עוד שולחנות בר גבוהים','פינת ישיבה ליד הבר']:!tb||tb==='tb-knight'?['שולחן אבירים ארוך במרכז','פינת ישיבה ליד הבר']:['פינת ישיבה ליד הבר','פופים לילדים']};
 function wishQ(){const ex=wishEx();return [`רוצים להוסיף משהו במילים שלכם? למשל: ${ex[0]}, או ${ex[1]}.`,Q.wish[1],'wish']}
 // A tapped idea goes into the text box (in the customer's language), so ideas can be combined and edited before sending; a second tap takes it out.
@@ -569,7 +571,7 @@ function finishChat(d){
  S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
   {const cw=clothWish(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).concat(CH.wishWas?[CH.wishWas]:[]).join(' . '));if(cw){S.add.cloth=true;if(cw.color)S.col.cloth=cw.color}} // "מפות בצבע תכלת" in the customer's words: the tablecloths are in the pick, the colour too when the builder has it
   if(ansOf('wish')!==NOSKIP&&clothOff(ansOf('wish'))&&!clothWith())S.add.cloth=false; // "בלי מפות" wins over the style; a table that goes out with its cloth keeps it, and the list still offers them
-  S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||(choseStyle()?'':ansOf('style'))||'';S.advised=true;S.edited=false;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
+  S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||(styleKeyOf(d.style)?STYLES[styleKeyOf(d.style)].n:d.style)||(choseStyle()?'':ansOf('style'))||(k=>k&&STYLES[k]?STYLES[k].n:'')(kindStyle(CH.a.join(' ')))||'';S.advised=true;S.edited=false;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`; // a style the AI names ("יווני") reads as the app's own name for it ("לבן")
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
   const ww=ansOf('wish'),rel=!CH.rel&&relOf(ww);if(rel){const tot=wishGuests(ww)||(/\d+\s*\+?\s*(?:איש|אנשים|אורחים|מוזמנים|guests|people)/i.test(String(ww).replace(RELX,' '))?guestsIn(ww):0),n=Math.max(MING,(tot||S.big||S.guests)+rel);if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}CH.rel=S.big||S.guests} // "תוריד 10 אורחים" at the last question: once, from the count so far
   const g=rel?0:changedGuests()||wishGuests(ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0}else if(g>0){S.guests=MING;S.big=0;if(CH.few!==g){CH.few=g;S.note=[S.note,`מספר האורחים שנכתב בשיחה: ${g}`].filter(Boolean).join('. ').slice(0,300)}} // "בעצם יגיעו מאה ועשרים איש"

@@ -285,7 +285,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
 // A few warm words that fit the event style the customer chose.
 export function warm(style: string, guests: number) {
   const s = style || "";
-  if (/יווני/.test(s)) return `לבן, כחול והרבה אור: אירוע יווני ל-${guests} אורחים שמרגיש כמו חופשה על חוף הים. נשאר רק להרים כוסית.`;
+  if (/לבן|יווני/.test(s)) return `לבן, נקי והרבה אור: אירוע ל-${guests} אורחים שמרגיש כמו חופשה. נשאר רק להרים כוסית.`; // the white set (once "יווני": Noam 21.12, the customer reads "לבן")
   if (/בוהו/.test(s)) return `בוהו שיק במיטבו: עץ טבעי, בדים רכים ופינות ישיבה שמזמינות את ${guests} האורחים שלכם להישאר עוד קצת.`;
   if (/כפרי/.test(s)) return `אווירה כפרית וחמה: שולחנות עץ ארוכים, אור רך ו-${guests} אורחים סביב ארוחה אחת טובה.`;
   if (/עסקי/.test(s)) return `נקי ומסודר: אירוע חברה ל-${guests} אורחים שבו הכול עובד, ונשאר זמן לשיחות הטובות.`;

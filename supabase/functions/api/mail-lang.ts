@@ -90,7 +90,7 @@ export const hiIn = (name: string, L: MailLang) => {
 // The style's name in the customer's language: the six styles the app offers, in the same words as the screens and the spec
 // page (chat/lang.js). A style the app doesn't know stays as written (21.12).
 const STYLES: Record<string, [string, string, string]> = {
-  "יווני": ["Greek", "Греческий", "يوناني"], "בוהו שיק": ["Boho chic", "Бохо-шик", "بوهو شيك"], "כפרי": ["Rustic", "Деревенский", "ريفي"],
+  "לבן": ["White", "Белый", "أبيض"], "יווני": ["White", "Белый", "أبيض"], "בוהו שיק": ["Boho chic", "Бохо-шик", "بوهو شيك"], "כפרי": ["Rustic", "Деревенский", "ريفي"],
   "קלאסי": ["Classic", "Классический", "كلاسيكي"], "עסקי נקי": ["Clean and businesslike", "Строгий деловой", "عملي أنيق"], "מודרני": ["Modern", "Современный", "عصري"],
 };
 export const styleIn = (style: string, L: MailLang) => L === "he" || !Object.hasOwn(STYLES, style) ? style : STYLES[style][IX[L]];
@@ -98,7 +98,7 @@ export const styleIn = (style: string, L: MailLang) => L === "he" || !Object.has
 // deliver.ts warm(): the line under the title, by style, in the customer's language
 export function warmIn(style: string, guests: number, L: MailLang): string {
   const s = style || "", g = guests, i = IX[L];
-  if (/יווני/.test(s)) return [`White, blue and lots of light: a Greek event for ${g} guests that feels like a beach holiday. All that's left is to raise a glass.`, `Белый, синий и много света: греческое мероприятие на ${g} ${ruN(g, "гостя", "гостей", "гостей")}, как отпуск на море. Осталось только поднять бокалы.`, `أبيض وأزرق وكثير من الضوء: مناسبة يونانية لـ${g} ضيفًا تشعر وكأنها إجازة على الشاطئ. لم يبقَ إلا رفع الكؤوس.`][i];
+  if (/לבן|יווני/.test(s)) return [`White, clean and full of light: an event for ${g} guests that feels like a holiday. All that's left is to raise a glass.`, `Белый цвет, чистые линии и много света: мероприятие на ${g} ${ruN(g, "гостя", "гостей", "гостей")}, как отпуск. Осталось только поднять бокалы.`, `أبيض ونظيف وكثير من الضوء: مناسبة لـ${g} ضيفًا تشعر وكأنها إجازة. لم يبقَ إلا رفع الكؤوس.`][i]; // the white set (once "יווני": Noam 21.12, the customer reads "לבן")
   if (/בוהו/.test(s)) return [`Boho chic at its best: natural wood, soft fabrics and lounge corners that invite your ${g} guests to stay a little longer.`, `Бохо-шик во всей красе: натуральное дерево, мягкие ткани и уголки отдыха, где вашим ${g} ${ruN(g, "гостю", "гостям", "гостям")} захочется задержаться.`, `بوهو شيك في أفضل حالاته: خشب طبيعي وأقمشة ناعمة وزوايا جلوس تدعو ضيوفكم الـ${g} للبقاء قليلًا.`][i];
   if (/כפרי/.test(s)) return [`A warm country feel: long wooden tables, soft light and ${g} guests around one good meal.`, `Тёплая деревенская атмосфера: длинные деревянные столы, мягкий свет и ${g} ${ruN(g, "гость", "гостя", "гостей")} за одним хорошим столом.`, `أجواء ريفية دافئة: طاولات خشبية طويلة وضوء ناعم و${g} ضيفًا حول وجبة واحدة طيبة.`][i];
   if (/עסקי/.test(s)) return [`Clean and tidy: a company event for ${g} guests where everything works, with time left for good conversations.`, `Чисто и чётко: корпоративное мероприятие на ${g} ${ruN(g, "гостя", "гостей", "гостей")}, где всё работает и остаётся время для хороших разговоров.`, `أنيق ومنظّم: مناسبة شركة لـ${g} ضيفًا يعمل فيها كل شيء، ويبقى وقت للأحاديث الجيدة.`][i];

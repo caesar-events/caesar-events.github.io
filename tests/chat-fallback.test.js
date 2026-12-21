@@ -5,8 +5,8 @@
 // (tools/chat-harness.js): no server and no model is called.
 const assert=require('assert'),vm=require('vm');
 const {run,idle,plain,unesc}=require('../tools/chat-harness.js');
-const FIXED={he:['יום הולדת לבן שלי','בקיץ, בערב','בחוץ, בגינה','מזנון','כפרי'],en:['birthday party for my son','in the summer, in the evening','outside in the garden','a buffet','rustic style'],
- ru:['день рождения сына','летом, вечером','на улице, в саду','фуршет','деревенский стиль'],ar:['حفلة عيد ميلاد لابني','في الصيف، في المساء','في الخارج، في الحديقة','بوفيه','ريفي']};
+const FIXED={he:['יום הולדת לבן שלי','בקיץ, בערב','בחוץ, בגינה','מזנון'],en:['birthday party for my son','in the summer, in the evening','outside in the garden','a buffet'],
+ ru:['день рождения сына','летом, вечером','на улице, в саду','фуршет'],ar:['حفلة عيد ميلاد لابني','في الصيف، في المساء','في الخارج، في الحديقة','بوفيه']};
 const SEAT={he:'כולם יושבים',en:'everyone sits at tables',ru:'все сидят за столами',ar:'الجميع يجلسون إلى الطاولات'};
 const LINE={he:/העוזר החכם לא עונה כרגע/,en:/smart assistant isn't answering/,ru:/Умный помощник сейчас не отвечает/,ar:/المساعد الذكي لا يجيب/};
 const OFF={he:/החיבור לאינטרנט נפל/,en:/internet connection dropped/,ru:/пропало подключение/,ar:/الاتصال بالإنترنت انقطع/};

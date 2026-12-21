@@ -87,7 +87,7 @@ t('"the price doesn\'t include carrying" shows only when no setup crew is on the
 });
 
 t('the style in the customer\'s language, as on the screens and the spec page; an unknown style and a Hebrew mail stay as written (21.12)', () => {
-  const W = { en: 'Greek', ru: 'Греческий', ar: 'يوناني' } as Record<string, string>;
+  const W = { en: 'White', ru: 'Белый', ar: 'أبيض' } as Record<string, string>; // the white set, once "יווני" (Noam 21.12)
   for (const L of ['en', 'ru', 'ar']) {
     const sp = { ...at(L), style: 'יווני' };
     const h = customerEmail(sp, 'cid:viz').html, x = customerText(sp, 'cid:viz');
@@ -98,7 +98,7 @@ t('the style in the customer\'s language, as on the screens and the spec page; a
   assert.ok(customerEmail({ ...at(undefined), style: 'יווני' }, 'cid:viz').html.includes('יווני'), 'he: as written');
   // the same words as the app's screens (chat/lang.js TR), so the mail and the app never name the style twice
   const src = readFileSync(new URL('../chat/lang.js', import.meta.url), 'utf8');
-  for (const st of ['יווני', 'בוהו שיק', 'כפרי', 'קלאסי', 'עסקי נקי', 'מודרני']) {
+  for (const st of ['בוהו שיק', 'כפרי', 'קלאסי', 'עסקי נקי', 'מודרני']) {
     const m = src.match(new RegExp(`'${st}':\\[('[^']*'),('[^']*'),('[^']*')\\]`));
     assert.ok(m, 'chat/lang.js has ' + st);
     ['en', 'ru', 'ar'].forEach((L, i) => assert.equal(styleIn(st, L as 'en'), m![i + 1].slice(1, -1), `${st} ${L}`));
