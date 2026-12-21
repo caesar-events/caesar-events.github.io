@@ -13,7 +13,7 @@
 
 import { mailBox, mailButton, mailHeader, mailShell, mailTitle, mailFacts, mailPicture } from "./mail.ts";
 import { type Brief, type Turn, briefLines, chatBrief, CHAT_LINK_WORDS, quoteText } from "./chatbrief.ts";
-import { type MailLang, mailLang, mailWords, qtyIn, dateIn, guestsIn, subjectIn, hiIn, warmIn, mailDir } from "./mail-lang.ts";
+import { type MailLang, mailLang, mailWords, qtyIn, dateIn, guestsIn, subjectIn, hiIn, warmIn, styleIn, mailDir } from "./mail-lang.ts";
 
 export type Line = {
   id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
@@ -339,7 +339,9 @@ export const STEPS = ["מקבלים מהנציג הצעת מחיר.", "מאשר�
 export const CHANGE_WORDS = "רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.";
 // The chat's questions went to the rep (see repSummary); the customer mail says so once instead of listing them.
 export const ASKED_NOTE = "את השאלות מהשיחה העברנו לנציג, והוא יענה עליהן כשיחזור אליכם.";
-export const vizLinkLine = (picture: string, w = (t: string) => t) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">${esc(w("לפתוח את ההדמיה"))}</a> ${esc(w("(הקישור פתוח 30 ימים. אחרי זה אפשר לבקש את ההדמיה מהנציג)."))}`;
+// rep: the rep's own copy can't send them to "the rep" for the picture after 30 days, so it says to save it (mail walk 21.12)
+export const REP_LINK_WORDS = "(הקישור פתוח 30 ימים. כדאי לשמור את התמונה אם תצטרכו אותה אחר כך).";
+export const vizLinkLine = (picture: string, w = (t: string) => t, rep = false) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">${esc(w("לפתוח את ההדמיה"))}</a> ${esc(rep ? REP_LINK_WORDS : w("(הקישור פתוח 30 ימים. אחרי זה אפשר לבקש את ההדמיה מהנציג)."))}`;
 
 // The customer's mail replies to the rep (deliver: reply_to), so it says so when a rep address is set
 export const REPLY_WORDS = "יש שאלה או שינוי? אפשר להשיב למייל הזה, והתשובה תגיע לנציג.";
@@ -407,7 +409,7 @@ ${mailTitle(`הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
 ${s.assumptions && s.assumptions.length ? `${mailTitle(`הנחות של המערכת שכדאי לבדוק`)}<ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
-${picture ? `${mailTitle(`ההדמיה שהלקוח ראה`)}${mailPicture(esc(picture), "הדמיה", 12)}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד.${picture.startsWith("cid:") ? " התמונה מצורפת גם כקובץ." : vizLinkLine(picture)}</p>` : ""}
+${picture ? `${mailTitle(`ההדמיה שהלקוח ראה`)}${mailPicture(esc(picture), "הדמיה", 12)}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד.${picture.startsWith("cid:") ? " התמונה מצורפת גם כקובץ." : vizLinkLine(picture, undefined, true)}</p>` : ""}
 ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
 <table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr>${button(adminPage(s.test) + "#" + s.no, "לרשום שיחה או הצעת מחיר בעמוד הניהול", false)}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>
 <p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec-${esc(s.no)}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`, `לחזור ל${s.customer.name ? toName(s.customer.name) : "לקוח"}: ${s.customer.phone} · ${[kindText(s), guestsRep(s), dateLabel(s)].filter(Boolean).join(" · ")}`);
@@ -432,12 +434,13 @@ ${table(itemRows(customerLines(s.lines), false, !!s.app?.sample, L))}
 ${removedHtml(s, w("מה שהורדנו לבקשתכם"), L)}
 ${note.wish || note.asks.length ? `${mailTitle(esc(w("הבקשה המיוחדת שלכם")), 18)}${note.wish ? `<p${he ? "" : " dir='auto'"} style="margin:0 0 ${note.asks.length ? 8 : 18}px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">${esc(note.wish)}</p>` : ""}${note.asks.length ? `<p style="margin:0 0 18px;color:#6B6863">${esc(w(ASKED_NOTE))}</p>` : ""}` : ""}
 ${mailTitle(esc(w("פרטי האירוע")), 18)}
-${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), heRun(`${esc(s.address)} (${esc(s.areaName || s.area)})`, L)], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), heRun(esc(s.style), L)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
+${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), heRun(`${esc(s.address)} (${esc(s.areaName || s.area)})`, L)], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), heRun(esc(styleIn(s.style, L)), L)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
 <p style="margin:0;color:#6B6863;font-size:13px">${esc(w(custFoot(s)))}</p>`, `${w(NEXT_WORDS)}. ${w("מספר בקשה")} ${s.no}.`);
   return { subject, html: mailDir(html, L), text: customerText(s, picture, canReply) };
 }
-const CUST_FOOT = "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול בכפוף לזמינות. המחיר לא כולל סבלות.";
-// with a setup crew ("צוות הקמה") on the list, "the price doesn't include carrying" would contradict it, so that sentence goes (UX 20.12)
+const CUST_FOOT = "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול בכפוף לזמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.";
+// with a setup crew ("צוות הקמה") on the list, "the price doesn't include carrying" would contradict it, so that sentence goes (UX 20.12).
+// Without one it says what carrying means here, in the same words as the spec page (spec/spec.js), so the two copies agree (21.12)
 const CUST_FOOT_CREW = "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול בכפוף לזמינות.";
 const custFoot = (s: Spec) => (s.lines || []).some((l) => l.id === "crew") ? CUST_FOOT_CREW : CUST_FOOT;
 
@@ -510,7 +513,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     w("הציוד, ולמה הוא ברשימה"), !he && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
     (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + (s.removed || []).map((x) => oneLine(x.name)).join(", ") + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
-    w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${s.areaName || s.area})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(s.style), `${w("מספר בקשה")}: ${s.no}`, GAP,
+    w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${s.areaName || s.area})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(styleIn(s.style, L)), `${w("מספר בקשה")}: ${s.no}`, GAP,
     pictureText(picture, w("ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת."), w("ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):")), GAP,
     w(custFoot(s)),
   );

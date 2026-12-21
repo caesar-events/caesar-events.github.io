@@ -34,7 +34,7 @@ const WORDS: Record<string, [string, string, string]> = {
   "הבקשה שלכם": ["Your request", "Ваша просьба", "طلبكم"],
   "פרטי האירוע": ["Event details", "Детали мероприятия", "تفاصيل المناسبة"],
   "תאריך": ["Date", "Дата", "التاريخ"], "כתובת": ["Address", "Адрес", "العنوان"], "אורחים": ["Guests", "Гости", "الضيوف"], "סגנון": ["Style", "Стиль", "النمط"], "מספר בקשה": ["Request number", "Номер заявки", "رقم الطلب"],
-  "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול בכפוף לזמינות. המחיר לא כולל סבלות.": ["You're getting this email because you sent an equipment list through the Caesar Events app. It's a request for a quote, not an order yet. Everything depends on availability. The price doesn't include carrying.", "Вы получили это письмо, потому что отправили список оборудования через приложение Caesar Events. Это запрос предложения, ещё не заказ. Всё зависит от наличия. Цена не включает перенос.", "وصلكم هذا البريد لأنكم أرسلتم قائمة معدات عبر تطبيق قيصر للمناسبات. هذا طلب عرض سعر وليس طلبًا نهائيًا بعد. كل شيء حسب التوفر. السعر لا يشمل الحمل."],
+  "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול בכפוף לזמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.": ["You're getting this email because you sent an equipment list through the Caesar Events app. It's a request for a quote, not an order yet. Everything depends on availability. The price doesn't include carrying: the equipment is unloaded next to the truck.", "Вы получили это письмо, потому что отправили список оборудования через приложение Caesar Events. Это запрос предложения, ещё не заказ. Всё зависит от наличия. Цена не включает перенос: оборудование выгружается у грузовика.", "وصلكم هذا البريد لأنكم أرسلتم قائمة معدات عبر تطبيق قيصر للمناسبات. هذا طلب عرض سعر وليس طلبًا نهائيًا بعد. كل شيء حسب التوفر. السعر لا يشمل الحمل: تُفرَّغ المعدات بجانب الشاحنة."],
   "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה להצעת מחיר, עוד לא הזמנה. הכול בכפוף לזמינות.": ["You're getting this email because you sent an equipment list through the Caesar Events app. It's a request for a quote, not an order yet. Everything depends on availability.", "Вы получили это письмо, потому что отправили список оборудования через приложение Caesar Events. Это запрос предложения, ещё не заказ. Всё зависит от наличия.", "وصلكم هذا البريد لأنكم أرسلتم قائمة معدات عبر تطبيق قيصر للمناسبات. هذا طلب عرض سعر وليس طلبًا نهائيًا بعد. كل شيء حسب التوفر."],
   "הוספנו": ["Added by us", "Добавили мы", "أضفناه"], "לאישורכם": ["For your approval", "На ваше согласие", "بانتظار موافقتكم"],
   "לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.": ["It may not fit in the place you photographed. The representative will check with you.", "Может не поместиться в месте на вашем фото. Представитель уточнит у вас.", "قد لا يتسع في المكان الذي صوّرتموه. سيتحقق المندوب معكم."],
@@ -86,6 +86,14 @@ export const hiIn = (name: string, L: MailLang) => {
   const w = mailWords(L)("המפרט שלכם אצלנו");
   return name ? `${name}, ${w}` : w.charAt(0).toUpperCase() + w.slice(1);
 };
+
+// The style's name in the customer's language: the six styles the app offers, in the same words as the screens and the spec
+// page (chat/lang.js). A style the app doesn't know stays as written (21.12).
+const STYLES: Record<string, [string, string, string]> = {
+  "יווני": ["Greek", "Греческий", "يوناني"], "בוהו שיק": ["Boho chic", "Бохо-шик", "بوهو شيك"], "כפרי": ["Rustic", "Деревенский", "ريفي"],
+  "קלאסי": ["Classic", "Классический", "كلاسيكي"], "עסקי נקי": ["Clean and businesslike", "Строгий деловой", "عملي أنيق"], "מודרני": ["Modern", "Современный", "عصري"],
+};
+export const styleIn = (style: string, L: MailLang) => L === "he" || !Object.hasOwn(STYLES, style) ? style : STYLES[style][IX[L]];
 
 // deliver.ts warm(): the line under the title, by style, in the customer's language
 export function warmIn(style: string, guests: number, L: MailLang): string {
