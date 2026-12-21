@@ -372,7 +372,7 @@ t('360 shows only for a picture the live server stored', () => {
   assert.ok(!has(result({ VZ: PIC, LIVE: false }).h, 'vpano'), 'the demo');
   assert.ok(!has(result({ VZ: { ...PIC, busy: true } }).h, 'vpano'), 'not while another picture is being made');
   assert.ok(!has(result({ VZ: { ...PIC, key: 'old' } }).h, 'vpano'), 'not for a picture from before a change');
-  assert.ok(has(result({ VZ: PIC, PN: { busy: true } }).h, '<button class="vpano" onclick="pano()" disabled>'), 'waits while a 360 view is being made');
+  assert.ok(has(result({ VZ: PIC, PN: { busy: true } }).h, '<button class="vpano" onclick="pano()">'), 'while a 360 view is being made the button stays live: a tap opens the waiting layer again');
 });
 t('a picture from before a change says so and offers to update it, without compare or 360', () => {
   const { h } = result({ VZ: { ...PIC, key: 'old' } });
@@ -568,7 +568,7 @@ t('every screen change past home puts the guard in place, and the photo and gues
 t('the list screen send bar says what the number counts: "11 פריטים במפרט", with the full purpose for a screen reader', () => {
   const r = cut('result:()=>', '\ncheckout:()=>');
   assert.ok(!/<span class="t">לשליחה לנציג</.test(r));
-  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}, \$\{tu\('לבדיקה ולשליחה לנציג'\)\}"/.test(r));
+  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}\$\{UID\(\)==='ar'\?'،':','\} \$\{tu\('לבדיקה ולשליחה לנציג'\)\}"/.test(r));
 });
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
