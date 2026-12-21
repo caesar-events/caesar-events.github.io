@@ -1,6 +1,6 @@
 // Run: node tests/viz-photo-input.test.js   (no dependencies)
 // Odd phone photos, on the phone side (viz, 13.12; caesar/viz-photo-input-13-12.md). A photo that can't make a good
-// picture is stopped before the paid emptying step (startClear) runs, with a kind line on the photo screen:
+// picture is stopped before the paid emptying step (clearIfFloor, which then starts startClear) runs, with a kind line on the photo screen:
 // - too few pixels (a thumbnail, a forwarded copy): under 480 px on the short side
 // - so dark the place can't be seen; a dark room with a lit window still passes
 // - an iPhone HEIC file the browser can't open gets its own line with a way forward
@@ -51,7 +51,7 @@ function run({ live = true, w = 1600, h = 1200, grey = 120, decodeFails = false,
   const doc2 = { createElement: () => ({ ...doc.createElement(), toBlob: (r) => r('blob') }) };
   const h_ = H(doc2);
   const g = { PHOTO_ERR: null };
-  const fn = new Function('S', 'LIVE', 'decodePhoto', 'document', 'trimBars', 'floorTop', 'toast', 'hideToast', 'ANN', 'keep', 'URL', 'stashPhoto', 'startClear', 'go', 'setTimeout', 'clearTimeout', 'photoProblem', 'photoLight', 'isHeic', 'G',
+  const fn = new Function('S', 'LIVE', 'decodePhoto', 'document', 'trimBars', 'floorTop', 'toast', 'hideToast', 'ANN', 'keep', 'URL', 'stashPhoto', 'clearIfFloor', 'go', 'setTimeout', 'clearTimeout', 'photoProblem', 'photoLight', 'isHeic', 'G',
     'let PHOTO_ERR=null;' + pickSrc.replace(/^const SCAN_SLOW=.*$/m, '') + '\nreturn async (i)=>{await pickFile(i);G.PHOTO_ERR=PHOTO_ERR};')(
     S, live, async () => { if (decodeFails) throw new Error('no'); return { width: w, height: h, src: {}, done() { log.push('done'); } }; }, doc2,
     (src, W, H2) => ({ x: 0, y: 0, w: W, h: H2 }), () => 0, (m) => log.push('toast:' + m), () => {}, { clear() {} }, () => log.push('keep'),
