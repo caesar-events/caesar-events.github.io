@@ -139,7 +139,7 @@ n++;
     SP.setLang((t) => (TR[t] && TR[t][TRI[L]]) || uiLine(t, L) || t);
     const doc = SP.documentHTML({ no: 'K-1', guests: 50, lang: L, picture: 'x.webp', note: 'בלי פרחים', ...f });
     assert.match(doc, new RegExp(`<html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}">`), `${L}: page language and direction`);
-    const words = doc.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<b dir="auto">[^<]*<\/b>/g, '').replace(/<small class="hn" lang="he" dir="rtl">[^<]*<\/small>/g, '').replace(/<div class="r" dir="auto">[^<]*<\/div>/g, '').replace(/<p class="p" dir="auto">[^<]*<\/p>/g, '');
+    const words = doc.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<b dir="auto">[^<]*<\/b>/g, '').replace(/<small class="hn" lang="he" dir="rtl">[^<]*<\/small>/g, '').replace(/<div class="r" dir="auto">[^<]*<\/div>/g, '').replace(/<span lang="he" dir="rtl">[^<]*<\/span>/g, '').replace(/<p class="p" dir="auto">[^<]*<\/p>/g, '');
     const left = (words.match(/[֐-׿][֐-׿ ,.:'"״-]*/g) || []).map((x) => x.trim()).filter(Boolean);
     assert.deepEqual(left, [], `${L}: Hebrew left on the page outside names, reasons and the customer's words`);
     assert.ok(doc.includes('<b dir="auto">שמשייה') || doc.includes('שמשייה'), `${L}: the removed item keeps its name`);
@@ -154,6 +154,12 @@ n++;
       assert.ok(d2.includes('<b dir="auto">Large oak table</b><small class="hn" lang="he" dir="rtl">שולחן עץ אלון ענק</small>'), 'en: a product name with the Hebrew under it');
       assert.ok(d2.includes('<b dir="auto">Place setting</b><small class="hn" lang="he" dir="rtl">סט כלים לסועד</small>'), 'en: the tableware set by its name');
       assert.ok(!/צלחת לבנה 21/.test(d2.replace(/<small class="hn"[^>]*>[^<]*<\/small>/g, '')), 'en: the set\'s pieces translated');
+      // 21.12 English walk: the style the screens translate is translated on the page too, and a removed piece goes by the app's name
+      SP.setLang((t) => (TR[t] && TR[t][0]) || uiLine(t, 'en') || t, (l) => (l.id === 'heater' ? 'Patio heater' : ''));
+      const d3 = SP.documentHTML({ guests: 20, lang: 'en', style: 'יווני', ...tw, removed: [{ id: 'heater', name: 'פטריית חימום' }, { id: 'zz', name: 'משהו בלי שם' }] });
+      assert.ok(d3.includes('<b dir="auto">Greek</b>') && !d3.includes('יווני'), 'en: the style in English');
+      assert.ok(d3.includes('Patio heater, <span lang="he" dir="rtl">משהו בלי שם</span>'), 'en: a removed piece by its English name, one with none marked Hebrew');
+      assert.ok(SP.documentHTML({ guests: 20, style: 'יווני', ...tw }).includes('יווני'), 'he: the style as written');
     }
   }
   SP.setLang(null);
