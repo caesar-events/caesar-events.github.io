@@ -77,7 +77,7 @@ n++;
     ['אירוע קליל: שולחן בר לכל 4 אורחים', /^Casual event: a bar table for every 4 guests$/, /^Неформальное мероприятие: барный стол на каждые 4 гостя$/, /طاولة بار/],
     ['לפי מה שביקשתם: פינת ישיבה לכל 20 אורחים שלא יושבים ליד שולחן (אצלכם 11 אורחים כאלה)', /^As you asked: a lounge corner for every 20 guests not seated/, /^Как вы просили: зона отдыха/, /^كما طلبتم: /],
     ['בר משקאות לכל 20 אורחים, בדגם שבחרתם', /drinks bar for every 20 guests, in the model you chose$/, /в выбранной вами модели$/, /اخترتموه$/],
-    ['12 יחידות', /^12 units$/, /^12 штук$/, /^12 قطعة$/], ['3 סטים', /^3 sets$/, /^3 набора$/, /^3 أطقم$/], ['2 זוגות', /^2 pairs$/, /^2 пары$/, /أزواج/],
+    ['12 יחידות', /^12 units$/, /^12 штук$/, /^12 قطعة$/], ['3 סטים', /^3 sets$/, /^3 набора$/, /^3 أطقم$/], ['2 זוגות', /^2 pairs$/, /^2 пары$/, /^زوجان$/], ['2 יחידות', /^2 units$/, /^2 штуки$/, /^قطعتان$/],
     ['יש מקום לעד 40 אורחים', /^Room for up to 40 guests$/, /^Места до 40 гостей$/, /40/], ['יש מקום ל־200 אורחים ויותר', /^Room for 200 guests or more$/, /200 гостей и больше$/, /200/],
     ['סגנון בוהו שיק', /^Boho chic style$/, /^Стиль: бохо-шик$/, /بوهو/],
     ['רשימה ל־30 אורחים. אפשר להחליף כל פריט, והרשימה מתעדכנת.', /^A list for 30 guests\./, /^Список на 30 гостей\./, /30/],
@@ -139,7 +139,7 @@ n++;
     SP.setLang((t) => (TR[t] && TR[t][TRI[L]]) || uiLine(t, L) || t);
     const doc = SP.documentHTML({ no: 'K-1', guests: 50, lang: L, picture: 'x.webp', note: 'בלי פרחים', ...f });
     assert.match(doc, new RegExp(`<html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}">`), `${L}: page language and direction`);
-    const words = doc.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<b dir="auto">[^<]*<\/b>/g, '').replace(/<div class="r" dir="auto">[^<]*<\/div>/g, '').replace(/<p class="p" dir="auto">[^<]*<\/p>/g, '');
+    const words = doc.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<b dir="auto">[^<]*<\/b>/g, '').replace(/<small class="hn" lang="he" dir="rtl">[^<]*<\/small>/g, '').replace(/<div class="r" dir="auto">[^<]*<\/div>/g, '').replace(/<p class="p" dir="auto">[^<]*<\/p>/g, '');
     const left = (words.match(/[֐-׿][֐-׿ ,.:'"״-]*/g) || []).map((x) => x.trim()).filter(Boolean);
     assert.deepEqual(left, [], `${L}: Hebrew left on the page outside names, reasons and the customer's words`);
     assert.ok(doc.includes('<b dir="auto">שמשייה') || doc.includes('שמשייה'), `${L}: the removed item keeps its name`);
@@ -147,6 +147,13 @@ n++;
       assert.match(doc, /<th colspan="2">T[a-z]/, 'en: a group heading starts with a capital');
       assert.match(SP.documentHTML({ guests: 50, ...f }), /<html lang="he" dir="rtl">[\s\S]*המפרט לאירוע שלכם/, 'the screens translate but the spec has no lang: the page stays Hebrew in words too, not English words on a Hebrew page');
       assert.match(doc, /<p class="lnote">/, 'en: the Hebrew-names note has its own class, not the picture caption');
+      // spec QA 8, 9: names in the page's language with the Hebrew under them; the tableware set and its pieces translated
+      SP.setLang((t) => (TR[t] && TR[t][0]) || uiLine(t, 'en') || t, (l) => (l.id === 'tb-oak' ? 'Large oak table' : ''));
+      const tw = SP.fromEngine({ v: 1, guests: 20, lines: [{ id: 'tb-oak', qty: 2, group: 'tables', name: 'שולחן עץ אלון ענק', reason: '' }, { id: 'dish', qty: 20, group: 'tableware', name: 'סט כלים לסועד', reason: 'צלחת לבנה 21, מזלג 21' }] }, { guests: 20, picked: ['tb-oak'] });
+      const d2 = SP.documentHTML({ guests: 20, lang: 'en', ...tw });
+      assert.ok(d2.includes('<b dir="auto">Large oak table</b><small class="hn" lang="he" dir="rtl">שולחן עץ אלון ענק</small>'), 'en: a product name with the Hebrew under it');
+      assert.ok(d2.includes('<b dir="auto">Place setting</b><small class="hn" lang="he" dir="rtl">סט כלים לסועד</small>'), 'en: the tableware set by its name');
+      assert.ok(!/צלחת לבנה 21/.test(d2.replace(/<small class="hn"[^>]*>[^<]*<\/small>/g, '')), 'en: the set\'s pieces translated');
     }
   }
   SP.setLang(null);
@@ -202,7 +209,7 @@ n++;
   for (const k of ['מאווררים', 'פטריות חימום', 'שמשיות', 'פחים', 'קיסר סטודיו', 'סגירת השיחה', 'השיחה', 'תשובות מוכנות', 'שליחה', 'רחוב, מספר, יישוב'])
     assert.ok(TR[k] && TR[k].every((x) => x && !HE.test(x)), 'no translation for ' + k);
   assert.ok(html.includes("CaesarSpec.setLang(tu,l=>UID()==='he'?false:"), 'the spec rows get the name hook');
-  assert.ok(html.includes('<small>${tuh(x.d)}</small>') && html.includes('<p>${tuh(x.d)}</p>'), 'the product notes on the card and in the item sheet');
+  assert.ok(html.includes("${(d=>d?`<small>${d}</small>`:'')(tud(x.d))}") && html.includes("${(d=>d?`<p>${d}</p>`:'')(tud(x.d))}") && html.includes("(L==='ru'||L==='ar')"), 'the product notes on the card and in the item sheet; a note with no translation is left out in Russian and Arabic');
   n++;
 }
 console.log(`ui lang: ${n} checks passed, ${all.length} screen lines translated`);

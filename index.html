@@ -13,7 +13,7 @@
 <!-- (design, 14.12) The first screen also needs the Latin Heebo file: the commas, full stops, digits and the dot between the links come from it (the Hebrew file has only the letters, a space and a hyphen). Started here too, both files land together, so the headline settles in Heebo in one step instead of two. -->
 <link rel="preload" href="assets/fonts/heebo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/caesar-logo.webp" as="image" type="image/webp">
-<title>קיסר סטודיו</title>
+<title>קיסר סטודיו · קיסר אירועים</title>
 <meta name="description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר, שולחים לנציג ומקבלים הצעת מחיר.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F6F6F6" media="(prefers-color-scheme: light)">
@@ -26,14 +26,14 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
 <meta property="og:site_name" content="קיסר אירועים">
-<meta property="og:title" content="קיסר סטודיו · האירוע שלכם, מתמונה אחת">
+<meta property="og:title" content="קיסר אירועים · האירוע שלכם, מתמונה אחת">
 <meta property="og:description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר, שולחים לנציג ומקבלים הצעת מחיר.">
 <meta property="og:url" content="https://caesar-events.github.io/">
 <meta property="og:image" content="https://caesar-events.github.io/share.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="קיסר סטודיו: האירוע שלכם, מתמונה אחת">
+<meta property="og:image:alt" content="קיסר אירועים: האירוע שלכם, מתמונה אחת">
 <meta name="twitter:card" content="summary_large_image">
 <!-- Heebo is served from this site (assets/fonts, SIL Open Font License), the same files Google Fonts sends: on a slow phone connection a font from another site holds up the first screen. The Hebrew letters and the Latin file (its punctuation and digits) are preloaded at the top of the page: the home screen is plain HTML and shows before the scripts, so its headline needs them first. -->
 <style>
@@ -53,43 +53,37 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--stage);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body{-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.3;cursor:default}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 [hidden]{display:none!important}
 .stage{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:72px;align-items:center;max-width:1040px;margin:0 auto;padding:24px}
 .pitch h1{font-weight:800;font-size:56px;line-height:1.02;letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance}
-.pitch h1 em{font-style:normal;color:var(--accent)}
-.pitch p{max-width:40ch;color:var(--mute);margin:0 0 28px;font-size:18px}
+.pitch h1 em{font-style:normal;}
+.pitch p{max-width:40ch;color:var(--mute);margin:0 0 28px;}
 .pitch ol{list-style:none;padding:0;margin:0 0 30px;display:flex;gap:10px;flex-wrap:wrap}
 .pitch li{background:var(--paper);border-radius:99px;padding:9px 16px;font-weight:500;display:flex;gap:8px;align-items:center}
-.pitch li span{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
-.note{font-size:13px;color:var(--mute);max-width:46ch}
-.phone{height:min(820px,100%);background:var(--paper);border-radius:44px;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 0 0 10px #17171c,0 40px 80px -30px rgba(16,16,20,.5)}
-.top{display:flex;justify-content:space-between;align-items:center;padding:18px 22px 6px}
-.brand{font-weight:800;font-size:17px;letter-spacing:-.01em}
-.brand i{font-style:normal;color:var(--accent)}
-.pill{font-size:11px;font-weight:600;background:var(--stage);color:var(--mute);padding:4px 10px;border-radius:99px}
+.pitch li span{font-weight:700;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);max-width:46ch}
+.phone{height:min(820px,100%);border-radius:44px;display:flex;flex-direction:column;position:relative;box-shadow:0 0 0 10px #17171c,0 40px 80px -30px rgba(16,16,20,.5)}
+.top{display:flex;justify-content:space-between;align-items:center;}
+.brand i{font-style:normal;}
+.pill{font-size:11px;padding:4px 10px;border-radius:99px}
 .scr{flex:1;overflow-y:auto;padding:10px 22px 22px;container-type:size}
-h2{font-weight:800;font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:8px 0 10px;text-wrap:balance}
-.sub{color:var(--mute);margin:0 0 18px;font-size:16px}
-.lbl{font-size:13px;font-weight:600;color:var(--mute);margin:22px 0 10px;display:flex;justify-content:space-between;gap:10px}
+h2{text-wrap:balance}
+.lbl{display:flex;justify-content:space-between;gap:10px}
 .lbl b{color:var(--ink);font-weight:600}
-.btn{display:block;width:100%;border:0;border-radius:99px;padding:17px;font-weight:700;font-size:17px;background:var(--accent);color:#fff;text-align:center;transition:transform .12s}
-.btn:active{transform:scale(.98)}
-.btn.dark{background:var(--ink)}
-.btn.sm{width:auto;padding:13px 22px;font-size:15px}
-.lnk{border:0;background:none;padding:10px;color:var(--mute);font-weight:500;font-size:14.5px;text-decoration:underline;text-underline-offset:3px}
-.stack{display:grid;gap:8px;justify-items:center}
+.btn{text-align:center;}
+.lnk{border:0;background:none;}
+.stack{display:grid;justify-items:center}
 .upb{position:relative;overflow:hidden;cursor:pointer}
-.upb input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.upb input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
 .upb:focus-within{outline:3px solid var(--accent);outline-offset:3px}
 label.lnk{display:block}
-.alt{display:flex;gap:6px;align-items:center;justify-content:center}
+.alt{align-items:center;justify-content:center}
 /* the picture */
-.shot{position:relative;aspect-ratio:1/1;border-radius:28px;overflow:hidden;background:#d8d8d2;isolation:isolate}
+.shot{position:relative;aspect-ratio:1/1;overflow:hidden;background:#d8d8d2;isolation:isolate}
 .shot>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .shot::after{content:"";position:absolute;inset:0;z-index:3000;pointer-events:none;opacity:.5;mix-blend-mode:soft-light;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -103,60 +97,57 @@ label.lnk{display:block}
 .sp.soft .sh{display:none}
 .sp.soft::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-5%;height:13%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(4,8,22,.55),rgba(4,8,22,.25) 45%,transparent 72%);filter:blur(1px)}
 .grp{position:absolute;inset:0;pointer-events:none}
-.grp .sp{pointer-events:auto;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.grp .sp{pointer-events:auto;cursor:grab;-webkit-user-select:none;user-select:none}
 .grp .sp img{pointer-events:none;-webkit-user-drag:none}
-.grp.drag .sp{cursor:grabbing;filter:drop-shadow(0 0 6px rgba(75,59,255,.9))}
+.grp.drag .sp{cursor:grabbing;}
 .layer.in .grp{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0}}
-.ba{position:absolute;inset-block:12px auto;inset-inline:auto 12px;z-index:3100;border:0;background:rgba(16,16,20,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:12.5px;font-weight:500;padding:8px 14px;border-radius:99px}
-.scanline{position:absolute;inset:0;z-index:3200;background:linear-gradient(180deg,transparent 46%,rgba(120,105,255,.55) 50%,transparent 54%);animation:scan 1.4s ease-in-out infinite alternate}
+.ba{position:absolute;inset-block:12px auto;inset-inline:auto 12px;z-index:3100;border:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;border-radius:99px}
+.scanline{position:absolute;inset:0;z-index:3200;animation:scan 1.4s ease-in-out infinite alternate}
 @keyframes scan{from{transform:translateY(-48%)}to{transform:translateY(48%)}}
-.stick{position:sticky;top:-10px;z-index:5;background:var(--paper);padding:4px 0 10px}
-.stick .shot{width:min(100%,52cqh);margin-inline:auto;transition:width .28s cubic-bezier(.2,.8,.2,1)}
-.stick.mini .shot{width:min(100%,34cqh)}
+.stick{position:sticky;top:-10px;z-index:5;padding:4px 0 10px}
+.stick .shot{margin-inline:auto;}
 /* guests */
 .count{display:flex;align-items:center;justify-content:center;gap:22px;margin:22px 0 8px}
-.count b{min-width:2.9ch!important;font-size:76px;font-weight:800;letter-spacing:-.04em;line-height:1;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}
+.count b{min-width:2.9ch!important;font-size:76px;line-height:1;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}
 .count button,.mini .g button{border:0;background:var(--stage);border-radius:50%;font-weight:500;color:var(--ink);line-height:1;display:grid;place-items:center}
 .count button{width:56px;height:56px;font-size:28px}
-.slide{display:flex;align-items:center;gap:12px;margin:0 0 26px;color:var(--mute);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.slide input{flex:1;accent-color:var(--accent);height:32px}
+.slide{display:flex;align-items:center;gap:12px;margin:0 0 26px;color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
+.slide input{flex:1;}
 .mini{display:flex;align-items:center;justify-content:space-between;margin:14px 0 2px}
 .mini .g{display:flex;align-items:center;gap:12px}
-.mini b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.mini b{font-weight:700;font-variant-numeric:tabular-nums}
 .mini .g button{width:36px;height:36px;font-size:20px}
 .mini .lnk{padding-inline-end:0}
 /* pickers */
-.sw{display:flex;gap:10px}
-.sw button{flex:1;border:2px solid transparent;background:var(--stage);border-radius:20px;padding:10px 6px 9px;display:grid;justify-items:center;gap:4px;transition:background .15s,border-color .15s}
-.bar{position:sticky;bottom:-22px;z-index:6;margin:22px -22px -22px;padding:14px 22px 18px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.sw button{border-radius:20px;display:grid;justify-items:center;gap:4px;transition:background .15s,border-color .15s}
+.bar{position:sticky;bottom:-22px;z-index:6;margin:22px -22px -22px;padding:14px 22px 18px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}
 .bar .sum{flex:1;line-height:1.1}
-.bar .sum b{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:inline-block}
+.bar .sum b{font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:inline-block}
 .bar .sum b.bump{animation:bump .35s ease-out}
 @keyframes bump{from{transform:scale(1.14);color:var(--accent)}}
-.bar .sum small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px}
+.bar .sum small{display:block;color:var(--mute);margin-top:3px}
 .bar .sum small.up{color:var(--warn);font-weight:600}.bar .sum small.down{color:var(--ok);font-weight:600}
 /* quote */
 .rows{display:grid;margin-top:6px}
-.row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.row img{width:44px;height:44px;object-fit:contain;background:var(--stage);border-radius:12px;padding:4px}
-.row .nm{font-weight:600;font-size:14.5px;line-height:1.25}
-.row .nm small{display:block;color:var(--mute);font-weight:400;font-size:13px;font-variant-numeric:tabular-nums}
+.row{display:grid;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row img{width:44px;height:44px;object-fit:contain;padding:4px}
+.row .nm{line-height:1.25}
+.row .nm small{display:block;color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
 .row .tot{font-variant-numeric:tabular-nums;font-weight:600}
-select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stage);font-weight:500}
-.totals{margin:18px 0;display:grid;gap:8px;font-variant-numeric:tabular-nums;color:var(--mute)}
+select{width:100%;font-weight:500}
+.totals{display:grid;gap:8px;font-variant-numeric:tabular-nums;color:var(--mute)}
 .totals div{display:flex;justify-content:space-between}
-.totals .big{color:var(--ink);font-weight:800;font-size:30px;letter-spacing:-.02em;padding-top:10px;border-top:1px solid var(--line);align-items:baseline}
-.totals .big span:first-child{font-size:15px;font-weight:600}
-.cap{font-size:12.5px;color:var(--mute);margin:12px 0 0;text-align:center}
-.cap.who{overflow-wrap:anywhere}.cap.who .lnk{padding:10px 6px;font-size:12.5px}
-.prog{list-style:none;padding:0;margin:22px 0;display:grid;gap:12px;font-size:16px}
+.totals .big{color:var(--ink);font-weight:800;letter-spacing:-.02em;padding-top:10px;border-top:1px solid var(--line);align-items:baseline}
+.totals .big span:first-child{font-weight:600}
+.cap{margin:12px 0 0;text-align:center}
+.cap.who{overflow-wrap:anywhere}.cap.who .lnk{padding:10px 6px;}
+.prog{list-style:none;padding:0;margin:22px 0;display:grid;gap:12px;}
 .prog li{display:flex;gap:12px;align-items:center;color:var(--mute)}
 .prog li::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
 .prog li.on{color:var(--ink);font-weight:500}
-.prog li.on::before{border-color:var(--accent);border-top-color:transparent;animation:spin .7s linear infinite}
+.prog li.on::before{animation:spin .7s linear infinite}
 .prog li.done{color:var(--ink)}
-.prog li.done::before{background:var(--accent);border-color:var(--accent)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .phone.home .top{display:none}
 .hero{position:relative;margin:-10px -22px -22px;height:calc(100cqh + 32px);overflow:hidden;background:#0c1024}
@@ -164,32 +155,30 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .veil{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(8,10,30,.8) 0,rgba(8,10,30,.5) 28%,rgba(8,10,30,.05) 52%,rgba(8,10,30,.25) 70%,rgba(8,10,30,.8) 100%)}
 .hin{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 26px 24px;color:#fff}
 .hin .brand{align-self:stretch;text-align:start;margin-bottom:34px}
-.hin .brand i{color:#B9B1FF}
 .hin h1{font-weight:800;font-size:46px;line-height:1;letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
-.hin p{margin:0;font-size:17px;max-width:24ch;opacity:.92}
-.cta{width:auto;margin-top:auto;margin-bottom:30px;padding:20px 56px;font-size:20px;box-shadow:0 14px 40px -8px rgba(75,59,255,.75),0 0 0 6px rgba(255,255,255,.16)}
-.steps{display:flex;gap:8px;font-size:13px;font-weight:500}
+.hin p{margin:0;max-width:24ch;}
+.cta{margin-top:auto;margin-bottom:30px;padding:20px 56px;}
+.steps{display:flex;gap:8px;font-weight:500}
 .steps span{background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:6px 13px;border-radius:99px}
-.tile{display:grid;place-items:center;align-content:center;gap:12px;aspect-ratio:1/1;border-radius:28px;background:var(--accent-soft);color:var(--accent);margin-bottom:10px}
+.tile{display:grid;place-items:center;align-content:center;gap:12px;aspect-ratio:1/1;margin-bottom:10px}
 .tile svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round}
-.tile b{font-size:19px;font-weight:700}
 .back{padding:0 0 4px;display:block}
 .f{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.f label{font-size:13px;font-weight:600;color:var(--mute);margin-top:4px}
-.f input,.f select{min-width:0;max-width:100%}.f textarea{display:block;width:100%;border:0;border-radius:16px;padding:14px;background:var(--bg);font:inherit;color:inherit;resize:vertical;min-height:72px}.f input{display:block;-webkit-appearance:none;appearance:none;text-align:start;width:100%;border:0;border-radius:16px;padding:14px;background:var(--stage);min-height:50px}
-.inc{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:14.5px}
+.f label{margin-top:4px}
+.f input,.f select{min-width:0;max-width:100%}.f textarea{display:block;width:100%;font:inherit;color:inherit;}.f input{display:block;-webkit-appearance:none;appearance:none;text-align:start;width:100%;}
+.inc{list-style:none;margin:0;display:grid;gap:8px;}
 .inc li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start}
 .inc li b{font-weight:600}
-.inc li::before{content:"✓";content:"✓"/"";width:22px;height:22px;border-radius:50%;background:#DDF5EA;color:var(--ok);font-weight:700;font-size:13px;display:grid;place-items:center}
+.inc li::before{content:"✓";content:"✓"/"";width:22px;height:22px;border-radius:50%;background:#DDF5EA;color:var(--ok);font-weight:700;display:grid;place-items:center}
 .inc.no li::before{content:"✕";content:"✕"/"";background:var(--stage);color:var(--mute)}
 .pay{display:flex;gap:12px;align-items:center;background:var(--stage);border-radius:18px;padding:14px}
-.pay .card{background:var(--ink);color:#fff;font-weight:800;font-size:12px;letter-spacing:.06em;padding:9px 10px;border-radius:8px}
-.pay b{display:block;font-weight:600}.pay small{color:var(--mute);font-size:12.5px}
+.pay .card{background:var(--ink);color:#fff;font-weight:800;letter-spacing:.06em;padding:9px 10px;border-radius:8px}
+.pay b{display:block;font-weight:600}.pay small{color:var(--mute);}
 .done{text-align:center;padding-top:28px}
-.tick{width:84px;height:84px;border-radius:50%;background:var(--accent);margin:0 auto 18px;display:grid;place-items:center;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
-.tick svg{width:44px;height:44px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.tick{width:84px;height:84px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+.tick svg{width:44px;height:44px;fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
-.recap{background:var(--stage);border-radius:22px;padding:6px 18px;margin:8px 0 14px;text-align:start}
+.recap{margin:8px 0 14px;text-align:start}
 .recap div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
 .recap div:last-child{border:0}
 .recap span{color:var(--mute)}.recap b{font-weight:600;text-align:end}
@@ -204,106 +193,99 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 @keyframes hin{from{transform:translateY(10px)}} /* the opening words slide in but are readable from the first frame, so a slow phone shows them at once (and Lighthouse can time the load) */
 .scr.still .hin>*{animation:none} /* the redraw when the scripts arrive doesn't play it again */
 .hin>:nth-child(2){animation-delay:.1s}.hin>:nth-child(3){animation-delay:.2s}.hin>:nth-child(4){animation-delay:.35s}.hin>:nth-child(5){animation-delay:.5s}
-.gsub{text-align:center;color:var(--mute);font-weight:500;margin:0 0 14px;font-variant-numeric:tabular-nums}
-.facts{margin:2px 0 0;display:grid;gap:2px;font-size:14px}
-.facts b{font-weight:600;font-variant-numeric:tabular-nums}.facts span{color:var(--mute);font-size:13px}
+.gsub{text-align:center;font-weight:500;margin:0 0 14px;font-variant-numeric:tabular-nums}
+.facts{margin:2px 0 0;display:grid;gap:2px;}
+.facts b{font-weight:600;font-variant-numeric:tabular-nums}.facts span{color:var(--mute);}
 .next{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:0;text-align:start}
-.next li{position:relative;padding:0 0 16px;padding-inline-start:26px;color:var(--mute);font-size:14px}
+.next li{position:relative;padding:0 0 16px;padding-inline-start:26px;color:var(--mute);}
 .next li b{display:block;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.next li::before{content:"";position:absolute;inset-inline-start:4px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.next li::before{content:"";position:absolute;inset-inline-start:4px;top:5px;width:10px;height:10px;border-radius:50%;}
 .next li::after{content:"";position:absolute;inset-inline-start:8.5px;top:17px;bottom:-3px;width:1.5px;background:var(--line)}
 .next li:last-child{padding-bottom:0}.next li:last-child::after{display:none}
-.row .gl{width:44px;height:44px;background:var(--stage);border-radius:12px;display:grid;place-items:center;color:var(--mute)}
+.row .gl{width:44px;height:44px;display:grid;place-items:center;color:var(--mute)}
 .row .gl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.addon{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:2px solid transparent;background:var(--stage);border-radius:18px;padding:13px 14px}
-.addon .nm{flex:1;line-height:1.25}.addon .nm b{font-weight:600;font-size:14.5px;display:block}.addon .nm small{color:var(--mute);font-size:12.5px}
+.addon{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:2px solid transparent;padding:13px 14px}
+.addon .nm{flex:1;line-height:1.25}.addon .nm b{font-weight:600;display:block}.addon .nm small{color:var(--mute);}
 .addon .p{font-weight:600;font-variant-numeric:tabular-nums}
 .addon .box{width:22px;height:22px;border-radius:7px;border:2px solid #C9C9D2;flex:none;display:grid;place-items:center}
-.addon[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.addon[aria-pressed="true"] .box{background:var(--accent);border-color:var(--accent)}
 .addon[aria-pressed="true"] .box::after{content:"";width:10px;height:6px;border:2.5px solid #fff;border-top:0;border-inline-end:0;transform:rotate(-45deg) translate(1px,-1px)}
-.head h2{font-size:28px;margin:10px 0 2px}
-.head p{margin:0;color:var(--mute);font-size:14px}
-.gbig{display:block;margin:2px auto 0}.more{font-size:13.5px;color:var(--mute);margin:14px 2px 0;line-height:1.45}.gwhy{font-size:14px;color:var(--mute);margin:14px 0 4px;line-height:1.45}
-.advb{width:100%;min-height:46px;white-space:normal;line-height:1.3;padding:8px 14px}.advd{font-size:13.5px;margin:0 0 8px;color:var(--ink)}
-.chat{display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow-y:auto;margin:0 0 10px}.cb{margin:0;padding:9px 13px;border-radius:16px;background:var(--stage);max-width:85%;align-self:flex-start;font-size:15px}.cb.me{background:var(--accent);color:var(--on-accent);align-self:flex-end}#sheetBody .cb{margin:0;color:var(--ink)}#sheetBody .cb.me{color:var(--on-accent)}
+.head h2{margin:10px 0 2px}
+.head p{margin:0;}
+.gbig{display:block;margin:2px auto 0}.more{color:var(--mute);margin:14px 2px 0;line-height:1.45}.gwhy{color:var(--mute);margin:14px 0 4px;line-height:1.45}
+.advb{width:100%;min-height:46px;white-space:normal;line-height:1.3;padding:8px 14px}.advd{margin:0 0 8px;color:var(--ink)}
+.chat{display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow-y:auto;margin:0 0 10px}.cb{margin:0;padding:9px 13px;border-radius:16px;max-width:85%;align-self:flex-start;}.cb.me{align-self:flex-end}#sheetBody .cb{margin:0;color:var(--ink)}
 .sheet>div.full{height:100%;max-height:none;border-radius:0;display:flex;flex-direction:column;padding-top:max(14px,env(safe-area-inset-top))}
 /* chat on a phone (13.12): a long word or link wraps inside its bubble; the customer's words keep their own direction (an English answer in a Hebrew chat starts on the left); with the keyboard open on iOS the sheet takes only the visible part (kbFit in chat/chat.js) */
 .cb{overflow-wrap:anywhere;min-width:0}.cb>bdi{display:block;unicode-bidi:isolate}
 .sheet.kb{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}.sheet.kb>div.full{height:100%}
-.full .chat{flex:1;max-height:none;justify-content:flex-end;padding:8px 0}.full .chat>:first-child{margin-top:auto!important}.full .chat{justify-content:flex-start}
-.chead{display:flex;align-items:center;gap:10px;padding:0 0 10px;border-bottom:1px solid var(--line)}.chead div{flex:1;line-height:1.25}.chead b{display:block}.chead small{color:var(--mute);font-size:12.5px}
-.cav{width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:800}
-.cx{width:44px;height:44px;border:0;border-radius:50%;background:var(--stage);font-size:16px}
-.cb.dots{display:flex;gap:4px;padding:14px}.cb.dots i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:cdot 1s infinite}.cb.dots i:nth-child(2){animation-delay:.15s}.cb.dots i:nth-child(3){animation-delay:.3s}
+.full .chat{flex:1;max-height:none;padding:8px 0}.full .chat>:first-child{margin-top:auto!important}.full .chat{justify-content:flex-start}
+.chead{display:flex;align-items:center;gap:10px;padding:0 0 10px;border-bottom:1px solid var(--line)}.chead div{flex:1;line-height:1.25}.chead b{display:block}.chead small{color:var(--mute);}
+.cav{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;}
+.cx{border:0;border-radius:50%;}
+.cb.dots{display:flex;gap:4px;padding:14px}.cb.dots i{width:7px;height:7px;border-radius:50%;animation:cdot 1s infinite}.cb.dots i:nth-child(2){animation-delay:.15s}.cb.dots i:nth-child(3){animation-delay:.3s}
 @keyframes cdot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}@media(prefers-reduced-motion:reduce){.cb.dots i{animation:none}}
 /* UX 13.12: the date picker at the when question (design to restyle) */
 .dpick{margin-top:0}.dpick .drow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}.dpick .drow[hidden]{display:none}.dpick .dmsg{flex-basis:100%;margin:2px 0 0;font-size:.85em;min-height:0}.dpick .dmsg:empty{display:none}.dpick input[type=date]{min-height:44px;border:0;border-radius:14px;padding:0 12px;background:var(--stage);font-size:16px}
-.cin{display:flex;gap:6px;margin:0 0 4px}.cin input{flex:1;min-width:0;border:0;border-radius:14px;padding:0 14px;min-height:46px;background:var(--stage);font-size:16px}.cin .chipb{flex:none}
-.sty{margin:10px 0 2px}.sty label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}.sty label small{color:var(--mute);font-weight:400}
-.sty input{display:block;width:100%;min-width:0;border:0;border-radius:14px;padding:0 14px;min-height:46px;background:var(--paper);box-shadow:0 1px 0 var(--line);-webkit-appearance:none;appearance:none}
+.cin{display:flex;gap:6px;margin:0 0 4px}.cin input{flex:1;min-width:0;font-size:16px}.cin .chipb{flex:none}
+.sty{margin:10px 0 2px}.sty label{display:block;margin-bottom:6px}.sty label small{color:var(--mute);font-weight:400}
+.sty input{display:block;width:100%;min-width:0;box-shadow:0 1px 0 var(--line);-webkit-appearance:none;appearance:none}
 .styc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
-.styc .chipb{flex:none;min-height:40px;padding:0 13px}.styc .chipb[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.styc .chipb{flex:none;min-height:40px;padding:0 13px}
 .chipb.idea::before{content:"+" / "";margin-inline-end:5px;font-weight:800}.full .styc .chipb.idea[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}.styc .chipb.idea[aria-pressed=true]::before{content:"✓" / ""} /* idea chips at the chat's last question: a tap adds the words to the box (chat quick replies, 13.12) */
 .lnk.inl{display:inline;padding:0;min-height:0;font:inherit;text-decoration:underline;color:inherit}
 /* The FAQ link sits at the end of the "want to change something" line on the sent screen; the invisible frame makes it a 44px tap target without changing the line (design, 13.12.2026). */
 .lnk.faq{position:relative;white-space:nowrap}.lnk.faq::after{content:"";position:absolute;inset:-12px -8px}
 .pv{margin:0 0 12px;padding-inline-start:20px}.pv li{margin:2px 0}
 .opt{font-weight:400;color:var(--mute)}
-.demonote{margin-top:14px;font-size:12.5px;color:var(--mute);text-align:center}
-.chipsrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
-.chipb{border:0;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:9px 14px;font-weight:600;font-size:13.5px;font-variant-numeric:tabular-nums}
-.chipb b{font-weight:800}.chipb.ghost{background:var(--stage);color:var(--mute)}
-.cat{font-size:19px;font-weight:800;letter-spacing:-.01em;margin:26px 0 4px;display:flex;align-items:baseline;gap:8px}
-.cat small{font-size:13px;font-weight:500;color:var(--mute)}
+.demonote{margin-top:14px;text-align:center}
+.chipsrow{display:flex;flex-wrap:wrap;}
+.chipb{border:0;font-variant-numeric:tabular-nums}
+.cat{letter-spacing:-.01em;display:flex;align-items:baseline;}
 .it{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:4px 0}
 .it>.itm{flex:1 1 0;min-width:0}
 .sw{flex:0 0 100%;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0;padding:0 0 10px}
 .sw button{position:relative;flex:none;width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer}
 .sw button::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
-.sw button[aria-checked=true]::after{content:"";position:absolute;inset:3px;border-radius:50%;box-shadow:0 0 0 2px var(--accent)}
-.sw small{margin-inline-start:6px;color:var(--mute);font-size:12.5px}
+.sw button[aria-checked=true]::after{content:"";position:absolute;inset:3px;border-radius:50%;}
+.sw small{margin-inline-start:6px;color:var(--mute);}
 .it:last-of-type{border-bottom:0}
 .itm{flex:1;display:flex;align-items:center;gap:14px;border:0;background:none;text-align:start;padding:10px 0;min-width:0}
-.itm img,.itm .gl{width:76px;height:76px;flex:none;border-radius:16px;background:var(--stage);object-fit:contain;padding:8px;display:grid;place-items:center;color:var(--mute)}
+.itm img,.itm .gl{width:76px;height:76px;flex:none;object-fit:contain;padding:8px;display:grid;place-items:center;color:var(--mute)}
 .itm .gl svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .itm .tx{display:grid;gap:2px;min-width:0}
-.itm b{font-weight:600;font-size:15.5px;line-height:1.25}
-.itm small{color:var(--mute);font-size:13px;line-height:1.3}
-.itm .pr{color:var(--accent);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;margin-top:2px;display:flex;gap:10px;align-items:baseline}
-.itm .pr i{font-style:normal;color:var(--mute);font-weight:400;font-size:12.5px;unicode-bidi:isolate}
-.pk{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--accent-soft);color:var(--accent);font-size:22px;font-weight:600;line-height:1;display:grid;place-items:center;transition:transform .12s,background .15s}
-.pk:active{transform:scale(.9)}
-.pk[aria-pressed="true"]{background:var(--accent);color:#fff;font-size:17px}
-.it.on .itm b{color:var(--accent)}
-.cartbar{position:sticky;bottom:-6px;z-index:6;width:100%;margin-top:22px;border:0;border-radius:18px;background:var(--accent);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:16.5px;box-shadow:0 12px 30px -10px rgba(75,59,255,.7)}
-.cartbar .n{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.itm b{line-height:1.25}
+.itm small{line-height:1.3}
+.itm .pr{font-variant-numeric:tabular-nums;margin-top:2px;display:flex;gap:10px;align-items:baseline}
+.itm .pr i{font-style:normal;font-weight:400;unicode-bidi:isolate}
+.pk{flex:none;border:0;font-size:22px;line-height:1;display:grid;place-items:center;}
+.pk[aria-pressed="true"]{font-size:17px}
+.cartbar{position:sticky;bottom:-6px;z-index:6;width:100%;margin-top:22px;border:0;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;}
+.cartbar .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums}
 .cartbar .t{flex:1;text-align:start}
 .cartbar b{font-weight:700;font-variant-numeric:tabular-nums;display:inline-block}
 .cartbar b.bump{animation:bump2 .35s ease-out}
 @keyframes bump2{from{transform:scale(1.2)}}
-.backb{width:40px;height:40px;border-radius:50%;border:0;background:var(--stage);display:grid;place-items:center;margin-bottom:6px}
+.backb{border-radius:50%;border:0;display:grid;place-items:center;margin-bottom:6px}
 .backb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .sheet{position:absolute;inset:0;z-index:9;background:rgba(16,16,20,0);pointer-events:none;display:flex;align-items:flex-end;transition:background .25s}
-.sheet.open{background:rgba(16,16,20,.45);pointer-events:auto}
-.sheet>div{width:100%;background:var(--paper);border-radius:28px 28px 0 0;padding:10px 22px 26px;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.2,1);max-height:88%;overflow:auto}
+.sheet.open{pointer-events:auto}
+.sheet>div{width:100%;padding:10px 22px 26px;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.2,1);max-height:88%;overflow:auto}
 .sheet.open>div{transform:none}
-.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
-.sheet .big{background:var(--stage);border-radius:22px;height:200px;display:grid;place-items:center;margin-bottom:16px;overflow:hidden}
+.sheet .big{height:200px;display:grid;place-items:center;margin-bottom:16px;overflow:hidden}
 .sheet .big img{max-width:78%;height:168px;object-fit:contain}
 .sheet .big.m3{height:min(46vh,340px);display:block;position:relative}.sheet .big model-viewer{width:100%;height:100%;background:transparent}
-.arb{position:absolute;inset-inline:12px;bottom:12px;min-height:48px;border:0;border-radius:14px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700}
-.b3d{display:block;width:100%;min-height:48px;margin:0 0 12px;border:0;border-radius:14px;background:var(--accent-soft,var(--stage));color:var(--accent,var(--ink));font:inherit;font-weight:600;cursor:pointer}
-.m3n{font-size:12.5px;color:var(--mute);margin:0 0 12px}
+.arb{position:absolute;inset-inline:12px;bottom:12px;font:inherit;}
+.b3d{display:block;width:100%;min-height:48px;margin:0 0 12px;border:0;font:inherit;cursor:pointer}
+.m3n{margin:0 0 12px}
 .sheet .big .gl svg{width:70px;height:70px;fill:none;stroke:var(--mute);stroke-width:1.4;stroke-linecap:round}
-.sheet h4{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0 0 4px}
+.sheet h4{letter-spacing:-.02em;margin:0 0 4px}
 .sheet p{margin:0 0 14px;color:var(--mute)}
 .calc{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding:14px 0 16px;color:var(--mute);font-variant-numeric:tabular-nums}
-.calc b{color:var(--ink);font-size:22px;font-weight:800}
+.calc b{color:var(--ink);font-weight:800}
 .sheet .count{margin:8px 0 6px}
-.toast{position:absolute;inset-inline:22px;bottom:18px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;font-size:14px;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:8}
-.toast.on{opacity:1;transform:none}
-.err{color:var(--warn);font-size:13px;margin:0;min-height:1.2em}
+.toast{position:absolute;inset-inline:22px;color:#fff;padding:12px 16px;text-align:center;opacity:0;pointer-events:none;z-index:8}
+.toast.on{opacity:1;}
+.err{margin:0;min-height:1.2em}
 @media (max-width:860px){
   .stage{display:block;padding:0;max-width:none}
   .pitch{display:none}
@@ -314,86 +296,46 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 /* ===== theme: Caesar Events colours. Gold carries selection and price, charcoal carries structure. ===== */
 :root{--stage:#E9E7E3;--bg:#F6F6F6;--paper:#FFFFFF;--ink:#1F1F1F;--mute:#77746F;--line:#E9E6E1;
   --accent:#B18E66;--accent-ink:#86673F;--accent-soft:#F4EDE4;--on-accent:#1E1710;--ok:#2E8B62;--warn:#B8482F}
-.phone{background:var(--bg)}
-.scr,.stick{background:var(--bg)}
 .stick{margin-inline:-22px;padding-inline:22px}
-.brand i{color:var(--accent-ink)}
-.pill{background:var(--paper)}
-.btn{background:var(--accent);color:var(--on-accent)}
-.btn.dark{background:var(--ink);color:#fff}
-.lnk{color:var(--mute)}
-.shot{box-shadow:0 18px 40px -22px rgba(31,31,31,.55)}
-.live{position:absolute;inset-block:12px auto;inset-inline:12px auto;z-index:3100;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:12px;font-weight:600;padding:7px 12px;border-radius:99px;display:flex;align-items:center;gap:7px}
+.live{position:absolute;inset-block:12px auto;inset-inline:12px auto;z-index:3100;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-weight:600;padding:7px 12px;border-radius:99px;align-items:center;gap:7px}
 .live i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.8s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
-.scanline{background:linear-gradient(180deg,transparent 46%,rgba(177,142,102,.7) 50%,transparent 54%)}
-.tile{background:var(--paper);color:var(--accent-ink);box-shadow:inset 0 0 0 2px var(--accent-soft)}
-.count button{background:var(--paper)}
 .slide input{accent-color:var(--accent)}
-.head h2{font-size:30px}
-.chipb{background:var(--paper);color:var(--ink);box-shadow:0 1px 0 var(--line)}
-.chipb b{color:var(--accent-ink)}
-.chipb.ghost{background:none;box-shadow:none;color:var(--mute)}
-.cat{font-size:20px;margin:28px 0 10px}
 .cat span{position:relative;padding-inline-start:12px}
-.cat span::before{content:"";position:absolute;inset-inline-start:0;top:.2em;bottom:.2em;width:4px;border-radius:4px;background:var(--accent)}
-.itm .pr{color:var(--accent-ink)}
+.cat span::before{content:"";position:absolute;inset-inline-start:0;top:.2em;bottom:.2em;}
 .it.on .itm b{color:var(--ink)}
-.pk{background:var(--accent-soft);color:var(--accent-ink)}
-.pk[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
-.bdg{position:absolute;inset-block:8px auto;inset-inline:auto 8px;z-index:1;font-style:normal;background:var(--ink);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:99px}
+.bdg{position:absolute;inset-block:8px auto;inset-inline:auto 8px;z-index:1;font-style:normal;font-size:11px;padding:4px 9px;}
 /* a rail of cards for chairs */
 .rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -22px;padding:2px 22px 8px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
 .rail .it{flex:0 0 47%;scroll-snap-align:start}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.rail .it,.duo .it{position:relative;display:block;background:var(--paper);border-radius:24px;padding:8px 8px 14px;border:2px solid transparent;transition:border-color .15s,transform .15s}
-.rail .it.on,.duo .it.on{border-color:var(--accent)}
+.rail .it,.duo .it{position:relative;}
 .rail .itm,.duo .itm{position:relative;flex-direction:column;align-items:stretch;gap:10px;padding:0;width:100%}
-.rail .itm img,.duo .itm img{width:100%;height:116px;border-radius:18px;background:var(--bg)}
+.rail .itm img,.duo .itm img{width:100%;height:116px;}
 .rail .tx,.duo .tx{padding:0 6px}
 .rail .tx small,.duo .tx small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
 .rail .pr,.duo .pr{flex-direction:column;gap:0;align-items:flex-start}
-.rail .pk,.duo .pk{position:absolute;inset-block:82px auto;inset-inline:auto 16px;width:36px;height:36px;box-shadow:0 6px 14px -6px rgba(31,31,31,.5);background:var(--paper)}
-.rail .pk[aria-pressed="true"],.duo .pk[aria-pressed="true"]{background:var(--accent)}
+.rail .pk,.duo .pk{position:absolute;}
 /* add-ons as one white card of rows */
-.list{background:var(--paper);border-radius:24px;padding:2px 14px}
-.list .itm img,.list .itm .gl{width:64px;height:64px;background:var(--bg)}
-.cartbar{background:var(--ink);box-shadow:0 14px 30px -12px rgba(31,31,31,.7)}
-.cartbar .n{background:var(--accent);color:var(--on-accent)}
-.cartbar b{color:#E7CFAE}
-.bar{background:rgba(246,246,246,.92)}
+.list .itm img,.list .itm .gl{width:64px;height:64px;}
 /* checkout and confirmation: white cards on the grey page */
-.rows,.f,.inc,.totals{background:var(--paper);border-radius:22px;padding:4px 16px}
-.f,.inc,.totals{padding:16px}
 .totals{margin:14px 0}
 .row:last-child{border-bottom:0}
-.row img,.row .gl,.f input,select{background:var(--bg)}
-.pays{background:var(--paper);border-radius:18px;padding:4px 14px}
+.pays{padding:4px 14px}
 .payo{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;padding:10px 0;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
 .payo+.payo{border-top:1px solid var(--line)}
-.payo .card{flex:none;min-width:52px;text-align:center;background:var(--ink);color:#fff;font-weight:800;font-size:12px;letter-spacing:.06em;padding:9px 8px;border-radius:8px}
-.payo .card.apple{background:#fff;color:#000;box-shadow:inset 0 0 0 1.5px #000;letter-spacing:0;font-size:13px;font-weight:600}
-.payo .nm{flex:1}.payo b{display:block;font-weight:600}.payo small{color:var(--mute);font-size:12.5px}
+.payo .card{flex:none;min-width:52px;text-align:center;background:var(--ink);color:#fff;font-weight:800;letter-spacing:.06em;padding:9px 8px;border-radius:8px}
+.payo .card.apple{background:#fff;color:#000;box-shadow:inset 0 0 0 1.5px #000;letter-spacing:0;font-weight:600}
+.payo .nm{flex:1}.payo b{display:block;font-weight:600}.payo small{color:var(--mute);}
 .payo .rd{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #CFCFCF;transition:box-shadow .15s}
 .payo[aria-checked=true] .rd{box-shadow:inset 0 0 0 7px var(--accent)}
 .payo:active{opacity:.7}
-.backb{background:var(--paper)}
-.tick{background:var(--accent)}
-.tick svg{stroke:var(--on-accent)}
-.recap{background:var(--paper)}
-.prog li.on::before{border-color:var(--accent);border-top-color:transparent}
-.prog li.done::before{background:var(--accent);border-color:var(--accent)}
-.next li::before{background:var(--accent)}
-.sheet .big{background:var(--bg)}
-.hin .brand i{color:#E7CFAE}
-.cta{background:linear-gradient(180deg,#C9A57A,#B18E66);box-shadow:0 14px 40px -8px rgba(177,142,102,.8),0 0 0 6px rgba(255,255,255,.16)}
 .pitch h1 em{color:var(--accent-ink)}
 .pitch li span{color:var(--accent-ink)}
 .grp.drag .sp{filter:drop-shadow(0 0 6px rgba(177,142,102,.95))}
 
 /* ===== opening page: dark stage, gold rings, the furniture itself floating around the words ===== */
-.hero.dark{background:radial-gradient(110% 70% at 50% 58%,#3B2F22 0,#1E1C1D 52%,#131214 100%)}
 .rings{position:absolute;left:50%;top:60%;width:0;height:0}
 .rings i{position:absolute;border-radius:50%;border:1px solid rgba(177,142,102,.34);translate:-50% -50%}
 .rings i:nth-child(1){width:58cqw;height:58cqw}
@@ -409,38 +351,35 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 .hero.dark .hin{justify-content:flex-start;padding:22px 26px}
 .hero.dark .brand{margin-bottom:0}
 .hero.dark h1{margin-top:calc(34cqh - 20px);font-size:44px}
-.hero.dark h1 em{font-style:normal;color:#E0C39C}
-.say{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:5px;counter-reset:n;font-size:17px;text-align:start}
-.say li{counter-increment:n;display:flex;gap:10px;align-items:baseline;opacity:.94}
-.say li::before{content:counter(n);width:22px;height:22px;flex:none;border-radius:50%;border:1px solid rgba(224,195,156,.7);color:#E0C39C;font-size:12px;font-weight:700;display:grid;place-items:center;translate:0 -1px}
+.hero.dark h1 em{font-style:normal;}
+.say{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:5px;counter-reset:n;text-align:start}
+.say li{counter-increment:n;display:flex;gap:10px;align-items:baseline;}
+.say li::before{content:counter(n);width:22px;height:22px;flex:none;border-radius:50%;border:1px solid rgba(224,195,156,.7);font-weight:700;display:grid;place-items:center;translate:0 -1px}
 .hero.dark .cta{margin:26px 0 12px;padding:19px 60px}
-.fine{margin:0;font-size:13px;opacity:.6;max-width:none;position:relative;z-index:2}
+.fine{margin:0;opacity:.6;max-width:none;position:relative;z-index:2}
 @container (max-height:640px){.hero.dark .fine{display:none}.hero.dark h1{margin-top:calc(31cqh - 20px);font-size:38px}.hero.dark .cta{margin-top:18px}}
 
 /* opening page on a plain background: the words and the button, centred */
-.hero.dark.plain{background:linear-gradient(180deg,#1C1B1D,#141315)}
-.hero.dark.plain .hin{justify-content:center}
-.hero.dark.plain .brand{position:absolute;inset:22px 26px auto 26px}
+.hero.dark.plain .brand{inset:22px 26px auto 26px}
 .hero.dark.plain h1{margin-top:0;font-size:46px}
 .hero.dark.plain .say{margin-top:10px}
 .hero.dark.plain .cta{margin:34px 0 14px}
 .hero.dark.plain .fine{display:block}
 
 /* swipe to order */
-.swipe{position:relative;flex:1;height:58px;border-radius:99px;background:var(--ink);overflow:hidden;--p:0;touch-action:none}
-.swipe::before{content:"";position:absolute;inset:0;background:var(--accent);opacity:var(--p)}
-.swipe .lab{position:absolute;inset:0;display:grid;place-items:center;padding-inline-start:54px;color:#fff;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;opacity:calc(1 - var(--p)*1.5)}
-.knob{position:absolute;top:4px;inset-inline-start:4px;z-index:1;width:50px;height:50px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;touch-action:none;cursor:grab;transition:transform .25s}
+.swipe{position:relative;flex:1;border-radius:99px;overflow:hidden;--p:0;touch-action:none}
+.swipe::before{content:"";position:absolute;inset:0;opacity:var(--p)}
+.swipe .lab{inset:0;display:grid;place-items:center;padding-inline-start:54px;color:#fff;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;opacity:calc(1 - var(--p)*1.5)}
+.knob{position:absolute;inset-inline-start:4px;z-index:1;border-radius:50%;border:0;display:grid;place-items:center;touch-action:none;cursor:grab;transition:transform .25s}
 .knob svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 /* order tracking */
 .trk{display:flex;gap:6px;margin:4px 0 18px}
 .trk i{flex:1;height:5px;border-radius:9px;background:var(--line);overflow:hidden;position:relative}
-.trk i.d{background:var(--accent)}
-.trk i.a::after{content:"";position:absolute;inset:0;background:var(--accent);animation:fill 2.2s ease-in-out infinite}
+.trk i.a::after{content:"";position:absolute;inset:0;animation:fill 2.2s ease-in-out infinite}
 @keyframes fill{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
 .next li::before{background:var(--bg);box-shadow:inset 0 0 0 2px #CFCBC4}
-.next li.done::before{background:var(--accent);box-shadow:none}
-.next li.on::before{background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);animation:pulse 1.8s ease-in-out infinite}
+.next li.done::before{box-shadow:none}
+.next li.on::before{animation:pulse 1.8s ease-in-out infinite}
 .next li:not(.done):not(.on) b{color:var(--mute)}
 
 /* fixes from the pre-presentation test run */
@@ -457,7 +396,6 @@ select{width:100%;border:0;border-radius:16px;padding:14px;background:var(--stag
 @container (max-height:585px){.gshot{display:none}}
 @container (max-height:540px){
   .hero.dark.plain h1{font-size:32px}.hero.dark.plain .say{font-size:15px}/* the fine line stays: it holds the privacy and accessibility links (a11y walk 13.12) */.hero.dark.plain .cta{padding:16px 48px}
-  .hero.dark.plain .hin{padding-top:56px}
 }
 .toast{bottom:88px} /* clear of the order bar and the swipe control */
 .rot{display:none}
@@ -479,75 +417,71 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .layer.mv{cursor:grab}
 .shot.moving{outline:3px solid var(--accent);outline-offset:-3px}
 .shot.moving::before{content:"";position:absolute;inset:0;z-index:2999;pointer-events:none;box-shadow:inset 0 0 0 3px var(--accent),inset 0 0 40px rgba(177,142,102,.55);border-radius:inherit}
-.ba{min-height:40px;padding:0 16px;font-size:13px}
+.ba{padding:0 16px;}
 .ba::after{content:"";position:absolute;inset:-6px}                        /* a bigger target than the pill itself */
 .mvb{inset-block:12px auto;inset-inline:12px auto}
 .vzb{inset-block:auto 12px;inset-inline:auto 12px}
-.shot.vz,.stick .shot.vz,.stick.mini .shot.vz{aspect-ratio:auto;width:fit-content;max-width:100%;margin-inline:auto}.shot.vz img{position:static;display:block;width:auto;max-width:100%;height:auto;max-height:56cqh}.stick:has(.shot.vz){position:static}.hosted .pill{display:none}.vnote{font-size:12.5px;color:var(--mute);margin:8px 4px 0;text-align:center}.vzb[disabled]{opacity:.8}.vzb.go{background:var(--accent);color:var(--on-accent,#1f1f1f);font-weight:700}
-.vtag{position:absolute;inset-block:12px auto;inset-inline:12px auto;z-index:3100;background:rgba(16,16,20,.72);color:#fff;font-size:12px;padding:6px 12px;border-radius:99px}
+.shot.vz,.stick .shot.vz,.stick.mini .shot.vz{aspect-ratio:auto;width:fit-content;max-width:100%;margin-inline:auto}.shot.vz img{position:static;display:block;width:auto;max-width:100%;height:auto;max-height:56cqh}.stick:has(.shot.vz){position:static}.hosted .pill{display:none}.vzb[disabled]{opacity:.8}.vzb.go{font-weight:700}
+.vtag{position:absolute;inset-block:12px auto;inset-inline:12px auto;z-index:3100;color:#fff;padding:6px 12px;border-radius:99px}
 /* viz-view: list line (vizListLine), the line under the picture that leads to the equipment list */
-.vlist{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:44px;margin:2px 0 0;padding:0 12px;border:0;background:none;font:inherit;font-size:14px;color:var(--c-mute,#6b6b6b)}
-.vlist b{color:var(--c-ink,#1f1f1f);font-weight:600}.vlist svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vlist{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:44px;margin:2px 0 0;padding:0 12px;border:0;background:none;font:inherit;}.vlist svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* /viz-view: list line */
-.mvb[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
+.mvb[aria-pressed="true"]{font-weight:700}
 .live{display:none}
 /* comfortable targets */
-.pk,.rail .pk,.duo .pk{width:44px;height:44px}
 .rail .pk,.duo .pk{inset-block:76px auto;inset-inline:auto 12px}
-.chipb{min-height:44px;padding:0 16px}
-.backb{width:44px;height:44px}
 .lnk{padding:13px 12px}
 .pk:active,.chipb:active,.ba:active,.backb:active,.count button:active{transform:scale(.92)}
 .itm:active{opacity:.6}
 .pk,.chipb,.ba,.backb,.count button,.itm{transition:transform .1s,opacity .1s,background .15s}
 /* sliders with a thumb a finger can hold */
 .slide input{-webkit-appearance:none;appearance:none;background:none;height:44px;margin:0}
-.slide input::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:#D6D2CB}
-.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-13px;border-radius:50%;background:var(--accent);border:4px solid #fff;box-shadow:0 2px 8px rgba(31,31,31,.35)}
-.slide input::-moz-range-track{height:6px;border-radius:9px;background:#D6D2CB}
-.slide input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--accent);border:4px solid #fff;box-shadow:0 2px 8px rgba(31,31,31,.35)}
+.slide input::-webkit-slider-runnable-track{height:6px;border-radius:9px;}
+.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-13px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 8px rgba(31,31,31,.35)}
+.slide input::-moz-range-track{height:6px;border-radius:9px;}
+.slide input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 8px rgba(31,31,31,.35)}
 /* the sheet handle can be pulled down */
 .grab{width:auto;height:34px;margin:-10px -22px 2px;background:none;border-radius:0;display:grid;place-items:center;touch-action:none;cursor:grab}
-.grab::before{content:"";width:44px;height:5px;border-radius:9px;background:#D6D2CB}
+.grab::before{content:"";width:44px;height:5px;border-radius:9px;}
 .knob{width:52px;height:50px}
 
 /* polish pass: picture actions under the picture, waiting state, chat entry, photo choices */
-.vact{display:flex;gap:8px;margin:10px 0 0}.vb{flex:1;min-width:0;min-height:50px;border:0;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}.vb.alt{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}.vb.go{background:var(--accent);color:var(--on-accent,#1f1f1f)}.vb svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vb[disabled]{opacity:.55}.vb:active{transform:scale(.98)}
+.vact{display:flex;gap:8px;margin:10px 0 0}.vb{flex:1;min-width:0;}.vb svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vb[disabled]{opacity:.55}
 .vnote{text-align:start;margin:10px 2px 0;line-height:1.45}
-.vwait{position:absolute;inset:0;z-index:3200;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;padding:20px;background:rgba(16,16,20,.58);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff}.vwait b{font-size:17px}.vwait small{font-size:13px;opacity:.85}
-.vwait i{display:block;width:150px;height:4px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden;position:relative;margin-bottom:10px}.vwait i::after{content:"";position:absolute;inset:0;background:#E0C39C;transform-origin:100% 50%;transform:scaleX(.03);animation:vfill 26s cubic-bezier(.25,.5,.4,1) var(--d,0s) forwards}@keyframes vfill{to{transform:scaleX(.95)}}
+.vwait{position:absolute;inset:0;z-index:3200;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;padding:20px;}
+.vwait i{display:block;width:150px;height:4px;border-radius:9px;overflow:hidden;position:relative;margin-bottom:10px}.vwait i::after{content:"";position:absolute;inset:0;transform-origin:100% 50%;transform:scaleX(.03);animation:vfill 26s cubic-bezier(.25,.5,.4,1) var(--d,0s) forwards}@keyframes vfill{to{transform:scaleX(.95)}}
 @media(prefers-reduced-motion:reduce){.vwait i::after{animation:none;transform:scaleX(.5)}}
 /* viz-view: loading */
-.vwait .vst{font-size:13px;font-weight:600;min-height:1.45em;line-height:1.45}
+.vwait .vst{min-height:1.45em;line-height:1.45}
 .vwait .vst.nx{animation:vstin .4s ease-out}@keyframes vstin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.vwait .vst.nx{animation:none}}
 /* /viz-view: loading */
-.advc{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:0;background:var(--paper);color:var(--ink);border-radius:20px;padding:12px 14px;margin:0 0 12px;box-shadow:0 1px 0 var(--line)}.advc .t{flex:1;min-width:0;line-height:1.3}.advc b{display:block;font-size:15.5px}.advc small{color:var(--mute);font-size:13.5px}.advc>svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.advc:active{transform:scale(.99)}
-.alt{display:flex;gap:8px;margin-top:12px}.alt .lnk{flex:1;min-height:50px;display:grid;place-items:center;padding:0 12px;background:var(--paper);color:var(--ink);border-radius:99px;text-decoration:none;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--line)}
-.full .cb{font-size:15.5px;line-height:1.4;padding:10px 14px;border-radius:18px;border-start-start-radius:6px}.full .cb.me{border-start-start-radius:18px;border-start-end-radius:6px}.full .chat{gap:8px}
-.full .cin input{background:var(--paper);border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--line)}.cin .snd{width:46px;height:46px;padding:0;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:none;display:grid;place-items:center}.snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.advc{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:0;color:var(--ink);margin:0 0 12px;}.advc .t{flex:1;min-width:0;line-height:1.3}.advc b{display:block;}.advc small{color:var(--mute);}.advc>svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.alt{display:flex;gap:8px;margin-top:12px}.alt .lnk{display:grid;place-items:center;padding:0 12px;}
+.full .cb{line-height:1.4;padding:10px 14px;border-radius:18px;border-start-start-radius:6px}.full .cb.me{border-start-start-radius:18px;border-start-end-radius:6px}.full .chat{gap:8px}
+.full .cin input{border-radius:99px;}.cin .snd{width:46px;height:46px;padding:0;border-radius:50%;box-shadow:none;display:grid;place-items:center}.snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .f textarea{resize:none}
-.layc{background:var(--paper);border-radius:20px;padding:14px 16px;margin:14px 0 4px;box-shadow:0 1px 0 var(--line)}.layc b{font-size:16px}.layc p{margin:4px 0 10px;color:var(--mute);font-size:14.5px;line-height:1.45}
+.layc{padding:14px 16px;margin:14px 0 4px;}.layc p{margin:4px 0 10px;color:var(--mute);line-height:1.45}
 .jerr{margin:10px 4px 0}.jerr:empty{display:none}.f input[aria-invalid=true]{border-color:var(--warn)} /* the sign-up error sits under the card, so no field but the marked one turns red (a11y walk 13.12) */
-.f .err{margin:6px 2px 0;font-size:14px;font-weight:600}.f .err:empty{display:none}.f input[type=date]{text-align:start}.f input[type=date]::-webkit-date-and-time-value{text-align:start}
-.full .styc{gap:8px;margin:10px 0 12px}.full .styc .chipb{min-height:44px;padding:0 16px;font-size:14.5px;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--accent)}.full .styc .chipb:active{background:var(--accent);color:var(--on-accent)}
+.f .err{margin:6px 2px 0;font-weight:600}.f .err:empty{display:none}.f input[type=date]{text-align:start}.f input[type=date]::-webkit-date-and-time-value{text-align:start}
+.full .styc{gap:8px;margin:10px 0 12px}.full .styc .chipb{min-height:44px;padding:0 16px;color:var(--ink);}.full .styc .chipb:active{background:var(--accent);color:var(--on-accent)}
 .beta{font-size:11px;font-weight:700;background:var(--accent);color:var(--on-accent);border-radius:99px;padding:2px 8px;margin-inline-start:6px}
-#pano{position:fixed;inset:0;z-index:99;background:#0b0b0b;display:flex;flex-direction:column;justify-content:center;direction:rtl}
-#pano .ps{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;direction:ltr;display:flex;align-items:center}
+#pano{position:fixed;inset:0;z-index:99;background:#0b0b0b;display:flex;flex-direction:column;justify-content:center;direction:rtl;overscroll-behavior:contain;touch-action:none}/* phones (viz 20.12): a pinch or a drag on the dark parts moves nothing behind the 360 */
+#pano .ps{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;direction:ltr;display:flex;align-items:center;touch-action:pan-x;overscroll-behavior-x:contain}/* sideways only: no page zoom, and dragging past the end doesn't trigger Android's swipe back */
 #pano .ps img{height:100%;max-height:100%;width:auto;max-width:none;display:block}
-#pano .pn{color:#cfc8bc;font-size:13px;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#pano .pn{color:#cfc8bc;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 #pano .pw{color:#fff;text-align:center;display:flex;flex-direction:column;gap:6px}#pano .pw small{color:#cfc8bc}
 /* the seating diagram (viz/seatplan.js): on the spec page, and full screen when the picture did not come */
-.splan{margin:24px 0 6px}.splan svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:16px}
+.splan{margin:24px 0 6px}.splan svg{display:block;width:100%;height:auto;}
 /* viz-view: the full-screen picture (vizOpen) and the הגדלה button on it. Viz owns this block; the look of the rest stays in ui/ui.css */
 .shot.vz>img:not(.vph)[onclick]{cursor:zoom-in}
-.vzm{position:absolute;inset-block:12px auto;inset-inline:auto 12px;z-index:3100;display:flex;align-items:center;gap:4px;min-height:32px;padding:0 12px 0 10px;border:0;border-radius:99px;background:rgba(16,16,20,.72);color:#fff;font:inherit;font-size:12px;font-weight:600}
+.vzm{position:absolute;inset-block:12px auto;inset-inline:auto 12px;z-index:3100;display:flex;align-items:center;gap:4px;min-height:32px;padding:0 12px 0 10px;border:0;border-radius:99px;background:rgba(16,16,20,.72);color:#fff;font:inherit;font-weight:600}
 .vzm::before{content:"";position:absolute;inset:-6px}.vzm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #vzv{position:fixed;inset:0;z-index:99;background:#0b0b0c;display:flex;flex-direction:column;direction:rtl}
 #vzv .zs{position:relative;flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;direction:ltr;display:flex}
 #vzv .zs img{margin:auto;display:block;max-width:none;height:auto;flex:none;cursor:zoom-in;-webkit-user-select:none;user-select:none;-webkit-touch-callout:default}
 #vzv.zin .zs img{cursor:zoom-out}
-#vzv .pn{color:#cfc8bc;font-size:13px;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}#vzv.zin .pn{visibility:hidden}
+#vzv .pn{color:#cfc8bc;text-align:center;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}#vzv.zin .pn{visibility:hidden}
 #vzv .px{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;z-index:2;width:44px;height:44px;border:0;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;font-size:18px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 /* /viz-view */
 #planv{position:fixed;inset:0;z-index:99;background:var(--c-scrim,rgba(20,19,21,.5));display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
@@ -620,7 +554,8 @@ function loadChat(){return chatLoading||(chatLoading=new Promise((ok,bad)=>{cons
 const UIL=()=>{const l=S.event&&S.event.lang;return ['en','ru','ar'].includes(l)?l:'he'};const UID=()=>{const L=UIL();return L!=='he'&&typeof uiLine==='function'?L:'he'}; // the language shown: another only once its lines are here (design's left-to-right screens can follow it)
 let uiAsk=0;
 // design 14.12 (#549): the page's lang and dir follow the language the screens are drawn in; Arabic stays right-to-left
-function uiDir(){const L=['result','checkout','done'].includes(S.scr)?UID():'he',h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr'}}
+// the scan screen after the chat reads in the chat's language too, so it takes its direction (UX RU walk 21.12)
+function uiDir(){const L=['scan','result','checkout','done'].includes(S.scr)?UID():'he',h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr'}}
 // the guests chip on the result screen: "120 guests · 12 tables", in the screens' language once lang.js is here
 const uiChip=(g,big,bar,n)=>{const L=UID();return L!=='he'&&typeof uiChipL==='function'?uiChipL(g,big,bar,n,L):`${big?` מתוך כ־${big}`:''} אורחים · ${bar?(n==1?'שולחן בר אחד':n+' שולחנות בר'):tblN(n)}`};
 // a product's name on the screens after the chat (14.12): in the chat's language from chat/lang.js (SN), with the Hebrew name
@@ -634,6 +569,7 @@ const uiLn=(id,he)=>{const L=UID();if(L==='he')return '';const i=TRI[L];return (
 // A Hebrew text for a customer who reads another language: the translation, or the Hebrew marked as Hebrew (lang=he), so a
 // screen reader reads it right and the leftover-Hebrew sweep (#575) knows it was left on purpose. Returns HTML.
 const tuh=s=>{const t=tu(s);return t===s&&UID()!=='he'&&/[\u0590-\u05FF]/.test(s)?`<span lang="he" dir="rtl">${esc(s)}</span>`:esc(t)};
+const tud=s=>{const t=tu(s),L=UID();return t===s&&(L==='ru'||L==='ar')&&/[\u0590-\u05FF]/.test(s)?'':tuh(s)}; // a note still in Hebrew is left out in Russian and Arabic (UX langs walk 14.12); the name keeps its Hebrew line
 // "לבחור X" / "להסיר X" for the pick buttons' labels, in the screen's language
 const uiAct=(v,n)=>UID()==='he'?v+' '+n:tu(v)+(UID()==='ru'?': ':' ')+n;
 const heL=s=>UID()!=='he'&&/[\u0590-\u05FF]/.test(s||'')?' lang="he" dir="rtl"':''; // a screen reader reads Hebrew left in an English, Russian or Arabic screen (a name with no translation, a place the customer typed) with a Hebrew voice
@@ -738,7 +674,7 @@ var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read befor
 const RESUMED='המשכנו מאיפה שעצרתם.';
 var CHAT_PEND=null; /* a chat from another day waits until the picture is back (chatLoad matches the picture kind) */
 function chatBack(c,open){if(!c||typeof loadChat!=='function')return;loadChat().then(()=>{if(S.scr==='guests'&&typeof chatLoad==='function'&&chatLoad(c)&&open&&typeof openChat==='function')openChat()}).catch(()=>{})} /* chat.js loads on demand, so wait for it; a snapshot that doesn't fit is dropped and the chat starts fresh when they tap */
-var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig','areaMine','areaAuto','lost'];
+var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig','areaMine','areaAuto','edited','dark','planFail','lost'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
   try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':['guests','scan'].includes(S.scr)?'guests':S.scr==='join'?'join':'',sample:!S.photo,chat:typeof chatSnap==='function'?chatSnap():null};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
   saveEv()}
@@ -811,7 +747,7 @@ function reJoin(back){dropTicket();S.back=back;toast('רגע, צריך לאמת 
 // One sign-up screen wherever it comes from, always with a way back to where the customer was. Nothing they chose is lost.
 function joinBack(){const b=S.back;S.back=null;S.verify=null;go(b==='chat'||b==='analyze'?'guests':b&&V[b]?b:'photo')}
 function needJoin(next){if(signedUp()){typeof fstep==='function'&&fstep('join');return false}S.back=next;go('join');return true}
-function afterJoin(b){typeof fstep==='function'&&fstep('join');if(b==='chat'||b==='analyze'){go('guests');startClear();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
+function afterJoin(b){typeof fstep==='function'&&fstep('join');if(b==='chat'||b==='analyze'){go('guests');clearIfFloor();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
 // a sign-up error stays under the fields and is tied to its field, so a screen reader hears it there and it doesn't vanish like a toast (a11y walk 13.12)
 function joinErr(id,m){const f=$(id),e=$('jerr');if(e)e.textContent=m;else toast(m,'warn');['em','ph'].forEach(k=>{const x=$(k);if(!x)return;if(k===id){x.setAttribute('aria-invalid','true');x.setAttribute('aria-describedby','jerr')}else{x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby')}});if(f)f.focus()}
 function joinOk(x){if(x.getAttribute('aria-invalid')!=='true')return;x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby');const e=$('jerr');if(e)e.textContent=''}
@@ -829,7 +765,7 @@ const firstName=()=>{const n=String(S.name||'').trim().split(/\s+/)[0];return /^
 const COLORS={white:['לבן','#F4EFE6'],sand:['חול','#CDB38A'],sage:['ירוק מרווה','#8FA67A'],blue:['כחול','#4F78A8'],pink:['ורוד עתיק','#D4938E'],black:['שחור','#2A2A2A']};
 const tint=id=>S.col[id]==='white'?'':'-'+S.col[id],nameOf=id=>P[id].n+(S.col[id]&&S.col[id]!=='white'?' · '+COLORS[S.col[id]][0]:'');
 const swatches=id=>`<div class="sw" role="radiogroup" aria-label="${tu('צבע')}: ${esc(uiNm(id)||(P[id]||{}).n||'')}">${Object.entries(COLORS).map(([k,[n,c]])=>`<button role="radio" aria-label="${tu(n)}" aria-checked="${S.col[id]===k}" style="--c:${c}" onclick="pickColor('${id}','${k}')"></button>`).join('')}<small>${tu(COLORS[S.col[id]][0])}</small></div>`;
-function pickColor(id,k){S.col[id]=k;if(k!=='white')for(const q of id==='sofa'?['sofa']:['oak-c','oval-c','xt-c','knight-c'])for(const v of['sun','far']){const im=new Image();im.src=src(q+'-'+k,v);warm.push(im)}keep()}
+function pickColor(id,k){S.col[id]=k;S.edited=true;if(k!=='white')for(const q of id==='sofa'?['sofa']:['oak-c','oval-c','xt-c','knight-c'])for(const v of['sun','far']){const im=new Image();im.src=src(q+'-'+k,v);warm.push(im)}keep()}
 const fresh=()=>({table:TABLES.includes('tb-oak')?'tb-oak':TABLES[0],chair:CHAIRS.includes('ch-byron')?'ch-byron':CHAIRS[0],x:{sofa:true,bar:true,hibar:true}});
 const S={scr:'home',made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',user:null,phone:'',style:'',note:'',hinted:false,delta:0,before:false,anim:false};
 const $=id=>document.getElementById(id);
@@ -944,7 +880,8 @@ function dateChanged(){if(S.scr!=='checkout'||!window.CaesarSpec||!$('cklist'))r
 function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(!r)return;r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   r.classList.remove('just');void r.offsetWidth;r.classList.add('just')}
 // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
-let toastT,toastC;function toast(m,k){const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
+// a toast speaks the screen's language: Hebrew stays Hebrew, an English/Russian/Arabic screen gets its line (UX 21.12)
+let toastT,toastC;function toast(m,k){m=tu(m);const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
 // a hidden message leaves the status area too, so a screen reader does not find an old one ("כתבו מייל") later on
 function hideToast(){const t=$('toast');if(!t)return;clearTimeout(toastT);t.classList.remove('on');clearTimeout(toastC);toastC=setTimeout(()=>{if(!t.classList.contains('on')){t.textContent='';t.dataset.k=''}},250)}
 
@@ -1229,9 +1166,15 @@ function placeOf(small){const u=S.photo||'assets/venue.jpg';if(PLACE.u!==u){PLAC
 // The event is then set up on the emptied photo, so old furniture cannot stay in the picture or be mistaken for the order.
 const CLR={p:null},CHAIN=/[?&]chain=1/.test(location.search);
 // Test aid (address ends with ?chain=1): the picture just made becomes the venue photo, so the next event is set up in a place that already has furniture.
-async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו התמונה של המקום.');keep()}
+async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;S.planFail=false;S.dark=false;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו התמונה של המקום.');keep()}
 // A reload while the place is being emptied keeps S.clr but not S.clrOk; the picture still names S.clr as its base, so the
 // emptied photo the server stored is used rather than paid for again (viz/README.md, "Same thing twice"), and the photo goes with it as a fallback.
+// The floor check runs as soon as a photo is picked (the same free reading the scan screen waits on), and the paid emptying
+// of the photo starts only when that reading does not say "no floor here". A slow or failed reading starts it as before.
+// One reading per photo: the scan screen reuses it, so it is usually ready by the time the customer gets there.
+function photoPlan(){if(!S.photo)return Promise.resolve(null);if(!S.planP||S.planP.ph!==S.photo)S.planP={ph:S.photo,p:askPlan().catch(()=>null)}; /* a reading that throws counts as no reading, so the emptying still starts as before (code's review) */return S.planP.p}
+function clearIfFloor(){if(!LIVE||!S.photo||!TICKET)return;const ph=S.photo; // before sign-up the photo stays on the phone: no reading, no emptying
+  photoPlan().then(pl=>{if(S.photo===ph&&!(pl&&pl.usable===false))startClear()})}
 function startClear(){
   if(!LIVE||!S.photo||!TICKET)return;if(S.noFloor===S.photo)return; // the server found no free floor in this photo (#532): don't ask again
   const id=uuid(),ph=S.photo;S.clr=id;S.clrOk=false;
@@ -1269,31 +1212,34 @@ async function vizBody(job){
 // ---- Panorama (beta): a wide picture of the event as seen from the middle of it. Made on request from the event
 // picture, opened full screen, and dragged sideways to look around. What the photo did not show is an estimate.
 const PANO='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(VIZ.endsWith('-next')?'pano-next':'pano'), // the test picture server keeps pictures in the customer's own folder, so it pairs with pano-next
-  PN={id:'',img:'',busy:false};
+  PN={id:'',img:'',busy:false,o:null}; // o: the waiting layer of the 360 being made, so closing and opening it again shows the same one
 // a full-screen layer (the 360 view, the seating diagram) works from a keyboard and a screen reader as the picture viewer does:
 // focus goes to its ✕, Tab stays inside it, Esc closes it, and closing puts focus back on the button that opened it
 function dlg(o,close){o.setAttribute('aria-modal','true');if(!o.dlgFrom)o.dlgFrom=document.activeElement;
   o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Tab'){const f=[...o.querySelectorAll('button,[tabindex="0"]')];if(!f.length)return;e.preventDefault();const i=f.indexOf(document.activeElement);f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}};
   const x=o.querySelector('.px');if(x&&x.focus)x.focus()}
 function dlgBack(o){const b=o&&o.dlgFrom;if(b&&b.isConnected&&b.focus)b.focus()}
-function panoClose(){const o=$('pano');if(o){o.remove();dlgBack(o)}}
+function panoClose(){const o=$('pano');if(o){if(o.rz)removeEventListener('resize',o.rz);if(o.ro)o.ro.disconnect();o.remove();dlgBack(o)}} // the box's size watcher stops with it (turning the phone: WebKit may not send window resize)
 async function pano(){
-  if(PN.busy||!VZ.id)return;panoClose();
+  if(!VZ.id)return;
+  if(PN.busy){if(PN.o&&!$('pano')){document.body.appendChild(PN.o);dlg(PN.o,panoClose)}return} // closed while the 360 is still being made: a tap opens the same waiting layer again, and the answer lands in it
+  panoClose();
   const o=document.createElement('div');o.id='pano';o.setAttribute('role','dialog');o.setAttribute('aria-label',tu('מבט מסביב על האירוע'));
-  o.innerHTML='<button class="px" onclick="panoClose()" aria-label="'+tu('סגירת המבט מסביב')+'">✕</button><div class="pw" role="status"><b>'+tu('מכינים מבט מסביב')+'</b><small>'+tu('כחצי דקה. האפשרות עדיין בניסוי.')+'</small></div>';document.body.appendChild(o);dlg(o,panoClose);
+  o.innerHTML='<button class="px" onclick="panoClose()" aria-label="'+tu('סגירת המבט מסביב')+'">✕</button><div class="pw" role="status"><b>'+tu('מכינים מבט מסביב')+'</b><small>'+tu('כחצי דקה. האפשרות עדיין בניסוי.')+'</small></div>';document.body.appendChild(o);dlg(o,panoClose);PN.o=o;
   const show=()=>{if(!$('pano'))return;o.innerHTML='<button class="px" onclick="panoClose()" aria-label="'+tu('סגירת המבט מסביב')+'">✕</button><div class="ps" tabindex="0"><img src="'+PN.img+'" alt="'+tu('מבט מסביב על האירוע, 360 מעלות')+'"></div><p class="pn">'+tu('גררו לצדדים כדי להסתכל מסביב. מה שלא נראה בתמונה שלכם, ההדמיה משלימה להמחשה.')+'</p>';
-    dlg(o,panoClose);const sc=o.querySelector('.ps'),im=sc.querySelector('img');im.onload=()=>{sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2*(getComputedStyle(sc).direction==='rtl'?-1:1)}};
+    dlg(o,panoClose);const sc=o.querySelector('.ps'),im=sc.querySelector('img'),dir=()=>getComputedStyle(sc).direction==='rtl'?-1:1;let mid=.5,lw=-1,lsw=-1,mine=0;const put=()=>{mine=Date.now();lw=sc.clientWidth;lsw=sc.scrollWidth;sc.scrollLeft=Math.max(0,mid*sc.scrollWidth-sc.clientWidth/2)*dir()};sc.onscroll=()=>{if(sc.clientWidth!==lw||sc.scrollWidth!==lsw||Date.now()-mine<300||sc.scrollWidth<=sc.clientWidth+1)return;mid=(Math.abs(sc.scrollLeft)+sc.clientWidth/2)/sc.scrollWidth};im.onload=put;if(im.complete)put();if(o.rz)removeEventListener('resize',o.rz);if(o.ro)o.ro.disconnect();if(typeof ResizeObserver==='function'){o.ro=new ResizeObserver(()=>put());o.ro.observe(sc)}else{o.rz=()=>requestAnimationFrame(put);addEventListener('resize',o.rz)}}; // opens at the middle; turning the phone keeps the same spot in view, also when the whole picture fits on the side and back (viz 20.12): only the customer's own moves change the spot, never a scroll the browser makes when the size changes or our own put()
   if(PN.id===VZ.id&&PN.img)return show();
   {const id=VZ.id;PN.busy=true;const h=picOk(await picGet('pano-'+id));PN.busy=false;if(h){if(!$('pano'))return;PN.id=id;PN.img=h;return show()}} // opened before on this phone: from its store, nothing downloaded
-  PN.busy=true;const slow=setTimeout(()=>{const w=$('pano')&&$('pano').querySelector('.pw small');if(w)w.textContent=tu(VSLOW)},45000); // past the half minute it promised, it says so honestly
+  const src=VZ.id;PN.busy=true;const slow=setTimeout(()=>{const w=$('pano')&&$('pano').querySelector('.pw small');if(w)w.textContent=tu(VSLOW)},45000); // past the half minute it promised, it says so honestly
   try{const ask=async(wait)=>{const r=await fetch(PANO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,source:VZ.id,wait:wait||undefined}),signal:AbortSignal.timeout?AbortSignal.timeout(120000):undefined});return{r,d:await r.json().catch(()=>({}))}}; // a gateway error page is not JSON: still a server answer, not a lost connection
     let{r,d}=await ask();const t0=Date.now();
     // 202: this 360 is already being made (asked before a reload, or the phone gave up waiting); wait for that one, which costs nothing more
     while(r.status===202&&d.pending&&$('pano')&&Date.now()-t0<150000){await new Promise(z=>setTimeout(z,6000));if(!$('pano'))break;({r,d}=await ask(true))} // wait:true only picks it up; if that run failed, nothing new is paid for until they ask again
     if(r.status===202){if($('pano')){panoClose();toast(tu('המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.'))}} // closed while waiting: nothing to say, opening it again picks it up
-    else if(r.ok&&picURL(d)){PN.id=VZ.id;PN.img=picURL(d);picSave('pano-'+PN.id,PN.img);show()}
+    else if(r.ok&&picURL(d)){PN.id=src;PN.img=picURL(d);picSave('pano-'+PN.id,PN.img);show()}
     else if(r.status===401){clearTimeout(slow);panoClose();PN.busy=false;stash();return reJoin(S.scr)} // a sign-up from before email codes: verify the email again, nothing chosen is lost
-    else{panoClose();toast(r.status===429&&d&&d.error==='paused'?tu('המבט מסביב לא זמין כרגע. ההדמיה שיש לכם נשארת.'):r.status===429?tu('המבט מסביב נספר כהדמיה, וההדמיות של היום נגמרו. ההדמיה שיש לכם נשארת, ואפשר לנסות שוב מחר.'):r.status===404?tu('המבט מסביב לא זמין להדמיה הזו. אפשר ליצור הדמיה נוספת ולנסות ממנה.'):tu('המבט מסביב לא נוצר הפעם. נסו שוב.'),'warn')} // 404: the stored picture is gone, so trying again would not help
+    else if(r.status===429){panoClose();const pz=!!d&&d.error==='paused';if(S.scr!=='result')toast(pz?tu('המבט מסביב לא זמין כרגע. ההדמיה שיש לכם נשארת.'):tu('המבט מסביב נספר כהדמיה, וההדמיות של היום נגמרו. ההדמיה שיש לכם נשארת, ואפשר לנסות שוב מחר.'),'warn');VZ.code=429;VZ.paused=pz;VZ.err='נגמרו ההדמיות להיום.';if(pz)VZ.err='ההדמיות לא זמינות כרגע.';if(S.scr==='result')keep()} // the daily limit (or pictures paused): the same calm state as the main picture's (notice + "להמשיך למפרט"), so 360 and "הדמיה נוספת" are not offered to fail again
+    else{panoClose();toast(r.status===404?tu('המבט מסביב לא זמין להדמיה הזו. אפשר ליצור הדמיה נוספת ולנסות ממנה.'):tu('המבט מסביב לא נוצר הפעם. נסו שוב.'),'warn')} // 404: the stored picture is gone, so trying again would not help
   }catch(e){panoClose();toast(e&&e.name==='TimeoutError'?tu('המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.'):tu('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'),'warn')} // a dropped wait: the server goes on and keeps the panorama, and opening it again brings it back without using another picture of the day
   clearTimeout(slow);PN.busy=false;
 }
@@ -1400,13 +1346,13 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
     const cur=vizShown(),has=!!VZ.img,fresh=VZ.fresh;VZ.fresh=0;if(fresh)CMP=0; // fresh: the picture just arrived, so it fades into place once
     const done=has&&cur&&!VZ.busy,was=S.photo?tu('התמונה שלכם'):tu('תמונה לדוגמה'); // the sample photo is not theirs
     const cmpUI=done?`<img class="vph" src="${S.photo||'assets/venue.jpg'}" alt="${was}"><div class="vcmp" role="group" aria-label="${tu('השוואה בין התמונה להדמיה')}"><button aria-pressed="${!!CMP}" onclick="cmp(1)">${was}</button><button aria-pressed="${!CMP}" onclick="cmp(0)">${tu('ההדמיה')}</button></div>`:''; // two states, not a slider: the picture's frame and camera can differ from the photo
-    const panoB=done&&panoOk()?'<button class="vpano" onclick="pano()"'+(PN.busy?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v3m0 12v3"/><path d="M17 15.5l2 .8-.9 1.9"/></svg><span><b>'+tu('מבט מסביב 360°')+'</b><small>'+tu('עדיין בניסוי. נספר כהדמיה אחת מתוך ההדמיות של היום.')+'</small></span></button>':'';
+    const panoB=done&&panoOk()?'<button class="vpano" onclick="pano()"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3v3m0 12v3"/><path d="M17 15.5l2 .8-.9 1.9"/></svg><span><b>'+tu('מבט מסביב 360°')+'</b><small>'+tu('עדיין בניסוי. נספר כהדמיה אחת מתוך ההדמיות של היום.')+'</small></span></button>':'';
     if(VZ.busy)vstepRun();
     const wait=VZ.busy?`<div class="vwait" role="status"><div class="vwc"><i style="--d:-${((Date.now()-(VZ.t0||Date.now()))/1000).toFixed(1)}s"></i>${VZ.back?`<b>${tu('בודקים אם ההדמיה כבר מוכנה…')}</b><small>${tu('זה לוקח כמה שניות.')}</small>`:`<b>${tu('מכינים את ההדמיה')}</b>${(v=>`<span class="vst"${v===VSLOW?'':' aria-hidden="true"'}>${tu(v)}</span>`)(vstep())}<small>${slowNet()?tu('ברשת איטית זה יכול לקחת עד דקה וחצי. אפשר להמשיך לשליחה בינתיים'):tu('בדרך כלל עד חצי דקה, באירוע גדול קצת יותר. אפשר להמשיך לשליחה בינתיים')}</small>`}</div></div>`:'';
     const act=VZ.busy?(seatPlan()?'<div class="vact"><button class="vb alt" onclick="planOpen()">'+tu('תרשים הושבה בינתיים')+'</button></div>':''):has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>'+tu('לשמור או לשתף')+'</button>'+(vizDemo()?'':'<button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>'+tu('הדמיה נוספת')+'</button>')+'</div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?tu('לעדכן את ההדמיה'):tu('ליצור הדמיה לאירוע')}</button></div>`;
     const zoomB='<button class="vzm" onclick="vizOpen()" aria-label="'+tu('להגדלה במסך מלא')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg>'+tu('הגדלה')+'</button>'; // viz: full screen with zoom
     const lim=VZ.code===429,bad=!VZ.busy&&!!VZ.err,twice=bad&&!lim&&!has&&VZ.code!==422&&VZ.code!=='floor'&&(VZ.fails||0)>=2&&navigator.onLine!==false; // twice: two failures in a row that are not the limit, the photo, no free floor or the connection, with no older picture on screen (UX edge screens 14.12) // the daily limit can't be retried today, so its way forward is sending without a picture
-    const vzNote=bad&&VZ.code==='floor'?notice(tu(NOFLOOR_T),tu(NOFLOOR_B),'','','photo'):bad?notice(lim&&VZ.paused?tu(VIZ_PAUSED[0]):lim?tu('נגמרו ההדמיות להיום'):twice?tu('ההדמיה לא נוצרה גם הפעם'):tu('ההדמיה לא נוצרה'),lim&&VZ.paused?tu(VIZ_PAUSED[1]):lim?tu('אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.'):twice?tu('ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'):tu(VZ.err.replace(/^ההדמיה לא (נוצרה|הגיעה) הפעם\. /,'')),lim?'':'prob','',lim?'wait':''):''; // design 13.12: the daily limit is nothing wrong, so it is told calmly in gold with a clock (back tomorrow), not in warm red
+    const vzNote=bad&&VZ.code==='floor'?notice(tu(NOFLOOR_T),tu(NOFLOOR_B),'','','photo'):bad?notice(lim&&VZ.paused?tu(VIZ_PAUSED[0]):lim?tu('נגמרו ההדמיות להיום'):twice?tu('ההדמיה לא נוצרה גם הפעם'):tu('ההדמיה לא נוצרה'),lim&&VZ.paused?tu(VIZ_PAUSED[1]):lim?(has?tu('ההדמיה שיש לכם נשארת. אפשר להמשיך איתה למפרט, או לנסות שוב מחר.'):tu('אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.')):twice?tu('ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'):tu(VZ.err.replace(/^ההדמיה לא (נוצרה|הגיעה) הפעם\. /,'')),lim?'':'prob','',lim?'wait':''):''; // design 13.12: the daily limit is nothing wrong, so it is told calmly in gold with a clock (back tomorrow), not in warm red
     const noPic=VZ.code===422||VZ.code==='floor',skip=`<button class="vb alt" onclick="go('checkout')">${tu('להמשיך בלי הדמיה')}</button>`; // viz: a photo the server can't use fails again the same way, so its way forward is another photo, not "try again"; after two failures in a row, sending without a picture is one tap
     const errAct=`<div class="vact">${lim?`<button class="vb vzb go" onclick="go('checkout')">${tu('להמשיך למפרט')}</button>`:noPic?`<button class="vb vzb go" onclick="go('photo')">${VZ.code==='floor'?tu('לבחור תמונה אחרת'):tu('תמונה אחרת')}</button>${skip}`:twice?`<button class="vb vzb go" onclick="go('checkout')">${tu('להמשיך בלי הדמיה')}</button><button class="vb alt" onclick="realistic()">${tu('לנסות שוב')}</button>`:`<button class="vb vzb go" onclick="realistic()">${tu('לנסות שוב')}</button>${(VZ.fails||0)>=2?skip:''}`}${seatPlan()&&!noPic?'<button class="vb alt" onclick="planOpen()">'+tu('תרשים הושבה')+'</button>':''}</div>`;
     return has?`<div class="shot vz${fresh?' fresh':''}${done&&CMP?' cmp':''}"><img src="${VZ.img}" alt="${tu('הדמיה של המקום ערוך לאירוע עם הציוד שנבחר')}"${done?' onclick="vizOpen()"':''}>${cmpUI}${done?zoomB:''}<span class="vtag">${vizDemo()?tu('הדמיה לדוגמה'):cur?tu('הדמיה להמחשה'):tu('ההדמיה מלפני השינוי')}</span>${wait}</div>${vzNote}${bad&&(lim||noPic)?errAct:act}${bad&&(lim||noPic)?'':panoB}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לתמונה של המקום</button></div>':''}${vizDemo()?'<p class="vnote">'+tu('בדמו ההדמיה מוכנה מראש ולא משתנה לפי הבחירות. בשימוש רגיל היא נבנית מהתמונה שלכם ומהציוד שבחרתם.')+'</p>':''}<p class="vnote">${tu('ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.')}</p>`:`<div class="shot vz">${baseImg()}${wait}</div>${vzNote}${bad?errAct:act}`; // the photo waits in the same frame the picture will fill, so nothing jumps
@@ -1443,41 +1389,41 @@ home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img 
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="000000" oninput="codeIn(this)" onkeydown="if(event.key==='Enter')verifyCode()"></div>
  <p class="fine">הקוד נבדק לבד כשמקלידים את כל 6 הספרות. לא הגיע תוך דקה? כדאי לבדוק בדואר הזבל.</p>
- <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep();const e=$('em');if(e)e.focus({preventScroll:true})">מייל אחר או קוד חדש</button></div>`:`<h2>רגע לפני שממשיכים</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'מייל וטלפון'+(S.back==='chat'?', ואז ממשיכים לשאלות על האירוע. ':S.back==='analyze'?', ואז רואים את רשימת הציוד. ':', פעם אחת. ')+'כך נכין לכם הדמיה ונעביר את המפרט לנציג.'+(S.back==='chat'||S.back==='analyze'?'':' התמונה ומספר האורחים מחכים לכם.')}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
+ <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep();const e=$('em');if(e)e.focus({preventScroll:true})">מייל אחר או קוד חדש</button></div>`:`<h2>רגע לפני שממשיכים</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם נשמר.':'מייל וטלפון'+(S.back==='chat'?', ואז ממשיכים לשאלות על האירוע. ':S.back==='analyze'?', ואז רואים את רשימת הציוד. ':', פעם אחת. ')+'במייל תקבלו את המפרט, ובטלפון נציג של קיסר אירועים יחזור אליכם עם הצעת מחיר.'+(S.back==='chat'||S.back==='analyze'?'':' התמונה ומספר האורחים מחכים לכם.')}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
  <div class="card f"><label for="nm">שם <span class="opt">(לא חובה)</span></label><input id="nm" type="text" autocomplete="name" placeholder="איך הנציג יפנה אליכם" value="${esc(S.name||'')}" onkeydown="if(event.key==='Enter')$('em').focus()"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||S.mail||'')}" oninput="joinOk(this)" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="tel" placeholder="050-0000000" value="${esc(S.phone||'')}" oninput="joinOk(this)" onkeydown="if(event.key==='Enter')join()"></div><p class="err jerr" id="jerr" role="alert"></p>${LIVE&&window.HumanCheck&&HumanCheck.on()?'<div id="hc" class="hc"></div>':''}
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button><button class="lnk" onclick="joinBack()">חזרה</button></div>
  ${LIVE?'<p class="demonote">מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הצעת מחיר. המייל והטלפון נשמרים גם במכשיר הזה, כדי שלא תצטרכו להירשם שוב. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית, והפרטים לא נשלחים לשום מקום. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
-photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה. הכי טוב מהפינה, כשרואים הרבה רצפה.</p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
+photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה כדי לראות את הציוד אצלכם במקום. הכי טוב מהפינה, כשרואים הרבה רצפה. <button class="lnk inl" onclick="photoTips()">איך מצלמים?</button></p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)" oncancel="camCancel()"></label>
  <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue-thumb.webp" alt="" width="56" height="56" decoding="async">אין תמונה? להמשיך במקום לדוגמה</button></div>
  <p class="fine">עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהמכשיר הזה.'} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>
  <div class="stack"><button class="lnk" onclick="go('home')">חזרה</button></div>`,
 guests:()=>`<h2>כמה אורחים?</h2>
- <div class="gshot">${shot('empty')}</div>
+ <div class="gshot">${shot('empty')}</div>${S.photo&&S.dark&&!(typeof noFloorG==='function'&&noFloorG())?`<p class="vnote" role="status">התמונה יצאה חשוכה, ואולי לא נראה בה את הרצפה. אפשר להמשיך כך, או <button class="lnk inl" onclick="go('photo')">${DESK?'לבחור תמונה מוארת יותר':'לצלם שוב באור'}</button>.</p>`:''}
  <div class="count"><button aria-label="אורח אחד פחות" aria-describedby="gnum" ${S.guests<=MING?'disabled':''} data-step="-1" onclick="setGuests(-1)">−</button><b id="gnum">${S.guests}</b><button aria-label="אורח אחד יותר" aria-describedby="gnum" ${S.guests>=MAXG?'disabled':''} data-step="1" onclick="setGuests(1)">+</button></div>
  <p class="gsub" id="gsub">${gsubText()}</p>
  <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
  ${guestChips()}
  ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
- ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="openChat()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+ ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="redoAsk()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy">${signedUp()?'עכשיו':'קודם מייל וטלפון, ואז'} כמה שאלות קצרות, פחות מדקה: מה חוגגים, מתי ואיך מגישים. לפי התשובות נבנה לכם רשימת ציוד מדויקת.</p>
  <div class="stack"><button class="btn" id="gochat" onclick="needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`,
-scan:()=>`<h2>רגע, מסדרים.</h2>
+scan:()=>`<h2>${tu('רגע, מסדרים.')}</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
- <ul class="prog" id="prog"><li>${VZ.on?'קוראים את התמונה':'מזהים את הרצפה'}</li><li>${VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות'}</li><li>מכינים רשימת ציוד</li></ul>`,
+ <ul class="prog" id="prog"><li>${tu(VZ.on?'קוראים את התמונה':'מזהים את הרצפה')}</li><li>${tu(VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות')}</li><li>${tu('מכינים רשימת ציוד')}</li></ul>`,
 result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  const row=id=>{const x=P[id],q=qtyOf(id),sel=isOn(id),no=EXTRAS.includes(id)&&!fits(id)&&!engQ(id); // a piece the engine lists for the guests stays in the spec and is not greyed out, even with no room in the photo: the rep checks it (roomNote)
-  return `<div class="it${sel?' on':''}" data-id="${id}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">'+tu('הכי משתלם')+'</em>':''}${thumb(id)}<span class="tx">${(t=>t?`<b dir="auto">${esc(t)}</b>${heNm(x.n)}`:`<b${heL(x.n)}>${esc(x.n)}</b>`)(uiNm(id))}<small>${tuh(x.d)}</small>${id==='dish'&&sel&&twOpt()?`<span class="twb"><span class="spec-badge">${tu('הוספנו')}</span> <span class="spec-badge spec-opt">${tu('לאישורכם')}</span></span>`:EXTRAS.includes(id)&&sel&&engAdded(id)?`<span class="twb"><span class="spec-badge">${tu('הוספנו')}</span></span>`:''}<span class="pr">${no?'<bdi>'+tu('לא נכנס '+shotPlace())+'</bdi>':!ITEM_PRICES?(q>1?`<i>${unitQty(id,q)}</i>`:''):`<bdi>${priceTxt(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${priceTxt(priceOf(id))}</bdi></i>`:'')}</span></span></button>${CHAIRS.includes(id)||TABLES.includes(id)?`<button class="pk" aria-label="${esc(uiAct('לבחור',uiNm(id)||x.n))}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">`:`<button class="pk${sel?' on':''}" aria-label="${esc(uiAct(sel?'להסיר':'להוסיף',uiNm(id)||x.n))}" ${no?'disabled':''} onclick="choose('${id}')">`}<span aria-hidden="true">${sel?'✓':'+'}</span></button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
+  return `<div class="it${sel?' on':''}" data-id="${id}"><button class="itm" onclick="openItem('${id}')">${ITEM_PRICES&&(id===cheap(CHAIRS)||id===cheap(TABLES))?'<em class="bdg">'+tu('הכי משתלם')+'</em>':''}${thumb(id)}<span class="tx">${(t=>t?`<b dir="auto">${esc(t)}</b>${heNm(x.n)}`:`<b${heL(x.n)}>${esc(x.n)}</b>`)(uiNm(id))}${(d=>d?`<small>${d}</small>`:'')(tud(x.d))}${id==='dish'&&sel&&twOpt()?`<span class="twb"><span class="spec-badge">${tu('הוספנו')}</span> <span class="spec-badge spec-opt">${tu('לאישורכם')}</span></span>`:EXTRAS.includes(id)&&sel&&engAdded(id)?`<span class="twb"><span class="spec-badge">${tu('הוספנו')}</span></span>`:''}<span class="pr">${no?'<bdi>'+tu('לא נכנס '+shotPlace())+'</bdi>':!ITEM_PRICES?(q>1?`<i>${unitQty(id,q)}</i>`:''):`<bdi>${priceTxt(priceOf(id)*q)}</bdi>`+(q>1?`<i><bdi>${q}</bdi> × <bdi>${priceTxt(priceOf(id))}</bdi></i>`:'')}</span></span></button>${CHAIRS.includes(id)||TABLES.includes(id)?`<button class="pk" aria-label="${esc(uiAct('לבחור',uiNm(id)||x.n))}" aria-pressed="${sel}" ${no?'disabled':''} onclick="choose('${id}')">`:`<button class="pk${sel?' on':''}" aria-label="${esc(uiAct(sel?'להסיר':'להוסיף',uiNm(id)||x.n))}" ${no?'disabled':''} onclick="choose('${id}')">`}<span aria-hidden="true">${sel?'✓':'+'}</span></button>${sel&&!no&&S.col[id]?swatches(id):''}</div>`};
  return `<div class="stick">${shot('toggle')}</div>${vMiniBtn()}${vizListLine()}${S.hintOn&&!S.move&&!VZ.on?`<p class="vnote">${tu('רוצים סידור אחר? לחצו על ״להזיז״ בתמונה.')}</p>`:''}
  <div class="head"><h2>${tu('האירוע שלכם')}</h2>${VZ.on?(S.advice?`<p>${esc(S.advice)}</p>`:`<p>${resHint()}</p>`):pl&&pl.place?`<p>${tuh(pl.place)} · ${tu(pl.cap>=MAXG?`יש מקום ל־${MAXG} אורחים ויותר`:`יש מקום לעד ${pl.cap} אורחים`)}${styleOf()?' · '+tu('סגנון '+STYLES[styleOf()].n):''}</p>`:`<p>${resHint()}</p>`}</div>
- ${skipped()?'<div class="gencard"><p>'+tu('זו רשימה כללית לפי מספר האורחים. כמה שאלות קצרות יתאימו אותה לאירוע שלכם.')+'</p><button class="chipb go" onclick="afterJoin(\'chat\')">'+tu('להתאים לאירוע שלכם')+'</button></div>':''}<div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b>${uiChip(g,S.big&&g>=MAXG?S.big:0,S.layout==='bar',S.layout==='bar'?nBar():nt)}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">'+tu('לסידור המקורי')+'</button>':''}<button class="chipb ghost" onclick="askReset()">${tu('מהתחלה')}</button></div>${largeNote()}
+ ${skipped()?'<div class="gencard"><p>'+tu('זו רשימה כללית לפי מספר האורחים. כמה שאלות קצרות יתאימו אותה לאירוע שלכם.')+'</p><button class="chipb go" onclick="afterJoin(\'chat\')">'+tu('להתאים לאירוע שלכם')+'</button></div>':''}<div class="chipsrow"><button class="chipb" onclick="openGuests()"><b>${g}</b>${uiChip(g,S.big&&g>=MAXG?S.big:0,S.layout==='bar',S.layout==='bar'?nBar():nt)}</button>${Object.keys(S.mv).length?'<button class="chipb" onclick="resetMoves()">'+tu('לסידור המקורי')+'</button>':''}<button class="chipb ghost" onclick="askReset()">${tu('מהתחלה')}</button></div>${largeNote()}${LIVE&&S.photo&&S.planFail&&!VZ.on?'<p class="vnote">'+tu('לא הצלחנו למדוד את המקום מהתמונה, אז הסידור בציור משוער. הנציג יבדוק איתכם את המקום.')+'</p>':''}
  ${S.layout==='bar'?`<div class="layc"><b>${tu('אירוע קליל')}</b><p>${tu(nBar()+' שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.')}</p><button class="chipb" onclick="setLayout('')">${tu('לעבור לשולחנות רגילים')}</button></div>`:`${S.layout==='long'?`<div class="layc"><b>${tu('שולחן אחד ארוך')}</b><p>${tu('נחבר את '+nt+' השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.')}</p><button class="chipb" onclick="setLayout('')">${tu('לחזור לשורות רגילות')}</button></div>`:''}
  <h3 class="cat"><span>${tu('כיסאות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>
  <h3 class="cat"><span>${tu('שולחנות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
  <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3><div class="list">${(L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id)))).map(id=>ENG_X.includes(id)?engRow(id):row(id)).join('')}</div>
  ${(()=>{const sc=specCount(),x=sc.extra,k=x.length,ex=uiAnd(x.slice(0,3).map((n,i)=>(t=>t?esc(t):tuh(n))(uiLn((sc.extraId||[])[i],n)))),why=S.event?'סוג האירוע':'מספר האורחים';return !k?'':`<p class="more">${moreLine(k,why,ex)}</p>`})()}
- ${(()=>{const k=specCount().all||lines().length,w=UID()==='ru'?ruN(k,'позиция в списке','позиции в списке','позиций в списке'):tu(k===1?'פריט במפרט':'פריטים במפרט');return `<button class="cartbar" aria-label="${k} ${w}, ${tu('לבדיקה ולשליחה לנציג')}" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
+ ${(()=>{const k=specCount().all||lines().length,w=UID()==='ru'?ruN(k,'позиция в списке','позиции в списке','позиций в списке'):tu(k===1?'פריט במפרט':'פריטים במפרט');return `<button class="cartbar" aria-label="${k} ${w}${UID()==='ar'?'،':','} ${tu('לבדיקה ולשליחה לנציג')}" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
  const t=totals();
  const A=S.add,g=S.guests,row=ckRow;
@@ -1503,10 +1449,10 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.Caesa
  <p class="cap">${tu('נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.')}${LIVE?` ${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class="lnk inl" onclick="openPrivacy()">${tu('פרטיות')}</button>${UID()!=='he'?` ${tu('ההודעה המלאה על הפרטיות כתובה בעברית.')}`:''}`:''}</p>
  <div class="bar"><div class="swipe" id="swipe" onclick="trackTap(event)"><span class="lab" id="swlab">${sendNeed()?needText(sendNeed()):tu(DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}</span><button class="knob" id="knob" aria-label="${tu('לשלוח לנציג')}" aria-describedby="swlab" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
 done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25l8 8 16-18"/></svg></div>
- <h2>${tu(firstName()?`תודה ${esc(firstName())}, המפרט נשלח`:'המפרט נשלח')}</h2><p class="sub">${o.saved?tu('בקשה מס׳ '+esc(o.no)):tu('דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.')}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="${tu('הדמיה של האירוע')}"><span class="vtag">${tu('הדמיה להמחשה')}</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>${tu('לשמור או לשתף')}</button></div><p class="vnote" style="margin-bottom:16px">${tu('ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.')}</p>`:''}
+ <h2>${tu(firstName()?`תודה ${esc(firstName())}, המפרט נשלח`:'המפרט נשלח')}</h2><p class="sub">${o.saved?tu('בקשה '+esc(o.no)):tu('דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.')}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="${tu('הדמיה של האירוע')}"><span class="vtag">${tu('הדמיה להמחשה')}</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>${tu('לשמור או לשתף')}</button></div><p class="vnote" style="margin-bottom:16px">${tu('ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.')}</p>`:''}
  <div class="recap"><div><span>${tu('מתי')}</span><b>${esc(o.dateText)}</b></div><div><span>${tu('איפה')}</span><b><bdi${heL(o.addr)||' dir="auto"'}>${esc(o.addr)}</bdi></b></div><div><span>${tu('מה')}</span><b>${UID()!=='he'&&o.wt&&typeof uiWhat==='function'?esc(uiWhat(o.wt.t,o.wt.ch,o.wt.x,UID())):tuh(o.what)}</b></div></div>
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
- <ol class="next"><li class="done"><b>${tu('המפרט נשלח')}</b>${tu('עכשיו')}</li><li class="on"><b>${tu('נציג מכין הצעת מחיר')}</b>${tu('וחוזר אליכם')}${CONTACT.reply?' <bdi>'+esc(CONTACT.reply)+'</bdi>,':''} ${S.phone?(t=>t.charAt(0).toLowerCase()+t.slice(1))(tu('בטלפון'))+' <bdi dir="ltr">'+esc(S.phone)+'</bdi> '+tu('או במייל'):tu('במייל או בטלפון')}</li><li><b>${tu('מאשרים את ההצעה')}</b>${tu('ורק אז ההזמנה נסגרת')}</li><li><b>${esc(o.dateText)}</b>${tu('האירוע שלכם')}</li></ol>
+ <ol class="next"><li class="done"><b>${tu('המפרט נשלח')}</b>${tu('עכשיו')}</li><li class="on" aria-current="step"><b>${tu('נציג של קיסר מכין הצעת מחיר')}</b>${tu('וחוזר אליכם')}${CONTACT.reply?' <bdi>'+esc(CONTACT.reply)+'</bdi>,':''} ${tu('במייל או בטלפון')}${S.phone?' <bdi dir="ltr">'+esc(S.phone)+'</bdi>':''}</li><li><b>${tu('מאשרים את ההצעה')}</b>${tu('ורק אז ההזמנה נסגרת. עד אז לא משלמים כלום.')}</li><li><b>${esc(o.dateText)}</b>${tu('האירוע שלכם')}</li></ol>
  ${o.saved?`<p class="cap">${'<b>'+tu(o.delivered?'המפרט הגיע לנציג של קיסר אירועים.':'המפרט נשמר אצל קיסר אירועים.')+'</b> '+(o.mailed?tu(VZ.img?'שלחנו אליכם מייל עם המפרט וההדמיה. לא רואים אותו? כדאי לבדוק בדואר הזבל.':'שלחנו אליכם מייל עם המפרט. לא רואים אותו? כדאי לבדוק בדואר הזבל.'):o.pending?tu('המייל עם המפרט בדרך אליכם. לא הגיע בעוד כמה דקות? כדאי לבדוק בדואר הזבל.'):tu('המייל עם המפרט לא יצא הפעם'+(o.delivered?', אבל הנציג קיבל הכול':'')+(o.spec&&window.CaesarSpec?', ואפשר להוריד עותק כאן למטה':'')+'.'))+' '+tu('אפשר לסגור את הדף.')}</p>`:''}
  <p class="cap" style="margin-bottom:18px">${tu('רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}${CONTACT.phone?' '+tu('אפשר גם להתקשר לקיסר אירועים:')+' <bdi dir="ltr">'+esc(CONTACT.phone)+'</bdi>'+(CONTACT.hours?' ('+esc(CONTACT.hours)+')':'')+'.':''} <button class="lnk inl faq" onclick="openFaq()">${tu('שאלות נפוצות')}</button></p>
  ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>${tu('המפרט ששלחתם')}</span></div><div class="rows">${CaesarSpec.forCustomerLines(o.spec.lines).map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?tsrc(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}${tu('להוריד את המפרט')}</button>`:''}
@@ -1577,13 +1523,20 @@ async function open3d(id){
 function unitQty(id,q){const L=engOut(),l=L&&(L.lines||[]).find(x=>x.id===id);return window.CaesarSpec?esc(tu(CaesarSpec.qtyText({id,q,unit:l&&l.unit||''}))):tu(q>1?q+' יחידות':'יחידה אחת')}
 function openItem(id){
   const x=P[id],q=qtyOf(id),sel=isOn(id),single=CHAIRS.includes(id)||TABLES.includes(id),no=EXTRAS.includes(id)&&!fits(id),tot=priceTxt(priceOf(id)*q);
-  $('sheetBody').innerHTML=`<div class="grab"></div><div class="big">${thumb(id)}</div>${(t=>t?`<h4 dir="auto">${esc(t)}</h4>${heNm(x.n)}`:`<h4>${esc(x.n)}</h4>`)(uiNm(id))}<p>${tuh(x.d)}</p>
+  $('sheetBody').innerHTML=`<div class="grab"></div><div class="big">${thumb(id)}</div>${(t=>t?`<h4 dir="auto">${esc(t)}</h4>${heNm(x.n)}`:`<h4>${esc(x.n)}</h4>`)(uiNm(id))}${(d=>d?`<p>${d}</p>`:'')(tud(x.d))}
    ${M3[id]&&has3d()?`<button id="b3d" class="b3d" onclick="open3d('${id}')">${tu('לראות בתלת־ממד ואצלכם במקום')}</button>`:''}
    <div class="calc"><span>${ITEM_PRICES?(q>1&&priceOf(id)>0?q+' יחידות × '+nis(priceOf(id)):q>1?q+' יחידות':'יחידה אחת'):unitQty(id,q)}</span><b>${ITEM_PRICES?tot:''}</b></div>
    ${no?'<button class="btn" disabled>'+tu('לא נכנס '+shotPlace())+'</button>':single?(sel?`<button class="btn" disabled>${tu('נבחר לאירוע')}</button>`:`<button class="btn" onclick="choose('${id}')">${tu('לבחור')}${ITEM_PRICES?' · '+tot:''}</button>`):(sel?`<button class="btn dark" onclick="choose('${id}')">${tu('להסיר מהאירוע')}</button>`:`<button class="btn" onclick="choose('${id}')">${tu('להוסיף')}${ITEM_PRICES?' · '+tot:''}</button>`)}`;
   $('sheet').classList.add('open');
 }
 // The matching chat lives in chat/: words.js, questions.js and chat.js, loaded just before this script (see docs/structure.md).
+// UX 14.12 personas: "להתאים מחדש" from the list too, so going back to the questions is never only the phone's back button.
+// The questions choose a new list, so a customer who changed the list first is told their changes go, and asked.
+function redoChat(){S.edited=false;closeSheet();if(S.scr!=='guests')go('guests');openChat()}
+function redoAsk(){if(!S.edited)return redoChat();
+  $('sheetBody').innerHTML=`<div class="grab"></div><h4>${tu('לענות שוב על השאלות?')}</h4><p>${tu('לפי התשובות נבחר לכם רשימה חדשה, והשינויים שעשיתם ברשימה יתחלפו.')}</p>
+   <button class="btn" onclick="redoChat()">${tu('כן, לשאלות')}</button><button class="lnk" id="rdno" onclick="closeSheet()">${tu('ביטול')}</button>`;
+  $('sheet').classList.add('open');setTimeout(()=>{const b=$('rdno');if(b)b.focus()},50)}
 function askReset(){ // "מהתחלה" wipes the whole event, so it asks first
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>להתחיל מחדש?</h4><p>האירוע שבניתם יימחק.</p>
    <button class="btn" onclick="closeSheet();resetAll()">כן, מהתחלה</button><button class="lnk" id="rsno" onclick="closeSheet()">ביטול</button>`;
@@ -1701,14 +1654,14 @@ function refocus(el,k,i){const all=[...el.querySelectorAll(FOC)],b=all.find(e=>f
 // so it is replaced by a plain line built from what is chosen now.
 function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.layout==="bar"&&e==="hibar")).map(e=>P[e].n);
   return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${nChairs()} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+heAnd(x):'')+'.'}catch(e){return''}}
-function setPick(k,v){const b=totals().total;if(k==='x'){S.pick.x[v]=!isOn(v);(S.xMine=S.xMine||{})[v]=true}else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
-function setAdd(k){const b=totals().total;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
+function setPick(k,v){const b=totals().total;S.edited=true;if(k==='x'){S.pick.x[v]=!isOn(v);(S.xMine=S.xMine||{})[v]=true}else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
+function setAdd(k){const b=totals().total;S.edited=true;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 // Flow length (UX round 66): round counts in one tap instead of dragging the slider; + and − fine-tune. Only counts the place takes are offered.
 function guestChips(fn='setGuests'){const v=[20,40,60,80,100].filter(n=>n>=MING&&n<=cap());return v.length<2?'':`<div class="chipsrow gq" role="group" aria-label="בחירה מהירה של מספר אורחים">${v.map(n=>`<button class="chipb" aria-pressed="${S.guests===n}" onclick="${fn}(${n}-S.guests)">${n}</button>`).join('')}</div>`}
 function setGuests(d){const b=totals().total,was=overRoom();S.guests=clampG(S.guests+d);if(!was&&overRoom())toast(tu(ROOM_LINE()));if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
 // the customer took no photo on the sample place, so the words name the sample place (UX round 19)
 const shotPlace=()=>!S.photo&&S.sample?'במקום לדוגמה':'במקום שצילמתם';
-function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.sample=true;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.fit=100;go('guests')}
+function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.sample=true;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.planFail=false;S.fit=100;go('guests')}
 async function decodePhoto(f){ // an <img> honours the way the phone was held, on every browser; createImageBitmap is the fallback
   const u=URL.createObjectURL(f);
   try{const im=new Image();im.src=u;await new Promise((ok,no)=>{im.onload=ok;im.onerror=no});if(im.naturalWidth)return{src:im,width:im.naturalWidth,height:im.naturalHeight,done:()=>URL.revokeObjectURL(u)}}catch(e){}
@@ -1726,10 +1679,17 @@ function trimBars(src,W,H){
   return{x:0,y:0,w:W,h:H}}
 // UX round 50: the camera closed with no photo (the customer backed out, or the phone refused the camera). Once, a quiet line names the other two ways in, so the screen is never a dead end
 function camCancel(){if(DESK||S.camTip||S.scr!=='photo')return;S.camTip=1;toast('אפשר גם לבחור תמונה מהגלריה, או להתחיל במקום לדוגמה.')}
+// UX 14.12 personas: a customer unsure how to take the photo (an older customer, say) gets three plain tips, and the sheet's button goes straight to the camera
+function photoTips(){const dk=typeof DESK!=='undefined'&&DESK;
+  $('sheetBody').innerHTML=`<div class="grab"></div><h4>איך מצלמים את המקום</h4><ul class="tips">${(dk?['תמונה מהפינה, שרואים בה את רוב הרצפה.','תמונה מגובה העיניים, באור יום.','גם תמונה ששלח לכם המקום מתאימה.']:['עומדים בפינה, כך שרוב הרצפה נכנסת לתמונה.','מחזיקים את הטלפון בגובה העיניים, באור יום אם אפשר.','לא במקום עכשיו? אפשר תמונה מהגלריה, גם כזו ששלח לכם המקום.']).map(t=>'<li>'+t+'</li>').join('')}</ul>
+   <button class="btn" id="tipok" onclick="closeSheet();$('fcam').click()">${dk?'לבחור תמונה':'לפתוח מצלמה'}</button><button class="lnk" onclick="closeSheet()">סגירה</button>`;
+  $('sheet').classList.add('open');setTimeout(()=>{const b=$('tipok');if(b)b.focus()},50)}
+// A dark photo (an evening hall, a phone in shade) is told on the guests screen, before the questions, not only after them when the floor can't be read (UX 14.12 personas)
+function photoDark(c){try{const t=document.createElement('canvas');t.width=t.height=8;const x=t.getContext('2d');x.drawImage(c,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let L=0;for(let i=0;i<d.length;i+=4)L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];return L/64<55}catch(e){return false}}
 async function pickFile(inp){
   const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
   {const tl=S.scr==='photo'&&document.querySelector&&document.querySelector('#scr .tile.upb');if(tl){tl.classList.add('busy');tl.setAttribute('aria-busy','true')}} // the tile shows the photo is opening straight away (design, first 10 seconds); the next draw of the screen clears it
-  let blob=null,fit=100;const slow=setTimeout(()=>{if(S.scr==='photo')toast('פותחים את התמונה…')},600); // a big photo can take a few seconds to open on a phone; a quick one shows nothing
+  let blob=null,fit=100,dark=false;const slow=setTimeout(()=>{if(S.scr==='photo')toast('פותחים את התמונה…')},600); // a big photo can take a few seconds to open on a phone; a quick one shows nothing
   try{ // centre-crop to the square the app shows, so what Claude analyses is exactly what the customer sees
     const bmp=await decodePhoto(f),c=document.createElement('canvas');
     if(LIVE){ // the picture engine gets the whole photo in its own shape (only extreme panoramas are trimmed to 16:9 / 9:16), so no floor is lost
@@ -1739,11 +1699,11 @@ async function pickFile(inp){
     }else{const m=Math.min(bmp.width,bmp.height),n=Math.min(1200,m);
     c.width=c.height=n;c.getContext('2d').drawImage(bmp.src,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,n,n);bmp.done();
     fit=Math.round(Math.min(110,Math.max(50,(100-floorTop(c))/53*100)));}
-    blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+    dark=typeof photoDark==='function'&&photoDark(c);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   }catch(e){}
   clearTimeout(slow);
   if(!blob){hideToast();ANN.clear();const dk=typeof DESK!=='undefined'&&DESK;PHOTO_ERR={t:'התמונה לא נפתחה',b:dk?'אפשר לבחור תמונה אחרת.':'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};if(S.scr==='photo')keep();else toast(dk?'לא הצלחנו לפתוח את התמונה הזו. אפשר לבחור תמונה אחרת.':'לא הצלחנו לפתוח את התמונה הזו. אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.','warn');return}
-  PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.fit=fit;stashPhoto();startClear();go('guests');
+  PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.planFail=false;S.fit=fit;S.dark=dark;S.clr='';S.clrOk=false;stashPhoto();clearIfFloor();go('guests');
 }
 const SCAN_SLOW='עוד רגע. לפעמים קריאת התמונה לוקחת עד חצי דקה, ואין צורך לצלם שוב.';
 async function analyze(){
@@ -1752,9 +1712,9 @@ async function analyze(){
   const mark=(i,c)=>{if(li[i]&&li[i].isConnected)li[i].className=c};
   // a reading that runs long (up to the 40-second limit) gets a line under the steps, so the spinner does not look stuck
   mark(0,'on');const slow=setTimeout(()=>{const p=$('prog');if(p&&p.isConnected&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},6000);
-  const[plan]=await Promise.all([S.photo?askPlan():null,wait(d)]);clearTimeout(slow);const sl=$('scanslow');if(sl)sl.remove();
-  if(plan&&plan.usable===false){S.busy=false;ANN.clear();PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:plan.reason&&plan.reason.length<=90?plan.reason:'נסו תמונה רחבה יותר של המקום, מגובה העיניים.',again:1};go('photo');return}
-  S.plan=plan&&plan.cap?plan:null;if(!S.advised)applyStyle();warmShot(); // the result's own pieces load during the next steps
+  const[plan]=await Promise.all([S.photo?photoPlan():null,wait(d)]);clearTimeout(slow);const sl=$('scanslow');if(sl)sl.remove();
+  if(plan&&plan.usable===false){S.busy=false;ANN.clear();PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:(plan.reason&&plan.reason.length<=90?plan.reason:'נסו תמונה רחבה יותר של המקום, מגובה העיניים.')+(S.advised?' התשובות שלכם שמורות.':''),again:1};go('photo');return}
+  S.plan=plan&&plan.cap?plan:null;S.planFail=!!S.photo&&!S.plan;if(!S.advised)applyStyle();warmShot(); // the result's own pieces load during the next steps
   mark(0,'done');mark(1,'on');await wait(d);mark(1,'done');mark(2,'on');await wait(d);mark(2,'done');await wait(250);
   S.made=true;S.guests=clampG(S.guests); // the customer's own count: never cut to the space in the photo
   S.busy=false;S.before=false;S.anim=true;go('result');S.anim=false;
@@ -1765,7 +1725,7 @@ async function analyze(){
 // The furniture pictures the result will draw, fetched first (on a slow network nothing else is fetched ahead).
 function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
 function resetAll(){dropEv();CHAT_PEND=null;if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
-  if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',areaMine:false,areaAuto:false,photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dateSoft:false,dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false});go('home')}
+  if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}VZ.img='';VZ.id='';Object.assign(S,{made:false,busy:false,guests:30,area:'sharon',areaMine:false,areaAuto:false,photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dateSoft:false,dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false,edited:false,dark:false});go('home')}
 function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);typeof fstep==='function'&&fstep(s==='guests'?'photo':s==='result'?'list':s==='done'?'sent':'');if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
 // UX round 33: the phone's own back button steps back one screen (or closes an open sheet) instead of leaving the site.
 // One extra history entry is kept while the customer is past the home screen; each back press is caught, the entry is put back, and the app steps back itself.
@@ -1915,7 +1875,7 @@ function warmAll(){if(warmed)return;warmed=true;const cn=navigator.connection||{
 addEventListener('load',()=>{if(S.scr!=='home')warmAll()}); // a customer who comes back mid-way
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
 const offbar=on=>{const b=$('offbar');if(!b)return;b.hidden=on;if(!on)b.lastChild.textContent=tu('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.')}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays
-addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast(tu('החיבור חזר, אפשר להמשיך.'),'on');lostCheck()});if(navigator.onLine===false)offbar(false);
+addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast(S.scr==='checkout'&&($('senderr')||{}).textContent?'החיבור חזר. אפשר לשלוח את המפרט עכשיו.':'החיבור חזר, אפשר להמשיך.','on');lostCheck()});if(navigator.onLine===false)offbar(false);
 addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash();else lostCheck()});
 </script>
 </body>

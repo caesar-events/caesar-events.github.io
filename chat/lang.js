@@ -4,6 +4,7 @@
 // What the chat says, for a customer who writes in English, Russian or Arabic (13.12). The keys are the Hebrew the chat uses;
 // the customer reads the translation, while answers, the spec and the rep's note stay Hebrew. A line that is not here stays Hebrew.
 TR={
+ 'רגע, עוד שנייה ואפשר לענות.':['One moment, you can answer in a second.','Секунду, сейчас можно будет ответить.','لحظة، يمكنكم الرد بعد ثانية.'],
  'קיסר:':['Caesar:','Caesar:','قيصر:'],'אתם:':['You:','Вы:','أنتم:'], // who speaks, read by a screen reader only (phone pass, 13.12)
  // the warm word after the kind of event (KIND_ACK in chat.js)
  'יום הולדת, איזה כיף.':['A birthday, how fun.','День рождения, как здорово.','عيد ميلاد، ما أجمل ذلك.'],'מעולה.':['Great.','Отлично.','ممتاز.'],
@@ -21,8 +22,8 @@ TR={
  'רוצים להוסיף משהו במילים שלכם? למשל: פינת ישיבה ליד הבר, או פופים לילדים.':['Anything to add in your own words? For example: a lounge corner by the bar, or poufs for the kids.','Хотите добавить что-то своими словами? Например: зона отдыха у бара или пуфы для детей.','هل تريدون إضافة شيء بكلماتكم؟ مثلًا: ركن جلوس بجانب البار، أو مقاعد بوف للأطفال.'],
  // the idea chips under the last question (wishEx): the same examples, one by one
  'עוד שולחנות בר גבוהים':['more high tables','ещё высокие барные столы','المزيد من طاولات البار العالية'],'פינת ישיבה ליד הבר':['a lounge corner by the bar','зона отдыха у бара','ركن جلوس بجانب البار'],
- 'שולחן אבירים ארוך במרכז':['a long knights table in the middle','длинный рыцарский стол в центре','طاولة فرسان طويلة في الوسط'],'רעיונות לבקשה':['Ideas for your request','Идеи для пожелания','أفكار للطلب'],'פופים לילדים':['poufs for the kids','пуфы для детей','مقاعد بوف للأطفال'],
- 'רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.':['Anything to add in your own words? For example: a long knights table in the middle, or a lounge corner by the bar.','Хотите добавить что-то своими словами? Например: длинный рыцарский стол в центре или зона отдыха у бара.','هل تريدون إضافة شيء بكلماتكم؟ مثلًا: طاولة فرسان طويلة في الوسط، أو ركن جلوس بجانب البار.'],
+ 'שולחן אבירים ארוך במרכז':['a long wooden banquet table in the middle','длинный деревянный стол в центре','طاولة خشبية طويلة في الوسط'],'רעיונות לבקשה':['Ideas for your request','Идеи для пожелания','أفكار للطلب'],'פופים לילדים':['poufs for the kids','пуфы для детей','مقاعد بوف للأطفال'],
+ 'רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.':['Anything to add in your own words? For example: a long wooden banquet table in the middle, or a lounge corner by the bar.','Хотите добавить что-то своими словами? Например: длинный деревянный стол в центре или зона отдыха у бара.','هل تريدون إضافة شيء بكلماتكم؟ مثلًا: طاولة خشبية طويلة في الوسط، أو ركن جلوس بجانب البار.'],
  'זה הכול, אפשר להמשיך':['That\'s all, let\'s continue','Это всё, можно продолжать','هذا كل شيء، يمكن المتابعة'],
  'תבחרו בשבילנו':['You choose for us','Выберите за нас','اختاروا لنا'],
  'יש לי תאריך':['I have a date','У меня есть дата','لدي تاريخ'],
@@ -43,7 +44,7 @@ TR={
  'ראיתי בתמונה שהאירוע בחוץ.':['From the photo, the event looks like it\'s outdoors.','По фото видно, что мероприятие на улице.','رأيت في الصورة أن المناسبة في الخارج.'],
  'ראיתי בתמונה שהאירוע בפנים.':['From the photo, the event looks like it\'s indoors.','По фото видно, что мероприятие в помещении.','رأيت في الصورة أن المناسبة في الداخل.'],
  'ראיתי בתמונה שיש גם חלק פנימי וגם חלק בחוץ.':['From the photo, there is an indoor part and an outdoor part.','По фото видно, что есть часть в помещении и часть на улице.','رأيت في الصورة أن هناك جزءًا داخليًا وجزءًا خارجيًا.'],
- 'המקום לדוגמה נמצא בחוץ, מול הים.':['The sample venue is outdoors, facing the sea.','Место для примера находится на улице, у моря.','المكان النموذجي في الخارج، مقابل البحر.'],
+ 'המקום לדוגמה נמצא בחוץ, מול הים.':['The sample venue is outdoors, facing the sea.','Место для примера — на улице, у моря.','مكان المثال في الخارج، مقابل البحر.'],
  'הבנתי שהאירוע בחוץ.':['Got it, the event is outdoors.','Понял, мероприятие на улице.','فهمت أن المناسبة في الخارج.'],'הבנתי שהאירוע בפנים.':['Got it, the event is indoors.','Понял, мероприятие в помещении.','فهمت أن المناسبة في الداخل.'],
  'הבנתי שיש גם חלק בפנים וגם חלק בחוץ.':['Noted, there\'s an indoor part and an outdoor part.','Понял, часть в помещении и часть на улице.','فهمت أن هناك جزءًا في الداخل وجزءًا في الخارج.'],
  'הבנתי שהאוכל יוגש במזנון.':['OK, the food will be a buffet.','Понял, еда будет на шведском столе.','فهمت أن الطعام سيُقدَّم في بوفيه.'],'הבנתי שהאוכל יוגש לשולחנות.':['Got it, the food will be served at the tables.','Понял, еду будут подавать к столам.','فهمت أن الطعام سيُقدَّم على الطاولات.'],
@@ -89,7 +90,7 @@ TR={
  'נמשיך בשאלות קצרות, וכל מה שעניתם נשמר.':['Let\'s go on with a few short questions, and everything you answered is saved.','Продолжим с короткими вопросами, и всё, что вы ответили, сохранено.','نكمل بأسئلة قصيرة، وكل ما أجبتم عنه محفوظ.'],
  'אני כאן כדי להתאים לכם ציוד לאירוע, אז נמשיך עם זה.':['I\'m here to match equipment to your event, so let\'s carry on with that.','Я здесь, чтобы подобрать оборудование для вашего мероприятия, так что продолжим.','أنا هنا لأختار لكم معدات لمناسبتكم، فلنكمل بذلك.'],
  // the field and the header
- 'כתבו כאן בקצרה מה חשוב לכם':['Write briefly what matters to you','Коротко напишите, что для вас важно','اكتبوا هنا باختصار ما يهمكم'],'או כתבו במילים שלכם':['Or write in your own words','Или напишите своими словами','أو اكتبوا بكلماتكم'],
+ 'כתבו כאן בקצרה מה חשוב לכם':['Write briefly what matters to you','Что для вас важно?','اكتبوا هنا باختصار ما يهمكم'],'או כתבו במילים שלכם':['Or write in your own words','Или напишите своими словами','أو اكتبوا بكلماتكم'],
  'מקליד…':['typing…','печатает…','يكتب…'],'סיימנו':['Done','Готово','انتهينا'],
  // re-tune after a finished chat (UX personas 14.12, item 2)
  'משנים תשובה':['Changing an answer','Меняем ответ','نغيّر إجابة'],
@@ -101,7 +102,7 @@ TR={
  // native pass (14.12): lines that showed in Hebrew inside an English, Russian or Arabic chat
  'מה התאריך הנכון?':['What\'s the right date?','Какая дата правильная?','ما التاريخ الصحيح؟'],
  'כולם יושבים ליד שולחנות, רשמתי.':['Everyone at tables, noted.','Все за столами, записал.','الجميع حول الطاولات، سجّلت ذلك.'],
- 'המקום לדוגמה נמצא בחוץ, וכתבתם שהאירוע בפנים.':['The sample venue is outdoors, but you wrote the event is indoors.','Место для примера на улице, а вы написали, что мероприятие в помещении.','المكان النموذجي في الخارج، وكتبتم أن المناسبة في الداخل.'],
+ 'המקום לדוגמה נמצא בחוץ, וכתבתם שהאירוע בפנים.':['The sample venue is outdoors, but you wrote the event is indoors.','Место для примера на улице, а вы написали, что мероприятие в помещении.','مكان المثال في الخارج، وكتبتم أن المناسبة في الداخل.'],
  'בתמונה ראיתי מקום סגור, וכתבתם שהאירוע בחוץ.':['The photo shows an indoor space, but you wrote the event is outdoors.','На фото закрытое помещение, а вы написали, что мероприятие на улице.','رأيت في الصورة مكانًا مغلقًا، وكتبتم أن المناسبة في الخارج.'],
  'בתמונה ראיתי מקום פתוח, וכתבתם שהאירוע בפנים.':['The photo shows an open-air space, but you wrote the event is indoors.','На фото открытое место, а вы написали, что мероприятие в помещении.','رأيت في الصورة مكانًا مفتوحًا، وكتبتم أن المناسبة في الداخل.'],
  'איפה הוא יהיה?':['Where will it be?','Где оно будет?','أين ستكون؟'],
@@ -160,7 +161,7 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
   // full stop or a number beside them stays in place inside an English line; an Arabic line is right to left like the names.
   const iso=t=>'⁨'+t+'⁩',dPh=(d,mh,y)=>{const m=MON_HE_ALL.indexOf(mh==='מרס'?'מרץ':mh);return i===0?`${MON_TR[0][m]} ${d}, ${y}`:`${d} ${MON_TR[i][m]} ${y}`};
   if((x=s.match(/^(המקום לדוגמה|המקום שצילמתם) נראה לי קטן ל-(\d+) אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך (\d+)\.$/))){const smp=x[1]==='המקום לדוגמה';
-    return [`${smp?'The sample venue':'The space in your photo'} looks small for ${x[2]} guests at regular tables: about ${x[3]} fit comfortably.`,`${smp?'Место для примера':'Место на вашем фото'} маловато для ${ruD(+x[2])} за обычными столами: удобно поместятся примерно ${x[3]}.`,`${smp?'المكان النموذجي':'المكان في صورتكم'} يبدو صغيرًا لـ${arG(+x[2])} حول طاولات عادية: يتسع براحة لحوالي ${x[3]}.`][i]}
+    return [`${smp?'The sample venue':'The space in your photo'} looks small for ${x[2]} guests at regular tables: about ${x[3]} fit comfortably.`,`${smp?'Место для примера':'Место на вашем фото'} маловато для ${ruD(+x[2])} за обычными столами: удобно поместятся примерно ${x[3]}.`,`${smp?'مكان المثال':'المكان في صورتكم'} يبدو صغيرًا لـ${arG(+x[2])} حول طاولات عادية: يتسع براحة لحوالي ${x[3]}.`][i]}
   if((x=s.match(/^בחרנו לכם (.+?) עם (.+)\.$/)))return [`We picked ${iso(x[1])} with ${iso(x[2])} for you.`,`Мы подобрали вам ${iso(x[1])} и ${iso(x[2])}.`,`اخترنا لكم ${iso(x[1])} مع ${iso(x[2])}.`][i];
   if((x=s.match(/^העברתי לנציג את השאלה: ([^]+) הוא יחזור אליכם על זה\.$/)))return [`I've passed your question to the representative: ${iso(x[1])} They will get back to you about it.`,`Я передал ваш вопрос представителю: ${iso(x[1])} Он свяжется с вами по этому поводу.`,`حوّلت سؤالكم إلى المندوب: ${iso(x[1])} وسيعود إليكم بخصوصه.`][i];
   if((x=s.match(/^יום הולדת (\d{1,3}), איזה כיף\.$/)))return [`Turning ${x[1]}, how fun.`,`Исполняется ${x[1]}, как здорово.`,`عيد ميلاد ${x[1]}، ما أجمل ذلك.`][i];
@@ -175,6 +176,15 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
   if((x=s.match(/^הרשימה מתחילה מ-(\d+) אורחים, והנציג יתאים אותה ל-(\d+)\.$/)))return [`The list starts at ${x[1]} guests, and the representative will adjust it for ${x[2]}.`,`Список рассчитан минимум на ${ruD(+x[1])}, а представитель подгонит его под ${x[2]}.`,`تبدأ القائمة من ${arG(+x[1])}، وسيعدّلها المندوب لـ${x[2]}.`][i];
   if((x=s.match(/^(.+) לא ברשימה\. אם תרצו, אפשר להוסיף (?:אותם|אותן) ברשימת הציוד\.$/))){const o=x[1].split(' ו').map(w=>(OFF_TR[w]||[])[i]);if(o.every(Boolean))return [`${cap1(o.join(' and '))} aren't on the list. If you'd like, you can add them in the equipment list.`,`${cap1(o.join(' и '))} нет в списке. Если хотите, их можно добавить в списке оборудования.`,`${o.join(' و')} ليست في القائمة. إن أردتم، يمكن إضافتها في قائمة المعدات.`][i]}
   if((x=s.match(/^הבנתי שהאירוע (.+), ועדכנתי את זה\.$/))){const w=x[1].split(', ').map(t=>(WT(t)||[])[i]);if(w.every(Boolean))return [`Got it, the event is ${w.join(', ')}. I updated it.`,`Понял, мероприятие ${w.join(', ')}, обновил.`,`فهمت، المناسبة ${w.join('، ')}. حدّثت ذلك.`][i]}
+  // one answer that held the event, its date or season and the time (chat.js 'when' auto line): "הבנתי שיום ההולדת ב-15 במאי, בערב." (UX AR walk 21.12)
+  if((x=s.match(/^הבנתי ש(.+?) (?:ב-(\d{1,2}) ב(\S+)|(בקיץ|בחורף|באביב|בסתיו|באביב או בסתיו)), (בבוקר|ביום|בערב)\.$/))){
+   const kh=x[1]==='האירוע'?'':x[1].split(' ').map((w,j,a)=>j===a.length-1?w.replace(/^ה/,''):w).join(' '),kt=kh&&KIND_TR[kh]?KIND_TR[kh][i]:'';
+   if(kh&&!kt)return '';
+   const k=[kt?kt.replace(/^(a|an) /,'the '):'the event',kt||'мероприятие',kt||'المناسبة'][i];
+   const m=x[2]?MON_HE_ALL.indexOf(x[3]==='מרס'?'מרץ':x[3]):-1;if(x[2]&&m<0)return '';
+   const SW={'בקיץ':['in summer','летом','في الصيف'],'בחורף':['in winter','зимой','في الشتاء'],'באביב':['in spring','весной','في الربيع'],'בסתיו':['in autumn','осенью','في الخريف'],'באביב או בסתיו':['in spring or autumn','весной или осенью','في الربيع أو الخريف']};
+   const when=x[2]?[`on ${MON_TR[0][m]} ${+x[2]}`,`${+x[2]} ${MON_TR[1][m]}`,`في ${+x[2]} ${MON_TR[2][m]}`][i]:SW[x[4]][i],t=ACKW[x[5]][i].toLowerCase();
+   return [`Noted: ${k} ${when}, ${t}.`,`Записал: ${k}, ${when}, ${t}.`,`سجّلت: ${k}، ${when}، ${t}.`][i]}
   if((x=s.match(/^הבנתי שמדובר ב(.+), ועדכנתי את זה\.$/))){const k=(KIND_TR[x[1]]||[])[i]||iso(x[1]);return [`Got it, it's ${k}. I updated it.`,`Понял, это ${k}, обновил.`,`فهمت، المناسبة ${k}. حدّثت ذلك.`][i]}
   if((x=s.match(/^אין בעיה, נרשום (קיץ|חורף)\.$/))){const z=SEAS_TR[x[1]];return [`No problem, we'll put down ${z[0]}.`,`Без проблем, запишем: ${z[1]}.`,`لا مشكلة، سنسجّل ${z[2]}.`][i]}
   if((x=s.match(/^רק לוודא: האירוע (?:ב-(\d{1,2}) ב(\S+)|ב(\S+))\? זה (חודש )?ב(קיץ|חורף), וכתבתם (קיץ|חורף)\.$/))){const mh=x[2]||x[3],m=MON_HE_ALL.indexOf(mh==='מרס'?'מרץ':mh),a=SEAS_TR[x[5]],b=SEAS_TR[x[6]];if(m>=0){const d=x[1];
@@ -188,7 +198,7 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
       if(/^\d{4}$/.test(t))return t;
       const m=MON_HE_ALL.indexOf(t==='מרס'?'מרץ':t);if(m>=0)return i===1?['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][m]:MON_TR[i][m];
       return (ACKW[t]||[])[i]||''});
-    if(parts.every(Boolean)){const j=parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', ');return j+(i===0?', noted.':NOTED[i])}}
+    if(parts.every(Boolean)){const j=parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', ');return i===0?'Noted: '+j+'.':i===2?'سجّلت: '+j+'.':j+NOTED[i]}}
   return ''};
 
 // The customer's screens after the chat (results, list, send, done) in the chat's language (14.12). index.html wraps their
@@ -360,7 +370,7 @@ Object.assign(TR,{
 'הוספנו':['Added by us','Мы добавили','أضفناه'],'לאישורכם':['For your approval','На ваше согласие','بانتظار موافقتكم'],
 'יחידה אחת':['One unit','Одна штука','قطعة واحدة'],'זוג אחד':['One pair','Одна пара','زوج واحد'],'לפי גודל האירוע':['Sized to the event','По размеру мероприятия','حسب حجم المناسبة'],
 'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.':['Not sure it fits in the place you photographed. The representative will check with you.','Не уверены, что это поместится в месте на вашем фото. Представитель уточнит у вас.','لسنا متأكدين أنه يتسع في المكان الذي صوّرتموه. سيتحقق المندوب معكم.'],
-'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.':['Not sure it fits in the sample place. The representative will check with you.','Не уверены, что это поместится в примерном месте. Представитель уточнит у вас.','لسنا متأكدين أنه يتسع في المكان النموذجي. سيتحقق المندوب معكم.'],
+'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.':['Not sure it fits in the sample place. The representative will check with you.','Не уверены, что это поместится в примерном месте. Представитель уточнит у вас.','لسنا متأكدين أنه يتسع في مكان المثال. سيتحقق المندوب معكم.'],
 // why the engine listed a piece (spec/spec.js forCustomer, engine/engine.js); a reason with numbers is in uiReason below
 'בחרתם':['You chose this','Вы выбрали','اخترتم هذا'],'לפי מה שביקשתם':['As you asked','Как вы просили','كما طلبتم'],'לפי הסגנון שבחרתם':['To match the style you chose','Под выбранный вами стиль','بما يناسب الأسلوب الذي اخترتموه'],
 'השולחן הזה יוצא עם מפה':['This table comes with a tablecloth','Этот стол идёт со скатертью','تأتي هذه الطاولة مع مفرش'],'מפה לכל שולחן':['A tablecloth for every table','Скатерть на каждый стол','مفرش لكل طاولة'],
@@ -385,7 +395,7 @@ Object.assign(TR,{
 });
 const STYLE_TR={'יווני':['Greek','греческий','يوناني'],'בוהו שיק':['Boho chic','бохо-шик','بوهو شيك'],'כפרי':['Rustic','деревенский','ريفي'],'קלאסי':['Classic','классический','كلاسيكي'],'עסקי נקי':['Clean business','строгий деловой','عملي أنيق'],'מודרני':['Modern','современный','عصري']};
 // Arabic count noun: 3-10 take the plural, 11 and up the singular in the accusative
-const arN=(n,pl,acc)=>`${n} ${n%1||n%100<11?pl:acc}`;
+const arN=(n,pl,acc,two)=>n===2&&two?two:`${n} ${n%1||n%100<11?pl:acc}`; // two: the dual alone, no numeral ("قطعتان", UX 14.12)
 // one piece of the engine's reason ("בר משקאות לכל 20 אורחים"); '' when it has another shape, so the whole reason stays Hebrew
 const R_ITEM={'בר משקאות':['A drinks bar','Барная стойка','بار مشروبات'],'בר לשתייה קלה בלבד':['A soft-drinks-only bar','Бар только с безалкогольными напитками','بار للمشروبات الخفيفة فقط'],'מזנון':['A buffet table','Фуршетный стол','بوفيه'],
  'מאוורר':['A fan','Вентилятор','مروحة'],'פטריית חימום':['A patio heater','Уличный обогреватель','مدفأة خارجية'],'שמשיה':['An umbrella','Зонт','مظلة'],'שולחן בר':['A bar table','Барный стол','طاولة بار'],'כיסא בר':['A bar stool','Барный стул','كرسي بار'],
@@ -400,7 +410,7 @@ function uiReasonPart0(p,i){let m;const N='(\\d+(?:\\.\\d+)?)',re=s=>new RegExp(
  const per=(it,n)=>[`${it} for every ${n} guests`,`${it} ${ruPer(n)}`,`${it} لكل ${n%1?n+' ضيوف':arG(n)}`][i];
  if((m=p.match(re(N+' אורחים ליד שולחנות, עד '+N+' לשולחן(, מחוברים לשולחן ארוך אחד)?')))){const a=+m[1],b=m[2],c=!!m[3];
   return pre+[`${a} guests at tables, up to ${b} per table${c?', joined into one long table':''}`,`${ruG(a)} за столами, до ${b} за столом${c?', столы соединены в один длинный':''}`,`${arG(a)} إلى الطاولات، حتى ${b} لكل طاولة${c?'، موصولة في طاولة طويلة واحدة':''}`][i]}
- if((m=p.match(re('כיסא לכל אחד מ-'+N+' היושבים ליד שולחן, ועוד '+N+'% רזרבה'))))return pre+[`A chair for each of the ${m[1]} seated at tables, plus ${m[2]}% spare`,`Стул для каждого из ${m[1]} сидящих за столами, плюс ${m[2]}% запаса`,`كرسي لكل واحد من ${m[1]} الجالسين إلى الطاولات، و${m[2]}% احتياط`][i];
+ if((m=p.match(re('כיסא לכל אחד מ-'+N+' היושבים ליד שולחן, ועוד '+N+'% רזרבה'))))return pre+[`A chair for each of the ${m[1]} seated at tables, plus ${m[2]}% spare`,`Стул для каждого из ${m[1]} сидящих за столами, плюс ${m[2]}% запаса`,`كرسي لكل واحد من الـ${m[1]} الجالسين إلى الطاولات، و${m[2]}% احتياط`][i];
  if((m=p.match(re('כיסא בר לכל '+N+' אורחים, מעבר ל-'+N+' שמגיעים עם כל שולחן'))))return pre+[`A bar stool for every ${m[1]} guests, on top of the ${m[2]} that come with each table`,`Барный стул ${ruPer(+m[1])}, сверх ${m[2]}, которые идут с каждым столом`,`كرسي بار لكل ${m[1]} ضيوف، إضافة إلى ${m[2]} تأتي مع كل طاولة`][i];
  if((m=p.match(re(N+' כיסאות בר לכל שולחן בר, '+N+' כבר מגיעים איתו')))){const a=+m[1];return pre+[`${a} bar stools per bar table, ${m[2]} already come with it`,`${a} ${ruN(a,'барный стул','барных стула','барных стульев')} на барный стол, ${m[2]} уже идут с ним`,`${arN(a,'كراسي بار','كرسيّ بار')} لكل طاولة بار، ${m[2]} منها تأتي معها`][i]}
  if((m=p.match(re('(ישיבה נמוכה|שולחן בר|פינת ישיבה) לכל '+N+' אורחים שלא יושבים ליד שולחן \\(אצלכם '+N+' אורחים כאלה\\)(, כמו שמציעים באירוע כזה)?')))){const k=+m[3],usual=!!m[4];
@@ -470,9 +480,11 @@ function uiLine(s,L){const i=TRI[L];let m;
  if((m=s.match(/^נחבר את (\d+) השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו\.$/))){const n=+m[1];
   return [`We'll join the ${n} tables into one long table, so everyone fits.`,`Соединим ${n} ${ruN(n,'стол','стола','столов')} в один длинный стол, чтобы все поместились.`,`سنجمع الطاولات الـ${n} في طاولة طويلة واحدة ليتّسع الجميع.`][i]}
  if((m=s.match(/^תודה (.+), המפרט נשלח$/)))return [`Thank you, ${m[1]}. Your list has been sent`,`Спасибо, ${m[1]}! Список отправлен`,`شكرًا يا ${m[1]}، تم إرسال القائمة`][i];
- if((m=s.match(/^בקשה מס׳ (.+)$/)))return [`Request no. ${m[1]}`,`Заявка № ${m[1]}`,`طلب رقم ${m[1]}`][i];
+ if((m=s.match(/^בקשה (?:מס׳ )?([A-Za-z]*-?\d[\w-]*)$/)))return [`Request no. ${m[1]}`,`Заявка № ${m[1]}`,`طلب رقم ${m[1]}`][i];
+ if((m=s.match(/^עדכנו ל-(\d+) אורחים\.$/))){const n=+m[1];return [`Updated to ${n} guests.`,`Обновили: ${ruG(n)}.`,`حدّثنا العدد إلى ${arG(n)}.`][i]}
+ if((m=s.match(/^הרשימה עודכנה ל־(\d+) אורחים\.$/))){const n=+m[1];return [`The list is updated for ${n} guests.`,`Список обновлён для ${ruD(n)}.`,`حدّثنا القائمة لـ${arG(n)}.`][i]}
  if((m=s.match(/^(\d+) אורחים\.$/))){const n=+m[1];return [`${n} guests.`,ruG(n)+'.',`${arG(n)}.`][i]}
- if((m=s.match(/^(\d+) (יחידות|סטים|סוגים|זוגות)$/))){const n=+m[1],u={'יחידות':[['unit','units'],['штука','штуки','штук'],['قطع','قطعة']],'סטים':[['set','sets'],['набор','набора','наборов'],['أطقم','طقمًا']],'סוגים':[['kind','kinds'],['вид','вида','видов'],['أنواع','نوعًا']],'זוגות':[['pair','pairs'],['пара','пары','пар'],['أزواج','زوجًا']]}[m[2]];
+ if((m=s.match(/^(\d+) (יחידות|סטים|סוגים|זוגות)$/))){const n=+m[1],u={'יחידות':[['unit','units'],['штука','штуки','штук'],['قطع','قطعة','قطعتان']],'סטים':[['set','sets'],['набор','набора','наборов'],['أطقم','طقمًا','طقمان']],'סוגים':[['kind','kinds'],['вид','вида','видов'],['أنواع','نوعًا','نوعان']],'זוגות':[['pair','pairs'],['пара','пары','пар'],['أزواج','زوجًا','زوجان']]}[m[2]];
   return [`${n} ${u[0][n===1?0:1]}`,`${n} ${ruN(n,...u[1])}`,arN(n,...u[2])][i]}
  if((m=s.match(/^יש מקום לעד (\d+) אורחים$/))){const n=+m[1];return [`Room for up to ${n} guests`,`Места до ${ruD(n)}`,`يتسع لما يصل إلى ${arG(n)}`][i]}
  if((m=s.match(/^יש מקום ל־(\d+) אורחים ויותר$/))){const n=+m[1];return [`Room for ${n} guests or more`,`Места на ${ruD(n)} и больше`,`يتسع لـ${arG(n)} أو أكثر`][i]}
@@ -550,7 +562,8 @@ Object.assign(TR,{
 'ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.':['The picture is for illustration only. Table styling (flowers, candles and lighting) isn\'t part of the equipment, and the list below is what counts.','Изображение только для наглядности. Оформление столов (цветы, свечи и освещение) не входит в оборудование, а решает список ниже.','الصورة للتوضيح فقط. تزيين الطاولات (الزهور والشموع والإضاءة) غير مشمول في المعدات، والقائمة أدناه هي التي تحدد.'],
 'זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.':['This is a request for a quote, not an order. A Caesar Events representative goes over your list and gets back to you with a quote.','Это запрос предложения, а не заказ. Представитель Caesar Events просмотрит ваш список и свяжется с вами с предложением.','هذا طلب عرض سعر وليس طلبًا نهائيًا. يراجع مندوب من قيصر للمناسبات قائمتكم ويعود إليكم بعرض سعر.'],
 'שמירה כ-PDF או הדפסה':['Save as PDF or print','Сохранить как PDF или распечатать','حفظ كملف PDF أو طباعة'],
-'הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.':['Everything depends on availability. The price doesn\'t include carrying: the equipment is unloaded next to the truck.','Всё зависит от наличия. Цена не включает перенос: оборудование выгружается у грузовика.','كل شيء حسب التوفر. السعر لا يشمل الحمل: تُفرَّغ المعدات بجانب الشاحنة.']
+'הכול בכפוף לזמינות.':['Everything depends on availability.','Всё зависит от наличия.','كل شيء حسب التوفر.'],
+'הכול בכפוף לזמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.':['Everything depends on availability. The price doesn\'t include carrying: the equipment is unloaded next to the truck.','Всё зависит от наличия. Цена не включает перенос: оборудование выгружается у грузовика.','كل شيء حسب التوفر. السعر لا يشمل الحمل: تُفرَّغ المعدات بجانب الشاحنة.']
 });
 // Food values on the download's facts ("אוכל"); the other EVW values already have lines
 for(const [k,v] of Object.entries({'כיבוד קל':['Light refreshments','Лёгкие закуски','ضيافة خفيفة'],'בלי אוכל':['No food','Без еды','بدون طعام']}))if(!TR[k])TR[k]=v;
@@ -569,7 +582,7 @@ const SN={
 'ch-louis':["Louis chair, cream linen","Стул «Луи», кремовый лён","كرسي لويس، كتان كريمي"],
 'tb-oak':["Large oak table","Большой дубовый стол","طاولة بلوط كبيرة"],
 'tb-x':["Oak table, black X legs","Дубовый стол на чёрных X-ножках","طاولة بلوط بأرجل سوداء متقاطعة"],
-'tb-knight':["Rustic oak table, knight legs","Стол из дикого дуба, ножки «Рыцарь»","طاولة بلوط خام بأرجل الفارس"],
+'tb-knight':["Rustic oak table, sturdy trestle legs","Стол из дикого дуба на массивных деревянных ножках","طاولة بلوط خام بأرجل خشبية متينة"],
 'tb-oval':["Folding oval wooden table","Складной овальный деревянный стол","طاولة خشبية بيضاوية قابلة للطي"],
 'tb-round':["Round 1.6 m table with tablecloth","Круглый стол 1,6 м со скатертью","طاولة مستديرة 1.6 م مع مفرش"],
 'sofam':["Miss M three-seat bouclé sofa, cream","Трёхместный диван Miss M, кремовое букле","كنبة Miss M بثلاثة مقاعد، بوكليه كريمي"],
@@ -581,7 +594,7 @@ const SN={
 'bed':["Luna white pool lounger","Белый шезлонг «Луна» для бассейна","سرير مسبح أبيض لونا"],
 'sofa':["Maisie modular sofa, cream","Модульный диван «Мейзи», кремовый","كنبة معيارية ميزي، كريمية"],
 'hibar':["Milano bar table with 2 bar stools","Барный стол «Милано» с 2 барными стульями","طاولة بار ميلانو مع كرسيَّي بار"],
-'bar':["Drinks bar","Бар для напитков","بار مشروبات"],
+'bar':["Rustic drinks bar","Бар для напитков в деревенском стиле","بار مشروبات ريفي"],
 'cloth':["Tablecloth","Скатерть","مفرش طاولة"],
 'dish':["Tableware","Посуда","أدوات المائدة"],
 'crew':["On-site setup crew","Монтажная бригада на месте","طاقم تركيب في الموقع"]
@@ -690,7 +703,7 @@ Object.assign(TR,{
 'סט כלים לסועד':['Place setting','Набор посуды на гостя','طقم أدوات لكل ضيف'],'סט כיבוד קל לסועד':['Light refreshments set','Набор для лёгкого угощения на гостя','طقم ضيافة خفيفة لكل ضيف'],
 'כוסות ומפיות לסועד':['Glasses and napkins','Стаканы и салфетки на гостя','أكواب ومناديل لكل ضيف'],
 // the event screen's cards and the item sheet
-'לא נכנס במקום לדוגמה':['Doesn\'t fit the sample place','Не помещается в примерном месте','لا يتسع في المكان النموذجي'],
+'לא נכנס במקום לדוגמה':['Doesn\'t fit the sample place','Не помещается в примерном месте','لا يتسع في مكان المثال'],
 'לא נכנס במקום שצילמתם':['Doesn\'t fit the place you photographed','Не помещается в месте на вашем фото','لا يتسع في المكان الذي صوّرتموه'],
 'הוצאתם מהרשימה':['You took it off the list','Вы убрали это из списка','أزلتموه من القائمة'],'צבע':['Colour','Цвет','اللون'],
 'לבחור':['Choose','Выбрать','اختيار'],'להוסיף':['Add','Добавить','إضافة'],'להסיר':['Remove','Убрать','إزالة'],
@@ -713,7 +726,7 @@ Object.assign(TR,{
 'רוצים סידור אחר? לחצו על ״להזיז״ בתמונה.':['Want a different layout? Tap "Move" on the picture.','Хотите другую расстановку? Нажмите «Переместить» на изображении.','تريدون ترتيبًا آخر؟ اضغطوا على «تحريك» في الصورة.'],
 'רחבה מרוצפת מול הים':['A paved plaza facing the sea','Мощёная площадка у моря','ساحة مرصوفة مقابل البحر'],
 // the checkout
-'רחוב, מספר, יישוב':['Street, number, town','Улица, дом, город','الشارع، الرقم، البلدة'],'למשל: שולחן אבירים ארוך במרכז':['For example: a long knights\' table in the middle','Например: длинный «рыцарский» стол в центре','مثلًا: طاولة فرسان طويلة في الوسط'],
+'רחוב, מספר, יישוב':['Street, number, town','Улица, дом, город','الشارع، الرقم، البلدة'],'למשל: שולחן אבירים ארוך במרכז':['For example: a long wooden banquet table in the middle','Например: длинный деревянный стол в центре','مثلًا: طاولة خشبية طويلة في الوسط'],
 'השרון וקיסריה':['Sharon and Caesarea','Шарон и Кейсария','الشارون وقيسارية'],'גוש דן והמרכז':['Gush Dan and the centre','Гуш-Дан и центр','غوش دان والمركز'],
 'ירושלים והסביבה':['Jerusalem and the area','Иерусалим и окрестности','القدس والمنطقة'],'צפון / דרום':['North / South','Север / Юг','الشمال / الجنوب'],
 'בחרו יום משוער. נכתוב לנציג שהתאריך עוד לא סגור.':['Choose an approximate day. We\'ll tell the representative the date isn\'t fixed yet.','Выберите примерный день. Мы напишем представителю, что дата ещё не точная.','اختاروا يومًا تقريبيًا. سنكتب للمندوب أن التاريخ لم يُحدَّد بعد.'],
@@ -726,6 +739,11 @@ Object.assign(TR,{
 // the season pieces in the checkout's update line (index.html CK_PL)
 'מאווררים':['fans','вентиляторы','المراوح'],'פטריות חימום':['patio heaters','уличные обогреватели','الدفايات الخارجية'],'שמשיות':['umbrellas','зонты','المظلات'],'פחים':['bins','урны','سلال المهملات']
 });
+// The scan screen while the event is set up, before the picture (UX langs walk 14.12)
+Object.assign(TR,{'רגע, מסדרים.':['One moment, setting up.','Секунду, расставляем.','لحظة، نرتّب.'],
+ 'מזהים את הרצפה':['Finding the floor','Определяем пол','نحدّد الأرضية'],'קוראים את התמונה':['Reading the photo','Изучаем фото','نقرأ الصورة'],
+ 'מציבים שולחנות וכיסאות':['Placing tables and chairs','Расставляем столы и стулья','نضع الطاولات والكراسي'],'מרכיבים את הציוד שבחרתם':['Putting together the equipment you chose','Собираем выбранное оборудование','نجمع المعدات التي اخترتموها'],
+ 'מכינים רשימת ציוד':['Preparing the equipment list','Готовим список оборудования','نجهّز قائمة المعدات']});
 // The checkout's update line when the event date changes the list (index.html ckChange): its frame in each language.
 const CKF={pre:['Updated for your event date: ','Обновили по дате мероприятия: ','حدّثنا حسب تاريخ المناسبة: '],inst:[' instead of ',' вместо ',' بدلًا من '],
  no:['no ','без ','بدون '],add:['added ','добавили ','أضفنا '],qty:['We updated the amounts in the list for your event date.','Мы обновили количества в списке по дате мероприятия.','حدّثنا الكميات في القائمة حسب تاريخ المناسبة.']};
@@ -740,7 +758,7 @@ const TWH={'צלחת לבנה':'plate','סט סכו״ם':'cutlery-set','כוס �
 // The seating-diagram dialog around the drawing (index.html); the drawing's own words come with viz/seatplan.js (#584)
 Object.assign(TR,{'תרשים הושבה':["Seating plan", "План рассадки", "مخطط الجلوس"],'סגירה':["Close", "Закрыть", "إغلاق"],'תרשים הושבה בינתיים':["Seating plan meanwhile", "План рассадки пока", "مخطط الجلوس في الأثناء"]});
 // UX's wording from the accessibility walk (#580, 14.12) wins where both teams wrote a line
-Object.assign(TR,{"צבע": ["Color", "Цвет", "اللون"], "לא נכנס במקום שצילמתם": ["Doesn't fit the place you photographed", "Не помещается на снятом вами месте", "لا يتّسع في المكان الذي صوّرتموه"], "לא נכנס במקום לדוגמה": ["Doesn't fit the sample place", "Не помещается на месте из примера", "لا يتّسع في المكان النموذجي"], "הוצאתם מהרשימה": ["You took this off the list", "Вы убрали это из списка", "أزلتم هذا من القائمة"], "למשל: שולחן אבירים ארוך במרכז": ["For example: one long banquet table in the middle", "Например: один длинный банкетный стол в центре", "مثلًا: طاولة مأدبة طويلة في الوسط"], "בחרו יום משוער. נכתוב לנציג שהתאריך עוד לא סגור.": ["Pick a rough date. We'll tell the representative it isn't final yet.", "Выберите примерную дату. Мы напишем представителю, что дата ещё не окончательная.", "اختاروا يومًا تقريبيًا. سنكتب للمندوب أن الموعد لم يُحسم بعد."], "בעצם יש לנו יום": ["Actually, we have a date", "Вообще-то дата у нас есть", "في الواقع، لدينا موعد"], "התאריך מהשיחה. אפשר לשנות.": ["The date from the chat. You can change it.", "Дата из чата. Её можно изменить.", "الموعد من المحادثة. يمكن تغييره."], "השרון וקיסריה": ["Sharon and Caesarea", "Шарон и Кесария", "الشارون وقيسارية"], "גוש דן והמרכז": ["Tel Aviv area and the center", "Гуш-Дан и центр", "غوش دان والمركز"], "הקודמים": ["previous", "предыдущие", "السابقة"], "עוד אפשרויות": ["more options", "ещё варианты", "خيارات أخرى"]});
+Object.assign(TR,{"צבע": ["Color", "Цвет", "اللون"], "לא נכנס במקום שצילמתם": ["Doesn't fit the place you photographed", "Не помещается на снятом вами месте", "لا يتّسع في المكان الذي صوّرتموه"], "לא נכנס במקום לדוגמה": ["Doesn't fit the sample place", "Не помещается на месте из примера", "لا يتّسع في مكان المثال"], "הוצאתם מהרשימה": ["You took this off the list", "Вы убрали это из списка", "أزلتم هذا من القائمة"], "למשל: שולחן אבירים ארוך במרכז": ["For example: one long banquet table in the middle", "Например: один длинный банкетный стол в центре", "مثلًا: طاولة مأدبة طويلة في الوسط"], "בחרו יום משוער. נכתוב לנציג שהתאריך עוד לא סגור.": ["Pick a rough date. We'll tell the representative it isn't final yet.", "Выберите примерную дату. Мы напишем представителю, что дата ещё не окончательная.", "اختاروا يومًا تقريبيًا. سنكتب للمندوب أن الموعد لم يُحسم بعد."], "בעצם יש לנו יום": ["Actually, we have a date", "Вообще-то дата у нас есть", "في الواقع، لدينا موعد"], "התאריך מהשיחה. אפשר לשנות.": ["The date from the chat. You can change it.", "Дата из чата. Её можно изменить.", "الموعد من المحادثة. يمكن تغييره."], "השרון וקיסריה": ["Sharon and Caesarea", "Шарон и Кесария", "الشارون وقيسارية"], "גוש דן והמרכז": ["Tel Aviv area and the center", "Гуш-Дан и центр", "غوش دان والمركز"], "הקודמים": ["previous", "предыдущие", "السابقة"], "עוד אפשרויות": ["more options", "ещё варианты", "خيارات أخرى"]});
 // the send bar while the address or date is missing (UX friction, 13.12)
 // the screens after the chat for a screen reader (14.12): button labels, the colour picker, the checkout's hints and the step bar
 Object.assign(TR,{
@@ -751,7 +769,7 @@ Object.assign(TR,{
 'הקודמים':['previous','предыдущие','السابقة'],
 'עוד אפשרויות':['more options','ещё варианты','خيارات أخرى'],
 'לא נכנס במקום שצילמתם':["Doesn't fit the place you photographed",'Не помещается на снятом вами месте','لا يتّسع في المكان الذي صوّرتموه'],
-'לא נכנס במקום לדוגמה':["Doesn't fit the sample place",'Не помещается на месте из примера','لا يتّسع في المكان النموذجي'],
+'לא נכנס במקום לדוגמה':["Doesn't fit the sample place",'Не помещается на месте из примера','لا يتّسع في مكان المثال'],
 'הוצאתם מהרשימה':['You took this off the list','Вы убрали это из списка','أزلتم هذا من القائمة'],
 'רחוב, מספר, יישוב':['Street, number, town','Улица, дом, город','الشارع، الرقم، البلدة'],
 'למשל: שולחן אבירים ארוך במרכז':['For example: one long banquet table in the middle','Например: один длинный банкетный стол в центре','مثلًا: طاولة مأدبة طويلة في الوسط'],
@@ -766,6 +784,25 @@ Object.assign(TR,{
 function uiStep(n,L){return ({en:'Step '+n+' of 5',ru:'Шаг '+n+' из 5',ar:'الخطوة '+n+' من 5'})[L]||'שלב '+n+' מתוך 5'}
 Object.assign(TR,{"חסרה כתובת. לחצו כאן כדי להשלים": ["Address missing. Click here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. انقروا هنا لإكماله"], "חסרה כתובת. הקישו כאן כדי להשלים": ["Address missing. Tap here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. اضغطوا هنا لإكماله"], "חסר תאריך. לחצו כאן כדי להשלים": ["Date missing. Click here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. انقروا هنا لإكماله"], "חסר תאריך. הקישו כאן כדי להשלים": ["Date missing. Tap here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. اضغطوا هنا لإكماله"]});
 // the floor check's words on the result screen (#532, UX 14.12)
+Object.assign(TR,{'נגמרו ההדמיות להיום.':['No more visualizations today.','Визуализации на сегодня закончились.','انتهت تصورات اليوم.'],'ההדמיות לא זמינות כרגע.':['Visualizations are not available right now.','Визуализации сейчас недоступны.','التصورات غير متاحة حاليًا.']}); // the 360's limit answer, stored as the picture's error (viz #480)
+Object.assign(TR,{'ההדמיה שיש לכם נשארת. אפשר להמשיך איתה למפרט, או לנסות שוב מחר.':['The visualization you have stays. You can continue to the list with it, or try again tomorrow.','Ваша визуализация остаётся. Можно перейти с ней к списку или попробовать снова завтра.','المحاكاة التي لديكم تبقى. يمكنكم المتابعة بها إلى القائمة، أو المحاولة مجددًا غدًا.']}); // the daily limit when a picture is already on screen (viz #480)
 Object.assign(TR,{'בתמונה הזאת לא רואים מספיק רצפה פנויה להעמיד עליה את הציוד':["This photo doesn't show enough free floor to set the equipment on",'На этом фото не видно достаточно свободного пола, чтобы поставить оборудование','لا تظهر في هذه الصورة مساحة كافية من الأرض الفارغة لوضع المعدات عليها'],
 'אפשר לצלם שוב כשרואים יותר מהרצפה, או להמשיך בלי הדמיה. הרשימה לא משתנה.':['You can take another photo that shows more of the floor, or continue without a visualization. The list stays the same.','Можно снять ещё раз, чтобы было видно больше пола, или продолжить без визуализации. Список не меняется.','يمكنكم التصوير من جديد بحيث يظهر جزء أكبر من الأرض، أو المتابعة بدون تصور. القائمة لا تتغيّر.'],
 'לבחור תמונה אחרת':['Choose another photo','Выбрать другое фото','اختيار صورة أخرى']});
+// The toasts after the chat (toast() runs them through tu(), UX 21.12): the slow network, moving pieces on the picture, the guests sheet
+Object.assign(TR,{'הרשת איטית כרגע ולא קיבלנו תשובה. נסו שוב בעוד רגע.':['The network is slow right now and no answer came back. Try again in a moment.','Сеть сейчас медленная, и ответ не пришёл. Попробуйте ещё раз через минуту.','الشبكة بطيئة الآن ولم يصلنا رد. حاولوا مرة أخرى بعد قليل.'],
+ 'גררו שולחן, ספה או בר למקום חדש.':['Drag a table, sofa or bar to a new spot.','Перетащите стол, диван или бар на новое место.','اسحبوا طاولة أو كنبة أو بارًا إلى مكان جديد.'],
+ 'המקום הזה תפוס. נסו לגרור למקום פנוי.':['That spot is taken. Try dragging it to a free spot.','Это место занято. Перетащите на свободное.','هذا المكان مشغول. جرّبوا السحب إلى مكان فارغ.'],
+ 'חזרנו לסידור המקורי.':['Back to the original layout.','Вернули исходную расстановку.','عدنا إلى الترتيب الأصلي.'],
+ 'ההדמיה היא עכשיו התמונה של המקום.':['The visualization is now the picture of the venue.','Теперь визуализация стала фото площадки.','أصبح التصور الآن صورة المكان.'],
+ 'אפשר לכתוב עד 2,000 אורחים. לאירוע גדול יותר נציג יחזור אליכם.':['You can enter up to 2,000 guests. For a bigger event, a representative will get back to you.','Можно указать до 2 000 гостей. Если мероприятие больше, с вами свяжется представитель.','يمكن كتابة حتى 2,000 ضيف. لمناسبة أكبر سيعود إليكم مندوب.'],
+ 'כתבו את מספר האורחים, למשל 150.':['Enter the number of guests, for example 150.','Укажите число гостей, например 150.','اكتبوا عدد الضيوف، مثلًا 150.']});
+// The list screen's "answer the questions again" sheet, the line when the photo couldn't be measured, and the connection-back toast at checkout (UX #592, 21.12)
+Object.assign(TR,{'לענות שוב על השאלות?':['Answer the questions again?','Ответить на вопросы заново?','الإجابة عن الأسئلة من جديد؟'],
+ 'לפי התשובות נבחר לכם רשימה חדשה, והשינויים שעשיתם ברשימה יתחלפו.':['We will pick a new list from your answers, and the changes you made to the list will be replaced.','По ответам мы подберём новый список, и ваши изменения в списке заменятся.','سنختار لكم قائمة جديدة حسب الإجابات، وستُستبدل التغييرات التي أجريتموها على القائمة.'],
+ 'כן, לשאלות':['Yes, to the questions','Да, к вопросам','نعم، إلى الأسئلة'],'ביטול':['Cancel','Отмена','إلغاء'],
+ 'לא הצלחנו למדוד את המקום מהתמונה, אז הסידור בציור משוער. הנציג יבדוק איתכם את המקום.':["We couldn't measure the place from the photo, so the layout in the drawing is an estimate. The representative will check the place with you.",'Нам не удалось измерить место по фото, поэтому расстановка на рисунке примерная. Представитель уточнит место вместе с вами.','لم نتمكن من قياس المكان من الصورة، لذا الترتيب في الرسم تقريبي. سيتحقق المندوب من المكان معكم.'],
+ 'החיבור חזר. אפשר לשלוח את המפרט עכשיו.':['The connection is back. You can send your list now.','Связь восстановилась. Теперь можно отправить список.','عاد الاتصال. يمكنكم إرسال القائمة الآن.']});
+// The done screen's next steps (UX #505, 21.12): who prepares the quote, and nothing is paid before the quote is approved
+Object.assign(TR,{'נציג של קיסר מכין הצעת מחיר':['A Caesar representative prepares a quote','Представитель Caesar готовит предложение','مندوب من قيصر يُعدّ عرض سعر'],
+ 'ורק אז ההזמנה נסגרת. עד אז לא משלמים כלום.':['and only then is the order final. Until then you pay nothing.','и только тогда заказ оформлен. До этого вы ничего не платите.','وعندها فقط يُثبَّت الطلب. حتى ذلك الحين لا تدفعون شيئًا.']});
