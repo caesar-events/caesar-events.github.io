@@ -84,10 +84,11 @@ for (const [name, engine, dev] of PHONES) {
     if (m.sw <= m.cw + 1) ok(`${name}: on its side the whole 360 fits the screen (${m.sw} px in ${m.cw})`);
     else { const want = Math.min(Math.max(0, 0.25 * m.sw - m.cw / 2), m.sw - m.cw); // as close to the spot as the wider screen lets it scroll
       near(m.sl, want, 6) ? ok(`${name}: turning the phone keeps the same spot in view (as near as it scrolls)`) : bad(`${name}: after turning, scrolled to ${m.sl}, wanted ${Math.round(want)} of ${m.sw - m.cw}`); }
+    const side = await page.evaluate(() => { const o = document.getElementById("pano"); return o && o.spot ? JSON.stringify(o.spot()) : "?"; }); // what the 360 kept while on its side, for the line below if it fails
     await page.setViewportSize(dev.viewport);
     await page.waitForTimeout(100); await settle(page);
     m = await g();
-    near((m.sl + m.cw / 2) / m.sw, 0.25, 0.02) ? ok(`${name}: turning it back, the same spot is in view again`) : bad(`${name}: after turning back, the middle is at ${((m.sl + m.cw / 2) / m.sw).toFixed(2)} (scrolled ${m.sl} of ${m.sw}, screen ${m.cw})`);
+    near((m.sl + m.cw / 2) / m.sw, 0.25, 0.02) ? ok(`${name}: turning it back, the same spot is in view again`) : bad(`${name}: after turning back, the middle is at ${((m.sl + m.cw / 2) / m.sw).toFixed(2)} (scrolled ${m.sl} of ${m.sw}, screen ${m.cw}; kept on its side ${side}, now ${await page.evaluate(() => { const o = document.getElementById("pano"); return o && o.spot ? JSON.stringify(o.spot()) : "?"; })})`);
     // the phone's back button
     await page.goBack();
     await page.waitForTimeout(400);

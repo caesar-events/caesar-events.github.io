@@ -101,4 +101,21 @@ assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא 
   assert.ok(plain.includes('המחיר לא כולל סבלות'), 'no crew: the carrying line is there');
   assert.ok(crew.includes('הכול בכפוף לזמינות.') && !crew.includes('המחיר לא כולל סבלות'), 'with a setup crew it is gone');
 }
+// over 100 guests: the engine's Hebrew line is rebuilt in the customer's language on the page and the screen (spec, 21.12)
+{
+  const he = 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: מזנונים, ברים, פינות ישיבה ופטריות חימום.';
+  assert.strictEqual(S.largeNoteText(he, 'he'), he);
+  assert.strictEqual(S.largeNoteText(he, 'en'), 'With more than 100 guests, the representative will adjust the quantity of the large items with you: buffets, bars, lounge corners and patio heaters.');
+  assert.strictEqual(S.largeNoteText(he, 'ru'), 'Если гостей больше 100, представитель согласует с вами количество крупных предметов: буфеты, бары, зоны отдыха и уличные обогреватели.');
+  assert.strictEqual(S.largeNoteText(he, 'ar'), 'في مناسبة لأكثر من 100 ضيف، سيحدد المندوب معكم كمية القطع الكبيرة: البوفيهات، البارات، زوايا الجلوس ومدافئ خارجية.');
+  assert.strictEqual(S.largeNoteText('באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: פינות ישיבה.', 'en'), 'With more than 100 guests, the representative will adjust the quantity of the large items with you: lounge corners.');
+  assert.strictEqual(S.largeNoteText('משהו אחר', 'ru'), 'משהו אחר', 'any other text comes back as it was');
+  assert.strictEqual(S.largeNoteText('', 'en'), '');
+  // the template the parser reads is the one rules.json writes (a change there must change the parser too)
+  const R = require('../engine/rules.json').large_note;
+  assert.strictEqual(R.text, 'באירוע של יותר מ-{max} אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: {items}.');
+  for (const it of R.items) assert.ok(S.largeNoteText(R.text.replace('{max}', '100').replace('{items}', it.name), 'en') !== R.text.replace('{max}', '100').replace('{items}', it.name), 'every large item has its words: ' + it.name);
+  const page = S.documentHTML({ ...spec, lang: 'en', largeNote: he });
+  assert.ok(page.includes('patio heaters') && !page.includes('הפריטים הגדולים'), 'the English page carries the English line');
+}
 console.log('spec.js ok');
