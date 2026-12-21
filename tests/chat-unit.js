@@ -1008,6 +1008,8 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    for(const a of ['בפנים','מזנון','כולם יושבים','כפרי'])await g.ctx.answer(a),await idle(g);while(nx())await g.ctx.answer(vm.runInContext('NOSKIP',g.ctx)),await idle(g);
    assert.equal(g.ctx.S.date,'2027-08-15','the order form gets the date');assert.equal(g.ctx.S.event.season,'summer');assert.equal(g.ctx.S.event.time,'evening');
    assert.equal(vm.runInContext("dateText('2026-12-20','day')",g.ctx),'20 בדצמבר, ביום','this year\'s date needs no year');
+   for(const [L,w] of [['en','January 22, 2027, in the evening'],['ru','22 января 2027, вечером'],['ar','22 يناير 2027، في المساء']])assert.equal(vm.runInContext(`tr('22 בינואר 2027, בערב','${L}')`,g.ctx),w,'the picked date reads in the chat\'s language ('+L+')');
+   assert.equal(vm.runInContext("tr('20 בדצמבר, ביום','en')",g.ctx),'December 20, during the day','without a year too');
    const ai=run('?live=1&chatfn=advise-next',b=>null);ai.ctx.S.guests=30;ai.ctx.openChat();await idle(ai);await ai.ctx.answer('ברית');await idle(ai);assert.ok(ai.els.chctl.innerHTML.includes('יש לי תאריך'),'the live chat offers it too');}
   ok('dates: every common way of writing one gives a date, a season, or one calm question');}
  // Robustness round (13.12): 45 customers across every event kind; what they found

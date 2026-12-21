@@ -182,14 +182,16 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
     return [`Just to check: is the event ${d?`on ${MON_TR[0][m]} ${d}`:`in ${MON_TR[0][m]}`}? That's ${x[4]?`a ${a[3]} month`:`in ${a[0]}`}, and you wrote ${b[0]}.`,`Уточню: мероприятие ${d?`${d} ${MON_TR[1][m]}`:`в ${RU_IN[m]}`}? Это ${x[4]?`${a[4]} месяц`:a[1]}, а вы написали «${b[1]}».`,`للتأكد فقط: هل المناسبة في ${d?`${d} `:''}${MON_TR[2][m]}؟ هذا ${x[4]?`شهر ${a[5]}`:`في ${a[2]}`}، وقد كتبتم ${b[2]}.`][i]}}
   if((x=s.match(/^כן, ב(\S+)$/))){const m=MON_HE_ALL.indexOf(x[1]==='מרס'?'מרץ':x[1]);if(m>=0)return [`Yes, in ${MON_TR[0][m]}`,`Да, в ${RU_IN[m]}`,`نعم، في ${MON_TR[2][m]}`][i]}
   if((x=s.match(/^המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: (\d+) שולחנות בר, לכל אחד שני כיסאות בר\.$/))){const n=+x[1];return [`The space is too small to seat everyone, so we went for a lighter event: ${n} bar tables, each with two bar stools.`,`Места мало, чтобы рассадить всех, поэтому мы выбрали лёгкий формат: ${n} ${ruN(n,'барный стол','барных стола','барных столов')}, у каждого по два барных стула.`,`المكان صغير لجلوس الجميع، لذا اخترنا مناسبة خفيفة: ${n} من طاولات البار، ولكل طاولة كرسيّا بار.`][i]}
-  if((x=s.match(/^(.+), רשמתי\.$/))){ // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
-    const parts=x[1].split(/,\s*/).map(p=>{let d;const t=p.trim();
+  const whenOf=w=>{ // "5 ביוני, בערב", "יוני", "חורף": each part in the chat's language, '' when one part has no line
+    const parts=w.split(/,\s*/).map(p=>{let d;const t=p.trim();
       if((d=t.match(/^(?:ב-?)?(\d{1,2}) ב(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)(?: (\d{4}))?$/))){const m=MON_HE_ALL.indexOf(d[2]==='מרס'?'מרץ':d[2]);
         return (i===0?`${MON_TR[0][m]} ${d[1]}`:`${d[1]} ${MON_TR[i][m]}`)+(d[3]?(i===0?', ':' ')+d[3]:'')}
       if(/^\d{4}$/.test(t))return t;
       const m=MON_HE_ALL.indexOf(t==='מרס'?'מרץ':t);if(m>=0)return i===1?['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][m]:MON_TR[i][m];
       return (ACKW[t]||[])[i]||''});
-    if(parts.every(Boolean)){const j=parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', ');return i===0?'Noted: '+j+'.':i===2?'سجّلت: '+j+'.':j+NOTED[i]}}
+    return parts.every(Boolean)?parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', '):''};
+  if((x=s.match(/^(.+), רשמתי\.$/))){const j=whenOf(x[1]);if(j)return i===0?'Noted: '+j+'.':i===2?'سجّلت: '+j+'.':j+NOTED[i]} // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
+  if(/^\d{1,2} ב\S+(?: \d{4})?, (?:ביום|בערב)$/.test(s)){const j=whenOf(s);if(j)return j} // the customer's own answer from the date picker ("22 בינואר 2027, בערב")
   return ''};
 
 // The customer's screens after the chat (results, list, send, done) in the chat's language (14.12). index.html wraps their

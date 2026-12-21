@@ -113,7 +113,7 @@ async function customer(browser, lang, i) {
     for (const end = Date.now() + 120000; Date.now() < end;) {
       if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click(); break; }
       if (await vis(bar)) break;
-      if (await vis(page.locator("#cdt"))) { // the date picker, opened by its chip
+      if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date picker, opened by its chip (not while the studio types: it then stays faded and inactive)
         await page.locator("#cdt").fill(new Date(Date.now() + (30 + i) * 864e5).toISOString().slice(0, 10));
         await page.locator("#cdrow button").last().click(); answers++; await page.waitForTimeout(400); continue;
       }
