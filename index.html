@@ -1261,7 +1261,7 @@ async function realistic(again){ // again: the customer asked for another take o
     S.job='';
     VZ.paused=r.status===429&&!!d&&d.error==='paused';VZ.code=r.status;if(r.status===429)VZ.err=VZ.paused?VIZ_PAUSED[1]:'נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.'; // paused: pictures are switched off for now (PICTURES_PER_DAY=0, incident playbook), not the customer's daily count
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
-    else if(r.status===422)VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';
+    else if(r.status===422){VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';if(d&&d.error==='photo too small')VZ.err='התמונה קטנה מדי להדמיה. נסו תמונה אחרת של המקום, ברורה יותר.'}
     else if(!r.ok||!picURL(d)||d.provider==='mock')VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
     else{VZ.img=picURL(d);VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
     stash();
@@ -1665,7 +1665,7 @@ function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.samp
 async function decodePhoto(f){ // an <img> honours the way the phone was held, on every browser; createImageBitmap is the fallback
   const u=URL.createObjectURL(f);
   try{const im=new Image();im.src=u;await new Promise((ok,no)=>{im.onload=ok;im.onerror=no});if(im.naturalWidth)return{src:im,width:im.naturalWidth,height:im.naturalHeight,done:()=>URL.revokeObjectURL(u)}}catch(e){}
-  URL.revokeObjectURL(u);const b=await createImageBitmap(f);return{src:b,width:b.width,height:b.height,done(){}};
+  URL.revokeObjectURL(u);const b=await createImageBitmap(f,{imageOrientation:'from-image'});return{src:b,width:b.width,height:b.height,done(){}};
 }
 // Finds solid black bars around a photo (screenshots, saved stories) and returns the picture area inside them.
 function trimBars(src,W,H){
@@ -1677,6 +1677,14 @@ function trimBars(src,W,H){
     const X=Math.ceil(l/n*W)+(l?2:0),Y=Math.ceil(t/n*H)+(t?2:0),X2=Math.floor((r+1)/n*W)-(r<n-1?2:0),Y2=Math.floor((b+1)/n*H)-(b<n-1?2:0);
     if(X2-X>W*.3&&Y2-Y>H*.3)return{x:X,y:Y,w:X2-X,h:Y2-Y}}catch(e){}
   return{x:0,y:0,w:W,h:H}}
+// A photo that can't make a good picture is stopped on the phone, before anything paid runs (viz, 13.12): too few pixels
+// (a thumbnail or a forwarded copy), or so dark that the place can't be seen. lum is from photoLight(); null skips the light check.
+const PHOTO_MIN=480,photoProblem=(w,h,lum)=>Math.min(w,h)<PHOTO_MIN?{t:'התמונה קטנה מדי',b:'רואים בה מעט מדי פרטים. אפשר לצלם שוב, או לבחור מהגלריה את התמונה המקורית ולא עותק מוקטן.',again:1}:lum&&lum.mean<28&&lum.hi<70?{t:'התמונה חשוכה מדי',b:'קשה לראות בה את המקום. אפשר לצלם שוב באור יום או כשהאור דולק.',again:1}:null;
+// How light the photo is: the average and the bright end (95th percentile) of a 48 px copy, 0 to 255. A dark photo with a lit window still passes.
+function photoLight(src,x,y,w,h){try{const n=48,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,x,y,w,h,0,0,n,n);
+  const d=g.getImageData(0,0,n,n).data,v=[];for(let i=0;i<d.length;i+=4)v.push(.299*d[i]+.587*d[i+1]+.114*d[i+2]);v.sort((a,b)=>a-b);return{mean:v.reduce((a,b)=>a+b,0)/v.length,hi:v[Math.floor(v.length*.95)]}}catch(e){return null}}
+// iPhone's own format: Safari opens it, most other browsers can't. A screenshot of the photo, or a photo taken from here, always opens.
+const isHeic=f=>/hei[cf]/i.test(f.type||'')||/\.hei[cf]$/i.test(f.name||'');
 // UX round 50: the camera closed with no photo (the customer backed out, or the phone refused the camera). Once, a quiet line names the other two ways in, so the screen is never a dead end
 function camCancel(){if(DESK||S.camTip||S.scr!=='photo')return;S.camTip=1;toast('אפשר גם לבחור תמונה מהגלריה, או להתחיל במקום לדוגמה.')}
 // UX 14.12 personas: a customer unsure how to take the photo (an older customer, say) gets three plain tips, and the sheet's button goes straight to the camera
@@ -1689,19 +1697,23 @@ function photoDark(c){try{const t=document.createElement('canvas');t.width=t.hei
 async function pickFile(inp){
   const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
   {const tl=S.scr==='photo'&&document.querySelector&&document.querySelector('#scr .tile.upb');if(tl){tl.classList.add('busy');tl.setAttribute('aria-busy','true')}} // the tile shows the photo is opening straight away (design, first 10 seconds); the next draw of the screen clears it
-  let blob=null,fit=100,dark=false;const slow=setTimeout(()=>{if(S.scr==='photo')toast('פותחים את התמונה…')},600); // a big photo can take a few seconds to open on a phone; a quick one shows nothing
+  let blob=null,fit=100,bad=null,dark=false;const slow=setTimeout(()=>{if(S.scr==='photo')toast('פותחים את התמונה…')},600); // a big photo can take a few seconds to open on a phone; a quick one shows nothing
   try{ // centre-crop to the square the app shows, so what Claude analyses is exactly what the customer sees
     const bmp=await decodePhoto(f),c=document.createElement('canvas');
     if(LIVE){ // the picture engine gets the whole photo in its own shape (only extreme panoramas are trimmed to 16:9 / 9:16), so no floor is lost
       const B=trimBars(bmp.src,bmp.width,bmp.height); // black bars of a screenshot or a saved story are not part of the place
+      bad=photoProblem(B.w,B.h,photoLight(bmp.src,B.x,B.y,B.w,B.h));if(bad){bmp.done();throw 0} // never reaches the paid emptying step below
       const r=Math.min(16/9,Math.max(9/16,B.w/B.h)),w=Math.min(B.w,B.h*r),h=w/r,k=Math.min(1,1600/Math.max(w,h));
       c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(bmp.src,B.x+(B.w-w)/2,B.y+(B.h-h)/2,w,h,0,0,c.width,c.height);bmp.done();
     }else{const m=Math.min(bmp.width,bmp.height),n=Math.min(1200,m);
+    bad=photoProblem(bmp.width,bmp.height,photoLight(bmp.src,0,0,bmp.width,bmp.height));if(bad){bmp.done();throw 0}
     c.width=c.height=n;c.getContext('2d').drawImage(bmp.src,(bmp.width-m)/2,(bmp.height-m)/2,m,m,0,0,n,n);bmp.done();
     fit=Math.round(Math.min(110,Math.max(50,(100-floorTop(c))/53*100)));}
     dark=typeof photoDark==='function'&&photoDark(c);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   }catch(e){}
   clearTimeout(slow);
+  if(bad){hideToast();ANN.clear();PHOTO_ERR=bad;if(S.scr==='photo')keep();else toast(bad.t+'. '+bad.b,'warn');return}
+  if(!blob&&isHeic(f)){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה בדפדפן הזה',b:'זו תמונה בפורמט של אייפון. אפשר לצלם את המקום ישר מכאן, או לצלם מסך של התמונה ולבחור את תמונת המסך.',again:1};if(S.scr==='photo')keep();else toast(PHOTO_ERR.t+'. '+PHOTO_ERR.b,'warn');return}
   if(!blob){hideToast();ANN.clear();const dk=typeof DESK!=='undefined'&&DESK;PHOTO_ERR={t:'התמונה לא נפתחה',b:dk?'אפשר לבחור תמונה אחרת.':'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};if(S.scr==='photo')keep();else toast(dk?'לא הצלחנו לפתוח את התמונה הזו. אפשר לבחור תמונה אחרת.':'לא הצלחנו לפתוח את התמונה הזו. אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.','warn');return}
   PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.planFail=false;S.fit=fit;S.dark=dark;S.clr='';S.clrOk=false;stashPhoto();clearIfFloor();go('guests');
 }
