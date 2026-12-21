@@ -77,8 +77,8 @@ ok('sending keeps it, "לא אתם?" forgets it, and the privacy notice says so'
 ok('a second failure in a row that is not the limit, the photo or the connection: going on without a picture is the main button', () => {
   const s = line(/const lim=VZ\.code===429,bad=[^\n]*/);
   assert.ok(s.includes("twice=bad&&!lim&&!has&&VZ.code!==422&&VZ.code!=='floor'&&VZ.err!==LOST_MSG&&(VZ.fails||0)>=2&&navigator.onLine!==false"));
-  assert.ok(html.includes(`twice?\`<button class="vb vzb go" onclick="go('checkout')">להמשיך בלי הדמיה</button><button class="vb alt" onclick="realistic()">לנסות שוב</button>\``));
-  assert.ok(html.includes("twice?'ההדמיה לא נוצרה גם הפעם'") && html.includes("twice?'ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'"));
+  assert.ok(html.includes(`twice?\`<button class="vb vzb go" onclick="go('checkout')">\${tu('להמשיך בלי הדמיה')}</button><button class="vb alt" onclick="realistic()">\${tu('לנסות שוב')}</button>\``));
+  assert.ok(html.includes("twice?tu('ההדמיה לא נוצרה גם הפעם')") && html.includes("twice?tu('ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.')"));
 });
 
 // the daily send limit
@@ -89,9 +89,10 @@ ok('the daily send limit says that what they chose is kept, and when they can se
 // the end screen
 ok('the end screen says when the email did not go out, points to the download, and says the page can be closed', () => {
   const d = cut('done:()=>', '\n};');
-  assert.ok(d.includes("' המייל עם המפרט לא יצא הפעם'+(o.delivered?', אבל הנציג קיבל הכול':'')+(o.spec&&window.CaesarSpec?', ואפשר להוריד עותק כאן למטה':'')+'.'"));
-  assert.ok(d.includes("+' אפשר לסגור את הדף.'"));
-  const cap = (o) => new Function('o', 'VZ', 'window', "return " + d.match(/(\(o\.delivered\?'<b>[^]*?' אפשר לסגור את הדף\.')/)[1])(o, {}, { CaesarSpec: {} });
+  assert.ok(d.includes("tu('המייל עם המפרט לא יצא הפעם'+(o.delivered?', אבל הנציג קיבל הכול':'')+(o.spec&&window.CaesarSpec?', ואפשר להוריד עותק כאן למטה':'')+'.')"));
+  assert.ok(d.includes("+' '+tu('אפשר לסגור את הדף.')"));
+  // the lines go through tu() for an English, Russian or Arabic customer (chat/lang.js); here tu leaves the Hebrew
+  const cap = (o) => new Function('o', 'VZ', 'window', 'tu', "return " + d.match(/('<b>'\+tu\(o\.delivered\?[^]*?tu\('אפשר לסגור את הדף\.'\))/)[1])(o, {}, { CaesarSpec: {} }, (x) => x);
   assert.equal(cap({ delivered: true, mailed: false, spec: {} }), '<b>המפרט הגיע לנציג של קיסר אירועים.</b> המייל עם המפרט לא יצא הפעם, אבל הנציג קיבל הכול, ואפשר להוריד עותק כאן למטה. אפשר לסגור את הדף.');
   assert.equal(cap({ delivered: false, mailed: false }), '<b>המפרט נשמר אצל קיסר אירועים.</b> המייל עם המפרט לא יצא הפעם. אפשר לסגור את הדף.', 'no claim that the rep has it');
   assert.ok(cap({ delivered: true, mailed: true }).includes('שלחנו אליכם מייל עם המפרט'));
