@@ -3,6 +3,7 @@
 // or hides the wrong thing fails here. Background: a change once left the step bar showing on the home screen
 // (a "//" comment swallowed the line that hides it), and only a person caught it.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
@@ -17,7 +18,7 @@ const stepbarSrc = cut('const STEPS=', '\nconst GLYPH=');
 function stepper(extra = {}) {
   const b = bar(); b.children.forEach(c => { c.classList.el = c; });
   const S = { scr: 'home', back: '', advised: false };
-  const run = new Function('S', '$', 'chatOpen', stepbarSrc + '\nreturn stepbar;')(S, () => b, extra.chatOpen || (() => false));
+  const run = new Function('S', '$', 'chatOpen', 'const tu=s=>s;' + stepbarSrc + '\nreturn stepbar;')(S, () => b, extra.chatOpen || (() => false));
   return { b, S, go(scr, o = {}) { Object.assign(S, { scr }, o); run(); return b; } };
 }
 const lit = b => b.children.filter(c => c.on).length;
@@ -67,7 +68,7 @@ t('an empty date field recalls the season from the chat and asks for the day', (
   assert.equal(hint(null), '', 'no chat answers');
   assert.equal(hint({ season: 'winter' }, false), '', 'the chat code never loaded');
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+esc(dateHint())+'</small>':''}"), 'shown only while the date is empty');
+  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+tuh(dateHint())+'</small>':''}"), 'shown only while the date is empty (tuh: in the chat\'s language, or marked Hebrew)');
 });
 // ---- UX round 46: a photo reading that runs long says so under the steps ----
 t('a long photo reading shows a calm line under the steps, and it goes once the reading is done', () => {
@@ -77,8 +78,8 @@ t('a long photo reading shows a calm line under the steps, and it goes once the 
   els.prog = prog; let done;
   const plan = new Promise(r => { done = r; });
   const S = { photo: 'x', busy: false, advised: true, guests: 30, hinted: true };
-  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'askPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render', 'overRoom', 'ROOM_LINE',
-    src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {}, () => false, () => '');
+  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'photoPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render', 'overRoom', 'ROOM_LINE',
+    'const tu=s=>s;' + src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {}, () => false, () => '');
   const run = analyze.analyze();
   const slow = timers.find(x => x.ms === 6000); assert.ok(slow, 'a 6-second timer starts with the first step');
   assert.equal(els.scanslow, undefined, 'nothing shows before it fires');
@@ -121,7 +122,7 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
   const src = cut('async function pickFile(inp){', '\nasync function analyze(){');
   const mk = (decode) => {
     const timers = [], log = [], S = { scr: 'photo' };
-    const fn = new Function('S', 'LIVE', 'decodePhoto', 'document', 'trimBars', 'floorTop', 'toast', 'hideToast', 'ANN', 'keep', 'URL', 'stashPhoto', 'startClear', 'go', 'setTimeout', 'clearTimeout',
+    const fn = new Function('S', 'LIVE', 'decodePhoto', 'document', 'trimBars', 'floorTop', 'toast', 'hideToast', 'ANN', 'keep', 'URL', 'stashPhoto', 'clearIfFloor', 'go', 'setTimeout', 'clearTimeout',
       'let PHOTO_ERR=null;' + src.replace(/^const SCAN_SLOW=.*$/m, '') + '\nreturn pickFile;')(S, false, decode,
       { createElement: () => ({ getContext: () => ({ drawImage() {} }), toBlob: r => r('blob') }) }, null, () => 0,
       m => log.push('toast:' + m), () => log.push('hide'), { clear() {} }, () => log.push('keep'), { createObjectURL: () => 'u', revokeObjectURL() {} }, () => {}, () => {}, s => log.push('go:' + s),
@@ -325,7 +326,7 @@ const vstepSrc = line(/const VSLOW=.*\n/) + line(/const VSTEPS=.*\n/) + line(/fu
 function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
   const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
-  const f = new Function('env', esc + NI + 'const ANN=new Set();' + noticeSrc +
+  const f = new Function('env', esc + NI + 'const ANN=new Set(),tu=s=>s;' + noticeSrc +
     'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),vizDemo=()=>!LIVE&&VZ.on,slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
     vstepSrc + baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
   const h = f(env); return { h, env };
@@ -371,7 +372,7 @@ t('360 shows only for a picture the live server stored', () => {
   assert.ok(!has(result({ VZ: PIC, LIVE: false }).h, 'vpano'), 'the demo');
   assert.ok(!has(result({ VZ: { ...PIC, busy: true } }).h, 'vpano'), 'not while another picture is being made');
   assert.ok(!has(result({ VZ: { ...PIC, key: 'old' } }).h, 'vpano'), 'not for a picture from before a change');
-  assert.ok(has(result({ VZ: PIC, PN: { busy: true } }).h, '<button class="vpano" onclick="pano()" disabled>'), 'waits while a 360 view is being made');
+  assert.ok(has(result({ VZ: PIC, PN: { busy: true } }).h, '<button class="vpano" onclick="pano()">'), 'while a 360 view is being made the button stays live: a tap opens the waiting layer again');
 });
 t('a picture from before a change says so and offers to update it, without compare or 360', () => {
   const { h } = result({ VZ: { ...PIC, key: 'old' } });
@@ -447,7 +448,7 @@ function engList(o = {}) {
   const CaesarEngine = { catalog: { fan: { name: 'מאוורר', img: 'https://caesarevents.com/f.jpg' }, heater: { name: 'פטריית חימום', img: 'https://caesarevents.com/h.png' }, bin: { name: 'פח אשפה דקורטיבי מעץ', img: '' } } };
   const env = { S, ENG_OK: o.ok !== false, engOut: () => ({ lines: lines.filter(l => S.pick.x[l.id] !== false) }), unitQty: (id, q) => q + ' יחידות', closeSheet() {}, describe: () => '', keep() { env.kept++; }, kept: 0, just: [], justRow(id) { env.just.push(id); } };
   env.engQ = id => { const l = env.engOut().lines.find(l => l.id === id); return l ? l.qty : 0; };
-  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
+  const f = new Function('env', 'CaesarEngine', esc + 'const CaesarSpec={forCustomer:r=>r},window={CaesarEngine,CaesarSpec};const {S,ENG_OK,engOut,engQ,unitQty,closeSheet,describe,keep,justRow}=env;const tu=s=>s,uiLn=()=>\'\',uiAct=(v,n)=>v+\' \'+n,tuh=s=>esc(s),heNm=()=>\'\',heL=()=>\'\';' + engSrc + '\nreturn {ENG_X,engShow,engToggle,engRow};');
   return Object.assign(f(env, CaesarEngine), { S, env });
 }
 const FAN = { id: 'fan', qty: 3, origin: 'auto', reason: 'מאוורר לכל 10 אורחים' };
@@ -490,7 +491,7 @@ t('error toasts carry "warn" so they look different from "done"; a warn toast do
     let i = all.indexOf(m); assert.ok(i > 0, m);
     while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
   }
-  assert.ok(has(html, "toast(VZ.err,'warn')"));
+  assert.ok(has(html, "toast(tu(VZ.err),'warn')"));
   for (const m of ['חזרנו לסידור המקורי', 'החיבור חזר, אפשר להמשיך.', 'עדכנו ל-']) { const i = html.indexOf(m); assert.ok(!html.slice(i, html.indexOf(';', i)).includes("'warn'"), 'not an error: ' + m); }
   assert.ok(has(cut('function go(s){', '\n'), "!['on','off'].includes($('toast').dataset.k)"), 'go() hides a warn toast');
 });
@@ -567,7 +568,7 @@ t('every screen change past home puts the guard in place, and the photo and gues
 t('the list screen send bar says what the number counts: "11 פריטים במפרט", with the full purpose for a screen reader', () => {
   const r = cut('result:()=>', '\ncheckout:()=>');
   assert.ok(!/<span class="t">לשליחה לנציג</.test(r));
-  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}, \$\{tu\('לבדיקה ולשליחה לנציג'\)\}"/.test(r));
+  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{k\} \$\{w\}\$\{UID\(\)==='ar'\?'،':','\} \$\{tu\('לבדיקה ולשליחה לנציג'\)\}"/.test(r));
 });
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------

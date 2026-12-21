@@ -94,4 +94,11 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
 // guests away from the tables: one guest in the singular (UX, 13.12), more in the plural
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (1)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם אורח אחד כזה)');
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (12)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם 12 אורחים כאלה)');
+// the downloaded page says what the mail and the app say (UX 20.12): "בכפוף לזמינות", and "no carrying" only without a setup crew
+{
+  const plain = S.documentHTML(spec), crew = S.documentHTML({ ...spec, lines: [...spec.lines, { id: 'crew', name: 'צוות הקמה', q: 1, reason: '' }] });
+  assert.ok(plain.includes('הכול בכפוף לזמינות.') && !plain.includes('כפוף לאישור זמינות'));
+  assert.ok(plain.includes('המחיר לא כולל סבלות'), 'no crew: the carrying line is there');
+  assert.ok(crew.includes('הכול בכפוף לזמינות.') && !crew.includes('המחיר לא כולל סבלות'), 'with a setup crew it is gone');
+}
 console.log('spec.js ok');

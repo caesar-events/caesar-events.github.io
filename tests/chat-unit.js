@@ -168,10 +168,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  ok('"בערך 20 יושבים" of 100 is mostly standing, "10 יושבים בשולחן" is per table, a clock time is not a seat count, dancing after the meal is still seated');
  // 4i. UX round 32: a warm word after the event kind, and the header counts the questions
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=30;f.ctx.openChat();await idle(f);
-  assert.ok(f.els.chst.textContent.includes('שאלה 1 מתוך '),'the header counts the questions');assert.ok(!f.els.view().includes('מחובר')&&f.els.chst.textContent!=='מחובר','no "connected", nobody is on the line');
-  await f.ctx.answer('בר / בת מצווה');await idle(f);assert.ok(f.els.chat.innerHTML.includes('מזל טוב!'),'a mitzvah gets a warm word');assert.ok(f.els.chst.textContent.includes('שאלה 2 מתוך '),'and the count moves on');
+  assert.ok(f.els.chst.textContent==='שאלה 1','the header counts the questions');assert.ok(!f.els.view().includes('מחובר')&&f.els.chst.textContent!=='מחובר','no "connected", nobody is on the line');
+  await f.ctx.answer('בר / בת מצווה');await idle(f);assert.ok(f.els.chat.innerHTML.includes('מזל טוב!'),'a mitzvah gets a warm word');assert.ok(f.els.chst.textContent==='שאלה 2','and the count moves on');
   const g=run('?live=1&chat=script',()=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer('אירוע חברה');await idle(g);assert.ok(g.els.chat.innerHTML.includes('מעולה.')&&!g.els.chat.innerHTML.includes('מזל טוב'),'a company event is not "מזל טוב"');}
-  for(const t of ['אזכרה משפחתית','ארוחת אזכרה','שבעה בבית המשפחה','סעודת אזכרה לסבא','ערב זיכרון','family memorial dinner']){const m=run('?live=1&chat=script',()=>null);m.ctx.S.guests=30;m.ctx.openChat();await idle(m);await m.ctx.answer(t);await idle(m);const h=m.els.chat.innerHTML;assert.ok(!/נשמע נהדר|מזל טוב|איזה כיף|מעולה\./.test(h),'no cheerful word for "'+t+'"');assert.ok(/שאלה 2 מתוך |Question 2 of /.test(m.els.chst.textContent),'and the chat moves on after "'+t+'"')}
+  for(const t of ['אזכרה משפחתית','ארוחת אזכרה','שבעה בבית המשפחה','סעודת אזכרה לסבא','ערב זיכרון','family memorial dinner']){const m=run('?live=1&chat=script',()=>null);m.ctx.S.guests=30;m.ctx.openChat();await idle(m);await m.ctx.answer(t);await idle(m);const h=m.els.chat.innerHTML;assert.ok(!/נשמע נהדר|מזל טוב|איזה כיף|מעולה\./.test(h),'no cheerful word for "'+t+'"');assert.ok(/^(שאלה 2|Question 2)$/.test(m.els.chst.textContent),'and the chat moves on after "'+t+'"')}
  ok('the chat answers the event kind warmly and shows "שאלה N מתוך M"');
  // 4j. UX round 34: the when question says a date can be typed, and a typed date answers it (the season comes from the date)
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);
@@ -885,8 +885,8 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {// 4j. UX round 36: the chat greets by first name and the fixed script says which question this is
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.name='דנה כהן';g.ctx.openChat();await idle(g);
   assert.ok(g.els.chat.innerHTML.includes('היי דנה! כמה שאלות קצרות'),'greets by first name');
-  assert.equal(g.els.chst.textContent,'שאלה 1 מתוך 7','the header says question 1 of 7');
-  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 7','then question 2 of 7');
+  assert.equal(g.els.chst.textContent,'שאלה 1','the header says question 1 (no total while the food can still skip the seating, UX 14.12)');
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2','then question 2');
   const g2=run('?live=1&chat=script',b=>null);g2.ctx.S.guests=30;g2.ctx.S.name='a@b.co';g2.ctx.openChat();await idle(g2);
   assert.ok(g2.els.chat.innerHTML.includes('היי! כמה שאלות קצרות'),'a "name" that is not a name is left out');
   ok('chat greets by first name');}
@@ -900,11 +900,11 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   ok('Enter while the studio types: the words wait, with one short line');}
  {// UX 13.12: a question the sample venue already answers is not counted, so the header never jumps from 2 to 4
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.sample=true;g.ctx.openChat();await idle(g);
-  assert.equal(g.els.chst.textContent,'שאלה 1 מתוך 6','the place the sample venue answers is left out of the total from the first question');
-  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 6');
-  await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3 מתוך 6','the next question asked is the 3rd, of 6 asked');
+  assert.equal(g.els.chst.textContent,'שאלה 1','no total before the food is answered');
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2');
+  await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3','the next question asked is the 3rd (the sample venue answered the place)');
   await g.ctx.answer('הגשה לשולחנות');await idle(g);assert.equal(g.ctx.CH.qs[g.ctx.CH.a.length][2],'style','served food skips the seating question');
-  assert.equal(g.els.chst.textContent,'שאלה 4 מתוך 5','the one drop left is the seating skip');
+  assert.equal(g.els.chst.textContent,'שאלה 4 מתוך 5','once the food is answered the total shows, and it cannot change any more');
   const h=g.els.chat.innerHTML,line=h.lastIndexOf('כולם יושבים ליד שולחנות, רשמתי.'),sq=h.lastIndexOf('איזה סגנון אתם רוצים?');
   assert.ok(line>0&&line<sq,'the customer is told everyone sits, just before the style question');
   await g.ctx.answer('כפרי');await idle(g);assert.equal(g.els.chat.innerHTML.split('כולם יושבים ליד שולחנות, רשמתי.').length,2,'and it stays said once, above the style question');

@@ -5,6 +5,8 @@
 // 5. On the way to sending (UX 14.12): the field hints, the send bar, a slow or lost connection, a failed send, the note that
 //    names stay Hebrew, the questions and answers, and the guests chip are in each language; the page's dir and lang follow (design).
 // 6. The downloaded spec page (spec/spec.js documentHTML) follows the chat's language: headings, facts, badges, captions, dir and lang.
+// 7. The 26 products (coordinator 14.12): each has its name in English, Russian and Arabic, the same as the catalog's
+//    screen_names when the catalog carries them; the list row, the card and the item sheet show it with the Hebrew name small under it.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -75,7 +77,7 @@ n++;
     ['אירוע קליל: שולחן בר לכל 4 אורחים', /^Casual event: a bar table for every 4 guests$/, /^Неформальное мероприятие: барный стол на каждые 4 гостя$/, /طاولة بار/],
     ['לפי מה שביקשתם: פינת ישיבה לכל 20 אורחים שלא יושבים ליד שולחן (אצלכם 11 אורחים כאלה)', /^As you asked: a lounge corner for every 20 guests not seated/, /^Как вы просили: зона отдыха/, /^كما طلبتم: /],
     ['בר משקאות לכל 20 אורחים, בדגם שבחרתם', /drinks bar for every 20 guests, in the model you chose$/, /в выбранной вами модели$/, /اخترتموه$/],
-    ['12 יחידות', /^12 units$/, /^12 штук$/, /^12 قطعة$/], ['3 סטים', /^3 sets$/, /^3 набора$/, /^3 أطقم$/], ['2 זוגות', /^2 pairs$/, /^2 пары$/, /أزواج/],
+    ['12 יחידות', /^12 units$/, /^12 штук$/, /^12 قطعة$/], ['3 סטים', /^3 sets$/, /^3 набора$/, /^3 أطقم$/], ['2 זוגות', /^2 pairs$/, /^2 пары$/, /^زوجان$/], ['2 יחידות', /^2 units$/, /^2 штуки$/, /^قطعتان$/],
     ['יש מקום לעד 40 אורחים', /^Room for up to 40 guests$/, /^Места до 40 гостей$/, /40/], ['יש מקום ל־200 אורחים ויותר', /^Room for 200 guests or more$/, /200 гостей и больше$/, /200/],
     ['סגנון בוהו שיק', /^Boho chic style$/, /^Стиль: бохо-шик$/, /بوهو/],
     ['רשימה ל־30 אורחים. אפשר להחליף כל פריט, והרשימה מתעדכנת.', /^A list for 30 guests\./, /^Список на 30 гостей\./, /30/],
@@ -104,7 +106,7 @@ n++;
   assert.match(html, /function render\(\)\{uiDir\(\);/, 'every draw sets the page language and direction');
   assert.match(html, /h\.dir=\(L==='he'\|\|L==='ar'\)\?'rtl':'ltr'/, 'Arabic stays right to left');
   assert.match(html, /\{uiDir\(\);keep\(\)\}/, 'lang.js arriving redraws with keep(), so focus and scroll stay');
-  assert.match(html, /UID\(\)!=='he'\?' '\+tu\('שמות הפריטים/, 'the checkout says item names stay Hebrew, only for another language');
+  assert.match(html, /UID\(\)!=='he'\?' '\+tu\('חלק מהשמות וההסברים/, 'the checkout says some names and notes stay Hebrew, only for another language');
   const chip = vm.runInContext('uiChipL', ctx);
   const want = { en: [/^ guests · 12 tables$/, /^ of about 600 guests · one bar table$/], ru: [/^ гостей · 12 столов$/, /^ из примерно 600 гостей · один барный стол$/], ar: [/^ ضيفًا · 12 طاولة$/, /^ من نحو 600 ضيفًا · طاولة بار واحدة$/] };
   for (const L of ['en', 'ru', 'ar']) {
@@ -113,6 +115,15 @@ n++;
     assert.ok(want[L][1].test(b) && !HE.test(b), `${L} big chip: ${b}`);
     const c = uiLine('רשימה ל-400 אורחים מתוך כ-600. נציג של קיסר ישלים את השאר.', L);
     assert.ok(c && c.includes('400') && c.includes('600') && !HE.test(c), `${L} big list: ${c}`);
+  }
+  n++;
+}
+// 5. The "sent" screen when the email didn't go out builds its line from parts (14.12): every combination has its translation.
+{
+  assert.ok(html.includes("tu('המייל עם המפרט לא יצא הפעם'+(o.delivered?', אבל הנציג קיבל הכול':'')+(o.spec&&window.CaesarSpec?', ואפשר להוריד עותק כאן למטה':'')+'.')"));
+  for (const d of ['', ', אבל הנציג קיבל הכול']) for (const c of ['', ', ואפשר להוריד עותק כאן למטה']) {
+    const s = 'המייל עם המפרט לא יצא הפעם' + d + c + '.';
+    assert.ok(TR[s], 'no translation for: ' + s); TR[s].forEach((t) => assert.ok(t && !HE.test(t), s));
   }
   n++;
 }
@@ -140,6 +151,58 @@ n++;
   }
   SP.setLang(null);
   assert.match(SP.documentHTML({ guests: 50, ...f }), /<html lang="he" dir="rtl">[\s\S]*המפרט לאירוע שלכם/, 'a Hebrew chat keeps the Hebrew page');
+  const SN = vm.runInContext('SN', ctx);
+  const ids = [...html.slice(html.indexOf('const P={'), html.indexOf('\n};', html.indexOf('const P={'))).matchAll(/^\s*['"]?([a-z][\w-]*)['"]?\s*:\s*\{/gm)].map((m) => m[1]);
+  assert.equal(ids.length, 26, 'the 26 products in P: ' + ids.join(','));
+  for (const id of ids) {
+    assert.ok(SN[id] && SN[id].length === 3, 'no screen name for ' + id);
+    SN[id].forEach((t, i) => { assert.ok(t && !HE.test(t), `${id}: ${t}`); if (i === 2) assert.match(t, /[\u0600-\u06FF]/, `${id} Arabic`); if (i === 1) assert.match(t, /[А-яЁё]/, `${id} Russian`); });
+  }
+  const cat = JSON.parse(fs.readFileSync('engine/catalog.json', 'utf8')).screen_names;
+  if (cat) for (const id of ids) assert.deepEqual(SN[id], [cat[id].en, cat[id].ru, cat[id].ar], 'lang.js and the catalog differ for ' + id);
+  for (const k of ['לבן', 'חול', 'ירוק מרווה', 'כחול', 'ורוד עתיק', 'שחור']) assert.ok(TR[k] && TR[k].every((t) => t && !HE.test(t)), 'colour ' + k);
+  // the helper itself: Hebrew alone for a Hebrew chat or before lang.js; the chat's language plus the colour once it is here
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  const COLORS = { white: ['לבן'], black: ['שחור'] };
+  for (const [lang, loaded, want] of [['he', true, ''], ['ru', false, ''], ['en', true, 'Black Napoleon chair · black'], ['ar', true, 'كرسي نابليون أسود · أسود']]) {
+    const p = page(lang, loaded); Object.assign(p, { SN: loaded ? SN : undefined, COLORS, esc }); p.S.col = { 'ch-napblk': 'black' };
+    vm.runInContext('this.uiNm=uiNm;this.heNm=heNm', p);
+    assert.equal(p.uiNm('ch-napblk', 1), want, lang + ' name');
+    if (want) assert.equal(p.uiNm('ch-napblk'), SN['ch-napblk'][{ en: 0, ar: 2 }[lang]], 'no colour on the card');
+    assert.equal(p.heNm('כיסא'), '<small class="he-nm" lang="he" dir="rtl">כיסא</small>');
+  }
+  assert.ok(html.includes('(uiNm(l.id,1))}<small>') && html.includes('${heNm(nameOf(l.id))}'), 'the list row shows the name and the Hebrew under it');
+  assert.ok(html.includes('<b dir="auto">${esc(t)}</b>${heNm(x.n)}') && html.includes('<h4 dir="auto">${esc(t)}</h4>${heNm(x.n)}'), 'the card and the item sheet too');
+  n++;
+}
+{
+  // the leftover-Hebrew sweep (#575): every engine piece has a name, every product note a translation, and the numbered
+  // lines of the picture, the steps, the tableware and the seating diagram come out with no Hebrew left
+  const SN = vm.runInContext('SN', ctx), CN = vm.runInContext('CN', ctx);
+  const items = JSON.parse(fs.readFileSync('engine/catalog.json', 'utf8')).items;
+  for (const id of Object.keys(items)) {
+    const t = SN[id] || CN[id];
+    assert.ok(t && t.length === 3 && t.every((x) => x && !HE.test(x)), 'no name in other languages for the engine piece ' + id);
+  }
+  const P = html.slice(html.indexOf('const P={'), html.indexOf('\n};', html.indexOf('const P={')));
+  const notes = [...P.matchAll(/\bd:'([^']+)'/g)].map((m) => m[1]);
+  assert.ok(notes.length >= 24, 'the product notes: ' + notes.length);
+  for (const d of [...notes, 'עמדת הגשה בדגם שמתאים לסגנון', 'עץ כפרי, עמדת הגשה', 'סט לכל אורח ועוד 5% רזרבה', 'סט כלים לסועד', 'סט כיבוד קל לסועד', 'כוסות ומפיות לסועד'])
+    assert.ok(TR[d] && TR[d].every((x) => x && !HE.test(x)), 'no translation for ' + d);
+  const lines = ['ציור של הציוד שבחרתם על התמונה של המקום, ל־21 אורחים', 'שלב 4 מתוך 5', 'צלחת לבנה 39, מזלג 26, סכין 13, כוס יין 26, מפית כותנה 13',
+    'בשיחה אמרתם שהאירוע בקיץ. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.', '45 אורחים · 4 שולחנות · 32 מקומות ישיבה', 'תרשים הושבה · 12 אורחים · 2 שולחנות · 12 מקומות ישיבה',
+    '3 ברים', '2 שולחנות בר', '5 מזנונים', 'עוד 13 אורחים בפינות הישיבה ובעמידה', '20 אורחים · אירוע קליל, בלי שולחנות אוכל'];
+  for (const L of ['en', 'ru', 'ar']) for (const l of lines) { const t = uiLine(l, L); assert.ok(t && !HE.test(t), `${L}: ${l} -> ${t}`); }
+  const what = vm.runInContext('uiWhat', ctx);
+  assert.equal(what(2, 13, ['בר', 'מפות'], 'en'), '2 tables, 13 chairs, bar, tablecloths');
+  assert.equal(what(1, 21, ['צוות הקמה'], 'ru'), '1 стол, 21 стул, команда монтажа');
+  assert.ok(!HE.test(what(6, 63, ['ספה', 'שולחן בר', 'כורסאות', 'שולחנות צד', 'כלי אוכל'], 'ar')), 'the sent screen line in Arabic');
+  const CKF = vm.runInContext('CKF', ctx);
+  for (const k of ['pre', 'inst', 'no', 'add', 'qty']) assert.ok(CKF[k].length === 3 && CKF[k].every((x) => !HE.test(x)), 'checkout update frame ' + k);
+  for (const k of ['מאווררים', 'פטריות חימום', 'שמשיות', 'פחים', 'קיסר סטודיו', 'סגירת השיחה', 'השיחה', 'תשובות מוכנות', 'שליחה', 'רחוב, מספר, יישוב'])
+    assert.ok(TR[k] && TR[k].every((x) => x && !HE.test(x)), 'no translation for ' + k);
+  assert.ok(html.includes("CaesarSpec.setLang(tu,l=>UID()==='he'?false:"), 'the spec rows get the name hook');
+  assert.ok(html.includes("${(d=>d?`<small>${d}</small>`:'')(tud(x.d))}") && html.includes("${(d=>d?`<p>${d}</p>`:'')(tud(x.d))}") && html.includes("(L==='ru'||L==='ar')"), 'the product notes on the card and in the item sheet; a note with no translation is left out in Russian and Arabic');
   n++;
 }
 console.log(`ui lang: ${n} checks passed, ${all.length} screen lines translated`);

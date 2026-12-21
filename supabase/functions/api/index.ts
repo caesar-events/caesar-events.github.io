@@ -12,7 +12,7 @@
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, QUOTA_NAMES, repList, SAME_KEY, type Spec } from "./deliver.ts";
-import { type AppNotes, checkLines, cleanAppNotes, cleanInput, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
+import { type AppNotes, checkLines, cleanAppNotes, cleanInput, COLORS, customerNote, type Engine, holidayName, kindName, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
 import { sendCodeMail } from "./codemail.ts";
@@ -430,7 +430,7 @@ async function order(b: Record<string, unknown>, source: string) {
       // quantities follow from the guest count; the phone does not get to choose them
       const q = layout === "bar" && p.id === "hibar" ? Math.ceil(guests / PER_BAR_TABLE)
         : p.kind === "chair" || p.id === "dish" ? guests : p.kind === "table" || p.id === "cloth" ? tables : 1;
-      lines.push({ id: p.id, name: p.name, q, color: text(l.color, 12) || null, reason: text(l.reason, 160) || null, origin: l.origin === "auto" ? "auto" : "picked" });
+      lines.push({ id: p.id, name: p.name, q, color: COLORS.includes(text(l.color, 12)) ? text(l.color, 12) : null, reason: text(l.reason, 160) || null, origin: l.origin === "auto" ? "auto" : "picked" });
     }
     if (layout === "bar" ? !lines.some((l) => l.id === "hibar") : kinds.chair !== 1 || kinds.table !== 1) return json({ error: "lines" }, 400);
   }
