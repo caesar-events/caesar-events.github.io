@@ -4,8 +4,9 @@
 // 3. English and Russian read left to right (dir, lang, align and physical sides flipped); Arabic stays right to left.
 // 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG } from '../supabase/functions/api/deliver.ts';
-import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn } from '../supabase/functions/api/mail-lang.ts';
+import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn, styleIn } from '../supabase/functions/api/mail-lang.ts';
 const HE = /[֐-׿]/;
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
 const base: any = { orderId: '11111111-2222-3333-4444-555555555555', no: 'K-222222', guests: 40, date: '2026-12-24', address: 'הרצל 1, חדרה', area: 'sharon', areaName: 'השרון', style: 'יווני', layout: '',
@@ -85,6 +86,29 @@ t('"the price doesn\'t include carrying" shows only when no setup crew is on the
   }
 });
 
+t('the style in the customer\'s language, as on the screens and the spec page; an unknown style and a Hebrew mail stay as written (21.12)', () => {
+  const W = { en: 'Greek', ru: 'Греческий', ar: 'يوناني' } as Record<string, string>;
+  for (const L of ['en', 'ru', 'ar']) {
+    const sp = { ...at(L), style: 'יווני' };
+    const h = customerEmail(sp, 'cid:viz').html, x = customerText(sp, 'cid:viz');
+    assert.ok(h.includes(W[L]) && x.includes(W[L]), `${L}: the style's name`);
+    assert.ok(!/>יווני</.test(h) && !x.includes('יווני'), `${L}: no Hebrew style name left`);
+    assert.equal(styleIn('סגנון משלי', L as 'en'), 'סגנון משלי', `${L}: a style the app doesn't know`);
+  }
+  assert.ok(customerEmail({ ...at(undefined), style: 'יווני' }, 'cid:viz').html.includes('יווני'), 'he: as written');
+  // the same words as the app's screens (chat/lang.js TR), so the mail and the app never name the style twice
+  const src = readFileSync(new URL('../chat/lang.js', import.meta.url), 'utf8');
+  for (const st of ['יווני', 'בוהו שיק', 'כפרי', 'קלאסי', 'עסקי נקי', 'מודרני']) {
+    const m = src.match(new RegExp(`'${st}':\\[('[^']*'),('[^']*'),('[^']*')\\]`));
+    assert.ok(m, 'chat/lang.js has ' + st);
+    ['en', 'ru', 'ar'].forEach((L, i) => assert.equal(styleIn(st, L as 'en'), m![i + 1].slice(1, -1), `${st} ${L}`));
+  }
+});
+t('"the price doesn\'t include carrying" says what it means, in the spec page\'s words (21.12)', () => {
+  const W = { en: 'the equipment is unloaded next to the truck', ru: 'оборудование выгружается у грузовика', ar: 'تُفرَّغ المعدات بجانب الشاحنة' } as Record<string, string>;
+  for (const L of ['en', 'ru', 'ar']) assert.ok(customerEmail(at(L), 'cid:viz').html.includes(W[L]) && customerText(at(L), 'cid:viz').includes(W[L]), L);
+});
+
 t('reply time and office phone: Hebrew mail gets both; other languages get the office number without the Hebrew time or hours', () => {
   Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '03-1234567', hours: "א'-ה' 9:00-17:00" });
   try {
@@ -105,7 +129,7 @@ t('layout in another language: Hebrew address, style and removed items keep thei
   for (const L of ['en', 'ru', 'ar']) {
     const m = customerEmail({ ...one, details: { lang: L } }, 'cid:viz');
     assert.ok(m.html.includes("<span dir='auto'>הרצל 1, חדרה (השרון)</span>"), `${L}: address`);
-    assert.ok(m.html.includes("<span dir='auto'>יווני</span>") && m.html.includes("<span dir='auto'>שמשייה</span>"), `${L}: style and removed`);
+    assert.ok(m.html.includes(`<span dir='auto'>${styleIn('יווני', L as 'en')}</span>`) && m.html.includes("<span dir='auto'>שמשייה</span>"), `${L}: style (translated since 21.12) and removed`);
     assert.ok(!/>1 יחידה</.test(m.html) && !m.text.includes('1 יחידה'), `${L}: one unit in the mail's language`);
   }
   assert.ok(customerEmail(at('ar'), 'cid:viz').html.includes('</b>، '), 'Arabic comma'); assert.ok(customerEmail(at('en'), 'cid:viz').html.includes('</b>, '));
