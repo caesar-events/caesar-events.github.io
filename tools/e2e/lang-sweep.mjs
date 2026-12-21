@@ -113,11 +113,11 @@ async function customer(browser, lang, i) {
     for (const end = Date.now() + 120000; Date.now() < end;) {
       if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click(); break; }
       if (await vis(bar)) break;
-      if (await vis(page.locator("#cdt"))) { // the date picker, opened by its chip
+      if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date picker, opened by its chip (not while the studio types: it then stays faded and inactive)
         await page.locator("#cdt").fill(new Date(Date.now() + (30 + i) * 864e5).toISOString().slice(0, 10));
         await page.locator("#cdrow button").last().click(); answers++; await page.waitForTimeout(400); continue;
       }
-      const chips = page.locator("#chctl:not(.wait) .styc:not(.ideas):not(.pickfor) .chipb"); // while the studio types, the last answers stay faded and inactive
+      const chips = page.locator("#chctl:not(.wait) .styc:not(.ideas):not(.pickfor) .chipb:visible"); // only live, shown chips: not the faded ones while the studio types, nor the closed date picker's ביום/בערב
       const k = await chips.count().catch(() => 0);
       if (k && await vis(chips)) {
         await look(page, lang, who, `chat, question ${answers + 1}`);
