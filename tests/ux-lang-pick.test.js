@@ -32,3 +32,10 @@ assert.equal(uiLine('כ־3 שולחנות, לפי השולחן שתבחרו', 'r
 assert.equal(uiLine('כ־12 שולחנות, לפי השולחן שתבחרו', 'ar'), 'حوالي 12 طاولة، حسب الطاولة التي تختارونها');
 assert.equal(uiLine('כ־שולחן אחד, לפי השולחן שתבחרו', 'en'), 'About one table, depending on the table you choose');
 console.log('ux-lang-pick: ok');
+// the photo tips and the "more than 100" sheets on those screens follow the pick too
+assert.equal((html.match(/uiSweep\(\$\('sheetBody'\),1\)/g) || []).length, 2, 'both sheets are swept');
+for (const h of ['איך מצלמים את המקום', 'עומדים בפינה, כך שרוב הרצפה נכנסת לתמונה.', 'לא במקום עכשיו? אפשר תמונה מהגלריה, גם כזו ששלח לכם המקום.', 'כמה אורחים יגיעו בערך?', 'למשל 150', 'לשמור', 'בעצם עד 100 אורחים'])
+  assert.ok(TR[h] && TR[h].every(Boolean), `sheet line: ${h}`);
+assert.equal(uiLine('יגיעו בערך 150 אורחים. לשנות?', 'ru'), 'Будет около 150 гостей. Изменить?');
+assert.equal(TR['אורח אחד פחות'][0], 'One fewer guest');
+console.log('ux-lang-pick (sheets): ok');
