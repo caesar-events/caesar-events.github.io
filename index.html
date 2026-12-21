@@ -816,7 +816,7 @@ const barPic=()=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>isDrinksBar(l.i
 // a picture from Caesar's site that doesn't load: data-fb names the app's own picture to show instead, or, when empty, the row keeps a plain mark
 document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!('fb' in im.dataset))return;const fb=im.dataset.fb;delete im.dataset.fb;
   if(fb){im.src=fb;return}const sp=document.createElement('span');sp.className='gl';sp.setAttribute('aria-hidden','true');im.replaceWith(sp)},true);
-const largeNote=()=>{const t=(engOut()||{}).large_note;return t?'<p class="vnote">'+esc(t)+'</p>':''}; // over 100 guests: the engine's one line that the rep sizes the large items, as plain information under the guests chip (UX copy)
+const largeNote=()=>{const t=(engOut()||{}).large_note;return t?'<p class="vnote">'+esc(window.CaesarSpec&&CaesarSpec.largeNoteText?CaesarSpec.largeNoteText(t,UID()):t)+'</p>':''}; // over 100 guests: the engine's one line that the rep sizes the large items, as plain information under the guests chip (UX copy)
 const engQ=id=>{const o=engOut(),ls=o&&o.lines||[];if(id==='bar')return ls.filter(l=>isDrinksBar(l.id)).reduce((a,l)=>a+l.qty,0);const l=ls.find(l=>l.id===id);return l?l.qty:0};
 // the bar and tableware cards read as what the engine lists: the style's bar model, and the light set at light refreshments (UX night pass 12.12)
 Object.defineProperties(P.bar,{n:{set(){},get(){const o=engOut(),l=o&&o.lines&&o.lines.find(l=>isDrinksBar(l.id));return l&&l.id!=='bar'&&l.name?l.name:'בר משקאות כפרי'}},d:{set(){},get(){const o=engOut(),l=o&&o.lines&&o.lines.find(l=>isDrinksBar(l.id));return l&&l.id!=='bar'?'עמדת הגשה בדגם שמתאים לסגנון':'עץ כפרי, עמדת הגשה'}}});
