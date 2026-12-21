@@ -13,7 +13,7 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name
 
 function run(answer, scr = 'design') {
   const said = [], seen = { joined: null, stashed: 0, shown: false, closed: 0 };
-  const el = { id: '', innerHTML: '', setAttribute() {}, remove() { seen.closed++; }, querySelector: () => ({ querySelector: () => ({}), scrollWidth: 0, clientWidth: 0 }) };
+  const el = { id: '', innerHTML: '', setAttribute() {}, remove() { seen.closed++; }, querySelector: () => ({ querySelector: () => ({}), scrollWidth: 0, clientWidth: 0, addEventListener() {} }) };
   const env = {
     PN: { busy: false, id: '', img: '' }, VZ: { id: '11111111-1111-1111-1111-111111111111' }, TICKET: 't', PANO: 'x', S: { scr },
     keep: () => { seen.kept = (seen.kept || 0) + 1; },

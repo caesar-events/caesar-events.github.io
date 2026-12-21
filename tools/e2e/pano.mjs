@@ -76,8 +76,8 @@ for (const [name, engine, dev] of PHONES) {
     m.tao === "none" ? ok(`${name}: the dark parts take no moves`) : bad(`${name}: the dark parts take ${m.tao}`);
     if (name.startsWith("Android")) m.ob === "contain" ? ok(`${name}: a drag past the end stays in the 360 (no swipe back)`) : bad(`${name}: overscroll-behavior-x is ${m.ob}`);
     // the customer looks a quarter of the way in, then turns the phone
-    await page.evaluate(() => { const s = document.querySelector("#pano .ps"); s.scrollLeft = s.scrollWidth * 0.25 - s.clientWidth / 2; s.dispatchEvent(new Event("scroll")); });
-    await page.waitForTimeout(100);
+    await page.evaluate(() => { const s = document.querySelector("#pano .ps"); s.dispatchEvent(new Event("pointerdown")); s.scrollLeft = s.scrollWidth * 0.25 - s.clientWidth / 2; s.dispatchEvent(new Event("scroll")); s.dispatchEvent(new Event("pointerup")); }); // the customer drags a quarter of the way in
+    await page.waitForTimeout(1600); // past a swipe's glide, so the turn's own scrolls can't count as the customer's
     await page.setViewportSize({ width: dev.viewport.height, height: dev.viewport.width });
     await page.waitForTimeout(100); await settle(page);
     m = await g();
