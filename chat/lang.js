@@ -4,6 +4,7 @@
 // What the chat says, for a customer who writes in English, Russian or Arabic (13.12). The keys are the Hebrew the chat uses;
 // the customer reads the translation, while answers, the spec and the rep's note stay Hebrew. A line that is not here stays Hebrew.
 TR={
+ 'ממשיכים מאיפה שעצרנו.':['Let\'s pick up where we left off.','Продолжим с того места, где остановились.','لنكمل من حيث توقفنا.'], // a customer who comes back mid-chat (#501)
  'רגע, עוד שנייה ואפשר לענות.':['One moment, you can answer in a second.','Секунду, сейчас можно будет ответить.','لحظة، يمكنكم الرد بعد ثانية.'],
  'קיסר:':['Caesar:','Caesar:','قيصر:'],'אתם:':['You:','Вы:','أنتم:'], // who speaks, read by a screen reader only (phone pass, 13.12)
  // the warm word after the kind of event (KIND_ACK in chat.js)
