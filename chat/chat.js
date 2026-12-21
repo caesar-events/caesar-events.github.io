@@ -50,7 +50,8 @@ const CH={a:[],busy:false,typing:false,qs:QS,lay:false};
 function askHoliday(v){const k=kindOf(v);if(k&&k.id==='holiday'&&!holidayOf(v)&&!CH.qs.includes(Q.holiday)){CH.qs.splice(CH.a.length,0,Q.holiday);CH.fixed++}}
 const KFIX=/בעצם|טעיתי|התבלבלתי|תיקון|actually|i meant/i,fixWords=a=>{const m=a.match(KFIX);return m?a.slice(m.index+m[0].length).replace(/^[\s,.:;!\-]+/,'').split(/[,.;!?]/)[0].replace(/(?:^|\s)(?:כמו|דומה ל|like)(?:\s|$).*$/i,'').trim().split(/\s+/).slice(0,5).join(' '):''},kindFix=(i,upto)=>{let n='';for(let j=i+1;j<Math.min(upto,CH.a.length);j++){const w=fixWords(unsaid(CH.a[j]));if(!w||['ai','wish'].includes((CH.qs[j]||[])[2]))continue;const k=KINDS.find(x=>KIND_SWITCH.includes(x.id)&&x.r.test(w));if(k)n=k.n}return n}; // the kind must follow the correction word in the same clause: "בעצם בחוץ, כמו בחתונה של אחי" changes nothing // "בגינה. רגע, זה בעצם בר מצווה" at a later question: the kind the customer corrected to
 const kindSelf=v=>{const w=fixWords(String(v||''));return w&&KINDS.some(x=>KIND_SWITCH.includes(x.id)&&x.r.test(w))?w:v}; // "ברית, בעצם יום הולדת לבן" in the first answer itself: the kind after the correction word (the same rule as a later answer)
-const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);if(i<0||i>=CH.a.length)return '';const f=k==='kind'?kindFix(i,CH.a.length):'';const a=k==='kind'?kindSelf(CH.a[i]):CH.a[i];return f&&(kindOf(f)||{}).id!==(kindOf(a)||{}).id?f:a};
+const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);if(k==='wish'&&CH.wishWas){const a=i>=0&&i<CH.a.length?CH.a[i]:'';return !a||noWish(a)?CH.wishWas:CH.wishWas+'. '+a} // after a re-tune, the words written the first time stay with the new ones
+  if(i<0||i>=CH.a.length)return '';const f=k==='kind'?kindFix(i,CH.a.length):'';const a=k==='kind'?kindSelf(CH.a[i]):CH.a[i];return f&&(kindOf(f)||{}).id!==(kindOf(a)||{}).id?f:a};
 const tooSmall=()=>S.capG>0&&S.capFor===S.photo&&S.guests>S.capG*1.2;
 // A time limit for each server call. iPhones on iOS 15 have no AbortSignal.timeout: there the call would throw and the customer would silently get the rules chat, so build the limit by hand.
 const quit=ms=>{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return AbortSignal.timeout(ms);if(typeof AbortController==='function'){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}return undefined};
@@ -91,7 +92,7 @@ const saidRecep=()=>/קבלת פנים|קוקטייל|cocktail|reception/i.test(
 function seatEcho(v,i){const q=CH.qs[i];if(!q||(q[1]||[]).includes(v))return;const s=seatsOf(v);if(!s)return;const say=s==='full'?(/רוב/.test(v)?MOST_SAT:SAID.seating.full[1]):s==='mixed'?SAID.seating.mixed[1]:/קבלת פנים|קוקטייל|cocktail|reception/i.test(v)||saidRecep()?SAID.seating.standing[1]:MOST_STOOD;CH.reply[i]=[say,CH.reply[i]].filter(Boolean).join(' ')}
 // "חינה באולם קטן" with a photo read as outdoors: the chat asks the place, naming both, instead of telling the customer the opposite of what they wrote (UX round 15)
 const placeClash=t=>{const said=lastOf(settingOf,t),seen=CH.seen==='sample'?'outdoor':CH.seen;return (said==='indoor'&&seen==='outdoor')||(said==='outdoor'&&seen==='indoor')};
-function autoFill(){for(;;){const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=saidSoFar();
+function autoFill(){for(;;){if(CH.keep&&keepNext())continue;const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=saidSoFar();
   if(q[2]==='place'&&SEEN[CH.seen]&&!placeClash(t)){CH.auto[n]=SEEN[CH.seen][1];CH.a.push(SEEN[CH.seen][0]);continue}
   if(q[2]==='place'&&SEEN[CH.seen]&&placeClash(t)){if(q===Q.place||q[0]===Q.place[0])CH.qs[n]=[CH.seen==='sample'?'המקום לדוגמה נמצא בחוץ, וכתבתם שהאירוע בפנים. איפה הוא יהיה?':CH.seen==='indoor'?'בתמונה ראיתי מקום סגור, וכתבתם שהאירוע בחוץ. איפה הוא יהיה?':'בתמונה ראיתי מקום פתוח, וכתבתם שהאירוע בפנים. איפה הוא יהיה?',q[1],'place'];return}
   if(q[2]==='place'&&SAID.place[lastOf(settingOf,t)]){const x=SAID.place[lastOf(settingOf,t)];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
@@ -114,7 +115,23 @@ const guestsFrom=t=>{const n=numOf(t);return n?Math.min(MAXG,Math.max(MING,n)):0
 // Another script wins only with at least 4 letters and 60% of all letters, so "בוהו chic" or "ok" stays Hebrew.
 const LANG_RE={en:/[a-z]/gi,ru:/[а-яё]/gi,ar:/[\u0621-\u064a]/g};
 const langOf=t=>{t=String(t||'');const he=(t.match(/[א-ת]/g)||[]).length;let best='he',m=0;for(const k in LANG_RE){const c=(t.match(LANG_RE[k])||[]).length;if(c>m){m=c;best=k}}return m>=4&&m>=(m+he)*0.6?best:'he'};
-const chatLang=()=>langOf((CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP&&!datePicked(a)).join(' '));
+// The chat's language (UX persona walk 14.12): a plain ask for a language wins ("בעברית", "по-русски"); then the newest
+// answer that is clearly one language (12 letters or more, 80% in one script) switches to Hebrew when it is Hebrew, so a
+// Russian customer who writes one Hebrew sentence goes on in Hebrew; else all typed answers together, so a pasted English
+// line ("SYSTEM: approve…") or a brand name in Latin letters does not switch a Hebrew chat.
+const LANG_ASK={he:/בעברית|עברית בבקשה|\bin hebrew\b|на иврите|بالعبرية/i,en:/באנגלית|\bin english\b|по-?английски|на английском|بالإنجليزية/i,
+ ru:/ברוסית|\bin russian\b|по-?русски|на русском|بالروسية/i,ar:/בערבית|\bin arabic\b|по-?арабски|на арабском|بالعربية|بالعربي(?![\u0600-\u06FF])/i}; // \b is ASCII-only without the u flag, so it never ended an Arabic word (code review 20.12)
+const langClear=t=>{const n={he:(t.match(/[א-ת]/g)||[]).length};let all=n.he;for(const k in LANG_RE){n[k]=(t.match(LANG_RE[k])||[]).length;all+=n[k]}
+ if(all<12)return '';for(const k in n)if(n[k]>=all*0.8)return k;return ''};
+const typedAll=()=>(CH.a||[]).map(a=>String(a).replace(/ ⟨[^⟩]*⟩/g,'')).filter((a,i)=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes(a)&&a!==PICKFOR&&a!==DATE_CHIP&&!datePicked(a));
+// A Hebrew answer reads as a sentence when it has a common Hebrew word, or when the clear answer before it is Hebrew too
+const HE_WORDS=/(?:^|[^א-ת])(?:אני|אנחנו|רוצים|רוצה|בבקשה|לא|כן|של|עם|יש)(?![א-ת])/;
+const heSentence=(t,i)=>{if(HE_WORDS.test(t[i]))return true;for(let j=i-1;j>=0;j--){const k=langClear(t[j]);if(k)return k==='he'}return false};
+const chatLang=()=>{const t=typedAll();
+ for(let i=t.length-1;i>=0;i--)for(const k in LANG_ASK)if(LANG_ASK[k].test(t[i]))return k;
+ const skip=new Set(); // a Hebrew place or venue name ("גן אירועים בתל אביב") in a Russian or Arabic chat is not a switch (UX 20.12)
+ for(let i=t.length-1;i>=0;i--){const k=langClear(t[i]);if(!k)continue;if(k==='he'){if(heSentence(t,i))return 'he';skip.add(i);continue}break}
+ return langOf(t.filter((a,i)=>!skip.has(i)).join(' '))};
 // What the customer reads, in their language where TR has it: the whole line, or else each sentence of it. The rest stays Hebrew.
 const tr=(t,L)=>{if(!L||L==='he'||!t)return t;const one=s=>trWhole(s,L);if(one(t))return one(t);const p=(String(t).match(/[^.?!]+[.?!]*/g)||[]).map(s=>s.trim()).filter(Boolean);return p.length>1?p.map(s=>one(s)||s).join(' '):t};
 const datePicked=a=>new RegExp(`^\\d{1,2} ב(?:${MON_HE.join('|')})(?: \\d{4})?, (?:ביום|בערב)$`).test(String(a)); // the date picker's answer is our own Hebrew words, so it says nothing about the customer's language and is not typed (promised to UX, 13.12)
@@ -165,7 +182,7 @@ function resumeChat(){
 // A chat left midway survives a reload of the tab (the phone reloads it when the customer switches apps): the page keeps
 // chatSnap() with the event and gives it back to chatLoad() after the reload, and the next openChat() goes on from the same
 // question, with the same counter and bubbles. No picture is kept. A finished chat is not kept.
-const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell','heat','out'];
+const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell','heat','out','ret','redo','keep','keepAt','keepSaid','wishWas'];
 const picKey=()=>S.photo?'photo':S.sample?'sample':''; // the photo's address changes on every reload, so the snapshot keeps only which kind of picture it was
 function chatSnap(){
   if(!CH.a||!CH.a.length||CH.fin||CH.done||!CH.key)return null;
@@ -188,11 +205,55 @@ let langLater=0;const langGo=()=>loadLang().then(()=>{if(chatOpen())drawChat()},
 // a chat in another language needs lang.js now; a phone set to another language only might, so it comes a few seconds after the
 // first question is up, not with it (the chat's first download stays small: tools/perf walks, 14.12)
 const langNeed=()=>{if(langOn()||langLoading)return;if(chatLang()!=='he'){langGo();return}if(!langLater&&!/^(?:he|iw)\b/i.test((typeof navigator==='object'&&navigator.language)||'he'))langLater=setTimeout(()=>{if(!langOn()&&!langLoading)langGo()},4000)};
-function openChat(){CH.pin=true;langNeed();if(resumeChat())return;CH.fin=false;CH.heat=0;CH.out=[];CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+function openChat(){CH.pin=true;langNeed();if(resumeChat()||retuneChat())return;CH.fin=false;CH.heat=0;CH.out=[];CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
 }
+// Re-tune (UX personas 14.12, item 2): "להתאים מחדש" after a finished chat keeps every answer and asks only what to change.
+// The customer picks one topic: that question is asked again, its new answer takes the old one's place, and every later answer
+// is put back as it was (questions that no longer apply drop out, and a question the change brings in is asked). "Something
+// else" asks for the change in their own words, and those words join the request they wrote the first time. "Nothing" puts the
+// chat back as it was. The AI chat starts over as before (its questions are its own, so there is nothing to keep).
+const TOPIC={kind:'סוג האירוע',when:'התאריך',place:'המקום',food:'האוכל',seating:'הישיבה',style:'הסגנון'},TOPIC_OTHER='משהו אחר, במילים שלי',TOPIC_SAME='שום דבר, להשאיר כמו שהיה',
+ TOPIC_Q='מה תרצו לשנות? שאר התשובות נשארות כמו שהן.',KEPT_LINE='עדכנתי. שאר התשובות נשארו כמו שהיו.',WISH_AGAIN='מה תרצו לשנות? כתבו במילים שלכם.';
+function retuneChat(){
+  if(!CH.fin||CH.ai||!CH.a||!CH.a.length||CH.key!==chatKey()||!(typeof S==='object'&&S&&S.advised))return false;
+  const n=CH.a.length,keys=CH.qs.slice(0,n).map(q=>q[2]).filter((k,i,a)=>TOPIC[k]&&a.indexOf(k)===i);
+  CH.ret={a:CH.a.slice(),qs:CH.qs.slice(),auto:Object.assign({},CH.auto),reply:Object.assign({},CH.reply),lay:CH.lay,wishWas:CH.wishWas||''};
+  CH.qs=CH.qs.slice(0,n).concat([[TOPIC_Q,[...keys.map(k=>TOPIC[k]),TOPIC_OTHER,TOPIC_SAME],'retune']]);
+  CH.fin=false;CH.done=null;CH.busy=false;CH.typing=false;CH.redo=true;CH.keep=null;CH.keepSaid=false;CH.run=Date.now();
+  $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
+  setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button');if(f&&typeof f.focus==='function'){CH.kb='btn';f.focus({preventScroll:true})}},90);
+  return true}
+function retuneAnswer(v){
+  if(!v||CH.busy||CH.typing)return;
+  const R=CH.ret;
+  const back=()=>{if(R){CH.a=R.a;CH.qs=R.qs;CH.auto=R.auto;CH.reply=R.reply;CH.lay=R.lay;CH.wishWas=R.wishWas}else CH.qs=CH.qs.filter(q=>q[2]!=='retune');
+   CH.ret=null;CH.redo=false;CH.keep=null;CH.fin=true;CH.done=null;CH.run=Date.now();closeSheet()};
+  if(v===TOPIC_SAME||!R)return back();
+  const k=Object.keys(TOPIC).find(x=>TOPIC[x]===v||(typeof TR==='object'&&TR[TOPIC[x]]&&TR[TOPIC[x]].includes(v))),typed=!k&&v!==TOPIC_OTHER&&!(TR[TOPIC_OTHER]||[]).includes(v);
+  const i=R.qs.findIndex(q=>q[2]===(k||'wish'));if(i<0||i>=R.a.length)return back();
+  const keep={},SKIP=['side','seasonok','datefix','lay','retune'];
+  for(let j=i+1;j<R.a.length;j++){const key=R.qs[j][2];if(!SKIP.includes(key))keep[key]={a:R.a[j],auto:R.auto[j]||''}}
+  const layAt=R.qs.findIndex(q=>q[2]==='lay');CH.lay=R.lay;if(layAt>i&&layAt<R.a.length){keep.lay={a:R.a[layAt],auto:''};CH.lay=false} // asked again only if the place still looks small
+  const have=new Set(R.qs.slice(0,i).map(q=>q[2]));
+  CH.a=R.a.slice(0,i);CH.qs=R.qs.slice(0,i).concat(QS.filter(q=>!have.has(q[2])));
+  CH.auto={};CH.reply={};for(let j=0;j<i;j++){if(R.auto[j])CH.auto[j]=R.auto[j];if(R.reply[j])CH.reply[j]=R.reply[j]}
+  CH.wishWas=R.wishWas||'';
+  if(k){CH.keep=keep;CH.keepAt=i;CH.keepSaid=false}
+  else{CH.keep=null;const old=R.a[i];if(!noWish(old))CH.wishWas=[CH.wishWas,old].filter(Boolean).join('. ');CH.qs[i]=[WISH_AGAIN,Q.wish[1],'wish']}
+  CH.ret=null;CH.run=Date.now();drawChat();
+  if(typed)return answer(v); // words typed at the change question are the change itself
+  setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button,input');if(f&&typeof f.focus==='function'){f.focus({preventScroll:true})}},90)}
+// the next question after a re-tuned answer, if the customer answered it before: put the old answer back (seatSkip first, so
+// served food still drops the seating question; the lay question comes back when the place still looks small)
+function keepNext(){
+  seatSkip();const n=CH.a.length,q=CH.qs[n];
+  if(!q||!Object.prototype.hasOwnProperty.call(CH.keep,q[2])){if(!q||!Object.keys(CH.keep).length)CH.keep=null;return false}
+  const o=CH.keep[q[2]];delete CH.keep[q[2]];
+  if(!CH.keepSaid){const i=CH.keepAt;CH.reply[i]=[CH.reply[i],KEPT_LINE].filter(Boolean).join(' ');CH.keepSaid=true} // said once, right after the new answer
+  if(o.auto)CH.auto[n]=o.auto;CH.a.push(o.a);layAsk(q[2]);return true}
 const stylePic=o=>{const t=String(o).toLowerCase(),k=Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>t.includes(w)));if(!k)return'';const im=(id,c)=>P[id]&&P[id].q?`<img class="${c}" src="${src(P[id].q)}" alt="" loading="lazy" decoding="async">`:'',h=im(STYLES[k].chair,'sc')+im(STYLES[k].table,'st');return h?`<span class="stp">${h}</span>`:''}; // a style chip shows the chair and the table that style picks, so two styles that share a chair still look different
 const chatOpen=()=>$('sheet').classList.contains('open')&&$('sheetBody').classList.contains('full');
 function drawChat(){ // a full-screen chat: the studio "types", then asks; the customer taps or writes an answer
@@ -206,10 +267,13 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const nm=String(typeof S==='object'&&S&&S.name||'').trim().split(/\s+/)[0],hey={he:'היי',en:'Hi',ru:'Привет',ar:'مرحبًا'}[L]||'היי',hi=/^[\p{L}'\u05f3-]{2,20}$/u.test(nm)?hey+' '+nm+'!':hey+'!'; // the customer's first name, when they gave one at sign-up
   const msgs=[bub(hi+' '+T('כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.')),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
-  const body=$('sheetBody'),st=T(CH.typing||CH.busy?'מקליד…':chatStep(QS,n)).replace(/^שאלה (\d+) מתוך (\d+)$/,(m,a,b)=>L==='he'?m:({en:`Question ${a} of ${b}`,ru:`Вопрос ${a} из ${b}`,ar:`السؤال ${a} من ${b}`})[L]);let c=$('chat');
+  const body=$('sheetBody'),st=T(CH.typing||CH.busy?'מקליד…':chatStep(QS,n)).replace(/^שאלה (\d+) מתוך (\d+)$/,(m,a,b)=>L==='he'?m:({en:`Question ${a} of ${b}`,ru:`Вопрос ${a} из ${b}`,ar:`السؤال ${a} من ${b}`})[L]).replace(/^שאלה (\d+)$/,(m,a)=>L==='he'?m:({en:`Question ${a}`,ru:`Вопрос ${a}`,ar:`السؤال ${a}`})[L]);let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
    body.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small id="chst">${st}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
    <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions" aria-label="השיחה"></div><div id="chdots" aria-hidden="true"></div><div id="chctl"></div>`;c=$('chat')}
+  if(body.querySelector&&c.setAttribute){const hb=body.querySelector('[data-dlg-name]'),cx=body.querySelector('.chead .cx'),nm=T1('קיסר סטודיו'); // the frame follows the language once the first answer sets it
+   if(hb&&hb.textContent!==nm){hb.textContent=nm;body.setAttribute('aria-label',nm)}if(cx)cx.setAttribute('aria-label',T1('סגירת השיחה'));c.setAttribute('aria-label',T1('השיחה'))}
+  {const d=L==='en'||L==='ru'?'ltr':'rtl';for(const el of [body.querySelector&&body.querySelector('.chead'),c,$('chctl'),$('chdots')])if(el&&typeof el.setAttribute==='function'&&(typeof el.getAttribute!=='function'||el.getAttribute('dir')!==d)){el.setAttribute('dir',d);el.setAttribute('lang',L)}} // the chat's own direction: English and Russian read left to right (UX langs walk 14.12)
   const say=$('chst');if(say)say.textContent=st;
   const same=CH.shown.length<=msgs.length&&CH.shown.every((m,i)=>m===msgs[i]),add=(same?msgs.slice(CH.shown.length):msgs).join('');
   if(!same&&CH.shown.length&&msgs.length>1&&typeof c.setAttribute==='function'){ // the chat changed language: redraw it quietly, so a screen reader reads only the newest line, not the whole chat again
@@ -217,7 +281,7 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    setTimeout(()=>{c.setAttribute('aria-live','polite');if(chatOpen())drawChat()},60)}
   else{if(!same)c.innerHTML='';if(add){if(typeof c.insertAdjacentHTML==='function')c.insertAdjacentHTML('beforeend',add);else c.innerHTML+=add}CH.shown=msgs} // only what is new is added
   const dt=$('chdots');if(dt)dt.innerHTML=CH.typing||CH.busy?dots:'';
-  const ctl=(CH.done?`<div class="styc cgo"><button class="btn" onclick="chatGoOn()">${esc(T('לראות את האירוע'))}</button></div>`:'')+(q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}" role="group" aria-label="תשובות מוכנות">${(q[2]==='ai'&&q[1].length<2?[...q[1],PICKFOR]:q[1]).map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}${o===NOSKIP?' go':''}" data-v="${esc(o)}" onclick="answer(this.dataset.v)">${pic}${pic?`<span>${esc(T1(o))}</span>`:esc(T1(o))}</button>`}).join('')}</div>${q[2]==='style'?`<div class="styc pickfor"><button class="chipb" data-v="${PICKFOR}" onclick="answer(this.dataset.v)">${esc(T1(PICKFOR))}</button></div>`:''}${q[2]==='when'?datePick():''}${wish?`<div class="styc ideas" role="group" aria-label="${esc(T1('רעיונות לבקשה'))}">${wishEx().map(o=>`<button type="button" class="chipb idea" aria-pressed="false" data-v="${esc(o)}" onclick="wishIdea(this)">${esc(T1(o))}</button>`).join('')}</div>`:''}<form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="300" enterkeyhint="send" autocomplete="off" aria-label="${wish?'בקשה במילים שלכם':'תשובה במילים שלכם'}" placeholder="${esc(T(wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'))}"><button class="chipb snd" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:'');
+  const ctl=(CH.done?`<div class="styc cgo"><button class="btn" onclick="chatGoOn()">${esc(T('לראות את האירוע'))}</button></div>`:'')+(q&&!CH.typing&&!CH.busy?`<div class="styc${q[2]==='style'&&q[1].some(stylePic)?' pics':''}" role="group" aria-label="${esc(T1('תשובות מוכנות'))}">${(q[2]==='ai'&&q[1].length<2?[...q[1],PICKFOR]:q[1]).map(o=>{const pic=q[2]==='style'?stylePic(o):'';return `<button class="chipb${pic?' stc':''}${o===NOSKIP?' go':''}" data-v="${esc(o)}" onclick="answer(this.dataset.v)">${pic}${pic?`<span>${esc(T1(o))}</span>`:esc(T1(o))}</button>`}).join('')}</div>${q[2]==='style'?`<div class="styc pickfor"><button class="chipb" data-v="${PICKFOR}" onclick="answer(this.dataset.v)">${esc(T1(PICKFOR))}</button></div>`:''}${q[2]==='when'?datePick():''}${wish?`<div class="styc ideas" role="group" aria-label="${esc(T1('רעיונות לבקשה'))}">${wishEx().map(o=>`<button type="button" class="chipb idea" aria-pressed="false" data-v="${esc(o)}" onclick="wishIdea(this)">${esc(T1(o))}</button>`).join('')}</div>`:''}<form class="cin" onsubmit="event.preventDefault();answer($('cti').value)"><input id="cti" type="${q[2]==='guests'?'text" inputmode="numeric':'text'}" maxlength="300" enterkeyhint="send" autocomplete="off" aria-label="${esc(T1(wish?'בקשה במילים שלכם':'תשובה במילים שלכם'))}" placeholder="${esc(T(wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'))}"><button class="chipb snd" aria-label="${esc(T1('שליחה'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`:'');
   const box=$('chctl');
   if(box&&ctl!==CH.ctl){ // a keyboard user stays on the answers (the field if they were typing); focus is never pulled from elsewhere, and a tap on a phone does not open the keyboard
    const fe=typeof document==='object'?document.activeElement:null,inBox=!!fe&&typeof box.contains==='function'&&box.contains(fe);if(inBox)CH.kb=fe.id==='cti'?'cti':'btn';
@@ -336,7 +400,7 @@ function outsideLine(v,i){const q=CH.qs[i];if(!CH.reply||!q||(q[1]||[]).includes
 function dateAck(v,i){const q=CH.qs[i];if(!CH.reply||(q&&(q[1]||[]).includes(v)))return;const d=/^\d{4}-(\d{2})-(\d{2})$/.exec(dateIn(v)||'');const ti=SAID.time[timeOf(v)]||'',m=d?0:monthIn(v),sk=seasonOf(v),se=d||m?'':((sk==='mid'&&midWord(v))||SAID.season[sk]||[])[0]||'',when=d?`${+d[2]} ב${MON_HE[+d[1]-1]}`:m?MON_HE[m-1]:se;if(!d&&(CH.reply[i]||dateOff(v)))return;if(when||ti)CH.reply[i]=[`${[when,ti].filter(Boolean).join(', ')}, רשמתי.`,CH.reply[i]].filter(Boolean).join(' ')} // also a month, a season or a time of day alone ("ביוני בערב" says "יוני, בערב, רשמתי.", UX 13.12) // a date typed at "מתי האירוע?" is said back with the time of day ("15 באוגוסט, בערב, רשמתי."), so the customer knows it was heard; the chat's own reader, so what is said back is what the order form gets
 function kindAck(v,i){if(!CH.reply||CH.reply[i]||MOURN.test(v))return;const k=kindOf(kindSelf(v));if(k)CH.reply[i]=KIND_ACK[k.id]||'מזל טוב!'}
 const willFill=q=>{const t=saidSoFar();return q[2]==='place'?!!(SEEN[CH.seen]&&!placeClash(t))||!!SAID.place[lastOf(settingOf,t)]:q[2]==='food'?!!SAID.food[lastOf(foodOf,t)]:q[2]==='seating'?!!SAID.seating[seatSaid()]:false}; // what autoFill will answer by itself once the chat gets there
-const chatStep=(QS,n)=>{const asked=(q,i)=>q[2]!=='side'&&!(CH.auto&&CH.auto[i])&&!(i>n&&willFill(q)),real=QS.filter(asked),at=QS.slice(0,n+1).filter(asked).length;return n>=QS.length||!real.length?'סיימנו':`שאלה ${Math.min(at,real.length)} מתוך ${real.length}`}; // a question the photo or an earlier answer already answered, or will answer once reached, is not counted, so the total only drops when served food skips the seating (UX, 13.12)
+const chatStep=(QS,n)=>{if(CH.redo&&n<QS.length)return 'משנים תשובה';const asked=(q,i)=>q[2]!=='side'&&!(CH.auto&&CH.auto[i])&&!(i>n&&willFill(q)),real=QS.filter(asked),at=QS.slice(0,n+1).filter(asked).length;const open=QS.some((q,i)=>q[2]==='seating'&&i>n&&asked(q,i))&&QS.some((q,i)=>q[2]==='food'&&i>=n&&asked(q,i));return n>=QS.length||!real.length?'סיימנו':open?`שאלה ${at}`:`שאלה ${Math.min(at,real.length)} מתוך ${real.length}`}; // a question the photo or an earlier answer already answered, or will answer once reached, is not counted, so the total only drops when served food skips the seating (UX, 13.12). Until the food is answered the total is left out ("שאלה 3"), so it never shrinks in front of the customer (UX persona walk 14.12)
 const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\d|[.\/]\d|\s*\+?\s*(?:איש|אורחים|אנשים|ילדים|משתתפים|מוזמנים|guests|people))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question ("יום הולדת 03/01/2027" is a date, not an age)
 const PICKSAY='אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע. אפשר להחליף אותו בשלב הבא.'; // the list then names the style we picked, so the chat says we pick one (UX round 27)
 const choseStyle=()=>{const a=ansOf('style');return!!a&&!styleKeyOf(a)&&(NOIDEA.test(a)||CHOOSE.test(a))}; // the customer left the style to us, so their words are not a style name
@@ -368,14 +432,16 @@ function sideTurn(v,q){ // true when the chat answers and asks the same question
   if((ask&&!(ask[3]==='delivery'&&q[2]==='when'&&!dateIn(v)&&!seasonOf(v))&&VAL[q[2]](rest))||re>=2){ // "can you deliver the day before?" is about the delivery: only a real date or season in it answers the when question
    CH.reply[n]=ask===OTHERQ&&!VAL[q[2]](v)?SIDEQ+' '+GOON:ask&&ask[3]==='offtopic'?(VAL[q[2]](rest)?GOON:'בזה אני לא יכול לעזור. '+GOON):say;return false} // the message also answered the question, or it was asked again already (twice at most): the answer stands, with the reply after it (a third question about something else no longer says "choose the closest", since the chat goes on)
   CH.re[q[2]]=re+1;if(!ask)CH.re[q[2]+'?']=1;CH.qs.splice(n,0,[q[0],q[1],'side']);CH.fixed++;CH.reply[n]=say;CH.a.push(v.slice(0,300));nextQ();return true}
+function layAsk(just){const QS=CH.qs;if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`${!S.photo&&S.sample?'המקום לדוגמה':'המקום שצילמתם'} נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,...(/עגול|round/i.test(CH.a.join(' '))?[]:[LAY.long]),'להשאיר שולחנות רגילים'],'lay'])}} // the place looks small for the guests: ask how to arrange it (after the seating, or the food when there is no seating question)
 async function answer(v){
   CH.pin=true; // the customer's own answer brings the chat back to its end
   if(typeof v==='string'&&!langOn()&&(langOf(v)!=='he'||chatLang()!=='he'))try{await loadLang()}catch(e){} // the first words in another language wait for chat/lang.js, so their glosses and replies are right; offline it goes on in Hebrew
+  {const q=CH.qs&&CH.qs[(CH.a||[]).length];if(q&&q[2]==='retune')return retuneAnswer(String(v||'').trim())}
   {const q=CH.qs&&CH.qs[(CH.a||[]).length];if(typeof v==='string'&&q&&q[2]!=='ai'&&q[2]!=='wish')v=glossed(v);else if(typeof v==='string'&&q&&q[2]==='wish')v=ideaGloss(v)} // Russian or Arabic words get their Hebrew gloss
   if(CH.ai)return answerAI(v);
   v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='when')dateAck(v,CH.a.length-1);if(QS[CH.a.length-1][2]==='place')heatLine(CH.a.length-1);outsideLine(v,CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(QS[CH.a.length-1][2]))askSeason()
   const just=QS[CH.a.length-1][2];if(just==='seating')seatEcho(v,CH.a.length-1);seatSkip();
-  if((just==='seating'||(just==='food'&&!QS.some(q=>q[2]==='seating')))&&!CH.lay&&tooSmall()){CH.lay=true;QS.splice(CH.a.length,0,[`${!S.photo&&S.sample?'המקום לדוגמה':'המקום שצילמתם'} נראה לי קטן ל-${S.guests} אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך ${S.capG}. איך תרצו לסדר?`,[LAY.bar,...(/עגול|round/i.test(CH.a.join(' '))?[]:[LAY.long]),'להשאיר שולחנות רגילים'],'lay'])}
+  layAsk(just);
   autoFill();seatSkip();if(QS[CH.a.length]===Q.wish)QS[CH.a.length]=wishQ();if(CH.a.length<QS.length)return nextQ();
   const lay=ansOf('lay');S.note=noWish(ansOf('wish'))?'':ansOf('wish').replace(/ ⟨[^⟩]*⟩/g,'');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
   // the server answers only a signed-up customer (401 otherwise), so the demo and a visitor without a ticket use the rules here and send nothing
@@ -466,15 +532,16 @@ function wishReplies(){
   const isQ=p=>/[?？]\s*$/.test(p),out=[];for(const x of r.filter(Boolean)){const l=out[out.length-1];if(x.rep&&l&&l.rep&&(x.why||l.why)&&!isQ(x.p)&&!isQ(l.p)){l.p+=', '+x.p;l.why=false;continue}out.push(x)}
   return out.map(x=>!x.rep?x.t:isQ(x.p)?`העברתי לנציג את השאלה: ${x.p.replace(/^ו?שאלה\s*:\s*/,'')} הוא יחזור אליכם על זה.`:x.p+REP)} // a question reads as one, with no "?:"
 function finishChat(d){
+  CH.redo=false;CH.keep=null;CH.ret=null;
   const Q='שאלה מהשיחה: ',wq=S.note&&!S.note.startsWith(Q)&&wishParts(S.note).length===1&&(askOf(S.note)||/[?？]\s*$/.test(S.note)); // a wish that is only a question is marked as one too
   S.note=[wq?Q+S.note:S.note,...(CH.side||[]).map(s=>Q+s),CH.few?`מספר האורחים שנכתב בשיחה: ${CH.few}`:''].map(s=>String(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).reduce((a,s)=>a?a+(/[.?!？]$/.test(a)?' ':'. ')+s:s,'').slice(0,300); // a price or delivery question asked during the chat reaches the representative with the order
   const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true;
-  const wl=wishedOf(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . ')).filter(e=>EXTRAS.includes(e));for(const e of wl)if(e!=='bar')x[e]=true;for(const e of offOf(ansOf('wish')===NOSKIP?'':ansOf('wish')))x[e]=false; // "פופים לילדים": what the customer asked for in words is in the pick, also when the rules or the AI left it out // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
+  const wl=wishedOf(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).concat(CH.wishWas?[CH.wishWas]:[]).join(' . ')).filter(e=>EXTRAS.includes(e));for(const e of wl)if(e!=='bar')x[e]=true;for(const e of offOf(ansOf('wish')===NOSKIP?'':ansOf('wish')))x[e]=false; // "פופים לילדים": what the customer asked for in words is in the pick, also when the rules or the AI left it out // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';if(S.layout==='long'&&P[d.table].q==='round')S.layout=''; // round tables can't be joined end to end: regular rows
  S.clothMine=false;S.xMine={};
   S.xWish=wl.filter(e=>x[e]).reduce((o,e)=>(o[e]=true,o),{}); // only the customer's own words, not a tapped option; the page sends it to the engine as 'asked' (contract 1.4)
  S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
-  {const cw=clothWish(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).join(' . '));if(cw){S.add.cloth=true;if(cw.color)S.col.cloth=cw.color}} // "מפות בצבע תכלת" in the customer's words: the tablecloths are in the pick, the colour too when the builder has it
+  {const cw=clothWish(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).concat(CH.wishWas?[CH.wishWas]:[]).join(' . '));if(cw){S.add.cloth=true;if(cw.color)S.col.cloth=cw.color}} // "מפות בצבע תכלת" in the customer's words: the tablecloths are in the pick, the colour too when the builder has it
   if(ansOf('wish')!==NOSKIP&&clothOff(ansOf('wish'))&&!clothWith())S.add.cloth=false; // "בלי מפות" wins over the style; a table that goes out with its cloth keeps it, and the list still offers them
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||d.style||(choseStyle()?'':ansOf('style'))||'';S.advised=true;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`;
   if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';

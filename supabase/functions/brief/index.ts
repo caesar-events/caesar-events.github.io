@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
+import { withCors } from "./cors.ts";
 
 // Questionnaire for the Caesar Events brief. The link carries a secret key; only its hash is stored.
 // POST {k}                       -> {answers, files, done}
@@ -37,7 +38,7 @@ async function readCapped(req: Request, max: number): Promise<string | null> {
   return new TextDecoder().decode(all);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "post only" }, 405);
   // The largest real request is one file (11.5 MB of base64) and its name; anything bigger is refused before it is parsed.
@@ -83,4 +84,4 @@ Deno.serve(async (req: Request) => {
   }
 
   return json({ answers: row.answers, done: row.done, files: (row.files || []).map((x: any) => ({ name: x.name, q: x.q })) });
-});
+}));
