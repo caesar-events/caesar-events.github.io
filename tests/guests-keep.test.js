@@ -19,7 +19,7 @@ function app(o = {}) {
   const S = Object.assign({ scr: 'photo', busy: false, advised: true, hinted: true, made: false, guests: 30, photo: 'blob:x', plan: null, layout: '', mv: {},
     pick: { table: 'tb-oak', chair: 'ch-byron', x: {} } }, o.S || {});
   const toasts = [];
-  const f = new Function('S', 'VZ', 'MAXG', 'MING', 'TIGHT', 'SAMPLE', 'EXTRAS', 'askPlan', 'toast', 'go', 'document', 'matchMedia', '$', 'setTimeout',
+  const f = new Function('S', 'VZ', 'MAXG', 'MING', 'TIGHT', 'SAMPLE', 'EXTRAS', 'photoPlan', 'toast', 'go', 'document', 'matchMedia', '$', 'setTimeout',
     'clearTimeout', 'ANN', 'warmShot', 'realistic', 'render', 'totals', 'keep', 'describe',
     'const tu=s=>s;const plan=()=>S.photo?S.plan:SAMPLE;\n' + parts + '\nreturn{cap,room,overRoom,ROOM_LINE,clampG,roomIds,analyze,setGuests};');
   const api = f(S, { on: !!o.viz }, 100, 10, !!o.tight, o.sample || null, ['sofa', 'hibar', 'bar'], async () => (o.reading === undefined ? null : o.reading),

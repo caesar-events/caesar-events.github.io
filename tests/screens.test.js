@@ -78,7 +78,7 @@ t('a long photo reading shows a calm line under the steps, and it goes once the 
   els.prog = prog; let done;
   const plan = new Promise(r => { done = r; });
   const S = { photo: 'x', busy: false, advised: true, guests: 30, hinted: true };
-  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'askPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render', 'overRoom', 'ROOM_LINE',
+  const analyze = new Function('S', 'VZ', 'go', 'document', 'matchMedia', 'photoPlan', '$', 'setTimeout', 'clearTimeout', 'ANN', 'warmShot', 'clampG', 'realistic', 'toast', 'render', 'overRoom', 'ROOM_LINE',
     'const tu=s=>s;' + src + '\nreturn{analyze,SCAN_SLOW};')(S, { on: false }, () => {}, { querySelectorAll: () => [] }, () => ({ matches: false }), () => plan, k => els[k], T.set, T.clear, { clear() {} }, () => {}, g => g, () => {}, () => {}, () => {}, () => false, () => '');
   const run = analyze.analyze();
   const slow = timers.find(x => x.ms === 6000); assert.ok(slow, 'a 6-second timer starts with the first step');
@@ -122,7 +122,7 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
   const src = cut('async function pickFile(inp){', '\nasync function analyze(){');
   const mk = (decode) => {
     const timers = [], log = [], S = { scr: 'photo' };
-    const fn = new Function('S', 'LIVE', 'decodePhoto', 'document', 'trimBars', 'floorTop', 'toast', 'hideToast', 'ANN', 'keep', 'URL', 'stashPhoto', 'startClear', 'go', 'setTimeout', 'clearTimeout',
+    const fn = new Function('S', 'LIVE', 'decodePhoto', 'document', 'trimBars', 'floorTop', 'toast', 'hideToast', 'ANN', 'keep', 'URL', 'stashPhoto', 'clearIfFloor', 'go', 'setTimeout', 'clearTimeout',
       'let PHOTO_ERR=null;' + src.replace(/^const SCAN_SLOW=.*$/m, '') + '\nreturn pickFile;')(S, false, decode,
       { createElement: () => ({ getContext: () => ({ drawImage() {} }), toBlob: r => r('blob') }) }, null, () => 0,
       m => log.push('toast:' + m), () => log.push('hide'), { clear() {} }, () => log.push('keep'), { createObjectURL: () => 'u', revokeObjectURL() {} }, () => {}, () => {}, s => log.push('go:' + s),
@@ -372,7 +372,7 @@ t('360 shows only for a picture the live server stored', () => {
   assert.ok(!has(result({ VZ: PIC, LIVE: false }).h, 'vpano'), 'the demo');
   assert.ok(!has(result({ VZ: { ...PIC, busy: true } }).h, 'vpano'), 'not while another picture is being made');
   assert.ok(!has(result({ VZ: { ...PIC, key: 'old' } }).h, 'vpano'), 'not for a picture from before a change');
-  assert.ok(has(result({ VZ: PIC, PN: { busy: true } }).h, '<button class="vpano" onclick="pano()" disabled>'), 'waits while a 360 view is being made');
+  assert.ok(has(result({ VZ: PIC, PN: { busy: true } }).h, '<button class="vpano" onclick="pano()">'), 'while a 360 view is being made the button stays live: a tap opens the waiting layer again');
 });
 t('a picture from before a change says so and offers to update it, without compare or 360', () => {
   const { h } = result({ VZ: { ...PIC, key: 'old' } });

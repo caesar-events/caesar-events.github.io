@@ -38,11 +38,11 @@ t('the daily image limit goes on to the spec without a picture, not to try again
   assert.ok(s.includes(`go('checkout')`) && s.includes(">${tu('להמשיך למפרט')}<") && !s.includes('לשלוח') && s.includes(`lim?tu('נגמרו ההדמיות להיום'):twice?tu('ההדמיה לא נוצרה גם הפעם'):tu('ההדמיה לא נוצרה')`));
   assert.ok(html.includes('VZ.code=r.status;if(r.status===429)'));  const body = s.match(/notice\((?:lim&&VZ\.paused\?tu\(VIZ_PAUSED\[0\]\):)?lim\?tu\('[^']+'\):twice\?tu\('[^']+'\):tu\('[^']+'\),(.*?),lim\?'':'prob','',lim\?'wait':''\)/)[1];
   const vz = { code: 500, err: 'ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.' }, lim = false;
-  const F = (...extra) => new Function('VZ', 'lim', 'twice', 'tu', ...extra, 'return ' + body), I = (x) => x;
-  assert.equal(F()(vz, lim, false, I).startsWith('נסו שוב'), true, 'the body does not repeat the title');
-  assert.ok(!F()({ err: 'x' }, true, false, I).includes('נגמרו'), 'the limit body does not repeat the title');
+  const F = (...extra) => new Function('VZ', 'lim', 'twice', 'has', 'tu', ...extra, 'return ' + body), I = (x) => x;
+  assert.equal(F()(vz, lim, false, true, I).startsWith('נסו שוב'), true, 'the body does not repeat the title');
+  assert.ok(!(F()({ err: 'x' }, true, false, true, I) + F()({ err: 'x' }, true, false, false, I)).includes('נגמרו'), 'the limit body does not repeat the title');
   const PAUSED = ['ההדמיות לא זמינות כרגע', 'אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'];
-  assert.equal(F('VIZ_PAUSED')({ err: 'x', paused: true }, true, false, I, PAUSED), PAUSED[1], 'pictures paused (incident playbook): no "try tomorrow"');
+  assert.equal(F('VIZ_PAUSED')({ err: 'x', paused: true }, true, false, true, I, PAUSED), PAUSED[1], 'pictures paused (incident playbook): no "try tomorrow"');
   assert.ok(html.includes("VZ.paused=r.status===429&&!!d&&d.error==='paused'") && s.includes('lim&&VZ.paused?tu(VIZ_PAUSED[0])'), 'a paused answer has its own title');
   assert.ok(s.includes("twice=bad&&!lim&&!has&&VZ.code!==422&&VZ.code!=='floor'"), 'twice wording only with no older picture on screen, and never for no free floor');
 });
