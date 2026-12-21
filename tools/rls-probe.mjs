@@ -19,6 +19,8 @@ const TABLES = [
   ['email_codes', 'email', 'text', 'refused'], ['spec_deliveries', 'id', 'bigint', 'refused'], ['visualizations', 'id', 'bigint', 'refused'],
   ['products', 'id', 'text', 'products'],
   ['order_followups', 'order_id', 'uuid', 'refused', 'later'], // made at go-live (runbook step 5b): until then the table isn't there (404)
+  ['deletion_log', 'id', 'bigint', 'refused', 'later'], // made at go-live, before the admin function that writes it (BACKUP.md)
+  ['spec_resends', 'order_id', 'uuid', 'refused', 'later'], // the send-again claim (20261214_spec_resends.sql), made on Noam's yes
 ];
 const denied = (s) => s === 401 || s === 403;
 async function call(method, path, body) {

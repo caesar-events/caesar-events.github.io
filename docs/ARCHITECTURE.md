@@ -51,7 +51,7 @@ The data passed between engine, chat, spec and visualization is fixed in `docs/c
 
 ## The main parts, in their teams' words
 
-**Chat (`chat/`, `supabase/functions/advise`).** The chat asks the customer a few short questions: kind of event, when, indoors or out, how the food is served, how guests sit, style, and their own words. It turns the answers into `S.event`, the quantity engine's input (`docs/contract.md`), plus a note for the representative. `words.js` reads free text (Hebrew and English, typos, number words), `questions.js` holds the fixed questions, and `chat.js` runs the conversation. That includes re-asks (at most twice), side questions such as price or delivery (a fixed reply, passed on to the rep), and saving across a reload. For a signed-up customer, the `advise` function adds up to two model questions about fitting the guests into the photographed place, then picks a chair, table and extras from the live catalog. The server checks every pick against the catalog and never sends a price, discount or delivery promise (`guard.ts`). Without a ticket, or if the model fails, the page's own style rules (`ruleAdvice`) finish the chat. Quantities and prices are never the chat's. Details: `chat/README.md`.
+**Chat (`chat/`, `supabase/functions/advise`).** The chat asks the customer a few short questions: kind of event, when, indoors or out, how the food is served, how guests sit, style, and their own words. It turns the answers into `S.event`, the quantity engine's input (`docs/contract.md`), plus a note for the representative. `words.js` reads free text (Hebrew and English, typos, number words), `questions.js` holds the fixed questions, `lang.js` holds their English, Russian and Arabic lines (loaded only for a chat in another language), and `chat.js` runs the conversation. That includes re-asks (at most twice), side questions such as price or delivery (a fixed reply, passed on to the rep), and saving across a reload. For a signed-up customer, the `advise` function adds up to two model questions about fitting the guests into the photographed place, then picks a chair, table and extras from the live catalog. The server checks every pick against the catalog and never sends a price, discount or delivery promise (`guard.ts`). Without a ticket, or if the model fails, the page's own style rules (`ruleAdvice`) finish the chat. Quantities and prices are never the chat's. Details: `chat/README.md`.
 
 **Quantity engine (`engine/`).** `engine.js` with `rules.json` and `catalog.json` turns the event answers (guests, kind, date or season, setting, time, food, seating, style, picks) into the equipment list. That covers who sits (the seated share by kind; small events and served meals seat everyone), dining tables and chairs, lounge and bar tables for standing guests, ratio items (buffets, bars, bins, umbrellas, heaters, fans, reception), and cloths and tableware per diner. Each line has a Hebrew reason, plus notes for the rep. The same files run in the browser and in the `api` function, which keeps a copy in `supabase/functions/api/engine` made identical by `tools/sync-engine.sh` and tests, so the server recomputes every order. Numbers come from the CEO's questionnaire and kits; the team's own assumptions are listed in `engine/README.md`. Fields: `docs/contract.md`.
 
@@ -87,13 +87,15 @@ Details: handover section 6a.
 
 | Workflow | When | What |
 |---|---|---|
-| tests | every push and PR | `sh tools/test.sh` (unit, handler tests against an in-memory database, end-to-end, types, catalog health) |
+| tests | every push and PR | `sh tools/test.sh` (unit, and handler tests against an in-memory database), the type check, the end-to-end flow in a headless browser (`tools/e2e/`), and the catalog health report |
 | speed | every PR and push to integration | Lighthouse and axe-core on a slow phone, 3 runs per page |
 | abuse-probe | by hand, or a PR touching the probes | requests that the test copies must refuse, plus the database permission probe |
 | launch-check | push to branch `launch-check` | read-only checks of the step being launched, live or next |
 | monitor | every 15 minutes from `main` (after launch) | health of every function and the back office's problems report (`docs/monitoring.md`) |
+| engine-drift | engine files reaching `integration`, or by hand after a redeploy | asks `api-next` which engine it runs and turns red if it isn't the one in `engine/` (read-only, one GET) |
+| backup | nightly from `main`, or by hand | encrypted backup of the app's data (`supabase/BACKUP.md`); skips until its secrets are set at go-live |
 
-None of them holds a write key. The monitor reads the admin code from a repository secret, set only at launch.
+None of them holds a write key. The monitor reads the admin code from a repository secret, set only at launch. The backup reads (never writes) with the server key, also a repository secret set at go-live. Details: `.github/workflows/README.md`.
 
 ## Where to go next
 

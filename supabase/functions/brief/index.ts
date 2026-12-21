@@ -1,5 +1,6 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
+import { withCors } from "./cors.ts";
 
 // Questionnaire for the Caesar Events brief. The link carries a secret key; only its hash is stored.
 // POST {k}                       -> {answers, files, done}
@@ -17,12 +18,35 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const sha = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 const TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
 const MAX_FILES = 45; // 20 sample orders + photos + catalog + contract
+const MAX_BODY = 12_000_000; // characters of request body: one 11.5 MB file in base64 and room for its name and key
 
-Deno.serve(async (req: Request) => {
+// The body as text, or null once it passes max bytes (the same reading as api/health.ts readBody; brief is deployed on its own).
+async function readCapped(req: Request, max: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader(), parts: Uint8Array[] = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    got += value.byteLength;
+    if (got > max) { await reader.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  const all = new Uint8Array(got);
+  let at = 0;
+  for (const p of parts) { all.set(p, at); at += p.byteLength; }
+  return new TextDecoder().decode(all);
+}
+
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "post only" }, 405);
-  let q: any;
-  try { q = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  // The largest real request is one file (11.5 MB of base64) and its name; anything bigger is refused before it is parsed.
+  if (Number(req.headers.get("content-length") || 0) > MAX_BODY) return json({ error: "too big" }, 413);
+  let raw: string, q: any;
+  // read in pieces and stop past the limit: a chunked upload has no content-length, and req.text() would read it all first
+  try { const got = await readCapped(req, MAX_BODY); if (got === null) return json({ error: "too big" }, 413); raw = got; } catch { return json({ error: "bad json" }, 400); }
+  try { q = JSON.parse(raw); } catch { return json({ error: "bad json" }, 400); }
   const k = typeof q?.k === "string" ? q.k : "";
   if (k.length < 20 || k.length > 80) return json({ error: "no key" }, 403);
   const h = await sha(k);
@@ -60,4 +84,4 @@ Deno.serve(async (req: Request) => {
   }
 
   return json({ answers: row.answers, done: row.done, files: (row.files || []).map((x: any) => ({ name: x.name, q: x.q })) });
-});
+}));

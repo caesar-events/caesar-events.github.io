@@ -6,7 +6,7 @@ const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' is 
 
 // the area follows the town in the address
 const areaCode = grab(/const AREA_TOWNS=\{[\s\S]*?\n(?=const AREAS=)/, 'the town list');
-const ctx = { S: { area: 'sharon', addr: '', areaMine: false }, els: {}, $: id => ctx.els[id] || null };
+const ctx = { S: { area: 'sharon', addr: '', areaMine: false }, els: {}, $: id => ctx.els[id] || null, tu: (s) => s };
 vm.createContext(ctx); vm.runInContext(areaCode + ';this.areaOf=areaOf;this.areaGuess=areaGuess;', ctx);
 t('a town in the address gives its area', () => {
   assert.equal(ctx.areaOf('הרצל 5, חיפה'), 'far');
@@ -63,12 +63,12 @@ console.log(`flow length: ${n} tests passed`);
 // on a computer (DESK: mouse, no touch) the words say mouse and drag, not swipe, long-press or finger
 {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), A = require('assert');
-  A.ok(src.includes("${DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'}"), 'send bar label on a computer');
-  A.equal((src.match(/\?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'/g) || []).length, 3, 'the label is the same wherever it is reset');
+  A.ok(src.includes(":tu(DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}"), 'send bar label on a computer');
+  A.equal((src.match(/\?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'/g) || []).length, 4, 'the label is the same wherever it is reset (and in needLab, UX 13.12)');
   A.ok(src.includes("'לחצו שוב על העיגול כדי לשלוח לנציג.'"), 'second press on a computer');
   A.ok(src.includes('לחצו עליה בכפתור הימני של העכבר'), 'save picture on a computer');
-  A.ok(src.includes("DESK)?'דגם להמחשה בגודל אמיתי. גררו כדי לסובב. "), '3D model on a computer'); // the hint after the model loads (before it: 'טוענים את התצוגה בתלת־ממד…')
-  A.ok(src.includes("DESK)?'לחצו פעמיים כדי להגדיל"), 'zoom hint on a computer');
+  A.ok(src.includes("'דגם להמחשה בגודל אמיתי. '+(ar?") && src.includes(":desk?'גררו כדי לסובב. "), '3D model on a computer'); // the hint after the model loads (before it: 'טוענים את התצוגה בתלת־ממד…')
+  A.ok(src.includes("DESK)?tu('לחצו פעמיים כדי להגדיל"), 'zoom hint on a computer');
   A.ok(!/בטלפון הזה|בטלפון שלכם|יוצאת מהטלפון|נשארת רק בטלפון/.test(src), 'what stays on the device says "device", true on a tablet or computer too');
   console.log('ok computer wording');
 }

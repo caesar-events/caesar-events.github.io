@@ -5,7 +5,7 @@
 <div id="bar"></div>
 <iframe id="f"></iframe>
 <script>
-// view.html?f=customer|rep|code&mode=light|dark|gmail|nodark&w=375&h=812
+// view.html?f=customer|customer-en|customer-ru|customer-ar|rep|rep-unverified|code&mode=light|dark|gmail|nodark|noimg|nostyle&w=375&h=812
 // the variants are saved by build.mts (see the notes there)
 const q=new URLSearchParams(location.search),f=q.get('f')||'customer',mode=q.get('mode')||'light',w=+q.get('w')||375,h=+q.get('h')||812;
 document.getElementById('bar').textContent=f+' · '+mode+' · '+w;
