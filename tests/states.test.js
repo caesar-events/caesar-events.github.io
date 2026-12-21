@@ -35,8 +35,9 @@ t('a photo that can\'t be used is told on the photo screen, and a new photo clea
 });
 t('the daily image limit goes on to the spec without a picture, not to try again', () => {
   const s = grab(html, /const lim=VZ\.code===429[\s\S]*?const errAct=.*\n/);
-  assert.ok(s.includes(`go('checkout')`) && s.includes(">${tu('להמשיך למפרט')}<") && !s.includes('לשלוח') && s.includes(`lim?tu('נגמרו ההדמיות להיום'):twice?tu('ההדמיה לא נוצרה גם הפעם'):tu('ההדמיה לא נוצרה')`));
-  assert.ok(html.includes('VZ.code=r.status;if(r.status===429)'));  const body = s.match(/notice\((?:lim&&VZ\.paused\?tu\(VIZ_PAUSED\[0\]\):)?lim\?tu\('[^']+'\):twice\?tu\('[^']+'\):tu\('[^']+'\),(.*?),lim\?'':'prob','',lim\?'wait':''\)/)[1];
+  assert.ok(s.includes(`go('checkout')`) && s.includes(">${tu('להמשיך למפרט')}<") && !s.includes('לשלוח') && s.includes(`lim?tu('נגמרו ההדמיות להיום'):lost?tu('ההדמיה עוד בדרך'):twice?tu('ההדמיה לא נוצרה גם הפעם'):tu('ההדמיה לא נוצרה')`));
+  assert.ok(html.includes('VZ.code=r.status;if(r.status===429)'));  const body = s.match(/notice\((?:lim&&VZ\.paused\?tu\(VIZ_PAUSED\[0\]\):)?lim\?tu\('[^']+'\):lost\?tu\('[^']+'\):twice\?tu\('[^']+'\):tu\('[^']+'\),(.*?),lim\?'':'prob','',lim\?'wait':''\)/)[1];
+  assert.ok(s.includes("lim?'':'prob','',lim?'wait':''"), 'the daily limit is information, not a problem');
   const vz = { code: 500, err: 'ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.' }, lim = false;
   const F = (...extra) => new Function('VZ', 'lim', 'twice', 'has', 'tu', ...extra, 'return ' + body), I = (x) => x;
   assert.equal(F()(vz, lim, false, true, I).startsWith('נסו שוב'), true, 'the body does not repeat the title');

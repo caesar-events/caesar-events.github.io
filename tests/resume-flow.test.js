@@ -24,7 +24,7 @@ t('a chat left midway is saved with the tab and opens again on the same question
   const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf(base('guests'), ss, SNAP);
   assert.deepEqual(JSON.parse(ss.getItem('ks_s')).chat, SNAP);
   const log = restoreOf({ scr: 'home', user: 'dana@example.com', photo: null }, ss);
-  assert.deepEqual(log, ['go:guests', 'toast:' + RESUMED, 'back:' + JSON.stringify(SNAP) + ':1']);
+  assert.deepEqual(log, ['go:guests', 'back:' + JSON.stringify(SNAP) + ':1'], 'the chat says "ממשיכים מאיפה שעצרנו" itself, so no toast (UX 14.12)');
 });
 t('a reload while the photo is read (scan) comes back to the guests screen, not the home screen', () => {
   const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf({ ...base('scan'), advised: true }, ss, null);

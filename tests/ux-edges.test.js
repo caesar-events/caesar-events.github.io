@@ -76,7 +76,7 @@ ok('sending keeps it, "לא אתם?" forgets it, and the privacy notice says so'
 // a picture that failed twice
 ok('a second failure in a row that is not the limit, the photo or the connection: going on without a picture is the main button', () => {
   const s = line(/const lim=VZ\.code===429,bad=[^\n]*/);
-  assert.ok(s.includes("twice=bad&&!lim&&!has&&VZ.code!==422&&VZ.code!=='floor'&&(VZ.fails||0)>=2&&navigator.onLine!==false"));
+  assert.ok(s.includes("twice=bad&&!lim&&!has&&VZ.code!==422&&VZ.code!=='floor'&&VZ.err!==LOST_MSG&&(VZ.fails||0)>=2&&navigator.onLine!==false"));
   assert.ok(html.includes(`twice?\`<button class="vb vzb go" onclick="go('checkout')">\${tu('להמשיך בלי הדמיה')}</button><button class="vb alt" onclick="realistic()">\${tu('לנסות שוב')}</button>\``));
   assert.ok(html.includes("twice?tu('ההדמיה לא נוצרה גם הפעם')") && html.includes("twice?tu('ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.')"));
 });
