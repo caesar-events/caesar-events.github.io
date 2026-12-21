@@ -366,6 +366,7 @@ select{width:100%;font-weight:500}
 .hero.dark.plain .say{margin-top:10px}
 .hero.dark.plain .cta{margin:34px 0 14px}
 .hero.dark.plain .fine{display:block}
+.langs{margin:0 0 6px;font-size:14px;position:relative;z-index:2;opacity:.85}.langs .lnk[aria-pressed="true"]{font-weight:700;text-decoration:none}
 
 /* swipe to order */
 .swipe{position:relative;flex:1;border-radius:99px;overflow:hidden;--p:0;touch-action:none}
@@ -509,7 +510,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <div class="top"><div class="brand" lang="he" dir="rtl"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><span class="pill" lang="he" dir="rtl">דמו</span></div>
     <div class="stepbar" id="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
     <div class="offbar" id="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.</div>
-    <main class="scr" id="scr"><!-- the home screen as plain HTML, so it shows at once on a slow connection; render() draws the same screen when the scripts are in (tests/screens.test.js checks the two match) --><div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
+    <main class="scr" id="scr"><!-- the home screen as plain HTML, so it shows at once on a slow connection; render() draws the same screen when the scripts are in (tests/screens.test.js checks the two match) --><div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><p class="langs" role="group" aria-label="שפה · Language"><button class="lnk inl" lang="he" dir="rtl" aria-pressed="true" onclick="window.setLang&&setLang('he')">עברית</button> · <button class="lnk inl" lang="en" dir="ltr" aria-pressed="false" onclick="window.setLang&&setLang('en')">English</button> · <button class="lnk inl" lang="ru" dir="ltr" aria-pressed="false" onclick="window.setLang&&setLang('ru')">Русский</button> · <button class="lnk inl" lang="ar" dir="rtl" aria-pressed="false" onclick="window.setLang&&setLang('ar')">العربية</button></p>
  <p class="hi" id="rhi">מבית קיסר אירועים, ציוד לאירועים.</p><h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר עם הצעת מחיר.</li></ol>
  <button class="btn cta" onclick="go('photo')">להתחיל מתמונה</button>
@@ -552,11 +553,11 @@ const CHAT_FILES=['chat/questions.js','chat/chat.js'];let chatLoading=null,chatA
 function loadChat(){return chatLoading||(chatLoading=new Promise((ok,bad)=>{const next=()=>{if(chatAt===CHAT_FILES.length)return ok();const el=document.createElement('script');el.src=CHAT_FILES[chatAt];el.onload=()=>{chatAt++;next()};el.onerror=()=>{el.remove();chatLoading=null;bad()};document.body.appendChild(el)};next()}))}
 // The customer's screens after the chat follow the chat's language (14.12): tu() gives a fixed line in the chat's language
 // from chat/lang.js, loaded with the chat when needed. Hebrew, or until lang.js is there, the line stays as written.
-const UIL=()=>{const l=S.event&&S.event.lang;return ['en','ru','ar'].includes(l)?l:'he'};const UID=()=>{const L=UIL();return L!=='he'&&typeof uiLine==='function'?L:'he'}; // the language shown: another only once its lines are here (design's left-to-right screens can follow it)
+const UIL=()=>{const l=(S.event&&S.event.lang)||S.lang;return ['en','ru','ar'].includes(l)?l:'he'};const UID=()=>{const L=UIL();return L!=='he'&&typeof uiLine==='function'?L:'he'}; // the language shown: another only once its lines are here (design's left-to-right screens can follow it)
 let uiAsk=0;
 // design 14.12 (#549): the page's lang and dir follow the language the screens are drawn in; Arabic stays right-to-left
 // the scan screen after the chat reads in the chat's language too, so it takes its direction (UX RU walk 21.12)
-function uiDir(){const L=['scan','result','checkout','done'].includes(S.scr)?UID():'he',h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr'}}
+function uiDir(){const L=UID(),h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr'}}
 // the guests chip on the result screen: "120 guests · 12 tables", in the screens' language once lang.js is here
 const uiChip=(g,big,bar,n)=>{const L=UID();return L!=='he'&&typeof uiChipL==='function'?uiChipL(g,big,bar,n,L):`${big?` מתוך כ־${big}`:''} אורחים · ${bar?(n==1?'שולחן בר אחד':n+' שולחנות בר'):tblN(n)}`};
 // a product's name on the screens after the chat (14.12): in the chat's language from chat/lang.js (SN), with the Hebrew name
@@ -574,7 +575,14 @@ const tud=s=>{const t=tu(s),L=UID();return t===s&&(L==='ru'||L==='ar')&&/[\u0590
 // "לבחור X" / "להסיר X" for the pick buttons' labels, in the screen's language
 const uiAct=(v,n)=>UID()==='he'?v+' '+n:tu(v)+(UID()==='ru'?': ':' ')+n;
 const heL=s=>UID()!=='he'&&/[\u0590-\u05FF]/.test(s||'')?' lang="he" dir="rtl"':''; // a screen reader reads Hebrew left in an English, Russian or Arabic screen (a name with no translation, a place the customer typed) with a Hebrew voice
-function tu(s){const L=UIL();if(L==='he')return s;if(typeof TR!=='object'||typeof uiLine!=='function'){if(!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>{if(['result','checkout','done'].includes(S.scr)){uiDir();keep()}},()=>{uiAsk=0})}return s}return TR[s]&&TR[s][TRI[L]]||uiLine(s,L)||s}
+// The screens before the chat (start, photo, guests, sign-up) are written in Hebrew; in the language picked on the start screen,
+// each Hebrew line is swapped for its translation once drawn: the whole line, or else sentence by sentence (UX 21.12).
+// A line with no translation stays Hebrew, marked lang="he". The logo row and the language row are left as they are.
+const tuAll=t=>{const r=tu(t);if(r!==t)return r;const p=(t.match(/[^.?!]+[.?!]*/g)||[]).map(x=>x.trim()).filter(Boolean),q=p.map(x=>tu(x));return p.length>1&&q.every((x,i)=>x!==p[i])?q.join(' '):t};
+function uiSweep(el){const L=UID();if(L==='he'||!['home','photo','guests','join'].includes(S.scr)||typeof document.createTreeWalker!=='function')return;const he=/[\u0590-\u05FF]/,w=document.createTreeWalker(el,4),ns=[];while(w.nextNode())ns.push(w.currentNode);
+  for(const n of ns){const pe=n.parentElement;if(!pe||pe.closest('.brand,.langs,bdi'))continue;const v=n.nodeValue,t=v.trim();if(!t||!he.test(t))continue;const r=tuAll(t);if(r!==t)n.nodeValue=v.replace(t,r);else if(!pe.hasAttribute('lang')&&pe.childNodes.length===1){pe.setAttribute('lang','he');pe.setAttribute('dir','rtl')}}
+  el.querySelectorAll('[aria-label],[placeholder]').forEach(e=>{if(e.closest('.brand,.langs'))return;for(const a of['aria-label','placeholder']){const v=e.getAttribute(a);if(v&&he.test(v)){const r=tuAll(v);if(r!==v)e.setAttribute(a,r)}}})}
+function tu(s){const L=UIL();if(L==='he')return s;if(typeof TR!=='object'||typeof uiLine!=='function'){if(!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>{{uiDir();keep()}},()=>{uiAsk=0})}return s}return TR[s]&&TR[s][TRI[L]]||uiLine(s,L)||s}
 if(window.CaesarSpec&&CaesarSpec.setLang)CaesarSpec.setLang(tu,l=>UID()==='he'?false:(t=>t&&l.color&&CaesarSpec.COLOR_HE[l.color]&&l.color!=='white'?t+' · '+tu(CaesarSpec.COLOR_HE[l.color]):t)(uiLn(l.id,l.name)),tuh); // the spec's rows on the screens (reasons, amounts, badges) follow the chat's language too; the download and the rep's copy stay Hebrew
 if(window.CaesarSpec&&CaesarSpec.setUiLang)CaesarSpec.setUiLang(UIL); // a row line still in Hebrew on an English, Russian or Arabic screen gets lang="he" (#585)
 const chatThen=(name,stub,args)=>loadChat().then(()=>{if(window[name]!==stub)window[name](...args)},()=>toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב כשיש רשת.','warn'));
@@ -659,6 +667,10 @@ const FROM=(()=>{const q=new URLSearchParams(location.search),r=(q.get('from')||
 const ROUTE=FROM.from==='site'?'site':FROM.from==='rep'?'rep':'ad',
  ROUTE_HI={ad:'מבית קיסר אירועים, ציוד לאירועים.',site:'ממשיכים מהאתר של קיסר אירועים.',rep:'הקישור מהנציג שלכם בקיסר אירועים.'},
  ROUTE_FINE={ad:'בלי עלות ובלי התחייבות.',site:'בלי עלות ובלי התחייבות.',rep:'הנציג מקבל רשימה מסודרת, בלי עלות ובלי התחייבות.'};
+// UX 21.12: a customer who doesn't read Hebrew picks their language on the start screen (the row under the logo); every screen after it
+// and the chat follow it. It is kept on this phone, and the chat starts in it; what the customer types in the chat still wins (chatLang)
+function setLang(k){const L=['en','ru','ar'].includes(k)?k:'';S.lang=L;if(S.event)S.event.lang=L||'he';try{L?localStorage.setItem('ks_lang',L):localStorage.removeItem('ks_lang')}catch(e){}
+  if(!L||typeof uiLine==='function')return keep();loadChat().then(()=>loadLang()).then(()=>keep(),()=>toast('אין חיבור לאינטרנט כרגע. נסו שוב כשיש רשת.','warn'))}
 const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body}),signal}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 // A sign-up call that hangs on a weak network ends after a while instead of leaving the button dead (UX states pass 14.12).
@@ -768,7 +780,8 @@ const tint=id=>S.col[id]==='white'?'':'-'+S.col[id],nameOf=id=>P[id].n+(S.col[id
 const swatches=id=>`<div class="sw" role="radiogroup" aria-label="${tu('צבע')}: ${esc(uiNm(id)||(P[id]||{}).n||'')}">${Object.entries(COLORS).map(([k,[n,c]])=>`<button role="radio" aria-label="${tu(n)}" aria-checked="${S.col[id]===k}" style="--c:${c}" onclick="pickColor('${id}','${k}')"></button>`).join('')}<small>${tu(COLORS[S.col[id]][0])}</small></div>`;
 function pickColor(id,k){S.col[id]=k;S.edited=true;if(k!=='white')for(const q of id==='sofa'?['sofa']:['oak-c','oval-c','xt-c','knight-c'])for(const v of['sun','far']){const im=new Image();im.src=src(q+'-'+k,v);warm.push(im)}keep()}
 const fresh=()=>({table:TABLES.includes('tb-oak')?'tb-oak':TABLES[0],chair:CHAIRS.includes('ch-byron')?'ch-byron':CHAIRS[0],x:{sofa:true,bar:true,hibar:true}});
-const S={scr:'home',made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',user:null,phone:'',style:'',note:'',hinted:false,delta:0,before:false,anim:false};
+try{const l=localStorage.getItem('ks_lang');if(['en','ru','ar'].includes(l))window.KS_LANG=l}catch(e){} // the language picked on the start screen (UX 21.12)
+const S={lang:window.KS_LANG||'',scr:'home',made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',user:null,phone:'',style:'',note:'',hinted:false,delta:0,before:false,anim:false};
 const $=id=>document.getElementById(id);
 const nis=n=>'₪'+Math.round(n).toLocaleString('he-IL');
 const NO_PRICE='את המחיר ייתן לכם הנציג'; // a product at price 0 (added in the back office, or not priced yet): the rep gives the price
@@ -826,7 +839,7 @@ const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.table
 const tblN=n=>n==1?'שולחן אחד':n+' שולחנות'; // "שולחן אחד", never "1 שולחנות"
 const skipped=()=>!S.event&&!VZ.on; // UX 13.12 personas: they skipped the questions, so the list is a general one; say so and offer the questions from here
 const resHint=()=>tu(`רשימה ל־${S.guests} אורחים. אפשר להחליף כל פריט, והרשימה מתעדכנת.`); // UX r83: the result screen's line when there is no chat advice and no place line, so the screen always says what it is and what you can do on it
-const gsubText=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();if(S.big&&S.guests>=MAXG)return `רשימה ל־${MAXG} מתוך כ־${S.big} האורחים. נציג של קיסר ישלים את השאר.`;if(st&&st<S.guests&&!S.event)return `עד ${tblN(Math.ceil(S.guests/perTable()))}, לפי כמה מהאורחים יושבים`;if(!S.event&&!(st&&st<S.guests))return `כ־${tblN(n)}, לפי השולחן שתבחרו`;return st&&st<S.guests?`${tblN(n)} ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${tblN(n)} של ${perTable()}`}; // before the questions we don't know yet how many sit, or which table (12 seats, or 8 at a round one), so the count is a rough one (UX round 14). UX 13.12: the 'up to' line names its reason, how many sit, which the questions settle
+const gsubText=()=>tu(gsubHe());const gsubHe=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();if(S.big&&S.guests>=MAXG)return `רשימה ל־${MAXG} מתוך כ־${S.big} האורחים. נציג של קיסר ישלים את השאר.`;if(st&&st<S.guests&&!S.event)return `עד ${tblN(Math.ceil(S.guests/perTable()))}, לפי כמה מהאורחים יושבים`;if(!S.event&&!(st&&st<S.guests))return `כ־${tblN(n)}, לפי השולחן שתבחרו`;return st&&st<S.guests?`${tblN(n)} ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${tblN(n)} של ${perTable()}`}; // before the questions we don't know yet how many sit, or which table (12 seats, or 8 at a round one), so the count is a rough one (UX round 14). UX 13.12: the 'up to' line names its reason, how many sit, which the questions settle
 // place settings: diners and the 5% spare, the same number the spec shows for its tableware line (spec/spec.js setsOf)
 const nSets=()=>{const o=engOut(),n=o&&window.CaesarSpec&&CaesarSpec.setsOf?CaesarSpec.setsOf(o.lines):0;return n||o&&o.diners||Math.ceil(S.guests*1.05)};
 const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
@@ -1392,7 +1405,7 @@ function floorTop(canvas){
 }
 
 const V={
-home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
+home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>${((L=(S.event&&S.event.lang)||S.lang||'he')=>`<p class="langs" role="group" aria-label="שפה · Language">${[['he','עברית','rtl'],['en','English','ltr'],['ru','Русский','ltr'],['ar','العربية','rtl']].map(([k,n,d])=>`<button class="lnk inl" lang="${k}" dir="${d}" aria-pressed="${k===L}" onclick="window.setLang&&setLang('${k}')">${n}</button>`).join(' · ')}</p>`)()}
  ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):SENT?sentLine(SENT):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:`<p class="hi" id="rhi">${ROUTE_HI[ROUTE]}</p>`})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר עם הצעת מחיר.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
@@ -1767,7 +1780,7 @@ function stepBack(){const sh=$('sheet').classList.contains('open');if(!sh&&S.scr
 if(typeof addEventListener==='function')addEventListener('popstate',stepBack);
 // a new screen after a tap: the button that was tapped is gone, so a screen reader would land nowhere; it lands on the new screen's title
 function toHead(sc){const a=document.activeElement;if(a&&a!==document.body&&a!==sc&&sc.contains(a))return;const h=sc.querySelector('h1,h2');if(!h)return;h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}
-function render(){uiDir();stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='object')$('scr').querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')});/* a picture that loaded before is marked at once, so a redraw never fades it in again */{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
+function render(){uiDir();stash();$('scr').innerHTML=V[S.scr]();uiSweep($('scr'));if(typeof LD==='object')$('scr').querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')});/* a picture that loaded before is marked at once, so a redraw never fades it in again */{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
   if(DESK)railNav()
   vMini()
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}

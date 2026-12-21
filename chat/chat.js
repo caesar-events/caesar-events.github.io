@@ -131,7 +131,8 @@ const chatLang=()=>{const t=typedAll();
  for(let i=t.length-1;i>=0;i--)for(const k in LANG_ASK)if(LANG_ASK[k].test(t[i]))return k;
  const skip=new Set(); // a Hebrew place or venue name ("גן אירועים בתל אביב") in a Russian or Arabic chat is not a switch (UX 20.12)
  for(let i=t.length-1;i>=0;i--){const k=langClear(t[i]);if(!k)continue;if(k==='he'){if(heSentence(t,i))return 'he';skip.add(i);continue}break}
- return langOf(t.filter((a,i)=>!skip.has(i)).join(' '))};
+ const typed=t.filter((a,i)=>!skip.has(i)).join(' '),k=langOf(typed);
+ return k==='he'&&!/[א-ת]/.test(typed)&&typeof S==='object'&&['en','ru','ar'].includes(S.lang)?S.lang:k}; // nothing typed in Hebrew yet: the language picked on the start screen (UX 21.12)
 // What the customer reads, in their language where TR has it: the whole line, or else each sentence of it. The rest stays Hebrew.
 const tr=(t,L)=>{if(!L||L==='he'||!t)return t;const one=s=>trWhole(s,L);if(one(t))return one(t);const p=(String(t).match(/[^.?!]+[.?!]*/g)||[]).map(s=>s.trim()).filter(Boolean);return p.length>1?p.map(s=>one(s)||s).join(' '):t};
 const datePicked=a=>new RegExp(`^\\d{1,2} ב(?:${MON_HE.join('|')})(?: \\d{4})?, (?:ביום|בערב)$`).test(String(a)); // the date picker's answer is our own Hebrew words, so it says nothing about the customer's language and is not typed (promised to UX, 13.12)
