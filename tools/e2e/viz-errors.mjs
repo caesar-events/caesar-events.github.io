@@ -6,7 +6,9 @@
 //  - nothing is wider than the phone
 //  - each button under it is inside the screen, at least 44 px high, shows all its words, and a tap at its middle
 //    reaches it (nothing covers it)
-// States: the daily limit (with and without an earlier picture), pictures paused, a photo the server can't use, a photo
+// The normal states get the same button checks: before a picture, while it's made (its waiting box fits), when it's ready
+// (save or share, another one, the 360), and a picture from before a change.
+// Error states: the daily limit (with and without an earlier picture), pictures paused, a photo the server can't use, a photo
 // too small, no free floor, one failure, two in a row, no connection, and a picture still on its way.
 // Run:  python3 -m http.server 8080 &   then   node tools/e2e/viz-errors.mjs http://localhost:8080
 import { chromium, webkit, devices } from "playwright";
@@ -30,6 +32,8 @@ const STATES = [
   ["no connection", { err: "אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.", code: 0, fails: 1 }, false],
   ["picture still on its way", { err: "@LOST", code: 0 }, false],
 ];
+// the states with nothing wrong: [name, { busy, pic: "now" (the picture of what is chosen now) | "old" (from before a change) }]
+const GOOD = [["before a picture", {}], ["while the picture is made", { busy: true }], ["picture ready", { pic: "now" }], ["picture from before a change", { pic: "old" }]];
 let failed = 0, checked = 0;
 const ok = () => { checked++; };
 const bad = (m) => { failed++; console.error("FAIL " + m); };
@@ -84,10 +88,38 @@ for (const [phone, engine, dev] of PHONES) {
           b.hit ? ok() : bad(`${who}: a tap at the middle of "${b.t}" lands on something else`);
         }
       }
+      // the states with nothing wrong, the same checks on their buttons: before a picture, while it's made, when it's
+      // ready (save or share, another one, the 360), and a picture from before a change
+      for (const [name, st] of GOOD) {
+        const who = `${phone}, ${lang}, ${name}`;
+        const m = await page.evaluate((st) => {
+          Object.assign(VZ, { on: true, busy: !!st.busy, back: false, err: "", code: 200, fails: 0, paused: false, t0: Date.now(),
+            img: st.pic ? window.__pic : "", key: st.pic === "now" ? vizKey() : st.pic ? "old" : "", id: st.pic ? "11111111-1111-1111-1111-111111111111" : "" });
+          keep();
+          const sc = $("scr"), W = innerWidth, wt = sc.querySelector(".vwait"), out = { wide: Math.max(document.documentElement.scrollWidth, sc.scrollWidth) - W, buttons: [], W };
+          if (wt) { const r = wt.getBoundingClientRect(); out.wait = { l: r.left, r: r.right, cut: [...wt.querySelectorAll("b,small,span")].reduce((c, e) => Math.max(c, e.scrollWidth - e.clientWidth), 0) }; }
+          for (const b of sc.querySelectorAll(".stick .vact button, .stick .vpano")) {
+            b.scrollIntoView({ block: "center" });
+            const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            out.buttons.push({ t: b.textContent.trim().replace(/\s+/g, " "), l: r.left, r: r.right, h: r.height, cut: b.scrollWidth - b.clientWidth, hit: !!hit && (hit === b || b.contains(hit)) });
+          }
+          sc.scrollTop = 0; return out;
+        }, st);
+        m.wide <= 1 ? ok() : bad(`${who}: the screen is ${m.wide} px wider than the phone`);
+        if (st.busy) { m.wait ? ok() : bad(`${who}: no waiting box while the picture is made`);
+          if (m.wait) { m.wait.l >= -1 && m.wait.r <= m.W + 1 ? ok() : bad(`${who}: the waiting box is outside the screen`); m.wait.cut <= 1 ? ok() : bad(`${who}: the waiting box's words are cut by ${m.wait.cut} px`); } }
+        else m.buttons.length ? ok() : bad(`${who}: no buttons under the picture`);
+        for (const b of m.buttons) {
+          b.l >= -1 && b.r <= m.W + 1 ? ok() : bad(`${who}: "${b.t}" is outside the screen (${Math.round(b.l)} to ${Math.round(b.r)} of ${m.W})`);
+          b.h >= 44 ? ok() : bad(`${who}: "${b.t}" is ${Math.round(b.h)} px high, under 44`);
+          b.cut <= 1 ? ok() : bad(`${who}: "${b.t}" doesn't show all its words (${b.cut} px cut)`);
+          b.hit ? ok() : bad(`${who}: a tap at the middle of "${b.t}" lands on something else`);
+        }
+      }
     }
     errors.length ? bad(`${phone}: script errors: ${errors.join(" | ")}`) : ok();
   } catch (e) { bad(`${phone}: ${e.message}`); }
   finally { await browser.close(); }
 }
-console.log(`${checked} checks passed, ${failed} failed (${PHONES.length} phones × ${LANGS.length} languages × ${STATES.length} picture error states)`);
+console.log(`${checked} checks passed, ${failed} failed (${PHONES.length} phones × ${LANGS.length} languages × ${STATES.length} picture error states and ${GOOD.length} normal ones)`);
 process.exit(failed ? 1 : 0);
