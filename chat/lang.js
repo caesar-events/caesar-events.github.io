@@ -138,7 +138,6 @@ const MON_TR=[['January','February','March','April','May','June','July','August'
 const MON_HE_ALL=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const ACKW={'קיץ':['Summer','Лето','الصيف'],'חורף':['Winter','Зима','الشتاء'],'אביב':['Spring','Весна','الربيع'],'סתיו':['Autumn','Осень','الخريف'],'אביב או סתיו':['Spring or autumn','Весна или осень','الربيع أو الخريف'],
  'בבוקר':['In the morning','Утром','في الصباح'],'ביום':['During the day','Днём','في النهار'],'בערב':['In the evening','Вечером','في المساء']};
-const NOTED=[' noted.',', записал.','، سجّلت ذلك.'];
 // second language pass (14.12): Russian and Arabic plurals for counts, event kinds and times said back
 const ruN=(n,a,b,c)=>{const r=n%100,d=n%10;return r>10&&r<20?c:d===1?a:d>1&&d<5?b:c},ruG=n=>`${n} ${ruN(n,'гость','гостя','гостей')}`,ruD=n=>`${n} ${n%10===1&&n%100!==11?'гостя':'гостей'}`, // ruD after "для", "на", "от"
  arG=n=>{const r=n%100;return `${n} ${r>2&&r<11?'ضيوف':r>10?'ضيفًا':'ضيف'}`};
@@ -190,7 +189,7 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
       const m=MON_HE_ALL.indexOf(t==='מרס'?'מרץ':t);if(m>=0)return i===1?['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][m]:MON_TR[i][m];
       return (ACKW[t]||[])[i]||''});
     return parts.every(Boolean)?parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', '):''};
-  if((x=s.match(/^(.+), רשמתי\.$/))){const j=whenOf(x[1]);if(j)return i===0?'Noted: '+j+'.':i===2?'سجّلت: '+j+'.':j+NOTED[i]} // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
+  if((x=s.match(/^(.+), רשמתי\.$/))){const j=whenOf(x[1]);if(j)return ['Noted: ','Записал: ','سجّلت: '][i]+j+'.'} // the same order in all three (UX RU walk 21.12; #642's event echo reads "Записал: …" too) // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
   if(/^\d{1,2} ב\S+(?: \d{4})?, (?:ביום|בערב)$/.test(s)){const j=whenOf(s);if(j)return j} // the customer's own answer from the date picker ("22 בינואר 2027, בערב")
   return ''};
 
