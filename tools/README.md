@@ -6,6 +6,8 @@ Scripts for developers and CI. None of them holds a key beyond the public one; t
 |---|---|
 | `test.sh` | runs every test in `tests/` |
 | `tsc.sh`, `tsc/` | type check of the six functions (CI installs the pinned TypeScript) |
+| `deno-lock.sh`, `deno-lock/` | checks the functions' outside packages against the committed lock file (CI "deno-lock"; `--update` after a version change; `deno-lock/README.md`) |
+| `models/glb-jpeg.py` | makes a 3D model (.glb in `viz/models/`) lighter by turning its PNG textures into JPEG; run by hand |
 | `smoke.sh`, `smoke.mjs` | read-only check after a deploy (`next` or `live`) |
 | `monitor.mjs` | health checks and the back office's problems report (`docs/monitoring.md`) |
 | `abuse-probe.mjs` | requests the test copies must refuse before anything costs money |
