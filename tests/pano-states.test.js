@@ -46,7 +46,7 @@ const res = (status, body) => ({ ok: status < 300, status, json: async () => (ty
   await t('in the limit state the 360 and "הדמיה נוספת" buttons are not drawn, and the way forward is the spec', () => {
     const shot = html.match(/function shot\(mode\)\{[\s\S]*?\n\}\n/)[0];
     assert.ok(shot.includes("${bad&&(lim||noPic)?errAct:act}${bad&&(lim||noPic)?'':panoB}"), 'limit swaps the actions for errAct and drops the 360');
-    assert.ok(/lim\?`<button class="vb vzb go" onclick="go\('checkout'\)">להמשיך למפרט<\/button>`/.test(shot));
+    assert.ok(/lim\?`<button class="vb vzb go" onclick="go\('checkout'\)">\$\{tu\('להמשיך למפרט'\)\}<\/button>`/.test(shot));
     assert.ok(shot.includes('ההדמיה שיש לכם נשארת'), 'with a picture on screen the notice does not say "בלי הדמיה"');
   });
   await t('an old sign-up goes back to verifying the email, with nothing lost', async () => {
