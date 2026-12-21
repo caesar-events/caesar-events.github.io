@@ -21,6 +21,11 @@ let failed = 0;
 const ok = (m) => console.log("ok   " + m);
 const bad = (m) => { failed++; console.error("FAIL " + m); };
 const near = (a, b, d) => Math.abs(a - b) <= d;
+// after a turn the layout can take a few frames (WebKit lays the box out, then the picture): wait until the 360 stops
+// moving (the same width and position for 200 ms), at most 3 s, instead of a fixed wait
+const settle = (page) => page.waitForFunction(() => { const s = document.querySelector("#pano .ps"); if (!s) return true;
+  const now = `${s.clientWidth}|${s.scrollWidth}|${Math.round(s.scrollLeft)}`, w = window.__pst || (window.__pst = { v: "", t: 0 });
+  if (w.v !== now) { w.v = now; w.t = performance.now(); return false; } return performance.now() - w.t > 200; }, null, { timeout: 3000, polling: 50 }).catch(() => {});
 
 for (const [name, engine, dev] of PHONES) {
   const browser = await engine.launch();
@@ -74,13 +79,13 @@ for (const [name, engine, dev] of PHONES) {
     await page.evaluate(() => { const s = document.querySelector("#pano .ps"); s.scrollLeft = s.scrollWidth * 0.25 - s.clientWidth / 2; s.dispatchEvent(new Event("scroll")); });
     await page.waitForTimeout(100);
     await page.setViewportSize({ width: dev.viewport.height, height: dev.viewport.width });
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(100); await settle(page);
     m = await g();
     if (m.sw <= m.cw + 1) ok(`${name}: on its side the whole 360 fits the screen (${m.sw} px in ${m.cw})`);
     else { const want = Math.min(Math.max(0, 0.25 * m.sw - m.cw / 2), m.sw - m.cw); // as close to the spot as the wider screen lets it scroll
       near(m.sl, want, 6) ? ok(`${name}: turning the phone keeps the same spot in view (as near as it scrolls)`) : bad(`${name}: after turning, scrolled to ${m.sl}, wanted ${Math.round(want)} of ${m.sw - m.cw}`); }
     await page.setViewportSize(dev.viewport);
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(100); await settle(page);
     m = await g();
     near((m.sl + m.cw / 2) / m.sw, 0.25, 0.02) ? ok(`${name}: turning it back, the same spot is in view again`) : bad(`${name}: after turning back, the middle is at ${((m.sl + m.cw / 2) / m.sw).toFixed(2)}`);
     // the phone's back button
