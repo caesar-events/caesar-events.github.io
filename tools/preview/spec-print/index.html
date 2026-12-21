@@ -55,9 +55,11 @@ Cases come from the engine itself. <b>?case=</b> shows one case at full size. No
     const o = CaesarEngine.compute(inp), sp = CaesarSeatPlan.svg(o, { guests: inp.guests, layout: inp.event.layout || '', round: /round/.test(inp.table), t: tu(L), lang: L, dir: L === 'ar' ? 'rtl' : 'ltr', nameOf: (l) => nm(L)(l) || l.name || l.id });
     return { guests: inp.guests, ...S.fromEngine(o, { guests: inp.guests, seats: 8, picked: [inp.table, inp.chair] }), eventType: o.event_type, plan: { svg: sp.svg, width: sp.width, height: sp.height }, ...extra, lang: L };
   };
+  // the facts as the app fills them (index.html specNow: the date as numbers, chat.js eventFacts' one-word place), not the Hebrew samples above
+  const appFacts = { ...bigFacts, dateText: '26.8.2027', placeText: 'בחוץ' };
   if (LANG) for (const L of ['en', 'ru', 'ar']) {
-    cases['mid-150-' + L] = inLang({ guests: 150, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'wedding', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening' } }, { ...bigFacts, guests: 150, style: 'יווני', picture: 'landscape.svg', removed: [{ id: 'heater', name: 'פטריית חימום' }] }, L);
-    cases['big-' + L] = inLang(big, { ...bigFacts, note: NOTE, style: 'בוהו שיק', picture: '../../../assets/venue.jpg' }, L);
+    cases['mid-150-' + L] = inLang({ guests: 150, table: 'tb-oak', chair: 'ch-byron', event: { kind: 'wedding', food: 'buffet', setting: 'outdoor', season: 'summer', time: 'evening' } }, { ...appFacts, guests: 150, style: 'יווני', picture: 'landscape.svg', removed: [{ id: 'heater', name: 'פטריית חימום' }] }, L);
+    cases['big-' + L] = inLang(big, { ...appFacts, note: NOTE, style: 'בוהו שיק', picture: '../../../assets/venue.jpg' }, L);
   }
   // the print styles on screen, paged: @media print applies, and the body becomes one column per A4 page
   const paged = (html) => html.replace('@media print{', '@media all{').replace(/@page\{[^}]*\}/, '') .replace('</style>',
