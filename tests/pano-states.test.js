@@ -20,6 +20,7 @@ function run(answer, scr = 'design') {
     $: (id) => (id === 'pano' && seen.open ? el : null),
     document: { createElement: () => { seen.open = true; return el; }, body: { appendChild() {} } },
     getComputedStyle: () => ({ direction: 'rtl' }),
+    addEventListener() {}, removeEventListener() {}, requestAnimationFrame: (f) => f(), // turning the phone keeps the same spot in view
     panoClose: () => { seen.open = false; seen.closed++; }, dlg() {},
     toast: (s) => said.push(s), stash: () => seen.stashed++, reJoin: (back) => { seen.joined = back; },
     fetch: async () => (answer === 'offline' ? Promise.reject(new Error('net')) : answer),
