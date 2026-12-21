@@ -126,7 +126,7 @@ export const customerNote = (s: Pick<Spec, "note">) => noSoft(s.note);
 // The guest count as the app showed it: over the counter's 100 the list is for 100 of the customer's own number.
 export const guestsRep = (s: Pick<Spec, "guests" | "app">) => s.app?.big && s.app.big > s.guests ? `כ-${s.app.big} אורחים (מפרט ל-${s.guests})` : `${s.guests} אורחים`;
 export const guestsCustomer = (s: Pick<Spec, "guests" | "app">) => s.app?.big && s.app.big > s.guests ? `${s.guests} מתוך כ-${s.app.big}` : String(s.guests);
-const nameText = (l: Line) => l.name + (l.color && COLOR_NAMES[l.color] ? " · " + COLOR_NAMES[l.color] : "");
+const nameText = (l: Line) => l.name + (l.color && Object.hasOwn(COLOR_NAMES, l.color) ? " · " + COLOR_NAMES[l.color] : ""); // own keys only: "constructor" is not a colour (code review 20.12)
 
 // The app joins three things into the order's note (chat/chat.js): the customer's own request, each question they asked
 // during the chat ("שאלה מהשיחה: ..."), and a guest count they typed below the app's minimum. The rep mail shows the

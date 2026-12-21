@@ -779,3 +779,12 @@ await t('customer mail: the three next steps, the change line, and the chat ques
   // the rep still gets every question
   assert.ok(repEmail(both,'').html.includes('כמה עולה המשלוח?') && repEmail(both,'').html.includes('יש מפות בצבע זית?'));
 });
+
+await t('a colour that is not a colour ("constructor", "__proto__") adds nothing to the name (code review 20.12)', ()=>{
+  for (const color of ['constructor', '__proto__', 'toString']) {
+    const s2={...spec,lines:[{id:'chair',name:'כיסא',q:10,color,reason:'לבקשתכם',origin:'picked'}]};
+    for (const m of [repEmail(s2,''), customerEmail(s2,''), customerEmail({...s2,details:{...(s2 as any).details,lang:'en'}},'')])
+      for (const k of ['html','text'] as const) assert.ok(!/\[object|function|native code/.test(m[k]), color+' '+k);
+  }
+  assert.ok(repEmail({...spec,lines:[{id:'chair',name:'כיסא',q:10,color:'black',reason:'',origin:'picked'}]},'').html.includes('כיסא · שחור'), 'a real colour still shows');
+});
