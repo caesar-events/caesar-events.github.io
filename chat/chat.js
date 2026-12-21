@@ -287,14 +287,16 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
   const box=$('chctl');
   if(box&&wait&&CH.ctl&&!CH.done){ // while the studio "types", the last answers stay in place, faded and inactive (answer() ignores them): the chat keeps its size, and a typing customer keeps the field and the keyboard
    if(!CH.wait){CH.wait=1;CH.held=0;if(box.classList)box.classList.add('wait');const ti=$('cti');if(ti)ti.value='';if(box.children&&typeof box.contains==='function'){const fe=document.activeElement;if(fe&&fe.id!=='cti'&&box.contains(fe)){CH.kb='btn';if(typeof body.focus==='function')body.focus({preventScroll:true})} // a keyboard user on an answer waits on the dialog, as before, and comes back to the new answers
-    for(const x of box.children)if(!(x.matches&&x.matches('form.cin'))){x.setAttribute('aria-hidden','true');x.setAttribute('inert','')}}}}
+    for(const x of box.children)if(!(x.matches&&x.matches('form.cin'))){x.setAttribute('aria-hidden','true');x.setAttribute('inert','')}}}
+   {const ti=$('cti'),sb=typeof box.querySelector==='function'&&box.querySelector('form.cin .snd'); // the kept field and send button speak the chat's language once the first answer sets it
+    if(ti&&typeof ti.setAttribute==='function'){ti.setAttribute('aria-label',T1(wish?'בקשה במילים שלכם':'תשובה במילים שלכם'));ti.setAttribute('placeholder',T(wish?'כתבו כאן בקצרה מה חשוב לכם':'או כתבו במילים שלכם'))}if(sb&&typeof sb.setAttribute==='function')sb.setAttribute('aria-label',T1('שליחה'))}}
   else if(box&&(ctl!==CH.ctl||CH.wait)){const waited=CH.wait;CH.wait=0;if(box.classList)box.classList.remove('wait'); // a keyboard user stays on the answers (the field if they were typing); focus is never pulled from elsewhere, and a tap on a phone does not open the keyboard
    const fe=typeof document==='object'?document.activeElement:null,inBox=!!fe&&typeof box.contains==='function'&&box.contains(fe);if(inBox)CH.kb=fe.id==='cti'?'cti':'btn';
    const back=!!CH.kb&&(inBox||fe===body);CH.ctl=ctl;
    const of=inBox&&fe.id==='cti'&&typeof box.querySelector==='function'&&box.querySelector('form.cin'),tmp=of&&typeof document.createElement==='function'&&document.createElement('div');
    if(tmp)tmp.innerHTML=ctl;const nf=tmp&&tmp.querySelector('form.cin'),ni=nf&&nf.querySelector('#cti');
    if(ni){ // the field being typed in stays the same element, so a phone's keyboard stays open; it takes the new question's kind and words, and the rest is swapped around it
-    for(const a of['type','inputmode','maxlength','aria-label','placeholder'])ni.hasAttribute(a)?fe.setAttribute(a,ni.getAttribute(a)):fe.removeAttribute(a);if(!waited)fe.value='';nf.remove(); // what they began typing while the studio typed stays
+    for(const a of['type','inputmode','maxlength','aria-label','placeholder'])ni.hasAttribute(a)?fe.setAttribute(a,ni.getAttribute(a)):fe.removeAttribute(a);if(!waited)fe.value='';{const ob=of.querySelector('.snd'),nb=nf.querySelector('.snd');if(ob&&nb)ob.setAttribute('aria-label',nb.getAttribute('aria-label'))}nf.remove(); // what they began typing while the studio typed stays
     [...box.childNodes].forEach(x=>x!==of&&x.remove());of.before(...tmp.childNodes)}
    else box.innerHTML=ctl;
    if(back){const f=CH.kb==='cti'&&$('cti')||typeof box.querySelector==='function'&&box.querySelector('button')||body;if(typeof f.focus==='function')f.focus({preventScroll:true})}}
