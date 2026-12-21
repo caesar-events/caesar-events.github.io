@@ -40,7 +40,7 @@ ok('jBusy sets and clears aria-busy and a spoken name on the form button', () =>
 });
 ok('a slow send says it is still on its way, and the note stops when the answer comes', () => {
   const po = line(/async function placeOrder\(\)[\s\S]*?\nasync function|async function placeOrder\(\)[\s\S]*$/);
-  assert.ok(po.includes("const slowT=setTimeout(") && po.includes("'עוד רגע, המפרט בדרך…'},12000)"));
+  assert.ok(po.includes("const slowT=setTimeout(") && po.includes("tu('עוד רגע, המפרט בדרך…')},12000)"));
   assert.ok(po.includes('clearTimeout(slowT);if(r&&r.status===401)'));
 });
 console.log(n + ' passed');

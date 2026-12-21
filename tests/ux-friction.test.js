@@ -14,7 +14,7 @@ function page(S) {
   const ctx = { S: Object.assign({ scr: 'checkout', busy: false, addr: '', date: '' }, S), $: id => (id === 'knob' ? knob : { textContent: '' }),
     Date, setTimeout: () => 0, placeOrder: () => { tried++ }, toast() {}, DESK: false };
   vm.createContext(ctx);
-  vm.runInContext(`var swLast=0,sendArm=0;${need}\n${labs}\n${upd}\n${grab("sendTap")}\n${grab("trackTap")}\nthis.sendNeed=sendNeed;this.needLab=needLab;this.sendTap=sendTap;this.trackTap=trackTap;`, ctx);
+  vm.runInContext(`var swLast=0,sendArm=0,tu=s=>s;${need}\n${labs}\n${upd}\n${grab("sendTap")}\n${grab("trackTap")}\nthis.sendNeed=sendNeed;this.needLab=needLab;this.sendTap=sendTap;this.trackTap=trackTap;`, ctx);
   return { ctx, lab, tried: () => tried };
 }
 
@@ -39,7 +39,7 @@ t('a tap while something is missing goes to it at once (placeOrder checks and se
   q.ctx.sendTap({ detail: 1 }); assert.equal(q.tried(), 0, 'with nothing missing the first tap still only arms');
 });
 t('the bar is drawn with the missing words, and typing the address or date refreshes it', () => {
-  assert.ok(html.includes('<div class="swipe" id="swipe" onclick="trackTap(event)"><span class="lab" id="swlab">${sendNeed()?needText(sendNeed()):DESK?'));
+  assert.ok(html.includes('<div class="swipe" id="swipe" onclick="trackTap(event)"><span class="lab" id="swlab">${sendNeed()?needText(sendNeed()):tu(DESK?'));
   assert.ok(/<input id="addr"[^>]*oninput="[^"]*needLab\(\)"/.test(html));
   assert.ok(/<input id="date"[^>]*oninput="[^"]*needLab\(\)"/.test(html));
 });
@@ -58,5 +58,5 @@ t('on a desktop the missing line says לחצו, as the rest of the bar does', ()
 });
 console.log(`ux friction: ${n} tests passed`);
 // a screen reader hears what is still missing when it reaches the knob (chat review of #482)
-assert.ok(html.includes('aria-label="לשלוח לנציג" aria-describedby="swlab"') && html.includes('<span class="lab" id="swlab">'), 'the knob is described by the bar words');
+assert.ok(html.includes('aria-label="${tu(\'לשלוח לנציג\')}" aria-describedby="swlab"') && html.includes('<span class="lab" id="swlab">'), 'the knob is described by the bar words');
 console.log('ok the knob is described by the bar words, so a screen reader hears what is missing');

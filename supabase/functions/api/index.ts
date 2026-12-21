@@ -32,6 +32,7 @@ import { tickets } from "./ticket.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { humanCheck } from "./human.ts";
 import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
+import { withCors } from "./cors.ts";
 import { firstWho, ticketKeys } from "./ticketkeys.ts";
 const PIC_CACHE = "3600"; // a browser may keep a stored picture an hour, never past its deletion (as in visualize/smaller.ts)
 
@@ -645,7 +646,7 @@ async function claimResend(id: string): Promise<"mine" | "busy" | "none"> {
   return !r.error ? "mine" : r.error.code === "23505" ? "busy" : "none";
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   isNext = new URL(req.url).pathname.includes("api-next");
   if (isHealth(req)) return await health(req, db, { mail: !!env("RESEND_API_KEY"), from: !!env("MAIL_FROM"), rep: repList(env("REP_EMAIL")).length > 0, crm: (env("CRM_WEBHOOK_URL") || "").startsWith("https://") }, ["mail", "rep"], cors); // docs/monitoring.md
@@ -681,4 +682,4 @@ Deno.serve(async (req: Request) => {
     await fnError(req, db, "api", e);
     return json({ error: "server" }, 500);
   }
-});
+}));
