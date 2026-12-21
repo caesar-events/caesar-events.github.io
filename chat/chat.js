@@ -174,6 +174,7 @@ function resumeChat(){
   if(!CH.qs[CH.a.length]){ // closed while the AI was still thinking of its next question: the last answer is asked again
     while(CH.a.length&&CH.auto[CH.a.length-1]){delete CH.auto[CH.a.length-1];CH.a.pop()}
     CH.a.pop();if(CH.reply)delete CH.reply[CH.a.length];if(!CH.a.length)return false}
+  (CH.back||(CH.back={}))[CH.a.length]=1;
   CH.run=Date.now();CH.typing=false; // a new run: the frame is drawn again with every earlier bubble, and a reply still on its way to the closed chat is dropped
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button');if(f&&typeof f.focus==='function'){CH.kb='btn';f.focus({preventScroll:true})}},90); // after the dialog takes focus: on the first answer of the current question
@@ -182,7 +183,7 @@ function resumeChat(){
 // A chat left midway survives a reload of the tab (the phone reloads it when the customer switches apps): the page keeps
 // chatSnap() with the event and gives it back to chatLoad() after the reload, and the next openChat() goes on from the same
 // question, with the same counter and bubbles. No picture is kept. A finished chat is not kept.
-const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell','heat','out','ret','redo','keep','keepAt','keepSaid','wishWas'];
+const SNAP=['a','qs','auto','reply','re','side','few','rel','seen','fixed','lay','ai','fell','heat','out','ret','redo','keep','keepAt','keepSaid','wishWas','back'];
 const picKey=()=>S.photo?'photo':S.sample?'sample':''; // the photo's address changes on every reload, so the snapshot keeps only which kind of picture it was
 function chatSnap(){
   if(!CH.a||!CH.a.length||CH.fin||CH.done||!CH.key)return null;
@@ -194,7 +195,7 @@ function chatLoad(o){
   if(o.pic!==picKey()||o.mode!==chatKey().split('|').pop())return false; // another picture kind or another chat mode (the customer signed out, or the demo): start again
   const known=[...Object.values(Q),...AIQ],same=q=>known.find(k=>JSON.stringify(k)===JSON.stringify(q))||q; // the fixed questions are compared by identity further on
   for(const k of SNAP)if(k in o)CH[k]=o[k];
-  CH.qs=o.qs.map(same);CH.auto=CH.auto||{};CH.reply=CH.reply||{};CH.re=CH.re||{};CH.side=CH.side||[];
+  CH.qs=o.qs.map(same);CH.back=CH.back&&typeof CH.back==='object'&&!Array.isArray(CH.back)?CH.back:{};CH.auto=CH.auto||{};CH.reply=CH.reply||{};CH.re=CH.re||{};CH.side=CH.side||[];
   CH.key=chatKey();CH.fin=false;CH.done=null;CH.busy=false;CH.typing=false;CH.place=null;CH.pend=null;CH.read=null;
   return true}
 // chat/lang.js (English, Russian, Arabic) loads only when needed (14.12): when the phone's language isn't Hebrew, as the chat opens,
@@ -205,7 +206,10 @@ let langLater=0;const langGo=()=>loadLang().then(()=>{if(chatOpen())drawChat()},
 // a chat in another language needs lang.js now; a phone set to another language only might, so it comes a few seconds after the
 // first question is up, not with it (the chat's first download stays small: tools/perf walks, 14.12)
 const langNeed=()=>{if(langOn()||langLoading)return;if(chatLang()!=='he'){langGo();return}if(!langLater&&!/^(?:he|iw)\b/i.test((typeof navigator==='object'&&navigator.language)||'he'))langLater=setTimeout(()=>{if(!langOn()&&!langLoading)langGo()},4000)};
-function openChat(){CH.pin=true;langNeed();if(resumeChat()||retuneChat())return;CH.fin=false;CH.heat=0;CH.out=[];CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+const BACK_SAY='ממשיכים מאיפה שעצרנו.',BACK_OF=['kind','holiday','when','place','food','seating','style','lay'];
+// "ממשיכים מאיפה שעצרנו." and what the customer told us so far, in their own answers (a few words each), so nothing has to be asked again
+function backLine(n,T1){const said=CH.a.slice(0,n).map((a,i)=>BACK_OF.includes((CH.qs[i]||[])[2])&&!CH.auto[i]?String(T1(a)).replace(/ ⟨[^⟩]*⟩/g,'').replace(/\s+/g,' ').trim():'').filter(Boolean).slice(0,5).map(t=>t.length>32?t.slice(0,31).trim()+'…':t);const b=T1(BACK_SAY);return said.length?b.replace(/[.]$/,'')+': '+said.join(' · '):b} // UX 14.12: a colon before the list ("ממשיכים מאיפה שעצרנו: חתונה · קיץ, בערב")
+function openChat(){CH.pin=true;langNeed();if(resumeChat()||retuneChat())return;CH.fin=false;CH.heat=0;CH.out=[];CH.key=chatKey();CH.done=null;CH.a=[];CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.back={};CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -266,7 +270,8 @@ function drawChat(){ // a full-screen chat: the studio "types", then asks; the c
    wr=t=>{const lg=L!=='he'?` lang="${L}"`:'';if(t.startsWith('העברתי לנציג את השאלה:'))return `<p class="cb wr rep">${who()}${L==='he'?esc(t):`<bdi${lg}>${esc(T(t))}</bdi>`}</p>`;const m=/^(.+?): (נכנס למפרט\.|העברתי לנציג.*)$/.exec(t);if(!m){const j=L==='he'?-1:[...t.matchAll(/: /g)].map(x=>x.index).find(j=>trWhole(t.slice(j+2),L));return j>=0?`<p class="cb">${who()}<bdi${lg}><bdi>${esc(t.slice(0,j))}</bdi>: ${ltrNums(esc(trWhole(t.slice(j+2),L)))}</bdi></p>`:bub(t)}const in1=`<b><bdi>${esc(m[1].replace(/ ⟨[^⟩]*⟩/g,''))}</bdi>:</b> ${esc(L==='he'?m[2]:T(m[2]))}`;return `<p class="cb wr ${m[2].startsWith('נכנס')?'ok':'rep'}">${who()}${L==='he'?in1:`<bdi${lg}>${in1}</bdi>`}</p>`},dots='<p class="cb dots" aria-hidden="true"><i></i><i></i><i></i></p>',
    busy=!noWish(ansOf('wish'))?'קיבלתי. בודק מה מזה נכנס למפרט…':'מעולה, יש לי הכול. מכין לכם את האירוע…';
   const nm=String(typeof S==='object'&&S&&S.name||'').trim().split(/\s+/)[0],hey={he:'היי',en:'Hi',ru:'Привет',ar:'مرحبًا'}[L]||'היי',hi=/^[\p{L}'\u05f3-]{2,20}$/u.test(nm)?hey+' '+nm+'!':hey+'!'; // the customer's first name, when they gave one at sign-up
-  const msgs=[bub(hi+' '+T('כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.')),...CH.a.flatMap((a,i)=>CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])]),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
+  const bk=i=>CH.back&&CH.back[i]?[bub(backLine(i,T1))]:[]; // a customer who came back hears where the chat stands, once, before the question it goes on with
+  const msgs=[bub(hi+' '+T('כמה שאלות קצרות ואני מתאים לכם ציוד לאירוע.')),...CH.a.flatMap((a,i)=>[...bk(i),...(CH.auto[i]?[bub(CH.auto[i])]:[bub(QS[i][0]),bub(a,1),...(CH.reply&&CH.reply[i]?[bub(CH.reply[i])]:[])])]),...bk(n),...(CH.busy?[bub(busy)]:CH.done?[bub(busy),...CH.done.map(wr)]:!CH.typing&&q?[bub(q[0])]:[])];
   const body=$('sheetBody'),st=T(CH.typing||CH.busy?'מקליד…':chatStep(QS,n)).replace(/^שאלה (\d+) מתוך (\d+)$/,(m,a,b)=>L==='he'?m:({en:`Question ${a} of ${b}`,ru:`Вопрос ${a} из ${b}`,ar:`السؤال ${a} من ${b}`})[L]).replace(/^שאלה (\d+)$/,(m,a)=>L==='he'?m:({en:`Question ${a}`,ru:`Вопрос ${a}`,ar:`السؤال ${a}`})[L]);let c=$('chat');
   if(CH.shell!==CH.run||!c){CH.shell=CH.run;CH.shown=[];CH.ctl='';CH.kb='';
    body.innerHTML=`<div class="chead"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><div><b data-dlg-name>קיסר סטודיו</b><small id="chst">${st}</small></div><button class="cx" aria-label="סגירת השיחה" onclick="CH.done?chatGoOn():closeSheet()">✕</button></div>
@@ -417,7 +422,7 @@ function kindAck(v,i){if(!CH.reply||CH.reply[i]||MOURN.test(v))return;const k=ki
 const willFill=q=>{const t=saidSoFar();return q[2]==='place'?!!(SEEN[CH.seen]&&!placeClash(t))||!!SAID.place[lastOf(settingOf,t)]:q[2]==='food'?!!SAID.food[lastOf(foodOf,t)]:q[2]==='seating'?!!SAID.seating[seatSaid()]:false}; // what autoFill will answer by itself once the chat gets there
 const chatStep=(QS,n)=>{if(CH.redo&&n<QS.length)return 'משנים תשובה';const asked=(q,i)=>q[2]!=='side'&&!(CH.auto&&CH.auto[i])&&!(i>n&&willFill(q)),real=QS.filter(asked),at=QS.slice(0,n+1).filter(asked).length;const open=QS.some((q,i)=>q[2]==='seating'&&i>n&&asked(q,i))&&QS.some((q,i)=>q[2]==='food'&&i>=n&&asked(q,i));return n>=QS.length||!real.length?'סיימנו':open?`שאלה ${at}`:`שאלה ${Math.min(at,real.length)} מתוך ${real.length}`}; // a question the photo or an earlier answer already answered, or will answer once reached, is not counted, so the total only drops when served food skips the seating (UX, 13.12). Until the food is answered the total is left out ("שאלה 3"), so it never shrinks in front of the customer (UX persona walk 14.12)
 const bdayLine=(v,i)=>{const b=/יום\s+הולדת\s*(\d{1,3})(?!\d|[.\/]\d|\s*\+?\s*(?:איש|אורחים|אנשים|ילדים|משתתפים|מוזמנים|guests|people))/.exec(v);if(b&&+b[1]>0&&+b[1]<=120)CH.reply[i]=[`יום הולדת ${+b[1]}, איזה כיף.`,CH.reply[i]].filter(Boolean).join(' ')}; // "יום הולדת 40": a warm word before the next question ("יום הולדת 03/01/2027" is a date, not an age)
-const PICKSAY='אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע. אפשר להחליף אותו בשלב הבא.'; // the list then names the style we picked, so the chat says we pick one (UX round 27)
+const PICKSAY='אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע. אפשר להחליף כיסאות ושולחנות בשלב הבא.'; // the list then names the style we picked, so the chat says we pick one (UX round 27); the next step changes the chairs and tables, not the style word (UX, 13.12)
 const choseStyle=()=>{const a=ansOf('style');return!!a&&!styleKeyOf(a)&&(NOIDEA.test(a)||CHOOSE.test(a))}; // the customer left the style to us, so their words are not a style name
 const SKIPW=/^(?:דלג|תדלג|לדלג|skip|next|הבא|לא רלוונטי|לא חשוב)[.!]*$|די כבר|אין לי זמן|נמאס|מספיק עם|enough|stop asking/i; // skip or impatience: the answer stands and the chat goes on kindly
 const NOWISH=/^[\s,.!]*(?:(?:(?:לא צריך|לא צריכים)(?:\s+(?:כלום|שום דבר|יותר|עוד))?(?:\s+(?:מעבר|נוסף))?|(?:כלום|שום דבר)(?:\s+(?:מעבר|נוסף))?|nothing (?:else|more)|no more|לא|זהו|זה הכל|זה הכול|אין לי מושג|לא יודע(?:ת)?|לא יודעים|no idea|זה מספיק|אין|אין עוד|אין צורך|הכל טוב|הכול טוב|הכל בסדר|הכול בסדר|תודה|רבה|בינתיים|כרגע|לעכשיו|for now|no|nope|nothing|that'?s (?:it|all)|thanks?|thank you|all good)[\s,.!]*)+$/i,noWish=a=>!a||a===NOSKIP||NOWISH.test(a)||/^[\s,.!]*(?:כן|yes|yeah|ok|okay)[\s,.!]*$/i.test(a)||!/[\p{L}\p{N}]/u.test(a); // "לא, זהו", "תודה רבה!" or "לא צריך כלום מעבר" at the wish question asks for nothing
