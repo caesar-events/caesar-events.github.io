@@ -877,6 +877,17 @@ div.itm:active{opacity:1;transform:none}
 .chipsrow.gq{justify-content:center}
 .alt+.fine{margin-top:var(--s-3)}
 
+/* ---------- design 20.12: looks for UX's personas walk (#592) ---------- */
+/* "איך מצלמים?": three numbered tips in the sheet, each a gold number in a soft circle, so an unsure customer reads them as steps */
+.tips{list-style:none;margin:var(--s-3) 0 var(--s-4);padding:0;display:grid;gap:var(--s-3);counter-reset:tip}
+.tips li{position:relative;counter-increment:tip;padding-inline-start:40px;min-height:28px;line-height:1.5;font-size:var(--t-md);color:var(--c-ink);text-wrap:pretty}
+.tips li::before{content:counter(tip);position:absolute;inset-inline-start:0;top:-1px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--c-gold-soft);color:var(--c-gold-deep);font-weight:var(--w-black);font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+/* the dark-photo note on the guests screen: its link keeps a 44px tap area without spreading the note's lines (as .demonote) */
+.vnote .lnk.inl{margin-block:-12px}
+/* The photo error card sits right above the big camera tile: the tile stays the one gold button, the card's own button is the white one with a line
+   (UX personas walk: "the error card has two primaries") */
+.notice:has(+ .upb) .na .vb.go{background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);font-weight:var(--w-semi)}
+.notice:has(+ .upb) .na .vb.go:active{background:var(--c-gold-soft)}
 /* The product's Hebrew name, small under its name in the chat's language (chat 14.12, for design to tune): one quiet line,
    so a card in a rail keeps its height and the customer and the rep can still point at the same piece. */
 /* the Hebrew name under a translated one sits on the side the page reads from (match-parent), while the span keeps dir=rtl so the Hebrew shapes right (design 21.12) */
