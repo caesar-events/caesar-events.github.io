@@ -77,6 +77,8 @@ jobs:
           node tools/e2e/flow.mjs http://localhost:8080
           # the 360 view on an iPhone (WebKit) and an Android phone (Chromium): moving sideways, turning the phone, back, close
           node tools/e2e/pano.mjs http://localhost:8080
+          # the picture's error states (daily limit, bad photo, no floor, failures, offline, still on its way) on the same phones, in four languages: fit, 44 px buttons, nothing cut or covered
+          node tools/e2e/viz-errors.mjs http://localhost:8080
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

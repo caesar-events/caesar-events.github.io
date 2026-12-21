@@ -228,8 +228,10 @@
       return `${head}<tr><td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
-      ? `<h2>${esc(T('מה שהורדנו לבקשתכם'))}</h2><p class="p" dir="auto">${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
-    const TV = new Set(['סוג האירוע', 'מתי', 'איפה', 'אוכל']); // values the screens translate too; the address, style and date stay as they are
+      // in another language each removed piece by the app's name hook, as on the screens; with none, its Hebrew name marked lang="he"
+      ? `<h2>${esc(T('מה שהורדנו לבקשתכם'))}</h2><p class="p" dir="auto">${spec.removed.map((r) => { const t = L === 'he' ? '' : (N && N(r)) || (T(r.name) !== r.name ? T(r.name) : ''); return t ? esc(t) : L === 'he' ? esc(r.name) : `<span lang="he" dir="rtl">${esc(r.name)}</span>`; }).join(', ')}</p>` : '';
+    // values the screens translate too (a style the translator knows, like "יווני", reads "Greek"); the address and date stay as they are
+    const TV = new Set(['סוג האירוע', 'סגנון', 'מתי', 'איפה', 'אוכל']);
     const facts = [
       spec.no && ['מספר בקשה', spec.no],
       spec.dateText && ['תאריך', spec.dateText],
