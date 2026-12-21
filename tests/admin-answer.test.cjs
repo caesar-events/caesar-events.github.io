@@ -12,7 +12,7 @@ assert.deepEqual(JSON.parse(JSON.stringify(ctx.noteParts(note))), { wish: 'שו�
 const mail = fs.readFileSync(path.join(__dirname, '..', 'supabase/functions/api/deliver.ts'), 'utf8');
 if (mail.includes('export function noteParts')) assert.ok(mail.includes('/\\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:)/'), 'same split as the rep mail');
 const a = ctx.askLines({ note, guests: 10 });
-assert.ok(a.startsWith('<p class="nt ask"><small>לענות ללקוח על מה ששאל בשיחה</small>'));
+assert.ok(a.startsWith('<p class="nt ask"><small>לשאול כשמתקשרים ללקוח</small>'));
 assert.ok(a.includes('• "כמה עולה המשלוח?"<br>• "אפשר להביא ביום שישי?"') && a.includes('בשיחה נכתב שיגיעו 8 אורחים. המפרט בנוי ל-10.'));
 // free text: a typed count at or above the list's guests is not shown as our line; a question is escaped
 assert.ok(!ctx.askLines({ note: 'מספר האורחים שנכתב בשיחה: 500', guests: 10 }).includes('500'));

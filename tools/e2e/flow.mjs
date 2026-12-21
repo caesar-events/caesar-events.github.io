@@ -7,6 +7,8 @@
 //    closed, the home screen offers "להמשיך את האירוע" and the chat goes on from the same question.
 // 3. The rep page (admin.html) with sample specs: a wrong code, sign in, the spec from the email link opens, change its
 //    status, save the follow-up, and the catalog, costs and overview tabs draw.
+// 5. Live send: the hosted app to "sent", where the order the page builds goes to the REAL api function and the rep desk
+//    (tools/e2e/real-server.mts, offline), so a page/server mismatch on a customer's spec fails here.
 // Every request that leaves the local server is either answered by a fake reply in this file or blocked, so no run can
 // reach the server functions, Google or a mail service, cost money or use up a daily limit.
 // It fails on: a step that doesn't appear, a screen wider than the phone, a script error on the page, or any request to
@@ -14,6 +16,7 @@
 // Run:  python3 -m http.server 8080 &   then   node tools/e2e/flow.mjs http://localhost:8080
 // Needs the playwright package and its Chromium (CI installs both; see .github/workflows/tests.yml).
 import { chromium, devices } from "playwright";
+import { spawnSync } from "node:child_process";
 
 const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
 const errors = [], serverCalls = [], notes = [];
@@ -64,8 +67,9 @@ async function fits(page, how, where) {
   const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   if (sw > w + 1) await fail(page, `${how}: the ${where} is ${sw}px wide on a ${w}px phone`);
 }
-const chatOf = (page) => page.getByRole("dialog", { name: "קיסר סטודיו" });
-const chipsOf = (page) => chatOf(page).getByRole("group", { name: "תשובות מוכנות" }).getByRole("button");
+const chatOf = (page) => page.getByRole("dialog", { name: /^(קיסר סטודיו|Caesar Studio|قيصر ستوديو)$/ });
+const SEND_NAME = /^(שליחה|Send|Отправить|إرسال)$/; // the send button follows the chat language
+const chipsOf = (page) => chatOf(page).getByRole("group", { name: /^(תשובות מוכנות|Ready answers|Готовые ответы|إجابات جاهزة)$/ }).getByRole("button");
 // the chat: tap the first ready answer until it is done (or after stopAfter answers); at the "when" question the date
 // chip can answer instead
 async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = false } = {}) {
@@ -93,7 +97,7 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
       if ((await ideaB.getAttribute("aria-pressed")) !== "true") await fail(page, `${how}: the idea chip did not turn on`);
       const typed = await chat.getByRole("textbox", { name: "בקשה במילים שלכם" }).inputValue();
       if (!typed.trim()) await fail(page, `${how}: tapping an idea chip left the box empty`);
-      await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+      await chat.getByRole("button", { name: SEND_NAME }).click();
       tappedIdea = typed; answers++; await page.waitForTimeout(300); continue;
     }
     const chip = chipsOf(page).first();
@@ -105,7 +109,7 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
   return { goOn, bar, answers, tappedIdea };
 }
 async function toGuests(page, see, upload = false) {
-  await page.getByRole("button", { name: "בואו נתחיל" }).click();
+  await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
   // a phone says "צלמו את המקום", a computer "בחרו תמונה של המקום"
   await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   // on a phone the gallery link (#fgal) is how a saved photo comes in; a computer has only #fcam
@@ -126,7 +130,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   const scr = page.locator("#scr"), see = seer(page, how);
 
   await page.goto(BASE + "/index.html");
-  await see("home screen", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await fits(page, how, "home screen");
   await toGuests(page, see, upload);
   await fits(page, how, "guests screen");
@@ -200,7 +204,7 @@ async function resume(browser) {
   // ?chat=script: the fixed questions, so the chat needs no AI server
   const URL0 = BASE + "/index.html?live=1&chat=script";
   await page.goto(URL0);
-  await see("home screen (hosted)", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await page.getByRole("button", { name: "אורח אחד יותר" }).click();
   await signUp(page, see);
@@ -317,7 +321,7 @@ async function admin(browser) {
   await see("search by the phone's last digits", page.locator("#o-K-1A2B3C"));
   await hidden("a spec the search doesn't match", "#o-K-7A8B9C");
   await search.fill("0599");
-  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה."));
+  await see("no search match says what to try", page.getByText("לא מצאנו מפרט כזה"));
   await search.fill("");
   await see("an empty search shows them all again", page.locator("#o-K-7A8B9C"));
   // urgent (item 2): an event in 3 days that waits for a quote, with nobody talked to yet, is tagged and has its own filter
@@ -327,18 +331,26 @@ async function admin(browser) {
   await hidden("a spec that isn't urgent", "#o-K-1A2B3C");
   await page.locator("#ofl").selectOption("");
 
-  // a status change moves on to the next spec in the list (item 3), and "למפרט הקודם" comes back to the one just handled
+  // a status change moves on to the next spec in the list (item 3), and "למפרט הקודם" comes back to the one just handled;
+  // the count line above the list drops at once (item 5)
+  const countCl = page.locator("#orders .ocount .cl");
+  await see("the count line before", countCl.getByText("2 מפרטים מחכים להצעת מחיר."));
   await page.getByRole("combobox", { name: "מצב מפרט K-1A2B3C" }).selectOption("confirmed");
   await did("status change", (b) => b.action === "order_status" && b.id === "o1" && b.status === "confirmed");
   await see("status saved line", page.locator("#msg").getByText("המצב עודכן. עברנו למפרט הבא."));
   await see("the next spec opens", page.locator("#o-K-4D5E6F.open"));
+  await see("the count line drops without a reload", countCl.getByText("מפרט אחד מחכה להצעת מחיר."));
   await page.locator("#msg").getByRole("button", { name: "למפרט הקודם" }).click();
   await see("back to the spec just handled", page.locator("#o-K-1A2B3C.open").getByText("שולחן עגול 180"));
 
   // the follow-up form (who handles it, when to call back) is sent as the rep's save button sends it
   await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).evaluate((f) => f.requestSubmit());
   await did("follow-up saved", (b) => b.action === "order_track" && b.id === "o1");
-  await see("follow-up saved line", page.locator("#msg").getByText(/נשמר/));
+  await see("follow-up saved sign", page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("status").getByText("נשמר"));
+  // writing down the call is one step (UX rep-friction cut 4): picking how the call went saves by itself, with "נשמר" beside the fields
+  await page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("combobox", { name: "מה קרה בשיחה" }).selectOption("in_talk");
+  await did("follow-up saved on change", (b) => b.action === "order_track" && b.id === "o1" && b.fields && b.fields.follow_up === "in_talk");
+  await see("saved sign beside the fields", page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("status").getByText("נשמר"));
 
   for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["עלויות", "costs tab", "#costs", /₪/], ["מבט על", "overview tab", "#stats", /\d/]]) {
     await page.locator(".tabs").getByRole("button", { name: tab }).click();
@@ -369,7 +381,7 @@ async function phoneChat(browser, w, ios) {
   });
   const see = seer(page, how), chat = chatOf(page), log = page.locator("#chat");
   await page.goto(BASE + "/index.html");
-  await see("home screen", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
   await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
@@ -403,7 +415,7 @@ async function phoneChat(browser, w, ios) {
   };
   await vis("keyboard open");
   step(`${how}: keyboard open: field, send button and last line in view`);
-  await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+  await chat.getByRole("button", { name: SEND_NAME }).click();
   await page.waitForTimeout(300);
   const dir = await page.evaluate(() => { const b = [...document.querySelectorAll("#chat .cb.me > bdi")].pop(); const ph = b && b.querySelector('bdi[dir="ltr"]');
     return { ltr: !!b && b.matches(":dir(ltr)"), phone: ph ? ph.textContent : "", left: b ? getComputedStyle(b).textAlign : "" }; });
@@ -421,7 +433,7 @@ async function phoneChat(browser, w, ios) {
   // a long word or link wraps inside the screen
   const box2 = chat.getByRole("textbox");
   await box2.first().fill("https://example.com/" + "a".repeat(180));
-  await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+  await chat.getByRole("button", { name: SEND_NAME }).click();
   await page.waitForTimeout(400);
   const wide = await page.evaluate(() => { const c = document.querySelector("#chat"); return [...c.querySelectorAll(".cb")].some((b) => b.getBoundingClientRect().right > c.getBoundingClientRect().right + 1 || b.getBoundingClientRect().left < c.getBoundingClientRect().left - 1); });
   if (wide) await fail(page, `${how}: a long word ran out of its bubble`);
@@ -468,7 +480,7 @@ async function aiChat(browser) {
   const { ctx, page } = await open(browser, how, phone(390), fake);
   const see = seer(page, how), chat = chatOf(page);
   await page.goto(BASE + "/index.html?live=1");
-  await see("home screen (hosted)", page.getByRole("button", { name: "בואו נתחיל" }));
+  await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
   await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
@@ -505,6 +517,56 @@ async function aiChat(browser) {
   await ctx.close();
 }
 
+// 5. Live send (20.12): the hosted app (?live=1) all the way to "sent", where the order the page really builds is handed to
+// the REAL api function (tools/e2e/real-server.mts, offline: in-memory database, mail answered there), and the rep desk
+// is asked for it. A change on either side that breaks a real customer's spec (a field the server refuses, a body too big,
+// a spec that never reaches the rep or the desk) fails here, while the demo runs above and the server tests alone pass.
+async function liveSend(browser) {
+  const how = "live-send";
+  let bridge = null;
+  const fake = (u, req, r) => {
+    if (/\/rest\/v1\/products/.test(u)) return json(r, []);
+    if (/\/functions\/v1\/(visualize|pano)$/.test(u)) return json(r, { error: "not found" }, 404);
+    if (/\/functions\/v1\/advise$/.test(u)) return json(r, { error: "not found" }, 404); // the chat's last pick falls back to the page's own rules
+    if (/\/functions\/v1\/api$/.test(u) && req.method() === "POST") {
+      let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
+      if (b.action === "join") return json(r, { ticket: "e2e-ticket" });
+      if (b.action === "event") return json(r, { ok: true });
+      if (b.action === "order") {
+        const run = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "tools/e2e/real-server.mts"], { input: JSON.stringify({ order: b, email: "test@example.com", phone: "0500000000" }), encoding: "utf8", timeout: 60000 });
+        try { bridge = JSON.parse((run.stdout || "").trim().split("\n").pop()); } catch { bridge = { status: 500, body: { error: "server" }, problems: ["the real api could not run: " + (run.stderr || run.stdout || "").slice(0, 400)] }; }
+        return json(r, bridge.body, bridge.status);
+      }
+    }
+    return false;
+  };
+  const { ctx, page } = await open(browser, how, phone(390), fake);
+  const scr = page.locator("#scr"), see = seer(page, how);
+  await page.goto(BASE + "/index.html?live=1&chat=script");
+  await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
+  await toGuests(page, see);
+  await signUp(page, see);
+  await see("chat opens", chatOf(page).getByText("איזה אירוע אתם מתכננים?"));
+  const { goOn, bar, answers } = await answerChat(page, how);
+  if (!(await goOn.isVisible()) && !(await bar.first().isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
+  if (await goOn.isVisible()) await goOn.click();
+  await see("event screen with the list", scr.locator(".cartbar"), 30000);
+  await scr.locator(".cartbar").click();
+  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await page.locator("#addr").fill("הרצל 1, תל אביב");
+  await page.locator("#date").fill(inDays(40));
+  await page.locator("#knob").click();
+  await page.waitForTimeout(400);
+  await page.locator("#knob").click();
+  for (const until = Date.now() + 70000; !bridge && Date.now() < until;) await page.waitForTimeout(300);
+  if (!bridge) await fail(page, `${how}: the page never sent the order`);
+  if (bridge.problems.length) await fail(page, `${how}: the real server: ${bridge.problems.join("; ")}`);
+  step(`${how}: the real api took the page's order (${bridge.body.no}), the rep got it and the desk lists it`);
+  await see("sent screen (real number)", scr.getByText(String(bridge.body.no)), 20000);
+  await see("sent screen says the rep has it", scr.getByText("המפרט הגיע לנציג של קיסר אירועים."));
+  await ctx.close();
+}
+
 const chatWait = 2500; // the studio "types" before a new question
 const browser = await chromium.launch();
 try {
@@ -515,6 +577,7 @@ try {
   for (const w of [360, 390, 414]) for (const ios of [false, true]) await phoneChat(browser, w, ios);
   await aiChat(browser);
   await resume(browser);
+  await liveSend(browser);
   await admin(browser);
 } finally { await browser.close(); }
 for (const n of notes) console.log("note " + n);

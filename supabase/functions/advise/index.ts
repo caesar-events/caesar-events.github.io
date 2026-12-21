@@ -21,18 +21,21 @@
 // Google counted (tin/tout/tcache, see tokensOf) only, never the answer itself (it can hold the customer's own words).
 // Needs GEMINI_API_KEY. GEMINI_TEXT_MODEL overrides the model. Without a key it answers 503 and the
 // app falls back to its own simple rules.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { type EventStore, limiter, namesFor } from "./limit.ts";
+import { ALL_PER_DAY, type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
-import { fnError, health, isHealth } from "./health.ts";
+import { capOf, callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { promises, orders, unsafe } from "./guard.ts";
+import { withCors } from "./cors.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
+// IPv6 callers are counted by their /64 (health.ts callerNet), so one line can't rotate addresses past the caps.
 const clientIp = (req: Request) =>
-  (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown";
+  callerNet((req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim() || "unknown");
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -111,18 +114,22 @@ async function digest(t: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const whoIs = tickets(SERVICE).whoIs; // v2 tickets with an expiry, and old ones until 1.3.2027 (ticket.ts)
+// v2 tickets with an expiry, and old ones until 1.3.2027 (ticket.ts); the key: TICKET_SECRET once set (ticketkeys.ts)
+const whoIs = (t: unknown) => firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => tickets(k).whoIs(t));
 // The tokens a model call used, as Google reports them, for the cost report (numbers only, never the text):
 // tin = prompt in (text and photo), tout = answer out, tcache = the part of tin Google served from its cache at a lower price.
 const tokensOf = (u: unknown) => {
   const m = (u && typeof u === "object" ? u : {}) as Record<string, unknown>, n = (k: string) => (Number.isFinite(Number(m[k])) ? Math.max(0, Math.round(Number(m[k]))) : 0);
   return { tin: n("promptTokenCount"), tout: n("candidatesTokenCount") + n("thoughtsTokenCount"), tcache: n("cachedContentTokenCount") };
 };
+const MAX_OUT = 8192;
 // Ask the text model for a JSON answer; tries the listed models in order. 2.5 models answer faster with thinking off.
 async function ask(key: string, models: string[], parts: unknown[], temperature: number, ms: number) {
   for (const model of models) {
     try {
-      const generationConfig: Record<string, unknown> = { responseMimeType: "application/json", temperature };
+      // maxOutputTokens: every answer here is a short JSON (well under 2,000 tokens); the cap, which also counts a fallback
+      // model's thinking, keeps a looping or talked-into-it answer from costing up to 65k output tokens (abuse-cost-14-12)
+      const generationConfig: Record<string, unknown> = { responseMimeType: "application/json", temperature, maxOutputTokens: MAX_OUT };
       if (/2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
       const t0 = Date.now();
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -136,14 +143,14 @@ async function ask(key: string, models: string[], parts: unknown[], temperature:
       const d = await r.json();
       const raw = (d?.candidates?.[0]?.content?.parts || []).map((p: Record<string, unknown>) => p.text || "").join("");
       return { model, raw, ms: Date.now() - t0, t: tokensOf(d?.usageMetadata), o: JSON.parse(raw.replace(/^```(?:json)?|```$/g, "").trim()) };
-    } catch (e) { console.error("ask failed", model, String(e)); void fnError(reqPath, db, "ask " + model, e); }
+    } catch (e) { console.error("ask failed", model, cleanErr(e)); void fnError(reqPath, db, "ask " + model, e); }
   }
   return null;
 }
 const FAST = () => [Deno.env.get("GEMINI_TEXT_MODEL") || "", "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest"].filter(Boolean);
 
 let reqPath = "/advise"; // the running function's address, for fnError (advise or advise-next never share a copy)
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   reqPath = new URL(req.url).pathname;
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
@@ -153,7 +160,9 @@ Deno.serve(async (req: Request) => {
   if (!key) return json({ error: "disabled" }, 503);
 
   let b: Record<string, unknown>;
-  try { b = JSON.parse((await req.text()).slice(0, 1_600_000)); } catch { return json({ error: "bad json" }, 400); }
+  const raw = await readBody(req, 2_000_000); // the photo (base64, at most 1.5 million characters) and a little text
+  if (raw === null) return json({ error: "too large" }, 413);
+  try { b = JSON.parse(raw.slice(0, 1_600_000)); } catch { return json({ error: "bad json" }, 400); }
   const uid = await whoIs(b.ticket);
   if (!uid) return json({ error: "join first" }, 401);
   const me = await db.from("profiles").select("verified").eq("id", uid).limit(1);
@@ -173,8 +182,10 @@ Deno.serve(async (req: Request) => {
       const r = await x; return r.error ? null : r.count ?? 0;
     },
   };
-  const lim = limiter(store, { session, user_id: uid, source }, N);
-  const refused = (c: { status: number }) => json({ error: c.status === 429 ? "limit" : "limit check failed" }, c.status);
+  // CHAT_PER_DAY (CHAT_PER_DAY_NEXT on the test copy) can only lower ALL_PER_DAY; 0 pauses the model (incident playbook).
+  const allCap = capOf(ALL_PER_DAY, Deno.env.get(N("chat_turn") === "chat_turn" ? "CHAT_PER_DAY" : "CHAT_PER_DAY_NEXT") /* N adds _next on advise-next */);
+  const lim = limiter(store, { session, user_id: uid, source }, N, undefined, allCap);
+  const refused = (c: { status: number; paused?: true }) => json({ error: c.status === 429 ? (c.paused ? "paused" : "limit") : "limit check failed" }, c.status);
 
   // ---- how many guests fit seated in the photographed place (fixed-script chat)
   if (b.size === true) {
@@ -332,4 +343,4 @@ Deno.serve(async (req: Request) => {
     return json({ ...c, profile: profileOf(got.o?.profile) });
   }
   return json({ error: "provider failed" }, 502);
-});
+}));
