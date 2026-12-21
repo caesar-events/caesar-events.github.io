@@ -50,7 +50,7 @@ ok('back to the questions from the list, asked first when the list was changed',
   const run = (edited, scr) => {
     const S = { edited, scr }, calls = [], el = {};
     const $ = id => (el[id] = el[id] || { classList: { add() {} }, focus() {} });
-    new Function('S', '$', 'go', 'openChat', 'closeSheet', 'setTimeout', fn('redoChat') + fn('redoAsk') + '\nredoAsk();return el=>el')(S, $, s => calls.push('go:' + s), () => calls.push('chat'), () => {}, () => {});
+    new Function('S', '$', 'go', 'openChat', 'closeSheet', 'setTimeout', 'tu', fn('redoChat') + fn('redoAsk') + '\nredoAsk();return el=>el')(S, $, s => calls.push('go:' + s), () => calls.push('chat'), () => {}, () => {}, s => s); // tu: the sheet's lines follow the chat language (Hebrew here)
     return { S, calls, sheet: el.sheetBody && el.sheetBody.innerHTML };
   };
   const a = run(false, 'result');
@@ -61,7 +61,7 @@ ok('back to the questions from the list, asked first when the list was changed',
 });
 
 ok('a photo the server could not measure says the drawing is approximate', () => {
-  assert.ok(html.includes("LIVE&&S.photo&&S.planFail&&!VZ.on?'<p class=\"vnote\">לא הצלחנו למדוד את המקום מהתמונה"));
+  assert.ok(html.includes("LIVE&&S.photo&&S.planFail&&!VZ.on?'<p class=\"vnote\">'+tu('לא הצלחנו למדוד את המקום מהתמונה"));
   // engine review: S.plan isn't kept over a reload, so the line tests a kept flag set only when measuring failed
   assert.ok(/var KEEP=\[[^\]]*'planFail'/.test(html) && html.includes('S.planFail=!!S.photo&&!S.plan;'));
   assert.ok((html.match(/S\.plan=null;S\.planFail=false;/g) || []).length === 3, 'a new photo clears the flag');
