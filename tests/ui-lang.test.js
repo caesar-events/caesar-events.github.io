@@ -139,7 +139,7 @@ n++;
     SP.setLang((t) => (TR[t] && TR[t][TRI[L]]) || uiLine(t, L) || t);
     const doc = SP.documentHTML({ no: 'K-1', guests: 50, lang: L, picture: 'x.webp', note: 'בלי פרחים', ...f });
     assert.match(doc, new RegExp(`<html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}">`), `${L}: page language and direction`);
-    const words = doc.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<b dir="auto">[^<]*<\/b>/g, '').replace(/<div class="r" dir="auto">[^<]*<\/div>/g, '').replace(/<p class="p" dir="auto">[^<]*<\/p>/g, '');
+    const words = doc.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<b dir="auto">[^<]*<\/b>/g, '').replace(/<small class="hn" lang="he" dir="rtl">[^<]*<\/small>/g, '').replace(/<div class="r" dir="auto">[^<]*<\/div>/g, '').replace(/<p class="p" dir="auto">[^<]*<\/p>/g, '');
     const left = (words.match(/[֐-׿][֐-׿ ,.:'"״-]*/g) || []).map((x) => x.trim()).filter(Boolean);
     assert.deepEqual(left, [], `${L}: Hebrew left on the page outside names, reasons and the customer's words`);
     assert.ok(doc.includes('<b dir="auto">שמשייה') || doc.includes('שמשייה'), `${L}: the removed item keeps its name`);
@@ -147,6 +147,13 @@ n++;
       assert.match(doc, /<th colspan="2">T[a-z]/, 'en: a group heading starts with a capital');
       assert.match(SP.documentHTML({ guests: 50, ...f }), /<html lang="he" dir="rtl">[\s\S]*המפרט לאירוע שלכם/, 'the screens translate but the spec has no lang: the page stays Hebrew in words too, not English words on a Hebrew page');
       assert.match(doc, /<p class="lnote">/, 'en: the Hebrew-names note has its own class, not the picture caption');
+      // spec QA 8, 9: names in the page's language with the Hebrew under them; the tableware set and its pieces translated
+      SP.setLang((t) => (TR[t] && TR[t][0]) || uiLine(t, 'en') || t, (l) => (l.id === 'tb-oak' ? 'Large oak table' : ''));
+      const tw = SP.fromEngine({ v: 1, guests: 20, lines: [{ id: 'tb-oak', qty: 2, group: 'tables', name: 'שולחן עץ אלון ענק', reason: '' }, { id: 'dish', qty: 20, group: 'tableware', name: 'סט כלים לסועד', reason: 'צלחת לבנה 21, מזלג 21' }] }, { guests: 20, picked: ['tb-oak'] });
+      const d2 = SP.documentHTML({ guests: 20, lang: 'en', ...tw });
+      assert.ok(d2.includes('<b dir="auto">Large oak table</b><small class="hn" lang="he" dir="rtl">שולחן עץ אלון ענק</small>'), 'en: a product name with the Hebrew under it');
+      assert.ok(d2.includes('<b dir="auto">Place setting</b><small class="hn" lang="he" dir="rtl">סט כלים לסועד</small>'), 'en: the tableware set by its name');
+      assert.ok(!/צלחת לבנה 21/.test(d2.replace(/<small class="hn"[^>]*>[^<]*<\/small>/g, '')), 'en: the set\'s pieces translated');
     }
   }
   SP.setLang(null);
