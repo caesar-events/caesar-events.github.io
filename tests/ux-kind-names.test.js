@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const ctx = vm.createContext({});
 for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(`chat/${f}.js`, 'utf8'), ctx, { filename: f });
 const TR = vm.runInContext('TR', ctx), trLine = vm.runInContext('trLine', ctx);
-const want = { 'הרמת כוסית': ['A toast gathering', 'Праздничный тост', 'حفلة نخب'],
+const want = { 'הרמת כוסית': ['A toast gathering', 'Встреча с тостом', 'حفلة نخب'],
   'מסיבת גיוס': ['Army send-off party', 'Проводы в армию', 'حفلة توديع قبل التجنيد'],
   'ברית / בריתה': ['Brit milah / baby naming', 'Брит-мила / наречение имени', 'بريت ميلا / تسمية مولود'],
   'לראות את האירוע': ['See your event', 'Посмотреть ваше мероприятие', 'شاهدوا مناسبتكم'] };
