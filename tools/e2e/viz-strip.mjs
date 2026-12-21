@@ -3,7 +3,7 @@
 // Nothing reaches a server: every outside request is blocked, and the picture is a made-up one drawn by the browser.
 // For each phone and language it checks:
 //  - at the top of the screen the strip is hidden, and the big picture is in view
-//  - once the picture has scrolled away, the strip shows at the top of the screen, inside the phone's width, 70 px high,
+//  - once the picture block (the picture with its buttons and notes) has scrolled away, the strip shows at the top of the screen, inside the phone's width, 70 px high,
 //    with all its words shown, in the customer's language (no Hebrew outside Hebrew), and nothing covers it
 //  - showing it moves nothing on the page (it takes no room of its own)
 //  - a tap on it brings the screen back to the full picture, and the strip goes away again
@@ -50,9 +50,16 @@ for (const [phone, engine, dev] of PHONES) {
       // the strip's place below the top when the picture then grows)
       await page.waitForFunction(() => { const i = $("scr").querySelector(".stick .shot img"); return !i || (i.complete && i.naturalWidth > 0); }, null, { timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(150);
-      await page.evaluate(() => { const sc = $("scr"), sh = sc.querySelector(".stick .shot"); window.__vst = null; sc.scrollTop = sc.scrollTop + sh.getBoundingClientRect().bottom - sc.getBoundingClientRect().top + 120; });
+      // halfway: the picture itself is gone but its buttons and notes are still in view. The strip may not show here in
+      // mid-screen (over the next heading); if it shows at all, it is at the top
+      const mid = await page.evaluate(async () => { const sc = $("scr"), sh = sc.querySelector(".stick .shot"), t = sc.getBoundingClientRect().top;
+        sc.scrollTop = sc.scrollTop + sh.getBoundingClientRect().bottom - t + 4; await new Promise((z) => setTimeout(z, 400));
+        const v = sc.querySelector(".vmini"), st = sc.querySelector(".stick").getBoundingClientRect();
+        return { tail: Math.round(st.bottom - t), on: v.classList.contains("on"), at: Math.round(v.getBoundingClientRect().top - t) }; });
+      mid.tail <= 0 || !mid.on || Math.abs(mid.at) <= 12 ? ok() : bad(`${who}: with the picture gone and ${mid.tail} px of its buttons and notes still in view, the strip shows in mid-screen, ${mid.at} px below the top`);
+      await page.evaluate(() => { const sc = $("scr"), sh = sc.querySelector(".stick"); window.__vst = null; sc.scrollTop = sc.scrollTop + sh.getBoundingClientRect().bottom - sc.getBoundingClientRect().top + 120; });
       const on = await page.waitForFunction(() => { const m = $("scr").querySelector(".vmini"); return !!m && m.classList.contains("on"); }, null, { timeout: 2000 }).then(() => true, () => false);
-      on ? ok() : bad(`${who}: the strip doesn't show once the picture has scrolled away`);
+      on ? ok() : bad(`${who}: the strip doesn't show once the picture block has scrolled away`);
       if (!on) continue;
       // wait until the screen and the strip stop moving (the same scroll and the same place for 200 ms), at most 2 s; if the
       // picture is still partly in view then (the page above it grew after the scroll), scroll past it again, up to 3 times
@@ -60,12 +67,12 @@ for (const [phone, engine, dev] of PHONES) {
       for (let i = 0; i < 3; i++) {
         await page.waitForFunction(() => { const sc = $("scr"), v = sc.querySelector(".vmini"), now = `${Math.round(sc.scrollTop)}|${Math.round(v.getBoundingClientRect().top)}`, w = window.__vst || (window.__vst = { v: "", t: 0 });
           if (w.v !== now) { w.v = now; w.t = performance.now(); return false; } return performance.now() - w.t > 200; }, null, { timeout: 2000, polling: 50 }).catch(() => {});
-        past = await page.evaluate(() => { const sc = $("scr"), sh = sc.querySelector(".stick .shot"), b = sh.getBoundingClientRect().bottom, t = sc.getBoundingClientRect().top;
+        past = await page.evaluate(() => { const sc = $("scr"), sh = sc.querySelector(".stick"), b = sh.getBoundingClientRect().bottom, t = sc.getBoundingClientRect().top;
           const d = { shotBottom: Math.round(b), top: Math.round(t), y: Math.round(sc.scrollTop), max: sc.scrollHeight - sc.clientHeight };
           if (b <= t + 1) return { ok: true, d }; window.__vst = null; sc.scrollTop = sc.scrollTop + b - t + 120; return { ok: false, d }; });
         if (past.ok) break;
       }
-      if (!past.ok) { bad(`${who}: the picture stays in view after scrolling past it (${JSON.stringify(past.d)})`); continue; }
+      if (!past.ok) { bad(`${who}: the picture block stays in view after scrolling past it (${JSON.stringify(past.d)})`); continue; }
       const m = await page.evaluate(() => { const sc = $("scr"), v = sc.querySelector(".vmini"), r = v.getBoundingClientRect(), s = sc.getBoundingClientRect(), sp = v.querySelector("span");
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         // what showing it moves: the next card's place with the strip on and off
