@@ -173,7 +173,7 @@
   },
   "cutlery": "separate",
   "cutlery_set_per_diner": 1,
-  "cutlery_note": "A question for Caesar: forks and knives as separate lines (\"separate\", today) or as one cutlery set (\"set\": one line of cutlery-set, cutlery_set_per_diner sets per diner, in place of every fork and knife line).",
+  "cutlery_note": "Caesar answered 16.12 (catalog question 9): forks and knives are rented separately, so \"separate\" (their own lines) is the answer, not an assumption. \"set\" stays as a switch: one line of cutlery-set, cutlery_set_per_diner sets per diner, in place of every fork and knife line.",
   "tableware_none": {
     "cup": 2,
     "napkin": 1
@@ -220,11 +220,13 @@
     "text": "באירוע של יותר מ-{max} אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: {items}.",
     "items": [
       { "name": "מזנונים", "ids": ["buffet"] },
+      { "name": "ברים", "ids": ["bar"] },
+      { "name": "פינות ישיבה", "ids": ["sofam", "sofa", "pouf"] },
       { "name": "מאווררים", "ids": ["fan"] },
       { "name": "שמשיות", "ids": ["umb"] },
       { "name": "פטריות חימום", "ids": ["heater"] }
     ],
-    "note": "(13.12, coordinator's call after the sanity sweep, copy by UX) over max_guests the customer still sees the full list, so the output carries one line (large_note) that the rep will size the large items with them. It names only the large items on the list, in this order; an id here also covers its models (buffet-greek, fan-retro). Empty when none is on the list or guests are not over max_guests."
+    "note": "(13.12, coordinator's call after the sanity sweep, copy by UX) over max_guests the customer still sees the full list, so the output carries one line (large_note) that the rep will size the large items with them. It names only the large items on the list, in this order; an id here also covers its models (buffet-greek, fan-retro). Bars and lounge corners added 14.12 (coordinator, after the wide sweep: 600 guests listed 30 bars and 9 corners; 'bar' also covers bar-greek and bar-white, not barstools). Empty when none is on the list or guests are not over max_guests."
   },
   "small_full_seating_max": 30,
   "alt_min": 5,

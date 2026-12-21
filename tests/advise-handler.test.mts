@@ -101,6 +101,24 @@ await t('the whole-app limit counts chat turns, size checks and picks together',
   const r = await size((await customer()).ticket);
   assert.equal(r.status, 429); assert.equal(calls.length, 0);
 });
+await t('pause: CHAT_PER_DAY=0 refuses every model call with "paused" before the model, and the test copy has its own switch', async () => {
+  ENV.CHAT_PER_DAY = '0';
+  const c = await customer();
+  const r = await size(c.ticket);
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'paused');
+  assert.equal(calls.length, 0); assert.equal(used('size').length, 0, 'no row written');
+  assert.equal((await size(c.ticket, { next: true })).status, 200, 'the live switch does not pause the test copy');
+});
+await t('pause: CHAT_PER_DAY lowers the whole-app limit, and can never raise it', async () => {
+  ENV.CHAT_PER_DAY = '10';
+  fill(10, { name: 'chat_turn', user_id: uuid(), source: 'v:bbbb' });
+  let r = await size((await customer()).ticket);
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'limit');
+  reset({ CHAT_PER_DAY: String(ALL_PER_DAY * 10) });
+  fill(ALL_PER_DAY, { name: 'chat_turn', user_id: uuid(), source: 'v:bbbb' });
+  r = await size((await customer()).ticket);
+  assert.equal(r.status, 429, 'still refused at the code limit'); assert.equal(calls.length, 0);
+});
 await t('usage rows written by anyone else never count, so a flood of fake events cannot switch the chat off', async () => {
   // the api's open "event" action writes under its own source prefix; these are the names the chat counts
   for (const name of ['chat_turn', 'size', 'advise']) fill(ALL_PER_DAY, { name, user_id: null, source: 'e:flood' });
@@ -160,6 +178,13 @@ await t('eight size requests at the same moment near the daily cap: only the slo
   assert.equal(r.filter((x) => x.status === 200).length, 3);
   assert.equal(calls.length, 3);
   assert.equal(used('size').length, PER_DAY, 'refused requests leave no row');
+});
+
+await t('every model call caps its output, so one answer can never run to 65k paid tokens (abuse-cost-14-12)', async () => {
+  const c = await customer();
+  assert.equal((await size(c.ticket)).status, 200);
+  assert.ok(calls.length >= 1);
+  for (const x of calls) assert.equal(x.body.generationConfig.maxOutputTokens, 8192);
 });
 
 console.log('advise-handler: ' + n + ' passed');

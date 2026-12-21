@@ -7,6 +7,8 @@
 // Preview only (UI design team, 13.12.2026): admin.html filling the window, its fetch answered here with 16 sample specs
 // and a sample catalog, to check the rep's day on a computer (?tab=catalog opens the catalog, ?fresh=1 marks what came in the last 12 hours as new since last time, ?newspec=2 shows the new-specs line). Never loads real data.
 const q = new URLSearchParams(location.search), f = document.getElementById('f');
+// ?w=360 shows the page at a phone width (design QA, 13.12)
+{const W=+q.get('w');if(W>=300&&W<=1920){f.style.width=W+'px';f.style.margin='0 auto'}}
 const day0 = new Date(), iso = (n) => new Date(day0.getTime() + n * 864e5).toISOString().slice(0, 10), today = iso(0);
 const NAMES = ['דנה לוי', '', 'משפחת כהן', 'אורי בן דוד', 'מיכל אברהם', '', 'רונית ושי', 'נועה פרץ', 'עמית גולן', '', 'הילה מזרחי', 'יעל ודניאל', 'תומר שפירא', 'ליאת חדד', '', 'גיל רוזן'];
 const KINDS = ['חתונה', 'יום הולדת', 'בר מצווה', 'אירוע חברה', 'ברית', 'חינה'];
@@ -42,8 +44,11 @@ const ANSWERS = {
 f.onload = () => { try {
   const win = f.contentWindow, doc = f.contentDocument;
   doc.documentElement.style.display = ''; // the page hides itself in any frame; this preview is the same site
-  win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action;
-    return new Response(JSON.stringify(ANSWERS[a] || { ok: true, track: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  win.fetch = async (url, init) => { const bd = JSON.parse((init && init.body) || '{}'), a = bd.action;
+    // order_track answers with what was saved, as the server does, so a walk through the desk sees the badges change (UX rep day 14.12)
+    return new Response(JSON.stringify(ANSWERS[a] || { ok: true, track: a === 'order_track' ? (bd.fields || {}) : {} }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  // ?dark=1: show the desk's dark mode whatever this computer is set to (design 14.12)
+  if (q.get('dark')) for (const sh of doc.styleSheets) for (const r of sh.cssRules) if (r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)) r.media.mediaText = 'screen';
   doc.getElementById('code').value = 'preview';
   doc.querySelector('#gate form').requestSubmit();
   if (q.get('tab') === 'catalog') setTimeout(() => doc.querySelector("[onclick^=\"show('catalog'\"]").click(), 400);

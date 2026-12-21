@@ -19,7 +19,7 @@ t('both request builders send the small place when the server has the emptied ph
 t('a picture made on the emptied photo marks it as there, so the next request sends the small place', () => {
   assert.ok(html.includes('if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}'), 'S.clrOk is set from the answer');
   assert.ok(/KEEP=\[[^\]]*'clr','clrOk'/.test(html), 'both survive a reload');
-  assert.ok(html.includes("if(S.clr===id){if(r.ok)S.clrOk=true;else S.clr='';stash()}"), 'a final no from the server drops the emptied-photo id');
+  assert.ok(html.includes("if(S.clr===id){if(d.usable===false){S.clr='';S.noFloor=ph}else if(r.ok)S.clrOk=true;else S.clr='';stash()}"), 'a final no from the server drops the emptied-photo id');
 });
 t('the place is 1024 px at 0.8 when small, 1600 px at 0.9 otherwise, and made once per photo', () => {
   const a = html.indexOf('async function placeNow(small)'), now = html.slice(a, html.indexOf('function placeOf(small)'));
@@ -50,7 +50,7 @@ t('the wait line says a slow network can take up to a minute and a half', () => 
   assert.strictEqual(slow({ effectiveType: '4g', downlink: 1.4 }), true);
   assert.strictEqual(slow({ effectiveType: '4g', downlink: 10 }), false);
   assert.strictEqual(slow(undefined), false);
-  assert.ok(html.includes("slowNet()?'ברשת איטית זה יכול לקחת עד דקה וחצי'"));
+  assert.ok(html.includes("slowNet()?tu('ברשת איטית זה יכול לקחת עד דקה וחצי. אפשר להמשיך לשליחה בינתיים')"));
 });
 
 // ---- the picture back: a small copy for the screen (server keeps the full one)

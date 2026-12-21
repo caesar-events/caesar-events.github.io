@@ -21,7 +21,7 @@ Row-level security is on for every table. The only table a page reads directly i
 | `email_codes` | email, phone, the code (hashed) | A sign-up waiting for its code | Server | 1 day (`20261213_retention.sql`) |
 | `orders` | address, event date, guests, area, free-text note (may hold anything the customer typed), lines, user_id | One sent spec | Server; Back office | Caesar's period, not set yet (the notice has a blank). Deleted with the customer on "forget" |
 | `order_followups` (migration `20261212_order_followups.sql`, not run yet) | rep's handler name, callback date, rep note (300 characters) | The rep's follow-up on a spec | Server; Back office | Goes with its order (cascade) |
-| `events` | session id, user_id, `source` (a keyed hash of the caller, never the IP), props (no email or phone; `code_sent` keeps only a hash of the email) | Usage and error counts, plus screen error reports with emails and long numbers blanked | Server; Back office (stats and health report) | 13 months |
+| `events` | session id, user_id, `source` (a keyed hash of the caller, never the IP), props (no email or phone; `code_sent` keeps only a hash of the email; the `order` event keeps the chat's answers, up to 40 short lines, with any email or phone number the customer typed blanked) | Usage and error counts, plus screen error reports with emails and long numbers blanked | Server; Back office (stats and health report) | 13 months |
 | `visualizations` | `who` = user id | One picture made, for the daily cap and costs | Server; Back office (costs) | 13 months |
 | `spec_deliveries` | order_id; `detail` with any address replaced by `[address]` | Whether the rep mail, customer mail and CRM send worked | Server; Back office | 90 days |
 | `brief`, `brief_log` | the CEO questionnaire answers; the link key is stored only as a hash | Caesar's own answers, not customers' | Server (`brief` function) | Until the project ends |
@@ -44,6 +44,7 @@ Row-level security is on for every table. The only table a page reads directly i
 | Resend (mail) | The rep mail and the customer mail: name, email, phone, address, the spec, picture links | To deliver the spec | The recipients' inboxes; Resend keeps send logs by its own terms |
 | Caesar's CRM (webhook, when connected) | The spec as JSON (`docs/crm.md`), with email and phone | Caesar's own system | Caesar's CRM |
 | Logs (Supabase function logs) | Error text from the functions. The chat function logs lengths and model names, not the customer's words | Fixing problems | Supabase's log retention |
+| `deletion_log` | Account id, time, and "forget" or "expire". No email, phone or name | A restore deletes these customers again (`supabase/BACKUP.md`) | Server only | At least as long as the oldest backup (30 days) |
 | Backups (`.github/workflows/backup.yml`, once its secrets are set) | Every table above, encrypted with BACKUP_KEY | Restoring after a failure | 30 days as a GitHub artifact |
 
 ## On the customer's phone
@@ -53,10 +54,11 @@ Row-level security is on for every table. The only table a page reads directly i
 | `localStorage ks_me` | email, phone, the signed ticket | Until "לא אתם? החלפת פרטים" or clearing site data; the ticket expires after 90 days |
 | `localStorage ks_ev` | event details and chat answers, without the address | 7 days, or "להתחיל אירוע חדש" |
 | `sessionStorage ks_ph`, `ks_s` | the photo and the progress | Until the tab closes |
+| `sessionStorage ks_fn` | which funnel steps this visit already counted (step names only) | Until the tab closes |
 
 ## Requests to see, fix or delete
 
 - **See or fix:** the back office shows a customer's specs, email and phone.
-- **Delete:** the back office "forget a customer" action removes the account, the profile, their specs and their pictures. It asks for the customer's email to be typed again.
+- **Delete:** the back office "forget a customer" action removes the account, the profile, their specs (with their delivery log and rep follow-up), every picture in their folder (all pages), any waiting sign-up code, their usage events, and the events their phone sent in the same sessions before they signed up. It asks for the customer's email to be typed again. It keeps the picture-count rows (`visualizations`, account id only), a count-only record of the delete, and one `deletion_log` row (account id and time). `tests/forget-e2e.test.mts` checks all of this against the live foreign keys. A nightly backup made before the delete still holds the customer until it ages out (30 days). A restore deletes every customer in the deletion log again, the backup's own and the newer rows from live (`supabase/BACKUP.md`, "After a restore"), so a restore doesn't bring them back. The nightly keeping-period job writes the same row.
 - **Not reached by delete:** mail already sent (the recipients' inboxes), the CRM copy, and backups until they age out after 30 days.
 - **Who answers:** the person who answers requests and their email are Caesar's to name (a blank in the notice).

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="he" dir="ltr"><head><meta charset="utf-8"><title>מייל אחד בכל תוכנות המייל</title>
+<style>body{margin:0;font:12px Arial,sans-serif;background:#bbb;padding:8px}.row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}figure{margin:0}figcaption{margin:0 0 3px;direction:rtl}iframe{border:0;display:block;background:transparent}</style></head>
+<body>
+<div class="row" id="row"></div>
+<script>
+// matrix.html?f=customer|customer-en|customer-ru|customer-ar|rep|rep-unverified|code&w=375&h=900&dir=out  one mail in every saved variant side by side
+// (approximations of mail apps, see build.mts; nothing here is a real mail app)
+const q=new URLSearchParams(location.search),f=(q.get('f')||'rep').replace(/[^a-z-]/g,''),w=+q.get('w')||375,h=+q.get('h')||900,dir=(q.get('dir')||'out').replace(/[^a-z0-9-]/g,'');
+const MODES=[['light','בהיר: Gmail אינטרנט ואפליקציה, Apple Mail, Outlook אינטרנט'],['dark','כהה עם הצבעים שלנו: Apple Mail, Outlook לאייפון ולמק'],['gmail','כהה, היפוך צבעים: אפליקציית Gmail, בערך גם Outlook אינטרנט'],['nostyle','בלי בלוק העיצוב: Gmail עם כתובת לא של גוגל'],['noimg','תמונות חסומות: Outlook'],['outlook','Outlook ל-Windows, המקרה הגרוע: בלי ריפוד מחוץ לתאי טבלה, בלי פינות עגולות']];
+const row=document.getElementById('row');
+for(const [m,t] of MODES){const fg=document.createElement('figure'),c=document.createElement('figcaption'),fr=document.createElement('iframe');
+  c.textContent=t;fr.style.width=(m==='outlook'?Math.max(w,640):w)+'px'; /* Outlook for Windows is a desktop window: a phone-narrow frame would show a sideways scroll no reader sees */fr.style.height=h+'px';fr.title=t;fr.src=dir+'/'+f+(m==='light'?'':'.'+m)+'.html';fg.append(c,fr);row.append(fg)}
+</script>
+</body></html>

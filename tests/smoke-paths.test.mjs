@@ -3,7 +3,7 @@
 // and the smoke check expects the same daily picture limits that visualize and pano enforce.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { catalogOutside, catalogRefs, FUNCTION_CHECKS, localRefs, manifestRefs, modelRefs, PICTURES_PER_DAY } from "../tools/smoke.mjs";
+import { catalogOutside, catalogRefs, FUNCTION_CHECKS, LATER_FILES, localRefs, manifestRefs, modelRefs, PICTURES_PER_DAY } from "../tools/smoke.mjs";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const here = (p) => existsSync(new URL("../" + p, import.meta.url));
@@ -13,7 +13,8 @@ const refs = localRefs(html);
 for (const must of ["ui/ui.css", "engine/engine.js", "spec/spec.js", "viz/viz.js", "chat/chat.js", "chat/words.js", "chat/questions.js"]) assert.ok(refs.includes(must), `smoke list misses ${must}`);
 assert.ok(!refs.some((p) => /^https?:/.test(p)), "no outside addresses in the list");
 
-const files = new Set([...refs, "engine/rules.json", "engine/catalog.json", ...manifestRefs(JSON.parse(read("manifest.webmanifest"))), ...catalogRefs(JSON.parse(read("engine/catalog.json"))), ...modelRefs()]);
+assert.ok(LATER_FILES.includes("chat/lang.js") && read("chat/chat.js").includes("'chat/lang.js'"), "chat.js loads chat/lang.js and the smoke check knows it");
+const files = new Set([...refs, ...LATER_FILES, "engine/rules.json", "engine/catalog.json", ...manifestRefs(JSON.parse(read("manifest.webmanifest"))), ...catalogRefs(JSON.parse(read("engine/catalog.json"))), ...modelRefs()]);
 const missing = [...files].filter((p) => !here(p));
 assert.deepEqual(missing, [], "files the page loads but the repo does not have");
 assert.ok(modelRefs().length > 0, "no 3D models found");

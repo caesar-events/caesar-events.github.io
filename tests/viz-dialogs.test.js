@@ -3,6 +3,7 @@
 // like the picture viewer: focus lands on the ✕, Tab stays inside, Esc closes (and does not also close a sheet beneath),
 // and closing puts focus back on the button that opened the layer. The picture area can take focus, so arrows scroll it.
 const fs = require('fs'), assert = require('assert/strict');
+globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' not found'); return m[0]; };
 const src = grab(/function dlg\(o,close\)\{[\s\S]*?\n  const x=o\.querySelector\('\.px'\);if\(x&&x\.focus\)x\.focus\(\)\}\n/, 'dlg()')
@@ -23,7 +24,7 @@ function world() {
     document: Object.assign(doc, { createElement: layer, body: { appendChild: (o) => { doc.layers[o.id] = o; } } }),
     $: (id) => doc.layers[id] || null, seatPlan: () => ({ svg: '<svg></svg>' }),
   };
-  const api = new Function(...Object.keys(env), src + '\nreturn {dlg,panoClose,planOpen,planClose};')(...Object.values(env));
+  const api = new Function(...Object.keys(env), 'const tu=s=>s;' + src + '\nreturn {dlg,panoClose,planOpen,planClose};')(...Object.values(env));
   return { doc, btn, layer, api };
 }
 const key = (o, k, shift) => { let stopped = false; o.onkeydown({ key: k, shiftKey: !!shift, preventDefault() {}, stopPropagation() { stopped = true; } }); return stopped; };
