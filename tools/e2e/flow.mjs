@@ -499,11 +499,11 @@ async function aiChat(browser) {
   const ready = () => page.locator("#chctl.wait").waitFor({ state: "detached", timeout: 15000 });
   await ready();
   // the fixed opening questions, all typed and sent with Enter
-  for (const t of ["באוגוסט בערב", "בחוץ, בחצר", "בופה", "כפרי"]) {
+  for (const t of ["באוגוסט בערב", "בחוץ, בחצר", "בופה"]) { // no style question since 21.12
     await box.click(); await box.fill(t); await box.press("Enter");
     await page.waitForTimeout(200);
     await focusOk(`after sending "${t}"`, "");
-    if (t === "כפרי") break; // the last fixed answer goes to the (slow) server
+    if (t === "בופה") break; // the last fixed answer goes to the (slow) server
     await ready(); await focusOk(`the next question after "${t}"`);
   }
   // Enter while the server thinks: the words stay, and one short line asks for a moment
