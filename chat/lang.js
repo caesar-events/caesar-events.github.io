@@ -4,6 +4,7 @@
 // What the chat says, for a customer who writes in English, Russian or Arabic (13.12). The keys are the Hebrew the chat uses;
 // the customer reads the translation, while answers, the spec and the rep's note stay Hebrew. A line that is not here stays Hebrew.
 TR={
+ 'רגע, עוד שנייה ואפשר לענות.':['One moment, you can answer in a second.','Секунду, сейчас можно будет ответить.','لحظة، يمكنكم الرد بعد ثانية.'],
  'קיסר:':['Caesar:','Caesar:','قيصر:'],'אתם:':['You:','Вы:','أنتم:'], // who speaks, read by a screen reader only (phone pass, 13.12)
  // the warm word after the kind of event (KIND_ACK in chat.js)
  'יום הולדת, איזה כיף.':['A birthday, how fun.','День рождения, как здорово.','عيد ميلاد، ما أجمل ذلك.'],'מעולה.':['Great.','Отлично.','ممتاز.'],
@@ -43,7 +44,7 @@ TR={
  'ראיתי בתמונה שהאירוע בחוץ.':['From the photo, the event looks like it\'s outdoors.','По фото видно, что мероприятие на улице.','رأيت في الصورة أن المناسبة في الخارج.'],
  'ראיתי בתמונה שהאירוע בפנים.':['From the photo, the event looks like it\'s indoors.','По фото видно, что мероприятие в помещении.','رأيت في الصورة أن المناسبة في الداخل.'],
  'ראיתי בתמונה שיש גם חלק פנימי וגם חלק בחוץ.':['From the photo, there is an indoor part and an outdoor part.','По фото видно, что есть часть в помещении и часть на улице.','رأيت في الصورة أن هناك جزءًا داخليًا وجزءًا خارجيًا.'],
- 'המקום לדוגמה נמצא בחוץ, מול הים.':['The sample venue is outdoors, facing the sea.','Площадка из примера — на улице, у моря.','المكان في الصورة التجريبية مكشوف، مقابل البحر.'],
+ 'המקום לדוגמה נמצא בחוץ, מול הים.':['The sample venue is outdoors, facing the sea.','Место для примера — на улице, у моря.','مكان المثال في الخارج، مقابل البحر.'],
  'הבנתי שהאירוע בחוץ.':['Got it, the event is outdoors.','Понял, мероприятие на улице.','فهمت أن المناسبة في الخارج.'],'הבנתי שהאירוע בפנים.':['Got it, the event is indoors.','Понял, мероприятие в помещении.','فهمت أن المناسبة في الداخل.'],
  'הבנתי שיש גם חלק בפנים וגם חלק בחוץ.':['Noted, there\'s an indoor part and an outdoor part.','Понял, часть в помещении и часть на улице.','فهمت أن هناك جزءًا في الداخل وجزءًا في الخارج.'],
  'הבנתי שהאוכל יוגש במזנון.':['OK, the food will be a buffet.','Понял, еда будет на шведском столе.','فهمت أن الطعام سيُقدَّم في بوفيه.'],'הבנתי שהאוכל יוגש לשולחנות.':['Got it, the food will be served at the tables.','Понял, еду будут подавать к столам.','فهمت أن الطعام سيُقدَّم على الطاولات.'],
@@ -175,6 +176,15 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
   if((x=s.match(/^הרשימה מתחילה מ-(\d+) אורחים, והנציג יתאים אותה ל-(\d+)\.$/)))return [`The list starts at ${x[1]} guests, and the representative will adjust it for ${x[2]}.`,`Список рассчитан минимум на ${ruD(+x[1])}, а представитель подгонит его под ${x[2]}.`,`تبدأ القائمة من ${arG(+x[1])}، وسيعدّلها المندوب لـ${x[2]}.`][i];
   if((x=s.match(/^(.+) לא ברשימה\. אם תרצו, אפשר להוסיף (?:אותם|אותן) ברשימת הציוד\.$/))){const o=x[1].split(' ו').map(w=>(OFF_TR[w]||[])[i]);if(o.every(Boolean))return [`${cap1(o.join(' and '))} aren't on the list. If you'd like, you can add them in the equipment list.`,`${cap1(o.join(' и '))} нет в списке. Если хотите, их можно добавить в списке оборудования.`,`${o.join(' و')} ليست في القائمة. إن أردتم، يمكن إضافتها في قائمة المعدات.`][i]}
   if((x=s.match(/^הבנתי שהאירוע (.+), ועדכנתי את זה\.$/))){const w=x[1].split(', ').map(t=>(WT(t)||[])[i]);if(w.every(Boolean))return [`Got it, the event is ${w.join(', ')}. I updated it.`,`Понял, мероприятие ${w.join(', ')}, обновил.`,`فهمت، المناسبة ${w.join('، ')}. حدّثت ذلك.`][i]}
+  // one answer that held the event, its date or season and the time (chat.js 'when' auto line): "הבנתי שיום ההולדת ב-15 במאי, בערב." (UX AR walk 21.12)
+  if((x=s.match(/^הבנתי ש(.+?) (?:ב-(\d{1,2}) ב(\S+)|(בקיץ|בחורף|באביב|בסתיו|באביב או בסתיו)), (בבוקר|ביום|בערב)\.$/))){
+   const kh=x[1]==='האירוע'?'':x[1].split(' ').map((w,j,a)=>j===a.length-1?w.replace(/^ה/,''):w).join(' '),kt=kh&&KIND_TR[kh]?KIND_TR[kh][i]:'';
+   if(kh&&!kt)return '';
+   const k=[kt?kt.replace(/^(a|an) /,'the '):'the event',kt||'мероприятие',kt||'المناسبة'][i];
+   const m=x[2]?MON_HE_ALL.indexOf(x[3]==='מרס'?'מרץ':x[3]):-1;if(x[2]&&m<0)return '';
+   const SW={'בקיץ':['in summer','летом','في الصيف'],'בחורף':['in winter','зимой','في الشتاء'],'באביב':['in spring','весной','في الربيع'],'בסתיו':['in autumn','осенью','في الخريف'],'באביב או בסתיו':['in spring or autumn','весной или осенью','في الربيع أو الخريف']};
+   const when=x[2]?[`on ${MON_TR[0][m]} ${+x[2]}`,`${+x[2]} ${MON_TR[1][m]}`,`في ${+x[2]} ${MON_TR[2][m]}`][i]:SW[x[4]][i],t=ACKW[x[5]][i].toLowerCase();
+   return [`Noted: ${k} ${when}, ${t}.`,`Записал: ${k}, ${when}, ${t}.`,`سجّلت: ${k}، ${when}، ${t}.`][i]}
   if((x=s.match(/^הבנתי שמדובר ב(.+), ועדכנתי את זה\.$/))){const k=(KIND_TR[x[1]]||[])[i]||iso(x[1]);return [`Got it, it's ${k}. I updated it.`,`Понял, это ${k}, обновил.`,`فهمت، المناسبة ${k}. حدّثت ذلك.`][i]}
   if((x=s.match(/^אין בעיה, נרשום (קיץ|חורף)\.$/))){const z=SEAS_TR[x[1]];return [`No problem, we'll put down ${z[0]}.`,`Без проблем, запишем: ${z[1]}.`,`لا مشكلة، سنسجّل ${z[2]}.`][i]}
   if((x=s.match(/^רק לוודא: האירוע (?:ב-(\d{1,2}) ב(\S+)|ב(\S+))\? זה (חודש )?ב(קיץ|חורף), וכתבתם (קיץ|חורף)\.$/))){const mh=x[2]||x[3],m=MON_HE_ALL.indexOf(mh==='מרס'?'מרץ':mh),a=SEAS_TR[x[5]],b=SEAS_TR[x[6]];if(m>=0){const d=x[1];
@@ -470,7 +480,7 @@ function uiLine(s,L){const i=TRI[L];let m;
  if((m=s.match(/^נחבר את (\d+) השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו\.$/))){const n=+m[1];
   return [`We'll join the ${n} tables into one long table, so everyone fits.`,`Соединим ${n} ${ruN(n,'стол','стола','столов')} в один длинный стол, чтобы все поместились.`,`سنجمع الطاولات الـ${n} في طاولة طويلة واحدة ليتّسع الجميع.`][i]}
  if((m=s.match(/^תודה (.+), המפרט נשלח$/)))return [`Thank you, ${m[1]}. Your list has been sent`,`Спасибо, ${m[1]}! Список отправлен`,`شكرًا يا ${m[1]}، تم إرسال القائمة`][i];
- if((m=s.match(/^בקשה מס׳ (.+)$/)))return [`Request no. ${m[1]}`,`Заявка № ${m[1]}`,`طلب رقم ${m[1]}`][i];
+ if((m=s.match(/^בקשה (?:מס׳ )?([A-Za-z]*-?\d[\w-]*)$/)))return [`Request no. ${m[1]}`,`Заявка № ${m[1]}`,`طلب رقم ${m[1]}`][i];
  if((m=s.match(/^עדכנו ל-(\d+) אורחים\.$/))){const n=+m[1];return [`Updated to ${n} guests.`,`Обновили: ${ruG(n)}.`,`حدّثنا العدد إلى ${arG(n)}.`][i]}
  if((m=s.match(/^הרשימה עודכנה ל־(\d+) אורחים\.$/))){const n=+m[1];return [`The list is updated for ${n} guests.`,`Список обновлён для ${ruD(n)}.`,`حدّثنا القائمة لـ${arG(n)}.`][i]}
  if((m=s.match(/^(\d+) אורחים\.$/))){const n=+m[1];return [`${n} guests.`,ruG(n)+'.',`${arG(n)}.`][i]}
@@ -788,3 +798,12 @@ Object.assign(TR,{'הרשת איטית כרגע ולא קיבלנו תשובה. 
  'ההדמיה היא עכשיו התמונה של המקום.':['The visualization is now the picture of the venue.','Теперь визуализация стала фото площадки.','أصبح التصور الآن صورة المكان.'],
  'אפשר לכתוב עד 2,000 אורחים. לאירוע גדול יותר נציג יחזור אליכם.':['You can enter up to 2,000 guests. For a bigger event, a representative will get back to you.','Можно указать до 2 000 гостей. Если мероприятие больше, с вами свяжется представитель.','يمكن كتابة حتى 2,000 ضيف. لمناسبة أكبر سيعود إليكم مندوب.'],
  'כתבו את מספר האורחים, למשל 150.':['Enter the number of guests, for example 150.','Укажите число гостей, например 150.','اكتبوا عدد الضيوف، مثلًا 150.']});
+// The list screen's "answer the questions again" sheet, the line when the photo couldn't be measured, and the connection-back toast at checkout (UX #592, 21.12)
+Object.assign(TR,{'לענות שוב על השאלות?':['Answer the questions again?','Ответить на вопросы заново?','الإجابة عن الأسئلة من جديد؟'],
+ 'לפי התשובות נבחר לכם רשימה חדשה, והשינויים שעשיתם ברשימה יתחלפו.':['We will pick a new list from your answers, and the changes you made to the list will be replaced.','По ответам мы подберём новый список, и ваши изменения в списке заменятся.','سنختار لكم قائمة جديدة حسب الإجابات، وستُستبدل التغييرات التي أجريتموها على القائمة.'],
+ 'כן, לשאלות':['Yes, to the questions','Да, к вопросам','نعم، إلى الأسئلة'],'ביטול':['Cancel','Отмена','إلغاء'],
+ 'לא הצלחנו למדוד את המקום מהתמונה, אז הסידור בציור משוער. הנציג יבדוק איתכם את המקום.':["We couldn't measure the place from the photo, so the layout in the drawing is an estimate. The representative will check the place with you.",'Нам не удалось измерить место по фото, поэтому расстановка на рисунке примерная. Представитель уточнит место вместе с вами.','لم نتمكن من قياس المكان من الصورة، لذا الترتيب في الرسم تقريبي. سيتحقق المندوب من المكان معكم.'],
+ 'החיבור חזר. אפשר לשלוח את המפרט עכשיו.':['The connection is back. You can send your list now.','Связь восстановилась. Теперь можно отправить список.','عاد الاتصال. يمكنكم إرسال القائمة الآن.']});
+// The done screen's next steps (UX #505, 21.12): who prepares the quote, and nothing is paid before the quote is approved
+Object.assign(TR,{'נציג של קיסר מכין הצעת מחיר':['A Caesar representative prepares a quote','Представитель Caesar готовит предложение','مندوب من قيصر يُعدّ عرض سعر'],
+ 'ורק אז ההזמנה נסגרת. עד אז לא משלמים כלום.':['and only then is the order final. Until then you pay nothing.','и только тогда заказ оформлен. До этого вы ничего не платите.','وعندها فقط يُثبَّت الطلب. حتى ذلك الحين لا تدفعون شيئًا.']});

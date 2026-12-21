@@ -416,13 +416,24 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .prv .prv-tip{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-mute)}
 .prv-go{position:sticky;bottom:-26px;margin-bottom:-26px;padding:var(--s-3) 0 26px;background:linear-gradient(to bottom,transparent,var(--c-paper) 30%)}
 .prv-go .btn{width:100%}
+/* The full-screen chat keeps its lines at the bottom without moving them (14.12). Before, the first line's margin-top:auto
+   pushed the lines down, so every new line, and every time the answer buttons came or went, moved the lines already there
+   (layout shift 0.141 in the speed walk, chat answers -> event list). Now an empty block as tall as the chat sits above
+   the first line, the chat always scrolls, and chatPin in chat/chat.js keeps it at the end. A move by scrolling is not a
+   layout shift, and the screen looks the same as before. The lines flow from the top (flex-start): with flex-end the part
+   that overflows sits above the chat, where it can't be scrolled to, and the lines kept moving (0.329 in the first try).
+   The chat can take keyboard focus (tabindex in chat.js), since it always scrolls. */
+.full .chat{justify-content:flex-start}
+.full .chat::before{content:"";flex:none;height:100vh;height:100dvh} /* a fixed size, not the chat's: when the answers or the typing dots under the chat come or go, the chat changes height, and a spacer that followed it moved every line (chat team found the same, 0.162) */
+#chat:focus-visible{outline-offset:-3px}
 /* Motion. Small, quick moves that show cause and effect; every one is switched off by the reduced-motion rule in index.html.
    chat: each new bubble grows in from its own side (the studio from the right, the customer from the left); bubbles are only ever added, never redrawn, so each animates once */
 #chat .cb{animation:cb-in .26s cubic-bezier(.2,.9,.3,1.15) backwards;transform-origin:100% 100%}
 #chat .cb.me{transform-origin:0 100%}
 @keyframes cb-in{from{opacity:0;transform:translateY(8px) scale(.94)}}
 /* the typing bubble fades in, so the studio's turn reads as a beat, not a jump */
-#chdots .cb.dots{animation:cb-fade .2s ease-out backwards}
+#chdots .cb.dots,#chat .cb.dots{animation:cb-fade .2s ease-out backwards}
+#chctl.wait .styc{opacity:.45;pointer-events:none;transition:opacity .15s} /* the answers just given wait, faded, while the studio types (they keep their place, so the chat does not jump) */
 @keyframes cb-fade{from{opacity:0}}
 /* the answer buttons follow the question in a short wave instead of all at once (redrawn only when the question changes) */
 #chctl .styc:not(.cgo) .chipb{animation:chip-in .3s var(--ease) backwards}
@@ -867,6 +878,17 @@ div.itm:active{opacity:1;transform:none}
 .chipsrow.gq{justify-content:center}
 .alt+.fine{margin-top:var(--s-3)}
 
+/* ---------- design 20.12: looks for UX's personas walk (#592) ---------- */
+/* "איך מצלמים?": three numbered tips in the sheet, each a gold number in a soft circle, so an unsure customer reads them as steps */
+.tips{list-style:none;margin:var(--s-3) 0 var(--s-4);padding:0;display:grid;gap:var(--s-3);counter-reset:tip}
+.tips li{position:relative;counter-increment:tip;padding-inline-start:40px;min-height:28px;line-height:1.5;font-size:var(--t-md);color:var(--c-ink);text-wrap:pretty}
+.tips li::before{content:counter(tip);position:absolute;inset-inline-start:0;top:-1px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--c-gold-soft);color:var(--c-gold-deep);font-weight:var(--w-black);font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+/* the dark-photo note on the guests screen: its link keeps a 44px tap area without spreading the note's lines (as .demonote) */
+.vnote .lnk.inl{margin-block:-12px}
+/* The photo error card sits right above the big camera tile: the tile stays the one gold button, the card's own button is the white one with a line
+   (UX personas walk: "the error card has two primaries") */
+.notice:has(+ .upb) .na .vb.go{background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);font-weight:var(--w-semi)}
+.notice:has(+ .upb) .na .vb.go:active{background:var(--c-gold-soft)}
 /* The product's Hebrew name, small under its name in the chat's language (chat 14.12, for design to tune): one quiet line,
    so a card in a rail keeps its height and the customer and the rep can still point at the same piece. */
 /* the Hebrew name under a translated one sits on the side the page reads from (match-parent), while the span keeps dir=rtl so the Hebrew shapes right (design 21.12) */
