@@ -3,7 +3,7 @@
 //    → spec → sent. Once with the sample place, once with an uploaded photo; the 390 sample run answers the chat's
 //    "when" question with the date chip and checks that the date reaches the spec. Every screen must fit the width.
 // 2. Coming back (resume flow): the hosted app (?live=1) with every server function answered here by fake replies.
-//    A chat left midway comes back after a reload on the same question, with "המשכנו מאיפה שעצרתם."; after the tab is
+//    A chat left midway comes back after a reload on the same question, with the chat's "ממשיכים מאיפה שעצרנו: …"; after the tab is
 //    closed, the home screen offers "להמשיך את האירוע" and the chat goes on from the same question.
 // 3. The rep page (admin.html) with sample specs: a wrong code, sign in, the spec from the email link opens, change its
 //    status, save the follow-up, and the catalog, costs and overview tabs draw.
@@ -81,6 +81,12 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
     if (await goOn.isVisible() || await bar.first().isVisible()) break;
     const chipB = chat.getByRole("button", { name: "יש לי תאריך", exact: true });
     if (dateChip && !usedDate && await chipB.isVisible().catch(() => false)) {
+      // events booked for a day (bar mitzvah, wedding, brit, henna) show the date chip above the season chips (UX friction 13.12)
+      const order = await page.evaluate(() => { const me = document.querySelector("#chat .cb.me"), d = document.querySelector("#chctl .dpick"), g = document.querySelector('#chctl [role="group"][aria-label="תשובות מוכנות"]');
+        return { kind: me ? me.textContent : "", first: !!d && !!g && d.getBoundingClientRect().top < g.getBoundingClientRect().top }; });
+      const fixed = /מצווה|חתונה|ברית|חינה/.test(order.kind);
+      if (order.first !== fixed) await fail(page, `${how}: the date chip should come ${fixed ? "first" : "after the season chips"} for "${order.kind}"`);
+      step(`${how}: date chip ${fixed ? "first" : "after the seasons"} for this event`);
       await chipB.click();
       // with no date chosen yet nothing is sent, and a short line says why
       await chat.locator("#cdrow").getByRole("button", { name: "בערב", exact: true }).click();
@@ -177,6 +183,15 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
 
 // The hosted app with fake server replies: a sign-up gets a ticket at once, the catalog keeps the app's own list, a
 // ticket check says the ticket works, and the screen's own reports are taken quietly. Anything else stays blocked.
+// a customer who comes back mid-chat reads one "ממשיכים מאיפה שעצרנו" line with what they told us, and no question is asked twice
+async function backLine(page, how) {
+  const r = await page.evaluate(() => { const t = [...document.querySelectorAll("#chat .cb:not(.me):not(.dots)")].map((b) => b.textContent.replace(/^\S+:\s*/, "").trim());
+    return { back: t.filter((x) => x.startsWith("ממשיכים מאיפה שעצרנו")), asks: t.filter((x) => x.includes("?") && !x.startsWith("ממשיכים")) }; });
+  if (r.back.length !== 1 || !r.back[0].startsWith("ממשיכים מאיפה שעצרנו: ")) await fail(page, `${how}: no single "ממשיכים מאיפה שעצרנו" line with the answers so far (${JSON.stringify(r.back)})`);
+  const twice = r.asks.filter((x, i) => r.asks.indexOf(x) !== i);
+  if (twice.length) await fail(page, `${how}: a question was asked again after coming back (${twice[0]})`);
+  step(`${how}: "${r.back[0]}", and no question asked twice`);
+}
 async function resume(browser) {
   const how = "resume", asked = [];
   const fake = (u, req, r) => {
@@ -211,11 +226,12 @@ async function resume(browser) {
 
   // the phone reloads the tab (app switch, low memory)
   await page.reload();
-  await see("the return line after a reload", page.locator("#toast").getByText("המשכנו מאיפה שעצרתם."));
+  // no toast here: the chat itself says "ממשיכים מאיפה שעצרנו: …" (backLine below), so the reload toast is skipped (#501)
   await chipsOf(page).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => fail(page, `${how}: the chat did not open again after the reload`));
   const back = (await chipsOf(page).allTextContents()).join("|");
   if (back !== at) await fail(page, `${how}: after the reload the chat asks another question ("${back}" instead of "${at}")`);
   step(`${how}: after a reload the chat is back on the same question`);
+  await backLine(page, how);
   await page.waitForTimeout(600);
 
   // the tab is closed and opened again later: the event is kept on this phone, and the picture is asked for again
@@ -239,6 +255,7 @@ async function resume(browser) {
   const again = (await chipsOf(page2).allTextContents()).join("|");
   if (again !== at) await fail(page2, `${later}: the chat asks another question ("${again}" instead of "${at}")`);
   step(`${later}: the chat goes on from the same question`);
+  await backLine(page2, later);
   await ctx.close();
 }
 

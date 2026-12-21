@@ -68,7 +68,7 @@ t('an empty date field recalls the season from the chat and asks for the day', (
   assert.equal(hint(null), '', 'no chat answers');
   assert.equal(hint({ season: 'winter' }, false), '', 'the chat code never loaded');
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\">'+tuh(dateHint())+'</small>':''}"), 'shown only while the date is empty (tuh: in the chat\'s language, or marked Hebrew)');
+  assert.ok(co.includes(":!S.date&&dateHint()?'<small class=\"hint\" id=\"dhint\">'+tuh(dateHint())+'</small>':''}"), 'shown only while the date is empty (tuh: in the chat\'s language, or marked Hebrew)');
 });
 // ---- UX round 46: a photo reading that runs long says so under the steps ----
 t('a long photo reading shows a calm line under the steps, and it goes once the reading is done', () => {
@@ -122,11 +122,11 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
   const src = cut('async function pickFile(inp){', '\nasync function analyze(){');
   const mk = (decode) => {
     const timers = [], log = [], S = { scr: 'photo' };
-    const fn = new Function('S', 'LIVE', 'decodePhoto', 'document', 'trimBars', 'floorTop', 'toast', 'hideToast', 'ANN', 'keep', 'URL', 'stashPhoto', 'clearIfFloor', 'go', 'setTimeout', 'clearTimeout',
-      'let PHOTO_ERR=null;' + src.replace(/^const SCAN_SLOW=.*$/m, '') + '\nreturn pickFile;')(S, false, decode,
+    const fn = new Function('S', 'LIVE', 'decodePhoto', 'document', 'trimBars', 'floorTop', 'toast', 'hideToast', 'ANN', 'keep', 'URL', 'stashPhoto', 'clearIfFloor', 'go', 'setTimeout', 'clearTimeout', 'photoLight', 'isHeic',
+      'let PHOTO_ERR=null;' + cut('const PHOTO_MIN=', '\n') + src.replace(/^const SCAN_SLOW=.*$/m, '') + '\nreturn pickFile;')(S, false, decode,
       { createElement: () => ({ getContext: () => ({ drawImage() {} }), toBlob: r => r('blob') }) }, null, () => 0,
       m => log.push('toast:' + m), () => log.push('hide'), { clear() {} }, () => log.push('keep'), { createObjectURL: () => 'u', revokeObjectURL() {} }, () => {}, () => {}, s => log.push('go:' + s),
-      (f, ms) => { timers.push({ f, ms }); return timers.length; }, i => { if (timers[i - 1]) timers[i - 1].f = null; });
+      (f, ms) => { timers.push({ f, ms }); return timers.length; }, i => { if (timers[i - 1]) timers[i - 1].f = null; }, () => null, () => false);
     return { fn, timers, log, S };
   };
   // slow: the timer fires while the photo is still decoding
@@ -134,9 +134,9 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
   const p1 = slow.fn({ files: ['f'], value: 'x' });
   const t1 = slow.timers.find(x => x.ms === 600); assert.ok(t1, 'a 0.6 s timer starts'); t1.f();
   assert.deepEqual(slow.log, ['toast:פותחים את התמונה…']);
-  ok({ width: 100, height: 100, src: {}, done() {} });
+  ok({ width: 1000, height: 1000, src: {}, done() {} });
   // quick: decoded before the timer, which is cleared; failed: the opening line is hidden before the error shows
-  const quick = mk(async () => ({ width: 100, height: 100, src: {}, done() {} }));
+  const quick = mk(async () => ({ width: 1000, height: 1000, src: {}, done() {} }));
   const bad = mk(async () => { throw new Error('no'); });
   const p2 = quick.fn({ files: ['f'], value: 'x' }), p3 = bad.fn({ files: ['f'], value: 'x' });
   return Promise.all([p1, p2, p3]).then(() => {
@@ -322,7 +322,7 @@ t('the step never goes back while the customer answers the questions', () => {
 // ---- the result screen's picture (shot('toggle') with a picture engine connected) ------------------------------
 const shotSrc = cut('function shot(mode){', '\n// Find where the floor ends');
 const baseImgSrc = line(/const baseImg=\(\)=>.*;\n/), panoOkSrc = line(/function panoOk\(\)\{.*\n/);
-const vstepSrc = line(/const VSLOW=.*\n/) + line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/);
+const vstepSrc = line(/const VSLOW=.*\n/) + line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/) + line(/const LOST_MSG=.*\n/);
 function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
   const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
@@ -396,6 +396,14 @@ t('a second failure in a row: try again, or go on without a picture', () => {
   // UX edge screens 14.12: the second failure says so plainly, and going on without a picture becomes the main button
   assert.ok(has(two, `<button class="vb vzb go" onclick="go('checkout')">להמשיך בלי הדמיה</button><button class="vb alt" onclick="realistic()">לנסות שוב</button>`));
   assert.ok(has(two, '<b>ההדמיה לא נוצרה גם הפעם</b>') && has(two, 'ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'));
+});
+t('the phone stopped waiting and the server may still finish: its own title, the same body, "try again" looks first (UX 20.12)', () => {
+  const LOST = /const LOST_MSG='([^']+)'/.exec(html)[1];
+  for (const fails of [1, 2, 3]) {
+    const { h } = result({ VZ: { err: LOST, code: 0, fails } });
+    assert.ok(has(h, '<b>ההדמיה עוד בדרך</b>') && has(h, '<p>' + LOST + '</p>') && !has(h, 'ההדמיה לא נוצרה'), 'fails ' + fails);
+    assert.ok(btn(h, 'לנסות שוב') && !has(h, 'ההדמיה רק להמחשה'), 'never the "failed twice" screen');
+  }
 });
 t('a photo the server can\'t use: another photo or go on without a picture, never "try again"', () => {
   const { h } = result({ VZ: { err: 'אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.', code: 422 }, plan: {} });

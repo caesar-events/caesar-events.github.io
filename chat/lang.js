@@ -4,6 +4,7 @@
 // What the chat says, for a customer who writes in English, Russian or Arabic (13.12). The keys are the Hebrew the chat uses;
 // the customer reads the translation, while answers, the spec and the rep's note stay Hebrew. A line that is not here stays Hebrew.
 TR={
+ 'ממשיכים מאיפה שעצרנו.':['Let\'s pick up where we left off.','Продолжим с того места, где остановились.','لنكمل من حيث توقفنا.'], // a customer who comes back mid-chat (#501)
  'רגע, עוד שנייה ואפשר לענות.':['One moment, you can answer in a second.','Секунду, сейчас можно будет ответить.','لحظة، يمكنكم الرد بعد ثانية.'],
  'קיסר:':['Caesar:','Caesar:','قيصر:'],'אתם:':['You:','Вы:','أنتم:'], // who speaks, read by a screen reader only (phone pass, 13.12)
  // the warm word after the kind of event (KIND_ACK in chat.js)
@@ -58,7 +59,7 @@ TR={
  'בינתיים בחרו את מה שהכי קרוב.':['Meanwhile, pick whatever is closest.','А пока выберите самый близкий вариант.','في هذه الأثناء اختاروا الأقرب.'],
  'נמשיך, והנציג ישלים את זה איתכם.':['Let\'s go on; the representative will complete this with you.','Продолжим, а представитель уточнит это с вами.','سنتابع، والمندوب سيكمل هذا معكم.'],
  'אין בעיה, נמשיך.':['No problem, let\'s go on.','Без проблем, продолжим.','لا مشكلة، سنكمل.'],'הנציג יבדוק את זה איתכם.':['The representative will check this with you.','Представитель уточнит это с вами.','المندوب سيتحقق من هذا معكم.'],
- 'אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע.':['No problem, we\'ll pick a style that suits the place and the event.','Без проблем, подберём стиль под место и мероприятие.','لا مشكلة، سنختار لكم أسلوبًا يناسب المكان والمناسبة.'],'אפשר להחליף אותו בשלב הבא.':['You can change it in the next step.','Его можно изменить на следующем шаге.','يمكن تغييره في الخطوة التالية.'],
+ 'אין בעיה, נבחר לכם סגנון שמתאים למקום ולאירוע.':['No problem, we\'ll pick a style that suits the place and the event.','Без проблем, подберём стиль под место и мероприятие.','لا مشكلة، سنختار لكم أسلوبًا يناسب المكان والمناسبة.'],'אפשר להחליף כיסאות ושולחנות בשלב הבא.':['You can change the chairs and tables in the next step.','Стулья и столы можно поменять на следующем шаге.','يمكن تغيير الكراسي والطاولات في الخطوة التالية.'],
  'לא הבנתי.':['I didn\'t understand.','Я не понял.','لم أفهم.'],'אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.':['You can pick one of the answers, or write in your own words.','Можно выбрать один из ответов или написать своими словами.','يمكنكم اختيار إحدى الإجابات أو الكتابة بكلماتكم.'],
  'אין בעיה.':['No problem.','Без проблем.','لا مشكلة.'],'בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.':['Pick whatever is closest, and the representative will go over it with you.','Выберите самый близкий вариант, а представитель всё уточнит с вами.','اختاروا الأقرب، والمندوب سيراجع ذلك معكم.'],
  'את המחיר תקבלו מנציג בהצעת מחיר, אחרי שתשלחו לו את המפרט בסוף.':['A representative will give you the price in a quote, after you send them the list at the end.','Цену вам назовёт представитель в коммерческом предложении, после того как вы отправите ему список в конце.','سيعطيكم المندوب السعر في عرض سعر، بعد أن ترسلوا له القائمة في النهاية.'],
@@ -138,7 +139,6 @@ const MON_TR=[['January','February','March','April','May','June','July','August'
 const MON_HE_ALL=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const ACKW={'קיץ':['Summer','Лето','الصيف'],'חורף':['Winter','Зима','الشتاء'],'אביב':['Spring','Весна','الربيع'],'סתיו':['Autumn','Осень','الخريف'],'אביב או סתיו':['Spring or autumn','Весна или осень','الربيع أو الخريف'],
  'בבוקר':['In the morning','Утром','في الصباح'],'ביום':['During the day','Днём','في النهار'],'בערב':['In the evening','Вечером','في المساء']};
-const NOTED=[' noted.',', записал.','، سجّلت ذلك.'];
 // second language pass (14.12): Russian and Arabic plurals for counts, event kinds and times said back
 const ruN=(n,a,b,c)=>{const r=n%100,d=n%10;return r>10&&r<20?c:d===1?a:d>1&&d<5?b:c},ruG=n=>`${n} ${ruN(n,'гость','гостя','гостей')}`,ruD=n=>`${n} ${n%10===1&&n%100!==11?'гостя':'гостей'}`, // ruD after "для", "на", "от"
  arG=n=>{const r=n%100;return `${n} ${r>2&&r<11?'ضيوف':r>10?'ضيفًا':'ضيف'}`};
@@ -191,14 +191,16 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
     return [`Just to check: is the event ${d?`on ${MON_TR[0][m]} ${d}`:`in ${MON_TR[0][m]}`}? That's ${x[4]?`a ${a[3]} month`:`in ${a[0]}`}, and you wrote ${b[0]}.`,`Уточню: мероприятие ${d?`${d} ${MON_TR[1][m]}`:`в ${RU_IN[m]}`}? Это ${x[4]?`${a[4]} месяц`:a[1]}, а вы написали «${b[1]}».`,`للتأكد فقط: هل المناسبة في ${d?`${d} `:''}${MON_TR[2][m]}؟ هذا ${x[4]?`شهر ${a[5]}`:`في ${a[2]}`}، وقد كتبتم ${b[2]}.`][i]}}
   if((x=s.match(/^כן, ב(\S+)$/))){const m=MON_HE_ALL.indexOf(x[1]==='מרס'?'מרץ':x[1]);if(m>=0)return [`Yes, in ${MON_TR[0][m]}`,`Да, в ${RU_IN[m]}`,`نعم، في ${MON_TR[2][m]}`][i]}
   if((x=s.match(/^המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: (\d+) שולחנות בר, לכל אחד שני כיסאות בר\.$/))){const n=+x[1];return [`The space is too small to seat everyone, so we went for a lighter event: ${n} bar tables, each with two bar stools.`,`Места мало, чтобы рассадить всех, поэтому мы выбрали лёгкий формат: ${n} ${ruN(n,'барный стол','барных стола','барных столов')}, у каждого по два барных стула.`,`المكان صغير لجلوس الجميع، لذا اخترنا مناسبة خفيفة: ${n} من طاولات البار، ولكل طاولة كرسيّا بار.`][i]}
-  if((x=s.match(/^(.+), רשמתי\.$/))){ // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
-    const parts=x[1].split(/,\s*/).map(p=>{let d;const t=p.trim();
+  const whenOf=w=>{ // "5 ביוני, בערב", "יוני", "חורף": each part in the chat's language, '' when one part has no line
+    const parts=w.split(/,\s*/).map(p=>{let d;const t=p.trim();
       if((d=t.match(/^(?:ב-?)?(\d{1,2}) ב(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)(?: (\d{4}))?$/))){const m=MON_HE_ALL.indexOf(d[2]==='מרס'?'מרץ':d[2]);
         return (i===0?`${MON_TR[0][m]} ${d[1]}`:`${d[1]} ${MON_TR[i][m]}`)+(d[3]?(i===0?', ':' ')+d[3]:'')}
       if(/^\d{4}$/.test(t))return t;
       const m=MON_HE_ALL.indexOf(t==='מרס'?'מרץ':t);if(m>=0)return i===1?['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][m]:MON_TR[i][m];
       return (ACKW[t]||[])[i]||''});
-    if(parts.every(Boolean)){const j=parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', ');return i===0?'Noted: '+j+'.':i===2?'سجّلت: '+j+'.':j+NOTED[i]}}
+    return parts.every(Boolean)?parts.map((p,k)=>k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', '):''};
+  if((x=s.match(/^(.+), רשמתי\.$/))){const j=whenOf(x[1]);if(j)return ['Noted: ','Записал: ','سجّلت: '][i]+j+'.'} // the same order in all three (UX RU walk 21.12; #642's event echo reads "Записал: …" too) // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
+  if(/^\d{1,2} ב\S+(?: \d{4})?, (?:ביום|בערב)$/.test(s)){const j=whenOf(s);if(j)return j} // the customer's own answer from the date picker ("22 בינואר 2027, בערב")
   return ''};
 
 // The customer's screens after the chat (results, list, send, done) in the chat's language (14.12). index.html wraps their
@@ -506,7 +508,7 @@ Object.assign(TR,{
 'התאריך כבר עבר. בחרו תאריך מהיום והלאה.':['That date has passed. Pick a date from today on.','Эта дата уже прошла. Выберите дату начиная с сегодняшней.','هذا التاريخ مضى. اختاروا تاريخًا من اليوم فصاعدًا.'],
 'מצרפים את ההדמיה למפרט, עוד רגע…':['Adding the picture to your list, one moment…','Добавляем изображение к списку, ещё секунду…','نضيف الصورة إلى قائمتكم، لحظة…'],
 'החיבור איטי. מנסים שוב, המפרט לא יישלח פעמיים.':['The connection is slow. Trying again, and your list won\'t be sent twice.','Соединение медленное. Пробуем снова, список не будет отправлен дважды.','الاتصال بطيء. نحاول مجددًا، ولن تُرسَل القائمة مرتين.'],
-'רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם נשמר.':['One step before sending: let\'s verify your email. Everything you chose is saved.','Перед отправкой подтвердим вашу почту. Всё, что вы выбрали, сохранено.','قبل الإرسال: لنتحقق من بريدكم الإلكتروني. كل ما اخترتموه محفوظ.'],
+'רגע לפני השליחה: נאמת את המייל שלכם. כל מה שבחרתם שמור.':['One step before sending: let\'s verify your email. Everything you chose is saved.','Перед отправкой подтвердим вашу почту. Всё, что вы выбрали, сохранено.','قبل الإرسال: لنتحقق من بريدكم الإلكتروني. كل ما اخترتموه محفوظ.'],
 'המפרט עוד לא נשלח':['Your list hasn\'t been sent yet','Список ещё не отправлен','لم تُرسَل قائمتكم بعد'],
 'אין חיבור לאינטרנט. כל מה שבחרתם שמור, נסו שוב כשיש רשת.':['No internet connection. Everything you chose is saved. Try again when you\'re back online.','Нет подключения к интернету. Всё, что вы выбрали, сохранено. Попробуйте снова, когда появится сеть.','لا يوجد اتصال بالإنترنت. كل ما اخترتموه محفوظ، حاولوا مجددًا عند عودة الشبكة.'],
 'נשלחו היום הרבה מפרטים מהמכשיר הזה. כל מה שבחרתם שמור, ואפשר לשלוח מחר.':['Many lists were sent from this device today. Everything you chose is saved, and you can send it tomorrow.','Сегодня с этого устройства отправлено много списков. Всё, что вы выбрали, сохранено, отправить можно завтра.','أُرسلت اليوم قوائم كثيرة من هذا الجهاز. كل ما اخترتموه محفوظ، ويمكن الإرسال غدًا.'],
@@ -784,8 +786,11 @@ Object.assign(TR,{
 function uiStep(n,L){return ({en:'Step '+n+' of 5',ru:'Шаг '+n+' из 5',ar:'الخطوة '+n+' من 5'})[L]||'שלב '+n+' מתוך 5'}
 Object.assign(TR,{"חסרה כתובת. לחצו כאן כדי להשלים": ["Address missing. Click here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. انقروا هنا لإكماله"], "חסרה כתובת. הקישו כאן כדי להשלים": ["Address missing. Tap here to fill it in", "Не указан адрес. Нажмите здесь, чтобы заполнить", "العنوان ناقص. اضغطوا هنا لإكماله"], "חסר תאריך. לחצו כאן כדי להשלים": ["Date missing. Click here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. انقروا هنا لإكماله"], "חסר תאריך. הקישו כאן כדי להשלים": ["Date missing. Tap here to fill it in", "Не указана дата. Нажмите здесь, чтобы заполнить", "التاريخ ناقص. اضغطوا هنا لإكماله"]});
 // the floor check's words on the result screen (#532, UX 14.12)
+Object.assign(TR,{'התמונה קטנה מדי להדמיה. נסו תמונה אחרת של המקום, ברורה יותר.':['The photo is too small for a visualization. Try another, clearer photo of the place.','Фото слишком маленькое для визуализации. Попробуйте другое, более чёткое фото места.','الصورة صغيرة جدًا للمحاكاة. جرّبوا صورة أخرى أوضح للمكان.']}); // the server's "photo too small" (viz #513)
 Object.assign(TR,{'נגמרו ההדמיות להיום.':['No more visualizations today.','Визуализации на сегодня закончились.','انتهت تصورات اليوم.'],'ההדמיות לא זמינות כרגע.':['Visualizations are not available right now.','Визуализации сейчас недоступны.','التصورات غير متاحة حاليًا.']}); // the 360's limit answer, stored as the picture's error (viz #480)
 Object.assign(TR,{'ההדמיה שיש לכם נשארת. אפשר להמשיך איתה למפרט, או לנסות שוב מחר.':['The visualization you have stays. You can continue to the list with it, or try again tomorrow.','Ваша визуализация остаётся. Можно перейти с ней к списку или попробовать снова завтра.','المحاكاة التي لديكم تبقى. يمكنكم المتابعة بها إلى القائمة، أو المحاولة مجددًا غدًا.']}); // the daily limit when a picture is already on screen (viz #480)
+Object.assign(TR,{'בתמונה הזאת לא רואים מספיק רצפה פנויה. אפשר לבחור תמונה אחרת, או להמשיך כך והנציג יבדוק איתכם.':["This photo doesn't show enough free floor. You can choose another photo, or carry on and the representative will check with you.",'На этом фото не видно достаточно свободного пола. Можно выбрать другое фото или продолжить, и представитель всё уточнит с вами.','لا تظهر في هذه الصورة مساحة كافية فارغة من الأرض. يمكنكم اختيار صورة أخرى، أو المتابعة وسيتحقق المندوب معكم.']}); // the guests screen's no-floor line (viz #591)
+Object.assign(TR,{'ההדמיה עוד בדרך':['The visualization is still on its way','Визуализация ещё в пути','المحاكاة ما زالت في الطريق']}); // the phone stopped waiting, the server may still finish (viz #635)
 Object.assign(TR,{'בתמונה הזאת לא רואים מספיק רצפה פנויה להעמיד עליה את הציוד':["This photo doesn't show enough free floor to set the equipment on",'На этом фото не видно достаточно свободного пола, чтобы поставить оборудование','لا تظهر في هذه الصورة مساحة كافية من الأرض الفارغة لوضع المعدات عليها'],
 'אפשר לצלם שוב כשרואים יותר מהרצפה, או להמשיך בלי הדמיה. הרשימה לא משתנה.':['You can take another photo that shows more of the floor, or continue without a visualization. The list stays the same.','Можно снять ещё раз, чтобы было видно больше пола, или продолжить без визуализации. Список не меняется.','يمكنكم التصوير من جديد بحيث يظهر جزء أكبر من الأرض، أو المتابعة بدون تصور. القائمة لا تتغيّر.'],
 'לבחור תמונה אחרת':['Choose another photo','Выбрать другое фото','اختيار صورة أخرى']});
@@ -806,3 +811,5 @@ Object.assign(TR,{'לענות שוב על השאלות?':['Answer the questions 
 // The done screen's next steps (UX #505, 21.12): who prepares the quote, and nothing is paid before the quote is approved
 Object.assign(TR,{'נציג של קיסר מכין הצעת מחיר':['A Caesar representative prepares a quote','Представитель Caesar готовит предложение','مندوب من قيصر يُعدّ عرض سعر'],
  'ורק אז ההזמנה נסגרת. עד אז לא משלמים כלום.':['and only then is the order final. Until then you pay nothing.','и только тогда заказ оформлен. До этого вы ничего не платите.','وعندها فقط يُثبَّت الطلب. حتى ذلك الحين لا تدفعون شيئًا.']});
+// The done screen marks a rough day (the customer chose "עוד לא סגרנו יום"), so it never reads as fixed (UX #503, 21.12)
+Object.assign(TR,{'משוער':['approximate','примерно','تقريبي']});
