@@ -580,7 +580,7 @@ const heL=s=>UID()!=='he'&&/[\u0590-\u05FF]/.test(s||'')?' lang="he" dir="rtl"':
 // each Hebrew line is swapped for its translation once drawn: the whole line, or else sentence by sentence (UX 21.12).
 // A line with no translation stays Hebrew, marked lang="he". The logo row and the language row are left as they are.
 const tuAll=t=>{const r=tu(t);if(r!==t)return r;const p=(t.match(/[^.?!]+[.?!]*/g)||[]).map(x=>x.trim()).filter(Boolean),q=p.map(x=>tu(x));return p.length>1&&q.every((x,i)=>x!==p[i])?q.join(' '):t};
-function uiSweep(el){const L=UID();if(L==='he'&&UIL()!=='he'&&!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>keep(),()=>{uiAsk=0})} /* a language kept from an earlier visit: its lines load now, and the screen is drawn again in it */if(L==='he'||!['home','photo','guests','join'].includes(S.scr)||typeof document.createTreeWalker!=='function')return;const he=/[\u0590-\u05FF]/,w=document.createTreeWalker(el,4),ns=[];while(w.nextNode())ns.push(w.currentNode);
+function uiSweep(el,sheet){const L=UID();if(L==='he'&&UIL()!=='he'&&!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>keep(),()=>{uiAsk=0})} /* a language kept from an earlier visit: its lines load now, and the screen is drawn again in it */if(L==='he'||!sheet&&!['home','photo','guests','join'].includes(S.scr)||typeof document.createTreeWalker!=='function')return;const he=/[\u0590-\u05FF]/,w=document.createTreeWalker(el,4),ns=[];while(w.nextNode())ns.push(w.currentNode);
   for(const n of ns){const pe=n.parentElement;if(!pe||pe.closest('.brand,.langs,bdi'))continue;const v=n.nodeValue,t=v.trim();if(!t||!he.test(t))continue;const r=tuAll(t);if(r!==t)n.nodeValue=v.replace(t,r);else if(!pe.hasAttribute('lang')&&pe.childNodes.length===1){pe.setAttribute('lang','he');pe.setAttribute('dir','rtl')}}
   el.querySelectorAll('[aria-label],[placeholder]').forEach(e=>{if(e.closest('.brand,.langs'))return;for(const a of['aria-label','placeholder']){const v=e.getAttribute(a);if(v&&he.test(v)){const r=tuAll(v);if(r!==v)e.setAttribute(a,r)}}})}
 function tu(s){const L=UIL();if(L==='he')return s;if(typeof TR!=='object'||typeof uiLine!=='function'){if(!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>{{uiDir();keep()}},()=>{uiAsk=0})}return s}return TR[s]&&TR[s][TRI[L]]||uiLine(s,L)||s}
@@ -1584,7 +1584,7 @@ let GS0=0;function guestsDone(){closeSheet();if(GS0&&S.guests!==GS0)toast('הר�
 function openBig(){
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים יגיעו בערך?</h4><p>האפליקציה בונה רשימה עד 100 אורחים. נבנה לכם רשימה ל-100, ונציג של קיסר יחזור אליכם וישלים את השאר.</p>
    <div class="f"><label for="bign">מספר אורחים</label><input id="bign" type="number" inputmode="numeric" min="101" max="2000" placeholder="למשל 150" value="${S.big||''}" onkeydown="if(event.key==='Enter')setBig()"></div>
-   <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':'<button class="lnk" onclick="closeSheet()">ביטול</button>'}`;
+   <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':'<button class="lnk" onclick="closeSheet()">ביטול</button>'}`;typeof uiSweep==='function'&&uiSweep($('sheetBody'),1);
   $('sheet').classList.add('open');setTimeout(()=>{const i=$('bign');if(i)i.focus()},50);
 }
 function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));
@@ -1719,7 +1719,7 @@ function camCancel(){if(DESK||S.camTip||S.scr!=='photo')return;S.camTip=1;toast(
 // UX 14.12 personas: a customer unsure how to take the photo (an older customer, say) gets three plain tips, and the sheet's button goes straight to the camera
 function photoTips(){const dk=typeof DESK!=='undefined'&&DESK;
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>איך מצלמים את המקום</h4><ul class="tips">${(dk?['תמונה מהפינה, שרואים בה את רוב הרצפה.','תמונה מגובה העיניים, באור יום.','גם תמונה ששלח לכם המקום מתאימה.']:['עומדים בפינה, כך שרוב הרצפה נכנסת לתמונה.','מחזיקים את הטלפון בגובה העיניים, באור יום אם אפשר.','לא במקום עכשיו? אפשר תמונה מהגלריה, גם כזו ששלח לכם המקום.']).map(t=>'<li>'+t+'</li>').join('')}</ul>
-   <button class="btn" id="tipok" onclick="closeSheet();$('fcam').click()">${dk?'לבחור תמונה':'לפתוח מצלמה'}</button><button class="lnk" onclick="closeSheet()">סגירה</button>`;
+   <button class="btn" id="tipok" onclick="closeSheet();$('fcam').click()">${dk?'לבחור תמונה':'לפתוח מצלמה'}</button><button class="lnk" onclick="closeSheet()">סגירה</button>`;typeof uiSweep==='function'&&uiSweep($('sheetBody'),1); /* in the language picked on the start screen (UX 21.12) */
   $('sheet').classList.add('open');setTimeout(()=>{const b=$('tipok');if(b)b.focus()},50)}
 // A dark photo (an evening hall, a phone in shade) is told on the guests screen, before the questions, not only after them when the floor can't be read (UX 14.12 personas)
 function photoDark(c){try{const t=document.createElement('canvas');t.width=t.height=8;const x=t.getContext('2d');x.drawImage(c,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let L=0;for(let i=0;i<d.length;i+=4)L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];return L/64<55}catch(e){return false}}
