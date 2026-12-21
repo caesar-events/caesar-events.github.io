@@ -2,7 +2,7 @@
 // Android phone, in Hebrew and Russian. Run in CI with the e2e job. Nothing reaches a server: every outside request is blocked.
 // For each phone and language it checks:
 //  - the "תרשים הושבה" button opens it as a dialog
-//  - the diagram is inside the screen and as wide as its card; a tall one scrolls inside the card, never the page
+//  - the diagram is inside the screen and as wide as its card (or its own limit, centred); a tall one scrolls inside the card, never the page
 //  - ✕ is inside the screen, 44 px, and nothing covers it
 //  - turning the phone and back keeps the diagram inside the screen
 //  - ✕ closes it
@@ -19,11 +19,14 @@ const measure = (page) => page.evaluate(() => { const o = document.getElementByI
   const pv = o.querySelector(".pv"), sv = pv.querySelector("svg"), c = pv.getBoundingClientRect(), s = sv ? sv.getBoundingClientRect() : null, x = o.querySelector(".px").getBoundingClientRect();
   const hit = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2);
   return { W: innerWidth, H: innerHeight, pageWide: document.documentElement.scrollWidth - innerWidth, svg: !!s,
-    c: { l: c.left, r: c.right, t: c.top, b: c.bottom }, s: s && { l: s.left, r: s.right, w: s.width }, inner: pv.clientWidth - parseFloat(getComputedStyle(pv).paddingLeft) - parseFloat(getComputedStyle(pv).paddingRight),
+    c: { l: c.left, r: c.right, t: c.top, b: c.bottom }, s: s && { l: s.left, r: s.right, w: s.width }, inner: pv.clientWidth - parseFloat(getComputedStyle(pv).paddingLeft) - parseFloat(getComputedStyle(pv).paddingRight), cap: sv ? parseFloat(getComputedStyle(sv).maxWidth) || 1e9 : 1e9, mid: (c.left + c.right) / 2,
     x: { l: x.left, r: x.right, t: x.top, w: x.width, h: x.height, hit: !!hit && (hit === o.querySelector(".px") || o.querySelector(".px").contains(hit)) } }; });
 const inside = (m, who, when) => {
   m.c.l >= -1 && m.c.r <= m.W + 1 && m.c.t >= -1 && m.c.b <= m.H + 1 ? ok() : bad(`${who}: ${when}the diagram's card is outside the screen (${Math.round(m.c.l)}..${Math.round(m.c.r)} × ${Math.round(m.c.t)}..${Math.round(m.c.b)} in ${m.W}×${m.H})`);
-  m.s && Math.abs(m.s.w - m.inner) <= 2 ? ok() : bad(`${who}: ${when}the diagram is ${m.s ? Math.round(m.s.w) : 0} px wide in a ${Math.round(m.inner)} px card`);
+  // as wide as the card, or as wide as the diagram lets itself grow (its own max-width: drawn size + 15%), centred
+  const want = Math.min(m.inner, m.cap);
+  m.s && Math.abs(m.s.w - want) <= 2 ? ok() : bad(`${who}: ${when}the diagram is ${m.s ? Math.round(m.s.w) : 0} px wide, wanted ${Math.round(want)} (card ${Math.round(m.inner)}, its own limit ${Math.round(m.cap)})`);
+  m.s && Math.abs((m.s.l + m.s.r) / 2 - m.mid) <= 2 ? ok() : bad(`${who}: ${when}the diagram is not centred in its card`);
   m.pageWide <= 1 ? ok() : bad(`${who}: ${when}the page is ${m.pageWide} px wider than the phone`);
 };
 
