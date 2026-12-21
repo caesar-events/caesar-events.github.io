@@ -208,7 +208,7 @@ n++;
   for (const L of ['en', 'ru', 'ar']) for (const l of lines) { const t = uiLine(l, L); assert.ok(t && !HE.test(t), `${L}: ${l} -> ${t}`); }
   const what = vm.runInContext('uiWhat', ctx);
   assert.equal(what(2, 13, ['בר', 'מפות'], 'en'), '2 tables, 13 chairs, bar, tablecloths');
-  assert.equal(what(1, 21, ['צוות הקמה'], 'ru'), '1 стол, 21 стул, команда монтажа');
+  assert.equal(what(1, 21, ['צוות הקמה'], 'ru'), '1 стол, 21 стул, команда расстановки');
   assert.ok(!HE.test(what(6, 63, ['ספה', 'שולחן בר', 'כורסאות', 'שולחנות צד', 'כלי אוכל'], 'ar')), 'the sent screen line in Arabic');
   const CKF = vm.runInContext('CKF', ctx);
   for (const k of ['pre', 'inst', 'no', 'add', 'qty']) assert.ok(CKF[k].length === 3 && CKF[k].every((x) => !HE.test(x)), 'checkout update frame ' + k);

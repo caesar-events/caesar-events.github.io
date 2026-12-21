@@ -9,7 +9,7 @@ const TR = vm.runInContext('TR', ctx);
 const lang = fs.readFileSync('chat/lang.js', 'utf8'), mail = fs.readFileSync('supabase/functions/api/mail-lang.ts', 'utf8');
 assert.equal(TR['להוסיף צוות הקמה'][1], 'Добавить команду расстановки');
 assert.ok(lang.includes('"Команда расстановки на месте","فريق تركيب في الموقع"'), 'crew product name uses the same words as its button');
-assert.ok(!/Монтажная бригада|طاقم تركيب/.test(lang), 'no second word for the crew');
+assert.ok(!/[Бб]ригад|команда монтажа|طاقم/.test(lang), 'no second word for the crew, anywhere in the copy');
 assert.equal(TR['לאישורכם'][1], 'На согласование');
 assert.ok(TR['הובלה ופריקה ליד המשאית'][1].endsWith('у грузовика'), 'truck, as in the rest of the list');
 for (const s of ['"Мы добавили"', '"На согласование"']) assert.ok(mail.includes(s), `mail: ${s}`);
@@ -25,5 +25,7 @@ console.log('ux-ru-terms: ok');
   assert.equal(ar(9), 'بنود في القائمة');
   assert.equal(ar(11), 'بندًا في القائمة');
   assert.equal(ar(25), 'بندًا في القائمة');
+  assert.equal(ar(100), 'بند في القائمة');
+  assert.ok(html.includes("aria-label=\"${UID()==='ar'&&k===2?'':k+' '}${w}"), 'the Arabic dual is read without the number');
 }
 console.log('ux-ru-terms (ar count): ok');
