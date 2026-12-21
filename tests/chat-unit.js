@@ -1228,12 +1228,12 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   await walk(st,{seating:'קבלת פנים עם מקום לעמידה'});assert.deepEqual(plain(vm.runInContext('wishEx()',st.ctx)),['עוד שולחנות בר גבוהים','פינת ישיבה ליד הבר'],'a standing event: more high tables');
   const ru=run('?live=1&chat=script',()=>null);ru.ctx.S.guests=30;ru.ctx.openChat();await idle(ru);await ru.ctx.answer('день рождения у дочки');await idle(ru);
   await walk(ru,{when:'летом вечером',place:'во дворе',food:'фуршет',style:'כפרי'});assert.equal(vm.runInContext('chatLang()',ru.ctx),'ru');
-  const rb=ru.els.chctl.innerHTML;assert.ok(rb.includes('>зона отдыха у бара<')&&rb.includes('>пуфы для детей<')&&rb.includes('data-v="פינת ישיבה ליד הבר"'),'Russian labels, Hebrew values');
+  const rb=ru.els.chctl.innerHTML;assert.ok(rb.includes('>Зона отдыха у бара<')&&rb.includes('>Пуфы для детей<')&&rb.includes('data-v="פינת ישיבה ליד הבר"'),'Russian labels (a chip starts with a capital, UX 21.12), Hebrew values');
   assert.ok(ru.els.view().includes('Например: зона отдыха у бара или пуфы для детей.'),'the question in Russian too');
   assert.ok(rb.includes('aria-label="Идеи для пожелания"'),'the group name is read out in Russian too (UX)');
-  ru.els.cti.value='';const ra=btn('פינת ישיבה ליד הבר');ra.textContent='зона отдыха у бара';vm.runInContext('wishIdea',ru.ctx)(ra);assert.equal(ru.els.cti.value,'зона отдыха у бара');
+  ru.els.cti.value='';const ra=btn('פינת ישיבה ליד הבר');ra.textContent='Зона отдыха у бара';vm.runInContext('wishIdea',ru.ctx)(ra);assert.equal(ru.els.cti.value,'Зона отдыха у бара');
   await ru.ctx.answer(ru.els.cti.value);await idle(ru);
-  assert.ok(ru.ctx.CH.a.includes('зона отдыха у бара ⟨פינת ישיבה ליד הבר⟩'),'the rules read the Hebrew');assert.ok(ru.ctx.S.note.startsWith('зона отдыха у бара')&&!ru.ctx.S.note.includes('⟨'),'the order note keeps the customer\'s own words: '+ru.ctx.S.note);assert.ok(ru.ctx.S.pick.x.sofa,'and the lounge is on the list');
+  assert.ok(ru.ctx.CH.a.includes('Зона отдыха у бара ⟨פינת ישיבה ליד הבר⟩'),'the rules read the Hebrew, also after a capital');assert.ok(ru.ctx.S.note.startsWith('Зона отдыха у бара')&&!ru.ctx.S.note.includes('⟨'),'the order note keeps the customer\'s own words: '+ru.ctx.S.note);assert.ok(ru.ctx.S.pick.x.sofa,'and the lounge is on the list');
   {const vw=ru.els.view(),i=vw.indexOf('⟨');assert.ok(i<0,'the customer never sees the gloss: '+vw.slice(Math.max(0,i-200),i+80))}
   for(const [opts,pf] of [[['שולחנות רגילים','שולחן ארוך אחד'],false],[['כן'],true],[[],true]]){
    const ai=run('?live=1&chatfn=advise-next',b=>b.chat&&!b.finish&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:opts}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'}:null);
