@@ -10,16 +10,15 @@ for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(
 const TR = vm.runInContext('TR', ctx), uiLine = vm.runInContext('uiLine', ctx);
 const SP = require('../../../spec/spec.js');
 const TRI = { en: 0, ru: 1, ar: 2 };
-const out = { v: 1, guests: 100, seated: 70, lines: [
-  { id: 'tb-oak', qty: 7, group: 'tables', name: 'שולחן עץ אלון ענק', reason: '70 אורחים ליד שולחנות, 10 לשולחן', pictured: true },
-  { id: 'ch-rio', qty: 70, group: 'chairs', name: 'כיסא ריו', reason: 'כיסא לכל אורח ליד שולחן' },
-  { id: 'bar-tb', qty: 3, group: 'tables', name: 'שולחן בר מילאנו', reason: 'שולחן בר לכל 10 אורחים שלא ליד שולחן (30)', room: 'tight' },
-  { id: 'buffet', qty: 10, group: 'service', name: 'מזנון', reason: 'מזנון לכל 10 אורחים' },
-  { id: 'dish', qty: 105, group: 'tableware', name: 'סט כלים לסועד', reason: 'צלחת לבנה 21, מזלג וסכין, 2 כוסות, מפית', optional: true },
-  { id: 'umb', qty: 20, group: 'outdoor', name: 'שמשייה', reason: 'שמשייה לכל 5 אורחים בחוץ בקיץ' },
-  { id: 'crew', qty: 1, group: 'service', name: 'צוות הקמה', reason: '' } ], removed: [{ id: 'heater', reason: 'הלקוח הוריד' }] };
-const f = SP.fromEngine(out, { guests: 100, picked: ['tb-oak', 'ch-rio'], nameOf: (id) => ({ heater: 'פטריית חימום' }[id] || id) });
-const base = { no: 'K-482913', guests: 100, big: 150, dateText: '24.6.2027', address: 'הרצל 12, חדרה', areaName: 'השרון', eventType: 'חתונה', style: 'יווני', note: 'בלי פרחים על השולחנות, please', picture: '../../../../assets/venue.jpg', ...f };
+const E = require('../../../engine/engine.js');
+E.use(require('../../../engine/rules.json'), require('../../../engine/catalog.json'));
+// a real engine run: a summer wedding outside, 120 guests, buffet; plus a setup crew and one piece that may not fit
+const out = E.compute({ guests: 120, event: { kind: 'wedding', where: 'outside', season: 'summer', food: 'buffet', time: 'evening' } });
+out.lines.push({ id: 'crew', qty: 1, group: 'service', name: 'צוות הקמה', reason: '' });
+const bar = out.lines.find((l) => l.id === 'bar'); if (bar) bar.room = 'tight';
+out.removed = [{ id: 'heater', reason: 'הלקוח הוריד' }];
+const f = SP.fromEngine(out, { guests: 120, picked: ['tb-oak'], nameOf: (id) => ({ heater: 'פטריית חימום' }[id] || id) });
+const base = { no: 'K-482913', guests: 120, big: 150, dateText: '24.6.2027', address: 'הרצל 12, חדרה', areaName: 'השרון', eventType: 'חתונה', style: 'יווני', note: 'בלי פרחים על השולחנות, please', picture: '../../../../assets/venue.jpg', ...f };
 fs.mkdirSync(new URL('out/', import.meta.url), { recursive: true });
 for (const L of ['he', 'en', 'ru', 'ar']) {
   SP.setLang(L === 'he' ? null : (t) => (TR[t] && TR[t][TRI[L]]) || uiLine(t, L) || t);

@@ -180,6 +180,23 @@
       `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url("${new URL('assets/fonts/' + f + '.woff2', base).href}") format('woff2');unicode-range:${range}}`).join('\n');
   }
 
+  // Over 100 guests the engine adds one Hebrew line (rules.json large_note) naming the large items on the list. For a customer who
+  // chatted in English, Russian or Arabic it is rebuilt in that language from the same parts, so it never stays Hebrew on their page
+  // or screen (spec, 21.12). Anything that isn't that line comes back as it was.
+  const LARGE_ITEMS = { 'מזנונים': ['buffets', 'буфеты', 'البوفيهات'], 'ברים': ['bars', 'бары', 'البارات'], 'פינות ישיבה': ['lounge corners', 'зоны отдыха', 'زوايا الجلوس'],
+    'מאווררים': ['fans', 'вентиляторы', 'المراوح'], 'שמשיות': ['umbrellas', 'зонты', 'المظلات'], 'פטריות חימום': ['patio heaters', 'уличные обогреватели', 'مدافئ خارجية'] };
+  const LARGE_TEXT = [(n, i) => `With more than ${n} guests, the representative will adjust the quantity of the large items with you: ${i}.`,
+    (n, i) => `Если гостей больше ${n}, представитель согласует с вами количество крупных предметов: ${i}.`,
+    (n, i) => `في مناسبة لأكثر من ${n} ضيف، سيحدد المندوب معكم كمية القطع الكبيرة: ${i}.`];
+  const JOIN = [(a) => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0], (a) => a.length > 1 ? a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1] : a[0],
+    (a) => a.length > 1 ? a.slice(0, -1).join('، ') + ' و' + a[a.length - 1] : a[0]];
+  function largeNoteText(t, lang) {
+    const i = { en: 0, ru: 1, ar: 2 }[lang], m = String(t || '').match(/^באירוע של יותר מ-(\d+) אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: (.+)\.$/);
+    if (i == null || !m) return t || '';
+    const names = Object.keys(LARGE_ITEMS).map((k) => [m[2].indexOf(k), k]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0]).map(([, k]) => LARGE_ITEMS[k][i]);
+    return names.length ? LARGE_TEXT[i](m[1], JOIN[i](names)) : t;
+  }
+
   function documentHTML(spec) {
     let last = null;
     const L = ['en', 'ru', 'ar'].includes(spec.lang) ? spec.lang : 'he'; // the chat's language (14.12); item names, the place and the customer's note stay as written
@@ -249,7 +266,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
 <h2>${esc(T('הציוד'))}</h2>${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
-${spec.largeNote ? `<p class="p">${esc(spec.largeNote)}</p>` : ''}
+${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
 <p class="p">${esc(T('זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.'))}</p>
 <button onclick="print()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
@@ -337,7 +354,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     return '';
   }
 
-  const api = { setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
