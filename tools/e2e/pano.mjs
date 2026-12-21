@@ -87,7 +87,7 @@ for (const [name, engine, dev] of PHONES) {
     await page.setViewportSize(dev.viewport);
     await page.waitForTimeout(100); await settle(page);
     m = await g();
-    near((m.sl + m.cw / 2) / m.sw, 0.25, 0.02) ? ok(`${name}: turning it back, the same spot is in view again`) : bad(`${name}: after turning back, the middle is at ${((m.sl + m.cw / 2) / m.sw).toFixed(2)}`);
+    near((m.sl + m.cw / 2) / m.sw, 0.25, 0.02) ? ok(`${name}: turning it back, the same spot is in view again`) : bad(`${name}: after turning back, the middle is at ${((m.sl + m.cw / 2) / m.sw).toFixed(2)} (scrolled ${m.sl} of ${m.sw}, screen ${m.cw})`);
     // the phone's back button
     await page.goBack();
     await page.waitForTimeout(400);
