@@ -54,9 +54,18 @@ for (const [phone, engine, dev] of PHONES) {
       const on = await page.waitForFunction(() => { const m = $("scr").querySelector(".vmini"); return !!m && m.classList.contains("on"); }, null, { timeout: 2000 }).then(() => true, () => false);
       on ? ok() : bad(`${who}: the strip doesn't show once the picture has scrolled away`);
       if (!on) continue;
-      // wait until the screen and the strip stop moving (the same scroll and the same place for 200 ms), at most 2 s
-      await page.waitForFunction(() => { const sc = $("scr"), v = sc.querySelector(".vmini"), now = `${Math.round(sc.scrollTop)}|${Math.round(v.getBoundingClientRect().top)}`, w = window.__vst || (window.__vst = { v: "", t: 0 });
-        if (w.v !== now) { w.v = now; w.t = performance.now(); return false; } return performance.now() - w.t > 200; }, null, { timeout: 2000, polling: 50 }).catch(() => {});
+      // wait until the screen and the strip stop moving (the same scroll and the same place for 200 ms), at most 2 s; if the
+      // picture is still partly in view then (the page above it grew after the scroll), scroll past it again, up to 3 times
+      let past = null;
+      for (let i = 0; i < 3; i++) {
+        await page.waitForFunction(() => { const sc = $("scr"), v = sc.querySelector(".vmini"), now = `${Math.round(sc.scrollTop)}|${Math.round(v.getBoundingClientRect().top)}`, w = window.__vst || (window.__vst = { v: "", t: 0 });
+          if (w.v !== now) { w.v = now; w.t = performance.now(); return false; } return performance.now() - w.t > 200; }, null, { timeout: 2000, polling: 50 }).catch(() => {});
+        past = await page.evaluate(() => { const sc = $("scr"), sh = sc.querySelector(".stick .shot"), b = sh.getBoundingClientRect().bottom, t = sc.getBoundingClientRect().top;
+          const d = { shotBottom: Math.round(b), top: Math.round(t), y: Math.round(sc.scrollTop), max: sc.scrollHeight - sc.clientHeight };
+          if (b <= t + 1) return { ok: true, d }; window.__vst = null; sc.scrollTop = sc.scrollTop + b - t + 120; return { ok: false, d }; });
+        if (past.ok) break;
+      }
+      if (!past.ok) { bad(`${who}: the picture stays in view after scrolling past it (${JSON.stringify(past.d)})`); continue; }
       const m = await page.evaluate(() => { const sc = $("scr"), v = sc.querySelector(".vmini"), r = v.getBoundingClientRect(), s = sc.getBoundingClientRect(), sp = v.querySelector("span");
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         // what showing it moves: the next card's place with the strip on and off
