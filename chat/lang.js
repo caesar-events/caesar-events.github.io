@@ -807,3 +807,5 @@ Object.assign(TR,{'לענות שוב על השאלות?':['Answer the questions 
 // The done screen's next steps (UX #505, 21.12): who prepares the quote, and nothing is paid before the quote is approved
 Object.assign(TR,{'נציג של קיסר מכין הצעת מחיר':['A Caesar representative prepares a quote','Представитель Caesar готовит предложение','مندوب من قيصر يُعدّ عرض سعر'],
  'ורק אז ההזמנה נסגרת. עד אז לא משלמים כלום.':['and only then is the order final. Until then you pay nothing.','и только тогда заказ оформлен. До этого вы ничего не платите.','وعندها فقط يُثبَّت الطلب. حتى ذلك الحين لا تدفعون شيئًا.']});
+// The done screen marks a rough day (the customer chose "עוד לא סגרנו יום"), so it never reads as fixed (UX #503, 21.12)
+Object.assign(TR,{'משוער':['approximate','примерно','تقريبي']});
