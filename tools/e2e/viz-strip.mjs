@@ -46,24 +46,32 @@ for (const [phone, engine, dev] of PHONES) {
       if (!top.strip) { bad(`${who}: the result screen has no picture strip`); continue; }
       !top.on && !top.shown ? ok() : bad(`${who}: the strip shows at the top of the screen, over the big picture`);
       top.shot ? ok() : bad(`${who}: the big picture is not in view at the top`);
-      // scroll the picture away, as a thumb would
-      await page.evaluate(() => { const sc = $("scr"), sh = sc.querySelector(".stick .shot"); sc.scrollTop = sh.offsetTop + sh.offsetHeight + 120; });
+      // scroll the picture away, as a thumb would, once the picture has its full height (scrolling before it loads leaves
+      // the strip's place below the top when the picture then grows)
+      await page.waitForFunction(() => { const i = $("scr").querySelector(".stick .shot img"); return !i || (i.complete && i.naturalWidth > 0); }, null, { timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(150);
+      await page.evaluate(() => { const sc = $("scr"), sh = sc.querySelector(".stick .shot"); window.__vst = null; sc.scrollTop = sc.scrollTop + sh.getBoundingClientRect().bottom - sc.getBoundingClientRect().top + 120; });
       const on = await page.waitForFunction(() => { const m = $("scr").querySelector(".vmini"); return !!m && m.classList.contains("on"); }, null, { timeout: 2000 }).then(() => true, () => false);
       on ? ok() : bad(`${who}: the strip doesn't show once the picture has scrolled away`);
       if (!on) continue;
-      await page.waitForTimeout(100);
+      // wait until the screen and the strip stop moving (the same scroll and the same place for 200 ms), at most 2 s
+      await page.waitForFunction(() => { const sc = $("scr"), v = sc.querySelector(".vmini"), now = `${Math.round(sc.scrollTop)}|${Math.round(v.getBoundingClientRect().top)}`, w = window.__vst || (window.__vst = { v: "", t: 0 });
+        if (w.v !== now) { w.v = now; w.t = performance.now(); return false; } return performance.now() - w.t > 200; }, null, { timeout: 2000, polling: 50 }).catch(() => {});
       const m = await page.evaluate(() => { const sc = $("scr"), v = sc.querySelector(".vmini"), r = v.getBoundingClientRect(), s = sc.getBoundingClientRect(), sp = v.querySelector("span");
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         // what showing it moves: the next card's place with the strip on and off
         const nx = v.nextElementSibling, y1 = nx ? nx.getBoundingClientRect().top : 0; v.classList.remove("on"); const y0 = nx ? nx.getBoundingClientRect().top : 0; v.classList.add("on");
-        return { l: r.left, r: r.right, t: r.top, h: r.height, st: s.top, W: innerWidth, hit: !!hit && (hit === v || v.contains(hit)), cut: sp ? sp.scrollWidth - sp.clientWidth : 0,
+        // the words themselves (not the arrow drawn after them, whose turned corner sticks out by a pixel or two): inside the strip and the phone
+        let cut = 0; if (sp && sp.firstChild) { const rg = document.createRange(); rg.selectNodeContents(sp); const w = rg.getBoundingClientRect();
+          cut = Math.max(0, Math.round(Math.max(r.left, 0) - w.left), Math.round(w.right - Math.min(r.right, innerWidth)), rg.getClientRects().length > 1 ? 99 : 0); }
+        return { l: r.left, r: r.right, t: r.top, h: r.height, st: s.top, W: innerWidth, hit: !!hit && (hit === v || v.contains(hit)), cut,
           words: (sp ? sp.textContent : "") + " | " + (v.getAttribute("aria-label") || ""), moved: Math.round(y1 - y0), img: !!v.querySelector("img") && v.querySelector("img").complete };
       });
       m.l >= -1 && m.r <= m.W + 1 ? ok() : bad(`${who}: the strip is outside the screen (${Math.round(m.l)} to ${Math.round(m.r)} of ${m.W})`);
       m.t >= m.st - 12 && m.t <= m.st + 12 ? ok() : bad(`${who}: the strip is at ${Math.round(m.t)} px, not at the top of the screen (${Math.round(m.st)})`);
       Math.abs(m.h - 70) <= 1 ? ok() : bad(`${who}: the strip is ${Math.round(m.h)} px high, not 70`);
       m.hit ? ok() : bad(`${who}: a tap on the strip lands on something else`);
-      m.cut <= 1 ? ok() : bad(`${who}: the strip's words are cut by ${m.cut} px`);
+      m.cut <= 1 ? ok() : bad(`${who}: the strip's words ${m.cut === 99 ? "break onto a second line" : `run ${m.cut} px past the strip`}`);
       lang === "he" || !HEB.test(m.words) ? ok() : bad(`${who}: the strip speaks Hebrew: "${m.words}"`);
       m.moved === 0 ? ok() : bad(`${who}: showing the strip moves the page by ${m.moved} px`);
       m.img ? ok() : bad(`${who}: the strip's picture didn't load`);
