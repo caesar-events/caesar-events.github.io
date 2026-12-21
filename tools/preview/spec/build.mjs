@@ -22,7 +22,7 @@ const base = { no: 'K-482913', guests: 120, big: 150, dateText: '24.6.2027', add
 fs.mkdirSync(new URL('out/', import.meta.url), { recursive: true });
 for (const L of ['he', 'en', 'ru', 'ar']) {
   SP.setLang(L === 'he' ? null : (t) => (TR[t] && TR[t][TRI[L]]) || uiLine(t, L) || t);
-  fs.writeFileSync(new URL(`out/spec-${L}.html`, import.meta.url), SP.documentHTML({ ...base, lang: L === 'he' ? undefined : L }));
+  fs.writeFileSync(new URL(`out/spec-${L}.html`, import.meta.url), SP.documentHTML({ ...base, lang: L === 'he' ? undefined : L }) + '\n');
 }
 SP.setLang(null);
 console.log('spec preview: 4 pages in tools/preview/spec/out');
