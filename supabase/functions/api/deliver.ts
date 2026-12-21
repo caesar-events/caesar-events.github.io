@@ -339,7 +339,9 @@ export const STEPS = ["מקבלים מהנציג הצעת מחיר.", "מאשר�
 export const CHANGE_WORDS = "רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.";
 // The chat's questions went to the rep (see repSummary); the customer mail says so once instead of listing them.
 export const ASKED_NOTE = "את השאלות מהשיחה העברנו לנציג, והוא יענה עליהן כשיחזור אליכם.";
-export const vizLinkLine = (picture: string, w = (t: string) => t) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">${esc(w("לפתוח את ההדמיה"))}</a> ${esc(w("(הקישור פתוח 30 ימים. אחרי זה אפשר לבקש את ההדמיה מהנציג)."))}`;
+// rep: the rep's own copy can't send them to "the rep" for the picture after 30 days, so it says to save it (mail walk 21.12)
+export const REP_LINK_WORDS = "(הקישור פתוח 30 ימים. כדאי לשמור את התמונה אם תצטרכו אותה אחר כך).";
+export const vizLinkLine = (picture: string, w = (t: string) => t, rep = false) => !picture || picture.startsWith("cid:") ? "" : ` <a href="${esc(picture)}" style="color:#7E6039">${esc(w("לפתוח את ההדמיה"))}</a> ${esc(rep ? REP_LINK_WORDS : w("(הקישור פתוח 30 ימים. אחרי זה אפשר לבקש את ההדמיה מהנציג)."))}`;
 
 // The customer's mail replies to the rep (deliver: reply_to), so it says so when a rep address is set
 export const REPLY_WORDS = "יש שאלה או שינוי? אפשר להשיב למייל הזה, והתשובה תגיע לנציג.";
@@ -407,7 +409,7 @@ ${mailTitle(`הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
 ${s.assumptions && s.assumptions.length ? `${mailTitle(`הנחות של המערכת שכדאי לבדוק`)}<ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
-${picture ? `${mailTitle(`ההדמיה שהלקוח ראה`)}${mailPicture(esc(picture), "הדמיה", 12)}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד.${picture.startsWith("cid:") ? " התמונה מצורפת גם כקובץ." : vizLinkLine(picture)}</p>` : ""}
+${picture ? `${mailTitle(`ההדמיה שהלקוח ראה`)}${mailPicture(esc(picture), "הדמיה", 12)}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד.${picture.startsWith("cid:") ? " התמונה מצורפת גם כקובץ." : vizLinkLine(picture, undefined, true)}</p>` : ""}
 ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
 <table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr>${button(adminPage(s.test) + "#" + s.no, "לרשום שיחה או הצעת מחיר בעמוד הניהול", false)}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>
 <p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec-${esc(s.no)}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הצעת מחיר.</p>`, `לחזור ל${s.customer.name ? toName(s.customer.name) : "לקוח"}: ${s.customer.phone} · ${[kindText(s), guestsRep(s), dateLabel(s)].filter(Boolean).join(" · ")}`);

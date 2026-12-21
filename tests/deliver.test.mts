@@ -755,6 +755,7 @@ await t('UX wording (13.12): one added item, the phone line, the special request
     assert.ok(c.includes('הבקשה המיוחדת שלכם') && !c.includes('הבקשה שלכם'), k+': special request heading');
     assert.ok(c.includes('המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.'), k+': price footer (no setup crew on this list), in the spec page\'s words');
     assert.ok(/הקישור פתוח 30 ימים/.test(c), k+': the link says how long it works');
+    if (k === 'html') { const r = repEmail(one, 'https://x.example/v.png').html; assert.ok(r.includes('כדאי לשמור את התמונה') && !r.includes('לבקש את ההדמיה מהנציג') && c.includes('לבקש את ההדמיה מהנציג'), 'the rep copy never sends the rep to the rep (mail walk 21.12)'); }
   }
   const sub=customerEmail(one,'').subject;
   assert.ok(sub.includes('· מספר בקשה '+one.no), 'subject');
