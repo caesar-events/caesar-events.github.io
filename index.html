@@ -944,7 +944,8 @@ function dateChanged(){if(S.scr!=='checkout'||!window.CaesarSpec||!$('cklist'))r
 function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(!r)return;r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   r.classList.remove('just');void r.offsetWidth;r.classList.add('just')}
 // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
-let toastT,toastC;function toast(m,k){const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
+// a toast speaks the screen's language: Hebrew stays Hebrew, an English/Russian/Arabic screen gets its line (UX 21.12)
+let toastT,toastC;function toast(m,k){m=tu(m);const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
 // a hidden message leaves the status area too, so a screen reader does not find an old one ("כתבו מייל") later on
 function hideToast(){const t=$('toast');if(!t)return;clearTimeout(toastT);t.classList.remove('on');clearTimeout(toastC);toastC=setTimeout(()=>{if(!t.classList.contains('on')){t.textContent='';t.dataset.k=''}},250)}
 
