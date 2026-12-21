@@ -3,10 +3,12 @@
 //    → spec → sent. Once with the sample place, once with an uploaded photo; the 390 sample run answers the chat's
 //    "when" question with the date chip and checks that the date reaches the spec. Every screen must fit the width.
 // 2. Coming back (resume flow): the hosted app (?live=1) with every server function answered here by fake replies.
-//    A chat left midway comes back after a reload on the same question, with "המשכנו מאיפה שעצרתם."; after the tab is
+//    A chat left midway comes back after a reload on the same question, with the chat's "ממשיכים מאיפה שעצרנו: …"; after the tab is
 //    closed, the home screen offers "להמשיך את האירוע" and the chat goes on from the same question.
 // 3. The rep page (admin.html) with sample specs: a wrong code, sign in, the spec from the email link opens, change its
 //    status, save the follow-up, and the catalog, costs and overview tabs draw.
+// 5. Live send: the hosted app to "sent", where the order the page builds goes to the REAL api function and the rep desk
+//    (tools/e2e/real-server.mts, offline), so a page/server mismatch on a customer's spec fails here.
 // Every request that leaves the local server is either answered by a fake reply in this file or blocked, so no run can
 // reach the server functions, Google or a mail service, cost money or use up a daily limit.
 // It fails on: a step that doesn't appear, a screen wider than the phone, a script error on the page, or any request to
@@ -14,6 +16,7 @@
 // Run:  python3 -m http.server 8080 &   then   node tools/e2e/flow.mjs http://localhost:8080
 // Needs the playwright package and its Chromium (CI installs both; see .github/workflows/tests.yml).
 import { chromium, devices } from "playwright";
+import { spawnSync } from "node:child_process";
 
 const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
 const errors = [], serverCalls = [], notes = [];
@@ -64,8 +67,9 @@ async function fits(page, how, where) {
   const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   if (sw > w + 1) await fail(page, `${how}: the ${where} is ${sw}px wide on a ${w}px phone`);
 }
-const chatOf = (page) => page.getByRole("dialog", { name: "קיסר סטודיו" });
-const chipsOf = (page) => chatOf(page).getByRole("group", { name: "תשובות מוכנות" }).getByRole("button");
+const chatOf = (page) => page.getByRole("dialog", { name: /^(קיסר סטודיו|Caesar Studio|قيصر ستوديو)$/ });
+const SEND_NAME = /^(שליחה|Send|Отправить|إرسال)$/; // the send button follows the chat language
+const chipsOf = (page) => chatOf(page).getByRole("group", { name: /^(תשובות מוכנות|Ready answers|Готовые ответы|إجابات جاهزة)$/ }).getByRole("button");
 // the chat: tap the first ready answer until it is done (or after stopAfter answers); at the "when" question the date
 // chip can answer instead
 async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = false } = {}) {
@@ -77,6 +81,12 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
     if (await goOn.isVisible() || await bar.first().isVisible()) break;
     const chipB = chat.getByRole("button", { name: "יש לי תאריך", exact: true });
     if (dateChip && !usedDate && await chipB.isVisible().catch(() => false)) {
+      // events booked for a day (bar mitzvah, wedding, brit, henna) show the date chip above the season chips (UX friction 13.12)
+      const order = await page.evaluate(() => { const me = document.querySelector("#chat .cb.me"), d = document.querySelector("#chctl .dpick"), g = document.querySelector('#chctl [role="group"][aria-label="תשובות מוכנות"]');
+        return { kind: me ? me.textContent : "", first: !!d && !!g && d.getBoundingClientRect().top < g.getBoundingClientRect().top }; });
+      const fixed = /מצווה|חתונה|ברית|חינה/.test(order.kind);
+      if (order.first !== fixed) await fail(page, `${how}: the date chip should come ${fixed ? "first" : "after the season chips"} for "${order.kind}"`);
+      step(`${how}: date chip ${fixed ? "first" : "after the seasons"} for this event`);
       await chipB.click();
       // with no date chosen yet nothing is sent, and a short line says why
       await chat.locator("#cdrow").getByRole("button", { name: "בערב", exact: true }).click();
@@ -93,7 +103,7 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
       if ((await ideaB.getAttribute("aria-pressed")) !== "true") await fail(page, `${how}: the idea chip did not turn on`);
       const typed = await chat.getByRole("textbox", { name: "בקשה במילים שלכם" }).inputValue();
       if (!typed.trim()) await fail(page, `${how}: tapping an idea chip left the box empty`);
-      await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+      await chat.getByRole("button", { name: SEND_NAME }).click();
       tappedIdea = typed; answers++; await page.waitForTimeout(300); continue;
     }
     const chip = chipsOf(page).first();
@@ -173,6 +183,15 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
 
 // The hosted app with fake server replies: a sign-up gets a ticket at once, the catalog keeps the app's own list, a
 // ticket check says the ticket works, and the screen's own reports are taken quietly. Anything else stays blocked.
+// a customer who comes back mid-chat reads one "ממשיכים מאיפה שעצרנו" line with what they told us, and no question is asked twice
+async function backLine(page, how) {
+  const r = await page.evaluate(() => { const t = [...document.querySelectorAll("#chat .cb:not(.me):not(.dots)")].map((b) => b.textContent.replace(/^\S+:\s*/, "").trim());
+    return { back: t.filter((x) => x.startsWith("ממשיכים מאיפה שעצרנו")), asks: t.filter((x) => x.includes("?") && !x.startsWith("ממשיכים")) }; });
+  if (r.back.length !== 1 || !r.back[0].startsWith("ממשיכים מאיפה שעצרנו: ")) await fail(page, `${how}: no single "ממשיכים מאיפה שעצרנו" line with the answers so far (${JSON.stringify(r.back)})`);
+  const twice = r.asks.filter((x, i) => r.asks.indexOf(x) !== i);
+  if (twice.length) await fail(page, `${how}: a question was asked again after coming back (${twice[0]})`);
+  step(`${how}: "${r.back[0]}", and no question asked twice`);
+}
 async function resume(browser) {
   const how = "resume", asked = [];
   const fake = (u, req, r) => {
@@ -207,11 +226,12 @@ async function resume(browser) {
 
   // the phone reloads the tab (app switch, low memory)
   await page.reload();
-  await see("the return line after a reload", page.locator("#toast").getByText("המשכנו מאיפה שעצרתם."));
+  // no toast here: the chat itself says "ממשיכים מאיפה שעצרנו: …" (backLine below), so the reload toast is skipped (#501)
   await chipsOf(page).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => fail(page, `${how}: the chat did not open again after the reload`));
   const back = (await chipsOf(page).allTextContents()).join("|");
   if (back !== at) await fail(page, `${how}: after the reload the chat asks another question ("${back}" instead of "${at}")`);
   step(`${how}: after a reload the chat is back on the same question`);
+  await backLine(page, how);
   await page.waitForTimeout(600);
 
   // the tab is closed and opened again later: the event is kept on this phone, and the picture is asked for again
@@ -235,6 +255,7 @@ async function resume(browser) {
   const again = (await chipsOf(page2).allTextContents()).join("|");
   if (again !== at) await fail(page2, `${later}: the chat asks another question ("${again}" instead of "${at}")`);
   step(`${later}: the chat goes on from the same question`);
+  await backLine(page2, later);
   await ctx.close();
 }
 
@@ -400,21 +421,25 @@ async function phoneChat(browser, w, ios) {
   };
   await vis("keyboard open");
   step(`${how}: keyboard open: field, send button and last line in view`);
-  await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+  await chat.getByRole("button", { name: SEND_NAME }).click();
   await page.waitForTimeout(300);
   const dir = await page.evaluate(() => { const b = [...document.querySelectorAll("#chat .cb.me > bdi")].pop(); const ph = b && b.querySelector('bdi[dir="ltr"]');
     return { ltr: !!b && b.matches(":dir(ltr)"), phone: ph ? ph.textContent : "", left: b ? getComputedStyle(b).textAlign : "" }; });
   if (!dir.ltr) await fail(page, `${how}: an English answer in a Hebrew chat is drawn right to left`);
   if (dir.phone !== "+972 50-123-4567") await fail(page, `${how}: the phone number is not kept left to right in one piece (${dir.phone})`);
   step(`${how}: English answer left to right, phone number in one piece`);
-  // while the studio "types" the next line, the answer controls are away; check once the next question has its field again
-  await page.locator("#cti").waitFor({ state: "visible", timeout: chatWait + 3000 });
+  // while the studio "types" the next line, the field stays (empty and focused), so a phone keeps its keyboard and the chat does not jump
+  const typing = await page.evaluate(() => ({ focus: document.activeElement && document.activeElement.id, value: (document.querySelector("#cti") || {}).value, chips: document.querySelectorAll("#chctl .chipb:not(.snd)").length }));
+  if (typing.focus !== "cti" || typing.value !== "") await fail(page, `${how}: while the studio types, the field lost the keyboard or kept the sent words (${JSON.stringify(typing)})`);
+  await page.locator("#chctl.wait").waitFor({ state: "detached", timeout: chatWait + 3000 });
   await page.waitForTimeout(200);
-  await vis("after sending with the keyboard open");
+  const after = await vis("after sending with the keyboard open");
+  if (after.focus !== "cti") await fail(page, `${how}: the next question took the keyboard away (focus ${after.focus})`);
+  step(`${how}: the keyboard stays open from one answer to the next`);
   // a long word or link wraps inside the screen
   const box2 = chat.getByRole("textbox");
   await box2.first().fill("https://example.com/" + "a".repeat(180));
-  await chat.getByRole("button", { name: "שליחה", exact: true }).click();
+  await chat.getByRole("button", { name: SEND_NAME }).click();
   await page.waitForTimeout(400);
   const wide = await page.evaluate(() => { const c = document.querySelector("#chat"); return [...c.querySelectorAll(".cb")].some((b) => b.getBoundingClientRect().right > c.getBoundingClientRect().right + 1 || b.getBoundingClientRect().left < c.getBoundingClientRect().left - 1); });
   if (wide) await fail(page, `${how}: a long word ran out of its bubble`);
@@ -436,6 +461,118 @@ async function phoneChat(browser, w, ios) {
   await ctx.close();
 }
 
+// 5. The AI-led chat on an Android phone (viz on #486): typed answers keep the keyboard through the studio's typing and the
+// server's wait, Enter during a wait keeps the words with one short line, and the AI's own question takes a typed answer.
+async function aiChat(browser) {
+  const how = "chat-ai-android-390", turns = [];
+  const fake = async (u, req, r) => {
+    if (/\/rest\/v1\/products/.test(u)) return json(r, []);
+    if (/\/functions\/v1\/visualize$/.test(u)) return json(r, { error: "not found" }, 404);
+    if (/\/functions\/v1\/api$/.test(u) && req.method() === "POST") {
+      let a = ""; try { a = JSON.parse(req.postData() || "{}").action; } catch {}
+      if (a === "join") return json(r, { ticket: "e2e-ticket" });
+      return json(r, { ok: true });
+    }
+    if (/\/functions\/v1\/advise$/.test(u) && req.method() === "POST") {
+      let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
+      if (b.size) return json(r, { seated: 0 });
+      turns.push(b);
+      await new Promise((ok) => setTimeout(ok, 1500)); // a server that takes a moment
+      if (turns.length === 1) return json(r, { ok: true, ask: "יש רחבת ריקודים?", options: ["כן", "לא"] });
+      return json(r, { done: true, chair: "ch-byron", table: "tb-oak", extras: [], cloth: false, layout: "", style: "כפרי", wish: "", profile: {}, reason: "r" });
+    }
+    return false;
+  };
+  const { ctx, page } = await open(browser, how, phone(390), fake);
+  const see = seer(page, how), chat = chatOf(page);
+  await page.goto(BASE + "/index.html?live=1");
+  await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
+  await toGuests(page, see);
+  await signUp(page, see);
+  await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
+  await chipsOf(page).first().click();
+  await page.setViewportSize({ width: 390, height: 430 }); // the keyboard
+  const box = page.locator("#cti"), focusOk = async (what, value) => {
+    const r = await page.evaluate(() => ({ focus: document.activeElement && document.activeElement.id, value: (document.querySelector("#cti") || {}).value }));
+    if (r.focus !== "cti" || (value !== undefined && r.value !== value)) await fail(page, `${how}: ${what}: the field lost the keyboard or its words (${JSON.stringify(r)})`);
+  };
+  const ready = () => page.locator("#chctl.wait").waitFor({ state: "detached", timeout: 15000 });
+  await ready();
+  // the fixed opening questions, all typed and sent with Enter
+  for (const t of ["באוגוסט בערב", "בחוץ, בחצר", "בופה", "כפרי"]) {
+    await box.click(); await box.fill(t); await box.press("Enter");
+    await page.waitForTimeout(200);
+    await focusOk(`after sending "${t}"`, "");
+    if (t === "כפרי") break; // the last fixed answer goes to the (slow) server
+    await ready(); await focusOk(`the next question after "${t}"`);
+  }
+  // Enter while the server thinks: the words stay, and one short line asks for a moment
+  await box.fill("יש רחבה"); await box.press("Enter");
+  await see("the wait line", page.locator("#toast").getByText("רגע, עוד שנייה ואפשר לענות."));
+  await focusOk("Enter during the wait", "יש רחבה");
+  await see("the AI's question", chat.getByText("יש רחבת ריקודים?"), 15000);
+  await ready(); await focusOk("the AI's question is up", "יש רחבה");
+  if (turns.length !== 1) await fail(page, `${how}: words sent during the wait reached the server (${turns.length} turns)`);
+  step(`${how}: the keyboard stays through the fixed questions and the server's wait; Enter during a wait keeps the words`);
+  await box.press("Enter");
+  await page.waitForTimeout(300); await focusOk("after answering the AI's question", "");
+  for (let i = 0; i < 40 && turns.length < 2; i++) await page.waitForTimeout(250);
+  const last = turns[1] && (turns[1].turns || []).map((t) => t.a).pop();
+  if (last !== "יש רחבה") await fail(page, `${how}: the typed answer to the AI's question did not reach it (${last})`);
+  step(`${how}: the AI's question takes a typed answer`);
+  await ctx.close();
+}
+
+// 5. Live send (20.12): the hosted app (?live=1) all the way to "sent", where the order the page really builds is handed to
+// the REAL api function (tools/e2e/real-server.mts, offline: in-memory database, mail answered there), and the rep desk
+// is asked for it. A change on either side that breaks a real customer's spec (a field the server refuses, a body too big,
+// a spec that never reaches the rep or the desk) fails here, while the demo runs above and the server tests alone pass.
+async function liveSend(browser) {
+  const how = "live-send";
+  let bridge = null;
+  const fake = (u, req, r) => {
+    if (/\/rest\/v1\/products/.test(u)) return json(r, []);
+    if (/\/functions\/v1\/(visualize|pano)$/.test(u)) return json(r, { error: "not found" }, 404);
+    if (/\/functions\/v1\/advise$/.test(u)) return json(r, { error: "not found" }, 404); // the chat's last pick falls back to the page's own rules
+    if (/\/functions\/v1\/api$/.test(u) && req.method() === "POST") {
+      let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
+      if (b.action === "join") return json(r, { ticket: "e2e-ticket" });
+      if (b.action === "event") return json(r, { ok: true });
+      if (b.action === "order") {
+        const run = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "tools/e2e/real-server.mts"], { input: JSON.stringify({ order: b, email: "test@example.com", phone: "0500000000" }), encoding: "utf8", timeout: 60000 });
+        try { bridge = JSON.parse((run.stdout || "").trim().split("\n").pop()); } catch { bridge = { status: 500, body: { error: "server" }, problems: ["the real api could not run: " + (run.stderr || run.stdout || "").slice(0, 400)] }; }
+        return json(r, bridge.body, bridge.status);
+      }
+    }
+    return false;
+  };
+  const { ctx, page } = await open(browser, how, phone(390), fake);
+  const scr = page.locator("#scr"), see = seer(page, how);
+  await page.goto(BASE + "/index.html?live=1&chat=script");
+  await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
+  await toGuests(page, see);
+  await signUp(page, see);
+  await see("chat opens", chatOf(page).getByText("איזה אירוע אתם מתכננים?"));
+  const { goOn, bar, answers } = await answerChat(page, how);
+  if (!(await goOn.isVisible()) && !(await bar.first().isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
+  if (await goOn.isVisible()) await goOn.click();
+  await see("event screen with the list", scr.locator(".cartbar"), 30000);
+  await scr.locator(".cartbar").click();
+  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await page.locator("#addr").fill("הרצל 1, תל אביב");
+  await page.locator("#date").fill(inDays(40));
+  await page.locator("#knob").click();
+  await page.waitForTimeout(400);
+  await page.locator("#knob").click();
+  for (const until = Date.now() + 70000; !bridge && Date.now() < until;) await page.waitForTimeout(300);
+  if (!bridge) await fail(page, `${how}: the page never sent the order`);
+  if (bridge.problems.length) await fail(page, `${how}: the real server: ${bridge.problems.join("; ")}`);
+  step(`${how}: the real api took the page's order (${bridge.body.no}), the rep got it and the desk lists it`);
+  await see("sent screen (real number)", scr.getByText(String(bridge.body.no)), 20000);
+  await see("sent screen says the rep has it", scr.getByText("המפרט הגיע לנציג של קיסר אירועים."));
+  await ctx.close();
+}
+
 const chatWait = 2500; // the studio "types" before a new question
 const browser = await chromium.launch();
 try {
@@ -444,7 +581,9 @@ try {
   await customer(browser, "sample-360", 360);
   await customer(browser, "sample-414", 414);
   for (const w of [360, 390, 414]) for (const ios of [false, true]) await phoneChat(browser, w, ios);
+  await aiChat(browser);
   await resume(browser);
+  await liveSend(browser);
   await admin(browser);
 } finally { await browser.close(); }
 for (const n of notes) console.log("note " + n);

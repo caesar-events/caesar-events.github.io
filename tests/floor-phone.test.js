@@ -49,8 +49,8 @@ function env(reply, status = 200) {
     const words = html.match(/NOFLOOR_T='([^']+)',NOFLOOR_B='([^']+)'/).slice(1).join(' ');
     assert.ok(!/צילום|ריהוט/.test(words), 'the glossary: תמונה, ציוד');
     assert.ok(!/נספר|מכסה/.test(words), 'no promise that the try is free: the slot comes back only up to RETURNS_PER_DAY');
-    assert.ok(html.includes("bad&&VZ.code==='floor'?notice(NOFLOOR_T,NOFLOOR_B,'','','photo')"), 'calm, in gold, not the error style');
-    assert.ok(html.includes("${VZ.code==='floor'?'לבחור תמונה אחרת':'תמונה אחרת'}"), 'UX: the main button says choose another photo')
+    assert.ok(html.includes("bad&&VZ.code==='floor'?notice(tu(NOFLOOR_T),tu(NOFLOOR_B),'','','photo')"), 'calm, in gold, not the error style (in the chat language)');
+    assert.ok(html.includes("${VZ.code==='floor'?tu('לבחור תמונה אחרת'):tu('תמונה אחרת')}"), 'UX: the main button says choose another photo')
   });
   console.log(n + ' floor phone tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -7,12 +7,14 @@
 // NEXT (deployed as pano-next for testing): pictures are read from and stored in the customer's own folder
 // (<customer>/<id>.jpg), so nobody can turn another customer's picture into a panorama; the daily slot is
 // claimed before the engine is called, as in /visualize.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
-import { keepSmaller, PANORAMA } from "./smaller.ts";
+import { keepSmaller, PANORAMA, PIC_CACHE } from "./smaller.ts";
 import { isPicture } from "./picture.ts";
+import { withCors } from "./cors.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -35,7 +37,7 @@ const IMAGE_MODEL = "gemini-3-pro-image";
 const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
-const whoIs = (t: unknown) => checkTicket(SERVICE, t);
+const whoIs = (t: unknown) => firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => checkTicket(k, t)); // TICKET_SECRET once set (ticketkeys.ts)
 function b64(u: Uint8Array) {
   let s = "";
   for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
@@ -49,7 +51,7 @@ const PROMPT = [
   "Keep the horizon level and straight across the whole width, with natural panoramic perspective and no visible seams, repeated objects or warped furniture. Photorealistic, sharp, evenly lit.",
 ].join("\n");
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: !!key }, ["model"], cors); // docs/monitoring.md
@@ -180,7 +182,7 @@ Deno.serve(async (req: Request) => {
       const after = (async () => {
         let stored = false;
         try {
-          const up = await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), bytes, { contentType: outMime, upsert: true });
+          const up = await db.storage.from("viz").upload(own(b.source + "-pano.jpg"), bytes, { contentType: outMime, upsert: true, cacheControl: PIC_CACHE });
           stored = !up.error;
           if (up.error) { console.error("pano store failed", cleanErr(up.error.message)); await fnError(req, db, "pano store", up.error.message); }
         } catch (e) { await fnError(req, db, "pano store", e); console.error("pano store failed", cleanErr(e)); }
@@ -206,4 +208,4 @@ Deno.serve(async (req: Request) => {
   if (back && !back.error && (back.count ?? RETURNS_PER_DAY) < RETURNS_PER_DAY) await db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: "gemini:pano", ms: Date.now() - t, ok: false }).eq("id", slot);
   else await settle(Date.now() - t, false);
   return json({ error: "provider failed" }, 502);
-});
+}));

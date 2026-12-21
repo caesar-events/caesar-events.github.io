@@ -21,13 +21,15 @@
 // Google counted (tin/tout/tcache, see tokensOf) only, never the answer itself (it can hold the customer's own words).
 // Needs GEMINI_API_KEY. GEMINI_TEXT_MODEL overrides the model. Without a key it answers 503 and the
 // app falls back to its own simple rules.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { ALL_PER_DAY, type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
 import { capOf, callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { promises, orders, unsafe } from "./guard.ts";
+import { withCors } from "./cors.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -112,18 +114,22 @@ async function digest(t: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const whoIs = tickets(SERVICE).whoIs; // v2 tickets with an expiry, and old ones until 1.3.2027 (ticket.ts)
+// v2 tickets with an expiry, and old ones until 1.3.2027 (ticket.ts); the key: TICKET_SECRET once set (ticketkeys.ts)
+const whoIs = (t: unknown) => firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => tickets(k).whoIs(t));
 // The tokens a model call used, as Google reports them, for the cost report (numbers only, never the text):
 // tin = prompt in (text and photo), tout = answer out, tcache = the part of tin Google served from its cache at a lower price.
 const tokensOf = (u: unknown) => {
   const m = (u && typeof u === "object" ? u : {}) as Record<string, unknown>, n = (k: string) => (Number.isFinite(Number(m[k])) ? Math.max(0, Math.round(Number(m[k]))) : 0);
   return { tin: n("promptTokenCount"), tout: n("candidatesTokenCount") + n("thoughtsTokenCount"), tcache: n("cachedContentTokenCount") };
 };
+const MAX_OUT = 8192;
 // Ask the text model for a JSON answer; tries the listed models in order. 2.5 models answer faster with thinking off.
 async function ask(key: string, models: string[], parts: unknown[], temperature: number, ms: number) {
   for (const model of models) {
     try {
-      const generationConfig: Record<string, unknown> = { responseMimeType: "application/json", temperature };
+      // maxOutputTokens: every answer here is a short JSON (well under 2,000 tokens); the cap, which also counts a fallback
+      // model's thinking, keeps a looping or talked-into-it answer from costing up to 65k output tokens (abuse-cost-14-12)
+      const generationConfig: Record<string, unknown> = { responseMimeType: "application/json", temperature, maxOutputTokens: MAX_OUT };
       if (/2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
       const t0 = Date.now();
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -144,7 +150,7 @@ async function ask(key: string, models: string[], parts: unknown[], temperature:
 const FAST = () => [Deno.env.get("GEMINI_TEXT_MODEL") || "", "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest"].filter(Boolean);
 
 let reqPath = "/advise"; // the running function's address, for fnError (advise or advise-next never share a copy)
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   reqPath = new URL(req.url).pathname;
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
@@ -337,4 +343,4 @@ Deno.serve(async (req: Request) => {
     return json({ ...c, profile: profileOf(got.o?.profile) });
   }
   return json({ error: "provider failed" }, 502);
-});
+}));

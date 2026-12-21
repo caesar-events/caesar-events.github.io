@@ -16,7 +16,7 @@ const FIX=Date.parse('2026-12-13T10:00:00Z'),T0=Date.now();class FixedDate exten
   STYLES:{rustic:{k:['כפרי'],n:'כפרי',chair:'ch-byron',table:'tb-oak',x:{},cloth:false},classic:{k:['קלאסי'],n:'קלאסי',chair:'ch-nap',table:'tb-round',x:{},cloth:true},boho:{k:['בוהו'],n:'בוהו',chair:'ch-byron',table:'tb-oak',x:{sofa:true,hibar:true,arm:true,coffee:true},cloth:false}},
   COLORS:{white:1},S:{scr:'home',guests:30,photo:null,pick:{},add:{},col:{},style:'',note:'',layout:''},
   fetch:async(u,o)=>{const body=JSON.parse(o.body);calls.push({u:u.split('/').pop(),finish:!!body.finish,by:(body.turns||[]).map(t=>t.by).join(','),answers:(body.answers||[]).length});const r=stub(body);return{ok:!!r,json:async()=>r}}};
- vm.createContext(ctx);vm.runInContext(src+';this.CH=CH;this.answer=answer;this.openChat=openChat;',ctx);
+ vm.createContext(ctx);vm.runInContext(src+';this.CH=CH;this.answer=answer;this.openChat=openChat;this.seenNow=seenNow;',ctx);
  return {ctx,calls,els};
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -168,10 +168,10 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  ok('"בערך 20 יושבים" of 100 is mostly standing, "10 יושבים בשולחן" is per table, a clock time is not a seat count, dancing after the meal is still seated');
  // 4i. UX round 32: a warm word after the event kind, and the header counts the questions
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=30;f.ctx.openChat();await idle(f);
-  assert.ok(f.els.chst.textContent.includes('שאלה 1 מתוך '),'the header counts the questions');assert.ok(!f.els.view().includes('מחובר')&&f.els.chst.textContent!=='מחובר','no "connected", nobody is on the line');
-  await f.ctx.answer('בר / בת מצווה');await idle(f);assert.ok(f.els.chat.innerHTML.includes('מזל טוב!'),'a mitzvah gets a warm word');assert.ok(f.els.chst.textContent.includes('שאלה 2 מתוך '),'and the count moves on');
+  assert.ok(f.els.chst.textContent==='שאלה 1','the header counts the questions');assert.ok(!f.els.view().includes('מחובר')&&f.els.chst.textContent!=='מחובר','no "connected", nobody is on the line');
+  await f.ctx.answer('בר / בת מצווה');await idle(f);assert.ok(f.els.chat.innerHTML.includes('מזל טוב!'),'a mitzvah gets a warm word');assert.ok(f.els.chst.textContent==='שאלה 2','and the count moves on');
   const g=run('?live=1&chat=script',()=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer('אירוע חברה');await idle(g);assert.ok(g.els.chat.innerHTML.includes('מעולה.')&&!g.els.chat.innerHTML.includes('מזל טוב'),'a company event is not "מזל טוב"');}
-  for(const t of ['אזכרה משפחתית','ארוחת אזכרה','שבעה בבית המשפחה','סעודת אזכרה לסבא','ערב זיכרון','family memorial dinner']){const m=run('?live=1&chat=script',()=>null);m.ctx.S.guests=30;m.ctx.openChat();await idle(m);await m.ctx.answer(t);await idle(m);const h=m.els.chat.innerHTML;assert.ok(!/נשמע נהדר|מזל טוב|איזה כיף|מעולה\./.test(h),'no cheerful word for "'+t+'"');assert.ok(/שאלה 2 מתוך |Question 2 of /.test(m.els.chst.textContent),'and the chat moves on after "'+t+'"')}
+  for(const t of ['אזכרה משפחתית','ארוחת אזכרה','שבעה בבית המשפחה','סעודת אזכרה לסבא','ערב זיכרון','family memorial dinner']){const m=run('?live=1&chat=script',()=>null);m.ctx.S.guests=30;m.ctx.openChat();await idle(m);await m.ctx.answer(t);await idle(m);const h=m.els.chat.innerHTML;assert.ok(!/נשמע נהדר|מזל טוב|איזה כיף|מעולה\./.test(h),'no cheerful word for "'+t+'"');assert.ok(/^(שאלה 2|Question 2)$/.test(m.els.chst.textContent),'and the chat moves on after "'+t+'"')}
  ok('the chat answers the event kind warmly and shows "שאלה N מתוך M"');
  // 4j. UX round 34: the when question says a date can be typed, and a typed date answers it (the season comes from the date)
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);
@@ -310,7 +310,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
     assert.equal(o.event_type,'holiday','engine reads the holiday as a holiday');
     assert.ok(!o.assumptions.some(a=>/לא ידוע/.test(a)),'engine guesses for '+kind+': '+o.assumptions.join(' | '));
     const doc=SP.documentHTML({guests:S.guests,...SP.fromEngine(o,{guests:S.guests,seats:8,picked:[S.pick.table,S.pick.chair]}),eventType:ev.kind_name,...plain(vm.runInContext('eventFacts',h.ctx)(S.event))});
-    assert.ok(doc.includes('<span>סוג האירוע</span><b>'+ev.kind_name+'</b>'),'spec names the holiday for '+kind);}
+    assert.ok(doc.includes('<span>סוג האירוע</span><b dir="auto">'+ev.kind_name+'</b>'),'spec names the holiday for '+kind);}
   }
   {const h0=run('?live=1&chatfn=advise-next',stub);for(const x of vm.runInContext('HOLIDAYS',h0.ctx))assert.ok(x.n.length<=40,'every holiday name fits 40 characters: '+x.n);}
   ok('which holiday');}
@@ -877,7 +877,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    for(const id of ['umb','heater','fan'])assert.equal(sp.lines.some(l=>l.id===id),has(id),'spec shows '+id+' like the engine, '+tag);
    assert.ok(!sp.assumptions.some(a=>/לא ידוע/.test(a)),'spec says unknown for '+tag);
    const facts=plain(vm.runInContext('eventFacts',h.ctx)(S.event)),doc=SP.documentHTML({guests:S.guests,...sp,...facts});
-   for(const [k,v] of [['מתי',facts.whenText],['איפה',facts.placeText],['אוכל',facts.foodText]])assert.ok(v&&doc.includes('<span>'+k+'</span><b>'+v+'</b>'),'spec row '+k+' for '+tag);
+   for(const [k,v] of [['מתי',facts.whenText],['איפה',facts.placeText],['אוכל',facts.foodText]])assert.ok(v&&doc.includes('<span>'+k+'</span><b dir="auto">'+v+'</b>'),'spec row '+k+' for '+tag);
    runs++;
   }
   ok('chat answers reach the engine and the spec ('+runs+' combinations)');
@@ -885,18 +885,45 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {// 4j. UX round 36: the chat greets by first name and the fixed script says which question this is
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.name='דנה כהן';g.ctx.openChat();await idle(g);
   assert.ok(g.els.chat.innerHTML.includes('היי דנה! כמה שאלות קצרות'),'greets by first name');
-  assert.equal(g.els.chst.textContent,'שאלה 1 מתוך 7','the header says question 1 of 7');
-  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 7','then question 2 of 7');
+  assert.equal(g.els.chst.textContent,'שאלה 1','the header says question 1 (no total while the food can still skip the seating, UX 14.12)');
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2','then question 2');
   const g2=run('?live=1&chat=script',b=>null);g2.ctx.S.guests=30;g2.ctx.S.name='a@b.co';g2.ctx.openChat();await idle(g2);
   assert.ok(g2.els.chat.innerHTML.includes('היי! כמה שאלות קצרות'),'a "name" that is not a name is left out');
   ok('chat greets by first name');}
+ {// UX friction 13.12, item 3: events booked for a day show "יש לי תאריך" first; others keep it after the season chips
+  for(const [kind,first] of [['בר / בת מצווה',true],['חתונה',true],['ברית',true],['חינה',true],['יום הולדת',false],['אירוע חברה',false]]){
+   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer(kind);await idle(g);
+   while(g.ctx.CH.qs[g.ctx.CH.a.length][2]!=='when'){assert.ok(g.ctx.CH.a.length<4,kind+': reaches the date question');await g.ctx.answer(g.ctx.CH.qs[g.ctx.CH.a.length][1][0]);await idle(g)}
+   const h=g.els.chctl.innerHTML,d=h.indexOf('dpick'),c=h.indexOf('תשובות מוכנות');
+   assert.ok(d>=0&&c>=0,kind+': both the date chip and the season chips are there');assert.equal(d<c,first,kind+(first?': the date chip comes first':': the season chips come first'));
+  }
+  ok('fixed-date events show "יש לי תאריך" first');}
+ {// a photo that shows the place: the place question is left out of the total from the first question, so the header goes 1, 2, 3 of 6
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.photo='p';g.ctx.S.capFor='p';g.ctx.S.capSet='indoor';g.ctx.openChat();await idle(g);
+  assert.equal(g.els.chst.textContent,'שאלה 1','the photo answers the place, so it is not counted (no total until the food is answered, #606)');
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2');
+  await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the photo');assert.equal(g.els.chst.textContent,'שאלה 3','no jump from 2 to 4');
+  // the photo is still being read when the chat opens, and the reading comes back during the second question
+  const w=run('?live=1&chat=script',b=>null);w.ctx.S.guests=30;w.ctx.S.photo='p';const f0=w.ctx.fetch;w.ctx.fetch=(u,o)=>JSON.parse(o.body).size?new Promise(()=>{}):f0(u,o);w.ctx.openChat(); /* the photo reading does not answer yet */await idle(w);
+  assert.equal(w.els.chst.textContent,'שאלה 1','a photo being read counts the place as answered');
+  await w.ctx.answer('יום הולדת');await idle(w);w.ctx.S.capFor='p';w.ctx.S.capSet='indoor';w.ctx.seenNow();
+  await w.ctx.answer('קיץ, בערב');await idle(w);assert.ok(w.ctx.CH.auto[2],'the place came from the late reading');assert.equal(w.els.chst.textContent,'שאלה 3','no jump when the reading comes late');
+  ok('a photo that shows the place keeps the question count steady');}
+ {// viz on #486: Enter while the studio still types keeps the words and says to wait, once per wait
+  const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);
+  await g.ctx.answer('יום הולדת');assert.ok(g.ctx.CH.typing,'the studio types the next question');const n=g.ctx.CH.a.length;
+  await g.ctx.answer('בקיץ');await g.ctx.answer('בקיץ');const said=g.calls.filter(c=>c.toast==='רגע, עוד שנייה ואפשר לענות.').length;
+  assert.equal(g.ctx.CH.a.length,n,'nothing is sent while the studio types');assert.equal(said,1,'the wait line is said once');
+  await idle(g);await g.ctx.answer('קיץ, בערב');await idle(g);assert.equal(g.ctx.CH.a.length,n+1,'once the question is up, the answer goes');
+  await g.ctx.answer('בפנים');await g.ctx.answer('בפנים');assert.equal(g.calls.filter(c=>c.toast==='רגע, עוד שנייה ואפשר לענות.').length,2,'a later wait can say it again');
+  ok('Enter while the studio types: the words wait, with one short line');}
  {// UX 13.12: a question the sample venue already answers is not counted, so the header never jumps from 2 to 4
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.sample=true;g.ctx.openChat();await idle(g);
-  assert.equal(g.els.chst.textContent,'שאלה 1 מתוך 6','the place the sample venue answers is left out of the total from the first question');
-  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2 מתוך 6');
-  await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3 מתוך 6','the next question asked is the 3rd, of 6 asked');
+  assert.equal(g.els.chst.textContent,'שאלה 1','no total before the food is answered');
+  await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2');
+  await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3','the next question asked is the 3rd (the sample venue answered the place)');
   await g.ctx.answer('הגשה לשולחנות');await idle(g);assert.equal(g.ctx.CH.qs[g.ctx.CH.a.length][2],'style','served food skips the seating question');
-  assert.equal(g.els.chst.textContent,'שאלה 4 מתוך 5','the one drop left is the seating skip');
+  assert.equal(g.els.chst.textContent,'שאלה 4 מתוך 5','once the food is answered the total shows, and it cannot change any more');
   const h=g.els.chat.innerHTML,line=h.lastIndexOf('כולם יושבים ליד שולחנות, רשמתי.'),sq=h.lastIndexOf('איזה סגנון אתם רוצים?');
   assert.ok(line>0&&line<sq,'the customer is told everyone sits, just before the style question');
   await g.ctx.answer('כפרי');await idle(g);assert.equal(g.els.chat.innerHTML.split('כולם יושבים ליד שולחנות, רשמתי.').length,2,'and it stays said once, above the style question');
@@ -911,7 +938,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const r=run('?live=1&chat=script',b=>null);r.ctx.S.guests=30;r.ctx.S.sample=true;r.ctx.snapIn=JSON.parse(txt);
   assert.equal(ev(r,'chatLoad(snapIn)'),true);r.ctx.openChat();await idle(r);
   assert.equal(r.ctx.CH.qs[r.ctx.CH.a.length][2],'style','the reloaded chat asks the same question');assert.equal(r.els.chst.textContent,cnt,'with the same counter');
-  assert.equal(r.els.chat.innerHTML.replace(/<[^>]+>/g,''),before,'and the same bubbles');
+  const rh=r.els.chat.innerHTML,bl=rh.match(/<p class="cb">(?:(?!<\/p>).)*ממשיכים מאיפה שעצרנו[.:](?:(?!<\/p>).)*<\/p>/g)||[];
+  assert.equal(bl.length,1,'one "ממשיכים מאיפה שעצרנו" line');assert.ok(/ממשיכים מאיפה שעצרנו: יום הולדת · קיץ, בערב · /.test(bl[0].replace(/<[^>]+>/g,'')),'it says what they told us so far: '+bl[0].replace(/<[^>]+>/g,''));
+  assert.ok(rh.indexOf(bl[0])>rh.indexOf('הגשה לשולחנות'),'after the last answer, before the question it goes on with');
+  assert.equal(rh.replace(bl[0],'').replace(/<[^>]+>/g,''),before,'and otherwise the same bubbles, so no question is asked again');
   await r.ctx.answer('כפרי');await idle(r);await r.ctx.answer(ev(r,'NOSKIP'));await idle(r);assert.ok(r.ctx.S.event&&r.ctx.S.event.food==='served','and it finishes with the earlier answers');
   assert.equal(ev(r,'chatSnap()'),null,'a finished chat is not kept');
   const p=run('?live=1&chat=script',b=>null);p.ctx.S.guests=30;p.ctx.S.photo='blob:new';p.ctx.snapIn=JSON.parse(txt);assert.equal(ev(p,'chatLoad(snapIn)'),false,'another kind of picture: start again');
@@ -920,6 +950,15 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const f2=run('?live=1&chat=script',b=>null);f2.ctx.S.guests=30;f2.ctx.S.photo='blob:b';f2.ctx.snapIn=JSON.parse(fs);assert.equal(ev(f2,'chatLoad(snapIn)'),true,'the same photo comes back under a new address after a reload: kept');f2.ctx.openChat();await idle(f2);assert.equal(f2.ctx.CH.a.length,1);
   {const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.photo='blob:b';const sn=JSON.parse(fs);sn.qs[0]=[sn.qs[0][0],'x'];g.ctx.snapIn=sn;assert.equal(ev(g,'chatLoad(snapIn)'),false,'a question without its answer list is dropped (the same snapshot loads when whole)')}
   for(const bad of ['null','({})','({v:1,a:[],qs:[]})','({v:1,a:[1,2],qs:[1]})'])assert.equal(ev(a,'chatLoad('+bad+')'),false,'a broken snapshot is dropped: '+bad);
+  {// closed and opened again in the same visit, twice: a line each time it comes back, never a question asked twice (coordinator 13.12)
+   const c=run('?live=1&chat=script',b=>null);c.ctx.S.guests=30;c.ctx.S.sample=true;c.ctx.openChat();await idle(c);await c.ctx.answer('חתונה');await idle(c);
+   c.ctx.closeSheet();c.ctx.openChat();await idle(c);const shown=()=>c.ctx.CH.shown.join('').replace(/<[^>]+>/g,'');let h=shown(); // the bubbles of the last drawing (the test page keeps every drawing)
+   assert.equal(h.split('ממשיכים מאיפה שעצרנו').length,2,'one line after coming back');assert.ok(h.includes('ממשיכים מאיפה שעצרנו: חתונה'),'with the event kind');
+   c.ctx.closeSheet();c.ctx.openChat();await idle(c);h=shown();assert.equal(h.split('ממשיכים מאיפה שעצרנו').length,2,'opened again on the same question: still one line');
+   await c.ctx.answer('קיץ, בערב');await idle(c);c.ctx.closeSheet();c.ctx.openChat();await idle(c);h=shown();
+   assert.equal(h.split('ממשיכים מאיפה שעצרנו').length,3,'a later return adds a line where it happened');
+   for(const q of c.ctx.CH.qs.slice(0,c.ctx.CH.a.length+1).filter(q=>q[2]!=='side'&&!c.ctx.CH.auto[c.ctx.CH.qs.indexOf(q)]))assert.equal(h.split(q[0]).length,2,'asked once: '+q[0]);
+   assert.ok(/^Let's pick up where we left off: /.test(vm.runInContext("backLine(1,t=>TR[t]?TR[t][0]:t)",c.ctx)),'said in English in an English chat');}
   ok('a chat left midway comes back after a reload, from the same question');}
  {// messy-input round (13.12): a second "don't know" or empty answer goes on, never a third ask; a bare yes at the wish asks what, once
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);const nx=()=>g.ctx.CH.qs[g.ctx.CH.a.length];
@@ -981,6 +1020,9 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    for(const a of ['בפנים','מזנון','כולם יושבים','כפרי'])await g.ctx.answer(a),await idle(g);while(nx())await g.ctx.answer(vm.runInContext('NOSKIP',g.ctx)),await idle(g);
    assert.equal(g.ctx.S.date,'2027-08-15','the order form gets the date');assert.equal(g.ctx.S.event.season,'summer');assert.equal(g.ctx.S.event.time,'evening');
    assert.equal(vm.runInContext("dateText('2026-12-20','day')",g.ctx),'20 בדצמבר, ביום','this year\'s date needs no year');
+   for(const [L,w] of [['en','January 22, 2027, in the evening'],['ru','22 января 2027, вечером'],['ar','22 يناير 2027، في المساء']])assert.equal(vm.runInContext(`tr('22 בינואר 2027, בערב','${L}')`,g.ctx),w,'the picked date reads in the chat\'s language ('+L+')');
+   assert.equal(vm.runInContext("tr('20 בדצמבר, ביום','en')",g.ctx),'December 20, during the day','without a year too');
+   for(const [L,w] of [['en','Noted: August 15, in the evening.'],['ru','Записал: 15 августа, вечером.'],['ar','سجّلت: 15 أغسطس، في المساء.']])assert.equal(vm.runInContext(`tr('15 באוגוסט, בערב, רשמתי.','${L}')`,g.ctx),w,'the date echo starts with the word for noted ('+L+')');
    const ai=run('?live=1&chatfn=advise-next',b=>null);ai.ctx.S.guests=30;ai.ctx.openChat();await idle(ai);await ai.ctx.answer('ברית');await idle(ai);assert.ok(ai.els.chctl.innerHTML.includes('יש לי תאריך'),'the live chat offers it too');}
   ok('dates: every common way of writing one gives a date, a season, or one calm question');}
  // Robustness round (13.12): 45 customers across every event kind; what they found

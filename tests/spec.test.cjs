@@ -94,7 +94,62 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   for (const bad of [null, {}, { svg: '<img src=x onerror=alert(1)>', width: 10, height: 10 }, { svg: '<svg></svg>', width: 0, height: 10 }, { svg: '<svg x></svg>', width: 'a', height: 5 }])
     assert.ok(!S.documentHTML({ ...spec, plan: bad }).includes('<figure'), JSON.stringify(bad));
 }
+
+// spec QA 14.12: a customer with about 800 guests reads the same count as in the mail; the engine's large-items line is kept; long text wraps
+{
+  const f = S.fromEngine({ lines: [{ id: 'tb-oak', qty: 10, group: 'tables', name: 'שולחן', origin: 'picked' }], large_note: 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות' }, { guests: 100 });
+  assert.strictEqual(f.largeNote, 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות');
+  const big = S.documentHTML({ guests: 100, big: 800, ...f, note: 'https://example.com/' + 'x'.repeat(80) });
+  assert.ok(big.includes('<b dir="auto">100 מתוך כ-800</b>'), 'the guests row says 100 of about 800');
+  assert.ok(big.includes('<p class="p">באירוע של יותר מ-100 אורחים'), 'the large-items line is in the download');
+  assert.ok(/\.p\{[^}]*overflow-wrap:anywhere/.test(big), 'a long link in the note wraps');
+  const small = S.documentHTML({ guests: 40, big: 0, ...S.fromEngine({ lines: [{ id: 'tb-oak', qty: 4, group: 'tables', name: 'שולחן' }] }, { guests: 40 }) });
+  assert.ok(small.includes('<b dir="auto">40</b>') && !small.includes('מתוך כ-'), 'a normal event keeps its plain count');
+}
+
+// UX #580: a Hebrew name or reason on a page in another language carries lang="he"
+{
+  const line = { id: 'fan', qty: 2, name: 'מאוורר', reason: 'חם בקיץ', group: 'climate', origin: 'auto' };
+  const heRow = S.rowHTML(line);
+  assert.ok(!/lang="he"/.test(heRow), 'no lang on a Hebrew page');
+  global.document = { documentElement: { lang: 'en' } };
+  const enRow = S.rowHTML(line);
+  assert.ok(/<span lang="he" dir="rtl">מאוורר<\/span>/.test(enRow), 'name marked Hebrew on an English page');
+  assert.ok(/<em class="spec-r" lang="he" dir="rtl">/.test(enRow), 'reason marked Hebrew on an English page');
+  const enOk = S.rowHTML({ ...line, name: 'Fan', reason: 'Hot in summer' });
+  assert.ok(!/lang="he"/.test(enOk), 'English text gets no lang');
+  delete global.document;
+  S.setUiLang(() => 'ar');
+  assert.ok(/lang="he"/.test(S.rowHTML(line)), 'the app\'s own language (setUiLang) decides');
+  S.setUiLang(() => 'he');
+  assert.ok(!/lang="he"/.test(S.rowHTML(line)), 'Hebrew screen: no lang');
+  S.setUiLang(null);
+}
 // guests away from the tables: one guest in the singular (UX, 13.12), more in the plural
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (1)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם אורח אחד כזה)');
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (12)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם 12 אורחים כאלה)');
+// the downloaded page says what the mail and the app say (UX 20.12): "בכפוף לזמינות", and "no carrying" only without a setup crew
+{
+  const plain = S.documentHTML(spec), crew = S.documentHTML({ ...spec, lines: [...spec.lines, { id: 'crew', name: 'צוות הקמה', q: 1, reason: '' }] });
+  assert.ok(plain.includes('הכול בכפוף לזמינות.') && !plain.includes('כפוף לאישור זמינות'));
+  assert.ok(plain.includes('המחיר לא כולל סבלות'), 'no crew: the carrying line is there');
+  assert.ok(crew.includes('הכול בכפוף לזמינות.') && !crew.includes('המחיר לא כולל סבלות'), 'with a setup crew it is gone');
+}
+// over 100 guests: the engine's Hebrew line is rebuilt in the customer's language on the page and the screen (spec, 21.12)
+{
+  const he = 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: מזנונים, ברים, פינות ישיבה ופטריות חימום.';
+  assert.strictEqual(S.largeNoteText(he, 'he'), he);
+  assert.strictEqual(S.largeNoteText(he, 'en'), 'With more than 100 guests, the representative will adjust the quantity of the large items with you: buffets, bars, lounge corners and patio heaters.');
+  assert.strictEqual(S.largeNoteText(he, 'ru'), 'Если гостей больше 100, представитель согласует с вами количество крупных предметов: буфеты, бары, зоны отдыха и уличные обогреватели.');
+  assert.strictEqual(S.largeNoteText(he, 'ar'), 'في مناسبة لأكثر من 100 ضيف، سيحدد المندوب معكم كمية القطع الكبيرة: البوفيهات، البارات، زوايا الجلوس ومدافئ خارجية.');
+  assert.strictEqual(S.largeNoteText('באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: פינות ישיבה.', 'en'), 'With more than 100 guests, the representative will adjust the quantity of the large items with you: lounge corners.');
+  assert.strictEqual(S.largeNoteText('משהו אחר', 'ru'), 'משהו אחר', 'any other text comes back as it was');
+  assert.strictEqual(S.largeNoteText('', 'en'), '');
+  // the template the parser reads is the one rules.json writes (a change there must change the parser too)
+  const R = require('../engine/rules.json').large_note;
+  assert.strictEqual(R.text, 'באירוע של יותר מ-{max} אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: {items}.');
+  for (const it of R.items) assert.ok(S.largeNoteText(R.text.replace('{max}', '100').replace('{items}', it.name), 'en') !== R.text.replace('{max}', '100').replace('{items}', it.name), 'every large item has its words: ' + it.name);
+  const page = S.documentHTML({ ...spec, lang: 'en', largeNote: he });
+  assert.ok(page.includes('patio heaters') && !page.includes('הפריטים הגדולים'), 'the English page carries the English line');
+}
 console.log('spec.js ok');

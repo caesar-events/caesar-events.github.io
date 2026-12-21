@@ -39,14 +39,18 @@ A failure the phone never sees is kept too: a crash that answered 500, a picture
 
 ## 3. The monitor
 - `node tools/monitor.mjs next|live` asks all five health checks. With `ADMIN_CODE` set, it also asks the back office for `health_report`: the screens' errors grouped (most first), specs that failed to reach the rep, the customer or the CRM, and how many specs came in. The test copy (`admin-next`) counts only test errors and test specs.
-- **When it fails (exit 1):** a function is unhealthy, any delivery failed, or there are more than `MONITOR_MAX_ERRORS` (default 10) screen errors in `MONITOR_HOURS` (default 1).
+- **When it fails (exit 1):** a function is unhealthy, a spec never reached the rep, the customer or the CRM (a failed try that a later try delivered is only reported), the mail plan's sending limit was reached, a sign-up code mail failed on our side (the plan's limit, our key or sender, or the mail service down after a retry; a code refused for the customer's own address is only reported), one of the last 5 rep mails bounced or was marked as spam (looked up in Resend, read-only, at least 10 minutes after sending), or there are more than `MONITOR_MAX_ERRORS` (default 10) screen errors in `MONITOR_HOURS` (default 1).
 - **Schedule:** `.github/workflows/monitor.yml` runs it every 15 minutes. GitHub runs scheduled workflows only from the default branch, so the schedule starts when integration is merged to main at go-live. A failed run is the alert: GitHub emails the account that last changed the workflow's schedule.
 - **On a pull request** that touches the monitor, it checks the test copies and only reports.
-- **Setup at go-live** (runbook, monitoring step): the repository secret `MONITOR_ADMIN_CODE` (the live admin code). Optionally, the repository variable `MONITOR_TARGET` (`live`, the default).
+- **Setup at go-live** (runbook, monitoring step): the repository secret `MONITOR_ADMIN_CODE` (the live admin code). Optionally, the repository variable `MONITOR_TARGET` (`live`, the default), and `MONITOR_SWEEP=on` for the stuck-spec sweep below (off by default).
 - **GitHub's own limit:** it pauses scheduled workflows in a repository with no activity for 60 days. A push or a manual run starts them again.
 
 ## Reading a report
 - **A failed delivery:** open the back office's deliveries view and send the spec again.
+- **Specs that never arrived:** the order is saved before any mail, so it is on the rep desk either way. After the next good order the server re-sends stuck rep mails from the last 48 hours by itself. With the repository variable `MONITOR_SWEEP=on`, the monitor also asks for that sweep every 15 minutes (api action `admin_sweep`, admin code): rep mail only, never the customer, at most 3 a run, tries at least 10 minutes old, paused for an hour after the mail plan's limit, never on the test copy. Send again from the back office for the rest. A second send never mails twice: each order and channel carries one Resend idempotency key (send-again from the back office uses a new one on purpose).
+- **The sending limit:** Resend's free plan sends 100 mails a day and 3,000 a month. Mails fail until it resets (they are not retried in a loop); the rep still sees the orders on the desk. Upgrading the plan is a money decision.
+- **Sign-up code mails failed:** customers can't sign up while this lasts; the app tells them to try again in a moment, not to check their address. The plan's limit: as above. Our key or sender: check `RESEND_API_KEY` and `MAIL_FROM`. Busy: Resend's status page; it clears by itself.
+- **A rep mail bounced:** check the rep address (`REP_EMAIL`) and the rep's spam folder, then send again.
 - **Many `server advise 502`:** the model or its key. The chat falls back to its own rules, but check the key and the plan.
 - **`timeout visualize`:** picture making is slow or stuck. Check the function's logs in Supabase.
 - **A new `js` error after a deploy:** it names the file and the line. Roll the site back if it blocks the flow (runbook, step 6 rollback).

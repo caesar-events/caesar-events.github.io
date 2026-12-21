@@ -1,12 +1,12 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
 import { readFileSync as readJson } from 'node:fs';
-import { waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd } from '../supabase/functions/api/deliver.ts';
+import { TRY_MS, retryWait, waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd, CONTACT, STEPS, CHANGE_WORDS, ASKED_NOTE } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
   env:(k:string)=>env[k], sleep:async()=>{},
-  fetch: (async (url:string, init:any)=>{const b=JSON.parse(init.body); calls.push({url,b,h:init.headers}); const r=respond(url,b,calls.length); return new Response(r.body,{status:r.status});}) as any,
+  fetch: (async (url:string, init:any)=>{const b=JSON.parse(init.body); calls.push({url,b,h:init.headers,key:init.headers?.['Idempotency-Key']}); const r=respond(url,b,calls.length); return new Response(r.body,{status:r.status});}) as any,
   log: async (id:string,r:any)=>{logs.push(r)}, vizFile: async()=>new Uint8Array([1,2,3]), vizLink: async()=>'https://x/viz.jpg', setCrmRef: async()=>{},
 });
 const ok=()=>({status:200,body:'{"id":"x"}'});
@@ -257,7 +257,7 @@ await t('rep summary: questions from the chat go on top for the rep to answer, t
   // the note is free text: a typed count is a system line only when it is below what the spec is built for (chat.js sets it that way)
   assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 500'}).asks,[]);
   assert.deepEqual(repSummary({...spec,guests:10,note:'מספר האורחים שנכתב בשיחה: 10'}).asks,[]);
-  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top), said=m.indexOf(CUSTOMER_WORDS);
+  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</td>',top), said=m.indexOf(CUSTOMER_WORDS);
   // everything in the top box: how it runs, the style, then what to answer; each question shows once
   for(const x of ['שולחן אחד ארוך','סגנון: בוהו',ASKS_WORDS,'כמה עולה המשלוח?','בשיחה נכתב שיגיעו 8 אורחים']) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
   assert.equal(m.split('כמה עולה המשלוח?').length-1,1);
@@ -284,7 +284,7 @@ await t('the chat language and a call-back request reach the rep (13.12)', () =>
   const sum=repSummary(s);
   assert.equal(sum.lang,'הלקוח כתב בשיחה ברוסית. כדאי לחזור אליו ברוסית.');
   assert.equal(sum.callback,'בשיחה הלקוח ביקש שנציג יחזור אליו: תלונה, הזמנה קיימת.');
-  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
+  const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</td>',top);
   for(const x of [sum.lang,sum.callback]) assert.ok(m.indexOf(x)>top && m.indexOf(x)<box, x);
   const tx=repText(s,'');assert.ok(tx.includes(sum.callback) && tx.includes(sum.lang));
   const c=crmPayload(s).event;assert.equal(c.details.lang,'ru');assert.deepEqual(c.details.callback,['complaint','order'],'the CRM gets known ids only');assert.equal(c.summary.callback,sum.callback);
@@ -316,7 +316,7 @@ await t('when the smart chat fell back, the rep sees one line and the CRM gets t
     const s={...spec,details:{season:'summer',fallback:id}};
     const sum=repSummary(s);
     assert.equal(sum.fallback,want[id]+', והלקוח המשיך בשאלות הקבועות. כדאי לוודא את הפרטים בשיחה.',id);
-    const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</p>',top);
+    const m=repEmail(s,'').html, top=m.indexOf('<b>לחזור ללקוח'), box=m.indexOf('</td>',top);
     assert.ok(m.indexOf(sum.fallback)>top && m.indexOf(sum.fallback)<box,id);
     assert.ok(repText(s,'').includes(sum.fallback),id);
     const c=crmPayload(s).event;assert.equal(c.details.fallback,id);assert.equal(c.summary.fallback,sum.fallback);
@@ -579,7 +579,7 @@ await t('customer mail: greets by name, weekday on the date, note keeps its line
   assert.ok(customerEmail({...spec,customer:{...spec.customer,name:'<b>x'}},'').html.includes('&lt;b&gt;x, המפרט'), 'the name is escaped');
   const day=wd(spec.date); assert.ok(day);
   assert.ok(a.html.includes('>תאריך</td><td align="right" valign="top" style="padding:3px 0">'+day) && a.text.includes('תאריך: '+day));
-  assert.ok(a.html.includes('white-space:pre-wrap">שורה ראשונה\nשורה שנייה'));
+  assert.ok(a.html.includes('white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">שורה ראשונה\nשורה שנייה'));
   assert.ok(a.html.includes(REPLY_WORDS) && a.text.includes(REPLY_WORDS));
   assert.ok(!b.html.includes(REPLY_WORDS) && !b.text.includes(REPLY_WORDS));
 });
@@ -615,6 +615,112 @@ await t('picture from a link: no mail says it is attached, and both carry an ope
   assert.ok(!customerEmail(spec,'cid:'+PICTURE_CID).html.includes('לפתוח את ההדמיה'));
 });
 
+await t('spec QA 14.12: a name in another script after "ל", and long words in the note wrap', () => {
+  const now = Date.parse('2026-12-14');
+  const en = repEmail({ ...spec, customer: { ...spec.customer, name: 'John Smith' } }, '', now);
+  assert.ok(en.html.includes('לחזור ל-<bdi>John Smith</bdi>: '), 'a Latin name keeps its own direction');
+  assert.ok(!en.html.includes('לחזור לJohn'));
+  const he = repEmail({ ...spec, customer: { ...spec.customer, name: 'דנה' } }, '', now);
+  assert.ok(he.html.includes('לחזור לדנה: ') && !he.html.includes('<bdi>דנה'), 'a Hebrew name reads as before');
+  assert.ok(repText({ ...spec, customer: { ...spec.customer, name: 'أحمد' } }, '', now).includes('לחזור ל-أحمد: '), 'the plain-text copy too');
+  const long = { ...spec, note: 'חניה: https://example.com/' + 'x'.repeat(80) };
+  assert.match(customerEmail(long, '').html, /white-space:pre-wrap;overflow-wrap:anywhere/);
+});
+
+await t('customer mail: reply time and office phone appear only once Caesar fills CONTACT, same fields as the app', async () => {
+  const before = customerEmail(spec, '');
+  assert.ok(before.html.includes(NEXT_WORDS) && before.text.includes(NEXT_WORDS));
+  assert.ok(!/להתקשר למשרד/.test(before.html + before.text), 'nothing promised while empty');
+  const app = readJson(new URL('../index.html', import.meta.url), 'utf8').match(/const CONTACT=\{([^}]*)\}/);
+  assert.ok(app, 'index.html has CONTACT');
+  assert.deepEqual(app[1].split(',').map((x) => x.split(':')[0].trim()), Object.keys(CONTACT), 'the app and the mail have the same fields');
+  const appContact = Function(`return {${app[1]}}`)();
+  assert.deepEqual(appContact, { ...CONTACT }, 'the app and the mail say the same reply time, phone and hours (fill both together)');
+  assert.deepEqual(Object.values(CONTACT), ['', '', ''], 'ships empty until Caesar answers');
+  Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '04-1234567', hours: 'א-ה 9:00-17:00' });
+  try {
+    const m = customerEmail(spec, '');
+    assert.ok(m.html.includes('חוזר אליכם תוך יום עסקים עם הצעת מחיר') && m.text.includes('חוזר אליכם תוך יום עסקים עם הצעת מחיר'));
+    assert.ok(m.html.includes('<a href="tel:041234567" dir="ltr" style="white-space:nowrap">04-1234567</a> (א-ה 9:00-17:00)'));
+    assert.ok(m.text.includes('אפשר גם להתקשר למשרד: 04-1234567 (א-ה 9:00-17:00).'));
+    CONTACT.hours = '';
+    assert.ok(customerEmail(spec, '').text.includes('להתקשר למשרד: 04-1234567.'), 'no empty brackets without hours');
+  } finally { Object.assign(CONTACT, { reply: '', phone: '', hours: '' }); }
+});
+
+await t('the picture in the mail body is the small copy when there is one; the full picture stays attached', async()=>{
+  const b64=(u:Uint8Array)=>Buffer.from(u).toString('base64');
+  const d:any=mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok); const seen:any[]=[];
+  d.vizFile=async()=>new Uint8Array([1,2,3,4,5,6]); d.vizSmall=async(v:string,o?:string)=>{seen.push([v,o]);return new Uint8Array([7])};
+  await deliver(d,{...spec,viz:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',userId:'99999999-8888-7777-6666-555555555555'});
+  assert.deepEqual(seen,[['aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee','99999999-8888-7777-6666-555555555555']]);
+  for(const c of calls){
+    assert.equal(c.b.attachments.find((a:any)=>a.content_id).content,b64(new Uint8Array([7])),'inline = the small copy');
+    assert.equal(c.b.attachments.find((a:any)=>a.filename==='caesar-event.jpg').content,b64(new Uint8Array([1,2,3,4,5,6])),'attached = the full picture');
+  }
+  reset(); d.vizSmall=async()=>null; await deliver(d,{...spec,viz:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'});
+  assert.equal(calls[0].b.attachments.find((a:any)=>a.content_id).content,b64(new Uint8Array([1,2,3,4,5,6])),'no small copy: the full picture inline, as before');
+  reset(); d.vizSmall=async()=>{throw new Error('storage down')}; const r=await deliver(d,{...spec,viz:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'});
+  assert.equal(r.rep_mail,true,'a failing small copy never stops the mail');
+});
+await t('launch day: a slow mail service times out once, the second try reuses the key, and one mail goes', async()=>{
+  let tries=0;
+  const d:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},ok), fetch: (async (url:string, init:any)=>{ if(!url.includes('resend')) return new Response('{}',{status:200}); tries++; calls.push({url,key:init.headers['Idempotency-Key']}); if(tries===1){ const e=new Error('slow'); e.name='TimeoutError'; throw e; } return new Response('{"id":"m9"}',{status:200}); }) as any};
+  const r=await deliver(d,spec,['rep_mail']);
+  assert.equal(r.rep_mail,true); assert.equal(calls.length,2);
+  assert.equal(calls[0].key,calls[1].key); assert.equal(calls[0].key,mailKey(spec.orderId,'rep_mail'));
+  assert.ok(logs.some((l)=>l.channel==='rep_mail'&&l.ok&&/sent m9/.test(l.detail)));
+});
+await t('launch day: Resend busy (429 rate limit) gets one more try; a day or month limit does not', async()=>{
+  let i=0;
+  const r1=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>(++i===1?{status:429,body:'{"name":"rate_limit_exceeded"}'}:ok())),spec,['rep_mail']);
+  assert.equal(r1.rep_mail,true); assert.equal(calls.length,2);
+  for (const q of QUOTA_NAMES) {
+    reset();
+    const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:429,body:`{"name":"${q}"}`})),spec,['rep_mail']);
+    assert.equal(r.rep_mail,false); assert.equal(calls.length,1,q+': not tried again');
+    assert.equal(logs[0].detail,'refused 429 '+q);
+  }
+});
+await t('launch day: Resend down (5xx twice) is logged as failed, never thrown', async()=>{
+  const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:503,body:'{"name":"internal_server_error"}'})),spec);
+  assert.equal(r.rep_mail,false); assert.equal(r.customer_mail,false);
+  assert.ok(logs.some((l)=>l.channel==='rep_mail'&&!l.ok&&l.detail==='refused 503 internal_server_error'));
+});
+await t('launch day: a key Resend saw with another body is a failure the monitor names, never "delivered"; a key still in use is not doubled', async()=>{
+  // Resend: "this idempotency key has already been used on a request that had a different payload". It does not say that
+  // request went out (a refused first try may keep its key), so the spec counts as not delivered (code review on #562)
+  const r=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:409,body:'{"name":"invalid_idempotent_request"}'})),spec,['rep_mail']);
+  assert.equal(r.rep_mail,false); assert.equal(logs[0].ok,false); assert.equal(logs[0].detail,SAME_KEY); assert.equal(calls.length,1,'not tried again with the same key');
+  assert.ok(/send again/.test(SAME_KEY) && !/^(no customer email|test server:)/.test(SAME_KEY),'the monitor counts it (deliveries.ts NOT_A_FAULT does not match)');
+  reset();
+  const r2=await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},()=>({status:409,body:'{"name":"concurrent_idempotent_requests"}'})),spec,['rep_mail']);
+  assert.equal(r2.rep_mail,false); assert.equal(logs[0].detail,'still sending (same key)'); assert.equal(calls.length,1);
+});
+await t('launch day: "send again" gets its own key per channel, the order\'s keys stay the same', async()=>{
+  await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@caesar.test'},ok),spec,['rep_mail','customer_mail'],'again-1');
+  const keys=calls.map((c)=>c.key).sort();
+  assert.deepEqual(keys,[mailKey(spec.orderId,'customer_mail','again-1'),mailKey(spec.orderId,'rep_mail','again-1')].sort());
+  assert.notEqual(mailKey(spec.orderId,'rep_mail'),mailKey(spec.orderId,'rep_mail','again-1'));
+});
+
+
+await t('delivery drill 14.12: two tries fit inside the phone\'s 30 seconds; a 429 waits as long as it asks', async()=>{
+  assert.ok(TRY_MS[0] + 3000 + 500 + TRY_MS[1] + 2000 < 30000, 'two hung tries, the longest wait and the picture look stay under the phone\'s 30 s');
+  const hdr=(h:Record<string,string>,st=429)=>new Response('{}',{status:st,headers:h});
+  assert.equal(retryWait(hdr({'retry-after':'2'}),()=>0),2000);
+  assert.equal(retryWait(hdr({'retry-after':'60'}),()=>0),3000,'capped');
+  assert.equal(retryWait(hdr({}),()=>0),1500,'no Retry-After: the usual wait');
+  assert.equal(retryWait(hdr({'retry-after':'2'},500),()=>0),1500,'Retry-After only counts on a 429');
+  assert.equal(retryWait(null,()=>1),2000,'a timeout: the usual wait plus the random part');
+  const slept:number[]=[];
+  const d:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},(u,b,n)=>n===1?{status:429,body:'{"name":"rate_limit_exceeded"}'}:ok()),sleep:async(ms:number)=>{slept.push(ms)}};
+  const r=await deliver(d,spec,['rep_mail']);
+  assert.equal(r.rep_mail,true); assert.equal(slept.length,1); assert.ok(slept[0]>=1500 && slept[0]<=2000);
+  const q:number[]=[];
+  const dq:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},()=>({status:429,body:'{"name":"daily_quota_exceeded"}'})),sleep:async(ms:number)=>{q.push(ms)}};
+  assert.equal((await deliver(dq,spec,['rep_mail'])).rep_mail,false); assert.equal(q.length,0,'a day\'s limit is not tried again');
+});
 console.log(`deliver: ${n} tests passed`);
 
 await t('outgoing words match the screens: rough date, over 100, event in the customer subject, WhatsApp first line', ()=>{
@@ -636,4 +742,49 @@ await t('outgoing words match the screens: rough date, over 100, event in the cu
   assert.ok(customerEmail(big,'').text.includes('אורחים: 100 מתוך כ-150') && customerEmail(big,'').text.includes('150'));
   assert.equal(crmPayload(big,now).event.guests_said,150);
   assert.ok(!repEmail({...spec,app:{sample:true,tight:['ספה']}},'',now).html.includes('ריהוט'));
+});
+
+await t('UX wording (13.12): one added item, the phone line, the special request, subject, price footer, link days', ()=>{
+  const one={...spec,note:'בלי פרחים',lines:[{id:'bar',name:'בר',q:1,reason:'בר לאירוע',origin:'auto'},{id:'chair',name:'כיסא',q:10,reason:'לבקשתכם',origin:'picked'}]};
+  const two={...one,lines:[...one.lines,{id:'bin',name:'פח',q:2,reason:'פח לכל 50',origin:'auto'}]};
+  for (const k of ['html','text'] as const) {
+    const r1=repEmail(one,'')[k], r2=repEmail(two,'')[k], c=customerEmail(one,'https://x.example/v.png')[k];
+    assert.ok(r1.includes('(פריט אחד נוסף אוטומטית לפי כללי הכמויות)') && !r1.includes('1 פריטים'), k+': one added item');
+    assert.ok(r2.includes('(2 פריטים נוספו אוטומטית לפי כללי הכמויות)'), k+': two added items');
+    assert.ok(c.includes('במייל, או בטלפון למספר') && !c.includes('במייל או בטלפון'), k+': the phone line');
+    assert.ok(c.includes('הבקשה המיוחדת שלכם') && !c.includes('הבקשה שלכם'), k+': special request heading');
+    assert.ok(c.includes('המחיר לא כולל סבלות.'), k+': price footer (no setup crew on this list)');
+    assert.ok(/הקישור פתוח 30 ימים/.test(c), k+': the link says how long it works');
+  }
+  const sub=customerEmail(one,'').subject;
+  assert.ok(sub.includes('· מספר בקשה '+one.no), 'subject');
+});
+
+await t('customer mail: the three next steps, the change line, and the chat questions said once (UX + chat, 13.12)', ()=>{
+  const both={...spec,note:'שולחן אבירים ארוך. שאלה מהשיחה: כמה עולה המשלוח? שאלה מהשיחה: יש מפות בצבע זית?'};
+  const askOnly={...spec,note:'שאלה מהשיחה: כמה עולה המשלוח?'}, wishOnly={...spec,note:'שולחן אבירים ארוך'};
+  for (const k of ['html','text'] as const) {
+    const c=customerEmail(both,'')[k], r=customerEmail(both,'',true)[k];
+    for (const st of STEPS) assert.ok(c.includes(st), k+': step '+st);
+    assert.ok(c.includes(CHANGE_WORDS) && !c.includes(REPLY_WORDS), k+': no reply, so the change line');
+    assert.ok(r.includes(REPLY_WORDS) && !r.includes(CHANGE_WORDS), k+': can reply, so the reply line');
+    assert.ok(c.includes('שולחן אבירים ארוך') && c.includes(ASKED_NOTE), k+': the request and one line about the questions');
+    assert.ok(!c.includes('שאלה מהשיחה') && !c.includes('כמה עולה המשלוח'), k+': the questions are not listed');
+    const a=customerEmail(askOnly,'')[k];
+    assert.ok(a.includes('הבקשה המיוחדת שלכם') && a.includes(ASKED_NOTE) && !a.includes('כמה עולה'), k+': questions only');
+    const w=customerEmail(wishOnly,'')[k];
+    assert.ok(w.includes('שולחן אבירים ארוך') && !w.includes(ASKED_NOTE), k+': request only');
+    assert.ok(!customerEmail({...spec,note:''},'')[k].includes('הבקשה המיוחדת שלכם'), k+': no note, no heading');
+  }
+  // the rep still gets every question
+  assert.ok(repEmail(both,'').html.includes('כמה עולה המשלוח?') && repEmail(both,'').html.includes('יש מפות בצבע זית?'));
+});
+
+await t('a colour that is not a colour ("constructor", "__proto__") adds nothing to the name (code review 20.12)', ()=>{
+  for (const color of ['constructor', '__proto__', 'toString']) {
+    const s2={...spec,lines:[{id:'chair',name:'כיסא',q:10,color,reason:'לבקשתכם',origin:'picked'}]};
+    for (const m of [repEmail(s2,''), customerEmail(s2,''), customerEmail({...s2,details:{...(s2 as any).details,lang:'en'}},'')])
+      for (const k of ['html','text'] as const) assert.ok(!/\[object|function|native code/.test(m[k]), color+' '+k);
+  }
+  assert.ok(repEmail({...spec,lines:[{id:'chair',name:'כיסא',q:10,color:'black',reason:'',origin:'picked'}]},'').html.includes('כיסא · שחור'), 'a real colour still shows');
 });

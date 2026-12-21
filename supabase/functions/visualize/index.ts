@@ -24,7 +24,7 @@
 // COUNT CHECK (one-sided on purpose, new pictures only): a fast vision model lists the dining tables in
 // the picture with the chairs at each. Only when it sees clearly TOO FEW is the picture made once more
 // with a correction note, and the second one is kept only if it shows more. It is never used to remove
-// furniture. A failed count never blocks a picture. SEAT_CHECK=off turns this off.
+// furniture. A failed count never blocks a picture. SEAT_CHECK=off turns this off (SEAT_CHECK_NEXT=off on the test copy).
 // Priority when things compete: 1) the place stays as photographed, 2) only catalog furniture,
 // 3) quantities. The prompt carries an explicit FORBIDDEN list.
 // Camera: for a normal event the camera does not move at all. For a LARGE event (BIG_FROM seats or
@@ -35,14 +35,16 @@
 // Only a signed-up customer can ask for a picture (ticket from sign-up). Every picture made is logged.
 // Provider is chosen by secrets: mock unless GEMINI_API_KEY is set. GEMINI_IMAGE_MODEL overrides the model.
 // The spec sent to the rep is always built from the customer's choices, never from this picture.
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
-import { isPicture } from "./picture.ts";
+import { isPicture, pictureSize } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
-import { keepSmaller, PICTURE } from "./smaller.ts";
+import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
+import { withCors } from "./cors.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -66,6 +68,9 @@ const json = (body: unknown, status = 200) =>
 
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const MAX_BODY = 14_000_000, MAX_PIC = 6_000_000, MAX_REF = 900_000, MAX_REFS = 12;
+// A place photo smaller than this on its short side, or longer than 3:1, makes no usable picture: refused before a slot is claimed.
+// The phone stops these itself (PHOTO_MIN 480 in index.html); this catches any other caller. Its own photos are at most 16:9.
+const MIN_SIDE = 320, MAX_RATIO = 3;
 const MAX_FETCHED = 4_000_000; // NEXT: bytes of one product photo fetched from Caesar's site
 const PHOTO_HOSTS = new Set(["caesarevents.com", "www.caesarevents.com"]); // NEXT: the only site photos are fetched from
 const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"; was 120, then 30): every picture made counts: emptying, the event, a second try (one picture is 2-3 slots)
@@ -112,7 +117,7 @@ async function photoAt(u: unknown): Promise<Pic | null> {
 }
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
-const whoIs = (t: unknown) => checkTicket(SERVICE, t);
+const whoIs = (t: unknown) => firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => checkTicket(k, t)); // TICKET_SECRET once set (ticketkeys.ts)
 
 const BUILT = "walls, floor and its pattern, ceiling, beams, columns, windows, doors, stairs, railings, bars, counters, cabinets and kitchens that are built into a wall or the floor, fireplaces, built-in shelving, wall-mounted screens, ceiling lamps and wall lamps, pergolas and other structures, poles, trees, hedges, plants growing in the ground, lawn edges, pools, sea, sky and clouds";
 const LOOSE = "chairs, tables (also tables already laid for an event, wherever they stand, including under a pergola or far in the background), desks, sofas, armchairs, stools, benches, beds, rugs and mats, floor lamps, a bar or counter that simply stands on the floor, loose plant pots and planters, umbrellas, cushions, tableware, flowers and decorations on furniture, computers, bins, boxes, bags and clutter, and also any people";
@@ -296,7 +301,7 @@ function gemini(key: string): VisualizationProvider {
               { text: "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest: a dining table is a table top at which guests sit to eat (if several tables are pushed together into one long table, give one entry for each table top; high bar tables, coffee tables, bars and counters are not dining tables). For each dining table give the number of dining chairs standing at it, including chairs partly hidden behind the table or behind other chairs. Bar stools, sofas, armchairs and loungers are not dining chairs. Be careful and literal: list only tables that are really visible, never guess extra ones. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...]}" },
               { inline_data: { mime_type: p.mime, data: p.image } },
             ] }],
-            generationConfig: { responseMimeType: "application/json", temperature: 0, thinkingConfig: { thinkingBudget: 1024 } },
+            generationConfig: { responseMimeType: "application/json", temperature: 0, thinkingConfig: { thinkingBudget: 1024 }, maxOutputTokens: 4096 }, // the 1,024 thinking tokens count inside the cap; the answer is a list of at most 60 numbers
           }),
         });
         clearTimeout(timer);
@@ -337,10 +342,14 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
   return await im.encodeJPEG(PREVIEW_Q);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
+  // daily totals, and live pictures never block a test. Its switches have their own names (_NEXT): live reads only the plain ones.
+  const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
+  const seatCheckOn = () => Deno.env.get(NEXT ? "SEAT_CHECK_NEXT" : "SEAT_CHECK") !== "off";
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: Deno.env.get("SEAT_CHECK") !== "off" ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -378,7 +387,7 @@ Deno.serve(async (req: Request) => {
       try {
         const t0 = Date.now(), raw = new Uint8Array(await full.data.arrayBuffer()), out = await shrink(raw);
         console.log("preview made", raw.length, "->", out.length, "bytes", Date.now() - t0, "ms");
-        const up = await db.storage.from("viz").upload(small, out, { contentType: "image/jpeg", upsert: true });
+        const up = await db.storage.from("viz").upload(small, out, { contentType: "image/jpeg", upsert: true, cacheControl: PIC_CACHE });
         if (up.error) console.error("preview store failed", cleanErr(up.error.message));
         return json({ image: b64(out), mime: "image/jpeg", id, provider: "stored", preview: true });
       } catch (e) { console.error("preview failed", cleanErr(e)); await fnError(req, db, "preview", e); return json({ error: "preview failed" }, 500); }
@@ -389,6 +398,8 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!okB64(b?.place, MAX_PIC)) return json({ error: "no picture" }, 400);
+  const dims = pictureSize(b.place as string);
+  if (dims && (Math.min(dims.w, dims.h) < MIN_SIDE || Math.max(dims.w, dims.h) > MAX_RATIO * Math.min(dims.w, dims.h))) return json({ error: "photo too small", width: dims.w, height: dims.h }, 422);
   const placePic: Pic = { mime: mimeOf(b.place_mime), data: b.place as string };
   const aspect = ASPECTS.includes(b.aspect as string) ? b.aspect as string : "";
   const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : crypto.randomUUID();
@@ -403,9 +414,6 @@ Deno.serve(async (req: Request) => {
   }
 
   // A real provider costs money: daily limits per customer and overall.
-  // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
-  // daily totals, and live pictures never block a test.
-  const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
   const who = (NEXT ? "next:" : "") + "user:" + uid;
   // NEXT: a slot is CLAIMED before the engine is called: a pending row goes in first, then the rows of the last day
   // are counted with it, up to and including its own id. Requests running side by side see each other's rows, so together
@@ -451,10 +459,10 @@ Deno.serve(async (req: Request) => {
     if (provider.name === "mock") return json({ id: job, cleared: false, provider: "mock" });
     const slot = await claim("clear");
     if (slot instanceof Response) return slot;
-    // floor.ts (OFF unless FLOOR_CHECK=on): a photo with clearly no free floor is not emptied, and the slot comes back.
+    // floor.ts (OFF unless FLOOR_CHECK=on; FLOOR_CHECK_NEXT=on on the test copy): a photo with clearly no free floor is not emptied, and the slot comes back.
     // Any doubt goes on as before. With the check on, a usable reading goes back to the phone as `floor`.
     let floor: FloorPlan | null = null;
-    if (floorOn()) {
+    if (floorOn(undefined, NEXT)) {
       floor = await checkFloor(placePic, Deno.env.get("GEMINI_API_KEY") || "");
       if (floor?.usable === false) {
         await giveBack(slot.id, "floor", 0);
@@ -466,11 +474,13 @@ Deno.serve(async (req: Request) => {
     try {
       const out = await provider.clear(placePic, aspect);
       const bytes = Uint8Array.from(atob(out.image), (c) => c.charCodeAt(0));
-      const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
+      const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true, cacheControl: PIC_CACHE });
       await settle(slot.id, "clear", Date.now() - t, !up.error);
       if (up.error) { console.error("clear store failed", cleanErr(up.error.message)); await fnError(req, db, "clear store", up.error.message); return json({ error: "store failed" }, 502); }
       console.log("clear done", Date.now() - t, "ms");
-      // not made smaller (smaller.ts): the emptied photo is the base of every event picture, and a second JPEG pass would soften them all
+      // smaller.ts, after the reply: the emptied photo was about half of what we store (2.5 to 3.9 MB each on live, 14.12).
+      // It is kept at EMPTIED, sharper than an event picture, since every event picture is painted on it.
+      later(keepSmaller(db.storage.from("viz"), own(job), bytes, EMPTIED));
       return json({ id: job, cleared: true, provider: provider.name, ...(floor ? { floor } : {}), ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
@@ -519,7 +529,7 @@ Deno.serve(async (req: Request) => {
     const tables = refs[0]?.qty || 0, chairs = refs[1]?.qty || 0;
     const joined = /ONE long banquet table/.test(input.items); // table tops of one long table cannot be told apart
     // NEXT: the phone says whether the first two photos are dining tables and chairs (a standing event sends dining:false).
-    if (b.dining !== false && !input.prev && Deno.env.get("SEAT_CHECK") !== "off" && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
+    if (b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
       const seen = await provider.seats(out);
       const fewTables = !!seen && !joined && tables >= 4 && seen.tables <= tables - 2 && seen.tables < tables * 0.8;
       const fewChairs = !!seen && seen.chairs < chairs * 0.7;
@@ -549,7 +559,7 @@ Deno.serve(async (req: Request) => {
     const after = (async () => {
       try {
         if (!bytes.length) throw new Error("picture bytes unreadable");
-        const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true });
+        const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true, cacheControl: PIC_CACHE });
         if (up.error) { console.error("store failed", cleanErr(up.error.message)); await fnError(req, db, "store", up.error.message); } else storedOk = true;
       } catch (e) { console.error("store failed", cleanErr(e)); await fnError(req, db, "store", e); }
       await settle(slot.id, input.prev ? "update" : "styled", ms, true);
@@ -575,4 +585,4 @@ Deno.serve(async (req: Request) => {
     if (!String(e).includes("blocked")) await fnError(req, db, "visualize", e); // a photo the model refuses is the customer's, not ours
     return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
   }
-});
+}));

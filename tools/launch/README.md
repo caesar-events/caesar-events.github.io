@@ -7,7 +7,7 @@
 git checkout <launch commit>          # the commit with LEGACY_BEFORE set to the go-live hour (tools/launch-prep.mjs hour)
 sh tools/launch/launch.sh --dry-run --commit <launch commit> --hour 2027-01-01T10:00:00+02:00
 ```
-A dry run writes nothing, runs no command outside git and node, and sends no request. It prints every check, every step, the command each would run, and its rollback. It ends with how many checks would stop the real run.
+A dry run writes nothing, runs no command outside git and node, and sends no request. It prints every check, every step, the command each would run, and its rollback. It ends with how many checks would stop the real run. It also runs step 0's judging on made-up answers (launch morning as planned: the needed secrets there, nothing a step makes yet), so an item filed under the wrong need shows up as a FAIL in the dry run, not on the day.
 
 ## Step 0: what the launch needs, by name
 ```sh
@@ -37,6 +37,7 @@ Run it at a terminal: every answer is read from the keyboard, and answers piped 
 | model ⛔ | `yes` or `skip`: only if the image model changes (e.g. Nano Banana 3). Saves whether GEMINI_IMAGE_MODEL was set and its digest, sets the new id, smoke; by hand: one picture and one 360, and the cost per picture in the back office. Shared: the old site and the -next copies switch at once | `rollback model` |
 | advise ⛔ | deploy advise, read back, cap 1500, smoke; by hand: one chat | `rollback advise` (site first if it's live) |
 | api-v2 ⛔ | deploy api from the launch commit, ticket.ts says true, smoke; by hand: sign in again, one picture, one chat | `rollback api-old` |
+| deletion-log ⛔ | the deletion log table (`20261214_deletion_log.sql`), RLS checked; the new admin writes a row before it deletes a customer, so it comes first. Then the send-again claim table (`20261214_spec_resends.sql`, #602), RLS checked; the api works without it | `rollback deletion-log` (after `rollback admin`; it drops the table only while it is empty, otherwise roll back admin only); `rollback spec-resends` (drops the claim table; nothing is lost) |
 | admin ⛔ | deploy admin, read back, smoke; by hand: the back office with the new code, a wrong code refused, the picture sweep only counted | `rollback admin` |
 | followups ⛔ | only with decision 6, else `skip`: the follow-up table, RLS checked | `rollback followups` (deletes notes) |
 | site ⛔ | merge the launch commit into main, wait until the live index.html is the launch commit's, apply the 7 product rows and check exactly 7 changed, smoke everything | `rollback site <merge sha>`, `rollback products` |

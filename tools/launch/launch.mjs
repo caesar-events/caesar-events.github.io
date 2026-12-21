@@ -15,7 +15,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, appendFileSync, copyFileSync, rmSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
-import { listLines, check as checkNeeds, liveDeps } from "./preflight.mjs";
+import { listLines, check as checkNeeds, liveDeps, sampleDeps } from "./preflight.mjs";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -333,6 +333,21 @@ const STEPS = [
   { id: "api-v2", he: "מעלים שוב את השרת הראשי, הפעם עם כרטיסי כניסה שפגים אחרי זמן, כמו שתוכנן.",
     rollback: RB("api-old"),
     async do(step) { await deploy(step, "api", ROOT, { "ticket.ts": "ISSUE_V2 = true" }); smoke(step, "api"); await hand(step, ["sign in again on the phone with Noam's address, then one picture and one chat turn both work"]); } },
+  // The admin function writes a deletion_log row before it deletes a customer and stops if it can't, so the table comes
+  // first (20261214_deletion_log.sql says so; preflight lists it as made here). Code review 14.12: no step made it before,
+  // so step 0 would have stopped the real run on a missing table with no step to make it.
+  { id: "deletion-log", he: "פותחים בבסיס הנתונים טבלה קטנה שרושמת מתי נמחק לקוח (רק מספר החשבון והתאריך), כדי ששחזור מגיבוי לא יחזיר לקוח שנמחק, וטבלה קטנה שמונעת ששני שרתים ישלחו לנציג את אותו מפרט פעמיים. בלי שינוי בנתונים הקיימים.",
+    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer; once it has rows it is kept and only admin goes back); the send-again claims: ${RB("spec-resends")}`,
+    async do(step) {
+      const f = join(ROOT, "supabase/migrations/20261214_deletion_log.sql");
+      if (!existsSync(f)) return note("this checkout has no deletion log migration: nothing to do here");
+      if (DRY) { note("(dry run) would run supabase/migrations/20261214_deletion_log.sql and check the table exists with RLS on"); await specResends(step); return; }
+      await sql(readFileSync(f, "utf8"));
+      const r = await sql("select relrowsecurity from pg_class where oid = 'public.deletion_log'::regclass");
+      if (!r?.[0]?.relrowsecurity) stepFailed(step, "deletion_log is missing or has RLS off");
+      ok("deletion_log exists, RLS on");
+      await specResends(step);
+    } },
   { id: "admin", he: "מעלים את שרת דף הנציגים החדש. דף הנציגים הישן ממשיך לעבוד איתו עד שהאתר החדש עולה.",
     rollback: `${RB("admin")}   (with the new site live, roll the site back too or tell the staff: admin v5 knows 7 of its 15 actions)`,
     async do(step) {
@@ -451,9 +466,27 @@ function costBack() {
   log("   בדיקה ידנית / By hand now: in the back office, costs: set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
 }
 // ---- rollbacks, one command each (each asks yes first, except in a dry run)
+// #602: "send again" claims a row here before it mails the rep, so two back-office servers can't both send. The api works
+// without it (it falls back to its in-memory guard), so a checkout without the file, or the step's yes, is enough.
+async function specResends(step) {
+  const f = join(ROOT, "supabase/migrations/20261214_spec_resends.sql");
+  if (!existsSync(f)) return note("this checkout has no send-again claim table migration: nothing more here");
+  if (DRY) return note("(dry run) would also run supabase/migrations/20261214_spec_resends.sql and check spec_resends exists with RLS on");
+  await sql(readFileSync(f, "utf8"));
+  const r = await sql("select relrowsecurity from pg_class where oid = 'public.spec_resends'::regclass");
+  if (!r?.[0]?.relrowsecurity) stepFailed(step, "spec_resends is missing or has RLS off");
+  ok("spec_resends exists, RLS on");
+}
+// Drops deletion_log only while it is empty; with any row it raises and the table stays (see "deletion-log" below).
+const DROP_EMPTY_DELETION_LOG = `do $$ begin
+  if to_regclass('public.deletion_log') is null then return; end if;
+  lock table public.deletion_log in access exclusive mode;
+  if exists (select 1 from public.deletion_log) then raise exception 'deletion_log has rows: keep it, roll back admin only'; end if;
+  drop table public.deletion_log;
+end $$;`;
 const ROLLBACKS = {
   secrets: ["מחזירים את הגדרות המייל ואת קוד הניהול הישן.", async () => {
-    if (DRY) { note("(dry run) would delete MAIL_FROM, set REP_EMAIL to an address you type, and set ADMIN_CODE to the old code you type, after checking it against the saved digest"); return; }
+    if (DRY) { note("(dry run) would delete MAIL_FROM, set REP_EMAIL to an address you type, and set ADMIN_CODE to the old code you type, after checking it against the saved digest; then, if the GitHub secret MONITOR_ADMIN_CODE exists, set it to the same old code"); return; }
     const s = existsSync(saved()) ? JSON.parse(readFileSync(saved(), "utf8")) : null;
     await mgmt("DELETE", "/secrets", ["MAIL_FROM"]); ok("MAIL_FROM deleted (mail falls back to Resend's test sender)");
     const rep = await line("   REP_EMAIL to go back to (Noam's address): ");
@@ -464,6 +497,13 @@ const ROLLBACKS = {
     if (s?.plainSha256) ok("the old code matches the digest saved before the change");
     else note("no usable saved digest (secrets-before.json missing, or digests aren't plain sha256), so the old code can't be checked; setting it as typed");
     await mgmt("POST", "/secrets", [{ name: "ADMIN_CODE", value: old }]); ok("ADMIN_CODE is the old code again");
+    // the monitor and the deletion job send MONITOR_ADMIN_CODE (key rotation R2 / step monitoring set it to the new code):
+    // left on the new code they would get 401s every 15 minutes. Only put back when it exists; never created here.
+    const has = run("gh", ["secret", "list", "--json", "name", "--jq", ".[].name"], { quiet: true });
+    if (has.status) return note("couldn't read the GitHub secrets list; if MONITOR_ADMIN_CODE was set to the new code, set it back by hand: gh secret set MONITOR_ADMIN_CODE");
+    if (!has.out.split("\n").map((x) => x.trim()).includes("MONITOR_ADMIN_CODE")) return note("MONITOR_ADMIN_CODE isn't set in GitHub, nothing to put back");
+    if (run("gh", ["secret", "set", "MONITOR_ADMIN_CODE"], { input: old, quiet: true }).status) { bad("gh secret set MONITOR_ADMIN_CODE failed: set it back by hand"); process.exit(1); }
+    ok("MONITOR_ADMIN_CODE is the old code again");
   }],
   api: ["מחזירים את השרת הראשי לגרסה 7.", () => deployCopy("api", ROLLBACK_COPY.api[0])],
   "api-old": ["מחזירים את השרת הראשי לגרסה עם הכרטיסים הישנים.", async () => {
@@ -480,6 +520,22 @@ const ROLLBACKS = {
     await sql("drop index concurrently if exists public.visualizations_pano_pending_uq"); ok("index dropped");
   }],
   model: ["מחזירים את מודל התמונות למה שהיה.", async () => { await modelBack(); costBack(); }],
+  "deletion-log": ["מוחקים את טבלת רישום המחיקות, רק אם היא ריקה. אם כבר נמחקו בה לקוחות היא נשארת, ומחזירים רק את דף הנציגים. עשו את זה רק אחרי שהחזרתם את דף הנציגים לגרסה הקודמת.", async () => {
+    // Engine review 14.12: the rows are who was deleted, and tools/restore.mjs needs them to delete those customers again
+    // after a restore. So a table with rows is never dropped: roll back admin only. The check and the drop run in one
+    // statement under a lock, so a row written between them can't be lost.
+    if (DRY) return note(`(dry run) would count public.deletion_log's rows and keep the table if it has any ("roll back admin only"); only an empty table is dropped, in one locked statement: ${DROP_EMPTY_DELETION_LOG.replace(/\s+/g, " ")}`);
+    const c = await sql("select case when to_regclass('public.deletion_log') is null then -1 else (select count(*) from public.deletion_log) end::int as n");
+    const n = Number(c?.[0]?.n);
+    if (n === -1) return ok("deletion_log isn't there; nothing to drop");
+    if (!Number.isInteger(n)) { bad("couldn't count deletion_log's rows; the table is kept"); process.exit(1); }
+    if (n > 0) { bad(`deletion_log has ${n} row(s): customers who were deleted, which a restore needs to delete them again. Keep it, and roll back admin only.`); process.exit(1); }
+    await sql(DROP_EMPTY_DELETION_LOG); ok("deletion_log was empty and is dropped");
+  }],
+  "spec-resends": ["מוחקים את הטבלה הקטנה שמונעת שליחה כפולה לנציג. היא מחזיקה רק סימונים של שתי דקות, אז לא הולך לאיבוד כלום, והשליחה ממשיכה לעבוד כמו לפני.", async () => {
+    if (DRY) return note("(dry run) would run: drop table if exists public.spec_resends; (it only holds claims under 2 minutes; the api falls back to its in-memory guard)");
+    await sql("drop table if exists public.spec_resends;"); ok("spec_resends dropped; send again falls back to one server's guard");
+  }],
   followups: ["מוחקים את טבלת המעקב של הנציגים, כולל ההערות שבה.", async () => {
     if (DRY) return note("(dry run) would run: drop table if exists public.order_followups;");
     await sql("drop table if exists public.order_followups;"); ok("order_followups dropped");
@@ -549,6 +605,10 @@ async function preflight() {
     log("== Before step 1, read-only (step 0, tools/launch/preflight.sh): what the launch needs, by name");
     note("(dry run) would check each of these is present or missing, printing names only:");
     for (const l of listLines()) note(l);
+    // the same judging on made-up answers (launch morning as it should be), so a name filed under the wrong need fails here
+    const smp = await checkNeeds(sampleDeps(ROOT), ROOT);
+    for (const [k, t] of smp.lines) if (k === "FAIL") bad(`step 0 on made-up answers would stop the launch: ${t}`);
+    if (!smp.fails) ok(`step 0 on made-up answers (launch morning as planned, nothing live read): ${smp.lines.filter(([k]) => k === "ok").length} present, ${smp.lines.filter(([k]) => k === "note").length} notes, 0 would stop the launch`);
     return;
   }
   if (failed) return;
