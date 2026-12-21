@@ -176,6 +176,15 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
   if((x=s.match(/^הרשימה מתחילה מ-(\d+) אורחים, והנציג יתאים אותה ל-(\d+)\.$/)))return [`The list starts at ${x[1]} guests, and the representative will adjust it for ${x[2]}.`,`Список рассчитан минимум на ${ruD(+x[1])}, а представитель подгонит его под ${x[2]}.`,`تبدأ القائمة من ${arG(+x[1])}، وسيعدّلها المندوب لـ${x[2]}.`][i];
   if((x=s.match(/^(.+) לא ברשימה\. אם תרצו, אפשר להוסיף (?:אותם|אותן) ברשימת הציוד\.$/))){const o=x[1].split(' ו').map(w=>(OFF_TR[w]||[])[i]);if(o.every(Boolean))return [`${cap1(o.join(' and '))} aren't on the list. If you'd like, you can add them in the equipment list.`,`${cap1(o.join(' и '))} нет в списке. Если хотите, их можно добавить в списке оборудования.`,`${o.join(' و')} ليست في القائمة. إن أردتم، يمكن إضافتها في قائمة المعدات.`][i]}
   if((x=s.match(/^הבנתי שהאירוע (.+), ועדכנתי את זה\.$/))){const w=x[1].split(', ').map(t=>(WT(t)||[])[i]);if(w.every(Boolean))return [`Got it, the event is ${w.join(', ')}. I updated it.`,`Понял, мероприятие ${w.join(', ')}, обновил.`,`فهمت، المناسبة ${w.join('، ')}. حدّثت ذلك.`][i]}
+  // one answer that held the event, its date or season and the time (chat.js 'when' auto line): "הבנתי שיום ההולדת ב-15 במאי, בערב." (UX AR walk 21.12)
+  if((x=s.match(/^הבנתי ש(.+?) (?:ב-(\d{1,2}) ב(\S+)|(בקיץ|בחורף|באביב|בסתיו|באביב או בסתיו)), (בבוקר|ביום|בערב)\.$/))){
+   const kh=x[1]==='האירוע'?'':x[1].split(' ').map((w,j,a)=>j===a.length-1?w.replace(/^ה/,''):w).join(' '),kt=kh&&KIND_TR[kh]?KIND_TR[kh][i]:'';
+   if(kh&&!kt)return '';
+   const k=[kt?kt.replace(/^(a|an) /,'the '):'the event',kt||'мероприятие',kt||'المناسبة'][i];
+   const m=x[2]?MON_HE_ALL.indexOf(x[3]==='מרס'?'מרץ':x[3]):-1;if(x[2]&&m<0)return '';
+   const SW={'בקיץ':['in summer','летом','في الصيف'],'בחורף':['in winter','зимой','في الشتاء'],'באביב':['in spring','весной','في الربيع'],'בסתיו':['in autumn','осенью','في الخريف'],'באביב או בסתיו':['in spring or autumn','весной или осенью','في الربيع أو الخريف']};
+   const when=x[2]?[`on ${MON_TR[0][m]} ${+x[2]}`,`${+x[2]} ${MON_TR[1][m]}`,`في ${+x[2]} ${MON_TR[2][m]}`][i]:SW[x[4]][i],t=ACKW[x[5]][i].toLowerCase();
+   return [`Noted: ${k} ${when}, ${t}.`,`Записал: ${k}, ${when}, ${t}.`,`سجّلت: ${k}، ${when}، ${t}.`][i]}
   if((x=s.match(/^הבנתי שמדובר ב(.+), ועדכנתי את זה\.$/))){const k=(KIND_TR[x[1]]||[])[i]||iso(x[1]);return [`Got it, it's ${k}. I updated it.`,`Понял, это ${k}, обновил.`,`فهمت، المناسبة ${k}. حدّثت ذلك.`][i]}
   if((x=s.match(/^אין בעיה, נרשום (קיץ|חורף)\.$/))){const z=SEAS_TR[x[1]];return [`No problem, we'll put down ${z[0]}.`,`Без проблем, запишем: ${z[1]}.`,`لا مشكلة، سنسجّل ${z[2]}.`][i]}
   if((x=s.match(/^רק לוודא: האירוע (?:ב-(\d{1,2}) ב(\S+)|ב(\S+))\? זה (חודש )?ב(קיץ|חורף), וכתבתם (קיץ|חורף)\.$/))){const mh=x[2]||x[3],m=MON_HE_ALL.indexOf(mh==='מרס'?'מרץ':mh),a=SEAS_TR[x[5]],b=SEAS_TR[x[6]];if(m>=0){const d=x[1];
