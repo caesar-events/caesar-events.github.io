@@ -80,7 +80,7 @@ t('a HEIC the browser cannot open gets its own line; any other file that will no
   assert.equal(b.err.t, 'התמונה לא נפתחה'); assert.ok(!b.log.includes('startClear'));
 });
 t('a 422 "photo too small" from the server gets the size line, not the faces-and-signs line', () => {
-  assert.match(html, /d&&d\.error==='photo too small'\?'התמונה קטנה מדי להדמיה\. נסו תמונה אחרת של המקום, ברורה יותר\.'/);
+  assert.ok(html.includes("if(d&&d.error==='photo too small')VZ.err='התמונה קטנה מדי להדמיה. נסו תמונה אחרת של המקום, ברורה יותר.'"));
 });
 
 (async () => { for (const [name, f] of tests) { try { await f(); } catch (e) { console.error('FAILED:', name); throw e; } n++; console.log('ok', name); } console.log(n + ' tests passed'); })().catch((e) => { console.error(e); process.exit(1); });
