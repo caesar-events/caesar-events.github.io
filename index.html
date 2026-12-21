@@ -1776,8 +1776,9 @@ function render(){uiDir();stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='
    The strip takes no room of its own (sticky with a negative margin), so showing it moves nothing on the page. */
 function vMiniBtn(){const src=VZ.on&&VZ.img?VZ.img:(S.photo||'assets/venue.jpg');return `<button type="button" class="vmini" aria-label="${tu('חזרה לתמונה של האירוע')}" onclick="vMiniUp()"><img src="${src}" alt=""><span aria-hidden="true">${tu('לתמונה')}</span></button>`}
 function vMiniUp(){const sc=$('scr');if(sc)sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
-let VMIO=null;function vMini(){if(VMIO){VMIO.disconnect();VMIO=null}const sc=$('scr'),m=sc&&sc.querySelector('.vmini'),sh=m&&sc.querySelector('.stick .shot');if(!sh||typeof IntersectionObserver!=='function')return;
-  VMIO=new IntersectionObserver(([e])=>m.classList.toggle('on',e.intersectionRatio<.25&&e.boundingClientRect.top<(e.rootBounds?e.rootBounds.top:0)),{root:sc,threshold:[0,.25,.5,1]});VMIO.observe(sh)}
+let VMIO=null;function vMini(){if(VMIO){VMIO.disconnect();VMIO=null}const sc=$('scr'),m=sc&&sc.querySelector('.vmini'),st=m&&sc.querySelector('.stick');if(!st||!st.querySelector('.shot')||typeof IntersectionObserver!=='function')return;
+  /* viz 21.12 (phone e2e, all 4 languages): the strip shows once the whole picture block (the picture, its buttons and notes) has left the top. Watching the picture alone showed the strip while its buttons and notes were still in view; the strip then sat under them in mid-screen, over the next heading, and stuck to the top only later (in Russian and English, whose notes run longer, for most of a screen) */
+  VMIO=new IntersectionObserver(([e])=>m.classList.toggle('on',!e.isIntersecting&&e.boundingClientRect.bottom<=(e.rootBounds?e.rootBounds.top:0)+1),{root:sc,threshold:[0,.25,.5,1]});VMIO.observe(st)}
 /* With a mouse a sideways rail has no way to move: two round arrows sit at the end of its heading. Mouse or trackpad
    only (DESK), and only when the cards do not all fit; on Caesar's site from 1100px the rails are a grid and never get them. */
 const RN_I=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>`;
