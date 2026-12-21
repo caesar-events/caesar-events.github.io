@@ -898,6 +898,9 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    assert.ok(d>=0&&c>=0,kind+': both the date chip and the season chips are there');assert.equal(d<c,first,kind+(first?': the date chip comes first':': the season chips come first'));
   }
   ok('fixed-date events show "יש לי תאריך" first');}
+ {// one English name for the clean business style on the chips, the screens' "סגנון X" line and the customer mail (21.12)
+  const g=run('?live=1&chat=script',b=>null);assert.equal(vm.runInContext("TR['עסקי נקי'][0]",g.ctx),'Clean and businesslike');assert.equal(vm.runInContext("uiLine('סגנון עסקי נקי','en')",g.ctx),'Clean and businesslike style');
+  ok('the clean business style has one English name');}
  {// a photo that shows the place: the place question is left out of the total from the first question, so the header goes 1, 2, 3 of 6
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.S.photo='p';g.ctx.S.capFor='p';g.ctx.S.capSet='indoor';g.ctx.openChat();await idle(g);
   assert.equal(g.els.chst.textContent,'שאלה 1','the photo answers the place, so it is not counted (no total until the food is answered, #606)');
