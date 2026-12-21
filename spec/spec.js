@@ -180,6 +180,23 @@
       `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url("${new URL('assets/fonts/' + f + '.woff2', base).href}") format('woff2');unicode-range:${range}}`).join('\n');
   }
 
+  // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
+  const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n\f]+/g, ' ').replace(/</g, '\\3c ');
+  // Printed or saved as PDF the list fits one A4 page up to the biggest event the engine makes (600 guests, 17 lines, a picture
+  // and a full note; tools/preview/spec-print shows the pages); the seating diagram comes after it: up to half a page, or a page of its own for a big event. Past one page: a row, a picture or a group's heading never splits
+  // from what follows it, and from page 2 on a line at the top names Caesar and the request number, with the page count at
+  // the bottom (@page margin boxes: Chrome and Edge print them; a browser without them prints the page as before).
+  // The seating diagram (viz/seatplan.js; the phone passes {svg,width,height}): the same sketch the spec page shows, drawn
+  // from the same list. It goes in as a picture (a data: URL), so nothing inside it can run or restyle the page. It comes
+  // last, so the list, the note and the small print stay together on page 1. Printed it takes up to half a page; a tall one
+  // (a big event, 3 times taller than wide at 600 guests) gets a page of its own so its numbers stay readable.
+  // The emptied venue photo never goes in: the customer has their own photo.
+  function planHTML(plan, alt) {
+    const w = plan ? +plan.width : 0, h = plan ? +plan.height : 0, svg = plan ? String(plan.svg || '') : '';
+    if (!svg.startsWith('<svg ') || !svg.endsWith('</svg>') || !(w > 0) || !(h > 0)) return '';
+    return `<figure class="plan${h > w * 1.3 ? ' tall' : ''}"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" width="${Math.round(w)}" height="${Math.round(h)}" alt="${esc(alt || 'תרשים הושבה')}"></figure>`;
+  }
+
   // Over 100 guests the engine adds one Hebrew line (rules.json large_note) naming the large items on the list. For a customer who
   // chatted in English, Russian or Arabic it is rebuilt in that language from the same parts, so it never stays Hebrew on their page
   // or screen (spec, 21.12). Anything that isn't that line comes back as it was.
@@ -237,6 +254,7 @@ h1{font-size:26px;font-weight:800;margin:14px 0 14px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;background:#F3ECE2;border-radius:14px;padding:14px 18px;margin:0 0 18px}
 .f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E6E2DB;padding:4px 0}.f span{color:#6B6863}
 img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
+.plan{margin:0 0 18px}.plan img{width:auto;max-width:100%;height:auto;max-height:none;object-fit:contain;margin:0 auto;border:1px solid #E6E2DB}
 .lnote{color:#6B6863;font-size:12.5px;margin:4px 0 8px;width:auto}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #E6E2DB;vertical-align:top}
 th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px}.hn{display:block;color:#6B6863;font-size:12px}.r{color:#6B6863;font-size:13px}
@@ -245,7 +263,8 @@ h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22
 .p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
 @media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
-@page{size:A4;margin:12mm 13mm 14mm}
+@page{size:A4;margin:12mm 13mm 14mm;@top-right{content:"${cssText(T('קיסר אירועים') + ' · ' + T('המפרט לאירוע') + (spec.no ? ' · ' + spec.no : ''))}";font:8pt Heebo,Arial,sans-serif;color:#444}@bottom-center{content:counter(page) "/" counter(pages);font:8pt Heebo,Arial,sans-serif;color:#444}}
+@page:first{@top-right{content:none}}
 @media print{
 html,body{background:#fff}body{padding:0;max-width:none;font-size:10pt;line-height:1.35;color:#000}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}button{display:none}
@@ -255,6 +274,7 @@ h1{font-size:16pt;margin:6px 0 8px}
 .f:has(+img){float:right;width:53%;grid-template-columns:1fr;margin-inline-end:0}[dir=ltr] .f:has(+img){float:left}
 img{width:auto;height:auto;max-width:44%;max-height:7cm;object-fit:contain;margin:0 0 3px;margin-inline-start:auto;border-radius:6px;border:1px solid #888;break-inside:avoid}
 .cap{color:#444;font-size:8pt;line-height:1.3;width:44%;margin:0 0 10px;margin-inline-start:auto}.lnote{color:#444;font-size:8pt;margin:2px 0 6px}
+.plan{clear:both;margin:0 0 8px;break-inside:avoid;page-break-inside:avoid}.plan img{max-width:100%;max-height:12.5cm;margin:0 auto;border:1px solid #888;border-radius:6px}.plan.tall img{max-height:24cm}
 h2{clear:both;font-size:11.5pt;margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #000;break-after:avoid;page-break-after:avoid}
 table,table>tbody{display:block}table{margin:0 0 8px}table>tbody{columns:2;column-gap:22px;column-rule:1px solid #ccc}
 tr{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #ccc;break-inside:avoid;page-break-inside:avoid}tr:has(th){border:0;break-after:avoid;page-break-after:avoid}
@@ -273,7 +293,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
 <p class="p">${esc(T('זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.'))}</p>
 <button onclick="print()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
 <p class="s">${esc(T((spec.lines || []).some((l) => l.id === 'crew') ? 'הכול בכפוף לזמינות.' : 'הכול בכפוף לזמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.'))}</p>
-</body></html>`;
+${planHTML(spec.plan, T('תרשים הושבה'))}</body></html>`;
   }
 
   // Opens the printable copy (the phone's print sheet saves it as PDF). If the browser blocks the new window,
