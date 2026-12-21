@@ -5,6 +5,7 @@
 // and first thing when the customer asks to try again.
 const fs = require('fs'), assert = require('assert/strict');
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
+Object.assign(globalThis, new Function(require('fs').readFileSync(__dirname + '/../index.html', 'utf8').match(/^const PIC_RE=.*$/m)[0] + ';return {picURL,picOk};')()); // the page's own picture check
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' not found'); return m[0]; };
 const src = grab(/const LOST_MSG=[^\n]*\n/, 'LOST_MSG') + grab(/async function recover\(id,key,tries,how\)\{[\s\S]*?\n\}\n/, 'recover()') + grab(/function lostCheck\(\)\{[^\n]*\n/, 'lostCheck()');
@@ -67,7 +68,7 @@ function env({ answers = [], key = 'K', S = {}, VZ = {} } = {}) {
     assert.ok(/addEventListener\('online',\(\)=>\{[^\n]*lostCheck\(\)\}\)/.test(html));
     assert.ok(html.includes('else if(o.vid)recover(o.vid,o.vidKey,1);else lostCheck()'));
     assert.ok(/var KEEP=\[[^\]]*'lost'\]/.test(html), 'the name survives a reload of the tab');
-    assert.ok(html.includes("${VZ.back?'<b>בודקים אם ההדמיה כבר מוכנה…</b><small>זה לוקח כמה שניות.</small>':`<b>מכינים את ההדמיה</b>"), 'a quiet look: its own line, no making steps or making time');
+    assert.ok(html.includes("${VZ.back?`<b>${tu('בודקים אם ההדמיה כבר מוכנה…')}</b><small>${tu('זה לוקח כמה שניות.')}</small>`:`<b>${tu('מכינים את ההדמיה')}</b>"), 'a quiet look: its own line, no making steps or making time');
     assert.ok(!html.includes('חזרתם.'), 'not "you are back": the same box shows on online and after a reload');
   });
   console.log(n + ' tests passed');

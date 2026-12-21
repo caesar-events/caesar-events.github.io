@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const FILES = ['index.html', 'admin.html', 'accessibility.html', 'spec/spec.js', 'spec/order-send.js', 'chat/chat.js',
-  'chat/questions.js', 'chat/lang.js', 'supabase/functions/api/deliver.ts', 'supabase/functions/api/lines.ts', 'supabase/functions/api/mail.ts',
+  'chat/questions.js', 'chat/lang.js', 'supabase/functions/api/deliver.ts', 'supabase/functions/api/lines.ts', 'supabase/functions/api/mail.ts', 'supabase/functions/api/mail-lang.ts',
   'supabase/functions/advise/index.ts', 'supabase/functions/brief/index.ts', 'chat/words.js', 'supabase/functions/api/index.ts',
   'supabase/functions/admin/extras.ts', 'supabase/functions/admin/index.ts', 'supabase/functions/admin/track.ts',
   'supabase/functions/admin/forget.ts', 'supabase/functions/admin/import.ts'];
@@ -43,7 +43,6 @@ for (const r of RULES) if (!GLOSSARY.includes(r.use.replace(/[()]/g, ''))) {
 // and the note at the end lists them. A new hit on another line still fails. Take a line out once its fix has
 // merged (the test says when a line here no longer matches anything).
 const KNOWN = [
-  ['spec/spec.js', 'כלים ותאורה', 'spec: the spec page picture note'],
 ];
 const isKnown = (f, rule, text) => KNOWN.find(([kf, words]) => kf === f && text.includes(words) && rule.bad.test(words));
 // a "// " comment explains code and is not shown to anyone ("https://" has no space after the slashes)

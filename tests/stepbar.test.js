@@ -9,7 +9,7 @@ const kids=[...Array(5)].map(()=>({on:false,classList:{toggle(c,v){this.on=!!v}}
 const bar={hidden:false,attrs:{},children:kids,setAttribute(k,v){this.attrs[k]=String(v)}};
 let open=false,has=true;const S={scr:'home'};
 const ctx={S,$:id=>id==='stepbar'&&has?bar:null,chatOpen:()=>open};
-vm.createContext(ctx);vm.runInContext(src+';this.stepbar=stepbar;',ctx);
+vm.createContext(ctx);vm.runInContext('const tu=s=>s;'+src+';this.stepbar=stepbar;',ctx); // tu: the app's translator, Hebrew here
 const at=()=>{ctx.stepbar();return bar.hidden?0:+bar.attrs['aria-valuenow']};
 assert.equal(at(),0,'no bar on the home screen');assert.equal(bar.hidden,true);
 const seen=[];for(const [scr,o,adv] of [['photo'],['guests'],['join'],['guests',true],['guests',false,true],['scan'],['result'],['checkout']]){S.scr=scr;open=!!o;S.advised=!!adv;seen.push(at())}
