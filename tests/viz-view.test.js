@@ -31,6 +31,8 @@ function load(state) {
     document: { createElement: (tg) => { const o = el(tg); o.kids['.zs'] = el('.zs'); o.kids['.zs'].kids.img = el('img'); return o; },
       body: { appendChild(o) { G.open = o; } }, querySelector: () => zoomBtn, get activeElement() { return G.focus; } },
     addEventListener: (k) => { if (k === 'resize') G.resize++; }, removeEventListener: (k) => { if (k === 'resize') G.resize--; },
+    requestAnimationFrame: () => { G.raf = (G.raf || 0) + 1; return G.raf; }, cancelAnimationFrame: () => { G.rafOff = (G.rafOff || 0) + 1; },
+    setInterval: () => { G.ticks = (G.ticks || 0) + 1; return 7; }, clearInterval: (id) => { if (id === 7) G.ticks--; },
   }, state);
   const api = new Function(...Object.keys(env), 'const tu=s=>s;' + src + '\nreturn {vizOpen, vizClose, VV};')(...Object.values(env));
   return { api, zoomBtn };
@@ -91,5 +93,11 @@ t('Tab stays inside while it is open: between the close button and the picture, 
 t('the full-screen styles sit in the viz-view block', () => {
   const css = html.match(/\/\* viz-view:[\s\S]*?\/\* \/viz-view \*\//); assert.ok(css, 'viz-view block');
   assert.ok(css[0].includes('#vzv{') && css[0].includes('.vzm{'));
+});
+t('a turn is caught without a resize event: a frame watch and a timer run while it is open, and stop when it closes', () => {
+  const { api } = load(); api.vizOpen();
+  assert.ok(G.raf >= 1, 'a frame watch starts'); assert.equal(G.ticks, 1, 'one timer');
+  api.vizOpen(); assert.equal(G.ticks, 1, 'opening again while open starts no second timer');
+  api.vizClose(); assert.equal(G.ticks, 0, 'closing stops the timer'); assert.ok(G.rafOff >= 1, 'and the frame watch');
 });
 console.log(n + ' tests passed');

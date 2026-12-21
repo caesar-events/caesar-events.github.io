@@ -1328,7 +1328,7 @@ function cmp(v){CMP=v?1:0;const s=document.querySelector('#scr .shot.vz');if(!s)
 // viz: the picture full screen. A tap on it (or on הגדלה) opens it; a double tap or two fingers zoom in, one finger moves around; ✕ or Esc closes.
 // It opens whichever is shown: the picture, or their own photo while the comparison shows it.
 const VV={z:1,base:0,last:0,p:null,rs:null};
-function vizClose(){const o=$('vzv');if(!o)return;o.remove();if(VV.rs)removeEventListener('resize',VV.rs);VV.rs=null;const b=document.querySelector('#scr .shot.vz .vzm');if(b)b.focus()}
+function vizClose(){const o=$('vzv');if(!o)return;o.remove();if(VV.rs)removeEventListener('resize',VV.rs);VV.rs=null;if(VV.raf)cancelAnimationFrame(VV.raf);VV.raf=0;if(VV.tick)clearInterval(VV.tick);VV.tick=0;const b=document.querySelector('#scr .shot.vz .vzm');if(b)b.focus()}
 function vizOpen(){
   if(!VZ.img||VZ.busy||$('vzv'))return;
   const ph=!!CMP,o=document.createElement('div');o.id='vzv';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',ph?tu('התמונה במסך מלא'):tu('ההדמיה במסך מלא'));
@@ -1342,6 +1342,8 @@ function vizOpen(){
     sc.scrollLeft=im.offsetLeft+fx*im.offsetWidth-cx;sc.scrollTop=im.offsetTop+fy*im.offsetHeight-cy};
   const fit=()=>{const r=sc.getBoundingClientRect(),k=(im.naturalWidth/im.naturalHeight)||1.5;VV.base=Math.max(1,Math.min(r.width,r.height*k));zoom(VV.z)};
   im.onload=fit;VV.rs=fit;addEventListener('resize',fit);
+  /* viz 21.12 (phone e2e): WebKit may send no resize on a turn, and its frames can stop for a while after it (as in the 360, #646), so a frame watch and a 120 ms timer also fit the picture again when the frame's size changes */
+  let fw=-1,fh=-1;const chk=()=>{if(!o.isConnected)return;if(im.complete&&im.naturalWidth&&(sc.clientWidth!==fw||sc.clientHeight!==fh)){fw=sc.clientWidth;fh=sc.clientHeight;fit()}},fr=()=>{if(!o.isConnected){VV.raf=0;return}chk();VV.raf=requestAnimationFrame(fr)};VV.raf=requestAnimationFrame(fr);if(VV.tick)clearInterval(VV.tick);VV.tick=setInterval(chk,120);
   x.onclick=vizClose;
   o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();vizClose()}else if(e.key==='Tab'){e.preventDefault();(document.activeElement===x?sc:x).focus()}else if(e.key==='+'||e.key==='=')zoom(VV.z*1.5);else if(e.key==='-')zoom(VV.z/1.5)};
   sc.onclick=e=>{const t=Date.now(),r=sc.getBoundingClientRect();if(t-VV.last<320){VV.last=0;zoom(VV.z>1?1:2.5,e.clientX-r.left,e.clientY-r.top)}else VV.last=t}; // two taps in a row: in, then back out
