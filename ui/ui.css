@@ -984,3 +984,4 @@ div.itm:active{opacity:1;transform:none}
 .lfind input:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--c-gold)}
 .lnone{margin:0;padding:var(--s-5) 0;text-align:center;color:var(--c-mute);font-size:var(--t-sm)}
 @media (prefers-reduced-motion:no-preference){.ljump{scroll-behavior:smooth}}
+.lfind input::-webkit-search-cancel-button{filter:grayscale(1) brightness(.55);cursor:pointer}

@@ -1533,7 +1533,7 @@ function lgGo(k){const sc=$('scr'),h=$('lg-'+k),j=sc&&sc.querySelector('.ljump')
   sc.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const f=h.querySelector('.itm');if(f)f.focus({preventScroll:true})}
 function lgFind(v){LGQ=String(v||'').trim();const q=LGQ.toLowerCase(),sc=$('scr');if(!sc)return;let n=0;
   if(LGQ&&sc.querySelector('.lgmore[aria-expanded=false]')){render();const i=$('lfind');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}return} // a closed group opens while searching
-  sc.querySelectorAll('.glist .lg').forEach(s=>{let k=0;s.querySelectorAll('.it').forEach(e=>{const hit=!q||e.textContent.toLowerCase().includes(q);e.hidden=!hit;if(hit)k++});s.hidden=!k;n+=k});
+  sc.querySelectorAll('.glist .lg').forEach(s=>{let k=0;s.querySelectorAll('.it').forEach(e=>{const hit=!q||((e.querySelector('.tx')||e).textContent).toLowerCase().includes(q);e.hidden=!hit;if(hit)k++});s.hidden=!k;n+=k});
   const z=$('lnone');if(z)z.hidden=!!n}
 let LGIO=null;function lgWatch(){if(LGIO){LGIO.disconnect();LGIO=null}const sc=$('scr'),j=sc&&sc.querySelector('.ljump');if(LGQ)lgFind(LGQ);if(!j||typeof IntersectionObserver!=='function')return;
   LGIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const k=e.target.dataset.g;j.querySelectorAll('button').forEach(b=>{const c=b.dataset.g===k;b.toggleAttribute('aria-current',c);if(c){const r=b.getBoundingClientRect(),q=j.getBoundingClientRect();if(r.left<q.left+14||r.right>q.right-14)j.scrollBy({left:(r.left+r.right-q.left-q.right)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})}},{root:sc,rootMargin:'-30% 0px -60% 0px'});
