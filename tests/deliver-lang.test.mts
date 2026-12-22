@@ -5,7 +5,7 @@
 // 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG, GROUP_HEADS } from '../supabase/functions/api/deliver.ts';
+import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG, GROUP_HEADS, whiteName, crmPayload } from '../supabase/functions/api/deliver.ts';
 import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn, styleIn } from '../supabase/functions/api/mail-lang.ts';
 const HE = /[֐-׿]/;
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
@@ -95,7 +95,7 @@ t('the style in the customer\'s language, as on the screens and the spec page; a
     assert.ok(!/>יווני</.test(h) && !x.includes('יווני'), `${L}: no Hebrew style name left`);
     assert.equal(styleIn('סגנון משלי', L as 'en'), 'סגנון משלי', `${L}: a style the app doesn't know`);
   }
-  assert.ok(customerEmail({ ...at(undefined), style: 'יווני' }, 'cid:viz').html.includes('יווני'), 'he: as written');
+  { const h = customerEmail({ ...at(undefined), style: 'יווני' }, 'cid:viz').html; assert.ok(h.includes('לבן') && !h.includes('יווני'), 'he: an older order\'s "יווני" reads "לבן" (Noam 21.12)'); }
   // the app's name for the Greek style since 21.12 (index.html P.greek.n)
   for (const [L, w] of [['en', 'White'], ['ru', 'Белый'], ['ar', 'أبيض']]) assert.ok(customerEmail({ ...at(L), style: 'לבן' }, 'cid:viz').html.includes(`>${w}<`), L + ': לבן');
   assert.ok(readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes("greek:{n:'לבן'"), 'the app still calls the style לבן');
@@ -169,6 +169,22 @@ t('layout in another language: Hebrew address, style and removed items keep thei
   }
   assert.ok(customerEmail(at('ar'), 'cid:viz').html.includes('</b>، '), 'Arabic comma'); assert.ok(customerEmail(at('en'), 'cid:viz').html.includes('</b>, '));
   assert.ok(!customerEmail(at(), 'cid:viz').html.includes("dir='auto'>הרצל"), 'Hebrew mail unchanged');
+});
+
+t('"במקום ציוד יווני תרשום תמיד ציוד לבן" (Noam 21.12): no mail says "יווני", in the names, reasons or removed items, in any language (22.12)', () => {
+  assert.equal(whiteName('בר משקאות יווני'), 'בר משקאות לבן'); assert.equal(whiteName('שמשיה יוונית'), 'שמשיה לבנה');
+  assert.equal(whiteName('כיסאות יווניים, מפות יווניות'), 'כיסאות לבנים, מפות לבנות'); assert.equal(whiteName('יוונייה'), 'יוונייה', 'only whole words');
+  const g = { ...base, lines: [{ id: 'bar-greek', name: 'בר משקאות יווני', q: 1, reason: 'בר יווני לכל 100 אורחים', origin: 'auto' }, { id: 'umb', name: 'שמשיה יוונית', q: 2, reason: '', origin: 'picked' }, ...base.lines],
+    removed: [{ id: 'buffet-greek', name: 'מזנון יווני', reason: '' }] };
+  for (const L of ['he', 'en', 'ru', 'ar']) {
+    const m = { ...g, details: { lang: L } };
+    for (const [what, s] of [['customer', customerEmail(m, 'cid:viz').html], ['customer text', customerText(m, 'cid:viz')], ['rep', repEmail(m, 'cid:viz').html], ['rep text', repText(m, 'cid:viz')]] as [string, string][]) {
+      assert.ok(!/יווני/.test(s), `${L} ${what}: says יווני`);
+      assert.ok(s.includes('בר משקאות לבן') && s.includes('שמשיה לבנה') && s.includes('מזנון לבן'), `${L} ${what}: white names`);
+    }
+  }
+  const crm = JSON.stringify(crmPayload({ ...g, style: 'יווני · שולחן אחד ארוך' } as any));
+  assert.ok(!/יווני/.test(crm) && crm.includes('"style":"לבן · שולחן אחד ארוך"') && crm.includes('"id":"bar-greek"'), 'CRM: white names and style, ids kept');
 });
 
 console.log(`deliver lang: ${n} tests passed`);
