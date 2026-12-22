@@ -640,7 +640,7 @@ await t('customer mail: reply time and office phone appear only once Caesar fill
   Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '04-1234567', hours: 'א-ה 9:00-17:00' });
   try {
     const m = customerEmail(spec, '');
-    assert.ok(m.html.includes('חוזר אליכם תוך יום עסקים עם הצעת מחיר') && m.text.includes('חוזר אליכם תוך יום עסקים עם הצעת מחיר'));
+    assert.ok(m.html.includes('חוזר אליכם תוך יום עסקים עם הפרטים') && m.text.includes('חוזר אליכם תוך יום עסקים עם הפרטים'));
     assert.ok(m.html.includes('<a href="tel:041234567" dir="ltr" style="white-space:nowrap">04-1234567</a> (א-ה 9:00-17:00)'));
     assert.ok(m.text.includes('אפשר גם להתקשר למשרד: 04-1234567 (א-ה 9:00-17:00).'));
     CONTACT.hours = '';
@@ -753,7 +753,7 @@ await t('UX wording (13.12): one added item, the phone line, the special request
     assert.ok(r2.includes('(2 פריטים נוספו אוטומטית לפי כללי הכמויות)'), k+': two added items');
     assert.ok(c.includes('במייל, או בטלפון למספר') && !c.includes('במייל או בטלפון'), k+': the phone line');
     assert.ok(c.includes('הבקשה המיוחדת שלכם') && !c.includes('הבקשה שלכם'), k+': special request heading');
-    assert.ok(c.includes('המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.'), k+': price footer (no setup crew on this list), in the spec page\'s words');
+    assert.ok(c.includes('סבלות לא כלולה: הציוד נפרק ליד המשאית.'), k+': carrying footer (no setup crew on this list), in the spec page\'s words');
     assert.ok(/הקישור פתוח 30 ימים/.test(c), k+': the link says how long it works');
     if (k === 'html') { const r = repEmail(one, 'https://x.example/v.png').html; assert.ok(r.includes('כדאי לשמור את התמונה') && !r.includes('לבקש את ההדמיה מהנציג') && c.includes('לבקש את ההדמיה מהנציג'), 'the rep copy never sends the rep to the rep (mail walk 21.12)'); }
   }

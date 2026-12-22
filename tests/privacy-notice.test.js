@@ -39,7 +39,7 @@ console.log(`ok privacy notice (${slots.length} slots for Caesar, periods match 
   const need = (s, m) => { if (!html.includes(s)) fail(m); };
   need("עדיף בלי אנשים בתמונה.${LIVE?' היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':' בדמו היא לא יוצאת מהמכשיר הזה.'} <button class=\"lnk inl\" onclick=\"openPrivacy()\">פרטיות</button>", 'the photo screen says the photo stays on the phone until sign-up');
   if (!/function startClear\(\)\{\n  if\(!LIVE\|\|!S\.photo\|\|!TICKET\)return;/.test(html)) fail('the photo must not leave the phone before sign-up (startClear needs a ticket), as the photo screen says');
-  need('מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הצעת מחיר. המייל והטלפון נשמרים גם במכשיר הזה', 'sign-up says what it hands over and what the phone keeps');
+  need('מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הפרטים. המייל והטלפון נשמרים גם במכשיר הזה', 'sign-up says what it hands over and what the phone keeps');
   need("${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class=\"lnk inl\" onclick=\"openPrivacy()\">${tu('פרטיות')}</button>", 'the spec says what sending keeps');
   if (/const EV_KEEP=\[[^\]]*'addr'/.test(html)) fail('the notice says the address is not kept on the phone');
   console.log('ok privacy lines on photo, sign-up and spec');

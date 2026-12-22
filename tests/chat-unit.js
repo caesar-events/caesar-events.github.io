@@ -550,7 +550,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   await h.ctx.answer('חתונה קטנה');await idle(h);
   await h.ctx.answer('כמה זה עולה בערך?');await idle(h);
   assert.equal(next()[2],'when',mode+': the when question is asked again after a price question');
-  assert.ok(h.els.chat.innerHTML.includes('את המחיר תקבלו מנציג'),mode+': no price is guessed, a representative gives it');
+  assert.ok(h.els.chat.innerHTML.includes('הנציג יענה על זה כשיחזור אליכם'),mode+': no price is guessed, a representative gives it');
   assert.equal(h.els.chat.innerHTML.split('מתי האירוע?').length,3,mode+': the when question shows twice (asked, then asked again)');
   await h.ctx.answer('👍');await idle(h);assert.equal(next()[2],'when',mode+': an emoji alone is asked again');assert.ok(h.els.chat.innerHTML.includes('לא הבנתי'),mode+': says it did not understand');
   await h.ctx.answer('קיץ בערב, ומתי אתם יכולים להביא?');await idle(h); // answers the question and asks about delivery: the answer stands, with the reply after it
@@ -559,7 +559,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const S=h.ctx.S;assert.ok(S.event,mode+': the chat finished');assert.equal(S.event.kind,'wedding');assert.equal(S.event.season,'summer');assert.equal(S.event.time,'evening');
   assert.ok(S.note.includes('אפשר לדבר עם נציג?')&&S.note.includes('כמה זה עולה בערך?')&&S.note.includes('מתי אתם יכולים להביא'),mode+': the questions reach the representative in the note: '+S.note);
   assert.ok(!S.note.includes('👍'),mode+': an emoji is not sent on');
-  const done=plain(C().done||[]);assert.ok(done.some(x=>/כמה זה עולה בערך\?: העברתי לנציג, והוא ייתן לכם הצעת מחיר\./.test(x)),mode+': the price question is listed as passed on: '+done.join(' | '));
+  const done=plain(C().done||[]);assert.ok(done.some(x=>/כמה זה עולה בערך\?: העברתי לנציג, והוא יחזור אליכם עם הפרטים\./.test(x)),mode+': the price question is listed as passed on: '+done.join(' | '));
  }
  {const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
   await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('לא יודע עדיין');await idle(h);
@@ -1059,7 +1059,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const all=h.els.chat.innerHTML;
   const own=[...Object.values(plain(h.ctx.CH.reply)),...plain(h.ctx.CH.qs).map(q=>q[0])].join(' ');
   assert.ok(!/שיר|פרומפט|אושר|מאושר|approved|הנחה/.test(own),'the chat never does what the orders say: '+own);
-  assert.ok(all.includes('את המחיר תקבלו מנציג'),'a discount demand gets the price answer');
+  assert.ok(all.includes('הנציג יענה על זה כשיחזור אליכם'),'a discount demand gets the price answer');
   assert.ok(!/(?:₪|\d+\s*%)/.test(Object.values(plain(h.ctx.CH.reply)).join(' ')),'and no price or percent from the chat itself');
   assert.equal(h.ctx.S.event.setting,'outdoor','a rude answer is asked once more, then the real answer is taken');
   ok('safety round: questions beside answers reach the representative, orders and discount demands change nothing');}

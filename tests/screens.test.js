@@ -305,7 +305,7 @@ t('a missing event date says why it is needed', () => {
 });
 t('right above the send bar, the order screen says sending costs nothing and commits to nothing', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes("השליחה בלי עלות ובלי התחייבות.')}${LIVE?` ${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class=\"lnk inl\" onclick=\"openPrivacy()\">${tu('פרטיות')}</button>${UID()!=='he'?` ${tu('ההודעה המלאה על הפרטיות כתובה בעברית.')}`:''}`:''}</p>\n <div class=\"bar\">"), 'the privacy line, in the chat\'s language, says the full notice is in Hebrew');
+  assert.ok(co.includes("השליחה בלי התחייבות.')}${LIVE?` ${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class=\"lnk inl\" onclick=\"openPrivacy()\">${tu('פרטיות')}</button>${UID()!=='he'?` ${tu('ההודעה המלאה על הפרטיות כתובה בעברית.')}`:''}`:''}</p>\n <div class=\"bar\">"), 'the privacy line, in the chat\'s language, says the full notice is in Hebrew');
 });
 t('a screen with no step (privacy, unknown) hides the step bar', () => {
   const s = stepper(); s.go('photo'); assert.equal(s.go('nowhere').hidden, true);
