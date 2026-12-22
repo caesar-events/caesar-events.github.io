@@ -985,3 +985,6 @@ div.itm:active{opacity:1;transform:none}
 .lnone{margin:0;padding:var(--s-5) 0;text-align:center;color:var(--c-mute);font-size:var(--t-sm)}
 @media (prefers-reduced-motion:no-preference){.ljump{scroll-behavior:smooth}}
 .lfind input::-webkit-search-cancel-button{filter:grayscale(1) brightness(.55);cursor:pointer}
+/* A long catalog name in two parts (nmParts in index.html, 22.12): the tail (size, colour, what it goes with) is a quiet line under the bold name */
+.row .nm .nmt{display:block;font-weight:var(--w-reg);font-size:var(--t-sm);color:var(--c-mute);line-height:1.35;margin-top:1px}
+.tx .nmt{text-wrap:pretty}
