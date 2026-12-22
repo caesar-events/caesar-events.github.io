@@ -213,7 +213,7 @@ Object.assign(TR,{
 'להוסיף לאירוע':['Add to the event','Добавить к мероприятию','إضافة إلى المناسبة'],
 'תאורה':['Lighting','Освещение','الإضاءة'],
 'עיצוב ואווירה':['Decor','Декор','الديكور'],
-'ציוד נוסף':['more equipment','другое оборудование','معدات أخرى'], // the same words as the spec's line (spec-long-lists, #674): whichever merges second can drop its copy
+'ציוד נוסף':['more equipment','дополнительное оборудование','معدات إضافية'], // the same words as the spec's line (spec-long-lists, #674): whichever merges second can drop its copy
 'נבחרו':['selected','выбрано','تم اختيارها'],
 'להציג פחות':['Show less','Показать меньше','عرض أقل'],
 'קבוצות ציוד':['Equipment groups','Группы оборудования','مجموعات المعدات'],
