@@ -76,7 +76,7 @@ t('the flip swaps layout sides only', () => {
 });
 t('"the price doesn\'t include carrying" shows only when no setup crew is on the list (UX 20.12), in every language', () => {
   const crew = (lang?: string) => ({ ...at(lang), lines: [...base.lines, { id: 'crew', name: 'צוות הקמה', q: 1, reason: '', origin: 'picked' }] });
-  const NO = { he: 'המחיר לא כולל סבלות', en: "doesn't include carrying", ru: 'не включает перенос', ar: 'لا يشمل الحمل' } as Record<string, string>;
+  const NO = { he: 'סבלות לא כלולה', en: "Carrying isn't included", ru: 'Перенос не входит', ar: 'الحمل غير مشمول' } as Record<string, string>;
   for (const L of ['he', 'en', 'ru', 'ar']) {
     const lang = L === 'he' ? undefined : L;
     assert.ok(customerEmail(at(lang), 'cid:viz').html.includes(NO[L]) && customerText(at(lang), 'cid:viz').includes(NO[L]), `${L}: without crew the line is there`);

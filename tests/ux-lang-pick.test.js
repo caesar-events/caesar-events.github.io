@@ -16,8 +16,8 @@ assert.match(html, /const UIL=\(\)=>\{const l=\(S\.event&&S\.event\.lang\)\|\|S\
 assert.match(html, /\$\('scr'\)\.innerHTML=V\[S\.scr\]\(\);uiSweep\(\$\('scr'\)\);/, 'each drawing of the screen is swept');
 assert.match(chat, /\['en','ru','ar'\]\.includes\(S\.lang\)\?S\.lang:k\}/, 'the chat starts in the pick until Hebrew is typed');
 // every fixed line of the four screens has all three languages (the lines the sweep looks up)
-const lines = ['מבית קיסר אירועים, ציוד לאירועים.', 'האירוע שלכם,', 'מתמונה אחת.', 'מצלמים את המקום.', 'מקבלים רשימת ציוד והדמיה.', 'נציג חוזר עם הצעת מחיר.',
-  'להתחיל מתמונה', 'בלי עלות ובלי התחייבות.', 'פרטיות', 'נגישות', 'בחרו תמונה של המקום', 'צלמו את המקום', 'איך מצלמים?', 'לבחור תמונה', 'לפתוח מצלמה', 'מהגלריה',
+const lines = ['מבית קיסר אירועים, ציוד לאירועים.', 'האירוע שלכם,', 'מתמונה אחת.', 'מצלמים את המקום.', 'מקבלים רשימת ציוד והדמיה.', 'נציג חוזר אליכם עם הפרטים.',
+  'להתחיל מתמונה', 'בלי התחייבות.', 'פרטיות', 'נגישות', 'בחרו תמונה של המקום', 'צלמו את המקום', 'איך מצלמים?', 'לבחור תמונה', 'לפתוח מצלמה', 'מהגלריה',
   'אין תמונה? להמשיך במקום לדוגמה', 'עדיף בלי אנשים בתמונה.', 'בדמו היא לא יוצאת מהמכשיר הזה.', 'חזרה', 'כמה אורחים?', 'אורח אחד פחות', 'מספר אורחים',
   'יותר מ-100 אורחים?', 'להמשיך לשאלות על האירוע', 'לדלג ולראות רשימה כללית', 'תמונה אחרת', 'רגע לפני שממשיכים', 'שם', '(לא חובה)', 'מייל', 'טלפון', 'להמשיך', 'קוד אימות'];
 for (const h of lines) { assert.ok(TR[h] && TR[h].length === 3 && TR[h].every(Boolean), `TR: ${h}`); assert.ok(html.includes(h), `on a screen: ${h}`); }
@@ -39,3 +39,13 @@ for (const h of ['איך מצלמים את המקום', 'עומדים בפינה
 assert.equal(uiLine('יגיעו בערך 150 אורחים. לשנות?', 'ru'), 'Будет около 150 гостей. Изменить?');
 assert.equal(TR['אורח אחד פחות'][0], 'One fewer guest');
 console.log('ux-lang-pick (sheets): ok');
+// errors and the returning customer's lines on those screens follow the pick too (UX 22.12)
+assert.match(html, /function joinErr\(id,m\)\{const f=\$\(id\),e=\$\('jerr'\);if\(e\)e\.textContent=typeof tu==='function'\?tu\(m\):m;/, 'sign-up errors go through tu');
+assert.match(html, /function toast\(m,k\)\{m=typeof tuAll==='function'\?tuAll\(m\):tu\(m\);/, 'toasts are read sentence by sentence');
+for (const h of ['כתבו מייל, כדי שנוכל לשלוח לכם את המפרט.', 'מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.', 'היו היום יותר מדי ניסיונות. נסו שוב מחר.',
+  'התמונה חשוכה מדי', 'התמונה קטנה מדי', 'לא מצאנו רצפה פנויה בתמונה', 'כתבו את מספר האורחים, למשל 150.', 'שמחים לראות אתכם שוב,'])
+  assert.ok(TR[h] && TR[h].every(Boolean), `error/greeting line: ${h}`);
+assert.equal(uiLine('האירוע שלכם ל־30 אורחים, ב־5.8 שמור במכשיר הזה.', 'en'), 'Your event for 30 guests on 5.8 is saved on this device.');
+assert.equal(uiLine('המפרט שלכם (בקשה K-1) כבר אצל הנציג.', 'ru'), 'Ваш список (заявка K-1) уже у представителя.');
+assert.match(html, /<bdi>\$\{esc\(firstName\(\)\)\}<\/bdi>/, 'the name is kept apart, so a Hebrew name does not turn the line Hebrew');
+console.log('ux-lang-pick (errors): ok');

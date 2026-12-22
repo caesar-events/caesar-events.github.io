@@ -86,7 +86,7 @@ console.log(`flow length: ${n} tests passed`);
   a2.ok(!src.includes('צילום'), 'the customer photo is "תמונה", never "צילום"');
   a2.ok(!src.includes('החלל'), 'the venue is "המקום", never "החלל"');
   a2.ok(!src.includes('ההזמנה לא תישלח'), 'what is sent is the spec, not the order');
-  a2.ok(admin.includes("confirmed:'נשלחה הצעת מחיר'") && !admin.includes("'נשלחה הצעה'") && !admin.includes("'מחכים להצעה'"), 'rep statuses say "הצעת מחיר"');
+  a2.ok(admin.includes("new:'מחכה לטיפול',confirmed:'חזרו ללקוח'") && !/הצעת מחיר|'נשלחה הצעה'|'מחכים להצעה'/.test(admin), 'rep statuses say where the request stands, with no price words (Noam 22.12)');
   a2.ok(admin.includes('המלצה, לאשר עם הלקוח') && !admin.includes('>הצעה, לאשר'), 'an optional line is a recommendation, not a quote');
   a2.ok(!src.includes('מספר הזמנה'), 'the sent spec has a request number, not an order number');
   a2.ok(src.includes('>אין תמונה? להמשיך במקום לדוגמה<'), 'the sample venue reads as a way to go on without a photo, not as an example picture');

@@ -18,9 +18,9 @@ eq(ctx.repMatch(ctx.repKey({ no: 'K-AAAAAA', name: '', phone: '' }), 'דנה'), 
 eq([ctx.urgentOf('new', 0, '', true), ctx.urgentOf('new', 7, '', true), ctx.urgentOf('new', 8, '', true), ctx.urgentOf('new', -1, '', true), ctx.urgentOf('confirmed', 2, '', true), ctx.urgentOf('new', 2, 'in_talk', true), ctx.urgentOf('new', 2, 'no_answer', true), ctx.urgentOf('new', 2, 'in_talk', false)],
   [true, true, false, false, false, false, false, true]);
 eq([ctx.urgentText(3, true), ctx.urgentText(3, false), ctx.urgentText(0, true), ctx.urgentText(1, false), ctx.urgentText(2, false)],
-  ['האירוע בעוד 3 ימים ועוד לא דיברו', 'האירוע בעוד 3 ימים ועוד מחכה להצעת מחיר', 'האירוע היום ועוד לא דיברו', 'האירוע מחר ועוד מחכה להצעת מחיר', 'האירוע בעוד יומיים ועוד מחכה להצעת מחיר']);
+  ['האירוע בעוד 3 ימים ועוד לא דיברו', 'האירוע בעוד 3 ימים ועוד מחכה לטיפול', 'האירוע היום ועוד לא דיברו', 'האירוע מחר ועוד מחכה לטיפול', 'האירוע בעוד יומיים ועוד מחכה לטיפול']);
 // 4. the opening line, singular and plural
-eq([ctx.defLine(1), ctx.defLine(12)], ['מוצג מפרט אחד שמחכה להצעת מחיר.', 'מוצגים 12 מפרטים שמחכים להצעת מחיר, האירוע הקרוב ראשון.']);
+eq([ctx.defLine(1), ctx.defLine(12)], ['מוצג מפרט אחד שמחכה לטיפול.', 'מוצגים 12 מפרטים שמחכים לטיפול, האירוע הקרוב ראשון.']);
 // the phone list: "urgent" filters, a typed search looks through every spec whatever the filter, and says so when nothing matches
 const card = (s, ev, o = {}) => ({ hidden: false, dataset: { ev, oid: o.id || ev + s, due: '', h: '', fu: o.fu || '', q: ctx.repKey(o) },
   querySelector: q => q === 'header select' ? { value: s } : null });
@@ -44,7 +44,7 @@ ok(/const ok=DK\.q\.trim\(\)\?i\.hit:\(DK\.f==='all'\|\|\(DK\.f==='urgent'&&i\.u
 ok(/<input id="dkq" type="search" placeholder="חיפוש לפי שם, טלפון או מספר בקשה"/.test(html) && /<label class="osq">חיפוש<input id="osq" type="search" placeholder="שם, טלפון או מספר בקשה"/.test(html) && /<input id="dkq" type="search"/.test(html) && /<input id="osq" type="search"/.test(html), 'a search box on the computer list and on the phone');
 ok(/function repSearch\(v\)\{DK\.q=String\(v\|\|''\);for\(const id of\['osq','dkq'\]\)/.test(html), 'the two boxes stay in step');
 ok((html.match(/<div class="osn empty in" role="status" hidden><b>לא מצאנו מפרט כזה<\/b><p>אפשר לחפש לפי שם, טלפון או מספר בקשה\. מהטלפון מספיקות 4 הספרות האחרונות\.<\/p><button type="button" class="q sm" onclick="clearSearch\(\)">לנקות את החיפוש<\/button><\/div>/g) || []).length === 2, "UX's no-result words (final, ux-rep-desk-states-13-12.md)");
-ok(/const EMPTY=\{urgent:\['אין מפרטים דחופים','כל האירועים בשבוע הקרוב בטיפול\.'\],new:\['אין מפרטים שמחכים להצעת מחיר','על כל המפרטים כבר טיפלתם\.'\],due:\['אין למי לחזור היום'\],week:\['אין אירועים בשבוע הקרוב'\],fail:\['כל המיילים לנציג נשלחו'\],other:\['אין מפרטים שמתאימים לבחירה'\]\};/.test(html) && /role="status">טוענים…<\/span>/.test(html), "UX's empty-filter and loading words");
+ok(/const EMPTY=\{urgent:\['אין מפרטים דחופים','כל האירועים בשבוע הקרוב בטיפול\.'\],new:\['אין מפרטים שמחכים לטיפול','על כל המפרטים כבר טיפלתם\.'\],due:\['אין למי לחזור היום'\],week:\['אין אירועים בשבוע הקרוב'\],fail:\['כל המיילים לנציג נשלחו'\],other:\['אין מפרטים שמתאימים לבחירה'\]\};/.test(html) && /role="status">טוענים…<\/span>/.test(html), "UX's empty-filter and loading words");
 ok(/data-q="\$\{esc\(repKey\(o\)\)\}"/.test(html) && /data-fu="\$\{esc\(\(o\.track\|\|\{\}\)\.follow_up\|\|''\)\}"/.test(html) && /<span class="uslot"><\/span>/.test(html), 'each card carries its search key, follow-up and a place for the tag');
 ok(/a\.dataset\.fu=t\.follow_up\|\|'';/.test(html), 'saving a follow-up updates the urgent rule, and deskSync recounts');
 ok(/if\(!DK\.init\)\{DK\.init=true;const nNew=orders\.filter\(o=>o\.status==='new'\)\.length;if\(nNew&&!\(HASH&&orders\.some\(o=>o\.no===HASH\)\)\)\{DK\.f='new';DK\.sort='event';DK\.def=nNew\}\}else DK\.def=0;/.test(html),

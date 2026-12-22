@@ -2,7 +2,7 @@
 // UX 13.12, the first screen a cold visitor sees (caesar/entry-point-proposal.md, caesar/ux-ads-copy-13-12.md):
 // - one line above the promise says where they came from: an ad (or any other link), Caesar's website, or a rep's WhatsApp link
 // - the plain HTML (shown before the app loads) and render() say the same words for each route
-// - three short steps, "בלי עלות ובלי התחייבות", and one button that says what happens first
+// - three short steps, "בלי התחייבות" (no price words, Noam 22.12), and one button that says what happens first
 // - it reads in about 5 seconds: no more than 30 words above the privacy links
 const fs = require('fs'), assert = require('assert/strict');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
@@ -23,9 +23,9 @@ ok('the from= link picks the route, and anything else reads as an ad', () => {
   assert.equal(route('', stale('rep')).ROUTE, 'ad'); assert.equal(route('', 'rep').ROUTE, 'ad');
 });
 
-ok('every route says "בלי עלות ובלי התחייבות", and the rep route says why the list helps', () => {
+ok('every route says "בלי התחייבות", and the rep route says why the list helps', () => {
   const { ROUTE_HI, ROUTE_FINE } = route('');
-  for (const k of ['ad', 'site', 'rep']) { assert.ok(ROUTE_HI[k].endsWith('.'), k); assert.ok(ROUTE_FINE[k].includes('בלי עלות ובלי התחייבות'), k); }
+  for (const k of ['ad', 'site', 'rep']) { assert.ok(ROUTE_HI[k].endsWith('.'), k); assert.ok(ROUTE_FINE[k].includes('בלי התחייבות')&&!/עלות|מחיר/.test(ROUTE_FINE[k]), k); }
   assert.ok(ROUTE_FINE.rep.includes('הנציג מקבל רשימה מסודרת'));
 });
 
