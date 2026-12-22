@@ -38,3 +38,20 @@ const app = require('fs').readFileSync(require('path').join(__dirname, '../index
 assert.ok(app.includes("op=[...document.querySelectorAll('#cklist details[open]')]") && app.includes('if(op.includes(d.dataset.g))d.open=true'), 'open folds stay open when the list redraws');
 assert.ok(/function ckSee\(id\)\{[^}]*closest\('details'\);if\(g\)g\.open=true/.test(app), '"לראות ברשימה" opens the fold first');
 console.log('ok ux long list (grouped, folded, short list unchanged)');
+// the guests screen's table lines in the other three languages (UX 22.12: "עד 10 שולחנות, לפי כמה מהאורחים יושבים" stayed Hebrew in English)
+{
+  const vm = require('vm'), c = { TRI: { en: 0, ru: 1, ar: 2 } }; vm.createContext(c);
+  vm.runInContext(src + ';this.uiLine=uiLine;', c);
+  const want = {
+    'עד 10 שולחנות, לפי כמה מהאורחים יושבים': ['Up to 10 tables, depending on how many guests sit', 'До 10 столов', 'حتى 10 طاولات'],
+    'שולחן אחד ל-8 יושבים, השאר בעמידה ובפינות ישיבה': ['One table for 8 seated guests', 'Один стол на 8 сидящих гостей', 'طاولة واحدة لـ8 ضيوف'],
+    '2 שולחנות של 12': ['2 tables, 12 seats each', '2 стола, по 12 мест', 'طاولتان، 12 مقعدًا'],
+    'רשימה ל־100 מתוך כ־150 האורחים. נציג של קיסר ישלים את השאר.': ['A list for 100 of about 150 guests.', 'Список на 100 из примерно 150 гостей.', 'قائمة لـ100 من حوالي 150 ضيفًا.'],
+  };
+  for (const [he, [en, ru, ar]] of Object.entries(want)) {
+    assert.ok(c.uiLine(he, 'en').startsWith(en), he + ' en: ' + c.uiLine(he, 'en'));
+    assert.ok(c.uiLine(he, 'ru').startsWith(ru), he + ' ru: ' + c.uiLine(he, 'ru'));
+    assert.ok(c.uiLine(he, 'ar').startsWith(ar), he + ' ar: ' + c.uiLine(he, 'ar'));
+  }
+  console.log('ok guests screen table lines in en, ru, ar');
+}
