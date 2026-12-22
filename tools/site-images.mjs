@@ -7,7 +7,8 @@
 // Steps, for each product not copied yet:
 //   1. asks the site's public media list for the picture's address (wp-json/wp/v2/media, 50 ids a call);
 //   2. keeps the address only when it is https on caesarevents.com itself, under /wp-content/uploads/ (isSiteMedia);
-//   3. downloads it (an image, at most 8 MB) and, when ImageMagick or macOS sips is there, makes it at most 800 px on its
+//   3. downloads it (an image, at most 8 MB, whose first bytes are a JPEG, PNG or WebP; redirects followed by hand, at
+//      most 3, each one checked) and, when ImageMagick or macOS sips is there, makes it at most 800 px on its
 //      longer side as a JPEG (quality 78), so the whole set stays small;
 //   4. writes assets/products/site/<site id>.jpg and a line in engine/site/pictures.tsv (site id, file, bytes).
 // Then node tools/site-catalog.mjs puts the file's path on each product (img).
@@ -74,25 +75,58 @@ function shrinker() {
   }
   return null;
 }
-function shrink(tool, src, out) {
+function shrink(tool, src, out, format) {
   const r = tool === "sips"
     ? spawnSync("sips", ["-Z", String(SIDE), "-s", "format", "jpeg", "-s", "formatOptions", String(QUALITY), src, "--out", out], { stdio: "ignore" })
-    : spawnSync(tool, [src, "-auto-orient", "-strip", "-resize", `${SIDE}x${SIDE}>`, "-background", "white", "-flatten", "-quality", String(QUALITY), out], { stdio: "ignore" });
+    : spawnSync(tool, [`${format}:${src}`, "-auto-orient", "-strip", "-resize", `${SIDE}x${SIDE}>`, "-background", "white", "-flatten", "-quality", String(QUALITY), out], { stdio: "ignore" });
   return r.status === 0 && existsSync(out);
 }
 
-async function get(addr, asJson) {
+const onSite = (u) => u.protocol === "https:" && (u.hostname === "caesarevents.com" || u.hostname === "www.caesarevents.com") && !u.port && !u.username && !u.password;
+
+// asks the site once, following at most 3 redirects by hand, each one checked before it is visited: the same host for the
+// media list, and the uploads rule (isSiteMedia) for a picture
+export async function get(addr, asJson, fetchImpl = fetch) {
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await fetch(addr, { headers: { accept: asJson ? "application/json" : "image/*" }, redirect: "follow" });
-      const host = new URL(r.url).hostname; // a redirect may add www, never another host
-      if (host !== "caesarevents.com" && host !== "www.caesarevents.com") throw new Error(`moved off the site: ${addr}`);
+      let at = addr, r;
+      for (let hop = 0; ; hop++) {
+        r = await fetchImpl(at, { headers: { accept: asJson ? "application/json" : "image/*" }, redirect: "manual" });
+        if (r.status < 300 || r.status > 399) break;
+        if (hop === 3) throw new Error(`moved off the site: too many redirects for ${addr}`);
+        const next = new URL(r.headers.get("location") || "", at);
+        if (!onSite(next) || (!asJson && !isSiteMedia(next.href))) throw new Error(`moved off the site: ${addr}`);
+        at = next.href;
+      }
       if (r.ok) return r;
       if (r.status < 500 && r.status !== 429) throw new Error(`${r.status} for ${addr}`);
     } catch (e) { if (i === 2 || /^moved off|^\d{3} for/.test(e.message)) throw e; }
     await new Promise((ok) => setTimeout(ok, 1500 * (i + 1)));
   }
   throw new Error(`no answer for ${addr}`);
+}
+
+// what the file really is, by its first bytes: only JPEG, PNG and WebP are passed on (never SVG, PostScript and the like,
+// which ImageMagick would otherwise read by their content)
+export function sniff(b) {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpeg";
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
+  if (b.length > 12 && b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP") return "webp";
+  return null;
+}
+
+// one picture from the site: an image type, its size checked before it is read, and its first bytes a JPEG, PNG or WebP
+export async function download(addr, fetchImpl = fetch) {
+  if (!isSiteMedia(addr)) throw new Error("address not on the site's uploads");
+  const pic = await get(addr, false, fetchImpl);
+  if (!/^image\//.test(pic.headers.get("content-type") || "")) throw new Error("not an image");
+  const said = Number(pic.headers.get("content-length") || 0);
+  if (said > MAX_DOWNLOAD) throw new Error(`too big (${said} bytes)`);
+  const body = Buffer.from(await pic.arrayBuffer());
+  if (body.length > MAX_DOWNLOAD) throw new Error(`too big (${body.length} bytes)`);
+  const format = sniff(body);
+  if (!format) throw new Error("not a JPEG, PNG or WebP");
+  return { body, format };
 }
 
 async function copy(limit) {
@@ -113,13 +147,10 @@ async function copy(limit) {
       const a = addr.get(r.media_id);
       if (!a || !isSiteMedia(a)) { skipped.push(`${r.site_id} (media ${r.media_id}): ${a ? "address not on the site's uploads" : "no address"}`); continue; }
       try {
-        const pic = await get(a, false);
-        if (!/^image\//.test(pic.headers.get("content-type") || "")) throw new Error("not an image");
-        const body = Buffer.from(await pic.arrayBuffer());
-        if (body.length > MAX_DOWNLOAD) throw new Error(`too big (${body.length} bytes)`);
+        const { body, format } = await download(a);
         const tmp = join(DIR, `.${r.site_id}.src`), out = join(DIR, `${r.site_id}.jpg`), part2 = join(DIR, `.${r.site_id}.jpg`);
         writeFileSync(tmp, body);
-        const ok = shrink(tool, tmp, part2);
+        const ok = shrink(tool, tmp, part2, format);
         rmSync(tmp, { force: true });
         if (!ok) throw new Error("could not make it small");
         renameSync(part2, out);
