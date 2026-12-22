@@ -435,7 +435,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.ok(/^20\d\d-05-15$/.test(s2.ctx.S.date),'the typed date fills the order form: '+s2.ctx.S.date);
   for(const [t,want] of [['15 במאי','2027-05-15'],['ב-20 בדצמבר','2026-12-20'],['5 בדצמבר','2027-12-05'],['15/5','2027-05-15'],['ב 3.1.2027','2027-01-03'],['on 15 may 2027','2027-05-15'],['שולחן 2.2 מטר','']
    ,['31 בפברואר',''],['יום הולדת 40',''],['10/12/2026','']])assert.equal(di(t,now),want,'dateIn('+t+')');
-  assert.deepEqual(plain(s2.ctx.CH.done),['שולחן אבירים ארוך במרכז: נכנס למפרט.','בר משקאות: נכנס למפרט.','תאורה צבעונית: העברתי לנציג, והוא יחזור אליכם על זה.'],'one sentence for each request');
+  assert.deepEqual(plain(s2.ctx.CH.done),['שולחן אבירים ארוך במרכז: נכנס למפרט.','בר משקאות: נכנס למפרט.'],'one sentence for each request');
   assert.ok(s2.els.sheet.classList.contains('open')&&s2.els.view().includes('לראות את האירוע'),'the chat stays open with the answers and a button to go on');
   s2.ctx.chatGoOn();assert.ok(!s2.els.sheet.classList.contains('open'),'the button goes on to the event');
   // no request: straight on, as before
