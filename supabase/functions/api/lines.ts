@@ -12,7 +12,7 @@ export type CheckedLine = {
 export type Checked = { lines: CheckedLine[]; removed: { id: string; name: string; reason: string }[]; assumptions: string[]; checked: boolean;
   season?: string }; // the season the engine took from the event date (13.12), which the rep and the CRM read in place of the chat's word
 
-export const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "service", "textile", "tableware"];
+export const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "decor", "service", "textile", "tableware", "kitchen", "custom"]; // contract.md: decor, kitchen and custom are the site catalog's (22.12)
 export const COLORS = ["white", "sand", "sage", "blue", "pink", "black"];
 // The products the event screen names its own way: the spec shows the screen's name (spec/spec.js SAME_AS_SCREEN).
 export const SCREEN_NAMES: Record<string, string> = { tablecloth: "מפה לשולחן", "tablecloth-linen": "מפה לשולחן" };

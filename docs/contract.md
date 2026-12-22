@@ -94,7 +94,11 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
 }
 ```
 Groups, in display order: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfort` (umbrellas, heaters, fans),
-`service` (reception table, bins), `textile`, `tableware`.
+`decor` (decoration and atmosphere), `service` (reception table, bins), `textile`, `tableware`, `kitchen` (ovens, fridges,
+hot plates), `custom` (structures and fronts built to order). The engine itself writes only the nine it always had; `decor`, `kitchen` and
+`custom` (22.12) are for the equipment from Caesar's site (engine/site-catalog.json), so a line with
+one of them reads under its own heading, not under "ציוד נוסף". Hebrew headings: שולחנות, ישיבה, פינות ישיבה, בר, מזנונים,
+נוחות במקום, עיצוב ואווירה, שירות ואירוח, מפות וטקסטיל, כלי אוכל, ציוד מטבח, מבנים וחזיתות.
 
 `pictured:true` lines are exactly what the visualization should draw. Quantities are final: the spec page shows
 them as-is, and the order is this list.
