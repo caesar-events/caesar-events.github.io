@@ -17,7 +17,12 @@ let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('o
 
 // a price as anyone would write it: a shekel sign, ש"ח, NIS/ILS, or a number with "לפני מע"מ"/VAT beside it
 const MONEY = /₪|ש["״]ח|(?<![a-z])(?:NIS|ILS)(?![a-z])|מע["״]מ|\bVAT\b|\d\s*(?:שקל|shekel)/i;
-const noMoney = (where: string, s: string) => { const m = s.match(new RegExp('.{0,40}(?:' + MONEY.source + ').{0,20}', 'i')); assert.ok(!m, `${where} shows a price: "${m && m[0]}"`); };
+// and the word itself (coordinator 22.12: words count too): price/quote in the four languages the app speaks
+const PRICE_WORD = /מחיר|(?<![a-z.])(?:prices?|pricing|quotes?|quotation)(?![a-z])|(?<![а-яё])(?:цен(?:а|ы|у|е|ой)?|стоимост)(?![а-яё])|سعر|أسعار|الأسعار/i;
+const noMoney = (where: string, s: string) => {
+  const m = s.match(new RegExp('.{0,40}(?:' + MONEY.source + ').{0,20}', 'i')); assert.ok(!m, `${where} shows a price: "${m && m[0]}"`);
+  const w = s.match(new RegExp('.{0,40}(?:' + PRICE_WORD.source + ').{0,20}', 'i')); assert.ok(!w, `${where} talks about a price: "${w && w[0]}"`);
+};
 
 // a spec whose lines even carry a price, as an old order or a hand-made line might: none of it may be printed
 const lines = [
@@ -43,7 +48,8 @@ t('the CRM file has no price or total field and no price in its text', () => {
   const keys: string[] = []; JSON.parse(j, (k, v) => { if (k) keys.push(k); return v; });
   const bad = keys.filter((k) => /price|total|subtotal|vat|_ils$|amount|cost/i.test(k));
   assert.deepEqual(bad, [], 'price fields in the CRM file: ' + bad.join(', '));
-  noMoney('CRM file', j);
+  const vals: string[] = []; JSON.parse(j, (k, v) => { if (typeof v === 'string') vals.push(v); return v; });
+  noMoney('CRM file', vals.join('\n')); // values only: a field name like chat.quotes (the customer's own words) is not a price
 });
 
 t('the customer spec page and its download carry no price', () => {
@@ -62,6 +68,9 @@ t('the back office shows no price: no price column or box in the catalog, none o
   // ₪ may appear only on the costs tab (the app's own AI spend, not a price for anyone), and that tab is hidden too (22.12)
   const outside = a.replace(/const ils=[\s\S]*?\n(?=\S)/, '').replace(/עלות (?:להדמיה|לשיחת התאמה) \(₪\)/g, '');
   const m = outside.match(/.{0,60}₪.{0,30}/); assert.ok(!m, 'a ₪ outside the costs tab: ' + (m && m[0]));
+  // no price words in what the back office prints (comments and code names aside)
+  const shown = a.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1').replace(/price_ils|PRICE_\w+/g, '');
+  const w = shown.match(/.{0,50}מחיר.{0,20}/); assert.ok(!w, 'the back office talks about a price: ' + (w && w[0]));
 });
 
 t('the costs tab (shekel amounts of the app\'s own AI spend) is hidden from the back office and won\'t open', () => {
@@ -104,6 +113,9 @@ t('the customer screens print no price: per-item prices stay off and the live ca
   assert.match(h, /const ITEM_PRICES=false;/);
   assert.ok(!/\/rest\/v1\/products\?select=[^'"]*price/.test(h), 'the page reads prices from the live catalog');
   assert.equal((h.match(/ITEM_PRICES\s*=/g) || []).length, 1, 'ITEM_PRICES is set once, to false');
+  // the page's own HTML text (outside scripts) talks about no price either: some of it, like the live-only lines, the e2e walk never shows
+  const text = h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '');
+  const w = text.match(new RegExp('.{0,50}(?:' + PRICE_WORD.source + ').{0,20}', 'i')); assert.ok(!w, 'the page talks about a price: ' + (w && w[0]));
   // what each screen shows is checked in the browser on every screen of the e2e walk (tools/e2e/flow.mjs, fits())
   assert.match(read('tools/e2e/flow.mjs'), /shows a price/);
 });
