@@ -339,13 +339,14 @@ function ruleAdvice(){ // the fallback: the same style rules as before, nudged b
   const tb=/אבירים|knight/i.test(t)?'tb-knight':/עגול|round table/i.test(t)?'tb-round':v.table;
   return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}.`,style:v.n}; // with no style question (21.12) the default is the white set; the reason names the pieces, not a style
 }
+const ENGAGED=/אירוסין|engagement|помолвк|خطوبة|خطوبه/i; // an engagement gets the wedding's equipment, but the list screen calls it what the customer called it (kind_said; kind_name stays one of the server's names, lines.ts KIND_NAMES, and the rep reads kind_text) (UX walk, 22.12: "خطوبة" came back as "عرس صغير")
 // What the chat learned, in the shape the quantity engine reads. m: the AI's reading of answers typed in other words.
 function eventProfile(m){
   m=m||{};const ok=(v,list)=>list.includes(v)?v:'',w=ansOf('when'),k=kindOf(changedTo(t=>(KINDS.find(x=>KIND_SWITCH.includes(x.id)&&x.r.test(t))||{}).n||''))||kindOf(ansOf('kind'))||KINDS.find(x=>x.id===m.kind)||null;
   const h=k&&k.id==='holiday'?holidayOf(ansOf('holiday'))||holidayOf(ansOf('kind')):null,hn=h&&h.id!=='other'?h.n:'';
   // seating overrides the CEO's seat % for the event type, so it comes only from the customer's own words, never from the AI's guess
   const seating=seatsOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatsOf(CH.a[i]):''),'')||seatSaid()||(S.layout==='bar'?'standing':'')||(!CH.ai&&foodOf(ansOf('food'))==='served'?'full':''); // the script skips the seating question after "הגשה לשולחנות"
-  return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
+  return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_said:k&&k.id==='wedding'&&(t=>ENGAGED.test(t)&&!/חתונ|wedding|свадьб|عرس|زفاف/i.test(t))(ansOf('kind').replace(/ ⟨[^⟩]*⟩/g,''))?'אירוסין':'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
    season:seasonPick()||monthSeason(+chatDate().slice(5,7))||changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||monthSeasonOf(whenText(CH.a.length))||((holidayOf(w)||{}).season||'')||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
    setting:changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf,false,'food')||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
    seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a},i)=>({q,a,...(typedAt(i)?{free:1}:{})})),...(dateWrong()?{date_off:true}:{}),...(chatLang()!=='he'?{lang:chatLang()}:{}),...(callbackOf().length?{callback:callbackOf()}:{}),...(FELL.includes(CH.fell)?{fallback:CH.fell}:{})};
@@ -561,8 +562,10 @@ function wishReplies(){
   const isQ=p=>/[?？]\s*$/.test(p),out=[],seen=new Set(),uniq=r.filter(Boolean).filter(x=>{const key=wishKey(x.p||x.t);if(seen.has(key))return false;seen.add(key);return true});
   // the customer's own words, each part only for the representative: not read back to them (UX, 22.12). A part the out-of-catalog line already
   // answered ("תאורה: את זה אני לא מוסיף לרשימה, אבל רשמתי לנציג") needs no second "לנציג": no closing line when it answered them all, "the rest" when some are left
-  {const mine=wishKey(ansOf('wish'));if(uniq.length&&mine&&uniq.every(x=>x.rep&&!isQ(x.p)&&mine.includes(wishKey(x.p)))){const said=x=>{const o=outsideOf(x.p,'wish');return o.length>0&&o.every(t=>(CH.out||[]).includes(t.he))},left=uniq.filter(x=>!said(x)).length;return !left?[]:left<uniq.length?[WISH_REST]:[WISH_PASSED]}}
-  for(const x of uniq){const l=out[out.length-1];if(x.rep&&l&&l.rep&&(x.why||l.why)&&!isQ(x.p)&&!isQ(l.p)){l.p+=', '+x.p;l.why=false;continue}out.push(x)}
+  const outSaid=x=>{const o=outsideOf(x.p,'wish');return o.length>0&&o.every(t=>(CH.out||[]).includes(t.he))};
+  {const mine=wishKey(ansOf('wish'));if(uniq.length&&mine&&uniq.every(x=>x.rep&&!isQ(x.p)&&mine.includes(wishKey(x.p)))){const left=uniq.filter(x=>!outSaid(x)).length;return !left?[]:left<uniq.length?[WISH_REST]:[WISH_PASSED]}}
+  // next to a part with its own outcome ("white tablecloths: Added to the list"), a part the out-of-catalog line already answered is not said again (UX walk, 22.12: "a small stage for speeches" was told twice)
+  for(const x of uniq.filter(x=>!(x.rep&&!isQ(x.p)&&outSaid(x)))){const l=out[out.length-1];if(x.rep&&l&&l.rep&&(x.why||l.why)&&!isQ(x.p)&&!isQ(l.p)){l.p+=', '+x.p;l.why=false;continue}out.push(x)}
   return out.map(x=>!x.rep?x.t:isQ(x.p)?`העברתי לנציג את השאלה: ${x.p.replace(/^ו?שאלה\s*:\s*/,'')} הוא יחזור אליכם על זה.`:x.p+REP)} // a question reads as one, with no "?:"
 function finishChat(d){
   CH.redo=false;CH.keep=null;CH.ret=null;
