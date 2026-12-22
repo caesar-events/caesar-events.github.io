@@ -39,6 +39,11 @@ t('no price: no price field and no shekel amount or price word anywhere in the f
   const text = fs.readFileSync(path.join(root, 'engine/site-catalog.json'), 'utf8') + fs.readdirSync(path.join(root, 'engine/site')).map((f) => fs.readFileSync(path.join(root, 'engine/site', f), 'utf8')).join('\n');
   const m = text.match(/.{0,30}(?:₪|ש["״]ח|מחיר|\bprices?\b|\bNIS\b).{0,20}/i); assert.ok(!m, 'a price: ' + (m && m[0]));
 });
+t('every product has its main picture on the site, by media id', () => {
+  const none = site.items.filter((i) => !Number.isInteger(i.site_media_id) || i.site_media_id <= 0).map((i) => i.id);
+  assert.deepEqual(none, [], 'products with no picture id');
+  assert.equal(site.items.find((i) => i.site_id === 1779).site_media_id, 1877); // שולחן עץ אובלי מתקפל
+});
 t('a size the name gives is kept, and a bar table is told from an iron one', () => {
   const by = (id) => site.items.find((i) => i.site_id === id);
   assert.equal(by(685).size, '200/80');
