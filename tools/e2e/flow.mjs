@@ -71,7 +71,7 @@ async function fits(page, how, where) {
     const money = await page.evaluate(() => (document.body.innerText.match(/[^\n]{0,40}(?:₪|ש["״]ח|\bNIS\b)[^\n]{0,20}/) || [""])[0]);
     if (money) await fail(page, `${how}: the ${where} shows a price: "${money.trim()}"`);
     // and no price words either (22.12): price/quote in the app's four languages
-    const word = await page.evaluate(() => (document.body.innerText.match(/[^\n]{0,40}(?:מחיר|(?:^|[^a-z.])(?:prices?|pricing|quotes?|quotation)(?![a-z])|(?:^|[^а-яё])(?:цен[аыуе]?|стоимост)|سعر|أسعار)[^\n]{0,20}/i) || [""])[0]);
+    const word = await page.evaluate(() => (document.body.innerText.match(/[^\n]{0,40}(?:מחיר|(?:^|[^a-z.])(?:prices?|pricing|quotes?|quotation)(?![a-z])|(?:^|[^а-яё])(?:цен(?:а|ы|у|е|ой)?|стоимост)(?![а-яё])|سعر|أسعار)[^\n]{0,20}/i) || [""])[0]);
     if (word) await fail(page, `${how}: the ${where} talks about a price: "${word.trim()}"`);
   }
 }

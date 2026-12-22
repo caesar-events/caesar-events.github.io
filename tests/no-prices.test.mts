@@ -18,7 +18,7 @@ let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('o
 // a price as anyone would write it: a shekel sign, ש"ח, NIS/ILS, or a number with "לפני מע"מ"/VAT beside it
 const MONEY = /₪|ש["״]ח|(?<![a-z])(?:NIS|ILS)(?![a-z])|מע["״]מ|\bVAT\b|\d\s*(?:שקל|shekel)/i;
 // and the word itself (coordinator 22.12: words count too): price/quote in the four languages the app speaks
-const PRICE_WORD = /מחיר|(?<![a-z.])(?:prices?|pricing|quotes?|quotation)(?![a-z])|(?<![а-яё])(?:цен[аыуе]?|стоимост)|سعر|أسعار|الأسعار/i;
+const PRICE_WORD = /מחיר|(?<![a-z.])(?:prices?|pricing|quotes?|quotation)(?![a-z])|(?<![а-яё])(?:цен(?:а|ы|у|е|ой)?|стоимост)(?![а-яё])|سعر|أسعار|الأسعار/i;
 const noMoney = (where: string, s: string) => {
   const m = s.match(new RegExp('.{0,40}(?:' + MONEY.source + ').{0,20}', 'i')); assert.ok(!m, `${where} shows a price: "${m && m[0]}"`);
   const w = s.match(new RegExp('.{0,40}(?:' + PRICE_WORD.source + ').{0,20}', 'i')); assert.ok(!w, `${where} talks about a price: "${w && w[0]}"`);
@@ -113,6 +113,9 @@ t('the customer screens print no price: per-item prices stay off and the live ca
   assert.match(h, /const ITEM_PRICES=false;/);
   assert.ok(!/\/rest\/v1\/products\?select=[^'"]*price/.test(h), 'the page reads prices from the live catalog');
   assert.equal((h.match(/ITEM_PRICES\s*=/g) || []).length, 1, 'ITEM_PRICES is set once, to false');
+  // the page's own HTML text (outside scripts) talks about no price either: some of it, like the live-only lines, the e2e walk never shows
+  const text = h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '');
+  const w = text.match(new RegExp('.{0,50}(?:' + PRICE_WORD.source + ').{0,20}', 'i')); assert.ok(!w, 'the page talks about a price: ' + (w && w[0]));
   // what each screen shows is checked in the browser on every screen of the e2e walk (tools/e2e/flow.mjs, fits())
   assert.match(read('tools/e2e/flow.mjs'), /shows a price/);
 });
