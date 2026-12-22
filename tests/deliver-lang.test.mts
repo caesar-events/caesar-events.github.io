@@ -120,7 +120,7 @@ t('a long list gets a heading each time the group changes, in the mail\'s langua
   // the same words as the downloaded spec
   const src = readFileSync(new URL('../spec/spec.js', import.meta.url), 'utf8');
   for (const [k, v] of Object.entries(GROUP_HEADS)) assert.ok(src.includes(`${k}: '${v}'`), 'spec.js names ' + k + ' ' + v);
-  assert.ok(src.includes(`const MORE = 'ציוד נוסף'`));
+  assert.ok(src.includes("MORE_GROUP = 'ציוד נוסף'"));
 });
 
 t('reply time and office phone: Hebrew mail gets both; other languages get the office number without the Hebrew time or hours', () => {

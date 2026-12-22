@@ -38,7 +38,7 @@
   const gi = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? GROUPS.length : i; };
   // A group the contract doesn't name yet (the catalog is growing past its first 78 products, 22.12): such lines come
   // last, each group kept together, under one heading of their own, never under the last known group's heading.
-  const MORE = 'ציוד נוסף';
+  const MORE = MORE_GROUP;
   const headOf = (g) => GROUP_NAMES[g] || MORE;
   const txt = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
