@@ -78,7 +78,7 @@ Everything on caesarevents.com that the app arranges at an event (about 600 prod
 counters, event extras, tableware and kitchen equipment), so the rep and launch day have the site's full list. Built by
 `node tools/site-catalog.mjs` from `engine/site/*.tsv` (the site's product id and name, category by category); do not edit
 the JSON by hand. Each product keeps its site id, its group in the app's words, the site's category, a size (from its page on
-the site, `engine/site/sizes.tsv`, tables and bar chairs so far; otherwise where the name gives one), `seats` where the page says how many, and `site_media_id` (the site's media id of its main picture, from `engine/site/media.tsv`); `app_ids` marks the ones already in catalog.json. No prices. The engine and the screens do not read it yet.
+the site, `engine/site/sizes.tsv`, tables and chairs so far; otherwise where the name gives one), `seats` where the page says how many, and `site_media_id` (the site's media id of its main picture, from `engine/site/media.tsv`); `app_ids` marks the ones already in catalog.json. No prices. The engine and the screens do not read it yet.
 `node tools/site-catalog.mjs --sql` prints the launch-day rows for the products table (inactive, price 0 = none shown).
 
 ### Copying the site's pictures into this site

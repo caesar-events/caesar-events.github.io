@@ -5,7 +5,7 @@
 //
 // Source: engine/site/<category>.tsv, one product a line: the site's product id, its Hebrew name exactly as the site shows it,
 // and (kids' seats only) the size the product page gives. engine/site/sizes.tsv adds the size and seats from the product
-// pages' descriptions (tables and bar chairs so far). Read 22.12 from the site's public product list (WooCommerce
+// pages' descriptions (tables and chairs so far). Read 22.12 from the site's public product list (WooCommerce
 // Store API), category by category. engine/site/leaf-ids.txt lists which product ids sit in the narrower categories that two
 // files share (a category number, then its product ids).
 //

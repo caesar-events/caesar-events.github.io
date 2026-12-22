@@ -53,6 +53,7 @@ t('a size the name gives is kept, the product page beats it, and a bar table is 
   assert.equal(by(1748).seats, '32-36');
   assert.equal(by(6565).size, '43/45/125 ס״מ'); // a bar chair, from its page
   assert.equal(by(650).size, 'גובה 75–110 ס״מ, מתכוונן');
+  assert.equal(by(1494).size, 'רוחב 46, עומק 43, גובה מושב 44, גובה 85 ס״מ'); // a chair, from its page
   assert.equal(by(1474).size, undefined); // the page says only 'see the picture'
   assert.equal(by(2294).size, 'גובה 46 ס"מ, קוטר 30 ס"מ');
   assert.equal(by(710).group, 'tables'); // שולחן פרובנס מברזל: "בר" inside מברזל is not a bar
