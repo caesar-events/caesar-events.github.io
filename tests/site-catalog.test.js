@@ -48,7 +48,7 @@ t('a size the name gives is kept, the product page beats it, and a bar table is 
   const by = (id) => site.items.find((i) => i.site_id === id);
   assert.equal(by(685).size, '200/80 ס״מ, גובה 75–110 לבחירה'); // from its page (engine/site/sizes.tsv)
   assert.equal(by(685).seats, '10');
-  assert.equal(by(1254).size, 'קוטר 75');
+  assert.equal(by(1254).size, 'קוטר 75 ס״מ, גובה 75 או 110'); // a bar table, from its page
   assert.equal(by(1287).size, 'קוטר 120 ס״מ, גובה 75');
   assert.equal(by(1748).seats, '32-36');
   assert.equal(by(6565).size, '43/45/125 ס״מ'); // a bar chair, from its page
@@ -64,5 +64,16 @@ t('every table from the two table categories has its size from the page, in cent
   assert.ok(tables.length >= 40, 'tables: ' + tables.length);
   for (const i of tables) assert.ok(/ס״מ/.test(i.size || ''), 'size of ' + i.id + ': ' + i.size);
   for (const i of site.items.filter((x) => x.seats)) assert.ok(/^\d{1,2}(?:-\d{1,2})?$/.test(i.seats), 'seats of ' + i.id + ': ' + i.seats);
+});
+t('a piece the app already has shows once: the preview and the launch-day rows leave its site row out', () => {
+  const preview = fs.readFileSync(path.join(root, 'tools/preview/states.html'), 'utf8');
+  assert.ok(/!\(i\.app_ids&&i\.app_ids\.length\)/.test(preview), 'the preview skips site pieces with app_ids');
+  const sql = execFileSync(process.execPath, [path.join(root, 'tools/site-catalog.mjs'), '--sql'], { encoding: 'utf8' });
+  for (const i of site.items.filter((x) => x.app_ids)) assert.ok(!sql.includes("'" + i.id + "'"), i.id + ' is in the app already and must not be a second row');
+  const umb = site.items.find((x) => x.site_id === 8642); assert.deepStrictEqual(umb.app_ids, ['umb'], 'the fringed cream parasol is the app\'s umb');
+  // matched by hand (engine/site/same-as.tsv): the site sells them under another name
+  for (const [sid, app] of [[4791, 'tb-x'], [4888, 'tb-knight'], [848, 'tb-round'], [1776, 'ch-napwal'], [8296, 'ch-napblk'], [8215, 'ch-rio'], [1609, 'coffee']]) {
+    assert.ok((site.items.find((x) => x.site_id === sid).app_ids || []).includes(app), sid + ' is the app\'s ' + app);
+  }
 });
 console.log(`ok ${n} site catalog checks`);

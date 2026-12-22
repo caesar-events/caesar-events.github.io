@@ -1513,7 +1513,7 @@ const LG_ICON={lounge:'<path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19
  buffet:'<path d="M3 15h18M5 15v5M19 15v5"/><path d="M6 15a6 6 0 0 1 12 0"/><path d="M12 9V7.5M10.5 7.5h3"/>',
  comfort:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 1-4 0"/>',
  lighting:'<path d="M9.5 17.5h5M10.5 20.5h3"/><path d="M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.6.5.9 1.2.9 2v.6h4.8v-.6c0-.8.3-1.5.9-2A5.5 5.5 0 0 0 12 3.5z"/>',
- decor:'<path d="M12 21c-4-2.5-7-5.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 12c0 3.7-3 6.5-7 9z"/>',
+ decor:'<path d="M10 3h4M12 3v2M8 7l1-2h6l1 2M8 7h8v11H8zM7 18h10M8 21h8"/><path d="M12 10.5c-1.2 1.4-1.2 2.8 0 3.8 1.2-1 1.2-2.4 0-3.8z"/>',
  textile:'<path d="M3 7h18"/><path d="M5 7v9l2-1.5L9 16l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5V7"/>',
  tableware:'<circle cx="12" cy="12" r="5"/><path d="M3.5 4v5a1.5 1.5 0 0 0 1.5 1.5v9.5M20.5 4c-1.7 0-2.5 2-2.5 5s.8 4 2.5 4v7"/>',
  service:'<path d="M2.5 7h11v9h-11zM13.5 10h4l3 3v3h-7"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
@@ -1533,7 +1533,7 @@ const nmParts=n=>{n=unitNb(n);const m=/\s[–-]\s|\s\((?=[^()]*\)\s*$)|\s\((?=[^
    A bracket in the middle of a name splits it only when it holds two words or more and two words follow it
    ("שולחן לואי עגול עץ" / "בר או בית קפה, רגל לבנה מפוסלת"); a short aside ("כיסא איקס (קרוס) לבן") stays in the name. */
 const unitNb=t=>String(t||'').replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g,'$1\u00a0$2');
-const lgGl=g=>`<span class="gl" aria-hidden="true"><svg viewBox="0 0 24 24">${LG_ICON[g]||LG_ICON.more}</svg></span>`;
+const lgGl=g=>`<span class="gl ph" aria-hidden="true"><svg viewBox="0 0 24 24">${LG_ICON[g]||LG_ICON.more}</svg></span>`;
 let LGQ=''; // the search words, kept while the screen redraws
 function lgList(ids,row){const by={};ids.forEach(id=>(by[lgOf(id)]=by[lgOf(id)]||[]).push(id));
   const gs=LG.filter(([k])=>by[k]),open=S.lgOpen||{},on=id=>ENG_X.includes(id)?engShow(id)&&engQ(id)>0:isOn(id),flat=gs.length<2||ids.length<8;
@@ -1566,7 +1566,7 @@ const eventFits=id=>{const R=window.CaesarEngine&&CaesarEngine.rules,f=R&&R.extr
 const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?nSets():TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
 const engAdded=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return!!l&&l.origin==='auto'}; // the engine (or the style) put it in the spec, the customer did not tap it
 const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]||(ENG_OK&&S.pick.x[id]!==false&&engQ(id)>0):id==='dish'?dishOn():!!S.add[id];
-const thumb=id=>id==='bar'&&barPic()?`<img src="${esc(barPic())}" data-fb="${tsrc(P.bar.q)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${tsrc(P[id].q)}" alt="" loading="lazy" decoding="async">`:`<span class="gl" aria-hidden="true">${GLYPH[id]||`<svg viewBox="0 0 24 24">${LG_ICON[lgOf(id)]||LG_ICON.more}</svg>`}</span>`; // a piece with no picture yet shows its group's icon (design 22.12)
+const thumb=id=>id==='bar'&&barPic()?`<img src="${esc(barPic())}" data-fb="${tsrc(P.bar.q)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${tsrc(P[id].q)}" alt="" loading="lazy" decoding="async">`:GLYPH[id]?`<span class="gl" aria-hidden="true">${GLYPH[id]}</span>`:lgGl(lgOf(id)); // a piece with no picture yet shows its group's icon (design 22.12)
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
   closeSheet();
   if(CHAIRS.includes(id)){if(S.pick.chair!==id)setPick('chair',id)}
