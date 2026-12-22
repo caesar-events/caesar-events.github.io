@@ -950,3 +950,37 @@ div.itm:active{opacity:1;transform:none}
 .scanline{background:linear-gradient(180deg,transparent 43%,rgba(214,182,140,.16) 48%,var(--c-gold) 49.6%,var(--c-gold) 50.4%,rgba(214,182,140,.16) 52%,transparent 57%)}
 /* the photo screen's small print: balanced lines, so the privacy link isn't left alone on the last line (it was at 360) */
 .alt~.fine{text-wrap:balance}
+
+/* ---------- long equipment list in groups, design 22.12 (lgList in index.html) ---------- */
+/* One white card as before; inside it each group opens with a quiet heading: a gold line icon in a soft circle, the group's name,
+   and how many are picked. Groups are split by a hairline, not by new cards, so a short list still reads as one list. */
+.glist .lg+.lg{border-top:1px solid var(--c-line);margin-top:var(--s-1)}
+.lgh{display:flex;align-items:center;gap:var(--s-2);margin:0;padding:var(--s-4) 0 var(--s-1);font-size:var(--t-md);font-weight:var(--w-bold);color:var(--c-ink);scroll-margin-top:120px}
+.lgi{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--c-gold-soft);color:var(--c-gold-deep)}
+.lgi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.lgt{min-width:0}
+.lgn{margin-inline-start:auto;padding:2px 9px;border-radius:var(--r-pill);background:var(--c-gold-soft);color:var(--c-gold-deep);font-size:var(--t-xs);font-weight:var(--w-bold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.glist .lg{scroll-margin-top:120px}
+/* "the whole group": a full-width quiet line under the group's first pieces, 44px to tap */
+.lgmore{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:var(--h-touch);margin:0 0 var(--s-2);border:0;border-radius:var(--r-md);background:transparent;color:var(--c-gold-deep);font:inherit;font-size:var(--t-sm);font-weight:var(--w-semi);cursor:pointer}
+.lgmore::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.lgmore[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
+.lgmore:active{background:var(--c-gold-soft)}
+.glist .it:last-child,.glist .it:has(+ .lgmore){border-bottom:0}
+/* The row of group buttons: it stays at the top while the list scrolls (under the picture strip when that is showing), scrolls
+   sideways, and marks the group in view. Edges fade so a cut-off button reads as "more this way". */
+.ljump{position:sticky;top:-10px;z-index:5;display:flex;gap:var(--s-2);overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pad,22px) * -1) var(--s-3);padding:10px var(--pad,22px);background:var(--c-page);background:color-mix(in srgb,var(--c-page) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  -webkit-mask-image:linear-gradient(to left,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to left,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.ljump::-webkit-scrollbar{display:none}
+.scr:has(.vmini.on) .ljump{top:50px}
+.ljump button{flex:none;display:flex;align-items:center;gap:6px;min-height:var(--h-touch);padding:0 14px 0 8px;border:0;border-radius:var(--r-pill);background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line);color:var(--c-ink);font:inherit;font-size:var(--t-sm);font-weight:var(--w-semi);white-space:nowrap;cursor:pointer}
+.ljump .lgi{width:26px;height:26px}.ljump .lgi svg{width:16px;height:16px}
+.ljump button[aria-current]{background:var(--c-ink);color:var(--c-paper);box-shadow:none}
+.ljump button[aria-current] .lgi{background:rgba(255,255,255,.14);color:var(--c-gold-soft)}
+/* search: one field above the list, only when the list is long */
+.lfind{position:relative;margin:0 0 var(--s-3)}
+.lfind svg{position:absolute;inset-inline-start:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--c-mute);stroke-width:1.8;stroke-linecap:round;pointer-events:none}
+.lfind input{width:100%;min-height:var(--h-control);padding-inline:44px 14px;border:0;border-radius:var(--r-pill);background:var(--c-paper);box-shadow:inset 0 0 0 1.5px var(--c-line);font:inherit;font-size:var(--t-md);color:var(--c-ink);text-overflow:ellipsis}
+.lfind input:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--c-gold)}
+.lnone{margin:0;padding:var(--s-5) 0;text-align:center;color:var(--c-mute);font-size:var(--t-sm)}
+@media (prefers-reduced-motion:no-preference){.ljump{scroll-behavior:smooth}}

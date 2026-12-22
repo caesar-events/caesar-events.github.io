@@ -1454,7 +1454,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  ${S.layout==='bar'?`<div class="layc"><b>${tu('אירוע קליל')}</b><p>${tu(nBar()+' שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.')}</p><button class="chipb" onclick="setLayout('')">${tu('לעבור לשולחנות רגילים')}</button></div>`:`${S.layout==='long'?`<div class="layc"><b>${tu('שולחן אחד ארוך')}</b><p>${tu('נחבר את '+nt+' השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.')}</p><button class="chipb" onclick="setLayout('')">${tu('לחזור לשורות רגילות')}</button></div>`:''}
  <h3 class="cat"><span>${tu('כיסאות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>
  <h3 class="cat"><span>${tu('שולחנות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
- <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3><div class="list">${(L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id)))).map(id=>ENG_X.includes(id)?engRow(id):row(id)).join('')}</div>
+ <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3>${lgList((L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id)))),row)}
  ${(()=>{const sc=specCount(),x=sc.extra,k=x.length,ex=uiAnd(x.slice(0,3).map((n,i)=>(t=>t?esc(t):tuh(n))(uiLn((sc.extraId||[])[i],n)))),why=S.event?'סוג האירוע':'מספר האורחים';return !k?'':`<p class="more">${moreLine(k,why,ex)}</p>`})()}
  ${(()=>{const k=specCount().all||lines().length,w=UID()==='ru'?ruN(k,'позиция в списке','позиции в списке','позиций в списке'):UID()==='ar'&&k>1?(k===2?'بندان في القائمة':k%100===0?'بند في القائمة':k%100<11?'بنود في القائمة':'بندًا في القائمة'):tu(k===1?'פריט במפרט':'פריטים במפרט');return `<button class="cartbar" aria-label="${UID()==='ar'&&k===2?'':k+' '}${w}${UID()==='ar'?'،':','} ${tu('לבדיקה ולשליחה לנציג')}" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
@@ -1498,6 +1498,46 @@ const engShow=id=>ENG_OK&&(engQ(id)>0||(S.pick.x||{})[id]===false); // listed by
 function engToggle(id){closeSheet();const x=S.pick.x=S.pick.x||{};if(engQ(id)>0)x[id]=false;else delete x[id];if(S.advice)S.advice=describe();keep();justRow(id)} // putting it back hands the choice to the engine again, so it keeps its own number
 const engRow=id=>{const c=engCat(id),o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id),sel=!!l,q=l?l.qty:0,nm=c.name||id,nmL=uiLn(id,nm);
   return `<div class="it${sel?' on':''}" data-id="${id}"><div class="itm">${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:''}<span class="tx">${nmL?`<b dir="auto">${esc(nmL)}</b>${heNm(nm)}`:`<b${heL(nm)}>${esc(nm)}</b>`}<small>${sel?(l.reason&&window.CaesarSpec&&CaesarSpec.forCustomer?tuh(CaesarSpec.forCustomer(l.reason)):''):tu('הוצאתם מהרשימה')}</small>${sel&&l.origin==='auto'?`<span class="twb"><span class="spec-badge">${tu('הוספנו')}</span></span>`:''}<span class="pr">${q>1?`<i>${unitQty(id,q)}</i>`:''}</span></span></div><button class="pk${sel?' on':''}" aria-label="${esc(uiAct(sel?'להסיר':'להוסיף',nmL||nm))}" onclick="engToggle('${id}')"><span aria-hidden="true">${sel?'✓':'+'}</span></button></div>`};
+/* The "add to the event" list, in groups (design 22.12: the catalog grows to several hundred pieces in new groups).
+   Each group has a heading with its own line icon and how many are picked; a long group shows its first LG_FEW pieces (and any
+   picked piece) and opens with one button; with many groups a row of group buttons stays at the top and jumps to a group; with a
+   long list a search box narrows it. No prices anywhere (Noam 22.12). A piece's group comes from P[id].g, then LG_OF, then the
+   engine catalog's group; a group the app does not know yet falls into "ציוד נוסף". Wording is UX's to change. */
+const LG=[['lounge','פינות ישיבה'],['bar','בר'],['buffet','מזנונים'],['comfort','נוחות במקום'],['lighting','תאורה'],['decor','עיצוב ואווירה'],['textile','מפות וטקסטיל'],['tableware','כלי אוכל'],['service','שירות ואירוח'],['more','ציוד נוסף']];
+const LG_OF={sofa:'lounge',sofam:'lounge',arm:'lounge',coffee:'lounge',pouf:'lounge',bed:'lounge',bar:'bar',hibar:'bar',counter:'service',umb:'comfort',fan:'comfort',heater:'comfort',bin:'service',cloth:'textile',dish:'tableware',crew:'service'};
+const LG_ICON={lounge:'<path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M3.5 11.5A1.5 1.5 0 0 1 6.5 11.5V13h11v-1.5a1.5 1.5 0 0 1 3 0V17h-17z"/><path d="M6 17v2M18 17v2"/>',
+ bar:'<path d="M6 4h12l-6 7z"/><path d="M12 11v8M8.5 19.5h7"/>',
+ buffet:'<path d="M3 15h18M5 15v5M19 15v5"/><path d="M6 15a6 6 0 0 1 12 0"/><path d="M12 9V7.5M10.5 7.5h3"/>',
+ comfort:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 1-4 0"/>',
+ lighting:'<path d="M9.5 17.5h5M10.5 20.5h3"/><path d="M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.6.5.9 1.2.9 2v.6h4.8v-.6c0-.8.3-1.5.9-2A5.5 5.5 0 0 0 12 3.5z"/>',
+ decor:'<path d="M12 21c-4-2.5-7-5.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 12c0 3.7-3 6.5-7 9z"/>',
+ textile:'<path d="M3 7h18"/><path d="M5 7v9l2-1.5L9 16l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5V7"/>',
+ tableware:'<circle cx="12" cy="12" r="5"/><path d="M3.5 4v5a1.5 1.5 0 0 0 1.5 1.5v9.5M20.5 4c-1.7 0-2.5 2-2.5 5s.8 4 2.5 4v7"/>',
+ service:'<path d="M2.5 7h11v9h-11zM13.5 10h4l3 3v3h-7"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+ more:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>'};
+const LG_FEW=6,LG_JUMP=4,LG_FIND=40; // pieces shown before "the whole group"; groups that bring the jump row; pieces that bring the search box
+const lgOf=id=>{const g=(P[id]&&P[id].g)||LG_OF[id]||engCat(id).group;return LG.some(([k])=>k===g)?g:'more'};
+const lgIcon=g=>`<span class="lgi" aria-hidden="true"><svg viewBox="0 0 24 24">${LG_ICON[g]||LG_ICON.more}</svg></span>`;
+let LGQ=''; // the search words, kept while the screen redraws
+function lgList(ids,row){const by={};ids.forEach(id=>(by[lgOf(id)]=by[lgOf(id)]||[]).push(id));
+  const gs=LG.filter(([k])=>by[k]),open=S.lgOpen||{},on=id=>ENG_X.includes(id)?engShow(id)&&engQ(id)>0:isOn(id),flat=gs.length<2||ids.length<8;
+  const sec=([k,n])=>{const L=by[k],picked=L.filter(on).length,cut=!flat&&!open[k]&&!LGQ&&L.length>LG_FEW+1,rest=cut?L.filter((id,i)=>i>=LG_FEW&&!on(id)).length:0;
+    return `<section class="lg" id="lg-${k}" data-g="${k}"${flat?'':` aria-labelledby="lgh-${k}"`}>${flat?'':`<h4 class="lgh" id="lgh-${k}">${lgIcon(k)}<span class="lgt">${tu(n)}</span>${picked?`<small class="lgn"><span aria-hidden="true">✓</span> <bdi>${picked}</bdi><span class="vh"> ${tu('נבחרו')}</span></small>`:''}</h4>`}
+     ${L.map((id,i)=>cut&&i>=LG_FEW&&!on(id)?'':(ENG_X.includes(id)?engRow(id):row(id))).join('')}
+     ${cut&&rest?`<button class="lgmore" aria-expanded="false" aria-controls="lg-${k}" onclick="lgOpen('${k}',1)">${tu('להציג את כל הקבוצה')} <bdi>(${L.length})</bdi></button>`:!flat&&open[k]&&L.length>LG_FEW+1&&!LGQ?`<button class="lgmore" aria-expanded="true" aria-controls="lg-${k}" onclick="lgOpen('${k}',0)">${tu('להציג פחות')}</button>`:''}</section>`};
+  const jump=!flat&&gs.length>=LG_JUMP&&ids.length>=16?`<nav class="ljump" aria-label="${tu('קבוצות ציוד')}">${gs.map(([k,n])=>`<button type="button" data-g="${k}" onclick="lgGo('${k}')">${lgIcon(k)}<span>${tu(n)}</span></button>`).join('')}</nav>`:'';
+  const find=ids.length>=LG_FIND?`<div class="lfind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input type="search" id="lfind" enterkeyhint="search" autocomplete="off" aria-label="${tu('לחפש ציוד')}" placeholder="${tu('לחפש ציוד')}" value="${esc(LGQ)}" oninput="lgFind(this.value)"></div>`:'';
+  return `${jump}${find}<div class="list glist${flat?' flat':''}">${gs.map(sec).join('')}<p class="lnone" id="lnone" role="status" hidden>${tu('לא מצאנו ציוד בשם הזה')}</p></div>`}
+function lgOpen(k,o){S.lgOpen=Object.assign({},S.lgOpen,{[k]:!!o});render();const b=document.querySelector(`#lg-${k} .lgmore`);if(b)b.focus();if(!o){const h=$('lg-'+k);if(h)h.scrollIntoView({block:'nearest'})}}
+function lgGo(k){const sc=$('scr'),h=$('lg-'+k),j=sc&&sc.querySelector('.ljump');if(!sc||!h)return;const top=h.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-(j?j.offsetHeight:0)-(sc.querySelector('.vmini.on')?60:0)-8;
+  sc.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const f=h.querySelector('.itm');if(f)f.focus({preventScroll:true})}
+function lgFind(v){LGQ=String(v||'').trim();const q=LGQ.toLowerCase(),sc=$('scr');if(!sc)return;let n=0;
+  if(LGQ&&sc.querySelector('.lgmore[aria-expanded=false]')){render();const i=$('lfind');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}return} // a closed group opens while searching
+  sc.querySelectorAll('.glist .lg').forEach(s=>{let k=0;s.querySelectorAll('.it').forEach(e=>{const hit=!q||e.textContent.toLowerCase().includes(q);e.hidden=!hit;if(hit)k++});s.hidden=!k;n+=k});
+  const z=$('lnone');if(z)z.hidden=!!n}
+let LGIO=null;function lgWatch(){if(LGIO){LGIO.disconnect();LGIO=null}const sc=$('scr'),j=sc&&sc.querySelector('.ljump');if(LGQ)lgFind(LGQ);if(!j||typeof IntersectionObserver!=='function')return;
+  LGIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const k=e.target.dataset.g;j.querySelectorAll('button').forEach(b=>{const c=b.dataset.g===k;b.toggleAttribute('aria-current',c);if(c&&b.scrollIntoView&&!matchMedia('(prefers-reduced-motion: reduce)').matches)b.scrollIntoView({block:'nearest',inline:'nearest'})})}},{root:sc,rootMargin:'-30% 0px -60% 0px'});
+  sc.querySelectorAll('.glist .lg').forEach(s=>LGIO.observe(s))}
 const ITEM_PRICES=false; // prices per product are hidden; the order still shows its totals
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
 // which optional extras suit this event (rules.json extra_fit, our assumption until Caesar answers ceo-questions item 20): a pool lounger only outdoors, by a pool the customer named or the photo shows, and not at a bar/bat mitzvah, a brit, a memorial or a shiva; a sun umbrella not indoors. A piece the customer or the engine chose always stays.
@@ -1510,7 +1550,7 @@ const eventFits=id=>{const R=window.CaesarEngine&&CaesarEngine.rules,f=R&&R.extr
 const qtyOf=id=>CHAIRS.includes(id)?nChairs():id==='dish'?nSets():TABLES.includes(id)||id==='cloth'?nTables():EXTRAS.includes(id)?(S.layout==='bar'&&id==='hibar'?nBar():engQ(id)||1):1;
 const engAdded=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);return!!l&&l.origin==='auto'}; // the engine (or the style) put it in the spec, the customer did not tap it
 const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]||(ENG_OK&&S.pick.x[id]!==false&&engQ(id)>0):id==='dish'?dishOn():!!S.add[id];
-const thumb=id=>id==='bar'&&barPic()?`<img src="${esc(barPic())}" data-fb="${tsrc(P.bar.q)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${tsrc(P[id].q)}" alt="" loading="lazy" decoding="async">`:`<span class="gl" aria-hidden="true">${GLYPH[id]}</span>`;
+const thumb=id=>id==='bar'&&barPic()?`<img src="${esc(barPic())}" data-fb="${tsrc(P.bar.q)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${tsrc(P[id].q)}" alt="" loading="lazy" decoding="async">`:`<span class="gl" aria-hidden="true">${GLYPH[id]||`<svg viewBox="0 0 24 24">${LG_ICON[lgOf(id)]||LG_ICON.more}</svg>`}</span>`; // a piece with no picture yet shows its group's icon (design 22.12)
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
   closeSheet();
   if(CHAIRS.includes(id)){if(S.pick.chair!==id)setPick('chair',id)}
@@ -1788,7 +1828,7 @@ if(typeof addEventListener==='function')addEventListener('popstate',stepBack);
 function toHead(sc){const a=document.activeElement;if(a&&a!==document.body&&a!==sc&&sc.contains(a))return;const h=sc.querySelector('h1,h2');if(!h)return;h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}
 function render(){uiDir();stash();$('scr').innerHTML=V[S.scr]();uiSweep($('scr'));if(typeof LD==='object')$('scr').querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')});/* a picture that loaded before is marked at once, so a redraw never fades it in again */{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
   if(DESK)railNav()
-  vMini()
+  vMini();lgWatch()
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}
 /* Design 20.12 (coordinator's decision after the 360 phone walk): on the result screen the big picture scrolls away with the page, and
    once it is mostly out of sight a small strip with the picture stays at the top; a tap scrolls back to the full picture.
