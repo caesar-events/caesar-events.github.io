@@ -352,7 +352,6 @@ ${planHTML(spec.plan, T('תרשים הושבה'))}</body></html>`;
       + '.spec-g[open]>summary::after{transform:rotate(-135deg)}.spec-g>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}'
       + '.spec-gn{flex:1;min-width:0;line-height:1.25}.spec-gn small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.spec-gc{flex:none;min-width:26px;height:26px;border-radius:99px;background:var(--accent-soft,#efe3d2);color:var(--accent-ink,#6b4f2f);font-weight:700;font-size:13px;display:grid;place-items:center;font-variant-numeric:tabular-nums}'
-
       + '.spec-hl{color:var(--ink);font-weight:600}'
       + '.spec-dl{display:flex;align-items:center;justify-content:center;gap:8px}.spec-dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
     document.head.appendChild(s);
