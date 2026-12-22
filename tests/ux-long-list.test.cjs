@@ -32,7 +32,7 @@ const short = S.listHTML({ lines: longSpec.lines.slice(0, 6), removed: [] }, row
 assert.ok(!short.includes('<details') && !short.includes('spec-gh') && !short.includes('לחצו על קבוצה'), 'under 10 lines: no headings, no folds');
 // the words in the other three languages
 const src = require('fs').readFileSync(require('path').join(__dirname, '../chat/lang.js'), 'utf8');
-for (const k of ['ציוד נוסף', 'לחצו על קבוצה כדי לראות מה יש בה.']) assert.ok(new RegExp(`'${k.replace(/[.]/g, '\\.')}':\\['[^']+','[^']+','[^']+'\\]`).test(src), k + ': en, ru and ar');
+for (const k of ['ציוד נוסף', 'לחצו על קבוצה כדי לראות מה יש בה.']) assert.ok(new RegExp(`'${k.replace(/[.]/g, '\\.')}':\\[(?:'[^']+'|"[^"]+"),'[^']+','[^']+'\\]`).test(src), k + ': en, ru and ar');
 // the app keeps open what the customer opened, and opens a fold for a line the date added or "see it in the list"
 const app = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
 assert.ok(app.includes("op=[...document.querySelectorAll('#cklist details[open]')]") && app.includes('if(op.includes(d.dataset.g))d.open=true'), 'open folds stay open when the list redraws');
@@ -44,10 +44,13 @@ console.log('ok ux long list (grouped, folded, short list unchanged)');
   vm.runInContext(src + ';this.uiLine=uiLine;', c);
   const want = {
     'עד 10 שולחנות, לפי כמה מהאורחים יושבים': ['Up to 10 tables, depending on how many guests sit', 'До 10 столов', 'حتى 10 طاولات'],
-    'שולחן אחד ל-8 יושבים, השאר בעמידה ובפינות ישיבה': ['One table for 8 seated guests', 'Один стол на 8 сидящих гостей', 'طاولة واحدة لـ8 ضيوف'],
+    'שולחן אחד ל-8 יושבים, השאר בעמידה ובפינות ישיבה': ['One table for 8 seated guests', 'Один стол на 8 сидящих гостей', 'طاولة واحدة لجلوس 8 ضيوف'],
     '2 שולחנות של 12': ['2 tables, 12 seats each', '2 стола, по 12 мест', 'طاولتان، 12 مقعدًا'],
     'רשימה ל־100 מתוך כ־150 האורחים. נציג של קיסר ישלים את השאר.': ['A list for 100 of about 150 guests.', 'Список на 100 из примерно 150 гостей.', 'قائمة لـ100 من حوالي 150 ضيفًا.'],
   };
+  want['שולחן אחד של 10'] = ['One table with 10 seats', 'Один стол, по 10 мест', 'طاولة واحدة'];
+  want['21 שולחנות של 4'] = ['21 tables, 4 seats each', '21 стол, по 4 места', '21 طاولة'];
+  want['עד 21 שולחנות, לפי כמה מהאורחים יושבים'] = ['Up to 21 tables', 'До 21 стола', 'حتى 21 طاولة'];
   for (const [he, [en, ru, ar]] of Object.entries(want)) {
     assert.ok(c.uiLine(he, 'en').startsWith(en), he + ' en: ' + c.uiLine(he, 'en'));
     assert.ok(c.uiLine(he, 'ru').startsWith(ru), he + ' ru: ' + c.uiLine(he, 'ru'));
