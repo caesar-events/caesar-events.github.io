@@ -65,4 +65,15 @@ t('every table from the two table categories has its size from the page, in cent
   for (const i of tables) assert.ok(/ס״מ/.test(i.size || ''), 'size of ' + i.id + ': ' + i.size);
   for (const i of site.items.filter((x) => x.seats)) assert.ok(/^\d{1,2}(?:-\d{1,2})?$/.test(i.seats), 'seats of ' + i.id + ': ' + i.seats);
 });
+t('a piece the app already has shows once: the preview and the launch-day rows leave its site row out', () => {
+  const preview = fs.readFileSync(path.join(root, 'tools/preview/states.html'), 'utf8');
+  assert.ok(/!\(i\.app_ids&&i\.app_ids\.length\)/.test(preview), 'the preview skips site pieces with app_ids');
+  const sql = execFileSync(process.execPath, [path.join(root, 'tools/site-catalog.mjs'), '--sql'], { encoding: 'utf8' });
+  for (const i of site.items.filter((x) => x.app_ids)) assert.ok(!sql.includes("'" + i.id + "'"), i.id + ' is in the app already and must not be a second row');
+  const umb = site.items.find((x) => x.site_id === 8642); assert.deepStrictEqual(umb.app_ids, ['umb'], 'the fringed cream parasol is the app\'s umb');
+  // matched by hand (engine/site/same-as.tsv): the site sells them under another name
+  for (const [sid, app] of [[4791, 'tb-x'], [4888, 'tb-knight'], [848, 'tb-round'], [1776, 'ch-napwal'], [8296, 'ch-napblk'], [8215, 'ch-rio'], [1609, 'coffee']]) {
+    assert.ok((site.items.find((x) => x.site_id === sid).app_ids || []).includes(app), sid + ' is the app\'s ' + app);
+  }
+});
 console.log(`ok ${n} site catalog checks`);

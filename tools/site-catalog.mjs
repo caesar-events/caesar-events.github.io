@@ -106,7 +106,13 @@ export function readSizes(text) {
   return new Map(text.split("\n").filter((l) => l.trim()).map((l) => { const [s, size, seats] = l.split("\t"); return [Number(s), { size: (size || "").trim(), seats: (seats || "").trim() }]; }));
 }
 
-export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map()) {
+// the app's pieces that the site sells under another name, matched by hand from both product pages (22.12): site id, app id.
+// The name and link match above finds the rest.
+export function readSameAs(text) {
+  return new Map(text.split("\n").filter((l) => l.trim()).map((l) => { const [s, a] = l.split("\t"); return [Number(s), a.trim()]; }));
+}
+
+export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map(), sameAsSite = new Map()) {
   const seen = new Map();
   const app = Object.values(appCatalog.items);
   // the app's products that came from the site, by their source link (the site cuts long links short, so a prefix counts)
@@ -129,6 +135,8 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       if (media.get(p.site_id)) item.site_media_id = media.get(p.site_id);
       if (pictures.get(p.site_id)) item.img = pictures.get(p.site_id);
       const same = sameAs(key);
+      const hand = sameAsSite.get(p.site_id);
+      if (hand && appCatalog.items[hand] && !same.includes(hand)) same.push(hand);
       if (same.length) item.app_ids = same; // already in the app's catalog (engine/catalog.json) under these ids
       seen.set(p.site_id, item);
     }
@@ -143,7 +151,7 @@ function main() {
   const picFile = join(DIR, "pictures.tsv");
   const pictures = existsSync(picFile) ? readPictures(readFileSync(picFile, "utf8")) : new Map();
   const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures,
-    readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")));
+    readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")));
   if (process.argv.includes("--sql")) {
     // the live products table takes kind chair/table/extra, and a price that is never shown (0 = none, as today) because
     // price_ils may not be empty. Rows start inactive: nothing reaches a screen until launch day, on Noam's yes.

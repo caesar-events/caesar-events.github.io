@@ -59,7 +59,10 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47, גובה מושב 45 ס״מ",
-   "site_media_id": 8217
+   "site_media_id": 8217,
+   "app_ids": [
+    "ch-rio"
+   ]
   },
   {
    "id": "site-8232",
@@ -80,7 +83,10 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "45/52/96 ס״מ",
-   "site_media_id": 8298
+   "site_media_id": 8298,
+   "app_ids": [
+    "ch-napblk"
+   ]
   },
   {
    "id": "site-4782",
@@ -334,7 +340,10 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "45/50/93 ס״מ",
-   "site_media_id": 1868
+   "site_media_id": 1868,
+   "app_ids": [
+    "ch-napwal"
+   ]
   },
   {
    "id": "site-1775",
@@ -1699,7 +1708,10 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 160 ס״מ",
    "seats": "8-10",
-   "site_media_id": 944
+   "site_media_id": 944,
+   "app_ids": [
+    "tb-round"
+   ]
   },
   {
    "id": "site-847",
@@ -1838,7 +1850,10 @@
    "group": "tables",
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "244/122 ס״מ, גובה 75",
-   "site_media_id": 4792
+   "site_media_id": 4792,
+   "app_ids": [
+    "tb-x"
+   ]
   },
   {
    "id": "site-4888",
@@ -1848,7 +1863,10 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "220/100 ס״מ, גובה 75",
    "seats": "10",
-   "site_media_id": 4540
+   "site_media_id": 4540,
+   "app_ids": [
+    "tb-knight"
+   ]
   },
   {
    "id": "site-8281",
@@ -2097,7 +2115,10 @@
    "name": "סט שולחנות מרכבה",
    "group": "lounge",
    "site_category": "שולחנות · שולחנות צד/סלון",
-   "site_media_id": 1723
+   "site_media_id": 1723,
+   "app_ids": [
+    "coffee"
+   ]
   },
   {
    "id": "site-1564",
