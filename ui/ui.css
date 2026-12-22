@@ -993,3 +993,7 @@ div.itm:active{opacity:1;transform:none}
 .list .itm .gl.ph,.row .gl.ph,.itm .gl.ph{background:var(--c-page);box-shadow:none;color:var(--c-gold)}
 .itm .gl.ph svg{width:26px;height:26px;stroke-width:1.5;opacity:.75}
 .row .gl.ph svg{width:20px;height:20px;stroke-width:1.5;opacity:.75}
+/* the item sheet for a piece with no picture: a short box with the same quiet tile, not a 200px empty box (UX on #690, 22.12) */
+.sheet .big:has(.gl.ph){height:112px}
+.sheet .big .gl.ph{width:72px;height:72px;border-radius:var(--r-md)}
+.sheet .big .gl.ph svg{width:36px;height:36px;stroke:var(--c-gold);stroke-width:1.5;opacity:.75}
