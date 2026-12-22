@@ -26,9 +26,11 @@
   }
 
   // Display order and Hebrew headings of the quantity engine's groups (contract.md, version 1).
-  const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
+  // decor, kitchen and custom (22.12) are the groups of the equipment from Caesar's site (engine/site-catalog.json).
+  const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'decor', 'service', 'textile', 'tableware', 'kitchen', 'custom'];
   const GROUP_NAMES = { tables: 'שולחנות', seating: 'ישיבה', lounge: 'פינות ישיבה', bar: 'בר', buffet: 'מזנונים',
-    comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל' };
+    comfort: 'נוחות במקום', decor: 'עיצוב ואווירה', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל',
+    kitchen: 'ציוד מטבח', custom: 'מבנים וחזיתות' };
   // The engine names its table and chair lines' groups "table" and "chair"; they are the contract's "tables" and "seating".
   const GROUP_ALIAS = { table: 'tables', chair: 'seating' };
   // The screen's list (listHTML): from this many lines it reads by group, as the long mail does (deliver.ts LONG_LIST).

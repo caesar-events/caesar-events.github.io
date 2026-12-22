@@ -15,7 +15,7 @@ let n = 0; const t = (name, f) => { f(); n++; };
 
 const raw = read('engine/catalog.json'), CAT = JSON.parse(raw).items, IDS = Object.keys(CAT);
 const RULES = JSON.parse(read('engine/rules.json'));
-const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
+const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'decor', 'service', 'textile', 'tableware', 'kitchen', 'custom'];
 const UNITS = ['זוגות']; // no unit = "יחידות" (spec.js qtyText, contract.md)
 const ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const SITE = 'https://caesarevents.com/';
