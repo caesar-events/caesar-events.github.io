@@ -18,7 +18,7 @@ let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('o
 // a price as anyone would write it: a shekel sign, ש"ח, NIS/ILS, or a number with "לפני מע"מ"/VAT beside it
 const MONEY = /₪|ש["״]ח|(?<![a-z])(?:NIS|ILS)(?![a-z])|מע["״]מ|\bVAT\b|\d\s*(?:שקל|shekel)/i;
 // and the word itself (coordinator 22.12: words count too): price/quote in the four languages the app speaks
-const PRICE_WORD = /מחיר|(?<![a-z.])(?:prices?|pricing|quotes?|quotation)(?![a-z])|(?<![а-яё])(?:цен(?:а|ы|у|е|ой)?|стоимост)(?![а-яё])|سعر|أسعار|الأسعار/i;
+const PRICE_WORD = /מחיר|(?<![a-z.])(?:prices?|pricing|quotes?|quotation)(?![a-z])|(?<![а-яё])(?:цен(?:а|ы|у|е|ой)?(?![а-яё])|стоимост)|سعر|أسعار|الأسعار/i;
 const noMoney = (where: string, s: string) => {
   const m = s.match(new RegExp('.{0,40}(?:' + MONEY.source + ').{0,20}', 'i')); assert.ok(!m, `${where} shows a price: "${m && m[0]}"`);
   const w = s.match(new RegExp('.{0,40}(?:' + PRICE_WORD.source + ').{0,20}', 'i')); assert.ok(!w, `${where} talks about a price: "${w && w[0]}"`);
