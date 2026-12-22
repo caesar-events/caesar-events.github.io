@@ -37,6 +37,13 @@ for (const k of ['ציוד נוסף', 'לחצו על קבוצה כדי לראו�
 const app = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
 assert.ok(app.includes("op=[...document.querySelectorAll('#cklist details[open]')]") && app.includes('if(op.includes(d.dataset.g))d.open=true'), 'open folds stay open when the list redraws');
 assert.ok(/function ckSee\(id\)\{[^}]*closest\('details'\);if\(g\)g\.open=true/.test(app), '"לראות ברשימה" opens the fold first');
+// a group whose lines come mixed with others still has one heading (design, 22.12: "בר" came twice)
+{
+  const mixed = S.listHTML({ lines: longSpec.lines.concat([L('bar2', 'bar', 'auto')]), removed: [] }, row);
+  assert.strictEqual((mixed.match(/data-g="בר"/g) || []).length, 1, 'one "בר" fold');
+  const f = mixed.slice(mixed.indexOf('data-g="בר"'), mixed.indexOf('</details>', mixed.indexOf('data-g="בר"')));
+  assert.ok(/<span class="spec-gc">2<\/span>/.test(f) && f.includes('data-id="bar2"'), 'both bar lines in it');
+}
 console.log('ok ux long list (grouped, folded, short list unchanged)');
 // the guests screen's table lines in the other three languages (UX 22.12: "עד 10 שולחנות, לפי כמה מהאורחים יושבים" stayed Hebrew in English)
 {

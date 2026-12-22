@@ -159,7 +159,8 @@
     const long = lines.length >= LONG_LIST;
     const head = (l) => GROUP_NAMES[groupOf(l.group)] || MORE_GROUP;
     const cap = (t) => (/^[a-zа-я]/.test(t) ? t.charAt(0).toUpperCase() + t.slice(1) : t);
-    const groups = (arr) => arr.reduce((a, l) => { const h = head(l), g = a[a.length - 1]; if (g && g.h === h) g.ls.push(l); else a.push({ h, ls: [l] }); return a; }, []);
+    // every line of a group under one heading, in the order the groups first appear, also when the lines come mixed (design, 22.12: "בר" came twice)
+    const groups = (arr) => arr.reduce((a, l) => { const h = head(l), g = a.find((x) => x.h === h); if (g) g.ls.push(l); else a.push({ h, ls: [l] }); return a; }, []);
     const rows = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
     const block = (arr, fold) => {
       if (!long || (!fold && arr.length < 6)) return rows(arr); // a handful of picks reads fine without headings
