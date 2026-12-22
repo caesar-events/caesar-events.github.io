@@ -24,7 +24,7 @@ assert.equal(heL(() => 'en')('כיסא נפוליאון'), ' lang="he" dir="rtl"
 assert.equal(heL(() => 'en')('Chair'), '');
 assert.equal(heL(() => 'he')('כיסא'), '', 'a Hebrew screen needs no mark');
 // heL marks a name with no translation and the address; tuh (the sweep, #575) translates or marks the rest the same way
-for (const s of ['<b${heL(x.n)}>', '(tud(x.d))}', '${tuh(pl.place)}', '<b${heL(nm)}>', '${heL(o.addr)||\' dir="auto"\'}', ':tuh(o.what)}', ':tuh(n))('])
+for (const s of ['<b${heL(pn(id))}>', '(unitNb(tud(x.d)))}', '${tuh(pl.place)}', '<b${heL(nm)}>', '${heL(o.addr)||\' dir="auto"\'}', ':tuh(o.what)}', ':tuh(n))('])
   assert.ok(html.includes(s), 'marked Hebrew: ' + s);
 assert.ok(!html.includes('dir="auto"${heL('), 'heL adds its own dir, so no second dir beside it (code 14.12)');
 assert.ok(html.includes('<div class="brand" lang="he" dir="rtl">') && html.includes('<span class="pill" lang="he" dir="rtl">'), 'the header (logo, studio, demo) is read as Hebrew');
