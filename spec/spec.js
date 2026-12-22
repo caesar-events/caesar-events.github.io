@@ -28,9 +28,7 @@
   // Display order and Hebrew headings of the quantity engine's groups (contract.md, version 1).
   const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
   const GROUP_NAMES = { tables: 'שולחנות', seating: 'ישיבה', lounge: 'פינות ישיבה', bar: 'בר', buffet: 'מזנונים',
-    comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל',
-    // the list screen's own group names (index.html LG), so a site-catalog piece has the same heading on both screens (design, #681)
-    lighting: 'תאורה', decor: 'עיצוב ואווירה', kitchen: 'ציוד מטבח', custom: 'מבנים וחזיתות' };
+    comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל' };
   // The engine names its table and chair lines' groups "table" and "chair"; they are the contract's "tables" and "seating".
   const GROUP_ALIAS = { table: 'tables', chair: 'seating' };
   // The screen's list (listHTML): from this many lines it reads by group, as the long mail does (deliver.ts LONG_LIST).

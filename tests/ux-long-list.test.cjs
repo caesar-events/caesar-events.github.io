@@ -10,8 +10,7 @@ const longSpec = { lines: [
   L('umb', 'comfort', 'picked'), L('cloth', 'textile', 'picked'),
   L('bar', 'bar', 'auto'), L('buf', 'buffet', 'auto'), L('buf2', 'buffet', 'auto'), L('buf3', 'buffet', 'auto'),
   L('fan', 'comfort', 'auto'), L('bin', 'service', 'auto'), L('plates', 'tableware', 'auto', { optional: true }),
-  L('candle', 'decor', 'auto'), L('lamp', 'lighting', 'auto'), L('odd1', 'party', 'auto'), L('odd2', 'misc', 'auto'),
-  L('bar2', 'bar', 'auto'), // a bar line that comes after other groups still goes under the one "בר" (design, 22.12)
+  L('candle', 'decor', 'auto'), L('lamp', 'lighting', 'auto'),
 ], removed: [] };
 const html = S.listHTML(longSpec, row);
 assert.ok(/<h4 class="spec-gh">שולחנות<\/h4>/.test(html) && !/<details[^>]*data-g="שולחנות"/.test(html), "the customer's picks (6 or more): a plain heading, never folded");
@@ -19,11 +18,8 @@ assert.strictEqual((html.match(/<div class="rows/g) || []).length, 2, 'one card 
 const few = S.listHTML({ lines: [L('tb-oak', 'tables', 'picked'), L('ch-byron', 'seating', 'picked')].concat(longSpec.lines.filter((l) => l.origin === 'auto')), removed: [] }, row);
 assert.ok(!few.includes('spec-gh') && few.includes('<details'), 'two picks need no headings, while the long added part still folds');
 const folds = html.match(/<details class="spec-g" data-g="[^"]+">/g) || [];
-assert.deepStrictEqual(folds.map((d) => d.match(/data-g="([^"]+)"/)[1]), ['בר', 'מזנונים', 'נוחות במקום', 'שירות ואירוח', 'כלי אוכל', 'עיצוב ואווירה', 'תאורה', 'ציוד נוסף'], 'added lines folded by group, in group order');
+assert.deepStrictEqual(folds.map((d) => d.match(/data-g="([^"]+)"/)[1]), ['בר', 'מזנונים', 'נוחות במקום', 'שירות ואירוח', 'כלי אוכל', 'ציוד נוסף'], 'added lines folded by group, in group order');
 assert.ok(html.indexOf('data-g="ציוד נוסף"') > 0 && (html.match(/data-g="ציוד נוסף"/g) || []).length === 1, 'two groups the contract does not name share one "ציוד נוסף" fold');
-const barF = html.slice(html.indexOf('data-g="בר"'), html.indexOf('</details>', html.indexOf('data-g="בר"')));
-assert.ok(/<span class="spec-gc">2<\/span>/.test(barF), 'both bar lines in one fold');
-for (const g of ['decor', 'lighting', 'kitchen', 'custom']) assert.ok(S.GROUP_NAMES[g], g + ': the same group name as the list screen');
 const buf = html.slice(html.indexOf('data-g="מזנונים"'), html.indexOf('</details>', html.indexOf('data-g="מזנונים"')));
 assert.ok(/<span class="spec-gc">3<\/span>/.test(buf) && buf.includes('buf · buf2 …'), 'a fold shows its count and the first two names');
 const tw = html.slice(html.indexOf('data-g="כלי אוכל"'), html.indexOf('</details>', html.indexOf('data-g="כלי אוכל"')));
@@ -41,6 +37,13 @@ for (const k of ['ציוד נוסף', 'לחצו על קבוצה כדי לראו�
 const app = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
 assert.ok(app.includes("op=[...document.querySelectorAll('#cklist details[open]')]") && app.includes('if(op.includes(d.dataset.g))d.open=true'), 'open folds stay open when the list redraws');
 assert.ok(/function ckSee\(id\)\{[^}]*closest\('details'\);if\(g\)g\.open=true/.test(app), '"לראות ברשימה" opens the fold first');
+// a group whose lines come mixed with others still has one heading (design, 22.12: "בר" came twice)
+{
+  const mixed = S.listHTML({ lines: longSpec.lines.concat([L('bar2', 'bar', 'auto')]), removed: [] }, row);
+  assert.strictEqual((mixed.match(/data-g="בר"/g) || []).length, 1, 'one "בר" fold');
+  const f = mixed.slice(mixed.indexOf('data-g="בר"'), mixed.indexOf('</details>', mixed.indexOf('data-g="בר"')));
+  assert.ok(/<span class="spec-gc">2<\/span>/.test(f) && f.includes('data-id="bar2"'), 'both bar lines in it');
+}
 console.log('ok ux long list (grouped, folded, short list unchanged)');
 // the guests screen's table lines in the other three languages (UX 22.12: "עד 10 שולחנות, לפי כמה מהאורחים יושבים" stayed Hebrew in English)
 {
