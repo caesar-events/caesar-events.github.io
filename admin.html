@@ -531,7 +531,7 @@ body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
     <button aria-pressed="true" onclick="show('stats',this)">מבט על</button>
     <button class="q" aria-pressed="false" onclick="show('orders',this)">מפרטים</button>
     <button class="q" aria-pressed="false" onclick="show('catalog',this)">קטלוג</button>
-    <button class="q" aria-pressed="false" onclick="show('costs',this)">עלויות</button>
+    <button class="q" aria-pressed="false" onclick="show('costs',this)" data-costs hidden>עלויות</button>
   </div>
   <p id="msg" class="msg" role="status"></p>
   <section id="stats"></section>
@@ -565,7 +565,10 @@ if(TEST_COPY){document.title+=' · גרסת בדיקה';const h=document.querySe
 async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').textContent='בודקים…';
   try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;drawStats(d.stats);show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
   catch(e){CODE='';$('gmsg').textContent=why(e);$('gmsg').className='msg bad'}}
-function show(id,btn){for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
+// 22.12 (Noam: no shekel amounts in front of Caesar's staff for now): the costs tab is hidden and won't open. The cost tracking
+// itself (the admin 'costs' action, the data, the monitor) is untouched; set SHOW_COSTS to true and unhide [data-costs] to bring it back.
+const SHOW_COSTS=false;
+function show(id,btn){if(id==='costs'&&!SHOW_COSTS)return;for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
   // design 13.12: a tab's first load shows grey cards in its place; if that load fails, the tab says so and offers to try again
   // (a red toast that went away left an empty page). Refreshing a tab that already shows content keeps the short toast.
