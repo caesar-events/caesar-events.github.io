@@ -28,7 +28,9 @@
   // Display order and Hebrew headings of the quantity engine's groups (contract.md, version 1).
   const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
   const GROUP_NAMES = { tables: 'שולחנות', seating: 'ישיבה', lounge: 'פינות ישיבה', bar: 'בר', buffet: 'מזנונים',
-    comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל' };
+    comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל',
+    // the list screen's own group names (index.html LG), so a site-catalog piece has the same heading on both screens (design, #681)
+    lighting: 'תאורה', decor: 'עיצוב ואווירה', kitchen: 'ציוד מטבח', custom: 'מבנים וחזיתות' };
   // The engine names its table and chair lines' groups "table" and "chair"; they are the contract's "tables" and "seating".
   const GROUP_ALIAS = { table: 'tables', chair: 'seating' };
   // The screen's list (listHTML): from this many lines it reads by group, as the long mail does (deliver.ts LONG_LIST).
@@ -153,7 +155,8 @@
     const long = lines.length >= LONG_LIST;
     const head = (l) => GROUP_NAMES[groupOf(l.group)] || MORE_GROUP;
     const cap = (t) => (/^[a-zа-я]/.test(t) ? t.charAt(0).toUpperCase() + t.slice(1) : t);
-    const groups = (arr) => arr.reduce((a, l) => { const h = head(l), g = a[a.length - 1]; if (g && g.h === h) g.ls.push(l); else a.push({ h, ls: [l] }); return a; }, []);
+    // every line of a group under one heading, in the order the groups first appear, also when the lines come mixed (design, 22.12: "בר" came twice)
+    const groups = (arr) => arr.reduce((a, l) => { const h = head(l), g = a.find((x) => x.h === h); if (g) g.ls.push(l); else a.push({ h, ls: [l] }); return a; }, []);
     const rows = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
     const block = (arr, fold) => {
       if (!long || (!fold && arr.length < 6)) return rows(arr); // a handful of picks reads fine without headings
