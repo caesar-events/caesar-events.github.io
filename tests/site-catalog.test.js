@@ -48,7 +48,7 @@ t('a size the name gives is kept, the product page beats it, and a bar table is 
   const by = (id) => site.items.find((i) => i.site_id === id);
   assert.equal(by(685).size, '200/80 ס״מ, גובה 75–110 לבחירה'); // from its page (engine/site/sizes.tsv)
   assert.equal(by(685).seats, '10');
-  assert.equal(by(1254).size, 'קוטר 75');
+  assert.equal(by(1254).size, 'קוטר 75 ס״מ, גובה 75 או 110'); // a bar table, from its page
   assert.equal(by(1287).size, 'קוטר 120 ס״מ, גובה 75');
   assert.equal(by(1748).seats, '32-36');
   assert.equal(by(6565).size, '43/45/125 ס״מ'); // a bar chair, from its page
