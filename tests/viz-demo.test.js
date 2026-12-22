@@ -51,7 +51,7 @@ function env({ LIVE = false, photo = '', loads = true } = {}) {
     assert.match(html, /vizDemo\(\)\?tu\('הדמיה לדוגמה'\):/);
     assert.match(html, /בדמו ההדמיה מוכנה מראש ולא משתנה לפי הבחירות/);
     assert.match(html, /vizDemo\(\)\?'':'<button class="vb alt" onclick="realistic\(1\)">/);
-    assert.match(html, /function panoOk\(\)\{return!!VZ\.id&&LIVE\}/, '360 needs a stored picture on the live server');
+    assert.match(html, /function panoOk\(\)\{return PANO_ON&&!!VZ\.id&&LIVE\}/, '360 needs the switch on and a stored picture on the live server');
   });
   console.log(n + ' passed');
 })().catch((e) => { console.error(e); process.exit(1); });

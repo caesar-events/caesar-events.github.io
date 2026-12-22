@@ -1368,7 +1368,11 @@ function vizOpen(){
   im.alt=ph?(S.photo?tu('התמונה שצילמתם של המקום'):tu('רחבה מרוצפת עם פרגולה לבנה מול הים')):tu('הדמיה של המקום ערוך לאירוע עם הציוד שנבחר');im.src=ph?(S.photo||'assets/venue.jpg'):VZ.img; // set after onload, so a cached picture still fits
   x.focus();
 }
-function panoOk(){return!!VZ.id&&LIVE} // viz: only for a picture the live server stored; every open uses one of today's pictures
+/* viz 22.12: the 360 view is off. Noam (21.12, phone test): it reads as a flat panorama, not a real 360, so either it reaches a
+   professional 360 or it goes. From one phone photo a true 360 (the whole sphere, looked around in) can't be made reliably before
+   launch, so the button is hidden; the code, the pano function and their tests stay for a later, real 360. true turns it back on. */
+const PANO_ON=false;
+function panoOk(){return PANO_ON&&!!VZ.id&&LIVE} // viz: only for a picture the live server stored; every open uses one of today's pictures
 function shot(mode){ // 'empty' | 'full' | 'toggle'
   if(mode==='toggle'&&VZ.on){ // with an image engine connected the event picture is the only view: no paste-up
     const cur=vizShown(),has=!!VZ.img,fresh=VZ.fresh;VZ.fresh=0;if(fresh)CMP=0; // fresh: the picture just arrived, so it fades into place once
