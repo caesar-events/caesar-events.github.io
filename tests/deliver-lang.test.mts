@@ -130,6 +130,20 @@ t('a long list gets a heading each time the group changes, in the mail\'s langua
   assert.ok(src.includes("MORE_GROUP = 'ציוד נוסף'"));
 });
 
+t('the site catalog\'s groups (decor, kitchen, custom) get their own heading in every language, in the contract\'s order (22.12)', () => {
+  const lines = readFileSync(new URL('../supabase/functions/api/lines.ts', import.meta.url), 'utf8');
+  const G = JSON.parse((lines.match(/export const GROUPS = (\[[^\]]*\])/) || [])[1] || '[]');
+  assert.deepStrictEqual(Object.keys(GROUP_HEADS), G, 'GROUP_HEADS follows lines.ts GROUPS');
+  const g = ['custom', 'kitchen', 'decor', 'tables', 'lighting'];
+  const many = { ...base, lines: Array.from({ length: 10 }, (_, i) => ({ id: 'x' + i, name: 'פריט ' + i, q: 1, reason: '', origin: 'auto', group: g[i % 5] })) };
+  const order = (customerEmail(many, 'cid:viz').html.match(/>(שולחנות|עיצוב ואווירה|ציוד מטבח|מבנים וחזיתות|ציוד נוסף)<\/td>/g) || []).map((x) => x.slice(1, -5));
+  assert.deepStrictEqual(order, ['שולחנות', 'עיצוב ואווירה', 'ציוד מטבח', 'מבנים וחזיתות', 'ציוד נוסף']);
+  const W: Record<string, string[]> = { en: ['Decor', 'Kitchen equipment', 'Structures and facades'], ru: ['Декор', 'Кухонное оборудование', 'Конструкции и фасады'], ar: ['الديكور', 'معدات المطبخ', 'هياكل وواجهات'] };
+  for (const L of ['en', 'ru', 'ar']) { const h = customerEmail({ ...many, details: { lang: L } }, 'cid:viz').html; for (const w of W[L]) assert.ok(h.includes(`>${w}</td>`), L + ': ' + w); }
+  const rep = repEmail(many, 'cid:viz').html;
+  for (const h of ['עיצוב ואווירה', 'ציוד מטבח', 'מבנים וחזיתות']) assert.ok(rep.includes(`>${h}</td>`), 'rep: ' + h);
+});
+
 t('reply time and office phone: Hebrew mail gets both; other languages get the office number without the Hebrew time or hours', () => {
   Object.assign(CONTACT, { reply: 'תוך יום עסקים', phone: '03-1234567', hours: "א'-ה' 9:00-17:00" });
   try {
