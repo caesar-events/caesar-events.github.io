@@ -5,7 +5,7 @@
 // 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG } from '../supabase/functions/api/deliver.ts';
+import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG, GROUP_HEADS } from '../supabase/functions/api/deliver.ts';
 import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn, styleIn } from '../supabase/functions/api/mail-lang.ts';
 const HE = /[֐-׿]/;
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
@@ -96,6 +96,9 @@ t('the style in the customer\'s language, as on the screens and the spec page; a
     assert.equal(styleIn('סגנון משלי', L as 'en'), 'סגנון משלי', `${L}: a style the app doesn't know`);
   }
   assert.ok(customerEmail({ ...at(undefined), style: 'יווני' }, 'cid:viz').html.includes('יווני'), 'he: as written');
+  // the app's name for the Greek style since 21.12 (index.html P.greek.n)
+  for (const [L, w] of [['en', 'White'], ['ru', 'Белый'], ['ar', 'أبيض']]) assert.ok(customerEmail({ ...at(L), style: 'לבן' }, 'cid:viz').html.includes(`>${w}<`), L + ': לבן');
+  assert.ok(readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes("greek:{n:'לבן'"), 'the app still calls the style לבן');
   // the same words as the app's screens (chat/lang.js TR), so the mail and the app never name the style twice
   const src = readFileSync(new URL('../chat/lang.js', import.meta.url), 'utf8');
   for (const st of ['בוהו שיק', 'כפרי', 'קלאסי', 'עסקי נקי', 'מודרני']) {
@@ -107,6 +110,24 @@ t('the style in the customer\'s language, as on the screens and the spec page; a
 t('"the price doesn\'t include carrying" says what it means, in the spec page\'s words (21.12)', () => {
   const W = { en: 'the equipment is unloaded next to the truck', ru: 'оборудование выгружается у грузовика', ar: 'تُفرَّغ المعدات بجانب الشاحنة' } as Record<string, string>;
   for (const L of ['en', 'ru', 'ar']) assert.ok(customerEmail(at(L), 'cid:viz').html.includes(W[L]) && customerText(at(L), 'cid:viz').includes(W[L]), L);
+});
+
+t('a long list gets a heading each time the group changes, in the mail\'s language; a short list has none (22.12)', () => {
+  const g = ['tables', 'seating', 'bar', 'buffet', 'lighting', 'stage'];
+  const many = { ...base, lines: Array.from({ length: 12 }, (_, i) => ({ id: 'x' + i, name: 'פריט ' + i, q: 1, reason: '', origin: 'auto', group: g[Math.floor(i / 2)] })) };
+  const he = customerEmail(many, 'cid:viz').html, rep = repEmail(many, 'cid:viz').html, en = customerEmail({ ...many, details: { lang: 'en' } }, 'cid:viz').html;
+  for (const h of ['שולחנות', 'ישיבה', 'בר', 'מזנונים']) assert.ok(he.includes(`>${h}</td>`) && rep.includes(`>${h}</td>`), h);
+  assert.equal(he.split('>ציוד נוסף</td>').length - 1, 1, 'the groups the contract doesn\'t name share one heading');
+  for (const h of ['Tables', 'Seating', 'Bar', 'Buffets', 'More equipment']) assert.ok(en.includes(`>${h}</td>`), 'en: ' + h);
+  assert.ok(!customerEmail(base, 'cid:viz').html.includes('>שולחנות</td>'), 'a short list stays one row per item');
+  // shuffled, the long list still has each heading once, in the groups' order
+  const shuffled = { ...many, lines: [...many.lines].reverse() };
+  const order = (customerEmail(shuffled, 'cid:viz').html.match(/>(שולחנות|ישיבה|בר|מזנונים|ציוד נוסף)<\/td>/g) || []).map((x) => x.slice(1, -5));
+  assert.deepStrictEqual(order, ['שולחנות', 'ישיבה', 'בר', 'מזנונים', 'ציוד נוסף'], 'one heading per group: ' + order.join(','));
+  // the same words as the downloaded spec
+  const src = readFileSync(new URL('../spec/spec.js', import.meta.url), 'utf8');
+  for (const [k, v] of Object.entries(GROUP_HEADS)) assert.ok(src.includes(`${k}: '${v}'`), 'spec.js names ' + k + ' ' + v);
+  assert.ok(src.includes("MORE_GROUP = 'ציוד נוסף'"));
 });
 
 t('reply time and office phone: Hebrew mail gets both; other languages get the office number without the Hebrew time or hours', () => {

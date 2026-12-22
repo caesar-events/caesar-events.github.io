@@ -152,4 +152,23 @@ assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא 
   const page = S.documentHTML({ ...spec, lang: 'en', largeNote: he });
   assert.ok(page.includes('patio heaters') && !page.includes('הפריטים הגדולים'), 'the English page carries the English line');
 }
+// a growing catalog (22.12): a group the contract doesn't name gets its own heading, each such group kept together, never
+// under the last known group's heading; a list of known groups is unchanged
+{
+  const f = S.fromEngine({ v: 1, guests: 20, lines: [{ id: 'tb-oak', qty: 2, group: 'tables', name: 'שולחן', reason: '' }, { id: 'lamp', qty: 4, group: 'lighting', name: 'מנורה', reason: '' },
+    { id: 'stage', qty: 1, group: 'stage', name: 'במה', reason: '' }, { id: 'lamp2', qty: 2, group: 'lighting', name: 'פנס', reason: '' }, { id: 'plate', qty: 20, group: 'tableware', name: 'צלחת', reason: '' }] }, { guests: 20 });
+  assert.deepStrictEqual(f.lines.map((l) => l.id), ['tb-oak', 'plate', 'lamp', 'lamp2', 'stage'], 'known groups first, then each new group together');
+  const heads = (S.documentHTML({ guests: 20, ...f }).match(/<th colspan="2">[^<]*/g) || []).map((h) => h.slice(16));
+  assert.deepStrictEqual(heads, ['שולחנות', 'כלי אוכל', 'ציוד נוסף'], 'one heading for the new groups');
+  const known = S.documentHTML({ guests: 20, ...S.fromEngine({ v: 1, guests: 20, lines: [{ id: 'tb-oak', qty: 2, group: 'tables', name: 'שולחן', reason: '' }] }, { guests: 20 }) });
+  assert.ok(!known.includes('ציוד נוסף'), 'no extra heading when every group is known');
+}
+// one piece reads "יחידה אחת" also when the catalog gives the plural unit (the new catalog, 22.12)
+assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחידה אחת');
+// lines in another order (a saved order, the server's copy) still get one heading per group (22.12, design's note on #681)
+{
+  const mixed = [{ id: 'a', q: 1, group: 'tables', name: 'שולחן' }, { id: 'b', q: 2, group: 'seating', name: 'כיסא' }, { id: 'c', q: 3, group: 'tables', name: 'שולחן 2' }, { id: 'd', q: 1, group: 'zz-new', name: 'חדש' }, { id: 'e', q: 1, group: 'seating', name: 'כיסא 2' }];
+  const heads = (S.documentHTML({ guests: 20, lines: mixed }).match(/<th colspan="2">[^<]*/g) || []).map((h) => h.slice(16));
+  assert.deepStrictEqual(heads, ['שולחנות', 'ישיבה', 'ציוד נוסף'], 'each heading once, in the groups\' order');
+}
 console.log('spec.js ok');

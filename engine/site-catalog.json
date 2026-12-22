@@ -49,6 +49,7 @@
    "name": "כיסא לואי קטיפה חום / אדמה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "51/44/95 ס״מ",
    "site_media_id": 8292
   },
   {
@@ -57,6 +58,7 @@
    "name": "כסא RIO בית קפה עץ",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47, גובה מושב 45 ס״מ",
    "site_media_id": 8217
   },
   {
@@ -65,6 +67,7 @@
    "name": "כיסא מתקפל זיגי",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 46, עומק 59 ס״מ",
    "site_media_id": 8234,
    "app_ids": [
     "ch-zigi"
@@ -76,6 +79,7 @@
    "name": "כיסא נפוליאון שחור – כרית פשתן שחורה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "45/52/96 ס״מ",
    "site_media_id": 8298
   },
   {
@@ -92,6 +96,7 @@
    "name": "כיסא זהב דוכס סקאי שנהב",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "47/56/92.5 ס״מ",
    "site_media_id": 4478
   },
   {
@@ -100,6 +105,7 @@
    "name": "כיסא ביירון מושב שמנת",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "44/51/80 ס״מ",
    "site_media_id": 2225,
    "app_ids": [
     "ch-byron"
@@ -111,6 +117,7 @@
    "name": "כיסא זהב דוכס קטיפה אדום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "47/56/92.5 ס״מ",
    "site_media_id": 2214
   },
   {
@@ -119,6 +126,7 @@
    "name": "כיסא ים מקרמה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "101/59/78 ס״מ",
    "site_media_id": 3681
   },
   {
@@ -127,6 +135,7 @@
    "name": "הדום טק שמנת",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "גובה 46, קוטר 30 ס״מ",
    "site_media_id": 3721
   },
   {
@@ -135,6 +144,7 @@
    "name": "הדום טק חום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "גובה 46, קוטר 30 ס״מ",
    "site_media_id": 2308
   },
   {
@@ -143,6 +153,7 @@
    "name": "הדום טק ירוק",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "גובה 46, קוטר 30 ס״מ",
    "site_media_id": 2307
   },
   {
@@ -151,6 +162,7 @@
    "name": "הדום טק אפור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "גובה 46, קוטר 30 ס״מ",
    "site_media_id": 2306
   },
   {
@@ -159,6 +171,7 @@
    "name": "הדום טק צהוב",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "גובה 46, קוטר 30 ס״מ",
    "site_media_id": 2305
   },
   {
@@ -167,6 +180,7 @@
    "name": "הדום טק ורוד",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "גובה 46, קוטר 30 ס״מ",
    "site_media_id": 2304
   },
   {
@@ -175,6 +189,7 @@
    "name": "הדום טק כחול",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "גובה 46, קוטר 30 ס״מ",
    "site_media_id": 2303
   },
   {
@@ -183,6 +198,7 @@
    "name": "כיסא לואי קטיפה שחור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "51/44/95 ס״מ",
    "site_media_id": 2253
   },
   {
@@ -191,6 +207,7 @@
    "name": "כיסא לואי פשתן שמנת גב מרופד מלבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "52/60/99 ס״מ",
    "site_media_id": 2251
   },
   {
@@ -199,6 +216,7 @@
    "name": "כיסא לואי פשתן שמנת גב רשת מלבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "52/60/99 ס״מ",
    "site_media_id": 2248
   },
   {
@@ -207,6 +225,7 @@
    "name": "כורסת (כסא) פאנל אדגר שמנת",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "56.7/67/84.7 ס״מ",
    "site_media_id": 2245
   },
   {
@@ -215,6 +234,7 @@
    "name": "כיסא ביירון מושב שחור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "44/51/80 ס״מ",
    "site_media_id": 2222
   },
   {
@@ -223,6 +243,7 @@
    "name": "כיסא זהב דוכס קטיפה כחול",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "47/56/92.5 ס״מ",
    "site_media_id": 2218
   },
   {
@@ -231,6 +252,7 @@
    "name": "כיסא לואי קטיפה ורוד",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "51/44/95 ס״מ",
    "site_media_id": 2097
   },
   {
@@ -239,6 +261,7 @@
    "name": "כיסא לואי קטיפה כחול",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "51/44/95 ס״מ",
    "site_media_id": 2082
   },
   {
@@ -247,6 +270,7 @@
    "name": "כיסא לואי קטיפה ירוק",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "51/44/95 ס״מ",
    "site_media_id": 2079
   },
   {
@@ -255,6 +279,7 @@
    "name": "כיסא לואי קטיפה שמנת",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "51/44/95 ס״מ",
    "site_media_id": 2076
   },
   {
@@ -263,6 +288,7 @@
    "name": "כיסא לואי קטיפה אדום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "51/44/95 ס״מ",
    "site_media_id": 2073
   },
   {
@@ -271,6 +297,7 @@
    "name": "כיסא לואי קטיפה אפור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "51/44/95 ס״מ",
    "site_media_id": 2070
   },
   {
@@ -279,6 +306,7 @@
    "name": "כיסא זהב דוכס קטיפה שמנת",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "47/56/92.5 ס״מ",
    "site_media_id": 1941
   },
   {
@@ -287,6 +315,7 @@
    "name": "כיסא זהב דוכס קטיפה שחור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "47/56/92.5 ס״מ",
    "site_media_id": 1945
   },
   {
@@ -295,6 +324,7 @@
    "name": "כיסא זהב דוכס קטיפה אפור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "47/56/92.5 ס״מ",
    "site_media_id": 1938
   },
   {
@@ -303,6 +333,7 @@
    "name": "כיסא נפוליאון עץ טבעי אגוז",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "45/50/93 ס״מ",
    "site_media_id": 1868
   },
   {
@@ -311,6 +342,7 @@
    "name": "כיסא זהב דוכס קטיפה ירוק",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "47/56/92.5 ס״מ",
    "site_media_id": 1864
   },
   {
@@ -319,6 +351,7 @@
    "name": "כיסא זהב דוכס קטיפה ורוד",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "47/56/92.5 ס״מ",
    "site_media_id": 1862
   },
   {
@@ -327,6 +360,7 @@
    "name": "כורסת (כסא) פאנל פשתן אפור כהה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "59.5/61.5/83 ס״מ",
    "site_media_id": 1651
   },
   {
@@ -335,6 +369,7 @@
    "name": "כורסת (כסא) פאנל פשתן בהיר",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "59.5/61.5/83 ס״מ",
    "site_media_id": 1648
   },
   {
@@ -343,6 +378,7 @@
    "name": "כורסת (כסא) פאנל חום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "59.5/61.5/83 ס״מ",
    "site_media_id": 1644
   },
   {
@@ -351,6 +387,7 @@
    "name": "כיסא דורותי כסף וינטאג'",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 1640
   },
   {
@@ -359,6 +396,7 @@
    "name": "כיסא גסטון",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 1636,
    "app_ids": [
     "ch-gaston"
@@ -370,6 +408,7 @@
    "name": "כיסא כריסטופר שחור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 55, עומק 43, גובה מושב 45 ס״מ",
    "site_media_id": 1629
   },
   {
@@ -378,6 +417,7 @@
    "name": "כיסא כריסטופר לבן וואש",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 55, עומק 43, גובה מושב 45 ס״מ",
    "site_media_id": 1625
   },
   {
@@ -386,6 +426,7 @@
    "name": "כיסא קאמילו",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 57, עומק 62, גובה מושב 45 ס״מ",
    "site_media_id": 1619
   },
   {
@@ -394,6 +435,7 @@
    "name": "כיסא כריסטופר חום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 55, עומק 43, גובה מושב 45 ס״מ",
    "site_media_id": 1574
   },
   {
@@ -402,6 +444,7 @@
    "name": "כיסא דורותי רוז גולד",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 1567
   },
   {
@@ -410,6 +453,7 @@
    "name": "כיסא אוליבר שחור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 46, עומק 43, גובה מושב 44, גובה 85 ס״מ",
    "site_media_id": 1545
   },
   {
@@ -418,6 +462,7 @@
    "name": "כיסא אוליבר חום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 46, עומק 43, גובה מושב 44, גובה 85 ס״מ",
    "site_media_id": 1542
   },
   {
@@ -426,6 +471,7 @@
    "name": "כיסא מארי מושב ראטן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב מושב 43 ס״מ",
    "site_media_id": 1524
   },
   {
@@ -434,6 +480,7 @@
    "name": "כיסא קיסר לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 1520,
    "app_ids": [
     "ch-caesar-white"
@@ -461,6 +508,7 @@
    "name": "כיסא קיסר",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 1274,
    "app_ids": [
     "ch-caesar"
@@ -472,6 +520,7 @@
    "name": "כיסא לואי",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 50 ס״מ",
    "site_media_id": 1198
   },
   {
@@ -480,6 +529,7 @@
    "name": "כיסא עץ צ'יברי שחור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 1193
   },
   {
@@ -488,6 +538,7 @@
    "name": "כורסת (כיסא) הנרי",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "60/54/79 ס״מ",
    "site_media_id": 1039
   },
   {
@@ -496,6 +547,7 @@
    "name": "כיסא נפוליאון לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב מושב 43 ס״מ",
    "site_media_id": 9359,
    "app_ids": [
     "ch-nap"
@@ -515,6 +567,7 @@
    "name": "כיסא נפוליאון שקוף",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב מושב 43 ס״מ",
    "site_media_id": 817
   },
   {
@@ -531,6 +584,7 @@
    "name": "כיסא פלסטיק",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 724
   },
   {
@@ -539,6 +593,7 @@
    "name": "כיסא עץ צ'יברי אדום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 42 ס״מ",
    "site_media_id": 706
   },
   {
@@ -555,6 +610,7 @@
    "name": "כיסא ברזל דורותי ורוד",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 689
   },
   {
@@ -563,6 +619,7 @@
    "name": "כיסא מארי (עם כרית)",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 43 ס״מ",
    "site_media_id": 663
   },
   {
@@ -571,6 +628,7 @@
    "name": "כיסא עץ מתקפל שלבים מנטה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 44 ס״מ",
    "site_media_id": 660
   },
   {
@@ -579,6 +637,7 @@
    "name": "כיסא עץ צ'יברי תכלת",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 659
   },
   {
@@ -587,6 +646,7 @@
    "name": "כיסא עץ צ'יברי וואש חום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 658
   },
   {
@@ -595,6 +655,7 @@
    "name": "כיסא עץ צ'יברי וואש לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 657
   },
   {
@@ -603,6 +664,7 @@
    "name": "כיסא עץ מתקפל חום אפריקאי עם כרית סקאי שחורה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 44 ס״מ",
    "site_media_id": 656
   },
   {
@@ -611,6 +673,7 @@
    "name": "כיסא עץ צ'יברי ירוק",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 629
   },
   {
@@ -619,6 +682,7 @@
    "name": "כיסא עץ צ'יברי ורוד",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 628
   },
   {
@@ -627,6 +691,7 @@
    "name": "כיסא עץ צ'יברי צהוב",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 554
   },
   {
@@ -635,6 +700,7 @@
    "name": "כיסא עץ מתקפל שלבים טורקיז",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 44 ס״מ",
    "site_media_id": 551
   },
   {
@@ -643,6 +709,7 @@
    "name": "כיסא עץ טבעי מתקפל עם כרית סקאי לבנה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 44 ס״מ",
    "site_media_id": 545
   },
   {
@@ -651,6 +718,7 @@
    "name": "כיסא עץ לבן מתקפל עם כרית סקאי לבנה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 44 ס״מ",
    "site_media_id": 502
   },
   {
@@ -667,6 +735,7 @@
    "name": "כיסא עץ צ'יברי לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 498
   },
   {
@@ -675,6 +744,7 @@
    "name": "כיסא איקס (קרוס) לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 46 ס״מ",
    "site_media_id": 469,
    "app_ids": [
     "ch-cross-white"
@@ -694,6 +764,7 @@
    "name": "כיסא צ'יברי שקוף",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 458
   },
   {
@@ -702,6 +773,7 @@
    "name": "כיסא שאנל שקוף",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 42 ס״מ",
    "site_media_id": 455
   },
   {
@@ -710,6 +782,7 @@
    "name": "כיסא עץ איקס (קרוס) וואש טבעי",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 46 ס״מ",
    "site_media_id": 415,
    "app_ids": [
     "ch-cross-natural"
@@ -721,6 +794,7 @@
    "name": "כיסא נפוליאון זהב",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 43 ס״מ",
    "site_media_id": 9357,
    "app_ids": [
     "ch-napgold"
@@ -732,6 +806,7 @@
    "name": "כיסא עץ צ'יברי זהב",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 41 ס״מ",
    "site_media_id": 396
   },
   {
@@ -748,6 +823,7 @@
    "name": "כיסא ברזל דורותי צהוב",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 328
   },
   {
@@ -756,6 +832,7 @@
    "name": "כיסא ברזל דורותי לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 327
   },
   {
@@ -764,6 +841,7 @@
    "name": "כיסא ברזל דורותי טורקיז",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 317
   },
   {
@@ -772,6 +850,7 @@
    "name": "כיסא ברזל דורותי אדום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 314
   },
   {
@@ -780,6 +859,7 @@
    "name": "כיסא ברזל דורותי מנטה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 311
   },
   {
@@ -788,6 +868,7 @@
    "name": "כיסא ברזל דורותי שחור",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
+   "size": "רוחב 47 ס״מ",
    "site_media_id": 308
   },
   {

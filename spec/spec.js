@@ -26,9 +26,11 @@
   }
 
   // Display order and Hebrew headings of the quantity engine's groups (contract.md, version 1).
-  const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
+  // decor, kitchen and custom (22.12) are the groups of the equipment from Caesar's site (engine/site-catalog.json).
+  const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'decor', 'service', 'textile', 'tableware', 'kitchen', 'custom'];
   const GROUP_NAMES = { tables: 'שולחנות', seating: 'ישיבה', lounge: 'פינות ישיבה', bar: 'בר', buffet: 'מזנונים',
-    comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל' };
+    comfort: 'נוחות במקום', decor: 'עיצוב ואווירה', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל',
+    kitchen: 'ציוד מטבח', custom: 'מבנים וחזיתות' };
   // The engine names its table and chair lines' groups "table" and "chair"; they are the contract's "tables" and "seating".
   const GROUP_ALIAS = { table: 'tables', chair: 'seating' };
   // The screen's list (listHTML): from this many lines it reads by group, as the long mail does (deliver.ts LONG_LIST).
@@ -36,6 +38,10 @@
   const LONG_LIST = 10, MORE_GROUP = 'ציוד נוסף';
   const groupOf = (g) => GROUP_ALIAS[g] || g || '';
   const gi = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? GROUPS.length : i; };
+  // A group the contract doesn't name yet (the catalog is growing past its first 78 products, 22.12): such lines come
+  // last, each group kept together, under one heading of their own, never under the last known group's heading.
+  const MORE = MORE_GROUP;
+  const headOf = (g) => GROUP_NAMES[g] || MORE;
   const txt = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
   // Engine products that the event screen shows under its own id, name and colour: the spec line keeps the engine's id
@@ -75,7 +81,7 @@
       if (sc) { if (sc.name) line.name = sc.name; if (sc.color) line.color = sc.color; }
       return line;
     }).filter((l) => l.q > 0 || l.id === 'crew')
-      .sort((a, b) => gi(a.group) - gi(b.group) || a.n - b.n)
+      .sort((a, b) => gi(a.group) - gi(b.group) || (gi(a.group) === GROUPS.length ? String(a.group).localeCompare(String(b.group)) : 0) || a.n - b.n)
       .map(({ n, ...l }) => l);
   }
 
@@ -100,7 +106,7 @@
   const ROOM_NOTE_SAMPLE = 'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.';
   const roomNote = (l) => (l.room === 'sample' ? ROOM_NOTE_SAMPLE : ROOM_NOTE);
   const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n === '1' ? 'אורח אחד כזה' : `${n} אורחים כאלה`})`);
-  const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
+  const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && (!l.unit || l.unit === 'יחידות') ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto, t = (s) => s) => (l.origin === 'auto' ? `<span class="${auto}">${t('הוספנו')}</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">${t('לאישורכם')}</span>` : '');
   // The customer's screens follow the chat's language: the app hands its translator here (index.html tu). Nothing else
   // goes through it: the rep's copy, the download and the CRM stay Hebrew, so every caller keeps its own text.
@@ -239,9 +245,13 @@
     const L = ['en', 'ru', 'ar'].includes(spec.lang) ? spec.lang : 'he'; // the chat's language (14.12); item names, the place and the customer's note stay as written
     const T = L === 'he' ? (s) => s : TT; // the words follow the page's own lang, never only the screens' translator
     const up = (s) => (L === 'he' ? s : String(s).charAt(0).toUpperCase() + String(s).slice(1)); // headings and values start with a capital
-    const rows = forCustomerLines(spec.lines).map((l) => {
-      const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(up(T(GROUP_NAMES[l.group])))}</th></tr>` : '';
-      last = l.group;
+    // one heading per group even when the lines come in another order (a saved order, the server's copy): a stable sort by
+    // the group's place, new groups last and kept together (design's note on #681, 22.12)
+    const byGroup = forCustomerLines(spec.lines).map((l, n) => ({ l, n })).sort((a, b) => gi(groupOf(a.l.group)) - gi(groupOf(b.l.group))
+      || (gi(groupOf(a.l.group)) === GROUPS.length ? String(a.l.group || '').localeCompare(String(b.l.group || '')) : 0) || a.n - b.n).map((x) => x.l);
+    const rows = byGroup.map((l) => {
+      const head = headOf(l.group) !== last ? `<tr><th colspan="2">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
+      last = headOf(l.group);
       // the name in the page's language with the Hebrew small under it, as on the screens (spec QA 8, 9): the app's name hook,
       // else the line's Hebrew name through the translator (the tableware set); with neither, the Hebrew name alone
       const he = nameText(l), tn = L === 'he' ? '' : (N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '');

@@ -475,6 +475,7 @@ await t('customer name: optional, on top of the rep email and in the crm', async
 // every quantity in the emails reads the same way: a number and its word, never "× 4" next to "42 סטים"
 {
   assert.equal(qtyText({ id: 'bin', q: 4, unit: '' }), '4 יחידות');
+  assert.equal(qtyText({ id: 'bin', q: 1, unit: 'יחידות' }), 'יחידה אחת', 'one piece in the plural unit the new catalog gives (22.12)');
   assert.equal(qtyText({ id: 'bin', q: 1, unit: '' }), 'יחידה אחת');
   assert.equal(qtyText({ id: 'tableware', q: 42, unit: 'סטים' }), '42 סטים');
   assert.equal(qtyText({ id: 'pouf', q: 1, unit: 'זוגות' }), 'זוג אחד');
