@@ -13,6 +13,12 @@ for (const f of files) {
   const text = f.endsWith(".html") ? read(f).replace(/<!--[\s\S]*?-->/g, "") : read(f);
   for (const s of strings(text)) for (const b of banned) assert.ok(!b.test(s), `${f}: price wording left in ${s.slice(0, 120)}`);
 }
+// Plain page text too (engine 22.12: a live-only paragraph slipped past the quoted-string check), in every page the customer or the rep opens
+const pages = ["index.html", "admin.html", "accessibility.html", "tools/preview/site-entry.html"].concat(fs.readdirSync(path.join(__dirname, "..")).filter(f => f.endsWith(".html")));
+for (const f of new Set(pages)) {
+  const text = read(f).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ");
+  for (const b of banned) assert.ok(!b.test(text), `${f}: price wording left in the page text (${b})`);
+}
 // The neutral wording is there instead
 const html = read("index.html");
 assert.ok(!html.includes("'כמה זה עולה?'"), "the FAQ has no price question");
