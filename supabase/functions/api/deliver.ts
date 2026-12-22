@@ -355,8 +355,10 @@ const TAG = "display:inline-block;white-space:nowrap;font-size:11px;line-height:
 // A long list (the catalog grows past its first 78 products, 22.12) gets a heading row each time the group changes, in the
 // same words as the downloaded spec (spec/spec.js GROUP_NAMES); a group the contract doesn't name reads "ציוד נוסף".
 // A short list stays as it was, one row per item.
+// in lines.ts GROUPS order (the sort follows it); decor, kitchen and custom are the site catalog's groups (22.12)
 export const GROUP_HEADS: Record<string, string> = { tables: "שולחנות", seating: "ישיבה", lounge: "פינות ישיבה", bar: "בר", buffet: "מזנונים",
-  comfort: "נוחות במקום", service: "שירות ואירוח", textile: "מפות וטקסטיל", tableware: "כלי אוכל" };
+  comfort: "נוחות במקום", decor: "עיצוב ואווירה", service: "שירות ואירוח", textile: "מפות וטקסטיל", tableware: "כלי אוכל",
+  kitchen: "ציוד מטבח", custom: "מבנים וחזיתות" };
 export const LONG_LIST = 10;
 const headOf = (g?: string | null) => (g && Object.hasOwn(GROUP_HEADS, g) ? GROUP_HEADS[g] : "ציוד נוסף");
 function itemRows(lines: Line[], forRep: boolean, sample = false, L: MailLang = "he") {
