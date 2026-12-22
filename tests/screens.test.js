@@ -325,9 +325,9 @@ const baseImgSrc = line(/const baseImg=\(\)=>.*;\n/), panoOkSrc = line(/function
 const vstepSrc = line(/const VSLOW=.*\n/) + line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/) + line(/const LOST_MSG=.*\n/);
 function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
-  const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
+  const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, pano: o.pano !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
   const f = new Function('env', esc + NI + 'const ANN=new Set(),tu=s=>s;' + noticeSrc +
-    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),vizDemo=()=>!LIVE&&VZ.on,slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
+    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const PANO_ON=env.pano;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),vizDemo=()=>!LIVE&&VZ.on,slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
     vstepSrc + baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
   const h = f(env); return { h, env };
 }
@@ -373,6 +373,12 @@ t('360 shows only for a picture the live server stored', () => {
   assert.ok(!has(result({ VZ: { ...PIC, busy: true } }).h, 'vpano'), 'not while another picture is being made');
   assert.ok(!has(result({ VZ: { ...PIC, key: 'old' } }).h, 'vpano'), 'not for a picture from before a change');
   assert.ok(has(result({ VZ: PIC, PN: { busy: true } }).h, '<button class="vpano" onclick="pano()">'), 'while a 360 view is being made the button stays live: a tap opens the waiting layer again');
+});
+t('the 360 view is off for now (Noam 21.12: a real 360 or none): no 360 button on a finished picture', () => {
+  assert.ok(html.includes('const PANO_ON=false;'), 'the switch is off in the page');
+  const { h } = result({ VZ: PIC, pano: false });
+  assert.ok(!has(h, 'vpano') && !has(h, 'מבט מסביב'), 'no 360 button');
+  assert.ok(btn(h, 'לשמור או לשתף') && btn(h, 'הדמיה נוספת') && has(h, 'onclick="vizOpen()"'), 'the rest of the finished picture stays: save, another one, full screen');
 });
 t('a picture from before a change says so and offers to update it, without compare or 360', () => {
   const { h } = result({ VZ: { ...PIC, key: 'old' } });
