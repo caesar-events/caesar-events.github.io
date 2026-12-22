@@ -14,7 +14,7 @@
 <link rel="preload" href="assets/fonts/heebo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/caesar-logo.webp" as="image" type="image/webp">
 <title>קיסר סטודיו · קיסר אירועים</title>
-<meta name="description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר, שולחים לנציג ומקבלים הצעת מחיר.">
+<meta name="description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר ושולחים לנציג, שחוזר אליכם עם הפרטים.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F6F6F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
@@ -27,7 +27,7 @@
 <meta property="og:locale" content="he_IL">
 <meta property="og:site_name" content="קיסר אירועים">
 <meta property="og:title" content="קיסר אירועים · האירוע שלכם, מתמונה אחת">
-<meta property="og:description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר, שולחים לנציג ומקבלים הצעת מחיר.">
+<meta property="og:description" content="מצלמים את המקום, מרכיבים את האירוע בציוד של קיסר ושולחים לנציג, שחוזר אליכם עם הפרטים.">
 <meta property="og:url" content="https://caesar-events.github.io/">
 <meta property="og:image" content="https://caesar-events.github.io/share.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -366,6 +366,8 @@ select{width:100%;font-weight:500}
 .hero.dark.plain .say{margin-top:10px}
 .hero.dark.plain .cta{margin:34px 0 14px}
 .hero.dark.plain .fine{display:block}
+.hin .langs{margin:-20px 0 14px;font-size:var(--t-sm);position:relative;z-index:2;white-space:nowrap;max-width:none}.langs .lnk.inl{display:inline-block;padding:12px 6px;margin-block:-12px}.langs .lnk[aria-pressed="true"]{font-weight:700;text-decoration:none} /* a 44px tap area that keeps the row's height (design 21.12); the colour is the screen's own, so it reads on the light and the dark start screen */
+html:is([lang=ru],[lang=en]) .hero h1,html:is([lang=ru],[lang=en]) .hero.dark h1{font-size:34px;line-height:1.1} /* Russian and English words run longer than the Hebrew headline (UX 21.12) */
 
 /* swipe to order */
 .swipe{position:relative;flex:1;border-radius:99px;overflow:hidden;--p:0;touch-action:none}
@@ -498,24 +500,24 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 <div class="stage">
   <aside class="pitch">
     <h1 class="demo-only">תמונה אחת של המקום. <em>מפרט מוכן לנציג.</em></h1>
-    <p class="demo-only">הלקוח מצלם את המקום, מרכיב את האירוע בציוד של קיסר, ושולח את המפרט לנציג שמחזיר לו הצעת מחיר.</p>
+    <p class="demo-only">הלקוח מצלם את המקום, מרכיב את האירוע בציוד של קיסר, ושולח את המפרט לנציג, שחוזר אליו עם הפרטים.</p>
     <ol class="demo-only"><li><span>1</span>מצלמים</li><li><span>2</span>מרכיבים</li><li><span>3</span>שולחים לנציג</li></ol>
     <div class="note demo-only">דמו קונספט, לא מוצר רשמי של קיסר אירועים. תמונות המוצרים מאתר קיסר. ההדמיה להמחשה בלבד.</div>
     <h1 class="live-only">רואים את הציוד של קיסר אצלכם, <em>עוד לפני שמזמינים.</em></h1>
-    <p class="live-only">מעלים תמונה של החצר או האולם, עונים על כמה שאלות קצרות ורואים את הציוד אצלכם במקום. בסוף שולחים את הרשימה לנציג, והוא חוזר אליכם עם הצעת מחיר.</p>
-    <div class="note live-only">השליחה לנציג בלי עלות ובלי התחייבות.</div>
+    <p class="live-only">מעלים תמונה של החצר או האולם, עונים על כמה שאלות קצרות ורואים את הציוד אצלכם במקום. בסוף שולחים את הרשימה לנציג, והוא חוזר אליכם עם הפרטים.</p>
+    <div class="note live-only">השליחה לנציג בלי התחייבות.</div>
   </aside>
   <div class="phone home">
     <div class="top"><div class="brand" lang="he" dir="rtl"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><span class="pill" lang="he" dir="rtl">דמו</span></div>
     <div class="stepbar" id="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
     <div class="offbar" id="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.</div>
-    <main class="scr" id="scr"><!-- the home screen as plain HTML, so it shows at once on a slow connection; render() draws the same screen when the scripts are in (tests/screens.test.js checks the two match) --><div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
+    <main class="scr" id="scr"><!-- the home screen as plain HTML, so it shows at once on a slow connection; render() draws the same screen when the scripts are in (tests/screens.test.js checks the two match) --><div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><p class="langs" role="group" aria-label="שפה · Language"><button class="lnk inl" lang="he" dir="rtl" aria-pressed="true" onclick="window.setLang&&setLang('he')">עברית</button> · <button class="lnk inl" lang="en" dir="ltr" aria-pressed="false" onclick="window.setLang&&setLang('en')">English</button> · <button class="lnk inl" lang="ru" dir="ltr" aria-pressed="false" onclick="window.setLang&&setLang('ru')">Русский</button> · <button class="lnk inl" lang="ar" dir="rtl" aria-pressed="false" onclick="window.setLang&&setLang('ar')">العربية</button></p>
  <p class="hi" id="rhi">מבית קיסר אירועים, ציוד לאירועים.</p><h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
- <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר עם הצעת מחיר.</li></ol>
+ <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר אליכם עם הפרטים.</li></ol>
  <button class="btn cta" onclick="go('photo')">להתחיל מתמונה</button>
- <p class="fine">בלי עלות ובלי התחייבות. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p></div></div></main>
+ <p class="fine">בלי התחייבות. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p></div></div></main>
     <script>/* a tap on the plain home screen before the app is in is kept: the button says so, and the app goes on from there once it is ready */var EARLY="";/* iPhone shows a button's pressed look (:active) only when the page listens for touches; this empty listener turns it on for every button, from the first screen */if(document.addEventListener)document.addEventListener("touchstart",function(){},{passive:true});function go(to){EARLY=to;var b=document.querySelector("#scr .cta");if(b){b.setAttribute("aria-busy","true");b.textContent="רגע, טוענים…"}}function openPrivacy(e){EARLY="privacy"}</script>
-    <script>/* the plain home screen speaks to where the visitor came from (?from=ad|site|rep, or the route kept from a first visit when the link has none), the same words V.home uses (tests/ux-landing.test.js) */(function(){var r=(new URLSearchParams(location.search).get("from")||"").toLowerCase(),k=/^(site|web)$/.test(r)?"site":/^(rep|wa|whatsapp)$/.test(r)?"rep":"";if(!r){try{var v=(localStorage.getItem("ks_from")||"").split("|");k=Date.now()-v[1]<7776e6?v[0].split(":")[0]:""}catch(e){}if(k!=="site"&&k!=="rep")k=""}if(!k)return;var h=document.getElementById("rhi"),f=document.querySelector("#scr .fine");if(h)h.textContent=k==="site"?"ממשיכים מהאתר של קיסר אירועים.":"הקישור מהנציג שלכם בקיסר אירועים.";if(f&&k==="rep")f.firstChild.nodeValue="הנציג מקבל רשימה מסודרת, בלי עלות ובלי התחייבות. "})()</script>
+    <script>/* the plain home screen speaks to where the visitor came from (?from=ad|site|rep, or the route kept from a first visit when the link has none), the same words V.home uses (tests/ux-landing.test.js) */(function(){var r=(new URLSearchParams(location.search).get("from")||"").toLowerCase(),k=/^(site|web)$/.test(r)?"site":/^(rep|wa|whatsapp)$/.test(r)?"rep":"";if(!r){try{var v=(localStorage.getItem("ks_from")||"").split("|");k=Date.now()-v[1]<7776e6?v[0].split(":")[0]:""}catch(e){}if(k!=="site"&&k!=="rep")k=""}if(!k)return;var h=document.getElementById("rhi"),f=document.querySelector("#scr .fine");if(h)h.textContent=k==="site"?"ממשיכים מהאתר של קיסר אירועים.":"הקישור מהנציג שלכם בקיסר אירועים.";if(f&&k==="rep")f.firstChild.nodeValue="הנציג מקבל רשימה מסודרת, בלי התחייבות. "})()</script>
     <script>/* light error reporting for launch day (docs/monitoring.md): a script error, an unhandled promise, or one of our
        functions or the product list answering 5xx, timing out or not answering (while the phone is online) is sent to the api as a "client_error" usage event. Only on the
        hosted app, at most 5 a visit, the same one once; no customer data (emails and long numbers are blanked). */
@@ -552,11 +554,11 @@ const CHAT_FILES=['chat/questions.js','chat/chat.js'];let chatLoading=null,chatA
 function loadChat(){return chatLoading||(chatLoading=new Promise((ok,bad)=>{const next=()=>{if(chatAt===CHAT_FILES.length)return ok();const el=document.createElement('script');el.src=CHAT_FILES[chatAt];el.onload=()=>{chatAt++;next()};el.onerror=()=>{el.remove();chatLoading=null;bad()};document.body.appendChild(el)};next()}))}
 // The customer's screens after the chat follow the chat's language (14.12): tu() gives a fixed line in the chat's language
 // from chat/lang.js, loaded with the chat when needed. Hebrew, or until lang.js is there, the line stays as written.
-const UIL=()=>{const l=S.event&&S.event.lang;return ['en','ru','ar'].includes(l)?l:'he'};const UID=()=>{const L=UIL();return L!=='he'&&typeof uiLine==='function'?L:'he'}; // the language shown: another only once its lines are here (design's left-to-right screens can follow it)
+const UIL=()=>{const l=(S.event&&S.event.lang)||S.lang;return ['en','ru','ar'].includes(l)?l:'he'};const UID=()=>{const L=UIL();return L!=='he'&&typeof uiLine==='function'?L:'he'}; // the language shown: another only once its lines are here (design's left-to-right screens can follow it)
 let uiAsk=0;
 // design 14.12 (#549): the page's lang and dir follow the language the screens are drawn in; Arabic stays right-to-left
 // the scan screen after the chat reads in the chat's language too, so it takes its direction (UX RU walk 21.12)
-function uiDir(){const L=['scan','result','checkout','done'].includes(S.scr)?UID():'he',h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr'}}
+function uiDir(){const L=UID(),h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr'}}
 // the guests chip on the result screen: "120 guests · 12 tables", in the screens' language once lang.js is here
 const uiChip=(g,big,bar,n)=>{const L=UID();return L!=='he'&&typeof uiChipL==='function'?uiChipL(g,big,bar,n,L):`${big?` מתוך כ־${big}`:''} אורחים · ${bar?(n==1?'שולחן בר אחד':n+' שולחנות בר'):tblN(n)}`};
 // a product's name on the screens after the chat (14.12): in the chat's language from chat/lang.js (SN), with the Hebrew name
@@ -574,7 +576,14 @@ const tud=s=>{const t=tu(s),L=UID();return t===s&&(L==='ru'||L==='ar')&&/[\u0590
 // "לבחור X" / "להסיר X" for the pick buttons' labels, in the screen's language
 const uiAct=(v,n)=>UID()==='he'?v+' '+n:tu(v)+(UID()==='ru'?': ':' ')+n;
 const heL=s=>UID()!=='he'&&/[\u0590-\u05FF]/.test(s||'')?' lang="he" dir="rtl"':''; // a screen reader reads Hebrew left in an English, Russian or Arabic screen (a name with no translation, a place the customer typed) with a Hebrew voice
-function tu(s){const L=UIL();if(L==='he')return s;if(typeof TR!=='object'||typeof uiLine!=='function'){if(!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>{if(['result','checkout','done'].includes(S.scr)){uiDir();keep()}},()=>{uiAsk=0})}return s}return TR[s]&&TR[s][TRI[L]]||uiLine(s,L)||s}
+// The screens before the chat (start, photo, guests, sign-up) are written in Hebrew; in the language picked on the start screen,
+// each Hebrew line is swapped for its translation once drawn: the whole line, or else sentence by sentence (UX 21.12).
+// A line with no translation stays Hebrew, marked lang="he". The logo row and the language row are left as they are.
+const tuAll=t=>{const r=tu(t);if(r!==t)return r;const p=(t.match(/[^.?!]+[.?!]*/g)||[]).map(x=>x.trim()).filter(Boolean),q=p.map(x=>tu(x));return p.length>1&&q.every((x,i)=>x!==p[i])?q.join(' '):t};
+function uiSweep(el,sheet){const L=UID();if(L==='he'&&UIL()!=='he'&&!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>keep(),()=>{uiAsk=0})} /* a language kept from an earlier visit: its lines load now, and the screen is drawn again in it */if(L==='he'||!sheet&&!['home','photo','guests','join'].includes(S.scr)||typeof document.createTreeWalker!=='function')return;const he=/[\u0590-\u05FF]/,w=document.createTreeWalker(el,4),ns=[];while(w.nextNode())ns.push(w.currentNode);
+  for(const n of ns){const pe=n.parentElement;if(!pe||pe.closest('.brand,.langs,bdi'))continue;const v=n.nodeValue,t=v.trim();if(!t||!he.test(t))continue;const r=tuAll(t);if(r!==t)n.nodeValue=v.replace(t,r);else if(!pe.hasAttribute('lang')&&pe.childNodes.length===1){pe.setAttribute('lang','he');pe.setAttribute('dir','rtl')}}
+  el.querySelectorAll('[aria-label],[placeholder]').forEach(e=>{if(e.closest('.brand,.langs'))return;for(const a of['aria-label','placeholder']){const v=e.getAttribute(a);if(v&&he.test(v)){const r=tuAll(v);if(r!==v)e.setAttribute(a,r)}}})}
+function tu(s){const L=UIL();if(L==='he')return s;if(typeof TR!=='object'||typeof uiLine!=='function'){if(!uiAsk&&typeof loadChat==='function'){uiAsk=1;loadChat().then(()=>loadLang()).then(()=>{{uiDir();keep()}},()=>{uiAsk=0})}return s}return TR[s]&&TR[s][TRI[L]]||uiLine(s,L)||s}
 if(window.CaesarSpec&&CaesarSpec.setLang)CaesarSpec.setLang(tu,l=>UID()==='he'?false:(t=>t&&l.color&&CaesarSpec.COLOR_HE[l.color]&&l.color!=='white'?t+' · '+tu(CaesarSpec.COLOR_HE[l.color]):t)(uiLn(l.id,l.name)),tuh); // the spec's rows on the screens (reasons, amounts, badges) follow the chat's language too; the download and the rep's copy stay Hebrew
 if(window.CaesarSpec&&CaesarSpec.setUiLang)CaesarSpec.setUiLang(UIL); // a row line still in Hebrew on an English, Russian or Arabic screen gets lang="he" (#585)
 const chatThen=(name,stub,args)=>loadChat().then(()=>{if(window[name]!==stub)window[name](...args)},()=>toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב כשיש רשת.','warn'));
@@ -638,7 +647,7 @@ const src=(k,z)=>`assets/products/f-${k}-${z||'sun'}.webp`;
 const tsrc=k=>`assets/products/t/f-${k}-sun.webp`;
 // The customer's own words about the event choose the starting furniture. In the product the model reads the text; here a few key words stand in for it.
 const STYLES={
- greek:{n:'יווני',k:['יווני','יוון','greek','ים תיכוני','לבן'],chair:'ch-nap',table:'tb-oval',cloth:true,x:{sofa:false,bar:true,hibar:true,umb:true}},
+ greek:{n:'לבן',k:['יווני','יוון','greek','ים תיכוני','לבן','white'],chair:'ch-nap',table:'tb-oval',cloth:true,x:{sofa:false,bar:true,hibar:true,umb:true}},
  boho:{n:'בוהו שיק',k:['בוהו','הובו','boho','שיק'],chair:'ch-zigi',table:'tb-oak',cloth:false,x:{sofa:true,bar:false,hibar:true,arm:true,coffee:true}},
  rustic:{n:'כפרי',k:['כפרי','טבע','חצר','rustic'],chair:'ch-rio',table:'tb-x',cloth:false,x:{sofa:false,bar:true,hibar:true}},
  classic:{n:'קלאסי',k:['קלאסי','אלגנט','חגיגי','classic'],chair:'ch-louis',table:'tb-knight',cloth:true,x:{sofa:false,bar:true,hibar:false,sofam:true,arm:true}},
@@ -658,7 +667,11 @@ const FROM=(()=>{const q=new URLSearchParams(location.search),r=(q.get('from')||
 // the home screen's one line follows where this customer first came from (FROM keeps a stored value, so a second visit reads the same); anything else reads as an ad
 const ROUTE=FROM.from==='site'?'site':FROM.from==='rep'?'rep':'ad',
  ROUTE_HI={ad:'מבית קיסר אירועים, ציוד לאירועים.',site:'ממשיכים מהאתר של קיסר אירועים.',rep:'הקישור מהנציג שלכם בקיסר אירועים.'},
- ROUTE_FINE={ad:'בלי עלות ובלי התחייבות.',site:'בלי עלות ובלי התחייבות.',rep:'הנציג מקבל רשימה מסודרת, בלי עלות ובלי התחייבות.'};
+ ROUTE_FINE={ad:'בלי התחייבות.',site:'בלי התחייבות.',rep:'הנציג מקבל רשימה מסודרת, בלי התחייבות.'};
+// UX 21.12: a customer who doesn't read Hebrew picks their language on the start screen (the row under the logo); every screen after it
+// and the chat follow it. It is kept on this phone, and the chat starts in it; what the customer types in the chat still wins (chatLang)
+function setLang(k){const L=['en','ru','ar'].includes(k)?k:'';S.lang=L;if(S.event)S.event.lang=L||'he';try{L?localStorage.setItem('ks_lang',L):localStorage.removeItem('ks_lang')}catch(e){}
+  if(!L||typeof uiLine==='function')return keep();loadChat().then(()=>loadLang()).then(()=>keep(),()=>toast('אין חיבור לאינטרנט כרגע. נסו שוב כשיש רשת.','warn'))}
 const SID=Math.random().toString(36).slice(2,12);let TICKET='';
 const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,session:SID,ticket:TICKET||undefined,...body}),signal}).then(async r=>({ok:r.ok,status:r.status,d:await r.json().catch(()=>({}))}));
 // A sign-up call that hangs on a weak network ends after a while instead of leaving the button dead (UX states pass 14.12).
@@ -666,7 +679,7 @@ const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type
 const tmo=ms=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
 const NET_MSG=e=>e&&(e.name==='TimeoutError'||e.name==='AbortError')?'הרשת איטית כרגע ולא קיבלנו תשובה. נסו שוב בעוד רגע.':'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.';
 // the main button of the sign-up or code form shows the busy look while the server answers, so a slow wait doesn't read as a dead button
-function jBusy(on,say){const b=document.querySelector('#scr .stack .btn');if(!b)return;if(on){b.setAttribute('aria-busy','true');if(say)b.setAttribute('aria-label',say)}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-label')}} // the spinner is silent, so the focused button's name says what's happening (UX a11y pass 20.12)
+function jBusy(on,say){const b=document.querySelector('#scr .stack .btn');if(!b)return;if(on){b.setAttribute('aria-busy','true');if(say)b.setAttribute('aria-label',typeof tu==='function'?tu(say):say)}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-label')}} // the spinner is silent, so the focused button's name says what's happening (UX a11y pass 20.12)
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{});if(name==='chat_done')typeof fstep==='function'&&fstep('qs_done')};
 // UX 14.12, the funnel on the stats tab: each step is sent once per visit (a reload of the tab doesn't count it again), with only the route (from=). Nothing about the customer.
 const FUNNEL=['open','photo','join','qs','qs_done','list','sent'];
@@ -710,8 +723,8 @@ if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // af
   if(S.scr==='home'&&((BACK=loadEv(Date.now()))||(SENT=loadSent(Date.now()))))render();
   typeof fstep==='function'&&fstep('open');
 },0)}
-// Names, prices and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app.
-if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=id,kind,name,description,price_ils,active,image_url,width_m,depth_m,height_m&order=sort',{headers:{apikey:'sb_publishable_194S1a54eAtumboQ1UBBrA_k11UDLzD'}}).then(r=>r.ok?r.json():[]).then(rows=>{
+// Names and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app. No prices are read (Noam, 22.12: no prices anywhere for now).
+if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=id,kind,name,description,active,image_url,width_m,depth_m,height_m&order=sort',{headers:{apikey:'sb_publishable_194S1a54eAtumboQ1UBBrA_k11UDLzD'}}).then(r=>r.ok?r.json():[]).then(rows=>{
   if(!Array.isArray(rows))return;rows=rows.filter(r=>r&&/^[a-z0-9_-]{1,40}$/i.test(r.id)&&typeof r.name==='string');if(!rows.length)return;const on=new Set(rows.map(r=>r.id)); // an id goes into onclick, so only plain ids are taken
   for(const r of rows)if(!P[r.id]&&r.image_url&&{chair:CHAIRS,table:TABLES,extra:EXTRAS}[r.kind]){ // a product added in the back office: a name, a photo and measurements are enough
     const dims=[r.width_m,r.depth_m,r.height_m].filter(Boolean).join(' × ');
@@ -750,7 +763,7 @@ function joinBack(){const b=S.back;S.back=null;S.verify=null;go(b==='chat'||b===
 function needJoin(next){if(signedUp()){typeof fstep==='function'&&fstep('join');return false}S.back=next;go('join');return true}
 function afterJoin(b){typeof fstep==='function'&&fstep('join');if(b==='chat'||b==='analyze'){go('guests');clearIfFloor();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
 // a sign-up error stays under the fields and is tied to its field, so a screen reader hears it there and it doesn't vanish like a toast (a11y walk 13.12)
-function joinErr(id,m){const f=$(id),e=$('jerr');if(e)e.textContent=m;else toast(m,'warn');['em','ph'].forEach(k=>{const x=$(k);if(!x)return;if(k===id){x.setAttribute('aria-invalid','true');x.setAttribute('aria-describedby','jerr')}else{x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby')}});if(f)f.focus()}
+function joinErr(id,m){const f=$(id),e=$('jerr');if(e)e.textContent=typeof tu==='function'?tu(m):m;else toast(m,'warn');['em','ph'].forEach(k=>{const x=$(k);if(!x)return;if(k===id){x.setAttribute('aria-invalid','true');x.setAttribute('aria-describedby','jerr')}else{x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby')}});if(f)f.focus()}
 function joinOk(x){if(x.getAttribute('aria-invalid')!=='true')return;x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby');const e=$('jerr');if(e)e.textContent=''}
 async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.mail=v;S.phone=t;S.name=(($('nm')||{}).value||'').trim().slice(0,60);/* optional: the rep greets the customer by name */if(!v)return joinErr('em','כתבו מייל, כדי שנוכל לשלוח לכם את המפרט.');if(!t){S.user=null;return joinErr('ph','כתבו טלפון, כדי שהנציג יוכל לחזור אליכם.')}
   if(LIVE){if(S.busy)return;
@@ -768,7 +781,8 @@ const tint=id=>S.col[id]==='white'?'':'-'+S.col[id],nameOf=id=>P[id].n+(S.col[id
 const swatches=id=>`<div class="sw" role="radiogroup" aria-label="${tu('צבע')}: ${esc(uiNm(id)||(P[id]||{}).n||'')}">${Object.entries(COLORS).map(([k,[n,c]])=>`<button role="radio" aria-label="${tu(n)}" aria-checked="${S.col[id]===k}" style="--c:${c}" onclick="pickColor('${id}','${k}')"></button>`).join('')}<small>${tu(COLORS[S.col[id]][0])}</small></div>`;
 function pickColor(id,k){S.col[id]=k;S.edited=true;if(k!=='white')for(const q of id==='sofa'?['sofa']:['oak-c','oval-c','xt-c','knight-c'])for(const v of['sun','far']){const im=new Image();im.src=src(q+'-'+k,v);warm.push(im)}keep()}
 const fresh=()=>({table:TABLES.includes('tb-oak')?'tb-oak':TABLES[0],chair:CHAIRS.includes('ch-byron')?'ch-byron':CHAIRS[0],x:{sofa:true,bar:true,hibar:true}});
-const S={scr:'home',made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',user:null,phone:'',style:'',note:'',hinted:false,delta:0,before:false,anim:false};
+try{const l=localStorage.getItem('ks_lang');if(['en','ru','ar'].includes(l))window.KS_LANG=l}catch(e){} // the language picked on the start screen (UX 21.12)
+const S={lang:window.KS_LANG||'',scr:'home',made:false,busy:false,guests:30,area:'sharon',photo:null,blob:null,plan:null,fit:100,addr:'',date:'',order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',user:null,phone:'',style:'',note:'',hinted:false,delta:0,before:false,anim:false};
 const $=id=>document.getElementById(id);
 const nis=n=>'₪'+Math.round(n).toLocaleString('he-IL');
 const NO_PRICE='את המחיר ייתן לכם הנציג'; // a product at price 0 (added in the back office, or not priced yet): the rep gives the price
@@ -826,7 +840,7 @@ const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.table
 const tblN=n=>n==1?'שולחן אחד':n+' שולחנות'; // "שולחן אחד", never "1 שולחנות"
 const skipped=()=>!S.event&&!VZ.on; // UX 13.12 personas: they skipped the questions, so the list is a general one; say so and offer the questions from here
 const resHint=()=>tu(`רשימה ל־${S.guests} אורחים. אפשר להחליף כל פריט, והרשימה מתעדכנת.`); // UX r83: the result screen's line when there is no chat advice and no place line, so the screen always says what it is and what you can do on it
-const gsubText=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();if(S.big&&S.guests>=MAXG)return `רשימה ל־${MAXG} מתוך כ־${S.big} האורחים. נציג של קיסר ישלים את השאר.`;if(st&&st<S.guests&&!S.event)return `עד ${tblN(Math.ceil(S.guests/perTable()))}, לפי כמה מהאורחים יושבים`;if(!S.event&&!(st&&st<S.guests))return `כ־${tblN(n)}, לפי השולחן שתבחרו`;return st&&st<S.guests?`${tblN(n)} ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${tblN(n)} של ${perTable()}`}; // before the questions we don't know yet how many sit, or which table (12 seats, or 8 at a round one), so the count is a rough one (UX round 14). UX 13.12: the 'up to' line names its reason, how many sit, which the questions settle
+const gsubText=()=>tu(gsubHe());const gsubHe=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();if(S.big&&S.guests>=MAXG)return `רשימה ל־${MAXG} מתוך כ־${S.big} האורחים. נציג של קיסר ישלים את השאר.`;if(st&&st<S.guests&&!S.event)return `עד ${tblN(Math.ceil(S.guests/perTable()))}, לפי כמה מהאורחים יושבים`;if(!S.event&&!(st&&st<S.guests))return `כ־${tblN(n)}, לפי השולחן שתבחרו`;return st&&st<S.guests?`${tblN(n)} ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${tblN(n)} של ${perTable()}`}; // before the questions we don't know yet how many sit, or which table (12 seats, or 8 at a round one), so the count is a rough one (UX round 14). UX 13.12: the 'up to' line names its reason, how many sit, which the questions settle
 // place settings: diners and the 5% spare, the same number the spec shows for its tableware line (spec/spec.js setsOf)
 const nSets=()=>{const o=engOut(),n=o&&window.CaesarSpec&&CaesarSpec.setsOf?CaesarSpec.setsOf(o.lines):0;return n||o&&o.diners||Math.ceil(S.guests*1.05)};
 const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
@@ -890,7 +904,7 @@ function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"
   r.classList.remove('just');void r.offsetWidth;r.classList.add('just')}
 // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
 // a toast speaks the screen's language: Hebrew stays Hebrew, an English/Russian/Arabic screen gets its line (UX 21.12)
-let toastT,toastC;function toast(m,k){m=tu(m);const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
+let toastT,toastC;function toast(m,k){m=typeof tuAll==='function'?tuAll(m):tu(m);const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
 // a hidden message leaves the status area too, so a screen reader does not find an old one ("כתבו מייל") later on
 function hideToast(){const t=$('toast');if(!t)return;clearTimeout(toastT);t.classList.remove('on');clearTimeout(toastC);toastC=setTimeout(()=>{if(!t.classList.contains('on')){t.textContent='';t.dataset.k=''}},250)}
 
@@ -1328,7 +1342,7 @@ function cmp(v){CMP=v?1:0;const s=document.querySelector('#scr .shot.vz');if(!s)
 // viz: the picture full screen. A tap on it (or on הגדלה) opens it; a double tap or two fingers zoom in, one finger moves around; ✕ or Esc closes.
 // It opens whichever is shown: the picture, or their own photo while the comparison shows it.
 const VV={z:1,base:0,last:0,p:null,rs:null};
-function vizClose(){const o=$('vzv');if(!o)return;o.remove();if(VV.rs)removeEventListener('resize',VV.rs);VV.rs=null;const b=document.querySelector('#scr .shot.vz .vzm');if(b)b.focus()}
+function vizClose(){const o=$('vzv');if(!o)return;o.remove();if(VV.rs)removeEventListener('resize',VV.rs);VV.rs=null;if(VV.raf)cancelAnimationFrame(VV.raf);VV.raf=0;if(VV.tick)clearInterval(VV.tick);VV.tick=0;const b=document.querySelector('#scr .shot.vz .vzm');if(b)b.focus()}
 function vizOpen(){
   if(!VZ.img||VZ.busy||$('vzv'))return;
   const ph=!!CMP,o=document.createElement('div');o.id='vzv';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',ph?tu('התמונה במסך מלא'):tu('ההדמיה במסך מלא'));
@@ -1342,6 +1356,8 @@ function vizOpen(){
     sc.scrollLeft=im.offsetLeft+fx*im.offsetWidth-cx;sc.scrollTop=im.offsetTop+fy*im.offsetHeight-cy};
   const fit=()=>{const r=sc.getBoundingClientRect(),k=(im.naturalWidth/im.naturalHeight)||1.5;VV.base=Math.max(1,Math.min(r.width,r.height*k));zoom(VV.z)};
   im.onload=fit;VV.rs=fit;addEventListener('resize',fit);
+  /* viz 21.12 (phone e2e): WebKit may send no resize on a turn, and its frames can stop for a while after it (as in the 360, #646), so a frame watch and a 120 ms timer also fit the picture again when the frame's size changes */
+  let fw=-1,fh=-1;const chk=()=>{if(!o.isConnected)return;if(im.complete&&im.naturalWidth&&(sc.clientWidth!==fw||sc.clientHeight!==fh)){fw=sc.clientWidth;fh=sc.clientHeight;fit()}},fr=()=>{if(!o.isConnected){VV.raf=0;return}chk();VV.raf=requestAnimationFrame(fr)};if(VV.raf)cancelAnimationFrame(VV.raf);VV.raf=requestAnimationFrame(fr);if(VV.tick)clearInterval(VV.tick);VV.tick=setInterval(chk,120);
   x.onclick=vizClose;
   o.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();vizClose()}else if(e.key==='Tab'){e.preventDefault();(document.activeElement===x?sc:x).focus()}else if(e.key==='+'||e.key==='=')zoom(VV.z*1.5);else if(e.key==='-')zoom(VV.z/1.5)};
   sc.onclick=e=>{const t=Date.now(),r=sc.getBoundingClientRect();if(t-VV.last<320){VV.last=0;zoom(VV.z>1?1:2.5,e.clientX-r.left,e.clientY-r.top)}else VV.last=t}; // two taps in a row: in, then back out
@@ -1352,7 +1368,11 @@ function vizOpen(){
   im.alt=ph?(S.photo?tu('התמונה שצילמתם של המקום'):tu('רחבה מרוצפת עם פרגולה לבנה מול הים')):tu('הדמיה של המקום ערוך לאירוע עם הציוד שנבחר');im.src=ph?(S.photo||'assets/venue.jpg'):VZ.img; // set after onload, so a cached picture still fits
   x.focus();
 }
-function panoOk(){return!!VZ.id&&LIVE} // viz: only for a picture the live server stored; every open uses one of today's pictures
+/* viz 22.12: the 360 view is off. Noam (21.12, phone test): it reads as a flat panorama, not a real 360, so either it reaches a
+   professional 360 or it goes. From one phone photo a true 360 (the whole sphere, looked around in) can't be made reliably before
+   launch, so the button is hidden; the code, the pano function and their tests stay for a later, real 360. true turns it back on. */
+const PANO_ON=false;
+function panoOk(){return PANO_ON&&!!VZ.id&&LIVE} // viz: only for a picture the live server stored; every open uses one of today's pictures
 function shot(mode){ // 'empty' | 'full' | 'toggle'
   if(mode==='toggle'&&VZ.on){ // with an image engine connected the event picture is the only view: no paste-up
     const cur=vizShown(),has=!!VZ.img,fresh=VZ.fresh;VZ.fresh=0;if(fresh)CMP=0; // fresh: the picture just arrived, so it fades into place once
@@ -1392,19 +1412,19 @@ function floorTop(canvas){
 }
 
 const V={
-home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
- ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):SENT?sentLine(SENT):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:`<p class="hi" id="rhi">${ROUTE_HI[ROUTE]}</p>`})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
- <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר עם הצעת מחיר.</li></ol>
+home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>${((L=(S.event&&S.event.lang)||S.lang||'he')=>`<p class="langs" role="group" aria-label="שפה · Language">${[['he','עברית','rtl'],['en','English','ltr'],['ru','Русский','ltr'],['ar','العربية','rtl']].map(([k,n,d])=>`<button class="lnk inl" lang="${k}" dir="${d}" aria-pressed="${k===L}" onclick="window.setLang&&setLang('${k}')">${n}</button>`).join(' · ')}</p>`)()}
+ ${(()=>{const T=typeof tu==='function'?tu:(x=>x),g=firstName()&&signedUp()?`${esc(T('שמחים לראות אתכם שוב,'))} <bdi>${esc(firstName())}</bdi>.`:'',e=BACK?esc(T(evLine(BACK))):SENT?T(sentLine(SENT)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:`<p class="hi" id="rhi">${ROUTE_HI[ROUTE]}</p>`})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
+ <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר אליכם עם הפרטים.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
  <p class="fine">התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`:`<button class="btn cta" onclick="go('photo')">${SENT?'לתכנן אירוע נוסף':'להתחיל מתמונה'}</button>
- <p class="fine">${SENT?'הנציג חוזר אליכם עם הצעת מחיר. רוצים לשנות משהו? ספרו לו כשיחזור, אין צורך לשלוח שוב.':ROUTE_FINE[ROUTE]} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`}</div></div>`,
+ <p class="fine">${SENT?'הנציג יחזור אליכם עם הפרטים. רוצים לשנות משהו? ספרו לו כשיחזור, אין צורך לשלוח שוב.':ROUTE_FINE[ROUTE]} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`}</div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="000000" oninput="codeIn(this)" onkeydown="if(event.key==='Enter')verifyCode()"></div>
  <p class="fine">הקוד נבדק לבד כשמקלידים את כל 6 הספרות. לא הגיע תוך דקה? כדאי לבדוק בדואר הזבל.</p>
- <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep();const e=$('em');if(e)e.focus({preventScroll:true})">מייל אחר או קוד חדש</button></div>`:`<h2>רגע לפני שממשיכים</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם שמור.':'מייל וטלפון'+(S.back==='chat'?', ואז ממשיכים לשאלות על האירוע. ':S.back==='analyze'?', ואז רואים את רשימת הציוד. ':', פעם אחת. ')+'במייל תקבלו את המפרט, ובטלפון נציג של קיסר אירועים יחזור אליכם עם הצעת מחיר.'+(S.back==='chat'||S.back==='analyze'?'':' התמונה ומספר האורחים מחכים לכם.')}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
+ <div class="stack" style="margin-top:16px"><button class="btn" onclick="verifyCode()">לאמת ולהמשיך</button><button class="lnk" onclick="S.verify=null;keep();const e=$('em');if(e)e.focus({preventScroll:true})">מייל אחר או קוד חדש</button></div>`:`<h2>רגע לפני שממשיכים</h2><p class="sub">${S.back==='checkout'?'כדי לשלוח את המפרט צריך מייל וטלפון. כל מה שבחרתם שמור.':'מייל וטלפון'+(S.back==='chat'?', ואז ממשיכים לשאלות על האירוע. ':S.back==='analyze'?', ואז רואים את רשימת הציוד. ':', פעם אחת. ')+'במייל תקבלו את המפרט, ובטלפון נציג של קיסר אירועים יחזור אליכם עם הפרטים.'+(S.back==='chat'||S.back==='analyze'?'':' התמונה ומספר האורחים מחכים לכם.')}${LIVE?' נשלח לכם קוד קצר למייל.':''}</p>
  <div class="card f"><label for="nm">שם <span class="opt">(לא חובה)</span></label><input id="nm" type="text" autocomplete="name" placeholder="איך הנציג יפנה אליכם" value="${esc(S.name||'')}" onkeydown="if(event.key==='Enter')$('em').focus()"><label for="em">מייל</label><input id="em" type="text" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@example.com" value="${esc(S.user||S.mail||'')}" oninput="joinOk(this)" onkeydown="if(event.key==='Enter')join()"><label for="ph">טלפון</label><input id="ph" type="text" inputmode="tel" autocomplete="tel" placeholder="050-0000000" value="${esc(S.phone||'')}" oninput="joinOk(this)" onkeydown="if(event.key==='Enter')join()"></div><p class="err jerr" id="jerr" role="alert"></p>${LIVE&&window.HumanCheck&&HumanCheck.on()?'<div id="hc" class="hc"></div>':''}
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button><button class="lnk" onclick="joinBack()">חזרה</button></div>
- ${LIVE?'<p class="demonote">מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הצעת מחיר. המייל והטלפון נשמרים גם במכשיר הזה, כדי שלא תצטרכו להירשם שוב. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית, והפרטים לא נשלחים לשום מקום. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
+ ${LIVE?'<p class="demonote">מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הפרטים. המייל והטלפון נשמרים גם במכשיר הזה, כדי שלא תצטרכו להירשם שוב. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית, והפרטים לא נשלחים לשום מקום. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה כדי לראות את הציוד אצלכם במקום. הכי טוב מהפינה, כשרואים הרבה רצפה. <button class="lnk inl" onclick="photoTips()">איך מצלמים?</button></p>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)" oncancel="camCancel()"></label>
  <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue-thumb.webp" alt="" width="56" height="56" decoding="async">אין תמונה? להמשיך במקום לדוגמה</button></div>
@@ -1459,13 +1479,13 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.Caesa
  ${signedUp()&&S.user?`<p class="cap who">${whoLine(`<bdi dir="ltr">${esc(S.user)}</bdi>`,`<bdi dir="ltr">${esc(S.phone||'')}</bdi>`)} <button class="lnk" onclick="notMe()">${tu('לא אתם? החלפת פרטים')}</button></p>`:''}
  <p class="err" id="cerr" role="alert"></p>
  <div id="senderr"></div>
- <p class="cap">${tu('נציג של קיסר אירועים עובר על המפרט ומחזיר לכם הצעת מחיר, בכפוף לזמינות. השליחה בלי עלות ובלי התחייבות.')}${LIVE?` ${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class="lnk inl" onclick="openPrivacy()">${tu('פרטיות')}</button>${UID()!=='he'?` ${tu('ההודעה המלאה על הפרטיות כתובה בעברית.')}`:''}`:''}</p>
+ <p class="cap">${tu('נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הפרטים, בכפוף לזמינות. השליחה בלי התחייבות.')}${LIVE?` ${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class="lnk inl" onclick="openPrivacy()">${tu('פרטיות')}</button>${UID()!=='he'?` ${tu('ההודעה המלאה על הפרטיות כתובה בעברית.')}`:''}`:''}</p>
  <div class="bar"><div class="swipe" id="swipe" onclick="trackTap(event)"><span class="lab" id="swlab">${sendNeed()?needText(sendNeed()):tu(DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}</span><button class="knob" id="knob" aria-label="${tu('לשלוח לנציג')}" aria-describedby="swlab" onclick="sendTap(event)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7"/></svg></button></div></div>`},
 done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25l8 8 16-18"/></svg></div>
  <h2>${tu(firstName()?`תודה ${esc(firstName())}, המפרט נשלח`:'המפרט נשלח')}</h2><p class="sub">${o.saved?tu('בקשה '+esc(o.no)):tu('דמו: ככה נראה המסך אחרי השליחה. המפרט לא נשלח לאף אחד.')}</p>${VZ.img?`<div class="shot vz"><img src="${VZ.img}" alt="${tu('הדמיה של האירוע')}"><span class="vtag">${tu('הדמיה להמחשה')}</span></div><div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>${tu('לשמור או לשתף')}</button></div><p class="vnote" style="margin-bottom:16px">${tu('ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.')}</p>`:''}
  <div class="recap"><div><span>${tu('מתי')}</span><b>${esc(o.dateText)}${o.soft?' ('+tu('משוער')+')':''}</b></div><div><span>${tu('איפה')}</span><b><bdi${heL(o.addr)||' dir="auto"'}>${esc(o.addr)}</bdi></b></div><div><span>${tu('מה')}</span><b>${UID()!=='he'&&o.wt&&typeof uiWhat==='function'?esc(uiWhat(o.wt.t,o.wt.ch,o.wt.x,UID())):tuh(o.what)}</b></div></div>
  <div class="trk" aria-hidden="true"><i class="d"></i><i class="a"></i><i></i><i></i></div>
- <ol class="next"><li class="done"><b>${tu('המפרט נשלח')}</b>${tu('עכשיו')}</li><li class="on" aria-current="step"><b>${tu('נציג של קיסר מכין הצעת מחיר')}</b>${tu('וחוזר אליכם')}${CONTACT.reply?' <bdi>'+esc(CONTACT.reply)+'</bdi>,':''} ${tu('במייל או בטלפון')}${S.phone?' <bdi dir="ltr">'+esc(S.phone)+'</bdi>':''}</li><li><b>${tu('מאשרים את ההצעה')}</b>${tu('ורק אז ההזמנה נסגרת. עד אז לא משלמים כלום.')}</li><li><b>${esc(o.dateText)}${o.soft?' ('+tu('משוער')+')':''}</b>${tu('האירוע שלכם')}</li></ol>
+ <ol class="next"><li class="done"><b>${tu('המפרט נשלח')}</b>${tu('עכשיו')}</li><li class="on" aria-current="step"><b>${tu('נציג של קיסר עובר על הרשימה')}</b>${tu('וחוזר אליכם')}${CONTACT.reply?' <bdi>'+esc(CONTACT.reply)+'</bdi>,':''} ${tu('במייל או בטלפון')}${S.phone?' <bdi dir="ltr">'+esc(S.phone)+'</bdi>':''}</li><li><b>${tu('מאשרים עם הנציג')}</b>${tu('ורק אז ההזמנה נסגרת.')}</li><li><b>${esc(o.dateText)}${o.soft?' ('+tu('משוער')+')':''}</b>${tu('האירוע שלכם')}</li></ol>
  ${o.saved?`<p class="cap">${'<b>'+tu(o.delivered?'המפרט הגיע לנציג של קיסר אירועים.':'המפרט נשמר אצל קיסר אירועים.')+'</b> '+(o.mailed?tu(VZ.img?'שלחנו אליכם מייל עם המפרט וההדמיה. לא רואים אותו? כדאי לבדוק בדואר הזבל.':'שלחנו אליכם מייל עם המפרט. לא רואים אותו? כדאי לבדוק בדואר הזבל.'):o.pending?tu('המייל עם המפרט בדרך אליכם. לא הגיע בעוד כמה דקות? כדאי לבדוק בדואר הזבל.'):tu('המייל עם המפרט לא יצא הפעם'+(o.delivered?', אבל הנציג קיבל הכול':'')+(o.spec&&window.CaesarSpec?', ואפשר להוריד עותק כאן למטה':'')+'.'))+' '+tu('אפשר לסגור את הדף.')}</p>`:''}
  <p class="cap" style="margin-bottom:18px">${tu('רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}${CONTACT.phone?' '+tu('אפשר גם להתקשר לקיסר אירועים:')+' <bdi dir="ltr">'+esc(CONTACT.phone)+'</bdi>'+(CONTACT.hours?' ('+esc(CONTACT.hours)+')':'')+'.':''} <button class="lnk inl faq" onclick="openFaq()">${tu('שאלות נפוצות')}</button></p>
  ${o.spec&&window.CaesarSpec?`<div class="lbl"><span>${tu('המפרט ששלחתם')}</span></div><div class="rows">${CaesarSpec.forCustomerLines(o.spec.lines).map(l=>CaesarSpec.rowHTML(l,P[l.id]&&P[l.id].q?tsrc(P[l.id].q):P[l.id]&&P[l.id].img||l.img||'')).join('')}</div><button class="btn spec-dl" style="margin:14px 0 10px" onclick="downloadSpec(S.order.spec)">${CaesarSpec.DL_ICON}${tu('להוריד את המפרט')}</button>`:''}
@@ -1568,7 +1588,7 @@ let GS0=0;function guestsDone(){closeSheet();if(GS0&&S.guests!==GS0)toast('הר�
 function openBig(){
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים יגיעו בערך?</h4><p>האפליקציה בונה רשימה עד 100 אורחים. נבנה לכם רשימה ל-100, ונציג של קיסר יחזור אליכם וישלים את השאר.</p>
    <div class="f"><label for="bign">מספר אורחים</label><input id="bign" type="number" inputmode="numeric" min="101" max="2000" placeholder="למשל 150" value="${S.big||''}" onkeydown="if(event.key==='Enter')setBig()"></div>
-   <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':'<button class="lnk" onclick="closeSheet()">ביטול</button>'}`;
+   <button class="btn" onclick="setBig()">לשמור</button>${S.big?'<button class="lnk" onclick="setBig(0)">בעצם עד 100 אורחים</button>':'<button class="lnk" onclick="closeSheet()">ביטול</button>'}`;typeof uiSweep==='function'&&uiSweep($('sheetBody'),1);
   $('sheet').classList.add('open');setTimeout(()=>{const i=$('bign');if(i)i.focus()},50);
 }
 function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));
@@ -1592,11 +1612,10 @@ const CONTACT={reply:'',phone:'',hours:''};
 function openFaq(){
   const q=(t,a)=>`<section class="prv-s"><h5>${tu(t)}</h5><p>${tu(a)}</p></section>`;
   $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>${tu('שאלות נפוצות')}</h4>
-   ${q('מתי יחזרו אליי?',CONTACT.reply?`נציג של קיסר אירועים חוזר אליכם ${esc(CONTACT.reply)} עם הצעת מחיר, במייל או בטלפון.`:'נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר, במייל או בטלפון.')}
-   ${q('זו כבר הזמנה?','עדיין לא. זו בקשה להצעת מחיר, בלי עלות ובלי התחייבות. ההזמנה נסגרת רק אחרי שתאשרו את ההצעה, והכול כפוף לזמינות.')}
-   ${q('כמה זה עולה?','באפליקציה אין מחירים, רק ציוד וכמויות. נציג של קיסר אירועים שולח לכם הצעת מחיר על המפרט.')}
-   ${q('אפשר לשנות את המפרט?','כן, עד שמאשרים את ההצעה: ציוד, כמויות, מספר אורחים או תאריך. ספרו לנציג מה לשנות כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}
-   ${q('מה כלול במחיר?','הובלה ופריקה ליד המשאית, איסוף ביום שאחרי האירוע מאותה נקודה, וניקוי הציוד. נשיאת הציוד וסידורו במקום כלולים רק אם הוספתם צוות הקמה.')}
+   ${q('מתי יחזרו אליי?',CONTACT.reply?`נציג של קיסר אירועים חוזר אליכם ${esc(CONTACT.reply)} במייל או בטלפון.`:'נציג של קיסר אירועים עובר על המפרט וחוזר אליכם במייל או בטלפון.')}
+   ${q('זו כבר הזמנה?','עדיין לא. זו בקשה לנציג, בלי התחייבות. ההזמנה נסגרת רק אחרי שתאשרו אותה עם הנציג, והכול כפוף לזמינות.')}
+   ${q('אפשר לשנות את המפרט?','כן, עד שמאשרים את ההזמנה עם הנציג: ציוד, כמויות, מספר אורחים או תאריך. ספרו לנציג מה לשנות כשיחזור אליכם, אין צורך לשלוח מפרט חדש.')}
+   ${q('מה כלול בשירות?','הובלה ופריקה ליד המשאית, איסוף ביום שאחרי האירוע מאותה נקודה, וניקוי הציוד. נשיאת הציוד וסידורו במקום כלולים רק אם הוספתם צוות הקמה.')}
    ${q('ההדמיה מחייבת?','לא. ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, ורשימת הציוד היא שקובעת.')}
    ${q('לא קיבלתי מייל','המייל יוצא כמה דקות אחרי השליחה. כדאי לבדוק בדואר הזבל ובתיקיית קידומי מכירות. גם בלי המייל, המפרט נשמר אצל קיסר אירועים והנציג יחזור אליכם.')}
    ${CONTACT.phone?q('איך מגיעים לקיסר אירועים?',`${tu('בטלפון')} <bdi dir="ltr">${esc(CONTACT.phone)}</bdi>${CONTACT.hours?' ('+esc(CONTACT.hours)+')':''}. ${tu('כדאי להגיד את מספר הבקשה.')}`):''}
@@ -1607,9 +1626,9 @@ const PRIVACY_DRAFT=true;
 // A short summary of the notice for a customer who chats in English, Russian or Arabic (the chat's other languages, chatLang()).
 // Shown above the Hebrew notice, which stays the full and binding text. Keep it in step with openPrivacy() below.
 const PRIVACY_SHORT={
- en:['Caesar Events keeps your name (if you gave one), email, phone, the event details, your chat answers, the equipment list, and a copy of your venue photo with what stood in it taken out, with the pictures made from it. Your original photo is not kept.','It is used only to prepare your list and picture, and for a Caesar Events representative to send you a quote.','Caesar Events representatives see it. Google\'s AI service processes the photo and your chat answers, and Resend sends the emails.','It is stored by Supabase in the EU (Germany). Pictures of a request you did not send are deleted after 30 days, and of a sent request after 12 months. Your details are deleted after the period Caesar Events sets.','You can ask to see, correct or delete your data. The address for requests is in the full notice below.','The full notice below is in Hebrew.'],
- ru:['Caesar Events хранит ваше имя (если вы его указали), e-mail, телефон, данные о мероприятии, ответы в чате, список оборудования и копию фото площадки, с которой убрано то, что на ней стояло, вместе с созданными по ней изображениями. Исходное фото не хранится.','Данные используются только для того, чтобы подготовить список и изображение, и чтобы представитель Caesar Events прислал вам предложение цены.','Их видят представители Caesar Events. Сервис ИИ Google обрабатывает фото и ответы в чате, а Resend отправляет письма.','Данные хранятся у Supabase в ЕС (Германия). Изображения неотправленной заявки удаляются через 30 дней, отправленной — через 12 месяцев. Ваши данные удаляются после срока, который установит Caesar Events.','Вы можете попросить показать, исправить или удалить ваши данные. Адрес для обращений указан в полном тексте ниже.','Полный текст ниже — на иврите.'],
- ar:['تحتفظ "قيصر للمناسبات" باسمك (إن كتبته)، وبريدك الإلكتروني، ورقم هاتفك، وتفاصيل المناسبة، وإجاباتك في المحادثة، وقائمة المعدات، ونسخة من صورة المكان بعد إزالة ما كان فيه، مع الصور التي أُنشئت منها. لا نحتفظ بالصورة الأصلية.','تُستخدم هذه المعلومات فقط لإعداد القائمة والصورة، ولكي يرسل لك مندوب من "قيصر للمناسبات" عرض سعر.','يطّلع عليها مندوبو "قيصر للمناسبات". تعالج خدمة الذكاء الاصطناعي من Google الصورة وإجاباتك في المحادثة، وترسل خدمة Resend الرسائل.','تُحفظ لدى Supabase في الاتحاد الأوروبي (ألمانيا). تُحذف صور الطلب الذي لم يُرسل بعد 30 يومًا، وصور الطلب المُرسل بعد 12 شهرًا. وتُحذف تفاصيلك بعد المدة التي تحددها "قيصر للمناسبات".','يمكنك أن تطلب الاطلاع على معلوماتك أو تصحيحها أو حذفها. عنوان الطلبات مذكور في النص الكامل أدناه.','النص الكامل أدناه باللغة العبرية.']};
+ en:['Caesar Events keeps your name (if you gave one), email, phone, the event details, your chat answers, the equipment list, and a copy of your venue photo with what stood in it taken out, with the pictures made from it. Your original photo is not kept.','It is used only to prepare your list and picture, and for a Caesar Events representative to get back to you with the details.','Caesar Events representatives see it. Google\'s AI service processes the photo and your chat answers, and Resend sends the emails.','It is stored by Supabase in the EU (Germany). Pictures of a request you did not send are deleted after 30 days, and of a sent request after 12 months. Your details are deleted after the period Caesar Events sets.','You can ask to see, correct or delete your data. The address for requests is in the full notice below.','The full notice below is in Hebrew.'],
+ ru:['Caesar Events хранит ваше имя (если вы его указали), e-mail, телефон, данные о мероприятии, ответы в чате, список оборудования и копию фото площадки, с которой убрано то, что на ней стояло, вместе с созданными по ней изображениями. Исходное фото не хранится.','Данные используются только для того, чтобы подготовить список и изображение, и чтобы представитель Caesar Events связался с вами.','Их видят представители Caesar Events. Сервис ИИ Google обрабатывает фото и ответы в чате, а Resend отправляет письма.','Данные хранятся у Supabase в ЕС (Германия). Изображения неотправленной заявки удаляются через 30 дней, отправленной — через 12 месяцев. Ваши данные удаляются после срока, который установит Caesar Events.','Вы можете попросить показать, исправить или удалить ваши данные. Адрес для обращений указан в полном тексте ниже.','Полный текст ниже — на иврите.'],
+ ar:['تحتفظ "قيصر للمناسبات" باسمك (إن كتبته)، وبريدك الإلكتروني، ورقم هاتفك، وتفاصيل المناسبة، وإجاباتك في المحادثة، وقائمة المعدات، ونسخة من صورة المكان بعد إزالة ما كان فيه، مع الصور التي أُنشئت منها. لا نحتفظ بالصورة الأصلية.','تُستخدم هذه المعلومات فقط لإعداد القائمة والصورة، ولكي يعود إليك مندوب من "قيصر للمناسبات" بالتفاصيل.','يطّلع عليها مندوبو "قيصر للمناسبات". تعالج خدمة الذكاء الاصطناعي من Google الصورة وإجاباتك في المحادثة، وترسل خدمة Resend الرسائل.','تُحفظ لدى Supabase في الاتحاد الأوروبي (ألمانيا). تُحذف صور الطلب الذي لم يُرسل بعد 30 يومًا، وصور الطلب المُرسل بعد 12 شهرًا. وتُحذف تفاصيلك بعد المدة التي تحددها "قيصر للمناسبات".','يمكنك أن تطلب الاطلاع على معلوماتك أو تصحيحها أو حذفها. عنوان الطلبات مذكور في النص الكامل أدناه.','النص الكامل أدناه باللغة العبرية.']};
 const privacyLang=()=>{try{const L=typeof chatLang==='function'?chatLang():'he';return PRIVACY_SHORT[L]?L:''}catch(e){return ''}}; // chat.js may not be loaded yet
 function openPrivacy(){
   const ph=t=>t.replace(/\[[^\]]+\]/g,m=>`<mark class="ph">${m}</mark>`),
@@ -1617,7 +1636,7 @@ function openPrivacy(){
   $('sheetBody').innerHTML=`<div class="grab"></div><div class="prv"><h4>מה אנחנו שומרים ולמה</h4>${(L=>L?`<section class="prv-s" lang="${L}" dir="${L==='ar'?'rtl':'ltr'}"><ul>${PRIVACY_SHORT[L].map(l=>`<li>${esc(l)}</li>`).join('')}</ul></section>`:'')(privacyLang())}${PRIVACY_DRAFT?'<p class="prv-d">טיוטה. החלקים המסומנים יושלמו על ידי קיסר אירועים.</p>':''}
    ${sec('מי אנחנו','האפליקציה של [שם החברה הרשום של קיסר אירועים, מספר ח.פ. וכתובת]. הם אחראים על המידע שנשמר בה, ואליהם פונים בכל שאלה עליו.')}
    ${sec('מה נשמר',['השם (אם כתבתם), המייל והטלפון.','פרטי האירוע: תאריך, כתובת, מספר אורחים, התשובות בשיחה ובקשה מיוחדת, וגם באיזו שפה כתבתם בשיחה, כדי שהמייל אליכם יהיה בשפה הזאת והנציג יידע באיזו שפה לפנות אליכם.','גרסה של התמונה של המקום בלי מה שעומד בו כרגע, וההדמיות שנוצרו ממנה. התמונה המקורית שצילמתם לא נשמרת אצלנו.','רשימת הציוד שבניתם.','מה שהנציג רושם על הפנייה שלכם: מי מטפל בה, מתי לחזור אליכם והערות.','באילו מסכים עברתם, ומאיפה הגעתם לאפליקציה (פרסומת, האתר של קיסר אירועים או נציג), כדי שנוכל לשפר את האפליקציה.','את כתובת ה-IP שלכם אנחנו לא שומרים. ספקי האחסון רואים אותה ושומרים אותה לזמן קצר ביומנים שלהם, לפי התנאים שלהם.'])}
-   ${sec('למה',['כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יחזור אליכם עם הצעת מחיר. המידע לא משמש לשום מטרה אחרת.','אין חובה בחוק למסור את הפרטים, אבל בלי מייל וטלפון לא נוכל לשלוח לכם את המפרט ולחזור אליכם.','[לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]'])}
+   ${sec('למה',['כדי להכין לכם רשימת ציוד והדמיה, ושנציג של קיסר אירועים יחזור אליכם עם הפרטים. המידע לא משמש לשום מטרה אחרת.','אין חובה בחוק למסור את הפרטים, אבל בלי מייל וטלפון לא נוכל לשלוח לכם את המפרט ולחזור אליכם.','[לאישור קיסר: לא נשלח לכם פרסום בלי שתבקשו.]'])}
    ${sec('מי רואה את זה',['נציגי קיסר אירועים, שרואים את המפרט, את התמונה של המקום אחרי שהאפליקציה הוציאה ממנה את מה שעמד בו, את ההדמיות ואת התשובות בשיחה [לאישור קיסר, רק אם מחברים את ה-CRM: ומערכת ניהול הלקוחות שלהם].','שירות הבינה המלאכותית של Google, שמקבל את התמונה, התשובות בשיחה והבקשה כדי להכין את ההדמיה ולהתאים את הציוד. [לאישור: Google לא משתמשת בהם כדי לאמן או לשפר את השירותים שלה.]','שירות המיילים (Resend), ששולח לכם ולנציג את המפרט.',...(window.HumanCheck&&HumanCheck.on()?['Cloudflare, שבודקת בהרשמה שנרשם אדם ולא תוכנה, ורואה לשם כך את כתובת ה-IP ופרטים על הדפדפן.']:[]),'אם נציג חוזר אליכם בוואטסאפ, השיחה נשמרת גם בוואטסאפ.','אנחנו לא מוכרים את הפרטים שלכם לאף אחד.'])}
    ${sec('איפה זה נשמר',['במאגר של ספק האחסון Supabase, בשרתים בגרמניה, באיחוד האירופי.','Google ו-Resend מעבדים את המידע בשרתים שלהם, גם מחוץ לישראל.','רק השרת של האפליקציה, נציגים עם קוד גישה ומי שמתחזק את המערכת יכולים לקרוא את המידע. התמונות שמורות בתיקייה פרטית.'])}
    ${sec('כמה זמן',['התמונה וההדמיות של מפרט שלא נשלח נמחקים אחרי 30 יום. הקישור להדמיה שבמייל פועל 30 יום.','התמונה וההדמיות של מפרט שנשלח נמחקים אחרי 12 חודשים.','המפרט, התמונות והפרטים שלכם נשמרים [לקביעת קיסר: למשל 24 חודשים] אחרי האירוע או אחרי הפעם האחרונה שהשתמשתם באפליקציה, המאוחר מביניהם, ואז נמחקים.','קוד ההרשמה נמחק אחרי יום, והמידע על המסכים אחרי 13 חודשים.','עותק גיבוי מוצפן של המאגר נשמר עד 30 יום, ואז נמחק.','המייל עם המפרט נשאר בתיבת המייל שלכם ושל הנציג.'])}
@@ -1703,7 +1722,7 @@ function camCancel(){if(DESK||S.camTip||S.scr!=='photo')return;S.camTip=1;toast(
 // UX 14.12 personas: a customer unsure how to take the photo (an older customer, say) gets three plain tips, and the sheet's button goes straight to the camera
 function photoTips(){const dk=typeof DESK!=='undefined'&&DESK;
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>איך מצלמים את המקום</h4><ul class="tips">${(dk?['תמונה מהפינה, שרואים בה את רוב הרצפה.','תמונה מגובה העיניים, באור יום.','גם תמונה ששלח לכם המקום מתאימה.']:['עומדים בפינה, כך שרוב הרצפה נכנסת לתמונה.','מחזיקים את הטלפון בגובה העיניים, באור יום אם אפשר.','לא במקום עכשיו? אפשר תמונה מהגלריה, גם כזו ששלח לכם המקום.']).map(t=>'<li>'+t+'</li>').join('')}</ul>
-   <button class="btn" id="tipok" onclick="closeSheet();$('fcam').click()">${dk?'לבחור תמונה':'לפתוח מצלמה'}</button><button class="lnk" onclick="closeSheet()">סגירה</button>`;
+   <button class="btn" id="tipok" onclick="closeSheet();$('fcam').click()">${dk?'לבחור תמונה':'לפתוח מצלמה'}</button><button class="lnk" onclick="closeSheet()">סגירה</button>`;typeof uiSweep==='function'&&uiSweep($('sheetBody'),1); /* in the language picked on the start screen (UX 21.12) */
   $('sheet').classList.add('open');setTimeout(()=>{const b=$('tipok');if(b)b.focus()},50)}
 // A dark photo (an evening hall, a phone in shade) is told on the guests screen, before the questions, not only after them when the floor can't be read (UX 14.12 personas)
 function photoDark(c){try{const t=document.createElement('canvas');t.width=t.height=8;const x=t.getContext('2d');x.drawImage(c,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let L=0;for(let i=0;i<d.length;i+=4)L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];return L/64<55}catch(e){return false}}
@@ -1726,7 +1745,7 @@ async function pickFile(inp){
   }catch(e){}
   clearTimeout(slow);
   if(bad){hideToast();ANN.clear();PHOTO_ERR=bad;if(S.scr==='photo')keep();else toast(bad.t+'. '+bad.b,'warn');return}
-  if(!blob&&isHeic(f)){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה בדפדפן הזה',b:'זו תמונה בפורמט של אייפון. אפשר לצלם את המקום ישר מכאן, או לצלם מסך של התמונה ולבחור את תמונת המסך.',again:1};if(S.scr==='photo')keep();else toast(PHOTO_ERR.t+'. '+PHOTO_ERR.b,'warn');return}
+  if(!blob&&isHeic(f)){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה בדפדפן הזה',b:'זו תמונה בפורמט של אייפון. אפשר לצלם את המקום ישר מכאן, או לצלם מסך של התמונה ולבחור את תמונת המסך.',again:1};if(S.scr==='photo')keep();else toast(tu(PHOTO_ERR.t)+'. '+tu(PHOTO_ERR.b),'warn');return}
   if(!blob){hideToast();ANN.clear();const dk=typeof DESK!=='undefined'&&DESK;PHOTO_ERR={t:'התמונה לא נפתחה',b:dk?'אפשר לבחור תמונה אחרת.':'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};if(S.scr==='photo')keep();else toast(dk?'לא הצלחנו לפתוח את התמונה הזו. אפשר לבחור תמונה אחרת.':'לא הצלחנו לפתוח את התמונה הזו. אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.','warn');return}
   PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.planFail=false;S.fit=fit;S.dark=dark;S.clr='';S.clrOk=false;stashPhoto();clearIfFloor();go('guests');
 }
@@ -1767,7 +1786,7 @@ function stepBack(){const sh=$('sheet').classList.contains('open');if(!sh&&S.scr
 if(typeof addEventListener==='function')addEventListener('popstate',stepBack);
 // a new screen after a tap: the button that was tapped is gone, so a screen reader would land nowhere; it lands on the new screen's title
 function toHead(sc){const a=document.activeElement;if(a&&a!==document.body&&a!==sc&&sc.contains(a))return;const h=sc.querySelector('h1,h2');if(!h)return;h.setAttribute('tabindex','-1');h.focus({preventScroll:true})}
-function render(){uiDir();stash();$('scr').innerHTML=V[S.scr]();if(typeof LD==='object')$('scr').querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')});/* a picture that loaded before is marked at once, so a redraw never fades it in again */{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
+function render(){uiDir();stash();$('scr').innerHTML=V[S.scr]();uiSweep($('scr'));if(typeof LD==='object')$('scr').querySelectorAll('.itm img,.row img').forEach(i=>{if(LD.has(i.src))i.classList.add('ld')});/* a picture that loaded before is marked at once, so a redraw never fades it in again */{const nb=document.querySelector('#scr .notice[data-new] .na button, #scr .notice[data-new] + .vact button');if(nb)nb.focus()}if(S.scr==='result'){const sc=$('scr'),y=sc.scrollTop;document.querySelectorAll('.rail .it.on').forEach(e=>e.scrollIntoView({block:'nearest',inline:'nearest'}));sc.scrollTop=y} // the picked chair and table are never off screen in their row
   if(DESK)railNav()
   vMini()
   document.querySelector('.phone').classList.toggle('home',S.scr==='home');stepbar()}

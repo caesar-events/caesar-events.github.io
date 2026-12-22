@@ -76,7 +76,7 @@ t('the flip swaps layout sides only', () => {
 });
 t('"the price doesn\'t include carrying" shows only when no setup crew is on the list (UX 20.12), in every language', () => {
   const crew = (lang?: string) => ({ ...at(lang), lines: [...base.lines, { id: 'crew', name: 'צוות הקמה', q: 1, reason: '', origin: 'picked' }] });
-  const NO = { he: 'המחיר לא כולל סבלות', en: "doesn't include carrying", ru: 'не включает перенос', ar: 'لا يشمل الحمل' } as Record<string, string>;
+  const NO = { he: 'סבלות לא כלולה', en: "Carrying isn't included", ru: 'Перенос не входит', ar: 'الحمل غير مشمول' } as Record<string, string>;
   for (const L of ['he', 'en', 'ru', 'ar']) {
     const lang = L === 'he' ? undefined : L;
     assert.ok(customerEmail(at(lang), 'cid:viz').html.includes(NO[L]) && customerText(at(lang), 'cid:viz').includes(NO[L]), `${L}: without crew the line is there`);
@@ -87,7 +87,7 @@ t('"the price doesn\'t include carrying" shows only when no setup crew is on the
 });
 
 t('the style in the customer\'s language, as on the screens and the spec page; an unknown style and a Hebrew mail stay as written (21.12)', () => {
-  const W = { en: 'Greek', ru: 'Греческий', ar: 'يوناني' } as Record<string, string>;
+  const W = { en: 'White', ru: 'Белый', ar: 'أبيض' } as Record<string, string>; // the white set, once "יווני" (Noam 21.12)
   for (const L of ['en', 'ru', 'ar']) {
     const sp = { ...at(L), style: 'יווני' };
     const h = customerEmail(sp, 'cid:viz').html, x = customerText(sp, 'cid:viz');
@@ -98,7 +98,7 @@ t('the style in the customer\'s language, as on the screens and the spec page; a
   assert.ok(customerEmail({ ...at(undefined), style: 'יווני' }, 'cid:viz').html.includes('יווני'), 'he: as written');
   // the same words as the app's screens (chat/lang.js TR), so the mail and the app never name the style twice
   const src = readFileSync(new URL('../chat/lang.js', import.meta.url), 'utf8');
-  for (const st of ['יווני', 'בוהו שיק', 'כפרי', 'קלאסי', 'עסקי נקי', 'מודרני']) {
+  for (const st of ['בוהו שיק', 'כפרי', 'קלאסי', 'עסקי נקי', 'מודרני']) {
     const m = src.match(new RegExp(`'${st}':\\[('[^']*'),('[^']*'),('[^']*')\\]`));
     assert.ok(m, 'chat/lang.js has ' + st);
     ['en', 'ru', 'ar'].forEach((L, i) => assert.equal(styleIn(st, L as 'en'), m![i + 1].slice(1, -1), `${st} ${L}`));

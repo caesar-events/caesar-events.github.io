@@ -9,7 +9,7 @@ const ctx = vm.createContext({});
 for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(`chat/${f}.js`, 'utf8'), ctx, { filename: f });
 const TR = vm.runInContext('TR', ctx), uiLine = vm.runInContext('uiLine', ctx);
 const HE = /[֐-׿]/;
-assert.match(html, /function toast\(m,k\)\{m=tu\(m\);/, 'toast() translates its line');
+assert.match(html, /function toast\(m,k\)\{m=typeof tuAll==='function'\?tuAll\(m\):tu\(m\);/, 'toast() translates its line (sentence by sentence where the whole line has no translation, UX 22.12)');
 const after = ['הרשת איטית כרגע ולא קיבלנו תשובה. נסו שוב בעוד רגע.', 'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.',
   'גררו שולחן, ספה או בר למקום חדש.', 'המקום הזה תפוס. נסו לגרור למקום פנוי.', 'חזרנו לסידור המקורי.',
   'ההדמיה היא עכשיו התמונה של המקום.', 'אפשר לכתוב עד 2,000 אורחים. לאירוע גדול יותר נציג יחזור אליכם.', 'כתבו את מספר האורחים, למשל 150.'];
@@ -24,7 +24,7 @@ for (const [s, en] of [['עדכנו ל-150 אורחים.', 'Updated to 150 guest
 }
 assert.ok(html.includes("toast('עדכנו ל-'+S.guests+' אורחים.')") && html.includes("toast('הרשימה עודכנה ל־'+S.guests+' אורחים.')"), 'the guests toasts keep the shape uiLine reads');
 // the scan screen right after the chat ("Секунду, расставляем.") takes the chat's direction, so a Russian line isn't laid out right to left
-assert.match(html, /function uiDir\(\)\{const L=\['scan','result','checkout','done'\]\.includes\(S\.scr\)\?UID\(\):'he'/, 'scan follows the chat language direction');
+assert.match(html, /function uiDir\(\)\{const L=UID\(\),/, 'every screen follows the language shown (the start screen\'s pick, then the chat\'s), scan included');
 // the small Hebrew name under a translated name follows the page's side, not its own dir=rtl (RU checkout card, 21.12)
 assert.match(fs.readFileSync('ui/ui.css', 'utf8'), /\.he-nm\{display:block;text-align:match-parent;/, 'Hebrew name aligns with the page');
 console.log('ux-toasts-lang: ok');

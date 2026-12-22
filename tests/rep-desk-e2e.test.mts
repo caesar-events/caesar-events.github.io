@@ -79,7 +79,7 @@ await t('three specs arrive; the one sent while the mail service was down is sav
   const d = await desk();
   assert.deepEqual([d[A].state, d[B].state, d[C].state], [STS.new, STS.new, STS.new], 'all three wait for a quote');
   assert.deepEqual([d[A].call, d[B].call, d[C].call], [FU[''], FU[''], FU['']], 'nobody has called yet');
-  assert.equal(STS.new, 'מחכה להצעת מחיר'); assert.equal(FU[''], 'עוד לא דיברו');
+  assert.equal(STS.new, 'מחכה לטיפול'); assert.equal(FU[''], 'עוד לא דיברו');
 });
 
 await t('the next good spec carried the stuck one to the rep; the desk tag clears by itself', async () => {
@@ -161,8 +161,8 @@ await t('the rep works the list: called, quote sent, closed; the desk shows each
   assert.equal((await post('admin', { action: 'order_status', id: d[A].id, status: 'confirmed' }, { admin: true })).status, 200);
   assert.equal((await post('admin', { action: 'order_status', id: d[C].id, status: 'paid' }, { admin: true })).status, 200);
   d = await desk();
-  assert.deepEqual([d[A].state, d[A].call], ['נשלחה הצעת מחיר', 'דיברו, ממשיכים']);
-  assert.deepEqual([d[B].state, d[B].call], ['מחכה להצעת מחיר', 'לא ענו, לחזור']);
+  assert.deepEqual([d[A].state, d[A].call], ['חזרו ללקוח', 'דיברו, ממשיכים']);
+  assert.deepEqual([d[B].state, d[B].call], ['מחכה לטיפול', 'לא ענו, לחזור']);
   assert.equal(d[C].state, 'ההזמנה נסגרה');
   // nothing on the rep's side ever mailed a customer
   assert.equal(sent.filter((m) => !m.to.includes('rep@caesar.test') && !/\b\d{6}\b/.test(m.text) && !/המפרט/.test(m.text)).length, 0);

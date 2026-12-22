@@ -81,6 +81,10 @@ jobs:
           node tools/e2e/viz-errors.mjs http://localhost:8080
           # the result picture's strip (vMini): hidden at the top, shows once the picture scrolls away, fits, moves nothing, a tap goes back
           node tools/e2e/viz-strip.mjs http://localhost:8080
+          # the picture in full screen: fits, ✕ 44 px, two taps zoom in and out, turning the phone fits it again, ✕ closes with the focus back
+          node tools/e2e/viz-zoom.mjs http://localhost:8080
+          # the seating diagram's full view: inside the screen, as wide as its card, ✕ 44 px, turning the phone, ✕ closes
+          node tools/e2e/viz-plan.mjs http://localhost:8080
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

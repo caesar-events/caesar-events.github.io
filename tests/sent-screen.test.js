@@ -14,7 +14,7 @@ const run = (contact) => {
   return el.innerHTML;
 };
 const empty = run({ reply: '', phone: '', hours: '' });
-['מתי יחזרו אליי?', 'זו כבר הזמנה?', 'כמה זה עולה?', 'אפשר לשנות את המפרט?', 'מה כלול במחיר?', 'ההדמיה מחייבת?', 'לא קיבלתי מייל', 'openPrivacy()', '<h4>שאלות נפוצות</h4>']
+['מתי יחזרו אליי?', 'זו כבר הזמנה?', 'אפשר לשנות את המפרט?', 'מה כלול בשירות?', 'ההדמיה מחייבת?', 'לא קיבלתי מייל', 'openPrivacy()', '<h4>שאלות נפוצות</h4>']
   .forEach((w) => { if (!empty.includes(w)) fail('the FAQ is missing ' + w); });
 if (empty.includes('איך מגיעים לקיסר') || empty.includes('תוך')) fail('with CONTACT empty the FAQ promises a time or a phone');
 const full = run({ reply: 'תוך יום עסקים', phone: '03-0000000', hours: 'א-ה 9-17' });

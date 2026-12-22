@@ -19,7 +19,7 @@ out.lines.push({ id: 'crew', qty: 1, group: 'service', name: 'צוות הקמה'
 const bar = out.lines.find((l) => l.id === 'bar'); if (bar) bar.room = 'tight';
 out.removed = [{ id: 'heater', reason: 'הלקוח הוריד' }];
 const f = SP.fromEngine(out, { guests: 120, picked: ['tb-oak'], nameOf: (id) => ({ heater: 'פטריית חימום' }[id] || id) });
-const base = { no: 'K-482913', guests: 120, big: 150, dateText: '24.6.2027', address: 'הרצל 12, חדרה', areaName: 'השרון', eventType: 'חתונה', style: 'יווני', note: 'בלי פרחים על השולחנות, please', picture: '../../../../assets/venue.jpg', ...f };
+const base = { no: 'K-482913', guests: 120, big: 150, dateText: '24.6.2027', address: 'הרצל 12, חדרה', areaName: 'השרון', eventType: 'חתונה', style: 'לבן', note: 'בלי פרחים על השולחנות, please', picture: '../../../../assets/venue.jpg', ...f };
 fs.mkdirSync(new URL('out/', import.meta.url), { recursive: true });
 for (const L of ['he', 'en', 'ru', 'ar']) {
   const tu = L === 'he' ? null : (t) => (TR[t] && TR[t][TRI[L]]) || uiLine(t, L) || t;

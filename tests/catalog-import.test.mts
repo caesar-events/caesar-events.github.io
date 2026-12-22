@@ -1,4 +1,4 @@
-// Prices and pictures from a file in the back office (supabase/functions/admin/import.ts): reading the file,
+// Pictures and names from a file in the back office (no prices for now, 22.12: a price column is read past) (supabase/functions/admin/import.ts): reading the file,
 // the dry run's checks, and the template. Run: node --experimental-strip-types tests/catalog-import.test.mts
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -29,46 +29,37 @@ t("pictures only from Caesar's site or the app's own store, over https", () => {
   for (const bad of ["http://caesarevents.com/x.jpg", "https://evil.example/x.jpg", "https://caesarevents.com.evil.example/x.jpg",
     "https://u:p@caesarevents.com/x.jpg", `https://${HOST}/rest/v1/orders`, "javascript:alert(1)", "קישור"]) assert.ok(!pictureOk(bad, HOST), bad);
 });
-t("the dry run lists each change, with what it is today", () => {
+t("the dry run lists each change, with what it is today; a price column changes nothing", () => {
   const r = plan('מזהה,שם,מחיר,תמונה\nbar-white,בר משקאות לבן,"₪1,450",\nplate,צלחת לבנה,4,https://caesarevents.com/p.jpg\nc-1234abcd,,,\n');
-  assert.equal(r.rows, 3); assert.equal(r.unchanged, 1); assert.deepEqual(r.problems, []);
-  assert.deepEqual(r.changes.map((c) => [c.id, c.field, c.from, c.to]), [["bar-white", "price_ils", 0, 1450], ["plate", "image_url", "", "https://caesarevents.com/p.jpg"]]);
-  assert.deepEqual(r.updates, { "bar-white": { price_ils: 1450 }, plate: { image_url: "https://caesarevents.com/p.jpg" } });
+  assert.equal(r.rows, 3); assert.equal(r.unchanged, 2); assert.deepEqual(r.problems, []);
+  assert.deepEqual(r.changes.map((c) => [c.id, c.field, c.from, c.to]), [["plate", "image_url", "", "https://caesarevents.com/p.jpg"]]);
+  assert.deepEqual(r.updates, { plate: { image_url: "https://caesarevents.com/p.jpg" } });
 });
 t("English headings in any order, and a name change", () => {
   const r = plan("price,id,name\n0,c-1234abcd,שולחן אלון חדש\n");
   assert.deepEqual(r.updates["c-1234abcd"], { name: "שולחן אלון חדש", short_name: "שולחן אלון" });
-  assert.equal(r.unchanged, 0, "price 0 against null: no change, the name is");
   assert.equal(r.changes.length, 1);
 });
 t("every problem row is named, with its line, and nothing from it is planned", () => {
   const r = plan("מזהה,מחיר,תמונה\nnope,5,\nplate,-3,\nbar-white,abc,\nc-1234abcd,5,https://evil.example/x.jpg\n,5,\n");
-  assert.deepEqual(r.problems.map((p) => p.line), [2, 3, 4, 5, 6]);
-  assert.match(r.problems[0].reason, /אין מוצר/); assert.match(r.problems[3].reason, /כתובת התמונה/); assert.match(r.problems[4].reason, /חסר מזהה/);
+  assert.deepEqual(r.problems.map((p) => p.line), [2, 5, 6], "a price that would be wrong is no problem now: the column is read past");
+  assert.match(r.problems[0].reason, /אין מוצר/); assert.match(r.problems[1].reason, /כתובת התמונה/); assert.match(r.problems[2].reason, /חסר מזהה/);
   assert.deepEqual(r.updates, {});
-  const r2 = plan("מזהה,מחיר\nbar-white,200000\nplate,6\nplate,5\n");
-  assert.deepEqual(r2.problems.map((p) => p.line), [2, 4]);
-  assert.match(r2.problems[0].reason, /בין 0 ל-/); assert.match(r2.problems[1].reason, /יותר מפעם אחת/);
-  assert.deepEqual(r2.updates, { plate: { price_ils: 6 } }, "the dry run still shows the good rows; the server writes none while a problem stands");
-});
-t("part shekels are a problem row, never rounded: the live column is whole shekels", () => {
-  const r = plan('מזהה,מחיר\nbar-white,"1,200.50"\nplate,12.4\n');
-  assert.deepEqual(r.problems.map((p) => p.line), [2, 3]);
-  assert.match(r.problems[0].reason, /כולל אגורות.*שקלים שלמים.*1200 או 1201/);
-  assert.match(r.problems[1].reason, /12 או 13/);
-  assert.deepEqual(r.updates, {});
+  const r2 = plan("מזהה,שם\nplate,צלחת\nplate,צלחת\n");
+  assert.deepEqual(r2.problems.map((p) => p.line), [3]); assert.match(r2.problems[0].reason, /יותר מפעם אחת/);
 });
 t("a file the import can't use says why", () => {
   assert.deepEqual(planImport("", P, HOST), { error: "empty" });
-  assert.deepEqual(planImport("מזהה,מחיר\n", P, HOST), { error: "empty" });
-  assert.deepEqual(planImport("שם,מחיר\nx,1\n", P, HOST), { error: "no id column" });
+  assert.deepEqual(planImport("מזהה,שם\n", P, HOST), { error: "empty" });
+  assert.deepEqual(planImport("שם,תמונה\nx,\n", P, HOST), { error: "no id column" });
   assert.deepEqual(planImport("מזהה,צבע\nplate,לבן\n", P, HOST), { error: "no columns" });
-  assert.deepEqual(planImport("מזהה,מחיר\n" + "plate,1\n".repeat(IMPORT_MAX_ROWS + 1), P, HOST), { error: "too many rows" });
+  assert.deepEqual(planImport("מזהה,מחיר\nplate,1\n", P, HOST), { error: "no columns" }, "a price column alone is nothing to do");
+  assert.deepEqual(planImport("מזהה,שם\n" + "plate,צלחת\n".repeat(IMPORT_MAX_ROWS + 1), P, HOST), { error: "too many rows" });
   assert.deepEqual(planImport("x".repeat(200_001), P, HOST), { error: "too big" });
 });
 t("the template is today's catalog and reads back with no change", () => {
   const csv = templateCsv(P);
-  assert.ok(csv.startsWith("﻿מזהה,שם,מחיר,תמונה\r\n"));
+  assert.ok(csv.startsWith("﻿מזהה,שם,תמונה\r\n")); assert.ok(!csv.includes(",4,"), "no price in the file");
   const r = plan(csv);
   assert.equal(r.unchanged, 3); assert.deepEqual(r.changes, []); assert.deepEqual(r.problems, []);
 });
@@ -83,8 +74,7 @@ t("a name that Excel would run as a formula goes out with a leading ' and comes 
 t("the server writes only after a dry run with no problem, and the screen sends the same file", () => {
   const s = readFileSync(new URL("../supabase/functions/admin/index.ts", import.meta.url), "utf8");
   assert.match(s, /if \(b\.dry_run !== false \|\| plan\.problems\.length\) return json\(\{ ok: true, dry_run: true, \.\.\.report \}\);/);
-  assert.match(s, /const COLS = "[^"]*,price_ils";/);
-  assert.match(s, /if \(!\(v >= 0 && v <= PRICE_MAX\)\) return "price";/);
+  assert.doesNotMatch(s, /const COLS = "[^"]*price_ils/);
   const h = readFileSync(new URL("../admin.html", import.meta.url), "utf8");
   assert.match(h, /call\('products_import',\{csv:IMP,dry_run:true\}\)/);
   assert.match(h, /call\('products_import',\{csv:IMP,dry_run:false\}\)/);

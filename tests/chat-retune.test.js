@@ -25,7 +25,7 @@ const ansBy=h=>Object.fromEntries(h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).map((q,
    ok(keyNow(h)==='retune','asks what to change');
    ok(JSON.stringify(plain(h.ctx.CH.a))===JSON.stringify(before),'every answer is still there');
    const q=h.ctx.CH.qs[h.ctx.CH.a.length];
-   ok(['סוג האירוע','התאריך','המקום','האוכל','הישיבה','הסגנון'].every(t=>q[1].includes(t))&&q[1].includes('משהו אחר, במילים שלי')&&q[1].includes('שום דבר, להשאיר כמו שהיה'),'a chip for each topic answered, something else, and nothing');
+   ok(['סוג האירוע','התאריך','המקום','האוכל','הישיבה'].every(t=>q[1].includes(t))&&q[1].includes('משהו אחר, במילים שלי')&&q[1].includes('שום דבר, להשאיר כמו שהיה'),'a chip for each topic answered, something else, and nothing');
    ok(lines(h).includes(ANS.food)&&lines(h).includes(ANS.wish),'the earlier conversation is in view');
    ok(/משנים תשובה/.test(h.els.sheetBody.innerHTML),'the header says an answer is being changed, not a question count');
    // nothing: back as it was, closed
@@ -49,12 +49,7 @@ const ansBy=h=>Object.fromEntries(h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).map((q,
    ok(lines(h).some(l=>l.includes('עדכנתי. שאר התשובות נשארו כמו שהיו.')),'one line says the rest stayed');
    ok(lines(h).filter(l=>l.includes('שאר התשובות נשארו')).length===1,'said once: '+JSON.stringify(lines(h)));}
 
-  // 3. The style: the new style is picked, the food stays
-  {const h=await chat();
-   h.ctx.openChat();await idle(h);await h.ctx.answer('הסגנון');await idle(h);
-   ok(keyNow(h)==='style','the style question again');
-   await h.ctx.answer('קלאסי');await idle(h);
-   ok(h.ctx.S.style==='קלאסי'&&h.ctx.S.event.food==='buffet','the new style, the same food');}
+  // 3. (the style question left the chat on 21.12, so there is no style to change)
 
   // 4. Something else: words that join the first request
   {const h=await chat();
