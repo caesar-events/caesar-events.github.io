@@ -1533,6 +1533,7 @@ const nmParts=n=>{n=unitNb(n);const m=/\s[–-]\s|\s\((?=[^()]*\)\s*$)|\s\((?=[^
    A bracket in the middle of a name splits it only when it holds two words or more and two words follow it
    ("שולחן לואי עגול עץ" / "בר או בית קפה, רגל לבנה מפוסלת"); a short aside ("כיסא איקס (קרוס) לבן") stays in the name. */
 const unitNb=t=>String(t||'').replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g,'$1\u00a0$2');
+const lgName=g=>(LG.find(([k])=>k===g)||LG[LG.length-1])[1]; // a piece with no line of its own (most site pieces) says in its sheet what kind of piece it is: "טרוונטין" alone tells a customer nothing (UX walk at 360, 22.12)
 const lgGl=g=>`<span class="gl ph" aria-hidden="true"><svg viewBox="0 0 24 24">${LG_ICON[g]||LG_ICON.more}</svg></span>`;
 let LGQ=''; // the search words, kept while the screen redraws
 function lgList(ids,row){const by={};ids.forEach(id=>(by[lgOf(id)]=by[lgOf(id)]||[]).push(id));
@@ -1612,7 +1613,7 @@ async function open3d(id){
 function unitQty(id,q){const L=engOut(),l=L&&(L.lines||[]).find(x=>x.id===id);return window.CaesarSpec?esc(tu(CaesarSpec.qtyText({id,q,unit:l&&l.unit||''}))):tu(q>1?q+' יחידות':'יחידה אחת')}
 function openItem(id){
   const x=P[id],q=qtyOf(id),sel=isOn(id),single=CHAIRS.includes(id)||TABLES.includes(id),no=EXTRAS.includes(id)&&!fits(id),tot=priceTxt(priceOf(id)*q);
-  $('sheetBody').innerHTML=`<div class="grab"></div><div class="big">${thumb(id)}</div>${(t=>t?`<h4 dir="auto">${esc(t)}</h4>${heNm(pn(id))}`:`<h4>${esc(unitNb(pn(id)))}</h4>`)(uiNm(id))}${(d=>d?`<p>${d}</p>`:'')(unitNb(tud(x.d)))}
+  $('sheetBody').innerHTML=`<div class="grab"></div><div class="big">${thumb(id)}</div>${(t=>t?`<h4 dir="auto">${esc(t)}</h4>${heNm(pn(id))}`:`<h4>${esc(unitNb(pn(id)))}</h4>`)(uiNm(id))}${(d=>d?`<p>${d}</p>`:'')(unitNb(tud(x.d)))}${x.d?'':`<p class="kind">${esc(tu(lgName(lgOf(id))))}</p>`}
    ${M3[id]&&has3d()?`<button id="b3d" class="b3d" onclick="open3d('${id}')">${tu('לראות בתלת־ממד ואצלכם במקום')}</button>`:''}
    <div class="calc"><span>${ITEM_PRICES?(q>1&&priceOf(id)>0?q+' יחידות × '+nis(priceOf(id)):q>1?q+' יחידות':'יחידה אחת'):unitQty(id,q)}</span><b>${ITEM_PRICES?tot:''}</b></div>
    ${no?'<button class="btn" disabled>'+tu('לא נכנס '+shotPlace())+'</button>':single?(sel?`<button class="btn" disabled>${tu('נבחר לאירוע')}</button>`:`<button class="btn" onclick="choose('${id}')">${tu('לבחור')}${ITEM_PRICES?' · '+tot:''}</button>`):(sel?`<button class="btn dark" onclick="choose('${id}')">${tu('להסיר מהאירוע')}</button>`:`<button class="btn" onclick="choose('${id}')">${tu('להוסיף')}${ITEM_PRICES?' · '+tot:''}</button>`)}`;

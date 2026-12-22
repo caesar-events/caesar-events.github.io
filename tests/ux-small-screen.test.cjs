@@ -38,3 +38,12 @@ assert.strictEqual(g.unitNb('קוטר 2.7 מ׳, גובה 2.4 מ׳'), 'קוטר 2
 assert.strictEqual(g.unitNb('ל-30 אורחים'), 'ל-30 אורחים', 'a number with no unit is left alone');
 assert.ok(/\(unitNb\(tud\(x\.d\)\)\)/.test(rowLine) && /\(unitNb\(tud\(x\.d\)\)\)/.test(sheet), 'the description under a piece keeps its sizes whole');
 console.log('ok ux small screen (white names, two-part names, sizes with their units)');
+// 4. (second walk, 22.12) a site piece with no line of its own ("טרוונטין") opened a sheet with only its name: the sheet says its group
+{
+  const sh = fs.readFileSync('index.html', 'utf8').split('\n').find((l) => l.startsWith("  $('sheetBody').innerHTML=`<div class=\"grab\"></div><div class=\"big\">"));
+  assert.ok(sh.includes("${x.d?'':`<p class=\"kind\">${esc(tu(lgName(lgOf(id))))}</p>`}"), 'a sheet with no description names the group');
+  const src = fs.readFileSync('index.html', 'utf8'), LG = eval('(' + /const LG=(\[\[[^\n]*?\]\]);/.exec(src)[1] + ')');
+  const lgName = eval(/const lgName=([^\n;]*?\[1\]);/.exec(src)[1]);
+  assert.strictEqual(lgName('buffet'), 'מזנונים'); assert.strictEqual(lgName('nope'), 'ציוד נוסף');
+  console.log('ok ux small screen: a sheet with no description says the group');
+}
