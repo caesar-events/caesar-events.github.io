@@ -1,10 +1,11 @@
-// Price and picture updates from a file (CSV, as Excel or Google Sheets save it), for Caesar's staff with no developer.
+// Picture and name updates from a file (CSV, as Excel or Google Sheets save it), for Caesar's staff with no developer.
 // The back office sends the file's text; the server reads it here, checks every row against the catalog, and first
 // answers with a dry run: what would change, what stays the same, and which rows have a problem. Only a second call,
 // with the same file and dry_run false, writes, and only when no row has a problem.
 // Columns (Hebrew or English headings, any order; only the id and one more column are needed):
 //   מזהה / id          the product's id, as in the back office's template file
-//   מחיר / price       in whole shekels, before VAT; "₪1,200" reads; "1200.50" reads but is a problem row (part shekels); empty = leave as it is
+//   מחיר / price       ignored for now: no prices anywhere in the app or the back office (Noam, 22.12). products.price_ils stays as it is,
+//                      so prices can come back later by mapping the heading to "price" again (readPrice below still reads them).
 //   תמונה / image      an https address of the picture on caesarevents.com or in the app's own picture store; empty = leave
 //   שם / name          optional; 2 to 80 characters; empty = leave
 
@@ -12,15 +13,14 @@ export const IMPORT_MAX_ROWS = 500;
 export const IMPORT_MAX_CHARS = 200_000;
 export const PRICE_MAX = 100_000;
 
-export type Product = { id: string; name: string; price_ils: number | null; image_url: string | null };
+export type Product = { id: string; name: string; price_ils?: number | null; image_url: string | null }; // price_ils: not read while there are no prices (22.12)
 export type Change = { id: string; name: string; field: "price_ils" | "image_url" | "name"; from: unknown; to: unknown };
 export type Problem = { line: number; id: string; reason: string };
 export type Plan = { changes: Change[]; problems: Problem[]; unchanged: number; rows: number; updates: Record<string, Record<string, unknown>> };
 
-const HEAD: Record<string, "id" | "price" | "image" | "name"> = {
+const HEAD: Record<string, "id" | "image" | "name"> = {
   "id": "id", "מזהה": "id", "מזהה מוצר": "id", "product_id": "id",
-  "price": "price", "price_ils": "price", "מחיר": "price", "מחיר בש\"ח": "price", "מחיר בשח": "price",
-  "image": "image", "image_url": "image", "picture": "image", "תמונה": "image", "קישור לתמונה": "image",
+    "image": "image", "image_url": "image", "picture": "image", "תמונה": "image", "קישור לתמונה": "image",
   "name": "name", "שם": "name", "שם מוצר": "name",
 };
 
@@ -86,14 +86,6 @@ export function planImport(text: string, products: Product[], storeHost: string)
     if (seen.has(id)) return bad("המוצר מופיע בקובץ יותר מפעם אחת");
     seen.add(id);
     const set: Record<string, unknown> = {}, mine: Change[] = [];
-    const price = readPrice(cell("price"));
-    if (Number.isNaN(price)) return bad(`המחיר "${cell("price").slice(0, 20)}" לא נקרא. כתבו מספר, למשל 120 או 1,200`);
-    if (price !== null) {
-      if (price < 0 || price > PRICE_MAX) return bad(`המחיר צריך להיות בין 0 ל-${PRICE_MAX.toLocaleString("he-IL")} ש"ח`);
-      // whole shekels only, as the live column (products.price_ils integer) and the back office box; never rounded quietly
-      if (!Number.isInteger(price)) return bad(`המחיר ${price} כולל אגורות. המחירים נשמרים בשקלים שלמים, אז כתבו מספר שלם, למשל ${Math.floor(price)} או ${Math.ceil(price)}`);
-      if (Number(p.price_ils || 0) !== price) { set.price_ils = price; mine.push({ id, name: p.name, field: "price_ils", from: p.price_ils ?? 0, to: price }); }
-    }
     const img = cell("image");
     if (img) {
       if (!pictureOk(img, storeHost)) return bad("כתובת התמונה צריכה להתחיל ב-https ולהיות באתר של קיסר או במאגר התמונות של האפליקציה");
@@ -117,5 +109,5 @@ export function planImport(text: string, products: Product[], storeHost: string)
 const FORMULA = /^[=+\-@\t\r]/;
 export function templateCsv(products: Product[]): string {
   const q = (v: unknown) => { let s = v == null ? "" : String(v); if (typeof v === "string" && FORMULA.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  return "﻿" + ["מזהה,שם,מחיר,תמונה", ...products.map((p) => [p.id, p.name, p.price_ils ?? 0, p.image_url || ""].map(q).join(","))].join("\r\n") + "\r\n";
+  return "﻿" + ["מזהה,שם,תמונה", ...products.map((p) => [p.id, p.name, p.image_url || ""].map(q).join(","))].join("\r\n") + "\r\n";
 }

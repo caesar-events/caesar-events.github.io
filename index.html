@@ -723,8 +723,8 @@ if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // af
   if(S.scr==='home'&&((BACK=loadEv(Date.now()))||(SENT=loadSent(Date.now()))))render();
   typeof fstep==='function'&&fstep('open');
 },0)}
-// Names, prices and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app.
-if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=id,kind,name,description,price_ils,active,image_url,width_m,depth_m,height_m&order=sort',{headers:{apikey:'sb_publishable_194S1a54eAtumboQ1UBBrA_k11UDLzD'}}).then(r=>r.ok?r.json():[]).then(rows=>{
+// Names and what is on offer come from the catalog Caesar's staff edit; the pictures stay with the app. No prices are read (Noam, 22.12: no prices anywhere for now).
+if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=id,kind,name,description,active,image_url,width_m,depth_m,height_m&order=sort',{headers:{apikey:'sb_publishable_194S1a54eAtumboQ1UBBrA_k11UDLzD'}}).then(r=>r.ok?r.json():[]).then(rows=>{
   if(!Array.isArray(rows))return;rows=rows.filter(r=>r&&/^[a-z0-9_-]{1,40}$/i.test(r.id)&&typeof r.name==='string');if(!rows.length)return;const on=new Set(rows.map(r=>r.id)); // an id goes into onclick, so only plain ids are taken
   for(const r of rows)if(!P[r.id]&&r.image_url&&{chair:CHAIRS,table:TABLES,extra:EXTRAS}[r.kind]){ // a product added in the back office: a name, a photo and measurements are enough
     const dims=[r.width_m,r.depth_m,r.height_m].filter(Boolean).join(' × ');

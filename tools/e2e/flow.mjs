@@ -66,6 +66,11 @@ const seer = (page, how) => async (what, loc, t = 15000) => {
 async function fits(page, how, where) {
   const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   if (sw > w + 1) await fail(page, `${how}: the ${where} is ${sw}px wide on a ${w}px phone`);
+  // no prices anywhere for now (Noam, 22.12: not for customers and not for Caesar's staff). The costs tab is the app's own AI spend, not a price.
+  if (where !== "costs tab") {
+    const money = await page.evaluate(() => (document.body.innerText.match(/[^\n]{0,40}(?:₪|ש["״]ח|\bNIS\b)[^\n]{0,20}/) || [""])[0]);
+    if (money) await fail(page, `${how}: the ${where} shows a price: "${money.trim()}"`);
+  }
 }
 const chatOf = (page) => page.getByRole("dialog", { name: /^(קיסר סטודיו|Caesar Studio|قيصر ستوديو)$/ });
 const SEND_NAME = /^(שליחה|Send|Отправить|إرسال)$/; // the send button follows the chat language

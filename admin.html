@@ -312,19 +312,13 @@ body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 /* design round 41 (quality pass):
    - the four tabs share the bar evenly on a tablet and computer (their widths followed the words, so the chosen one jumped in size)
    - catalog on a computer: "replace picture" stays on one line under the picture
-   - catalog on a phone: the price box has its caption like the size boxes above it, and is as wide as one of them */
+   (22.12, Noam: no prices anywhere for now, so the catalog's price column and its phone caption are gone; price_ils stays in the data) */
 @media(min-width:481px){.tabs button,.tabs button.q{flex:1 1 0}}
 @media(min-width:721px){.cat td:first-child .fl{white-space:nowrap}}
-@media(max-width:720px){
- .cat td:nth-child(5){display:flex;flex-wrap:wrap;gap:6px}
- .cat td:nth-child(5)::before{content:"מחיר (₪, לפני מע״מ)";flex-basis:100%;font-size:var(--t-xs);color:var(--c-mute);margin-bottom:-2px}
- .cat td:nth-child(5) input[type=number]{flex:0 1 calc((100% - 12px)/3)}
-}
 /* design round 60: the rep's day on a computer. The specs tab is a list beside the chosen spec (the list is built by deskList and
    hidden below 1100px, where the cards stack as before); the catalog gets a search and filter row and a header that stays in view. */
 .olist,.cat tr[hidden],.olist .oe[hidden],#ce[hidden]{display:none}
-.ctool{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}.ctool input{flex:1 1 220px}.ctool .n{font-size:var(--t-sm);color:var(--c-mute)}.ctool .cp0{flex-basis:100%;color:var(--c-mute)}.ctool .cp0[hidden]{display:none}
-.cat tr.p0 [data-f=price_ils]{border-color:var(--c-gold);background:var(--c-gold-soft)}
+.ctool{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}.ctool input{flex:1 1 220px}.ctool .n{font-size:var(--t-sm);color:var(--c-mute)}
 @media(min-width:1100px){
  main{max-width:1400px;padding-inline:24px}.tabs{margin-inline:-24px;padding-inline:24px}
  #orders{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);column-gap:20px;align-items:start}
@@ -466,7 +460,7 @@ body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 /* on a computer the email keeps its own line whole (it broke as "example.co m" beside the buttons) */
 @media(min-width:900px){.ord footer>span:first-child{flex:none;overflow-wrap:normal}}
 .ct a:active,.ct .pr:active{transform:scale(.97)}.ct a,.ct .pr{transition:transform .1s}
-.ord li b{display:flex;flex-direction:column;align-items:flex-end}.ord li .lp{font-weight:500;color:var(--c-mute);font-size:var(--t-xs)}
+.ord li b{display:flex;flex-direction:column;align-items:flex-end}
 /* empty and no-match: the same finished look as "no specs yet", with a check (nothing waiting) or a magnifier (nothing found) */
 .olist .oe,.osn,#ofe{display:grid;justify-items:center;gap:6px;text-align:center}
 .olist .oe[hidden],.osn[hidden],#ofe[hidden]{display:none}
@@ -552,7 +546,6 @@ body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 document.addEventListener('touchstart',()=>{},{passive:true}); // iPhone shows a button's pressed look (:active) only when the page listens for touches (design 13.12)
 const TEST_COPY=new URLSearchParams(location.search).get('admin')==='admin-next',API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(TEST_COPY?'admin-next':'admin');let CODE='';
 const $=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nis=n=>'₪'+Math.round(n||0).toLocaleString('he-IL');
 let sayT=0;const say=(t,k)=>{const m=$('msg');m.textContent=t||'';m.className='msg'+(k?' '+k:'');clearTimeout(sayT);if(t&&k)sayT=setTimeout(()=>{m.textContent=''},k==='ok'?3500:7000)};
 async function call(action,body){
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE},body:JSON.stringify({action,...body})});
@@ -808,7 +801,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res;sameUrls
    ${briefBlock(o)}
    ${wishBlock(o)}
    ${o.lines.some(l=>l.checked===false)?'<p class="nt"><small>הרשימה לא נבדקה מול כללי הכמויות</small>היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח.</p>':''}
-   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.room?' <i class="dv-auto dv-room">לבדוק מקום</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}${+l.price_ils>0?`<small class="lp">₪${(+l.price_ils).toLocaleString('he-IL')}</small>`:''}</b></li>`).join('')}</ul></div></div>
+   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.room?' <i class="dv-auto dv-room">לבדוק מקום</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
    <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
    <footer><span><bdi>${esc(o.email)}</bdi>${o.email&&o.verified===false?' <i class="uv">המייל עוד לא אומת, כדאי להתקשר קודם</i>':''}<i class="sep"> · </i><bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
@@ -884,41 +877,40 @@ async function loadCatalog(){const{products}=await call('products');window.NAMES
     <label>גובה (מ׳)<br><input type="number" name="height_m" min="0.05" max="20" step="0.01"></label>
     <div>תמונה<br><label class="fbtn"><span>בחירת תמונה</span><input type="file" name="image" accept="image/*" hidden onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'בחירת תמונה'"></label></div>
     <div style="align-self:end"><button>להוסיף לקטלוג</button></div></form></div>
-  <div class="card" id="imp"><h2 style="margin-top:0">עדכון מחירים ותמונות מקובץ</h2>
-   <p><small>1. מורידים את הקובץ עם כל המוצרים. 2. ממלאים מחיר (בש״ח, לפני מע״מ) או כתובת תמונה מהאתר של קיסר, באקסל או ב-Google Sheets, ושומרים כ-CSV. 3. מעלים אותו כאן ולוחצים "בדיקה". שום דבר לא משתנה עד שלוחצים "לעדכן". מוצר במחיר 0 מוצג ללקוח כ"את המחיר ייתן לכם הנציג".</small></p>
+  <div class="card" id="imp"><h2 style="margin-top:0">עדכון תמונות ושמות מקובץ</h2>
+   <p><small>1. מורידים את הקובץ עם כל המוצרים. 2. ממלאים כתובת תמונה מהאתר של קיסר או שם חדש, באקסל או ב-Google Sheets, ושומרים כ-CSV. 3. מעלים אותו כאן ולוחצים "בדיקה". שום דבר לא משתנה עד שלוחצים "לעדכן".</small></p>
    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="q" onclick="getTemplate(this)">הורדת הקובץ עם כל המוצרים</button>
     <label class="fbtn"><span>בחירת קובץ</span><input type="file" id="impf" accept=".csv,text/csv" hidden onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'בחירת קובץ';$('impr').innerHTML=''"></label>
     <button onclick="importCheck(this)">בדיקה</button></div><div id="impr" aria-live="polite"></div></div>
   <p><small>שינוי בשורה נשמר בלחיצה על "שמירה". מוצר כבוי לא מוצג ללקוחות. מוצרים שנוספו כאן אפשר גם למחוק; את מוצרי הבסיס מכבים.</small></p>
   <div class="ctool" role="search"><input type="search" id="cq" placeholder="חיפוש לפי שם" aria-label="חיפוש מוצר לפי שם" oninput="catFilter()">
-   <label>להציג <select id="cf" onchange="catFilter()"><option value="all">הכל</option><option value="off">מוסתרים מהלקוחות</option><option value="p0">בלי מחיר</option></select></label>
-   <span class="n" id="cn" aria-live="polite"></span><small class="cp0" id="cp0" hidden>מוצר בלי מחיר מוצג ללקוח כ״את המחיר ייתן לכם הנציג״.</small></div>
-  <div class="card tw" id="ctw"><table class="cat"><thead><tr><th>תמונה</th><th>מוצר</th><th>תיאור</th><th>מידות במטרים (ר / ע / ג)</th><th>מחיר (₪, לפני מע״מ)</th><th>מוצג</th><th></th></tr></thead><tbody>${products.filter(p=>p.kind!=='addon').map(p=>`<tr data-id="${esc(p.id)}"${+p.price_ils>0?'':' class="p0"'}>
+   <label>להציג <select id="cf" onchange="catFilter()"><option value="all">הכל</option><option value="off">מוסתרים מהלקוחות</option></select></label>
+   <span class="n" id="cn" aria-live="polite"></span></div>
+  <div class="card tw" id="ctw"><table class="cat"><thead><tr><th>תמונה</th><th>מוצר</th><th>תיאור</th><th>מידות במטרים (ר / ע / ג)</th><th>מוצג</th><th></th></tr></thead><tbody>${products.filter(p=>p.kind!=='addon').map(p=>`<tr data-id="${esc(p.id)}">
    <td>${pic(p)?`<img src="${esc(pic(p))}" alt="" onerror="this.style.visibility='hidden'" style="width:64px;height:64px;object-fit:contain;border-radius:10px;background:var(--stage)">`:''}<br><label class="fl">החלפת תמונה<input type="file" accept="image/*" data-img hidden onchange="this.parentNode.firstChild.textContent=this.files[0]?'נבחרה, לחצו שמירה':'החלפת תמונה'"></label></td>
    <td><input type="text" data-f="name" aria-label="שם המוצר ${esc(p.name)}" value="${esc(p.name)}"><br><small>${KIND[p.kind]||''}</small></td>
    <td><input type="text" data-f="description" aria-label="תיאור של ${esc(p.name)}" value="${esc(p.description)}"></td>
    <td style="white-space:nowrap">${[['width_m','רוחב'],['depth_m','עומק'],['height_m','גובה']].map(([k,n])=>`<input type="number" data-f="${k}" aria-label="${n} במטרים" placeholder="${n}" min="0.05" max="20" step="0.01" value="${p[k]??''}" style="width:78px">`).join(' ')}</td>
-   <td><input type="number" data-f="price_ils" aria-label="מחיר בשקלים שלמים לפני מע״מ" min="0" max="100000" step="1" value="${p.price_ils??0}" style="width:90px"></td>
    <td><label class="tg"><input type="checkbox" data-f="active" ${p.active?'checked':''}><span>מוצג ללקוחות</span></label></td>
    <td style="white-space:nowrap"><button class="q" onclick="saveRow(this)">שמירה</button>${/^c-/.test(p.id)?` <button class="q" onclick="delRow(this)" style="color:var(--bad)">מחיקה</button>`:''}</td></tr>`).join('')}</tbody></table><p class="empty in" id="ce" hidden>לא נמצא מוצר בשם הזה.</p></div>`;catFilter()}
 // catalog search and filter (design round 60): narrows the rows on the page only, nothing is saved
 function catFilter(){const q=($('cq')||{}).value?.trim().toLowerCase()||'',f=($('cf')||{}).value||'all',rows=[...document.querySelectorAll('#ctw .cat tbody tr')];let n=0;
   for(const tr of rows){const txt=((tr.querySelector('[data-f=name]')||{}).value||'').toLowerCase(),
-    pr=+(tr.querySelector('[data-f=price_ils]')||{}).value>0,on=!!(tr.querySelector('[data-f=active]')||{}).checked;
-    tr.classList.toggle('p0',!pr);const ok=(!q||txt.includes(q))&&(f==='all'||(f==='p0'&&!pr)||(f==='off'&&!on));tr.hidden=!ok;if(ok)n++}
-  if($('cn'))$('cn').textContent=n===rows.length?rows.length+' מוצרים':'מציג '+n+' מתוך '+rows.length;if($('ce'))$('ce').hidden=n>0;if($('cp0'))$('cp0').hidden=f!=='p0'}
-const oops=e=>({price:'מחיר לא תקין: בין 0 ל-100,000 ש״ח.',price_whole:'המחירים נשמרים בשקלים שלמים. כתבו מספר בלי אגורות.',name:'חסר שם למוצר.',size:'מידה לא תקינה: בין 0.05 ל-20 מטר.',image:'התמונה לא התקבלה. נסו קובץ אחר, עד 2MB.',kind:'חסר סוג מוצר.',builtin:'מוצר בסיס לא נמחק, רק מכבים אותו.'}[e.message]||why(e));
+    on=!!(tr.querySelector('[data-f=active]')||{}).checked;
+    const ok=(!q||txt.includes(q))&&(f==='all'||(f==='off'&&!on));tr.hidden=!ok;if(ok)n++}
+  if($('cn'))$('cn').textContent=n===rows.length?rows.length+' מוצרים':'מציג '+n+' מתוך '+rows.length;if($('ce'))$('ce').hidden=n>0}
+const oops=e=>({name:'חסר שם למוצר.',size:'מידה לא תקינה: בין 0.05 ל-20 מטר.',image:'התמונה לא התקבלה. נסו קובץ אחר, עד 2MB.',kind:'חסר סוג מוצר.',builtin:'מוצר בסיס לא נמחק, רק מכבים אותו.'}[e.message]||why(e));
 async function addProduct(ev){ev.preventDefault();const f=ev.target,btn=f.querySelector('button'),file=f.image.files[0];if(!file){say('חסרה תמונה למוצר. לחצו על בחירת תמונה.','bad');return}btn.disabled=true;say('מעלה…');
   try{const image=await shrink(file);await call('product_create',{fields:{name:f.name.value,kind:f.kind.value,description:f.description.value,width_m:num(f.width_m.value),depth_m:num(f.depth_m.value),height_m:num(f.height_m.value)},image,image_mime:'image/jpeg'});await loadCatalog();say('המוצר נוסף לקטלוג.','ok')}
   catch(e){say(oops(e),'bad')}btn.disabled=false}
 async function saveRow(btn){const tr=btn.closest('tr'),fields={};for(const i of tr.querySelectorAll('[data-f]'))fields[i.dataset.f]=i.type==='checkbox'?i.checked:i.type==='number'?num(i.value):i.value;
   btn.disabled=true;try{const file=tr.querySelector('[data-img]').files[0],extra=file?{image:await shrink(file),image_mime:'image/jpeg'}:{};await call('product_update',{id:tr.dataset.id,fields,...extra});if(file)await loadCatalog();say('נשמר: '+fields.name,'ok')}catch(e){say(oops(e),'bad')}btn.disabled=false}
-// ---- prices and pictures from a file (supabase/functions/admin/import.ts): a dry run first, then one click writes
+// ---- pictures and names from a file (supabase/functions/admin/import.ts): a dry run first, then one click writes
 let IMP='';
 async function getTemplate(btn){btn.disabled=true;try{const{csv}=await call('products_template',{});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='caesar-catalog.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){say(why(e),'bad')}btn.disabled=false}
 const IMPERR={empty:'הקובץ ריק. הורידו את הקובץ מכאן, מלאו אותו ונסו שוב.','too big':'הקובץ גדול מדי.','no id column':'בשורה הראשונה חסרה עמודת "מזהה". הורידו את הקובץ מכאן ומלאו אותו.','no columns':'בקובץ אין עמודת מחיר, תמונה או שם.','too many rows':'עד 500 מוצרים בקובץ אחד.'};
-const IMPF={price_ils:'מחיר',image_url:'תמונה',name:'שם'};
-const impVal=(k,x)=>k==='price_ils'?(+x>0?'₪'+(+x).toLocaleString('he-IL'):'0 (הנציג ימסור)'):k==='image_url'?(x?`<img src="${esc(x)}" alt="" onerror="this.style.visibility='hidden'" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:var(--stage)">`:'אין'):esc(String(x));
+const IMPF={image_url:'תמונה',name:'שם'}; // no prices for now (Noam, 22.12): the file has no price column and a price column is ignored
+const impVal=(k,x)=>k==='image_url'?(x?`<img src="${esc(x)}" alt="" onerror="this.style.visibility='hidden'" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:var(--stage)">`:'אין'):esc(String(x));
 async function importCheck(btn){const f=$('impf').files[0];if(!f){say('בחרו קובץ קודם.','bad');return}btn.disabled=true;say('בודק…');
   try{IMP=await f.text();showImport(await call('products_import',{csv:IMP,dry_run:true}));say('הבדיקה הסתיימה. עוד לא שונה כלום.','ok')}catch(e){IMP='';$('impr').innerHTML='';say(IMPERR[e.message]||why(e),'bad')}btn.disabled=false}
 function showImport(d){const n=new Set(d.changes.map(c=>c.id)).size,bad=d.problems.length;
