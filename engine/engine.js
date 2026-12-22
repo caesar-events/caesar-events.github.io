@@ -187,7 +187,7 @@
     add('bin', bins, bins > q(rt.bin) ? `פח עץ ליד כל ${at}` : at ? `פח לכל ${rt.bin.per} אורחים: ליד כל ${at}, ועוד ברחבי האירוע` : `פח לכל ${rt.bin.per} אורחים, ברחבי האירוע`, 'ratios.bin');
     if (matches(rt.umb.when, ev)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb');
     if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `אירוע בחוץ בחודשים הקרירים: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
-    if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `קיץ: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
+    if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `אירוע בחודשים החמים: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
     if (!ev.season) assumptions.push('לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.');
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
 
