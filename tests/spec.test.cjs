@@ -165,4 +165,10 @@ assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא 
 }
 // one piece reads "יחידה אחת" also when the catalog gives the plural unit (the new catalog, 22.12)
 assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחידה אחת');
+// lines in another order (a saved order, the server's copy) still get one heading per group (22.12, design's note on #681)
+{
+  const mixed = [{ id: 'a', q: 1, group: 'tables', name: 'שולחן' }, { id: 'b', q: 2, group: 'seating', name: 'כיסא' }, { id: 'c', q: 3, group: 'tables', name: 'שולחן 2' }, { id: 'd', q: 1, group: 'zz-new', name: 'חדש' }, { id: 'e', q: 1, group: 'seating', name: 'כיסא 2' }];
+  const heads = (S.documentHTML({ guests: 20, lines: mixed }).match(/<th colspan="2">[^<]*/g) || []).map((h) => h.slice(16));
+  assert.deepStrictEqual(heads, ['שולחנות', 'ישיבה', 'ציוד נוסף'], 'each heading once, in the groups\' order');
+}
 console.log('spec.js ok');

@@ -120,6 +120,10 @@ t('a long list gets a heading each time the group changes, in the mail\'s langua
   assert.equal(he.split('>ציוד נוסף</td>').length - 1, 1, 'the groups the contract doesn\'t name share one heading');
   for (const h of ['Tables', 'Seating', 'Bar', 'Buffets', 'More equipment']) assert.ok(en.includes(`>${h}</td>`), 'en: ' + h);
   assert.ok(!customerEmail(base, 'cid:viz').html.includes('>שולחנות</td>'), 'a short list stays one row per item');
+  // shuffled, the long list still has each heading once, in the groups' order
+  const shuffled = { ...many, lines: [...many.lines].reverse() };
+  const order = (customerEmail(shuffled, 'cid:viz').html.match(/>(שולחנות|ישיבה|בר|מזנונים|ציוד נוסף)<\/td>/g) || []).map((x) => x.slice(1, -5));
+  assert.deepStrictEqual(order, ['שולחנות', 'ישיבה', 'בר', 'מזנונים', 'ציוד נוסף'], 'one heading per group: ' + order.join(','));
   // the same words as the downloaded spec
   const src = readFileSync(new URL('../spec/spec.js', import.meta.url), 'utf8');
   for (const [k, v] of Object.entries(GROUP_HEADS)) assert.ok(src.includes(`${k}: '${v}'`), 'spec.js names ' + k + ' ' + v);

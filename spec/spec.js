@@ -242,7 +242,11 @@
     const L = ['en', 'ru', 'ar'].includes(spec.lang) ? spec.lang : 'he'; // the chat's language (14.12); item names, the place and the customer's note stay as written
     const T = L === 'he' ? (s) => s : TT; // the words follow the page's own lang, never only the screens' translator
     const up = (s) => (L === 'he' ? s : String(s).charAt(0).toUpperCase() + String(s).slice(1)); // headings and values start with a capital
-    const rows = forCustomerLines(spec.lines).map((l) => {
+    // one heading per group even when the lines come in another order (a saved order, the server's copy): a stable sort by
+    // the group's place, new groups last and kept together (design's note on #681, 22.12)
+    const byGroup = forCustomerLines(spec.lines).map((l, n) => ({ l, n })).sort((a, b) => gi(groupOf(a.l.group)) - gi(groupOf(b.l.group))
+      || (gi(groupOf(a.l.group)) === GROUPS.length ? String(a.l.group || '').localeCompare(String(b.l.group || '')) : 0) || a.n - b.n).map((x) => x.l);
+    const rows = byGroup.map((l) => {
       const head = headOf(l.group) !== last ? `<tr><th colspan="2">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
       last = headOf(l.group);
       // the name in the page's language with the Hebrew small under it, as on the screens (spec QA 8, 9): the app's name hook,
