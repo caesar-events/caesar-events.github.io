@@ -44,13 +44,22 @@ t('every product has its main picture on the site, by media id', () => {
   assert.deepEqual(none, [], 'products with no picture id');
   assert.equal(site.items.find((i) => i.site_id === 1779).site_media_id, 1877); // שולחן עץ אובלי מתקפל
 });
-t('a size the name gives is kept, and a bar table is told from an iron one', () => {
+t('a size the name gives is kept, the product page beats it, and a bar table is told from an iron one', () => {
   const by = (id) => site.items.find((i) => i.site_id === id);
-  assert.equal(by(685).size, '200/80');
+  assert.equal(by(685).size, '200/80 ס״מ, גובה 75–110 לבחירה'); // from its page (engine/site/sizes.tsv)
+  assert.equal(by(685).seats, '10');
   assert.equal(by(1254).size, 'קוטר 75');
-  assert.equal(by(1287).size, '1.2 מ׳');
+  assert.equal(by(1287).size, 'קוטר 120 ס״מ, גובה 75');
+  assert.equal(by(1748).seats, '32-36');
+  assert.equal(by(1474).size, undefined); // the page says only 'see the picture'
   assert.equal(by(2294).size, 'גובה 46 ס"מ, קוטר 30 ס"מ');
   assert.equal(by(710).group, 'tables'); // שולחן פרובנס מברזל: "בר" inside מברזל is not a bar
   assert.equal(by(1796).group, 'bar');   // שולחן בר אביב שחור
+});
+t('every table from the two table categories has its size from the page, in centimetres, and seats look like people', () => {
+  const tables = site.items.filter((i) => /פלטה|מפוארים/.test(i.site_category) && i.site_id !== 1474);
+  assert.ok(tables.length >= 40, 'tables: ' + tables.length);
+  for (const i of tables) assert.ok(/ס״מ/.test(i.size || ''), 'size of ' + i.id + ': ' + i.size);
+  for (const i of site.items.filter((x) => x.seats)) assert.ok(/^\d{1,2}(?:-\d{1,2})?$/.test(i.seats), 'seats of ' + i.id + ': ' + i.seats);
 });
 console.log(`ok ${n} site catalog checks`);
