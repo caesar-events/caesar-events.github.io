@@ -30,5 +30,14 @@ for (const L of ['he', 'en', 'ru', 'ar']) {
   const sp = PLAN.svg(out, { t: tu, lang: L, dir: L === 'en' || L === 'ru' ? 'ltr' : 'rtl', guests: 120, nameOf: (l) => nm(l) || l.name || l.id });
   fs.writeFileSync(new URL(`out/spec-${L}.html`, import.meta.url), SP.documentHTML({ ...base, lang: L === 'he' ? undefined : L, plan: { svg: sp.svg, width: sp.width, height: sp.height } }) + '\n');
 }
+// a long list (the catalog grows to hundreds of products, 22.12): 40 lines over known and new groups, long names and reasons
+{
+  const G = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'lighting', 'stage', 'decor'];
+  const NAMES = ['שולחן אבירים מעץ אלון מלא באורך שלושה מטרים', 'כיסא קפה בסגנון וינאי עם מושב קש טבעי', 'ספה דו-מושבית מרופדת קטיפה בגוון ירוק זית', 'בר משקאות נייד עם משטח שיש וחזית עץ', 'מזנון הגשה עם שלוש קומות ומדפי זכוכית', 'מאוורר עמוד עם ערפול מים', 'עמדת קבלה מוארת עם לוגו', 'מפה פשתן לשולחן עגול עד הרצפה', 'שרשרת נורות חמות לחצר באורך עשרה מטרים', 'במה מודולרית בגובה ארבעים סנטימטר', 'קשת פרחים מלאכותיים לכניסה'];
+  const lines = Array.from({ length: 40 }, (_, i) => ({ id: 'long-' + i, qty: 1 + (i * 7) % 60, group: G[i % G.length], name: NAMES[i % NAMES.length] + (i >= NAMES.length ? ' ' + (Math.floor(i / NAMES.length) + 1) : ''), reason: i % 3 ? 'לפי מספר האורחים וסוג האירוע, ועוד רזרבה קטנה' : '', origin: i % 4 ? 'auto' : 'picked' }));
+  const fl = SP.fromEngine({ v: 1, guests: 200, lines }, { guests: 200 });
+  SP.setLang(null);
+  fs.writeFileSync(new URL('out/spec-long-he.html', import.meta.url), SP.documentHTML({ ...base, guests: 200, big: 0, ...fl, removed: [], plan: undefined }) + '\n');
+}
 SP.setLang(null);
 console.log('spec preview: 4 pages in tools/preview/spec/out');
