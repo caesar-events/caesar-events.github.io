@@ -1,0 +1,51 @@
+// Run: node tests/site-catalog.test.js
+// The equipment list from caesarevents.com (engine/site-catalog.json, built by tools/site-catalog.mjs from engine/site/*.tsv):
+// up to date with its source files, about 600 products, each once, in one of the app's groups, every product the app already
+// has from the site found in it, and no price anywhere (Noam 22.12: no prices, period).
+const assert = require('assert'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const root = path.join(__dirname, '..');
+const site = JSON.parse(fs.readFileSync(path.join(root, 'engine/site-catalog.json'), 'utf8'));
+const app = JSON.parse(fs.readFileSync(path.join(root, 'engine/catalog.json'), 'utf8')).items;
+let n = 0; const t = (name, f) => { f(); n++; };
+
+t('the file is built from engine/site/*.tsv and is up to date', () => {
+  execFileSync(process.execPath, [path.join(root, 'tools/site-catalog.mjs'), '--check'], { stdio: 'pipe' });
+});
+t('about 600 products (option 1: what the app arranges at an event), each listed once', () => {
+  assert.equal(site.count, site.items.length);
+  assert.ok(site.items.length >= 590 && site.items.length <= 700, 'products: ' + site.items.length);
+  const ids = site.items.map((i) => i.id); assert.equal(new Set(ids).size, ids.length, 'a product listed twice');
+  const sids = site.items.map((i) => i.site_id); assert.equal(new Set(sids).size, sids.length, 'a site id listed twice');
+});
+t('every product has a Hebrew name, a site category and one of the known groups', () => {
+  const GROUPS = new Set(['seating', 'bar', 'tables', 'lounge', 'buffet', 'service', 'custom', 'comfort', 'decor', 'textile', 'tableware', 'kitchen']);
+  for (const i of site.items) {
+    assert.ok(/^site-\d+$/.test(i.id) && Number.isInteger(i.site_id), 'id: ' + JSON.stringify(i));
+    assert.ok(i.name && /[א-ת]|[A-Z]{3}/.test(i.name) && i.name === i.name.trim() && !/\s{2}|&#|\\u/.test(i.name), 'name: ' + JSON.stringify(i));
+    assert.ok(GROUPS.has(i.group), 'group: ' + JSON.stringify(i));
+    assert.ok(i.site_category, 'site category: ' + JSON.stringify(i));
+  }
+  for (const g of ['seating', 'bar', 'tables', 'buffet', 'tableware']) assert.ok(site.items.filter((i) => i.group === g).length >= 25, g + ' looks short');
+});
+t('every product the app already has from the site is found in the list', () => {
+  const found = new Set(site.items.flatMap((i) => i.app_ids || []));
+  const missing = Object.values(app).filter((a) => a.source_url && !found.has(a.id)).map((a) => a.id);
+  assert.deepEqual(missing, [], 'app products not matched to the site list');
+  for (const i of site.items) for (const id of i.app_ids || []) assert.ok(app[id], 'unknown app id ' + id);
+});
+t('no price: no price field and no shekel amount or price word anywhere in the file', () => {
+  const keys = new Set(); JSON.parse(JSON.stringify(site), (k, v) => { if (k) keys.add(k); return v; });
+  const bad = [...keys].filter((k) => /price|_ils|cost|amount|total|vat/i.test(k)); assert.deepEqual(bad, []);
+  const text = fs.readFileSync(path.join(root, 'engine/site-catalog.json'), 'utf8') + fs.readdirSync(path.join(root, 'engine/site')).map((f) => fs.readFileSync(path.join(root, 'engine/site', f), 'utf8')).join('\n');
+  const m = text.match(/.{0,30}(?:₪|ש["״]ח|מחיר|\bprices?\b|\bNIS\b).{0,20}/i); assert.ok(!m, 'a price: ' + (m && m[0]));
+});
+t('a size the name gives is kept, and a bar table is told from an iron one', () => {
+  const by = (id) => site.items.find((i) => i.site_id === id);
+  assert.equal(by(685).size, '200/80');
+  assert.equal(by(1254).size, 'קוטר 75');
+  assert.equal(by(1287).size, '1.2 מ׳');
+  assert.equal(by(2294).size, 'גובה 46 ס"מ, קוטר 30 ס"מ');
+  assert.equal(by(710).group, 'tables'); // שולחן פרובנס מברזל: "בר" inside מברזל is not a bar
+  assert.equal(by(1796).group, 'bar');   // שולחן בר אביב שחור
+});
+console.log(`ok ${n} site catalog checks`);
