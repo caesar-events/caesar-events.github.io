@@ -71,3 +71,12 @@ node tests/engine-defaults.test.js   # the defaults while Caesar hasn't answered
 node tests/catalog-defaults.test.mjs # the same for prices, pictures and sizes (items 10, 11, 13, 17)
 sh engine/check-deployed.sh          # after a redeploy: does api-next answer this engine's stamp?
 ```
+
+## site-catalog.json (22.12)
+
+Everything on caesarevents.com that the app arranges at an event (about 600 products: chairs, tables, bars, buffets and
+counters, event extras, tableware and kitchen equipment), so the rep and launch day have the site's full list. Built by
+`node tools/site-catalog.mjs` from `engine/site/*.tsv` (the site's product id and name, category by category); do not edit
+the JSON by hand. Each product keeps its site id, its group in the app's words, the site's category and a size where the
+name gives one; `app_ids` marks the ones already in catalog.json. No prices. The engine and the screens do not read it yet.
+`node tools/site-catalog.mjs --sql` prints the launch-day rows for the products table (inactive, price 0 = none shown).

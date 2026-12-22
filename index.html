@@ -895,12 +895,13 @@ function ckChange(before,after){const q=x=>Object.fromEntries((x||[]).map(l=>[l.
 function dateChanged(){if(S.scr!=='checkout'||!window.CaesarSpec||!$('cklist'))return false;
   const before=ckLast||[],sp=specNow();$('ckhl').innerHTML=ckHead(sp); // the headline carries the day, so it follows the date in any case
   if(ckSig(sp)===ckSeen)return false;
-  const ch=ckChange(before,sp.lines);$('cklist').innerHTML=ckList(sp);ckLast=sp.lines;
+  const ch=ckChange(before,sp.lines),op=[...document.querySelectorAll('#cklist details[open]')].map(d=>d.dataset.g);$('cklist').innerHTML=ckList(sp);ckLast=sp.lines;
+  for(const d of document.querySelectorAll('#cklist details'))if(op.includes(d.dataset.g))d.open=true; // a long list keeps the groups the customer opened
   const u=$('ckupd');if(u&&ch)u.innerHTML=esc(ch.text)+(ch.add.length?` <button class="lnk inl" onclick="ckSee('${ch.add[0]}')">${tu('לראות ברשימה')}</button>`:'');
-  for(const id of ch?ch.add:[]){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(r)r.classList.add('just')}
+  for(const id of ch?ch.add:[]){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(r){r.classList.add('just');const g=r.closest('details');if(g)g.open=true}} // what the date added shows, in an open group
   const pl=document.querySelector('#scr .splan'),np=pl&&seatPlan();if(np)pl.innerHTML=np.svg; // the seating sketch lists the extras too
   return true}
-function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(!r)return;r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"]');if(!r)return;const g=r.closest('details');if(g)g.open=true;r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   r.classList.remove('just');void r.offsetWidth;r.classList.add('just')}
 // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
 // a toast speaks the screen's language: Hebrew stays Hebrew, an English/Russian/Arabic screen gets its line (UX 21.12)
