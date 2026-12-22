@@ -363,13 +363,14 @@ async function admin(browser) {
   await did("follow-up saved on change", (b) => b.action === "order_track" && b.id === "o1" && b.fields && b.fields.follow_up === "in_talk");
   await see("saved sign beside the fields", page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("status").getByText("נשמר"));
 
-  for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["עלויות", "costs tab", "#costs", /₪/], ["מבט על", "overview tab", "#stats", /\d/]]) {
+  // the costs tab is hidden for now (22.12: no shekel amounts in front of Caesar's staff), so it isn't walked
+  if (await page.locator(".tabs").getByRole("button", { name: "עלויות" }).isVisible()) await fail(page, `${how}: the costs tab shows (it should be hidden)`);
+  for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["מבט על", "overview tab", "#stats", /\d/]]) {
     await page.locator(".tabs").getByRole("button", { name: tab }).click();
     await see(what, page.locator(sel).getByText(text));
     await fits(page, how, what);
   }
   await did("catalog read", (b) => b.action === "products");
-  await did("costs read", (b) => b.action === "costs");
   await did("delivery state read", (b) => b.action === "admin_deliveries");
   await ctx.close();
 }

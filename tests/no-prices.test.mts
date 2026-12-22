@@ -59,9 +59,27 @@ t('the back office shows no price: no price column or box in the catalog, none o
   assert.ok(!/value="p0"|בלי מחיר/.test(a), 'a "no price" filter');
   assert.ok(!/l\.price_ils|p\.price_ils/.test(a), 'a line or product price printed');
   assert.ok(!/עדכון מחירים/.test(a), 'the price file card');
-  // ₪ may appear only on the costs tab (the app's own AI spend, not a price for anyone)
+  // ₪ may appear only on the costs tab (the app's own AI spend, not a price for anyone), and that tab is hidden too (22.12)
   const outside = a.replace(/const ils=[\s\S]*?\n(?=\S)/, '').replace(/עלות (?:להדמיה|לשיחת התאמה) \(₪\)/g, '');
   const m = outside.match(/.{0,60}₪.{0,30}/); assert.ok(!m, 'a ₪ outside the costs tab: ' + (m && m[0]));
+});
+
+t('the costs tab (shekel amounts of the app\'s own AI spend) is hidden from the back office and won\'t open', () => {
+  const a = read('admin.html');
+  assert.match(a, /const SHOW_COSTS=false;/, 'the costs switch is off');
+  assert.match(a, /<button[^>]*onclick="show\('costs',this\)"[^>]*\bhidden\b[^>]*>עלויות<\/button>/, 'the costs tab button is hidden');
+  assert.match(a, /function show\(id,btn\)\{if\(id==='costs'&&!SHOW_COSTS\)return;/, 'show() refuses the costs tab');
+  // the same in a page: show('costs') leaves the costs section hidden and calls nothing
+  const vm = require('vm'), calls: string[] = [];
+  const el = () => ({ hidden: true, innerHTML: '', setAttribute() {}, removeAttribute() {}, querySelector: () => null });
+  const els: any = { stats: el(), orders: el(), catalog: el(), costs: el() };
+  const ctx: any = { $: (k: string) => els[k], document: { querySelectorAll: () => [] }, say() {}, LD: '', failBox: () => '',
+    loadStats: async () => calls.push('stats'), loadOrders: async () => calls.push('orders'), loadCatalog: async () => calls.push('catalog'), loadCosts: async () => calls.push('costs') };
+  vm.createContext(ctx);
+  const src = a.match(/const SHOW_COSTS=false;\nfunction show\(id,btn\)\{[\s\S]*?\n(?=const LD=)/);
+  assert.ok(src, 'show() found'); vm.runInContext(src![0].replace('const SHOW_COSTS', 'var SHOW_COSTS').replace('function show', 'globalThis.show=function'), ctx);
+  ctx.show('costs', null); assert.equal(els.costs.hidden, true); assert.deepEqual(calls, []);
+  ctx.show('orders', null); assert.equal(els.orders.hidden, false); assert.deepEqual(calls, ['orders']);
 });
 
 t('the price file has no price column, and a price column sent anyway changes nothing', () => {
