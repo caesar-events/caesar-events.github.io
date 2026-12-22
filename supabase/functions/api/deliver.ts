@@ -352,9 +352,18 @@ export const ROOM_NOTE_SAMPLE = "לא בטוח שנכנס במקום לדוגמ�
 export const ROOM_TAG = "לבדוק מקום";
 const ROW = "padding:8px 0;border-bottom:1px solid #E6E2DB;vertical-align:top";
 const TAG = "display:inline-block;white-space:nowrap;font-size:11px;line-height:16px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px"; // a tag never breaks across two lines on a phone
+// A long list (the catalog grows past its first 78 products, 22.12) gets a heading row each time the group changes, in the
+// same words as the downloaded spec (spec/spec.js GROUP_NAMES); a group the contract doesn't name reads "ציוד נוסף".
+// A short list stays as it was, one row per item.
+export const GROUP_HEADS: Record<string, string> = { tables: "שולחנות", seating: "ישיבה", lounge: "פינות ישיבה", bar: "בר", buffet: "מזנונים",
+  comfort: "נוחות במקום", service: "שירות ואירוח", textile: "מפות וטקסטיל", tableware: "כלי אוכל" };
+export const LONG_LIST = 10;
+const headOf = (g?: string | null) => (g && Object.hasOwn(GROUP_HEADS, g) ? GROUP_HEADS[g] : "ציוד נוסף");
 function itemRows(lines: Line[], forRep: boolean, sample = false, L: MailLang = "he") {
   const w = mailWords(L), rtl = L !== "he" ? " dir='rtl'" : ""; // in another language the Hebrew name and reason keep their own direction (single quotes: mailDir leaves them)
-  return lines.map((l) => `<tr><td align="right" style="${ROW}"><b${rtl}>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${l.reason ? `<div${rtl} style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
+  let last = "";
+  const head = (l: Line) => { const h = headOf(l.group); if (lines.length < LONG_LIST || h === last) return ""; last = h; return `<tr><td colspan="2" align="right" style="padding:14px 0 2px;border-bottom:1px solid #E6E2DB;color:#7E6039;font-size:13px;font-weight:bold">${esc(forRep ? h : w(h))}</td></tr>`; };
+  return lines.map((l) => `${head(l)}<tr><td align="right" style="${ROW}"><b${rtl}>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${l.reason ? `<div${rtl} style="color:#6B6863;font-size:13px">${esc(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, "")))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
 }
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the

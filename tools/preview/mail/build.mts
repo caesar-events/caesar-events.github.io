@@ -35,6 +35,9 @@ const pages: Record<string, { subject: string; html: string }> = {
   rep: repEmail(spec, picture, Date.parse("2027-01-10")),
   // the same spec from a customer whose address is not checked yet: the rep's top block says to call first
   "rep-unverified": repEmail({ ...spec, customer: { ...spec.customer, verified: false } }, picture, Date.parse("2027-01-10")),
+  // a long list (the catalog grows past 78 products, 22.12): a heading each time the group changes, new groups under "ציוד נוסף"
+  ...(() => { const g = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "service", "lighting", "stage"], long = { ...spec, lines: Array.from({ length: 18 }, (_, i) => ({ id: "p" + i, name: "פריט לדוגמה מספר " + (i + 1), q: 2 + i, unit: "יחידות", reason: "", origin: i % 3 ? "auto" : "picked", group: g[Math.floor(i / 2)] })) };
+    return { "customer-long": customerEmail(long, picture, true), "customer-long-en": customerEmail({ ...long, details: { ...spec.details, lang: "en" } }, picture, true), "rep-long": repEmail(long, picture, Date.parse("2027-01-10")) }; })(),
   code: codeEmail("482915"),
 };
 for (const [k, m] of Object.entries(pages)) {

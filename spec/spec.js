@@ -33,6 +33,10 @@
   const GROUP_ALIAS = { table: 'tables', chair: 'seating' };
   const groupOf = (g) => GROUP_ALIAS[g] || g || '';
   const gi = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? GROUPS.length : i; };
+  // A group the contract doesn't name yet (the catalog is growing past its first 78 products, 22.12): such lines come
+  // last, each group kept together, under one heading of their own, never under the last known group's heading.
+  const MORE = 'ציוד נוסף';
+  const headOf = (g) => GROUP_NAMES[g] || MORE;
   const txt = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
   // Engine products that the event screen shows under its own id, name and colour: the spec line keeps the engine's id
@@ -72,7 +76,7 @@
       if (sc) { if (sc.name) line.name = sc.name; if (sc.color) line.color = sc.color; }
       return line;
     }).filter((l) => l.q > 0 || l.id === 'crew')
-      .sort((a, b) => gi(a.group) - gi(b.group) || a.n - b.n)
+      .sort((a, b) => gi(a.group) - gi(b.group) || (gi(a.group) === GROUPS.length ? String(a.group).localeCompare(String(b.group)) : 0) || a.n - b.n)
       .map(({ n, ...l }) => l);
   }
 
@@ -220,8 +224,8 @@
     const T = L === 'he' ? (s) => s : TT; // the words follow the page's own lang, never only the screens' translator
     const up = (s) => (L === 'he' ? s : String(s).charAt(0).toUpperCase() + String(s).slice(1)); // headings and values start with a capital
     const rows = forCustomerLines(spec.lines).map((l) => {
-      const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(up(T(GROUP_NAMES[l.group])))}</th></tr>` : '';
-      last = l.group;
+      const head = headOf(l.group) !== last ? `<tr><th colspan="2">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
+      last = headOf(l.group);
       // the name in the page's language with the Hebrew small under it, as on the screens (spec QA 8, 9): the app's name hook,
       // else the line's Hebrew name through the translator (the tableware set); with neither, the Hebrew name alone
       const he = nameText(l), tn = L === 'he' ? '' : (N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '');
