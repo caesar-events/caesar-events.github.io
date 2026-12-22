@@ -988,3 +988,8 @@ div.itm:active{opacity:1;transform:none}
 /* A long catalog name in two parts (nmParts in index.html, 22.12): the tail (size, colour, what it goes with) is a quiet line under the bold name */
 .row .nm .nmt{display:block;font-weight:var(--w-reg);font-size:var(--t-sm);color:var(--c-mute);line-height:1.35;margin-top:1px}
 .tx .nmt{text-wrap:pretty}
+/* a piece with no picture yet (most of the site catalog for now): a quiet tile with its group's icon in soft gold,
+   so a long list of them reads as "picture to come" and not as a wall of identical product icons (design 22.12) */
+.list .itm .gl.ph,.row .gl.ph,.itm .gl.ph{background:var(--c-page);box-shadow:none;color:var(--c-gold)}
+.itm .gl.ph svg{width:26px;height:26px;stroke-width:1.5;opacity:.75}
+.row .gl.ph svg{width:20px;height:20px;stroke-width:1.5;opacity:.75}

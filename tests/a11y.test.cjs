@@ -19,8 +19,9 @@ t('the ✓ and ✕ marks are hidden from screen readers', () => {
 
 t('the drawn icons on product rows and cards are hidden from screen readers (design round 20 audit)', () => {
   assert.ok(!/<span class="gl">/.test(html) && !/<span class="gl">/.test(spec), 'every span.gl carries aria-hidden');
-  // two drawn icons, the group icon helper (lgGl) and the empty icon slot it fills on engine lines
-  assert.equal((html.match(/<span class="gl" aria-hidden="true">/g) || []).length, 4);
+  // the drawn icons (a piece's own drawing, twice, and the empty slot on engine lines) and the group icon for a piece with no picture
+  assert.equal((html.match(/<span class="gl" aria-hidden="true">/g) || []).length, 3);
+  assert.equal((html.match(/<span class="gl ph" aria-hidden="true">/g) || []).length, 1);
   assert.ok(spec.includes('<span class="gl" aria-hidden="true"></span>'));
 });
 
