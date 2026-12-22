@@ -31,6 +31,9 @@
     comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל' };
   // The engine names its table and chair lines' groups "table" and "chair"; they are the contract's "tables" and "seating".
   const GROUP_ALIAS = { table: 'tables', chair: 'seating' };
+  // The screen's list (listHTML): from this many lines it reads by group, as the long mail does (deliver.ts LONG_LIST).
+  // A group the contract doesn't name yet reads "ציוד נוסף" (the spec page and mail use the same words, 22.12).
+  const LONG_LIST = 10, MORE_GROUP = 'ציוד נוסף';
   const groupOf = (g) => GROUP_ALIAS[g] || g || '';
   const gi = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? GROUPS.length : i; };
   const txt = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
@@ -144,12 +147,26 @@
   function listHTML(spec, row) {
     const lines = forCustomerLines(spec.lines);
     const picked = lines.filter((l) => l.origin !== 'auto'), auto = lines.filter((l) => l.origin === 'auto');
-    const block = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
+    // A long list (the catalog grows past its first 78 products, 22.12): the rows come under their group's name, and what we
+    // added is folded by group, each fold showing its name, how many lines, the first names and whether any wait for approval,
+    // so the address and date stay a short scroll away. The customer's own picks stay open. A short list stays as it was.
+    const long = lines.length >= LONG_LIST;
+    const head = (l) => GROUP_NAMES[groupOf(l.group)] || MORE_GROUP;
+    const cap = (t) => (/^[a-zа-я]/.test(t) ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+    const groups = (arr) => arr.reduce((a, l) => { const h = head(l), g = a[a.length - 1]; if (g && g.h === h) g.ls.push(l); else a.push({ h, ls: [l] }); return a; }, []);
+    const rows = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
+    const block = (arr, fold) => !long ? rows(arr) : groups(arr).map(({ h, ls }) => {
+      const name = esc(cap(T(h)));
+      if (!fold) return `<h4 class="spec-gh">${name}</h4>${rows(ls)}`;
+      const first = ls.slice(0, 2).map((l) => { const t = N ? N(l) : false; return t ? esc(t) : t === '' ? heSpan(l.name) : esc(T(l.name)); }).join(' · ') + (ls.length > 2 ? ' …' : '');
+      return `<details class="spec-g" data-g="${esc(h)}"><summary><span class="spec-gn"><b>${name}</b><small>${first}</small></span>`
+        + `${ls.some((l) => l.optional) ? `<span class="spec-badge spec-opt">${T('לאישורכם')}</span>` : ''}<span class="spec-gc">${ls.length}</span></summary>${rows(ls)}</details>`;
+    }).join('');
     const gone = (spec.removed || []).length
       ? `<p class="spec-why">${T('הורדנו לבקשתכם:')} ${spec.removed.map((r) => { const t = N ? N(r) : false; return t ? esc(t) : t === '' ? `<span lang="he" dir="rtl">${esc(r.name)}</span>` : esc(r.name); }).join(', ')}</p>` : '';
     if (!auto.length) return block(picked) + gone;
     return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}`
-      + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T('לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}</p>${block(auto)}${gone}`;
+      + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T('לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}${long ? ' ' + T('לחצו על קבוצה כדי לראות מה יש בה.') : ''}</p>${block(auto, true)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
@@ -326,6 +343,13 @@ ${planHTML(spec.plan, T('תרשים הושבה'))}</body></html>`;
       + '.spec-badge{display:inline-block;font-size:11.5px;font-weight:700;background:var(--accent-soft,#efe3d2);color:var(--accent-ink,#6b4f2f);border-radius:99px;padding:3px 9px}'
       + '.spec-opt{background:transparent;border:1px solid currentColor}'
       + '.spec-why{font-size:13px;color:var(--mute);margin:-2px 0 4px}'
+      + '.spec-gh{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 0}'
+      + '.spec-g{border-bottom:1px solid var(--line)}.spec-g>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 0;cursor:pointer;list-style:none}'
+      + '.spec-g>summary::-webkit-details-marker{display:none}.spec-g>summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline:4px 2px;flex:none}'
+      + '.spec-g[open]>summary::after{transform:rotate(-135deg)}.spec-g>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}'
+      + '.spec-gn{flex:1;min-width:0;line-height:1.25}.spec-gn small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.spec-gc{flex:none;min-width:26px;height:26px;border-radius:99px;background:var(--accent-soft,#efe3d2);color:var(--accent-ink,#6b4f2f);font-weight:700;font-size:13px;display:grid;place-items:center;font-variant-numeric:tabular-nums}'
+      + '.spec-g .rows{margin-top:0}.spec-g .row:last-child{border-bottom:0}'
       + '.spec-hl{color:var(--ink);font-weight:600}'
       + '.spec-dl{display:flex;align-items:center;justify-content:center;gap:8px}.spec-dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
     document.head.appendChild(s);
