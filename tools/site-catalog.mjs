@@ -9,7 +9,9 @@
 // files share (a category number, then its product ids).
 //
 // No prices: the site list was read without them and nothing here has a price field (Noam 22.12: no prices, period).
-// No pictures yet: each product keeps its site id, so its picture can be added later the way the first 52 were.
+// Pictures: engine/site/media.tsv gives each product's main picture on the site by its media id (read 22.12 from the site's
+// public product list, wp/v2/product featured_media). The picture's address is the site's media record for that id; turning
+// ids into addresses, and copying pictures the way the first 52 were, is a later step.
 // The engine and the screens do not read this file yet: it is the full list for the rep's view and for the launch-day
 // products table (tools/site-catalog.mjs --sql writes the rows, names and groups only, for that day's file).
 //
@@ -88,7 +90,11 @@ export function sizeFromName(name) {
 const FINAL = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
 const norm = (s) => String(s || "").replace(/[\s\-–/()'"״׳,.]+/g, "").replace(/[ךםןףץ]/g, (c) => FINAL[c]).toLowerCase();
 
-export function build(files, leaves, appCatalog) {
+export function readMedia(text) {
+  return new Map(text.split("\n").filter((l) => l.trim()).map((l) => l.trim().split(/\s+/).map(Number)));
+}
+
+export function build(files, leaves, appCatalog, media = new Map()) {
   const seen = new Map();
   const app = Object.values(appCatalog.items);
   // the app's products that came from the site, by their source link (the site cuts long links short, so a prefix counts)
@@ -106,6 +112,7 @@ export function build(files, leaves, appCatalog) {
       const item = { id: "site-" + p.site_id, site_id: p.site_id, name: p.name, group: groupOf(p.name, cat), site_category: SITE_CATS[cat] || SITE_CATS[cats[0]] };
       const size = p.size || sizeFromName(p.name);
       if (size) item.size = size;
+      if (media.get(p.site_id)) item.site_media_id = media.get(p.site_id);
       const same = sameAs(key);
       if (same.length) item.app_ids = same; // already in the app's catalog (engine/catalog.json) under these ids
       seen.set(p.site_id, item);
@@ -118,7 +125,7 @@ function main() {
   const files = Object.fromEntries(FILES.map((f) => [f, readFileSync(join(DIR, f + ".tsv"), "utf8")]));
   const leaves = readLeaves(readFileSync(join(DIR, "leaf-ids.txt"), "utf8"));
   const appCatalog = JSON.parse(readFileSync(join(ROOT, "engine/catalog.json"), "utf8"));
-  const items = build(files, leaves, appCatalog);
+  const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")));
   if (process.argv.includes("--sql")) {
     // the live products table takes kind chair/table/extra, and a price that is never shown (0 = none, as today) because
     // price_ils may not be empty. Rows start inactive: nothing reaches a screen until launch day, on Noam's yes.
@@ -129,7 +136,7 @@ function main() {
     console.log(items.filter((i) => !i.app_ids).map((i) => `  (${q(i.id)}, ${q(kind(i))}, ${q(i.name)}, 0, ${q("https://caesarevents.com/?p=" + i.site_id)}, false)`).join(",\n") + "\non conflict (id) do nothing;");
     return;
   }
-  const out = JSON.stringify({ version: "2026-12-22", note: "Equipment from caesarevents.com, read 22.12 from the site's public product list: names, groups and site ids only (pictures to follow). Built by tools/site-catalog.mjs from engine/site/*.tsv; do not edit by hand.", count: items.length, items }, null, 1) + "\n";
+  const out = JSON.stringify({ version: "2026-12-22", note: "Equipment from caesarevents.com, read 22.12 from the site's public product list: names, groups, site ids and the site's media id of each product's main picture. Built by tools/site-catalog.mjs from engine/site/*.tsv; do not edit by hand.", count: items.length, items }, null, 1) + "\n";
   if (process.argv.includes("--check")) {
     const cur = readFileSync(OUT, "utf8");
     if (cur !== out) { console.error("engine/site-catalog.json is out of date: run node tools/site-catalog.mjs"); process.exit(1); }
