@@ -16,6 +16,11 @@ eq('освещение и белые скатерти', ['освещение', '
 eq('مفارش وردية', ['مفارش وردية']); // وردية is pink, not "and"
 eq('طاولة طويلة في الوسط', ['طاولة طويلة في الوسط']);
 eq('מפות לבנות ותאורה חמה', ['מפות לבנות', 'תאורה חמה']);
+// chat review 22.12: two colours are one part, and a word that itself starts with و keeps it
+eq('белые и розовые скатерти', ['белые и розовые скатерти']);
+eq('مفارش بيضاء ووردية', ['مفارش بيضاء ووردية']);
+eq('زينة ورود على الطاولات ومفارش بيضاء', ['زينة ورود على الطاولات', 'مفارش بيضاء']);
+eq('مفارش بيضاء وورود', ['مفارش بيضاء', 'ورود']);
 assert.deepStrictEqual(W.clothWish('مفارش بيضاء'), { color: 'white', other: false });
 assert.deepStrictEqual(W.clothWish('розовые скатерти'), { color: 'pink', other: false });
 assert.strictEqual(W.clothWish('بدون مفارش'), null, 'no tablecloths asks for none');
@@ -30,6 +35,10 @@ const base = (kind, wish) => ['walk', 'ai', 30, '', kind, { when: 'בחורף ב
   let r = await drive(base('אירוסין', 'إضاءة دافئة ومفارش بيضاء'));
   assert.deepStrictEqual(r.got.replies, ['مفارش بيضاء: נכנס למפרט.'], 'the tablecloths get their answer, the lighting is not said twice');
   assert.ok(r.h.ctx.S.add.cloth && r.h.ctx.S.col.cloth === 'white');
+  r = await drive(base('אירוע חברה', 'белые и розовые скатерти'));
+  assert.ok(!r.got.replies.some(x => /^белые:/.test(x)), 'the first colour is not read back alone: ' + r.got.replies.join(' | '));
+  r = await drive(base('אירוע חברה', 'زينة ورود على الطاولات ومفارش بيضاء'));
+  assert.ok(!r.got.replies.some(x => /^رود/.test(x)), 'ورود keeps its و: ' + r.got.replies.join(' | '));
   r = await drive(base('אירוע חברה', 'a small stage for speeches and white tablecloths'));
   assert.deepStrictEqual(r.got.replies, ['white tablecloths: נכנס למפרט.'], 'the stage is said once, by the out-of-catalog line');
   r = await drive(base('אירוע חברה', 'מפות לבנות ותאורה חמה'));
