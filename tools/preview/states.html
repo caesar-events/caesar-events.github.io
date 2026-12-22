@@ -14,9 +14,8 @@ const STATES = {
   'מסך: צילום': `go('photo')`,
   'מסך: אורחים': `go('guests')`,
   'מסך: הרשמה': `go('join')`,
-  'רשימה: קטלוג ארוך (דוגמה)': `S.made=true;fetch('engine/catalog.json').then(r=>r.json()).then(c=>{let n=0;const put=(t,g)=>{const id='x'+(n++);P[id]={n:t,d:'',g,p:0};ADDS.push(id)}; // preview only (design 22.12): the catalog's pieces the app has no card for yet, plus made-up lighting and decor, so a long list in groups can be checked
-    Object.values(c.items).filter(i=>!P[i.id]&&!ENG_X.includes(i.id)&&!['tables','seating'].includes(i.group)).forEach(i=>put(i.name,i.group));
-    [['lighting',['שרשרת נורות חמות','פנס קש תלוי','מנורת עמוד כפרית','נברשת ברזל שחורה','פנס שמן לשולחן','נרות לד לשולחן','שרשרת פנסי נייר']],['decor',['קשת פרחים','עמוד שיש לפרחים','שטיח פרסי','שלט עץ לברכה','מראה גדולה בעמידה']],['more',['במה מעץ','רחבת ריקודים לבנה','מתלה מעילים']]].forEach(([g,L])=>L.forEach(t=>put(t,g)));go('result')})`,
+  'רשימה: קטלוג ארוך (דוגמה)': `S.made=true;siteDemo(0)`,
+  'מפרט: קטלוג ארוך (דוגמה)': `S.made=true;siteDemo(1)`,
   'מסך: סיכום והזמנה': `S.made=true;go('checkout')`,
   'בלי חיבור (הפס העליון)': `go('guests');offbar(false)`,
   'החיבור חזר (הודעה)': `go('guests');offbar(true);toast('החיבור חזר, אפשר להמשיך.','on')`,
@@ -48,12 +47,15 @@ for (const k of Object.keys(STATES)) s.add(new Option(k, k));
 let html = null;
 // ?at=<commit> shows another branch's app (another team's PR) with these states, from the same test-link host.
 const AT = (new URLSearchParams(location.search).get('at') || '').replace(/[^0-9a-f]/gi, '').slice(0, 40);
+// Preview only (design 22.12): the site's catalog (engine/site-catalog.json, ~600 pieces with Caesar's own long names) as extra
+// add-ons, so the grouped list and the spec can be checked with real names. Six of the longest are picked; on the spec, the 14 longest names are added as spec lines (some as picks, some as added). Nothing leaves the page.
+const SITE_DEMO = "function siteDemo(spec){fetch('engine/site-catalog.json').then(function(r){return r.json()}).then(function(c){var it=c.items;it=Array.isArray(it)?it:Object.values(it);var add=it.filter(function(i){return i.group!=='tables'&&i.group!=='seating'&&!P[i.id]});add.forEach(function(i){P[i.id]={n:i.name,d:'',g:i.group,p:0,img:i.img||''};ADDS.push(i.id)});add.slice().sort(function(a,b){return b.name.length-a.name.length}).slice(0,6).forEach(function(i){choose(i.id)});if(spec){var L=add.slice().sort(function(a,b){return b.name.length-a.name.length}).slice(0,14);var f=specNow;specNow=function(x){var r=f(x),t=r.lines[r.lines.length-1];r.lines=r.lines.concat(L.map(function(i,k){return Object.assign({},t,{id:i.id,name:i.name,group:i.group,origin:k%3?'auto':'pick',optional:k%4===1})}));return r}}go(spec?'checkout':'result')})}";
 async function show() {
   if (desk.checked && +wsel.value < 768) wsel.value = '1280';
   document.body.style.setProperty('--w', wsel.value + 'px');
   if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
   const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
-  const run = `<script>${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
+  const run = `<script>${SITE_DEMO};${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
   // Dark (14.12): the phone's dark setting can't be switched from here, so the dark sheet is applied to every screen instead.
   const page = dk.checked ? html.replace('href="ui/dark.css" media="(prefers-color-scheme: dark)"', 'href="ui/dark.css" media="all"') : html;
   f.srcdoc = page.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
