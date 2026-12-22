@@ -4,18 +4,22 @@
 // event extras (cloths, parasols, heating) and tableware with kitchen equipment, about 600 products.
 //
 // Source: engine/site/<category>.tsv, one product a line: the site's product id, its Hebrew name exactly as the site shows it,
-// and (kids' seats only) the size the product page gives. Read 22.12 from the site's public product list (WooCommerce
+// and (kids' seats only) the size the product page gives. engine/site/sizes.tsv adds the size and seats from the product
+// pages' descriptions (tables and bar chairs so far). Read 22.12 from the site's public product list (WooCommerce
 // Store API), category by category. engine/site/leaf-ids.txt lists which product ids sit in the narrower categories that two
 // files share (a category number, then its product ids).
 //
 // No prices: the site list was read without them and nothing here has a price field (Noam 22.12: no prices, period).
-// No pictures yet: each product keeps its site id, so its picture can be added later the way the first 52 were.
+// Pictures: engine/site/media.tsv gives each product's main picture on the site by its media id (read 22.12 from the site's
+// public product list, wp/v2/product featured_media). The picture's address is the site's media record for that id; turning
+// The copy into this site is tools/site-images.mjs (run on a computer that can open the site): it writes
+// assets/products/site/<site id>.jpg and engine/site/pictures.tsv, and a product with a copied picture gets img here.
 // The engine and the screens do not read this file yet: it is the full list for the rep's view and for the launch-day
 // products table (tools/site-catalog.mjs --sql writes the rows, names and groups only, for that day's file).
 //
 // Run: node tools/site-catalog.mjs          (writes engine/site-catalog.json)
 //      node tools/site-catalog.mjs --check  (fails if the file is out of date)
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -88,7 +92,21 @@ export function sizeFromName(name) {
 const FINAL = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
 const norm = (s) => String(s || "").replace(/[\s\-–/()'"״׳,.]+/g, "").replace(/[ךםןףץ]/g, (c) => FINAL[c]).toLowerCase();
 
-export function build(files, leaves, appCatalog) {
+export function readMedia(text) {
+  return new Map(text.split("\n").filter((l) => l.trim()).map((l) => l.trim().split(/\s+/).map(Number)));
+}
+
+// pictures copied into this site by tools/site-images.mjs: site id, then the file (assets/products/site/<id>.jpg)
+export function readPictures(text) {
+  return new Map(text.split("\n").filter((l) => l.trim()).map((l) => { const [s, f] = l.split("\t"); return [Number(s), f]; }));
+}
+// sizes and seats from each product's own page on the site (its description), read 22.12, tables first:
+// site id, the size in short Hebrew (centimetres), and how many people it seats where the page says ("6-8")
+export function readSizes(text) {
+  return new Map(text.split("\n").filter((l) => l.trim()).map((l) => { const [s, size, seats] = l.split("\t"); return [Number(s), { size: (size || "").trim(), seats: (seats || "").trim() }]; }));
+}
+
+export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map()) {
   const seen = new Map();
   const app = Object.values(appCatalog.items);
   // the app's products that came from the site, by their source link (the site cuts long links short, so a prefix counts)
@@ -104,8 +122,12 @@ export function build(files, leaves, appCatalog) {
       const cat = leaves.get(p.site_id) || cats.filter((c) => !leafCats.has(c)).pop() || cats[0];
       const key = norm(p.name);
       const item = { id: "site-" + p.site_id, site_id: p.site_id, name: p.name, group: groupOf(p.name, cat), site_category: SITE_CATS[cat] || SITE_CATS[cats[0]] };
-      const size = p.size || sizeFromName(p.name);
+      const page = sizes.get(p.site_id) || {};
+      const size = page.size || p.size || sizeFromName(p.name); // the product page beats the name
       if (size) item.size = size;
+      if (page.seats) item.seats = page.seats;
+      if (media.get(p.site_id)) item.site_media_id = media.get(p.site_id);
+      if (pictures.get(p.site_id)) item.img = pictures.get(p.site_id);
       const same = sameAs(key);
       if (same.length) item.app_ids = same; // already in the app's catalog (engine/catalog.json) under these ids
       seen.set(p.site_id, item);
@@ -118,7 +140,10 @@ function main() {
   const files = Object.fromEntries(FILES.map((f) => [f, readFileSync(join(DIR, f + ".tsv"), "utf8")]));
   const leaves = readLeaves(readFileSync(join(DIR, "leaf-ids.txt"), "utf8"));
   const appCatalog = JSON.parse(readFileSync(join(ROOT, "engine/catalog.json"), "utf8"));
-  const items = build(files, leaves, appCatalog);
+  const picFile = join(DIR, "pictures.tsv");
+  const pictures = existsSync(picFile) ? readPictures(readFileSync(picFile, "utf8")) : new Map();
+  const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures,
+    readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")));
   if (process.argv.includes("--sql")) {
     // the live products table takes kind chair/table/extra, and a price that is never shown (0 = none, as today) because
     // price_ils may not be empty. Rows start inactive: nothing reaches a screen until launch day, on Noam's yes.
@@ -129,7 +154,7 @@ function main() {
     console.log(items.filter((i) => !i.app_ids).map((i) => `  (${q(i.id)}, ${q(kind(i))}, ${q(i.name)}, 0, ${q("https://caesarevents.com/?p=" + i.site_id)}, false)`).join(",\n") + "\non conflict (id) do nothing;");
     return;
   }
-  const out = JSON.stringify({ version: "2026-12-22", note: "Equipment from caesarevents.com, read 22.12 from the site's public product list: names, groups and site ids only (pictures to follow). Built by tools/site-catalog.mjs from engine/site/*.tsv; do not edit by hand.", count: items.length, items }, null, 1) + "\n";
+  const out = JSON.stringify({ version: "2026-12-22", note: "Equipment from caesarevents.com, read 22.12 from the site's public product list: names, groups, site ids and the site's media id of each product's main picture. Built by tools/site-catalog.mjs from engine/site/*.tsv; do not edit by hand.", count: items.length, items }, null, 1) + "\n";
   if (process.argv.includes("--check")) {
     const cur = readFileSync(OUT, "utf8");
     if (cur !== out) { console.error("engine/site-catalog.json is out of date: run node tools/site-catalog.mjs"); process.exit(1); }

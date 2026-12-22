@@ -339,13 +339,14 @@ function ruleAdvice(){ // the fallback: the same style rules as before, nudged b
   const tb=/אבירים|knight/i.test(t)?'tb-knight':/עגול|round table/i.test(t)?'tb-round':v.table;
   return{chair:v.chair,table:tb,extras:Object.keys(x).filter(e=>x[e]),cloth:v.cloth,cloth_color:'white',reason:`בחרנו לכם ${P[v.chair].n} עם ${P[tb].n}.`,style:v.n}; // with no style question (21.12) the default is the white set; the reason names the pieces, not a style
 }
+const ENGAGED=/אירוסין|engagement|помолвк|خطوبة|خطوبه/i; // an engagement gets the wedding's equipment, but the list screen calls it what the customer called it (kind_said; kind_name stays one of the server's names, lines.ts KIND_NAMES, and the rep reads kind_text) (UX walk, 22.12: "خطوبة" came back as "عرس صغير")
 // What the chat learned, in the shape the quantity engine reads. m: the AI's reading of answers typed in other words.
 function eventProfile(m){
   m=m||{};const ok=(v,list)=>list.includes(v)?v:'',w=ansOf('when'),k=kindOf(changedTo(t=>(KINDS.find(x=>KIND_SWITCH.includes(x.id)&&x.r.test(t))||{}).n||''))||kindOf(ansOf('kind'))||KINDS.find(x=>x.id===m.kind)||null;
   const h=k&&k.id==='holiday'?holidayOf(ansOf('holiday'))||holidayOf(ansOf('kind')):null,hn=h&&h.id!=='other'?h.n:'';
   // seating overrides the CEO's seat % for the event type, so it comes only from the customer's own words, never from the AI's guess
   const seating=seatsOf(ansOf('seating'))||CH.qs.reduce((r,q,i)=>r||(q[2]==='ai'&&CH.a[i]?seatsOf(CH.a[i]):''),'')||seatSaid()||(S.layout==='bar'?'standing':'')||(!CH.ai&&foodOf(ansOf('food'))==='served'?'full':''); // the script skips the seating question after "הגשה לשולחנות"
-  return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
+  return{v:1,kind:k?k.id:'other',kind_name:k?k.n+(hn?' ('+hn+')':''):'',kind_said:k&&k.id==='wedding'&&(t=>ENGAGED.test(t)&&!/חתונ|wedding|свадьб|عرس|زفاف/i.test(t))(ansOf('kind').replace(/ ⟨[^⟩]*⟩/g,''))?'אירוסין':'',kind_text:ansOf('kind'),holiday:h?h.id:'',holiday_name:hn,guests:S.guests,
    season:seasonPick()||monthSeason(+chatDate().slice(5,7))||changedTo(seasonOf,false,'when')||lastOf(seasonOf,w)||monthSeasonOf(whenText(CH.a.length))||((holidayOf(w)||{}).season||'')||ok(m.season,['summer','winter','mid'])||(h?h.season:''),time:changedTo(timeOf,false,'when')||lastOf(timeOf,w)||ok(m.time,['morning','day','evening']),
    setting:changedTo(settingOf,false,'place')||lastOf(settingOf,ansOf('place'))||ok(m.setting,['outdoor','indoor','both']),food:changedTo(foodOf,false,'food')||lastOf(foodOf,ansOf('food'))||ok(m.food,['buffet','served','light','none']),
    seating,layout:S.layout||'rows',style:S.style||'',wish:S.note||'',answers:turnsNow().map(({q,a},i)=>({q,a,...(typedAt(i)?{free:1}:{})})),...(dateWrong()?{date_off:true}:{}),...(chatLang()!=='he'?{lang:chatLang()}:{}),...(callbackOf().length?{callback:callbackOf()}:{}),...(FELL.includes(CH.fell)?{fallback:CH.fell}:{})};
@@ -486,7 +487,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   if(q[2]==='wish'){ // the last word is the customer's; if they wrote something, the AI picks again with it in mind
     let d=CH.pend;CH.pend=null;const own=noWish(v)?'':v.slice(0,300);CH.typing=false;CH.busy=true;if(chatOpen())drawChat();
     let again=false;if(own&&d&&d.done){let e=null;try{e=await chatTurn(true)}catch(x){CH.fell=fellWhy(x)}if(CH.run!==run)return;if(e&&e.done&&CHAIRS.includes(e.chair)&&TABLES.includes(e.table)){d=e;again=true;S.layout=e.layout==='bar'||e.layout==='long'?e.layout:'';CH.read=e.profile||CH.read}}
-    S.note=(again?(d.wish||own):[d&&d.done?d.wish:'',own].map(s=>(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).join('. ')).slice(0,300); // after the second pick, the AI's sentence already holds the customer's words
+    S.note=(again?(d.wish||own):[d&&d.done?d.wish:'',own].map(s=>(s||'').trim()).filter((s,i,a)=>s&&!a.some((o,j)=>j!==i&&o&&(j<i||wishKey(o)!==wishKey(s))&&wishKey(o).includes(wishKey(s)))).join('. ')).slice(0,300); // after the second pick, the AI's sentence already holds the customer's words
     return finishChat(d);
   }
   if(CH.a.length<CH.fixed){setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());return} // still in the fixed opening questions
@@ -534,6 +535,7 @@ const clothOff=t=>wishParts(String(t||'')).some(clothOffPart);
 // the engine puts a cloth on these tables whatever the toggle says (rules.json cloth_included / cloth_needed); the lists are the rules' own until the engine loads
 const clothWith=()=>{const R=(typeof window!=='undefined'&&window.CaesarEngine&&window.CaesarEngine.rules)||{},t=S.pick&&S.pick.table;return (R.cloth_included||['tb-round']).includes(t)||(R.cloth_needed||['tb-oval']).includes(t)};
 const WISH_NOT=/(?:^|\s)(?:ו?(?:לא|בלי|ללא|אין)|no|without|don'?t)\s|(?:^|\s)(?:ו?יש\s+(?:לנו\s+|לי\s+|כבר\s+){0,2}(?!צורך|ל)(?=\S)|we\s+(?:already\s+)?(?:have|got)\s|we'?ve\s+got\s)|(?:^|\s|ש)מיותר(?:ים|ות|ת)?(?:$|[\s.,!])|unnecessary|not needed|no need/i; // a part that says they don't need a piece, or already have it
+const WISH_PASSED='העברתי את הבקשה לנציג, והוא יחזור אליכם על זה.',WISH_REST='את שאר הבקשה העברתי לנציג, והוא יחזור אליכם על זה.',wishKey=t=>String(t||'').replace(/ ⟨[^⟩]*⟩/g,'').replace(/^(?:בקשה|request)\s*:\s*/i,'').replace(/[\s.,!?;:،׳"'״\-]+/g,' ').trim().toLowerCase(); // a request said twice, or by the AI and the customer alike, is one request
 function wishReplies(){
   const x=S.pick.x||{},sp=(()=>{try{return typeof specNow==='function'&&window.CaesarSpec?specNow():null}catch(e){return null}})(),line=re=>!!sp&&sp.lines.some(l=>re.test(l.id)&&(l.q||l.qty||1)>0);
   const CHECK=[[/אבירים|knight/i,()=>S.pick.table==='tb-knight'],[/עגול|round table/i,()=>S.pick.table==='tb-round'],[/אלון|\boak\b/i,()=>S.pick.table==='tb-oak'],[/שולחן (?:אחד )?ארוך|שולחנות מחוברים|long table/i,()=>S.layout==='long'],
@@ -557,7 +559,13 @@ function wishReplies(){
    return hit.length&&hit.every(([,f])=>f())?{t:`${p}: נכנס למפרט.`}:{p,rep:true,why:!hit.length&&WISH_WHO.test(p)}});
   // "הרבה אורחים מבוגרים, חשוב כיסאות נוחים" is one request: a part that only says who is coming is the reason for the part next to it, so the two are one line to the representative.
   // Separate items ("בר משקאות, תאורה צבעונית") keep a line each.
-  const isQ=p=>/[?？]\s*$/.test(p),out=[];for(const x of r.filter(Boolean)){const l=out[out.length-1];if(x.rep&&l&&l.rep&&(x.why||l.why)&&!isQ(x.p)&&!isQ(l.p)){l.p+=', '+x.p;l.why=false;continue}out.push(x)}
+  const isQ=p=>/[?？]\s*$/.test(p),out=[],seen=new Set(),uniq=r.filter(Boolean).filter(x=>{const key=wishKey(x.p||x.t);if(seen.has(key))return false;seen.add(key);return true});
+  // the customer's own words, each part only for the representative: not read back to them (UX, 22.12). A part the out-of-catalog line already
+  // answered ("תאורה: את זה אני לא מוסיף לרשימה, אבל רשמתי לנציג") needs no second "לנציג": no closing line when it answered them all, "the rest" when some are left
+  const outSaid=x=>{const o=outsideOf(x.p,'wish');return o.length>0&&o.every(t=>(CH.out||[]).includes(t.he))};
+  {const mine=wishKey(ansOf('wish'));if(uniq.length&&mine&&uniq.every(x=>x.rep&&!isQ(x.p)&&mine.includes(wishKey(x.p)))){const left=uniq.filter(x=>!outSaid(x)).length;return !left?[]:left<uniq.length?[WISH_REST]:[WISH_PASSED]}}
+  // next to a part with its own outcome ("white tablecloths: Added to the list"), a part the out-of-catalog line already answered is not said again (UX walk, 22.12: "a small stage for speeches" was told twice)
+  for(const x of uniq.filter(x=>!(x.rep&&!isQ(x.p)&&outSaid(x)))){const l=out[out.length-1];if(x.rep&&l&&l.rep&&(x.why||l.why)&&!isQ(x.p)&&!isQ(l.p)){l.p+=', '+x.p;l.why=false;continue}out.push(x)}
   return out.map(x=>!x.rep?x.t:isQ(x.p)?`העברתי לנציג את השאלה: ${x.p.replace(/^ו?שאלה\s*:\s*/,'')} הוא יחזור אליכם על זה.`:x.p+REP)} // a question reads as one, with no "?:"
 function finishChat(d){
   CH.redo=false;CH.keep=null;CH.ret=null;
