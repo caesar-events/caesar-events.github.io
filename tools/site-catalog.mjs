@@ -4,7 +4,8 @@
 // event extras (cloths, parasols, heating) and tableware with kitchen equipment, about 600 products.
 //
 // Source: engine/site/<category>.tsv, one product a line: the site's product id, its Hebrew name exactly as the site shows it,
-// and (kids' seats only) the size the product page gives. Read 22.12 from the site's public product list (WooCommerce
+// and (kids' seats only) the size the product page gives. engine/site/sizes.tsv adds the size and seats from the product
+// pages' descriptions (tables so far). Read 22.12 from the site's public product list (WooCommerce
 // Store API), category by category. engine/site/leaf-ids.txt lists which product ids sit in the narrower categories that two
 // files share (a category number, then its product ids).
 //
@@ -99,8 +100,13 @@ export function readMedia(text) {
 export function readPictures(text) {
   return new Map(text.split("\n").filter((l) => l.trim()).map((l) => { const [s, f] = l.split("\t"); return [Number(s), f]; }));
 }
+// sizes and seats from each product's own page on the site (its description), read 22.12, tables first:
+// site id, the size in short Hebrew (centimetres), and how many people it seats where the page says ("6-8")
+export function readSizes(text) {
+  return new Map(text.split("\n").filter((l) => l.trim()).map((l) => { const [s, size, seats] = l.split("\t"); return [Number(s), { size: (size || "").trim(), seats: (seats || "").trim() }]; }));
+}
 
-export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map()) {
+export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map()) {
   const seen = new Map();
   const app = Object.values(appCatalog.items);
   // the app's products that came from the site, by their source link (the site cuts long links short, so a prefix counts)
@@ -116,8 +122,10 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       const cat = leaves.get(p.site_id) || cats.filter((c) => !leafCats.has(c)).pop() || cats[0];
       const key = norm(p.name);
       const item = { id: "site-" + p.site_id, site_id: p.site_id, name: p.name, group: groupOf(p.name, cat), site_category: SITE_CATS[cat] || SITE_CATS[cats[0]] };
-      const size = p.size || sizeFromName(p.name);
+      const page = sizes.get(p.site_id) || {};
+      const size = page.size || p.size || sizeFromName(p.name); // the product page beats the name
       if (size) item.size = size;
+      if (page.seats) item.seats = page.seats;
       if (media.get(p.site_id)) item.site_media_id = media.get(p.site_id);
       if (pictures.get(p.site_id)) item.img = pictures.get(p.site_id);
       const same = sameAs(key);
@@ -134,7 +142,8 @@ function main() {
   const appCatalog = JSON.parse(readFileSync(join(ROOT, "engine/catalog.json"), "utf8"));
   const picFile = join(DIR, "pictures.tsv");
   const pictures = existsSync(picFile) ? readPictures(readFileSync(picFile, "utf8")) : new Map();
-  const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures);
+  const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures,
+    readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")));
   if (process.argv.includes("--sql")) {
     // the live products table takes kind chair/table/extra, and a price that is never shown (0 = none, as today) because
     // price_ils may not be empty. Rows start inactive: nothing reaches a screen until launch day, on Noam's yes.
