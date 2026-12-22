@@ -71,7 +71,7 @@ const APP_STEPS = [
   ['שיחה', `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},100)`],
 ];
 const ADMIN_STEPS = [['מבט על', `show('stats',document.querySelectorAll('.tabs button')[0])`], ['מפרטים', `show('orders',document.querySelectorAll('.tabs button')[1])`],
-  ['קטלוג', `show('catalog',document.querySelectorAll('.tabs button')[2])`], ['עלויות', `show('costs',document.querySelectorAll('.tabs button')[3])`]];
+  ['קטלוג', `show('catalog',document.querySelectorAll('.tabs button')[2])`]];  // the costs tab is hidden for now (22.12)
 const f = document.getElementById('f'), out = document.getElementById('out'), st = document.getElementById('st');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let cache = {};

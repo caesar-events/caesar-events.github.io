@@ -256,10 +256,10 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
     const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
-    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'SENT', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, null, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x))();
+    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'SENT', 'evLine', 'esc', 'tu', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, null, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x), x => x)();
     const both = draw('דנה כהן', true, { guests: 40 });
     assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
-    assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
+    assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, <bdi>דנה</bdi>. האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
     assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
     assert.ok(both.includes('onclick="openPrivacy()">פרטיות</button>'), 'the privacy link is on the resume screen too');
     assert.ok(html.includes("'פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת.") && html.includes("'התמונה נשמרת רק עד שסוגרים את הלשונית, ולא נשמרת עם האירוע ל-7 ימים.'"), 'the notice says what the phone keeps and for how long');
@@ -305,7 +305,7 @@ t('a missing event date says why it is needed', () => {
 });
 t('right above the send bar, the order screen says sending costs nothing and commits to nothing', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes("השליחה בלי עלות ובלי התחייבות.')}${LIVE?` ${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class=\"lnk inl\" onclick=\"openPrivacy()\">${tu('פרטיות')}</button>${UID()!=='he'?` ${tu('ההודעה המלאה על הפרטיות כתובה בעברית.')}`:''}`:''}</p>\n <div class=\"bar\">"), 'the privacy line, in the chat\'s language, says the full notice is in Hebrew');
+  assert.ok(co.includes("השליחה בלי התחייבות.')}${LIVE?` ${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class=\"lnk inl\" onclick=\"openPrivacy()\">${tu('פרטיות')}</button>${UID()!=='he'?` ${tu('ההודעה המלאה על הפרטיות כתובה בעברית.')}`:''}`:''}</p>\n <div class=\"bar\">"), 'the privacy line, in the chat\'s language, says the full notice is in Hebrew');
 });
 t('a screen with no step (privacy, unknown) hides the step bar', () => {
   const s = stepper(); s.go('photo'); assert.equal(s.go('nowhere').hidden, true);
@@ -325,9 +325,9 @@ const baseImgSrc = line(/const baseImg=\(\)=>.*;\n/), panoOkSrc = line(/function
 const vstepSrc = line(/const VSLOW=.*\n/) + line(/const VSTEPS=.*\n/) + line(/function vstep\(\)\{.*\n/) + line(/const LOST_MSG=.*\n/);
 function result(o = {}) {
   const VZ = Object.assign({ on: true, img: '', key: '', busy: false, err: '', code: 0, id: '', fresh: 0 }, o.VZ);
-  const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
+  const env = { VZ, S: Object.assign({ photo: '', move: false, before: false }, o.S), PN: { busy: false, ...(o.PN || {}) }, LIVE: o.LIVE !== false, pano: o.pano !== false, CHAIN: false, CMP: o.CMP || 0, key: o.key ?? 'now', plan: o.plan || null };
   const f = new Function('env', esc + NI + 'const ANN=new Set(),tu=s=>s;' + noticeSrc +
-    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),vizDemo=()=>!LIVE&&VZ.on,slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
+    'let {VZ,S,PN,LIVE,CHAIN,CMP}=env;const PANO_ON=env.pano;const vizKey=()=>env.key,vizShown=()=>VZ.img&&VZ.key===vizKey(),vizDemo=()=>!LIVE&&VZ.on,slowNet=()=>false,seatPlan=()=>env.plan,sprites=()=>"",fitCss=()=>"",vstepRun=()=>{env.ran=(env.ran||0)+1};' +
     vstepSrc + baseImgSrc + panoOkSrc + shotSrc + '\nconst h=shot("toggle");env.CMP=CMP;return h;');
   const h = f(env); return { h, env };
 }
@@ -373,6 +373,12 @@ t('360 shows only for a picture the live server stored', () => {
   assert.ok(!has(result({ VZ: { ...PIC, busy: true } }).h, 'vpano'), 'not while another picture is being made');
   assert.ok(!has(result({ VZ: { ...PIC, key: 'old' } }).h, 'vpano'), 'not for a picture from before a change');
   assert.ok(has(result({ VZ: PIC, PN: { busy: true } }).h, '<button class="vpano" onclick="pano()">'), 'while a 360 view is being made the button stays live: a tap opens the waiting layer again');
+});
+t('the 360 view is off for now (Noam 21.12: a real 360 or none): no 360 button on a finished picture', () => {
+  assert.ok(html.includes('const PANO_ON=false;'), 'the switch is off in the page');
+  const { h } = result({ VZ: PIC, pano: false });
+  assert.ok(!has(h, 'vpano') && !has(h, 'מבט מסביב'), 'no 360 button');
+  assert.ok(btn(h, 'לשמור או לשתף') && btn(h, 'הדמיה נוספת') && has(h, 'onclick="vizOpen()"'), 'the rest of the finished picture stays: save, another one, full screen');
 });
 t('a picture from before a change says so and offers to update it, without compare or 360', () => {
   const { h } = result({ VZ: { ...PIC, key: 'old' } });
@@ -582,8 +588,8 @@ t('the list screen send bar says what the number counts: "11 פריטים במפ
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
 t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
   const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
-  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', 'SENT', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null, null, { search: '' })();
-  assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
+  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', 'SENT', 'location', 'tu', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null, null, { search: '' }, x => x)();
+  assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, <bdi>דנה</bdi>.</p>'), 'first name only');
   assert.ok(!mk('דנה', false).includes('שמחים לראות'), 'not before sign-up');
   assert.ok(!mk('a@b.co', true).includes('שמחים לראות') && !mk('', true).includes('שמחים לראות'), 'no greeting without a real name');
   assert.ok(/<h2>\$\{tu\(firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\)\}<\/h2>/.test(html), 'the end screen thanks them by name');

@@ -66,6 +66,14 @@ const seer = (page, how) => async (what, loc, t = 15000) => {
 async function fits(page, how, where) {
   const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   if (sw > w + 1) await fail(page, `${how}: the ${where} is ${sw}px wide on a ${w}px phone`);
+  // no prices anywhere for now (Noam, 22.12: not for customers and not for Caesar's staff). The costs tab is the app's own AI spend, not a price.
+  if (where !== "costs tab") {
+    const money = await page.evaluate(() => (document.body.innerText.match(/[^\n]{0,40}(?:₪|ש["״]ח|\bNIS\b)[^\n]{0,20}/) || [""])[0]);
+    if (money) await fail(page, `${how}: the ${where} shows a price: "${money.trim()}"`);
+    // and no price words either (22.12): price/quote in the app's four languages
+    const word = await page.evaluate(() => (document.body.innerText.match(/[^\n]{0,40}(?:מחיר|(?:^|[^a-z.])(?:prices?|pricing|quotes?|quotation)(?![a-z])|(?:^|[^а-яё])(?:цен(?:а|ы|у|е|ой)?|стоимост)(?![а-яё])|سعر|أسعار)[^\n]{0,20}/i) || [""])[0]);
+    if (word) await fail(page, `${how}: the ${where} talks about a price: "${word.trim()}"`);
+  }
 }
 const chatOf = (page) => page.getByRole("dialog", { name: /^(קיסר סטודיו|Caesar Studio|قيصر ستوديو)$/ });
 const SEND_NAME = /^(שליחה|Send|Отправить|إرسال)$/; // the send button follows the chat language
@@ -340,12 +348,12 @@ async function admin(browser) {
   // a status change moves on to the next spec in the list (item 3), and "למפרט הקודם" comes back to the one just handled;
   // the count line above the list drops at once (item 5)
   const countCl = page.locator("#orders .ocount .cl");
-  await see("the count line before", countCl.getByText("2 מפרטים מחכים להצעת מחיר."));
+  await see("the count line before", countCl.getByText("2 מפרטים מחכים לטיפול."));
   await page.getByRole("combobox", { name: "מצב מפרט K-1A2B3C" }).selectOption("confirmed");
   await did("status change", (b) => b.action === "order_status" && b.id === "o1" && b.status === "confirmed");
   await see("status saved line", page.locator("#msg").getByText("המצב עודכן. עברנו למפרט הבא."));
   await see("the next spec opens", page.locator("#o-K-4D5E6F.open"));
-  await see("the count line drops without a reload", countCl.getByText("מפרט אחד מחכה להצעת מחיר."));
+  await see("the count line drops without a reload", countCl.getByText("מפרט אחד מחכה לטיפול."));
   await page.locator("#msg").getByRole("button", { name: "למפרט הקודם" }).click();
   await see("back to the spec just handled", page.locator("#o-K-1A2B3C.open").getByText("שולחן עגול 180"));
 
@@ -358,13 +366,14 @@ async function admin(browser) {
   await did("follow-up saved on change", (b) => b.action === "order_track" && b.id === "o1" && b.fields && b.fields.follow_up === "in_talk");
   await see("saved sign beside the fields", page.getByRole("form", { name: "מעקב הנציגים על K-1A2B3C" }).getByRole("status").getByText("נשמר"));
 
-  for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["עלויות", "costs tab", "#costs", /₪/], ["מבט על", "overview tab", "#stats", /\d/]]) {
+  // the costs tab is hidden for now (22.12: no shekel amounts in front of Caesar's staff), so it isn't walked
+  if (await page.locator(".tabs").getByRole("button", { name: "עלויות" }).isVisible()) await fail(page, `${how}: the costs tab shows (it should be hidden)`);
+  for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["מבט על", "overview tab", "#stats", /\d/]]) {
     await page.locator(".tabs").getByRole("button", { name: tab }).click();
     await see(what, page.locator(sel).getByText(text));
     await fits(page, how, what);
   }
   await did("catalog read", (b) => b.action === "products");
-  await did("costs read", (b) => b.action === "costs");
   await did("delivery state read", (b) => b.action === "admin_deliveries");
   await ctx.close();
 }

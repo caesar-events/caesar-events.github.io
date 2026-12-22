@@ -220,7 +220,7 @@ input[type=search]{text-overflow:ellipsis}
    with room for the pill, so it never hides the last card's line */
 #orders:has(#onew){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
-/* with "מחכים להצעת מחיר" picked, every row would say it again: the pill hides then, the other states still show */
+/* with "מחכים לטיפול" picked, every row would say it again: the pill hides then, the other states still show */
 .olist:has(.qf button[data-f=new][aria-pressed=true]) .os.s-new{display:none}
 .ev .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
 
@@ -312,19 +312,13 @@ body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 /* design round 41 (quality pass):
    - the four tabs share the bar evenly on a tablet and computer (their widths followed the words, so the chosen one jumped in size)
    - catalog on a computer: "replace picture" stays on one line under the picture
-   - catalog on a phone: the price box has its caption like the size boxes above it, and is as wide as one of them */
+   (22.12, Noam: no prices anywhere for now, so the catalog's price column and its phone caption are gone; price_ils stays in the data) */
 @media(min-width:481px){.tabs button,.tabs button.q{flex:1 1 0}}
 @media(min-width:721px){.cat td:first-child .fl{white-space:nowrap}}
-@media(max-width:720px){
- .cat td:nth-child(5){display:flex;flex-wrap:wrap;gap:6px}
- .cat td:nth-child(5)::before{content:"מחיר (₪, לפני מע״מ)";flex-basis:100%;font-size:var(--t-xs);color:var(--c-mute);margin-bottom:-2px}
- .cat td:nth-child(5) input[type=number]{flex:0 1 calc((100% - 12px)/3)}
-}
 /* design round 60: the rep's day on a computer. The specs tab is a list beside the chosen spec (the list is built by deskList and
    hidden below 1100px, where the cards stack as before); the catalog gets a search and filter row and a header that stays in view. */
 .olist,.cat tr[hidden],.olist .oe[hidden],#ce[hidden]{display:none}
-.ctool{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}.ctool input{flex:1 1 220px}.ctool .n{font-size:var(--t-sm);color:var(--c-mute)}.ctool .cp0{flex-basis:100%;color:var(--c-mute)}.ctool .cp0[hidden]{display:none}
-.cat tr.p0 [data-f=price_ils]{border-color:var(--c-gold);background:var(--c-gold-soft)}
+.ctool{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}.ctool input{flex:1 1 220px}.ctool .n{font-size:var(--t-sm);color:var(--c-mute)}
 @media(min-width:1100px){
  main{max-width:1400px;padding-inline:24px}.tabs{margin-inline:-24px;padding-inline:24px}
  #orders{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);column-gap:20px;align-items:start}
@@ -466,7 +460,7 @@ body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 /* on a computer the email keeps its own line whole (it broke as "example.co m" beside the buttons) */
 @media(min-width:900px){.ord footer>span:first-child{flex:none;overflow-wrap:normal}}
 .ct a:active,.ct .pr:active{transform:scale(.97)}.ct a,.ct .pr{transition:transform .1s}
-.ord li b{display:flex;flex-direction:column;align-items:flex-end}.ord li .lp{font-weight:500;color:var(--c-mute);font-size:var(--t-xs)}
+.ord li b{display:flex;flex-direction:column;align-items:flex-end}
 /* empty and no-match: the same finished look as "no specs yet", with a check (nothing waiting) or a magnifier (nothing found) */
 .olist .oe,.osn,#ofe{display:grid;justify-items:center;gap:6px;text-align:center}
 .olist .oe[hidden],.osn[hidden],#ofe[hidden]{display:none}
@@ -537,7 +531,7 @@ body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
     <button aria-pressed="true" onclick="show('stats',this)">מבט על</button>
     <button class="q" aria-pressed="false" onclick="show('orders',this)">מפרטים</button>
     <button class="q" aria-pressed="false" onclick="show('catalog',this)">קטלוג</button>
-    <button class="q" aria-pressed="false" onclick="show('costs',this)">עלויות</button>
+    <button class="q" aria-pressed="false" onclick="show('costs',this)" data-costs hidden>עלויות</button>
   </div>
   <p id="msg" class="msg" role="status"></p>
   <section id="stats"></section>
@@ -552,7 +546,6 @@ body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 document.addEventListener('touchstart',()=>{},{passive:true}); // iPhone shows a button's pressed look (:active) only when the page listens for touches (design 13.12)
 const TEST_COPY=new URLSearchParams(location.search).get('admin')==='admin-next',API='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(TEST_COPY?'admin-next':'admin');let CODE='';
 const $=id=>document.getElementById(id),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nis=n=>'₪'+Math.round(n||0).toLocaleString('he-IL');
 let sayT=0;const say=(t,k)=>{const m=$('msg');m.textContent=t||'';m.className='msg'+(k?' '+k:'');clearTimeout(sayT);if(t&&k)sayT=setTimeout(()=>{m.textContent=''},k==='ok'?3500:7000)};
 async function call(action,body){
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE},body:JSON.stringify({action,...body})});
@@ -572,7 +565,10 @@ if(TEST_COPY){document.title+=' · גרסת בדיקה';const h=document.querySe
 async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').textContent='בודקים…';
   try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;drawStats(d.stats);show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
   catch(e){CODE='';$('gmsg').textContent=why(e);$('gmsg').className='msg bad'}}
-function show(id,btn){for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
+// 22.12 (Noam: no shekel amounts in front of Caesar's staff for now): the costs tab is hidden and won't open. The cost tracking
+// itself (the admin 'costs' action, the data, the monitor) is untouched; set SHOW_COSTS to true and unhide [data-costs] to bring it back.
+const SHOW_COSTS=false;
+function show(id,btn){if(id==='costs'&&!SHOW_COSTS)return;for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
   // design 13.12: a tab's first load shows grey cards in its place; if that load fails, the tab says so and offers to try again
   // (a red toast that went away left an empty page). Refreshing a tab that already shows content keeps the short toast.
@@ -619,7 +615,7 @@ function soonText(d,t){d=String(d||'').slice(0,10);t=String(t||'').slice(0,10);i
 // The spec's own print button: only that spec goes to paper
 function printOne(b){const a=b.closest('.ord');a.classList.add('pick');document.body.classList.add('one');addEventListener('afterprint',()=>{a.classList.remove('pick');document.body.classList.remove('one')},{once:true});print()}
 const DAYS=["יום א'","יום ב'","יום ג'","יום ד'","יום ה'","יום ו'",'שבת'];
-const ST={new:'מחכה להצעת מחיר',confirmed:'נשלחה הצעת מחיר',paid:'ההזמנה נסגרה',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={white:'לבן',sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
+const ST={new:'מחכה לטיפול',confirmed:'חזרו ללקוח',paid:'ההזמנה נסגרה',cancelled:'בוטל'},AREA={sharon:'השרון וקיסריה',center:'גוש דן והמרכז',jlm:'ירושלים והסביבה',far:'צפון / דרום'},COL={white:'לבן',sand:'חול',sage:'ירוק מרווה',blue:'כחול',pink:'ורוד עתיק',black:'שחור'};
 // Rep follow-up: who handles the spec, how the call went, when to call back, a note for the other reps
 // UX 13.12: words a rep would say after the call; matches the button "לא ענו, לנסות מחר"
 const FU={'':'עוד לא דיברו',in_talk:'דיברו, ממשיכים',no_answer:'לא ענו, לחזור'};
@@ -631,7 +627,7 @@ function trackForm(o){const x=o.track||{};return `<form class="tr" onsubmit="sav
    <label>בטיפול של<input name="handler" maxlength="40" list="handlers" value="${esc(x.handler||'')}" placeholder="שם הנציג" autocomplete="off"></label>
    <label>מה קרה בשיחה<select name="follow_up">${Object.entries(FU).map(([k,n])=>`<option value="${k}" ${(x.follow_up||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>לחזור בתאריך<input type="date" name="callback_on" value="${esc(String(x.callback_on||'').slice(0,10))}"></label>
-   <label class="w">הערה לנציגים<input name="rep_note" maxlength="300" value="${esc(x.rep_note||'')}" placeholder="למשל: ביקשו הצעת מחיר גם בלי הבר"></label>
+   <label class="w">הערה לנציגים<input name="rep_note" maxlength="300" value="${esc(x.rep_note||'')}" placeholder="למשל: ביקשו לבדוק גם בלי הבר"></label>
    <small class="tsv" role="status"></small></form>`}
 // Phone (UX round 61): the same quick filters the computer list has, in one select that shows with or without rep tracking,
 // so a rep on a busy day can see just the new specs or the events of the coming week without scrolling every card.
@@ -665,13 +661,13 @@ function briefBlock(o){const b=o.brief||[],q=o.quotes||[],c=o.chat||[];if(!b.len
   const top=b.length||q.length?`<p class="nt">${o.details?'':`<small>${SAID_T}</small>`}${b.map(esc).join('<br>')}${q.length?`${b.length?'<br>':''}<span class="nq">במילים של הלקוח, כמו שכתב:</span>${q.map(x=>`<br>"<bdi dir="auto" lang="${esc(x.lang||'he')}">${esc(x.text)}</bdi>"${LANGM[x.lang]?' ('+LANGM[x.lang]+')':''}`).join('')}`:''}</p>`:'';
   return top+(c.length?`<details class="chl" id="chat-${esc(o.no)}"${HASH_CHAT&&o.no===HASH?' open':''}><summary>השיחה המלאה (${c.length===1?'תשובה אחת':c.length+' תשובות'})</summary><ol>${c.map(t=>`<li><small dir="auto">${esc(t.q)}</small><bdi dir="auto">${esc(t.a)}</bdi>${t.typed?'':' <i class="dv-auto">נבחר מהכפתורים</i>'}</li>`).join('')}</ol></details>`:'')}
 function wishBlock(o){const w=noteParts(o.note).wish;return w?`<p class="nt"><small>בקשת הלקוח, במילים שלו</small>${esc(w)}</p>`:''}
-function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים להצעת מחיר.':nNew===1?'מפרט אחד מחכה להצעת מחיר.':`${nNew} מפרטים מחכים להצעת מחיר.`;
+function countLine(nNew,nDue){const a=nNew===0?'אין מפרטים שמחכים לטיפול.':nNew===1?'מפרט אחד מחכה לטיפול.':`${nNew} מפרטים מחכים לטיפול.`;
   const b=nDue<=0?'':nDue===1?' יש מפרט אחד שצריך לחזור אליו היום, או שמועד החזרה כבר עבר.':` יש ${nDue} מפרטים שצריך לחזור אליהם היום, או שמועד החזרה כבר עבר.`;return a+b}
 // Computer (1100px and up, UI design round 60): the specs tab is a list beside the chosen spec, so a rep with many specs a day
 // scans status, what is new and what is urgent without scrolling through every card. Phones keep the stacked cards (the list is hidden there).
 const DK={f:'all',sort:'new',sel:'',fail:{},q:'',tr:false,init:false,def:0};
-const QF=[['urgent','דחוף'],['all','הכל'],['new','מחכים להצעת מחיר'],['due','לחזור היום'],['week','האירוע בשבוע הקרוב'],['fail','המייל לנציג לא נשלח']];
-const STS={new:'מחכה להצעת מחיר',confirmed:'נשלחה הצעת מחיר',paid:'ההזמנה נסגרה',cancelled:'בוטל'};
+const QF=[['urgent','דחוף'],['all','הכל'],['new','מחכים לטיפול'],['due','לחזור היום'],['week','האירוע בשבוע הקרוב'],['fail','המייל לנציג לא נשלח']];
+const STS={new:'מחכה לטיפול',confirmed:'חזרו ללקוח',paid:'ההזמנה נסגרה',cancelled:'בוטל'};
 // The rep's Sunday morning (code team, from UX's ux-rep-efficiency.md, coordinator's pick 1, 2, 4, 5), all on the specs already on the page:
 // - search by name, phone (any part of it, 050 or +972 alike) or request number; while something is typed it looks through every spec, whatever the filter
 // - "urgent": waiting for a quote, the event within 7 days, and with rep tracking on nobody has talked to them yet (without tracking: the first two)
@@ -680,10 +676,10 @@ const digits=v=>String(v||'').replace(/\D/g,'');
 function repKey(o){const d=digits(o.phone),no=String(o.no||'');return[no,no.replace(/^k-/i,''),o.name||'',d,d.startsWith('972')?'0'+d.slice(3):''].join(' ').toLowerCase()}
 function repMatch(key,q){q=String(q||'').trim().toLowerCase().replace(/\s+/g,' ');if(!q)return true;const d=q.replace(/[\s\-+().]/g,'');return /^\d+$/.test(d)?key.replace(/ /g,'').includes(d)||key.includes(d):key.includes(q)}
 const urgentOf=(s,n,fu,tr)=>s==='new'&&n>=0&&n<=7&&(!tr||!fu);
-function urgentText(n,tr){const w=n===0?'האירוע היום':n===1?'האירוע מחר':n===2?'האירוע בעוד יומיים':`האירוע בעוד ${n} ימים`;return w+(tr?' ועוד לא דיברו':' ועוד מחכה להצעת מחיר')}
-function defLine(n){return n===1?'מוצג מפרט אחד שמחכה להצעת מחיר.':`מוצגים ${n} מפרטים שמחכים להצעת מחיר, האירוע הקרוב ראשון.`}
+function urgentText(n,tr){const w=n===0?'האירוע היום':n===1?'האירוע מחר':n===2?'האירוע בעוד יומיים':`האירוע בעוד ${n} ימים`;return w+(tr?' ועוד לא דיברו':' ועוד מחכה לטיפול')}
+function defLine(n){return n===1?'מוצג מפרט אחד שמחכה לטיפול.':`מוצגים ${n} מפרטים שמחכים לטיפול, האירוע הקרוב ראשון.`}
 // Empty filter and no-match states, in UX's words (caesar/ux-rep-desk-states-13-12.md): a title for the filter, a line on the computer
-const EMPTY={urgent:['אין מפרטים דחופים','כל האירועים בשבוע הקרוב בטיפול.'],new:['אין מפרטים שמחכים להצעת מחיר','על כל המפרטים כבר טיפלתם.'],due:['אין למי לחזור היום'],week:['אין אירועים בשבוע הקרוב'],fail:['כל המיילים לנציג נשלחו'],other:['אין מפרטים שמתאימים לבחירה']};
+const EMPTY={urgent:['אין מפרטים דחופים','כל האירועים בשבוע הקרוב בטיפול.'],new:['אין מפרטים שמחכים לטיפול','על כל המפרטים כבר טיפלתם.'],due:['אין למי לחזור היום'],week:['אין אירועים בשבוע הקרוב'],fail:['כל המיילים לנציג נשלחו'],other:['אין מפרטים שמתאימים לבחירה']};
 function emptyFor(f){const [t,b]=EMPTY[f]||EMPTY.other;return`<b>${esc(t)}</b>${b?`<p>${esc(b)}</p>`:''}<button type="button" class="q sm" onclick="deskShowAll()">להציג את כל המפרטים</button>`}
 function deskShowAll(){if($('dkh'))$('dkh').value='';showAll();const b=document.querySelector('.olist .qf button[data-f=all]');if(b)b.focus()}
 function clearSearch(){repSearch('');const q=[$('dkq'),$('osq')].find(e=>e&&e.offsetParent);if(q)q.focus()}
@@ -755,7 +751,7 @@ const SEEN_KEY='rep_seen'+(TEST_COPY?'_test':'');let SEEN=null;
 const seenGet=()=>{try{return localStorage.getItem(SEEN_KEY)||''}catch(e){return''}},seenSet=v=>{try{localStorage.setItem(SEEN_KEY,v)}catch(e){}};
 // UX 14.12: a rep opening the desk for the first time gets three short tips above the list, once (rep-guide.md); "איך זה עובד" shows them again
 const TIPS_KEY='rep_tips'+(TEST_COPY?'_test':''),tipsSeen=()=>{try{return localStorage.getItem(TIPS_KEY)==='1'}catch(e){return true}};
-function tipsCard(tr){return `<section class="card tips" id="tips" aria-labelledby="tipsh"><h2 id="tipsh">שלושה דברים לפני שמתחילים</h2><ol><li><b>מפרטים חדשים</b> מופיעים כאן, האירוע הקרוב ראשון. "דחוף" אומר שהאירוע בעוד שבוע או פחות ועוד אין הצעת מחיר.</li><li><b>"לבדוק מקום"</b> ליד פריט: לפי התמונה ייתכן שהוא לא נכנס. כדאי לשאול את הלקוח על המידות לפני ההצעה.</li><li><b>אחרי כל שיחה</b> ${tr?'מעדכנים בטופס המעקב מה קרה. לקוח שלא ענה? "לא ענו, לנסות מחר" מחזיר את המפרט מחר תחת "לחזור היום".':'מעדכנים את המצב במפרט, למשל "נשלחה הצעת מחיר".'}</li></ol><button type="button" class="q" onclick="tipsDone()">הבנתי, להתחיל</button></section>`}
+function tipsCard(tr){return `<section class="card tips" id="tips" aria-labelledby="tipsh"><h2 id="tipsh">שלושה דברים לפני שמתחילים</h2><ol><li><b>מפרטים חדשים</b> מופיעים כאן, האירוע הקרוב ראשון. "דחוף" אומר שהאירוע בעוד שבוע או פחות ועוד לא חזרו ללקוח.</li><li><b>"לבדוק מקום"</b> ליד פריט: לפי התמונה ייתכן שהוא לא נכנס. כדאי לשאול את הלקוח על המידות לפני שחוזרים אליו.</li><li><b>אחרי כל שיחה</b> ${tr?'מעדכנים בטופס המעקב מה קרה. לקוח שלא ענה? "לא ענו, לנסות מחר" מחזיר את המפרט מחר תחת "לחזור היום".':'מעדכנים את המצב במפרט, למשל "חזרו ללקוח".'}</li></ol><button type="button" class="q" onclick="tipsDone()">הבנתי, להתחיל</button></section>`}
 function tipsDone(){try{localStorage.setItem(TIPS_KEY,'1')}catch(e){}const t=$('tips');if(t)t.remove();const h=$('tipsag');if(h)h.hidden=false;const f=document.querySelector('#orders .ord button, #orders select, #orders input');if(f)f.focus()}
 function tipsShow(){if($('tips'))return;$('orders').insertAdjacentHTML('afterbegin',tipsCard(DK.tr));const h=$('tipsag');if(h)h.hidden=true;$('tips').querySelector('button').focus()}
 function freshLine(n){return n===1?'מפרט אחד הגיע מאז הפעם הקודמת שנכנסתם.':`${n} מפרטים הגיעו מאז הפעם הקודמת שנכנסתם.`}
@@ -796,7 +792,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res;sameUrls
   const when=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),day=d=>{const[y,m,x]=String(d||'').split('-'),w=x?new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay():-1;return x?`${w>=0?DAYS[w]+' ':''}${+x}.${+m}${+y===new Date().getFullYear()?'':'.'+y}`:''},later=o=>TR&&o.status!=='paid'&&o.status!=='cancelled'?`<span class="qk"><button type="button" class="pr tm" onclick="talked(this)" aria-label="דיברנו, לרשום הערה">דיברנו</button><button type="button" class="pr tm" onclick="tomorrow(this)">לא ענו, לנסות מחר</button></span>`:'',wa=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
   const waTo=o=>{const w=wa(o.phone);if(!w)return'';const k=o.kind?o.kind+(o.holiday&&!o.kind.includes(o.holiday)?' '+o.holiday:''):'',nm=String(o.name||'').replace(/\s+/g,' ').trim().slice(0,40);return w+'?text='+encodeURIComponent(`שלום${nm?' '+nm:''}, כאן קיסר אירועים, לגבי המפרט ששלחתם${k?' ל'+k:''} (בקשה ${o.no}).`)}; // UX 13.12, the same first line as the rep mail's WhatsApp
   $('orders').innerHTML=(tipsSeen()?'':tipsCard(TR))+(orders.length?`<p class="ocount"><small><span class="cl">${countLine(orders.filter(o=>o.status==='new').length,TR?nDue:-1)}</span>${nFresh?' <span class="fl">'+freshLine(nFresh)+'</span>':''} <button type="button" class="q sm" id="tipsag" onclick="tipsShow()"${tipsSeen()?'':' hidden'}>איך זה עובד</button></small></p>`
-   +`<div class="flt"><label class="osq">חיפוש<input id="osq" type="search" placeholder="שם, טלפון או מספר בקשה" aria-label="חיפוש לפי שם, טלפון או מספר בקשה" autocomplete="off" oninput="repSearch(this.value)"></label><label>להציג <select id="ofl" onchange="defOff();filt()"><option value="urgent" data-f="urgent" data-l="רק מה שדחוף">רק מה שדחוף</option><option value="">את כל המפרטים</option><option value="new" data-f="new" data-l="רק מה שמחכה להצעת מחיר">רק מה שמחכה להצעת מחיר</option><option value="week" data-f="week" data-l="רק אירועים בשבוע הקרוב">רק אירועים בשבוע הקרוב</option>${TR?`<option value="due" data-f="due" data-l="רק למי לחזור היום">רק למי לחזור היום</option><option value="none">רק בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">רק של ${esc(h)}</option>`).join('')}`:''}<option value="fail" data-f="fail" data-l="רק מה שהמייל לנציג לא נשלח">רק מה שהמייל לנציג לא נשלח</option></select></label><label>סדר <select id="ofs" onchange="defOff();phoneSort(this.value)"><option value="new">התקבלו לאחרונה</option><option value="event">האירוע הכי קרוב</option></select></label>${TR?`<datalist id="handlers">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>`:''}</div>${DK.def?`<p class="odef">${defLine(DK.def)} <button type="button" class="sm" onclick="showAll()">להציג הכל</button></p>`:''}<div class="osn empty in" role="status" hidden><b>לא מצאנו מפרט כזה</b><p>אפשר לחפש לפי שם, טלפון או מספר בקשה. מהטלפון מספיקות 4 הספרות האחרונות.</p><button type="button" class="q sm" onclick="clearSearch()">לנקות את החיפוש</button></div><div id="ofe" class="empty" hidden><b id="ofet">אין מפרטים שמתאימים לבחירה</b><p>כדי לראות הכל, בחרו "את כל המפרטים".</p><button class="q" onclick="const f=$(\'ofl\');f.value=\'\';filt();f.focus()">להציג את כל המפרטים</button></div>`
+   +`<div class="flt"><label class="osq">חיפוש<input id="osq" type="search" placeholder="שם, טלפון או מספר בקשה" aria-label="חיפוש לפי שם, טלפון או מספר בקשה" autocomplete="off" oninput="repSearch(this.value)"></label><label>להציג <select id="ofl" onchange="defOff();filt()"><option value="urgent" data-f="urgent" data-l="רק מה שדחוף">רק מה שדחוף</option><option value="">את כל המפרטים</option><option value="new" data-f="new" data-l="רק מה שמחכה לטיפול">רק מה שמחכה לטיפול</option><option value="week" data-f="week" data-l="רק אירועים בשבוע הקרוב">רק אירועים בשבוע הקרוב</option>${TR?`<option value="due" data-f="due" data-l="רק למי לחזור היום">רק למי לחזור היום</option><option value="none">רק בלי נציג מטפל</option>${hs.map(h=>`<option value="h:${esc(h)}">רק של ${esc(h)}</option>`).join('')}`:''}<option value="fail" data-f="fail" data-l="רק מה שהמייל לנציג לא נשלח">רק מה שהמייל לנציג לא נשלח</option></select></label><label>סדר <select id="ofs" onchange="defOff();phoneSort(this.value)"><option value="new">התקבלו לאחרונה</option><option value="event">האירוע הכי קרוב</option></select></label>${TR?`<datalist id="handlers">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>`:''}</div>${DK.def?`<p class="odef">${defLine(DK.def)} <button type="button" class="sm" onclick="showAll()">להציג הכל</button></p>`:''}<div class="osn empty in" role="status" hidden><b>לא מצאנו מפרט כזה</b><p>אפשר לחפש לפי שם, טלפון או מספר בקשה. מהטלפון מספיקות 4 הספרות האחרונות.</p><button type="button" class="q sm" onclick="clearSearch()">לנקות את החיפוש</button></div><div id="ofe" class="empty" hidden><b id="ofet">אין מפרטים שמתאימים לבחירה</b><p>כדי לראות הכל, בחרו "את כל המפרטים".</p><button class="q" onclick="const f=$(\'ofl\');f.value=\'\';filt();f.focus()">להציג את כל המפרטים</button></div>`
    +orders.map(o=>`<article id="o-${esc(o.no)}" data-at="${esc(o.created_at)}" data-q="${esc(repKey(o))}" class="card ord${o.status==='new'?' new':''}${fresh(o)?' fresh':''}${orders.length===1||o.no===HASH?' open':''}"${TR?` data-h="${esc((o.track||{}).handler||'')}" data-fu="${esc((o.track||{}).follow_up||'')}" data-due="${dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled'?1:''}"`:''}>
    <header><div><b role="heading" aria-level="2">${esc(o.no)}${o.name?' · '+esc(o.name):''}</b><small>התקבל ${when(o.created_at)}</small>${fresh(o)?'<i class="fn">חדש מאז הפעם הקודמת</i>':''}<span class="uslot"></span>${TR?`<span class="dslot">${o.status==='paid'||o.status==='cancelled'?'':dueTag((o.track||{}).callback_on,TODAY,day)}</span>`:''}</div><select aria-label="מצב מפרט ${esc(o.no)}" onchange="setStatus('${o.id}',this);this.closest('.ord').classList.toggle('new',this.value==='new')">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${o.status===k?'selected':''}>${n}</option>`).join('')}</select></header>
    ${o.phone?`<p class="ct ct-top">${`<a href="tel:${esc(o.phone)}" aria-label="להתקשר ל${esc(o.name||'לקוח')}">להתקשר</a>`}${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener" aria-label="וואטסאפ ל${esc(o.name||'לקוח')}">וואטסאפ</a>`:''}${later(o)}</p>`:''}
@@ -808,10 +804,10 @@ async function loadOrders(){const res=await call('orders'),{orders}=res;sameUrls
    ${briefBlock(o)}
    ${wishBlock(o)}
    ${o.lines.some(l=>l.checked===false)?'<p class="nt"><small>הרשימה לא נבדקה מול כללי הכמויות</small>היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח.</p>':''}
-   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.room?' <i class="dv-auto dv-room">לבדוק מקום</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}${+l.price_ils>0?`<small class="lp">₪${(+l.price_ils).toLocaleString('he-IL')}</small>`:''}</b></li>`).join('')}</ul></div></div>
+   <ul>${o.lines.map(l=>`<li><span>${esc(l.name)}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.room?' <i class="dv-auto dv-room">לבדוק מקום</i>':''}${l.reason?`<small class="dv-why">${esc(l.reason)}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
    <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
-   <footer><span><bdi>${esc(o.email)}</bdi>${o.email&&o.verified===false?' <i class="uv">המייל עוד לא אומת, כדאי להתקשר קודם</i>':''}<i class="sep"> · </i><bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('הצעת מחיר · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
+   <footer><span><bdi>${esc(o.email)}</bdi>${o.email&&o.verified===false?' <i class="uv">המייל עוד לא אומת, כדאי להתקשר קודם</i>':''}<i class="sep"> · </i><bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('קיסר אירועים · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
    <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></div></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc'));
   deskList(orders,TR,TODAY,day);
   if($('ofs'))$('ofs').value=DK.sort;if($('ofl')&&[...$('ofl').options].some(x=>x.value===(DK.f==='all'?'':DK.f)))$('ofl').value=DK.f==='all'?'':DK.f;if(DK.q)repSearch(DK.q);else filt();if(DK.sort==='event')phoneSort('event');
@@ -884,41 +880,40 @@ async function loadCatalog(){const{products}=await call('products');window.NAMES
     <label>גובה (מ׳)<br><input type="number" name="height_m" min="0.05" max="20" step="0.01"></label>
     <div>תמונה<br><label class="fbtn"><span>בחירת תמונה</span><input type="file" name="image" accept="image/*" hidden onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'בחירת תמונה'"></label></div>
     <div style="align-self:end"><button>להוסיף לקטלוג</button></div></form></div>
-  <div class="card" id="imp"><h2 style="margin-top:0">עדכון מחירים ותמונות מקובץ</h2>
-   <p><small>1. מורידים את הקובץ עם כל המוצרים. 2. ממלאים מחיר (בש״ח, לפני מע״מ) או כתובת תמונה מהאתר של קיסר, באקסל או ב-Google Sheets, ושומרים כ-CSV. 3. מעלים אותו כאן ולוחצים "בדיקה". שום דבר לא משתנה עד שלוחצים "לעדכן". מוצר במחיר 0 מוצג ללקוח כ"את המחיר ייתן לכם הנציג".</small></p>
+  <div class="card" id="imp"><h2 style="margin-top:0">עדכון תמונות ושמות מקובץ</h2>
+   <p><small>1. מורידים את הקובץ עם כל המוצרים. 2. ממלאים כתובת תמונה מהאתר של קיסר או שם חדש, באקסל או ב-Google Sheets, ושומרים כ-CSV. 3. מעלים אותו כאן ולוחצים "בדיקה". שום דבר לא משתנה עד שלוחצים "לעדכן".</small></p>
    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="q" onclick="getTemplate(this)">הורדת הקובץ עם כל המוצרים</button>
     <label class="fbtn"><span>בחירת קובץ</span><input type="file" id="impf" accept=".csv,text/csv" hidden onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'בחירת קובץ';$('impr').innerHTML=''"></label>
     <button onclick="importCheck(this)">בדיקה</button></div><div id="impr" aria-live="polite"></div></div>
   <p><small>שינוי בשורה נשמר בלחיצה על "שמירה". מוצר כבוי לא מוצג ללקוחות. מוצרים שנוספו כאן אפשר גם למחוק; את מוצרי הבסיס מכבים.</small></p>
   <div class="ctool" role="search"><input type="search" id="cq" placeholder="חיפוש לפי שם" aria-label="חיפוש מוצר לפי שם" oninput="catFilter()">
-   <label>להציג <select id="cf" onchange="catFilter()"><option value="all">הכל</option><option value="off">מוסתרים מהלקוחות</option><option value="p0">בלי מחיר</option></select></label>
-   <span class="n" id="cn" aria-live="polite"></span><small class="cp0" id="cp0" hidden>מוצר בלי מחיר מוצג ללקוח כ״את המחיר ייתן לכם הנציג״.</small></div>
-  <div class="card tw" id="ctw"><table class="cat"><thead><tr><th>תמונה</th><th>מוצר</th><th>תיאור</th><th>מידות במטרים (ר / ע / ג)</th><th>מחיר (₪, לפני מע״מ)</th><th>מוצג</th><th></th></tr></thead><tbody>${products.filter(p=>p.kind!=='addon').map(p=>`<tr data-id="${esc(p.id)}"${+p.price_ils>0?'':' class="p0"'}>
+   <label>להציג <select id="cf" onchange="catFilter()"><option value="all">הכל</option><option value="off">מוסתרים מהלקוחות</option></select></label>
+   <span class="n" id="cn" aria-live="polite"></span></div>
+  <div class="card tw" id="ctw"><table class="cat"><thead><tr><th>תמונה</th><th>מוצר</th><th>תיאור</th><th>מידות במטרים (ר / ע / ג)</th><th>מוצג</th><th></th></tr></thead><tbody>${products.filter(p=>p.kind!=='addon').map(p=>`<tr data-id="${esc(p.id)}">
    <td>${pic(p)?`<img src="${esc(pic(p))}" alt="" onerror="this.style.visibility='hidden'" style="width:64px;height:64px;object-fit:contain;border-radius:10px;background:var(--stage)">`:''}<br><label class="fl">החלפת תמונה<input type="file" accept="image/*" data-img hidden onchange="this.parentNode.firstChild.textContent=this.files[0]?'נבחרה, לחצו שמירה':'החלפת תמונה'"></label></td>
    <td><input type="text" data-f="name" aria-label="שם המוצר ${esc(p.name)}" value="${esc(p.name)}"><br><small>${KIND[p.kind]||''}</small></td>
    <td><input type="text" data-f="description" aria-label="תיאור של ${esc(p.name)}" value="${esc(p.description)}"></td>
    <td style="white-space:nowrap">${[['width_m','רוחב'],['depth_m','עומק'],['height_m','גובה']].map(([k,n])=>`<input type="number" data-f="${k}" aria-label="${n} במטרים" placeholder="${n}" min="0.05" max="20" step="0.01" value="${p[k]??''}" style="width:78px">`).join(' ')}</td>
-   <td><input type="number" data-f="price_ils" aria-label="מחיר בשקלים שלמים לפני מע״מ" min="0" max="100000" step="1" value="${p.price_ils??0}" style="width:90px"></td>
    <td><label class="tg"><input type="checkbox" data-f="active" ${p.active?'checked':''}><span>מוצג ללקוחות</span></label></td>
    <td style="white-space:nowrap"><button class="q" onclick="saveRow(this)">שמירה</button>${/^c-/.test(p.id)?` <button class="q" onclick="delRow(this)" style="color:var(--bad)">מחיקה</button>`:''}</td></tr>`).join('')}</tbody></table><p class="empty in" id="ce" hidden>לא נמצא מוצר בשם הזה.</p></div>`;catFilter()}
 // catalog search and filter (design round 60): narrows the rows on the page only, nothing is saved
 function catFilter(){const q=($('cq')||{}).value?.trim().toLowerCase()||'',f=($('cf')||{}).value||'all',rows=[...document.querySelectorAll('#ctw .cat tbody tr')];let n=0;
   for(const tr of rows){const txt=((tr.querySelector('[data-f=name]')||{}).value||'').toLowerCase(),
-    pr=+(tr.querySelector('[data-f=price_ils]')||{}).value>0,on=!!(tr.querySelector('[data-f=active]')||{}).checked;
-    tr.classList.toggle('p0',!pr);const ok=(!q||txt.includes(q))&&(f==='all'||(f==='p0'&&!pr)||(f==='off'&&!on));tr.hidden=!ok;if(ok)n++}
-  if($('cn'))$('cn').textContent=n===rows.length?rows.length+' מוצרים':'מציג '+n+' מתוך '+rows.length;if($('ce'))$('ce').hidden=n>0;if($('cp0'))$('cp0').hidden=f!=='p0'}
-const oops=e=>({price:'מחיר לא תקין: בין 0 ל-100,000 ש״ח.',price_whole:'המחירים נשמרים בשקלים שלמים. כתבו מספר בלי אגורות.',name:'חסר שם למוצר.',size:'מידה לא תקינה: בין 0.05 ל-20 מטר.',image:'התמונה לא התקבלה. נסו קובץ אחר, עד 2MB.',kind:'חסר סוג מוצר.',builtin:'מוצר בסיס לא נמחק, רק מכבים אותו.'}[e.message]||why(e));
+    on=!!(tr.querySelector('[data-f=active]')||{}).checked;
+    const ok=(!q||txt.includes(q))&&(f==='all'||(f==='off'&&!on));tr.hidden=!ok;if(ok)n++}
+  if($('cn'))$('cn').textContent=n===rows.length?rows.length+' מוצרים':'מציג '+n+' מתוך '+rows.length;if($('ce'))$('ce').hidden=n>0}
+const oops=e=>({name:'חסר שם למוצר.',size:'מידה לא תקינה: בין 0.05 ל-20 מטר.',image:'התמונה לא התקבלה. נסו קובץ אחר, עד 2MB.',kind:'חסר סוג מוצר.',builtin:'מוצר בסיס לא נמחק, רק מכבים אותו.'}[e.message]||why(e));
 async function addProduct(ev){ev.preventDefault();const f=ev.target,btn=f.querySelector('button'),file=f.image.files[0];if(!file){say('חסרה תמונה למוצר. לחצו על בחירת תמונה.','bad');return}btn.disabled=true;say('מעלה…');
   try{const image=await shrink(file);await call('product_create',{fields:{name:f.name.value,kind:f.kind.value,description:f.description.value,width_m:num(f.width_m.value),depth_m:num(f.depth_m.value),height_m:num(f.height_m.value)},image,image_mime:'image/jpeg'});await loadCatalog();say('המוצר נוסף לקטלוג.','ok')}
   catch(e){say(oops(e),'bad')}btn.disabled=false}
 async function saveRow(btn){const tr=btn.closest('tr'),fields={};for(const i of tr.querySelectorAll('[data-f]'))fields[i.dataset.f]=i.type==='checkbox'?i.checked:i.type==='number'?num(i.value):i.value;
   btn.disabled=true;try{const file=tr.querySelector('[data-img]').files[0],extra=file?{image:await shrink(file),image_mime:'image/jpeg'}:{};await call('product_update',{id:tr.dataset.id,fields,...extra});if(file)await loadCatalog();say('נשמר: '+fields.name,'ok')}catch(e){say(oops(e),'bad')}btn.disabled=false}
-// ---- prices and pictures from a file (supabase/functions/admin/import.ts): a dry run first, then one click writes
+// ---- pictures and names from a file (supabase/functions/admin/import.ts): a dry run first, then one click writes
 let IMP='';
 async function getTemplate(btn){btn.disabled=true;try{const{csv}=await call('products_template',{});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='caesar-catalog.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){say(why(e),'bad')}btn.disabled=false}
-const IMPERR={empty:'הקובץ ריק. הורידו את הקובץ מכאן, מלאו אותו ונסו שוב.','too big':'הקובץ גדול מדי.','no id column':'בשורה הראשונה חסרה עמודת "מזהה". הורידו את הקובץ מכאן ומלאו אותו.','no columns':'בקובץ אין עמודת מחיר, תמונה או שם.','too many rows':'עד 500 מוצרים בקובץ אחד.'};
-const IMPF={price_ils:'מחיר',image_url:'תמונה',name:'שם'};
-const impVal=(k,x)=>k==='price_ils'?(+x>0?'₪'+(+x).toLocaleString('he-IL'):'0 (הנציג ימסור)'):k==='image_url'?(x?`<img src="${esc(x)}" alt="" onerror="this.style.visibility='hidden'" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:var(--stage)">`:'אין'):esc(String(x));
+const IMPERR={empty:'הקובץ ריק. הורידו את הקובץ מכאן, מלאו אותו ונסו שוב.','too big':'הקובץ גדול מדי.','no id column':'בשורה הראשונה חסרה עמודת "מזהה". הורידו את הקובץ מכאן ומלאו אותו.','no columns':'בקובץ אין עמודת תמונה או שם.','too many rows':'עד 500 מוצרים בקובץ אחד.'};
+const IMPF={image_url:'תמונה',name:'שם'}; // no prices for now (Noam, 22.12): the file has no price column and a price column is ignored
+const impVal=(k,x)=>k==='image_url'?(x?`<img src="${esc(x)}" alt="" onerror="this.style.visibility='hidden'" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:var(--stage)">`:'אין'):esc(String(x));
 async function importCheck(btn){const f=$('impf').files[0];if(!f){say('בחרו קובץ קודם.','bad');return}btn.disabled=true;say('בודק…');
   try{IMP=await f.text();showImport(await call('products_import',{csv:IMP,dry_run:true}));say('הבדיקה הסתיימה. עוד לא שונה כלום.','ok')}catch(e){IMP='';$('impr').innerHTML='';say(IMPERR[e.message]||why(e),'bad')}btn.disabled=false}
 function showImport(d){const n=new Set(d.changes.map(c=>c.id)).size,bad=d.problems.length;

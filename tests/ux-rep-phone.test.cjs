@@ -40,5 +40,5 @@ ok(html.includes('<input id="code" name="admin-code" type="password" autocomplet
 ok(!/autocomplete="(username|current-password)"/.test(html), 'no user-name field to pair the code with');
 
 ok(deliver.includes('אחרי השיחה: <a href="${esc(adminPage(s.test) + "#" + s.no)}">לרשום מה סוכם בעמוד הניהול</a>'), 'the mail: where to log, right under the call buttons');
-ok(deliver.includes('"לרשום שיחה או הצעת מחיר בעמוד הניהול", false)') && !deliver.includes('לסמן בעמוד הניהול שנשלחה'), 'the bottom button says it is for a call or a quote');
+ok(deliver.includes('"לרשום שיחה בעמוד הניהול", false)') && !deliver.includes('לסמן בעמוד הניהול שנשלחה'), 'the bottom button says it is for a call or a quote');
 console.log(`ux rep phone: ${n} tests passed`);

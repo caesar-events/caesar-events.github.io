@@ -9,7 +9,7 @@ const ctx = vm.createContext({});
 for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(`chat/${f}.js`, 'utf8'), ctx, { filename: f });
 const TR = vm.runInContext('TR', ctx), uiLine = vm.runInContext('uiLine', ctx);
 const HE = /[֐-׿]/;
-assert.match(html, /function toast\(m,k\)\{m=tu\(m\);/, 'toast() translates its line');
+assert.match(html, /function toast\(m,k\)\{m=typeof tuAll==='function'\?tuAll\(m\):tu\(m\);/, 'toast() translates its line (sentence by sentence where the whole line has no translation, UX 22.12)');
 const after = ['הרשת איטית כרגע ולא קיבלנו תשובה. נסו שוב בעוד רגע.', 'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.',
   'גררו שולחן, ספה או בר למקום חדש.', 'המקום הזה תפוס. נסו לגרור למקום פנוי.', 'חזרנו לסידור המקורי.',
   'ההדמיה היא עכשיו התמונה של המקום.', 'אפשר לכתוב עד 2,000 אורחים. לאירוע גדול יותר נציג יחזור אליכם.', 'כתבו את מספר האורחים, למשל 150.'];

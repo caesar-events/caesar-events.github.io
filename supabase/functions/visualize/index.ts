@@ -249,6 +249,9 @@ function gemini(key: string): VisualizationProvider {
       const r = await call(model, parts, cfg);
       last = r.status;
       if (r.status === 400 || r.status === 404) { console.error("model refused", model, JSON.stringify(cfg), r.status, cleanErr((await r.text()).slice(0, 300))); continue; }
+      // 402: the Google AI account's prepaid credit has run out (21.12). No model can answer until it is topped up, and nothing
+      // was billed, so stop at once: the slot goes back and the phone is told pictures are not available right now ("paused").
+      if (r.status === 402) { console.error("provider out of credit", model, cleanErr((await r.text()).slice(0, 300))); throw Object.assign(new Error("provider 402"), { unpaid: true, credit: true }); }
       if (!r.ok) { console.error("provider error", model, r.status, cleanErr((await r.text()).slice(0, 300))); break; }
       const d = await r.json();
       if (d?.promptFeedback?.blockReason) { console.error("blocked", model, d.promptFeedback.blockReason); throw new Error("blocked"); }
@@ -445,6 +448,7 @@ Deno.serve(withCors(async (req: Request) => {
   // A picture Google never made (it answered 5xx, nothing billed) gives the customer's slot back: the row stays, for the
   // cost report and the site-wide 500, but under "returned:" it no longer counts toward the customer's own 15.
   const unpaid = (e: unknown) => (e as { unpaid?: boolean })?.unpaid === true;
+  const outOfCredit = (e: unknown) => (e as { credit?: boolean })?.credit === true; // the phone shows its calm "not available right now" (429 paused)
   // At most RETURNS_PER_DAY slots come back to one customer in 24 hours; after that a 5xx counts as usual, so a long Google
   // outage can't let one customer loop and drain the site-wide 500 (code review 13.12). If the lookup fails, the slot counts.
   const giveBack = async (id: number, kind: string, ms: number) => {
@@ -486,6 +490,7 @@ Deno.serve(withCors(async (req: Request) => {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
       console.error("clear failed", cleanErr(e));
       if (!String(e).includes("blocked")) await fnError(req, db, "clear", e); // a photo the model refuses is the customer's, not ours
+      if (outOfCredit(e)) return json({ error: "paused" }, 429);
       return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
     }
   }
@@ -583,6 +588,7 @@ Deno.serve(withCors(async (req: Request) => {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));
     if (!String(e).includes("blocked")) await fnError(req, db, "visualize", e); // a photo the model refuses is the customer's, not ours
+    if (outOfCredit(e)) return json({ error: "paused" }, 429);
     return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
   }
 }));
