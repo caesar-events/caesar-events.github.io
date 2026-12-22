@@ -96,6 +96,9 @@ t('the style in the customer\'s language, as on the screens and the spec page; a
     assert.equal(styleIn('סגנון משלי', L as 'en'), 'סגנון משלי', `${L}: a style the app doesn't know`);
   }
   assert.ok(customerEmail({ ...at(undefined), style: 'יווני' }, 'cid:viz').html.includes('יווני'), 'he: as written');
+  // the app's name for the Greek style since 21.12 (index.html P.greek.n)
+  for (const [L, w] of [['en', 'White'], ['ru', 'Белый'], ['ar', 'أبيض']]) assert.ok(customerEmail({ ...at(L), style: 'לבן' }, 'cid:viz').html.includes(`>${w}<`), L + ': לבן');
+  assert.ok(readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes("greek:{n:'לבן'"), 'the app still calls the style לבן');
   // the same words as the app's screens (chat/lang.js TR), so the mail and the app never name the style twice
   const src = readFileSync(new URL('../chat/lang.js', import.meta.url), 'utf8');
   for (const st of ['בוהו שיק', 'כפרי', 'קלאסי', 'עסקי נקי', 'מודרני']) {

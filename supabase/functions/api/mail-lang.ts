@@ -97,6 +97,8 @@ export const hiIn = (name: string, L: MailLang) => {
 const STYLES: Record<string, [string, string, string]> = {
   "לבן": ["White", "Белый", "أبيض"], "יווני": ["White", "Белый", "أبيض"], "בוהו שיק": ["Boho chic", "Бохо-шик", "بوهو شيك"], "כפרי": ["Rustic", "Деревенский", "ريفي"],
   "קלאסי": ["Classic", "Классический", "كلاسيكي"], "עסקי נקי": ["Clean and businesslike", "Строгий деловой", "عملي أنيق"], "מודרני": ["Modern", "Современный", "عصري"],
+  // Noam 21.12: the Greek style reads "לבן" (white) to the customer; the app now sends that name
+  "לבן": ["White", "Белый", "أبيض"],
 };
 export const styleIn = (style: string, L: MailLang) => L === "he" || !Object.hasOwn(STYLES, style) ? style : STYLES[style][IX[L]];
 
