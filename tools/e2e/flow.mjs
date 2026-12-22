@@ -345,12 +345,12 @@ async function admin(browser) {
   // a status change moves on to the next spec in the list (item 3), and "למפרט הקודם" comes back to the one just handled;
   // the count line above the list drops at once (item 5)
   const countCl = page.locator("#orders .ocount .cl");
-  await see("the count line before", countCl.getByText("2 מפרטים מחכים להצעת מחיר."));
+  await see("the count line before", countCl.getByText("2 מפרטים מחכים לטיפול."));
   await page.getByRole("combobox", { name: "מצב מפרט K-1A2B3C" }).selectOption("confirmed");
   await did("status change", (b) => b.action === "order_status" && b.id === "o1" && b.status === "confirmed");
   await see("status saved line", page.locator("#msg").getByText("המצב עודכן. עברנו למפרט הבא."));
   await see("the next spec opens", page.locator("#o-K-4D5E6F.open"));
-  await see("the count line drops without a reload", countCl.getByText("מפרט אחד מחכה להצעת מחיר."));
+  await see("the count line drops without a reload", countCl.getByText("מפרט אחד מחכה לטיפול."));
   await page.locator("#msg").getByRole("button", { name: "למפרט הקודם" }).click();
   await see("back to the spec just handled", page.locator("#o-K-1A2B3C.open").getByText("שולחן עגול 180"));
 
