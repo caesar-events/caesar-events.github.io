@@ -679,7 +679,7 @@ const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type
 const tmo=ms=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
 const NET_MSG=e=>e&&(e.name==='TimeoutError'||e.name==='AbortError')?'הרשת איטית כרגע ולא קיבלנו תשובה. נסו שוב בעוד רגע.':'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.';
 // the main button of the sign-up or code form shows the busy look while the server answers, so a slow wait doesn't read as a dead button
-function jBusy(on,say){const b=document.querySelector('#scr .stack .btn');if(!b)return;if(on){b.setAttribute('aria-busy','true');if(say)b.setAttribute('aria-label',say)}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-label')}} // the spinner is silent, so the focused button's name says what's happening (UX a11y pass 20.12)
+function jBusy(on,say){const b=document.querySelector('#scr .stack .btn');if(!b)return;if(on){b.setAttribute('aria-busy','true');if(say)b.setAttribute('aria-label',typeof tu==='function'?tu(say):say)}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-label')}} // the spinner is silent, so the focused button's name says what's happening (UX a11y pass 20.12)
 const track=(name,props)=>{if(LIVE)call('event',{name,props}).catch(()=>{});if(name==='chat_done')typeof fstep==='function'&&fstep('qs_done')};
 // UX 14.12, the funnel on the stats tab: each step is sent once per visit (a reload of the tab doesn't count it again), with only the route (from=). Nothing about the customer.
 const FUNNEL=['open','photo','join','qs','qs_done','list','sent'];
@@ -763,7 +763,7 @@ function joinBack(){const b=S.back;S.back=null;S.verify=null;go(b==='chat'||b===
 function needJoin(next){if(signedUp()){typeof fstep==='function'&&fstep('join');return false}S.back=next;go('join');return true}
 function afterJoin(b){typeof fstep==='function'&&fstep('join');if(b==='chat'||b==='analyze'){go('guests');clearIfFloor();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
 // a sign-up error stays under the fields and is tied to its field, so a screen reader hears it there and it doesn't vanish like a toast (a11y walk 13.12)
-function joinErr(id,m){const f=$(id),e=$('jerr');if(e)e.textContent=m;else toast(m,'warn');['em','ph'].forEach(k=>{const x=$(k);if(!x)return;if(k===id){x.setAttribute('aria-invalid','true');x.setAttribute('aria-describedby','jerr')}else{x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby')}});if(f)f.focus()}
+function joinErr(id,m){const f=$(id),e=$('jerr');if(e)e.textContent=typeof tu==='function'?tu(m):m;else toast(m,'warn');['em','ph'].forEach(k=>{const x=$(k);if(!x)return;if(k===id){x.setAttribute('aria-invalid','true');x.setAttribute('aria-describedby','jerr')}else{x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby')}});if(f)f.focus()}
 function joinOk(x){if(x.getAttribute('aria-invalid')!=='true')return;x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby');const e=$('jerr');if(e)e.textContent=''}
 async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.mail=v;S.phone=t;S.name=(($('nm')||{}).value||'').trim().slice(0,60);/* optional: the rep greets the customer by name */if(!v)return joinErr('em','כתבו מייל, כדי שנוכל לשלוח לכם את המפרט.');if(!t){S.user=null;return joinErr('ph','כתבו טלפון, כדי שהנציג יוכל לחזור אליכם.')}
   if(LIVE){if(S.busy)return;
@@ -904,7 +904,7 @@ function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"
   r.classList.remove('just');void r.offsetWidth;r.classList.add('just')}
 // longer messages stay longer, so they can be read; k: 'off' or 'on' for the connection notices
 // a toast speaks the screen's language: Hebrew stays Hebrew, an English/Russian/Arabic screen gets its line (UX 21.12)
-let toastT,toastC;function toast(m,k){m=tu(m);const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
+let toastT,toastC;function toast(m,k){m=typeof tuAll==='function'?tuAll(m):tu(m);const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
 // a hidden message leaves the status area too, so a screen reader does not find an old one ("כתבו מייל") later on
 function hideToast(){const t=$('toast');if(!t)return;clearTimeout(toastT);t.classList.remove('on');clearTimeout(toastC);toastC=setTimeout(()=>{if(!t.classList.contains('on')){t.textContent='';t.dataset.k=''}},250)}
 
@@ -1409,7 +1409,7 @@ function floorTop(canvas){
 
 const V={
 home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>${((L=(S.event&&S.event.lang)||S.lang||'he')=>`<p class="langs" role="group" aria-label="שפה · Language">${[['he','עברית','rtl'],['en','English','ltr'],['ru','Русский','ltr'],['ar','العربية','rtl']].map(([k,n,d])=>`<button class="lnk inl" lang="${k}" dir="${d}" aria-pressed="${k===L}" onclick="window.setLang&&setLang('${k}')">${n}</button>`).join(' · ')}</p>`)()}
- ${(()=>{const g=firstName()&&signedUp()?`שמחים לראות אתכם שוב, ${esc(firstName())}.`:'',e=BACK?esc(evLine(BACK)):SENT?sentLine(SENT):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:`<p class="hi" id="rhi">${ROUTE_HI[ROUTE]}</p>`})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
+ ${(()=>{const T=typeof tu==='function'?tu:(x=>x),g=firstName()&&signedUp()?`${esc(T('שמחים לראות אתכם שוב,'))} <bdi>${esc(firstName())}</bdi>.`:'',e=BACK?esc(T(evLine(BACK))):SENT?T(sentLine(SENT)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:`<p class="hi" id="rhi">${ROUTE_HI[ROUTE]}</p>`})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר עם הצעת מחיר.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
  <p class="fine">התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`:`<button class="btn cta" onclick="go('photo')">${SENT?'לתכנן אירוע נוסף':'להתחיל מתמונה'}</button>

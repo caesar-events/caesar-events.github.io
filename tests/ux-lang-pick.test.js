@@ -39,3 +39,13 @@ for (const h of ['איך מצלמים את המקום', 'עומדים בפינה
 assert.equal(uiLine('יגיעו בערך 150 אורחים. לשנות?', 'ru'), 'Будет около 150 гостей. Изменить?');
 assert.equal(TR['אורח אחד פחות'][0], 'One fewer guest');
 console.log('ux-lang-pick (sheets): ok');
+// errors and the returning customer's lines on those screens follow the pick too (UX 22.12)
+assert.match(html, /function joinErr\(id,m\)\{const f=\$\(id\),e=\$\('jerr'\);if\(e\)e\.textContent=typeof tu==='function'\?tu\(m\):m;/, 'sign-up errors go through tu');
+assert.match(html, /function toast\(m,k\)\{m=typeof tuAll==='function'\?tuAll\(m\):tu\(m\);/, 'toasts are read sentence by sentence');
+for (const h of ['כתבו מייל, כדי שנוכל לשלוח לכם את המפרט.', 'מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.', 'היו היום יותר מדי ניסיונות. נסו שוב מחר.',
+  'התמונה חשוכה מדי', 'התמונה קטנה מדי', 'לא מצאנו רצפה פנויה בתמונה', 'כתבו את מספר האורחים, למשל 150.', 'שמחים לראות אתכם שוב,'])
+  assert.ok(TR[h] && TR[h].every(Boolean), `error/greeting line: ${h}`);
+assert.equal(uiLine('האירוע שלכם ל־30 אורחים, ב־5.8 שמור במכשיר הזה.', 'en'), 'Your event for 30 guests on 5.8 is saved on this device.');
+assert.equal(uiLine('המפרט שלכם (בקשה K-1) כבר אצל הנציג.', 'ru'), 'Ваш список (заявка K-1) уже у представителя.');
+assert.match(html, /<bdi>\$\{esc\(firstName\(\)\)\}<\/bdi>/, 'the name is kept apart, so a Hebrew name does not turn the line Hebrew');
+console.log('ux-lang-pick (errors): ok');

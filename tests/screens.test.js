@@ -256,10 +256,10 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
     const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
-    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'SENT', 'evLine', 'esc', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, null, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x))();
+    const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'SENT', 'evLine', 'esc', 'tu', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, null, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x), x => x)();
     const both = draw('דנה כהן', true, { guests: 40 });
     assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
-    assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, דנה. האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
+    assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, <bdi>דנה</bdi>. האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
     assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
     assert.ok(both.includes('onclick="openPrivacy()">פרטיות</button>'), 'the privacy link is on the resume screen too');
     assert.ok(html.includes("'פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת.") && html.includes("'התמונה נשמרת רק עד שסוגרים את הלשונית, ולא נשמרת עם האירוע ל-7 ימים.'"), 'the notice says what the phone keeps and for how long');
@@ -582,8 +582,8 @@ t('the list screen send bar says what the number counts: "11 פריטים במפ
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
 t('the home screen greets a signed-up customer by first name, and only a real-looking name', () => {
   const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
-  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', 'SENT', 'location', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null, null, { search: '' })();
-  assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, דנה.</p>'), 'first name only');
+  const mk = (name, signed) => new Function('S', 'signedUp', 'BACK', 'SENT', 'location', 'tu', esc + fn + route + '\nreturn ({' + home + '}).home;')({ name }, () => signed, null, null, { search: '' }, x => x)();
+  assert.ok(mk('דנה כהן', true).includes('<p class="hi">שמחים לראות אתכם שוב, <bdi>דנה</bdi>.</p>'), 'first name only');
   assert.ok(!mk('דנה', false).includes('שמחים לראות'), 'not before sign-up');
   assert.ok(!mk('a@b.co', true).includes('שמחים לראות') && !mk('', true).includes('שמחים לראות'), 'no greeting without a real name');
   assert.ok(/<h2>\$\{tu\(firstName\(\)\?`תודה \$\{esc\(firstName\(\)\)\}, המפרט נשלח`:'המפרט נשלח'\)\}<\/h2>/.test(html), 'the end screen thanks them by name');
