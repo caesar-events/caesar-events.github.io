@@ -104,7 +104,7 @@
   const ROOM_NOTE_SAMPLE = 'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.';
   const roomNote = (l) => (l.room === 'sample' ? ROOM_NOTE_SAMPLE : ROOM_NOTE);
   const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n === '1' ? 'אורח אחד כזה' : `${n} אורחים כאלה`})`);
-  const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
+  const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && (!l.unit || l.unit === 'יחידות') ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
   const badges = (l, auto, t = (s) => s) => (l.origin === 'auto' ? `<span class="${auto}">${t('הוספנו')}</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">${t('לאישורכם')}</span>` : '');
   // The customer's screens follow the chat's language: the app hands its translator here (index.html tu). Nothing else
   // goes through it: the rep's copy, the download and the CRM stay Hebrew, so every caller keeps its own text.

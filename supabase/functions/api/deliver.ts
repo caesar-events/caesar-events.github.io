@@ -114,7 +114,7 @@ export const waHello = (s: Pick<Spec, "no" | "customer" | "eventType" | "holiday
 const waRep = (s: Spec) => { const w = waLink(s.customer.phone); return w ? w + "?text=" + encodeURIComponent(waHello(s)) : ""; };
 // Every quantity reads the same way, a number and its word, as on the app's spec screen ("4 יחידות", "42 סטים", "זוג אחד").
 export const qtyText = (l: Pick<Line, "id" | "q" | "unit">) =>
-  l.id === "crew" ? "כלול" : l.q === 1 && !l.unit ? "יחידה אחת" : l.q === 1 && l.unit === "זוגות" ? "זוג אחד" : `${l.q} ${l.unit || "יחידות"}`;
+  l.id === "crew" ? "כלול" : l.q === 1 && (!l.unit || l.unit === "יחידות") ? "יחידה אחת" : l.q === 1 && l.unit === "זוגות" ? "זוג אחד" : `${l.q} ${l.unit || "יחידות"}`;
 // The event kind as the rep reads it: "חג פסח" when the chat named the holiday, else the kind alone.
 export const kindText = (s: Pick<Spec, "eventType" | "holiday">) => {
   const h = (s.holiday || "").replace(/^חג\s+/, "").trim();

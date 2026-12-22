@@ -163,4 +163,6 @@ assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא 
   const known = S.documentHTML({ guests: 20, ...S.fromEngine({ v: 1, guests: 20, lines: [{ id: 'tb-oak', qty: 2, group: 'tables', name: 'שולחן', reason: '' }] }, { guests: 20 }) });
   assert.ok(!known.includes('ציוד נוסף'), 'no extra heading when every group is known');
 }
+// one piece reads "יחידה אחת" also when the catalog gives the plural unit (the new catalog, 22.12)
+assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחידה אחת');
 console.log('spec.js ok');
