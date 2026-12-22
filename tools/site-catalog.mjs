@@ -11,13 +11,14 @@
 // No prices: the site list was read without them and nothing here has a price field (Noam 22.12: no prices, period).
 // Pictures: engine/site/media.tsv gives each product's main picture on the site by its media id (read 22.12 from the site's
 // public product list, wp/v2/product featured_media). The picture's address is the site's media record for that id; turning
-// ids into addresses, and copying pictures the way the first 52 were, is a later step.
+// The copy into this site is tools/site-images.mjs (run on a computer that can open the site): it writes
+// assets/products/site/<site id>.jpg and engine/site/pictures.tsv, and a product with a copied picture gets img here.
 // The engine and the screens do not read this file yet: it is the full list for the rep's view and for the launch-day
 // products table (tools/site-catalog.mjs --sql writes the rows, names and groups only, for that day's file).
 //
 // Run: node tools/site-catalog.mjs          (writes engine/site-catalog.json)
 //      node tools/site-catalog.mjs --check  (fails if the file is out of date)
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -94,7 +95,12 @@ export function readMedia(text) {
   return new Map(text.split("\n").filter((l) => l.trim()).map((l) => l.trim().split(/\s+/).map(Number)));
 }
 
-export function build(files, leaves, appCatalog, media = new Map()) {
+// pictures copied into this site by tools/site-images.mjs: site id, then the file (assets/products/site/<id>.jpg)
+export function readPictures(text) {
+  return new Map(text.split("\n").filter((l) => l.trim()).map((l) => { const [s, f] = l.split("\t"); return [Number(s), f]; }));
+}
+
+export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map()) {
   const seen = new Map();
   const app = Object.values(appCatalog.items);
   // the app's products that came from the site, by their source link (the site cuts long links short, so a prefix counts)
@@ -113,6 +119,7 @@ export function build(files, leaves, appCatalog, media = new Map()) {
       const size = p.size || sizeFromName(p.name);
       if (size) item.size = size;
       if (media.get(p.site_id)) item.site_media_id = media.get(p.site_id);
+      if (pictures.get(p.site_id)) item.img = pictures.get(p.site_id);
       const same = sameAs(key);
       if (same.length) item.app_ids = same; // already in the app's catalog (engine/catalog.json) under these ids
       seen.set(p.site_id, item);
@@ -125,7 +132,9 @@ function main() {
   const files = Object.fromEntries(FILES.map((f) => [f, readFileSync(join(DIR, f + ".tsv"), "utf8")]));
   const leaves = readLeaves(readFileSync(join(DIR, "leaf-ids.txt"), "utf8"));
   const appCatalog = JSON.parse(readFileSync(join(ROOT, "engine/catalog.json"), "utf8"));
-  const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")));
+  const picFile = join(DIR, "pictures.tsv");
+  const pictures = existsSync(picFile) ? readPictures(readFileSync(picFile, "utf8")) : new Map();
+  const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures);
   if (process.argv.includes("--sql")) {
     // the live products table takes kind chair/table/extra, and a price that is never shown (0 = none, as today) because
     // price_ils may not be empty. Rows start inactive: nothing reaches a screen until launch day, on Noam's yes.

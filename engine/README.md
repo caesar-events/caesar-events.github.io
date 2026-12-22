@@ -80,3 +80,21 @@ counters, event extras, tableware and kitchen equipment), so the rep and launch 
 the JSON by hand. Each product keeps its site id, its group in the app's words, the site's category and a size where the
 name gives one, and `site_media_id` (the site's media id of its main picture, from `engine/site/media.tsv`); `app_ids` marks the ones already in catalog.json. No prices. The engine and the screens do not read it yet.
 `node tools/site-catalog.mjs --sql` prints the launch-day rows for the products table (inactive, price 0 = none shown).
+
+### Copying the site's pictures into this site
+
+The app shows only pictures from its own host (the pages' security policy), so each product's main picture is copied here
+once, never linked to Caesar's site. On a computer that can open caesarevents.com (the cloud machines cannot), from the
+repository folder, with Node 18+ and ImageMagick (or a Mac, which has `sips`):
+
+```
+node tools/site-images.mjs --limit 20   # try 20 first
+node tools/site-images.mjs              # the rest (about 600; safe to stop and run again, it carries on)
+node tools/site-catalog.mjs             # puts each copied picture's path on its product (img)
+sh tools/test.sh
+```
+
+Then commit `assets/products/site/`, `engine/site/pictures.tsv` and `engine/site-catalog.json` on a branch. Each picture is
+asked for at the site's media list by its id, taken only from https on caesarevents.com under `/wp-content/uploads/`, and kept
+as a JPEG of at most 800 px (about 40–90 KB, so about 30–50 MB for all). It only reads the site's public pages.
+`node tools/site-images.mjs --check` (and tests/site-images.test.mjs) checks what was copied without the network.
