@@ -193,4 +193,15 @@ assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחיד
   const a = re('spec/spec.js', /unitNb = [^\n]*?\.replace\((\/[^\n]*?\/g)/), b = re('index.html', /const unitNb=[^\n]*?\.replace\((\/[^\n]*?\/g)/), c = re('supabase/functions/api/deliver.ts', /unitNb = [^\n]*?\.replace\((\/[^\n]*?\/g)/);
   assert.ok(a && a === b && a === c, 'spec.js, index.html and deliver.ts use one unitNb pattern');
 }
+{ // a tableware piece from Caesar's site keeps its own line for the customer; only the app's pieces make the set (23.12)
+  const ls = [{ id: 'plate', q: 40, group: 'tableware', name: 'צלחת' }, { id: 'fork', q: 40, group: 'tableware', name: 'מזלג' }, { id: 'napkin', q: 40, group: 'tableware', name: 'מפית' },
+    { id: 'site-3001', q: 2, group: 'tableware', name: 'סיר שחור עם ידיות מוזהבות', size: 'קוטר 30 ס״מ' }];
+  const c = S.forCustomerLines(ls);
+  assert.strictEqual(c.length, 2, 'the set line and the site pot');
+  assert.ok(c.some((l) => l.id === 'tableware' && l.items.length === 3), 'the set holds the app\'s three pieces');
+  assert.ok(c.some((l) => l.id === 'site-3001' && l.size === 'קוטר 30 ס״מ'), 'the pot keeps its line and size');
+  assert.strictEqual(S.setsOf(ls), 40, 'a site piece is not counted as a place setting');
+  const only = S.forCustomerLines([ls[3], { ...ls[3], id: 'site-3002', name: 'קערה' }]);
+  assert.strictEqual(only.length, 2, 'two site pieces alone are not a set');
+}
 console.log('spec.js ok');

@@ -316,8 +316,11 @@ export function setName(tw: { id: string }[]) {
 }
 
 // The customer's copy shows the tableware lines (plates, forks, cups...) as one line, as the app's spec screen does.
+// the app's own tableware pieces make one set line; a piece the customer picked from Caesar's site (a bowl, a pot) keeps its
+// own line, name and size, as on the spec page (spec.js inSet, 23.12)
+const inSet = (l: Line) => l.group === "tableware" && !/^site-/.test(l.id);
 function customerLines(lines: Line[]): Line[] {
-  const tw = lines.filter((l) => l.group === "tableware");
+  const tw = lines.filter(inSet);
   if (tw.length < 2) return lines;
   // one number for the set, diners and the spare: the smallest piece count (each piece is n per diner), as the app shows it
   const sets = Math.min(...tw.map((l) => l.q).filter((n) => n > 0));
@@ -325,7 +328,7 @@ function customerLines(lines: Line[]): Line[] {
     origin: tw.every((l) => l.origin === "auto") ? "auto" : "picked", optional: tw.some((l) => l.optional),
     reason: tw.map((l) => `${l.name.replace(/\s*\([^)]*\)/g, "").trim()} ${l.q}`).join(", ") };
   const out: Line[] = []; let put = false;
-  for (const l of lines) { if (l.group !== "tableware") out.push(l); else if (!put) { out.push(one); put = true; } }
+  for (const l of lines) { if (!inSet(l)) out.push(l); else if (!put) { out.push(one); put = true; } }
   return out;
 }
 

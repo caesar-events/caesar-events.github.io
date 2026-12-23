@@ -134,9 +134,12 @@
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
   // how many. The rep's copy and the CRM keep every line as it is.
   const shortName = (n) => String(n || '').replace(/\s*\([^)]*\)/g, '').trim();
+  // the app's own tableware pieces make one set line; a piece the customer picked from Caesar's site (a bowl, a pot)
+  // keeps its own line, name and size: it is not one of the set's pieces per diner (spec walk 23.12)
+  const inSet = (l) => l.group === 'tableware' && !/^site-/.test(String(l.id || ''));
   // How many place settings the tableware lines make: the smallest piece count, since each piece is n per diner (n >= 1).
   function setsOf(lines) {
-    const q = (lines || []).filter((l) => l.group === 'tableware').map((l) => Number(l.q != null ? l.q : l.qty)).filter((n) => n > 0);
+    const q = (lines || []).filter(inSet).map((l) => Number(l.q != null ? l.q : l.qty)).filter((n) => n > 0);
     return q.length ? Math.min(...q) : 0;
   }
   // The grouped line has the name the event screen gives the tableware add-on (index.html P.dish), so the customer sees one
@@ -146,7 +149,7 @@
     return !has('plate') ? 'כוסות ומפיות לסועד' : has('knife') || has('cutlery-set') || !has('fork') ? 'סט כלים לסועד' : 'סט כיבוד קל לסועד';
   }
   function forCustomerLines(lines) {
-    const tw = (lines || []).filter((l) => l.group === 'tableware');
+    const tw = (lines || []).filter(inSet);
     if (tw.length < 2) return lines || [];
     // one number for the whole set: diners and the spare (every set has at least one piece per diner, like the napkin),
     // the same number the event screen shows for the tableware add-on
@@ -155,7 +158,7 @@
       img: (tw.find((l) => l.img) || {}).img || '', color: '', rule: '',
       reason: tw.map((l) => `${shortName(l.name)} ${l.q}`).join(', '), items: tw };
     const out = []; let put = false;
-    for (const l of lines) { if (l.group !== 'tableware') out.push(l); else if (!put) { out.push(one); put = true; } }
+    for (const l of lines) { if (!inSet(l)) out.push(l); else if (!put) { out.push(one); put = true; } }
     return out;
   }
 

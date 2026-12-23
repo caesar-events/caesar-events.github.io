@@ -221,4 +221,15 @@ t('a piece from Caesar\'s site shows its size under its name in both mails and e
   assert.ok(!repEmail(base, 'cid:viz').html.includes('undefined'), 'no size, no line');
 });
 
+t('a tableware piece from Caesar\'s site keeps its own line in the customer mail, not inside the place-setting set (23.12)', () => {
+  const ls = [{ id: 'plate', name: 'צלחת', q: 40, reason: '', origin: 'auto', group: 'tableware' }, { id: 'fork', name: 'מזלג', q: 40, reason: '', origin: 'auto', group: 'tableware' },
+    { id: 'site-3001', name: 'סיר שחור עם ידיות מוזהבות', q: 2, reason: '', origin: 'picked', group: 'tableware', size: 'קוטר 30 ס״מ' }];
+  for (const L of ['he', 'en']) {
+    const t = customerText({ ...base, lines: ls, details: { lang: L } }, 'cid:viz');
+    assert.ok(/- סיר שחור עם ידיות מוזהבות: /.test(t) && t.includes('  קוטר 30\u00a0ס״מ'), L + ': the pot on its own line with its size');
+    assert.ok(!/סיר שחור[^\n]* 2, |, סיר שחור/.test(t), L + ': not listed inside the set');
+  }
+  assert.ok(repText({ ...base, lines: ls }, 'cid:viz').includes('- צלחת: 40'), 'the rep still sees every piece');
+});
+
 console.log(`deliver lang: ${n} tests passed`);
