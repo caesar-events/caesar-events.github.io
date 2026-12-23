@@ -999,3 +999,11 @@ div.itm:active{opacity:1;transform:none}
 .sheet .big .gl.ph svg{width:36px;height:36px;stroke:var(--c-gold);stroke-width:1.5;opacity:.75}
 /* a long item name that wraps on a narrow phone splits into two even lines, not a full line and one stray word (design 22.12) */
 .itm .tx>b{text-wrap:balance}
+/* Caesar's whole catalog sheet (design 23.12, the look on UX's catalog picker): a long sub-group keeps its heading on top while
+   the customer scrolls, "סיימתי" is a clear button and not a small grey link, and the row that opens the catalog reads as a card */
+#sheetBody.full .lgs{position:sticky;top:0;z-index:1;margin:0;padding:var(--s-3) 2px var(--s-2);background:var(--c-paper);color:var(--c-ink);font-weight:var(--w-semi);box-shadow:0 1px 0 var(--c-line)}
+.cath .catdone{display:inline-flex;align-items:center;min-height:var(--h-touch);padding:0 18px;border-radius:var(--r-pill);background:var(--c-gold-soft);color:var(--c-ink);font-size:var(--t-sm);font-weight:var(--w-semi);text-decoration:none}
+.catopen b{font-weight:var(--w-semi)}
+.catopen .chev{stroke:var(--c-gold-deep)}
+.catopen:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){.catopen:active{transform:none}}
