@@ -207,4 +207,18 @@ t('a long order of real site items: the text mail reads by group too, and a size
   assert.ok(repEmail(one, 'cid:viz').html.includes('75\u00a0ס&quot;מ') && repText(one, 'cid:viz').includes('75\u00a0ס"מ'), 'the mails keep the size with its unit');
 });
 
+t('a piece from Caesar\'s site shows its size under its name in both mails and every language, and the CRM keeps it (23.12)', () => {
+  const site = { id: 'site-1512', name: 'שולחן לואי עגול שחור', q: 4, reason: '', origin: 'picked', group: 'tables', size: 'קוטר 75ס"מ, גובה 110' };
+  const m = { ...base, lines: [site, ...base.lines] };
+  for (const L of ['he', 'en', 'ru', 'ar']) {
+    const mm = { ...m, details: { lang: L } };
+    assert.ok(customerEmail(mm, 'cid:viz').html.includes('קוטר 75\u00a0ס&quot;מ, גובה 110</div>'), L + ' html');
+    assert.ok(customerText(mm, 'cid:viz').includes('\n  קוטר 75\u00a0ס"מ, גובה 110'), L + ' text');
+  }
+  assert.ok(repEmail(m, 'cid:viz').html.includes('קוטר 75\u00a0ס&quot;מ, גובה 110</div>') && repText(m, 'cid:viz').includes('  קוטר 75\u00a0ס"מ, גובה 110'), 'rep');
+  const crm = crmPayload(m as any).lines;
+  assert.equal(crm[0].size, 'קוטר 75 ס"מ, גובה 110'); assert.equal(crm[1].size, null, 'an app piece has no size');
+  assert.ok(!repEmail(base, 'cid:viz').html.includes('undefined'), 'no size, no line');
+});
+
 console.log(`deliver lang: ${n} tests passed`);
