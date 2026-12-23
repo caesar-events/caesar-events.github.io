@@ -46,7 +46,7 @@ assert.ok(/i\.group==='tables'\|\|i\.group==='seating'/.test(load) && /i\.app_id
 assert.ok(/fetch\('engine\/site-catalog\.json'\)/.test(load) && !/https?:/.test(load), 'read from this site only');
 assert.ok(/site:siteIn\(\)/.test(pick(/function engineIn\(\)[^\n]*\n[^\n]*/)), 'the engine input carries the picked site pieces');
 const s2 = {};
-new Function('g', `const S={add:{'site-1':true,'site-2':false,sofa:true,'site-9':true}},P={'site-1':{n:'כוס יין',g:'tableware',d:'250 מ"ל'},'site-2':{n:'x',g:'decor'}};
+new Function('g', `const S={add:{'site-1':true,'site-2':false,sofa:true,'site-9':true}},P={'site-1':{n:'כוס יין',g:'tableware',d:'250 מ"ל'},'site-2':{n:'x',g:'decor'}};const modelLines=()=>[];
   ${pick(/const siteIn=[^\n]*/)};${pick(/const siteOut=[^\n]*\n[^\n]*/)};g.siteIn=siteIn;g.siteOut=siteOut`)(s2);
 assert.deepStrictEqual(s2.siteIn(), [{ id: 'site-1', q: 1 }], 'only picked site pieces the app knows, one of each');
 const out = s2.siteOut({ lines: [{ id: 'sofa', q: 1 }] });

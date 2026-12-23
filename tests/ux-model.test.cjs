@@ -1,0 +1,42 @@
+// UX 23.12, "דגם אחר": a table or chair model from Caesar's site (engine/site-catalog.json, per_table from the engine team) in
+// place of the app's own. The app's piece goes into off, the site model takes its line, counted as the engine counts: tables from the
+// seated guests and the model's per_table, chairs as many as the engine's. The order carries the model in site[] with that count.
+'use strict';
+const assert = require('assert'), fs = require('fs');
+const app = fs.readFileSync('index.html', 'utf8');
+const pick = (re) => { const m = re.exec(app); assert.ok(m, String(re)); return m[0]; };
+const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+const g = {};
+new Function('g', 'E', `const S=g.S,P=g.P,SITE_TB=['site-t'],SITE_CH=['site-c'],ENG_OK=true,CaesarEngine=E;
+  ${pick(/const modelOn=[^\n]*/)};${pick(/const modelOff=[^\n]*/)};${pick(/function modelLines\(inp,o\)\{[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*/)}
+  g.modelOn=modelOn;g.modelOff=modelOff;g.modelLines=modelLines`)(Object.assign(g, {
+  S: { layout: '', pick: { table: 'tb-oak', chair: 'ch-byron', tbs: 'site-t', chs: 'site-c', x: {} } },
+  P: { 'site-t': { n: 'שולחן זהב טופ מראה', pt: 10, d: '240/120 ס״מ' }, 'site-c': { n: 'כיסא שבלי לבן', d: '' } },
+}), E);
+assert.deepStrictEqual(g.modelOff(), ['tb-oak', 'ch-byron'], 'the app\'s table and chair go into off');
+const inp = { guests: 60, event: { layout: 'rows' }, table: 'tb-oak', chair: 'ch-byron', off: g.modelOff() };
+const o = E.compute(inp);
+assert.ok(!o.lines.some((l) => l.id === 'tb-oak' || l.id === 'ch-byron'), 'the engine leaves the app\'s pieces out');
+const m = g.modelLines(inp);
+assert.strictEqual(m[0].id, 'site-t'); assert.strictEqual(m[0].qty, Math.ceil(o.seated / 10)); assert.strictEqual(m[0].rule, 'per_table.site');
+assert.strictEqual(m[0].reason, `${o.seated} אורחים ליד שולחנות, עד 10 לשולחן`, 'the engine\'s own words, so the other languages read it too');
+assert.strictEqual(m[1].id, 'site-c'); assert.strictEqual(m[1].qty, o.chairs); assert.strictEqual(m[1].rule, 'spare_pct');
+g.S.layout = 'bar'; assert.deepStrictEqual(g.modelOff(), [], 'a standing event has bar tables, no model'); g.S.layout = '';
+g.S.pick.tbs = 'site-x'; assert.deepStrictEqual(g.modelOff(), ['ch-byron'], 'an id that is not a site table is ignored'); g.S.pick.tbs = 'site-t';
+// the seating diagram reads the model's table line (rule per_table.*) and chair line (spare_pct)
+global.window = {}; require('../viz/seatplan.js');
+const sp = (window.CaesarSeatPlan || window.SeatPlan || Object.values(window).find((v) => v && typeof v.build === 'function'));
+if (sp && typeof sp.build === 'function') {
+  const out = { ...o, lines: m.concat(o.lines), tables: m[0].qty, per_table: 10 };
+  const plan = sp.build(out, { layout: 'rows', guests: 60 });
+  assert.strictEqual(plan.tables, m[0].qty, 'the diagram draws the model\'s tables');
+}
+// the screen: the order sends the model with its count, choosing the app's piece again drops the model, no prices
+assert.ok(/input:sp\.engine\?engineInput\(\):undefined/.test(app), 'the order carries the models in site[]');
+assert.ok(/S\.pick\.chs='';if\(S\.pick\.chair!==id\)/.test(app) && /S\.pick\.tbs='';if\(S\.pick\.table!==id\)/.test(app));
+assert.ok(/i\.group==='tables'&&\(!\(pt>0&&pt<=40\)\|\|i\.with_chairs\)/.test(app), 'a table with no count, or sold with its chairs, is not offered');
+const ml = pick(/const modelLine=k=>[^\n]*\n[^\n]*\n[^\n]*/);
+assert.ok(!/priceTxt|priceOf|₪/.test(ml) && /בציור מופיע שולחן דומה/.test(ml), 'no prices; the drawing is said to show a similar table');
+const lang = fs.readFileSync('chat/lang.js', 'utf8');
+for (const w of ['דגם מהאתר של קיסר', 'בציור מופיע שולחן דומה.', 'בציור מופיע כיסא דומה.', 'להחליף', 'לבטל', 'שולחן אחר מהאתר של קיסר', 'כיסא אחר מהאתר של קיסר', 'דגם אחר: שולחנות', 'דגם אחר: כיסאות']) assert.ok(lang.includes(`'${w}':[`), w);
+console.log('ok ux model (another table or chair from Caesar\'s site, counted as the engine counts)');
