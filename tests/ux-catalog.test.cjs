@@ -49,6 +49,12 @@ assert.ok(/function openCat\(\.\.\.a\)\{catLoad\(\)\.then\(\(\)=>catOpen\(\.\.\.
   assert.ok(hay('שולחן יווני', 'en').includes('white'), '"יווני" is white in English too');
   assert.ok(!hay('שולחן סלון מלבני', 'en').includes('white'), 'מלבני (rectangular) is not לבן');
   assert.strictEqual(catKw(catNorm('שמשיה'), 'he'), '', 'Hebrew needs no extra words');
+  const stem = new Function(pick(/const catStem=[^\n]*/) + ';return catStem')();
+  const finds = (he, L, q) => { const h = hay(he, L), w = catNorm(q); return h.includes(w) || (stem(w) && h.includes(stem(w))); };
+  assert.ok(finds('כיסא זהב דוכס', 'ru', 'стулья') && finds('שולחן עגול', 'ru', 'круглые'), 'a Russian plural or another ending finds it');
+  assert.ok(finds('שולחן עגול לבן', 'ar', 'مستديرة') && finds('שולחן עגול לבן', 'ar', 'الطاولات') && finds('כיסא לבן', 'ar', 'بيضاء'), 'Arabic: round, the tables, white');
+  assert.ok(finds('כיסא זהב דוכס', 'en', 'chairs') && finds('שמשיה', 'en', 'umbrellas'), 'an English plural finds it');
+  assert.ok(!finds('כיסא זהב דוכס', 'ru', 'столы') && !finds('שולחן עגול', 'en', 'chairs'), 'and not the wrong piece');
   assert.ok(!/price|₪|מחיר/.test(pick(/const CAT_KW=[\s\S]*?const catKw=[^\n]*/)), 'no prices');
 }
 assert.ok(/const back=CAT\.back;closeSheet\(\);/.test(app) && /CAT\.back=0;/.test(pick(/function closeSheet\(\)[^\n]*/)), 'a piece opened from the catalog goes back to it, and only then');
