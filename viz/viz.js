@@ -10,6 +10,28 @@
   const RANK = { table: 0, tables: 0, chair: 1, seating: 1, buffet: 2, bar: 3, lounge: 4, comfort: 5, service: 6, textile: 8, tableware: 9 };
   const SMALL = new Set(['bin', 'bin-plastic-black']); // tiny pieces go last within their group
 
+  // Noam's rule (21.12): "במקום ציוד יווני תרשום תמיד ציוד לבן". Caesar's product names say "יווני" (שולחן עגול יווני,
+  // בר משקאות יווני); the picture request reads "לבן" in the noun's form, the same words as the mails (api/deliver.ts whiteName).
+  const WHITE = { 'יווני': 'לבן', 'יוונית': 'לבנה', 'יווניים': 'לבנים', 'יווניות': 'לבנות' };
+  const whiteName = t => String(t == null ? '' : t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, m => WHITE[m]);
+  // No prices in the picture request, ever (Noam 22.12): a description that carries a price loses it here.
+  const noPrice = t => String(t || '').replace(/(?:₪\s*\d[\d,.]*|\d[\d,.]*\s*(?:₪|ש["״]ח|שקל(?:ים)?|NIS|ILS))/gi, ' ').replace(/[₪]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  // Equipment from Caesar's site (engine/site-catalog.json, 22.12) that the event picture leaves out; the list and the spec keep it:
+  // - kitchen: ovens, fridges, warmers and pots stand behind the scenes, not among the guests;
+  // - custom, and structures in decor or comfort (pergola, chuppah frame, gazebo, ark, partition, stage, DJ booth): the picture
+  //   never builds anything (visualize/index.ts: no stages, arches or tents, nothing built added), and a front is part of a bar;
+  // - a second chair model: chairs stand only at the dining tables (coordinator 20.12), so loose chairs are not drawn;
+  // - a site piece with no picture of its own yet: the picture copies each piece from its catalog photo and cannot guess one.
+  const BUILT_WORDS = /פרגול|חופ[הת]|גזיבו|ארון קודש|בימ[הת]|(?:^|\s)במ[הת](?![א-ת])|מבנה|תפאור|מחיצ[הת]|פרגוד|קונסטרוקצי/;
+  const isChair = l => (l.group === 'seating' || l.group === 'chair') && /כיס?א/.test(String(l.name || '')) && !/(?:^|\s)בר(?![א-ת])/.test(String(l.name || ''));
+  function offPicture(l, img) {
+    if (l.group === 'kitchen') return 'kitchen';
+    if (l.group === 'custom' || ((l.group === 'decor' || l.group === 'comfort') && BUILT_WORDS.test(String(l.name || '')))) return 'built';
+    if (isChair(l)) return 'loose chair';
+    if (/^site-/.test(String(l.id)) && !img) return 'no photo';
+    return '';
+  }
+
   // seated guests spread over the tables as evenly as possible, never more than the table takes
   function seatsAt(seated, tables, max) {
     if (!tables) return [];
@@ -38,7 +60,9 @@
     o = o || {};
     const L = (out && out.lines || []).filter(l => l.pictured && l.qty > 0);
     const tableL = L.find(l => /^per_table\./.test(l.rule || '')), chairL = L.find(l => l.rule === 'spare_pct');
-    const clothL = L.find(l => l.group === 'textile');
+    // the tablecloth is the engine's cloth line (rule "cloth"); a textile piece from Caesar's site (a mat, cushions) is a piece of its own, not the tables' cloth
+    const isCloth = l => l.rule === 'cloth' || (l.group === 'textile' && !/^site-/.test(String(l.id)));
+    const clothL = L.find(isCloth);
     const seated = tableL && chairL ? Math.min(out.seated || chairL.qty, chairL.qty) : 0;
     const tables = tableL ? tableL.qty : 0, per = out && out.per_table || 0;
     const at = seatsAt(seated, tables, per);
@@ -48,8 +72,9 @@
     const layout = o.layout === 'long' && o.round ? 'rows' : o.layout;
     const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long';
 
-    const name = l => String(l.name || l.id).slice(0, 60);
-    const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: String(desc || '').slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
+    // a line with no name (a site id the catalog doesn't know yet) is named by its group, never by its id
+    const name = l => whiteName(String(l.name || (/^site-/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
+    const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: whiteName(noPrice(desc)).slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
     const refs = [];
     if (dining) {
       refs.push(ref(tableL, tables, [o.descOf && o.descOf(tableL), clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : ''].filter(Boolean).join('; ')));
@@ -58,7 +83,11 @@
     const rest = L.filter(l => l !== tableL && l !== chairL && l !== clothL)
       .map((l, i) => ({ l, i, r: ((!dining || reception) && l.rule === 'bar_table' ? -1 : RANK[l.group] ?? 7) + (SMALL.has(l.id) ? .5 : 0) })) // standing event or reception: the bar tables lead
       .sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l);
-    for (const l of rest) refs.push(ref(l, l.qty, o.descOf ? o.descOf(l) : ''));
+    const left = []; // what the picture leaves out, and why (offPicture above)
+    for (const l of rest) {
+      const r = ref(l, l.qty, o.descOf ? o.descOf(l) : ''), why = offPicture(l, r.img);
+      if (why) left.push({ id: l.id, name: r.name, qty: l.qty, why }); else refs.push(r);
+    }
     const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS);
 
     // the order as one text, most important first, cut to what the server keeps
@@ -87,10 +116,10 @@
     for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6)
       items = head + 'Order: ' + refs.map(r => `${r.qty}×${r.name.slice(0, cut)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
     items = items.slice(0, MAX_ITEMS);
-    return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, items, alt: out ? out.alt || 0 : 0 };
+    return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0 };
   }
 
-  const api = { plan, seatsAt, perTableText, around, MAX_REFS };
+  const api = { plan, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarViz = api;
 })(typeof window !== 'undefined' ? window : globalThis);
