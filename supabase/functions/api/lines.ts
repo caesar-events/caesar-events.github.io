@@ -90,7 +90,11 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     // the pieces from Caesar's site the customer picked: their own lines, named from the server's copy of the site list.
     // A site table or chair that takes the place of the app's own ("another model": the app's one is in removed) gets the
     // engine's count, not the phone's: tables = seated guests / how many sit at it, chairs = the engine's chairs (23.12).
-    const offGroups = new Set((out.removed || []).map((r) => String(own(E.catalog, String(r.id))?.group || "")));
+    // a swap: the table (chair) the customer had is the one the engine lists as removed (or, with none named, any table/chair)
+    const offGroups = new Set((out.removed || []).map((r) => {
+      const id = String(r.id), g = String(own(E.catalog, id)?.group || ""), had = g === "tables" ? input.table : g === "seating" ? input.chair : "";
+      return (g === "tables" || g === "seating") && (!had || id === had) ? g : "";
+    }).filter(Boolean));
     const counted = new Set<string>();
     for (const p of (input.site as { id: string; q: number }[] | undefined) || []) {
       const c = own(E.site, p.id);

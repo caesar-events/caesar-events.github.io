@@ -165,6 +165,8 @@ t('a site table picked as "another model" replaces the app\'s table: not listed 
   const two: any = checkLines(fake, cleanInput(input({ off: ['ch-louis'], site: [{ id: 'site-1512', q: 1 }] }), 40)!, []);
   assert.ok(!two.removed.some((r: any) => r.id === 'ch-louis'), 'the swapped chair is not listed');
   assert.ok(two.removed.some((r: any) => r.id === 'ch-byron'), 'another seating piece taken out on purpose stays');
+  const noSwap: any = checkLines(fake, cleanInput(input({ site: [{ id: 'site-1512', q: 3 }] }), 40)!, []);
+  assert.equal(noSwap.lines.find((l: any) => l.id === 'site-1512').q, 3, 'another chair removed for another reason is no swap: the phone\'s number stands');
   const deco: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: 'site-3369', q: 1 }] }), 40)!, []);
   assert.ok(deco.removed.some((r: any) => r.id === 'tb-oak'), 'a site piece that is not a table swaps nothing');
 });
