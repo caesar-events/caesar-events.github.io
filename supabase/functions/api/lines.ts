@@ -95,20 +95,24 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
       const id = String(r.id), g = String(own(E.catalog, id)?.group || ""), had = g === "tables" ? input.table : g === "seating" ? input.chair : "";
       return (g === "tables" || g === "seating") && (!had || id === had) ? g : "";
     }).filter(Boolean));
-    const counted = new Set<string>();
-    for (const p of (input.site as { id: string; q: number }[] | undefined) || []) {
+    // the model: the first site table that says how many sit at it, and the first site chair (the screen sends the model first);
+    // an added table with no count (a DJ stand, a set with its chairs) is never the model (UX's edge case on #706, 23.12)
+    const sent = ((input.site as { id: string; q: number }[] | undefined) || []);
+    const modelOf = (g: string) => sent.find((p) => { const c = own(E.site, p.id); return c?.g === g && (g !== "tables" || Math.round(Number(c.p)) > 0); })?.id;
+    const model = { tables: offGroups.has("tables") ? modelOf("tables") : undefined, seating: offGroups.has("seating") ? modelOf("seating") : undefined };
+    for (const p of sent) {
       const c = own(E.site, p.id);
       if (!c || lines.some((x) => x.id === p.id)) continue;
       const size = str(c.s, 80), seated = Math.round(Number(out.seated)), per = Math.round(Number(c.p));
       let q = p.q;
-      if (c.g === "tables" && offGroups.has("tables") && !counted.has("tables") && seated > 0 && per > 0) { q = Math.ceil(seated / per); counted.add("tables"); }
-      else if (c.g === "seating" && offGroups.has("seating") && !counted.has("seating") && Number(out.chairs) > 0) { q = Math.round(Number(out.chairs)); counted.add("seating"); }
+      if (p.id === model.tables && seated > 0 && per > 0) q = Math.ceil(seated / per);
+      else if (p.id === model.seating && Number(out.chairs) > 0) q = Math.round(Number(out.chairs));
       lines.push({ id: p.id, name: str(c.n, 120), q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true, ...(size ? { size } : {}) });
     }
     if (!lines.length) return { error: "lines" };
     // (23.12, UX #704 "another model") a site table or chair the customer picked takes the place of the app's own: the screen
     // sends the app's one in off, so the engine lists it as removed. It was swapped, not removed, so the rep's mail doesn't say so.
-    const swapped = new Set(lines.filter((l) => /^site-/.test(l.id) && (l.group === "tables" || l.group === "seating")).map((l) => l.group));
+    const swapped = new Set<string>((["tables", "seating"] as const).filter((g) => model[g] && lines.some((l) => l.id === model[g])));
     const removed = (out.removed || []).slice(0, 20)
       .filter((r) => {
         // only the piece the site model took the place of: the table or chair the customer had (input.table / input.chair);

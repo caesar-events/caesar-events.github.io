@@ -167,6 +167,14 @@ t('a site table picked as "another model" replaces the app\'s table: not listed 
   assert.ok(two.removed.some((r: any) => r.id === 'ch-byron'), 'another seating piece taken out on purpose stays');
   const noSwap: any = checkLines(fake, cleanInput(input({ site: [{ id: 'site-1512', q: 3 }] }), 40)!, []);
   assert.equal(noSwap.lines.find((l: any) => l.id === 'site-1512').q, 3, 'another chair removed for another reason is no swap: the phone\'s number stands');
+  // an added table with no count (a DJ stand) is not a model: the app table taken out on purpose stays on the rep's line
+  const dj = Object.keys(SITE).find((k) => SITE[k].g === 'tables' && !SITE[k].p)!;
+  const djOnly: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: dj, q: 1 }] }), 40)!, []);
+  assert.ok(djOnly.removed.some((r: any) => r.id === 'tb-oak'), 'no model, so the removal stays');
+  assert.equal(djOnly.lines.find((l: any) => l.id === dj).q, 1, 'and the added piece keeps its number');
+  const djAndModel: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: dj, q: 1 }, { id: 'site-685', q: 2 }] }), 40)!, []);
+  assert.equal(djAndModel.lines.find((l: any) => l.id === 'site-685').q, Math.ceil(truth.seated / SITE['site-685'].p), 'the model is the table with a count, wherever it is in site[]');
+  assert.equal(djAndModel.lines.find((l: any) => l.id === dj).q, 1);
   const deco: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: 'site-3369', q: 1 }] }), 40)!, []);
   assert.ok(deco.removed.some((r: any) => r.id === 'tb-oak'), 'a site piece that is not a table swaps nothing');
 });
