@@ -823,7 +823,7 @@ function openCat(...a){catLoad().then(()=>catOpen(...a),()=>toast(tu('אין ח�
 const engDate=()=>{let d=/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date:'';if(!d&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers)try{d=CaesarSpec.dateFromAnswers(S.event.answers,today())}catch(e){d=''}return d&&d>=today()?d:''};
 function engineIn(){const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false).concat(modelOff()),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
   return{guests:S.guests,date:engDate(),event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),tableware:twMode(),off,want,mine:Object.keys(S.xMine||{}),asked:Object.keys(S.xWish||{}),site:siteIn(),big:S.big||undefined}} // big: the count typed over 100 (the counter stays at 100), only for the engine's large_note
-function engineInput(){const i=engineIn(),m=modelLines(i);if(m.length)i.site=i.site.concat(m.map(l=>({id:l.id,q:l.qty}))).slice(0,60);return i}
+function engineInput(){const i=engineIn(),m=modelLines(i);if(m.length)i.site=m.map(l=>({id:l.id,q:l.qty})).concat(i.site).slice(0,60);return i}
 window.caesarList=caesarList;
 const engOut=()=>{try{return caesarList()}catch(e){return null}};
 const twMode=()=>S.dishOff?'no':S.add.dish?'yes':'ask'; // tableware: the customer took it out, asked for it, or the rules decide

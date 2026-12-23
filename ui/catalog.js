@@ -13,8 +13,9 @@
    never come in here. No prices anywhere (Noam 22.12). A site piece is one whose id starts "site-" (engine/site-catalog.json). */
 /* Caesar's site pieces in the app itself (UX 23.12; contract.md "site"): engine/site-catalog.json is read once, when the event screen
    (or a restored order with a site piece) first needs it, and each piece the app doesn't already have becomes an add-on (P, ADDS):
-   its name, its size as the line under the name, its group and the site's sub-group (sc, for the whole-catalog sheet). Tables and
-   chairs stay out: they are one choice each and the engine counts them. The engine doesn't count site pieces either: the page sends
+   its name, its size as the line under the name, its group and the site's sub-group (sc, for the whole-catalog sheet). Dining tables
+   and chairs stay out: they are one choice each, a site one is a model ("דגם אחר") and the engine counts it; any other site table
+   (a set sold with its chairs, a DJ stand) is an add-on like the rest, so all 972 site pieces can be picked one way or another. The engine doesn't count site pieces either: the page sends
    the picked ones as site:[{id,q}] (the server names them from its own copy), and shows them on the spec as the customer's own lines,
    the way the server writes them (supabase/functions/api/lines.ts), with the reason "בחרתם" (with none, the spec would say we chose it for the photo). One of each for now; the rep sets the number with the customer. */
 CAT={g:'',q:'',open:{},back:false,ids:null,kind:''}; // kind: '' the add-ons, 'tbs' or 'chs' a table or chair model ("דגם אחר")
@@ -39,7 +40,10 @@ const catSub=id=>{const c=String(P[id]&&P[id].sc||'').trim(),i=c.lastIndexOf(' �
 const catMoreTxt=n=>({he:`ועוד ${n}. אפשר לכתוב עוד מילה כדי לצמצם.`,en:`And ${n} more. Add a word to narrow it down.`,ru:`И ещё ${n}. Добавьте слово, чтобы сузить поиск.`,ar:`و${n} أخرى. أضيفوا كلمة لتضييق البحث.`})[UIL()];
 function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;
     it.forEach(i=>{if(!i||!/^site-\d{1,6}$/.test(i.id)||P[i.id]||(i.app_ids&&i.app_ids.length))return;
-      if(i.group==='tables'||i.group==='seating'){const pt=Math.round(+i.per_table||0);if(i.group==='tables'&&(!(pt>0&&pt<=40)||i.with_chairs))return; // a model for "דגם אחר": a table with its count of diners and no chairs of its own, or a chair
+      const pt=Math.round(+i.per_table||0);
+      // a model for "דגם אחר": a table with its count of diners and no chairs of its own, or a chair. Any other table (a set
+      // with its chairs, a DJ stand, a work table) is an ordinary add-on under "ציוד נוסף", so every site piece can be picked (23.12)
+      if(i.group==='seating'||(i.group==='tables'&&pt>0&&pt<=40&&!i.with_chairs)){
         P[i.id]={n:String(i.name||'').slice(0,120),d:i.size?String(i.size).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:'',pt:i.group==='tables'?pt:0};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
       P[i.id]={n:String(i.name||'').slice(0,120),d:i.size?String(i.size).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(i.img||'')?i.img:''};ADDS.push(i.id);n++});
     if(n&&['result','checkout'].includes(S.scr))keep()})}
