@@ -64,6 +64,13 @@ assert.ok(/function openCat\(\.\.\.a\)\{catLoad\(\)\.then\(\(\)=>catOpen\(\.\.\.
   L = 'en'; assert.strictEqual(sizeL('משולש 50 ס"מ'), 'משולש 50 ס"מ', 'an untranslated word keeps the whole size Hebrew');
   L = 'he'; assert.strictEqual(sizeL('קוטר 160 ס״מ'), 'קוטר 160 ס״מ');
   assert.ok(/<small>\$\{sub\}<\/small>/.test(pick(/function mdlRow\([^\n]*\n[^\n]*/)), 'the Arabic "up to N per table" is not inside the Hebrew size');
+}
+{ // the site's sub-group headings read in the customer's language: every heading the site list has, in en/ru/ar (UX 23.12)
+  const T = JSON.parse(pick(/const SUB_L=(\{.*?\}),subL/).replace(/^const SUB_L=/, '').replace(/,subL$/, ''));
+  const P = {}, catSub = new Function('P', pick(/const catSub=id=>[^\n]*/).replace(/ \/\/.*$/, '') + ';return catSub')(P);
+  const site = require('../engine/site-catalog.json'), items = Array.isArray(site.items) ? site.items : Object.values(site.items);
+  for (const i of items) { P.x = { sc: i.site_category }; const h = catSub('x'); if (h) assert.ok(T[h] && T[h].length === 3 && T[h].every(w => w && !/[\u05D0-\u05EA]/.test(w)), 'heading "' + h + '" has its three translations'); }
+  assert.ok(!/price|₪|מחיר/i.test(JSON.stringify(T)), 'no prices');
   assert.ok(!/price|₪|מחיר/.test(pick(/const CAT_KW=[\s\S]*?const catKw=[^\n]*/)), 'no prices');
 }
 assert.ok(/const back=CAT\.back;closeSheet\(\);/.test(app) && /CAT\.back=0;/.test(pick(/function closeSheet\(\)[^\n]*/)), 'a piece opened from the catalog goes back to it, and only then');
