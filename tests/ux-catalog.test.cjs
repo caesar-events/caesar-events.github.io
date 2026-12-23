@@ -55,6 +55,15 @@ assert.ok(/function openCat\(\.\.\.a\)\{catLoad\(\)\.then\(\(\)=>catOpen\(\.\.\.
   assert.ok(finds('שולחן עגול לבן', 'ar', 'مستديرة') && finds('שולחן עגול לבן', 'ar', 'الطاولات') && finds('כיסא לבן', 'ar', 'بيضاء'), 'Arabic: round, the tables, white');
   assert.ok(finds('כיסא זהב דוכס', 'en', 'chairs') && finds('שמשיה', 'en', 'umbrellas'), 'an English plural finds it');
   assert.ok(!finds('כיסא זהב דוכס', 'ru', 'столы') && !finds('שולחן עגול', 'en', 'chairs'), 'and not the wrong piece');
+}
+{ // in the "another table/chair" sheet a site piece's size reads in the customer's language, and stays Hebrew as a whole where a word has no translation (UX 23.12)
+  let L = 'ar';
+  const sizeL = new Function('UIL', pick(/const SIZE_W=[\s\S]*?sizeL=d=>[^\n]*/) + ';return sizeL')(() => L);
+  assert.strictEqual(sizeL('240/120 ס״מ, גובה 75'), '240/120 سم, ارتفاع 75');
+  L = 'ru'; assert.strictEqual(sizeL('קוטר 160 ס"מ'), 'диаметр 160 см');
+  L = 'en'; assert.strictEqual(sizeL('משולש 50 ס"מ'), 'משולש 50 ס"מ', 'an untranslated word keeps the whole size Hebrew');
+  L = 'he'; assert.strictEqual(sizeL('קוטר 160 ס״מ'), 'קוטר 160 ס״מ');
+  assert.ok(/<small>\$\{sub\}<\/small>/.test(pick(/function mdlRow\([^\n]*\n[^\n]*/)), 'the Arabic "up to N per table" is not inside the Hebrew size');
   assert.ok(!/price|₪|מחיר/.test(pick(/const CAT_KW=[\s\S]*?const catKw=[^\n]*/)), 'no prices');
 }
 assert.ok(/const back=CAT\.back;closeSheet\(\);/.test(app) && /CAT\.back=0;/.test(pick(/function closeSheet\(\)[^\n]*/)), 'a piece opened from the catalog goes back to it, and only then');
