@@ -39,6 +39,40 @@ assert.ok(/function openCat\(\.\.\.a\)\{catLoad\(\)\.then\(\(\)=>catOpen\(\.\.\.
   assert.strictEqual(norm('שולחן יווני'), norm('שולחן לבן'), '"יווני" in a search finds the white piece');
   assert.ok(norm('כיסא יוונית').includes(norm('לבנה')));
 }
+{ // in English, Russian or Arabic a search finds Caesar's site pieces too: their names are Hebrew, so the Hebrew word brings the customer's word (UX 23.12)
+  const spec = require('../spec/spec.js');
+  const { catNorm, catKw } = new Function('window', 'CaesarSpec', pick(/const catNorm=[\s\S]*?return s\};/) + '\n' + pick(/const CAT_KW=[\s\S]*?const catKw=[^\n]*/) + ';return {catNorm,catKw}')({ CaesarSpec: spec }, spec);
+  const hay = (he, L) => { const h = catNorm(he); return h + ' ' + catNorm(catKw(h, L)); };
+  assert.ok(hay('שמשיה ריביירה שמנת', 'en').includes('umbrella'), 'umbrella finds the site umbrella');
+  assert.ok(hay('כיסא זהב דוכס', 'ru').includes(catNorm('стул')), 'стул finds a site chair');
+  assert.ok(hay('שולחן פסיפס לבן עגול', 'ar').includes(catNorm('طاولة')), 'طاولة finds a site table, with its ة');
+  assert.ok(hay('שולחן יווני', 'en').includes('white'), '"יווני" is white in English too');
+  assert.ok(!hay('שולחן סלון מלבני', 'en').includes('white'), 'מלבני (rectangular) is not לבן');
+  assert.strictEqual(catKw(catNorm('שמשיה'), 'he'), '', 'Hebrew needs no extra words');
+  const stem = new Function(pick(/const catStem=[^\n]*/) + ';return catStem')();
+  const finds = (he, L, q) => { const h = hay(he, L), w = catNorm(q); return h.includes(w) || (stem(w) && h.includes(stem(w))); };
+  assert.ok(finds('כיסא זהב דוכס', 'ru', 'стулья') && finds('שולחן עגול', 'ru', 'круглые'), 'a Russian plural or another ending finds it');
+  assert.ok(finds('שולחן עגול לבן', 'ar', 'مستديرة') && finds('שולחן עגול לבן', 'ar', 'الطاولات') && finds('כיסא לבן', 'ar', 'بيضاء'), 'Arabic: round, the tables, white');
+  assert.ok(finds('כיסא זהב דוכס', 'en', 'chairs') && finds('שמשיה', 'en', 'umbrellas'), 'an English plural finds it');
+  assert.ok(!finds('כיסא זהב דוכס', 'ru', 'столы') && !finds('שולחן עגול', 'en', 'chairs'), 'and not the wrong piece');
+}
+{ // in the "another table/chair" sheet a site piece's size reads in the customer's language, and stays Hebrew as a whole where a word has no translation (UX 23.12)
+  let L = 'ar';
+  const sizeL = new Function('UIL', pick(/const SIZE_W=[\s\S]*?sizeL=d=>[^\n]*/) + ';return sizeL')(() => L);
+  assert.strictEqual(sizeL('240/120 ס״מ, גובה 75'), '240/120 سم, ارتفاع 75');
+  L = 'ru'; assert.strictEqual(sizeL('קוטר 160 ס"מ'), 'диаметр 160 см');
+  L = 'en'; assert.strictEqual(sizeL('משולש 50 ס"מ'), 'משולש 50 ס"מ', 'an untranslated word keeps the whole size Hebrew');
+  L = 'he'; assert.strictEqual(sizeL('קוטר 160 ס״מ'), 'קוטר 160 ס״מ');
+  assert.ok(/<small>\$\{sub\}<\/small>/.test(pick(/function mdlRow\([^\n]*\n[^\n]*/)), 'the Arabic "up to N per table" is not inside the Hebrew size');
+}
+{ // the site's sub-group headings read in the customer's language: every heading the site list has, in en/ru/ar (UX 23.12)
+  const T = JSON.parse(pick(/const SUB_L=(\{.*?\}),subL/).replace(/^const SUB_L=/, '').replace(/,subL$/, ''));
+  const P = {}, catSub = new Function('P', pick(/const catSub=id=>[^\n]*/).replace(/ \/\/.*$/, '') + ';return catSub')(P);
+  const site = require('../engine/site-catalog.json'), items = Array.isArray(site.items) ? site.items : Object.values(site.items);
+  for (const i of items) { P.x = { sc: i.site_category }; const h = catSub('x'); if (h) assert.ok(T[h] && T[h].length === 3 && T[h].every(w => w && !/[\u05D0-\u05EA]/.test(w)), 'heading "' + h + '" has its three translations'); }
+  assert.ok(!/price|₪|מחיר/i.test(JSON.stringify(T)), 'no prices');
+  assert.ok(!/price|₪|מחיר/.test(pick(/const CAT_KW=[\s\S]*?const catKw=[^\n]*/)), 'no prices');
+}
 assert.ok(/const back=CAT\.back;closeSheet\(\);/.test(app) && /CAT\.back=0;/.test(pick(/function closeSheet\(\)[^\n]*/)), 'a piece opened from the catalog goes back to it, and only then');
 // every new word has its three translations
 const lang = fs.readFileSync('chat/lang.js', 'utf8');
