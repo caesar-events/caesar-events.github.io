@@ -38,4 +38,18 @@ assert.ok(/const back=CAT\.back;closeSheet\(\);/.test(app) && /CAT\.back=false;/
 const lang = fs.readFileSync('chat/lang.js', 'utf8');
 for (const w of ['לכל הציוד של קיסר', 'כל הציוד של קיסר', 'סיימתי', 'חזרה לכל הציוד']) assert.ok(lang.includes(`'${w}':[`), w);
 assert.ok(fs.readFileSync('tools/preview/states.html', 'utf8').includes("sc:i.site_category||''"), 'the preview passes the site\'s sub-group');
-console.log('ok ux catalog (short add list, whole catalog sheet, forgiving search)');
+
+// the real app reads Caesar's site list itself (23.12, contract.md "site"): tables and chairs stay out, a piece the app has stays out,
+// the picked pieces go to the engine's input as site:[{id,q}] and show on the spec as the customer's own lines
+const load = pick(/function siteLoad\(\)\{[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*/);
+assert.ok(/i\.group==='tables'\|\|i\.group==='seating'/.test(load) && /i\.app_ids&&i\.app_ids\.length/.test(load), 'no tables, chairs or pieces the app already has');
+assert.ok(/fetch\('engine\/site-catalog\.json'\)/.test(load) && !/https?:/.test(load), 'read from this site only');
+assert.ok(/site:siteIn\(\)/.test(pick(/function engineIn\(\)[^\n]*\n[^\n]*/)), 'the engine input carries the picked site pieces');
+const s2 = {};
+new Function('g', `const S={add:{'site-1':true,'site-2':false,sofa:true,'site-9':true}},P={'site-1':{n:'כוס יין',g:'tableware',d:'250 מ"ל'},'site-2':{n:'x',g:'decor'}};
+  ${pick(/const siteIn=[^\n]*/)};${pick(/const siteOut=[^\n]*\n[^\n]*/)};g.siteIn=siteIn;g.siteOut=siteOut`)(s2);
+assert.deepStrictEqual(s2.siteIn(), [{ id: 'site-1', q: 1 }], 'only picked site pieces the app knows, one of each');
+const out = s2.siteOut({ lines: [{ id: 'sofa', q: 1 }] });
+assert.deepStrictEqual(out.lines[1], { id: 'site-1', name: 'כוס יין', q: 1, unit: null, group: 'tableware', optional: false, rule: null, reason: null, origin: 'picked', checked: true, size: '250 מ"ל' }, 'the line the server writes (api/lines.ts)');
+assert.strictEqual(s2.siteOut({ lines: [{ id: 'site-1', q: 2 }] }).lines.length, 1, 'never twice');
+console.log('ok ux catalog (short add list, whole catalog sheet, forgiving search, the site list in the app)');
