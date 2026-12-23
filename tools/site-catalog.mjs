@@ -141,7 +141,33 @@ export function readSameAs(text) {
   return new Map(text.split("\n").filter((l) => l.trim()).map((l) => { const [s, a] = l.split("\t"); return [Number(s), a.trim()]; }));
 }
 
-export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map(), sameAsSite = new Map()) {
+// How many sit at a site table (23.12, for the screen's "another model" choice): the CEO's own count when the table is one of
+// the app's (rules.json per_table), else the low end of what its page says ("8-10" is 8, so the list never has too few
+// tables), else an estimate from its size, built from the site's own counts for the tables whose pages give one:
+// a round top 75 cm or less 4, 120 cm 6, 140 to 180 cm 8, 200 cm and more 10; a square 80 cm or less 4, 120 cm 8, 160 cm 10;
+// a long top 60 to 70 cm wide 6, 80 cm wide or more and 200 cm long or more 10. Pieces that are not for eating at
+// (a DJ stand, a pergola, a catering worktop, a low lounge top) get none.
+export function seatsOf(item, rules = {}) {
+  const per = rules.per_table || {};
+  for (const a of item.app_ids || []) if (per[a]) return { per_table: per[a], per_table_from: "rules" };
+  if (!(item.group === "tables" || (item.group === "bar" && /^שולחן/.test(item.name)))) return {};
+  if (/עמדה|פרגולה|עבודה|קייטרינג|פינת פוטון|מקטע|נחש/.test(item.name) && !item.seats) return {};
+  const lo = (item.seats || "").match(/^(\d{1,2})/);
+  if (lo) return { per_table: Number(lo[1]), per_table_from: "page" };
+  const z = item.size || "";
+  if (/גובה (?:30|50)(?![0-9–-])/.test(z) && !/גובה 30–110/.test(z)) return {}; // a low lounge top
+  const d = z.match(/קוטר (\d{2,3})/);
+  if (d) { const n = +d[1]; return { per_table: n <= 80 ? 4 : n < 140 ? 6 : n < 200 ? 8 : 10, per_table_from: "size" }; }
+  const r = z.match(/(\d{2,3})\/(\d{2,3})/);
+  if (r) {
+    const [L, W] = [Math.max(+r[1], +r[2]), Math.min(+r[1], +r[2])];
+    if (L - W < 20) return { per_table: L <= 80 ? 4 : L < 160 ? 8 : 10, per_table_from: "size" };
+    return { per_table: W < 80 ? 6 : L >= 200 ? 10 : 6, per_table_from: "size" };
+  }
+  return {};
+}
+
+export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map(), sameAsSite = new Map(), rules = {}) {
   const seen = new Map();
   const app = Object.values(appCatalog.items);
   // the app's products that came from the site, by their source link (the site cuts long links short, so a prefix counts)
@@ -171,6 +197,8 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       const hand = sameAsSite.get(p.site_id);
       if (hand && Object.hasOwn(appCatalog.items, hand) && !same.includes(hand)) same.push(hand);
       if (same.length) item.app_ids = same; // already in the app's catalog (engine/catalog.json) under these ids
+      Object.assign(item, seatsOf(item, rules));
+      if (/עם כיסא/.test(p.name)) item.with_chairs = true; // a set: the site's page sells the table with its chairs
       seen.set(p.site_id, item);
       twins.set(twinKey, item);
     }
@@ -185,7 +213,8 @@ function main() {
   const picFile = join(DIR, "pictures.tsv");
   const pictures = existsSync(picFile) ? readPictures(readFileSync(picFile, "utf8")) : new Map();
   const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures,
-    readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")));
+    readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")),
+    JSON.parse(readFileSync(join(ROOT, "engine/rules.json"), "utf8")));
   // the api's copy (supabase/functions/api/engine/site.json): id, name and group only, for naming a picked site piece
   const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group }]))) + "\n";
   const SLIM = join(ROOT, "supabase/functions/api/engine/site.json");

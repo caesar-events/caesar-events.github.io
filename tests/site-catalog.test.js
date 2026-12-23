@@ -91,4 +91,17 @@ t('the rest of the site (23.12): sofas, low seating, decor, stages, each piece o
   assert.equal(by.get(3244).group, 'service'); assert.equal(by.get(1077).group, 'bar'); assert.equal(by.get(1072).group, 'tables');
   for (const i of site.items) assert.ok(!/(?:גדול|גדולה)(?:קטן|קטנה|בינוני|ביינוני)/.test(i.name), 'run-together sizes split: ' + i.name);
 });
+t('how many sit at each site table (23.12): the CEO first, then the page, then the size', () => {
+  const by = (id) => site.items.find((i) => i.site_id === id);
+  assert.deepEqual([by(4791).per_table, by(4791).per_table_from], [12, 'rules']); // tb-x
+  assert.deepEqual([by(1287).per_table, by(1287).per_table_from], [6, 'rules']);  // tb-louis-120, page says 5-7
+  assert.deepEqual([by(850).per_table, by(850).per_table_from], [10, 'page']);    // page 10-12: the low end
+  assert.deepEqual([by(5533).per_table, by(5533).per_table_from], [10, 'size']);  // 240/120
+  assert.deepEqual([by(2208).per_table, by(2208).per_table_from], [8, 'size']);   // 150/150
+  assert.deepEqual([by(710).per_table, by(710).per_table_from], [4, 'size']);     // round 75
+  for (const id of [1492, 1474, 1111, 1477]) assert.equal(by(id).per_table, undefined, 'not for eating at: ' + id);
+  assert.equal(by(1077).with_chairs, true);
+  for (const i of site.items) if (i.per_table) assert.ok(Number.isInteger(i.per_table) && i.per_table >= 2 && i.per_table <= 36, i.id);
+  assert.ok(site.items.filter((i) => i.per_table).length >= 60);
+});
 console.log(`ok ${n} site catalog checks`);

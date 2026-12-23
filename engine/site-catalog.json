@@ -1515,7 +1515,9 @@
    "group": "tables",
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "240/120 ס״מ, גובה 75",
-   "site_media_id": 5535
+   "site_media_id": 5535,
+   "per_table": 10,
+   "per_table_from": "size"
   },
   {
    "id": "site-4786",
@@ -1524,7 +1526,9 @@
    "group": "tables",
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "240/120 ס״מ, גובה 75",
-   "site_media_id": 4787
+   "site_media_id": 4787,
+   "per_table": 10,
+   "per_table_from": "size"
   },
   {
    "id": "site-2208",
@@ -1533,7 +1537,9 @@
    "group": "tables",
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "150/150 ס״מ, גובה 76",
-   "site_media_id": 2279
+   "site_media_id": 2279,
+   "per_table": 8,
+   "per_table_from": "size"
   },
   {
    "id": "site-1779",
@@ -1545,7 +1551,9 @@
    "site_media_id": 1877,
    "app_ids": [
     "tb-oval"
-   ]
+   ],
+   "per_table": 10,
+   "per_table_from": "rules"
   },
   {
    "id": "site-1749",
@@ -1555,7 +1563,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 400/200 ס״מ, חמישית עיגול, עומק 100, גובה 75",
    "seats": "20-22",
-   "site_media_id": 1818
+   "site_media_id": 1818,
+   "per_table": 20,
+   "per_table_from": "page"
   },
   {
    "id": "site-1748",
@@ -1565,7 +1575,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 600/400 ס״מ, שמינית עיגול, עומק 100, גובה 75",
    "seats": "32-36",
-   "site_media_id": 1817
+   "site_media_id": 1817,
+   "per_table": 32,
+   "per_table_from": "page"
   },
   {
    "id": "site-1747",
@@ -1575,7 +1587,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 500/300 ס״מ, שמינית עיגול, עומק 100, גובה 75",
    "seats": "24-28",
-   "site_media_id": 1813
+   "site_media_id": 1813,
+   "per_table": 24,
+   "per_table_from": "page"
   },
   {
    "id": "site-1509",
@@ -1596,7 +1610,9 @@
    "site_media_id": 4626,
    "app_ids": [
     "tb-oak"
-   ]
+   ],
+   "per_table": 10,
+   "per_table_from": "rules"
   },
   {
    "id": "site-1492",
@@ -1635,7 +1651,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "קוטר 160 ס״מ",
    "seats": "10",
-   "site_media_id": 1406
+   "site_media_id": 1406,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-1288",
@@ -1645,7 +1663,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "120/60 ס״מ, גובה 30–110 לבחירה",
    "seats": "6",
-   "site_media_id": 1398
+   "site_media_id": 1398,
+   "per_table": 6,
+   "per_table_from": "page"
   },
   {
    "id": "site-1287",
@@ -1658,7 +1678,9 @@
    "site_media_id": 1396,
    "app_ids": [
     "tb-louis-120"
-   ]
+   ],
+   "per_table": 6,
+   "per_table_from": "rules"
   },
   {
    "id": "site-1286",
@@ -1671,7 +1693,9 @@
    "site_media_id": 1391,
    "app_ids": [
     "tb-louis-160"
-   ]
+   ],
+   "per_table": 8,
+   "per_table_from": "rules"
   },
   {
    "id": "site-1208",
@@ -1681,7 +1705,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "קוטר 400 ס״מ בחוץ, גובה 75",
    "seats": "20-22",
-   "site_media_id": 1280
+   "site_media_id": 1280,
+   "per_table": 20,
+   "per_table_from": "page"
   },
   {
    "id": "site-1143",
@@ -1691,7 +1717,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "160/60 ס״מ, גובה 110",
    "seats": "6",
-   "site_media_id": 1228
+   "site_media_id": 1228,
+   "per_table": 6,
+   "per_table_from": "page"
   },
   {
    "id": "site-1142",
@@ -1701,7 +1729,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "120/120 ס״מ",
    "seats": "8",
-   "site_media_id": 1226
+   "site_media_id": 1226,
+   "per_table": 8,
+   "per_table_from": "page"
   },
   {
    "id": "site-1115",
@@ -1711,7 +1741,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "קוטר 400 ס״מ, עומק 80, גובה 75–110 לבחירה",
    "seats": "20",
-   "site_media_id": 1200
+   "site_media_id": 1200,
+   "per_table": 20,
+   "per_table_from": "page"
   },
   {
    "id": "site-1111",
@@ -1730,7 +1762,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 180 ס״מ",
    "seats": "8-10",
-   "site_media_id": 1190
+   "site_media_id": 1190,
+   "per_table": 8,
+   "per_table_from": "page"
   },
   {
    "id": "site-933",
@@ -1740,7 +1774,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "220/100 ס״מ, גובה 75",
    "seats": "10",
-   "site_media_id": 1020
+   "site_media_id": 1020,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-850",
@@ -1750,7 +1786,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "160/160 ס״מ, גובה 75",
    "seats": "10-12",
-   "site_media_id": 948
+   "site_media_id": 948,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-849",
@@ -1760,7 +1798,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 120 ס״מ",
    "seats": "6-7",
-   "site_media_id": 946
+   "site_media_id": 946,
+   "per_table": 6,
+   "per_table_from": "page"
   },
   {
    "id": "site-848",
@@ -1773,7 +1813,9 @@
    "site_media_id": 944,
    "app_ids": [
     "tb-round"
-   ]
+   ],
+   "per_table": 8,
+   "per_table_from": "rules"
   },
   {
    "id": "site-847",
@@ -1783,7 +1825,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "240/100 ס״מ, גובה 75",
    "seats": "10-12",
-   "site_media_id": 931
+   "site_media_id": 931,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-846",
@@ -1793,7 +1837,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "240/120 ס״מ, גובה 75",
    "seats": "10-14",
-   "site_media_id": 927
+   "site_media_id": 927,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-843",
@@ -1803,7 +1849,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "204/64 ס״מ, גובה 30–110 לבחירה",
    "seats": "6-10",
-   "site_media_id": 917
+   "site_media_id": 917,
+   "per_table": 6,
+   "per_table_from": "page"
   },
   {
    "id": "site-813",
@@ -1813,7 +1861,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "140/60 ס״מ, גובה 30–110 לבחירה",
    "seats": "6",
-   "site_media_id": 915
+   "site_media_id": 915,
+   "per_table": 6,
+   "per_table_from": "page"
   },
   {
    "id": "site-766",
@@ -1823,7 +1873,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "220/100 ס״מ, גובה 75",
    "seats": "10",
-   "site_media_id": 878
+   "site_media_id": 878,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-685",
@@ -1833,7 +1885,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "200/80 ס״מ, גובה 75–110 לבחירה",
    "seats": "10",
-   "site_media_id": 796
+   "site_media_id": 796,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-684",
@@ -1843,7 +1897,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "204/64 ס״מ, גובה 30–110 לבחירה",
    "seats": "10",
-   "site_media_id": 794
+   "site_media_id": 794,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-683",
@@ -1853,7 +1909,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "200/80 ס״מ, גובה 30–110 לבחירה",
    "seats": "10",
-   "site_media_id": 792
+   "site_media_id": 792,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-535",
@@ -1863,7 +1921,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "קוטר 120 ס״מ (עד 6) או 140 ס״מ (עד 8)",
    "seats": "6-8",
-   "site_media_id": 631
+   "site_media_id": 631,
+   "per_table": 6,
+   "per_table_from": "page"
   },
   {
    "id": "site-340",
@@ -1873,7 +1933,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "160/60 ס״מ, גובה 75",
    "seats": "6",
-   "site_media_id": 441
+   "site_media_id": 441,
+   "per_table": 6,
+   "per_table_from": "page"
   },
   {
    "id": "site-337",
@@ -1883,7 +1945,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "200/90 ס״מ, גובה 30–110 לבחירה",
    "seats": "10",
-   "site_media_id": 421
+   "site_media_id": 421,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-336",
@@ -1893,7 +1957,9 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "200/60 ס״מ, גובה 30–110 לבחירה",
    "seats": "10",
-   "site_media_id": 418
+   "site_media_id": 418,
+   "per_table": 10,
+   "per_table_from": "page"
   },
   {
    "id": "site-286",
@@ -1903,7 +1969,9 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "200/80 ס״מ, גובה 75",
    "seats": "8-10",
-   "site_media_id": 377
+   "site_media_id": 377,
+   "per_table": 8,
+   "per_table_from": "page"
   },
   {
    "id": "site-4791",
@@ -1915,7 +1983,9 @@
    "site_media_id": 4792,
    "app_ids": [
     "tb-x"
-   ]
+   ],
+   "per_table": 12,
+   "per_table_from": "rules"
   },
   {
    "id": "site-4888",
@@ -1928,7 +1998,9 @@
    "site_media_id": 4540,
    "app_ids": [
     "tb-knight"
-   ]
+   ],
+   "per_table": 10,
+   "per_table_from": "rules"
   },
   {
    "id": "site-8281",
@@ -1948,7 +2020,9 @@
    "site_media_id": 8241,
    "app_ids": [
     "bartable-milano"
-   ]
+   ],
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-8301",
@@ -1975,7 +2049,9 @@
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 75 ס״מ",
-   "site_media_id": 8238
+   "site_media_id": 8238,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-6561",
@@ -2062,7 +2138,9 @@
    "site_media_id": 1901,
    "app_ids": [
     "bartable-aviv-white"
-   ]
+   ],
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-3725",
@@ -2098,7 +2176,9 @@
    "group": "bar",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 80 ס״מ",
-   "site_media_id": 1949
+   "site_media_id": 1949,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1800",
@@ -2134,7 +2214,9 @@
    "group": "bar",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ",
-   "site_media_id": 1899
+   "site_media_id": 1899,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1795",
@@ -2143,7 +2225,9 @@
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ",
-   "site_media_id": 1897
+   "site_media_id": 1897,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1794",
@@ -2152,7 +2236,9 @@
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ",
-   "site_media_id": 1895
+   "site_media_id": 1895,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1772",
@@ -2179,7 +2265,9 @@
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 75 ס״מ",
-   "site_media_id": 1759
+   "site_media_id": 1759,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1657",
@@ -2191,7 +2279,9 @@
    "site_media_id": 1756,
    "app_ids": [
     "bartable-cone-oak"
-   ]
+   ],
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1655",
@@ -2242,7 +2332,9 @@
    "group": "bar",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 110 ס״מ",
-   "site_media_id": 1633
+   "site_media_id": 1633,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1511",
@@ -2269,7 +2361,9 @@
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 75 ס״מ",
-   "site_media_id": 1596
+   "site_media_id": 1596,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1491",
@@ -2296,7 +2390,9 @@
    "group": "bar",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 110 ס״מ",
-   "site_media_id": 1389
+   "site_media_id": 1389,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1255",
@@ -2305,7 +2401,9 @@
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 75 ס״מ",
-   "site_media_id": 1384
+   "site_media_id": 1384,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1254",
@@ -2317,7 +2415,9 @@
    "site_media_id": 1372,
    "app_ids": [
     "bartable-louis-black"
-   ]
+   ],
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-1251",
@@ -2398,7 +2498,9 @@
    "group": "bar",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "60/60 ס״מ, גובה 110",
-   "site_media_id": 923
+   "site_media_id": 923,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-844",
@@ -2407,7 +2509,9 @@
    "group": "bar",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ, גובה 75 או 110",
-   "site_media_id": 919
+   "site_media_id": 919,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-812",
@@ -2417,7 +2521,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "60/60 ס״מ, גובה 30–110 לבחירה",
    "seats": "4",
-   "site_media_id": 913
+   "site_media_id": 913,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-811",
@@ -2426,7 +2532,9 @@
    "group": "bar",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ, גובה 75 או 110",
-   "site_media_id": 911
+   "site_media_id": 911,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-809",
@@ -2436,7 +2544,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 70 ס״מ, גובה 75 או 110",
    "seats": "4",
-   "site_media_id": 908
+   "site_media_id": 908,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-710",
@@ -2445,7 +2555,9 @@
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 75 ס״מ",
-   "site_media_id": 814
+   "site_media_id": 814,
+   "per_table": 4,
+   "per_table_from": "size"
   },
   {
    "id": "site-682",
@@ -2464,7 +2576,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "80/80 ס״מ, גובה 30–110 לבחירה",
    "seats": "4",
-   "site_media_id": 772
+   "site_media_id": 772,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-676",
@@ -2474,7 +2588,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "גובה 75 או 110 ס״מ",
    "seats": "4",
-   "site_media_id": 756
+   "site_media_id": 756,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-675",
@@ -2484,7 +2600,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 70 ס״מ, גובה 75 או 110",
    "seats": "4",
-   "site_media_id": 751
+   "site_media_id": 751,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-655",
@@ -2494,7 +2612,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 70 ס״מ, גובה 70 או 110",
    "seats": "4",
-   "site_media_id": 745
+   "site_media_id": 745,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-654",
@@ -2504,7 +2624,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ, גובה 75 או 110",
    "seats": "4",
-   "site_media_id": 740
+   "site_media_id": 740,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-577",
@@ -2568,7 +2690,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ, גובה 75 או 110",
    "seats": "4",
-   "site_media_id": 482
+   "site_media_id": 482,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-282",
@@ -2578,7 +2702,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ, גובה 75 או 110",
    "seats": "4",
-   "site_media_id": 365
+   "site_media_id": 365,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-281",
@@ -2588,7 +2714,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "60/60 ס״מ, גובה 110",
    "seats": "4",
-   "site_media_id": 362
+   "site_media_id": 362,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-280",
@@ -2598,7 +2726,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "60/60 ס״מ, גובה 110",
    "seats": "4",
-   "site_media_id": 359
+   "site_media_id": 359,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-4738",
@@ -2608,7 +2738,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 70 ס״מ, גובה 75 או 110",
    "seats": "4",
-   "site_media_id": 4591
+   "site_media_id": 4591,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-4737",
@@ -2618,7 +2750,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ, גובה 75 או 110",
    "seats": "4",
-   "site_media_id": 4593
+   "site_media_id": 4593,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-4736",
@@ -2628,7 +2762,9 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "גובה 75 או 110 ס״מ",
    "seats": "4",
-   "site_media_id": 4592
+   "site_media_id": 4592,
+   "per_table": 4,
+   "per_table_from": "page"
   },
   {
    "id": "site-8552",
@@ -6980,7 +7116,8 @@
    "name": "שולחן עץ שלבים גובה בר עם כיסאות קרוס בר (איקס) טבעי",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1165
+   "site_media_id": 1165,
+   "with_chairs": true
   },
   {
    "id": "site-1078",
@@ -6988,7 +7125,8 @@
    "name": "שולחן עץ שלבים גובה בר עם כיסאות דורותי בר לבנים",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1163
+   "site_media_id": 1163,
+   "with_chairs": true
   },
   {
    "id": "site-1077",
@@ -6996,7 +7134,8 @@
    "name": "שולחן בר קלאסיק לבן עם כיסאות בר קלאסיק לבן",
    "group": "bar",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1160
+   "site_media_id": 1160,
+   "with_chairs": true
   },
   {
    "id": "site-1076",
@@ -7004,7 +7143,8 @@
    "name": "שולחן בר קלאסיק שחור עם כיסאות בר קלאסיק שחורים",
    "group": "bar",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1158
+   "site_media_id": 1158,
+   "with_chairs": true
   },
   {
    "id": "site-1075",
@@ -7012,7 +7152,8 @@
    "name": "שולחן ריינבאו צבעוני עם כיסאות פח צהובים",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1157
+   "site_media_id": 1157,
+   "with_chairs": true
   },
   {
    "id": "site-1074",
@@ -7036,7 +7177,8 @@
    "name": "שולחן בית קפה עץ אלון מרובע עם כיסא שלבים לבן",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1152
+   "site_media_id": 1152,
+   "with_chairs": true
   },
   {
    "id": "site-1071",
@@ -7044,7 +7186,8 @@
    "name": "שולחן בית קפה עץ אלון מרובע עם כיסא קרוס לבן",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1149
+   "site_media_id": 1149,
+   "with_chairs": true
   },
   {
    "id": "site-1035",
@@ -7052,7 +7195,8 @@
    "name": "שולחן בר לאונרד לבן עם כיסא בר קלאסיק לבן",
    "group": "bar",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 489
+   "site_media_id": 489,
+   "with_chairs": true
   },
   {
    "id": "site-1032",
@@ -7060,7 +7204,8 @@
    "name": "שולחן בר טוסקני עגול עם כיסאות דורותי בר ניקל",
    "group": "bar",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1130
+   "site_media_id": 1130,
+   "with_chairs": true
   },
   {
    "id": "site-1031",
@@ -7069,7 +7214,10 @@
    "group": "bar",
    "site_category": "רעיונות ריהוט",
    "size": "160/60",
-   "site_media_id": 1128
+   "site_media_id": 1128,
+   "per_table": 6,
+   "per_table_from": "size",
+   "with_chairs": true
   },
   {
    "id": "site-1029",
@@ -7085,7 +7233,8 @@
    "name": "שולחן בית קפה טוסקני עם כיסא קרוס לבן",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1120
+   "site_media_id": 1120,
+   "with_chairs": true
   },
   {
    "id": "site-989",
@@ -7093,7 +7242,8 @@
    "name": "שולחן בר לאונרד לבן עם כיסא בר קרוס לבן",
    "group": "bar",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1117
+   "site_media_id": 1117,
+   "with_chairs": true
   },
   {
    "id": "site-988",
@@ -7101,7 +7251,8 @@
    "name": "שולחן בר טוסקני עם כיסא בר קרוס לבן",
    "group": "bar",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1107
+   "site_media_id": 1107,
+   "with_chairs": true
   },
   {
    "id": "site-979",
@@ -7109,7 +7260,8 @@
    "name": "שולחן עץ אלון עגול עם כיסאות דורותי שחורים",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1066
+   "site_media_id": 1066,
+   "with_chairs": true
   },
   {
    "id": "site-943",
@@ -7117,7 +7269,8 @@
    "name": "שולחן בית קפה אלון עם כיסא קרוס לבן",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1064
+   "site_media_id": 1064,
+   "with_chairs": true
   },
   {
    "id": "site-942",
@@ -7125,7 +7278,8 @@
    "name": "שולחן עץ טוסקני עגול עם כיסאות דורותי שחורים",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
-   "site_media_id": 1062
+   "site_media_id": 1062,
+   "with_chairs": true
   },
   {
    "id": "site-897",

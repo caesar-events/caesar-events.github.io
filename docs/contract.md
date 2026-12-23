@@ -62,6 +62,14 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
                               // at most 60, each once. The engine does not count them; the api keeps each as the customer's own line (origin
                               // "picked", checked), named and grouped from its own copy (supabase/functions/api/engine/site.json, written by
                               // tools/sync-engine.sh). An id the list does not have is dropped. No screen sends it yet.
+                              // Seating for "another model" (23.12): each site table in engine/site-catalog.json has per_table (how many sit
+                              // at it) and per_table_from: "rules" (the CEO's count, the table is one of the app's), "page" (the low end of
+                              // its page's count, "8-10" is 8), "size" (an estimate from its size, tools/site-catalog.mjs seatsOf). A table
+                              // with no per_table is not for eating at, or is a set with no count; with_chairs: true marks a set sold with
+                              // its chairs (don't add chairs for it). Chairs are counted as now: one per guest at a table plus spare_pct
+                              // (5%), whatever the model; bar tables as bar_table in rules.json (one per 10 standing guests, 2 stools with
+                              // each, a stool per 2.5 beyond). A site table picked as the model goes in site[] with its count of tables
+                              // worked out by the screen (guests at tables / per_table, rounded up) until the engine takes site tables itself.
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it, except the seating itself (dining tables and their chairs; the high bar tables in layout bar), which stays
 }
 ```
