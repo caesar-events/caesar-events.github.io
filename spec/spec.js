@@ -49,7 +49,11 @@
   const SAME_AS_SCREEN = { tablecloth: 'cloth', 'tablecloth-linen': 'cloth' };
   const COLOR_HE = { white: 'לבן', sand: 'חול', sage: 'ירוק מרווה', blue: 'כחול', pink: 'ורוד עתיק', black: 'שחור' };
   // A line's name as the customer reads it, with its colour when it has one ("מפה לשולחן · לבן").
-  const nameText = (l) => String(l.name || '') + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
+  // Noam's rule (21.12): "במקום ציוד יווני תרשום תמיד ציוד לבן". Caesar's own product names say "יווני" (בר משקאות יווני,
+  // שמשיה יוונית), so every name the customer reads says "לבן" in its place, in the form the noun takes (UX walk at 360, 22.12).
+  const WHITE = { 'יווני': 'לבן', 'יוונית': 'לבנה', 'יווניים': 'לבנים', 'יווניות': 'לבנות' };
+  const whiteName = (t) => String(t == null ? '' : t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
+  const nameText = (l) => whiteName(String(l.name || '')) + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
 
   // Turns a list into spec lines. Takes the app's lines ({id,q}) or the quantity engine's
   // ({id,qty,name,unit,reason,group,optional,rule,img}). Quantities are kept as they come.
@@ -62,7 +66,7 @@
       const q = Math.max(0, Math.round(Number(l.q != null ? l.q : l.qty) || 0));
       const line = {
         id: l.id, q,
-        name: l.name || (ctx.nameOf ? ctx.nameOf(l.id) : l.id),
+        name: whiteName(l.name || (ctx.nameOf ? ctx.nameOf(l.id) : l.id)),
         unit: l.unit || '',
         reason: txt(l.reason, 160),
         origin: l.origin === 'auto' || l.origin === 'picked' ? l.origin : picked ? (picked.has(l.id) ? 'picked' : 'auto') : 'picked',
@@ -413,7 +417,7 @@ ${planHTML(spec.plan, T('תרשים הושבה'))}</body></html>`;
     return '';
   }
 
-  const api = { largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { whiteName, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

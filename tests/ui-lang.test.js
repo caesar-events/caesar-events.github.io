@@ -185,7 +185,7 @@ n++;
     assert.equal(p.heNm('כיסא'), '<small class="he-nm" lang="he" dir="rtl">כיסא</small>');
   }
   assert.ok(html.includes('(uiNm(l.id,1))}<small>') && html.includes('${heNm(nameOf(l.id))}'), 'the list row shows the name and the Hebrew under it');
-  assert.ok(html.includes('<b dir="auto">${esc(t)}</b>${heNm(x.n)}') && html.includes('<h4 dir="auto">${esc(t)}</h4>${heNm(x.n)}'), 'the card and the item sheet too');
+  assert.ok(html.includes('<b dir="auto">${esc(t)}</b>${heNm(pn(id))}') && html.includes('<h4 dir="auto">${esc(t)}</h4>${heNm(pn(id))}'), 'the card and the item sheet too');
   n++;
 }
 {
@@ -215,7 +215,7 @@ n++;
   for (const k of ['מאווררים', 'פטריות חימום', 'שמשיות', 'פחים', 'קיסר סטודיו', 'סגירת השיחה', 'השיחה', 'תשובות מוכנות', 'שליחה', 'רחוב, מספר, יישוב'])
     assert.ok(TR[k] && TR[k].every((x) => x && !HE.test(x)), 'no translation for ' + k);
   assert.ok(html.includes("CaesarSpec.setLang(tu,l=>UID()==='he'?false:"), 'the spec rows get the name hook');
-  assert.ok(html.includes("${(d=>d?`<small>${d}</small>`:'')(tud(x.d))}") && html.includes("${(d=>d?`<p>${d}</p>`:'')(tud(x.d))}") && html.includes("(L==='ru'||L==='ar')"), 'the product notes on the card and in the item sheet; a note with no translation is left out in Russian and Arabic');
+  assert.ok(html.includes("${(d=>d?`<small>${d}</small>`:'')(unitNb(tud(x.d)))}") && html.includes("${(d=>d?`<p>${d}</p>`:'')(unitNb(tud(x.d)))}") && html.includes("(L==='ru'||L==='ar')"), 'the product notes on the card and in the item sheet; a note with no translation is left out in Russian and Arabic');
   n++;
 }
 console.log(`ui lang: ${n} checks passed, ${all.length} screen lines translated`);
