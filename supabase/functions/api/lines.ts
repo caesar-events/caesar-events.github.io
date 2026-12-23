@@ -106,7 +106,12 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     // sends the app's one in off, so the engine lists it as removed. It was swapped, not removed, so the rep's mail doesn't say so.
     const swapped = new Set(lines.filter((l) => /^site-/.test(l.id) && (l.group === "tables" || l.group === "seating")).map((l) => l.group));
     const removed = (out.removed || []).slice(0, 20)
-      .filter((r) => !swapped.has(String(own(E.catalog, String(r.id))?.group || "")))
+      .filter((r) => {
+        // only the piece the site model took the place of: the table or chair the customer had (input.table / input.chair);
+        // another seating piece the customer took out on purpose stays on the rep's line (code's nit, 23.12)
+        const id = String(r.id), g = String(own(E.catalog, id)?.group || ""), had = g === "tables" ? input.table : g === "seating" ? input.chair : "";
+        return !(swapped.has(g) && (!had || id === had));
+      })
       .map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
     // the season the engine worked out itself (from the event date, or from the holiday when no date or season was said, #344),
     // so the rep and the CRM read the season the list was built for, not the one the chat answer guessed

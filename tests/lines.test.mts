@@ -160,6 +160,11 @@ t('a site table picked as "another model" replaces the app\'s table: not listed 
   assert.equal(chair.lines.find((l: any) => l.id === 'site-1512').q, truth.chairs, 'a swapped chair gets the engine\'s chairs');
   const extra: any = checkLines(ES, cleanInput(input({ site: [{ id: 'site-685', q: 2 }] }), 40)!, []);
   assert.equal(extra.lines.find((l: any) => l.id === 'site-685').q, 2, 'a site table added on top (nothing swapped) keeps its number');
+  // only the chair the customer had is swapped: another seating piece the engine lists as removed stays on the rep's line
+  const fake: any = Object.assign(Object.create(ES), { compute: (i: any) => { const o = E.compute(i); return { ...o, removed: [...(o.removed || []), { id: 'ch-byron', name: 'x', reason: 'בלי ביירון' }] }; } });
+  const two: any = checkLines(fake, cleanInput(input({ off: ['ch-louis'], site: [{ id: 'site-1512', q: 1 }] }), 40)!, []);
+  assert.ok(!two.removed.some((r: any) => r.id === 'ch-louis'), 'the swapped chair is not listed');
+  assert.ok(two.removed.some((r: any) => r.id === 'ch-byron'), 'another seating piece taken out on purpose stays');
   const deco: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: 'site-3369', q: 1 }] }), 40)!, []);
   assert.ok(deco.removed.some((r: any) => r.id === 'tb-oak'), 'a site piece that is not a table swaps nothing');
 });
