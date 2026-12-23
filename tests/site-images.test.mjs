@@ -38,7 +38,9 @@ t("takes only https pictures under the site's own uploads", () => {
 t("every site product has a media id to copy from", () => {
   const media = readMedia(readFileSync(join(root, "engine/site/media.tsv"), "utf8"));
   const site = JSON.parse(readFileSync(join(root, "engine/site-catalog.json"), "utf8")).items;
-  assert.equal(new Set(media.map((m) => m.site_id)).size, site.length);
+  const ids = new Set(media.map((m) => m.site_id));
+  for (const i of site) assert.ok(ids.has(i.site_id), "no media id for " + i.id);
+  assert.equal(ids.size, site.length + site.reduce((a, i) => a + (i.also_site_ids || []).length, 0)); // twins share a picture
 });
 t("pictures copied so far are present and small, and the catalog names them", () => {
   execFileSync(process.execPath, [join(root, "tools/site-images.mjs"), "--check"], { stdio: "pipe" });

@@ -1009,3 +1009,5 @@ div.itm:active{opacity:1;transform:none}
 .sheet .big:has(.gl.ph){height:104px}
 .sheet .big .gl.ph{width:72px;height:72px;display:grid;place-items:center;border-radius:var(--r-md)}
 .sheet .big .gl.ph svg{width:36px;height:36px;stroke:var(--c-gold);stroke-width:1.5;opacity:.75}
+/* a long item name that wraps on a narrow phone splits into two even lines, not a full line and one stray word (design 22.12) */
+.itm .tx>b{text-wrap:balance}

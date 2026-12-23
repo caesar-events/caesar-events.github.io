@@ -74,11 +74,14 @@ sh engine/check-deployed.sh          # after a redeploy: does api-next answer th
 
 ## site-catalog.json (22.12)
 
-Everything on caesarevents.com that the app arranges at an event (about 600 products: chairs, tables, bars, buffets and
-counters, event extras, tableware and kitchen equipment), so the rep and launch day have the site's full list. Built by
+Everything on caesarevents.com (Noam 22.12, "הכל"; 1,070 site listings, 972 pieces): first chairs, tables, bars, buffets and
+counters, event extras, tableware and kitchen equipment, then sofas, low seating, decor, stages and the rest, so the rep and launch day have the site's full list. Built by
 `node tools/site-catalog.mjs` from `engine/site/*.tsv` (the site's product id and name, category by category); do not edit
 the JSON by hand. Each product keeps its site id, its group in the app's words, the site's category, a size (from its page on
 the site, `engine/site/sizes.tsv`, tables, chairs, bar and side tables so far; otherwise where the name gives one), `seats` where the page says how many, and `site_media_id` (the site's media id of its main picture, from `engine/site/media.tsv`); `app_ids` marks the ones already in catalog.json (by name or link, or by hand in `engine/site/same-as.tsv` where the site uses another name): a screen, preview or products file that shows the site list shows such a piece once, under the app's own id, and leaves the site row out (tools/site-catalog.mjs --sql already does; tests/site-catalog.test.js checks the preview). No prices. The engine and the screens do not read it yet.
+A piece the site lists twice (same name, same picture) shows once, with its other ids in `also_site_ids`. The api's copy of
+the names and groups is `supabase/functions/api/engine/site.json` (`sh tools/sync-engine.sh` writes it): a piece the customer
+picks from the list (`site` in the engine input, docs/contract.md) reaches the rep by that name.
 `node tools/site-catalog.mjs --sql` prints the launch-day rows for the products table (inactive, price 0 = none shown).
 
 ### Copying the site's pictures into this site
@@ -89,7 +92,7 @@ repository folder, with Node 18+ and ImageMagick (or a Mac, which has `sips`):
 
 ```
 node tools/site-images.mjs --limit 20   # try 20 first
-node tools/site-images.mjs              # the rest (about 600; safe to stop and run again, it carries on)
+node tools/site-images.mjs              # the rest (about 1,000; safe to stop and run again, it carries on)
 node tools/site-catalog.mjs             # puts each copied picture's path on its product (img)
 sh tools/test.sh
 ```
