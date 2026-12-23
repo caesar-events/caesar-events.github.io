@@ -133,4 +133,13 @@ t('a piece the customer picks from the site list reaches the rep by the server\'
   assert.equal(sized.lines.find((x: any) => x.id === 'site-685').size, SITE['site-685'].s, 'a site line carries its size');
 });
 
+t('only the catalog\'s own entries count: an id that is a built-in name of every object is not a product (code review 23.12)', () => {
+  for (const id of ['constructor', 'hasownproperty', 'tostring']) {
+    assert.deepEqual(checkLines(E, null, [{ id, q: 1 }]), { error: 'lines' }, id);
+    assert.equal(cleanAppNotes({ nofit: [id] }, 40, E.catalog).nofit, undefined, id);
+  }
+  const ok: any = checkLines(E, null, [{ id: 'tb-oak', q: 2 }]);
+  assert.equal(typeof ok.lines[0].name, 'string');
+});
+
 console.log(`${n} server list tests passed`);

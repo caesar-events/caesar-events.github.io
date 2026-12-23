@@ -19,6 +19,7 @@ export type Line = {
   id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
   // from the quantity engine (contract.md v1); missing on the app's older list
   group?: string | null; unit?: string | null; optional?: boolean; rule?: string | null;
+  size?: string | null; // (23.12) a piece from Caesar's site: its size as the site list writes it (lines.ts, engine #697)
   room?: boolean; // the phone found no floor for this piece in the customer's photo (app_notes.tight): the customer reads ROOM_NOTE, the rep the app's note
 };
 export type Spec = {
@@ -135,6 +136,8 @@ const whiteStyle = (s: Spec): Spec => (s.style && /יווני/.test(s.style) ? {
 // a size keeps its unit on its line: Caesar's site names glue them ("קוטר 75ס\"מ") or let a narrow mail break them apart
 // ("40×40" / "ס״מ"); the same no-break space as the app's list (index.html unitNb, UX 22.12)
 export const unitNb = (t: string) => t.replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, "$1\u00a0$2");
+// a site piece's size, on its own line under the name: Hebrew as the site writes it, a size kept with its unit
+const sizeOf = (l: Line) => (typeof l.size === "string" && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : "");
 const nameText = (l: Line) => unitNb(whiteName(l.name)) + (l.color && Object.hasOwn(COLOR_NAMES, l.color) ? " · " + COLOR_NAMES[l.color] : ""); // own keys only: "constructor" is not a colour (code review 20.12)
 
 // The app joins three things into the order's note (chat/chat.js): the customer's own request, each question they asked
@@ -281,7 +284,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
       // customer's own lines with the language they wrote in, and every question with its answer
       chat: (s.chat || []).length ? { ...briefOf(s), turns: (s.chat || []).map((t) => ({ q: t.q, a: t.a, typed: !!t.free })) } : null },
     lines: s.lines.map((l) => ({
-      id: l.id, name: whiteName(l.name), qty: l.q, unit: l.unit || null, group: l.group || null, color: l.color || null, reason: whiteName(l.reason) || null,
+      id: l.id, name: whiteName(l.name), qty: l.q, unit: l.unit || null, size: sizeOf(l).replace(/\u00a0/g, " ") || null, group: l.group || null, color: l.color || null, reason: whiteName(l.reason) || null,
       origin: l.origin === "auto" ? "auto" : "picked", optional: !!l.optional, rule: l.rule || null,
     })),
     removed: (s.removed || []).map((x) => ({ ...x, name: whiteName(x.name) })),
@@ -384,7 +387,7 @@ function itemRows(lines: Line[], forRep: boolean, sample = false, L: MailLang = 
   // a long list reads by group: a stable sort by the group's place (lines.ts GROUPS), unnamed groups last, so a heading never repeats
   lines = byGroup(lines);
   const head = (l: Line) => { const h = headOf(l.group); if (lines.length < LONG_LIST || h === last) return ""; last = h; return `<tr><td colspan="2" align="right" style="padding:14px 0 2px;border-bottom:1px solid #E6E2DB;color:#7E6039;font-size:13px;font-weight:bold">${esc(forRep ? h : w(h))}</td></tr>`; };
-  return lines.map((l) => `${head(l)}<tr><td align="right" style="${ROW}"><b${rtl}>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${l.reason ? `<div${rtl} style="color:#6B6863;font-size:13px">${esc(whiteName(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
+  return lines.map((l) => `${head(l)}<tr><td align="right" style="${ROW}"><b${rtl}>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${sizeOf(l) ? `<div${rtl} style="color:#6B6863;font-size:13px">${esc(sizeOf(l))}</div>` : ""}${l.reason ? `<div${rtl} style="color:#6B6863;font-size:13px">${esc(whiteName(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
 }
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the
@@ -495,7 +498,7 @@ function itemText(list: Line[], forRep: boolean, sample = false, L: MailLang = "
   return byGroup(list).map((l) => head(l) + (() => {
     const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : w("הוספנו")) : "", l.optional ? (forRep ? "המלצה, לאשר עם הלקוח" : w("לאישורכם")) : "", forRep && l.room ? ROOM_TAG : ""].filter(Boolean);
     const why = l.reason ? whiteName(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))) : "";
-    return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(", ")})` : ""}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
+    return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(", ")})` : ""}`, sizeOf(l) && `  ${oneLine(sizeOf(l))}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
   })()).join("\n");
 }
 // the picture in words: attached (cid), a link when the file could not be read, or nothing

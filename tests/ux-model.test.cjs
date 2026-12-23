@@ -3,12 +3,12 @@
 // seated guests and the model's per_table, chairs as many as the engine's. The order carries the model in site[] with that count.
 'use strict';
 const assert = require('assert'), fs = require('fs');
-const app = fs.readFileSync('index.html', 'utf8');
+const app = fs.readFileSync('index.html', 'utf8') + '\n' + fs.readFileSync('ui/catalog.js', 'utf8'); // the models live in ui/catalog.js (speed budget, 23.12)
 const pick = (re) => { const m = re.exec(app); assert.ok(m, String(re)); return m[0]; };
 const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
 const g = {};
 new Function('g', 'E', `const S=g.S,P=g.P,SITE_TB=['site-t'],SITE_CH=['site-c'],ENG_OK=true,CaesarEngine=E;
-  ${pick(/const modelOn=[^\n]*/)};${pick(/const modelOff=[^\n]*/)};${pick(/function modelLines\(inp,o\)\{[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*/)}
+  let modelOn,modelOff,modelLines;${pick(/^modelOn=[^\n]*/m)};${pick(/^modelOff=[^\n]*/m)};${pick(/^modelLines=function\(inp,o\)\{[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*/m)}
   g.modelOn=modelOn;g.modelOff=modelOff;g.modelLines=modelLines`)(Object.assign(g, {
   S: { layout: '', pick: { table: 'tb-oak', chair: 'ch-byron', tbs: 'site-t', chs: 'site-c', x: {} } },
   P: { 'site-t': { n: 'שולחן זהב טופ מראה', pt: 10, d: '240/120 ס״מ' }, 'site-c': { n: 'כיסא שבלי לבן', d: '' } },
@@ -34,10 +34,11 @@ if (sp && typeof sp.build === 'function') {
 // the screen: the order sends the model with its count, choosing the app's piece again drops the model, no prices
 assert.ok(/input:sp\.engine\?engineInput\(\):undefined/.test(app), 'the order carries the models in site[]');
 assert.ok(/S\.pick\.chs='';if\(S\.pick\.chair!==id\)/.test(app) && /S\.pick\.tbs='';if\(S\.pick\.table!==id\)/.test(app));
+assert.ok(/^let CAT=\{\}[^\n]*modelOn=\(\)=>'',modelOff=\(\)=>\[\],modelLines=\(\)=>\[\],modelLine=\(\)=>''/m.test(app), 'until ui/catalog.js is there, no model is known');
 assert.ok(/i\.group==='tables'&&\(!\(pt>0&&pt<=40\)\|\|i\.with_chairs\)/.test(app), 'a table with no count, or sold with its chairs, is not offered');
 assert.ok(/removed:\(o\.removed\|\|\[\]\)\.filter\(r=>!gone\.has\(r\.id\)\)/.test(app), 'the app\'s piece the model replaced is not "removed at your request"');
 assert.ok(/for\(const k of \['tbs','chs'\]\)if\(modelOn\(k\)\)shown\.add\(S\.pick\[k\]\)/.test(app), 'the model is not counted as an item we added');
-const ml = pick(/const modelLine=k=>[^\n]*\n[^\n]*\n[^\n]*/);
+const ml = pick(/^modelLine=k=>[^\n]*\n[^\n]*\n[^\n]*/m);
 assert.ok(!/priceTxt|priceOf|₪/.test(ml) && /בציור מופיע שולחן דומה/.test(ml), 'no prices; the drawing is said to show a similar table');
 const lang = fs.readFileSync('chat/lang.js', 'utf8');
 for (const w of ['דגם מהאתר של קיסר', 'בציור מופיע שולחן דומה.', 'בציור מופיע כיסא דומה.', 'להחליף', 'לבטל', 'שולחן אחר מהאתר של קיסר', 'כיסא אחר מהאתר של קיסר', 'דגם אחר: שולחנות', 'דגם אחר: כיסאות']) assert.ok(lang.includes(`'${w}':[`), w);

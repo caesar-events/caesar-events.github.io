@@ -18,15 +18,15 @@
   const noPrice = t => String(t || '').replace(/(?:₪\s*\d[\d,.]*|\d[\d,.]*\s*(?:₪|ש["״]ח|שקל(?:ים)?|NIS|ILS))/gi, ' ').replace(/[₪]/g, ' ').replace(/\s{2,}/g, ' ').trim();
   // Equipment from Caesar's site (engine/site-catalog.json, 22.12) that the event picture leaves out; the list and the spec keep it:
   // - kitchen: ovens, fridges, warmers and pots stand behind the scenes, not among the guests;
-  // - custom, and structures in decor or comfort (pergola, chuppah frame, gazebo, ark, partition, stage, DJ booth): the picture
+  // - custom, and structures in any group (pergola, chuppah frame, gazebo, ark, partition, stage, DJ booth): the picture
   //   never builds anything (visualize/index.ts: no stages, arches or tents, nothing built added), and a front is part of a bar;
   // - a second chair model: chairs stand only at the dining tables (coordinator 20.12), so loose chairs are not drawn;
   // - a site piece with no picture of its own yet: the picture copies each piece from its catalog photo and cannot guess one.
   const BUILT_WORDS = /פרגול|חופ[הת]|גזיבו|ארון קודש|בימ[הת]|(?:^|\s)במ[הת](?![א-ת])|מבנה|תפאור|מחיצ[הת]|פרגוד|קונסטרוקצי/;
-  const isChair = l => (l.group === 'seating' || l.group === 'chair') && /כיס?א/.test(String(l.name || '')) && !/(?:^|\s)בר(?![א-ת])/.test(String(l.name || ''));
+  const isChair = l => (l.group === 'seating' || l.group === 'chair') && /כי?סא/.test(String(l.name || '')) && !/(?:^|\s)בר(?![א-ת])/.test(String(l.name || ''));
   function offPicture(l, img) {
     if (l.group === 'kitchen') return 'kitchen';
-    if (l.group === 'custom' || ((l.group === 'decor' || l.group === 'comfort') && BUILT_WORDS.test(String(l.name || '')))) return 'built';
+    if (l.group === 'custom' || BUILT_WORDS.test(String(l.name || ''))) return 'built'; // a pergola can sit in any group (פרגולה לשולחן is a table piece on the site)
     if (isChair(l)) return 'loose chair';
     if (/^site-/.test(String(l.id)) && !img) return 'no photo';
     return '';
@@ -61,7 +61,8 @@
     const L = (out && out.lines || []).filter(l => l.pictured && l.qty > 0);
     const tableL = L.find(l => /^per_table\./.test(l.rule || '')), chairL = L.find(l => l.rule === 'spare_pct');
     // the tablecloth is the engine's cloth line (rule "cloth"); a textile piece from Caesar's site (a mat, cushions) is a piece of its own, not the tables' cloth
-    const isCloth = l => l.rule === 'cloth' || (l.group === 'textile' && !/^site-/.test(String(l.id)));
+    // the site's own tablecloths (מפה/מפות...) dress the tables too
+    const isCloth = l => l.rule === 'cloth' || (l.group === 'textile' && (!/^site-/.test(String(l.id)) || /^מפ(?:ה|ות)(?![א-ת])/.test(String(l.name || ''))));
     const clothL = L.find(isCloth);
     const seated = tableL && chairL ? Math.min(out.seated || chairL.qty, chairL.qty) : 0;
     const tables = tableL ? tableL.qty : 0, per = out && out.per_table || 0;

@@ -14,6 +14,7 @@ for (const must of ["ui/ui.css", "engine/engine.js", "spec/spec.js", "viz/viz.js
 assert.ok(!refs.some((p) => /^https?:/.test(p)), "no outside addresses in the list");
 
 assert.ok(LATER_FILES.includes("chat/lang.js") && read("chat/chat.js").includes("'chat/lang.js'"), "chat.js loads chat/lang.js and the smoke check knows it");
+for (const f of ["ui/catalog.css", "engine/site-catalog.json"]) assert.ok(LATER_FILES.includes(f) && read("ui/catalog.js").includes(`'${f}'`), `ui/catalog.js loads ${f} and the smoke check knows it`);
 const files = new Set([...refs, ...LATER_FILES, "engine/rules.json", "engine/catalog.json", ...manifestRefs(JSON.parse(read("manifest.webmanifest"))), ...catalogRefs(JSON.parse(read("engine/catalog.json"))), ...modelRefs()]);
 const missing = [...files].filter((p) => !here(p));
 assert.deepEqual(missing, [], "files the page loads but the repo does not have");
