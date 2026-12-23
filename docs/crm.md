@@ -71,7 +71,8 @@
 - `test`: `true` רק במפרט שנשלח משרת הבדיקה. כדאי לא לפתוח עליו ליד.
 - `layout`: `rows` (שולחנות רגילים), `long` (שולחן אחד ארוך) או `bar` (אירוע קליל עם שולחנות בר).
 - `origin`: `picked` הלקוח בחר, `auto` המערכת הוסיפה לפי כללי הכמויות.
-- `group`: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfort`, `service`, `textile` או `tableware`.
+- `group`: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfort`, `decor`, `service`, `textile`, `tableware`, `kitchen` או `custom`.
+- `size` (23.12): פריט מהאתר של קיסר, המידה כפי שהיא כתובה ברשימת האתר ("200/80 ס״מ, גובה 75"). `null` לפריט של האפליקציה או כשאין מידה. הוספה בלבד, `schema` נשאר `caesar-spec/1`.
 - `optional`: `true` הוא פריט מוצע שהנציג מאשר עם הלקוח (למשל כלי אוכל). `rule` אומר איזה כלל קבע את הכמות.
 - `customer.name`: השם שהלקוח כתב בהרשמה. זה שדה לא חובה, ויכול להיות `null`.
 - `details`: מה שהלקוח ענה בשיחה, וכל שדה יכול להיות `null`. `season`: `summer` קיץ, `mid` אביב או סתיו, `winter` חורף. `time`: `morning`, `day`, `evening`. `setting`: `outdoor` בחוץ, `indoor` בפנים, `both` גם וגם. `food`: `buffet` מזנון, `served` הגשה לשולחנות, `light` כיבוד קל, `none` בלי אוכל. `seating`: `full` כולם יושבים, `mixed` חלק יושבים וחלק עומדים, `standing` רובם עומדים. `lang`: השפה שהלקוח כתב בה בשיחה כשהיא לא עברית: `en` אנגלית, `ru` רוסית, `ar` ערבית (המפרט עצמו תמיד בעברית). `callback`: רשימה של מה שהלקוח ביקש בשיחה שנציג יחזור אליו עליו, או `null`: `human` ביקש לדבר עם נציג, `upset` כתב בכעס, `complaint` תלונה, `order` הזמנה קיימת, `cancel` ביטול או החזר כספי. `fallback`: כשהצ'אט החכם הפסיק לענות והלקוח המשיך בשאלות הקבועות, הסיבה, או `null`: `slow` לא ענה בתוך 8 שניות, `down` לא היה זמין, `cap` הגיע למכסה היומית, `offline` החיבור של הלקוח נפל, `cut` תשובה שלו נקטעה.
