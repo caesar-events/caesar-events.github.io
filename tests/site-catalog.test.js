@@ -104,4 +104,11 @@ t('how many sit at each site table (23.12): the CEO first, then the page, then t
   for (const i of site.items) if (i.per_table) assert.ok(Number.isInteger(i.per_table) && i.per_table >= 2 && i.per_table <= 36, i.id);
   assert.ok(site.items.filter((i) => i.per_table).length >= 60);
 });
+t('which site pieces can be "another model" (23.12, the screen\'s rule, UX #708)', () => {
+  const m = site.items.filter((i) => i.model);
+  assert.equal(m.filter((i) => i.group === 'seating' && !i.app_ids).length, 76); // the screen's 76 chair models; the app's own are not listed again
+  for (const i of m) assert.ok(i.group === 'tables' ? i.per_table > 0 && i.per_table <= 40 && !i.with_chairs : /כיסא גובה רגיל/.test(i.site_category) && !/^(?:הדום|שרפרף|פוף)/.test(i.name), i.id);
+  assert.ok(!site.items.find((i) => i.site_id === 2315).model, 'a teak stool is an add-on');
+  assert.ok(site.items.find((i) => i.site_id === 1512).model, 'a dining chair is a model');
+});
 console.log(`ok ${n} site catalog checks`);
