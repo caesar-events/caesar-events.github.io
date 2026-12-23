@@ -51,8 +51,9 @@ export function localRefs(html) {
   for (const m of html.matchAll(/["'(]((?:assets|ui|chat|viz|engine|spec)\/[A-Za-z0-9_./-]+\.[a-z0-9]{2,6})["')]/g)) keep(m[1]);
   return [...out].sort();
 }
-// Files a script loads later, which index.html never names: chat.js loads chat/lang.js for a chat in another language (14.12).
-export const LATER_FILES = ["chat/lang.js"];
+// Files a script loads later, which index.html never names: chat.js loads chat/lang.js for a chat in another language (14.12);
+// ui/catalog.js (named in index.html) loads ui/catalog.css and engine/site-catalog.json (UX 23.12).
+export const LATER_FILES = ["chat/lang.js", "ui/catalog.css", "engine/site-catalog.json"];
 export const manifestRefs = (json) => (Array.isArray(json?.icons) ? json.icons.map((i) => String(i.src || "")).filter(Boolean) : []);
 // catalog.json keeps its products as an object by id (an array is read the same way).
 export const catalogRefs = (json) => {
