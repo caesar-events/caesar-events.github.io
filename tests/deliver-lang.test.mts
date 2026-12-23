@@ -5,7 +5,7 @@
 // 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG, GROUP_HEADS, whiteName, crmPayload } from '../supabase/functions/api/deliver.ts';
+import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG, GROUP_HEADS, whiteName, crmPayload, unitNb } from '../supabase/functions/api/deliver.ts';
 import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn, styleIn } from '../supabase/functions/api/mail-lang.ts';
 const HE = /[֐-׿]/;
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
@@ -185,6 +185,26 @@ t('"במקום ציוד יווני תרשום תמיד ציוד לבן" (Noam 21
   }
   const crm = JSON.stringify(crmPayload({ ...g, style: 'יווני · שולחן אחד ארוך' } as any));
   assert.ok(!/יווני/.test(crm) && crm.includes('"style":"לבן · שולחן אחד ארוך"') && crm.includes('"id":"bar-greek"'), 'CRM: white names and style, ids kept');
+});
+
+t('a long order of real site items: the text mail reads by group too, and a size keeps its unit (spec walk 22.12)', () => {
+  const site = JSON.parse(readFileSync(new URL('../engine/site-catalog.json', import.meta.url), 'utf8')).items as { id: string; name: string; group: string }[];
+  const by: Record<string, typeof site> = {}; for (const x of site) (by[x.group] ||= []).push(x);
+  const ls = Object.values(by).flatMap((a) => a.slice(0, 3)).reverse().map((x, i) => ({ id: x.id, name: x.name, q: i % 3 + 1, reason: '', origin: 'picked', group: x.group }));
+  assert.ok(ls.length >= 30);
+  const m = { ...base, lines: ls };
+  const heads = (t: string, list: string[]) => t.split('\n').filter((x) => list.includes(x));
+  const all = Object.values(GROUP_HEADS);
+  assert.deepStrictEqual(heads(repText(m, 'cid:viz'), all), all, 'rep text: every group once, in order');
+  assert.deepStrictEqual(heads(customerText(m, 'cid:viz'), all), all, 'customer text: every group once, in order');
+  const en = customerText({ ...m, details: { lang: 'en' } }, 'cid:viz');
+  for (const h of ['Tables', 'Kitchen equipment', 'Structures and facades']) assert.ok(en.split('\n').includes(h), 'en text: ' + h);
+  assert.ok(!/^(שולחנות|ישיבה)$/m.test(customerText(base, 'cid:viz')), 'a short list has no headings in the text mail');
+  assert.equal(unitNb('שולחן לואי עגול שחור (בר/בית קפה) קוטר 75ס"מ'), 'שולחן לואי עגול שחור (בר/בית קפה) קוטר 75\u00a0ס"מ');
+  assert.equal(unitNb('40×40 ס״מ, 2 מ׳'), '40×40\u00a0ס״מ, 2\u00a0מ׳');
+  assert.equal(unitNb('שולחן 120 מנות'), 'שולחן 120 מנות', 'a word that only starts like a unit stays');
+  const one = { ...base, lines: [{ id: 'x', name: 'שולחן קוטר 75ס"מ', q: 1, reason: '', origin: 'picked' }] };
+  assert.ok(repEmail(one, 'cid:viz').html.includes('75\u00a0ס&quot;מ') && repText(one, 'cid:viz').includes('75\u00a0ס"מ'), 'the mails keep the size with its unit');
 });
 
 console.log(`deliver lang: ${n} tests passed`);
