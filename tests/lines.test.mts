@@ -128,7 +128,7 @@ t('a piece the customer picks from the site list reaches the rep by the server\'
   // the api's copy is the site list's own names and groups
   const full = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8')).items;
   assert.equal(Object.keys(SITE).length, full.length);
-  for (const i of full) assert.deepEqual(SITE[i.id], { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}) });
+  for (const i of full) assert.deepEqual(SITE[i.id], { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}) });
   const sized: any = checkLines(ES, cleanInput(input({ site: [{ id: 'site-685', q: 2 }] }), 40), []);
   assert.equal(sized.lines.find((x: any) => x.id === 'site-685').size, SITE['site-685'].s, 'a site line carries its size');
 });
@@ -175,6 +175,11 @@ t('a site table picked as "another model" replaces the app\'s table: not listed 
   const djAndModel: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: dj, q: 1 }, { id: 'site-685', q: 2 }] }), 40)!, []);
   assert.equal(djAndModel.lines.find((l: any) => l.id === 'site-685').q, Math.ceil(truth.seated / SITE['site-685'].p), 'the model is the table with a count, wherever it is in site[]');
   assert.equal(djAndModel.lines.find((l: any) => l.id === dj).q, 1);
+  // a kids' chair added with the app chair taken out is no swap: only a marked chair model takes the engine's count
+  const kid = Object.keys(SITE).find((k) => SITE[k].g === 'seating' && !SITE[k].m)!;
+  const kidOnly: any = checkLines(ES, cleanInput(input({ off: ['ch-louis'], site: [{ id: kid, q: 2 }] }), 40)!, []);
+  assert.equal(kidOnly.lines.find((l: any) => l.id === kid).q, 2);
+  assert.ok(kidOnly.removed.some((r: any) => r.id === 'ch-louis'), 'no model, so the app chair is still listed as removed');
   const deco: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: 'site-3369', q: 1 }] }), 40)!, []);
   assert.ok(deco.removed.some((r: any) => r.id === 'tb-oak'), 'a site piece that is not a table swaps nothing');
 });

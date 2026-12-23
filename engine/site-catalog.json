@@ -9,7 +9,8 @@
    "name": "כיסא שבלי לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 10104
+   "site_media_id": 10104,
+   "model": true
   },
   {
    "id": "site-10112",
@@ -17,7 +18,8 @@
    "name": "כיסא מרלו בורדו",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 10102
+   "site_media_id": 10102,
+   "model": true
   },
   {
    "id": "site-10111",
@@ -25,7 +27,8 @@
    "name": "כיסא אופרה בורדו",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 10105
+   "site_media_id": 10105,
+   "model": true
   },
   {
    "id": "site-10110",
@@ -33,7 +36,8 @@
    "name": "כיסא אופרה לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 10106
+   "site_media_id": 10106,
+   "model": true
   },
   {
    "id": "site-10108",
@@ -41,7 +45,8 @@
    "name": "כיסא שרדונה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 10107
+   "site_media_id": 10107,
+   "model": true
   },
   {
    "id": "site-8295",
@@ -50,7 +55,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "51/44/95 ס״מ",
-   "site_media_id": 8292
+   "site_media_id": 8292,
+   "model": true
   },
   {
    "id": "site-8215",
@@ -62,7 +68,8 @@
    "site_media_id": 8217,
    "app_ids": [
     "ch-rio"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-8232",
@@ -74,7 +81,8 @@
    "site_media_id": 8234,
    "app_ids": [
     "ch-zigi"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-8296",
@@ -86,7 +94,8 @@
    "site_media_id": 8298,
    "app_ids": [
     "ch-napblk"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-4782",
@@ -94,7 +103,8 @@
    "name": "כסא לואי גב רשת כרית שמנת",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 4525
+   "site_media_id": 4525,
+   "model": true
   },
   {
    "id": "site-4713",
@@ -103,7 +113,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "47/56/92.5 ס״מ",
-   "site_media_id": 4478
+   "site_media_id": 4478,
+   "model": true
   },
   {
    "id": "site-2196",
@@ -115,7 +126,8 @@
    "site_media_id": 2225,
    "app_ids": [
     "ch-byron"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-2192",
@@ -124,7 +136,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "47/56/92.5 ס״מ",
-   "site_media_id": 2214
+   "site_media_id": 2214,
+   "model": true
   },
   {
    "id": "site-2317",
@@ -134,6 +147,7 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "101/59/78 ס״מ",
    "site_media_id": 3681,
+   "model": true,
    "also_site_ids": [
     2318,
     2319
@@ -244,7 +258,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "51/44/95 ס״מ",
-   "site_media_id": 2253
+   "site_media_id": 2253,
+   "model": true
   },
   {
    "id": "site-2200",
@@ -253,7 +268,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "52/60/99 ס״מ",
-   "site_media_id": 2251
+   "site_media_id": 2251,
+   "model": true
   },
   {
    "id": "site-2199",
@@ -262,7 +278,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "52/60/99 ס״מ",
-   "site_media_id": 2248
+   "site_media_id": 2248,
+   "model": true
   },
   {
    "id": "site-2198",
@@ -272,6 +289,7 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "56.7/67/84.7 ס״מ",
    "site_media_id": 2245,
+   "model": true,
    "also_site_ids": [
     3815
    ]
@@ -283,7 +301,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "44/51/80 ס״מ",
-   "site_media_id": 2222
+   "site_media_id": 2222,
+   "model": true
   },
   {
    "id": "site-2194",
@@ -292,7 +311,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "47/56/92.5 ס״מ",
-   "site_media_id": 2218
+   "site_media_id": 2218,
+   "model": true
   },
   {
    "id": "site-2038",
@@ -301,7 +321,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "51/44/95 ס״מ",
-   "site_media_id": 2097
+   "site_media_id": 2097,
+   "model": true
   },
   {
    "id": "site-2037",
@@ -310,7 +331,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "51/44/95 ס״מ",
-   "site_media_id": 2082
+   "site_media_id": 2082,
+   "model": true
   },
   {
    "id": "site-2036",
@@ -319,7 +341,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "51/44/95 ס״מ",
-   "site_media_id": 2079
+   "site_media_id": 2079,
+   "model": true
   },
   {
    "id": "site-2035",
@@ -328,7 +351,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "51/44/95 ס״מ",
-   "site_media_id": 2076
+   "site_media_id": 2076,
+   "model": true
   },
   {
    "id": "site-2034",
@@ -337,7 +361,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "51/44/95 ס״מ",
-   "site_media_id": 2073
+   "site_media_id": 2073,
+   "model": true
   },
   {
    "id": "site-2033",
@@ -346,7 +371,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "51/44/95 ס״מ",
-   "site_media_id": 2070
+   "site_media_id": 2070,
+   "model": true
   },
   {
    "id": "site-1859",
@@ -355,7 +381,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "47/56/92.5 ס״מ",
-   "site_media_id": 1941
+   "site_media_id": 1941,
+   "model": true
   },
   {
    "id": "site-1856",
@@ -364,7 +391,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "47/56/92.5 ס״מ",
-   "site_media_id": 1945
+   "site_media_id": 1945,
+   "model": true
   },
   {
    "id": "site-1854",
@@ -373,7 +401,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "47/56/92.5 ס״מ",
-   "site_media_id": 1938
+   "site_media_id": 1938,
+   "model": true
   },
   {
    "id": "site-1776",
@@ -385,7 +414,8 @@
    "site_media_id": 1868,
    "app_ids": [
     "ch-napwal"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-1775",
@@ -394,7 +424,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "47/56/92.5 ס״מ",
-   "site_media_id": 1864
+   "site_media_id": 1864,
+   "model": true
   },
   {
    "id": "site-1774",
@@ -403,7 +434,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "47/56/92.5 ס״מ",
-   "site_media_id": 1862
+   "site_media_id": 1862,
+   "model": true
   },
   {
    "id": "site-1556",
@@ -412,7 +444,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "59.5/61.5/83 ס״מ",
-   "site_media_id": 1651
+   "site_media_id": 1651,
+   "model": true
   },
   {
    "id": "site-1519",
@@ -421,7 +454,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "59.5/61.5/83 ס״מ",
-   "site_media_id": 1648
+   "site_media_id": 1648,
+   "model": true
   },
   {
    "id": "site-1518",
@@ -430,7 +464,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "59.5/61.5/83 ס״מ",
-   "site_media_id": 1644
+   "site_media_id": 1644,
+   "model": true
   },
   {
    "id": "site-1517",
@@ -439,7 +474,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 1640
+   "site_media_id": 1640,
+   "model": true
   },
   {
    "id": "site-1516",
@@ -451,7 +487,8 @@
    "site_media_id": 1636,
    "app_ids": [
     "ch-gaston"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-1514",
@@ -460,7 +497,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 55, עומק 43, גובה מושב 45 ס״מ",
-   "site_media_id": 1629
+   "site_media_id": 1629,
+   "model": true
   },
   {
    "id": "site-1513",
@@ -469,7 +507,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 55, עומק 43, גובה מושב 45 ס״מ",
-   "site_media_id": 1625
+   "site_media_id": 1625,
+   "model": true
   },
   {
    "id": "site-1512",
@@ -479,6 +518,7 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 57, עומק 62, גובה מושב 45 ס״מ",
    "site_media_id": 1619,
+   "model": true,
    "also_site_ids": [
     3818,
     4323
@@ -491,7 +531,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 55, עומק 43, גובה מושב 45 ס״מ",
-   "site_media_id": 1574
+   "site_media_id": 1574,
+   "model": true
   },
   {
    "id": "site-1497",
@@ -500,7 +541,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 1567
+   "site_media_id": 1567,
+   "model": true
   },
   {
    "id": "site-1494",
@@ -509,7 +551,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 46, עומק 43, גובה מושב 44, גובה 85 ס״מ",
-   "site_media_id": 1545
+   "site_media_id": 1545,
+   "model": true
   },
   {
    "id": "site-1493",
@@ -518,7 +561,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 46, עומק 43, גובה מושב 44, גובה 85 ס״מ",
-   "site_media_id": 1542
+   "site_media_id": 1542,
+   "model": true
   },
   {
    "id": "site-1487",
@@ -527,7 +571,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב מושב 43 ס״מ",
-   "site_media_id": 1524
+   "site_media_id": 1524,
+   "model": true
   },
   {
    "id": "site-1486",
@@ -539,7 +584,8 @@
    "site_media_id": 1520,
    "app_ids": [
     "ch-caesar-white"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-1292",
@@ -547,7 +593,8 @@
    "name": "כיסא נח ים בד פישתן פסים",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 1410
+   "site_media_id": 1410,
+   "model": true
   },
   {
    "id": "site-1291",
@@ -555,7 +602,8 @@
    "name": "כיסא פלסטיק עם ידיות (תקן נגישות)",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 1408
+   "site_media_id": 1408,
+   "model": true
   },
   {
    "id": "site-1181",
@@ -567,7 +615,8 @@
    "site_media_id": 1274,
    "app_ids": [
     "ch-caesar"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-1114",
@@ -576,7 +625,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 50 ס״מ",
-   "site_media_id": 1198
+   "site_media_id": 1198,
+   "model": true
   },
   {
    "id": "site-1112",
@@ -585,7 +635,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 1193
+   "site_media_id": 1193,
+   "model": true
   },
   {
    "id": "site-936",
@@ -595,6 +646,7 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "60/54/79 ס״מ",
    "site_media_id": 1039,
+   "model": true,
    "also_site_ids": [
     3830
    ]
@@ -609,7 +661,8 @@
    "site_media_id": 9359,
    "app_ids": [
     "ch-nap"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-890",
@@ -617,7 +670,8 @@
    "name": "כיסא גן Shell",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 959
+   "site_media_id": 959,
+   "model": true
   },
   {
    "id": "site-711",
@@ -626,7 +680,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב מושב 43 ס״מ",
-   "site_media_id": 817
+   "site_media_id": 817,
+   "model": true
   },
   {
    "id": "site-686",
@@ -634,7 +689,8 @@
    "name": "כיסא פרובנס מברזל",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 798
+   "site_media_id": 798,
+   "model": true
   },
   {
    "id": "site-649",
@@ -643,7 +699,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 724
+   "site_media_id": 724,
+   "model": true
   },
   {
    "id": "site-647",
@@ -652,7 +709,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 42 ס״מ",
-   "site_media_id": 706
+   "site_media_id": 706,
+   "model": true
   },
   {
    "id": "site-620",
@@ -660,7 +718,8 @@
    "name": "כיסא עץ שלבים לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 690
+   "site_media_id": 690,
+   "model": true
   },
   {
    "id": "site-619",
@@ -669,7 +728,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 689
+   "site_media_id": 689,
+   "model": true
   },
   {
    "id": "site-612",
@@ -678,7 +738,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 43 ס״מ",
-   "site_media_id": 663
+   "site_media_id": 663,
+   "model": true
   },
   {
    "id": "site-610",
@@ -687,7 +748,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 44 ס״מ",
-   "site_media_id": 660
+   "site_media_id": 660,
+   "model": true
   },
   {
    "id": "site-581",
@@ -696,7 +758,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 659
+   "site_media_id": 659,
+   "model": true
   },
   {
    "id": "site-580",
@@ -705,7 +768,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 658
+   "site_media_id": 658,
+   "model": true
   },
   {
    "id": "site-579",
@@ -714,7 +778,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 657
+   "site_media_id": 657,
+   "model": true
   },
   {
    "id": "site-578",
@@ -723,7 +788,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 44 ס״מ",
-   "site_media_id": 656
+   "site_media_id": 656,
+   "model": true
   },
   {
    "id": "site-534",
@@ -732,7 +798,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 629
+   "site_media_id": 629,
+   "model": true
   },
   {
    "id": "site-533",
@@ -741,7 +808,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 628
+   "site_media_id": 628,
+   "model": true
   },
   {
    "id": "site-436",
@@ -750,7 +818,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 554
+   "site_media_id": 554,
+   "model": true
   },
   {
    "id": "site-435",
@@ -759,7 +828,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 44 ס״מ",
-   "site_media_id": 551
+   "site_media_id": 551,
+   "model": true
   },
   {
    "id": "site-433",
@@ -768,7 +838,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 44 ס״מ",
-   "site_media_id": 545
+   "site_media_id": 545,
+   "model": true
   },
   {
    "id": "site-391",
@@ -777,7 +848,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 44 ס״מ",
-   "site_media_id": 502
+   "site_media_id": 502,
+   "model": true
   },
   {
    "id": "site-390",
@@ -785,7 +857,8 @@
    "name": "כיסא עץ מתקפל שלבים בצבע חום אפריקאי",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 501
+   "site_media_id": 501,
+   "model": true
   },
   {
    "id": "site-389",
@@ -794,7 +867,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 498
+   "site_media_id": 498,
+   "model": true
   },
   {
    "id": "site-385",
@@ -806,7 +880,8 @@
    "site_media_id": 469,
    "app_ids": [
     "ch-cross-white"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-384",
@@ -814,7 +889,8 @@
    "name": "כיסא נח ים בד לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 464
+   "site_media_id": 464,
+   "model": true
   },
   {
    "id": "site-345",
@@ -823,7 +899,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 458
+   "site_media_id": 458,
+   "model": true
   },
   {
    "id": "site-344",
@@ -832,7 +909,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 42 ס״מ",
-   "site_media_id": 455
+   "site_media_id": 455,
+   "model": true
   },
   {
    "id": "site-335",
@@ -844,7 +922,8 @@
    "site_media_id": 415,
    "app_ids": [
     "ch-cross-natural"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-289",
@@ -856,7 +935,8 @@
    "site_media_id": 9357,
    "app_ids": [
     "ch-napgold"
-   ]
+   ],
+   "model": true
   },
   {
    "id": "site-288",
@@ -865,7 +945,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 41 ס״מ",
-   "site_media_id": 396
+   "site_media_id": 396,
+   "model": true
   },
   {
    "id": "site-277",
@@ -873,7 +954,8 @@
    "name": "כיסא נח ים מושב בד כחול לבן",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
-   "site_media_id": 350
+   "site_media_id": 350,
+   "model": true
   },
   {
    "id": "site-274",
@@ -882,7 +964,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 328
+   "site_media_id": 328,
+   "model": true
   },
   {
    "id": "site-273",
@@ -891,7 +974,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 327
+   "site_media_id": 327,
+   "model": true
   },
   {
    "id": "site-270",
@@ -900,7 +984,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 317
+   "site_media_id": 317,
+   "model": true
   },
   {
    "id": "site-269",
@@ -909,7 +994,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 314
+   "site_media_id": 314,
+   "model": true
   },
   {
    "id": "site-268",
@@ -918,7 +1004,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 311
+   "site_media_id": 311,
+   "model": true
   },
   {
    "id": "site-267",
@@ -927,7 +1014,8 @@
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
-   "site_media_id": 308
+   "site_media_id": 308,
+   "model": true
   },
   {
    "id": "site-10101",
@@ -1517,7 +1605,8 @@
    "size": "240/120 ס״מ, גובה 75",
    "site_media_id": 5535,
    "per_table": 10,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-4786",
@@ -1528,7 +1617,8 @@
    "size": "240/120 ס״מ, גובה 75",
    "site_media_id": 4787,
    "per_table": 10,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-2208",
@@ -1539,7 +1629,8 @@
    "size": "150/150 ס״מ, גובה 76",
    "site_media_id": 2279,
    "per_table": 8,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-1779",
@@ -1553,7 +1644,8 @@
     "tb-oval"
    ],
    "per_table": 10,
-   "per_table_from": "rules"
+   "per_table_from": "rules",
+   "model": true
   },
   {
    "id": "site-1749",
@@ -1565,7 +1657,8 @@
    "seats": "20-22",
    "site_media_id": 1818,
    "per_table": 20,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-1748",
@@ -1577,7 +1670,8 @@
    "seats": "32-36",
    "site_media_id": 1817,
    "per_table": 32,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-1747",
@@ -1589,7 +1683,8 @@
    "seats": "24-28",
    "site_media_id": 1813,
    "per_table": 24,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-1509",
@@ -1612,7 +1707,8 @@
     "tb-oak"
    ],
    "per_table": 10,
-   "per_table_from": "rules"
+   "per_table_from": "rules",
+   "model": true
   },
   {
    "id": "site-1492",
@@ -1653,7 +1749,8 @@
    "seats": "10",
    "site_media_id": 1406,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-1288",
@@ -1665,7 +1762,8 @@
    "seats": "6",
    "site_media_id": 1398,
    "per_table": 6,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-1287",
@@ -1680,7 +1778,8 @@
     "tb-louis-120"
    ],
    "per_table": 6,
-   "per_table_from": "rules"
+   "per_table_from": "rules",
+   "model": true
   },
   {
    "id": "site-1286",
@@ -1695,7 +1794,8 @@
     "tb-louis-160"
    ],
    "per_table": 8,
-   "per_table_from": "rules"
+   "per_table_from": "rules",
+   "model": true
   },
   {
    "id": "site-1208",
@@ -1707,7 +1807,8 @@
    "seats": "20-22",
    "site_media_id": 1280,
    "per_table": 20,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-1143",
@@ -1719,7 +1820,8 @@
    "seats": "6",
    "site_media_id": 1228,
    "per_table": 6,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-1142",
@@ -1731,7 +1833,8 @@
    "seats": "8",
    "site_media_id": 1226,
    "per_table": 8,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-1115",
@@ -1743,7 +1846,8 @@
    "seats": "20",
    "site_media_id": 1200,
    "per_table": 20,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-1111",
@@ -1764,7 +1868,8 @@
    "seats": "8-10",
    "site_media_id": 1190,
    "per_table": 8,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-933",
@@ -1776,7 +1881,8 @@
    "seats": "10",
    "site_media_id": 1020,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-850",
@@ -1788,7 +1894,8 @@
    "seats": "10-12",
    "site_media_id": 948,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-849",
@@ -1800,7 +1907,8 @@
    "seats": "6-7",
    "site_media_id": 946,
    "per_table": 6,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-848",
@@ -1815,7 +1923,8 @@
     "tb-round"
    ],
    "per_table": 8,
-   "per_table_from": "rules"
+   "per_table_from": "rules",
+   "model": true
   },
   {
    "id": "site-847",
@@ -1827,7 +1936,8 @@
    "seats": "10-12",
    "site_media_id": 931,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-846",
@@ -1839,7 +1949,8 @@
    "seats": "10-14",
    "site_media_id": 927,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-843",
@@ -1851,7 +1962,8 @@
    "seats": "6-10",
    "site_media_id": 917,
    "per_table": 6,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-813",
@@ -1863,7 +1975,8 @@
    "seats": "6",
    "site_media_id": 915,
    "per_table": 6,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-766",
@@ -1875,7 +1988,8 @@
    "seats": "10",
    "site_media_id": 878,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-685",
@@ -1887,7 +2001,8 @@
    "seats": "10",
    "site_media_id": 796,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-684",
@@ -1899,7 +2014,8 @@
    "seats": "10",
    "site_media_id": 794,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-683",
@@ -1911,7 +2027,8 @@
    "seats": "10",
    "site_media_id": 792,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-535",
@@ -1923,7 +2040,8 @@
    "seats": "6-8",
    "site_media_id": 631,
    "per_table": 6,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-340",
@@ -1935,7 +2053,8 @@
    "seats": "6",
    "site_media_id": 441,
    "per_table": 6,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-337",
@@ -1947,7 +2066,8 @@
    "seats": "10",
    "site_media_id": 421,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-336",
@@ -1959,7 +2079,8 @@
    "seats": "10",
    "site_media_id": 418,
    "per_table": 10,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-286",
@@ -1971,7 +2092,8 @@
    "seats": "8-10",
    "site_media_id": 377,
    "per_table": 8,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-4791",
@@ -1985,7 +2107,8 @@
     "tb-x"
    ],
    "per_table": 12,
-   "per_table_from": "rules"
+   "per_table_from": "rules",
+   "model": true
   },
   {
    "id": "site-4888",
@@ -2000,7 +2123,8 @@
     "tb-knight"
    ],
    "per_table": 10,
-   "per_table_from": "rules"
+   "per_table_from": "rules",
+   "model": true
   },
   {
    "id": "site-8281",
@@ -2051,7 +2175,8 @@
    "size": "קוטר 75, גובה 75 ס״מ",
    "site_media_id": 8238,
    "per_table": 4,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-6561",
@@ -2227,7 +2352,8 @@
    "size": "קוטר 75 ס״מ",
    "site_media_id": 1897,
    "per_table": 4,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-1794",
@@ -2238,7 +2364,8 @@
    "size": "קוטר 75 ס״מ",
    "site_media_id": 1895,
    "per_table": 4,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-1772",
@@ -2267,7 +2394,8 @@
    "size": "קוטר 75, גובה 75 ס״מ",
    "site_media_id": 1759,
    "per_table": 4,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-1657",
@@ -2363,7 +2491,8 @@
    "size": "קוטר 75, גובה 75 ס״מ",
    "site_media_id": 1596,
    "per_table": 4,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-1491",
@@ -2403,7 +2532,8 @@
    "size": "קוטר 75, גובה 75 ס״מ",
    "site_media_id": 1384,
    "per_table": 4,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-1254",
@@ -2523,7 +2653,8 @@
    "seats": "4",
    "site_media_id": 913,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-811",
@@ -2546,7 +2677,8 @@
    "seats": "4",
    "site_media_id": 908,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-710",
@@ -2557,7 +2689,8 @@
    "size": "קוטר 75, גובה 75 ס״מ",
    "site_media_id": 814,
    "per_table": 4,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "model": true
   },
   {
    "id": "site-682",
@@ -2578,7 +2711,8 @@
    "seats": "4",
    "site_media_id": 772,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-676",
@@ -2590,7 +2724,8 @@
    "seats": "4",
    "site_media_id": 756,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-675",
@@ -2602,7 +2737,8 @@
    "seats": "4",
    "site_media_id": 751,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-655",
@@ -2614,7 +2750,8 @@
    "seats": "4",
    "site_media_id": 745,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-654",
@@ -2626,7 +2763,8 @@
    "seats": "4",
    "site_media_id": 740,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-577",
@@ -2692,7 +2830,8 @@
    "seats": "4",
    "site_media_id": 482,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-282",
@@ -2704,7 +2843,8 @@
    "seats": "4",
    "site_media_id": 365,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-281",
@@ -2740,7 +2880,8 @@
    "seats": "4",
    "site_media_id": 4591,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-4737",
@@ -2752,7 +2893,8 @@
    "seats": "4",
    "site_media_id": 4593,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-4736",
@@ -2764,7 +2906,8 @@
    "seats": "4",
    "site_media_id": 4592,
    "per_table": 4,
-   "per_table_from": "page"
+   "per_table_from": "page",
+   "model": true
   },
   {
    "id": "site-8552",
@@ -6694,7 +6837,7 @@
    "id": "site-937",
    "site_id": 937,
    "name": "כיסא אינדו עם כרית Marco",
-   "group": "textile",
+   "group": "lounge",
    "site_category": "ריהוט אינדונזי",
    "site_media_id": 1043
   },

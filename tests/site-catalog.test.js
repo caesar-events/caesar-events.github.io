@@ -88,7 +88,7 @@ t('the rest of the site (23.12): sofas, low seating, decor, stages, each piece o
   assert.equal(by.get(4716).name, by.get(4717).name, 'two sizes under one name stay two pieces');
   assert.equal(by.get(2205).group, 'lounge'); assert.equal(by.get(3455).group, 'custom'); assert.equal(by.get(1742).group, 'decor');
   assert.equal(by.get(3507).group, 'tableware'); assert.equal(by.get(3770).group, 'bar'); assert.equal(by.get(618).group, 'comfort');
-  assert.equal(by.get(3244).group, 'service'); assert.equal(by.get(1077).group, 'bar'); assert.equal(by.get(1072).group, 'tables');
+  assert.equal(by.get(3244).group, 'service'); assert.equal(by.get(937).group, 'lounge'); assert.equal(by.get(3444).group, 'textile'); assert.equal(by.get(1077).group, 'bar'); assert.equal(by.get(1072).group, 'tables');
   for (const i of site.items) assert.ok(!/(?:גדול|גדולה)(?:קטן|קטנה|בינוני|ביינוני)/.test(i.name), 'run-together sizes split: ' + i.name);
 });
 t('how many sit at each site table (23.12): the CEO first, then the page, then the size', () => {
@@ -103,5 +103,12 @@ t('how many sit at each site table (23.12): the CEO first, then the page, then t
   assert.equal(by(1077).with_chairs, true);
   for (const i of site.items) if (i.per_table) assert.ok(Number.isInteger(i.per_table) && i.per_table >= 2 && i.per_table <= 36, i.id);
   assert.ok(site.items.filter((i) => i.per_table).length >= 60);
+});
+t('which site pieces can be "another model" (23.12, the screen\'s rule, UX #708)', () => {
+  const m = site.items.filter((i) => i.model);
+  assert.equal(m.filter((i) => i.group === 'seating' && !i.app_ids).length, 76); // the screen's 76 chair models; the app's own are not listed again
+  for (const i of m) assert.ok(i.group === 'tables' ? i.per_table > 0 && i.per_table <= 40 && !i.with_chairs : /כיסא גובה רגיל/.test(i.site_category) && !/^(?:הדום|שרפרף|פוף)/.test(i.name), i.id);
+  assert.ok(!site.items.find((i) => i.site_id === 2315).model, 'a teak stool is an add-on');
+  assert.ok(site.items.find((i) => i.site_id === 1512).model, 'a dining chair is a model');
 });
 console.log(`ok ${n} site catalog checks`);

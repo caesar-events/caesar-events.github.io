@@ -7,7 +7,7 @@
 export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string; seated?: number; chairs?: number } ; catalog: Record<string, { name: string; unit?: string; group?: string }>;
   // the pieces from Caesar's site (engine/site-catalog.json, the copy in engine/site.json), which the engine does not count:
   // a piece the customer picks from that list is kept as the customer's own line, named from here (23.12)
-  site?: Record<string, { n: string; g?: string; s?: string; p?: number }> };
+  site?: Record<string, { n: string; g?: string; s?: string; p?: number; m?: number }> };
 export type CheckedLine = {
   id: string; name: string; q: number; unit: string | null; group: string | null; optional: boolean; rule: string | null;
   color: string | null; reason: string | null; origin: "auto" | "picked"; checked: boolean;
@@ -98,7 +98,8 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     // the model: the first site table that says how many sit at it, and the first site chair (the screen sends the model first);
     // an added table with no count (a DJ stand, a set with its chairs) is never the model (UX's edge case on #706, 23.12)
     const sent = ((input.site as { id: string; q: number }[] | undefined) || []);
-    const modelOf = (g: string) => sent.find((p) => { const c = own(E.site, p.id); return c?.g === g && (g !== "tables" || Math.round(Number(c.p)) > 0); })?.id;
+    // m marks a model in the server's own copy (tools/site-catalog.mjs, the same rule as the screen's): a kids' chair or a pouf is not one
+    const modelOf = (g: string) => sent.find((p) => { const c = own(E.site, p.id); return c?.g === g && c.m === 1 && (g !== "tables" || Math.round(Number(c.p)) > 0); })?.id;
     const model = { tables: offGroups.has("tables") ? modelOf("tables") : undefined, seating: offGroups.has("seating") ? modelOf("seating") : undefined };
     for (const p of sent) {
       const c = own(E.site, p.id);
