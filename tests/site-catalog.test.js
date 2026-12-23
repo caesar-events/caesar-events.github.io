@@ -88,7 +88,7 @@ t('the rest of the site (23.12): sofas, low seating, decor, stages, each piece o
   assert.equal(by.get(4716).name, by.get(4717).name, 'two sizes under one name stay two pieces');
   assert.equal(by.get(2205).group, 'lounge'); assert.equal(by.get(3455).group, 'custom'); assert.equal(by.get(1742).group, 'decor');
   assert.equal(by.get(3507).group, 'tableware'); assert.equal(by.get(3770).group, 'bar'); assert.equal(by.get(618).group, 'comfort');
-  assert.equal(by.get(3244).group, 'service'); assert.equal(by.get(1077).group, 'bar'); assert.equal(by.get(1072).group, 'tables');
+  assert.equal(by.get(3244).group, 'service'); assert.equal(by.get(937).group, 'lounge'); assert.equal(by.get(3444).group, 'textile'); assert.equal(by.get(1077).group, 'bar'); assert.equal(by.get(1072).group, 'tables');
   for (const i of site.items) assert.ok(!/(?:גדול|גדולה)(?:קטן|קטנה|בינוני|ביינוני)/.test(i.name), 'run-together sizes split: ' + i.name);
 });
 t('how many sit at each site table (23.12): the CEO first, then the page, then the size', () => {

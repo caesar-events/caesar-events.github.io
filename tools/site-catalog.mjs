@@ -85,7 +85,7 @@ export function groupOf(name, cat) {
   // 23.12: sofas, armchairs, low seating, Indonesian and teak furniture, stools, furniture ideas, decor, stages, pergolas
   if (cat === 52 || cat === 78) return "lounge";
   if (cat === 43 || cat === 54 || cat === 77 || cat === 91) {
-    if (/כרי(?:ות|ת)|מחצלת|שטיח/.test(n)) return "textile";
+    if (/^(?:כרי(?:ות|ת)|מחצלת|שטיח)/.test(n)) return "textile"; // a cushion set, not a chair that comes with a cushion
     if (/^שמשי/.test(n)) return "comfort";
     if (/^(?:כסא|כיסא) בר/.test(n)) return "bar";
     if (/^מזנונים|^קאונטר/.test(n)) return /^קאונטר/.test(n) ? "service" : "buffet";
