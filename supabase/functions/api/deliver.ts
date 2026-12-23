@@ -135,7 +135,7 @@ export const whiteName = (t?: string | null) => String(t ?? "").replace(/יוו�
 const whiteStyle = (s: Spec): Spec => (s.style && /יווני/.test(s.style) ? { ...s, style: whiteName(s.style) } : s);
 // a size keeps its unit on its line: Caesar's site names glue them ("קוטר 75ס\"מ") or let a narrow mail break them apart
 // ("40×40" / "ס״מ"); the same no-break space as the app's list (index.html unitNb, UX 22.12)
-export const unitNb = (t: string) => t.replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, "$1\u00a0$2");
+export const unitNb = (t: string) => t.replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ["״]מ|מ׳|מ'|מ"ר|מטרים|מטר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, "$1\u00a0$2");
 // a site piece's size, on its own line under the name: Hebrew as the site writes it, a size kept with its unit
 const sizeOf = (l: Line) => (typeof l.size === "string" && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : "");
 const nameText = (l: Line) => unitNb(whiteName(l.name)) + (l.color && Object.hasOwn(COLOR_NAMES, l.color) ? " · " + COLOR_NAMES[l.color] : ""); // own keys only: "constructor" is not a colour (code review 20.12)

@@ -55,7 +55,7 @@
   const whiteName = (t) => String(t == null ? '' : t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
   // a size keeps its unit on its line ("קוטר 75ס\"מ" from Caesar's site, "40×40" / "ס״מ" on a narrow page): the app's own
   // no-break space (index.html unitNb, UX #691) and the mails' (deliver.ts unitNb, spec #698)
-  const unitNb = (t) => String(t == null ? '' : t).replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, '$1\u00a0$2');
+  const unitNb = (t) => String(t == null ? '' : t).replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ["״]מ|מ׳|מ'|מ"ר|מטרים|מטר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, '$1\u00a0$2');
   // a piece from Caesar's site: its size as the site list writes it (lines.ts, engine #697), on its own line under the name
   const sizeText = (l) => (l && typeof l.size === 'string' && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : '');
   const nameText = (l) => unitNb(whiteName(String(l.name || ''))) + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');

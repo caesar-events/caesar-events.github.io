@@ -186,4 +186,11 @@ assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחיד
   const evil = S.fromEngine({ lines: [{ ...site, size: '<img src=x onerror=alert(1)>' }] }, { guests: 30 });
   assert.ok(!S.documentHTML({ ...evil, guests: 30 }).includes('<img src=x'), 'the size is escaped');
 }
+{ // a size in meters keeps its unit too ("שמשיה ... קוטר 3 מטר", Caesar's site, 23.12); the three copies of unitNb stay the same
+  assert.strictEqual(S.unitNb('שמשיה בצבע שמנת קוטר 3 מטר'), 'שמשיה בצבע שמנת קוטר 3\u00a0מטר');
+  assert.strictEqual(S.unitNb('2 מטרים, 5 מ"מ, 3 מטרו'), '2\u00a0מטרים, 5\u00a0מ"מ, 3 מטרו', 'only whole units');
+  const fs = require('fs'), re = (f, r) => (r.exec(fs.readFileSync(require('path').join(__dirname, '..', f), 'utf8')) || [])[1];
+  const a = re('spec/spec.js', /unitNb = [^\n]*?\.replace\((\/[^\n]*?\/g)/), b = re('index.html', /const unitNb=[^\n]*?\.replace\((\/[^\n]*?\/g)/), c = re('supabase/functions/api/deliver.ts', /unitNb = [^\n]*?\.replace\((\/[^\n]*?\/g)/);
+  assert.ok(a && a === b && a === c, 'spec.js, index.html and deliver.ts use one unitNb pattern');
+}
 console.log('spec.js ok');

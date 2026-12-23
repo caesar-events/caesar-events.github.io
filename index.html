@@ -1532,7 +1532,7 @@ const nmParts=n=>{n=unitNb(n);const m=/\s[–-]\s|\s\((?=[^()]*\)\s*$)|\s\((?=[^
 /* On a 360 phone (UX walk, 22.12) a size broke from its unit ("40×40" / "ס״מ", "75ס"מ"): a number keeps its unit on its line.
    A bracket in the middle of a name splits it only when it holds two words or more and two words follow it
    ("שולחן לואי עגול עץ" / "בר או בית קפה, רגל לבנה מפוסלת"); a short aside ("כיסא איקס (קרוס) לבן") stays in the name. */
-const unitNb=t=>String(t||'').replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g,'$1\u00a0$2');
+const unitNb=t=>String(t||'').replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ["״]מ|מ׳|מ'|מ"ר|מטרים|מטר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g,'$1\u00a0$2');
 const lgName=g=>(LG.find(([k])=>k===g)||LG[LG.length-1])[1]; // a piece with no line of its own (most site pieces) says in its sheet what kind of piece it is: "טרוונטין" alone tells a customer nothing (UX walk at 360, 22.12)
 const lgGl=g=>`<span class="gl ph" aria-hidden="true"><svg viewBox="0 0 24 24">${LG_ICON[g]||LG_ICON.more}</svg></span>`;
 let LGQ=''; // the search words, kept while the screen redraws
