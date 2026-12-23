@@ -4,10 +4,10 @@
 // never from text the browser wrote, so a customer cannot forge a line that looks like the system's ("price agreed: 0").
 // An older phone that sends only its list gets the catalog names for its ids and nothing else, marked as not checked.
 
-export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string } ; catalog: Record<string, { name: string; unit?: string; group?: string }>;
+export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string; seated?: number; chairs?: number } ; catalog: Record<string, { name: string; unit?: string; group?: string }>;
   // the pieces from Caesar's site (engine/site-catalog.json, the copy in engine/site.json), which the engine does not count:
   // a piece the customer picks from that list is kept as the customer's own line, named from here (23.12)
-  site?: Record<string, { n: string; g?: string; s?: string }> };
+  site?: Record<string, { n: string; g?: string; s?: string; p?: number }> };
 export type CheckedLine = {
   id: string; name: string; q: number; unit: string | null; group: string | null; optional: boolean; rule: string | null;
   color: string | null; reason: string | null; origin: "auto" | "picked"; checked: boolean;
@@ -87,15 +87,36 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
         rule: str(l.rule, 60) || null, color: colorOf.get(id) || null, reason: str(l.reason, 160) || null, origin: l.origin === "picked" ? "picked" : "auto", checked: true,
       });
     }
-    // the pieces from Caesar's site the customer picked: their own lines, named from the server's copy of the site list
+    // the pieces from Caesar's site the customer picked: their own lines, named from the server's copy of the site list.
+    // A site table or chair that takes the place of the app's own ("another model": the app's one is in removed) gets the
+    // engine's count, not the phone's: tables = seated guests / how many sit at it, chairs = the engine's chairs (23.12).
+    // a swap: the table (chair) the customer had is the one the engine lists as removed (or, with none named, any table/chair)
+    const offGroups = new Set((out.removed || []).map((r) => {
+      const id = String(r.id), g = String(own(E.catalog, id)?.group || ""), had = g === "tables" ? input.table : g === "seating" ? input.chair : "";
+      return (g === "tables" || g === "seating") && (!had || id === had) ? g : "";
+    }).filter(Boolean));
+    const counted = new Set<string>();
     for (const p of (input.site as { id: string; q: number }[] | undefined) || []) {
       const c = own(E.site, p.id);
       if (!c || lines.some((x) => x.id === p.id)) continue;
-      const size = str(c.s, 80);
-      lines.push({ id: p.id, name: str(c.n, 120), q: p.q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true, ...(size ? { size } : {}) });
+      const size = str(c.s, 80), seated = Math.round(Number(out.seated)), per = Math.round(Number(c.p));
+      let q = p.q;
+      if (c.g === "tables" && offGroups.has("tables") && !counted.has("tables") && seated > 0 && per > 0) { q = Math.ceil(seated / per); counted.add("tables"); }
+      else if (c.g === "seating" && offGroups.has("seating") && !counted.has("seating") && Number(out.chairs) > 0) { q = Math.round(Number(out.chairs)); counted.add("seating"); }
+      lines.push({ id: p.id, name: str(c.n, 120), q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true, ...(size ? { size } : {}) });
     }
     if (!lines.length) return { error: "lines" };
-    const removed = (out.removed || []).slice(0, 20).map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
+    // (23.12, UX #704 "another model") a site table or chair the customer picked takes the place of the app's own: the screen
+    // sends the app's one in off, so the engine lists it as removed. It was swapped, not removed, so the rep's mail doesn't say so.
+    const swapped = new Set(lines.filter((l) => /^site-/.test(l.id) && (l.group === "tables" || l.group === "seating")).map((l) => l.group));
+    const removed = (out.removed || []).slice(0, 20)
+      .filter((r) => {
+        // only the piece the site model took the place of: the table or chair the customer had (input.table / input.chair);
+        // another seating piece the customer took out on purpose stays on the rep's line (code's nit, 23.12)
+        const id = String(r.id), g = String(own(E.catalog, id)?.group || ""), had = g === "tables" ? input.table : g === "seating" ? input.chair : "";
+        return !(swapped.has(g) && (!had || id === had));
+      })
+      .map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
     // the season the engine worked out itself (from the event date, or from the holiday when no date or season was said, #344),
     // so the rep and the CRM read the season the list was built for, not the one the chat answer guessed
     const season = (out.season_from === "date" || out.season_from === "holiday") && ["summer", "winter", "mid"].includes(String(out.season)) ? String(out.season) : undefined;

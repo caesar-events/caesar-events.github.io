@@ -128,7 +128,7 @@ t('a piece the customer picks from the site list reaches the rep by the server\'
   // the api's copy is the site list's own names and groups
   const full = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8')).items;
   assert.equal(Object.keys(SITE).length, full.length);
-  for (const i of full) assert.deepEqual(SITE[i.id], i.size ? { n: i.name, g: i.group, s: i.size } : { n: i.name, g: i.group });
+  for (const i of full) assert.deepEqual(SITE[i.id], { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}) });
   const sized: any = checkLines(ES, cleanInput(input({ site: [{ id: 'site-685', q: 2 }] }), 40), []);
   assert.equal(sized.lines.find((x: any) => x.id === 'site-685').size, SITE['site-685'].s, 'a site line carries its size');
 });
@@ -140,6 +140,35 @@ t('only the catalog\'s own entries count: an id that is a built-in name of every
   }
   const ok: any = checkLines(E, null, [{ id: 'tb-oak', q: 2 }]);
   assert.equal(typeof ok.lines[0].name, 'string');
+});
+
+t('a site table picked as "another model" replaces the app\'s table: not listed as removed (23.12, UX #704)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const base: any = cleanInput(input({ off: ['tb-oak', 'umb'] }), 40)!;
+  const plain: any = checkLines(ES, base, []);
+  assert.ok(plain.removed.some((r: any) => r.id === 'tb-oak'), 'without a site table the app table is listed as removed');
+  const swap: any = checkLines(ES, cleanInput(input({ off: ['tb-oak', 'umb'], site: [{ id: 'site-685', q: 4 }] }), 40)!, []);
+  assert.ok(!swap.removed.some((r: any) => r.id === 'tb-oak'), 'swapped, not removed');
+  assert.deepEqual(swap.removed.map((r: any) => r.id).filter((x: string) => x !== 'tb-oak'), plain.removed.map((r: any) => r.id).filter((x: string) => x !== 'tb-oak'), 'other removed pieces stay');
+  // the swapped-in table's count is the engine's (seated / how many sit at it), whatever the phone sent
+  const truth = E.compute(cleanInput(input(), 40)!);
+  assert.equal(swap.lines.find((l: any) => l.id === 'site-685').q, Math.ceil(truth.seated / SITE['site-685'].p));
+  const big: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: 'site-685', q: 999 }] }), 40)!, []);
+  assert.equal(big.lines.find((l: any) => l.id === 'site-685').q, Math.ceil(truth.seated / SITE['site-685'].p), 'the phone\'s number does not stand');
+  const chair: any = checkLines(ES, cleanInput(input({ off: ['ch-louis'], site: [{ id: 'site-1512', q: 1 }] }), 40)!, []);
+  assert.equal(chair.lines.find((l: any) => l.id === 'site-1512').q, truth.chairs, 'a swapped chair gets the engine\'s chairs');
+  const extra: any = checkLines(ES, cleanInput(input({ site: [{ id: 'site-685', q: 2 }] }), 40)!, []);
+  assert.equal(extra.lines.find((l: any) => l.id === 'site-685').q, 2, 'a site table added on top (nothing swapped) keeps its number');
+  // only the chair the customer had is swapped: another seating piece the engine lists as removed stays on the rep's line
+  const fake: any = Object.assign(Object.create(ES), { compute: (i: any) => { const o = E.compute(i); return { ...o, removed: [...(o.removed || []), { id: 'ch-byron', name: 'x', reason: 'בלי ביירון' }] }; } });
+  const two: any = checkLines(fake, cleanInput(input({ off: ['ch-louis'], site: [{ id: 'site-1512', q: 1 }] }), 40)!, []);
+  assert.ok(!two.removed.some((r: any) => r.id === 'ch-louis'), 'the swapped chair is not listed');
+  assert.ok(two.removed.some((r: any) => r.id === 'ch-byron'), 'another seating piece taken out on purpose stays');
+  const noSwap: any = checkLines(fake, cleanInput(input({ site: [{ id: 'site-1512', q: 3 }] }), 40)!, []);
+  assert.equal(noSwap.lines.find((l: any) => l.id === 'site-1512').q, 3, 'another chair removed for another reason is no swap: the phone\'s number stands');
+  const deco: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: 'site-3369', q: 1 }] }), 40)!, []);
+  assert.ok(deco.removed.some((r: any) => r.id === 'tb-oak'), 'a site piece that is not a table swaps nothing');
 });
 
 console.log(`${n} server list tests passed`);
