@@ -41,14 +41,16 @@ const catMoreTxt=n=>({he:`ועוד ${n}. אפשר לכתוב עוד מילה כ�
 function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;
     it.forEach(i=>{if(!i||!/^site-\d{1,6}$/.test(i.id)||P[i.id]||(i.app_ids&&i.app_ids.length))return;
       const pt=Math.round(+i.per_table||0);
-      // a model for "דגם אחר": a table with its count of diners and no chairs of its own, or a chair. Any other table (a set
-      // with its chairs, a DJ stand, a work table) is an ordinary add-on under "ציוד נוסף", so every site piece can be picked (23.12)
-      if(i.group==='seating'||(i.group==='tables'&&pt>0&&pt<=40&&!i.with_chairs)){
+      // a model for "דגם אחר": a table with its count of diners and no chairs of its own, or a dining chair (the site's "כיסא גובה
+      // רגיל", not a pouf or stool). Any other table (a set with its chairs, a DJ stand) or seat (kids' chairs, stools, the bride's
+      // chair) is an ordinary add-on under "ציוד נוסף", so every site piece can be picked (23.12)
+      if((i.group==='seating'&&/כיסא גובה רגיל/.test(i.site_category||'')&&!/^(הדום|שרפרף|פוף)/.test(i.name||''))||(i.group==='tables'&&pt>0&&pt<=40&&!i.with_chairs)){
         P[i.id]={n:String(i.name||'').slice(0,120),d:i.size?String(i.size).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:'',pt:i.group==='tables'?pt:0};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
       P[i.id]={n:String(i.name||'').slice(0,120),d:i.size?String(i.size).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(i.img||'')?i.img:''};ADDS.push(i.id);n++});
     if(n&&['result','checkout'].includes(S.scr))keep()})}
 // search that forgives: no niqqud, ״ and " alike, ׳ and ' alike, final letters alike (שולחן, שולחנות), "יווני" finds the white piece, a plural finds the single word
-const catNorm=s=>{s=String(s||'').replace(/[\u0591-\u05C7]/g,'').replace(/[״“”]/g,'"').replace(/[׳‘’]/g,"'").replace(/[-–־]/g,' ').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).toLowerCase();return window.CaesarSpec&&CaesarSpec.whiteName?CaesarSpec.whiteName(s):s};
+// "יווני" becomes "לבן" first, then final letters are folded, so the search word and the piece's name meet (23.12: it found nothing)
+const catNorm=s=>{s=String(s||'');if(window.CaesarSpec&&CaesarSpec.whiteName)s=CaesarSpec.whiteName(s);s=s.replace(/[\u0591-\u05C7]/g,'').replace(/[״“”]/g,'"').replace(/[׳‘’]/g,"'").replace(/[-–־]/g,' ').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).toLowerCase();return s};
 const catWords=q=>catNorm(q).split(/\s+/).filter(Boolean).map(w=>/[\u05D0-\u05EA]{2,}(ים|ות)$/.test(w)&&w.length>=5?w.slice(0,-2):w);
 const CATH={},catHit=(id,ws)=>{const k=UIL()+'|'+id,h=CATH[k]||(CATH[k]=catNorm(pn(id)+' '+(uiNm(id)||'')+' '+catSub(id)+' '+tu(lgName(lgOf(id)))+' '+lgName(lgOf(id))));return ws.every(w=>h.includes(w))}; // each piece's words are worked out once (code 23.12: smooth on a slow phone)
 const catIds=()=>CAT.kind?(CAT.kind==='tbs'?SITE_TB:SITE_CH).filter(id=>P[id]):addIds().filter(id=>!ENG_X.includes(id));
