@@ -813,7 +813,7 @@ const clothIn=()=>S.add.cloth?(S.clothMine?true:'style'):false; // cloths the cu
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
   if(!ENG_OK)return null;return siteOut(CaesarEngine.compute(engineIn()))}
 // Site pieces, models and the catalog sheet: ui/catalog.js, loaded on the event screen (speed budget 23.12). Till then, none.
-let CAT={},siteIn=()=>[],siteOut=o=>o,addShort=ids=>({keep:ids,rest:0}),catOpenRow=()=>'',modelOn=()=>'',modelOff=()=>[],modelLines=()=>[],modelLine=()=>'',catLoading=null,SITE_GET=null;
+let CAT={},siteIn=()=>[],siteOver=()=>0,siteOut=o=>o,addShort=ids=>({keep:ids,rest:0}),catOpenRow=()=>'',modelOn=()=>'',modelOff=()=>[],modelLines=()=>[],modelLine=()=>'',catLoading=null,SITE_GET=null;
 const catLoad=()=>catLoading||(catLoading=new Promise((ok,bad)=>{const el=document.createElement('script');el.src='ui/catalog.js';el.onload=ok;el.onerror=()=>{el.remove();catLoading=null;bad()};document.body.appendChild(el)}));
 function siteLoad(){if(!SITE_GET&&typeof fetch==='function')SITE_GET=catLoad().then(()=>siteFill()).catch(()=>{SITE_GET=null});return SITE_GET}
 function openCat(...a){catLoad().then(()=>catOpen(...a),()=>toast(tu('אין חיבור לאינטרנט כרגע. נסו שוב כשיש רשת.'),'warn'))}
@@ -1670,7 +1670,7 @@ function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));
 const fitIds=ids=>(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>S.pick.x&&S.pick.x[k]===true&&!fits(k)&&!ids.includes(k)):[];
 // a piece in the spec (the engine added it for the guests) with no floor for it in the customer's photo: it stays in the list, and the rep checks with the customer
 const roomIds=ids=>(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>ids.includes(k)&&!fits(k)).concat(overRoom()?(S.layout==='bar'?['hibar']:[S.pick.table,S.pick.chair]).filter(k=>ids.includes(k)&&!EXTRAS.includes(k)):[]):[]; // more guests than the photo's space: the tables and chairs carry the room note too
-const appNotes=ids=>{const a={big:S.big||undefined,nofit:fitIds(ids),tight:roomIds(ids)};if(!a.nofit.length)delete a.nofit;if(!a.tight.length)delete a.tight;if(!S.photo&&S.sample)a.sample=true;return a.big||a.nofit||a.tight?a:undefined}; // sample: no photo, the notes are about the sample place
+const appNotes=ids=>{const a={big:S.big||undefined,nofit:fitIds(ids),tight:roomIds(ids),more:siteOver()||undefined};if(!a.nofit.length)delete a.nofit;if(!a.tight.length)delete a.tight;if(!a.more)delete a.more;if(!S.photo&&S.sample)a.sample=true;return a.big||a.nofit||a.tight||a.more?a:undefined}; // sample: no photo, the notes are about the sample place
 function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.guests;$('g2n').textContent=S.guests;$('g2m').disabled=S.guests<=MING;$('g2p').disabled=S.guests>=cap();document.querySelectorAll('#sheetBody .gq .chipb').forEach(c=>c.setAttribute('aria-pressed',+c.textContent===S.guests));const b=$('g2big');if(b){b.hidden=S.guests<MAXG;if(!S.big){b.classList.remove('on');b.textContent='יותר מ-100 אורחים?'}}}} // + stops at the top like on the guests screen, and at 100 the sheet offers "more than 100" too (UX round 9)
 // The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live,
 // and only those four: the company's legal name, marketing, how long a spec is kept, and the address for requests. The picture periods (30 days, 12 months)

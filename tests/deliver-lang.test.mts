@@ -5,7 +5,7 @@
 // 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG, GROUP_HEADS, whiteName, crmPayload, unitNb } from '../supabase/functions/api/deliver.ts';
+import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG, GROUP_HEADS, whiteName, crmPayload, unitNb, SITE_MORE_NOTE } from '../supabase/functions/api/deliver.ts';
 import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn, styleIn } from '../supabase/functions/api/mail-lang.ts';
 const HE = /[֐-׿]/;
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
@@ -219,6 +219,18 @@ t('a piece from Caesar\'s site shows its size under its name in both mails and e
   const crm = crmPayload(m as any).lines;
   assert.equal(crm[0].size, 'קוטר 75 ס"מ, גובה 110'); assert.equal(crm[1].size, null, 'an app piece has no size');
   assert.ok(!repEmail(base, 'cid:viz').html.includes('undefined'), 'no size, no line');
+});
+
+t('site pieces past the 60 a request takes: the rep reads how many, the customer reads that the rep will go over the rest (23.12)', () => {
+  const m = { ...base, app: { more: 12 } };
+  assert.ok(repText(m, 'cid:viz').includes('הלקוח בחר עוד 12 פריטים מהאתר שלא נכנסו למפרט') && repEmail(m, 'cid:viz').html.includes('עוד 12 פריטים מהאתר'), 'rep');
+  assert.ok(JSON.stringify(crmPayload(m as any).app_notes).includes('עוד 12 פריטים'), 'CRM app notes');
+  assert.ok(customerEmail(m, 'cid:viz').html.includes(SITE_MORE_NOTE) && customerText(m, 'cid:viz').includes(SITE_MORE_NOTE), 'customer he');
+  for (const [L, w] of [['en', 'one request takes up to 60 pieces from the site'], ['ru', 'до 60 предметов с сайта'], ['ar', 'حتى 60 قطعة من الموقع']]) {
+    const mm = { ...m, details: { lang: L } };
+    assert.ok(customerEmail(mm, 'cid:viz').html.includes(w) && customerText(mm, 'cid:viz').includes(w), L);
+  }
+  assert.ok(!customerEmail(base, 'cid:viz').html.includes('60 פריטים') && !repText(base, 'cid:viz').includes('שלא נכנסו למפרט'), 'none past 60, no line');
 });
 
 console.log(`deliver lang: ${n} tests passed`);

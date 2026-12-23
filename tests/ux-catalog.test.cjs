@@ -29,7 +29,7 @@ assert.ok(hit('75 ס"מ', 'קוטר 75 ס״מ'), 'the two kinds of quote mark ar
 assert.ok(hit('שמשיה', 'שֻׁמְשִׁיָּה'), 'no niqqud');
 // the add list goes through addShort and ends with the catalog row; the catalog never brings chairs, tables or prices
 assert.ok(app.includes("${(A=>{const sh=addShort(A);return lgList(sh.keep,row,sh.rest>0)+catOpenRow(A,sh.rest)})(addIds())}"));
-assert.ok(/^let CAT=\{\},siteIn=\(\)=>\[\],siteOut=o=>o,addShort=ids=>\(\{keep:ids,rest:0\}\),catOpenRow=\(\)=>''/m.test(app), 'until ui/catalog.js is there, no site piece shows or is sent');
+assert.ok(/^let CAT=\{\},siteIn=\(\)=>\[\],siteOver=\(\)=>0,siteOut=o=>o,addShort=ids=>\(\{keep:ids,rest:0\}\),catOpenRow=\(\)=>''/m.test(app), 'until ui/catalog.js is there, no site piece shows or is sent');
 const cat = fs.readFileSync('ui/catalog.js', 'utf8'); // the whole sheet and the site load
 assert.ok(cat.length > 2000 && !/priceTxt|priceOf|nis\(|₪/.test(cat), 'no prices in the catalog');
 assert.ok(!/CHAIRS|TABLES/.test(cat.replace(/Chairs and tables[^*]*/, '')), 'chairs and tables are not in the catalog');
@@ -87,9 +87,19 @@ assert.ok(/fetch\('engine\/site-catalog\.json'\)/.test(load) && !/https?:/.test(
 assert.ok(/site:siteIn\(\)/.test(pick(/function engineIn\(\)[^\n]*\n[^\n]*/)), 'the engine input carries the picked site pieces');
 const s2 = {};
 new Function('g', `const S={add:{'site-1':true,'site-2':false,sofa:true,'site-9':true}},P={'site-1':{n:'כוס יין',g:'tableware',d:'250 מ"ל'},'site-2':{n:'x',g:'decor'}};
-  let siteIn,siteOut;const modelLines=()=>[],modelOff=()=>[];${pick(/^siteIn=[^\n]*/m)};${pick(/^siteOut=[^\n]*\n[^\n]*/m)};g.siteIn=siteIn;g.siteOut=siteOut`)(s2);
+  let siteIn,siteOver,siteOut;const modelLines=()=>[],modelOff=()=>[];${pick(/^siteIn=[^\n]*/m)};${pick(/^siteOver=[^\n]*/m)};${pick(/^siteOut=[^\n]*\n[^\n]*/m)};g.siteIn=siteIn;g.siteOut=siteOut`)(s2);
 assert.deepStrictEqual(s2.siteIn(), [{ id: 'site-1', q: 1 }], 'only picked site pieces the app knows, one of each');
 const out = s2.siteOut({ lines: [{ id: 'sofa', q: 1 }] });
 assert.deepStrictEqual(out.lines[1], { id: 'site-1', name: 'כוס יין', qty: 1, unit: null, group: 'tableware', optional: false, rule: null, reason: 'בחרתם', origin: 'picked', pictured: false, checked: true, size: '250 מ"ל' }, 'the engine line shape (qty), as the server writes it (api/lines.ts), and the customer reads that they chose it');
 assert.strictEqual(s2.siteOut({ lines: [{ id: 'site-1', q: 2 }] }).lines.length, 1, 'never twice');
+{ // past the 60 site pieces a request takes (lines.ts MAX_SITE), the phone counts the rest so the spec and the rep say so (spec 23.12)
+  const s3 = {}, add = {}, P = {};
+  for (let i = 1; i <= 64; i++) { add['site-' + i] = true; P['site-' + i] = { n: 'פריט ' + i, g: 'decor' }; }
+  new Function('g', 'S', 'P', `let siteIn,siteOver,siteOut;const modelLines=()=>[],modelOff=()=>[];${pick(/^siteIn=[^\n]*/m)};${pick(/^siteOver=[^\n]*/m)};${pick(/^siteOut=[^\n]*\n[^\n]*/m)};g.siteIn=siteIn;g.siteOver=siteOver;g.siteOut=siteOut`)(s3, { add }, P);
+  assert.strictEqual(s3.siteIn().length, 60, 'the request takes 60');
+  assert.strictEqual(s3.siteOver(), 4, 'four more counted');
+  assert.strictEqual(s3.siteOut({ lines: [] }).site_more, 4, 'the spec gets the count');
+  assert.ok(!('site_more' in s2.siteOut({ lines: [] })), 'none past 60, no count');
+  assert.ok(/more:siteOver\(\)\|\|undefined/.test(app) && /a\.more\?a:undefined/.test(app), "the phone's own notes carry the count to the rep");
+}
 console.log('ok ux catalog (short add list, whole catalog sheet, forgiving search, the site list in the app)');
