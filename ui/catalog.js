@@ -39,7 +39,7 @@ const CAT_SUB=20,CAT_HITS=40;
 const catSub=id=>{const c=String(P[id]&&P[id].sc||'').trim(),i=c.lastIndexOf(' · ');if(i<0)return c;const h=c.slice(0,i).trim(),t=c.slice(i+3).trim();return /^(עד|מ-|מעל)\s/.test(t)?h+' '+t:t}; // "שולחנות · עד 4 אנשים" reads "שולחנות עד 4 אנשים"
 const catMoreTxt=n=>({he:`ועוד ${n}. אפשר לכתוב עוד מילה כדי לצמצם.`,en:`And ${n} more. Add a word to narrow it down.`,ru:`И ещё ${n}. Добавьте слово, чтобы сузить поиск.`,ar:`و${n} أخرى. أضيفوا كلمة لتضييق البحث.`})[UIL()];
 // a site name as the customer reads it: "ריפוד אפור -מודול פינה" gets a real dash (so the app shows "מודול פינה" as its second line), and "גבוהה/בונבונייר" a space each side of the slash so a phone can wrap it (UX 23.12)
-const siteNm=n=>String(n||'').replace(/\s+-(?=\S)/g,' – ').replace(/([\u05D0-\u05EA])\/(?=[\u05D0-\u05EA])/g,'$1 / ').slice(0,120);
+const siteNm=n=>String(n||'').replace(/\s+-(?=\S)/g,' – ').replace(/([\u05D0-\u05EA])\/(?=[\u05D0-\u05EA])/g,'$1\u00a0/ ').slice(0,120);
 function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;
     it.forEach(i=>{if(!i||!/^site-\d{1,6}$/.test(i.id)||P[i.id]||(i.app_ids&&i.app_ids.length))return;
       const pt=Math.round(+i.per_table||0);
