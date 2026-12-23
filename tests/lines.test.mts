@@ -128,7 +128,9 @@ t('a piece the customer picks from the site list reaches the rep by the server\'
   // the api's copy is the site list's own names and groups
   const full = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8')).items;
   assert.equal(Object.keys(SITE).length, full.length);
-  for (const i of full) assert.deepEqual(SITE[i.id], { n: i.name, g: i.group });
+  for (const i of full) assert.deepEqual(SITE[i.id], i.size ? { n: i.name, g: i.group, s: i.size } : { n: i.name, g: i.group });
+  const sized: any = checkLines(ES, cleanInput(input({ site: [{ id: 'site-685', q: 2 }] }), 40), []);
+  assert.equal(sized.lines.find((x: any) => x.id === 'site-685').size, SITE['site-685'].s, 'a site line carries its size');
 });
 
 console.log(`${n} server list tests passed`);

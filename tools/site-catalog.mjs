@@ -216,7 +216,7 @@ function main() {
     readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")),
     JSON.parse(readFileSync(join(ROOT, "engine/rules.json"), "utf8")));
   // the api's copy (supabase/functions/api/engine/site.json): id, name and group only, for naming a picked site piece
-  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group }]))) + "\n";
+  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, i.size ? { n: i.name, g: i.group, s: i.size } : { n: i.name, g: i.group }]))) + "\n";
   const SLIM = join(ROOT, "supabase/functions/api/engine/site.json");
   if (process.argv.includes("--slim")) { writeFileSync(SLIM, slim); console.log("site list copied to supabase/functions/api/engine/site.json"); return; }
   if (process.argv.includes("--sql")) {

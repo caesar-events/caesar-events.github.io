@@ -7,10 +7,11 @@
 export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string } ; catalog: Record<string, { name: string; unit?: string; group?: string }>;
   // the pieces from Caesar's site (engine/site-catalog.json, the copy in engine/site.json), which the engine does not count:
   // a piece the customer picks from that list is kept as the customer's own line, named from here (23.12)
-  site?: Record<string, { n: string; g?: string }> };
+  site?: Record<string, { n: string; g?: string; s?: string }> };
 export type CheckedLine = {
   id: string; name: string; q: number; unit: string | null; group: string | null; optional: boolean; rule: string | null;
   color: string | null; reason: string | null; origin: "auto" | "picked"; checked: boolean;
+  size?: string; // (23.12) a site piece's size from the site list, as it is written there ("200/80 ס״מ, גובה 75")
 };
 export type Checked = { lines: CheckedLine[]; removed: { id: string; name: string; reason: string }[]; assumptions: string[]; checked: boolean;
   season?: string }; // the season the engine took from the event date (13.12), which the rep and the CRM read in place of the chat's word
@@ -88,7 +89,8 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     for (const p of (input.site as { id: string; q: number }[] | undefined) || []) {
       const c = E.site?.[p.id];
       if (!c || lines.some((x) => x.id === p.id)) continue;
-      lines.push({ id: p.id, name: str(c.n, 120), q: p.q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true });
+      const size = str(c.s, 80);
+      lines.push({ id: p.id, name: str(c.n, 120), q: p.q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true, ...(size ? { size } : {}) });
     }
     if (!lines.length) return { error: "lines" };
     const removed = (out.removed || []).slice(0, 20).map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
@@ -105,7 +107,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     const c = E?.catalog?.[id], sc = SITE_ID.test(id) ? E?.site?.[id] : undefined;
     if (E && !c && !sc && id !== "crew") return { error: "lines" }; // only products Caesar has (its site's pieces too)
     if (!q && id !== "crew") continue;
-    lines.push({ id, name: sc ? str(sc.n, 120) : nameOf(id, id === "crew" ? "צוות הקמה במקום" : id), q, unit: c?.unit || null, group: group(sc ? sc.g : c?.group ?? l.group), optional: l.optional === true, rule: null, color: colorOf.get(id) || null, reason: null, origin: "picked", checked: false });
+    lines.push({ id, name: sc ? str(sc.n, 120) : nameOf(id, id === "crew" ? "צוות הקמה במקום" : id), q, unit: c?.unit || null, group: group(sc ? sc.g : c?.group ?? l.group), optional: l.optional === true, rule: null, color: colorOf.get(id) || null, reason: null, origin: "picked", checked: false, ...(sc?.s ? { size: str(sc.s, 80) } : {}) });
   }
   if (!lines.length) return { error: "lines" };
   return { lines, removed: [], assumptions: [], checked: false };
