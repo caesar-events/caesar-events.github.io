@@ -95,7 +95,12 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
       lines.push({ id: p.id, name: str(c.n, 120), q: p.q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true, ...(size ? { size } : {}) });
     }
     if (!lines.length) return { error: "lines" };
-    const removed = (out.removed || []).slice(0, 20).map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
+    // (23.12, UX #704 "another model") a site table or chair the customer picked takes the place of the app's own: the screen
+    // sends the app's one in off, so the engine lists it as removed. It was swapped, not removed, so the rep's mail doesn't say so.
+    const swapped = new Set(lines.filter((l) => /^site-/.test(l.id) && (l.group === "tables" || l.group === "seating")).map((l) => l.group));
+    const removed = (out.removed || []).slice(0, 20)
+      .filter((r) => !swapped.has(String(own(E.catalog, String(r.id))?.group || "")))
+      .map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
     // the season the engine worked out itself (from the event date, or from the holiday when no date or season was said, #344),
     // so the rep and the CRM read the season the list was built for, not the one the chat answer guessed
     const season = (out.season_from === "date" || out.season_from === "holiday") && ["summer", "winter", "mid"].includes(String(out.season)) ? String(out.season) : undefined;

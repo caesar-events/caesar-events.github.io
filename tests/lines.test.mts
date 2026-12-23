@@ -142,4 +142,17 @@ t('only the catalog\'s own entries count: an id that is a built-in name of every
   assert.equal(typeof ok.lines[0].name, 'string');
 });
 
+t('a site table picked as "another model" replaces the app\'s table: not listed as removed (23.12, UX #704)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const base: any = cleanInput(input({ off: ['tb-oak', 'umb'] }), 40)!;
+  const plain: any = checkLines(ES, base, []);
+  assert.ok(plain.removed.some((r: any) => r.id === 'tb-oak'), 'without a site table the app table is listed as removed');
+  const swap: any = checkLines(ES, cleanInput(input({ off: ['tb-oak', 'umb'], site: [{ id: 'site-685', q: 4 }] }), 40)!, []);
+  assert.ok(!swap.removed.some((r: any) => r.id === 'tb-oak'), 'swapped, not removed');
+  assert.deepEqual(swap.removed.map((r: any) => r.id).filter((x: string) => x !== 'tb-oak'), plain.removed.map((r: any) => r.id).filter((x: string) => x !== 'tb-oak'), 'other removed pieces stay');
+  const deco: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: 'site-3369', q: 1 }] }), 40)!, []);
+  assert.ok(deco.removed.some((r: any) => r.id === 'tb-oak'), 'a site piece that is not a table swaps nothing');
+});
+
 console.log(`${n} server list tests passed`);
