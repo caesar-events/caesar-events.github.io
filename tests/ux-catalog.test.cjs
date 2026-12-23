@@ -49,7 +49,7 @@ assert.ok(/fetch\('engine\/site-catalog\.json'\)/.test(load) && !/https?:/.test(
 assert.ok(/site:siteIn\(\)/.test(pick(/function engineIn\(\)[^\n]*\n[^\n]*/)), 'the engine input carries the picked site pieces');
 const s2 = {};
 new Function('g', `const S={add:{'site-1':true,'site-2':false,sofa:true,'site-9':true}},P={'site-1':{n:'כוס יין',g:'tableware',d:'250 מ"ל'},'site-2':{n:'x',g:'decor'}};
-  let siteIn,siteOut;${pick(/^siteIn=[^\n]*/m)};${pick(/^siteOut=[^\n]*\n[^\n]*/m)};g.siteIn=siteIn;g.siteOut=siteOut`)(s2);
+  let siteIn,siteOut;const modelLines=()=>[],modelOff=()=>[];${pick(/^siteIn=[^\n]*/m)};${pick(/^siteOut=[^\n]*\n[^\n]*/m)};g.siteIn=siteIn;g.siteOut=siteOut`)(s2);
 assert.deepStrictEqual(s2.siteIn(), [{ id: 'site-1', q: 1 }], 'only picked site pieces the app knows, one of each');
 const out = s2.siteOut({ lines: [{ id: 'sofa', q: 1 }] });
 assert.deepStrictEqual(out.lines[1], { id: 'site-1', name: 'כוס יין', qty: 1, unit: null, group: 'tableware', optional: false, rule: null, reason: 'בחרתם', origin: 'picked', pictured: false, checked: true, size: '250 מ"ל' }, 'the engine line shape (qty), as the server writes it (api/lines.ts), and the customer reads that they chose it');
