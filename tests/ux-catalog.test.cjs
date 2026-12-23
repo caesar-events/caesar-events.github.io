@@ -50,6 +50,6 @@ new Function('g', `const S={add:{'site-1':true,'site-2':false,sofa:true,'site-9'
   ${pick(/const siteIn=[^\n]*/)};${pick(/const siteOut=[^\n]*\n[^\n]*/)};g.siteIn=siteIn;g.siteOut=siteOut`)(s2);
 assert.deepStrictEqual(s2.siteIn(), [{ id: 'site-1', q: 1 }], 'only picked site pieces the app knows, one of each');
 const out = s2.siteOut({ lines: [{ id: 'sofa', q: 1 }] });
-assert.deepStrictEqual(out.lines[1], { id: 'site-1', name: 'כוס יין', q: 1, unit: null, group: 'tableware', optional: false, rule: null, reason: null, origin: 'picked', checked: true, size: '250 מ"ל' }, 'the line the server writes (api/lines.ts)');
+assert.deepStrictEqual(out.lines[1], { id: 'site-1', name: 'כוס יין', q: 1, unit: null, group: 'tableware', optional: false, rule: null, reason: 'בחרתם', origin: 'picked', checked: true, size: '250 מ"ל' }, 'the line the server writes (api/lines.ts), and the customer reads that they chose it');
 assert.strictEqual(s2.siteOut({ lines: [{ id: 'site-1', q: 2 }] }).lines.length, 1, 'never twice');
 console.log('ok ux catalog (short add list, whole catalog sheet, forgiving search, the site list in the app)');

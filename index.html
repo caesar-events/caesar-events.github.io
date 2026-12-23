@@ -817,7 +817,7 @@ function caesarList(){ // the full list for this event: lines with qty, reason a
    its name, its size as the line under the name, its group and the site's sub-group (sc, for the whole-catalog sheet). Tables and
    chairs stay out: they are one choice each and the engine counts them. The engine doesn't count site pieces either: the page sends
    the picked ones as site:[{id,q}] (the server names them from its own copy), and shows them on the spec as the customer's own lines,
-   the way the server writes them (supabase/functions/api/lines.ts). One of each for now; the rep sets the number with the customer. */
+   the way the server writes them (supabase/functions/api/lines.ts), with the reason "בחרתם" (with none, the spec would say we chose it for the photo). One of each for now; the rep sets the number with the customer. */
 let SITE_GET=null;
 function siteLoad(){if(SITE_GET||typeof fetch!=='function')return SITE_GET;
   SITE_GET=fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;
@@ -825,7 +825,7 @@ function siteLoad(){if(SITE_GET||typeof fetch!=='function')return SITE_GET;
       P[i.id]={n:String(i.name||'').slice(0,120),d:i.size?String(i.size).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(i.img||'')?i.img:''};ADDS.push(i.id);n++});
     if(n&&['result','checkout'].includes(S.scr))keep()}).catch(()=>{SITE_GET=null});return SITE_GET}
 const siteIn=()=>Object.keys(S.add||{}).filter(id=>/^site-\d{1,6}$/.test(id)&&S.add[id]&&P[id]).slice(0,60).map(id=>({id,q:1}));
-const siteOut=o=>{if(!o||!Array.isArray(o.lines))return o;const add=siteIn().filter(p=>!o.lines.some(l=>l.id===p.id)).map(p=>({id:p.id,name:P[p.id].n,q:p.q,unit:null,group:P[p.id].g||null,optional:false,rule:null,reason:null,origin:'picked',checked:true,...(P[p.id].d?{size:P[p.id].d}:{})}));
+const siteOut=o=>{if(!o||!Array.isArray(o.lines))return o;const add=siteIn().filter(p=>!o.lines.some(l=>l.id===p.id)).map(p=>({id:p.id,name:P[p.id].n,q:p.q,unit:null,group:P[p.id].g||null,optional:false,rule:null,reason:'בחרתם',origin:'picked',checked:true,...(P[p.id].d?{size:P[p.id].d}:{})}));
   return add.length?{...o,lines:o.lines.concat(add)}:o};
 // The engine's input. It also goes with the order: the server runs the same engine on it, so the rep reads the system's own list (supabase/functions/api/lines.ts).
 // (13.12) the event date, for the season (the engine: May to October summer, November to April winter): the order screen's date,
