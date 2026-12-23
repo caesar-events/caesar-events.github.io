@@ -28,7 +28,7 @@ assert.ok(hit('צלחות', 'צלחת הגשה'), 'צלחות finds צלחת');
 assert.ok(hit('75 ס"מ', 'קוטר 75 ס״מ'), 'the two kinds of quote mark are one');
 assert.ok(hit('שמשיה', 'שֻׁמְשִׁיָּה'), 'no niqqud');
 // the add list goes through addShort and ends with the catalog row; the catalog never brings chairs, tables or prices
-assert.ok(app.includes("${(A=>{const sh=addShort(A);return lgList(sh.keep,row)+catOpenRow(A.filter(isSite).length,sh.rest)})(addIds())}"));
+assert.ok(app.includes("${(A=>{const sh=addShort(A);return lgList(sh.keep,row,sh.rest>0)+catOpenRow(A.filter(isSite).length,sh.rest)})(addIds())}"));
 const cat = app.slice(app.indexOf('/* Caesar\'s whole catalog'), app.indexOf('const ITEM_PRICES=false;'));
 assert.ok(cat.length > 2000 && !/priceTxt|priceOf|nis\(|₪/.test(cat), 'no prices in the catalog');
 assert.ok(!/CHAIRS|TABLES/.test(cat.replace(/Chairs and tables[^*]*/, '')), 'chairs and tables are not in the catalog');
