@@ -71,7 +71,8 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
                               // each, a stool per 2.5 beyond). A site table picked as the model goes in site[] with its count of tables
                               // worked out by the screen (guests at tables / per_table, rounded up) until the engine takes site tables itself.
                               // When site[] holds a table (or a chair) and the screen puts the app's table (chair) in off, the api leaves the
-                              // app's one out of removed[]: it was swapped for the site model, not taken away (23.12, UX #704).
+                              // app's one out of removed[]: it was swapped for the site model, not taken away (23.12, UX #704). The swapped-in model's
+                              // count is the server's: tables = seated / its per_table, chairs = the engine's chairs; the phone's q is ignored.
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it, except the seating itself (dining tables and their chairs; the high bar tables in layout bar), which stays
 }
 ```
