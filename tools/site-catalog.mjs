@@ -34,9 +34,15 @@ export const SITE_CATS = {
   39: "מזנונים, ברי משקאות ודלפקים", 36: "ציוד משלים לאירוע",
   69: "כלי אוכל וציוד מטבח · כוסות + שתייה חמה", 66: "כלי אוכל וציוד מטבח · כלים קבלת פנים",
   67: "כלי אוכל וציוד מטבח · ציוד לחימום ולקירור + ציוד מטבח", 65: "כלי אוכל וציוד מטבח · צלחות, קערות, מגשים וסכו\"ם",
+  // the rest of the site (Noam 22.12, "הכל"): read 23.12
+  52: "ספות", 78: "כורסאות", 43: "ישיבה נמוכה, גן ואלטרנטיבי", 54: "ריהוט אינדונזי", 77: "קולקציית טק",
+  59: "רעיונות ריהוט", 91: "הדומים ושרפרפים", 70: "גם את זה תוכלו למצוא בקיסר · כלי עיצוב",
+  61: "גם את זה תוכלו למצוא בקיסר · במות ובינויים", 21: "גם את זה תוכלו למצוא בקיסר · קיסר קד\"מ",
+  60: "פרגולות ובינויים", 114: "קרונות",
 };
 // which file each category's products came from, and the order a product shared by two files is kept in
-const FILES = ["42", "41", "55", "49_48", "47_53", "39", "36", "69_66", "68_67_64_65"];
+const FILES = ["42", "41", "55", "49_48", "47_53", "39", "36", "69_66", "68_67_64_65",
+  "52_78", "43", "54_77", "59_91", "70", "61_21", "60_114"];
 
 export function readTsv(text) {
   return text.split("\n").filter((l) => l.trim()).map((l) => {
@@ -74,6 +80,27 @@ export function groupOf(name, cat) {
     return "decor";
   }
   if (cat === 67) return "kitchen";
+  // 23.12: sofas, armchairs, low seating, Indonesian and teak furniture, stools, furniture ideas, decor, stages, pergolas
+  if (cat === 52 || cat === 78) return "lounge";
+  if (cat === 43 || cat === 54 || cat === 77 || cat === 91) {
+    if (/כרי(?:ות|ת)|מחצלת|שטיח/.test(n)) return "textile";
+    if (/^שמשי/.test(n)) return "comfort";
+    if (/^(?:כסא|כיסא) בר/.test(n)) return "bar";
+    if (/^מזנונים|^קאונטר/.test(n)) return /^קאונטר/.test(n) ? "service" : "buffet";
+    if (/^מחיצות|^ארגזי שוק/.test(n)) return "decor";
+    return "lounge";
+  }
+  if (cat === 59) { // the site's furniture ideas: ready sets and looks
+    if (/^שולחן בר/.test(n)) return "bar";
+    if (/^שולחן/.test(n)) return "tables";
+    if (/^כיסא כלה/.test(n)) return "seating";
+    if (/^כיסא במבוק/.test(n)) return "lounge";
+    return "decor";
+  }
+  if (cat === 70) return /אנדרפלייט/.test(n) ? "tableware" : "decor";
+  if (cat === 61 || cat === 21) return "custom";
+  if (cat === 114) return "service";
+  if (cat === 60) return /^בדים|הצללות/.test(n) ? "comfort" : /^מיטת/.test(n) ? "lounge" : "custom";
   return "tableware";
 }
 
@@ -120,10 +147,14 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
   const byName = new Map(app.map((a) => [norm(a.name), a.id]));
   const leafCats = new Set(leaves.values());
   const sameAs = (key) => { const ids = slugs.filter(([s]) => s && (key === s || (s.length >= 20 && key.startsWith(s)))).map(([, id]) => id); const n = byName.get(key); if (n && !ids.includes(n)) ids.push(n); return ids; };
+  const twins = new Map(); // the same piece that the site lists twice, under two product ids: same name and same picture
   for (const f of FILES) {
     const cats = f.split("_").map(Number);
     for (const p of readTsv(files[f])) {
       if (seen.has(p.site_id)) continue; // a product in two of the site's categories is listed once, under the first
+      const twinKey = norm(p.name) + "|" + (media.get(p.site_id) || "");
+      const twin = media.get(p.site_id) && twins.get(twinKey);
+      if (twin) { if (!twin.also_site_ids?.includes(p.site_id)) (twin.also_site_ids ||= []).push(p.site_id); continue; } // shown once; the rep sees both ids
       // in a file that holds two or more categories, a product not listed under a narrower one is in the one left over
       const cat = leaves.get(p.site_id) || cats.filter((c) => !leafCats.has(c)).pop() || cats[0];
       const key = norm(p.name);
@@ -139,6 +170,7 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       if (hand && Object.hasOwn(appCatalog.items, hand) && !same.includes(hand)) same.push(hand);
       if (same.length) item.app_ids = same; // already in the app's catalog (engine/catalog.json) under these ids
       seen.set(p.site_id, item);
+      twins.set(twinKey, item);
     }
   }
   return [...seen.values()];

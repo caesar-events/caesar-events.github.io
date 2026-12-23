@@ -11,9 +11,9 @@ let n = 0; const t = (name, f) => { f(); n++; };
 t('the file is built from engine/site/*.tsv and is up to date', () => {
   execFileSync(process.execPath, [path.join(root, 'tools/site-catalog.mjs'), '--check'], { stdio: 'pipe' });
 });
-t('about 600 products (option 1: what the app arranges at an event), each listed once', () => {
+t('all of the site (Noam 22.12), each piece listed once', () => {
   assert.equal(site.count, site.items.length);
-  assert.ok(site.items.length >= 590 && site.items.length <= 700, 'products: ' + site.items.length);
+  assert.ok(site.items.length >= 940 && site.items.length <= 1000, 'products: ' + site.items.length); // all of the site (Noam 22.12, "הכל"): 1,070 listings, 972 pieces
   const ids = site.items.map((i) => i.id); assert.equal(new Set(ids).size, ids.length, 'a product listed twice');
   const sids = site.items.map((i) => i.site_id); assert.equal(new Set(sids).size, sids.length, 'a site id listed twice');
 });
@@ -21,7 +21,7 @@ t('every product has a Hebrew name, a site category and one of the known groups'
   const GROUPS = new Set(['seating', 'bar', 'tables', 'lounge', 'buffet', 'service', 'custom', 'comfort', 'decor', 'textile', 'tableware', 'kitchen']);
   for (const i of site.items) {
     assert.ok(/^site-\d+$/.test(i.id) && Number.isInteger(i.site_id), 'id: ' + JSON.stringify(i));
-    assert.ok(i.name && /[א-ת]|[A-Z]{3}/.test(i.name) && i.name === i.name.trim() && !/\s{2}|&#|\\u/.test(i.name), 'name: ' + JSON.stringify(i));
+    assert.ok(i.name && /[א-ת]|[A-Za-z]{3}/.test(i.name) && i.name === i.name.trim() && !/\s{2}|&#|\\u/.test(i.name), 'name: ' + JSON.stringify(i));
     assert.ok(GROUPS.has(i.group), 'group: ' + JSON.stringify(i));
     assert.ok(i.site_category, 'site category: ' + JSON.stringify(i));
   }
@@ -55,7 +55,8 @@ t('a size the name gives is kept, the product page beats it, and a bar table is 
   assert.equal(by(650).size, 'גובה 75–110 ס״מ, מתכוונן');
   assert.equal(by(1494).size, 'רוחב 46, עומק 43, גובה מושב 44, גובה 85 ס״מ'); // a chair, from its page
   assert.equal(by(1474).size, undefined); // the page says only 'see the picture'
-  assert.equal(by(2294).size, 'גובה 46 ס"מ, קוטר 30 ס"מ');
+  assert.equal(by(2315).size, 'גובה 46, קוטר 30 ס״מ'); // the teak stool; the site lists it again as 2294 (kids' seats), 2236 and 4938
+  assert.ok(by(2315).also_site_ids.includes(2294));
   assert.equal(by(710).group, 'tables'); // שולחן פרובנס מברזל: "בר" inside מברזל is not a bar
   assert.equal(by(1796).group, 'bar');   // שולחן בר אביב שחור
 });
@@ -75,5 +76,19 @@ t('a piece the app already has shows once: the preview and the launch-day rows l
   for (const [sid, app] of [[4791, 'tb-x'], [4888, 'tb-knight'], [848, 'tb-round'], [1776, 'ch-napwal'], [8296, 'ch-napblk'], [8215, 'ch-rio'], [1609, 'coffee']]) {
     assert.ok((site.items.find((x) => x.site_id === sid).app_ids || []).includes(app), sid + ' is the app\'s ' + app);
   }
+});
+
+t('the rest of the site (23.12): sofas, low seating, decor, stages, each piece once', () => {
+  const by = new Map(site.items.flatMap((i) => [[i.site_id, i], ...(i.also_site_ids || []).map((a) => [a, i])])); // a twin finds its piece
+  const all = new Set(site.items.flatMap((i) => [i.site_id, ...(i.also_site_ids || [])]));
+  assert.equal(all.size, 1070, 'every site listing is here, as a piece or as its twin');
+  for (const g of ['lounge', 'decor']) assert.ok(site.items.filter((i) => i.group === g).length >= 150, g + ' looks short');
+  assert.ok(site.items.filter((i) => i.group === 'custom').length >= 20, 'custom looks short');
+  assert.equal(by.get(1512).name, 'כיסא קאמילו'); assert.ok(!site.items.some((i) => i.site_id === 4323) && by.get(4323) === by.get(1512), 'a piece the site lists twice shows once');
+  assert.equal(by.get(4716).name, by.get(4717).name, 'two sizes under one name stay two pieces');
+  assert.equal(by.get(2205).group, 'lounge'); assert.equal(by.get(3455).group, 'custom'); assert.equal(by.get(1742).group, 'decor');
+  assert.equal(by.get(3507).group, 'tableware'); assert.equal(by.get(3770).group, 'bar'); assert.equal(by.get(618).group, 'comfort');
+  assert.equal(by.get(3244).group, 'service'); assert.equal(by.get(1077).group, 'bar'); assert.equal(by.get(1072).group, 'tables');
+  for (const i of site.items) assert.ok(!/(?:גדול|גדולה)(?:קטן|קטנה|בינוני|ביינוני)/.test(i.name), 'run-together sizes split: ' + i.name);
 });
 console.log(`ok ${n} site catalog checks`);
