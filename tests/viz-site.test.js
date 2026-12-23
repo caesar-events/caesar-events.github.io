@@ -126,6 +126,20 @@ t('a tablecloth from the site dresses the tables, as the engine\'s own cloth doe
   assert.match(v.refs[0].desc, /tablecloth/);
   assert.ok(!v.refs.some(r => r.id === cloth.id));
 });
+t('a table or chair model from the site ("דגם אחר"): the picture still seats the guests at the app\'s similar table and chair', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const m = html.match(/function vizList\(\)\{[^\n]*\n/); assert.ok(m, 'vizList');
+  assert.match(html, /async function vizBodyEngine\(job\)\{\n  const eo=\(\(\)=>\{try\{return vizList\(\)\}/, 'the picture uses its own list');
+  const inp = { guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', off: ['tb-oak', 'ch-byron', 'fan'], want: [], site: [] };
+  const vizList = new Function('ENG_OK', 'engineIn', 'modelOff', 'siteOut', 'CaesarEngine', m[0] + 'return vizList;')(true, () => JSON.parse(JSON.stringify(inp)), () => ['tb-oak', 'ch-byron'], (o) => o, E)();
+  const v = V.plan(vizList, { guests: 60 });
+  assert.ok(v.dining, 'a seated dinner, not a standing event');
+  assert.equal(v.refs[0].id, 'tb-oak'); assert.equal(v.refs[1].id, 'ch-byron'); assert.equal(v.refs[1].qty, 60);
+  assert.ok(!vizList.lines.some((l) => l.id === 'fan'), 'a piece the customer took out stays out');
+  // the customer's list itself (no modelOff put back) is what the screen and the rep read: there the site model replaces the app's pieces
+  const list = E.compute(inp);
+  assert.ok(!list.lines.some((l) => l.id === 'tb-oak'));
+});
 t('the 360 view stays hidden', () => {
   assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /const PANO_ON=false;/);
 });

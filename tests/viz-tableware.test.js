@@ -9,7 +9,7 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name
 const run = async (on, lines) => {
   let got;
   const env = {
-    engOut: () => ({ lines, guests: 20, seated: 20, per_table: 10 }),
+    vizList: () => ({ lines, guests: 20, seated: 20, per_table: 10 }), // the picture's own engine list (a site model drawn as the app's similar piece)
     CaesarViz: { plan: (out, o) => { got = o; return { refs: [], items: '', dining: true }; } },
     S: { pick: { table: 'tb-oak' }, add: {}, col: { cloth: 0 }, guests: 20, layout: 'rows' },
     plan: () => ({}), P: {}, src: (x) => x, tint: () => '', isDrinksBar: () => false, nameOf: (x) => x, COLORS: [['לבן']],

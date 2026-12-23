@@ -1219,8 +1219,13 @@ function startClear(){
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
 // bars, bins, fans, the lounge corner...) and only the guests who sit at tables, at Caesar's number per table.
 // Product photos from Caesar's site go as addresses; the picture server fetches them (the phone cannot read them).
+// The picture's own list: a table or chair model from Caesar's site ("דגם אחר") is drawn as the app's similar piece, as the screen
+// says ("בציור מופיע שולחן דומה"), so the app's table and chair stay in the picture's list and the guests still sit at tables. The
+// customer's list and the spec keep the site model (engineIn takes the app's pieces out with modelOff). Without this the picture
+// read a standing event with no dining tables at all (viz 23.12).
+function vizList(){if(!ENG_OK)return null;const i=engineIn(),m=new Set(modelOff());if(m.size)i.off=i.off.filter(id=>!m.has(id));return siteOut(CaesarEngine.compute(i))}
 async function vizBodyEngine(job){
-  const eo=engOut();if(!eo||!window.CaesarViz||!eo.lines)return null;
+  const eo=(()=>{try{return vizList()}catch(e){return null}})();if(!eo||!window.CaesarViz||!eo.lines)return null;
   const p=S.pick,pl=plan()||{},bar=S.layout==='bar',hasCloth=eo.lines.some(l=>(l.rule==='cloth'||l.group==='textile'&&(!/^site-/.test(l.id)||/^מפ(?:ה|ות)(?![א-ת])/.test(l.name||'')))&&l.qty>0); // a site textile (a mat, cushions) is not the tables' cloth (viz.js does the same)
   const imgOf=l=>{const q=P[l.id]&&P[l.id].q;if(!q)return l.img||(isDrinksBar(l.id)?src(P.bar.q):''); // a bar model with no picture: the app's own bar
     if(l.id===p.table)return src(q+(hasCloth||S.add.cloth?'-c'+tint('cloth'):''));if(l.id==='sofa')return src(q+tint('sofa'));return src(q)};
