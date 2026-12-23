@@ -20,9 +20,11 @@ import { sendCodeMail } from "./codemail.ts";
 import "./engine/engine.js";
 import RULES from "./engine/rules.json" with { type: "json" };
 import CATALOG from "./engine/catalog.json" with { type: "json" };
+import SITE from "./engine/site.json" with { type: "json" }; // the pieces from Caesar's site, slim copy (tools/sync-engine.sh)
 import { ENGINE_STAMP } from "./engine/stamp.ts"; // which engine this copy runs: tools/engine-drift.mjs compares it with integration
 const ENGINE = (globalThis as unknown as { CaesarEngine: Engine & { use: (r: unknown, c: unknown) => void } }).CaesarEngine;
 ENGINE.use(RULES, CATALOG);
+ENGINE.site = SITE as Engine["site"];
 // the phone's own notes (cleanAppNotes) as the catalog's names, for the rep email and the CRM
 const appNames = (a: AppNotes): Spec["app"] => {
   const names = (ids?: string[]) => (ids?.length ? ids.map((i) => ENGINE.catalog[i]?.name || i) : undefined);

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Builds engine/site-catalog.json: the equipment on caesarevents.com that the app arranges at an event (the CEO asked, 22.12,
-// that everything on the site be in the app too). Option 1 of Noam's choice: chairs, tables, bars, buffets and counters,
-// event extras (cloths, parasols, heating) and tableware with kitchen equipment, about 600 products.
+// that everything on the site be in the app too; Noam 22.12: all of it). Read 22.12: chairs, tables, bars, buffets and counters,
+// event extras (cloths, parasols, heating) and tableware with kitchen equipment, about 600 products. Read 23.12: the rest
+// (sofas, armchairs, low seating, Indonesian and teak furniture, stools, furniture ideas, decor, stages, pergolas, caravans).
+// Some names on the site run sizes together ("גדולקטן"); those were written with a slash ("גדול/קטן").
 //
 // Source: engine/site/<category>.tsv, one product a line: the site's product id, its Hebrew name exactly as the site shows it,
 // and (kids' seats only) the size the product page gives. engine/site/sizes.tsv adds the size and seats from the product
@@ -34,9 +36,15 @@ export const SITE_CATS = {
   39: "מזנונים, ברי משקאות ודלפקים", 36: "ציוד משלים לאירוע",
   69: "כלי אוכל וציוד מטבח · כוסות + שתייה חמה", 66: "כלי אוכל וציוד מטבח · כלים קבלת פנים",
   67: "כלי אוכל וציוד מטבח · ציוד לחימום ולקירור + ציוד מטבח", 65: "כלי אוכל וציוד מטבח · צלחות, קערות, מגשים וסכו\"ם",
+  // the rest of the site (Noam 22.12, "הכל"): read 23.12
+  52: "ספות", 78: "כורסאות", 43: "ישיבה נמוכה, גן ואלטרנטיבי", 54: "ריהוט אינדונזי", 77: "קולקציית טק",
+  59: "רעיונות ריהוט", 91: "הדומים ושרפרפים", 70: "גם את זה תוכלו למצוא בקיסר · כלי עיצוב",
+  61: "גם את זה תוכלו למצוא בקיסר · במות ובינויים", 21: "גם את זה תוכלו למצוא בקיסר · קיסר קד\"מ",
+  60: "פרגולות ובינויים", 114: "קרונות",
 };
 // which file each category's products came from, and the order a product shared by two files is kept in
-const FILES = ["42", "41", "55", "49_48", "47_53", "39", "36", "69_66", "68_67_64_65"];
+const FILES = ["42", "41", "55", "49_48", "47_53", "39", "36", "69_66", "68_67_64_65",
+  "52_78", "43", "54_77", "59_91", "70", "61_21", "60_114"];
 
 export function readTsv(text) {
   return text.split("\n").filter((l) => l.trim()).map((l) => {
@@ -74,6 +82,27 @@ export function groupOf(name, cat) {
     return "decor";
   }
   if (cat === 67) return "kitchen";
+  // 23.12: sofas, armchairs, low seating, Indonesian and teak furniture, stools, furniture ideas, decor, stages, pergolas
+  if (cat === 52 || cat === 78) return "lounge";
+  if (cat === 43 || cat === 54 || cat === 77 || cat === 91) {
+    if (/כרי(?:ות|ת)|מחצלת|שטיח/.test(n)) return "textile";
+    if (/^שמשי/.test(n)) return "comfort";
+    if (/^(?:כסא|כיסא) בר/.test(n)) return "bar";
+    if (/^מזנונים|^קאונטר/.test(n)) return /^קאונטר/.test(n) ? "service" : "buffet";
+    if (/^מחיצות|^ארגזי שוק/.test(n)) return "decor";
+    return "lounge";
+  }
+  if (cat === 59) { // the site's furniture ideas: ready sets and looks
+    if (/^שולחן בר/.test(n)) return "bar";
+    if (/^שולחן/.test(n)) return "tables";
+    if (/^כיסא כלה/.test(n)) return "seating";
+    if (/^כיסא במבוק/.test(n)) return "lounge";
+    return "decor";
+  }
+  if (cat === 70) return /אנדרפלייט/.test(n) ? "tableware" : "decor";
+  if (cat === 61 || cat === 21) return "custom";
+  if (cat === 114) return "service";
+  if (cat === 60) return /^בדים|הצללות/.test(n) ? "comfort" : /^מיטת/.test(n) ? "lounge" : "custom";
   return "tableware";
 }
 
@@ -112,7 +141,33 @@ export function readSameAs(text) {
   return new Map(text.split("\n").filter((l) => l.trim()).map((l) => { const [s, a] = l.split("\t"); return [Number(s), a.trim()]; }));
 }
 
-export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map(), sameAsSite = new Map()) {
+// How many sit at a site table (23.12, for the screen's "another model" choice): the CEO's own count when the table is one of
+// the app's (rules.json per_table), else the low end of what its page says ("8-10" is 8, so the list never has too few
+// tables), else an estimate from its size, built from the site's own counts for the tables whose pages give one:
+// a round top 75 cm or less 4, 120 cm 6, 140 to 180 cm 8, 200 cm and more 10; a square 80 cm or less 4, 120 cm 8, 160 cm 10;
+// a long top 60 to 70 cm wide 6, 80 cm wide or more and 200 cm long or more 10. Pieces that are not for eating at
+// (a DJ stand, a pergola, a catering worktop, a low lounge top) get none.
+export function seatsOf(item, rules = {}) {
+  const per = rules.per_table || {};
+  for (const a of item.app_ids || []) if (per[a]) return { per_table: per[a], per_table_from: "rules" };
+  if (!(item.group === "tables" || (item.group === "bar" && /^שולחן/.test(item.name)))) return {};
+  if (/עמדה|פרגולה|עבודה|קייטרינג|פינת פוטון|מקטע|נחש/.test(item.name) && !item.seats) return {};
+  const lo = (item.seats || "").match(/^(\d{1,2})/);
+  if (lo) return { per_table: Number(lo[1]), per_table_from: "page" };
+  const z = item.size || "";
+  if (/גובה (?:30|50)(?![0-9–-])/.test(z) && !/גובה 30–110/.test(z)) return {}; // a low lounge top
+  const d = z.match(/קוטר (\d{2,3})/);
+  if (d) { const n = +d[1]; return { per_table: n <= 80 ? 4 : n < 140 ? 6 : n < 200 ? 8 : 10, per_table_from: "size" }; }
+  const r = z.match(/(\d{2,3})\/(\d{2,3})/);
+  if (r) {
+    const [L, W] = [Math.max(+r[1], +r[2]), Math.min(+r[1], +r[2])];
+    if (L - W < 20) return { per_table: L <= 80 ? 4 : L < 160 ? 8 : 10, per_table_from: "size" };
+    return { per_table: W < 80 ? 6 : L >= 200 ? 10 : 6, per_table_from: "size" };
+  }
+  return {};
+}
+
+export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map(), sameAsSite = new Map(), rules = {}) {
   const seen = new Map();
   const app = Object.values(appCatalog.items);
   // the app's products that came from the site, by their source link (the site cuts long links short, so a prefix counts)
@@ -120,10 +175,14 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
   const byName = new Map(app.map((a) => [norm(a.name), a.id]));
   const leafCats = new Set(leaves.values());
   const sameAs = (key) => { const ids = slugs.filter(([s]) => s && (key === s || (s.length >= 20 && key.startsWith(s)))).map(([, id]) => id); const n = byName.get(key); if (n && !ids.includes(n)) ids.push(n); return ids; };
+  const twins = new Map(); // the same piece that the site lists twice, under two product ids: same name and same picture
   for (const f of FILES) {
     const cats = f.split("_").map(Number);
     for (const p of readTsv(files[f])) {
       if (seen.has(p.site_id)) continue; // a product in two of the site's categories is listed once, under the first
+      const twinKey = norm(p.name) + "|" + (media.get(p.site_id) || "");
+      const twin = media.get(p.site_id) && twins.get(twinKey);
+      if (twin) { if (!twin.also_site_ids?.includes(p.site_id)) (twin.also_site_ids ||= []).push(p.site_id); continue; } // shown once; the rep sees both ids
       // in a file that holds two or more categories, a product not listed under a narrower one is in the one left over
       const cat = leaves.get(p.site_id) || cats.filter((c) => !leafCats.has(c)).pop() || cats[0];
       const key = norm(p.name);
@@ -138,7 +197,10 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       const hand = sameAsSite.get(p.site_id);
       if (hand && Object.hasOwn(appCatalog.items, hand) && !same.includes(hand)) same.push(hand);
       if (same.length) item.app_ids = same; // already in the app's catalog (engine/catalog.json) under these ids
+      Object.assign(item, seatsOf(item, rules));
+      if (/עם כיסא/.test(p.name)) item.with_chairs = true; // a set: the site's page sells the table with its chairs
       seen.set(p.site_id, item);
+      twins.set(twinKey, item);
     }
   }
   return [...seen.values()];
@@ -151,7 +213,12 @@ function main() {
   const picFile = join(DIR, "pictures.tsv");
   const pictures = existsSync(picFile) ? readPictures(readFileSync(picFile, "utf8")) : new Map();
   const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures,
-    readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")));
+    readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")),
+    JSON.parse(readFileSync(join(ROOT, "engine/rules.json"), "utf8")));
+  // the api's copy (supabase/functions/api/engine/site.json): id, name and group only, for naming a picked site piece
+  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, i.size ? { n: i.name, g: i.group, s: i.size } : { n: i.name, g: i.group }]))) + "\n";
+  const SLIM = join(ROOT, "supabase/functions/api/engine/site.json");
+  if (process.argv.includes("--slim")) { writeFileSync(SLIM, slim); console.log("site list copied to supabase/functions/api/engine/site.json"); return; }
   if (process.argv.includes("--sql")) {
     // the live products table takes kind chair/table/extra, and a price that is never shown (0 = none, as today) because
     // price_ils may not be empty. Rows start inactive: nothing reaches a screen until launch day, on Noam's yes.
@@ -166,10 +233,12 @@ function main() {
   if (process.argv.includes("--check")) {
     const cur = readFileSync(OUT, "utf8");
     if (cur !== out) { console.error("engine/site-catalog.json is out of date: run node tools/site-catalog.mjs"); process.exit(1); }
+    if (!existsSync(SLIM) || readFileSync(SLIM, "utf8") !== slim) { console.error("supabase/functions/api/engine/site.json is out of date: run sh tools/sync-engine.sh"); process.exit(1); }
     console.log(`site catalog up to date: ${items.length} products`);
     return;
   }
   writeFileSync(OUT, out);
+  writeFileSync(SLIM, slim);
   const g = {}; for (const i of items) g[i.group] = (g[i.group] || 0) + 1;
   console.log(`engine/site-catalog.json: ${items.length} products`, g, `already in the app: ${items.filter((i) => i.app_ids).length}`);
 }

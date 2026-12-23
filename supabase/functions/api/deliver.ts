@@ -132,7 +132,10 @@ const WHITE: Record<string, string> = { "יווני": "לבן", "יוונית": 
 export const whiteName = (t?: string | null) => String(t ?? "").replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
 // the order's style too ("יווני", or "יווני · שולחן אחד ארוך" from an older app), wherever a mail or the CRM shows it
 const whiteStyle = (s: Spec): Spec => (s.style && /יווני/.test(s.style) ? { ...s, style: whiteName(s.style) } : s);
-const nameText = (l: Line) => whiteName(l.name) + (l.color && Object.hasOwn(COLOR_NAMES, l.color) ? " · " + COLOR_NAMES[l.color] : ""); // own keys only: "constructor" is not a colour (code review 20.12)
+// a size keeps its unit on its line: Caesar's site names glue them ("קוטר 75ס\"מ") or let a narrow mail break them apart
+// ("40×40" / "ס״מ"); the same no-break space as the app's list (index.html unitNb, UX 22.12)
+export const unitNb = (t: string) => t.replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, "$1\u00a0$2");
+const nameText = (l: Line) => unitNb(whiteName(l.name)) + (l.color && Object.hasOwn(COLOR_NAMES, l.color) ? " · " + COLOR_NAMES[l.color] : ""); // own keys only: "constructor" is not a colour (code review 20.12)
 
 // The app joins three things into the order's note (chat/chat.js): the customer's own request, each question they asked
 // during the chat ("שאלה מהשיחה: ..."), and a guest count they typed below the app's minimum. The rep mail shows the
@@ -369,11 +372,17 @@ export const GROUP_HEADS: Record<string, string> = { tables: "שולחנות", s
   kitchen: "ציוד מטבח", custom: "מבנים וחזיתות" };
 export const LONG_LIST = 10;
 const headOf = (g?: string | null) => (g && Object.hasOwn(GROUP_HEADS, g) ? GROUP_HEADS[g] : "ציוד נוסף");
+// a long list reads by group: a stable sort by the group's place (lines.ts GROUPS), unnamed groups last, so a heading never repeats
+function byGroup(lines: Line[]) {
+  if (lines.length < LONG_LIST) return lines;
+  const gi = (g?: string | null) => { const i = g ? Object.keys(GROUP_HEADS).indexOf(g) : -1; return i < 0 ? 99 : i; };
+  return lines.map((l, n) => ({ l, n })).sort((a, b) => gi(a.l.group) - gi(b.l.group) || (gi(a.l.group) === 99 ? String(a.l.group || "").localeCompare(String(b.l.group || "")) : 0) || a.n - b.n).map((x) => x.l);
+}
 function itemRows(lines: Line[], forRep: boolean, sample = false, L: MailLang = "he") {
   const w = mailWords(L), rtl = L !== "he" ? " dir='rtl'" : ""; // in another language the Hebrew name and reason keep their own direction (single quotes: mailDir leaves them)
   let last = "";
   // a long list reads by group: a stable sort by the group's place (lines.ts GROUPS), unnamed groups last, so a heading never repeats
-  if (lines.length >= LONG_LIST) { const gi = (g?: string | null) => { const i = g ? Object.keys(GROUP_HEADS).indexOf(g) : -1; return i < 0 ? 99 : i; }; lines = lines.map((l, n) => ({ l, n })).sort((a, b) => gi(a.l.group) - gi(b.l.group) || (gi(a.l.group) === 99 ? String(a.l.group || "").localeCompare(String(b.l.group || "")) : 0) || a.n - b.n).map((x) => x.l); }
+  lines = byGroup(lines);
   const head = (l: Line) => { const h = headOf(l.group); if (lines.length < LONG_LIST || h === last) return ""; last = h; return `<tr><td colspan="2" align="right" style="padding:14px 0 2px;border-bottom:1px solid #E6E2DB;color:#7E6039;font-size:13px;font-weight:bold">${esc(forRep ? h : w(h))}</td></tr>`; };
   return lines.map((l) => `${head(l)}<tr><td align="right" style="${ROW}"><b${rtl}>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${l.reason ? `<div${rtl} style="color:#6B6863;font-size:13px">${esc(whiteName(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
 }
@@ -479,12 +488,15 @@ const GAP = "\u2063"; // a blank line between parts; empty parts are dropped, so
 const lines = (...parts: (string | false | null | undefined | 0)[]) =>
   parts.filter((x): x is string => typeof x === "string" && x !== "").join("\n").replace(/\u2063/g, "").replace(/\n{3,}/g, "\n\n").trim();
 function itemText(list: Line[], forRep: boolean, sample = false, L: MailLang = "he") {
-  const w = mailWords(L);
-  return list.map((l) => {
+  const w = mailWords(L), long = list.length >= LONG_LIST;
+  let last = "";
+  // the plain-text mail reads by group too on a long list, as the HTML does: the heading on its own line, a blank line before it
+  const head = (l: Line) => { const h = headOf(l.group); if (!long || h === last) return ""; const first = !last; last = h; return (first ? "" : "\n") + (forRep ? h : w(h)) + "\n"; };
+  return byGroup(list).map((l) => head(l) + (() => {
     const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : w("הוספנו")) : "", l.optional ? (forRep ? "המלצה, לאשר עם הלקוח" : w("לאישורכם")) : "", forRep && l.room ? ROOM_TAG : ""].filter(Boolean);
     const why = l.reason ? whiteName(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))) : "";
     return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(", ")})` : ""}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
-  }).join("\n");
+  })()).join("\n");
 }
 // the picture in words: attached (cid), a link when the file could not be read, or nothing
 const pictureText = (picture: string, cid: string, link: string) => !picture ? "" : picture.startsWith("cid:") ? cid : link + " " + picture;

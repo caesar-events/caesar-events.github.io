@@ -58,6 +58,18 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
                               // model of a corner piece replaces its default (sofa for sofam). off wins over want.
   mine: ["sofam"],             // (version 1.3) the extras the customer tapped themselves. An extra in want but not in mine (the style or the AI turned it on) is origin "auto", reason "לפי הסגנון שבחרתם", and shows under "מה שהוספנו". A bar on screen sets the bar model either way (reason "בדגם שבחרתם" or "בדגם שבתמונה"). No mine = every want counts as picked (older callers).
   asked: ["pouf"],            // (version 1.4, PR #98) the extras the customer's own wish words in the chat asked for: the page sends Object.keys(S.xWish), which the chat fills (PR #99). A want extra not in mine but in asked keeps origin "auto" and gets reason "לפי מה שביקשתם"; like mine, it also keeps a comfort piece (umbrella, heater, fan) whose time or place rule doesn't fit. When asked holds a lounge-corner piece, the corner's pieces keep the rule's count and their reason starts "לפי מה שביקשתם: ". mine still wins ("בחרתם"). asked adds nothing by itself. No asked = as before. The api (lines.ts) passes it through.
+  site: [{id: "site-1512", q: 4}], // (23.12) pieces the customer picked from Caesar's site list (engine/site-catalog.json), ids and a number only,
+                              // at most 60, each once. The engine does not count them; the api keeps each as the customer's own line (origin
+                              // "picked", checked), with size (string, the site list's, when it has one), named and grouped from its own copy (supabase/functions/api/engine/site.json, written by
+                              // tools/sync-engine.sh). An id the list does not have is dropped. No screen sends it yet.
+                              // Seating for "another model" (23.12): each site table in engine/site-catalog.json has per_table (how many sit
+                              // at it) and per_table_from: "rules" (the CEO's count, the table is one of the app's), "page" (the low end of
+                              // its page's count, "8-10" is 8), "size" (an estimate from its size, tools/site-catalog.mjs seatsOf). A table
+                              // with no per_table is not for eating at, or is a set with no count; with_chairs: true marks a set sold with
+                              // its chairs (don't add chairs for it). Chairs are counted as now: one per guest at a table plus spare_pct
+                              // (5%), whatever the model; bar tables as bar_table in rules.json (one per 10 standing guests, 2 stools with
+                              // each, a stool per 2.5 beyond). A site table picked as the model goes in site[] with its count of tables
+                              // worked out by the screen (guests at tables / per_table, rounded up) until the engine takes site tables itself.
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it, except the seating itself (dining tables and their chairs; the high bar tables in layout bar), which stays
 }
 ```
