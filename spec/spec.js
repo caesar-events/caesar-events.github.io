@@ -53,7 +53,12 @@
   // שמשיה יוונית), so every name the customer reads says "לבן" in its place, in the form the noun takes (UX walk at 360, 22.12).
   const WHITE = { 'יווני': 'לבן', 'יוונית': 'לבנה', 'יווניים': 'לבנים', 'יווניות': 'לבנות' };
   const whiteName = (t) => String(t == null ? '' : t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
-  const nameText = (l) => whiteName(String(l.name || '')) + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
+  // a size keeps its unit on its line ("קוטר 75ס\"מ" from Caesar's site, "40×40" / "ס״מ" on a narrow page): the app's own
+  // no-break space (index.html unitNb, UX #691) and the mails' (deliver.ts unitNb, spec #698)
+  const unitNb = (t) => String(t == null ? '' : t).replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, '$1\u00a0$2');
+  // a piece from Caesar's site: its size as the site list writes it (lines.ts, engine #697), on its own line under the name
+  const sizeText = (l) => (l && typeof l.size === 'string' && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : '');
+  const nameText = (l) => unitNb(whiteName(String(l.name || ''))) + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
 
   // Turns a list into spec lines. Takes the app's lines ({id,q}) or the quantity engine's
   // ({id,qty,name,unit,reason,group,optional,rule,img}). Quantities are kept as they come.
@@ -68,6 +73,7 @@
         id: l.id, q,
         name: whiteName(l.name || (ctx.nameOf ? ctx.nameOf(l.id) : l.id)),
         unit: l.unit || '',
+        size: txt(l.size, 80),
         reason: txt(l.reason, 160),
         origin: l.origin === 'auto' || l.origin === 'picked' ? l.origin : picked ? (picked.has(l.id) ? 'picked' : 'auto') : 'picked',
         group: groupOf(l.group),
@@ -192,7 +198,7 @@
   const heAttr = (t) => (/[\u0590-\u05FF]/.test(t) && !/^he/i.test(pageLang()) ? ' lang="he" dir="rtl"' : '');
   const heSpan = (t) => { const a = heAttr(t); return a ? `<span${a}>${esc(t)}</span>` : esc(t); };
   function rowHTML(l, img, fb) {
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${nameHTML(l)}<small>${TH(qtyText(l))}</small>${H ? `<em class="spec-r">${TH(forCustomer(l.reason))}</em>` : ((r) => `<em class="spec-r"${heAttr(r)}>${esc(r)}</em>`)(T(forCustomer(l.reason)))}${l.room ? `<em class="spec-r">${TH(roomNote(l))}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge', T)}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${nameHTML(l)}<small>${TH(qtyText(l))}</small>${sizeText(l) ? `<em class="spec-r spec-size" lang="he" dir="rtl">${esc(sizeText(l))}</em>` : ''}${H ? `<em class="spec-r">${TH(forCustomer(l.reason))}</em>` : ((r) => `<em class="spec-r"${heAttr(r)}>${esc(r)}</em>`)(T(forCustomer(l.reason)))}${l.room ? `<em class="spec-r">${TH(roomNote(l))}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge', T)}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
@@ -259,7 +265,7 @@
       // the name in the page's language with the Hebrew small under it, as on the screens (spec QA 8, 9): the app's name hook,
       // else the line's Hebrew name through the translator (the tableware set); with neither, the Hebrew name alone
       const he = nameText(l), tn = L === 'he' ? '' : (N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '');
-      return `${head}<tr><td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
+      return `${head}<tr><td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}${sizeText(l) ? `<div class="r"${L === 'he' ? '' : ' lang="he" dir="rtl"'}>${esc(sizeText(l))}</div>` : ''}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
       // in another language each removed piece by the app's name hook, as on the screens; with none, its Hebrew name marked lang="he"
@@ -417,7 +423,7 @@ ${planHTML(spec.plan, T('תרשים הושבה'))}</body></html>`;
     return '';
   }
 
-  const api = { whiteName, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

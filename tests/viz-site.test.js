@@ -93,7 +93,10 @@ t('the whole site catalog, a few dozen pieces at a time: each piece is drawn or 
   for (let i = 0; i < SITE.length; i += 20) {
     const chunk = SITE.slice(i, i + 20), v = V.plan(withSite(chunk), { guests: 60, imgOf, tableware: true });
     const ids = new Set(v.refs.concat(v.noPhoto).map(r => r.id)), out = new Set(v.left.map(x => x.id));
-    for (const p of chunk) { assert.ok(ids.has(p.id) !== out.has(p.id), p.name); ids.has(p.id) ? drawn++ : left++; }
+    for (const p of chunk) {
+      if (!ids.has(p.id) && !out.has(p.id) && /^מפ/.test(p.name) && /tablecloth/.test(v.refs[0].desc)) continue; // the tables' cloth
+      assert.ok(ids.has(p.id) !== out.has(p.id), p.name); ids.has(p.id) ? drawn++ : left++;
+    }
     assert.ok(v.refs.length <= 12 && v.items.length <= 690);
     assert.equal(v.refs[0].id, 'tb-oak'); // the dining tables keep the first photo whatever else is ordered
     assert.doesNotMatch(text(v), /יוונ|₪|price/);
@@ -105,6 +108,23 @@ t('a textile piece from the site (a mat) is drawn as itself and never dresses th
   const v = V.plan(withSite([mat]), { guests: 60, imgOf });
   assert.ok(v.refs.some(r => r.id === mat.id));
   assert.doesNotMatch(v.refs[0].desc, /tablecloth/);
+});
+t('the full catalog (972): stages, pergolas in any group and dining armchairs are not drawn; sofas and lounge armchairs are', () => {
+  const off = ['במות', 'במות פודיום', 'פרגולה (גשר) לשולחן בודד/זוגי', 'פרגולה לשולחן או מזנון', 'פרגולת טיפי'].filter(s => SITE.some(p => p.name === s)).map(byName);
+  const chairs = SITE.filter(p => p.group === 'seating' && /^כסא|\(כסא\)|\(כיסא\)/.test(p.name)).slice(0, 4);
+  const v = V.plan(withSite(off.concat(chairs)), { guests: 60, imgOf });
+  for (const p of off) assert.equal((v.left.find(x => x.id === p.id) || {}).why, 'built', p.name);
+  for (const p of chairs) assert.equal((v.left.find(x => x.id === p.id) || {}).why, 'loose chair', p.name);
+  const lounge = SITE.filter(p => p.group === 'lounge' && /^ספה|^כורס/.test(p.name)).slice(0, 3);
+  const w = V.plan(withSite(lounge), { guests: 60, imgOf });
+  assert.equal(w.left.length, 0);
+  for (const p of lounge) assert.ok(w.refs.some(r => r.id === p.id), p.name);
+});
+t('a tablecloth from the site dresses the tables, as the engine\'s own cloth does', () => {
+  const cloth = SITE.find(p => p.group === 'textile' && /^מפ/.test(p.name)) || assert.fail('no site tablecloth');
+  const v = V.plan(withSite([cloth]), { guests: 60, imgOf, cloth: 'white' });
+  assert.match(v.refs[0].desc, /tablecloth/);
+  assert.ok(!v.refs.some(r => r.id === cloth.id));
 });
 t('the 360 view stays hidden', () => {
   assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /const PANO_ON=false;/);
