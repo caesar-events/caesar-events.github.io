@@ -35,7 +35,9 @@ if (sp && typeof sp.build === 'function') {
 assert.ok(/input:sp\.engine\?engineInput\(\):undefined/.test(app), 'the order carries the models in site[]');
 assert.ok(/S\.pick\.chs='';if\(S\.pick\.chair!==id\)/.test(app) && /S\.pick\.tbs='';if\(S\.pick\.table!==id\)/.test(app));
 assert.ok(/^let CAT=\{\}[^\n]*modelOn=\(\)=>'',modelOff=\(\)=>\[\],modelLines=\(\)=>\[\],modelLine=\(\)=>''/m.test(app), 'until ui/catalog.js is there, no model is known');
-assert.ok(/i\.group==='tables'&&\(!\(pt>0&&pt<=40\)\|\|i\.with_chairs\)/.test(app), 'a table with no count, or sold with its chairs, is not offered');
+assert.ok(/i\.group==='seating'\|\|\(i\.group==='tables'&&pt>0&&pt<=40&&!i\.with_chairs\)/.test(app), 'only a table with its count and no chairs of its own is a model');
+assert.ok(!/with_chairs\)\)return/.test(app), 'any other site table is not dropped: it is an ordinary add-on, so every site piece can be picked');
+assert.ok(/i\.site=m\.map\(l=>\(\{id:l\.id,q:l\.qty\}\)\)\.concat\(i\.site\)/.test(app), 'the model goes first in site[], so the server counts it and not an added site table');
 assert.ok(/removed:\(o\.removed\|\|\[\]\)\.filter\(r=>!gone\.has\(r\.id\)\)/.test(app), 'the app\'s piece the model replaced is not "removed at your request"');
 assert.ok(/for\(const k of \['tbs','chs'\]\)if\(modelOn\(k\)\)shown\.add\(S\.pick\[k\]\)/.test(app), 'the model is not counted as an item we added');
 const ml = pick(/^modelLine=k=>[^\n]*\n[^\n]*\n[^\n]*/m);
