@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Builds engine/site-catalog.json: the equipment on caesarevents.com that the app arranges at an event (the CEO asked, 22.12,
-// that everything on the site be in the app too). Option 1 of Noam's choice: chairs, tables, bars, buffets and counters,
-// event extras (cloths, parasols, heating) and tableware with kitchen equipment, about 600 products.
+// that everything on the site be in the app too; Noam 22.12: all of it). Read 22.12: chairs, tables, bars, buffets and counters,
+// event extras (cloths, parasols, heating) and tableware with kitchen equipment, about 600 products. Read 23.12: the rest
+// (sofas, armchairs, low seating, Indonesian and teak furniture, stools, furniture ideas, decor, stages, pergolas, caravans).
+// Some names on the site run sizes together ("גדולקטן"); those were written with a slash ("גדול/קטן").
 //
 // Source: engine/site/<category>.tsv, one product a line: the site's product id, its Hebrew name exactly as the site shows it,
 // and (kids' seats only) the size the product page gives. engine/site/sizes.tsv adds the size and seats from the product
@@ -184,6 +186,10 @@ function main() {
   const pictures = existsSync(picFile) ? readPictures(readFileSync(picFile, "utf8")) : new Map();
   const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures,
     readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")));
+  // the api's copy (supabase/functions/api/engine/site.json): id, name and group only, for naming a picked site piece
+  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group }]))) + "\n";
+  const SLIM = join(ROOT, "supabase/functions/api/engine/site.json");
+  if (process.argv.includes("--slim")) { writeFileSync(SLIM, slim); console.log("site list copied to supabase/functions/api/engine/site.json"); return; }
   if (process.argv.includes("--sql")) {
     // the live products table takes kind chair/table/extra, and a price that is never shown (0 = none, as today) because
     // price_ils may not be empty. Rows start inactive: nothing reaches a screen until launch day, on Noam's yes.
@@ -198,10 +204,12 @@ function main() {
   if (process.argv.includes("--check")) {
     const cur = readFileSync(OUT, "utf8");
     if (cur !== out) { console.error("engine/site-catalog.json is out of date: run node tools/site-catalog.mjs"); process.exit(1); }
+    if (!existsSync(SLIM) || readFileSync(SLIM, "utf8") !== slim) { console.error("supabase/functions/api/engine/site.json is out of date: run sh tools/sync-engine.sh"); process.exit(1); }
     console.log(`site catalog up to date: ${items.length} products`);
     return;
   }
   writeFileSync(OUT, out);
+  writeFileSync(SLIM, slim);
   const g = {}; for (const i of items) g[i.group] = (g[i.group] || 0) + 1;
   console.log(`engine/site-catalog.json: ${items.length} products`, g, `already in the app: ${items.filter((i) => i.app_ids).length}`);
 }

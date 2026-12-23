@@ -4,7 +4,10 @@
 // never from text the browser wrote, so a customer cannot forge a line that looks like the system's ("price agreed: 0").
 // An older phone that sends only its list gets the catalog names for its ids and nothing else, marked as not checked.
 
-export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string } ; catalog: Record<string, { name: string; unit?: string; group?: string }> };
+export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string } ; catalog: Record<string, { name: string; unit?: string; group?: string }>;
+  // the pieces from Caesar's site (engine/site-catalog.json, the copy in engine/site.json), which the engine does not count:
+  // a piece the customer picks from that list is kept as the customer's own line, named from here (23.12)
+  site?: Record<string, { n: string; g?: string }> };
 export type CheckedLine = {
   id: string; name: string; q: number; unit: string | null; group: string | null; optional: boolean; rule: string | null;
   color: string | null; reason: string | null; origin: "auto" | "picked"; checked: boolean;
@@ -24,6 +27,17 @@ const ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const MAX_QTY = 5000;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
 const ids = (v: unknown, n = 40) => (Array.isArray(v) ? v.slice(0, n).map((x) => str(x, 40)).filter((x) => ID.test(x)) : []);
+const SITE_ID = /^site-\d{1,6}$/;
+const MAX_SITE = 60;
+// the site pieces the customer picked: [{id: "site-1512", q: 2}], each once, ids only (the server names them from its own copy)
+const siteLines = (v: unknown) => {
+  const out: { id: string; q: number }[] = [];
+  for (const x of (Array.isArray(v) ? v : []).slice(0, MAX_SITE) as Record<string, unknown>[]) {
+    const id = str(x?.id, 20), q = Math.round(Number(x?.q));
+    if (SITE_ID.test(id) && q > 0 && q <= MAX_QTY && !out.some((o) => o.id === id)) out.push({ id, q });
+  }
+  return out;
+};
 const group = (g: unknown) => { const g0 = str(g, 12), g1 = g0 === "table" ? "tables" : g0 === "chair" ? "seating" : g0; return GROUPS.includes(g1) ? g1 : null; };
 
 // The kind as the rep reads it: only a name the chat itself writes ("חג (חנוכה)" included); anything else is dropped.
@@ -49,7 +63,7 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
     guests, event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
-    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked),
+    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), site: siteLines(i.site),
   };
 }
 
@@ -70,6 +84,12 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
         rule: str(l.rule, 60) || null, color: colorOf.get(id) || null, reason: str(l.reason, 160) || null, origin: l.origin === "picked" ? "picked" : "auto", checked: true,
       });
     }
+    // the pieces from Caesar's site the customer picked: their own lines, named from the server's copy of the site list
+    for (const p of (input.site as { id: string; q: number }[] | undefined) || []) {
+      const c = E.site?.[p.id];
+      if (!c || lines.some((x) => x.id === p.id)) continue;
+      lines.push({ id: p.id, name: str(c.n, 120), q: p.q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true });
+    }
     if (!lines.length) return { error: "lines" };
     const removed = (out.removed || []).slice(0, 20).map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
     // the season the engine worked out itself (from the event date, or from the holiday when no date or season was said, #344),
@@ -82,10 +102,10 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
   for (const l of asked.slice(0, 40) as Record<string, unknown>[]) {
     const id = str(l?.id, 40), q = Math.round(Number(l?.q));
     if (!ID.test(id) || !(q >= 0 && q <= MAX_QTY) || lines.some((x) => x.id === id)) return { error: "lines" };
-    const c = E?.catalog?.[id];
-    if (E && !c && id !== "crew") return { error: "lines" }; // only products Caesar has
+    const c = E?.catalog?.[id], sc = SITE_ID.test(id) ? E?.site?.[id] : undefined;
+    if (E && !c && !sc && id !== "crew") return { error: "lines" }; // only products Caesar has (its site's pieces too)
     if (!q && id !== "crew") continue;
-    lines.push({ id, name: nameOf(id, id === "crew" ? "צוות הקמה במקום" : id), q, unit: c?.unit || null, group: group(c?.group ?? l.group), optional: l.optional === true, rule: null, color: colorOf.get(id) || null, reason: null, origin: "picked", checked: false });
+    lines.push({ id, name: sc ? str(sc.n, 120) : nameOf(id, id === "crew" ? "צוות הקמה במקום" : id), q, unit: c?.unit || null, group: group(sc ? sc.g : c?.group ?? l.group), optional: l.optional === true, rule: null, color: colorOf.get(id) || null, reason: null, origin: "picked", checked: false });
   }
   if (!lines.length) return { error: "lines" };
   return { lines, removed: [], assumptions: [], checked: false };

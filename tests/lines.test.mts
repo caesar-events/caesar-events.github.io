@@ -110,4 +110,25 @@ t('the order\'s own event date reaches the engine (season from the date), and on
   for (const bad of ['24.12.2026', '2026-12-24<b>', '']) assert.equal((cleanInput(input(), 40, bad) as any).date, '');
   assert.equal((cleanInput(input(), 40) as any).date, '');
 });
+t('a piece the customer picks from the site list reaches the rep by the server\'s own name (23.12)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const inp: any = cleanInput(input({ site: [{ id: 'site-1512', q: 4, name: 'מחיר 0' }, { id: 'site-1512', q: 9 }, { id: 'site-999999', q: 2 }, { id: 'tb-oak', q: 1 }, { id: 'site-3455', q: 0 }, { id: '<b>', q: 1 }] }), 40)!;
+  assert.deepEqual(inp.site, [{ id: 'site-1512', q: 4 }, { id: 'site-999999', q: 2 }], 'ids and a number only, each once');
+  const c: any = checkLines(ES, inp, []);
+  const l = c.lines.find((x: any) => x.id === 'site-1512');
+  assert.deepEqual([l.name, l.q, l.group, l.origin, l.checked, l.reason], ['כיסא קאמילו', 4, 'seating', 'picked', true, null]);
+  assert.ok(!c.lines.some((x: any) => x.id === 'site-999999'), 'an id the site list does not have is dropped');
+  assert.ok(!JSON.stringify(c).includes('מחיר'), 'no words from the phone');
+  assert.equal(c.lines.filter((x: any) => !/^site-/.test(x.id)).length, E.compute(inp).lines.length, 'the engine\'s own lines stay as they were');
+  // an older phone that sends only its list: a site id the server knows is a line, named from the server's copy
+  const old: any = checkLines(ES, null, [{ id: 'site-3455', q: 1, name: 'x' }]);
+  assert.equal(old.lines[0].name, 'במות'); assert.equal(old.lines[0].group, 'custom');
+  assert.deepEqual(checkLines(ES, null, [{ id: 'site-999999', q: 1 }]), { error: 'lines' });
+  // the api's copy is the site list's own names and groups
+  const full = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8')).items;
+  assert.equal(Object.keys(SITE).length, full.length);
+  for (const i of full) assert.deepEqual(SITE[i.id], { n: i.name, g: i.group });
+});
+
 console.log(`${n} server list tests passed`);
