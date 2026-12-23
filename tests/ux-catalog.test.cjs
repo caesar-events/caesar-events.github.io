@@ -1,0 +1,41 @@
+// UX 23.12 (caesar/ux-catalog-picking-23-12.md): Caesar's ~1,000 site pieces without a wall of rows on a phone.
+// The add list keeps the app's pieces, every picked piece and up to CAT_FEW site pieces per group; one row opens the whole
+// catalog in a full sheet with search, a button per group and the site's sub-groups. No prices anywhere (Noam 22.12).
+'use strict';
+const assert = require('assert'), fs = require('fs');
+const app = fs.readFileSync('index.html', 'utf8');
+const pick = (re) => { const m = re.exec(app); assert.ok(m, String(re)); return m[0]; };
+const g = {};
+const src = ['catSub', 'addShort', 'catWords'].map((n) => pick(new RegExp(`(const ${n}=|function ${n}\\()[^\\n]*`))).join('\n');
+// the pieces the snippets lean on, as small stand-ins
+new Function('g', `const P=g.P,isOn=g.isOn,lgOf=g.lgOf,window={};const CAT_FEW=3;${pick(/const isSite=[^\n]*/)};
+  ${pick(/const catNorm=[^\n]*/)};${src};g.catNorm=catNorm;g.catSub=catSub;g.addShort=addShort;g.catWords=catWords`)(Object.assign(g, {
+  P: { 'site-1': { sc: 'כלי אוכל וציוד מטבח · כוסות + שתייה חמה' }, 'site-2': { sc: 'שולחנות · עד 4 אנשים (בר/בית-קפה)' }, 'site-3': { sc: 'ציוד משלים לאירוע' } },
+  isOn: (id) => id === 'site-9', lgOf: (id) => (/^site-[0-9]$/.test(id) ? 'tableware' : 'lounge'),
+}));
+assert.strictEqual(g.catSub('site-1'), 'כוסות + שתייה חמה', 'a sub-group reads as the site\'s own last words');
+assert.strictEqual(g.catSub('site-2'), 'שולחנות עד 4 אנשים (בר/בית-קפה)', '"עד 4 אנשים" keeps the word before it');
+assert.strictEqual(g.catSub('site-3'), 'ציוד משלים לאירוע');
+const ids = ['sofa', 'site-1', 'site-2', 'site-3', 'site-4', 'site-5', 'site-9'];
+const sh = g.addShort(ids);
+assert.deepStrictEqual(sh.keep, ['sofa', 'site-1', 'site-2', 'site-3', 'site-9'], 'app pieces, 3 site pieces per group, and a picked one beyond them');
+assert.strictEqual(sh.rest, 2);
+assert.deepStrictEqual(g.catWords('כוסות  יין'), ['כוס', 'יינ'], 'a plural finds the single word');
+const hit = (q, name) => g.catWords(q).every((w) => g.catNorm(name).includes(w));
+assert.ok(hit('שולחנות', 'שולחן לואי עגול'), 'a plural finds a name with the final letter');
+assert.ok(hit('שולחן', 'שולחנות צד'), 'and the other way round');
+assert.ok(hit('צלחות', 'צלחת הגשה'), 'צלחות finds צלחת');
+assert.ok(hit('75 ס"מ', 'קוטר 75 ס״מ'), 'the two kinds of quote mark are one');
+assert.ok(hit('שמשיה', 'שֻׁמְשִׁיָּה'), 'no niqqud');
+// the add list goes through addShort and ends with the catalog row; the catalog never brings chairs, tables or prices
+assert.ok(app.includes("${(A=>{const sh=addShort(A);return lgList(sh.keep,row)+catOpenRow(A.filter(isSite).length,sh.rest)})(addIds())}"));
+const cat = app.slice(app.indexOf('/* Caesar\'s whole catalog'), app.indexOf('const ITEM_PRICES=false;'));
+assert.ok(cat.length > 2000 && !/priceTxt|priceOf|nis\(|₪/.test(cat), 'no prices in the catalog');
+assert.ok(!/CHAIRS|TABLES/.test(cat.replace(/Chairs and tables[^*]*/, '')), 'chairs and tables are not in the catalog');
+assert.ok(/whiteName/.test(pick(/const catNorm=[^\n]*/)), '"יווני" in a search finds the white piece');
+assert.ok(/const back=CAT\.back;closeSheet\(\);/.test(app) && /CAT\.back=false;/.test(pick(/function closeSheet\(\)[^\n]*/)), 'a piece opened from the catalog goes back to it, and only then');
+// every new word has its three translations
+const lang = fs.readFileSync('chat/lang.js', 'utf8');
+for (const w of ['לכל הציוד של קיסר', 'כל הציוד של קיסר', 'סיימתי', 'חזרה לכל הציוד']) assert.ok(lang.includes(`'${w}':[`), w);
+assert.ok(fs.readFileSync('tools/preview/states.html', 'utf8').includes("sc:i.site_category||''"), 'the preview passes the site\'s sub-group');
+console.log('ok ux catalog (short add list, whole catalog sheet, forgiving search)');

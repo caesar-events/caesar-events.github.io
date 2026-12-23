@@ -1457,7 +1457,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  ${S.layout==='bar'?`<div class="layc"><b>${tu('אירוע קליל')}</b><p>${tu(nBar()+' שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.')}</p><button class="chipb" onclick="setLayout('')">${tu('לעבור לשולחנות רגילים')}</button></div>`:`${S.layout==='long'?`<div class="layc"><b>${tu('שולחן אחד ארוך')}</b><p>${tu('נחבר את '+nt+' השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.')}</p><button class="chipb" onclick="setLayout('')">${tu('לחזור לשורות רגילות')}</button></div>`:''}
  <h3 class="cat"><span>${tu('כיסאות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>
  <h3 class="cat"><span>${tu('שולחנות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${TABLES.map(row).join('')}</div>`}
- <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3>${lgList((L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id)))),row)}
+ <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3>${(A=>{const sh=addShort(A);return lgList(sh.keep,row)+catOpenRow(A.filter(isSite).length,sh.rest)})(addIds())}
  ${(()=>{const sc=specCount(),x=sc.extra,k=x.length,ex=uiAnd(x.slice(0,3).map((n,i)=>(t=>t?esc(t):tuh(n))(uiLn((sc.extraId||[])[i],n)))),why=S.event?'סוג האירוע':'מספר האורחים';return !k?'':`<p class="more">${moreLine(k,why,ex)}</p>`})()}
  ${(()=>{const k=specCount().all||lines().length,w=UID()==='ru'?ruN(k,'позиция в списке','позиции в списке','позиций в списке'):UID()==='ar'&&k>1?(k===2?'بندان في القائمة':k%100===0?'بند في القائمة':k%100<11?'بنود في القائمة':'بندًا في القائمة'):tu(k===1?'פריט במפרט':'פריטים במפרט');return `<button class="cartbar" aria-label="${UID()==='ar'&&k===2?'':k+' '}${w}${UID()==='ar'?'،':','} ${tu('לבדיקה ולשליחה לנציג')}" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
@@ -1555,6 +1555,52 @@ function lgFind(v){LGQ=String(v||'').trim();const q=LGQ.toLowerCase(),sc=$('scr'
 let LGIO=null;function lgWatch(){if(LGIO){LGIO.disconnect();LGIO=null}const sc=$('scr'),j=sc&&sc.querySelector('.ljump');if(LGQ)lgFind(LGQ);if(!j||typeof IntersectionObserver!=='function')return;
   LGIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const k=e.target.dataset.g;j.querySelectorAll('button').forEach(b=>{const c=b.dataset.g===k;b.toggleAttribute('aria-current',c);if(c){const r=b.getBoundingClientRect(),q=j.getBoundingClientRect();if(r.left<q.left+14||r.right>q.right-14)j.scrollBy({left:(r.left+r.right-q.left-q.right)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})}},{root:sc,rootMargin:'-30% 0px -60% 0px'});
   sc.querySelectorAll('.glist .lg').forEach(s=>LGIO.observe(s))}
+const addIds=()=>{const p=S.pick;return (L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id))))}; // what the add list may show: the app's pieces and the site's that fit the event, with the engine's own pieces before the cloth
+/* Caesar's whole catalog (UX 23.12, caesar/ux-catalog-picking-23-12.md). The site brings about a thousand pieces; poured into the
+   add list they make "show 155 more" walls on a phone, and the customer's own list gets lost. So the add list keeps the app's
+   pieces, every piece the customer picked, and up to CAT_FEW site pieces per group (the first ones the site lists that fit the
+   event). One quiet row at the end opens the whole catalog in a full sheet: search on top, a button per group, one group at a
+   time, the site's own sub-groups as small headings (P[id].sc, the site_category "כלי אוכל וציוד מטבח · כוסות + שתייה חמה"),
+   CAT_SUB pieces per sub-group before "show more". A tap on + adds without closing the sheet; "סיימתי" closes it and the
+   picked pieces show in the add list. Chairs and tables stay one choice each (the engine counts them for the guests), so they
+   never come in here. No prices anywhere (Noam 22.12). A site piece is one whose id starts "site-" (engine/site-catalog.json). */
+const CAT_FEW=3,CAT_SUB=20,CAT_HITS=40;
+const isSite=id=>/^site-/.test(id);
+const catSub=id=>{const c=String(P[id]&&P[id].sc||'').trim(),i=c.lastIndexOf(' · ');if(i<0)return c;const h=c.slice(0,i).trim(),t=c.slice(i+3).trim();return /^(עד|מ-|מעל)\s/.test(t)?h+' '+t:t}; // "שולחנות · עד 4 אנשים" reads "שולחנות עד 4 אנשים"
+function addShort(ids){const n={},keep=[];let rest=0;ids.forEach(id=>{if(!isSite(id)||isOn(id)){keep.push(id);return}const g=lgOf(id);n[g]=(n[g]||0)+1;if(n[g]<=CAT_FEW)keep.push(id);else rest++});return{keep,rest}}
+const catCountTxt=n=>({he:n===1?'פריט אחד':`${n} פריטים`,en:n===1?'1 piece':`${n} pieces`,ru:`${n} ${typeof ruN==='function'?ruN(n,'предмет','предмета','предметов'):'шт.'}`,ar:`${n} قطعة`})[UIL()];
+const catMoreTxt=n=>({he:`ועוד ${n}. אפשר לכתוב עוד מילה כדי לצמצם.`,en:`And ${n} more. Add a word to narrow it down.`,ru:`И ещё ${n}. Добавьте слово, чтобы сузить поиск.`,ar:`و${n} أخرى. أضيفوا كلمة لتضييق البحث.`})[UIL()];
+const catOpenRow=(all,rest)=>rest?`<button type="button" class="catopen" onclick="openCat()"><span class="lgi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="t"><b>${tu('לכל הציוד של קיסר')}</b><small>${catCountTxt(all)}</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
+// search that forgives: no niqqud, ״ and " alike, ׳ and ' alike, final letters alike (שולחן, שולחנות), "יווני" finds the white piece, a plural finds the single word
+const catNorm=s=>{s=String(s||'').replace(/[\u0591-\u05C7]/g,'').replace(/[״“”]/g,'"').replace(/[׳‘’]/g,"'").replace(/[-–־]/g,' ').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).toLowerCase();return window.CaesarSpec&&CaesarSpec.whiteName?CaesarSpec.whiteName(s):s};
+const catWords=q=>catNorm(q).split(/\s+/).filter(Boolean).map(w=>/[\u05D0-\u05EA]{2,}(ים|ות)$/.test(w)&&w.length>=5?w.slice(0,-2):w);
+const catHit=(id,ws)=>{const h=catNorm(pn(id)+' '+(uiNm(id)||'')+' '+catSub(id)+' '+tu(lgName(lgOf(id)))+' '+lgName(lgOf(id)));return ws.every(w=>h.includes(w))};
+const CAT={g:'',q:'',open:{},back:false};
+const catIds=()=>addIds().filter(id=>!ENG_X.includes(id));
+function openCat(g){const ids=catIds(),gs=LG.filter(([k])=>ids.some(id=>lgOf(id)===k)).map(([k])=>k);CAT.g=g&&gs.includes(g)?g:gs.includes(CAT.g)?CAT.g:(gs.find(k=>ids.some(id=>isSite(id)&&lgOf(id)===k))||gs[0]||'');
+  $('sheetBody').classList.add('full');catDraw();$('sheet').classList.add('open')}
+function catRow(id){const sel=isOn(id),nm=pn(id),sp=!uiNm(id)&&nmParts(nm);
+  return `<div class="it${sel?' on':''}" data-id="${id}"><button class="itm" onclick="catItem('${id}')">${thumb(id)}<span class="tx">${(t=>t?`<b dir="auto">${esc(t)}</b>${heNm(nm)}`:sp?`<b${heL(nm)}>${esc(sp[0])}</b><small class="nmt"${heL(nm)}>${esc(sp[1])}</small>`:`<b${heL(nm)}>${esc(unitNb(nm))}</b>`)(uiNm(id))}</span></button><button class="pk${sel?' on':''}" aria-label="${esc(uiAct(sel?'להסיר':'להוסיף',uiNm(id)||nm))}" onclick="catPick('${id}')"><span aria-hidden="true">${sel?'✓':'+'}</span></button></div>`}
+function catBody(){const ids=catIds(),ws=catWords(CAT.q);
+  if(ws.length){const hit=ids.filter(id=>catHit(id,ws)),L=hit.slice(0,CAT_HITS);
+    if(!hit.length)return `<p class="lnone" role="status">${tu('לא מצאנו ציוד בשם הזה. אפשר לכתוב אותו בבקשה לנציג בשלב הבא.')}</p>`;
+    return LG.filter(([k])=>L.some(id=>lgOf(id)===k)).map(([k,n])=>`<h5 class="lgs">${lgIcon(k)}<span>${uiCap(tu(n))}</span></h5><div class="list">${L.filter(id=>lgOf(id)===k).map(catRow).join('')}</div>`).join('')+(hit.length>L.length?`<p class="lnone" role="status">${catMoreTxt(hit.length-L.length)}</p>`:'')}
+  const G=ids.filter(id=>lgOf(id)===CAT.g),subs=[];G.forEach(id=>{const s=catSub(id);if(!subs.includes(s))subs.push(s)});const one=subs.length<2;
+  return subs.map((s,i)=>{const L=G.filter(id=>catSub(id)===s),key=CAT.g+'|'+i,cut=!CAT.open[key]&&L.length>CAT_SUB+1,rest=cut?L.filter((id,j)=>j>=CAT_SUB&&!isOn(id)).length:0;
+    return `${one||!s?'':`<h5 class="lgs"${heL(s)}>${esc(s)}</h5>`}<div class="list">${L.filter((id,j)=>!cut||j<CAT_SUB||isOn(id)).map(catRow).join('')}</div>${cut&&rest?`<button type="button" class="lgmore" onclick="CAT.open['${key}']=1;catDraw('${key}')">${lgMoreTxt(rest)}</button>`:''}`}).join('')}
+function catDraw(more){const b=$('sheetBody'),a=document.activeElement,fid=a&&b.contains(a)&&a.closest('.it')?a.closest('.it').dataset.id:'',inF=a&&a.id==='cfind',st=$('catl')?$('catl').scrollTop:0,ids=catIds(),gs=LG.filter(([k])=>ids.some(id=>lgOf(id)===k));
+  if(!$('catl')){b.innerHTML=`<div class="cath"><h4>${tu('כל הציוד של קיסר')}</h4><button type="button" class="lnk catdone" onclick="closeSheet()">${tu('סיימתי')}</button></div>
+   <div class="lfind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input type="search" id="cfind" enterkeyhint="search" autocomplete="off" aria-label="${tu('לחפש ציוד')}" placeholder="${tu('לחפש ציוד')}" value="${esc(CAT.q)}" oninput="catFind(this.value)"></div>
+   <nav class="ljump catg" aria-label="${tu('קבוצות ציוד')}"></nav><div class="catl" id="catl"></div>`}
+  const nav=b.querySelector('.catg');nav.hidden=!!catWords(CAT.q).length;
+  nav.innerHTML=gs.map(([k,n])=>{const c=ids.filter(id=>lgOf(id)===k&&isOn(id)).length;return `<button type="button" data-g="${k}" aria-pressed="${k===CAT.g}" onclick="catGo('${k}')">${lgIcon(k)}<span>${uiCap(tu(n))}</span>${c?`<small class="lgn"><span aria-hidden="true">✓</span> <bdi>${c}</bdi><span class="vh"> ${tu('נבחרו')}</span></small>`:''}</button>`}).join('');
+  const l=$('catl');l.innerHTML=catBody();l.scrollTop=st;
+  const cur=nav.querySelector('[aria-pressed=true]');if(cur&&cur.scrollIntoView&&!inF)cur.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(fid){const r=l.querySelector(`.it[data-id="${fid}"] .pk`);if(r)r.focus({preventScroll:true})}}
+function catGo(k){CAT.g=k;const l=$('catl');if(l)l.scrollTop=0;catDraw();const f=$('catl')&&$('catl').querySelector('.itm');if(f)f.focus({preventScroll:true})}
+function catFind(v){CAT.q=String(v||'');catDraw()}
+function catPick(id){if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);catDraw()}
+function catItem(id){openItem(id);CAT.back=true;$('sheetBody').classList.remove('full');const b=$('sheetBody'),x=document.createElement('button');x.type='button';x.className='lnk catback';x.textContent=tu('חזרה לכל הציוד');x.onclick=()=>{CAT.back=false;openCat()};b.appendChild(x)}
 const ITEM_PRICES=false; // prices per product are hidden; the order still shows its totals
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
 // which optional extras suit this event (rules.json extra_fit, our assumption until Caesar answers ceo-questions item 20): a pool lounger only outdoors, by a pool the customer named or the photo shows, and not at a bar/bat mitzvah, a brit, a memorial or a shiva; a sun umbrella not indoors. A piece the customer or the engine chose always stays.
@@ -1569,7 +1615,8 @@ const engAdded=id=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id);re
 const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id:TABLES.includes(id)?S.pick.table===id:EXTRAS.includes(id)?!!pictured()[id]||(ENG_OK&&S.pick.x[id]!==false&&engQ(id)>0):id==='dish'?dishOn():!!S.add[id];
 const thumb=id=>id==='bar'&&barPic()?`<img src="${esc(barPic())}" data-fb="${tsrc(P.bar.q)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].img?`<img src="${esc(P[id].img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${tsrc(P[id].q)}" alt="" loading="lazy" decoding="async">`:GLYPH[id]?`<span class="gl" aria-hidden="true">${GLYPH[id]}</span>`:lgGl(lgOf(id)); // a piece with no picture yet shows its group's icon (design 22.12)
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
-  closeSheet();
+  const back=CAT.back;closeSheet(); // a piece opened from the whole catalog goes back to it
+  if(back){if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);openCat();return}
   if(CHAIRS.includes(id)){if(S.pick.chair!==id)setPick('chair',id)}
   else if(TABLES.includes(id)){if(S.pick.table!==id)setPick('table',id)}
   else if(EXTRAS.includes(id))setPick('x',id);
@@ -1704,7 +1751,7 @@ function openPrivacy(){
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
 const goChatText=()=>typeof CH==='object'&&CH.a.length&&!CH.fin&&!CH.done?'להמשיך בשיחה':'להמשיך לשאלות על האירוע'; // after a chat closed midway, the guests screen offers to go on with it
-function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar();const gc=$('gochat');if(gc)gc.textContent=goChatText()}
+function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;if(typeof CAT==='object')CAT.back=false;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar();const gc=$('gochat');if(gc)gc.textContent=goChatText()}
 // The sheet is a dialog. While it is open the page behind it is inert, focus moves into it, and it is named after its own heading
 // (an h4, or an element marked data-dlg-name). When it closes, focus goes back to what opened it, and the closed sheet is hidden from screen readers.
 const SHEET={open:false,from:null},sheetBack=()=>['.top','#stepbar','#scr','.pitch'].map(q=>document.querySelector(q)).filter(Boolean);
