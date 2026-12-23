@@ -39,6 +39,18 @@ assert.ok(/function openCat\(\.\.\.a\)\{catLoad\(\)\.then\(\(\)=>catOpen\(\.\.\.
   assert.strictEqual(norm('שולחן יווני'), norm('שולחן לבן'), '"יווני" in a search finds the white piece');
   assert.ok(norm('כיסא יוונית').includes(norm('לבנה')));
 }
+{ // in English, Russian or Arabic a search finds Caesar's site pieces too: their names are Hebrew, so the Hebrew word brings the customer's word (UX 23.12)
+  const spec = require('../spec/spec.js');
+  const { catNorm, catKw } = new Function('window', 'CaesarSpec', pick(/const catNorm=[\s\S]*?return s\};/) + '\n' + pick(/const CAT_KW=[\s\S]*?const catKw=[^\n]*/) + ';return {catNorm,catKw}')({ CaesarSpec: spec }, spec);
+  const hay = (he, L) => { const h = catNorm(he); return h + ' ' + catNorm(catKw(h, L)); };
+  assert.ok(hay('שמשיה ריביירה שמנת', 'en').includes('umbrella'), 'umbrella finds the site umbrella');
+  assert.ok(hay('כיסא זהב דוכס', 'ru').includes(catNorm('стул')), 'стул finds a site chair');
+  assert.ok(hay('שולחן פסיפס לבן עגול', 'ar').includes(catNorm('طاولة')), 'طاولة finds a site table, with its ة');
+  assert.ok(hay('שולחן יווני', 'en').includes('white'), '"יווני" is white in English too');
+  assert.ok(!hay('שולחן סלון מלבני', 'en').includes('white'), 'מלבני (rectangular) is not לבן');
+  assert.strictEqual(catKw(catNorm('שמשיה'), 'he'), '', 'Hebrew needs no extra words');
+  assert.ok(!/price|₪|מחיר/.test(pick(/const CAT_KW=[\s\S]*?const catKw=[^\n]*/)), 'no prices');
+}
 assert.ok(/const back=CAT\.back;closeSheet\(\);/.test(app) && /CAT\.back=0;/.test(pick(/function closeSheet\(\)[^\n]*/)), 'a piece opened from the catalog goes back to it, and only then');
 // every new word has its three translations
 const lang = fs.readFileSync('chat/lang.js', 'utf8');
