@@ -27,6 +27,8 @@ export const HOLIDAY_NAMES = ["ראש השנה", "סוכות", "חנוכה", "פ
 const ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const MAX_QTY = 5000;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
+// a catalog entry by its own key only: an id like "constructor" is not a product (code review 23.12)
+export const own = <T>(o: Record<string, T> | undefined | null, k: string): T | undefined => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 const ids = (v: unknown, n = 40) => (Array.isArray(v) ? v.slice(0, n).map((x) => str(x, 40)).filter((x) => ID.test(x)) : []);
 const SITE_ID = /^site-\d{1,6}$/;
 const MAX_SITE = 60;
@@ -72,7 +74,7 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
 export function checkLines(E: Engine | null, input: Record<string, unknown> | null, asked: unknown[]): Checked | { error: string } {
   const colorOf = new Map<string, string>();
   for (const l of asked as Record<string, unknown>[]) { const id = str(l?.id, 40), c = str(l?.color, 12); if (ID.test(id) && COLORS.includes(c)) colorOf.set(id, c); }
-  const nameOf = (id: string, fallback: string) => SCREEN_NAMES[id] || E?.catalog?.[id]?.name || fallback;
+  const nameOf = (id: string, fallback: string) => own(SCREEN_NAMES, id) || own(E?.catalog, id)?.name || fallback;
   if (E && input) {
     let out;
     try { out = E.compute(input); } catch { return { error: "lines" }; }
@@ -87,7 +89,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     }
     // the pieces from Caesar's site the customer picked: their own lines, named from the server's copy of the site list
     for (const p of (input.site as { id: string; q: number }[] | undefined) || []) {
-      const c = E.site?.[p.id];
+      const c = own(E.site, p.id);
       if (!c || lines.some((x) => x.id === p.id)) continue;
       const size = str(c.s, 80);
       lines.push({ id: p.id, name: str(c.n, 120), q: p.q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true, ...(size ? { size } : {}) });
@@ -104,7 +106,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
   for (const l of asked.slice(0, 40) as Record<string, unknown>[]) {
     const id = str(l?.id, 40), q = Math.round(Number(l?.q));
     if (!ID.test(id) || !(q >= 0 && q <= MAX_QTY) || lines.some((x) => x.id === id)) return { error: "lines" };
-    const c = E?.catalog?.[id], sc = SITE_ID.test(id) ? E?.site?.[id] : undefined;
+    const c = own(E?.catalog, id), sc = SITE_ID.test(id) ? own(E?.site, id) : undefined;
     if (E && !c && !sc && id !== "crew") return { error: "lines" }; // only products Caesar has (its site's pieces too)
     if (!q && id !== "crew") continue;
     lines.push({ id, name: sc ? str(sc.n, 120) : nameOf(id, id === "crew" ? "צוות הקמה במקום" : id), q, unit: c?.unit || null, group: group(sc ? sc.g : c?.group ?? l.group), optional: l.optional === true, rule: null, color: colorOf.get(id) || null, reason: null, origin: "picked", checked: false, ...(sc?.s ? { size: str(sc.s, 80) } : {}) });
@@ -119,7 +121,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
 export type AppNotes = { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean }; // sample: no photo, the notes are about the sample place
 export function cleanAppNotes(v: unknown, guests: number, catalog: Engine["catalog"] | undefined): AppNotes {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  const ids = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).slice(0, 20).filter((i): i is string => typeof i === "string" && ID.test(i) && !!catalog?.[i]))];
+  const ids = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).slice(0, 20).filter((i): i is string => typeof i === "string" && ID.test(i) && !!own(catalog, i)))];
   const big = Math.round(Number(o.big)), out: AppNotes = {};
   if (big > guests && big <= 5000) out.big = big;
   const nofit = ids(o.nofit), tight = ids(o.tight);
