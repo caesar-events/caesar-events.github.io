@@ -171,4 +171,19 @@ assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחיד
   const heads = (S.documentHTML({ guests: 20, lines: mixed }).match(/<th colspan="2">[^<]*/g) || []).map((h) => h.slice(16));
   assert.deepStrictEqual(heads, ['שולחנות', 'ישיבה', 'ציוד נוסף'], 'each heading once, in the groups\' order');
 }
+{ // a piece from Caesar's site: its size under its name on the spec page and the download, sizes keep their unit (spec 23.12)
+  const site = { id: 'site-1512', qty: 4, group: 'tables', origin: 'picked', name: 'שולחן לואי עגול שחור (בר/בית קפה) קוטר 75ס"מ', size: '200/80 ס״מ, גובה 75–110 לבחירה' };
+  const sp = S.fromEngine({ lines: [site, { id: 'tb-round', qty: 3, group: 'tables', name: 'שולחן עגול' }] }, { guests: 30 });
+  const ls = sp.lines || sp, l = ls[0];
+  assert.strictEqual(l.size, '200/80 ס״מ, גובה 75–110 לבחירה', 'fromEngine keeps the size');
+  assert.strictEqual(S.nameText(l), 'שולחן לואי עגול שחור (בר/בית קפה) קוטר 75\u00a0ס"מ', 'a size in the name keeps its unit');
+  assert.strictEqual(S.unitNb('40×40 ס״מ, 2 מ׳, 120 מנות'), '40×40\u00a0ס״מ, 2\u00a0מ׳, 120 מנות', 'a word that only starts like a unit stays');
+  const he = S.documentHTML({ ...sp, guests: 30 }), en = S.documentHTML({ ...sp, guests: 30, lang: 'en' });
+  assert.ok(he.includes('<div class="r">200/80\u00a0ס״מ, גובה 75–110 לבחירה</div>'), 'download: the size under the name');
+  assert.ok(en.includes('<div class="r" lang="he" dir="rtl">200/80\u00a0ס״מ'), 'download in English: the Hebrew size keeps its direction');
+  assert.ok(S.rowHTML(l).includes('<em class="spec-r spec-size" lang="he" dir="rtl">200/80\u00a0ס״מ'), 'spec page row: the size');
+  assert.ok(!S.rowHTML(ls[1]).includes('spec-size') && !S.documentHTML({ guests: 20, lines: [ls[1]] }).includes('undefined'), 'no size, no line');
+  const evil = S.fromEngine({ lines: [{ ...site, size: '<img src=x onerror=alert(1)>' }] }, { guests: 30 });
+  assert.ok(!S.documentHTML({ ...evil, guests: 30 }).includes('<img src=x'), 'the size is escaped');
+}
 console.log('spec.js ok');
