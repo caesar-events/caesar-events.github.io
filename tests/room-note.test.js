@@ -50,7 +50,7 @@ t('the round table comes with its cloth: no cloth line on top, and no cloth row 
   assert.ok(!('cloth' in round.pictured()));
   const oak = app({ S: { add: { cloth: true }, pick: { table: 'tb-oak', chair: 'ch-a', x: {} } } });
   assert.equal(oak.pictured().cloth, 5);
-  assert.ok(/ADDS\.filter\(id=>!\(id==='cloth'&&P\[p\.table\]\.cl\)&&\(eventFits\(id\)\|\|isOn\(id\)\)\)\),row\)/.test(html), 'the add-ons list must skip the cloth row for a table that has its own');
+  assert.ok(/ADDS\.filter\(id=>!\(id==='cloth'&&P\[p\.table\]\.cl\)&&\(eventFits\(id\)\|\|isOn\(id\)\)\)\)\}/.test(html) && html.includes('return lgList(sh.keep,row,sh.rest>0)'), 'the add-ons list must skip the cloth row for a table that has its own'); // the list comes from addIds() since UX 23.12 (the whole catalog)
   assert.ok(html.includes("(ENG_X.includes(id)?engRow(id):row(id))"), 'lgList draws an engine-added piece with engRow and the rest with row'); // the list is in groups since design 22.12 (lgList)
   assert.ok(/'tb-round':\{[^}]*cl:1/.test(html), 'the round table is marked as coming with its cloth');
 });

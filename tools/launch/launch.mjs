@@ -588,6 +588,9 @@ async function preflight() {
   for (const f of ["engine.js", "rules.json", "catalog.json"]) {
     if (fileSha(join(ROOT, "engine", f)) !== fileSha(join(ROOT, "supabase/functions/api/engine", f))) bad(`engine/${f} differs from the api copy (sh tools/sync-engine.sh)`); else ok(`engine/${f} matches the api copy`);
   }
+  // the site's 972 pieces (23.12): the api's copy (engine/site.json) must be the site list's own names and groups
+  try { execFileSync("node", [join(ROOT, "tools/site-catalog.mjs"), "--check"], { cwd: ROOT, stdio: "pipe" }); ok("engine/site-catalog.json and the api's copy engine/site.json are up to date"); }
+  catch { bad("the site list or the api's copy of it is out of date (node tools/site-catalog.mjs, then sh tools/sync-engine.sh)"); }
   for (const fn of FUNCTIONS) { try { ok(`${fn} deploy list: ${deployFiles(fn).length} files`); } catch (e) { bad(`${fn} deploy list: ${e.message}`); } }
   for (const [fn, [copy, sha]] of Object.entries(ROLLBACK_COPY)) {
     const p = join(CAESAR, copy);

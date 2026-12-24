@@ -85,7 +85,7 @@ export function groupOf(name, cat) {
   // 23.12: sofas, armchairs, low seating, Indonesian and teak furniture, stools, furniture ideas, decor, stages, pergolas
   if (cat === 52 || cat === 78) return "lounge";
   if (cat === 43 || cat === 54 || cat === 77 || cat === 91) {
-    if (/כרי(?:ות|ת)|מחצלת|שטיח/.test(n)) return "textile";
+    if (/^(?:כרי(?:ות|ת)|מחצלת|שטיח)/.test(n)) return "textile"; // a cushion set, not a chair that comes with a cushion
     if (/^שמשי/.test(n)) return "comfort";
     if (/^(?:כסא|כיסא) בר/.test(n)) return "bar";
     if (/^מזנונים|^קאונטר/.test(n)) return /^קאונטר/.test(n) ? "service" : "buffet";
@@ -199,6 +199,10 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       if (same.length) item.app_ids = same; // already in the app's catalog (engine/catalog.json) under these ids
       Object.assign(item, seatsOf(item, rules));
       if (/עם כיסא/.test(p.name)) item.with_chairs = true; // a set: the site's page sells the table with its chairs
+      // "another model" (23.12, the same rule as UX's screen, #708): a dining table with a seat count up to 40 and no chairs of
+      // its own, or a regular-height chair that is not a pouf, stool or footstool. Only a model can take the app's place.
+      if ((item.group === "tables" && item.per_table > 0 && item.per_table <= 40 && !item.with_chairs) ||
+        (item.group === "seating" && /כיסא גובה רגיל/.test(item.site_category || "") && !/^(?:הדום|שרפרף|פוף)/.test(p.name))) item.model = true;
       seen.set(p.site_id, item);
       twins.set(twinKey, item);
     }
@@ -216,7 +220,7 @@ function main() {
     readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")),
     JSON.parse(readFileSync(join(ROOT, "engine/rules.json"), "utf8")));
   // the api's copy (supabase/functions/api/engine/site.json): id, name and group only, for naming a picked site piece
-  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, i.size ? { n: i.name, g: i.group, s: i.size } : { n: i.name, g: i.group }]))) + "\n";
+  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}) }]))) + "\n";
   const SLIM = join(ROOT, "supabase/functions/api/engine/site.json");
   if (process.argv.includes("--slim")) { writeFileSync(SLIM, slim); console.log("site list copied to supabase/functions/api/engine/site.json"); return; }
   if (process.argv.includes("--sql")) {
