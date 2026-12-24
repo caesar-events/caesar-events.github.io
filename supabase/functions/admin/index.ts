@@ -115,7 +115,10 @@ const forgetDeps: ForgetDeps = {
     const ev = err(await db.from("events").delete().eq("user_id", uid));
     if (ev) return ev;
     // the picture-count rows stay for the costs, but no longer name the account (privacy notice: after a delete only the
-    // record that it happened is left). who is "user:<id>", "next:user:<id>" or "returned:user:<id>"; uid is a checked UUID
+    // record that it happened is left). who is "user:<id>", "returned:user:<id>", or either with "next:" in front; uid is a
+    // checked UUID. A test copy's row keeps its "next:", so it still counts in the test copy's site-wide day (engine, 24.12)
+    const nx = err(await db.from("visualizations").update({ who: "next:deleted" }).ilike("who", "next:%user:" + uid));
+    if (nx) return nx;
     return err(await db.from("visualizations").update({ who: "deleted" }).ilike("who", "%user:" + uid));
   },
   deleteOrders: async (uid) => err(await db.from("orders").delete().eq("user_id", uid)),

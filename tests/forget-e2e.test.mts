@@ -98,6 +98,7 @@ await t('a customer with data everywhere: every table, the account, and every fi
   db.tables.events.push({ id: ++db.serial.events, session: 'shared-phone', user_id: other.uid, name: 'join', source: 'e:y', props: null, at: daysAgo(1) });
   const otherBefore = JSON.stringify({ o: db.tables.orders.filter((o) => o.user_id === other.uid), e: db.tables.events.filter((e) => e.session === other.sess || e.user_id === other.uid), f: [...db.files.keys()].filter((k) => k.includes(other.uid) || k.includes(other.v2)) });
 
+  db.tables.visualizations.push({ id: uuid(), who: 'next:returned:user:' + c.uid, provider: 'gemini', ok: false, at: daysAgo(1) });
   const r = await send({ action: 'customer_forget', id: c.o1, email: 'dana@example.com' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.orders, 2);
@@ -110,6 +111,7 @@ await t('a customer with data everywhere: every table, the account, and every fi
   assert.deepEqual(left.filter((h) => !allowed.includes(h)), [], 'nothing else of theirs is left');
   assert.equal(db.tables.visualizations.filter((v) => String(v.who).includes(c.uid)).length, 0, 'no picture-count row names them');
   assert.equal(db.tables.visualizations.filter((v) => v.who === 'deleted').length, 2, 'their two picture-count rows stay, without the account');
+  assert.equal(db.tables.visualizations.filter((v) => v.who === 'next:deleted').length, 1, 'a test copy\'s row keeps its next:, so the test copy\'s site-wide day still counts it');
   const logged = db.tables.deletion_log.filter((x) => x.user_id === c.uid);
   assert.equal(logged.length, 1, 'one deletion log row');
   assert.deepEqual(Object.keys(logged[0]).filter((k) => !['id', 'user_id', 'at', 'why', 'created_at'].includes(k)), [], 'the log row holds the id, the time and why only (created_at is the fake database adding its own time)');
