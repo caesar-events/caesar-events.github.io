@@ -101,5 +101,5 @@ sh tools/test.sh
 
 Then commit `assets/products/site/`, `engine/site/pictures.tsv` and `engine/site-catalog.json` on a branch. Each picture is
 asked for at the site's media list by its id, taken only from https on caesarevents.com under `/wp-content/uploads/`, and kept
-as a JPEG of at most 800 px (about 40–120 KB, so roughly 35–110 MB for the 901). It only reads the site's public pages.
+as a JPEG of at most 480 px (about 20–45 KB, so roughly 18–40 MB for the 901; the app's own pictures are about 330 px and 13 KB). It only reads the site's public pages.
 `node tools/site-images.mjs --check` (and tests/site-images.test.mjs) checks what was copied without the network.
