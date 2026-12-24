@@ -2,11 +2,11 @@
 // is not sent with the spec (the send passes viz only when vizShown()), so the spec page says so and offers to update
 // it, and the sent screen shows and mentions only a picture that really went.
 const fs = require('fs'), assert = require('assert/strict');
-const html = fs.readFileSync(__dirname + '/../index.html', 'utf8'), lang = fs.readFileSync(__dirname + '/../chat/lang.js', 'utf8');
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8'), cat = fs.readFileSync(__dirname + '/../ui/catalog.js', 'utf8'), lang = fs.readFileSync(__dirname + '/../chat/lang.js', 'utf8');
 const NOTE = 'ההדמיה מלפני השינוי לא תצורף למפרט.';
 
 // the order remembers whether the picture went with it
-assert.ok(html.includes("S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,pic:!!VZ.img&&vizShown(),"), 'S.order.pic');
+assert.ok(html.includes("S.order={no:'D-'+(1000+Math.floor(Math.random()*9000)),addr,pic:vizShown(),"), 'S.order.pic');
 assert.ok(html.includes('viz:vizShown()&&VZ.id?VZ.id:undefined'), 'the send still passes only a current picture');
 
 // the sent screen: cut the done view out of index.html and run it
@@ -24,10 +24,22 @@ assert.ok(!old.includes('המפרט וההדמיה') && old.includes('שלחנו
 const sent = done({ ...O, pic: true }, { img: 'data:new' });
 assert.ok(sent.includes('src="data:new"') && sent.includes('שלחנו אליכם מייל עם המפרט וההדמיה.'), 'a picture that went is shown and mentioned');
 
-// the spec page: one line under the list when the picture on hand is from before a change
-const k = html.indexOf('${VZ.on&&VZ.img&&!VZ.busy&&!vizShown()?');
+// the spec page: one line under the list when the picture on hand is from before a change. It lives in lazy
+// ui/catalog.js (loaded on the list screen, before the spec page) so the home download stays in its budget.
+const k = html.indexOf('${picNote()}');
 assert.ok(k > html.indexOf('checkout:()=>{') && k < html.indexOf("<span>${tu('לאן ומתי')}</span>"), 'the note sits on the spec page, above where and when');
-assert.ok(html.slice(k, k + 300).includes(`tu('${NOTE}')`) && html.slice(k, k + 300).includes(`onclick="go('result');realistic()">\${tu('לעדכן את ההדמיה')}`), 'note and its update button');
+assert.ok(/catNote=\(\)=>'',picNote=\(\)=>''/.test(html), 'picNote has a stand-in until ui/catalog.js loads');
+{
+  const line = cat.split('\n').find(l => l.startsWith('picNote='));
+  assert.ok(line, 'picNote in ui/catalog.js');
+  const mk = (VZ, shown) => new Function('VZ', 'vizShown', 'tu', 'let picNote;' + line + 'return picNote;')(VZ, () => shown, x => x);
+  const out = mk({ on: true, img: 'x', busy: false }, false)();
+  assert.ok(out.includes(NOTE) && out.includes(`onclick="go('result');realistic()">לעדכן את ההדמיה</button>`), 'old picture: note and update button');
+  assert.equal(mk({ on: true, img: 'x', busy: false }, 'x')(), '', 'the picture is current');
+  assert.equal(mk({ on: true, img: 'x', busy: true }, false)(), '', 'a new picture is on its way');
+  assert.equal(mk({ on: true, img: '', busy: false }, false)(), '', 'no picture');
+  assert.equal(mk({ on: false, img: 'x', busy: false }, false)(), '', 'no picture engine');
+}
 assert.ok(lang.includes("\n'" + NOTE + "':['"), 'the note has en/ru/ar');
 const tr = lang.split("\n'" + NOTE + "':")[1].split('\n')[0];
 assert.ok(!/[\u0590-\u05FF]/.test(tr), 'translations hold no Hebrew');
