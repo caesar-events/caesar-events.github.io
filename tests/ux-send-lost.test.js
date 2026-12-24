@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.join(__dirname, '..'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), lang = fs.readFileSync(path.join(root, 'chat/lang.js'), 'utf8');
 const T = 'לא הצלחנו לוודא שהמפרט הגיע', B = 'ייתכן שהוא כבר הגיע לנציג. כשיש רשת אפשר לשלוח שוב, והוא לא יישלח פעמיים.';
-assert.ok(html.includes("function SEND_FAIL(b,h){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=notice(tu(h||'המפרט עוד לא נשלח'),tu(b),'prob');"), 'SEND_FAIL takes its own title');
+assert.ok(html.includes("function SEND_FAIL(b,h){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=h?notice(tu(h),tu(b),'','','wait'):notice(tu('המפרט עוד לא נשלח'),tu(b),'prob');"), 'no answer: a calm notice (gold, a clock, read out politely), not the red "not sent"');
 assert.ok(html.includes(`return !r||!r.status?SEND_FAIL('${B}','${T}'):SEND_FAIL(r.status===429?`), 'no answer: "couldn\'t confirm", not "not sent"');
 assert.ok(!html.includes('אין חיבור לאינטרנט. כל מה שבחרתם שמור, נסו שוב כשיש רשת.'), 'the old line is gone');
 for (const k of [T, B]) {

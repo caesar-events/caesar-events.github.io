@@ -1950,7 +1950,7 @@ function sendState(on){const k=$('knob'),bar=k&&k.parentElement,l=bar&&bar.query
   if(on){k.style.transform=`translateX(${(typeof getComputedStyle==='function'&&getComputedStyle(k).direction==='ltr'?1:-1)*Math.max(0,bar.getBoundingClientRect().width-k.offsetWidth-8)}px)`;bar.style.setProperty('--p',1);k.setAttribute('aria-busy','true');k.setAttribute('aria-label',tu('שולחים לנציג'));if(l)l.textContent=tu('שולחים לנציג…')}
   else{k.style.transform='';bar.style.setProperty('--p',0);k.removeAttribute('aria-busy');k.setAttribute('aria-label',tu('לשלוח לנציג'));if(l)l.textContent=tu((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}}
 // design 13.12: a send that failed is not a mistake in a field, so it shows as a notice by the send bar (not under the address, which #334 paints red)
-function SEND_FAIL(b,h){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=notice(tu(h||'המפרט עוד לא נשלח'),tu(b),'prob');e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function SEND_FAIL(b,h){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=h?notice(tu(h),tu(b),'','','wait'):notice(tu('המפרט עוד לא נשלח'),tu(b),'prob');e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 async function placeOrder(){
   if(S.scr!=='checkout'||S.busy)return; // an order can only be placed once, from the order screen
   {const se=$('senderr');if(se)se.innerHTML=''} // a new try clears the last send failure
