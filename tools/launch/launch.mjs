@@ -212,14 +212,14 @@ const OLD = () => join(LOG_DIR, "old-tickets");
 const saved = () => join(LOG_DIR, "secrets-before.json");
 const RB = (what) => `node tools/launch/launch.mjs rollback ${what}`;
 const modelSaved = () => join(LOG_DIR, "model-before.json");
+// the 360 view is off since 22.12 (Noam 21.12; index.html PANO_ON = false): then pano is not deployed and nothing asks for a 360
+const PANO_ON = () => /const PANO_ON\s*=\s*true\b/.test(readFileSync(join(ROOT, "index.html"), "utf8"));
 const MODEL_HAND = [(PANO_ON() ? "one picture and one 360" : "one picture") + " on the phone come out right with the new model (a wrong id falls back to an older model quietly, so look at the picture)",
   "in the back office, costs: set the cost per picture to the new model's price (the page starts at 0.41 ₪, the old model's)"];
 // The pano-index step needs a pano that treats a refused insert (23505) as "a 360 is already being made" and clears a
 // pending row older than its in-flight window, or a crashed run would block that picture's 360 for good.
 // Only the handling code counts (error?.code === "23505"), with // comments taken out first, so a comment can't open the gate.
 const panoHandles23505 = (src) => /error\??\.code\s*===?\s*["']23505["']/.test(src.replace(/\/\/.*$/gm, ""));
-// the 360 view is off since 22.12 (Noam 21.12; index.html PANO_ON = false): then pano is not deployed and nothing asks for a 360
-const PANO_ON = () => /const PANO_ON\s*=\s*true\b/.test(readFileSync(join(ROOT, "index.html"), "utf8"));
 const PANO_READY = () => panoHandles23505(readFileSync(join(ROOT, "supabase/functions/pano/index.ts"), "utf8"));
 
 const STEPS = [
