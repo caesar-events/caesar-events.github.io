@@ -302,7 +302,7 @@ const STEPS = [
   { id: "pano-index", he: "מוסיפים לטבלת התמונות כלל אחד: תמונת 360 אחת בכל רגע לכל תמונה, כדי ששתי לחיצות באותה שנייה לא ישלמו פעמיים. בלי שינוי בנתונים.",
     rollback: RB("pano-index"), skip: true,
     async do(step) {
-      if (!PANO_ON()) { if (DRY) note("(dry run) the 360 view is off in the launch commit: on the day, type skip here"); else stop(step, "the 360 view is off in the launch commit (PANO_ON = false), so this index is not needed: type skip here"); return; }
+      if (!PANO_ON()) { if (DRY) note("(dry run) the 360 view is off in the launch commit: on the day, type skip here"); else return stop(step, "the 360 view is off in the launch commit (PANO_ON = false), so this index is not needed: type skip here"); }
       if (!PANO_READY() && DRY) return note("(dry run) the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts): on the day, type skip here");
       if (!PANO_READY()) stop(step, "the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts); without that, a crashed 360 would block its picture for good. Type skip here, or wait for that fix.");
       if (DRY) { note("(dry run) would run supabase/migrations/20261213_pano_pending_unique.sql alone and check the index is there and valid (pg_index.indisvalid)"); return; }
