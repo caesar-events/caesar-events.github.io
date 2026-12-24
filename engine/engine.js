@@ -205,7 +205,7 @@
     for (const id of want) {
       if (lines.some(l => l.id === id) || !fitsEvent(id) || !standFor(id)) continue;
       if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, 1, ownPick(id) ? 'בחרתם' : 'לפי מה שביקשתם', 'want', { origin: 'picked' }); continue; }
-      add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי הסגנון שבחרתם', 'want');
+      add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי סגנון האירוע', 'want');
     }
 
     // 5. tablecloths
@@ -214,7 +214,7 @@
         // comes with its cloth: nothing extra to order
       } else if (input.cloth || (R.cloth_needed || []).includes(table)) {
         // cloth: true when the customer turned cloths on, 'style' when the chosen style brings them
-        add('tablecloth', tables, input.cloth === 'style' ? 'מפה לכל שולחן, לפי הסגנון שבחרתם' : input.cloth ? 'מפה לכל שולחן, לבקשת הלקוח' : 'השולחן הזה יוצא עם מפה', 'cloth', { pictured: true });
+        add('tablecloth', tables, input.cloth === 'style' ? 'מפה לכל שולחן, לפי סגנון האירוע' : input.cloth ? 'מפה לכל שולחן, לבקשת הלקוח' : 'השולחן הזה יוצא עם מפה', 'cloth', { pictured: true });
       }
     }
 
