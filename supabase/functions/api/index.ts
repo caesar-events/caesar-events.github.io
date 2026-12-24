@@ -399,7 +399,9 @@ async function order(b: Record<string, unknown>, source: string) {
   if (!(area in AREA_NAMES)) return json({ error: "area" }, 400);
   const address = text(o.address, 200), date = text(o.event_date, 10);
   if (address.length < 5) return json({ error: "address" }, 400);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
+  // (24.12) a real day only: "2027-02-30" passed the pattern and rolled over to March in the rep's mail
+  const day0 = new Date(date + "T12:00:00Z");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(+day0) || day0.toISOString().slice(0, 10) !== date || date < new Date().toISOString().slice(0, 10)) return json({ error: "date" }, 400);
   const viz = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(text(o.viz, 36)) ? text(o.viz, 36) : "";
   const note = customerNote(noteText(o.note, 300)); // the test mark is the server's own: never from what the customer typed
   const app = cleanAppNotes(o.app_notes, guests, ENGINE.catalog); // the phone's own notes: ids and a number, worded here

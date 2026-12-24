@@ -78,13 +78,16 @@ export interface Deps {
 }
 
 const COLOR_NAMES: Record<string, string> = { white: "לבן", sand: "חול", sage: "ירוק מרווה", blue: "כחול", pink: "ורוד עתיק", black: "שחור" };
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+const BIDI = /[\u202A-\u202E\u2066-\u2069\u200E\u200F]/g; // direction marks a customer could type to flip a line (24.12: the html mails drop them too, as the text ones did)
+const esc = (s: unknown) => String(s ?? "").replace(BIDI, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const isMail = (s: string) => /^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]{2,}$/.test(s);
 export const repList = (raw: string | undefined) => (raw || "").split(",").map((s) => s.trim()).filter(isMail).slice(0, 5);
-const dateText = (iso: string) => { const [y, m, d] = iso.split("-"); return `${+d}.${+m}.${y}`; };
+// (24.12) a date that is missing or only looks right (an old order, "2026-02-30") reads "לא נמסר" or as it came, never "NaN.NaN."
+const realDate = (iso: string) => { const d = new Date(String(iso || "") + "T12:00:00Z"); return /^\d{4}-\d{2}-\d{2}$/.test(String(iso || "")) && !isNaN(+d) && d.toISOString().slice(0, 10) === iso; };
+const dateText = (iso: string) => { if (!realDate(iso)) return String(iso || "").trim() || "לא נמסר"; const [y, m, d] = iso.split("-"); return `${+d}.${+m}.${y}`; };
 // "יום ה' 24.12.2026": the weekday helps the rep plan the call and the truck (the date alone does not show it)
 const DAYS = ["יום א'", "יום ב'", "יום ג'", "יום ד'", "יום ה'", "יום ו'", "שבת"];
-export const weekday = (iso: string) => { const d = new Date(iso + "T12:00:00Z"); return isNaN(+d) ? "" : DAYS[d.getUTCDay()]; };
+export const weekday = (iso: string) => realDate(iso) ? DAYS[new Date(iso + "T12:00:00Z").getUTCDay()] : "";
 export const dayText = (iso: string) => [weekday(iso), dateText(iso)].filter(Boolean).join(" ");
 // Whole days from today in Israel to the event date (0 = today), or null when the date can't be read.
 export function daysUntil(iso: string, now = Date.now()) {
@@ -122,7 +125,7 @@ export const kindText = (s: Pick<Spec, "eventType" | "holiday">) => {
   return h ? `${s.eventType || "חג"} ${h}` : s.eventType || "";
 };
 // The date as the app showed it: "(משוער)" when the customer tapped "עוד לא סגרנו יום".
-export const dateLabel = (s: Pick<Spec, "date" | "note">) => dayText(s.date) + (softDate(s) ? " (משוער)" : "");
+export const dateLabel = (s: Pick<Spec, "date" | "note">) => (String(s.date || "").trim() ? dayText(s.date) : "תאריך לא נמסר") + (softDate(s) ? " (משוער)" : "");
 export const customerNote = (s: Pick<Spec, "note">) => noSoft(s.note);
 // The guest count as the app showed it: over the counter's 100 the list is for 100 of the customer's own number.
 export const guestsRep = (s: Pick<Spec, "guests" | "app">) => s.app?.big && s.app.big > s.guests ? `כ-${s.app.big} אורחים (מפרט ל-${s.guests})` : `${s.guests} אורחים`;
@@ -275,10 +278,12 @@ export function planB64(u: Uint8Array): string {
 }
 
 // What the CRM receives. Kept stable and versioned: Caesar's programmer builds against it (docs/crm.md).
+// (24.12) the CRM shows the customer's words too: no direction marks in any of its strings, as in the mails
+const noBidi = <T>(v: T): T => (typeof v === "string" ? v.replace(BIDI, "") : Array.isArray(v) ? v.map(noBidi) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, noBidi(x)])) : v) as T;
 export function crmPayload(s: Spec, now = Date.now()) {
   s = whiteStyle(s);
   const wa = waLink(s.customer.phone);
-  return {
+  return noBidi({
     schema: "caesar-spec/1", source: "caesar-events-app",
     test: !!s.test, order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone, whatsapp: wa || null,
@@ -300,7 +305,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
     app_notes: appNoteLines(s), lines_checked: !s.unchecked, customer_typed: ["customer.name", "event.address", "event.note", "event.summary.asks", "event.summary.wish", "event.chat.quotes", "event.chat.turns"],
     downloads: { count: s.downloads?.count || 0, last_at: s.downloads?.at || null },
     visualization: s.viz ? { id: s.viz } : null,
-  };
+  });
 }
 
 // A few warm words that fit the event style the customer chose.
@@ -468,7 +473,7 @@ ${picture ? `${mailTitle(`ההדמיה שהלקוח ראה`)}${mailPicture(esc(p
 ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
 <table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr>${button(adminPage(s.test) + "#" + s.no, "לרשום שיחה בעמוד הניהול", false)}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>
 <p style="margin:0;color:#6B6863;font-size:13px">המפרט מצורף גם כקובץ spec-${esc(s.no)}.json, בשביל הכנסה ל-CRM. ללקוח נאמר שנציג יחזור אליו עם הפרטים.</p>`, `לחזור ל${s.customer.name ? toName(s.customer.name) : "לקוח"}: ${tel ? s.customer.phone : mail ? `${NO_PHONE}, לחזור במייל ${mail}` : NO_CONTACT} · ${[kindText(s), guestsRep(s), dateLabel(s)].filter(Boolean).join(" · ")}`);
-  return { subject, html, text: repText(s, picture, now) };
+  return { subject: subject.replace(BIDI, ""), html, text: repText(s, picture, now) };
 }
 
 // canReply: a rep address is set, so the mail's reply-to is the rep and the customer can answer it
@@ -493,7 +498,7 @@ ${note.wish || note.asks.length ? `${mailTitle(esc(w("הבקשה המיוחדת 
 ${mailTitle(esc(w("פרטי האירוע")), 18)}
 ${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), heRun(`${esc(s.address)} (${esc(s.areaName || s.area)})`, L)], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), heRun(esc(styleIn(s.style, L)), L)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
 <p style="margin:0;color:#6B6863;font-size:13px">${esc(w(custFoot(s)))}</p>`, `${w(NEXT_WORDS)}. ${w("מספר בקשה")} ${s.no}.`);
-  return { subject, html: mailDir(html, L), text: customerText(s, picture, canReply) };
+  return { subject: subject.replace(BIDI, ""), html: mailDir(html, L), text: customerText(s, picture, canReply) };
 }
 const CUST_FOOT = "קיבלתם את המייל הזה כי שלחתם מפרט דרך האפליקציה של קיסר אירועים. זו בקשה לנציג, עוד לא הזמנה. הכול בכפוף לזמינות. סבלות לא כלולה: הציוד נפרק ליד המשאית.";
 // with a setup crew ("צוות הקמה") on the list, "the price doesn't include carrying" would contradict it, so that sentence goes (UX 20.12).
@@ -505,7 +510,6 @@ const custFoot = (s: Spec) => (s.lines || []).some((l) => l.id === "crew") ? CUS
 // spam filters read this one, and a new sending domain is trusted sooner with both. Built from the spec, not from the
 // HTML, so it reads as a short letter. The customer's own words are quoted line by line ("> "), so nothing they typed
 // can look like a heading of the mail.
-const BIDI = /[\u202A-\u202E\u2066-\u2069\u200E\u200F]/g; // direction marks a customer could type to flip a line
 const plain = (v: unknown) => String(v ?? "").replace(BIDI, "").replace(/\r/g, "");
 const oneLine = (v: unknown) => plain(v).replace(/\s*\n\s*/g, " ").trim();
 const quoted = (v: unknown) => plain(v).trim().split("\n").map((l) => "> " + l.trim()).join("\n");
