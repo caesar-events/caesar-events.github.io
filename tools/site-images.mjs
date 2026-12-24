@@ -8,8 +8,8 @@
 //   1. asks the site's public media list for the picture's address (wp-json/wp/v2/media, 50 ids a call);
 //   2. keeps the address only when it is https on caesarevents.com itself, under /wp-content/uploads/ (isSiteMedia);
 //   3. downloads it (an image, at most 8 MB, whose first bytes are a JPEG, PNG or WebP; redirects followed by hand, at
-//      most 3, each one checked) and, when ImageMagick or macOS sips is there, makes it at most 800 px on its
-//      longer side as a JPEG (quality 78), so the whole set stays small;
+//      most 3, each one checked) and, when ImageMagick or macOS sips is there, makes it at most 480 px on its
+//      longer side as a JPEG (quality 75), so the whole set stays small;
 //   4. writes assets/products/site/<site id>.jpg and a line in engine/site/pictures.tsv (site id, file, bytes).
 // Then node tools/site-catalog.mjs puts the file's path on each product (img).
 //
@@ -29,8 +29,10 @@ const LIST = join(ROOT, "engine/site/pictures.tsv");
 const DIR = join(ROOT, "assets/products/site");
 export const SITE = "https://caesarevents.com";
 export const MAX_DOWNLOAD = 8 * 1024 * 1024;
-export const MAX_KEPT = 250 * 1024; // a kept file over this is a sign the shrink step did not run
-const SIDE = 800, QUALITY = 78;
+export const MAX_KEPT = 120 * 1024; // a kept file over this is a sign the shrink step did not run
+// (24.12) 480 px, quality 75: the app's own product pictures are about 330 px tall and 13 KB, and they serve the screens
+// and the event picture well; 480 px keeps a margin for sharp phone screens at about a third of the 800 px weight.
+const SIDE = 480, QUALITY = 75;
 
 // the only addresses taken: https, the site's own host (with or without www), no port, no user, no query, under uploads
 export function isSiteMedia(addr) {
