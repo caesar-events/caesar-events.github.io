@@ -17,7 +17,16 @@ const K2 = 'שמות הפריטים מהאתר של קיסר כתובים בעב
 // the window: under the search box, only when the screen is not Hebrew
 assert.ok(cat.includes(`oninput="catFind(this.value)"></div>\${UID()!=='he'?\`<p class="cnote">\${tu('${K1}')}</p>\`:''}`), 'the note sits under the search box');
 // the list: under "add to the event", only when site items are there and the screen is not Hebrew
-assert.ok(html.includes(`<h3 class="cat"><span>\${tu('להוסיף לאירוע')}</span></h3>\${UID()!=='he'&&typeof isSite==='function'&&addIds().some(isSite)?\`<p class="cnote">\${tu('${K2}')}</p>\`:''}`), 'the note sits under the add heading');
+assert.ok(html.includes("<h3 class=\"cat\"><span>${tu('להוסיף לאירוע')}</span></h3>${catNote(addIds())}"), 'the note sits under the add heading');
+assert.ok(/modelLine=\(\)=>'',catNote=\(\)=>''/.test(html), 'catNote has a stand-in until ui/catalog.js loads (home stays small)');
+{ // the list note: only outside Hebrew, only when a site item is on the list
+  const line = cat.split('\n').find(l => l.startsWith('catNote='));
+  assert.ok(line && line.includes(`tu('${K2}')`), 'catNote uses the short note');
+  const mk = lang => new Function('UID', 'tu', 'isSite', 'let catNote;' + line + 'return catNote;')(() => lang, x => x, id => /^site-/.test(id));
+  assert.strictEqual(mk('en')(['site-12', 'bar']), `<p class="cnote">${K2}</p>`);
+  assert.strictEqual(mk('en')(['bar', 'fan']), '');
+  assert.strictEqual(mk('he')(['site-12']), '');
+}
 for (const k of [K1, K2]) {
   const l = entry(k), parts = l.slice(k.length + 4).split("','");
   assert.equal(parts.length, 3, 'three languages for: ' + k);

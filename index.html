@@ -235,7 +235,7 @@ select{width:100%;font-weight:500}
 .chipb.idea::before{content:"+" / "";margin-inline-end:5px;font-weight:800}.full .styc .chipb.idea[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}.styc .chipb.idea[aria-pressed=true]::before{content:"✓" / ""} /* idea chips at the chat's last question: a tap adds the words to the box (chat quick replies, 13.12) */
 .lnk.inl{display:inline;padding:0;min-height:0;font:inherit;text-decoration:underline;color:inherit}
 .lgl{white-space:nowrap}
-html[dir=ltr] .itm .tx>[lang=he]{text-align:left} /* a Hebrew name left in an English or Russian row starts next to its picture, not at the far edge (UX language walk 24.12) */ /* the two legal links keep together, so a long word (Russian) never leaves the dot alone at the start of a line (UX language walk 24.12) */
+html[dir=ltr] .itm .tx>[lang=he]{text-align:left}
 /* The FAQ link sits at the end of the "want to change something" line on the sent screen; the invisible frame makes it a 44px tap target without changing the line (design, 13.12.2026). */
 .lnk.faq{position:relative;white-space:nowrap}.lnk.faq::after{content:"";position:absolute;inset:-12px -8px}
 .pv{margin:0 0 12px;padding-inline-start:20px}.pv li{margin:2px 0}
@@ -815,7 +815,7 @@ const clothIn=()=>S.add.cloth?(S.clothMine?true:'style'):false; // cloths the cu
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
   if(!ENG_OK)return null;return siteOut(CaesarEngine.compute(engineIn()))}
 // Site pieces, models and the catalog sheet: ui/catalog.js, loaded on the event screen (speed budget 23.12). Till then, none.
-let CAT={},siteIn=()=>[],siteOut=o=>o,addShort=ids=>({keep:ids,rest:0}),catOpenRow=()=>'',modelOn=()=>'',modelOff=()=>[],modelLines=()=>[],modelLine=()=>'',clothFor=(t,ls)=>ls,catLoading=null,SITE_GET=null;
+let CAT={},siteIn=()=>[],siteOut=o=>o,addShort=ids=>({keep:ids,rest:0}),catOpenRow=()=>'',modelOn=()=>'',modelOff=()=>[],modelLines=()=>[],modelLine=()=>'',catNote=()=>'',clothFor=(t,ls)=>ls,catLoading=null,SITE_GET=null;
 const catLoad=()=>catLoading||(catLoading=new Promise((ok,bad)=>{const el=document.createElement('script');el.src='ui/catalog.js';el.onload=ok;el.onerror=()=>{el.remove();catLoading=null;bad()};document.body.appendChild(el)}));
 function siteLoad(){if(!SITE_GET&&typeof fetch==='function')SITE_GET=catLoad().then(()=>siteFill()).catch(()=>{SITE_GET=null});return SITE_GET}
 function openCat(...a){catLoad().then(()=>catOpen(...a),()=>toast(tu('אין חיבור לאינטרנט כרגע. נסו שוב כשיש רשת.'),'warn'))}
@@ -1470,7 +1470,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  ${S.layout==='bar'?`<div class="layc"><b>${tu('אירוע קליל')}</b><p>${tu(nBar()+' שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.')}</p><button class="chipb" onclick="setLayout('')">${tu('לעבור לשולחנות רגילים')}</button></div>`:`${S.layout==='long'?`<div class="layc"><b>${tu('שולחן אחד ארוך')}</b><p>${tu('נחבר את '+nt+' השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.')}</p><button class="chipb" onclick="setLayout('')">${tu('לחזור לשורות רגילות')}</button></div>`:''}
  <h3 class="cat"><span>${tu('כיסאות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>${modelLine('chs')}
  <h3 class="cat"><span>${tu('שולחנות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${TABLES.map(row).join('')}</div>${modelLine('tbs')}`}
- <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3>${UID()!=='he'&&typeof isSite==='function'&&addIds().some(isSite)?`<p class="cnote">${tu('שמות הפריטים מהאתר של קיסר כתובים בעברית.')}</p>`:''}${(A=>{const sh=addShort(A);return lgList(sh.keep,row,sh.rest>0)+catOpenRow(A,sh.rest)})(addIds())}
+ <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3>${catNote(addIds())}${(A=>{const sh=addShort(A);return lgList(sh.keep,row,sh.rest>0)+catOpenRow(A,sh.rest)})(addIds())}
  ${(()=>{const sc=specCount(),x=sc.extra,k=x.length,ex=uiAnd(x.slice(0,3).map((n,i)=>(t=>t?esc(t):tuh(n))(uiLn((sc.extraId||[])[i],n)))),why=S.event?'סוג האירוע':'מספר האורחים';return !k?'':`<p class="more">${moreLine(k,why,ex)}</p>`})()}
  ${(()=>{const k=specCount().all||lines().length,w=UID()==='ru'?ruN(k,'позиция в списке','позиции в списке','позиций в списке'):UID()==='ar'&&k>1?(k===2?'بندان في القائمة':k%100===0?'بند في القائمة':k%100<11?'بنود في القائمة':'بندًا في القائمة'):tu(k===1?'פריט במפרט':'פריטים במפרט');return `<button class="cartbar" aria-label="${UID()==='ar'&&k===2?'':k+' '}${w}${UID()==='ar'?'،':','} ${tu('לבדיקה ולשליחה לנציג')}" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
