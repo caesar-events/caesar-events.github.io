@@ -76,7 +76,17 @@ assert.match(block("pano-index"), /valid \(pg_index\.indisvalid\)/, "the pano-in
 assert.match(block("model"), /rollback model[\s\S]*GEMINI_IMAGE_MODEL/);
 assert.match(block("first-spec"), /או skip/, "the real spec to the real rep can be skipped");
 assert.match(blocks[2], /digests of MAIL_FROM, REP_EMAIL and ADMIN_CODE \(never the values\)/);
-for (const fn of ["api", "visualize", "pano", "advise", "admin"]) assert.match(out, new RegExp(`would read ${fn} back`), `no read-back for ${fn}`);
+// the 360 view is off since 22.12 (index.html PANO_ON = false): then pano is not deployed, the step says so, and pano-index is skip
+const panoOn = /const PANO_ON\s*=\s*true\b/.test(readFileSync("index.html", "utf8"));
+for (const fn of ["api", "visualize", ...(panoOn ? ["pano"] : []), "advise", "admin"]) assert.match(out, new RegExp(`would read ${fn} back`), `no read-back for ${fn}`);
+if (!panoOn) {
+  assert.doesNotMatch(out, /would read pano back/, "with the 360 off, pano is not deployed");
+  assert.match(block("viz-pano"), /pano is not deployed/); assert.doesNotMatch(block("viz-pano"), /open its 360/);
+  assert.match(block("pano-index"), /type skip here/);
+}
+// no prices since 22.12, and the site catalog since 23.12: the by-hand checks say so
+assert.match(block("admin"), /no עלויות tab and no price column/);
+assert.match(block("site"), /no ₪ and no price anywhere/);
 // step 0 (tools/launch/preflight.sh): the names the launch needs, listed in a dry run with nothing read
 assert.match(out, /step 0, tools\/launch\/preflight\.sh[\s\S]*would check each of these is present or missing, printing names only/);
 assert.match(out, /MONITOR_ADMIN_CODE: made by step monitoring/);
