@@ -153,7 +153,12 @@ export function seatsOf(item, rules = {}) {
   const per = rules.per_table || {};
   for (const a of item.app_ids || []) if (per[a]) return { per_table: per[a], per_table_from: "rules" };
   if (!(item.group === "tables" || (item.group === "bar" && /^שולחן/.test(item.name)))) return {};
-  if (/עמדה|פרגולה|עבודה|קייטרינג|פינת פוטון|מקטע|נחש/.test(item.name) && !item.seats) return {};
+  if (/עמדה|פרגולה|עבודה|קייטרינג|פינת פוטון/.test(item.name) && !item.seats) return {};
+  // (24.12, quality pass) a ring made of segments, a snake or a modular table: the page's seats are for a whole set of
+  // pieces, so a count "per table" would order too few or too many; and a table only at bar height (110) is no dining
+  // table for regular chairs. Neither gets a seat count, so neither can be "another model"; the rep sizes them as add-ons.
+  if (/מקטע|נחש|מודולרי/.test(item.name)) return {};
+  if (item.group === "tables" && (/בגובה בר/.test(item.name) || (/גובה 110(?![0-9])/.test(item.size || "") && !/75/.test(item.size || "")))) return {};
   const lo = (item.seats || "").match(/^(\d{1,2})/);
   if (lo) return { per_table: Number(lo[1]), per_table_from: "page" };
   const z = item.size || "";
