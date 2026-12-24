@@ -42,6 +42,7 @@ Run it at a terminal: every answer is read from the keyboard, and answers piped 
 | followups ⛔ | only with decision 6, else `skip`: the follow-up table, RLS checked | `rollback followups` (deletes notes) |
 | site ⛔ | merge the launch commit into main, wait until the live index.html is the launch commit's, apply the 7 product rows and check exactly 7 changed, smoke everything; by hand: no ₪ or price anywhere on the phone, the whole-catalog sheet and "another model" are there | `rollback site <merge sha>`, `rollback products` |
 | first-spec ⛔ | `yes` or `skip`: one real spec from a phone to the real rep (an email to a real person; Noam tells the rep first), then cancelled in the back office | nothing to undo |
+| price-column ⛔ | `yes` or `skip`: closes the products price column to the public key (`20261224_products_no_public_price.sql`, #724) and checks that `price_ils` is closed and `sort` still reads; only after the site, because the old site reads the price | `rollback price-column` (`rollback site` gives the column back by itself) |
 | monitoring ⛔ | the events index, then `MONITOR_ADMIN_CODE` in GitHub | `rollback monitoring` (also deletes the GitHub secret) |
 | backup ⛔ | our free backup (`yes`) or Supabase Pro by hand (`skip`): two GitHub secrets, first run must be green | `rollback backup` |
 | cleanup ⛔ | nightly cleanup, after the first backup (it deletes for good): part 1, one sweep with its counts shown, a second yes, then the schedule | `rollback cleanup` |
@@ -49,6 +50,8 @@ Run it at a terminal: every answer is read from the keyboard, and answers piped 
 After each deploy the script prints the runbook's checks by hand and waits for `done`; any other answer stops it with that step's rollback, because a check nobody did counts as failed.
 
 **How long:** about 2 hours of steps with nobody waiting on anyone (launch rehearsal 13.12: checks 5 min, secrets 5, each deploy with read-back and smoke 3 to 4, the hand checks 20 in all, the site with GitHub Pages and the phone spec 30, the first backup run up to 15, cleanup 5), then the runbook's first hour of 15-minute checks. Book 3.5 hours.
+
+**A step that stops halfway** prints its rollback and `--from <step>`. Running it again with `--from` is safe: deploys and migrations can run twice, a second try of `secrets` keeps the first try's digests (so `rollback secrets` still knows the old code), and a second try of `site` accepts the product rows the first try already changed (`products-applied.txt` in the log folder; `rollback products` clears it).
 
 Every rollback is `node tools/launch/launch.mjs rollback <what>`; it asks yes first, and `--dry-run` shows what it would do. `rollback help` lists them.
 
