@@ -137,7 +137,9 @@ const whiteStyle = (s: Spec): Spec => (s.style && /יווני/.test(s.style) ? {
 // ("40×40" / "ס״מ"); the same no-break space as the app's list (index.html unitNb, UX 22.12)
 export const unitNb = (t: string) => t.replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ["״]מ|מ׳|מ'|מ"ר|מטרים|מטר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, "$1\u00a0$2");
 // a site piece's size, on its own line under the name: Hebrew as the site writes it, a size kept with its unit
-const sizeOf = (l: Line) => (typeof l.size === "string" && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : "");
+// no second line when the site's name already holds the whole size ("מבנה דיספליי אובלי 120/160" / "120/160", spec.js sizeText, 24.12)
+const flat = (t: string) => t.replace(/[\s\u00a0]+/g, " ").trim();
+const sizeOf = (l: Line) => { const z = typeof l.size === "string" ? unitNb(l.size.trim().slice(0, 80)) : ""; return z && !flat(unitNb(l.name || "")).includes(flat(z)) ? z : ""; };
 const nameText = (l: Line) => unitNb(whiteName(l.name)) + (l.color && Object.hasOwn(COLOR_NAMES, l.color) ? " · " + COLOR_NAMES[l.color] : ""); // own keys only: "constructor" is not a colour (code review 20.12)
 
 // The app joins three things into the order's note (chat/chat.js): the customer's own request, each question they asked
