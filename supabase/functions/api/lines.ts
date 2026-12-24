@@ -116,7 +116,9 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     // (cloth_needed) once that table is gone. A cloth the customer asked for (cloth: true or by the style) stays.
     const tq = model.tables ? lines.find((l) => l.id === model.tables)?.q || 0 : 0;
     if (tq > 0) {
-      const asked = input.cloth === true || input.cloth === "style";
+      // a cloth the customer took out (off) stays out, whatever the cloth answer says (edge check 24.12)
+      const clothOff = ((input.off as string[] | undefined) || []).includes("tablecloth");
+      const asked = !clothOff && (input.cloth === true || input.cloth === "style");
       const at = lines.findIndex((l) => l.id === "tablecloth" && l.rule === "cloth");
       if (at >= 0 && asked) lines[at].q = tq;
       else if (at >= 0) lines.splice(at, 1);
