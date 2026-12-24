@@ -215,7 +215,7 @@ const modelSaved = () => join(LOG_DIR, "model-before.json");
 // the 360 view is off since 22.12 (Noam 21.12; index.html PANO_ON = false): then pano is not deployed and nothing asks for a 360
 const PANO_ON = () => /const PANO_ON\s*=\s*true\b/.test(readFileSync(join(ROOT, "index.html"), "utf8"));
 const MODEL_HAND = [(PANO_ON() ? "one picture and one 360" : "one picture") + " on the phone come out right with the new model (a wrong id falls back to an older model quietly, so look at the picture)",
-  "in the back office, costs: set the cost per picture to the new model's price (the page starts at 0.41 ₪, the old model's)"];
+  "write the new model's price per picture in the launch log: the back office's costs page is hidden since 22.12 (admin.html SHOW_COSTS = false), so it is set there only once that page comes back"];
 // The pano-index step needs a pano that treats a refused insert (23505) as "a 360 is already being made" and clears a
 // pending row older than its in-flight window, or a crashed run would block that picture's 360 for good.
 // Only the handling code counts (error?.code === "23505"), with // comments taken out first, so a comment can't open the gate.
@@ -475,7 +475,7 @@ async function modelBack() {
   await mgmt("POST", "/secrets", [{ name: "GEMINI_IMAGE_MODEL", value: old }]); ok("GEMINI_IMAGE_MODEL set back");
 }
 function costBack() {
-  log("   בדיקה ידנית / By hand now: in the back office, costs: set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
+  log("   בדיקה ידנית / By hand now: nothing to set back while the back office's costs page is hidden (since 22.12); if it is shown again, set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
 }
 // ---- rollbacks, one command each (each asks yes first, except in a dry run)
 // #602: "send again" claims a row here before it mails the rep, so two back-office servers can't both send. The api works
