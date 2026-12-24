@@ -92,12 +92,12 @@ repository folder, with Node 18+ and ImageMagick (or a Mac, which has `sips`):
 
 ```
 node tools/site-images.mjs --limit 20   # try 20 first
-node tools/site-images.mjs              # the rest (about 1,000; safe to stop and run again, it carries on)
+node tools/site-images.mjs              # the rest (901: one per piece the app shows, none where the app has its own; safe to stop and run again, it carries on)
 node tools/site-catalog.mjs             # puts each copied picture's path on its product (img)
 sh tools/test.sh
 ```
 
 Then commit `assets/products/site/`, `engine/site/pictures.tsv` and `engine/site-catalog.json` on a branch. Each picture is
 asked for at the site's media list by its id, taken only from https on caesarevents.com under `/wp-content/uploads/`, and kept
-as a JPEG of at most 800 px (about 40–90 KB, so about 30–50 MB for all). It only reads the site's public pages.
+as a JPEG of at most 800 px (about 40–120 KB, so roughly 35–110 MB for the 901). It only reads the site's public pages.
 `node tools/site-images.mjs --check` (and tests/site-images.test.mjs) checks what was copied without the network.
