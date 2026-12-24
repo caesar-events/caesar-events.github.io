@@ -790,3 +790,15 @@ await t('a colour that is not a colour ("constructor", "__proto__") adds nothing
   }
   assert.ok(repEmail({...spec,lines:[{id:'chair',name:'כיסא',q:10,color:'black',reason:'',origin:'picked'}]},'').html.includes('כיסא · שחור'), 'a real colour still shows');
 });
+
+await t('an older profile without the phone or the email: the rep reads what to do, never an empty link (spec 24.12)', async()=>{
+  const bad=(x:string)=>/href="tel:"|href="mailto:"|wa\.me\/(?:\D|$)|undefined/.test(x);
+  const nophone={...spec,customer:{email:'cust@example.com',phone:''}}, nomail={...spec,customer:{email:'',phone:'0501234567'}}, none={...spec,customer:{email:'',phone:''}};
+  for (const s of [nophone,nomail,none]) { assert.ok(!bad(repEmail(s,'').html),'rep html: no empty link'); assert.ok(!bad(customerEmail(s,'').html),'customer html'); }
+  assert.ok(repEmail(nophone,'').html.includes('אין טלפון, לחזור במייל <a href="mailto:cust@example.com"') && repText(nophone,'').includes('לחזור ללקוח: אין טלפון, לחזור במייל cust@example.com'),'no phone: call back by mail');
+  assert.ok(repEmail(none,'').html.includes('אין טלפון ואין מייל') && repText(none,'').includes('מייל: לא נמסר') && repText(none,'').includes('טלפון: לא נמסר'),'neither');
+  assert.ok(repText(nomail,'').includes('מייל: לא נמסר') && repEmail(nomail,'').html.includes('href="tel:0501234567"'),'no mail: the phone still a link');
+  assert.ok(!/בטלפון למספר\s*\./.test(customerEmail(nophone,'').html) && !/בטלפון למספר\s*\./.test(customerEmail(nophone,'').text),'customer: no empty phone clause');
+  assert.ok(customerEmail(spec,'').text.includes('בטלפון למספר 0501234567.'),'with a phone, as before');
+});
+console.log(`deliver: ${n} tests passed (with the contact edges)`);
