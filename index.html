@@ -1990,7 +1990,7 @@ function warmAll(){if(warmed)return;warmed=true;const cn=navigator.connection||{
   idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)} // kept in memory so a swap never flashes
 addEventListener('load',()=>{if(S.scr!=='home')warmAll()}); // a customer who comes back mid-way
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
-const offbar=on=>{const b=$('offbar');if(!b)return;b.hidden=on;if(!on)b.lastChild.textContent=tu('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.')}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays
+const offbar=on=>{const b=$('offbar');if(!b)return;b.hidden=on;if(!on){const t=b.lastChild;t.textContent='';setTimeout(()=>t.textContent=tu('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.'),80)}}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays
 addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast(S.scr==='checkout'&&($('senderr')||{}).textContent?'החיבור חזר. אפשר לשלוח את המפרט עכשיו.':'החיבור חזר, אפשר להמשיך.','on');lostCheck()});if(navigator.onLine===false)offbar(false);
 addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash();else lostCheck()});
 </script>
