@@ -1008,3 +1008,5 @@ div.itm:active{opacity:1;transform:none}
 .catopen .chev{stroke:var(--c-gold-deep)}
 .catopen:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){.catopen:active{transform:none}}
+/* tablet and computer: the sent screen's "new event" button keeps the send button's width (440px, centred), not the whole column (design 24.12) */
+@media (min-width:640px){.done>.btn{display:block;max-width:440px;margin-inline:auto}}
