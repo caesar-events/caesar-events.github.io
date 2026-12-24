@@ -46,7 +46,8 @@ jobs:
       # The alert, in plain words, where whoever watches this repository gets it by mail (launch check 24.12): GitHub's own
       # mail for a failed scheduled run goes to whoever last changed the schedule line, which may be no one who reads it.
       # One open issue labelled monitor-alert; while it stays open, a new failure adds a comment at most once an hour.
-      # It names no customer and holds nothing from the run but its link. Close the issue once it is fixed.
+      # The repo is public, so the issue says only that the check failed, its time and the run's link: no customer, count
+      # or function name (engine review 24.12). Close the issue once it is fixed.
       - name: Alert by issue
         if: failure() && github.event_name == 'schedule'
         env:
@@ -55,10 +56,10 @@ jobs:
         run: |
           set -u
           gh label create monitor-alert --color B60205 --description "the 15-minute check found a problem" 2>/dev/null || true
-          body="הבדיקה האוטומטית מצאה תקלה ($(TZ=Asia/Jerusalem date '+%d.%m %H:%M')). מה לעשות: לפתוח את docs/monitoring.md בפרק Reading a report, או לכתוב לקלוד. הפרטים: $RUN"
+          body="הבדיקה האוטומטית נכשלה ($(TZ=Asia/Jerusalem date '+%d.%m %H:%M')). $RUN"
           open=$(gh issue list --label monitor-alert --state open --json number,updatedAt --jq '.[0] // empty')
           if [ -z "$open" ]; then
-            gh issue create --title "תקלה באתר של קיסר אירועים: הבדיקה האוטומטית נכשלה" --label monitor-alert --body "$body"
+            gh issue create --title "הבדיקה האוטומטית נכשלה" --label monitor-alert --body "$body"
           else
             n=$(echo "$open" | jq -r .number); at=$(echo "$open" | jq -r .updatedAt)
             if [ $(( $(date +%s) - $(date -d "$at" +%s) )) -ge 3600 ]; then gh issue comment "$n" --body "$body"; else echo "issue #$n was updated in the last hour; no new comment"; fi
