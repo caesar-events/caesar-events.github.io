@@ -286,7 +286,7 @@ const STEPS = [
         "the rep mail reaches REP_EMAIL and the customer copy reaches Noam (greeting by name, weekday, Reply goes to the rep)", "mark that order cancelled in the back office"]);
     } },
   { id: "viz-pano", he: "מעלים את שרת ההדמיה החדש (ואת שרת תמונת ה-360 רק אם היא דולקת; מאז 22.12 היא כבויה ונשארת כמו שהיא). כל לקוח עדיין יכול לייצר עד 15 תמונות ביום.",
-    rollback: `${RB("visualize")}   and   ${RB("pano")}`,
+    rollback: PANO_ON() ? `${RB("visualize")}   and   ${RB("pano")}` : RB("visualize"), // pano is not deployed while the 360 is off
     async do(step) {
       await deploy(step, "visualize", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
       if (!PANO_ON()) {
