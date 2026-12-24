@@ -46,6 +46,13 @@ export function readMedia(text) {
   return text.split("\n").filter((l) => l.trim()).map((l) => { const [s, m] = l.split("\t"); return { site_id: Number(s), media_id: Number(m) }; })
     .filter((r) => r.site_id > 0 && r.media_id > 0);
 }
+// (24.12) only the pictures the app shows: one per piece in engine/site-catalog.json (a twin listing is shown once, under
+// the piece's own id), and none for a piece that is also an app piece (app_ids), which already has the app's own picture.
+// That is 901 of the 1,070 listings.
+export function wanted(media, catalog) {
+  const need = new Set((catalog.items || []).filter((p) => !(p.app_ids && p.app_ids.length)).map((p) => Number(p.site_id)));
+  return media.filter((r) => need.has(r.site_id));
+}
 export function readList(text) {
   const m = new Map();
   for (const l of text.split("\n").filter((x) => x.trim())) { const [s, file, bytes] = l.split("\t"); m.set(Number(s), { file, bytes: Number(bytes) }); }
@@ -133,10 +140,10 @@ async function copy(limit) {
   const tool = shrinker();
   if (!tool) { console.error("Needs ImageMagick (magick or convert) or macOS sips to make the pictures small. Install one, then run again."); process.exit(1); }
   mkdirSync(DIR, { recursive: true });
-  const media = readMedia(readFileSync(MEDIA, "utf8"));
+  const media = wanted(readMedia(readFileSync(MEDIA, "utf8")), JSON.parse(readFileSync(join(ROOT, "engine/site-catalog.json"), "utf8")));
   const list = existsSync(LIST) ? readList(readFileSync(LIST, "utf8")) : new Map();
   const todo = media.filter((r) => !list.has(r.site_id) || !existsSync(join(ROOT, list.get(r.site_id).file))).slice(0, limit);
-  console.log(`${media.length} products, ${media.length - todo.length} already copied, copying ${todo.length} now`);
+  console.log(`${media.length} pictures to have (one per piece the app shows from the site), ${media.length - todo.length} already copied, copying ${todo.length} now`);
   let done = 0; const skipped = [];
   for (let i = 0; i < todo.length; i += 50) {
     const part = todo.slice(i, i + 50);

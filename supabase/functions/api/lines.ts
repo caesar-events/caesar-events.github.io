@@ -111,6 +111,19 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
       lines.push({ id: p.id, name: str(c.n, 120), q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true, ...(size ? { size } : {}) });
     }
     if (!lines.length) return { error: "lines" };
+    // (24.12, sample run) the cloths follow the table the customer has: one per site table when a site model took the
+    // app table's place (the CEO's "a cloth for every table"), and none only because the app table needs one
+    // (cloth_needed) once that table is gone. A cloth the customer asked for (cloth: true or by the style) stays.
+    const tq = model.tables ? lines.find((l) => l.id === model.tables)?.q || 0 : 0;
+    if (tq > 0) {
+      const asked = input.cloth === true || input.cloth === "style";
+      const at = lines.findIndex((l) => l.id === "tablecloth" && l.rule === "cloth");
+      if (at >= 0 && asked) lines[at].q = tq;
+      else if (at >= 0) lines.splice(at, 1);
+      else if (asked && !lines.some((l) => l.id === "tablecloth")) {
+        lines.push({ id: "tablecloth", name: nameOf("tablecloth", "מפה לשולחן"), q: tq, unit: own(E.catalog, "tablecloth")?.unit || null, group: group(own(E.catalog, "tablecloth")?.group || "textile"), optional: false, rule: "cloth", color: colorOf.get("tablecloth") || null, reason: input.cloth === "style" ? "מפה לכל שולחן, לפי הסגנון שבחרתם" : "מפה לכל שולחן, לבקשת הלקוח", origin: "auto", checked: true });
+      }
+    }
     // (23.12, UX #704 "another model") a site table or chair the customer picked takes the place of the app's own: the screen
     // sends the app's one in off, so the engine lists it as removed. It was swapped, not removed, so the rep's mail doesn't say so.
     const swapped = new Set<string>((["tables", "seating"] as const).filter((g) => model[g] && lines.some((l) => l.id === model[g])));

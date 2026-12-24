@@ -1,6 +1,6 @@
 # engine/ · the quantity engine
 
-Three files decide what goes on every order:
+Three files decide what goes on every order (a fourth, `site-catalog.json`, is Caesar's whole site list: see the end):
 
 | File | What it holds |
 |---|---|
@@ -78,7 +78,9 @@ Everything on caesarevents.com (Noam 22.12, "הכל"; 1,070 site listings, 972 p
 counters, event extras, tableware and kitchen equipment, then sofas, low seating, decor, stages and the rest, so the rep and launch day have the site's full list. Built by
 `node tools/site-catalog.mjs` from `engine/site/*.tsv` (the site's product id and name, category by category); do not edit
 the JSON by hand. Each product keeps its site id, its group in the app's words, the site's category, a size (from its page on
-the site, `engine/site/sizes.tsv`, tables, chairs, bar and side tables so far; otherwise where the name gives one), `seats` where the page says how many, and `site_media_id` (the site's media id of its main picture, from `engine/site/media.tsv`); `app_ids` marks the ones already in catalog.json (by name or link, or by hand in `engine/site/same-as.tsv` where the site uses another name): a screen, preview or products file that shows the site list shows such a piece once, under the app's own id, and leaves the site row out (tools/site-catalog.mjs --sql already does; tests/site-catalog.test.js checks the preview). No prices. The engine and the screens do not read it yet.
+the site, `engine/site/sizes.tsv`, tables, chairs, bar and side tables so far; otherwise where the name gives one), `seats` where the page says how many, and `site_media_id` (the site's media id of its main picture, from `engine/site/media.tsv`); `app_ids` marks the ones already in catalog.json (by name or link, or by hand in `engine/site/same-as.tsv` where the site uses another name): a screen, preview or products file that shows the site list shows such a piece once, under the app's own id, and leaves the site row out (tools/site-catalog.mjs --sql already does; tests/site-catalog.test.js checks the preview). Tables and chairs also get `per_table` (with `per_table_from`: rules, page or size), `with_chairs` for a set sold with its chairs, and `model: true` for the ones that can be "another model". No prices. What each file in `engine/site/` holds is in `engine/site/README.md`.
+
+Who reads it (23.12 on): the customer's whole-catalog sheet and "another model" (`ui/catalog.js`, loaded when first needed), the event picture (`viz/viz.js`), and the api through its slim copy. **The quantity engine never reads it**: a site piece is on a list only when the customer picks one, or picks it as "another model" (`tests/site-never-auto.test.js`). With "another model" the api counts the site table from the seated guests and its `per_table`, the site chair as the engine's chairs, and the cloths as one per site table when cloths are on (`supabase/functions/api/lines.ts`; the screen does the same in `ui/catalog.js` `clothFor`).
 A piece the site lists twice (same name, same picture) shows once, with its other ids in `also_site_ids`. The api's copy of
 the names and groups is `supabase/functions/api/engine/site.json` (`sh tools/sync-engine.sh` writes it): a piece the customer
 picks from the list (`site` in the engine input, docs/contract.md) reaches the rep by that name.
@@ -92,12 +94,12 @@ repository folder, with Node 18+ and ImageMagick (or a Mac, which has `sips`):
 
 ```
 node tools/site-images.mjs --limit 20   # try 20 first
-node tools/site-images.mjs              # the rest (about 1,000; safe to stop and run again, it carries on)
+node tools/site-images.mjs              # the rest (901: one per piece the app shows, none where the app has its own; safe to stop and run again, it carries on)
 node tools/site-catalog.mjs             # puts each copied picture's path on its product (img)
 sh tools/test.sh
 ```
 
 Then commit `assets/products/site/`, `engine/site/pictures.tsv` and `engine/site-catalog.json` on a branch. Each picture is
 asked for at the site's media list by its id, taken only from https on caesarevents.com under `/wp-content/uploads/`, and kept
-as a JPEG of at most 800 px (about 40–90 KB, so about 30–50 MB for all). It only reads the site's public pages.
+as a JPEG of at most 800 px (about 40–120 KB, so roughly 35–110 MB for the 901). It only reads the site's public pages.
 `node tools/site-images.mjs --check` (and tests/site-images.test.mjs) checks what was copied without the network.

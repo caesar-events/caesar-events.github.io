@@ -9,7 +9,8 @@
 // The normal states get the same button checks: before a picture, while it's made (its waiting box fits), when it's ready
 // (save or share, another one, the 360), and a picture from before a change.
 // Error states: the daily limit (with and without an earlier picture), pictures paused, a photo the server can't use, a photo
-// too small, no free floor, one failure, two in a row, no connection, and a picture still on its way.
+// too small, no free floor, one failure, two in a row, no connection, and a picture still on its way (also what a timeout ends in).
+// In each one the customer can still go on to the spec: the send bar is there, on the screen and tappable (viz 24.12).
 // Run:  python3 -m http.server 8080 &   then   node tools/e2e/viz-errors.mjs http://localhost:8080
 import { chromium, webkit, devices } from "playwright";
 
@@ -75,8 +76,18 @@ for (const [phone, engine, dev] of PHONES) {
             const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             out.buttons.push({ t: b.textContent.trim(), l: r.left, r: r.right, h: r.height, cut: b.scrollWidth - b.clientWidth, hit: !!hit && (hit === b || b.contains(hit)) });
           }
+          // the way on to the spec without a picture: the send bar at the bottom of the result screen, whatever went wrong
+          const cb = sc.querySelector(".cartbar");
+          if (cb) { cb.scrollIntoView({ block: "end" }); const r = cb.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            out.cart = { h: r.height, in: r.top >= -1 && r.bottom <= innerHeight + 1, hit: !!hit && (hit === cb || cb.contains(hit)), to: (cb.getAttribute("onclick") || "").includes("checkout") }; }
           out.W = W; return out;
         }, [st, pic]);
+        m.cart ? ok() : bad(`${who}: no way on to the spec (the send bar is missing)`);
+        if (m.cart) {
+          m.cart.to ? ok() : bad(`${who}: the send bar doesn't lead to the spec`);
+          m.cart.h >= 44 && m.cart.in ? ok() : bad(`${who}: the send bar is ${Math.round(m.cart.h)} px high or off the screen`);
+          m.cart.hit ? ok() : bad(`${who}: a tap on the send bar lands on something else`);
+        }
         m.notice && m.title ? ok() : bad(`${who}: no box for it on the result screen`);
         m.wide <= 1 ? ok() : bad(`${who}: the screen is ${m.wide} px wider than the phone`);
         m.noticeCut <= 1 ? ok() : bad(`${who}: the box's words are cut by ${m.noticeCut} px`);

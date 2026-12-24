@@ -12,8 +12,8 @@ One folder per subject. One line each, with the full map in `handover.md` §1a a
 | Folder | What it holds |
 |---|---|
 | `index.html`, `admin.html`, `brief.html` | the customer app, the back office, the CEO's quantity questionnaire (static pages, no build) |
-| `chat/` `engine/` `spec/` `viz/` | the conversation, the quantity engine and its rules, the spec page and sending, the picture and seating plan |
-| `ui/` `assets/` | every style; logo, fonts, icons, product pictures |
+| `chat/` `engine/` `spec/` `viz/` | the conversation, the quantity engine and its rules (plus Caesar's site catalog, `engine/site-catalog.json` from `engine/site/*.tsv`), the spec page and sending, the picture and seating plan |
+| `ui/` `assets/` | every style, and `ui/catalog.js` + `ui/catalog.css` (the whole-catalog sheet, loaded only on the event screen); logo, fonts, icons, product pictures |
 | `supabase/functions/` | six server functions, one folder each: `api`, `advise`, `visualize`, `pano`, `admin`, `brief` (`handover.md` §1b) |
 | `supabase/migrations/` `supabase/sql/` | database changes by date; one-off SQL |
 | `tests/` `tools/` | every test; the scripts that run them, check a deploy, back up, monitor and launch |
@@ -29,6 +29,7 @@ Node 22.6 or newer. The tests install nothing; the type check, e2e and speed nee
 sh tools/test.sh                        # every test (CI: "test"). Never push when it says "some tests failed"
 sh tools/tsc.sh                         # type check of every server function (CI: "types")
 node tools/catalog-health.mjs           # the catalog and rules agree (CI: "catalog-health")
+node tools/site-catalog.mjs --check     # the site catalog and the api's copy of it are up to date (the launch script checks it too)
 node tools/e2e/flow.mjs http://localhost:8080      # the whole customer flow in a browser (CI: "e2e"); serve the folder first: python3 -m http.server 8080
 node tools/perf/walks.mjs http://localhost:8080    # download budgets per screen (CI: "speed"; Lighthouse runs too, see speed.yml)
 ```
@@ -70,9 +71,24 @@ Each one is off until someone sets it, and none needs a code change. Set them on
 
 The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` have test names too (`FLOOR_CHECK_NEXT`, `SEAT_CHECK_NEXT`), read once visualize-next runs today's code (until that redeploy, setting either changes live and test together).
 
-On their way in (draft PRs on 20.12; add them to the table when they merge): `CORS_ORIGINS` (#620, which sites' pages may call the functions), `TICKET_SECRET` / `TICKET_SECRET_PREV` (#625, the sign-up tickets' own key), and the storage limits migration (#622, not a switch: a SQL file run once).
+Two more, merged on 20.12: `CORS_ORIGINS` (function secret, every function; unset = any site's page may call them, as before; a comma list of origins limits it; read in `*/cors.ts`) and `TICKET_SECRET` / `TICKET_SECRET_PREV` (function secrets, api and advise; unset = tickets are signed with the service-role key, as before; read in `*/ticketkeys.ts`, where the soft switch is described). The storage limits (#622) are a SQL file run once, not a switch.
 
-## 6. First-day checklist
+Two more that are code constants, not secrets, so changing them is a reviewed PR: `ITEM_PRICES = false` in `index.html` and `SHOW_COSTS = false` in `admin.html` (no prices, below), and `PANO_ON = false` in `index.html` (the 360 view, below).
+
+## 6. What changed in the week of 22.12
+
+Read these before you touch the screens, the mails or the catalog.
+
+- **No prices anywhere** (the owner's rule, 22.12: not for customers and not for Caesar's staff). No screen, mail, CRM file or back-office view shows a product price or a total. `price_ils` is still stored in the products table. The guards are `ITEM_PRICES = false` (customer app), `SHOW_COSTS = false` (the back office's costs tab is hidden; its data and the `costs` action are kept) and `tests/no-prices.test.mts`.
+- **The 360 view is hidden** (21.12). `PANO_ON = false` in `index.html` hides the button. The `pano` function and its code stay, but are not deployed while it is off; the launch script skips them by itself (`tools/launch/README.md`).
+- **Caesar's whole site catalog** (22.12–23.12): 972 pieces from caesarevents.com (1,070 listings, twins once), no prices.
+  - Built by `node tools/site-catalog.mjs` from `engine/site/*.tsv`; never edit `engine/site-catalog.json` by hand (`engine/README.md`).
+  - The api names and counts them from its own slim copy, `supabase/functions/api/engine/site.json`, written by `sh tools/sync-engine.sh`. The phone sends ids and numbers only (`contract.md`, "site").
+  - On the phone: a short add list plus the whole-catalog sheet (`ui/catalog.js`), and "another model" for the dining table or chair. The server counts a model from the engine's seated guests (`api/lines.ts`).
+  - Pictures are not copied yet: `tools/site-images.mjs` copies them into `assets/products/site/`, on a computer that can reach caesarevents.com, and only with the owner's yes.
+- **"לבן", never "יווני"** (the owner's rule, 21.12): the Greek-style pieces read "white" everywhere the customer or the rep reads a name (`whiteName` in `spec/spec.js`, `api/deliver.ts` and `viz/viz.js`).
+
+## 7. First-day checklist
 
 - [ ] Read `ARCHITECTURE.md`, then `handover.md` §1 to §5.
 - [ ] Clone, run `sh tools/test.sh` and `sh tools/tsc.sh`, and see both pass.
@@ -81,5 +97,5 @@ On their way in (draft PRs on 20.12; add them to the table when they merge): `CO
 - [ ] Read `contract.md` before changing what the engine, chat, spec or picture pass each other.
 - [ ] Read `data-map.md` before storing anything about a customer, and `security/README.md` before touching sign-up or limits.
 - [ ] Read `monitoring.md`: what wakes someone up after launch.
-- [ ] Open a first small draft PR into `integration` and watch all six CI checks (test, types, catalog-health, e2e, speed, deno-lock).
+- [ ] Open a first small draft PR into `integration` and watch all seven CI checks (test, types, catalog-health, e2e, speed, deno-lock, lang-sweep).
 - [ ] Open items: `handover.md` §8.

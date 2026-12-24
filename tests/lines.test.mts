@@ -184,4 +184,26 @@ t('a site table picked as "another model" replaces the app\'s table: not listed 
   assert.ok(deco.removed.some((r: any) => r.id === 'tb-oak'), 'a site piece that is not a table swaps nothing');
 });
 
+t('the cloths follow the site table that took the app table\'s place (24.12, sample run)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const per = SITE['site-2208'].p; assert.ok(per > 0 && SITE['site-2208'].g === 'tables' && SITE['site-2208'].m === 1);
+  const run = (o: any) => checkLines(ES, cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, ...o, site: [{ id: 'site-2208', q: 1 }] }), 60)!, []) as any;
+  const cloths = (c: any) => c.lines.filter((l: any) => l.id === 'tablecloth').map((l: any) => l.q);
+  // the customer asked for cloths: one per site table, not per app table
+  const asked = run({ table: 'tb-oak', off: ['tb-oak'], cloth: true });
+  const tq = asked.lines.find((l: any) => l.id === 'site-2208').q;
+  assert.equal(tq, Math.ceil(60 / per));
+  assert.deepEqual(cloths(asked), [tq]);
+  assert.deepEqual(cloths(run({ table: 'tb-oak', off: ['tb-oak'], cloth: 'style' })), [tq], 'the style brings cloths too');
+  // the oval table needs a cloth; once a site table took its place, nothing asks for one
+  assert.deepEqual(cloths(run({ table: 'tb-oval', off: ['tb-oval'], cloth: false })), []);
+  // the round table comes with its cloth; the site table that took its place gets the cloths the customer asked for
+  assert.deepEqual(cloths(run({ table: 'tb-round', off: ['tb-round'], cloth: true })), [tq]);
+  assert.deepEqual(cloths(run({ table: 'tb-round', off: ['tb-round'], cloth: false })), []);
+  // no swap: the engine's cloths stand as they are
+  const plain = checkLines(ES, cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, table: 'tb-oval', cloth: false }), 60)!, []) as any;
+  assert.deepEqual(cloths(plain), [E.compute(cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, table: 'tb-oval', cloth: false }), 60)!).tables]);
+});
+
 console.log(`${n} server list tests passed`);
