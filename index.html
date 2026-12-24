@@ -1820,9 +1820,9 @@ async function pickFile(inp){
     dark=typeof photoDark==='function'&&photoDark(c);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   }catch(e){}
   clearTimeout(slow);
-  if(bad){hideToast();ANN.clear();PHOTO_ERR=bad;if(S.scr==='photo')keep();else toast(tu(bad.t)+'. '+tu(bad.b),'warn');return} // each part on its own, as the iPhone line below: the joined line has no translation of its own (viz 24.12)
+  if(bad){hideToast();ANN.clear();PHOTO_ERR=bad;if(S.scr==='photo')keep();else toast(tu(bad.t)+'. '+tu(bad.b),'warn');return}
   if(!blob&&isHeic(f)){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה בדפדפן הזה',b:'זו תמונה בפורמט של אייפון. אפשר לצלם את המקום ישר מכאן, או לצלם מסך של התמונה ולבחור את תמונת המסך.',again:1};if(S.scr==='photo')keep();else toast(tu(PHOTO_ERR.t)+'. '+tu(PHOTO_ERR.b),'warn');return}
-  if(!blob){hideToast();ANN.clear();const dk=typeof DESK!=='undefined'&&DESK;PHOTO_ERR={t:'התמונה לא נפתחה',b:dk?'אפשר לבחור תמונה אחרת.':'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};if(S.scr==='photo')keep();else toast(tu(PHOTO_ERR.t)+'. '+tu(PHOTO_ERR.b),'warn');return} // the photo screen's own two lines, which have their translations
+  if(!blob){hideToast();ANN.clear();const dk=typeof DESK!=='undefined'&&DESK;PHOTO_ERR={t:'התמונה לא נפתחה',b:dk?'אפשר לבחור תמונה אחרת.':'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};if(S.scr==='photo')keep();else toast(tu(PHOTO_ERR.t)+'. '+tu(PHOTO_ERR.b),'warn');return}
   PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.planFail=false;S.fit=fit;S.dark=dark;S.clr='';S.clrOk=false;stashPhoto();clearIfFloor();go('guests');
 }
 const SCAN_SLOW='עוד רגע. לפעמים קריאת התמונה לוקחת עד חצי דקה, ואין צורך לצלם שוב.';
