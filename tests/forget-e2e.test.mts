@@ -104,11 +104,12 @@ await t('a customer with data everywhere: every table, the account, and every fi
   assert.ok(r.body.files >= 1505, 'every file in their folder, past the first page, plus the old top-level picture (and the places an older spec\'s picture may sit)');
 
   const left = leftOf(c);
-  // kept on purpose (privacy map): picture counts by account id (no account to point to any more), and one deletion log
-  // row (the id and the time, so a restore from an older backup deletes them again), nothing else
-  const allowed = left.filter((h) => h.startsWith('visualizations:') || h.startsWith('deletion_log:'));
+  // kept on purpose (privacy map): one deletion log row (the id and the time, so a restore from an older backup deletes
+  // them again), nothing else. The picture-count rows stay for the costs but no longer name the account (24.12)
+  const allowed = left.filter((h) => h.startsWith('deletion_log:'));
   assert.deepEqual(left.filter((h) => !allowed.includes(h)), [], 'nothing else of theirs is left');
-  assert.equal(allowed.filter((h) => h.startsWith('visualizations:')).length, 2, 'the two picture-count rows stay, as the privacy map says');
+  assert.equal(db.tables.visualizations.filter((v) => String(v.who).includes(c.uid)).length, 0, 'no picture-count row names them');
+  assert.equal(db.tables.visualizations.filter((v) => v.who === 'deleted').length, 2, 'their two picture-count rows stay, without the account');
   const logged = db.tables.deletion_log.filter((x) => x.user_id === c.uid);
   assert.equal(logged.length, 1, 'one deletion log row');
   assert.deepEqual(Object.keys(logged[0]).filter((k) => !['id', 'user_id', 'at', 'why', 'created_at'].includes(k)), [], 'the log row holds the id, the time and why only (created_at is the fake database adding its own time)');
@@ -147,7 +148,7 @@ await t('if the account step fails, a second run finishes from the email alone',
   db.refs.pop(); db.tables.admins = [];
   const r2 = await send({ action: 'customer_forget', email: c.email });
   assert.equal(r2.status, 200, JSON.stringify(r2.body));
-  assert.deepEqual(leftOf(c).filter((h) => !h.startsWith('visualizations:') && !h.startsWith('deletion_log:')), []);
+  assert.deepEqual(leftOf(c).filter((h) => !h.startsWith('deletion_log:')), []);
   assert.equal(db.tables.deletion_log.filter((x) => x.user_id === c.uid).length, 2, 'each run is logged; a restore deletes once either way');
 });
 
