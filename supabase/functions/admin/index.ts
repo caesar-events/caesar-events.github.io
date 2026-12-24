@@ -16,7 +16,7 @@ import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
-import { bounceCheck, sentId, undelivered } from "./deliveries.ts";
+import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
@@ -278,6 +278,17 @@ async function healthReport(test: boolean, hoursIn: number) {
     }
   }
   const specs = od.error ? null : ((od.data || []) as Row[]).filter((o: Row) => mine(o.note));
+  // (24.12) specs with no delivery row at all: saved, then the run stopped before mailing. null: couldn't be worked out
+  let never: { count: number } | null = null;
+  if (specs) {
+    const ids = specs.map((o: Row) => String(o.id)), logged: Row[] = [];
+    let bad: unknown = null;
+    for (let i = 0; i < ids.length && !bad; i += 100) {
+      const part = await db.from("spec_deliveries").select("order_id").in("order_id", ids.slice(i, i + 100)).limit(2000);
+      if (part.error) bad = part.error; else logged.push(...((part.data || []) as Row[]));
+    }
+    if (!bad) never = neverTried(specs as { id: unknown; created_at: unknown }[], logged as { order_id: unknown }[], Date.now());
+  }
   // rep mails Resend took but the rep's mailbox may have refused: the newest few sent over 10 minutes ago, this copy's only
   let bounces: Awaited<ReturnType<typeof bounceCheck>> = null;
   const mailKey = Deno.env.get("RESEND_API_KEY") || "";
@@ -290,7 +301,7 @@ async function healthReport(test: boolean, hoursIn: number) {
       bounces = await bounceCheck(ids, mailKey, fetch);
     }
   }
-  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, undelivered: still, rep_mail_bounces: bounces, code_mail: codeMail, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null, usage: await usage24(test) };
+  return { ok: true, test, hours, client_errors: errors, server_errors: fnErrors, failed_deliveries: failed, undelivered: still, never_tried: never, rep_mail_bounces: bounces, code_mail: codeMail, specs: specs ? specs.length : null, last_spec_at: specs?.[0]?.created_at ?? null, usage: await usage24(test) };
 }
 
 // The cost watch's counts for the last 24 hours (caesar/cost-watch.md), so tools/monitor.mjs can alert on them every hour in

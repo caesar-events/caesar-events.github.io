@@ -55,3 +55,13 @@ export async function bounceCheck(ids: string[], key: string, get: typeof fetch,
   }
   return out;
 }
+
+// (24.12) Specs saved but never tried: no delivery row of any kind, older than minAge (younger ones may still be on
+// their way). The run stopped between saving and mailing (a timeout, a crash). The stuck sweep only looks at failed
+// tries, and it doesn't guess here: the mail may have gone out with only its log row lost, so a second mail could be
+// a duplicate. The monitor alerts, and someone looks at the rep desk and uses "send again" if the rep has nothing.
+export function neverTried(specs: { id: unknown; created_at: unknown }[], logged: { order_id: unknown }[], now: number, minAge = 10 * 60e3) {
+  const seen = new Set(logged.map((r) => String(r.order_id)));
+  const ids = specs.filter((o) => { const at = Date.parse(String(o.created_at ?? "")); return at > 0 && now - at >= minAge && !seen.has(String(o.id)); }).map((o) => String(o.id));
+  return { count: ids.length };
+}
