@@ -115,6 +115,7 @@ Migrations (`supabase/migrations/`), and whether each has run on the shared data
 | `20261213_retention.sql` | nightly cleanup: sign-up codes after 1 day, delivery log after 90 days, usage after 13 months | no, launch day, Noam's yes (it deletes data) |
 | `20261214_deletion_log.sql` | deletion log (account id + time) so a restore deletes deleted customers again | no, launch day, Noam's yes, before the admin function that writes it |
 | `20261220_storage_limits.sql` | size and type limits on the viz, products and brief buckets (`tests/storage-limits.test.mjs` keeps them above what the functions write) | no, launch day, Noam's yes |
+| `20261224_products_no_public_price.sql` | the public key reads every products column but `price_ils` (no prices, Noam 22.12; `tests/products-public-columns.test.js` keeps the site's read covered) | no, launch day after the site step (the old site reads the price), Noam's yes |
 | `20261214_spec_resends.sql` | one row while a spec is sent again, so two "send again" presses on two servers mail one copy | no, Noam's yes; the api works without it (one server at a time) |
 
 Pictures in storage are not cleaned by SQL: the back office's `pictures_sweep` deletes pictures of unsent specs after 30 days and of sent specs after 12 months (`admin/sweep.ts`). The privacy notice in `index.html` quotes these periods, and `tests/privacy-notice.test.js` fails if they drift apart.

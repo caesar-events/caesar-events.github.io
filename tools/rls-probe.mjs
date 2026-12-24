@@ -45,6 +45,9 @@ for (const [t, k, type, read, later] of TABLES) {
   checks.push([`${t}: a public delete is refused`, () => call('DELETE', `/rest/v1/${t}?${none}`), gone((r) => denied(r.s))]);
 }
 checks.push(['products: the public list still loads', () => call('GET', '/rest/v1/products?select=id&limit=1'), (r) => r.s === 200 && Array.isArray(r.j) && r.j.length === 1]);
+// The price column is closed to the public key by 20261224_products_no_public_price.sql, run on launch day after the
+// site step (the old site still reads it). Until then this line reports "not yet" and is not counted as a failure.
+checks.push(['products: the price column is refused (after 20261224 runs)', () => call('GET', '/rest/v1/products?select=price_ils&limit=1'), (r) => denied(r.s) || (r.s === 200 && Array.isArray(r.j) && r.j.length > 0 && 'price_ils' in r.j[0] && (console.log('     not yet: 20261224_products_no_public_price.sql has not run'), true))]);
 checks.push(['admin_stats refuses the public key', () => call('POST', '/rest/v1/rpc/admin_stats', { days: 1 }), (r) => denied(r.s) || r.s === 404]);
 checks.push(['admin_costs refuses the public key', () => call('POST', '/rest/v1/rpc/admin_costs', { days: 1, image_ils: 0, chat_ils: 0 }), (r) => denied(r.s) || r.s === 404]);
 for (const b of ['viz', 'brief']) {
