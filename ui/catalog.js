@@ -27,6 +27,15 @@ modelLines=function(inp,o){const tb=modelOn('tbs'),ch=modelOn('chs');if(!tb&&!ch
   if(tb){const pt=P[tb].pt,q=Math.ceil(o.seated/pt);out.push({id:tb,name:P[tb].n,qty:q,unit:null,group:'tables',optional:false,rule:'per_table.site',reason:`${o.seated} אורחים ליד שולחנות, עד ${pt} לשולחן`,origin:'picked',pictured:false,checked:true,...(P[tb].d?{size:P[tb].d}:{})})}
   if(ch&&o.chairs>0)out.push({id:ch,name:P[ch].n,qty:o.chairs,unit:null,group:'seating',optional:false,rule:'spare_pct',reason:`כיסא לכל אחד מ-${o.seated} היושבים ליד שולחן, ועוד 5% רזרבה`,origin:'picked',pictured:false,checked:true,...(P[ch].d?{size:P[ch].d}:{})});
   return out};
+// The picture's own list: a table or chair model from Caesar's site ("דגם אחר") is drawn as the app's similar piece, as the screen
+// says ("בציור מופיע שולחן דומה"), so the app's table and chair stay in the picture's list and the guests still sit at tables. The
+// customer's list and the spec keep the site model (engineIn takes the app's pieces out with modelOff). Without this the picture
+// read a standing event with no dining tables at all (viz 23.12).
+// (24.12) siteOut counts the tables by the site model's seats (tables, per_table) and the cloths follow it (clothFor), so the
+// app's stand-in table takes the same count: the picture draws as many tables, chairs at each and cloths as the customer's list.
+// Here and not in index.html, which keeps an inert vizList (engOut) for the speed budget: models exist only once this file is loaded (viz 24.12).
+vizList=function(){if(!ENG_OK)return null;const i=engineIn(),m=new Set(modelOff());if(m.size)i.off=i.off.filter(id=>!m.has(id));const o=siteOut(CaesarEngine.compute(i));
+  if(!o||!Array.isArray(o.lines)||!modelOn('tbs')||!(o.tables>0))return o;return{...o,lines:o.lines.map(l=>l.pictured&&/^per_table\./.test(l.rule||'')&&l.id===S.pick.table?{...l,qty:o.tables}:l)}};
 const CAT_FEW=3;
 const isSite=id=>/^site-/.test(id);
 catNote=A=>UID()!=='he'&&A.some(isSite)?`<p class="cnote">${tu('שמות הפריטים מהאתר של קיסר כתובים בעברית.')}</p>`:'';
