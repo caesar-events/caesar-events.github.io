@@ -979,6 +979,7 @@ div.itm:active{opacity:1;transform:none}
 .catg button[aria-pressed=true] .lgi,.ljump button[aria-current] .lgi{background:rgba(255,255,255,.14);color:var(--c-gold-soft)}
 /* search: one field above the list, only when the list is long */
 .lfind{position:relative;margin:0 0 var(--s-3)}
+.cnote{margin:0 0 var(--s-3);color:var(--mute);font-size:.9em;line-height:1.4} /* English, Russian, Arabic: says why names from Caesar's site are in Hebrew (UX language walk 24.12) */
 .lfind svg{position:absolute;inset-inline-start:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--c-mute);stroke-width:1.8;stroke-linecap:round;pointer-events:none}
 .lfind input{width:100%;min-height:var(--h-control);padding-inline:44px 14px;border:0;border-radius:var(--r-pill);background:var(--c-paper);box-shadow:inset 0 0 0 1.5px var(--c-line);font:inherit;font-size:var(--t-md);color:var(--c-ink);text-overflow:ellipsis}
 .lfind input:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--c-gold)}
