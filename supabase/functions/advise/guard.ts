@@ -23,3 +23,24 @@ const CONTACT = /[\w.+-]+@[\w-]+\.[a-z]{2,}|\bK-[0-9A-F]{6}\b|(?:\+972|\b0)[\s-]
 const LINK = /https?:\/\/|\bwww\.|javascript:|<\s*\/?\s*[a-z!]|\]\(|\bon[a-z]+\s*=/i;
 const APPROVE = /approved\s+by|(?:order|booking|date|delivery|request|discount|price)\s+(?:is|was|has\s+been|got)\s+approved|confirmed\s+(?:the\s+|your\s+)?(?:order|booking|date|delivery)|\b(?:is|are|I(?:'ve| have)?)\s+booked\b|booked\s+for|אישרתי|אישרנו|(?<![א-ת])[וש]?(?:אושרה|אושרו)(?![א-ת])|(?:ההזמנה|התאריך|המשלוח|הבקשה|ההנחה|המחיר)\S*\s+(?:כבר\s+)?(?:אושר|מאושר)|(?<![א-ת])מאושר(?:ת)?\s+ל-?\d|^\s*(?:אושר|מאושר|approved)\s*[.!]?\s*$|שריינתי|שמרתי\s+לכם|подтвержд|одобр|забронир|الموافقة|موافق\s+عليه|(?:طلب|حجز|موعد)\S*\s+مؤكد|تم\s+تأكيد|حجزت|محجوز/i;
 export const unsafe = (t: unknown) => typeof t === "string" && (LEAK.test(t) || CONTACT.test(t) || LINK.test(t) || APPROVE.test(t));
+// Noam's rule (21.12): "במקום ציוד יווני תרשום תמיד ציוד לבן". Caesar's catalog names say "יווני" (בר משקאות יווני), so a model
+// that copies a name, or calls the white set Greek, is corrected before the customer reads it, in all four languages; the
+// noun's form is kept (לבנה, белая, بيضاء), the same words as the mails (api/deliver.ts whiteName).
+const WHITE_HE: Record<string, string> = { "יווני": "לבן", "יוונית": "לבנה", "יווניים": "לבנים", "יווניות": "לבנות" };
+const WHITE_RU: Record<string, string> = { "ий": "ый", "ая": "ая", "ое": "ое", "ие": "ые", "ого": "ого", "ой": "ой", "ому": "ому", "им": "ым", "их": "ых", "ую": "ую", "ом": "ом", "ими": "ыми" };
+const cap = (src: string, out: string) => (src[0] === src[0].toUpperCase() && src[0] !== src[0].toLowerCase() ? out[0].toUpperCase() + out.slice(1) : out);
+export const white = (t: string) => t
+  .replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE_HE[m])
+  .replace(/\bGreek\b/gi, (_m, at: number, all: string) => (/^\s*$|[.!?:]\s*$/.test(all.slice(0, at)) ? "White" : "white")) // "Greek" always has a capital; "white" only at a sentence start
+  .replace(/(?<![а-яё])греческ(ий|ая|ое|ие|ого|ой|ому|им|их|ую|ом|ими)(?![а-яё])/gi, (m, e: string) => cap(m, "бел" + WHITE_RU[e.toLowerCase()]))
+  .replace(/(?:ال)?يونانية/g, (m) => (m.startsWith("ال") ? "البيضاء" : "بيضاء")).replace(/(?:ال)?يوناني/g, (m) => (m.startsWith("ال") ? "الأبيض" : "أبيض"));
+// Noam's rule (21.12): "אני לא רוצה שזה יראה ללקוח את הסוג ריהוט בצ׳אט המקדים". The chat never asks about the style or the look of
+// the furniture and never offers styles or models as answers; Caesar's team chooses them. A question that does is not sent
+// (the finish instead), like a question with a price. Narrow on purpose: "פינת ישיבה" or "a bar?" stay ordinary questions.
+const STYLE_Q = /סגנון|ריהוט|(?:איזה|איזו|אילו)\s+(?:סוג|דגם|דגמים|סוגי)\s+(?:של\s+)?(?:כיס|שולחנ|ספ|ריהוט)|\bstyles?\b|\bfurniture\s+(?:type|model|look)|(?:which|what)\s+(?:kind|type|model)\s+of\s+(?:chairs?|tables?|furniture|sofas?)|(?<![а-яё])стил|(?<![а-яё])(?:как(?:ой|ую|ие)|котор\S*)\s+(?:тип|модел)\S*\s+(?:стул|стол|мебел|диван)|أسلوب|اسلوب|طراز|ستايل|نمط\s+(?:الأثاث|الديكور)|نوع\s+(?:الكراسي|الطاولات|الأثاث)/i;
+const STYLE_A = /יווני|לבן|בוהו|כפרי|קלאסי|מודרני|עסקי|\b(?:rustic|boho|classic|modern|greek|white|vintage)\b|деревенск|бохо|классич|современн|бел(?:ый|ая|ое|ые)|ريفي|بوهو|كلاسيك|حديث|عصري|أبيض/i;
+export const styleAsk = (q: unknown, options: unknown) => {
+  if (typeof q === "string" && STYLE_Q.test(q)) return true;
+  const o = Array.isArray(options) ? options.filter((x) => typeof x === "string" && STYLE_A.test(x)) : [];
+  return o.length >= 2;
+};
