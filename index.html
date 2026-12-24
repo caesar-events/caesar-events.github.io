@@ -813,7 +813,7 @@ const clothIn=()=>S.add.cloth?(S.clothMine?true:'style'):false; // cloths the cu
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
   if(!ENG_OK)return null;return siteOut(CaesarEngine.compute(engineIn()))}
 // Site pieces, models and the catalog sheet: ui/catalog.js, loaded on the event screen (speed budget 23.12). Till then, none.
-let CAT={},siteIn=()=>[],siteOut=o=>o,addShort=ids=>({keep:ids,rest:0}),catOpenRow=()=>'',modelOn=()=>'',modelOff=()=>[],modelLines=()=>[],modelLine=()=>'',catLoading=null,SITE_GET=null;
+let CAT={},siteIn=()=>[],siteOut=o=>o,addShort=ids=>({keep:ids,rest:0}),catOpenRow=()=>'',modelOn=()=>'',modelOff=()=>[],modelLines=()=>[],modelLine=()=>'',clothFor=(t,ls)=>ls,catLoading=null,SITE_GET=null;
 const catLoad=()=>catLoading||(catLoading=new Promise((ok,bad)=>{const el=document.createElement('script');el.src='ui/catalog.js';el.onload=ok;el.onerror=()=>{el.remove();catLoading=null;bad()};document.body.appendChild(el)}));
 function siteLoad(){if(!SITE_GET&&typeof fetch==='function')SITE_GET=catLoad().then(()=>siteFill()).catch(()=>{SITE_GET=null});return SITE_GET}
 function openCat(...a){catLoad().then(()=>catOpen(...a),()=>toast(tu('אין חיבור לאינטרנט כרגע. נסו שוב כשיש רשת.'),'warn'))}

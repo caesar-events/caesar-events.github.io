@@ -45,4 +45,18 @@ const ml = pick(/^modelLine=k=>[^\n]*\n[^\n]*\n[^\n]*/m);
 assert.ok(!/priceTxt|priceOf|₪/.test(ml) && /בציור מופיע שולחן דומה/.test(ml), 'no prices; the drawing is said to show a similar table');
 const lang = fs.readFileSync('chat/lang.js', 'utf8');
 for (const w of ['דגם מהאתר של קיסר', 'בציור מופיע שולחן דומה.', 'בציור מופיע כיסא דומה.', 'להחליף', 'לבטל', 'שולחן אחר מהאתר של קיסר', 'כיסא אחר מהאתר של קיסר', 'דגם אחר: שולחנות', 'דגם אחר: כיסאות']) assert.ok(lang.includes(`'${w}':[`), w);
+// engine 24.12 (sample run): the cloths follow the site table, the same as the server (tests/lines.test.mts)
+{
+  const c = {};
+  new Function('c', `let CL=c.cl;const engineIn=()=>({cloth:CL}),CaesarEngine={catalog:{tablecloth:{name:'מפת כותנה'}}};let clothFor;${pick(/^clothFor=\(t,ls\)=>\{[^\n]*\n[^\n]*\n[^\n]*/m)};c.f=(cl,t,ls)=>{CL=cl;return clothFor(t,ls)}`)(c);
+  const t = { id: 'site-t', qty: 6, group: 'tables' }, cloth = { id: 'tablecloth', qty: 8, rule: 'cloth' }, other = { id: 'chair', qty: 63 };
+  const q = (ls) => ls.filter((l) => l.id === 'tablecloth').map((l) => l.qty);
+  assert.deepStrictEqual(q(c.f(true, t, [cloth, other])), [6], 'one cloth per site table when the customer asked for cloths');
+  assert.deepStrictEqual(q(c.f('style', t, [cloth, other])), [6], 'the style brings them too');
+  assert.deepStrictEqual(q(c.f(false, t, [cloth, other])), [], 'none only because the app table needed one');
+  assert.deepStrictEqual(q(c.f(true, t, [other])), [6], 'the app table came with its cloth: the site table gets the cloths asked for');
+  assert.strictEqual(c.f(true, t, [other]).find((l) => l.id === 'tablecloth').name, 'מפת כותנה', 'named as the engine names it');
+  assert.deepStrictEqual(q(c.f(false, t, [other])), []);
+  assert.deepStrictEqual(c.f(true, undefined, [cloth, other]), [cloth, other], 'no site table: the engine\'s cloths stand');
+}
 console.log('ok ux model (another table or chair from Caesar\'s site, counted as the engine counts)');
