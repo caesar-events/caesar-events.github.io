@@ -40,6 +40,8 @@ siteOut=o=>{if(!o||!Array.isArray(o.lines))return o;const m=modelLines(null,o);i
 const CAT_SUB=20,CAT_HITS=40;
 const catSub=id=>{const c=String(P[id]&&P[id].sc||'').trim(),i=c.lastIndexOf(' · ');if(i<0)return c;const h=c.slice(0,i).trim(),t=c.slice(i+3).trim();return /^(עד|מ-|מעל)\s/.test(t)?h+' '+t:t}; // "שולחנות · עד 4 אנשים" reads "שולחנות עד 4 אנשים"
 const catMoreTxt=n=>({he:`ועוד ${n}. אפשר לכתוב עוד מילה כדי לצמצם.`,en:`And ${n} more. Add a word to narrow it down.`,ru:`И ещё ${n}. Добавьте слово, чтобы сузить поиск.`,ar:`و${n} أخرى. أضيفوا كلمة لتضييق البحث.`})[UIL()];
+// a site name as the customer reads it: "ריפוד אפור -מודול פינה" gets a real dash (so the app shows "מודול פינה" as its second line), and "גבוהה/בונבונייר" a space each side of the slash so a phone can wrap it (UX 23.12)
+const siteNm=n=>String(n||'').replace(/\s+-(?=\S)/g,' – ').replace(/([\u05D0-\u05EA])\/(?=[\u05D0-\u05EA])/g,'$1\u00a0/ ').slice(0,120);
 function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;
     it.forEach(i=>{if(!i||!/^site-\d{1,6}$/.test(i.id)||P[i.id]||(i.app_ids&&i.app_ids.length))return;
       const pt=Math.round(+i.per_table||0);
@@ -47,8 +49,8 @@ function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json
       // רגיל", not a pouf or stool). Any other table (a set with its chairs, a DJ stand) or seat (kids' chairs, stools, the bride's
       // chair) is an ordinary add-on under "ציוד נוסף", so every site piece can be picked (23.12)
       if((i.group==='seating'&&/כיסא גובה רגיל/.test(i.site_category||'')&&!/^(הדום|שרפרף|פוף)/.test(i.name||''))||(i.group==='tables'&&pt>0&&pt<=40&&!i.with_chairs)){
-        P[i.id]={n:String(i.name||'').slice(0,120),d:i.size?String(i.size).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:'',pt:i.group==='tables'?pt:0};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
-      P[i.id]={n:String(i.name||'').slice(0,120),d:i.size?String(i.size).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(i.img||'')?i.img:''};ADDS.push(i.id);n++});
+        P[i.id]={n:siteNm(i.name),d:i.size?String(i.size).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:'',pt:i.group==='tables'?pt:0};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
+      P[i.id]={n:siteNm(i.name),d:i.size?String(i.size).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(i.img||'')?i.img:''};ADDS.push(i.id);n++});
     if(n&&['result','checkout'].includes(S.scr))keep()})}
 // search that forgives: no niqqud, ״ and " alike, ׳ and ' alike, final letters alike (שולחן, שולחנות), "יווני" finds the white piece, a plural finds the single word
 // "יווני" becomes "לבן" first, then final letters are folded, so the search word and the piece's name meet (23.12: it found nothing)

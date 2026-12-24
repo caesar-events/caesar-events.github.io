@@ -103,3 +103,12 @@ assert.strictEqual(s2.siteOut({ lines: [{ id: 'site-1', q: 2 }] }).lines.length,
   assert.ok(/more:siteOver\(\)\|\|undefined/.test(app) && /a\.more\?a:undefined/.test(app), "the phone's own notes carry the count to the rep");
 }
 console.log('ok ux catalog (short add list, whole catalog sheet, forgiving search, the site list in the app)');
+{ // a long site name reads well on a phone: a real dash before its second part, a space round a slash between words, and the row may wrap anywhere (UX 23.12)
+  const siteNm = new Function(pick(/const siteNm=[^\n]*/) + ';return siteNm')();
+  assert.strictEqual(siteNm('כורסת ראטן ריפוד אפור -מודול פינה'), 'כורסת ראטן ריפוד אפור – מודול פינה');
+  assert.strictEqual(siteNm('בונבונייר ברלה גבוהה/בונבונייר ברלה נמוכה'), 'בונבונייר ברלה גבוהה\u00a0/ בונבונייר ברלה נמוכה', 'the slash stays with the word before it');
+  assert.strictEqual(siteNm('שולחן בר עץ אלון (160/60)'), 'שולחן בר עץ אלון (160/60)', 'a size keeps its slash');
+  assert.ok((app.match(/P\[i\.id\]=\{n:siteNm\(i\.name\),/g) || []).length === 2, 'both kinds of site piece get the cleaned name');
+  assert.ok(/\.itm \.tx\{[^}]*overflow-wrap:anywhere/.test(require('fs').readFileSync('index.html', 'utf8')), 'a long word never pushes the row wider than the phone');
+}
+console.log('ok ux catalog long names');
