@@ -212,8 +212,10 @@ const OLD = () => join(LOG_DIR, "old-tickets");
 const saved = () => join(LOG_DIR, "secrets-before.json");
 const RB = (what) => `node tools/launch/launch.mjs rollback ${what}`;
 const modelSaved = () => join(LOG_DIR, "model-before.json");
-const MODEL_HAND = ["one picture and one 360 on the phone come out right with the new model (a wrong id falls back to an older model quietly, so look at the picture)",
-  "in the back office, costs: set the cost per picture to the new model's price (the page starts at 0.41 ₪, the old model's)"];
+// the 360 view is off since 22.12 (Noam 21.12; index.html PANO_ON = false): then pano is not deployed and nothing asks for a 360
+const PANO_ON = () => /const PANO_ON\s*=\s*true\b/.test(readFileSync(join(ROOT, "index.html"), "utf8"));
+const MODEL_HAND = [(PANO_ON() ? "one picture and one 360" : "one picture") + " on the phone come out right with the new model (a wrong id falls back to an older model quietly, so look at the picture)",
+  "write the new model's price per picture in the launch log: the back office's costs page is hidden since 22.12 (admin.html SHOW_COSTS = false), so it is set there only once that page comes back"];
 // The pano-index step needs a pano that treats a refused insert (23505) as "a 360 is already being made" and clears a
 // pending row older than its in-flight window, or a crashed run would block that picture's 360 for good.
 // Only the handling code counts (error?.code === "23505"), with // comments taken out first, so a comment can't open the gate.
@@ -283,10 +285,16 @@ const STEPS = [
       await hand(step, ["POST {\"action\":\"order\"} with no ticket gets 401", "on a phone, with Noam's own address: sign up, the code arrives, send a small spec",
         "the rep mail reaches REP_EMAIL and the customer copy reaches Noam (greeting by name, weekday, Reply goes to the rep)", "mark that order cancelled in the back office"]);
     } },
-  { id: "viz-pano", he: "מעלים את שני שרתי התמונות החדשים (הדמיה ותמונת 360). כל לקוח עדיין יכול לייצר עד 15 תמונות ביום.",
-    rollback: `${RB("visualize")}   and   ${RB("pano")}`,
+  { id: "viz-pano", he: "מעלים את שרת ההדמיה החדש (ואת שרת תמונת ה-360 רק אם היא דולקת; מאז 22.12 היא כבויה ונשארת כמו שהיא). כל לקוח עדיין יכול לייצר עד 15 תמונות ביום.",
+    rollback: PANO_ON() ? `${RB("visualize")}   and   ${RB("pano")}` : RB("visualize"), // pano is not deployed while the 360 is off
     async do(step) {
       await deploy(step, "visualize", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
+      if (!PANO_ON()) {
+        note("the 360 view is off in the launch commit (index.html PANO_ON = false): pano is not deployed, the live pano stays as it is, and pano-index is skip");
+        smoke(step, "visualize");
+        await hand(step, ["POST {} to visualize gets 401 (nothing is made, nothing is paid)", "on the phone: make one picture and see it in the spec; there is no 360 button"]);
+        return;
+      }
       await deploy(step, "pano", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
       smoke(step, "visualize,pano");
       await hand(step, ["POST {} to visualize and to pano gets 401 (nothing is made, nothing is paid)", "on the phone: make one picture, open its 360, and see the picture in the spec"]);
@@ -294,6 +302,7 @@ const STEPS = [
   { id: "pano-index", he: "מוסיפים לטבלת התמונות כלל אחד: תמונת 360 אחת בכל רגע לכל תמונה, כדי ששתי לחיצות באותה שנייה לא ישלמו פעמיים. בלי שינוי בנתונים.",
     rollback: RB("pano-index"), skip: true,
     async do(step) {
+      if (!PANO_ON()) { if (DRY) note("(dry run) the 360 view is off in the launch commit: on the day, type skip here"); else return stop(step, "the 360 view is off in the launch commit (PANO_ON = false), so this index is not needed: type skip here"); }
       if (!PANO_READY() && DRY) return note("(dry run) the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts): on the day, type skip here");
       if (!PANO_READY()) stop(step, "the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts); without that, a crashed 360 would block its picture for good. Type skip here, or wait for that fix.");
       if (DRY) { note("(dry run) would run supabase/migrations/20261213_pano_pending_unique.sql alone and check the index is there and valid (pg_index.indisvalid)"); return; }
@@ -352,7 +361,7 @@ const STEPS = [
     rollback: `${RB("admin")}   (with the new site live, roll the site back too or tell the staff: admin v5 knows 7 of its 15 actions)`,
     async do(step) {
       await deploy(step, "admin", ROOT); smoke(step, "admin");
-      await hand(step, ["the back office opens with the new code and shows orders, stats and costs", "a wrong code is refused",
+      await hand(step, ["the back office opens with the new code and shows orders and stats, with no עלויות tab and no price column (no prices since 22.12)", "a wrong code is refused",
         "picture sweep: press only count (deleting is its own yes, later)", "no price import or price edit today (its own yes)"]);
     } },
   { id: "followups", he: "פותחים בבסיס הנתונים טבלה חדשה למעקב של הנציגים. רק אם אישרת את החלטה 6, אחרת כתבו skip.",
@@ -398,6 +407,9 @@ const STEPS = [
         ok(`products: ${changed} rows changed, as expected`);
       }
       smoke(step, "");
+      await hand(step, ["on a phone at the live address with no query string: no ₪ and no price anywhere (the list, the whole-catalog sheet, the spec and its download)",
+        "the event screen offers \"לכל הציוד של קיסר\" and \"שולחן אחר מהאתר של קיסר\"; pick one site piece (its name reaches the rep in the first-spec step)",
+        ...(PANO_ON() ? [] : ["the 360 button is not there"])]);
     } },
   { id: "first-spec", he: "שולחים מפרט אמיתי אחד מהטלפון, בלי כתובת בדיקה, לנציג האמיתי. זה מייל לאדם אמיתי: נועם מודיע לנציג מראש. אחרת כתבו skip.",
     rollback: "nothing to undo (one email to the rep); mark that spec cancelled in the back office", skip: true,
@@ -463,7 +475,7 @@ async function modelBack() {
   await mgmt("POST", "/secrets", [{ name: "GEMINI_IMAGE_MODEL", value: old }]); ok("GEMINI_IMAGE_MODEL set back");
 }
 function costBack() {
-  log("   בדיקה ידנית / By hand now: in the back office, costs: set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
+  log("   בדיקה ידנית / By hand now: nothing to set back while the back office's costs page is hidden (since 22.12); if it is shown again, set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
 }
 // ---- rollbacks, one command each (each asks yes first, except in a dry run)
 // #602: "send again" claims a row here before it mails the rep, so two back-office servers can't both send. The api works
