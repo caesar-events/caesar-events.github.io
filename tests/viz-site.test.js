@@ -128,10 +128,10 @@ t('a tablecloth from the site dresses the tables, as the engine\'s own cloth doe
 });
 t('a table or chair model from the site ("דגם אחר"): the picture still seats the guests at the app\'s similar table and chair', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const m = html.match(/function vizList\(\)\{[^\n]*\n/); assert.ok(m, 'vizList');
+  const m = html.match(/function vizList\(\)\{[\s\S]*?\}\}\n/); assert.ok(m, 'vizList');
   assert.match(html, /async function vizBodyEngine\(job\)\{\n  const eo=\(\(\)=>\{try\{return vizList\(\)\}/, 'the picture uses its own list');
   const inp = { guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', off: ['tb-oak', 'ch-byron', 'fan'], want: [], site: [] };
-  const vizList = new Function('ENG_OK', 'engineIn', 'modelOff', 'siteOut', 'CaesarEngine', m[0] + 'return vizList;')(true, () => JSON.parse(JSON.stringify(inp)), () => ['tb-oak', 'ch-byron'], (o) => o, E)();
+  const vizList = new Function('ENG_OK', 'engineIn', 'modelOff', 'siteOut', 'CaesarEngine', 'modelOn', 'S', m[0] + 'return vizList;')(true, () => JSON.parse(JSON.stringify(inp)), () => ['tb-oak', 'ch-byron'], (o) => o, E, () => '', { pick: { table: 'tb-oak' } })();
   const v = V.plan(vizList, { guests: 60 });
   assert.ok(v.dining, 'a seated dinner, not a standing event');
   assert.equal(v.refs[0].id, 'tb-oak'); assert.equal(v.refs[1].id, 'ch-byron'); assert.equal(v.refs[1].qty, 60);
@@ -139,6 +139,31 @@ t('a table or chair model from the site ("דגם אחר"): the picture still sea
   // the customer's list itself (no modelOff put back) is what the screen and the rep read: there the site model replaces the app's pieces
   const list = E.compute(inp);
   assert.ok(!list.lines.some((l) => l.id === 'tb-oak'));
+});
+t('a mixed list (our pieces, a site table model, site add-ons): the picture asks for the counts, seats and cloths of the customer\'s list', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const src = html.match(/function vizList\(\)\{[\s\S]*?\}\}\n/)[0];
+  const tb = byName('שולחן עגול יווני'); // seats 4 on the site; as a model it counts tables at 8 a table here, like a long site table
+  const pt = 8, add = SITE.filter(p => p.group === 'decor').slice(0, 2);
+  const inp = { guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true, off: ['tb-oak', 'ch-byron'], want: ['sofa'], site: add.map(p => ({ id: p.id, q: 1 })) };
+  // what ui/catalog.js siteOut does with a table model (24.12): the site table line first (not pictured), tables and per_table by
+  // its seats, the cloths follow it (clothFor), and each picked site add-on as the customer's own line, not pictured
+  const siteOut = (o) => { const q = Math.ceil(o.seated / pt);
+    return { ...o, tables: q, per_table: pt, lines: [{ id: tb.id, name: tb.name, qty: q, group: 'tables', rule: 'per_table.site', pictured: false }]
+      .concat(o.lines.map((l) => (l.id === 'tablecloth' && l.rule === 'cloth' ? { ...l, qty: q } : l)))
+      .concat(add.map((p) => ({ id: p.id, name: p.name, qty: 1, group: p.group, rule: null, pictured: false, price_ils: 120 }))) }; };
+  const o = new Function('ENG_OK', 'engineIn', 'modelOff', 'siteOut', 'CaesarEngine', 'modelOn', 'S', src + 'return vizList;')(true, () => JSON.parse(JSON.stringify(inp)), () => ['tb-oak', 'ch-byron'], siteOut, E, (k) => (k === 'tbs' ? tb.id : ''), { pick: { table: 'tb-oak' } })();
+  const v = V.plan(o, { guests: 60, imgOf, cloth: 'white' });
+  assert.equal(v.tables, Math.ceil(60 / pt), 'as many tables as the list');
+  assert.equal(v.refs[0].qty, v.tables); assert.equal(v.seated, 60);
+  assert.equal(v.at.reduce((a, b) => a + b, 0), 60, 'every seated guest has a chair at a table');
+  assert.ok(Math.max(...v.at) <= pt, 'never more at a table than the site table seats');
+  assert.match(v.refs[0].desc, /tablecloth/);
+  assert.equal(o.lines.find((l) => l.id === 'tablecloth').qty, v.tables, 'one cloth per table, as in the list');
+  assert.match(v.items, new RegExp(`Exactly ${v.tables} dining tables and 60 dining chairs`));
+  assert.ok(v.refs.some((r) => r.id === 'sofa'), 'our own add-on is drawn');
+  for (const p of add.concat(tb)) assert.ok(!v.refs.some((r) => r.id === p.id) && !v.items.includes(p.name.slice(0, 10)), 'a site line that is not pictured stays out: ' + p.name);
+  assert.doesNotMatch(text(v), /יוונ|₪|price/);
 });
 t('the 360 view stays hidden', () => {
   assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), /const PANO_ON=false;/);

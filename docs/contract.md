@@ -75,6 +75,9 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
                               // model: true in engine/site-catalog.json (a table with per_table up to 40 and no chairs of its own, or a
                               // regular-height chair that is not a pouf or stool; the screen's own rule, UX #708), one table and one chair. The swapped-in model's
                               // count is the server's: tables = seated / its per_table, chairs = the engine's chairs; the phone's q is ignored.
+                              // (24.12) Cloths follow the site table model: one tablecloth per site table when cloth is true or "style"; a cloth that
+                              // was there only because the app table needs one (cloth_needed) goes; with cloth_included (round) and cloth asked, the
+                              // server adds the tablecloth line. Server lines.ts and the screen (ui/catalog.js clothFor) do the same.
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it, except the seating itself (dining tables and their chairs; the high bar tables in layout bar), which stays
 }
 ```

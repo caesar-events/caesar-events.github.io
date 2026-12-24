@@ -234,6 +234,8 @@ select{width:100%;font-weight:500}
 .styc .chipb{flex:none;min-height:40px;padding:0 13px}
 .chipb.idea::before{content:"+" / "";margin-inline-end:5px;font-weight:800}.full .styc .chipb.idea[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}.styc .chipb.idea[aria-pressed=true]::before{content:"✓" / ""} /* idea chips at the chat's last question: a tap adds the words to the box (chat quick replies, 13.12) */
 .lnk.inl{display:inline;padding:0;min-height:0;font:inherit;text-decoration:underline;color:inherit}
+.lgl{white-space:nowrap}
+html[dir=ltr] .itm .tx>[lang=he]{text-align:left}
 /* The FAQ link sits at the end of the "want to change something" line on the sent screen; the invisible frame makes it a 44px tap target without changing the line (design, 13.12.2026). */
 .lnk.faq{position:relative;white-space:nowrap}.lnk.faq::after{content:"";position:absolute;inset:-12px -8px}
 .pv{margin:0 0 12px;padding-inline-start:20px}.pv li{margin:2px 0}
@@ -516,7 +518,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
  <p class="hi" id="rhi">מבית קיסר אירועים, ציוד לאירועים.</p><h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר אליכם עם הפרטים.</li></ol>
  <button class="btn cta" onclick="go('photo')">להתחיל מתמונה</button>
- <p class="fine">בלי התחייבות. <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p></div></div></main>
+ <p class="fine">בלי התחייבות. <span class="lgl"><button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></span></p></div></div></main>
     <script>/* a tap on the plain home screen before the app is in is kept: the button says so, and the app goes on from there once it is ready */var EARLY="";/* iPhone shows a button's pressed look (:active) only when the page listens for touches; this empty listener turns it on for every button, from the first screen */if(document.addEventListener)document.addEventListener("touchstart",function(){},{passive:true});function go(to){EARLY=to;var b=document.querySelector("#scr .cta");if(b){b.setAttribute("aria-busy","true");b.textContent="רגע, טוענים…"}}function openPrivacy(e){EARLY="privacy"}</script>
     <script>/* the plain home screen speaks to where the visitor came from (?from=ad|site|rep, or the route kept from a first visit when the link has none), the same words V.home uses (tests/ux-landing.test.js) */(function(){var r=(new URLSearchParams(location.search).get("from")||"").toLowerCase(),k=/^(site|web)$/.test(r)?"site":/^(rep|wa|whatsapp)$/.test(r)?"rep":"";if(!r){try{var v=(localStorage.getItem("ks_from")||"").split("|");k=Date.now()-v[1]<7776e6?v[0].split(":")[0]:""}catch(e){}if(k!=="site"&&k!=="rep")k=""}if(!k)return;var h=document.getElementById("rhi"),f=document.querySelector("#scr .fine");if(h)h.textContent=k==="site"?"ממשיכים מהאתר של קיסר אירועים.":"הקישור מהנציג שלכם בקיסר אירועים.";if(f&&k==="rep")f.firstChild.nodeValue="הנציג מקבל רשימה מסודרת, בלי התחייבות. "})()</script>
     <script>/* light error reporting for launch day (docs/monitoring.md): a script error, an unhandled promise, or one of our
@@ -691,7 +693,7 @@ var CHAT_PEND=null; /* a chat from another day waits until the picture is back (
 function chatBack(c,open){if(!c||typeof loadChat!=='function')return;loadChat().then(()=>{if(S.scr==='guests'&&typeof chatLoad==='function'&&chatLoad(c)&&open&&typeof openChat==='function')openChat()}).catch(()=>{})} /* chat.js loads on demand, so wait for it; a snapshot that doesn't fit is dropped and the chat starts fresh when they tap */
 var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig','areaMine','areaAuto','edited','dark','planFail','lost'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
-  try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':['guests','scan'].includes(S.scr)?'guests':S.scr==='join'?'join':'',sample:!S.photo,chat:typeof chatSnap==='function'?chatSnap():null};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
+  try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?S.scr:['guests','scan'].includes(S.scr)?'guests':S.scr==='join'?'join':'',sample:!S.photo,chat:typeof chatSnap==='function'?chatSnap():null};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
   saveEv()}
 // UX round 49: a phone often reloads the tab while the customer is in their mail app copying the code, so the code screen, the email and the phone come back with it
 // UX round 52: the event (not the photo, the address or the contact details) stays on this phone for 7 days, so a customer who comes back
@@ -718,7 +720,7 @@ if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // af
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
     if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;S.sample=!!o.sample;
-      go(o.scr==='result'&&S.made?'result':o.scr==='join'&&!signedUp()?'join':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1);else lostCheck()}
+      go(['result','checkout'].includes(o.scr)&&S.made?o.scr:o.scr==='join'&&!signedUp()?'join':'guests');if(['result','checkout'].includes(S.scr)){ /* a reload on the spec page comes back to the spec, with the address, date and note kept (UX path walk 24.12); the picture is picked up for the list screen behind it */if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1);else lostCheck()}
       if(S.scr!=='join'&&!(S.scr==='guests'&&o.chat)&&typeof toast==='function')toast(RESUMED,'on'); /* a chat that opens again says it in its own line (UX 14.12), so no toast then;  the phone reloaded the tab (app switch, low memory): say so, so a screen that jumped back doesn't look like a fault */
       if(S.scr==='guests'&&o.chat)chatBack(o.chat,1); /* a chat left midway opens again on the same question */}}catch(e){}
   if(S.scr==='home'&&((BACK=loadEv(Date.now()))||(SENT=loadSent(Date.now()))))render();
@@ -813,7 +815,7 @@ const clothIn=()=>S.add.cloth?(S.clothMine?true:'style'):false; // cloths the cu
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
   if(!ENG_OK)return null;return siteOut(CaesarEngine.compute(engineIn()))}
 // Site pieces, models and the catalog sheet: ui/catalog.js, loaded on the event screen (speed budget 23.12). Till then, none.
-let CAT={},siteIn=()=>[],siteOver=()=>0,siteOut=o=>o,addShort=ids=>({keep:ids,rest:0}),catOpenRow=()=>'',modelOn=()=>'',modelOff=()=>[],modelLines=()=>[],modelLine=()=>'',catLoading=null,SITE_GET=null;
+let CAT={},siteIn=()=>[],siteOver=()=>0,siteOut=o=>o,addShort=ids=>({keep:ids,rest:0}),catOpenRow=()=>'',modelOn=()=>'',modelOff=()=>[],modelLines=()=>[],modelLine=()=>'',catNote=()=>'',clothFor=(t,ls)=>ls,catLoading=null,SITE_GET=null;
 const catLoad=()=>catLoading||(catLoading=new Promise((ok,bad)=>{const el=document.createElement('script');el.src='ui/catalog.js';el.onload=ok;el.onerror=()=>{el.remove();catLoading=null;bad()};document.body.appendChild(el)}));
 function siteLoad(){if(!SITE_GET&&typeof fetch==='function')SITE_GET=catLoad().then(()=>siteFill()).catch(()=>{SITE_GET=null});return SITE_GET}
 function openCat(...a){catLoad().then(()=>catOpen(...a),()=>toast(tu('אין חיבור לאינטרנט כרגע. נסו שוב כשיש רשת.'),'warn'))}
@@ -1223,7 +1225,10 @@ function startClear(){
 // says ("בציור מופיע שולחן דומה"), so the app's table and chair stay in the picture's list and the guests still sit at tables. The
 // customer's list and the spec keep the site model (engineIn takes the app's pieces out with modelOff). Without this the picture
 // read a standing event with no dining tables at all (viz 23.12).
-function vizList(){if(!ENG_OK)return null;const i=engineIn(),m=new Set(modelOff());if(m.size)i.off=i.off.filter(id=>!m.has(id));return siteOut(CaesarEngine.compute(i))}
+// (24.12) siteOut counts the tables by the site model's seats (tables, per_table) and the cloths follow it (clothFor), so the
+// app's stand-in table takes the same count: the picture draws as many tables, chairs at each and cloths as the customer's list.
+function vizList(){if(!ENG_OK)return null;const i=engineIn(),m=new Set(modelOff());if(m.size)i.off=i.off.filter(id=>!m.has(id));const o=siteOut(CaesarEngine.compute(i));
+  if(!o||!Array.isArray(o.lines)||!modelOn('tbs')||!(o.tables>0))return o;return{...o,lines:o.lines.map(l=>l.pictured&&/^per_table\./.test(l.rule||'')&&l.id===S.pick.table?{...l,qty:o.tables}:l)}}
 async function vizBodyEngine(job){
   const eo=(()=>{try{return vizList()}catch(e){return null}})();if(!eo||!window.CaesarViz||!eo.lines)return null;
   const p=S.pick,pl=plan()||{},bar=S.layout==='bar',hasCloth=eo.lines.some(l=>(l.rule==='cloth'||l.group==='textile'&&(!/^site-/.test(l.id)||/^מפ(?:ה|ות)(?![א-ת])/.test(l.name||'')))&&l.qty>0); // a site textile (a mat, cushions) is not the tables' cloth (viz.js does the same)
@@ -1430,8 +1435,8 @@ home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img 
  ${(()=>{const T=typeof tu==='function'?tu:(x=>x),g=firstName()&&signedUp()?`${esc(T('שמחים לראות אתכם שוב,'))} <bdi>${esc(firstName())}</bdi>.`:'',e=BACK?esc(T(evLine(BACK))):SENT?T(sentLine(SENT)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:`<p class="hi" id="rhi">${ROUTE_HI[ROUTE]}</p>`})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר אליכם עם הפרטים.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
- <p class="fine">התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`:`<button class="btn cta" onclick="go('photo')">${SENT?'לתכנן אירוע נוסף':'להתחיל מתמונה'}</button>
- <p class="fine">${SENT?'הנציג יחזור אליכם עם הפרטים. רוצים לשנות משהו? ספרו לו כשיחזור, אין צורך לשלוח שוב.':ROUTE_FINE[ROUTE]} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></p>`}</div></div>`,
+ <p class="fine">התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. <button class="lnk inl" onclick="newEvent()">להתחיל אירוע חדש</button> · <span class="lgl"><button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></span></p>`:`<button class="btn cta" onclick="go('photo')">${SENT?'לתכנן אירוע נוסף':'להתחיל מתמונה'}</button>
+ <p class="fine">${SENT?'הנציג יחזור אליכם עם הפרטים. רוצים לשנות משהו? ספרו לו כשיחזור, אין צורך לשלוח שוב.':ROUTE_FINE[ROUTE]} <span class="lgl"><button class="lnk inl" onclick="openPrivacy()">פרטיות</button> · <a class="lnk inl" href="accessibility.html">נגישות</a></span></p>`}</div></div>`,
 join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד בן 6 ספרות אל <bdi>${esc(S.verify)}</bdi>. הוא תקף ל־10 דקות.</p>
  <div class="card f"><label for="code">הקוד מהמייל</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="000000" oninput="codeIn(this)" onkeydown="if(event.key==='Enter')verifyCode()"></div>
  <p class="fine">הקוד נבדק לבד כשמקלידים את כל 6 הספרות. לא הגיע תוך דקה? כדאי לבדוק בדואר הזבל.</p>
@@ -1454,7 +1459,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="redoAsk()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
- :`<p class="gwhy">${signedUp()?'עכשיו':'קודם מייל וטלפון, ואז'} כמה שאלות קצרות, פחות מדקה: מה חוגגים, מתי ואיך מגישים. לפי התשובות נבנה לכם רשימת ציוד מדויקת.</p>
+ :`<p class="gwhy" id="gwhy">${gwhyText()}</p>
  <div class="stack"><button class="btn" id="gochat" onclick="needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`,
 scan:()=>`<h2>${tu('רגע, מסדרים.')}</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
@@ -1468,7 +1473,7 @@ result:()=>{const t=totals(),p=S.pick,g=S.guests,pl=plan(),nt=nTables();
  ${S.layout==='bar'?`<div class="layc"><b>${tu('אירוע קליל')}</b><p>${tu(nBar()+' שולחנות בר, לכל אחד שני כיסאות בר. חלק מהאורחים בעמידה, וזה תופס הרבה פחות מקום.')}</p><button class="chipb" onclick="setLayout('')">${tu('לעבור לשולחנות רגילים')}</button></div>`:`${S.layout==='long'?`<div class="layc"><b>${tu('שולחן אחד ארוך')}</b><p>${tu('נחבר את '+nt+' השולחנות לשולחן ארוך אחד, כדי שכולם ייכנסו.')}</p><button class="chipb" onclick="setLayout('')">${tu('לחזור לשורות רגילות')}</button></div>`:''}
  <h3 class="cat"><span>${tu('כיסאות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${CHAIRS.map(row).join('')}</div>${modelLine('chs')}
  <h3 class="cat"><span>${tu('שולחנות')}</span><small>${tu('בוחרים אחד')}</small></h3><div class="rail">${TABLES.map(row).join('')}</div>${modelLine('tbs')}`}
- <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3>${(A=>{const sh=addShort(A);return lgList(sh.keep,row,sh.rest>0)+catOpenRow(A,sh.rest)})(addIds())}
+ <h3 class="cat"><span>${tu('להוסיף לאירוע')}</span></h3>${catNote(addIds())}${(A=>{const sh=addShort(A);return lgList(sh.keep,row,sh.rest>0)+catOpenRow(A,sh.rest)})(addIds())}
  ${(()=>{const sc=specCount(),x=sc.extra,k=x.length,ex=uiAnd(x.slice(0,3).map((n,i)=>(t=>t?esc(t):tuh(n))(uiLn((sc.extraId||[])[i],n)))),why=S.event?'סוג האירוע':'מספר האורחים';return !k?'':`<p class="more">${moreLine(k,why,ex)}</p>`})()}
  ${(()=>{const k=specCount().all||lines().length,w=UID()==='ru'?ruN(k,'позиция в списке','позиции в списке','позиций в списке'):UID()==='ar'&&k>1?(k===2?'بندان في القائمة':k%100===0?'بند في القائمة':k%100<11?'بنود في القائمة':'بندًا في القائمة'):tu(k===1?'פריט במפרט':'פריטים במפרט');return `<button class="cartbar" aria-label="${UID()==='ar'&&k===2?'':k+' '}${w}${UID()==='ar'?'،':','} ${tu('לבדיקה ולשליחה לנציג')}" onclick="go('checkout')"><span class="n" aria-hidden="true">${k}</span><span class="t" aria-hidden="true">${w}</span><b aria-hidden="true">‹</b></button>`})()}`},
 checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers){S.dateTried=true;const d=CaesarSpec.dateFromAnswers(S.event.answers,today());if(d){S.date=d;S.dateChat=true}stash()} // a date said in the chat ("15 במאי") fills the date field once; the customer can change it
@@ -1717,7 +1722,8 @@ function openPrivacy(){
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
 const goChatText=()=>typeof CH==='object'&&CH.a.length&&!CH.fin&&!CH.done?'להמשיך בשיחה':'להמשיך לשאלות על האירוע'; // after a chat closed midway, the guests screen offers to go on with it
-function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;CAT.back=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar();const gc=$('gochat');if(gc)gc.textContent=goChatText()}
+const gwhyText=()=>goChatText()==='להמשיך בשיחה'?'התשובות שלכם שמורות. ממשיכים בשיחה מהשאלה שעצרתם בה.':(signedUp()?'עכשיו':'קודם מייל וטלפון, ואז')+' כמה שאלות קצרות, פחות מדקה: מה חוגגים, מתי ואיך מגישים. לפי התשובות נבנה לכם רשימת ציוד מדויקת.'; // after a chat closed midway the line says the answers wait, not that the questions are still ahead (UX path walk 24.12)
+function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;CAT.back=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar();const gc=$('gochat'),gw=$('gwhy');if(gc)gc.textContent=tu(goChatText());if(gw)gw.textContent=tu(gwhyText())}
 // The sheet is a dialog. While it is open the page behind it is inert, focus moves into it, and it is named after its own heading
 // (an h4, or an element marked data-dlg-name). When it closes, focus goes back to what opened it, and the closed sheet is hidden from screen readers.
 const SHEET={open:false,from:null},sheetBack=()=>['.top','#stepbar','#scr','.pitch'].map(q=>document.querySelector(q)).filter(Boolean);
