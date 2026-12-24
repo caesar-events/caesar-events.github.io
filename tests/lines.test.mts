@@ -82,6 +82,8 @@ t('the phone\'s own notes: only catalog ids and a guest number pass, and the wor
   assert.deepEqual(cleanAppNotes({ sample: true }, 100, cat), {}, 'sample alone says nothing to the rep');
   assert.deepEqual(cleanAppNotes({ tight: ['hibar'], sample: 'yes' }, 100, cat), { tight: ['hibar'] }, 'only a real true');
   assert.deepEqual(cleanAppNotes('לא שולחן', 100, cat), {});
+  assert.deepEqual(cleanAppNotes({ more: 12 }, 100, cat), { more: 12 }, 'site pieces past the 60 a request takes: a number only (23.12)');
+  for (const bad of [0, -3, 1001, 'שתיים', 2.4e9]) assert.deepEqual(cleanAppNotes({ more: bad }, 100, cat), {}, 'more: ' + bad);
   assert.deepEqual(cleanAppNotes({ nofit: 'sofa' }, 100, cat), {});
 });
 t('a customer can not mark their own order as a test', () => {

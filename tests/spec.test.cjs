@@ -204,4 +204,11 @@ assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחיד
   const only = S.forCustomerLines([ls[3], { ...ls[3], id: 'site-3002', name: 'קערה' }]);
   assert.strictEqual(only.length, 2, 'two site pieces alone are not a set');
 }
+{ // site pieces past the 60 a request takes: the spec page and the download say the rep will go over the rest (23.12)
+  const sp = S.fromEngine({ lines: [{ id: 'site-1', qty: 1, name: 'כיסא', group: 'seating', origin: 'picked' }, { id: 'tb', qty: 2, name: 'שולחן', group: 'tables', origin: 'auto' }], site_more: 12 }, { guests: 20 });
+  assert.strictEqual(sp.siteMore, 12);
+  assert.ok(S.documentHTML({ ...sp, guests: 20 }).includes(S.SITE_MORE_NOTE) && S.listHTML(sp, () => '<i></i>').includes(S.SITE_MORE_NOTE), 'download and screen');
+  assert.ok(!S.listHTML({ ...sp, siteMore: 0 }, () => '').includes(S.SITE_MORE_NOTE), 'none past 60, no line');
+  assert.strictEqual(S.fromEngine({ lines: [], site_more: 'x' }, { guests: 20 }).siteMore, 0, 'a number only');
+}
 console.log('spec.js ok');
