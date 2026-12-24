@@ -691,7 +691,7 @@ var CHAT_PEND=null; /* a chat from another day waits until the picture is back (
 function chatBack(c,open){if(!c||typeof loadChat!=='function')return;loadChat().then(()=>{if(S.scr==='guests'&&typeof chatLoad==='function'&&chatLoad(c)&&open&&typeof openChat==='function')openChat()}).catch(()=>{})} /* chat.js loads on demand, so wait for it; a snapshot that doesn't fit is dropped and the chat starts fresh when they tap */
 var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','layout','clr','clrOk','vsig','areaMine','areaAuto','edited','dark','planFail','lost'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
-  try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?'result':['guests','scan'].includes(S.scr)?'guests':S.scr==='join'?'join':'',sample:!S.photo,chat:typeof chatSnap==='function'?chatSnap():null};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
+  try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?S.scr:['guests','scan'].includes(S.scr)?'guests':S.scr==='join'?'join':'',sample:!S.photo,chat:typeof chatSnap==='function'?chatSnap():null};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
   saveEv()}
 // UX round 49: a phone often reloads the tab while the customer is in their mail app copying the code, so the code screen, the email and the phone come back with it
 // UX round 52: the event (not the photo, the address or the contact details) stays on this phone for 7 days, so a customer who comes back
@@ -718,7 +718,7 @@ if(LIVE){document.documentElement.classList.add('hosted');setTimeout(()=>{ // af
   try{const o=JSON.parse(SAVED||'null'),ph=sessionStorage.getItem('ks_ph');
     if(o&&o.scr&&(S.user||['photo','guests','join'].includes(o.scr))&&(o.sample||ph)&&o.pick&&CHAIRS.includes(o.pick.chair)&&TABLES.includes(o.pick.table)){
       for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG,Math.max(MING,Math.round(+S.guests)||30));S.photo=o.sample?null:'data:image/jpeg;base64,'+ph;S.sample=!!o.sample;
-      go(o.scr==='result'&&S.made?'result':o.scr==='join'&&!signedUp()?'join':'guests');if(S.scr==='result'){if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1);else lostCheck()}
+      go(['result','checkout'].includes(o.scr)&&S.made?o.scr:o.scr==='join'&&!signedUp()?'join':'guests');if(['result','checkout'].includes(S.scr)){ /* a reload on the spec page comes back to the spec, with the address, date and note kept (UX path walk 24.12); the picture is picked up for the list screen behind it */if(o.job)recover(o.job,o.jobKey,22);else if(o.vid)recover(o.vid,o.vidKey,1);else lostCheck()}
       if(S.scr!=='join'&&!(S.scr==='guests'&&o.chat)&&typeof toast==='function')toast(RESUMED,'on'); /* a chat that opens again says it in its own line (UX 14.12), so no toast then;  the phone reloaded the tab (app switch, low memory): say so, so a screen that jumped back doesn't look like a fault */
       if(S.scr==='guests'&&o.chat)chatBack(o.chat,1); /* a chat left midway opens again on the same question */}}catch(e){}
   if(S.scr==='home'&&((BACK=loadEv(Date.now()))||(SENT=loadSent(Date.now()))))render();
@@ -1454,7 +1454,7 @@ guests:()=>`<h2>כמה אורחים?</h2>
  ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="redoAsk()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
- :`<p class="gwhy">${signedUp()?'עכשיו':'קודם מייל וטלפון, ואז'} כמה שאלות קצרות, פחות מדקה: מה חוגגים, מתי ואיך מגישים. לפי התשובות נבנה לכם רשימת ציוד מדויקת.</p>
+ :`<p class="gwhy" id="gwhy">${gwhyText()}</p>
  <div class="stack"><button class="btn" id="gochat" onclick="needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`,
 scan:()=>`<h2>${tu('רגע, מסדרים.')}</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
@@ -1717,7 +1717,8 @@ function openPrivacy(){
    <div class="prv-go"><button class="btn" onclick="closeSheet()">הבנתי</button></div>`;
   $('sheet').classList.add('open')}
 const goChatText=()=>typeof CH==='object'&&CH.a.length&&!CH.fin&&!CH.done?'להמשיך בשיחה':'להמשיך לשאלות על האירוע'; // after a chat closed midway, the guests screen offers to go on with it
-function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;CAT.back=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar();const gc=$('gochat');if(gc)gc.textContent=goChatText()}
+const gwhyText=()=>goChatText()==='להמשיך בשיחה'?'התשובות שלכם שמורות. ממשיכים בשיחה מהשאלה שעצרתם בה.':(signedUp()?'עכשיו':'קודם מייל וטלפון, ואז')+' כמה שאלות קצרות, פחות מדקה: מה חוגגים, מתי ואיך מגישים. לפי התשובות נבנה לכם רשימת ציוד מדויקת.'; // after a chat closed midway the line says the answers wait, not that the questions are still ahead (UX path walk 24.12)
+function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;CAT.back=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar();const gc=$('gochat'),gw=$('gwhy');if(gc)gc.textContent=tu(goChatText());if(gw)gw.textContent=tu(gwhyText())}
 // The sheet is a dialog. While it is open the page behind it is inert, focus moves into it, and it is named after its own heading
 // (an h4, or an element marked data-dlg-name). When it closes, focus goes back to what opened it, and the closed sheet is hidden from screen readers.
 const SHEET={open:false,from:null},sheetBack=()=>['.top','#stepbar','#scr','.pitch'].map(q=>document.querySelector(q)).filter(Boolean);

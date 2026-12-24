@@ -4,9 +4,18 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
-const m = html.match(/<p class="gwhy">\$\{signedUp\(\)\?'([^']*)':'([^']*)'\} כמה שאלות קצרות, פחות מדקה:/);
-assert.ok(m, "the guests line depends on signedUp()");
-assert.equal(m[1], "עכשיו", "signed up: straight to the questions");
-assert.ok(m[2].includes("מייל וטלפון"), "not signed up: says email and phone come first");
+const line = (html.match(/\nconst gwhyText=.*\n/) || [''])[0], chatTxt = (html.match(/\nconst goChatText=.*\n/) || [''])[0];
+assert.ok(line && chatTxt, "the guests line comes from gwhyText()");
+assert.ok(html.includes('<p class="gwhy" id="gwhy">${gwhyText()}</p>'), "the guests screen shows it");
+const say = (signed, CH) => new Function('signedUp', 'CH', chatTxt + line + 'return gwhyText();')(() => signed, CH);
+assert.ok(say(true).startsWith("עכשיו כמה שאלות קצרות, פחות מדקה:"), "signed up: straight to the questions");
+assert.ok(say(false).startsWith("קודם מייל וטלפון, ואז כמה שאלות קצרות"), "not signed up: says email and phone come first");
+// UX path walk 24.12: a chat closed midway says the answers wait, and the line changes as the sheet closes, in the chosen language
+assert.equal(say(true, { a: [1], fin: 0, done: 0 }), "התשובות שלכם שמורות. ממשיכים בשיחה מהשאלה שעצרתם בה.");
+assert.equal(say(true, { a: [1], fin: 1, done: 0 }).slice(0, 5), "עכשיו", "a finished chat is not 'midway'");
+assert.ok(html.includes("if(gc)gc.textContent=tu(goChatText());if(gw)gw.textContent=tu(gwhyText())"), "closing the chat updates both, translated");
+const lang = fs.readFileSync(path.join(__dirname, "../chat/lang.js"), "utf8");
+for (const k of ["התשובות שלכם שמורות. ממשיכים בשיחה מהשאלה שעצרתם בה.", "עכשיו כמה שאלות קצרות, פחות מדקה: מה חוגגים, מתי ואיך מגישים. לפי התשובות נבנה לכם רשימת ציוד מדויקת."])
+  assert.ok(lang.includes("\n'" + k + "':['"), "en/ru/ar for: " + k);
 assert.ok(/id="gochat" onclick="needJoin\('chat'\)\|\|openChat\(\)"/.test(html), "the button still goes through the sign-up check");
 console.log("guests-expect ok");
