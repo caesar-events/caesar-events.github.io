@@ -57,7 +57,9 @@
   // no-break space (index.html unitNb, UX #691) and the mails' (deliver.ts unitNb, spec #698)
   const unitNb = (t) => String(t == null ? '' : t).replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, '$1\u00a0$2');
   // a piece from Caesar's site: its size as the site list writes it (lines.ts, engine #697), on its own line under the name
-  const sizeText = (l) => (l && typeof l.size === 'string' && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : '');
+  // no second line when the site's name already holds the whole size ("מבנה דיספליי אובלי 120/160" / "120/160", 24.12)
+  const flat = (t) => String(t || '').replace(/[\s\u00a0]+/g, ' ').trim();
+  const sizeText = (l) => { const z = l && typeof l.size === 'string' ? unitNb(l.size.trim().slice(0, 80)) : ''; return z && !flat(unitNb(l.name)).includes(flat(z)) ? z : ''; };
   const nameText = (l) => unitNb(whiteName(String(l.name || ''))) + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
 
   // Turns a list into spec lines. Takes the app's lines ({id,q}) or the quantity engine's
