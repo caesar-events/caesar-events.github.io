@@ -19,4 +19,15 @@ for (const h of lines) {
 }
 // the iPhone-format line shown as a toast (not on the photo screen) goes through tu() in its two parts, as the toast can't split it
 assert.ok(html.includes("toast(tu(PHOTO_ERR.t)+'. '+tu(PHOTO_ERR.b),'warn')"), 'the iPhone-format toast translates its title and words');
-console.log(n + 1 + ' tests passed');
+// every other photo toast (shown when the customer is not on the photo screen) translates in full too (viz 24.12): a too small or
+// too dark photo and a photo that didn't open go part by part, and each plain toast line has its translation, whole or sentence by sentence
+const pick = html.slice(html.indexOf('async function pickFile('), html.indexOf('const SCAN_SLOW='));
+assert.ok(pick.includes("toast(tu(bad.t)+'. '+tu(bad.b),'warn')"), 'a too small or too dark photo: title and words each translated');
+assert.ok(!/toast\(bad\.t\+/.test(pick), 'never the joined Hebrew line, which has no translation of its own');
+assert.equal(pick.split("toast(tu(PHOTO_ERR.t)+'. '+tu(PHOTO_ERR.b),'warn')").length - 1, 2, 'the iPhone line and the photo that did not open');
+const whole = (t) => !!TR[t] || (() => { const p = (t.match(/[^.?!]+[.?!]*/g) || []).map((x) => x.trim()).filter(Boolean); return p.length > 1 && p.every((x) => TR[x]); })(); // as tuAll in index.html
+const cam = html.slice(html.indexOf('function camCancel('), html.indexOf('\n', html.indexOf('function camCancel(')));
+const lits = [...(pick + cam).matchAll(/toast\('([^']+)'/g)].map((m) => m[1]);
+assert.ok(lits.length >= 2, 'the plain toast lines were found');
+for (const l of lits) { assert.ok(whole(l), 'toast line translates: ' + l); n++; }
+console.log(n + 4 + ' tests passed');
