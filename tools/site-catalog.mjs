@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds engine/site-catalog.json: the equipment on caesarevents.com that the app arranges at an event (the CEO asked, 22.12,
 // that everything on the site be in the app too; Noam 22.12: all of it). Read 22.12: chairs, tables, bars, buffets and counters,
-// event extras (cloths, parasols, heating) and tableware with kitchen equipment, about 600 products. Read 23.12: the rest
+// event extras (cloths, parasols, heating) and tableware with kitchen equipment (598 pieces). Read 23.12: the rest
 // (sofas, armchairs, low seating, Indonesian and teak furniture, stools, furniture ideas, decor, stages, pergolas, caravans).
 // Some names on the site run sizes together ("גדולקטן"); those were written with a slash ("גדול/קטן").
 //
@@ -13,11 +13,13 @@
 //
 // No prices: the site list was read without them and nothing here has a price field (Noam 22.12: no prices, period).
 // Pictures: engine/site/media.tsv gives each product's main picture on the site by its media id (read 22.12 from the site's
-// public product list, wp/v2/product featured_media). The picture's address is the site's media record for that id; turning
-// The copy into this site is tools/site-images.mjs (run on a computer that can open the site): it writes
-// assets/products/site/<site id>.jpg and engine/site/pictures.tsv, and a product with a copied picture gets img here.
-// The engine and the screens do not read this file yet: it is the full list for the rep's view and for the launch-day
-// products table (tools/site-catalog.mjs --sql writes the rows, names and groups only, for that day's file).
+// public product list, wp/v2/product featured_media). tools/site-images.mjs (run on a computer that can open the site) copies
+// one picture per piece shown here into assets/products/site/<site id>.jpg and lists it in engine/site/pictures.tsv; a
+// product with a copied picture then gets img here. Every folder's files are described in engine/site/README.md.
+// Who reads the output: the customer's whole-catalog sheet and "another model" (ui/catalog.js, loaded when first needed),
+// the event picture (viz/viz.js), the api through its slim copy supabase/functions/api/engine/site.json (written here with
+// --slim, and by tools/sync-engine.sh), and launch day's optional products rows (--sql). The quantity engine never reads it:
+// a site piece is on a list only when the customer picks it (tests/site-never-auto.test.js).
 //
 // Run: node tools/site-catalog.mjs          (writes engine/site-catalog.json)
 //      node tools/site-catalog.mjs --check  (fails if the file is out of date)
