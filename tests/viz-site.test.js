@@ -127,8 +127,9 @@ t('a tablecloth from the site dresses the tables, as the engine\'s own cloth doe
   assert.ok(!v.refs.some(r => r.id === cloth.id));
 });
 t('a table or chair model from the site ("דגם אחר"): the picture still seats the guests at the app\'s similar table and chair', () => {
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const m = html.match(/function vizList\(\)\{[\s\S]*?\}\}\n/); assert.ok(m, 'vizList');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), cat = fs.readFileSync(path.join(root, 'ui', 'catalog.js'), 'utf8');
+  const m = cat.match(/vizList=function\(\)\{[\s\S]*?\}\};\n/); assert.ok(m, 'vizList in ui/catalog.js');
+  assert.match(html, /vizList=\(\)=>engOut\(\)/, 'index.html keeps an inert vizList until ui/catalog.js loads (speed budget)');
   assert.match(html, /async function vizBodyEngine\(job\)\{\n  const eo=\(\(\)=>\{try\{return vizList\(\)\}/, 'the picture uses its own list');
   const inp = { guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', off: ['tb-oak', 'ch-byron', 'fan'], want: [], site: [] };
   const vizList = new Function('ENG_OK', 'engineIn', 'modelOff', 'siteOut', 'CaesarEngine', 'modelOn', 'S', m[0] + 'return vizList;')(true, () => JSON.parse(JSON.stringify(inp)), () => ['tb-oak', 'ch-byron'], (o) => o, E, () => '', { pick: { table: 'tb-oak' } })();
@@ -141,8 +142,7 @@ t('a table or chair model from the site ("דגם אחר"): the picture still sea
   assert.ok(!list.lines.some((l) => l.id === 'tb-oak'));
 });
 t('a mixed list (our pieces, a site table model, site add-ons): the picture asks for the counts, seats and cloths of the customer\'s list', () => {
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const src = html.match(/function vizList\(\)\{[\s\S]*?\}\}\n/)[0];
+  const src = fs.readFileSync(path.join(root, 'ui', 'catalog.js'), 'utf8').match(/vizList=function\(\)\{[\s\S]*?\}\};\n/)[0];
   const tb = byName('שולחן עגול יווני'); // seats 4 on the site; as a model it counts tables at 8 a table here, like a long site table
   const pt = 8, add = SITE.filter(p => p.group === 'decor').slice(0, 2);
   const inp = { guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true, off: ['tb-oak', 'ch-byron'], want: ['sofa'], site: add.map(p => ({ id: p.id, q: 1 })) };
