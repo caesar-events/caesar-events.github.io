@@ -105,10 +105,12 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
       const c = own(E.site, p.id);
       if (!c || lines.some((x) => x.id === p.id)) continue;
       const size = str(c.s, 80), seated = Math.round(Number(out.seated)), per = Math.round(Number(c.p));
-      let q = p.q;
-      if (p.id === model.tables && seated > 0 && per > 0) q = Math.ceil(seated / per);
-      else if (p.id === model.seating && Number(out.chairs) > 0) q = Math.round(Number(out.chairs));
-      lines.push({ id: p.id, name: str(c.n, 120), q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason: null, origin: "picked", checked: true, ...(size ? { size } : {}) });
+      // (24.12) the reason is the one the phone showed (ui/catalog.js modelLines): the rep and both mails read the same
+      // words as the customer's screen. A piece picked from the site is "הלקוח ביקש" (the customer copy says "בחרתם").
+      let q = p.q, reason = "הלקוח ביקש";
+      if (p.id === model.tables && seated > 0 && per > 0) { q = Math.ceil(seated / per); reason = `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`; }
+      else if (p.id === model.seating && Number(out.chairs) > 0) { q = Math.round(Number(out.chairs)); reason = `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד 5% רזרבה`; }
+      lines.push({ id: p.id, name: str(c.n, 120), q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason, origin: "picked", checked: true, ...(size ? { size } : {}) });
     }
     if (!lines.length) return { error: "lines" };
     // (24.12, sample run) the cloths follow the table the customer has: one per site table when a site model took the

@@ -119,7 +119,7 @@ t('a piece the customer picks from the site list reaches the rep by the server\'
   assert.deepEqual(inp.site, [{ id: 'site-1512', q: 4 }, { id: 'site-999999', q: 2 }], 'ids and a number only, each once');
   const c: any = checkLines(ES, inp, []);
   const l = c.lines.find((x: any) => x.id === 'site-1512');
-  assert.deepEqual([l.name, l.q, l.group, l.origin, l.checked, l.reason], ['כיסא קאמילו', 4, 'seating', 'picked', true, null]);
+  assert.deepEqual([l.name, l.q, l.group, l.origin, l.checked, l.reason], ['כיסא קאמילו', 4, 'seating', 'picked', true, 'הלקוח ביקש']); // (24.12) the same words as the phone's "בחרתם" (the customer copy maps it)
   assert.ok(!c.lines.some((x: any) => x.id === 'site-999999'), 'an id the site list does not have is dropped');
   assert.ok(!JSON.stringify(c).includes('מחיר'), 'no words from the phone');
   assert.equal(c.lines.filter((x: any) => !/^site-/.test(x.id)).length, E.compute(inp).lines.length, 'the engine\'s own lines stay as they were');
