@@ -41,6 +41,9 @@ async function digest(text: string) {
 }
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const KINDS = ["chair", "table", "extra"];
+// Specs the old site sent keep a price on each line (orders.lines[].price). No prices for now (Noam, 22.12: not for
+// customers and not for Caesar's staff), so the spec list sends the lines without any price, cost or total field.
+export const noPrice = (ls: unknown) => (Array.isArray(ls) ? ls.map((l) => (l && typeof l === "object" && !Array.isArray(l) ? Object.fromEntries(Object.entries(l).filter(([k]) => !/price|cost|total|sum|vat/i.test(k))) : l)) : ls);
 const COLS = "id,kind,name,short_name,description,width_m,depth_m,height_m,image_url,sprite_key,active,sort,updated_at";
 const STORE_HOST = (() => { try { return new URL(Deno.env.get("SUPABASE_URL") || "").hostname; } catch { return ""; } })();
 
@@ -422,7 +425,7 @@ Deno.serve(withCors(async (req: Request) => {
         const picture = full[i].map((p) => signed.get(p)).find(Boolean) || "", thumb = small[i].map((p) => signed.get(p)).find(Boolean) || "";
         // the place as the customer photographed it, emptied, and the seating plan: shown beside the picture (14.12)
         const place_photo = (placeP[i] && signed.get(placeP[i])) || "", plan = (planP[i] && signed.get(planP[i])) || "";
-        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
+        out.push({ ...x, lines: noPrice((x as { lines?: unknown }).lines), ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
