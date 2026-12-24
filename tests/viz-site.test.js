@@ -128,10 +128,10 @@ t('a tablecloth from the site dresses the tables, as the engine\'s own cloth doe
 });
 t('a table or chair model from the site ("דגם אחר"): the picture still seats the guests at the app\'s similar table and chair', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const m = html.match(/function vizList\(\)\{[\s\S]*?\}\}\n/); assert.ok(m, 'vizList');
+  const m = html.match(/function vizList\(\)\{.*\n/); assert.ok(m, 'vizList');
   assert.match(html, /async function vizBodyEngine\(job\)\{\n  const eo=\(\(\)=>\{try\{return vizList\(\)\}/, 'the picture uses its own list');
   const inp = { guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', off: ['tb-oak', 'ch-byron', 'fan'], want: [], site: [] };
-  const vizList = new Function('ENG_OK', 'engineIn', 'modelOff', 'siteOut', 'CaesarEngine', 'modelOn', 'S', m[0] + 'return vizList;')(true, () => JSON.parse(JSON.stringify(inp)), () => ['tb-oak', 'ch-byron'], (o) => o, E, () => '', { pick: { table: 'tb-oak' } })();
+  const vizList = new Function('ENG_OK', 'engineIn', 'modelOff', 'siteOut', 'CaesarEngine', 'vizTables', m[0] + 'return vizList;')(true, () => JSON.parse(JSON.stringify(inp)), () => ['tb-oak', 'ch-byron'], (o) => o, E, (o) => o)();
   const v = V.plan(vizList, { guests: 60 });
   assert.ok(v.dining, 'a seated dinner, not a standing event');
   assert.equal(v.refs[0].id, 'tb-oak'); assert.equal(v.refs[1].id, 'ch-byron'); assert.equal(v.refs[1].qty, 60);
@@ -142,7 +142,7 @@ t('a table or chair model from the site ("דגם אחר"): the picture still sea
 });
 t('a mixed list (our pieces, a site table model, site add-ons): the picture asks for the counts, seats and cloths of the customer\'s list', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  const src = html.match(/function vizList\(\)\{[\s\S]*?\}\}\n/)[0];
+  const src = html.match(/function vizList\(\)\{.*\n/)[0];
   const tb = byName('שולחן עגול יווני'); // seats 4 on the site; as a model it counts tables at 8 a table here, like a long site table
   const pt = 8, add = SITE.filter(p => p.group === 'decor').slice(0, 2);
   const inp = { guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true, off: ['tb-oak', 'ch-byron'], want: ['sofa'], site: add.map(p => ({ id: p.id, q: 1 })) };
@@ -152,7 +152,11 @@ t('a mixed list (our pieces, a site table model, site add-ons): the picture asks
     return { ...o, tables: q, per_table: pt, lines: [{ id: tb.id, name: tb.name, qty: q, group: 'tables', rule: 'per_table.site', pictured: false }]
       .concat(o.lines.map((l) => (l.id === 'tablecloth' && l.rule === 'cloth' ? { ...l, qty: q } : l)))
       .concat(add.map((p) => ({ id: p.id, name: p.name, qty: 1, group: p.group, rule: null, pictured: false, price_ils: 120 }))) }; };
-  const o = new Function('ENG_OK', 'engineIn', 'modelOff', 'siteOut', 'CaesarEngine', 'modelOn', 'S', src + 'return vizList;')(true, () => JSON.parse(JSON.stringify(inp)), () => ['tb-oak', 'ch-byron'], siteOut, E, (k) => (k === 'tbs' ? tb.id : ''), { pick: { table: 'tb-oak' } })();
+  // vizTables lives in ui/catalog.js (lazy, so the home download stays in its budget); index.html has a stand-in until it loads
+  const vtSrc = fs.readFileSync(path.join(root, 'ui/catalog.js'), 'utf8').split('\n').find((l) => l.startsWith('vizTables='));
+  assert.ok(vtSrc, 'vizTables in ui/catalog.js'); assert.match(html, /,vizTables=o=>o,/, 'a stand-in in index.html');
+  const vizTables = new Function('modelOn', 'S', 'let vizTables;' + vtSrc + 'return vizTables;')((k) => (k === 'tbs' ? tb.id : ''), { pick: { table: 'tb-oak' } });
+  const o = new Function('ENG_OK', 'engineIn', 'modelOff', 'siteOut', 'CaesarEngine', 'vizTables', src + 'return vizList;')(true, () => JSON.parse(JSON.stringify(inp)), () => ['tb-oak', 'ch-byron'], siteOut, E, vizTables)();
   const v = V.plan(o, { guests: 60, imgOf, cloth: 'white' });
   assert.equal(v.tables, Math.ceil(60 / pt), 'as many tables as the list');
   assert.equal(v.refs[0].qty, v.tables); assert.equal(v.seated, 60);

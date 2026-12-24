@@ -29,6 +29,10 @@ modelLines=function(inp,o){const tb=modelOn('tbs'),ch=modelOn('chs');if(!tb&&!ch
   return out};
 const CAT_FEW=3;
 const isSite=id=>/^site-/.test(id);
+/* (24.12) siteOut counts the tables by the site model's seats (tables, per_table) and the cloths follow it (clothFor), so the
+   app's stand-in table in the picture's list (vizList in index.html) takes the same count: the picture draws as many tables,
+   chairs at each and cloths as the customer's list. Here, not in index.html, to keep the home download in its budget. */
+vizTables=o=>!o||!Array.isArray(o.lines)||!modelOn('tbs')||!(o.tables>0)?o:{...o,lines:o.lines.map(l=>l.pictured&&/^per_table\./.test(l.rule||'')&&l.id===S.pick.table?{...l,qty:o.tables}:l)};
 catNote=A=>UID()!=='he'&&A.some(isSite)?`<p class="cnote">${tu('שמות הפריטים מהאתר של קיסר כתובים בעברית.')}</p>`:'';
 addShort=function(ids){const n={},keep=[];let rest=0;ids.forEach(id=>{if(!isSite(id)||isOn(id)){keep.push(id);return}const g=lgOf(id);n[g]=(n[g]||0)+1;if(n[g]<=CAT_FEW)keep.push(id);else rest++});return{keep,rest}};
 const catCountTxt=n=>({he:n===1?'פריט אחד':`${n} פריטים`,en:n===1?'1 piece':`${n} pieces`,ru:`${n} ${typeof ruN==='function'?ruN(n,'предмет','предмета','предметов'):'шт.'}`,ar:`${n} قطعة`})[UIL()];
