@@ -1223,7 +1223,10 @@ function startClear(){
 // says ("בציור מופיע שולחן דומה"), so the app's table and chair stay in the picture's list and the guests still sit at tables. The
 // customer's list and the spec keep the site model (engineIn takes the app's pieces out with modelOff). Without this the picture
 // read a standing event with no dining tables at all (viz 23.12).
-function vizList(){if(!ENG_OK)return null;const i=engineIn(),m=new Set(modelOff());if(m.size)i.off=i.off.filter(id=>!m.has(id));return siteOut(CaesarEngine.compute(i))}
+// (24.12) siteOut counts the tables by the site model's seats (tables, per_table) and the cloths follow it (clothFor), so the
+// app's stand-in table takes the same count: the picture draws as many tables, chairs at each and cloths as the customer's list.
+function vizList(){if(!ENG_OK)return null;const i=engineIn(),m=new Set(modelOff());if(m.size)i.off=i.off.filter(id=>!m.has(id));const o=siteOut(CaesarEngine.compute(i));
+  if(!o||!Array.isArray(o.lines)||!modelOn('tbs')||!(o.tables>0))return o;return{...o,lines:o.lines.map(l=>l.pictured&&/^per_table\./.test(l.rule||'')&&l.id===S.pick.table?{...l,qty:o.tables}:l)}}
 async function vizBodyEngine(job){
   const eo=(()=>{try{return vizList()}catch(e){return null}})();if(!eo||!window.CaesarViz||!eo.lines)return null;
   const p=S.pick,pl=plan()||{},bar=S.layout==='bar',hasCloth=eo.lines.some(l=>(l.rule==='cloth'||l.group==='textile'&&(!/^site-/.test(l.id)||/^מפ(?:ה|ות)(?![א-ת])/.test(l.name||'')))&&l.qty>0); // a site textile (a mat, cushions) is not the tables' cloth (viz.js does the same)
