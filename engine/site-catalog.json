@@ -1655,10 +1655,7 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 400/200 ס״מ, חמישית עיגול, עומק 100, גובה 75",
    "seats": "20-22",
-   "site_media_id": 1818,
-   "per_table": 20,
-   "per_table_from": "page",
-   "model": true
+   "site_media_id": 1818
   },
   {
    "id": "site-1748",
@@ -1668,10 +1665,7 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 600/400 ס״מ, שמינית עיגול, עומק 100, גובה 75",
    "seats": "32-36",
-   "site_media_id": 1817,
-   "per_table": 32,
-   "per_table_from": "page",
-   "model": true
+   "site_media_id": 1817
   },
   {
    "id": "site-1747",
@@ -1681,10 +1675,7 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 500/300 ס״מ, שמינית עיגול, עומק 100, גובה 75",
    "seats": "24-28",
-   "site_media_id": 1813,
-   "per_table": 24,
-   "per_table_from": "page",
-   "model": true
+   "site_media_id": 1813
   },
   {
    "id": "site-1509",
@@ -1805,10 +1796,7 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "קוטר 400 ס״מ בחוץ, גובה 75",
    "seats": "20-22",
-   "site_media_id": 1280,
-   "per_table": 20,
-   "per_table_from": "page",
-   "model": true
+   "site_media_id": 1280
   },
   {
    "id": "site-1143",
@@ -1818,10 +1806,7 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "160/60 ס״מ, גובה 110",
    "seats": "6",
-   "site_media_id": 1228,
-   "per_table": 6,
-   "per_table_from": "page",
-   "model": true
+   "site_media_id": 1228
   },
   {
    "id": "site-1142",
@@ -1844,10 +1829,7 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "קוטר 400 ס״מ, עומק 80, גובה 75–110 לבחירה",
    "seats": "20",
-   "site_media_id": 1200,
-   "per_table": 20,
-   "per_table_from": "page",
-   "model": true
+   "site_media_id": 1200
   },
   {
    "id": "site-1111",
