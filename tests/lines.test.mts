@@ -201,6 +201,8 @@ t('the cloths follow the site table that took the app table\'s place (24.12, sam
   // the round table comes with its cloth; the site table that took its place gets the cloths the customer asked for
   assert.deepEqual(cloths(run({ table: 'tb-round', off: ['tb-round'], cloth: true })), [tq]);
   assert.deepEqual(cloths(run({ table: 'tb-round', off: ['tb-round'], cloth: false })), []);
+  // the customer took the cloths out after the list was built: they stay out with the site table (edge check 24.12)
+  for (const table of ['tb-oak', 'tb-round', 'tb-oval']) assert.deepEqual(cloths(run({ table, off: [table, 'tablecloth'], cloth: true })), [], table);
   // no swap: the engine's cloths stand as they are
   const plain = checkLines(ES, cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, table: 'tb-oval', cloth: false }), 60)!, []) as any;
   assert.deepEqual(cloths(plain), [E.compute(cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, table: 'tb-oval', cloth: false }), 60)!).tables]);
