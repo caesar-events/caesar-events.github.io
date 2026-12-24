@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
 import { readFileSync as readJson } from 'node:fs';
-import { TRY_MS, retryWait, waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd, CONTACT, STEPS, CHANGE_WORDS, ASKED_NOTE } from '../supabase/functions/api/deliver.ts';
+import { isUpdate, TRY_MS, retryWait, waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd, CONTACT, STEPS, CHANGE_WORDS, ASKED_NOTE } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -441,19 +441,19 @@ await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and
   assert.equal(untilText(0),'היום'); assert.equal(untilText(1),'מחר'); assert.equal(untilText(13),'בעוד 13 ימים'); assert.equal(untilText(-2),'');
   assert.equal(waNumber('0501234567'),'972501234567'); assert.equal(waNumber('+972 50-123-4567'),'972501234567');
   assert.equal(waNumber('+14155550100'),'14155550100'); assert.equal(waNumber('abc'),'');
-  const s={...spec,repeat:{count:2,no:'K-AAAAAA',at:'2026-12-09T08:00:00Z',eventDate:'2026-12-24'},downloads:{count:1,at:'2026-12-10T08:00:00Z'}};
+  const s={...spec,repeat:{count:2,no:'K-AAAAAA',at:'2026-12-01T08:00:00Z',eventDate:'2026-12-24'},downloads:{count:1,at:'2026-12-10T08:00:00Z'}};
   const m=repEmail(s,'',now);
   assert.ok(m.subject.includes("יום ה' 24.12.2026") && m.subject.endsWith('לקוח חוזר'));
   assert.ok(m.html.includes('href="https://wa.me/972501234567?text='));
   assert.ok(m.html.includes('בעוד 13 ימים') && m.html.includes('color:#8a3b12">בעוד 13 ימים'));
-  assert.ok(m.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA נשלח ב-9.12.2026, לאירוע ב-24.12.2026 (2 מפרטים קודמים)'));
+  assert.ok(m.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA נשלח ב-1.12.2026, לאירוע ב-24.12.2026 (2 מפרטים קודמים)'));
   assert.ok(m.html.includes('הלקוח הוריד את המפרט פעם אחת'));
   const far=repEmail({...spec,date:'2027-04-01'},'',now);
   assert.ok(far.html.includes('בעוד 111 ימים') && !far.html.includes('color:#8a3b12">בעוד') && !far.html.includes('לקוח חוזר') && !far.html.includes('הוריד'));
   const c=crmPayload(s,now);
   assert.equal(c.event.weekday,"יום ה'"); assert.equal(c.event.days_until,13);
   assert.equal(c.customer.whatsapp,'https://wa.me/972501234567');
-  assert.deepEqual(c.customer.repeat,{previous_specs:2,last_order_no:'K-AAAAAA',last_sent_at:'2026-12-09T08:00:00Z',last_event_date:'2026-12-24'});
+  assert.deepEqual(c.customer.repeat,{previous_specs:2,last_order_no:'K-AAAAAA',last_sent_at:'2026-12-01T08:00:00Z',last_event_date:'2026-12-24',same_event_update:false});
   assert.deepEqual(c.downloads,{count:1,last_at:'2026-12-10T08:00:00Z'});
   const c0=crmPayload(spec,now); assert.equal(c0.customer.repeat,null); assert.deepEqual(c0.downloads,{count:0,last_at:null});
   // deliver uses the clock it is given for the email and the spec.json
@@ -722,6 +722,21 @@ await t('delivery drill 14.12: two tries fit inside the phone\'s 30 seconds; a 4
   const dq:any={...mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},()=>({status:429,body:'{"name":"daily_quota_exceeded"}'})),sleep:async(ms:number)=>{q.push(ms)}};
   assert.equal((await deliver(dq,spec,['rep_mail'])).rep_mail,false); assert.equal(q.length,0,'a day\'s limit is not tried again');
 });
+await t('the same event sent again within 3 days reads as an update the rep works from, in the subject, the html and the text (24.12)', async()=>{
+  const now=Date.parse('2026-12-11T10:00:00Z');
+  const s={...spec,date:'2026-12-24',createdAt:'2026-12-11T10:00:00Z',repeat:{count:1,no:'K-AAAAAA',at:'2026-12-11T09:40:00Z',eventDate:'2026-12-24'}};
+  const m=repEmail(s,'',now), x=repText(s,'',now);
+  assert.ok(m.subject.endsWith('עדכון ל-K-AAAAAA') && !m.subject.includes('לקוח חוזר'), m.subject);
+  const w='עדכון לאותו אירוע: הלקוח שלח ב-11.12.2026 את מפרט K-AAAAAA לאותו תאריך. המפרט הזה חדש יותר, ולפיו כדאי לעבוד';
+  assert.ok(m.html.includes(w) && x.includes(w));
+  // another date, or a spec from a week ago, stays a returning customer
+  for (const o of [{...s,date:'2026-12-25'},{...s,repeat:{...s.repeat,at:'2026-12-04T09:00:00Z'}}]) {
+    const e=repEmail(o,'',now); assert.ok(e.subject.endsWith('לקוח חוזר') && e.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA') && !e.html.includes('עדכון לאותו אירוע'));
+  }
+  assert.ok(!isUpdate({...s,repeat:undefined},now) && isUpdate(s,now));
+  assert.equal(crmPayload(s,now).customer.repeat.same_event_update,true);
+});
+
 console.log(`deliver: ${n} tests passed`);
 
 await t('outgoing words match the screens: rough date, over 100, event in the customer subject, WhatsApp first line', ()=>{
