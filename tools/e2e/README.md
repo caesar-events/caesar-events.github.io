@@ -16,3 +16,5 @@
 
 `viz-zoom.mjs`: the picture in full screen on an iPhone (WebKit) and an Android phone (Chromium), in Hebrew and Russian: it opens as a dialog with the focus on ✕, the whole picture fits, ✕ is 44 px and not covered, two taps zoom in and two more back out, turning the phone and back fits the picture again, and ✕ closes it with the focus back on the zoom button. Same job, after `viz-strip.mjs`.
 
+`spec-doc.mjs`: the customer's saved file (spec/spec.js documentHTML), as tools/preview/spec/out holds it in Hebrew, English, Russian, Arabic and with the biggest list, in Chromium. Each prints on one or two A4 pages, fits a 360 px phone with nothing past its width, shows the letterhead's date, the line under the title and the three next steps, and reads in the right direction. Same job, after `viz-zoom.mjs`.
+

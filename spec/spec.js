@@ -266,6 +266,19 @@
   // the downloaded page's own line (design's pass on 25.12): that page has no link and its button is "שמירה כ-PDF או הדפסה",
   // so it sends the customer back to the app's own page in Safari or Chrome
   const PAGE_HELP = 'בדפדפן הזה אי אפשר לשמור או להדפיס את הדף. כדי לשמור את המפרט, חזרו לאפליקציה של קיסר אירועים, פתחו אותה בספארי או בכרום (בתפריט של הדף: ״פתיחה בדפדפן״) ולחצו שם על ״להוריד את המפרט״.';
+  // (25.12) the downloaded file reads as a company's document: a letterhead with the day it was made, a line under the title
+  // with what, when and how many, and the same three next steps as the customer's mail and the sent screen (deliver.ts STEPS)
+  const DOC_STEPS = ['הנציג חוזר אליכם עם הפרטים.', 'מאשרים עם הנציג, ורק אז ההזמנה נסגרת.', 'את מועדי ההבאה והאיסוף של הציוד קובעים עם הנציג.'];
+  // "60 guests" in the page's language, with Russian and Arabic plural forms (the same rules as chat/lang.js ruG and arG:
+  // 21 гость, 22 гостя, 25 гостей; 3-10 ضيوف, 11+ ضيفًا), chat team's review of #767
+  const guestsIn = (n, L) => {
+    const r = n % 100, d = n % 10;
+    if (L === 'en') return `${n} ${n === 1 ? 'guest' : 'guests'}`;
+    if (L === 'ru') return `${n} ${r > 10 && r < 20 ? 'гостей' : d === 1 ? 'гость' : d > 1 && d < 5 ? 'гостя' : 'гостей'}`;
+    if (L === 'ar') return `${n} ${r > 2 && r < 11 ? 'ضيوف' : r > 10 ? 'ضيفًا' : 'ضيف'}`;
+    return n === 1 ? 'אורח אחד' : `${n} אורחים`;
+  };
+  const madeOn = (d) => `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
   const fileName = (spec) => `caesar-spec${spec && spec.no ? '-' + String(spec.no).replace(/[^\w-]/g, '') : ''}.html`;
   // the phone's share sheet with the page as a file: a Promise ('share', or 'help' when it was refused), or null where the
   // browser can't share a file at all. Called straight from a press, so the browser lets the sheet open.
@@ -324,13 +337,15 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
       spec.placeText && ['איפה', spec.placeText],
       spec.foodText && ['אוכל', spec.foodText],
     ].filter(Boolean).map(([k, v]) => `<div><span>${esc(T(k))}</span><b dir="auto">${esc(TV.has(k) ? up(T(String(v))) : v)}</b></div>`).join('');
+    // what, when and how many under the title, as a document's subject line (the facts box below keeps every detail)
+    const sub = [spec.eventType && esc(up(T(String(spec.eventType)))), spec.dateText && `<bdi>${esc(spec.dateText)}</bdi>`, spec.guests > 0 && esc(guestsIn(spec.guests, L))].filter(Boolean).join(' · ');
     return `<!DOCTYPE html><html lang="${L}" dir="${L === 'he' || L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(T('המפרט לאירוע'))}${spec.no ? ' · ' + esc(spec.no) : ''} · ${esc(T('קיסר אירועים'))}</title>
 <style>
 ${fontFaces()}
-*{box-sizing:border-box}body{font-family:Heebo,Arial,Helvetica,sans-serif;color:#1F1F1F;margin:0;padding:28px;line-height:1.5;max-width:760px;margin-inline:auto}
-.k{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding-bottom:12px;border-bottom:2px solid #B18E66}.k b{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:3px;color:#1F1F1F;direction:ltr}.k span{color:#7E6039;font-weight:700;font-size:14px;padding-inline-start:10px;border-inline-start:1px solid #D3CEC5}
-h1{font-size:26px;font-weight:800;margin:14px 0 14px}
+*{box-sizing:border-box}html{background:#F7F5F1}body{font-family:Heebo,Arial,Helvetica,sans-serif;color:#1F1F1F;margin:24px auto;padding:36px 40px 28px;line-height:1.5;max-width:780px;background:#fff;border:1px solid #E6E2DB;border-radius:18px;box-shadow:0 24px 60px -36px rgba(60,44,24,.35)}
+.k{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding-bottom:12px;border-bottom:2px solid #B18E66}.k i{margin-inline-start:auto;font-style:normal;color:#6B6863;font-size:12.5px;text-align:end;line-height:1.3}.k i bdi{display:block;color:#1F1F1F;font-weight:700;font-size:14px}.k b{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:3px;color:#1F1F1F;direction:ltr}.k span{color:#7E6039;font-weight:700;font-size:14px;padding-inline-start:10px;border-inline-start:1px solid #D3CEC5}
+h1{font-size:28px;font-weight:800;margin:18px 0 2px;letter-spacing:-.2px}.sub{color:#7E6039;font-weight:700;margin:0 0 18px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;background:#F3ECE2;border-radius:14px;padding:14px 18px;margin:0 0 18px}
 .f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E6E2DB;padding:4px 0}.f span{color:#6B6863}
 img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
@@ -338,15 +353,17 @@ img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;display:bloc
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #E6E2DB;vertical-align:top}
 th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px}.hn{display:block;color:#6B6863;font-size:12px}.r{color:#6B6863;font-size:13px}
 .b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
-h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
+h2{font-size:17px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid #E6E2DB;position:relative}h2::after{content:'';position:absolute;bottom:-1px;inset-inline-start:0;width:44px;height:2px;background:#B18E66}
+.st{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px;counter-reset:st}.st li{counter-increment:st;display:flex;gap:10px;align-items:baseline}.st li::before{content:counter(st);flex:none;width:22px;height:22px;border-radius:50%;background:#F3ECE2;color:#7E6039;font-weight:800;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
 .p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
 .czn{background:#F3ECE2;border-radius:12px;padding:12px 14px}.czn button{display:block;margin-top:10px}button.alt{background:transparent;color:#6B4F2F;border:1.5px solid #B18E66;box-shadow:none}
-@media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
+@media (max-width:480px){body{margin:0;border:0;border-radius:0;box-shadow:none;padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}.k i{font-size:11.5px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
 @page{size:A4;margin:12mm 13mm 14mm;@top-right{content:"${cssText(T('קיסר אירועים') + ' · ' + T('המפרט לאירוע') + (spec.no ? ' · ' + spec.no : ''))}";font:8pt Heebo,Arial,sans-serif;color:#444}@bottom-center{content:counter(page) "/" counter(pages);font:8pt Heebo,Arial,sans-serif;color:#444}}
 @page:first{@top-right{content:none}}
 @media print{
-html,body{background:#fff}body{padding:0;max-width:none;font-size:10pt;line-height:1.35;color:#000}
+html,body{background:#fff}body{padding:0;margin:0;border:0;border-radius:0;max-width:none;font-size:10pt;line-height:1.35;color:#000}.k i,.k i bdi{color:#000;font-size:8pt}.sub{color:#000;margin:0 0 8px;font-size:10pt}h2::after{display:none}
+.st{grid-template-columns:repeat(3,1fr);gap:4px 14px;margin:0 0 6px;font-size:8.5pt;break-inside:avoid}.st li::before{width:14px;height:14px;font-size:7.5pt;border:1px solid #000;background:none;color:#000}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}button{display:none}
 .k{padding-bottom:6px;margin:0;border-bottom:1.5pt solid #000}.k b{font-size:16pt;color:#000}.k span{color:#000;border-color:#888}
 h1{font-size:16pt;margin:6px 0 8px}
@@ -363,14 +380,14 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 .p{margin:0 0 6px}.s{color:#444;font-size:8pt;margin-top:8px;padding-top:5px;border-top:1px solid #bbb}
 }
 </style></head><body data-name="${esc(fileName(spec))}">
-<p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>
+<p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span><i>${esc(T('הוכן בתאריך'))}<bdi dir="ltr">${esc(madeOn(spec.madeAt ? new Date(spec.madeAt) : new Date()))}</bdi></i></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>${sub ? `<p class="sub" dir="auto">${sub}</p>` : ''}
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
 <h2>${esc(T('הציוד'))}</h2>${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
 ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
-<p class="p">${esc(T('זו בקשה לנציג, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הפרטים.'))}</p>
+<h2>${esc(T('מה קורה עכשיו'))}</h2><p class="p">${esc(T('זו בקשה לנציג, לא הזמנה.'))}</p><ol class="st">${DOC_STEPS.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ol>
 <button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
 <p class="p czn" id="czn" role="status" hidden>${esc(T(PAGE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
 <p class="s">${esc(T((spec.lines || []).some((l) => l.id === 'crew') ? 'הכול בכפוף לזמינות.' : 'הכול בכפוף לזמינות. סבלות לא כלולה: הציוד נפרק ליד המשאית.'))}</p>
@@ -475,7 +492,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     return '';
   }
 
-  const api = { SAVE_HELP, PAGE_HELP, SHARE_WORDS, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

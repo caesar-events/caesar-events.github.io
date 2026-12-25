@@ -80,5 +80,19 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name
     assert.ok(/@media print\{[\s\S]*button\{display:none\}/.test(page) && /id="czn"[^>]*hidden/.test(page));
     assert.ok(en.includes('id="czn"'));
   });
-  console.log('spec save: ' + n + ' tests passed');
+  { // (25.12) the saved file reads as a company document: letterhead date, a line under the title, the three next steps, in its language
+  const sp = { no: 'K-9', guests: 60, dateText: '21.1.2027', eventType: 'יום הולדת', madeAt: '2027-01-10T10:00:00', lines: [] };
+  const he = S.documentHTML(sp), en = S.documentHTML({ ...sp, lang: 'en' });
+  assert.ok(he.includes('הוכן בתאריך<bdi dir="ltr">10.1.2027</bdi>') && he.includes('<p class="sub" dir="auto">יום הולדת · <bdi>21.1.2027</bdi> · 60 אורחים</p>'));
+  assert.equal((he.match(/<ol class="st">(.*?)<\/ol>/) || [, ''])[1].split('<li>').length - 1, 3);
+  for (const x of S.DOC_STEPS) assert.ok(he.includes(x));
+  // plural forms, the same as chat/lang.js ruG and arG (chat team on #767)
+  const vm2 = require('vm'), fs2 = require('fs'), c2 = vm2.createContext({});
+  for (const f of ['words', 'questions', 'lang']) vm2.runInContext(fs2.readFileSync(require('path').join(__dirname, '..', 'chat', f + '.js'), 'utf8'), c2);
+  const ruG = vm2.runInContext('ruG', c2), arG = vm2.runInContext('arG', c2);
+  for (const n of [1, 2, 3, 5, 10, 11, 21, 22, 25, 60, 101, 111, 112, 150]) { assert.equal(S.guestsIn(n, 'ru'), ruG(n), 'ru ' + n); assert.equal(S.guestsIn(n, 'ar'), arG(n), 'ar ' + n); }
+  assert.equal(S.guestsIn(1, 'en'), '1 guest'); assert.equal(S.guestsIn(1, 'he'), 'אורח אחד');
+  assert.ok(en.includes('60 guests') && /<html lang="en" dir="ltr">/.test(en), 'the guests in the page\'s language (the words go through the app\'s translator: tests/ui-lang.test.js)');
+}
+console.log('spec save: ' + n + ' tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
