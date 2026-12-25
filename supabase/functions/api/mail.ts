@@ -103,9 +103,10 @@ export function mailTitle(inner: string, size = 17): string {
 
 // label and value pairs as two columns, so the eye runs down the values: grey label on the start side, value beside it.
 // rows hold HTML that is already escaped. A table, not floats or flex, so Outlook for Windows keeps the columns.
+// (24.12) a value cell wraps a long unbroken address, email or name, so the mail never grows wider than a phone
 export function mailFacts(rows: [string, string][], boxed = false): string {
   const t = `<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;text-align:right">`
-    + rows.map(([k, v]) => `<tr><td align="right" valign="top" width="1%" style="padding:3px 0 3px 14px;color:#6B6863;font-size:14px;white-space:nowrap">${k}</td><td align="right" valign="top" style="padding:3px 0">${v}</td></tr>`).join("")
+    + rows.map(([k, v]) => `<tr><td align="right" valign="top" width="1%" style="padding:3px 0 3px 14px;color:#6B6863;font-size:14px;white-space:nowrap">${k}</td><td align="right" valign="top" style="padding:3px 0;overflow-wrap:anywhere;word-break:break-word">${v}</td></tr>`).join("")
     + `</table>`;
   return boxed
     ? mailBox("margin:0 0 18px;padding:10px 14px;background:#F3ECE2;border-radius:12px", t)

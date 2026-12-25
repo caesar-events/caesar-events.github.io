@@ -36,6 +36,10 @@ try {
   assert.match(r.out, /FAIL the mail plan's sending limit was reached 2x/);
   assert.match(r.out, /FAIL 1 of the last 5 rep mails bounced/);
   assert.match(r.out, /1 rep mail\(s\) delayed/);
+  // (24.12) a spec saved but never tried: the run fails and says what to do
+  report = { failed_deliveries: { count: 0, by_channel: {} }, undelivered: { count: 0, by_channel: {}, quota: 0 }, never_tried: { count: 2 } };
+  r = await run();
+  assert.equal(r.code, 1, r.out); assert.match(r.out, /FAIL 2 spec\(s\) saved but never sent to the rep/);
   // an admin from before this change (no undelivered): every failed try still alerts, as before
   report = { failed_deliveries: { count: 1, by_channel: { crm: 1 } } };
   r = await run();

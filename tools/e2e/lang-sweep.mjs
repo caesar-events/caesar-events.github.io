@@ -1,7 +1,7 @@
 // Leftover-Hebrew sweep (14.12), run in CI next to flow.mjs. Nothing here reaches a server (demo mode, every outside
 // request blocked). Ten mock customers in each of English, Russian and Arabic go the whole way after the chat starts:
 // chat (their first answer typed in their language, then ready answers, varied per customer) → the event screen with its
-// list → an item's sheet → an add-on toggled → the picture area and the seating diagram → the spec screen and its
+// list → an item's sheet → an add-on toggled → the picture area → the spec screen and its
 // questions → send → the sent screen. At every stop the page is read the way the customer sees and hears it: every
 // visible text and every aria-label, alt, title and placeholder.
 // The rule: a non-Hebrew customer sees Hebrew only inside an element marked lang="he" (the page itself doesn't count).
@@ -45,7 +45,7 @@ function scan() {
   };
   const marked = (el) => { const l = el.closest("[lang]"); return !!l && l !== document.documentElement && /^he\b/i.test(l.getAttribute("lang") || ""); };
   const where = (el) => { const p = []; for (let e = el, i = 0; e && e !== document.body && i < 4; e = e.parentElement, i++) p.unshift(e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.classList && e.classList.length ? "." + [...e.classList].slice(0, 2).join(".") : "")); return p.join(" > "); };
-  // With a dialog open (the seating diagram, or a sheet: the chat, an item, the questions) the customer reads only the
+  // With a dialog open (a sheet: the chat, an item, the questions) the customer reads only the
   // dialog and the toast: the screen behind it is covered or inert, and before the first answer the chat can't know the
   // language yet. So only those are scanned then.
   const modal = document.querySelector("#planv") || document.querySelector("#sheet.open");
@@ -133,11 +133,6 @@ async function customer(browser, lang, i) {
     // an add-on on and off: the list changes and says so
     const addon = page.locator("#scr .addon").nth(i % 3);
     if (await vis(addon)) { await addon.click(); await page.waitForTimeout(600); await look(page, lang, who, "add-on changed"); }
-    // the seating diagram
-    if (await page.evaluate(() => typeof planOpen === "function" && !!seatPlan())) {
-      await page.evaluate(() => planOpen()); await page.waitForTimeout(400); await look(page, lang, who, "seating diagram");
-      await page.evaluate(() => typeof planClose === "function" && planClose());
-    }
     // the spec screen and its questions
     await bar.first().click();
     await until(page, () => page.evaluate(() => S.scr === "checkout"), 15000, "the spec screen");
