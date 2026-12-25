@@ -5,7 +5,8 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 let n = 0;
 // 1. both places that draw a site piece's own picture (the list row and the add-on tile) ask for the fallback
-for (const src of ['${esc(x.img)}', '${esc(P[id].img)}']) {
+// the list and spec rows show the 160px copy (th) when there is one, the piece's own sheet the 480px img (design, 25.12)
+for (const src of ['${esc(x.th||x.img)}', '${esc(big?P[id].img:P[id].th||P[id].img)}']) {
   const i = html.indexOf(`<img src="${src}"`); assert.ok(i > 0, src);
   const tag = html.slice(i, html.indexOf('>', i));
   assert.ok(tag.includes('data-fb=""'), 'no fallback on ' + src); assert.ok(/data-lg="\$\{lgOf\((l\.)?id\)\}"/.test(tag), 'no group on ' + src); n++;
