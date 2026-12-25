@@ -200,6 +200,8 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       if (page.seats) item.seats = page.seats;
       if (media.get(p.site_id)) item.site_media_id = media.get(p.site_id);
       if (pictures.get(p.site_id)) item.img = pictures.get(p.site_id);
+      // (25.12, design) a 160 px WebP for the list rows (64 px on screen), made from the copied picture: assets/products/site/t/<id>.webp
+      if (item.img && existsSync(join(ROOT, "assets/products/site/t", p.site_id + ".webp"))) item.thumb = "assets/products/site/t/" + p.site_id + ".webp";
       const same = sameAs(key);
       const hand = sameAsSite.get(p.site_id);
       if (hand && Object.hasOwn(appCatalog.items, hand) && !same.includes(hand)) same.push(hand);

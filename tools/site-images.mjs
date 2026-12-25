@@ -17,6 +17,7 @@
 //   node tools/site-images.mjs            copy what is missing (safe to stop and run again: it carries on)
 //   node tools/site-images.mjs --limit 20 copy at most 20, to try it first
 //   node tools/site-images.mjs --check    no network: every line in pictures.tsv has its file, and no file is too big
+//   node tools/site-images.mjs --thumbs   no network: makes the 160 px WebP list picture (t/<id>.webp) of each copied picture
 // Needs Node 18 or newer. Nothing here sends anything anywhere: it only reads the site's public pages.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -33,6 +34,10 @@ export const MAX_KEPT = 120 * 1024; // a kept file over this is a sign the shrin
 // (24.12) 480 px, quality 75: the app's own product pictures are about 330 px tall and 13 KB, and they serve the screens
 // and the event picture well; 480 px keeps a margin for sharp phone screens at about a third of the 800 px weight.
 const SIDE = 480, QUALITY = 75;
+// (25.12, design) the list rows show a piece at 64 px (56 on a 360 phone) and the spec rows at 44: a 160 px WebP (about 1.5 KB)
+// beside each picture keeps the "all equipment" window light; the 480 px one stays for anything shown big and the event picture.
+export const THUMB = 160, THUMB_MAX = 16 * 1024;
+const TDIR = join(DIR, "t");
 
 // the only addresses taken: https, the site's own host (with or without www), no port, no user, no query, under uploads
 export function isSiteMedia(addr) {
@@ -74,8 +79,15 @@ function check() {
     else if (!existsSync(p)) bad.push(`${s}: ${r.file} is missing`);
     else if (statSync(p).size > MAX_KEPT) bad.push(`${s}: ${r.file} is ${statSync(p).size} bytes (over ${MAX_KEPT})`);
   }
+  let thumbs = 0;
+  for (const [s] of list) {
+    const t = join(TDIR, `${s}.webp`);
+    if (!existsSync(t)) continue;
+    thumbs++;
+    if (statSync(t).size > THUMB_MAX) bad.push(`${s}: t/${s}.webp is ${statSync(t).size} bytes (over ${THUMB_MAX})`);
+  }
   if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
-  console.log(`${list.size} pictures listed, all present and small`);
+  console.log(`${list.size} pictures listed, all present and small; ${thumbs} list pictures`);
 }
 
 function shrinker() {
@@ -138,6 +150,22 @@ export async function download(addr, fetchImpl = fetch) {
   return { body, format };
 }
 
+// the list picture of each copied one, made here from the 480 px file (needs ImageMagick: sips writes no WebP)
+function thumbs() {
+  const tool = ["magick", "convert"].find((c) => !spawnSync(c, ["-version"], { stdio: "ignore" }).error);
+  if (!tool) { console.error("Needs ImageMagick (magick or convert) for the WebP list pictures."); process.exit(1); }
+  mkdirSync(TDIR, { recursive: true });
+  const list = existsSync(LIST) ? readList(readFileSync(LIST, "utf8")) : new Map();
+  let made = 0;
+  for (const [s, r] of list) {
+    const src = join(ROOT, r.file), out = join(TDIR, `${s}.webp`);
+    if (!existsSync(src) || existsSync(out)) continue;
+    const res = spawnSync(tool, [src, "-strip", "-resize", `${THUMB}x${THUMB}>`, "-quality", "72", out], { stdio: "ignore" });
+    if (res.status === 0 && existsSync(out)) made++;
+  }
+  console.log(`made ${made} list pictures (${THUMB} px WebP) in assets/products/site/t`);
+}
+
 async function copy(limit) {
   const tool = shrinker();
   if (!tool) { console.error("Needs ImageMagick (magick or convert) or macOS sips to make the pictures small. Install one, then run again."); process.exit(1); }
@@ -174,12 +202,14 @@ async function copy(limit) {
   writeList(list);
   console.log(`copied ${done}; ${list.size} of ${media.length} products have a picture now`);
   if (skipped.length) console.log(`not copied (${skipped.length}):\n  ${skipped.join("\n  ")}`);
+  thumbs();
   console.log("Next: node tools/site-catalog.mjs, then sh tools/test.sh, then commit assets/products/site, engine/site/pictures.tsv and engine/site-catalog.json.");
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
   if (args.includes("--check")) check();
+  else if (args.includes("--thumbs")) thumbs();
   else {
     const at = args.indexOf("--limit");
     const limit = at >= 0 ? Math.max(1, Number(args[at + 1]) || 1) : Infinity;
