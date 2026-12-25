@@ -19,12 +19,12 @@ let handler: (req: Request) => Promise<Response>;
 const MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); // a PNG's first bytes, so a reply passes the picture check
 const PNG = Buffer.concat([MAGIC, Buffer.from('fake picture bytes '.repeat(40))]).toString('base64');
 const PNG2 = Buffer.concat([MAGIC, Buffer.from('second picture bytes '.repeat(40))]).toString('base64'); // what the engine draws from its second picture call on
-let seenNext: { tables: number; chairs: number }[] = []; // when set, each count call takes the next entry (first picture, then second)
+let seenNext: { tables: number; chairs: number; same?: boolean }[] = []; // when set, each count call takes the next entry (first picture, then second)
 type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
-let seen = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few
+let seen: { tables: number; chairs: number; same?: boolean } = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
 let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
@@ -36,7 +36,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   if (u.includes('gemini-2.5-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
     const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr }) }] } }] }), { status: 200 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }) }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
@@ -624,6 +624,54 @@ await t('floor check: FLOOR_CHECK switches only live, FLOOR_CHECK_NEXT only the 
     assert.equal(r.body.cleared, !on);
     assert.equal((await (next ? infoNext() : info())).floor_check, on);
   }
+});
+await t('the picture keeps the place: a picture of another, bigger place gets one more try, and is never shown or stored (viz 25.12)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const ordered = { refs: [REF('שולחן', 6), REF('כיסא', 48)] };
+  const counts = () => calls.filter((x) => x.url.includes('gemini-2.5-flash:generateContent'));
+  // the check gets the customer's photo first and the picture second, and asks whether the place is the same
+  let c = await customer(), body = scene(c.ticket, ordered);
+  seenNext = [{ tables: 6, chairs: 48, same: true }];
+  let r = await call(body); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.tries, 1, 'a full picture of the same place: one picture');
+  const parts = counts()[0].body.contents[0].parts;
+  assert.equal(parts[1].inline_data.data, PLACE, "the customer's photo comes first");
+  assert.ok(/same_place/.test(parts[parts.length - 2].text) && /office/.test(parts[parts.length - 2].text), 'the check asks whether the place is the same');
+  assert.equal(r.body.few_seats, undefined, 'all the tables are in the picture');
+  // another place first, the real place on the second try: the second picture is shown, with its count
+  reset(); c = await customer(); body = scene(c.ticket, ordered);
+  seenNext = [{ tables: 6, chairs: 48, same: false }, { tables: 2, chairs: 16, same: true }];
+  r = await call(body); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2, 'the picture of the real place is the one shown');
+  assert.ok(/replaced the customer's place/.test(JSON.stringify(pictureCalls()[1].body)), 'the second try is told to keep the real place');
+  assert.equal(r.body.few_seats, true, 'and the phone hears that the picture holds fewer tables than ordered');
+  // another place twice: nothing shown or stored, and the customer's two pictures are given back
+  reset(); c = await customer(); body = scene(c.ticket, ordered);
+  seenNext = [{ tables: 6, chairs: 48, same: false }, { tables: 6, chairs: 48, same: false }];
+  r = await call(body); await settled();
+  assert.equal(r.status, 422); assert.equal(r.body.error, 'place'); assert.equal(r.body.image, undefined);
+  assert.equal(db.files.get('viz/' + c.id + '/' + body.job + '.jpg'), undefined, 'nothing stored for the rep');
+  assert.equal(rows('user:' + c.id).length, 0, "neither picture counts toward the customer's 15");
+  assert.equal(rows().length, 2, 'both stay in the site-wide count');
+  // another place and no room for a second try: no picture either, and the slot is given back
+  reset(); c = await customer(); body = scene(c.ticket, ordered);
+  fill('user:' + c.id, 14);
+  seenNext = [{ tables: 6, chairs: 48, same: false }];
+  r = await call(body); await settled();
+  assert.equal(r.status, 422); assert.equal(r.body.error, 'place'); assert.equal(pictureCalls().length, 1);
+  assert.equal(rows('user:' + c.id).length, 14, 'the slot comes back');
+  // the real place with few tables first, another place second: the first stays
+  reset(); c = await customer(); body = scene(c.ticket, ordered);
+  seenNext = [{ tables: 2, chairs: 16, same: true }, { tables: 6, chairs: 48, same: false }];
+  r = await call(body); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.image, PNG, 'a fuller picture of another place never wins');
+  assert.equal(r.body.few_seats, true);
+  assert.ok(/never enlarge, widen or rebuild the place/.test(JSON.stringify(pictureCalls()[1].body)), 'the try for more tables may not enlarge the place');
+  // an answer with no word on the place (an older model reply) works as before
+  reset(); c = await customer(); body = scene(c.ticket, ordered);
+  seenNext = [{ tables: 1, chairs: 2 }, { tables: 6, chairs: 48 }];
+  r = await call(body); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.image, PNG2);
 });
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {

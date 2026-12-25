@@ -83,10 +83,11 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
     assert.ok(html.includes("(w=>notice(tu(w[0]),tu(w[1]),'','','photo'))(stopSay(VZ.stop||photoStop()))"), 'calm, in gold, in the chat language');
     assert.ok(html.includes("${VZ.code==='floor'?tu(AGAIN_B):tu('תמונה אחרת')}"));
   });
-  await t('a refusal from the server uses the same words and stays, whatever the count', () => {
+  await t('a refusal from the server uses the same words and stays until the count or the photo changes, and the rep hears it', () => {
     const a = app(); a.stopPic('small', 1); assert.equal(a.VZ.code, 'floor'); assert.equal(a.VZ.stop, 'small'); assert.equal(a.VZ.err, 'המקום נראה קטן ל־60 אורחים. ' + AREA);
+    assert.equal(a.VZ.stopG, 60); assert.deepEqual(a.appNotes([]), { big: undefined, photo: 'small' });
     a.stopPic('people'); assert.equal(a.VZ.stop, '', 'a reading follows photoStop()');
-    assert.ok(html.includes("if(VZ.code==='floor'&&!VZ.stop&&!photoStop()){VZ.code=0;VZ.err=''}"));
+    assert.ok(html.includes("if(VZ.code==='floor'&&!(VZ.stop&&VZ.stopG===S.guests)&&!photoStop()){VZ.code=0;VZ.err=''}"));
   });
   await t('the photo screen: the camera is the main button, and going on without a picture stands beside it', () => {
     const p = cut('photo:()=>`', '\nguests:()=>'); assert.ok(p.includes("PHOTO_ERR.stop?`<button class=\"btn\" onclick=\"$('fcam').click()\">${AGAIN_B}</button><button class=\"lnk\" onclick=\"stopGoOn()\">להמשיך בלי הדמיה</button>`"));

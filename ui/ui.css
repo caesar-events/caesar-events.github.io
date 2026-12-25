@@ -286,7 +286,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .cb.dots i{background:var(--c-gold-deep)}
 .vwait i::after{background:var(--c-gold)!important}
 .scanline{background:linear-gradient(180deg,transparent 46%,rgba(177,142,102,.7) 50%,transparent 54%)}
-.trk i.d,.trk i.a::after{background:var(--c-gold)}
 /* placeholder block for anything still loading: <div class="skel"></div> */
 .skel{border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite;min-height:1em}
 @keyframes ui-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
@@ -902,7 +901,7 @@ div.itm:active{opacity:1;transform:none}
    --------------------------------------------------------------------------------------------------------------------- */
 [dir=ltr] :is(.advb,.backb,.knob,.vlist,.rnav button) svg,[dir=ltr] .cartbar b{scale:-1 1}
 [dir=ltr] :is(#em,#ph,#code){text-align:left}
-[dir=ltr] :is(.skel,.chskel i,.itm img,.row img),[dir=ltr] .vwait i::before,[dir=ltr] .trk i.a::after{animation-direction:reverse}
+[dir=ltr] :is(.skel,.chskel i,.itm img,.row img),[dir=ltr] .vwait i::before{animation-direction:reverse}
 [dir=ltr] .stepbar i::after,[dir=ltr] .vwait i::after{transform-origin:0 50%}
 [dir=ltr] #chat .cb{transform-origin:0 100%}
 [dir=ltr] #chat .cb.me{transform-origin:100% 100%}
@@ -1012,3 +1011,20 @@ div.itm:active{opacity:1;transform:none}
 .toast[data-k=undo]{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:start;padding-block:6px;padding-inline:16px 6px}
 .toast[data-k=undo] .tub{flex:none;min-height:44px;margin:0;padding:0 16px;border-radius:var(--r-pill);background:rgba(255,255,255,.12);color:var(--c-gold-light);text-decoration:none}
 .toast[data-k=undo] .tub:active{background:rgba(255,255,255,.2)}
+/* a tall (portrait) picture on a phone is only 170-230px wide (Noam's phone 25.12): the zoom pill keeps its icon only,
+   the tag stays clear of it, the compare switch keeps one row, and the photo fills the frame without dark bands */
+.shot.vz.tall .vzm{width:36px;min-height:36px;padding:0;justify-content:center;gap:0;font-size:0}
+.shot.vz.tall .vtag{max-width:calc(100% - 72px);padding:5px 10px;font-size:var(--t-xs);line-height:1.2}
+.vcmp{flex-wrap:nowrap}
+.shot.vz.tall .vcmp button{padding-inline:10px}
+.shot.vz .vph{object-fit:cover}
+/* the picked half of the compare switch is always a white pill on the photo, so its words stay dark in the dark theme too (it was light on white) */
+.vcmp button[aria-pressed="true"]{color:#1F1F1F}
+/* the floating "פריטים במפרט" bar: the page fades out at the bottom of the screen behind it, so no line of text shows
+   half-cut around the pill or between it and the phone's own bottom bar (Noam's phone 25.12). The fade sticks to the
+   screen's bottom edge just under the bar, takes no room of its own and lets taps through */
+@media (max-width:639px){.scr:has(>.cartbar)::after{content:"";position:sticky;bottom:-22px;z-index:5;display:block;height:92px;margin:-92px -22px -22px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--c-page) 72%)}}
+.done>.recap{margin-bottom:24px} /* the done screen shows its steps once, in the list under the summary; the top bar already says step 5 of 5 (UX iPhone walk 25.12) */
+@media (max-width:639px){.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:clamp(24px,7cqh,72px)}} /* home on a phone: the headline sits under the logo and the free space goes above the languages, so the main button is higher (UX iPhone walk 25.12) */
+.hin h1 em{display:block} /* the gold half of the home headline always starts its own line, so a short first line in Arabic doesn't pull its first word up (iPhone sweep 25.12) */
+.next bdi[dir=ltr]{white-space:nowrap} /* the phone number on the done screen never breaks at its dash (Arabic, iPhone sweep 25.12) */

@@ -5,3 +5,5 @@ Edge Function `visualize`: the furnished picture of the venue (Google Gemini). `
 Deploy: by folder name (`visualize`; test copy `visualize-next`). `node tools/deploy-files.mjs visualize` lists the files the deploy needs. Every function but brief answers `GET ?health=1` (`health.ts`). Secrets it reads: `docs/handover.md`, section 3.
 
 Limits: 15 per customer per day on live, 30 on the -next copy, 500 site-wide. Details, redeploy and rollback: `viz/README.md`.
+
+The real place (viz 25.12): after a new dining picture, one fast check (`seats`, gemini-2.5-flash, about a tenth of a cent) counts the tables and chairs and compares the picture with the customer's photo (`SAME_ASK`). A picture of another, bigger place gets one more try that keeps the real place; if that try changes the place too, no picture is shown or stored, the customer's pictures are given back, and the answer is 422 `place` (the phone asks for another photo). A picture with clearly fewer tables or chairs than ordered comes with `few_seats`, and the phone says under it that the spec holds all the equipment. Off with SEAT_CHECK=off (live) or SEAT_CHECK_NEXT=off (test copy), as before.

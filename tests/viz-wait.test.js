@@ -19,26 +19,29 @@ function load(t0, now) {
   return { api, env, timers, el };
 }
 
-t('the line moves through the four stages with the time', () => {
+t('the line moves through the five stages with the time', () => {
   const at = (sec) => load(1000, 1000 + sec * 1000).api.vstep();
   assert.equal(at(0), 'קוראים את התמונה של המקום');
   assert.equal(at(6), 'מציבים שולחנות וכיסאות');
   assert.equal(at(13), 'מוסיפים את הציוד מהרשימה');
   assert.equal(at(21), 'מלטשים את התמונה');
-  assert.equal(at(44), 'מלטשים את התמונה', 'a slow picture stays on the last stage');
+  assert.equal(at(29), 'מלטשים את התמונה');
+  assert.equal(at(31), 'בודקים שהמקום נשאר כמו בתמונה שלכם', 'the server compares the picture with the photo (#764)');
+  assert.equal(at(74), 'בודקים שהמקום נשאר כמו בתמונה שלכם', 'a slow picture stays on the last stage');
 });
-t('past 45 seconds (90 on a slow network) the line says honestly that it is taking longer', () => {
+t('past 75 seconds (120 on a slow network) the line says honestly that it is taking longer', () => {
   const at = (sec, slow = false) => { const r = load(1000, 1000 + sec * 1000); r.env.slow = slow; return r.api.vstep(); };
   const { api } = load(0, 0);
-  assert.equal(at(45), api.VSLOW); assert.equal(at(160), api.VSLOW);
-  assert.equal(at(60, true), 'מלטשים את התמונה', 'a slow network was told up to a minute and a half');
-  assert.equal(at(90, true), api.VSLOW);
+  assert.equal(at(75), api.VSLOW); assert.equal(at(160), api.VSLOW);
+  assert.equal(at(100, true), 'בודקים שהמקום נשאר כמו בתמונה שלכם', 'a slow network was told up to two minutes');
+  assert.equal(at(120, true), api.VSLOW);
+  assert.ok(/פחות מדקה/.test(html) && /עד שתי דקות/.test(html), 'the note under it promises less than a minute, two on a slow network');
   assert.ok(!/עוד רגע|דקה|שניות/.test(api.VSLOW), 'no promise of when');
 });
 t('the slow notice is read out by a screen reader; the stage names are not', () => {
   const r = load(1000, 1000); r.api.vstepRun();
   r.env.clock = 1000 + 21000; r.timers[0](); assert.equal(r.el.hidden, true);
-  r.env.clock = 1000 + 46000; r.timers[0](); assert.equal(r.el.textContent, r.api.VSLOW); assert.equal(r.el.hidden, false);
+  r.env.clock = 1000 + 76000; r.timers[0](); assert.equal(r.el.textContent, r.api.VSLOW); assert.equal(r.el.hidden, false);
 });
 t('no stage says the picture is ready', () => {
   const { api } = load(0, 0);
