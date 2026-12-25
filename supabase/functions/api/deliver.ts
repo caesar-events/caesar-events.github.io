@@ -235,6 +235,10 @@ export const PLAN_WORDS = "התרשים צויר בטלפון של הלקוח ו
 export const SITE_MORE_NOTE = "חלק מהפריטים שבחרתם מהאתר לא נכנסו לבקשה הזו: אפשר לשלוח עד 60 פריטים מהאתר בבקשה אחת. הנציג ישלים איתכם את השאר.";
 // the rep mail when an older profile lacks the phone or the email (24.12)
 const NO_PHONE = "אין טלפון", NO_CONTACT = "אין טלפון ואין מייל. כדאי לבדוק את הלקוח בעמוד הניהול", NOT_GIVEN = "לא נמסר";
+// (25.12, as the list screen in #778) a list of item names where one name holds its own comma ("בר משקאות כפרי, טופ
+// נירוסטה", "Cross-back chair, natural wood") is split with semicolons, so it never reads as more items than it is
+export const sepOf = (xs: string[], L = "he") => xs.some((x) => /[,،]/.test(String(x))) ? (L === "ar" ? "؛ " : "; ") : ", ";
+export const joinNames = (xs: string[], L = "he") => xs.join(sepOf(xs, L));
 export const APP_WORDS = "מה האפליקציה שמה לב אליו:";
 export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   const a = s.app || {}, out: string[] = [];
@@ -245,9 +249,9 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   // no photo: the app read its sample place, so the rep reads that, not "the photo"
   const by = a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום";
   if (a.sample && (a.nofit?.length || a.tight?.length)) out.push("הלקוח לא צילם את המקום שלו, והאפליקציה בדקה את הציוד במקום לדוגמה.");
-  if (a.nofit?.length) out.push(`${by} לא נשאר מקום ל: ${a.nofit.join(", ")}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
+  if (a.nofit?.length) out.push(`${by} לא נשאר מקום ל: ${joinNames(a.nofit)}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
   if (a.more) out.push(`הלקוח בחר עוד ${a.more} פריטים מהאתר שלא נכנסו למפרט (עד 60 פריטים מהאתר בבקשה אחת). כדאי לברר איתו מה עוד הוא רוצה.`);
-  if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום"} ייתכן שאין מקום ל: ${a.tight.join(", ")}, כדאי לברר עם הלקוח.`);
+  if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום"} ייתכן שאין מקום ל: ${joinNames(a.tight)}, כדאי לברר עם הלקוח.`);
   return out;
 }
 // (25.12, rep's first screen) everything unusual about the order in the mail's top block, the way the desk's "לשאול כשמתקשרים
@@ -262,7 +266,7 @@ export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked
   const tight = new Set(s.app?.tight || []), room = (s.lines || []).filter((l) => l.room && !tight.has(l.name)).length;
   if (room) out.push(room === 1 ? `פריט אחד ברשימה מסומן "${ROOM_TAG}".` : `${room} פריטים ברשימה מסומנים "${ROOM_TAG}".`);
   const opt = (s.lines || []).filter((l) => l.optional);
-  if (opt.length) out.push(`המלצה שלנו, לאשר עם הלקוח: ${opt.map((l) => `${nameText(l)} × ${l.q}`).join(", ")}.`);
+  if (opt.length) out.push(`המלצה שלנו, לאשר עם הלקוח: ${joinNames(opt.map((l) => `${nameText(l)} × ${l.q}`))}.`);
   return out;
 }
 export function checkPlanPng(raw: unknown): string {
@@ -434,7 +438,7 @@ const button = (href: string, label: string, gold: boolean) => mailButton(esc(hr
 const heRun = (html: string, L: MailLang) => L === "he" ? html : `<span dir='auto'>${html}</span>`;
 function removedHtml(s: Spec, title: string, L: MailLang = "he") {
   const r = s.removed || [];
-  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${heRun(r.map((x) => esc(whiteName(x.name))).join(", "), L)}</p>` : "";
+  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${heRun(joinNames(r.map((x) => esc(whiteName(x.name))), L), L)}</p>` : "";
 }
 
 // (24.12) a spec sent again for the same event date within a few days is most likely the customer's edited spec, not a
@@ -572,7 +576,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     kindText(s) && "סוג האירוע: " + kindText(s), s.style && "סגנון: " + oneLine(s.style), GAP,
     s.unchecked && "הרשימה לא נבדקה מול כללי הכמויות. היא הגיעה מגרסה ישנה של האפליקציה, וכדאי לבדוק את הכמויות לפני שחוזרים ללקוח.",
     `הציוד${auto ? ` (${autoWords(auto)})` : ""}`, itemText(s.lines, true), GAP,
-    (s.removed || []).length > 0 && "מה שהלקוח הוריד: " + (s.removed || []).map((x) => oneLine(whiteName(x.name))).join(", ") + "\n",
+    (s.removed || []).length > 0 && "מה שהלקוח הוריד: " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name)))) + "\n",
     (s.assumptions || []).length > 0 && lines("הנחות של המערכת שכדאי לבדוק:", ...(s.assumptions || []).map((a) => "- " + oneLine(a))) + "\n",
     pictureText(picture, "ההדמיה שהלקוח ראה מצורפת כקובץ (להמחשה בלבד, העיצוב על השולחנות לא כלול בציוד).", "ההדמיה שהלקוח ראה:"),
     s.plan && "תרשים הושבה פשוט מצורף כקובץ. " + PLAN_WORDS, GAP,
@@ -593,7 +597,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     w(STEPS_TITLE), ...STEPS.map((t, i) => `${i + 1}. ${w(t)}`), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
     w("הציוד, ולמה הוא ברשימה"), !he && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
     s.app?.more && w(SITE_MORE_NOTE),
-    (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + (s.removed || []).map((x) => oneLine(whiteName(x.name))).join(", ") + "\n",
+    (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name))), L) + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
     w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${s.areaName || s.area})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(styleIn(s.style, L)), `${w("מספר בקשה")}: ${s.no}`, GAP,
     pictureText(picture, w("ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת."), w("ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):")), GAP,

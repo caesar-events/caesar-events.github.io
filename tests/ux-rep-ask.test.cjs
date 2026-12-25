@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
 const pick = name => { const m = html.match(new RegExp('function ' + name + '\\([^)]*\\)\\{.*\\n')); assert.ok(m, name + ' is in admin.html'); return m[0]; };
 const ctx = { esc: t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) };
-vm.createContext(ctx); vm.runInContext(pick('noteParts') + pick('askLines'), ctx);
+vm.createContext(ctx); vm.runInContext(html.match(/const nj=.*\n/)[0] + pick('noteParts') + pick('askLines'), ctx);
 const lines = [{ name: 'שולחן', q: 3 }, { name: 'פטריית חימום', q: 4, optional: true }, { name: 'מפה', q: 3, optional: true }];
 const full = ctx.askLines({ note: 'שאלה מהשיחה: אפשר ביום חמישי?', guests: 120, callback: 'תלונה', lines,
   app: { big: 150, tight: ['שולחן בר'], nofit: ['ספה'], sample: false } });

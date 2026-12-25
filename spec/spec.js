@@ -190,7 +190,7 @@
       }).join('')}</div>`;
     };
     const gone = (spec.removed || []).length
-      ? `<p class="spec-why">${T('הורדנו לבקשתכם:')} ${spec.removed.map((r) => { const t = N ? N(r) : false; return t ? esc(t) : t === '' ? `<span lang="he" dir="rtl">${esc(r.name)}</span>` : esc(r.name); }).join(', ')}</p>` : '';
+      ? `<p class="spec-why">${T('הורדנו לבקשתכם:')} ${joinNames(spec.removed.map((r) => { const t = N ? N(r) : false; return t ? esc(t) : t === '' ? `<span lang="he" dir="rtl">${esc(r.name)}</span>` : esc(r.name); }), pageLang())}</p>` : '';
     const more = spec.siteMore ? `<p class="spec-why">${T(SITE_MORE_NOTE)}</p>` : '';
     if (!auto.length) return block(picked) + more + gone;
     return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}${more}`
@@ -260,6 +260,8 @@
   // The file is the same page (dir="rtl", the spec's own language), so Hebrew stays right to left in it.
   const INAPP = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|Snapchat|musical_ly|LinkedInApp|Twitter|GSA\/|; wv\)/i;
   const inApp = (ua) => INAPP.test(String(ua || ''));
+  // (25.12, as the list screen in #778) removed names where one holds its own comma are split with semicolons
+  const joinNames = (xs, L) => xs.join(xs.some((x) => /[,،]/.test(String(x).replace(/<[^>]*>/g, ''))) ? (/^ar/.test(L || '') ? '؛ ' : '; ') : ', ');
   const SAVE_WAIT = 1200;
   const SAVE_HELP = 'בדפדפן הזה אי אפשר לשמור או להדפיס. כדי לשמור את המפרט, פתחו את הקישור בספארי או בכרום (בתפריט של הדף: ״פתיחה בדפדפן״) ולחצו שוב על ״להוריד את המפרט״.';
   const SHARE_WORDS = 'שיתוף המפרט כקובץ';
@@ -322,7 +324,7 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     }).join('');
     const gone = (spec.removed || []).length
       // in another language each removed piece by the app's name hook, as on the screens; with none, its Hebrew name marked lang="he"
-      ? `<h2>${esc(T('מה שהורדנו לבקשתכם'))}</h2><p class="p" dir="auto">${spec.removed.map((r) => { const t = L === 'he' ? '' : (N && N(r)) || (T(r.name) !== r.name ? T(r.name) : ''); return t ? esc(t) : L === 'he' ? esc(r.name) : `<span lang="he" dir="rtl">${esc(r.name)}</span>`; }).join(', ')}</p>` : '';
+      ? `<h2>${esc(T('מה שהורדנו לבקשתכם'))}</h2><p class="p" dir="auto">${joinNames(spec.removed.map((r) => { const t = L === 'he' ? '' : (N && N(r)) || (T(r.name) !== r.name ? T(r.name) : ''); return t ? esc(t) : L === 'he' ? esc(r.name) : `<span lang="he" dir="rtl">${esc(r.name)}</span>`; }), L)}</p>` : '';
     // values the screens translate too (a style the translator knows, like "יווני", reads "Greek"); the address and date stay as they are
     const TV = new Set(['סוג האירוע', 'סגנון', 'מתי', 'איפה', 'אוכל']);
     const facts = [
@@ -492,7 +494,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     return '';
   }
 
-  const api = { SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
