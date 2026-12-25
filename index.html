@@ -1289,7 +1289,7 @@ async function realistic(again){ // again: the customer asked for another take o
     else if(!r.ok||!picURL(d)||d.provider==='mock')VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
     else{VZ.img=picURL(d);VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';S.vfew=d.few_seats?VZ.id:'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
     stash();
-  }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
+  }catch(e){const off=typeof navigator!=='undefined'&&navigator.onLine===false;if(sent&&!off){VZ.busy=false;return recover(job,key,22)}if(sent){S.job='';S.lost={id:job,key};stash()}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} /* with no connection at all the ask most likely never left the phone: say so now, not after a minute and a half of looking for it; the next try still looks for it first (S.lost). UX waits pass 25.12 */ // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(tu(VZ.err),'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
 }
 const FLOOR='floor',NOFLOOR_T='בתמונה הזאת לא רואים מספיק רצפה פנויה להעמיד עליה את הציוד',NOFLOOR_B='אפשר לצלם שוב כשרואים יותר מהרצפה, או להמשיך בלי הדמיה. הרשימה לא משתנה.',NOFLOOR=NOFLOOR_T+'. '+NOFLOOR_B;
