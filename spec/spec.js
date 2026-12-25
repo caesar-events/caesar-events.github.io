@@ -263,6 +263,9 @@
   const SAVE_WAIT = 1200;
   const SAVE_HELP = 'בדפדפן הזה אי אפשר לשמור או להדפיס. כדי לשמור את המפרט, פתחו את הקישור בספארי או בכרום (בתפריט של הדף: ״פתיחה בדפדפן״) ולחצו שוב על ״להוריד את המפרט״.';
   const SHARE_WORDS = 'שיתוף המפרט כקובץ';
+  // the downloaded page's own line (design's pass on 25.12): that page has no link and its button is "שמירה כ-PDF או הדפסה",
+  // so it sends the customer back to the app's own page in Safari or Chrome
+  const PAGE_HELP = 'בדפדפן הזה אי אפשר לשמור או להדפיס את הדף. כדי לשמור את המפרט, חזרו לאפליקציה של קיסר אירועים, פתחו אותה בספארי או בכרום (בתפריט של הדף: ״פתיחה בדפדפן״) ולחצו שם על ״להוריד את המפרט״.';
   const fileName = (spec) => `caesar-spec${spec && spec.no ? '-' + String(spec.no).replace(/[^\w-]/g, '') : ''}.html`;
   // the phone's share sheet with the page as a file: a Promise ('share', or 'help' when it was refused), or null where the
   // browser can't share a file at all. Called straight from a press, so the browser lets the sheet open.
@@ -369,7 +372,7 @@ ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
 ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
 <p class="p">${esc(T('זו בקשה לנציג, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הפרטים.'))}</p>
 <button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
-<p class="p czn" id="czn" role="status" hidden>${esc(T(SAVE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
+<p class="p czn" id="czn" role="status" hidden>${esc(T(PAGE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
 <p class="s">${esc(T((spec.lines || []).some((l) => l.id === 'crew') ? 'הכול בכפוף לזמינות.' : 'הכול בכפוף לזמינות. סבלות לא כלולה: הציוד נפרק ליד המשאית.'))}</p>
 <script>${SAVE_JS}</script></body></html>`;
   }
@@ -472,7 +475,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     return '';
   }
 
-  const api = { SAVE_HELP, SHARE_WORDS, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { SAVE_HELP, PAGE_HELP, SHARE_WORDS, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
