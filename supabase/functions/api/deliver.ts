@@ -390,9 +390,9 @@ export const GROUP_HEADS: Record<string, string> = { tables: "שולחנות", s
   kitchen: "ציוד מטבח", custom: "מבנים וחזיתות" };
 export const LONG_LIST = 10;
 const headOf = (g?: string | null) => (g && Object.hasOwn(GROUP_HEADS, g) ? GROUP_HEADS[g] : "ציוד נוסף");
-// a long list reads by group: a stable sort by the group's place (lines.ts GROUPS), unnamed groups last, so a heading never repeats
+// every list reads by group: a stable sort by the group's place (lines.ts GROUPS), unnamed groups last, so a heading never
+// repeats; a short list keeps the same order with no headings (24.12: the same order as the download, spec/spec.js documentHTML)
 function byGroup(lines: Line[]) {
-  if (lines.length < LONG_LIST) return lines;
   const gi = (g?: string | null) => { const i = g ? Object.keys(GROUP_HEADS).indexOf(g) : -1; return i < 0 ? 99 : i; };
   return lines.map((l, n) => ({ l, n })).sort((a, b) => gi(a.l.group) - gi(b.l.group) || (gi(a.l.group) === 99 ? String(a.l.group || "").localeCompare(String(b.l.group || "")) : 0) || a.n - b.n).map((x) => x.l);
 }

@@ -79,6 +79,8 @@ else {
       else if (fd && fd.count) console.log(`     ${fd.count} failed tries, all sent later`);
       if (ud.quota) fail(`the mail plan's sending limit was reached ${ud.quota}x (Resend free plan: 100 a day, 3,000 a month): mails wait until it resets, or upgrade the plan`);
     } else if (fd && fd.count) fail(`specs that didn't arrive: ${list(fd.by_channel)} (back office: deliveries, send again)`);
+    // (24.12) saved but never tried (the run stopped before mailing): nothing sends these by itself, so someone has to know
+    if (d.never_tried && d.never_tried.count) fail(`${d.never_tried.count} spec(s) saved but never sent to the rep (the run stopped before mailing: check the rep desk, and use send again if the rep has nothing)`);
     // sign-up code mails (api codemail.ts): anything on our side means customers can't sign up right now
     const cm = d.code_mail;
     if (cm && cm.count) {
