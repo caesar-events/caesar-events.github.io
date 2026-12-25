@@ -108,7 +108,7 @@ n++;
   assert.match(html, /\{uiDir\(\);keep\(\)\}/, 'lang.js arriving redraws with keep(), so focus and scroll stay');
   assert.match(html, /UID\(\)!=='he'\?' '\+tu\('חלק מהשמות וההסברים/, 'the checkout says some names and notes stay Hebrew, only for another language');
   const chip = vm.runInContext('uiChipL', ctx);
-  const want = { en: [/^ guests · 12 tables$/, /^ of about 600 guests · one bar table$/], ru: [/^ гостей · 12 столов$/, /^ из примерно 600 гостей · один барный стол$/], ar: [/^ ضيفًا · 12 طاولة$/, /^ من نحو 600 ضيفًا · طاولة بار واحدة$/] };
+  const want = { en: [/^ guests · 12 tables$/, /^ of about 600 guests · one bar table$/], ru: [/^ гостей · 12 столов$/, /^ из примерно 600 гостей · один барный стол$/], ar: [/^ ضيفًا · 12 طاولة$/, /^ من نحو 600 ضيف · طاولة بار واحدة$/] };
   for (const L of ['en', 'ru', 'ar']) {
     const a = chip(120, 0, false, 12, L), b = chip(400, 600, true, 1, L);
     assert.ok(want[L][0].test(a) && !HE.test(a), `${L} chip: ${a}`);
