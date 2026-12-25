@@ -565,7 +565,7 @@ const uiLn=(id,he)=>{const L=UID();if(L==='he')return '';const i=TRI[L];return (
 // A Hebrew text for a customer who reads another language: the translation, or the Hebrew marked as Hebrew (lang=he), so a
 // screen reader reads it right and the leftover-Hebrew sweep (#575) knows it was left on purpose. Returns HTML.
 const tuh=s=>{const t=tu(s);return t===s&&UID()!=='he'&&/[\u0590-\u05FF]/.test(s)?`<span lang="he" dir="rtl">${esc(s)}</span>`:esc(t)};
-const tud=s=>{const t=tu(s),L=UID();return t===s&&(L==='ru'||L==='ar')&&/[\u0590-\u05FF]/.test(s)?'':tuh(s)}; // a note still in Hebrew is left out in Russian and Arabic (UX langs walk 14.12); the name keeps its Hebrew line
+const tud=s=>{const t=tu(s),L=UID(),z=t===s&&L!=='he'&&typeof sizeL==='function'?sizeL(s):s;if(z!==s)return esc(z);return t===s&&(L==='ru'||L==='ar')&&/[\u0590-\u05FF]/.test(s)?'':tuh(s)}; // a note still in Hebrew is left out in Russian and Arabic (UX langs walk 14.12); the name keeps its Hebrew line; a site size reads in the screen's language (sizeL, UX 25.12)
 // "לבחור X" / "להסיר X" for the pick buttons' labels, in the screen's language
 const uiAct=(v,n)=>UID()==='he'?v+' '+n:tu(v)+(UID()==='ru'?': ':' ')+n;
 const heL=s=>UID()!=='he'&&/[\u0590-\u05FF]/.test(s||'')?' lang="he" dir="rtl"':''; // a screen reader reads Hebrew left in an English, Russian or Arabic screen (a name with no translation, a place the customer typed) with a Hebrew voice
