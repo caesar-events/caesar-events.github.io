@@ -53,6 +53,10 @@
 .swipe:has(#knob[aria-busy=true]) .lab{color:var(--c-on-solid)}
 /* Product photos are cut out for a light page (some have a white square baked in): give them all one soft light tile */
 .itm img,.itm .gl,.row img,.row .gl,.rail .itm img,.duo .itm img,.list .itm img,.list .itm .gl{background:#EDE8E0;box-shadow:none}
+/* Pictures from Caesar's site are shot on white, so on the soft tile above each one showed as a white box inside the tile.
+   Every product picture now sits on a white tile, which makes the white of the photo disappear; the icons for items with
+   no picture keep the soft tile. */
+.itm img,.row img,.rail .itm img,.duo .itm img,.list .itm img{background:#fff}
 .btn.dark[aria-busy="true"]::after,.vb[aria-busy="true"]::after{border-color:var(--c-on-solid) var(--c-on-solid) var(--c-on-solid) transparent}
 .f input::placeholder,.f textarea::placeholder,.cin input::placeholder,.sty input::placeholder{color:#8F8980}
 .bar{background:rgba(20,19,18,.94)}
