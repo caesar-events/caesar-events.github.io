@@ -220,10 +220,10 @@ await t('a price in Russian or Arabic is caught too, and the plain sentence is i
   answers = [{ ask: 'Бар стоит 200, добавить?', options: ['Да', 'Нет'] }, done({ reason: 'Мы привезём всё бесплатно.' })];
   const r = await chat(c.ticket, APP, { lang: 'ru' });
   assert.equal(r.body.done, true, 'a Russian question with a price is replaced by a finish');
-  assert.equal(r.body.reason, 'Мы подобрали мебель, которая подходит вашему мероприятию и выбранному стилю.');
+  assert.equal(r.body.reason, 'Мы подобрали мебель, которая подходит вашему мероприятию.');
   answers = [done({ done: undefined, reason: 'سعر خاص لكم!' })];
   const one = await call({ ticket: c.ticket, guests: 40, lang: 'ar', answers: [{ q: 'איזה אירוע?', a: 'عيد ميلاد' }] });
-  assert.equal(one.body.reason, 'اخترنا لكم أثاثًا يناسب مناسبتكم والأسلوب الذي اخترتموه.', 'the one-shot picker too');
+  assert.equal(one.body.reason, 'اخترنا لكم أثاثًا يناسب مناسبتكم.', 'the one-shot picker too');
   assert.ok(promptOf(calls.length - 1).includes('one warm sentence in Arabic'));
 });
 await t('a made-up language name like constructor or __proto__ is Hebrew (code review of #413)', async () => {
