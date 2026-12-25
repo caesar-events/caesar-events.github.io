@@ -286,7 +286,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .cb.dots i{background:var(--c-gold-deep)}
 .vwait i::after{background:var(--c-gold)!important}
 .scanline{background:linear-gradient(180deg,transparent 46%,rgba(177,142,102,.7) 50%,transparent 54%)}
-.trk i.d,.trk i.a::after{background:var(--c-gold)}
 /* placeholder block for anything still loading: <div class="skel"></div> */
 .skel{border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite;min-height:1em}
 @keyframes ui-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
@@ -902,7 +901,7 @@ div.itm:active{opacity:1;transform:none}
    --------------------------------------------------------------------------------------------------------------------- */
 [dir=ltr] :is(.advb,.backb,.knob,.vlist,.rnav button) svg,[dir=ltr] .cartbar b{scale:-1 1}
 [dir=ltr] :is(#em,#ph,#code){text-align:left}
-[dir=ltr] :is(.skel,.chskel i,.itm img,.row img),[dir=ltr] .vwait i::before,[dir=ltr] .trk i.a::after{animation-direction:reverse}
+[dir=ltr] :is(.skel,.chskel i,.itm img,.row img),[dir=ltr] .vwait i::before{animation-direction:reverse}
 [dir=ltr] .stepbar i::after,[dir=ltr] .vwait i::after{transform-origin:0 50%}
 [dir=ltr] #chat .cb{transform-origin:0 100%}
 [dir=ltr] #chat .cb.me{transform-origin:100% 100%}
@@ -1025,3 +1024,7 @@ div.itm:active{opacity:1;transform:none}
    half-cut around the pill or between it and the phone's own bottom bar (Noam's phone 25.12). The fade sticks to the
    screen's bottom edge just under the bar, takes no room of its own and lets taps through */
 @media (max-width:639px){.scr:has(>.cartbar)::after{content:"";position:sticky;bottom:-22px;z-index:5;display:block;height:92px;margin:-92px -22px -22px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--c-page) 72%)}}
+.done>.recap{margin-bottom:24px} /* the done screen shows its steps once, in the list under the summary; the top bar already says step 5 of 5 (UX iPhone walk 25.12) */
+@media (max-width:639px){.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:clamp(24px,7cqh,72px)}} /* home on a phone: the headline sits under the logo and the free space goes above the languages, so the main button is higher (UX iPhone walk 25.12) */
+.hin h1 em{display:block} /* the gold half of the home headline always starts its own line, so a short first line in Arabic doesn't pull its first word up (iPhone sweep 25.12) */
+.next bdi[dir=ltr]{white-space:nowrap} /* the phone number on the done screen never breaks at its dash (Arabic, iPhone sweep 25.12) */
