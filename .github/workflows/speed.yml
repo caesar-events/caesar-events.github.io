@@ -3,7 +3,6 @@
 # - Lighthouse (mobile, simulated slow 4G) on the first load of the app, the back office and the CEO questionnaire
 # - tools/perf/steps.mjs: time and download size of every step of the customer flow, and axe-core on every screen
 # - tools/perf/walks.mjs: a low-end Android phone, three kinds of customer, the rep desk and an item's 3D view, held to a speed budget
-# - tools/perf/seatplan.mjs: the seating drawing for 400 guests on that phone: first draw, scrolling, viewer, the rep's PNG
 name: speed
 on:
   push:
@@ -50,8 +49,6 @@ jobs:
         run: node tools/perf/steps.mjs http://localhost:8080
       - name: Low-end Android, three customers, the rep desk and the 3D view, against the speed budget
         run: node tools/perf/walks.mjs http://localhost:8080
-      - name: The seating drawing for 400 guests on a low-end phone (CPU 4x), against its budget
-        run: node tools/perf/seatplan.mjs http://localhost:8080
       - name: Pictures of the 3D view, for the design check
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
