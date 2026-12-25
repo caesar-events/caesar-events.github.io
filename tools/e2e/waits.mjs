@@ -194,14 +194,16 @@ async function picture(browser, mode) {
 // The address and the date stay in their fields all along, and every try carries the same order key.
 async function send(browser) {
   const how = "send", keys = [];
-  let tries = 0;
+  let tries = 0, off = false; // the page's routes still answer while the context is offline, so an offline try is cut here
   const fake = async (u, req, r) => {
     const b0 = base(u, req, r); if (b0) return b0;
     if (/\/functions\/v1\/(visualize|advise)$/.test(u)) return json(r, { error: "not found" }, 404);
     if (/\/functions\/v1\/api$/.test(u) && req.method() === "POST") {
       const b = bodyOf(req);
       if (b.action === "order") {
-        tries++; keys.push(b.order_key);
+        keys.push(b.order_key);
+        if (off) return r.abort("internetdisconnected").then(() => true, () => true);
+        tries++;
         if (tries <= 2) return json(r, { error: "server" }, 500);
         if (tries === 3) { await sleep(40000); return json(r, { error: "late" }, 504); } // the page has given up on this one by now
         return json(r, { ok: true, no: "K-E2E1", delivered: true, mailed: true });
@@ -229,11 +231,11 @@ async function send(browser) {
     await see(`server error ${n}: "not sent yet", everything kept`, page.locator("#senderr").getByText("המפרט עוד לא נשלח"), 20000);
     await still(`after error ${n}`);
   }
-  await ctx.setOffline(true);
+  await ctx.setOffline(true); off = true;
   await slide();
   await see("offline: we couldn't confirm it arrived, and it won't go twice", page.locator("#senderr").getByText("לא הצלחנו לוודא שהמפרט הגיע"), 20000);
   await still("offline");
-  await ctx.setOffline(false);
+  await ctx.setOffline(false); off = false;
   const t0 = Date.now();
   await slide();
   await see("a slow send says it is still on its way", page.getByText("עוד רגע, המפרט בדרך…"), 20000);
