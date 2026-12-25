@@ -55,7 +55,7 @@ brief.html            the CEO's quantity questionnaire (talks to the brief funct
 chat/                 words.js (reading what was typed) · questions.js (the fixed questions) · lang.js (English, Russian, Arabic; loaded only when needed) · chat.js (the conversation)
 engine/               engine.js + rules.json + catalog.json: quantities from guests and answers
 spec/                 spec.js (the spec page and download) · order-send.js (sending the order)
-viz/                  viz.js (picture screen) · seatplan.js (seat plan) · model-viewer.min.js + models/ (3D)
+viz/                  viz.js (picture screen) · seatplan.js (seat plan, unused since 25.12) · model-viewer.min.js + models/ (3D)
 ui/ui.css             every style
 security/             human-check.js: the sign-up human check (off until its key is set; its README)
 assets/               logo, fonts, icons, products/ (one picture per product)
