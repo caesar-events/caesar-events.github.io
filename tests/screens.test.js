@@ -110,10 +110,10 @@ t('while the spec is on its way the send bar says so and the knob stays at the e
   assert.doesNotThrow(() => new Function('$', 'tu', src + '\nreturn sendState;')(() => null, s => s)(1), 'no send bar on screen: nothing to do');
   const po = cut('async function placeOrder(){', '\nrender();checkTicket();');
   assert.equal((po.match(/S\.busy=true;sendState\(1\);/g) || []).length, 2, 'both waits (the picture, the send) show it');
-  assert.ok(po.includes('S.order=null;sendState(0);return SEND_FAIL('), 'a failed send puts the bar back');
+  assert.ok(po.includes('S.order=null;sendState(0);return !r||!r.status?SEND_FAIL('), 'a failed send puts the bar back');
   // design 13.12: a failed send is not a field mistake, so it is a notice by the send bar, never the address field's error line (#334 paints that field red)
   assert.ok(html.includes('<div id="senderr"></div>') && html.indexOf('<div id="senderr"></div>') < html.indexOf('<div class="bar"><div class="swipe"'), 'the send notice sits above the send bar');
-  assert.ok(/function SEND_FAIL\(b\)\{[^\n]*notice\(tu\('המפרט עוד לא נשלח'\),tu\(b\),'prob'\)/.test(html), 'it is a problem notice with its own title');
+  assert.ok(/function SEND_FAIL\(b,h\)\{[^\n]*notice\(tu\('המפרט עוד לא נשלח'\),tu\(b\),'prob'\)/.test(html), 'it is a problem notice with its own title (a send with no answer has its own, tests/ux-send-lost.test.js)');
   assert.ok(po.includes("const se=$('senderr');if(se)se.innerHTML=''"), 'a new try clears it');
   assert.ok(html.includes("const k=$('knob');if(k&&!S.busy){k.style.transform=''"), 'letting go of the knob does not pull it back while sending');
 });
@@ -344,11 +344,11 @@ t('while the picture is being made, a line says what this stage is about, quiet 
   const r = result({ VZ: { busy: true, t0: Date.now() } });
   assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את התמונה של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
 });
-t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
+t('while the picture is being made: a waiting status, no button to make another, and no seating plan (25.12, Noam)', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
   assert.ok(has(h, 'class="vwait" role="status"') && has(h, 'מכינים את ההדמיה'));
   assert.ok(!btn(h, 'ליצור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp') && !has(h, 'vizOpen'), 'nothing opens full screen while the picture is being made');
-  assert.ok(btn(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה בינתיים'), 'the seating plan while waiting, when there is one');
+  assert.ok(!has(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה'), 'no seating plan while waiting');
 });
 t('a finished picture: the picture, compare with the photo, save, another picture, and 360', () => {
   const { h } = result({ VZ: PIC });
@@ -570,8 +570,8 @@ t('back on sign-up uses its own way back; the scan and home stay put; the sent s
   const h = backer('home'); assert.deepEqual(h.back(), []); assert.equal(h.hist.pushes, 0);
   assert.deepEqual(backer('result', { busy: true }).back(), []);
 });
-t('back closes a full-screen layer (picture, 360 view, seating plan) first and stays on the same screen', () => {
-  for (const id of ['vzv', 'pano', 'planv']) { const b = backer('result', { layer: id, sheet: true }); assert.deepEqual(b.back(), ['remove ' + id], id); assert.equal(b.S.scr, 'result', id); assert.equal(b.hist.pushes, 1, id + ' keeps the guard'); }
+t('back closes a full-screen layer (picture, 360 view) first and stays on the same screen', () => {
+  for (const id of ['vzv', 'pano']) { const b = backer('result', { layer: id, sheet: true }); assert.deepEqual(b.back(), ['remove ' + id], id); assert.equal(b.S.scr, 'result', id); assert.equal(b.hist.pushes, 1, id + ' keeps the guard'); }
   assert.ok(/lay\.id==='vzv'&&typeof vizClose==='function'\)vizClose\(\);else if\(lay\.id==='pano'&&typeof panoClose==='function'\)panoClose\(\)/.test(backSrc), 'uses the viz close functions when they exist');
 });
 t('every screen change past home puts the guard in place, and the photo and guests screens have a visible way back', () => {
