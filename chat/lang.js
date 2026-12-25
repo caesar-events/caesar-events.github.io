@@ -204,7 +204,7 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
       if((d=t.match(/^(?:ב-?)?(\d{1,2}) ב(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)(?: (\d{4}))?$/))){const m=MON_HE_ALL.indexOf(d[2]==='מרס'?'מרץ':d[2]);
         return (i===0?`${MON_TR[0][m]} ${d[1]}`:`${d[1]} ${MON_TR[i][m]}`)+(d[3]?(i===0?', ':' ')+d[3]:'')}
       if(/^\d{4}$/.test(t))return t;
-      const m=MON_HE_ALL.indexOf(t==='מרס'?'מרץ':t);if(m>=0)return i===1?['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][m]:MON_TR[i][m];
+      const m=MON_HE_ALL.indexOf(t==='מרס'?'מרץ':t);if(m>=0)return i===1?(low?'\u0001':'')+['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][m]:MON_TR[i][m];
       if(ACKW[t])return (k=>low?'\u0001'+k.charAt(0).toLowerCase()+k.slice(1):k)(ACKW[t][i]);return typeof HOLIDAYS!=='undefined'&&HOLIDAYS.some(h=>h.n===t)&&TR[t]?'\u0001'+TR[t][i]:''}); // a holiday's name keeps its capital ("Noted: Hanukkah, during the day.", chat 25.12)
     return parts.every(Boolean)?parts.map((p,k)=>p[0]==='\u0001'?p.slice(1):k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', '):''};
   if((x=s.match(/^(.+), רשמתי\.$/))){const j=whenOf(x[1],true);if(j)return ['Noted: ','Записал: ','سجّلت: '][i]+j+'.'} // the same order in all three (UX RU walk 21.12; #642's event echo reads "Записал: …" too) // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
