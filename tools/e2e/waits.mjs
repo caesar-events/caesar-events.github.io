@@ -236,11 +236,15 @@ async function send(browser) {
   await see("offline: we couldn't confirm it arrived, and it won't go twice", page.locator("#senderr").getByText("לא הצלחנו לוודא שהמפרט הגיע"), 20000);
   await still("offline");
   await ctx.setOffline(false); off = false;
+  // the retry note shows only for a moment before the sent screen, so the page keeps a record of every note it showed
+  const RETRY = "החיבור איטי. מנסים שוב, המפרט לא יישלח פעמיים.";
+  await page.evaluate((t) => { window.__notes = []; new MutationObserver(() => { const x = document.body.innerText; if (x.includes(t) && !window.__notes.length) window.__notes.push(t); }).observe(document.body, { subtree: true, childList: true, characterData: true }); }, RETRY);
   const t0 = Date.now();
   await slide();
   await see("a slow send says it is still on its way", page.getByText("עוד רגע, המפרט בדרך…"), 20000);
-  await see("the retry note: trying again, it won't go twice", page.locator("#toast").getByText("החיבור איטי. מנסים שוב, המפרט לא יישלח פעמיים."), 40000);
-  await see("sent screen", scr.getByText("K-E2E1"), 40000);
+  await see("sent screen", scr.getByText("K-E2E1"), 60000);
+  if (!(await page.evaluate(() => window.__notes.length))) await fail(page, `${how}: the retry note ("${RETRY}") never showed`);
+  step(`${how}: the retry note showed: trying again, it won't go twice`);
   step(`${how}: the slow send arrived after ${Math.round((Date.now() - t0) / 1000)} s`);
   if (new Set(keys.filter((k) => k)).size !== 1) await fail(page, `${how}: the tries carried ${new Set(keys).size} order keys, so a second spec could be made (${keys.join(", ")})`);
   step(`${how}: all ${keys.length} tries carried one order key`);
