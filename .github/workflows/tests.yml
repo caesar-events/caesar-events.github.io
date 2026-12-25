@@ -83,6 +83,8 @@ jobs:
           node tools/e2e/viz-strip.mjs http://localhost:8080
           # the picture in full screen: fits, ✕ 44 px, two taps zoom in and out, turning the phone fits it again, ✕ closes with the focus back
           node tools/e2e/viz-zoom.mjs http://localhost:8080
+          # the customer's saved file (spec/spec.js documentHTML) in four languages and the biggest list: one or two A4 pages, fits a 360 px phone, the right direction
+          node tools/e2e/spec-doc.mjs http://localhost:8080
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
