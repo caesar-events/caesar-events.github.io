@@ -21,9 +21,11 @@ const run = (ids) => {
 let r = run(['bar']);
 assert.equal(r.on.bar, false, 'the bar came off');
 assert.equal(r.t.msg, 'הסרנו מהמפרט: בר משקאות', 'the notice names the piece');
-assert.equal(r.t.dataset.k, 'undo'); assert.equal(r.t.ms, 5000, 'five seconds to put it back');
+assert.equal(r.t.dataset.k, 'undo'); assert.equal(r.t.ms, 8000, 'eight seconds to put it back');
 const b = r.t.parts.find((p) => typeof p === 'object');
 assert.equal(b.textContent, 'להחזיר');
+// focus or a finger on the button holds the notice; leaving it gives three more seconds (accessibility pass 25.12)
+assert.equal(typeof b.onfocus, 'function'); assert.equal(b.onfocus, b.onpointerenter); b.onblur(); assert.equal(r.t.ms, 3000, 'three seconds after leaving the button');
 b.onclick(); assert.equal(r.on.bar, true, 'pressing it puts the bar back'); assert.equal(r.t.hidden, 1);
 r = run(['heat']);
 assert.equal(r.on.heat, true); assert.equal(r.t.msg, undefined, 'adding a piece shows no undo notice');
