@@ -123,7 +123,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
       if (at >= 0 && asked) lines[at].q = tq;
       else if (at >= 0) lines.splice(at, 1);
       else if (asked && !lines.some((l) => l.id === "tablecloth")) {
-        lines.push({ id: "tablecloth", name: nameOf("tablecloth", "מפה לשולחן"), q: tq, unit: own(E.catalog, "tablecloth")?.unit || null, group: group(own(E.catalog, "tablecloth")?.group || "textile"), optional: false, rule: "cloth", color: colorOf.get("tablecloth") || null, reason: input.cloth === "style" ? "מפה לכל שולחן, לפי הסגנון שבחרתם" : "מפה לכל שולחן, לבקשת הלקוח", origin: "auto", checked: true });
+        lines.push({ id: "tablecloth", name: nameOf("tablecloth", "מפה לשולחן"), q: tq, unit: own(E.catalog, "tablecloth")?.unit || null, group: group(own(E.catalog, "tablecloth")?.group || "textile"), optional: false, rule: "cloth", color: colorOf.get("tablecloth") || null, reason: input.cloth === "style" ? "מפה לכל שולחן, לפי סגנון האירוע" : "מפה לכל שולחן, לבקשת הלקוח", origin: "auto", checked: true });
       }
     }
     // (23.12, UX #704 "another model") a site table or chair the customer picked takes the place of the app's own: the screen
