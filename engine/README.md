@@ -1,6 +1,6 @@
 # engine/ · the quantity engine
 
-Three files decide what goes on every order:
+Three files decide what goes on every order (a fourth, `site-catalog.json`, is Caesar's whole site list: see the end):
 
 | File | What it holds |
 |---|---|
@@ -71,3 +71,35 @@ node tests/engine-defaults.test.js   # the defaults while Caesar hasn't answered
 node tests/catalog-defaults.test.mjs # the same for prices, pictures and sizes (items 10, 11, 13, 17)
 sh engine/check-deployed.sh          # after a redeploy: does api-next answer this engine's stamp?
 ```
+
+## site-catalog.json (22.12)
+
+Everything on caesarevents.com (Noam 22.12, "הכל"; 1,070 site listings, 972 pieces): first chairs, tables, bars, buffets and
+counters, event extras, tableware and kitchen equipment, then sofas, low seating, decor, stages and the rest, so the rep and launch day have the site's full list. Built by
+`node tools/site-catalog.mjs` from `engine/site/*.tsv` (the site's product id and name, category by category); do not edit
+the JSON by hand. Each product keeps its site id, its group in the app's words, the site's category, a size (from its page on
+the site, `engine/site/sizes.tsv`, tables, chairs, bar and side tables so far; otherwise where the name gives one), `seats` where the page says how many, and `site_media_id` (the site's media id of its main picture, from `engine/site/media.tsv`); `app_ids` marks the ones already in catalog.json (by name or link, or by hand in `engine/site/same-as.tsv` where the site uses another name): a screen, preview or products file that shows the site list shows such a piece once, under the app's own id, and leaves the site row out (tools/site-catalog.mjs --sql already does; tests/site-catalog.test.js checks the preview). Tables and chairs also get `per_table` (with `per_table_from`: rules, page or size), `with_chairs` for a set sold with its chairs, and `model: true` for the ones that can be "another model". No prices. What each file in `engine/site/` holds is in `engine/site/README.md`.
+
+Who reads it (23.12 on): the customer's whole-catalog sheet and "another model" (`ui/catalog.js`, loaded when first needed), the event picture (`viz/viz.js`), and the api through its slim copy. **The quantity engine never reads it**: a site piece is on a list only when the customer picks one, or picks it as "another model" (`tests/site-never-auto.test.js`). With "another model" the api counts the site table from the seated guests and its `per_table`, the site chair as the engine's chairs, and the cloths as one per site table when cloths are on (`supabase/functions/api/lines.ts`; the screen does the same in `ui/catalog.js` `clothFor`).
+A piece the site lists twice (same name, same picture) shows once, with its other ids in `also_site_ids`. The api's copy of
+the names and groups is `supabase/functions/api/engine/site.json` (`sh tools/sync-engine.sh` writes it): a piece the customer
+picks from the list (`site` in the engine input, docs/contract.md) reaches the rep by that name.
+`node tools/site-catalog.mjs --sql` prints the launch-day rows for the products table (inactive, price 0 = none shown).
+
+### Copying the site's pictures into this site
+
+The app shows only pictures from its own host (the pages' security policy), so each product's main picture is copied here
+once, never linked to Caesar's site. On a computer that can open caesarevents.com (the cloud machines cannot), from the
+repository folder, with Node 18+ and ImageMagick (or a Mac, which has `sips`):
+
+```
+node tools/site-images.mjs --limit 20   # try 20 first
+node tools/site-images.mjs              # the rest (901: one per piece the app shows, none where the app has its own; safe to stop and run again, it carries on)
+node tools/site-catalog.mjs             # puts each copied picture's path on its product (img)
+sh tools/test.sh
+```
+
+Then commit `assets/products/site/`, `engine/site/pictures.tsv` and `engine/site-catalog.json` on a branch. Each picture is
+asked for at the site's media list by its id, taken only from https on caesarevents.com under `/wp-content/uploads/`, and kept
+as a JPEG of at most 480 px (about 20–45 KB, so roughly 18–40 MB for the 901; the app's own pictures are about 330 px and 13 KB). It only reads the site's public pages.
+`node tools/site-images.mjs --check` (and tests/site-images.test.mjs) checks what was copied without the network.

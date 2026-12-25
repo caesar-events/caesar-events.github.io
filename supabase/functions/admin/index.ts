@@ -1,5 +1,7 @@
 // Back office for Caesar's staff: usage figures, AI costs, customer specs, and the catalog
-// (add, edit, hide or delete products, with a picture, name, measurements and price; prices and pictures also from a file, import.ts).
+// (add, edit, hide or delete products, with a picture, name and measurements; pictures and names also from a file, import.ts).
+// No prices for now (Noam, 22.12: not for customers and not for Caesar's staff): the catalog is read and edited without price_ils,
+// and the column keeps whatever it holds, so prices can come back later.
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
@@ -9,12 +11,13 @@ import { funnelCounts } from "./funnel.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { eraseCustomer, forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
 import { type Account, activeAmong, CHECK_CAP, cutoff, EXPIRE_PER_RUN, expiredCustomers, keepMonths, PLACEHOLDER_MONTHS, RECENT_CAP, type SpecDates } from "./expire.ts";
-import { planImport, templateCsv, PRICE_MAX, type Product } from "./import.ts";
+import { planImport, templateCsv, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
 import { bounceCheck, sentId, undelivered } from "./deliveries.ts";
+import { withCors } from "./cors.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -38,7 +41,10 @@ async function digest(text: string) {
 }
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const KINDS = ["chair", "table", "extra"];
-const COLS = "id,kind,name,short_name,description,width_m,depth_m,height_m,image_url,sprite_key,active,sort,updated_at,price_ils";
+// Specs the old site sent keep a price on each line (orders.lines[].price). No prices for now (Noam, 22.12: not for
+// customers and not for Caesar's staff), so the spec list sends the lines without any price, cost or total field.
+export const noPrice = (ls: unknown) => (Array.isArray(ls) ? ls.map((l) => (l && typeof l === "object" && !Array.isArray(l) ? Object.fromEntries(Object.entries(l).filter(([k]) => !/price|cost|total|sum|vat/i.test(k))) : l)) : ls);
+const COLS = "id,kind,name,short_name,description,width_m,depth_m,height_m,image_url,sprite_key,active,sort,updated_at";
 const STORE_HOST = (() => { try { return new URL(Deno.env.get("SUPABASE_URL") || "").hostname; } catch { return ""; } })();
 
 // Rep follow-up (track.ts) is on once public.order_followups exists. Until then it is looked up again
@@ -63,14 +69,7 @@ function clean(f: Record<string, unknown>, creating: boolean): Record<string, un
     const v = Number(f[k]); if (!(v > 0 && v <= 20)) return "size"; set[k] = Math.round(v * 100) / 100;
   }
   if ("active" in f) set.active = f.active === true;
-  if ("price_ils" in f) {
-    // in shekels before VAT; empty is 0, which the app shows as "the rep gives the price"
-    const v = f.price_ils === null || f.price_ils === "" ? 0 : Number(f.price_ils);
-    if (!(v >= 0 && v <= PRICE_MAX)) return "price";
-    // the live column is a whole number of shekels (products.price_ils integer): a part-shekel price is refused, never rounded
-    if (!Number.isInteger(v)) return "price_whole";
-    set.price_ils = v;
-  }
+  // price_ils is not read from the back office while there are no prices (22.12): a field sent anyway is left out, and the column keeps its value
   if (creating) { const k = text(f.kind, 10); if (!KINDS.includes(k)) return "kind"; set.kind = k; }
   return set;
 }
@@ -113,7 +112,14 @@ const forgetDeps: ForgetDeps = {
     // the session rows first: once their own rows are gone, nothing ties those sessions to them, so a failure in between
     // would leave the session rows behind for good; this way a second try finds them again
     if (sessions.length) { const pre = err(await db.from("events").delete().in("session", sessions).is("user_id", null)); if (pre) return pre; }
-    return err(await db.from("events").delete().eq("user_id", uid));
+    const ev = err(await db.from("events").delete().eq("user_id", uid));
+    if (ev) return ev;
+    // the picture-count rows stay for the costs, but no longer name the account (privacy notice: after a delete only the
+    // record that it happened is left). who is "user:<id>", "returned:user:<id>", or either with "next:" in front; uid is a
+    // checked UUID. A test copy's row keeps its "next:", so it still counts in the test copy's site-wide day (engine, 24.12)
+    const nx = err(await db.from("visualizations").update({ who: "next:deleted" }).ilike("who", "next:%user:" + uid));
+    if (nx) return nx;
+    return err(await db.from("visualizations").update({ who: "deleted" }).ilike("who", "%user:" + uid));
   },
   deleteOrders: async (uid) => err(await db.from("orders").delete().eq("user_id", uid)),
   deleteCodes: async (email) => err(await db.from("email_codes").delete().eq("email", email)),
@@ -316,7 +322,7 @@ async function usage24(test: boolean) {
   return { pictures, top_customer_pictures: topCustomer, chat_calls: chat, codes_sent: codes, signups: joins, admin_fails: adminFails, all_events: events };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const code = Deno.env.get("ADMIN_CODE") || "";
   if (isHealth(req)) return await health(req, db, { code: code.length >= 8 }, ["code"], cors); // docs/monitoring.md
@@ -426,7 +432,7 @@ Deno.serve(async (req: Request) => {
         const picture = full[i].map((p) => signed.get(p)).find(Boolean) || "", thumb = small[i].map((p) => signed.get(p)).find(Boolean) || "";
         // the place as the customer photographed it, emptied, and the seating plan: shown beside the picture (14.12)
         const place_photo = (placeP[i] && signed.get(placeP[i])) || "", plan = (planP[i] && signed.get(planP[i])) || "";
-        out.push({ ...x, ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
+        out.push({ ...x, lines: noPrice((x as { lines?: unknown }).lines), ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
@@ -569,7 +575,7 @@ Deno.serve(async (req: Request) => {
       return r.error || !r.data?.length ? json({ error: "not found" }, 404) : json({ ok: true, product: r.data[0] });
     }
     if (b.action === "products_template" || b.action === "products_import") {
-      const all = await db.from("products").select("id,name,price_ils,image_url").order("sort");
+      const all = await db.from("products").select("id,name,image_url").order("sort");
       if (all.error) return json({ error: "server" }, 500);
       const products = (all.data || []) as Product[];
       if (b.action === "products_template") return json({ ok: true, csv: templateCsv(products) });
@@ -599,4 +605,4 @@ Deno.serve(async (req: Request) => {
     await fnError(req, db, "admin", e);
     return json({ error: "server" }, 500);
   }
-});
+}));

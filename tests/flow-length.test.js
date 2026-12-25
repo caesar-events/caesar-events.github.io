@@ -6,7 +6,7 @@ const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' is 
 
 // the area follows the town in the address
 const areaCode = grab(/const AREA_TOWNS=\{[\s\S]*?\n(?=const AREAS=)/, 'the town list');
-const ctx = { S: { area: 'sharon', addr: '', areaMine: false }, els: {}, $: id => ctx.els[id] || null };
+const ctx = { S: { area: 'sharon', addr: '', areaMine: false }, els: {}, $: id => ctx.els[id] || null, tu: (s) => s };
 vm.createContext(ctx); vm.runInContext(areaCode + ';this.areaOf=areaOf;this.areaGuess=areaGuess;', ctx);
 t('a town in the address gives its area', () => {
   assert.equal(ctx.areaOf('הרצל 5, חיפה'), 'far');
@@ -63,12 +63,12 @@ console.log(`flow length: ${n} tests passed`);
 // on a computer (DESK: mouse, no touch) the words say mouse and drag, not swipe, long-press or finger
 {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), A = require('assert');
-  A.ok(src.includes(":DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'}"), 'send bar label on a computer');
+  A.ok(src.includes(":tu(DESK?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}"), 'send bar label on a computer');
   A.equal((src.match(/\?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג'/g) || []).length, 4, 'the label is the same wherever it is reset (and in needLab, UX 13.12)');
   A.ok(src.includes("'לחצו שוב על העיגול כדי לשלוח לנציג.'"), 'second press on a computer');
   A.ok(src.includes('לחצו עליה בכפתור הימני של העכבר'), 'save picture on a computer');
   A.ok(src.includes("'דגם להמחשה בגודל אמיתי. '+(ar?") && src.includes(":desk?'גררו כדי לסובב. "), '3D model on a computer'); // the hint after the model loads (before it: 'טוענים את התצוגה בתלת־ממד…')
-  A.ok(src.includes("DESK)?'לחצו פעמיים כדי להגדיל"), 'zoom hint on a computer');
+  A.ok(src.includes("DESK)?tu('לחצו פעמיים כדי להגדיל"), 'zoom hint on a computer');
   A.ok(!/בטלפון הזה|בטלפון שלכם|יוצאת מהטלפון|נשארת רק בטלפון/.test(src), 'what stays on the device says "device", true on a tablet or computer too');
   console.log('ok computer wording');
 }
@@ -86,7 +86,7 @@ console.log(`flow length: ${n} tests passed`);
   a2.ok(!src.includes('צילום'), 'the customer photo is "תמונה", never "צילום"');
   a2.ok(!src.includes('החלל'), 'the venue is "המקום", never "החלל"');
   a2.ok(!src.includes('ההזמנה לא תישלח'), 'what is sent is the spec, not the order');
-  a2.ok(admin.includes("confirmed:'נשלחה הצעת מחיר'") && !admin.includes("'נשלחה הצעה'") && !admin.includes("'מחכים להצעה'"), 'rep statuses say "הצעת מחיר"');
+  a2.ok(admin.includes("new:'מחכה לטיפול',confirmed:'חזרו ללקוח'") && !/הצעת מחיר|'נשלחה הצעה'|'מחכים להצעה'/.test(admin), 'rep statuses say where the request stands, with no price words (Noam 22.12)');
   a2.ok(admin.includes('המלצה, לאשר עם הלקוח') && !admin.includes('>הצעה, לאשר'), 'an optional line is a recommendation, not a quote');
   a2.ok(!src.includes('מספר הזמנה'), 'the sent spec has a request number, not an order number');
   a2.ok(src.includes('>אין תמונה? להמשיך במקום לדוגמה<'), 'the sample venue reads as a way to go on without a photo, not as an example picture');

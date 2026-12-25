@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { db, resetDb, uuid } from '../tools/fake-supabase.mts';
 import { tickets } from '../supabase/functions/advise/ticket.ts';
-import { promises, orders, unsafe } from '../supabase/functions/advise/guard.ts';
+import { promises, orders, unsafe, white, styleAsk } from '../supabase/functions/advise/guard.ts';
 import { readFileSync } from 'node:fs';
 
 const KEY = 'test-service-key-for-hmac';
@@ -299,6 +299,44 @@ await t('a talked-round finish: a bad button is dropped, a bad sentence is repla
   answers = [done({ wish: 'https://my-venue.example/plan' })];
   const own = await chat(c.ticket, [...APP, { q: 'משהו נוסף?', a: 'https://my-venue.example/plan', by: 'app' }], { finish: true });
   assert.equal(own.body.wish, 'https://my-venue.example/plan', 'the customer\'s own link stays: the rep reads it as text');
+});
+
+await t('Noam 21.12, "ציוד לבן", never "יווני": the chat says white in all four languages, also in names it copies from the catalog', async () => {
+  assert.equal(white('בר משקאות יווני ושמשיה יוונית'), 'בר משקאות לבן ושמשיה לבנה');
+  assert.equal(white('Greek bar, greek look'), 'White bar, white look');
+  assert.equal(white('Греческий бар и греческая мебель, греческие стулья'), 'Белый бар и белая мебель, белые стулья');
+  assert.equal(white('بار يوناني والمظلة اليونانية'), 'بار أبيض والمظلة البيضاء');
+  assert.equal(white('בית יוונטוס, Greekish'), 'בית יוונטוס, Greekish', 'only the word itself');
+  const c = await customer();
+  answers = [{ ask: 'נשאר מקום לבר משקאות יווני ליד השולחנות, להוסיף?', options: ['כן, בר יווני', 'לא צריך'] }];
+  const q = await chat(c.ticket);
+  assert.equal(q.body.ask, 'נשאר מקום לבר משקאות לבן ליד השולחנות, להוסיף?'); assert.deepEqual(q.body.options, ['כן, בר לבן', 'לא צריך']);
+  for (const [lang, ask, want] of [['en', 'Shall we add a Greek bar?', 'Shall we add a white bar?'], ['ru', 'Добавить греческий бар?', 'Добавить белый бар?'], ['ar', 'هل نضيف بار يوناني؟', 'هل نضيف بار أبيض؟']]) {
+    answers = [{ ask, options: ['Yes', 'No'] }];
+    assert.equal((await chat(c.ticket, APP, { lang })).body.ask, want, lang);
+  }
+  answers = [done({ reason: 'בחרנו לכם שולחן אלון עם בר יווני.', style: 'יווני' })];
+  const f = await chat(c.ticket, APP, { finish: true });
+  assert.ok(!/יוונ/.test(f.body.reason) && f.body.reason.includes('בר לבן'), f.body.reason); assert.equal(f.body.style, 'לבן');
+  assert.ok(promptOf(calls.length - 1).includes('Never call any furniture or style Greek'), 'the prompt says it too');
+});
+await t('Noam 21.12: the chat never asks about the furniture\'s style or models; such a question is replaced by the finish', async () => {
+  const hit = [['באיזה סגנון תרצו את הריהוט?', []], ['איזה סוג של כיסאות אתם אוהבים?', []], ['מה מתאים לכם?', ['כפרי', 'קלאסי', 'מודרני']],
+    ['Which style do you prefer?', []], ['What kind of chairs would you like?', []], ['Какой стиль вам ближе?', []], ['Какую модель стульев вы хотите?', []],
+    ['ما هو الطراز الذي تفضلونه؟', []], ['أي نوع الكراسي تريدون؟', ['ريفي', 'كلاسيكي']], ['What do you like?', ['Rustic', 'Boho', 'Classic']]];
+  const ok = [['נשאר מקום לפינת ישיבה ליד השולחנות, להוסיף?', ['כן', 'לא']], ['Would you like a drinks bar?', ['Yes', 'No']], ['Нужна тень от солнца?', ['Да', 'Нет']],
+    ['هل تريدون ركن جلوس؟', ['نعم', 'لا']], ['איך תרצו להושיב את כולם?', ['שולחנות רגילים', 'שולחן ארוך']], ['להוסיף בר?', ['כן, בר לבן', 'לא']]];
+  assert.deepEqual(hit.filter(([q, o]) => !styleAsk(q, o)).map(([q]) => q), []);
+  assert.deepEqual(ok.filter(([q, o]) => styleAsk(q, o)).map(([q]) => q), [], 'an ordinary question is not a style question');
+  const c = await customer();
+  answers = [{ ask: 'איזה סגנון אתם אוהבים?', options: ['יווני', 'כפרי', 'קלאסי'] }, done()];
+  const r = await chat(c.ticket);
+  assert.equal(r.body.done, true, 'a style question is replaced by a finish'); assert.equal(calls.length, 2);
+  assert.ok(promptOf(0).includes('Never ask about the style, the look or the models of the furniture'));
+  reset();
+  const d = await customer();
+  answers = [{ ask: 'Какой стиль мебели вам нравится?', options: ['Деревенский', 'Классический'] }, done({ reason: 'Мы выбрали для вас дубовый стол.' })];
+  assert.equal((await chat(d.ticket, APP, { lang: 'ru' })).body.done, true, 'in Russian too');
 });
 
 console.log(`${n} tests passed`);

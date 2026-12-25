@@ -3,7 +3,7 @@
 // (tools/fake-supabase.mts). The pieces (forget.ts, import.ts, sweep.ts, track.ts) have their own tests; this checks how
 // index.ts guards them: nothing runs without the admin code; wrong codes lock the caller out for the hour, also when they
 // are sent together and whatever x-forwarded-for says; deleting a customer and sweeping pictures keep their own caps,
-// also side by side; a file of prices writes only when asked to and only with no problem; only added products are deleted.
+// also side by side; a picture and name file writes only when asked to and only with no problem; only added products are deleted.
 import assert from 'node:assert/strict';
 import { db, resetDb, nextId, uuid, type Row } from '../tools/fake-supabase.mts';
 import { FORGET_PER_HOUR } from '../supabase/functions/admin/forget.ts';
@@ -132,31 +132,32 @@ await t('only products added in the back office can be deleted; built-in ones ar
   assert.deepEqual(db.tables.products.map((p) => p.id), ['plate']);
 });
 
-await t('product_update keeps prices between 0 and the cap and names between 2 and 80 letters', async () => {
-  for (const price_ils of [-1, 100_001, 'abc', '1e6']) assert.equal((await send({ action: 'product_update', id: 'plate', fields: { price_ils } })).body.error, 'price', String(price_ils));
+await t('product_update keeps names between 2 and 80 letters, and leaves the stored price alone (no prices for now, 22.12)', async () => {
   assert.equal((await send({ action: 'product_update', id: 'plate', fields: { name: 'x' } })).body.error, 'name');
-  assert.equal(db.tables.products[0].price_ils, 4);
-  for (const price_ils of ['12.345', 12.5, '0.5']) assert.equal((await send({ action: 'product_update', id: 'plate', fields: { price_ils } })).body.error, 'price_whole', 'part shekels are refused, not rounded: ' + price_ils);
-  assert.equal(db.tables.products[0].price_ils, 4);
-  const r = await send({ action: 'product_update', id: 'plate', fields: { price_ils: '12', name: '  צלחת  ' } });
-  assert.equal(r.status, 200); assert.equal(db.tables.products[0].price_ils, 12); assert.equal(db.tables.products[0].name, 'צלחת');
-  assert.equal((await send({ action: 'product_update', id: 'nope', fields: { price_ils: 1 } })).status, 404);
+  for (const price_ils of [-1, 100_001, 'abc', '12', 12.5]) {
+    const r = await send({ action: 'product_update', id: 'plate', fields: { price_ils, name: 'צלחת לבנה' } });
+    assert.equal(r.status, 200, String(price_ils)); assert.equal(db.tables.products[0].price_ils, 4, 'a price sent anyway is not written: ' + price_ils);
+  }
+  const r = await send({ action: 'product_update', id: 'plate', fields: { name: '  צלחת  ' } });
+  assert.equal(r.status, 200); assert.equal(db.tables.products[0].name, 'צלחת'); assert.equal(db.tables.products[0].price_ils, 4);
+  assert.equal((await send({ action: 'product_update', id: 'nope', fields: { name: 'צלחת' } })).status, 404);
 });
 
-await t('a file of prices is a dry run unless asked, and a file with a problem writes nothing', async () => {
-  const good = csv(['plate,,7,']);
+await t('a file is a dry run unless asked, a file with a problem writes nothing, and its price column is ignored', async () => {
+  const good = csv(['plate,צלחת גדולה,7,']);
   let r = await send({ action: 'products_import', csv: good });
-  assert.equal(r.body.dry_run, true); assert.equal(r.body.changes.length, 1); assert.equal(db.tables.products[0].price_ils, 4);
+  assert.equal(r.body.dry_run, true); assert.deepEqual(r.body.changes.map((c: any) => c.field), ['name']); assert.equal(db.tables.products[0].name, 'צלחת לבנה');
   r = await send({ action: 'products_import', csv: good, dry_run: 'false' });
   assert.equal(r.body.dry_run, true, 'only the boolean false writes');
-  const bad = csv(['plate,,7,', 'c-1234abcd,,8,https://evil.example/x.jpg']);
+  const bad = csv(['plate,צלחת גדולה,7,', 'c-1234abcd,,8,https://evil.example/x.jpg']);
   r = await send({ action: 'products_import', csv: bad, dry_run: false });
   assert.equal(r.body.dry_run, true); assert.ok(r.body.problems.length >= 1);
-  assert.equal(db.tables.products[0].price_ils, 4); assert.equal(db.tables.products[1].image_url, null);
+  assert.equal(db.tables.products[0].name, 'צלחת לבנה'); assert.equal(db.tables.products[1].image_url, null);
   r = await send({ action: 'products_import', csv: good, dry_run: false });
   assert.equal(r.status, 200); assert.equal(r.body.dry_run, false); assert.equal(r.body.updated, 1);
-  assert.equal(db.tables.products[0].price_ils, 7);
-  assert.ok(String((await send({ action: 'products_template' })).body.csv).includes('plate'));
+  assert.equal(db.tables.products[0].name, 'צלחת גדולה'); assert.equal(db.tables.products[0].price_ils, 4, 'the price column is not written');
+  const tpl = String((await send({ action: 'products_template' })).body.csv);
+  assert.ok(tpl.includes('plate') && !/מחיר/.test(tpl), 'the template has no price column');
 });
 
 await t('deleting customers: at most the hourly cap from the whole back office, also side by side; a refused try leaves no row', async () => {

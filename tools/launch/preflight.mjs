@@ -29,11 +29,14 @@ const FN_SECRETS = [
   { name: "ADMIN_CODE", need: "before", why: "the back office; step secrets replaces it" },
   { name: "MAIL_FROM", need: "step:secrets", why: "Caesar's sender address" },
   { name: "REP_EMAIL", need: "step:secrets", why: "the rep's address" },
+  { name: "RESEND_API_KEY_NEXT", need: "optional", why: "the test copy's own mail key; missing means api-next mails with the live key, so make the new live key (key rotation R4) without the domain limit, or set this first" },
   { name: "GEMINI_IMAGE_MODEL", need: "optional", why: "only if the image model changes, in step model" },
   { name: "CRM_WEBHOOK_URL", need: "optional", why: "only with a CRM" },
   { name: "CRM_WEBHOOK_KEY", need: "optional", why: "only with a CRM" },
   { name: "CUSTOMER_KEEP_MONTHS", need: "later", why: "the deletion job, before CUSTOMER_EXPIRE=on; Caesar names the period (Q34)" },
   { name: "TURNSTILE_SECRET", need: "later", why: "the human check; the site key goes in the page first", ifCode: true },
+  { name: "CORS_ORIGINS", need: "later", why: "only our own sites may call the functions from a browser (go-live security checklist item 2); unset means any site", ifFile: "supabase/functions/api/cors.ts" },
+  { name: "TICKET_SECRET", need: "later", why: "its own key for sign-up tickets, so they can be cancelled without the service key (checklist item 11); unset means the service key signs them", ifFile: "supabase/functions/api/ticketkeys.ts" },
   { name: "VISUALIZE_PROVIDER", need: "optional", why: "must never be mock on live: mock returns the customer's own photo", bad: ["mock"] },
   { name: "PICTURES_PER_DAY", need: "optional", why: "pause switch; unset is normal", bad: ["0"], ifCode: true },
   { name: "CHAT_PER_DAY", need: "optional", why: "pause switch; unset is normal", bad: ["0"], ifCode: true },
@@ -56,6 +59,7 @@ const GH_VARS = [
 // database objects, each with the migration or step that makes it
 const DB = [
   { name: "deletion_log", key: "deletion_log", need: "step:deletion-log", why: "20261214_deletion_log.sql, before the admin deploy", ifFile: "supabase/migrations/20261214_deletion_log.sql" },
+  { name: "spec_resends (#602)", key: "spec_resends", need: "step:deletion-log", why: "20261214_spec_resends.sql, the send-again claim; the api works without it", ifFile: "supabase/migrations/20261214_spec_resends.sql" },
   { name: "events_name_at_idx (#317)", key: "events_index", need: "step:monitoring", why: "20261213_monitoring.sql" },
   { name: "visualizations_pano_pending_uq", key: "pano_index", need: "step:pano-index", why: "20261213_pano_pending_unique.sql" },
   { name: "order_followups", key: "followups", need: "optional", why: "20261212_order_followups.sql, only with decision 6" },
@@ -65,6 +69,7 @@ const DB = [
 // the one query: catalog lookups only. An index made "concurrently" can be left invalid, so validity counts.
 export const DB_QUERY = `select
   to_regclass('public.deletion_log') is not null as deletion_log,
+  to_regclass('public.spec_resends') is not null as spec_resends,
   coalesce((select indisvalid from pg_catalog.pg_index where indexrelid = to_regclass('public.events_name_at_idx')), false) as events_index,
   coalesce((select indisvalid from pg_catalog.pg_index where indexrelid = to_regclass('public.visualizations_pano_pending_uq')), false) as pano_index,
   to_regclass('public.order_followups') is not null as followups,

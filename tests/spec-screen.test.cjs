@@ -10,7 +10,7 @@ const CaesarSpec = require(path.join(R, 'spec', 'spec.js'));
 const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const fnSrc = (head, next) => { const a = html.indexOf(head), b = html.indexOf(next, a); assert.ok(a >= 0 && b > a, 'not found in index.html: ' + head); return html.slice(a, b); };
-const specCount = new Function('specNow', 'lines', 'P', 'CaesarSpec', 'window', 'ADDS', 'isOn', 'const ENG_X=[],engQ=()=>0;' + fnSrc('function specCount(){', 'function downloadSpec(') + '\nreturn specCount;');
+const specCount = new Function('specNow', 'lines', 'P', 'CaesarSpec', 'window', 'ADDS', 'isOn', 'const ENG_X=[],engQ=()=>0,modelOn=()=>"";' + fnSrc('function specCount(){', 'function downloadSpec(') + '\nreturn specCount;');
 const P = { cloth: { n: 'מפה לשולחן' }, dish: { n: 'סט כלים לסועד' }, hibar: { n: 'שולחן בר' }, bar: { n: 'בר' }, umb: { n: 'שמשיה' }, 'tb-oval': { n: 'שולחן אובלי' }, 'ch-nap': { n: 'כיסא נפוליאון' } };
 const ctx = (g, col) => ({ guests: g, seats: 8, nameOf: (id) => (P[id] || {}).n || id, screen: (id) => (P[id] ? { name: P[id].n, color: col[id] || '' } : null) });
 
@@ -62,7 +62,7 @@ t('the spec page title line: event type, day, time of day', () => {
   assert.equal(CaesarSpec.headline({ eventType: 'יום הולדת', whenText: 'באביב או בסתיו' }), 'יום הולדת · באביב או בסתיו');
   assert.equal(CaesarSpec.headline({ eventType: 'בת מצווה', date: '2027-01-20', time: 'evening', whenText: 'בקיץ, בערב' }), 'בת מצווה · 20 בינואר · ערב', 'a picked day wins over the season');
   assert.ok(/eventFacts\(S\.event\)/.test(html), 'specNow passes whenText');
-  assert.ok(html.includes('CaesarSpec.headline(sp)') && html.includes('${ckHead(SP)}'), 'the spec page shows it (ckHead, which the date field also redraws)');
-  assert.ok(/eventType:S\.event&&S\.event\.kind_name\|\|'',date:S\.date\|\|'',time:S\.event&&S\.event\.time/.test(html), 'specNow passes the date and time');
+  assert.ok(html.includes('CaesarSpec.headline(sp,tu)') && html.includes('${ckHead(SP)}'), 'the spec page shows it (ckHead, which the date field also redraws)');
+  assert.ok(/eventType:S\.event&&\(S\.event\.kind_said\|\|S\.event\.kind_name\)\|\|'',date:S\.date\|\|'',time:S\.event&&S\.event\.time/.test(html), 'specNow passes the date and time (and an engagement by its own name, UX 22.12)');
 });
 console.log(`${n} screen-and-spec tests passed`);

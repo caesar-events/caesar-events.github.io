@@ -27,7 +27,9 @@ import { ALL_PER_DAY, type EventStore, limiter, namesFor } from "./limit.ts";
 import { tickets } from "./ticket.ts";
 import { capOf, callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture } from "./picture.ts";
-import { promises, orders, unsafe } from "./guard.ts";
+import { promises, orders, unsafe, white, styleAsk } from "./guard.ts";
+import { withCors } from "./cors.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -75,7 +77,7 @@ const LANGS: Record<string, string> = { en: "English", ru: "Russian", ar: "Arabi
 // Own keys only: `in` would also let "constructor" or "__proto__" through (code review of #413).
 const langOf = (v: unknown) => (typeof v === "string" && Object.hasOwn(LANGS, v) ? v : "he");
 const says = (v: unknown, max: number, lang = "he") => {
-  const t = text(v, max * 3).replace(FOREIGN[lang] || FOREIGN.he, "").replace(/ {2,}/g, " ").trim();
+  const t = white(text(v, max * 3).replace(FOREIGN[lang] || FOREIGN.he, "")).replace(/ {2,}/g, " ").trim(); // white, never Greek (Noam 21.12; guard.ts)
   if (t.length <= max) return t;
   // too long: end at the last whole sentence, or else at the last whole word, never in the middle of a word
   const cut = t.slice(0, max), dot = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "));
@@ -112,7 +114,8 @@ async function digest(t: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SERVICE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const whoIs = tickets(SERVICE).whoIs; // v2 tickets with an expiry, and old ones until 1.3.2027 (ticket.ts)
+// v2 tickets with an expiry, and old ones until 1.3.2027 (ticket.ts); the key: TICKET_SECRET once set (ticketkeys.ts)
+const whoIs = (t: unknown) => firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => tickets(k).whoIs(t));
 // The tokens a model call used, as Google reports them, for the cost report (numbers only, never the text):
 // tin = prompt in (text and photo), tout = answer out, tcache = the part of tin Google served from its cache at a lower price.
 const tokensOf = (u: unknown) => {
@@ -147,7 +150,7 @@ async function ask(key: string, models: string[], parts: unknown[], temperature:
 const FAST = () => [Deno.env.get("GEMINI_TEXT_MODEL") || "", "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest"].filter(Boolean);
 
 let reqPath = "/advise"; // the running function's address, for fnError (advise or advise-next never share a copy)
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   reqPath = new URL(req.url).pathname;
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const key = Deno.env.get("GEMINI_API_KEY") || "";
@@ -258,7 +261,7 @@ Deno.serve(async (req: Request) => {
         : own === 0 && !seatSaid
           ? `This is your first question, and it is about how to seat everyone in THIS place; it tells the customer what you see. If the place is clearly too small for ${tables} regular tables, say so honestly with roughly how many guests fit seated, and offer: a light event with high bar tables where some guests stand, one long table for everyone, or regular tables anyway. If there is enough room, just ask how they want to seat everyone, without an opening remark about the room (the customer will see a picture of it), and offer: regular tables, one long table, or a mix of seating and standing.`
           : `${own === 0 ? "The customer has ALREADY said how the guests sit (see their answers above); follow it in your choice (mostly standing means high bar tables and some seating)." : 'You have ALREADY asked how to seat everyone and the customer answered it (see the lines marked "You" above).'} Never ask about seating, tables or their arrangement again, and never repeat any earlier question, not even in other words. Now either finish, or ask ONE new question about what else should stand in the place given the room that is left after the seating: a drinks bar, a lounge corner, or shade for an outdoor daytime event. Mention the space in the question (for example that there is room left for a lounge corner next to the tables, or that with a bar it will be tight). Never ask about buffet tables, bins, fans or heating: the app adds them itself from the answers about food, season and place. Shade fits only an outdoor daytime event outside winter. Skip anything the place has no room for, anything that does not suit the kind of event, the season, the time of day and the style they chose, and anything already asked or answered. If nothing new is left to ask, finish.`,
-      "How to talk: one question per message and one thing per question, at most 18 words, warm and plain Hebrew, addressing the customer in the plural (אתם), no emojis, no lists. The place is the customer's own (their yard, home or hall), never the company's: speak of it as theirs (המקום שלכם, בחצר שלכם, אצלכם) and never say לנו or אצלנו about it or about the room in it (say נשאר מקום, not נשאר לנו מקום). Name furniture in plain standard Hebrew: a lounge corner is פינת ישיבה or פינת טרקלין, never slang such as פינת זולה or צ'ילאאוט. With every question offer 2 to 4 tappable answers of at most 4 words each; the customer can also type freely. Never mention prices, discounts, availability, delivery or any promise; if the customer asks about them, begin your next message with a few words saying a representative will get back with a quote, then ask your question. Offer only what is in the catalog below: Caesar has no tents, canopies or rain covers here, so never offer or ask about them; if the customer asks about rain or anything else the catalog lacks, say in a few words that a representative will talk with them about it, then go on.",
+      "How to talk: one question per message and one thing per question, at most 18 words, warm and plain Hebrew, addressing the customer in the plural (אתם), no emojis, no lists. The place is the customer's own (their yard, home or hall), never the company's: speak of it as theirs (המקום שלכם, בחצר שלכם, אצלכם) and never say לנו or אצלנו about it or about the room in it (say נשאר מקום, not נשאר לנו מקום). Name furniture in plain standard Hebrew: a lounge corner is פינת ישיבה or פינת טרקלין, never slang such as פינת זולה or צ'ילאאוט. With every question offer 2 to 4 tappable answers of at most 4 words each; the customer can also type freely. Never ask about the style, the look or the models of the furniture and never offer styles or models as answers: Caesar's team chooses them. Never call any furniture or style Greek (יווני): Caesar calls it white (לבן). Never mention prices, discounts, availability, delivery or any promise; if the customer asks about them, begin your next message with a few words saying a representative will get back with a quote, then ask your question. Offer only what is in the catalog below: Caesar has no tents, canopies or rain covers here, so never offer or ask about them; if the customer asks about rain or anything else the catalog lacks, say in a few words that a representative will talk with them about it, then go on.",
       tongue ? `The customer writes in ${tongue}. Write every question, every button and the reason in simple, warm ${tongue} (the rules above about Hebrew wording are for Hebrew only), and give furniture its plain ${tongue} name. The style, the wish and the profile still go in Hebrew, because they go to the company's Hebrew-speaking representative. Never write a price, a discount or a delivery promise in any language.` : "",
       "The catalog (id | kind | name | description):\n" + list,
       "Choosing: one chair and one table that fit the kind of event and the style the customer chose, and the extras they asked for or agreed to, plus extras the event clearly needs from what Caesar told us (for example shade outdoors on a summer day, heating outdoors on a winter evening, a buffet table when the food is a buffet) when such an item exists in the catalog. If the customer named a product (for example a knights-leg table), choose it. Layouts: \"rows\" is the usual one, dining tables. \"long\" is the same tables joined into one long table. \"bar\" is a light standing event: high bar tables with bar stools replace the dining tables and chairs (still name a chair and a table, they are kept as the alternative). Choose \"long\" or \"bar\" only when the customer asked for it or agreed to it. Never choose the umbrella for an evening event, in winter or indoors unless the customer asked for shade.",
@@ -281,7 +284,7 @@ Deno.serve(async (req: Request) => {
     // A question that was already asked (same words, or the same seating question again) is never sent to the customer.
     const asked = turns.map((x) => plain(x.q));
     const repeats = (q: string) => { const p = plain(q); return !p || asked.some((a) => a === p || (p.length > 12 && (a.includes(p) || p.includes(a)))); };
-    if (got.o?.done !== true && (forced || repeats(text(got.o?.ask, 220)) || promises(text(got.o?.ask, 220)) || unsafe(text(got.o?.ask, 220)))) { // a question that names a price or promises delivery is never sent: the finish instead
+    if (got.o?.done !== true && (forced || repeats(text(got.o?.ask, 220)) || promises(text(got.o?.ask, 220)) || unsafe(text(got.o?.ask, 220)) || styleAsk(text(got.o?.ask, 220), got.o?.options))) { // a question that names a price, promises delivery or asks about the furniture's style or models is never sent: the finish instead
       console.error("question instead of a finish, asking again for the finish", got.model);
       forced = true;
       const again = await run(true);
@@ -301,7 +304,7 @@ Deno.serve(async (req: Request) => {
       const profile = profileOf(o.profile);
       await db.from("events").insert({ session, user_id: uid, name: N("advise"), source, props: { model: got.model, chat: turns.length, layout, kind: profile.kind } }); // a record of the finished chat (its model calls were counted as chat_turn)
       console.log("chat done", got.model, "turns", turns.length, "layout", layout, got.ms, "ms");
-      return json({ ...c, done: true, layout, style: unsafe(text(o.style, 30)) || promises(text(o.style, 30)) ? "" : text(o.style, 30), wish, profile });
+      return json({ ...c, done: true, layout, style: unsafe(text(o.style, 30)) || promises(text(o.style, 30)) ? "" : white(text(o.style, 30)), wish, profile });
     }
     const question = says(o.ask, 220, lang);
     if (!question || forced) { console.error("no question / would not finish", got.model, "answer", got.raw.length, "chars"); return json({ error: "provider failed" }, 502); }
@@ -340,4 +343,4 @@ Deno.serve(async (req: Request) => {
     return json({ ...c, profile: profileOf(got.o?.profile) });
   }
   return json({ error: "provider failed" }, 502);
-});
+}));

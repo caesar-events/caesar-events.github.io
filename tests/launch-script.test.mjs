@@ -38,7 +38,7 @@ assert.ok(fails.every((l) => /rollback copy|uncommitted changes/.test(l)), "unex
 assert.ok(fails.some((l) => /rollback copy rollback\/api-v7/.test(l)), "the rollback copies' sha256 must be checked");
 assert.match(out, /ok {3}products SQL: 7 rows/);
 const steps = [...out.matchAll(/^== Step \d+\/\d+: ([a-z0-9-]+)/gm)].map((m) => m[1]);
-assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "pano-index", "model", "advise", "api-v2", "deletion-log", "admin", "followups", "site", "first-spec", "monitoring", "backup", "cleanup"]);
+assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "pano-index", "model", "advise", "api-v2", "deletion-log", "admin", "followups", "site", "first-spec", "price-column", "monitoring", "backup", "cleanup"]);
 // every live step: the ⛔ line in Hebrew, its rollback, and the yes question
 const blocks = out.split(/^== Step /m).slice(1);
 for (const b of blocks.slice(1)) {
@@ -56,6 +56,12 @@ assert.doesNotMatch(block("secrets"), /smoke\.mjs live --only api/);
 // the runbook's checks by hand wait for "done" after every deploy and after the site
 for (const id of ["api-old", "viz-pano", "advise", "api-v2", "admin", "model", "first-spec"]) assert.match(block(id), /here it waits for: done/, "no hand checks in " + id);
 assert.match(block("pano-index"), /rollback pano-index/);
+// #724: the price column closes only after the site and the first spec, may be skipped, and has its own rollback;
+// rollback site gives the column back first, because the old site reads the price with the public key
+assert.match(block("price-column"), /20261224_products_no_public_price\.sql/);
+assert.match(block("price-column"), /rollback price-column/);
+assert.match(block("price-column"), /yes or skip|skip/);
+assert.ok(steps.indexOf("price-column") > steps.indexOf("first-spec"), "price-column comes after the site and the first spec");
 // the deletion log table comes before the admin deploy that writes it (code review 14.12), with its own rollback
 assert.match(block("deletion-log"), /20261214_deletion_log\.sql[\s\S]*/);
 assert.match(block("deletion-log"), /rollback deletion-log/);
@@ -76,7 +82,17 @@ assert.match(block("pano-index"), /valid \(pg_index\.indisvalid\)/, "the pano-in
 assert.match(block("model"), /rollback model[\s\S]*GEMINI_IMAGE_MODEL/);
 assert.match(block("first-spec"), /או skip/, "the real spec to the real rep can be skipped");
 assert.match(blocks[2], /digests of MAIL_FROM, REP_EMAIL and ADMIN_CODE \(never the values\)/);
-for (const fn of ["api", "visualize", "pano", "advise", "admin"]) assert.match(out, new RegExp(`would read ${fn} back`), `no read-back for ${fn}`);
+// the 360 view is off since 22.12 (index.html PANO_ON = false): then pano is not deployed, the step says so, and pano-index is skip
+const panoOn = /const PANO_ON\s*=\s*true\b/.test(readFileSync("index.html", "utf8"));
+for (const fn of ["api", "visualize", ...(panoOn ? ["pano"] : []), "advise", "admin"]) assert.match(out, new RegExp(`would read ${fn} back`), `no read-back for ${fn}`);
+if (!panoOn) {
+  assert.doesNotMatch(out, /would read pano back/, "with the 360 off, pano is not deployed");
+  assert.match(block("viz-pano"), /pano is not deployed/); assert.doesNotMatch(block("viz-pano"), /open its 360/);
+  assert.match(block("pano-index"), /type skip here/);
+}
+// no prices since 22.12, and the site catalog since 23.12: the by-hand checks say so
+assert.match(block("admin"), /no עלויות tab and no price column/);
+assert.match(block("site"), /no ₪ and no price anywhere/);
 // step 0 (tools/launch/preflight.sh): the names the launch needs, listed in a dry run with nothing read
 assert.match(out, /step 0, tools\/launch\/preflight\.sh[\s\S]*would check each of these is present or missing, printing names only/);
 assert.match(out, /MONITOR_ADMIN_CODE: made by step monitoring/);
@@ -114,7 +130,20 @@ assert.match(r3.stdout, /would delete MAIL_FROM[\s\S]*checking it against the sa
 const r4 = go(["rollback", "deletion-log", "--dry-run", "--log-dir", logs]);
 assert.equal(r4.status, 0);
 assert.match(r4.stdout, /keep the table if it has any[\s\S]*lock table public\.deletion_log[\s\S]*if exists \(select 1 from public\.deletion_log\) then raise exception[\s\S]*drop table public\.deletion_log/);
+// #602's send-again claim table rides on the deletion-log step's yes, with its own rollback (spec, 20.12)
+assert.match(block("deletion-log"), /20261214_spec_resends\.sql/); assert.match(block("deletion-log"), /rollback spec-resends/);
+const r5 = go(["rollback", "spec-resends", "--dry-run", "--log-dir", logs]);
+assert.equal(r5.status, 0); assert.match(r5.stdout, /drop table if exists public\.spec_resends/);
+const r6 = go(["rollback", "price-column", "--dry-run", "--log-dir", logs]);
+assert.equal(r6.status, 0); assert.match(r6.stdout, /grant select on public\.products to anon, authenticated/);
+const r7 = go(["rollback", "site", "abc1234", "--dry-run", "--log-dir", logs]);
+assert.match(r7.stdout, /reads products\.price_ils[\s\S]*give it back first/, "rollback site gives the price column back first (#724)");
 const src = readFileSync(new URL("../tools/launch/launch.mjs", import.meta.url), "utf8");
 assert.ok(!/drop table if exists public\.deletion_log/.test(src), "no unconditional drop of deletion_log");
+// rehearsal 24.12: a second try of the secrets step keeps the first try's digests, or rollback secrets would check the old
+// code against the new code's digest
+assert.match(src, /if \(existsSync\(saved\(\)\)\) note\(`kept the digests saved by the first try/);
+// and a second try of the site step doesn't stop on "0 rows changed" when the first try already changed them
+assert.match(src, /products-applied\.txt/); assert.match(src, /if \(again && changed === 0\)/);
 assert.ok(!existsSync(calls));
 console.log(`launch script: dry run walks ${steps.length} steps, asks before each live one with its rollback, and touches nothing`);

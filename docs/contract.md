@@ -58,6 +58,27 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
                               // model of a corner piece replaces its default (sofa for sofam). off wins over want.
   mine: ["sofam"],             // (version 1.3) the extras the customer tapped themselves. An extra in want but not in mine (the style or the AI turned it on) is origin "auto", reason "לפי הסגנון שבחרתם", and shows under "מה שהוספנו". A bar on screen sets the bar model either way (reason "בדגם שבחרתם" or "בדגם שבתמונה"). No mine = every want counts as picked (older callers).
   asked: ["pouf"],            // (version 1.4, PR #98) the extras the customer's own wish words in the chat asked for: the page sends Object.keys(S.xWish), which the chat fills (PR #99). A want extra not in mine but in asked keeps origin "auto" and gets reason "לפי מה שביקשתם"; like mine, it also keeps a comfort piece (umbrella, heater, fan) whose time or place rule doesn't fit. When asked holds a lounge-corner piece, the corner's pieces keep the rule's count and their reason starts "לפי מה שביקשתם: ". mine still wins ("בחרתם"). asked adds nothing by itself. No asked = as before. The api (lines.ts) passes it through.
+  site: [{id: "site-1512", q: 4}], // (23.12) pieces the customer picked from Caesar's site list (engine/site-catalog.json), ids and a number only,
+                              // at most 60, each once. The engine does not count them; the api keeps each as the customer's own line (origin
+                              // "picked", checked), with size (string, the site list's, when it has one), named and grouped from its own copy (supabase/functions/api/engine/site.json, written by
+                              // tools/sync-engine.sh). An id the list does not have is dropped. No screen sends it yet.
+                              // Seating for "another model" (23.12): each site table in engine/site-catalog.json has per_table (how many sit
+                              // at it) and per_table_from: "rules" (the CEO's count, the table is one of the app's), "page" (the low end of
+                              // its page's count, "8-10" is 8), "size" (an estimate from its size, tools/site-catalog.mjs seatsOf). A table
+                              // with no per_table is not for eating at, or is a set with no count; with_chairs: true marks a set sold with
+                              // its chairs (don't add chairs for it). Chairs are counted as now: one per guest at a table plus spare_pct
+                              // (5%), whatever the model; bar tables as bar_table in rules.json (one per 10 standing guests, 2 stools with
+                              // each, a stool per 2.5 beyond). A site table picked as the model goes in site[] with its count of tables
+                              // worked out by the screen (guests at tables / per_table, rounded up) until the engine takes site tables itself.
+                              // When site[] holds a table (or a chair) and the screen puts the app's table (chair) in off, the api leaves the
+                              // app's one out of removed[]: it was swapped for the site model, not taken away (23.12, UX #704). The model is the first site piece in site[] marked
+                              // model: true in engine/site-catalog.json (a table with per_table up to 40 and no chairs of its own, or a
+                              // regular-height chair that is not a pouf or stool; the screen's own rule, UX #708), one table and one chair. The swapped-in model's
+                              // count is the server's: tables = seated / its per_table, chairs = the engine's chairs; the phone's q is ignored.
+                              // (24.12) Cloths follow the site table model: one tablecloth per site table when cloth is true or "style"; a cloth that
+                              // was there only because the app table needs one (cloth_needed) goes; with cloth_included (round) and cloth asked, the
+                              // server adds the tablecloth line. Server lines.ts and the screen (ui/catalog.js clothFor) do the same.
+                              // A tablecloth in off (the customer took the cloths out) stays out, swap or not (24.12).
   fits: {sofam:true, ...}     // optional: false = no floor for this item in the photo; engine drops it, except the seating itself (dining tables and their chairs; the high bar tables in layout bar), which stays
 }
 ```
@@ -94,7 +115,11 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
 }
 ```
 Groups, in display order: `tables`, `seating`, `lounge`, `bar`, `buffet`, `comfort` (umbrellas, heaters, fans),
-`service` (reception table, bins), `textile`, `tableware`.
+`decor` (decoration and atmosphere), `service` (reception table, bins), `textile`, `tableware`, `kitchen` (ovens, fridges,
+hot plates), `custom` (structures and fronts built to order). The engine itself writes only the nine it always had; `decor`, `kitchen` and
+`custom` (22.12) are for the equipment from Caesar's site (engine/site-catalog.json), so a line with
+one of them reads under its own heading, not under "ציוד נוסף". Hebrew headings: שולחנות, ישיבה, פינות ישיבה, בר, מזנונים,
+נוחות במקום, עיצוב ואווירה, שירות ואירוח, מפות וטקסטיל, כלי אוכל, ציוד מטבח, מבנים וחזיתות.
 
 `pictured:true` lines are exactly what the visualization should draw. Quantities are final: the spec page shows
 them as-is, and the order is this list.

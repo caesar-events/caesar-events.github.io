@@ -13,8 +13,8 @@ const Q={kind:['איזה אירוע אתם מתכננים?',['mitzvah','birthday
  style:['איזה סגנון אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי'],'style'],
  wish:['רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.',[NOSKIP],'wish']};
 const STYLE_WORK=['עסקי נקי','מודרני','קלאסי','כפרי'];
-const QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.style,Q.wish]; // the fixed script (guests come from the guests screen)
-const AIQ=[Q.kind,Q.when,Q.place,Q.food,Q.style]; // the AI-led chat opens with these (guests come from the guests screen), asks about the place, and ends with Q.wish
+const QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.wish]; // the fixed script (guests come from the guests screen). No style question: the customer doesn't pick furniture in the chat, we do (Noam, 21.12)
+const AIQ=[Q.kind,Q.when,Q.place,Q.food]; // the AI-led chat opens with these (guests come from the guests screen), asks about the place, and ends with Q.wish
 const MAX_AI=2; // the AI's own questions, at most
 // When the customer's own photo plainly shows whether the place is outdoors or indoors, the chat does not ask it:
 // it answers the question itself and tells the customer what it saw. The sample place is outdoors (a paved square by the sea), so it is not asked either.

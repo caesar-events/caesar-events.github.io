@@ -60,17 +60,51 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   assert.ok(S.rowHTML(sl, '').includes(S.ROOM_NOTE_SAMPLE) && !S.rowHTML(sl, '').includes(S.ROOM_NOTE));
   assert.ok(S.documentHTML(ss).includes(S.ROOM_NOTE_SAMPLE) && !S.documentHTML(ss).includes('שצילמתם'));
 }
+{ // printed on A4 (14.12): rows, pictures and group headings never split; from page 2 a line names Caesar and the request; a page count
+  const h = S.documentHTML({ ...spec, no: 'K-9"\\</style><script>x</script>' });
+  const css = h.slice(h.indexOf('<style>'), h.indexOf('</style>'));
+  assert.ok(/@page\{size:A4;/.test(css), 'A4');
+  assert.ok(css.includes('@page:first{@top-right{content:none}}'), 'page 1 has its own header, so the running line starts on page 2');
+  assert.ok(/@top-right\{content:"קיסר אירועים · המפרט לאירוע · K-9\\"\\\\\\3c \/style>\\3c script>x\\3c \/script>"/.test(css), 'the request number is kept inside the CSS string: ' + css.match(/@top-right\{content:"[^;]*/)[0]);
+  assert.strictEqual(h.split('</style>').length, 2, 'nothing in the request number ends the style early');
+  const ff = S.documentHTML({ ...spec, no: 'K\f1\r\n2' });
+  assert.ok(/@top-right\{content:"[^"]*K 1 2"/.test(ff), 'form feed and line breaks become one space, so the CSS string stays closed');
+  assert.ok(css.includes('content:counter(page) "/" counter(pages)'), 'page count with no spaces, so it reads 1/2 in a right-to-left page too');
+  const print = css.slice(css.indexOf('@media print{'));
+  assert.ok(/tr\{[^}]*break-inside:avoid/.test(print) && /img\{[^}]*break-inside:avoid/.test(print), 'a row or a picture never splits across pages');
+  assert.ok(/tr:has\(th\)\{[^}]*break-after:avoid/.test(print) && /h2\{[^}]*break-after:avoid/.test(print), 'a heading stays with what follows it');
+  assert.ok(!S.documentHTML({ ...spec, no: '' }).includes('המפרט לאירוע · "'), 'no request number: no trailing dot');
+}
+{ // the seating diagram in the downloaded spec (14.12): a picture of the phone's own drawing, at the end; never raw SVG in the page
+  const P = require('../viz/seatplan.js');
+  const sm = P.svg(out, { guests: 50 });
+  const h = S.documentHTML({ ...spec, plan: { svg: sm.svg, width: sm.width, height: sm.height } });
+  const fig = h.match(/<figure class="plan( tall)?"><img src="data:image\/svg\+xml;charset=utf-8,([^"]+)" width="(\d+)" height="(\d+)" alt="תרשים הושבה"><\/figure>/);
+  assert.ok(fig, 'one figure with the drawing as a data: picture');
+  assert.strictEqual(decodeURIComponent(fig[2]), sm.svg, 'the drawing itself, unchanged');
+  assert.ok(!h.includes('<svg'), 'no SVG markup in the page: nothing inside the drawing can run or restyle it');
+  assert.ok(h.indexOf('<figure class="plan') > h.indexOf('<p class="s">'), 'last, after the small print: the list and the note stay together');
+  assert.strictEqual(!!fig[1], sm.height > sm.width * 1.3);
+  const print = h.slice(h.indexOf('@media print{'));
+  assert.ok(/\.plan\{[^}]*break-inside:avoid/.test(print) && /\.plan img\{[^}]*max-height:12\.5cm/.test(print) && /\.plan\.tall img\{max-height:24cm\}/.test(print), 'half a page at most; a tall one a page; never split');
+  // a tall drawing (a big event) gets a page of its own
+  const tall = S.documentHTML({ ...spec, plan: { svg: '<svg x="1"></svg>', width: 500, height: 1900 } });
+  assert.ok(tall.includes('<figure class="plan tall">'));
+  // anything that is not a drawing with a size is left out, and so is no plan at all
+  for (const bad of [null, {}, { svg: '<img src=x onerror=alert(1)>', width: 10, height: 10 }, { svg: '<svg></svg>', width: 0, height: 10 }, { svg: '<svg x></svg>', width: 'a', height: 5 }])
+    assert.ok(!S.documentHTML({ ...spec, plan: bad }).includes('<figure'), JSON.stringify(bad));
+}
 
 // spec QA 14.12: a customer with about 800 guests reads the same count as in the mail; the engine's large-items line is kept; long text wraps
 {
   const f = S.fromEngine({ lines: [{ id: 'tb-oak', qty: 10, group: 'tables', name: 'שולחן', origin: 'picked' }], large_note: 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות' }, { guests: 100 });
   assert.strictEqual(f.largeNote, 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות');
   const big = S.documentHTML({ guests: 100, big: 800, ...f, note: 'https://example.com/' + 'x'.repeat(80) });
-  assert.ok(big.includes('<b>100 מתוך כ-800</b>'), 'the guests row says 100 of about 800');
+  assert.ok(big.includes('<b dir="auto">100 מתוך כ-800</b>'), 'the guests row says 100 of about 800');
   assert.ok(big.includes('<p class="p">באירוע של יותר מ-100 אורחים'), 'the large-items line is in the download');
   assert.ok(/\.p\{[^}]*overflow-wrap:anywhere/.test(big), 'a long link in the note wraps');
   const small = S.documentHTML({ guests: 40, big: 0, ...S.fromEngine({ lines: [{ id: 'tb-oak', qty: 4, group: 'tables', name: 'שולחן' }] }, { guests: 40 }) });
-  assert.ok(small.includes('<b>40</b>') && !small.includes('מתוך כ-'), 'a normal event keeps its plain count');
+  assert.ok(small.includes('<b dir="auto">40</b>') && !small.includes('מתוך כ-'), 'a normal event keeps its plain count');
 }
 
 // UX #580: a Hebrew name or reason on a page in another language carries lang="he"
@@ -94,4 +128,62 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
 // guests away from the tables: one guest in the singular (UX, 13.12), more in the plural
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (1)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם אורח אחד כזה)');
 assert.strictEqual(S.forCustomer('שולחן בר לכל 15 אורחים שלא ליד שולחן (12)'), 'שולחן בר לכל 15 אורחים שלא יושבים ליד שולחן (אצלכם 12 אורחים כאלה)');
+// the downloaded page says what the mail and the app say (UX 20.12): "בכפוף לזמינות", and "no carrying" only without a setup crew
+{
+  const plain = S.documentHTML(spec), crew = S.documentHTML({ ...spec, lines: [...spec.lines, { id: 'crew', name: 'צוות הקמה', q: 1, reason: '' }] });
+  assert.ok(plain.includes('הכול בכפוף לזמינות.') && !plain.includes('כפוף לאישור זמינות'));
+  assert.ok(plain.includes('סבלות לא כלולה'), 'no crew: the carrying line is there');
+  assert.ok(crew.includes('הכול בכפוף לזמינות.') && !crew.includes('סבלות לא כלולה'), 'with a setup crew it is gone');
+}
+// over 100 guests: the engine's Hebrew line is rebuilt in the customer's language on the page and the screen (spec, 21.12)
+{
+  const he = 'באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: מזנונים, ברים, פינות ישיבה ופטריות חימום.';
+  assert.strictEqual(S.largeNoteText(he, 'he'), he);
+  assert.strictEqual(S.largeNoteText(he, 'en'), 'With more than 100 guests, the representative will adjust the quantity of the large items with you: buffets, bars, lounge corners and patio heaters.');
+  assert.strictEqual(S.largeNoteText(he, 'ru'), 'Если гостей больше 100, представитель согласует с вами количество крупных предметов: буфеты, бары, зоны отдыха и уличные обогреватели.');
+  assert.strictEqual(S.largeNoteText(he, 'ar'), 'في مناسبة لأكثر من 100 ضيف، سيحدد المندوب معكم كمية القطع الكبيرة: البوفيهات، البارات، زوايا الجلوس ومدافئ خارجية.');
+  assert.strictEqual(S.largeNoteText('באירוע של יותר מ-100 אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: פינות ישיבה.', 'en'), 'With more than 100 guests, the representative will adjust the quantity of the large items with you: lounge corners.');
+  assert.strictEqual(S.largeNoteText('משהו אחר', 'ru'), 'משהו אחר', 'any other text comes back as it was');
+  assert.strictEqual(S.largeNoteText('', 'en'), '');
+  // the template the parser reads is the one rules.json writes (a change there must change the parser too)
+  const R = require('../engine/rules.json').large_note;
+  assert.strictEqual(R.text, 'באירוע של יותר מ-{max} אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: {items}.');
+  for (const it of R.items) assert.ok(S.largeNoteText(R.text.replace('{max}', '100').replace('{items}', it.name), 'en') !== R.text.replace('{max}', '100').replace('{items}', it.name), 'every large item has its words: ' + it.name);
+  const page = S.documentHTML({ ...spec, lang: 'en', largeNote: he });
+  assert.ok(page.includes('patio heaters') && !page.includes('הפריטים הגדולים'), 'the English page carries the English line');
+}
+// a growing catalog (22.12): a group the contract doesn't name gets its own heading, each such group kept together, never
+// under the last known group's heading; a list of known groups is unchanged
+{
+  const f = S.fromEngine({ v: 1, guests: 20, lines: [{ id: 'tb-oak', qty: 2, group: 'tables', name: 'שולחן', reason: '' }, { id: 'lamp', qty: 4, group: 'lighting', name: 'מנורה', reason: '' },
+    { id: 'stage', qty: 1, group: 'stage', name: 'במה', reason: '' }, { id: 'lamp2', qty: 2, group: 'lighting', name: 'פנס', reason: '' }, { id: 'plate', qty: 20, group: 'tableware', name: 'צלחת', reason: '' }] }, { guests: 20 });
+  assert.deepStrictEqual(f.lines.map((l) => l.id), ['tb-oak', 'plate', 'lamp', 'lamp2', 'stage'], 'known groups first, then each new group together');
+  const heads = (S.documentHTML({ guests: 20, ...f }).match(/<th colspan="2">[^<]*/g) || []).map((h) => h.slice(16));
+  assert.deepStrictEqual(heads, ['שולחנות', 'כלי אוכל', 'ציוד נוסף'], 'one heading for the new groups');
+  const known = S.documentHTML({ guests: 20, ...S.fromEngine({ v: 1, guests: 20, lines: [{ id: 'tb-oak', qty: 2, group: 'tables', name: 'שולחן', reason: '' }] }, { guests: 20 }) });
+  assert.ok(!known.includes('ציוד נוסף'), 'no extra heading when every group is known');
+}
+// one piece reads "יחידה אחת" also when the catalog gives the plural unit (the new catalog, 22.12)
+assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחידה אחת');
+// lines in another order (a saved order, the server's copy) still get one heading per group (22.12, design's note on #681)
+{
+  const mixed = [{ id: 'a', q: 1, group: 'tables', name: 'שולחן' }, { id: 'b', q: 2, group: 'seating', name: 'כיסא' }, { id: 'c', q: 3, group: 'tables', name: 'שולחן 2' }, { id: 'd', q: 1, group: 'zz-new', name: 'חדש' }, { id: 'e', q: 1, group: 'seating', name: 'כיסא 2' }];
+  const heads = (S.documentHTML({ guests: 20, lines: mixed }).match(/<th colspan="2">[^<]*/g) || []).map((h) => h.slice(16));
+  assert.deepStrictEqual(heads, ['שולחנות', 'ישיבה', 'ציוד נוסף'], 'each heading once, in the groups\' order');
+}
+{ // a piece from Caesar's site: its size under its name on the spec page and the download, sizes keep their unit (spec 23.12)
+  const site = { id: 'site-1512', qty: 4, group: 'tables', origin: 'picked', name: 'שולחן לואי עגול שחור (בר/בית קפה) קוטר 75ס"מ', size: '200/80 ס״מ, גובה 75–110 לבחירה' };
+  const sp = S.fromEngine({ lines: [site, { id: 'tb-round', qty: 3, group: 'tables', name: 'שולחן עגול' }] }, { guests: 30 });
+  const ls = sp.lines || sp, l = ls[0];
+  assert.strictEqual(l.size, '200/80 ס״מ, גובה 75–110 לבחירה', 'fromEngine keeps the size');
+  assert.strictEqual(S.nameText(l), 'שולחן לואי עגול שחור (בר/בית קפה) קוטר 75\u00a0ס"מ', 'a size in the name keeps its unit');
+  assert.strictEqual(S.unitNb('40×40 ס״מ, 2 מ׳, 120 מנות'), '40×40\u00a0ס״מ, 2\u00a0מ׳, 120 מנות', 'a word that only starts like a unit stays');
+  const he = S.documentHTML({ ...sp, guests: 30 }), en = S.documentHTML({ ...sp, guests: 30, lang: 'en' });
+  assert.ok(he.includes('<div class="r">200/80\u00a0ס״מ, גובה 75–110 לבחירה</div>'), 'download: the size under the name');
+  assert.ok(en.includes('<div class="r" lang="he" dir="rtl">200/80\u00a0ס״מ'), 'download in English: the Hebrew size keeps its direction');
+  assert.ok(S.rowHTML(l).includes('<em class="spec-r spec-size" lang="he" dir="rtl">200/80\u00a0ס״מ'), 'spec page row: the size');
+  assert.ok(!S.rowHTML(ls[1]).includes('spec-size') && !S.documentHTML({ guests: 20, lines: [ls[1]] }).includes('undefined'), 'no size, no line');
+  const evil = S.fromEngine({ lines: [{ ...site, size: '<img src=x onerror=alert(1)>' }] }, { guests: 30 });
+  assert.ok(!S.documentHTML({ ...evil, guests: 30 }).includes('<img src=x'), 'the size is escaped');
+}
 console.log('spec.js ok');

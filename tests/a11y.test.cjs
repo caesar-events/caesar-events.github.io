@@ -7,8 +7,8 @@ const spec = fs.readFileSync(path.join(root, 'spec/spec.js'), 'utf8');
 let n = 0; const t = (name, fn) => { fn(); n++; };
 
 t('section titles are headings', () => {
-  for (const w of ['לאן ומתי', 'מה כלול', 'מה לא כלול']) assert.ok(html.includes(`<h3 class="lbl"`) && new RegExp(`<h3 class="lbl"[^>]*><span>${w}</span></h3>`).test(html), w);
-  for (const w of ['מה שבחרתם', 'מה שהוספנו בשבילכם']) assert.ok(spec.includes(`<h3 class="lbl"><span>${w}</span></h3>`), w);
+  for (const w of ['לאן ומתי', 'מה כלול', 'מה לא כלול']) assert.ok(html.includes(`<h3 class="lbl"`) && new RegExp(`<h3 class="lbl"[^>]*><span>(?:${w}|\\$\\{tu\\('${w}'\\)\\})</span></h3>`).test(html), w);
+  for (const w of ['מה שבחרתם', 'מה שהוספנו בשבילכם']) assert.ok(spec.includes(`<h3 class="lbl"><span>\${T('${w}')}</span></h3>`), w); // through T: the screens follow the chat's language
   assert.ok(!/<div class="lbl"><span>(לאן ומתי|מה כלול|מה לא כלול)</.test(html));
   assert.ok(/<ul class="inc" aria-labelledby="inc-yes">/.test(html) && /<ul class="inc no" aria-labelledby="inc-no">/.test(html));
 });
@@ -19,7 +19,9 @@ t('the ✓ and ✕ marks are hidden from screen readers', () => {
 
 t('the drawn icons on product rows and cards are hidden from screen readers (design round 20 audit)', () => {
   assert.ok(!/<span class="gl">/.test(html) && !/<span class="gl">/.test(spec), 'every span.gl carries aria-hidden');
-  assert.equal((html.match(/<span class="gl" aria-hidden="true">/g) || []).length, 2);
+  // the drawn icons (a piece's own drawing, twice, and the empty slot on engine lines) and the group icon for a piece with no picture
+  assert.equal((html.match(/<span class="gl" aria-hidden="true">/g) || []).length, 3);
+  assert.equal((html.match(/<span class="gl ph" aria-hidden="true">/g) || []).length, 1);
   assert.ok(spec.includes('<span class="gl" aria-hidden="true"></span>'));
 });
 
@@ -39,7 +41,7 @@ function page() {
     setTimeout: (f, ms) => { timers.push({ f, at: now + ms }); return timers.length }, clearTimeout: () => {},
     placeOrder: () => { sent++ }, swLast: 0, sendArm: 0, toastT: 0, toastC: 0 };
   vm.createContext(ctx);
-  vm.runInContext(`var swLast=0,sendArm=0,toastT,toastC;${grab('toast')}${grab('hideToast')}${grab('sendTap')}`, ctx);
+  vm.runInContext(`var tu=s=>s,swLast=0,sendArm=0,toastT,toastC;${grab('toast')}${grab('hideToast')}${grab('sendTap')}`, ctx);
   const tick = (ms) => { now += ms; for (const x of timers.splice(0)) if (x.at <= now) x.f(); else timers.push(x); };
   return { ctx, els, lab, tick, sent: () => sent };
 }

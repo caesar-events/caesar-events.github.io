@@ -50,6 +50,20 @@ await t('the spec list carries the phone\'s notes with the catalog\'s names and 
   assert.deepEqual(o.app, { big: 60, tight: ['צלחת לבנה', 'gone-id'], nofit: [], sample: false });
   assert.equal(o.callback, 'תלונה');
 });
+await t('the spec list sends no price: an old spec\'s lines lose their price fields, and the rest stays (no prices, Noam 22.12)', async () => {
+  const lines = [{ id: 'plate', name: 'צלחת לבנה', q: 40, color: null, price: 4 }, { id: 'site-10113', name: 'כיסא שבלי לבן', q: 40, unit_price: 9, total: 360, group: 'seating' }, 'odd', null];
+  customer('dana@example.com', { lines });
+  const r = await send({ action: 'orders' });
+  assert.equal(r.status, 200);
+  const got = r.body.orders[0].lines;
+  assert.deepEqual(got, [{ id: 'plate', name: 'צלחת לבנה', q: 40, color: null }, { id: 'site-10113', name: 'כיסא שבלי לבן', q: 40, group: 'seating' }, 'odd', null]);
+  assert.ok(!/price|total/i.test(JSON.stringify(r.body.orders)), 'no price field anywhere in the spec list');
+  // a long spec (60 site pieces and the app's own lines) comes back whole
+  db.tables.orders[0].lines = Array.from({ length: 90 }, (_, i) => ({ id: 'site-' + (10000 + i), name: 'פריט ' + i, q: 1 + i, price: 5 }));
+  const long = (await send({ action: 'orders' })).body.orders[0].lines;
+  assert.equal(long.length, 90);
+  assert.ok(long.every((l: Record<string, unknown>) => !('price' in l) && l.q > 0));
+});
 await t('stats and costs ask the database for whole days, and keep the per-picture and per-chat prices in range', async () => {
   db.rpcs = { admin_stats: (a) => ({ days: a.days }), admin_costs: (a) => a };
   assert.deepEqual((await send({ action: 'stats', days: 7.4 })).body, { ok: true, stats: { days: 7, from: { ad: 0, site: 0, rep: 0, none: 0 }, by_from: Object.fromEntries(['open', 'photo', 'join', 'list', 'sent', 'qs', 'qs_done'].map((k) => [k, { ad: 0, site: 0, rep: 0, none: 0 }])) } });

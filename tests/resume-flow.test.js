@@ -24,11 +24,31 @@ t('a chat left midway is saved with the tab and opens again on the same question
   const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf(base('guests'), ss, SNAP);
   assert.deepEqual(JSON.parse(ss.getItem('ks_s')).chat, SNAP);
   const log = restoreOf({ scr: 'home', user: 'dana@example.com', photo: null }, ss);
-  assert.deepEqual(log, ['go:guests', 'toast:' + RESUMED, 'back:' + JSON.stringify(SNAP) + ':1']);
+  assert.deepEqual(log, ['go:guests', 'back:' + JSON.stringify(SNAP) + ':1'], 'the chat says "ממשיכים מאיפה שעצרנו" itself, so no toast (UX 14.12)');
 });
 t('a reload while the photo is read (scan) comes back to the guests screen, not the home screen', () => {
   const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf({ ...base('scan'), advised: true }, ss, null);
   assert.equal(JSON.parse(ss.getItem('ks_s')).scr, 'guests');
+  assert.deepEqual(restoreOf({ scr: 'home', user: 'dana@example.com', photo: null }, ss), ['go:guests', 'toast:' + RESUMED]);
+});
+t('a reload on the spec page comes back to the spec, address, date and note kept (UX path walk 24.12)', () => {
+  const ss = store(); ss.setItem('ks_ph', 'abc');
+  stashOf({ ...base('checkout'), made: true, vid: 'v1', vidKey: 'k', addr: 'הרצל 5, חדרה', date: '2027-06-10', note: 'שולחן ארוך' }, ss, null);
+  assert.equal(JSON.parse(ss.getItem('ks_s')).scr, 'checkout');
+  const S = { scr: 'home', user: 'dana@example.com', photo: null };
+  assert.deepEqual(restoreOf(S, ss), ['go:checkout', 'toast:' + RESUMED]);
+  assert.deepEqual([S.addr, S.date, S.note], ['הרצל 5, חדרה', '2027-06-10', 'שולחן ארוך']);
+});
+t('the picture is picked up again on the spec page too, for the list screen behind it', () => {
+  const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf({ ...base('checkout'), made: true, vid: 'v1', vidKey: 'k' }, ss, null);
+  const got = [], S = { scr: 'home', user: 'dana@example.com' };
+  new Function('S', 'SAVED', 'sessionStorage', 'go', 'signedUp', 'recover', 'CHAIRS', 'TABLES', 'MING', 'MAXG', 'KEEP', 'toast', 'RESUMED', 'chatBack', restoreSrc)(
+    S, ss.getItem('ks_s'), ss, s => { S.scr = s; }, () => true, (id, key, n) => got.push(id + ':' + n),
+    ['c1'], ['t1'], 10, 100, new Function(keepSrc + '\nreturn KEEP;')(), () => {}, RESUMED, () => {});
+  assert.deepEqual(got, ['v1:1']);
+});
+t('a spec page without a list (nothing made yet) still comes back to the guests screen', () => {
+  const ss = store(); ss.setItem('ks_ph', 'abc'); stashOf(base('checkout'), ss, null);
   assert.deepEqual(restoreOf({ scr: 'home', user: 'dana@example.com', photo: null }, ss), ['go:guests', 'toast:' + RESUMED]);
 });
 t('the code screen comes back without the line (nothing jumped)', () => {

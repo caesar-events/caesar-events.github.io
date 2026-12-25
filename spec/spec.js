@@ -26,13 +26,22 @@
   }
 
   // Display order and Hebrew headings of the quantity engine's groups (contract.md, version 1).
-  const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
+  // decor, kitchen and custom (22.12) are the groups of the equipment from Caesar's site (engine/site-catalog.json).
+  const GROUPS = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'decor', 'service', 'textile', 'tableware', 'kitchen', 'custom'];
   const GROUP_NAMES = { tables: 'שולחנות', seating: 'ישיבה', lounge: 'פינות ישיבה', bar: 'בר', buffet: 'מזנונים',
-    comfort: 'נוחות במקום', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל' };
+    comfort: 'נוחות במקום', decor: 'עיצוב ואווירה', service: 'שירות ואירוח', textile: 'מפות וטקסטיל', tableware: 'כלי אוכל',
+    kitchen: 'ציוד מטבח', custom: 'מבנים וחזיתות' };
   // The engine names its table and chair lines' groups "table" and "chair"; they are the contract's "tables" and "seating".
   const GROUP_ALIAS = { table: 'tables', chair: 'seating' };
+  // The screen's list (listHTML): from this many lines it reads by group, as the long mail does (deliver.ts LONG_LIST).
+  // A group the contract doesn't name yet reads "ציוד נוסף" (the spec page and mail use the same words, 22.12).
+  const LONG_LIST = 10, MORE_GROUP = 'ציוד נוסף';
   const groupOf = (g) => GROUP_ALIAS[g] || g || '';
   const gi = (g) => { const i = GROUPS.indexOf(g); return i < 0 ? GROUPS.length : i; };
+  // A group the contract doesn't name yet (the catalog is growing past its first 78 products, 22.12): such lines come
+  // last, each group kept together, under one heading of their own, never under the last known group's heading.
+  const MORE = MORE_GROUP;
+  const headOf = (g) => GROUP_NAMES[g] || MORE;
   const txt = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
   // Engine products that the event screen shows under its own id, name and colour: the spec line keeps the engine's id
@@ -40,7 +49,16 @@
   const SAME_AS_SCREEN = { tablecloth: 'cloth', 'tablecloth-linen': 'cloth' };
   const COLOR_HE = { white: 'לבן', sand: 'חול', sage: 'ירוק מרווה', blue: 'כחול', pink: 'ורוד עתיק', black: 'שחור' };
   // A line's name as the customer reads it, with its colour when it has one ("מפה לשולחן · לבן").
-  const nameText = (l) => String(l.name || '') + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
+  // Noam's rule (21.12): "במקום ציוד יווני תרשום תמיד ציוד לבן". Caesar's own product names say "יווני" (בר משקאות יווני,
+  // שמשיה יוונית), so every name the customer reads says "לבן" in its place, in the form the noun takes (UX walk at 360, 22.12).
+  const WHITE = { 'יווני': 'לבן', 'יוונית': 'לבנה', 'יווניים': 'לבנים', 'יווניות': 'לבנות' };
+  const whiteName = (t) => String(t == null ? '' : t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
+  // a size keeps its unit on its line ("קוטר 75ס\"מ" from Caesar's site, "40×40" / "ס״מ" on a narrow page): the app's own
+  // no-break space (index.html unitNb, UX #691) and the mails' (deliver.ts unitNb, spec #698)
+  const unitNb = (t) => String(t == null ? '' : t).replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, '$1\u00a0$2');
+  // a piece from Caesar's site: its size as the site list writes it (lines.ts, engine #697), on its own line under the name
+  const sizeText = (l) => (l && typeof l.size === 'string' && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : '');
+  const nameText = (l) => unitNb(whiteName(String(l.name || ''))) + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
 
   // Turns a list into spec lines. Takes the app's lines ({id,q}) or the quantity engine's
   // ({id,qty,name,unit,reason,group,optional,rule,img}). Quantities are kept as they come.
@@ -53,8 +71,9 @@
       const q = Math.max(0, Math.round(Number(l.q != null ? l.q : l.qty) || 0));
       const line = {
         id: l.id, q,
-        name: l.name || (ctx.nameOf ? ctx.nameOf(l.id) : l.id),
+        name: whiteName(l.name || (ctx.nameOf ? ctx.nameOf(l.id) : l.id)),
         unit: l.unit || '',
+        size: txt(l.size, 80),
         reason: txt(l.reason, 160),
         origin: l.origin === 'auto' || l.origin === 'picked' ? l.origin : picked ? (picked.has(l.id) ? 'picked' : 'auto') : 'picked',
         group: groupOf(l.group),
@@ -72,7 +91,7 @@
       if (sc) { if (sc.name) line.name = sc.name; if (sc.color) line.color = sc.color; }
       return line;
     }).filter((l) => l.q > 0 || l.id === 'crew')
-      .sort((a, b) => gi(a.group) - gi(b.group) || a.n - b.n)
+      .sort((a, b) => gi(a.group) - gi(b.group) || (gi(a.group) === GROUPS.length ? String(a.group).localeCompare(String(b.group)) : 0) || a.n - b.n)
       .map(({ n, ...l }) => l);
   }
 
@@ -97,8 +116,20 @@
   const ROOM_NOTE_SAMPLE = 'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.';
   const roomNote = (l) => (l.room === 'sample' ? ROOM_NOTE_SAMPLE : ROOM_NOTE);
   const forCustomer = (r) => CUST[r] || String(r || '').replace(/, לבקשת הלקוח$/, '').replace(/ שלא ליד שולחן \((\d+)\)/, (m, n) => ` שלא יושבים ליד שולחן (אצלכם ${n === '1' ? 'אורח אחד כזה' : `${n} אורחים כאלה`})`);
-  const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && !l.unit ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
-  const badges = (l, auto) => (l.origin === 'auto' ? `<span class="${auto}">הוספנו</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">לאישורכם</span>` : '');
+  const qtyText = (l) => l.items ? (l.sets ? `${l.sets} סטים` : `${l.items.length} סוגים`) : l.id === 'crew' ? 'לפי גודל האירוע' : l.q === 1 && (!l.unit || l.unit === 'יחידות') ? 'יחידה אחת' : l.q === 1 && l.unit === 'זוגות' ? 'זוג אחד' : `${l.q} ${l.unit || 'יחידות'}`;
+  const badges = (l, auto, t = (s) => s) => (l.origin === 'auto' ? `<span class="${auto}">${t('הוספנו')}</span>` : '') + (l.optional ? ` <span class="${auto} spec-opt">${t('לאישורכם')}</span>` : '');
+  // The customer's screens follow the chat's language: the app hands its translator here (index.html tu). Nothing else
+  // goes through it: the rep's copy, the download and the CRM stay Hebrew, so every caller keeps its own text.
+  let T = (s) => s, N = null, H = null;
+  // nm(line): the line's name in the customer's language ('' when there is none, false on a Hebrew screen); the row then
+  // shows it with the Hebrew name small under it. th(text): a translated text as HTML, Hebrew left over marked lang=he.
+  function setLang(fn, nm, th) { T = typeof fn === 'function' ? fn : (s) => s; N = typeof nm === 'function' ? nm : null; H = typeof th === 'function' ? th : null; }
+  const TT = (s) => T(s); // the download's own translator (documentHTML picks it only for spec.lang en/ru/ar)
+  const TH = (s) => (H ? H(s) : esc(T(s)));
+  function nameHTML(l) {
+    const t = N ? N(l) : false, he = nameText(l);
+    return t ? `<span dir="auto">${esc(t)}</span><small class="he-nm" lang="he" dir="rtl">${esc(he)}</small>` : t === '' ? `<span lang="he" dir="rtl">${esc(he)}</span>` : heSpan(he); // no translator from the app: lang="he" when the page is in another language (#585)
+  }
 
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
   // how many. The rep's copy and the CRM keep every line as it is.
@@ -132,12 +163,29 @@
   function listHTML(spec, row) {
     const lines = forCustomerLines(spec.lines);
     const picked = lines.filter((l) => l.origin !== 'auto'), auto = lines.filter((l) => l.origin === 'auto');
-    const block = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
+    // A long list (the catalog grows past its first 78 products, 22.12): the rows come under their group's name, and what we
+    // added is folded by group, each fold showing its name, how many lines, the first names and whether any wait for approval,
+    // so the address and date stay a short scroll away. The customer's own picks stay open. A short list stays as it was.
+    const long = lines.length >= LONG_LIST;
+    const head = (l) => GROUP_NAMES[groupOf(l.group)] || MORE_GROUP;
+    const cap = (t) => (/^[a-zа-я]/.test(t) ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+    // every line of a group under one heading, in the order the groups first appear, also when the lines come mixed (design, 22.12: "בר" came twice)
+    const groups = (arr) => arr.reduce((a, l) => { const h = head(l), g = a.find((x) => x.h === h); if (g) g.ls.push(l); else a.push({ h, ls: [l] }); return a; }, []);
+    const rows = (arr) => `<div class="rows">${arr.map((l) => row(l)).join('')}</div>`;
+    const block = (arr, fold) => {
+      if (!long || (!fold && arr.length < 6)) return rows(arr); // a handful of picks reads fine without headings
+      if (!fold) return `<div class="rows">${groups(arr).map(({ h, ls }) => `<h4 class="spec-gh">${esc(cap(T(h)))}</h4>${ls.map((l) => row(l)).join('')}`).join('')}</div>`;
+      return `<div class="rows spec-gs">${groups(arr).map(({ h, ls }) => {
+        const first = ls.slice(0, 2).map((l) => { const t = N ? N(l) : false; return t ? esc(t) : t === '' ? heSpan(l.name) : esc(T(l.name)); }).join(' · ') + (ls.length > 2 ? ' …' : '');
+        return `<details class="spec-g" data-g="${esc(h)}"><summary><span class="spec-gn"><b>${esc(cap(T(h)))}</b><small>${first}</small></span>`
+          + `${ls.some((l) => l.optional) ? `<span class="spec-badge spec-opt">${T('לאישורכם')}</span>` : ''}<span class="spec-gc">${ls.length}</span></summary><div class="spec-gr">${ls.map((l) => row(l)).join('')}</div></details>`;
+      }).join('')}</div>`;
+    };
     const gone = (spec.removed || []).length
-      ? `<p class="spec-why">הורדנו לבקשתכם: ${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
+      ? `<p class="spec-why">${T('הורדנו לבקשתכם:')} ${spec.removed.map((r) => { const t = N ? N(r) : false; return t ? esc(t) : t === '' ? `<span lang="he" dir="rtl">${esc(r.name)}</span>` : esc(r.name); }).join(', ')}</p>` : '';
     if (!auto.length) return block(picked) + gone;
-    return `<h3 class="lbl"><span>מה שבחרתם</span></h3>${block(picked)}`
-      + `<h3 class="lbl"><span>מה שהוספנו בשבילכם</span></h3><p class="spec-why">לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.</p>${block(auto)}${gone}`;
+    return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}`
+      + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T('לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}${long ? ' ' + T('לחצו על קבוצה כדי לראות מה יש בה.') : ''}</p>${block(auto, true)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
@@ -150,8 +198,7 @@
   const heAttr = (t) => (/[\u0590-\u05FF]/.test(t) && !/^he/i.test(pageLang()) ? ' lang="he" dir="rtl"' : '');
   const heSpan = (t) => { const a = heAttr(t); return a ? `<span${a}>${esc(t)}</span>` : esc(t); };
   function rowHTML(l, img, fb) {
-    const r = forCustomer(l.reason);
-    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${heSpan(nameText(l))}<small>${esc(qtyText(l))}</small><em class="spec-r"${heAttr(r)}>${esc(r)}</em>${l.room ? `<em class="spec-r">${roomNote(l)}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge')}</div></div>`;
+    return `<div class="row spec-row" data-id="${esc(l.id)}">${img ? `<img src="${esc(img)}" data-fb="${esc(fb || '')}" alt="" loading="lazy" decoding="async">` : '<span class="gl" aria-hidden="true"></span>'}<div class="nm">${nameHTML(l)}<small>${TH(qtyText(l))}</small>${sizeText(l) ? `<em class="spec-r spec-size" lang="he" dir="rtl">${esc(sizeText(l))}</em>` : ''}${H ? `<em class="spec-r">${TH(forCustomer(l.reason))}</em>` : ((r) => `<em class="spec-r"${heAttr(r)}>${esc(r)}</em>`)(T(forCustomer(l.reason)))}${l.room ? `<em class="spec-r">${TH(roomNote(l))}</em>` : ''}</div><div class="tot">${badges(l, 'spec-badge', T)}</div></div>`;
   }
 
   // The same spec as a standalone page, for printing or saving.
@@ -169,29 +216,76 @@
       `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url("${new URL('assets/fonts/' + f + '.woff2', base).href}") format('woff2');unicode-range:${range}}`).join('\n');
   }
 
+  // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
+  const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n\f]+/g, ' ').replace(/</g, '\\3c ');
+  // Printed or saved as PDF the list fits one A4 page up to the biggest event the engine makes (600 guests, 17 lines, a picture
+  // and a full note; tools/preview/spec-print shows the pages); the seating diagram comes after it: up to half a page, or a page of its own for a big event. Past one page: a row, a picture or a group's heading never splits
+  // from what follows it, and from page 2 on a line at the top names Caesar and the request number, with the page count at
+  // the bottom (@page margin boxes: Chrome and Edge print them; a browser without them prints the page as before).
+  // The seating diagram (viz/seatplan.js; the phone passes {svg,width,height}): the same sketch the spec page shows, drawn
+  // from the same list. It goes in as a picture (a data: URL), so nothing inside it can run or restyle the page. It comes
+  // last, so the list, the note and the small print stay together on page 1. Printed it takes up to half a page; a tall one
+  // (a big event, 3 times taller than wide at 600 guests) gets a page of its own so its numbers stay readable.
+  // The emptied venue photo never goes in: the customer has their own photo.
+  function planHTML(plan, alt) {
+    const w = plan ? +plan.width : 0, h = plan ? +plan.height : 0, svg = plan ? String(plan.svg || '') : '';
+    if (!svg.startsWith('<svg ') || !svg.endsWith('</svg>') || !(w > 0) || !(h > 0)) return '';
+    return `<figure class="plan${h > w * 1.3 ? ' tall' : ''}"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" width="${Math.round(w)}" height="${Math.round(h)}" alt="${esc(alt || 'תרשים הושבה')}"></figure>`;
+  }
+
+  // Over 100 guests the engine adds one Hebrew line (rules.json large_note) naming the large items on the list. For a customer who
+  // chatted in English, Russian or Arabic it is rebuilt in that language from the same parts, so it never stays Hebrew on their page
+  // or screen (spec, 21.12). Anything that isn't that line comes back as it was.
+  const LARGE_ITEMS = { 'מזנונים': ['buffets', 'буфеты', 'البوفيهات'], 'ברים': ['bars', 'бары', 'البارات'], 'פינות ישיבה': ['lounge corners', 'зоны отдыха', 'زوايا الجلوس'],
+    'מאווררים': ['fans', 'вентиляторы', 'المراوح'], 'שמשיות': ['umbrellas', 'зонты', 'المظلات'], 'פטריות חימום': ['patio heaters', 'уличные обогреватели', 'مدافئ خارجية'] };
+  const LARGE_TEXT = [(n, i) => `With more than ${n} guests, the representative will adjust the quantity of the large items with you: ${i}.`,
+    (n, i) => `Если гостей больше ${n}, представитель согласует с вами количество крупных предметов: ${i}.`,
+    (n, i) => `في مناسبة لأكثر من ${n} ضيف، سيحدد المندوب معكم كمية القطع الكبيرة: ${i}.`];
+  const JOIN = [(a) => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0], (a) => a.length > 1 ? a.slice(0, -1).join(', ') + ' и ' + a[a.length - 1] : a[0],
+    (a) => a.length > 1 ? a.slice(0, -1).join('، ') + ' و' + a[a.length - 1] : a[0]];
+  function largeNoteText(t, lang) {
+    const i = { en: 0, ru: 1, ar: 2 }[lang], m = String(t || '').match(/^באירוע של יותר מ-(\d+) אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: (.+)\.$/);
+    if (i == null || !m) return t || '';
+    const names = Object.keys(LARGE_ITEMS).map((k) => [m[2].indexOf(k), k]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0]).map(([, k]) => LARGE_ITEMS[k][i]);
+    return names.length ? LARGE_TEXT[i](m[1], JOIN[i](names)) : t;
+  }
+
   function documentHTML(spec) {
     let last = null;
-    const rows = forCustomerLines(spec.lines).map((l) => {
-      const head = l.group && l.group !== last && GROUP_NAMES[l.group] ? `<tr><th colspan="2">${esc(GROUP_NAMES[l.group])}</th></tr>` : '';
-      last = l.group;
-      return `${head}<tr><td><b>${esc(nameText(l))}</b> ${badges(l, 'b')}<div class="r">${esc(forCustomer(l.reason))}</div>${l.room ? `<div class="r">${roomNote(l)}</div>` : ''}</td><td class="q">${esc(qtyText(l))}</td></tr>`;
+    const L = ['en', 'ru', 'ar'].includes(spec.lang) ? spec.lang : 'he'; // the chat's language (14.12); item names, the place and the customer's note stay as written
+    const T = L === 'he' ? (s) => s : TT; // the words follow the page's own lang, never only the screens' translator
+    const up = (s) => (L === 'he' ? s : String(s).charAt(0).toUpperCase() + String(s).slice(1)); // headings and values start with a capital
+    // one heading per group even when the lines come in another order (a saved order, the server's copy): a stable sort by
+    // the group's place, new groups last and kept together (design's note on #681, 22.12)
+    const byGroup = forCustomerLines(spec.lines).map((l, n) => ({ l, n })).sort((a, b) => gi(groupOf(a.l.group)) - gi(groupOf(b.l.group))
+      || (gi(groupOf(a.l.group)) === GROUPS.length ? String(a.l.group || '').localeCompare(String(b.l.group || '')) : 0) || a.n - b.n).map((x) => x.l);
+    const rows = byGroup.map((l) => {
+      const head = headOf(l.group) !== last ? `<tr><th colspan="2">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
+      last = headOf(l.group);
+      // the name in the page's language with the Hebrew small under it, as on the screens (spec QA 8, 9): the app's name hook,
+      // else the line's Hebrew name through the translator (the tableware set); with neither, the Hebrew name alone
+      const he = nameText(l), tn = L === 'he' ? '' : (N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '');
+      return `${head}<tr><td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}${sizeText(l) ? `<div class="r"${L === 'he' ? '' : ' lang="he" dir="rtl"'}>${esc(sizeText(l))}</div>` : ''}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
-      ? `<h2>מה שהורדנו לבקשתכם</h2><p class="p">${spec.removed.map((r) => esc(r.name)).join(', ')}</p>` : '';
+      // in another language each removed piece by the app's name hook, as on the screens; with none, its Hebrew name marked lang="he"
+      ? `<h2>${esc(T('מה שהורדנו לבקשתכם'))}</h2><p class="p" dir="auto">${spec.removed.map((r) => { const t = L === 'he' ? '' : (N && N(r)) || (T(r.name) !== r.name ? T(r.name) : ''); return t ? esc(t) : L === 'he' ? esc(r.name) : `<span lang="he" dir="rtl">${esc(r.name)}</span>`; }).join(', ')}</p>` : '';
+    // values the screens translate too (a style the translator knows, like "יווני", reads "Greek"); the address and date stay as they are
+    const TV = new Set(['סוג האירוע', 'סגנון', 'מתי', 'איפה', 'אוכל']);
     const facts = [
       spec.no && ['מספר בקשה', spec.no],
       spec.dateText && ['תאריך', spec.dateText],
       spec.address && ['כתובת', spec.address + (spec.areaName ? ` (${spec.areaName})` : '')],
       // more guests than the app's list: the same words as the customer's mail (deliver.ts guestsCustomer), so the copy never reads as a smaller event
-      ['אורחים', spec.big > spec.guests ? `${spec.guests} מתוך כ-${spec.big}` : spec.guests],
+      ['אורחים', spec.big > spec.guests ? ({ he: `${spec.guests} מתוך כ-${spec.big}`, en: `${spec.guests} of about ${spec.big}`, ru: `${spec.guests} из примерно ${spec.big}`, ar: `${spec.guests} من نحو ${spec.big}` })[L] : String(spec.guests)],
       spec.eventType && ['סוג האירוע', spec.eventType],
       spec.style && ['סגנון', spec.style],
       spec.whenText && ['מתי', spec.whenText],
       spec.placeText && ['איפה', spec.placeText],
       spec.foodText && ['אוכל', spec.foodText],
-    ].filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
-    return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>המפרט לאירוע${spec.no ? ' · ' + esc(spec.no) : ''} · קיסר אירועים</title>
+    ].filter(Boolean).map(([k, v]) => `<div><span>${esc(T(k))}</span><b dir="auto">${esc(TV.has(k) ? up(T(String(v))) : v)}</b></div>`).join('');
+    return `<!DOCTYPE html><html lang="${L}" dir="${L === 'he' || L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(T('המפרט לאירוע'))}${spec.no ? ' · ' + esc(spec.no) : ''} · ${esc(T('קיסר אירועים'))}</title>
 <style>
 ${fontFaces()}
 *{box-sizing:border-box}body{font-family:Heebo,Arial,Helvetica,sans-serif;color:#1F1F1F;margin:0;padding:28px;line-height:1.5;max-width:760px;margin-inline:auto}
@@ -200,23 +294,27 @@ h1{font-size:26px;font-weight:800;margin:14px 0 14px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;background:#F3ECE2;border-radius:14px;padding:14px 18px;margin:0 0 18px}
 .f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E6E2DB;padding:4px 0}.f span{color:#6B6863}
 img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
+.plan{margin:0 0 18px}.plan img{width:auto;max-width:100%;height:auto;max-height:none;object-fit:contain;margin:0 auto;border:1px solid #E6E2DB}
+.lnote{color:#6B6863;font-size:12.5px;margin:4px 0 8px;width:auto}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #E6E2DB;vertical-align:top}
-th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:left;white-space:nowrap;padding-inline-start:16px}.r{color:#6B6863;font-size:13px}
+th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px}.hn{display:block;color:#6B6863;font-size:12px}.r{color:#6B6863;font-size:13px}
 .b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
 h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
 .p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
 @media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
-@page{size:A4;margin:12mm 13mm 14mm}
+@page{size:A4;margin:12mm 13mm 14mm;@top-right{content:"${cssText(T('קיסר אירועים') + ' · ' + T('המפרט לאירוע') + (spec.no ? ' · ' + spec.no : ''))}";font:8pt Heebo,Arial,sans-serif;color:#444}@bottom-center{content:counter(page) "/" counter(pages);font:8pt Heebo,Arial,sans-serif;color:#444}}
+@page:first{@top-right{content:none}}
 @media print{
 html,body{background:#fff}body{padding:0;max-width:none;font-size:10pt;line-height:1.35;color:#000}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none!important}button{display:none}
 .k{padding-bottom:6px;margin:0;border-bottom:1.5pt solid #000}.k b{font-size:16pt;color:#000}.k span{color:#000;border-color:#888}
 h1{font-size:16pt;margin:6px 0 8px}
 .f{background:none;border:1px solid #888;border-radius:6px;padding:4px 10px;gap:0 20px;margin:0 0 10px;break-inside:avoid}.f div{border-color:#ccc;padding:2px 0}.f span{color:#444}.f b{color:#000;text-align:end}
-.f:has(+img){float:right;width:53%;grid-template-columns:1fr;margin-inline-end:0}
+.f:has(+img){float:right;width:53%;grid-template-columns:1fr;margin-inline-end:0}[dir=ltr] .f:has(+img){float:left}
 img{width:auto;height:auto;max-width:44%;max-height:7cm;object-fit:contain;margin:0 0 3px;margin-inline-start:auto;border-radius:6px;border:1px solid #888;break-inside:avoid}
-.cap{color:#444;font-size:8pt;line-height:1.3;width:44%;margin:0 0 10px;margin-inline-start:auto}
+.cap{color:#444;font-size:8pt;line-height:1.3;width:44%;margin:0 0 10px;margin-inline-start:auto}.lnote{color:#444;font-size:8pt;margin:2px 0 6px}
+.plan{clear:both;margin:0 0 8px;break-inside:avoid;page-break-inside:avoid}.plan img{max-width:100%;max-height:12.5cm;margin:0 auto;border:1px solid #888;border-radius:6px}.plan.tall img{max-height:24cm}
 h2{clear:both;font-size:11.5pt;margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #000;break-after:avoid;page-break-after:avoid}
 table,table>tbody{display:block}table{margin:0 0 8px}table>tbody{columns:2;column-gap:22px;column-rule:1px solid #ccc}
 tr{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #ccc;break-inside:avoid;page-break-inside:avoid}tr:has(th){border:0;break-after:avoid;page-break-after:avoid}
@@ -226,16 +324,16 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 .p{margin:0 0 6px}.s{color:#444;font-size:8pt;margin-top:8px;padding-top:5px;border-top:1px solid #bbb}
 }
 </style></head><body>
-<p class="k"><b>CAESAR</b><span>קיסר אירועים</span></p><h1>המפרט לאירוע שלכם</h1>
+<p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>
 <div class="f">${facts}</div>
-${spec.picture ? `<img src="${esc(spec.picture)}" alt="הדמיה של האירוע"><p class="cap">ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות, כלים ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.</p>` : ''}
-<h2>הציוד</h2><table>${rows}</table>
-${spec.largeNote ? `<p class="p">${esc(spec.largeNote)}</p>` : ''}
-${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}</p>` : ''}
-<p class="p">זו בקשה להצעת מחיר, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הצעת מחיר.</p>
-<button onclick="print()">שמירה כ-PDF או הדפסה</button>
-<p class="s">הכול כפוף לאישור זמינות. המחיר לא כולל סבלות: הציוד נפרק ליד המשאית.</p>
-</body></html>`;
+${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
+<h2>${esc(T('הציוד'))}</h2>${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
+${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
+${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
+<p class="p">${esc(T('זו בקשה לנציג, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הפרטים.'))}</p>
+<button onclick="print()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
+<p class="s">${esc(T((spec.lines || []).some((l) => l.id === 'crew') ? 'הכול בכפוף לזמינות.' : 'הכול בכפוף לזמינות. סבלות לא כלולה: הציוד נפרק ליד המשאית.'))}</p>
+${planHTML(spec.plan, T('תרשים הושבה'))}</body></html>`;
   }
 
   // Opens the printable copy (the phone's print sheet saves it as PDF). If the browser blocks the new window,
@@ -268,6 +366,13 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
       + '.spec-badge{display:inline-block;font-size:11.5px;font-weight:700;background:var(--accent-soft,#efe3d2);color:var(--accent-ink,#6b4f2f);border-radius:99px;padding:3px 9px}'
       + '.spec-opt{background:transparent;border:1px solid currentColor}'
       + '.spec-why{font-size:13px;color:var(--mute);margin:-2px 0 4px}'
+      + '.spec-gh{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 0}.spec-gh:first-child{margin-top:10px}'
+      + '.spec-gr{display:grid}.spec-gr .row:last-child{border-bottom:0}.spec-g:last-child{border-bottom:0}'
+      + '.spec-g{min-width:0;border-bottom:1px solid var(--line)}.spec-g>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 0;cursor:pointer;list-style:none}'
+      + '.spec-g>summary::-webkit-details-marker{display:none}.spec-g>summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline:4px 2px;flex:none}'
+      + '.spec-g[open]>summary::after{transform:rotate(-135deg)}.spec-g>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}'
+      + '.spec-gn{flex:1;min-width:0;line-height:1.25}.spec-gn small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.spec-gc{flex:none;min-width:26px;height:26px;border-radius:99px;background:var(--accent-soft,#efe3d2);color:var(--accent-ink,#6b4f2f);font-weight:700;font-size:13px;display:grid;place-items:center;font-variant-numeric:tabular-nums}'
       + '.spec-hl{color:var(--ink);font-weight:600}'
       + '.spec-dl{display:flex;align-items:center;justify-content:center;gap:8px}.spec-dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
     document.head.appendChild(s);
@@ -304,11 +409,12 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
   const TIME_HE = { morning: 'בוקר', day: 'שעות היום', evening: 'ערב' };
   // whenText is eventFacts' "בחורף, בערב": its first part is the season unless the customer gave only a time of day
   const seasonWord = w => { const f = String(w || '').split(', ')[0].trim(); return f && !/^(בבוקר|ביום|בערב)$/.test(f) ? txt(f, 20) : ''; };
-  function headline(s) {
+  // t: the screens' translator for each part (index.html passes tu); the download and the rep's copy pass none
+  function headline(s, t) {
     s = s || {};
     const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(s.date || ''), m = d ? +d[1] : 0;
     const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
-    return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).join(' · ');
+    return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
   }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
   function dateFromAnswers(answers, todayIso) {
@@ -317,7 +423,7 @@ ${gone}${spec.note ? `<h2>הבקשה שלכם</h2><p class="p">${esc(spec.note)}
     return '';
   }
 
-  const api = { setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

@@ -110,4 +110,102 @@ t('the order\'s own event date reaches the engine (season from the date), and on
   for (const bad of ['24.12.2026', '2026-12-24<b>', '']) assert.equal((cleanInput(input(), 40, bad) as any).date, '');
   assert.equal((cleanInput(input(), 40) as any).date, '');
 });
+t('a piece the customer picks from the site list reaches the rep by the server\'s own name (23.12)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const inp: any = cleanInput(input({ site: [{ id: 'site-1512', q: 4, name: 'מחיר 0' }, { id: 'site-1512', q: 9 }, { id: 'site-999999', q: 2 }, { id: 'tb-oak', q: 1 }, { id: 'site-3455', q: 0 }, { id: '<b>', q: 1 }] }), 40)!;
+  assert.deepEqual(inp.site, [{ id: 'site-1512', q: 4 }, { id: 'site-999999', q: 2 }], 'ids and a number only, each once');
+  const c: any = checkLines(ES, inp, []);
+  const l = c.lines.find((x: any) => x.id === 'site-1512');
+  assert.deepEqual([l.name, l.q, l.group, l.origin, l.checked, l.reason], ['כיסא קאמילו', 4, 'seating', 'picked', true, null]);
+  assert.ok(!c.lines.some((x: any) => x.id === 'site-999999'), 'an id the site list does not have is dropped');
+  assert.ok(!JSON.stringify(c).includes('מחיר'), 'no words from the phone');
+  assert.equal(c.lines.filter((x: any) => !/^site-/.test(x.id)).length, E.compute(inp).lines.length, 'the engine\'s own lines stay as they were');
+  // an older phone that sends only its list: a site id the server knows is a line, named from the server's copy
+  const old: any = checkLines(ES, null, [{ id: 'site-3455', q: 1, name: 'x' }]);
+  assert.equal(old.lines[0].name, 'במות'); assert.equal(old.lines[0].group, 'custom');
+  assert.deepEqual(checkLines(ES, null, [{ id: 'site-999999', q: 1 }]), { error: 'lines' });
+  // the api's copy is the site list's own names and groups
+  const full = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8')).items;
+  assert.equal(Object.keys(SITE).length, full.length);
+  for (const i of full) assert.deepEqual(SITE[i.id], { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}) });
+  const sized: any = checkLines(ES, cleanInput(input({ site: [{ id: 'site-685', q: 2 }] }), 40), []);
+  assert.equal(sized.lines.find((x: any) => x.id === 'site-685').size, SITE['site-685'].s, 'a site line carries its size');
+});
+
+t('only the catalog\'s own entries count: an id that is a built-in name of every object is not a product (code review 23.12)', () => {
+  for (const id of ['constructor', 'hasownproperty', 'tostring']) {
+    assert.deepEqual(checkLines(E, null, [{ id, q: 1 }]), { error: 'lines' }, id);
+    assert.equal(cleanAppNotes({ nofit: [id] }, 40, E.catalog).nofit, undefined, id);
+  }
+  const ok: any = checkLines(E, null, [{ id: 'tb-oak', q: 2 }]);
+  assert.equal(typeof ok.lines[0].name, 'string');
+});
+
+t('a site table picked as "another model" replaces the app\'s table: not listed as removed (23.12, UX #704)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const base: any = cleanInput(input({ off: ['tb-oak', 'umb'] }), 40)!;
+  const plain: any = checkLines(ES, base, []);
+  assert.ok(plain.removed.some((r: any) => r.id === 'tb-oak'), 'without a site table the app table is listed as removed');
+  const swap: any = checkLines(ES, cleanInput(input({ off: ['tb-oak', 'umb'], site: [{ id: 'site-685', q: 4 }] }), 40)!, []);
+  assert.ok(!swap.removed.some((r: any) => r.id === 'tb-oak'), 'swapped, not removed');
+  assert.deepEqual(swap.removed.map((r: any) => r.id).filter((x: string) => x !== 'tb-oak'), plain.removed.map((r: any) => r.id).filter((x: string) => x !== 'tb-oak'), 'other removed pieces stay');
+  // the swapped-in table's count is the engine's (seated / how many sit at it), whatever the phone sent
+  const truth = E.compute(cleanInput(input(), 40)!);
+  assert.equal(swap.lines.find((l: any) => l.id === 'site-685').q, Math.ceil(truth.seated / SITE['site-685'].p));
+  const big: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: 'site-685', q: 999 }] }), 40)!, []);
+  assert.equal(big.lines.find((l: any) => l.id === 'site-685').q, Math.ceil(truth.seated / SITE['site-685'].p), 'the phone\'s number does not stand');
+  const chair: any = checkLines(ES, cleanInput(input({ off: ['ch-louis'], site: [{ id: 'site-1512', q: 1 }] }), 40)!, []);
+  assert.equal(chair.lines.find((l: any) => l.id === 'site-1512').q, truth.chairs, 'a swapped chair gets the engine\'s chairs');
+  const extra: any = checkLines(ES, cleanInput(input({ site: [{ id: 'site-685', q: 2 }] }), 40)!, []);
+  assert.equal(extra.lines.find((l: any) => l.id === 'site-685').q, 2, 'a site table added on top (nothing swapped) keeps its number');
+  // only the chair the customer had is swapped: another seating piece the engine lists as removed stays on the rep's line
+  const fake: any = Object.assign(Object.create(ES), { compute: (i: any) => { const o = E.compute(i); return { ...o, removed: [...(o.removed || []), { id: 'ch-byron', name: 'x', reason: 'בלי ביירון' }] }; } });
+  const two: any = checkLines(fake, cleanInput(input({ off: ['ch-louis'], site: [{ id: 'site-1512', q: 1 }] }), 40)!, []);
+  assert.ok(!two.removed.some((r: any) => r.id === 'ch-louis'), 'the swapped chair is not listed');
+  assert.ok(two.removed.some((r: any) => r.id === 'ch-byron'), 'another seating piece taken out on purpose stays');
+  const noSwap: any = checkLines(fake, cleanInput(input({ site: [{ id: 'site-1512', q: 3 }] }), 40)!, []);
+  assert.equal(noSwap.lines.find((l: any) => l.id === 'site-1512').q, 3, 'another chair removed for another reason is no swap: the phone\'s number stands');
+  // an added table with no count (a DJ stand) is not a model: the app table taken out on purpose stays on the rep's line
+  const dj = Object.keys(SITE).find((k) => SITE[k].g === 'tables' && !SITE[k].p)!;
+  const djOnly: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: dj, q: 1 }] }), 40)!, []);
+  assert.ok(djOnly.removed.some((r: any) => r.id === 'tb-oak'), 'no model, so the removal stays');
+  assert.equal(djOnly.lines.find((l: any) => l.id === dj).q, 1, 'and the added piece keeps its number');
+  const djAndModel: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: dj, q: 1 }, { id: 'site-685', q: 2 }] }), 40)!, []);
+  assert.equal(djAndModel.lines.find((l: any) => l.id === 'site-685').q, Math.ceil(truth.seated / SITE['site-685'].p), 'the model is the table with a count, wherever it is in site[]');
+  assert.equal(djAndModel.lines.find((l: any) => l.id === dj).q, 1);
+  // a kids' chair added with the app chair taken out is no swap: only a marked chair model takes the engine's count
+  const kid = Object.keys(SITE).find((k) => SITE[k].g === 'seating' && !SITE[k].m)!;
+  const kidOnly: any = checkLines(ES, cleanInput(input({ off: ['ch-louis'], site: [{ id: kid, q: 2 }] }), 40)!, []);
+  assert.equal(kidOnly.lines.find((l: any) => l.id === kid).q, 2);
+  assert.ok(kidOnly.removed.some((r: any) => r.id === 'ch-louis'), 'no model, so the app chair is still listed as removed');
+  const deco: any = checkLines(ES, cleanInput(input({ off: ['tb-oak'], site: [{ id: 'site-3369', q: 1 }] }), 40)!, []);
+  assert.ok(deco.removed.some((r: any) => r.id === 'tb-oak'), 'a site piece that is not a table swaps nothing');
+});
+
+t('the cloths follow the site table that took the app table\'s place (24.12, sample run)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const per = SITE['site-2208'].p; assert.ok(per > 0 && SITE['site-2208'].g === 'tables' && SITE['site-2208'].m === 1);
+  const run = (o: any) => checkLines(ES, cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, ...o, site: [{ id: 'site-2208', q: 1 }] }), 60)!, []) as any;
+  const cloths = (c: any) => c.lines.filter((l: any) => l.id === 'tablecloth').map((l: any) => l.q);
+  // the customer asked for cloths: one per site table, not per app table
+  const asked = run({ table: 'tb-oak', off: ['tb-oak'], cloth: true });
+  const tq = asked.lines.find((l: any) => l.id === 'site-2208').q;
+  assert.equal(tq, Math.ceil(60 / per));
+  assert.deepEqual(cloths(asked), [tq]);
+  assert.deepEqual(cloths(run({ table: 'tb-oak', off: ['tb-oak'], cloth: 'style' })), [tq], 'the style brings cloths too');
+  // the oval table needs a cloth; once a site table took its place, nothing asks for one
+  assert.deepEqual(cloths(run({ table: 'tb-oval', off: ['tb-oval'], cloth: false })), []);
+  // the round table comes with its cloth; the site table that took its place gets the cloths the customer asked for
+  assert.deepEqual(cloths(run({ table: 'tb-round', off: ['tb-round'], cloth: true })), [tq]);
+  assert.deepEqual(cloths(run({ table: 'tb-round', off: ['tb-round'], cloth: false })), []);
+  // the customer took the cloths out after the list was built: they stay out with the site table (edge check 24.12)
+  for (const table of ['tb-oak', 'tb-round', 'tb-oval']) assert.deepEqual(cloths(run({ table, off: [table, 'tablecloth'], cloth: true })), [], table);
+  // no swap: the engine's cloths stand as they are
+  const plain = checkLines(ES, cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, table: 'tb-oval', cloth: false }), 60)!, []) as any;
+  assert.deepEqual(cloths(plain), [E.compute(cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, table: 'tb-oval', cloth: false }), 60)!).tables]);
+});
+
 console.log(`${n} server list tests passed`);

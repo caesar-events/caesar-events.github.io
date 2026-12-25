@@ -40,9 +40,11 @@ import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
-import { isPicture } from "./picture.ts";
+import { isPicture, pictureSize } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
 import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
+import { withCors } from "./cors.ts";
+import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
@@ -66,6 +68,9 @@ const json = (body: unknown, status = 200) =>
 
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const MAX_BODY = 14_000_000, MAX_PIC = 6_000_000, MAX_REF = 900_000, MAX_REFS = 12;
+// A place photo smaller than this on its short side, or longer than 3:1, makes no usable picture: refused before a slot is claimed.
+// The phone stops these itself (PHOTO_MIN 480 in index.html); this catches any other caller. Its own photos are at most 16:9.
+const MIN_SIDE = 320, MAX_RATIO = 3;
 const MAX_FETCHED = 4_000_000; // NEXT: bytes of one product photo fetched from Caesar's site
 const PHOTO_HOSTS = new Set(["caesarevents.com", "www.caesarevents.com"]); // NEXT: the only site photos are fetched from
 const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"; was 120, then 30): every picture made counts: emptying, the event, a second try (one picture is 2-3 slots)
@@ -112,7 +117,7 @@ async function photoAt(u: unknown): Promise<Pic | null> {
 }
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts
-const whoIs = (t: unknown) => checkTicket(SERVICE, t);
+const whoIs = (t: unknown) => firstWho(ticketKeys(SERVICE, (k) => Deno.env.get(k)).check, (k) => checkTicket(k, t)); // TICKET_SECRET once set (ticketkeys.ts)
 
 const BUILT = "walls, floor and its pattern, ceiling, beams, columns, windows, doors, stairs, railings, bars, counters, cabinets and kitchens that are built into a wall or the floor, fireplaces, built-in shelving, wall-mounted screens, ceiling lamps and wall lamps, pergolas and other structures, poles, trees, hedges, plants growing in the ground, lawn edges, pools, sea, sky and clouds";
 const LOOSE = "chairs, tables (also tables already laid for an event, wherever they stand, including under a pergola or far in the background), desks, sofas, armchairs, stools, benches, beds, rugs and mats, floor lamps, a bar or counter that simply stands on the floor, loose plant pots and planters, umbrellas, cushions, tableware, flowers and decorations on furniture, computers, bins, boxes, bags and clutter, and also any people";
@@ -244,6 +249,9 @@ function gemini(key: string): VisualizationProvider {
       const r = await call(model, parts, cfg);
       last = r.status;
       if (r.status === 400 || r.status === 404) { console.error("model refused", model, JSON.stringify(cfg), r.status, cleanErr((await r.text()).slice(0, 300))); continue; }
+      // 402: the Google AI account's prepaid credit has run out (21.12). No model can answer until it is topped up, and nothing
+      // was billed, so stop at once: the slot goes back and the phone is told pictures are not available right now ("paused").
+      if (r.status === 402) { console.error("provider out of credit", model, cleanErr((await r.text()).slice(0, 300))); throw Object.assign(new Error("provider 402"), { unpaid: true, credit: true }); }
       if (!r.ok) { console.error("provider error", model, r.status, cleanErr((await r.text()).slice(0, 300))); break; }
       const d = await r.json();
       if (d?.promptFeedback?.blockReason) { console.error("blocked", model, d.promptFeedback.blockReason); throw new Error("blocked"); }
@@ -337,7 +345,7 @@ async function shrink(bytes: Uint8Array): Promise<Uint8Array> {
   return await im.encodeJPEG(PREVIEW_Q);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   // The test copy (visualize-next / pano-next) marks its rows "next:", so test pictures never count toward the live
   // daily totals, and live pictures never block a test. Its switches have their own names (_NEXT): live reads only the plain ones.
@@ -393,6 +401,8 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!okB64(b?.place, MAX_PIC)) return json({ error: "no picture" }, 400);
+  const dims = pictureSize(b.place as string);
+  if (dims && (Math.min(dims.w, dims.h) < MIN_SIDE || Math.max(dims.w, dims.h) > MAX_RATIO * Math.min(dims.w, dims.h))) return json({ error: "photo too small", width: dims.w, height: dims.h }, 422);
   const placePic: Pic = { mime: mimeOf(b.place_mime), data: b.place as string };
   const aspect = ASPECTS.includes(b.aspect as string) ? b.aspect as string : "";
   const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : crypto.randomUUID();
@@ -438,6 +448,7 @@ Deno.serve(async (req: Request) => {
   // A picture Google never made (it answered 5xx, nothing billed) gives the customer's slot back: the row stays, for the
   // cost report and the site-wide 500, but under "returned:" it no longer counts toward the customer's own 15.
   const unpaid = (e: unknown) => (e as { unpaid?: boolean })?.unpaid === true;
+  const outOfCredit = (e: unknown) => (e as { credit?: boolean })?.credit === true; // the phone shows its calm "not available right now" (429 paused)
   // At most RETURNS_PER_DAY slots come back to one customer in 24 hours; after that a 5xx counts as usual, so a long Google
   // outage can't let one customer loop and drain the site-wide 500 (code review 13.12). If the lookup fails, the slot counts.
   const giveBack = async (id: number, kind: string, ms: number) => {
@@ -479,6 +490,7 @@ Deno.serve(async (req: Request) => {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
       console.error("clear failed", cleanErr(e));
       if (!String(e).includes("blocked")) await fnError(req, db, "clear", e); // a photo the model refuses is the customer's, not ours
+      if (outOfCredit(e)) return json({ error: "paused" }, 429);
       return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
     }
   }
@@ -576,6 +588,7 @@ Deno.serve(async (req: Request) => {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));
     if (!String(e).includes("blocked")) await fnError(req, db, "visualize", e); // a photo the model refuses is the customer's, not ours
+    if (outOfCredit(e)) return json({ error: "paused" }, 429);
     return json({ error: String(e).includes("blocked") ? "blocked" : "provider failed" }, String(e).includes("blocked") ? 422 : 502);
   }
-});
+}));

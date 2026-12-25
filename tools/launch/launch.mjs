@@ -211,9 +211,21 @@ let COMMIT = "";
 const OLD = () => join(LOG_DIR, "old-tickets");
 const saved = () => join(LOG_DIR, "secrets-before.json");
 const RB = (what) => `node tools/launch/launch.mjs rollback ${what}`;
+const PRICE_SQL = "supabase/migrations/20261224_products_no_public_price.sql";
+// true when the price column is closed to both public roles and the site's own columns still read (the check lines in PRICE_SQL)
+const priceHidden = async () => { const r = await sql("select has_column_privilege('anon', 'public.products', 'price_ils', 'select') as a, has_column_privilege('authenticated', 'public.products', 'price_ils', 'select') as u, has_column_privilege('anon', 'public.products', 'sort', 'select') as s"); return r?.[0]?.a === false && r?.[0]?.u === false && r?.[0]?.s === true; };
+const priceBack = async () => {
+  if (DRY) return note("(dry run) would run: grant select on public.products to anon, authenticated;  (the undo line in " + PRICE_SQL + ")");
+  await sql("grant select on public.products to anon, authenticated;");
+  const r = await sql("select has_column_privilege('anon', 'public.products', 'price_ils', 'select') as a");
+  if (r?.[0]?.a !== true) { bad("the public key still can't read price_ils"); process.exit(1); }
+  ok("products: the public key reads every column again (the old site's prices too)");
+};
 const modelSaved = () => join(LOG_DIR, "model-before.json");
-const MODEL_HAND = ["one picture and one 360 on the phone come out right with the new model (a wrong id falls back to an older model quietly, so look at the picture)",
-  "in the back office, costs: set the cost per picture to the new model's price (the page starts at 0.41 ₪, the old model's)"];
+// the 360 view is off since 22.12 (Noam 21.12; index.html PANO_ON = false): then pano is not deployed and nothing asks for a 360
+const PANO_ON = () => /const PANO_ON\s*=\s*true\b/.test(readFileSync(join(ROOT, "index.html"), "utf8"));
+const MODEL_HAND = [(PANO_ON() ? "one picture and one 360" : "one picture") + " on the phone come out right with the new model (a wrong id falls back to an older model quietly, so look at the picture)",
+  "write the new model's price per picture in the launch log: the back office's costs page is hidden since 22.12 (admin.html SHOW_COSTS = false), so it is set there only once that page comes back"];
 // The pano-index step needs a pano that treats a refused insert (23505) as "a 360 is already being made" and clears a
 // pending row older than its in-flight window, or a crashed run would block that picture's 360 for good.
 // Only the handling code counts (error?.code === "23505"), with // comments taken out first, so a comment can't open the gate.
@@ -251,8 +263,13 @@ const STEPS = [
       }
       const before = Object.fromEntries((await mgmt("GET", "/secrets")).filter((s) => SECRETS.includes(s.name)).map((s) => [s.name, s.value]));
       if (!before.ADMIN_CODE) stepFailed(step, "ADMIN_CODE has no digest; refusing to change a code we can't put back");
-      writeFileSync(saved(), JSON.stringify({ at: new Date().toISOString(), digests: before }, null, 2) + "\n", { mode: 0o600 });
-      ok(`digests saved to ${saved()} (no values): ${Object.keys(before).join(", ")}`);
+      // a second try (--from secrets after a stop) must keep the first try's digests: by then the live values may already be
+      // the new ones, and saving those as "before" would make rollback secrets refuse the real old code (rehearsal 24.12)
+      if (existsSync(saved())) note(`kept the digests saved by the first try at ${JSON.parse(readFileSync(saved(), "utf8")).at} (not saved again)`);
+      else {
+        writeFileSync(saved(), JSON.stringify({ at: new Date().toISOString(), digests: before }, null, 2) + "\n", { mode: 0o600 });
+        ok(`digests saved to ${saved()} (no values): ${Object.keys(before).join(", ")}`);
+      }
       const from = await line("   MAIL_FROM (for example: Caesar Events <office@send.caesarevents.co.il>): ");
       if (!/^[^<>]*<[^@\s<>]+@send\.caesarevents\.co\.il>$|^[^@\s]+@send\.caesarevents\.co\.il$/.test(from)) stop(step, "MAIL_FROM must be an address at send.caesarevents.co.il.");
       const rep = await line("   REP_EMAIL (one or more addresses, commas between): ");
@@ -283,10 +300,16 @@ const STEPS = [
       await hand(step, ["POST {\"action\":\"order\"} with no ticket gets 401", "on a phone, with Noam's own address: sign up, the code arrives, send a small spec",
         "the rep mail reaches REP_EMAIL and the customer copy reaches Noam (greeting by name, weekday, Reply goes to the rep)", "mark that order cancelled in the back office"]);
     } },
-  { id: "viz-pano", he: "מעלים את שני שרתי התמונות החדשים (הדמיה ותמונת 360). כל לקוח עדיין יכול לייצר עד 15 תמונות ביום.",
-    rollback: `${RB("visualize")}   and   ${RB("pano")}`,
+  { id: "viz-pano", he: "מעלים את שרת ההדמיה החדש (ואת שרת תמונת ה-360 רק אם היא דולקת; מאז 22.12 היא כבויה ונשארת כמו שהיא). כל לקוח עדיין יכול לייצר עד 15 תמונות ביום.",
+    rollback: PANO_ON() ? `${RB("visualize")}   and   ${RB("pano")}` : RB("visualize"), // pano is not deployed while the 360 is off
     async do(step) {
       await deploy(step, "visualize", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
+      if (!PANO_ON()) {
+        note("the 360 view is off in the launch commit (index.html PANO_ON = false): pano is not deployed, the live pano stays as it is, and pano-index is skip");
+        smoke(step, "visualize");
+        await hand(step, ["POST {} to visualize gets 401 (nothing is made, nothing is paid)", "on the phone: make one picture and see it in the spec; there is no 360 button"]);
+        return;
+      }
       await deploy(step, "pano", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
       smoke(step, "visualize,pano");
       await hand(step, ["POST {} to visualize and to pano gets 401 (nothing is made, nothing is paid)", "on the phone: make one picture, open its 360, and see the picture in the spec"]);
@@ -294,6 +317,7 @@ const STEPS = [
   { id: "pano-index", he: "מוסיפים לטבלת התמונות כלל אחד: תמונת 360 אחת בכל רגע לכל תמונה, כדי ששתי לחיצות באותה שנייה לא ישלמו פעמיים. בלי שינוי בנתונים.",
     rollback: RB("pano-index"), skip: true,
     async do(step) {
+      if (!PANO_ON()) { if (DRY) note("(dry run) the 360 view is off in the launch commit: on the day, type skip here"); else return stop(step, "the 360 view is off in the launch commit (PANO_ON = false), so this index is not needed: type skip here"); }
       if (!PANO_READY() && DRY) return note("(dry run) the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts): on the day, type skip here");
       if (!PANO_READY()) stop(step, "the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts); without that, a crashed 360 would block its picture for good. Type skip here, or wait for that fix.");
       if (DRY) { note("(dry run) would run supabase/migrations/20261213_pano_pending_unique.sql alone and check the index is there and valid (pg_index.indisvalid)"); return; }
@@ -336,22 +360,23 @@ const STEPS = [
   // The admin function writes a deletion_log row before it deletes a customer and stops if it can't, so the table comes
   // first (20261214_deletion_log.sql says so; preflight lists it as made here). Code review 14.12: no step made it before,
   // so step 0 would have stopped the real run on a missing table with no step to make it.
-  { id: "deletion-log", he: "פותחים בבסיס הנתונים טבלה קטנה שרושמת מתי נמחק לקוח (רק מספר החשבון והתאריך), כדי ששחזור מגיבוי לא יחזיר לקוח שנמחק. בלי שינוי בנתונים הקיימים.",
-    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer; once it has rows it is kept and only admin goes back)`,
+  { id: "deletion-log", he: "פותחים בבסיס הנתונים טבלה קטנה שרושמת מתי נמחק לקוח (רק מספר החשבון והתאריך), כדי ששחזור מגיבוי לא יחזיר לקוח שנמחק, וטבלה קטנה שמונעת ששני שרתים ישלחו לנציג את אותו מפרט פעמיים. בלי שינוי בנתונים הקיימים.",
+    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer; once it has rows it is kept and only admin goes back); the send-again claims: ${RB("spec-resends")}`,
     async do(step) {
       const f = join(ROOT, "supabase/migrations/20261214_deletion_log.sql");
       if (!existsSync(f)) return note("this checkout has no deletion log migration: nothing to do here");
-      if (DRY) { note("(dry run) would run supabase/migrations/20261214_deletion_log.sql and check the table exists with RLS on"); return; }
+      if (DRY) { note("(dry run) would run supabase/migrations/20261214_deletion_log.sql and check the table exists with RLS on"); await specResends(step); return; }
       await sql(readFileSync(f, "utf8"));
       const r = await sql("select relrowsecurity from pg_class where oid = 'public.deletion_log'::regclass");
       if (!r?.[0]?.relrowsecurity) stepFailed(step, "deletion_log is missing or has RLS off");
       ok("deletion_log exists, RLS on");
+      await specResends(step);
     } },
   { id: "admin", he: "מעלים את שרת דף הנציגים החדש. דף הנציגים הישן ממשיך לעבוד איתו עד שהאתר החדש עולה.",
     rollback: `${RB("admin")}   (with the new site live, roll the site back too or tell the staff: admin v5 knows 7 of its 15 actions)`,
     async do(step) {
       await deploy(step, "admin", ROOT); smoke(step, "admin");
-      await hand(step, ["the back office opens with the new code and shows orders, stats and costs", "a wrong code is refused",
+      await hand(step, ["the back office opens with the new code and shows orders and stats, with no עלויות tab and no price column (no prices since 22.12)", "a wrong code is refused",
         "picture sweep: press only count (deleting is its own yes, later)", "no price import or price edit today (its own yes)"]);
     } },
   { id: "followups", he: "פותחים בבסיס הנתונים טבלה חדשה למעקב של הנציגים. רק אם אישרת את החלטה 6, אחרת כתבו skip.",
@@ -393,16 +418,35 @@ const STEPS = [
         await sql(p.apply); await sql(p.crewApply);
         const after = await sql(q);
         const changed = after.filter((r, i) => JSON.stringify(r) !== JSON.stringify(before[i])).length;
-        if (changed !== p.ids.length) stepFailed(step, `expected ${p.ids.length} product rows changed, saw ${changed}`);
-        ok(`products: ${changed} rows changed, as expected`);
+        // a second try (--from site after a stop later in this step) finds the rows already changed by the first one: the
+        // marker the first try left says so, and then 0 changed is right (rehearsal 24.12)
+        const mark = join(LOG_DIR, "products-applied.txt"), again = existsSync(mark);
+        if (again && changed === 0) ok(`products: already changed by the first try (${readFileSync(mark, "utf8").trim()}), nothing more changed`);
+        else if (changed !== p.ids.length) stepFailed(step, `expected ${p.ids.length} product rows changed, saw ${changed}`);
+        else { writeFileSync(mark, new Date().toISOString() + "\n"); ok(`products: ${changed} rows changed, as expected`); }
       }
       smoke(step, "");
+      await hand(step, ["on a phone at the live address with no query string: no ₪ and no price anywhere (the list, the whole-catalog sheet, the spec and its download)",
+        "the event screen offers \"לכל הציוד של קיסר\" and \"שולחן אחר מהאתר של קיסר\"; pick one site piece (its name reaches the rep in the first-spec step)",
+        ...(PANO_ON() ? [] : ["the 360 button is not there"])]);
     } },
   { id: "first-spec", he: "שולחים מפרט אמיתי אחד מהטלפון, בלי כתובת בדיקה, לנציג האמיתי. זה מייל לאדם אמיתי: נועם מודיע לנציג מראש. אחרת כתבו skip.",
     rollback: "nothing to undo (one email to the rep); mark that spec cancelled in the back office", skip: true,
     async do(step) {
       await hand(step, ["Noam has told the rep that one test spec is coming", "on a phone, at the live address with no query string: the whole flow, ending with one spec",
         "the rep mail arrives, its back-office link opens the spec, and the spec is marked cancelled afterwards"]);
+    } },
+  // #724: the public key reads every products column but the price (no prices, Noam 22.12). Only after the site step and the
+  // first spec, because the old site reads price_ils with the public key; rollback site gives the column back by itself.
+  { id: "price-column", he: "סוגרים לציבור את עמודת המחירים ברשימת המוצרים. המחירים נשארים שמורים, ואף מסך לא מציג אותם. האתר הישן קרא אותם, ולכן זה בא רק אחרי שהאתר החדש עלה. אחרת כתבו skip.",
+    rollback: `${RB("price-column")}   (rollback site gives it back by itself)`, skip: true,
+    async do(step) {
+      const f = join(ROOT, PRICE_SQL);
+      if (!existsSync(f)) return note("this checkout has no price-column migration: nothing to do here");
+      if (DRY) return note(`(dry run) would run ${PRICE_SQL} and check: anon and authenticated can't read price_ils, anon still reads sort`);
+      await sql(readFileSync(f, "utf8").replace(/^--.*$/gm, "").trim());
+      if (!(await priceHidden())) stepFailed(step, "the public roles can still read products.price_ils, or can no longer read sort");
+      ok("products.price_ils is closed to the public key; the other columns still read");
     } },
   { id: "monitoring", he: "מוסיפים אינדקס אחד לטבלת האירועים כדי שהבדיקה כל 15 דקות תהיה מהירה, ושומרים את קוד הניהול בכספת של GitHub כדי שהבדיקה תראה גם תקלות.",
     rollback: RB("monitoring"),
@@ -462,9 +506,20 @@ async function modelBack() {
   await mgmt("POST", "/secrets", [{ name: "GEMINI_IMAGE_MODEL", value: old }]); ok("GEMINI_IMAGE_MODEL set back");
 }
 function costBack() {
-  log("   בדיקה ידנית / By hand now: in the back office, costs: set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
+  log("   בדיקה ידנית / By hand now: nothing to set back while the back office's costs page is hidden (since 22.12); if it is shown again, set the cost per picture back to the old model's price (0.41 ₪ for gemini-3-pro-image)");
 }
 // ---- rollbacks, one command each (each asks yes first, except in a dry run)
+// #602: "send again" claims a row here before it mails the rep, so two back-office servers can't both send. The api works
+// without it (it falls back to its in-memory guard), so a checkout without the file, or the step's yes, is enough.
+async function specResends(step) {
+  const f = join(ROOT, "supabase/migrations/20261214_spec_resends.sql");
+  if (!existsSync(f)) return note("this checkout has no send-again claim table migration: nothing more here");
+  if (DRY) return note("(dry run) would also run supabase/migrations/20261214_spec_resends.sql and check spec_resends exists with RLS on");
+  await sql(readFileSync(f, "utf8"));
+  const r = await sql("select relrowsecurity from pg_class where oid = 'public.spec_resends'::regclass");
+  if (!r?.[0]?.relrowsecurity) stepFailed(step, "spec_resends is missing or has RLS off");
+  ok("spec_resends exists, RLS on");
+}
 // Drops deletion_log only while it is empty; with any row it raises and the table stays (see "deletion-log" below).
 const DROP_EMPTY_DELETION_LOG = `do $$ begin
   if to_regclass('public.deletion_log') is null then return; end if;
@@ -474,7 +529,7 @@ const DROP_EMPTY_DELETION_LOG = `do $$ begin
 end $$;`;
 const ROLLBACKS = {
   secrets: ["מחזירים את הגדרות המייל ואת קוד הניהול הישן.", async () => {
-    if (DRY) { note("(dry run) would delete MAIL_FROM, set REP_EMAIL to an address you type, and set ADMIN_CODE to the old code you type, after checking it against the saved digest"); return; }
+    if (DRY) { note("(dry run) would delete MAIL_FROM, set REP_EMAIL to an address you type, and set ADMIN_CODE to the old code you type, after checking it against the saved digest; then, if the GitHub secret MONITOR_ADMIN_CODE exists, set it to the same old code"); return; }
     const s = existsSync(saved()) ? JSON.parse(readFileSync(saved(), "utf8")) : null;
     await mgmt("DELETE", "/secrets", ["MAIL_FROM"]); ok("MAIL_FROM deleted (mail falls back to Resend's test sender)");
     const rep = await line("   REP_EMAIL to go back to (Noam's address): ");
@@ -485,6 +540,13 @@ const ROLLBACKS = {
     if (s?.plainSha256) ok("the old code matches the digest saved before the change");
     else note("no usable saved digest (secrets-before.json missing, or digests aren't plain sha256), so the old code can't be checked; setting it as typed");
     await mgmt("POST", "/secrets", [{ name: "ADMIN_CODE", value: old }]); ok("ADMIN_CODE is the old code again");
+    // the monitor and the deletion job send MONITOR_ADMIN_CODE (key rotation R2 / step monitoring set it to the new code):
+    // left on the new code they would get 401s every 15 minutes. Only put back when it exists; never created here.
+    const has = run("gh", ["secret", "list", "--json", "name", "--jq", ".[].name"], { quiet: true });
+    if (has.status) return note("couldn't read the GitHub secrets list; if MONITOR_ADMIN_CODE was set to the new code, set it back by hand: gh secret set MONITOR_ADMIN_CODE");
+    if (!has.out.split("\n").map((x) => x.trim()).includes("MONITOR_ADMIN_CODE")) return note("MONITOR_ADMIN_CODE isn't set in GitHub, nothing to put back");
+    if (run("gh", ["secret", "set", "MONITOR_ADMIN_CODE"], { input: old, quiet: true }).status) { bad("gh secret set MONITOR_ADMIN_CODE failed: set it back by hand"); process.exit(1); }
+    ok("MONITOR_ADMIN_CODE is the old code again");
   }],
   api: ["מחזירים את השרת הראשי לגרסה 7.", () => deployCopy("api", ROLLBACK_COPY.api[0])],
   "api-old": ["מחזירים את השרת הראשי לגרסה עם הכרטיסים הישנים.", async () => {
@@ -513,12 +575,20 @@ const ROLLBACKS = {
     if (n > 0) { bad(`deletion_log has ${n} row(s): customers who were deleted, which a restore needs to delete them again. Keep it, and roll back admin only.`); process.exit(1); }
     await sql(DROP_EMPTY_DELETION_LOG); ok("deletion_log was empty and is dropped");
   }],
+  "spec-resends": ["מוחקים את הטבלה הקטנה שמונעת שליחה כפולה לנציג. היא מחזיקה רק סימונים של שתי דקות, אז לא הולך לאיבוד כלום, והשליחה ממשיכה לעבוד כמו לפני.", async () => {
+    if (DRY) return note("(dry run) would run: drop table if exists public.spec_resends; (it only holds claims under 2 minutes; the api falls back to its in-memory guard)");
+    await sql("drop table if exists public.spec_resends;"); ok("spec_resends dropped; send again falls back to one server's guard");
+  }],
   followups: ["מוחקים את טבלת המעקב של הנציגים, כולל ההערות שבה.", async () => {
     if (DRY) return note("(dry run) would run: drop table if exists public.order_followups;");
     await sql("drop table if exists public.order_followups;"); ok("order_followups dropped");
   }],
+  "price-column": ["פותחים שוב לציבור את עמודת המחירים, כמו לפני ההשקה (האתר הישן צריך אותה).", () => priceBack()],
   site: ["מחזירים את האתר לגרסה הקודמת.", async (merge) => {
     if (!merge || !/^[0-9a-f]{7,40}$/.test(merge)) { bad("usage: rollback site <merge sha> (it is in site-merge.txt in the log folder)"); process.exit(2); }
+    // the old site reads price_ils with the public key: give the column back first if the price-column step ran (#724)
+    if (DRY) note("(dry run) would check whether the public key reads products.price_ils and, if it can't, give it back first");
+    else if (!(await sql("select has_column_privilege('anon', 'public.products', 'price_ils', 'select') as a"))?.[0]?.a) await priceBack();
     const wd = DRY ? "<temporary folder>" : mkdtempSync(join(tmpdir(), "revert-"));
     run("git", ["fetch", "origin", "main"]);
     run("git", ["worktree", "add", "--detach", wd, "origin/main"]);
@@ -529,6 +599,7 @@ const ROLLBACKS = {
     const p = productsSql();
     if (DRY) return note(`(dry run) would run the Rollback block and the crew rollback line from ${PRODUCTS_MD}`);
     await sql(p.back); await sql(p.crewBack); ok("products rolled back");
+    rmSync(join(LOG_DIR, "products-applied.txt"), { force: true }); // a later site step changes the rows again from scratch
   }],
   monitoring: ["מבטלים את הבדיקה האוטומטית ואת האינדקס.", async () => {
     run("gh", ["workflow", "disable", "monitor.yml"]);
@@ -565,6 +636,9 @@ async function preflight() {
   for (const f of ["engine.js", "rules.json", "catalog.json"]) {
     if (fileSha(join(ROOT, "engine", f)) !== fileSha(join(ROOT, "supabase/functions/api/engine", f))) bad(`engine/${f} differs from the api copy (sh tools/sync-engine.sh)`); else ok(`engine/${f} matches the api copy`);
   }
+  // the site's 972 pieces (23.12): the api's copy (engine/site.json) must be the site list's own names and groups
+  try { execFileSync("node", [join(ROOT, "tools/site-catalog.mjs"), "--check"], { cwd: ROOT, stdio: "pipe" }); ok("engine/site-catalog.json and the api's copy engine/site.json are up to date"); }
+  catch { bad("the site list or the api's copy of it is out of date (node tools/site-catalog.mjs, then sh tools/sync-engine.sh)"); }
   for (const fn of FUNCTIONS) { try { ok(`${fn} deploy list: ${deployFiles(fn).length} files`); } catch (e) { bad(`${fn} deploy list: ${e.message}`); } }
   for (const [fn, [copy, sha]] of Object.entries(ROLLBACK_COPY)) {
     const p = join(CAESAR, copy);

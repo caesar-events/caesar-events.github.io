@@ -13,7 +13,7 @@ let handler: (req: Request) => Promise<Response>;
 (globalThis as any).Deno = { env: { get: (k: string) => ENV[k] }, serve: (h: any) => { handler = h; } };
 
 const PNG = Buffer.from('engine picture '.repeat(40)).toString('base64');
-type Answer = 'ok' | 'refused' | 'empty' | 'down' | 'blocked' | 'reset';
+type Answer = 'ok' | 'refused' | 'empty' | 'down' | 'blocked' | 'reset' | 'credit';
 let script: Answer[] = []; // the picture engine's answers, in order; 'ok' once the script runs out
 let calls = 0;
 let seen: number[] = []; // what the seat count "sees" (chairs at each table)
@@ -26,6 +26,7 @@ let seen: number[] = []; // what the seat count "sees" (chairs at each table)
   const a = script.shift() || 'ok';
   if (a === 'refused') return new Response('{}', { status: 400 });
   if (a === 'down') return new Response('overloaded', { status: 503 });
+  if (a === 'credit') return new Response(JSON.stringify({ error: { code: 402, message: 'prepayment credits are depleted' } }), { status: 402 });
   if (a === 'empty') return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'none' }] } }] }), { status: 200 });
   if (a === 'blocked') return new Response(JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }), { status: 200 });
   if (a === 'reset') throw new TypeError('connection reset');
@@ -74,6 +75,18 @@ await t('Google down on an event picture: the customer sees the failure and gets
   assert.equal(r.status, 502); assert.equal(r.body.error, 'provider failed');
   assert.equal(calls, 1, 'still asked once, not again');
   assert.deepEqual(rows().map((x) => [x.who, x.provider, x.ok]), [['returned:user:' + c.id, 'gemini:styled', false]]);
+  assert.equal(mine(c), 0);
+});
+await t('Google AI credit run out (402, 21.12): the phone is told pictures are paused, no other model is tried, the slot comes back', async () => {
+  const c = await customer();
+  script = ['credit'];
+  const r = await send('visualize', scene(c.ticket));
+  assert.equal(r.status, 429); assert.equal(r.body.error, 'paused', 'the calm "not available right now", not "try again"');
+  assert.equal(calls, 1, 'no other model is tried: none can answer until the credit is topped up');
+  assert.equal(mine(c), 0, 'the slot comes back');
+  script = ['credit'];
+  const e = await send('visualize', clearing(c.ticket));
+  assert.equal(e.status, 429); assert.equal(e.body.error, 'paused', 'emptying the photo says the same');
   assert.equal(mine(c), 0);
 });
 await t('a customer with 14 used and a picture lost to Google down can still make their 15th, and not a 16th', async () => {
