@@ -80,7 +80,7 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
     const at = rz.indexOf('const st=photoStop();if(st)'), body = rz.indexOf('await vizBody(job)'), wait = rz.indexOf('await Promise.race([CLR.p');
     assert.ok(wait > 0 && at > wait && at < body); assert.match(rz.slice(at, body), /stopPic\(st\);[^\n]*return\}/);
     assert.match(html, /const noPic=VZ\.code===422\|\|VZ\.code==='floor',/);
-    assert.ok(html.includes("(w=>notice(tu(w[0]),tu(w[1]),'','','photo'))(stopSay(VZ.stop||photoStop()))"), 'calm, in gold, in the chat language');
+    assert.ok(html.includes("(w=>notice(tu(w[0]),tuAll(w[1]+keptLine()),'','','photo'))(stopSay(VZ.stop||photoStop()))"), 'calm, in gold, in the chat language');
     assert.ok(html.includes("${VZ.code==='floor'?tu(AGAIN_B):tu('תמונה אחרת')}"));
   });
   await t('a refusal from the server uses the same words and stays until the count or the photo changes, and the rep hears it', () => {

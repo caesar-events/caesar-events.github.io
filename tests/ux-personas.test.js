@@ -33,7 +33,7 @@ ok('a dark photo: measured on the picked photo, told on the guests screen with a
 });
 
 ok('no floor after the questions: the answers are kept', () => {
-  assert.ok(html.includes("(S.advised?' התשובות שלכם שמורות.':'')"));
+  assert.ok(html.includes("S.advised?' התשובות שלכם שמורות.':''"));
 });
 
 ok('back to the questions from the list, asked first when the list was changed', () => {
