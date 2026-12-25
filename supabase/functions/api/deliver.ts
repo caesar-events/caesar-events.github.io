@@ -265,8 +265,11 @@ export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked
   if (s.unchecked) out.push("הרשימה לא נבדקה מול כללי הכמויות (גרסה ישנה של האפליקציה). כדאי לבדוק את הכמויות לפני שחוזרים ללקוח.");
   const tight = new Set(s.app?.tight || []), room = (s.lines || []).filter((l) => l.room && !tight.has(l.name)).length;
   if (room) out.push(room === 1 ? `פריט אחד ברשימה מסומן "${ROOM_TAG}".` : `${room} פריטים ברשימה מסומנים "${ROOM_TAG}".`);
-  const opt = (s.lines || []).filter((l) => l.optional);
-  if (opt.length) out.push(`המלצה שלנו, לאשר עם הלקוח: ${joinNames(opt.map((l) => `${nameText(l)} × ${l.q}`))}.`);
+  // the app's own tableware pieces are one entry, "כלי האוכל שברשימה" (regression pass 25.12: six pieces listed one by one filled
+  // the list on nearly every order); each piece keeps its own row and tag in the list below
+  const opt = (s.lines || []).filter((l) => l.optional), tw = opt.filter(inSet), rest = opt.filter((l) => !inSet(l));
+  const recs = [...rest.map((l) => `${nameText(l)} × ${l.q}`), ...(tw.length ? ["כלי האוכל שברשימה"] : [])];
+  if (recs.length) out.push(`המלצה שלנו, לאשר עם הלקוח: ${joinNames(recs)}.`);
   return out;
 }
 export function checkPlanPng(raw: unknown): string {
