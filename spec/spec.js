@@ -269,6 +269,15 @@
   // (25.12) the downloaded file reads as a company's document: a letterhead with the day it was made, a line under the title
   // with what, when and how many, and the same three next steps as the customer's mail and the sent screen (deliver.ts STEPS)
   const DOC_STEPS = ['הנציג חוזר אליכם עם הפרטים.', 'מאשרים עם הנציג, ורק אז ההזמנה נסגרת.', 'את מועדי ההבאה והאיסוף של הציוד קובעים עם הנציג.'];
+  // "60 guests" in the page's language, with Russian and Arabic plural forms (the same rules as chat/lang.js ruG and arG:
+  // 21 гость, 22 гостя, 25 гостей; 3-10 ضيوف, 11+ ضيفًا), chat team's review of #767
+  const guestsIn = (n, L) => {
+    const r = n % 100, d = n % 10;
+    if (L === 'en') return `${n} ${n === 1 ? 'guest' : 'guests'}`;
+    if (L === 'ru') return `${n} ${r > 10 && r < 20 ? 'гостей' : d === 1 ? 'гость' : d > 1 && d < 5 ? 'гостя' : 'гостей'}`;
+    if (L === 'ar') return `${n} ${r > 2 && r < 11 ? 'ضيوف' : r > 10 ? 'ضيفًا' : 'ضيف'}`;
+    return n === 1 ? 'אורח אחד' : `${n} אורחים`;
+  };
   const madeOn = (d) => `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
   const fileName = (spec) => `caesar-spec${spec && spec.no ? '-' + String(spec.no).replace(/[^\w-]/g, '') : ''}.html`;
   // the phone's share sheet with the page as a file: a Promise ('share', or 'help' when it was refused), or null where the
@@ -329,7 +338,7 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
       spec.foodText && ['אוכל', spec.foodText],
     ].filter(Boolean).map(([k, v]) => `<div><span>${esc(T(k))}</span><b dir="auto">${esc(TV.has(k) ? up(T(String(v))) : v)}</b></div>`).join('');
     // what, when and how many under the title, as a document's subject line (the facts box below keeps every detail)
-    const sub = [spec.eventType && esc(up(T(String(spec.eventType)))), spec.dateText && `<bdi>${esc(spec.dateText)}</bdi>`, spec.guests > 0 && esc(({ he: `${spec.guests} אורחים`, en: `${spec.guests} guests`, ru: `${spec.guests} гостей`, ar: `${spec.guests} ضيفًا` })[L])].filter(Boolean).join(' · ');
+    const sub = [spec.eventType && esc(up(T(String(spec.eventType)))), spec.dateText && `<bdi>${esc(spec.dateText)}</bdi>`, spec.guests > 0 && esc(guestsIn(spec.guests, L))].filter(Boolean).join(' · ');
     return `<!DOCTYPE html><html lang="${L}" dir="${L === 'he' || L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(T('המפרט לאירוע'))}${spec.no ? ' · ' + esc(spec.no) : ''} · ${esc(T('קיסר אירועים'))}</title>
 <style>
@@ -483,7 +492,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     return '';
   }
 
-  const api = { SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
