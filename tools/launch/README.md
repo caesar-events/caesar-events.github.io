@@ -60,3 +60,13 @@ The secrets step saves the old ADMIN_CODE's sha256 digest (never the code) in `s
 
 ## Reading a function back
 After each deploy the script downloads the function (`supabase functions download`) into a temporary folder and compares every file in its deploy list with the source; a file that differs only in `\u` escapes counts as the same. If download doesn't work with the installed CLI, read it back with get_edge_function and `node tools/engine-readback.mjs <folder>` instead, before saying yes to the next step.
+
+## The test copies before launch (`next.mjs`, 25.12)
+
+`node tools/launch/next.mjs` brings the five test copies (api-next, admin-next, advise-next, visualize-next, pano-next)
+up to the checkout, in the order of caesar/next-redeploy-plan.md, and never touches a live function or the database.
+It asks for the test address that api-next mails (put into the staged copy only, never into git) and for one `yes`.
+After each copy it reads the files back and checks that copy's GET and `?health=1`; a failed check stops it and prints
+`node tools/launch/next.mjs rollback <fn>`, which redeploys the saved copy from caesar/rollback-next/ (pass
+`--caesar-dir` where that folder is on the computer). `--dry-run` walks it all with nothing sent; `--only <fn>` does one.
+Same needs as the launch: Node 22+, the Supabase CLI logged in, a computer that reaches supabase.co, a clean checkout.
