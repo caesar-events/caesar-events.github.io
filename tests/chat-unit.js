@@ -183,7 +183,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  {const spec=require(path.join(__dirname,'..','spec','spec.js'));const said=async(t,withSpec=true)=>{const f=run('?live=1&chat=script',()=>null);if(withSpec)f.ctx.CaesarSpec=spec;f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);await f.ctx.answer(t);await idle(f);return f};
   let f=await said('15 באוגוסט בערב');assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.'),'a typed date is said back, with the time of day');
   f=await said('ב-3 במרץ');assert.ok(f.els.chat.innerHTML.includes('3 במרץ, רשמתי.'),'another date is said back');
-  f=await said('קיץ, בערב');assert.ok(!f.els.chat.innerHTML.includes('רשמתי'),'a ready answer is not said back');
+  f=await said('קיץ, בערב');assert.ok(f.els.chat.innerHTML.includes('קיץ, בערב, רשמתי. את התאריך תבחרו במסך המפרט.'),'a tapped season is said back, with where the date is set (UX walk 25.12)');
   f=await said('בקיץ, בערב');assert.ok(f.els.chat.innerHTML.includes('קיץ, בערב, רשמתי.'),'a season and a time typed are said back too (UX 13.12)');
   f=await said('ביוני בערב, מזנון');assert.ok(f.els.chat.innerHTML.includes('יוני, בערב, רשמתי.'),'a month alone is said back with the time');
   f=await said('15 באוגוסט בערב',false);assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.')&&f.ctx.CH.a.length>=2,'without the spec file the chat still goes on, and says the date back with its own reader');}
