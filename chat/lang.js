@@ -801,7 +801,7 @@ Object.assign(TR,{
 });
 // The scan screen while the event is set up, before the picture (UX langs walk 14.12)
 Object.assign(TR,{'רגע, מסדרים.':['One moment, setting up.','Секунду, расставляем.','لحظة، نرتّب.'],
- 'מזהים את הרצפה':['Finding the floor','Определяем пол','نحدّد الأرضية'],'קוראים את התמונה':['Reading the photo','Изучаем фото','نقرأ الصورة'],
+ 'מזהים את הרצפה':['Finding the floor','Ищем свободное место','نحدّد الأرضية'],'קוראים את התמונה':['Reading the photo','Изучаем фото','نقرأ الصورة'],
  'מציבים שולחנות וכיסאות':['Placing tables and chairs','Расставляем столы и стулья','نضع الطاولات والكراسي'],'מרכיבים את הציוד שבחרתם':['Putting together the equipment you chose','Собираем выбранное оборудование','نجمع المعدات التي اخترتموها'],
  'מכינים רשימת ציוד':['Preparing the equipment list','Готовим список оборудования','نجهّز قائمة المعدات']});
 // The checkout's update line when the event date changes the list (index.html ckChange): its frame in each language.
@@ -996,6 +996,9 @@ Object.assign(TR,{
 'הקוד נבדק לבד כשמקלידים את כל 6 הספרות. לא הגיע תוך דקה? כדאי לבדוק בדואר הזבל.':['The code is checked as soon as you type all 6 digits. Not there within a minute? Check your spam folder.','Код проверяется сам, когда введены все 6 цифр. Не пришёл за минуту? Проверьте папку «Спам».','يُفحص الرمز تلقائيًا عند كتابة الأرقام الستة. لم يصل خلال دقيقة؟ تحقّقوا من مجلد البريد المزعج.'],
 'לאמת ולהמשיך':['Verify and continue','Подтвердить и продолжить','التحقق والمتابعة'],
 'מייל אחר או קוד חדש':['Another email or a new code','Другая почта или новый код','بريد آخر أو رمز جديد'],
+'להתחיל מחדש?':['Start over?','Начать заново?','البدء من جديد؟'],
+'האירוע שבניתם יימחק.':['The event you built will be deleted.','Мероприятие, которое вы собрали, будет удалено.','ستُحذف المناسبة التي بنيتموها.'],
+'כן, מהתחלה':['Yes, start over','Да, начать заново','نعم، من البداية'],
 'הסרנו מהמפרט:':['Removed from the list:','Убрали из списка:','أزلنا من القائمة:'],
 'להחזיר':['Put back','Вернуть','إرجاع']
 });
