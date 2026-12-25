@@ -110,5 +110,7 @@ t('which site pieces can be "another model" (23.12, the screen\'s rule, UX #708)
   for (const i of m) assert.ok(i.group === 'tables' ? i.per_table > 0 && i.per_table <= 40 && !i.with_chairs : /כיסא גובה רגיל/.test(i.site_category) && !/^(?:הדום|שרפרף|פוף)/.test(i.name), i.id);
   assert.ok(!site.items.find((i) => i.site_id === 2315).model, 'a teak stool is an add-on');
   assert.ok(site.items.find((i) => i.site_id === 1512).model, 'a dining chair is a model');
+  // (24.12, quality pass) rings of segments, snakes and modular tables, and a table only at bar height, get no count: no model
+  for (const id of [1747, 1748, 1749, 1208, 1115, 1143]) { const i = site.items.find((x) => x.site_id === id); assert.ok(!i.model && !i.per_table, 'no count for ' + id); }
 });
 console.log(`ok ${n} site catalog checks`);
