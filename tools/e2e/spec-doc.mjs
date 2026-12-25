@@ -9,7 +9,9 @@
 import { chromium } from "playwright";
 
 const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
-const PAGES = [["he", "rtl"], ["en", "ltr"], ["ru", "ltr"], ["ar", "rtl"], ["long-he", "rtl"]];
+const PAGES = [["he", "rtl"], ["en", "ltr"], ["ru", "ltr"], ["ar", "rtl"], ["long-he", "rtl"], ["70-he", "rtl"]];
+// the 70-line order (25.12) may take more than two pages: it is held to three, and its count is printed for the record
+const MAX = { "70-he": 3 };
 let failed = 0, checked = 0;
 const ok = () => { checked++; };
 const bad = (m) => { failed++; console.error("FAIL " + m); };
@@ -35,7 +37,7 @@ try {
     s.st === 3 ? ok() : bad(`${name}: ${s.st} next steps, not 3`);
     const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true, printBackground: true });
     const n = (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) || []).length;
-    n >= 1 && n <= 2 ? ok() : bad(`${name}: printed on ${n} A4 pages, one or two expected`);
+    n >= 1 && n <= (MAX[name] || 2) ? ok() : bad(`${name}: printed on ${n} A4 pages, at most ${MAX[name] || 2} expected`);
     console.log(`${name}: ${n} A4 page${n === 1 ? "" : "s"}`);
     errors.length ? bad(`${name}: page errors: ${errors.join(" | ")}`) : ok();
     if (failed) await page.screenshot({ path: "e2e-failure.png", fullPage: true }).catch(() => {});
