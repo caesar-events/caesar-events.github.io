@@ -801,7 +801,7 @@ Object.assign(TR,{
 });
 // The scan screen while the event is set up, before the picture (UX langs walk 14.12)
 Object.assign(TR,{'רגע, מסדרים.':['One moment, setting up.','Секунду, расставляем.','لحظة، نرتّب.'],
- 'מזהים את הרצפה':['Finding the floor','Определяем пол','نحدّد الأرضية'],'קוראים את התמונה':['Reading the photo','Изучаем фото','نقرأ الصورة'],
+ 'מזהים את הרצפה':['Finding the floor','Ищем свободное место','نحدّد الأرضية'],'קוראים את התמונה':['Reading the photo','Изучаем фото','نقرأ الصورة'],
  'מציבים שולחנות וכיסאות':['Placing tables and chairs','Расставляем столы и стулья','نضع الطاولات والكراسي'],'מרכיבים את הציוד שבחרתם':['Putting together the equipment you chose','Собираем выбранное оборудование','نجمع المعدات التي اخترتموها'],
  'מכינים רשימת ציוד':['Preparing the equipment list','Готовим список оборудования','نجهّز قائمة المعدات']});
 // The checkout's update line when the event date changes the list (index.html ckChange): its frame in each language.
