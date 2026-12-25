@@ -1470,7 +1470,7 @@ checkout:()=>{if(!S.date&&!S.dateTried&&S.event&&!S.event.date_off&&window.Caesa
  const missing=[!A.cloth&&!inSpec('textile')&&!(P[S.pick.table]||{}).cl&&'מפות',!A.dish&&!inSpec('tableware')&&'כלי אוכל','קישוט שולחן'].filter(Boolean);
  return `<button class="backb" aria-label="${tu('חזרה לאירוע')}" onclick="go('result')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><h2>${tu('המפרט שלכם')}</h2><p class="sub"><span id="ckhl">${ckHead(SP)}</span>${tu(S.big?'רשימה ל-'+S.guests+' אורחים מתוך כ-'+S.big+'. נציג של קיסר ישלים את השאר.':S.guests+' אורחים.')} ${tu('ליד כל פריט כתוב למה הוא ברשימה.')}${UID()!=='he'?' '+tu('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'):''}</p>
  <div id="cklist">${ckList(SP)}</div>
- ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}${tu('להוריד את המפרט')}</button><p class="cap dlnote" role="status" hidden></p>`:''}
+ ${window.CaesarSpec?`<button class="lnk spec-dl" onclick="downloadSpec()">${CaesarSpec.DL_ICON}${tu('להוריד את המפרט')}</button><p class="cap dlnote" role="status">${tu(CaesarSpec.SAVE_HELP)}</p>`:''}
  ${picNote()}
  <h3 class="lbl"><span>${tu('לאן ומתי')}</span></h3>
  <div class="f"><label for="addr">${tu('כתובת האירוע')}</label><input id="addr" autocomplete="street-address" placeholder="${tu('רחוב, מספר, יישוב')}" value="${esc(S.addr)}" oninput="S.addr=this.value;$('cerr').textContent='';areaGuess();stash();needLab()">
