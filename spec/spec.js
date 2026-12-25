@@ -55,8 +55,10 @@
   const whiteName = (t) => String(t == null ? '' : t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
   // a size keeps its unit on its line ("קוטר 75ס\"מ" from Caesar's site, "40×40" / "ס״מ" on a narrow page): the app's own
   // no-break space (index.html unitNb, UX #691) and the mails' (deliver.ts unitNb, spec #698)
-  const unitNb = (t) => String(t == null ? '' : t).replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, '$1\u00a0$2');
+  const unitNb = (t) => String(t == null ? '' : t).replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ["״]מ|מ׳|מ'|מ"ר|מטרים|מטר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, '$1\u00a0$2');
   // a piece from Caesar's site: its size as the site list writes it (lines.ts, engine #697), on its own line under the name
+  // the request takes 60 site pieces at most (lines.ts MAX_SITE): when the customer picked more, they read this under the list
+  const SITE_MORE_NOTE = 'חלק מהפריטים שבחרתם מהאתר לא נכנסו לבקשה הזו: אפשר לשלוח עד 60 פריטים מהאתר בבקשה אחת. הנציג ישלים איתכם את השאר.';
   const sizeText = (l) => (l && typeof l.size === 'string' && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : '');
   const nameText = (l) => unitNb(whiteName(String(l.name || ''))) + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
 
@@ -103,6 +105,7 @@
       removed: (out.removed || []).map((r) => ({ id: r.id, name: r.name || (ctx && ctx.nameOf ? ctx.nameOf(r.id) : r.id), reason: txt(r.reason, 160) })),
       assumptions: (out.assumptions || []).map((a) => txt(a, 200)).filter(Boolean),
       seated: out.seated, tables: out.tables, seatPct: out.seat_pct, profile: out.profile || '', rulesVersion: out.rules_version || '',
+      siteMore: Math.max(0, Math.min(1000, Math.round(Number(out.site_more)) || 0)), // site pieces past the 60 a request takes (ui/catalog.js siteOver, 23.12)
       largeNote: txt(out.large_note, 300), // over 100 guests: the line that the rep sizes the large items with the customer (shown on the screen too)
     };
   }
@@ -134,9 +137,12 @@
   // What the customer sees: the tableware lines (plates, forks, cups...) become one line that names each piece and
   // how many. The rep's copy and the CRM keep every line as it is.
   const shortName = (n) => String(n || '').replace(/\s*\([^)]*\)/g, '').trim();
+  // the app's own tableware pieces make one set line; a piece the customer picked from Caesar's site (a bowl, a pot)
+  // keeps its own line, name and size: it is not one of the set's pieces per diner (spec walk 23.12)
+  const inSet = (l) => l.group === 'tableware' && !/^site-/.test(String(l.id || ''));
   // How many place settings the tableware lines make: the smallest piece count, since each piece is n per diner (n >= 1).
   function setsOf(lines) {
-    const q = (lines || []).filter((l) => l.group === 'tableware').map((l) => Number(l.q != null ? l.q : l.qty)).filter((n) => n > 0);
+    const q = (lines || []).filter(inSet).map((l) => Number(l.q != null ? l.q : l.qty)).filter((n) => n > 0);
     return q.length ? Math.min(...q) : 0;
   }
   // The grouped line has the name the event screen gives the tableware add-on (index.html P.dish), so the customer sees one
@@ -146,7 +152,7 @@
     return !has('plate') ? 'כוסות ומפיות לסועד' : has('knife') || has('cutlery-set') || !has('fork') ? 'סט כלים לסועד' : 'סט כיבוד קל לסועד';
   }
   function forCustomerLines(lines) {
-    const tw = (lines || []).filter((l) => l.group === 'tableware');
+    const tw = (lines || []).filter(inSet);
     if (tw.length < 2) return lines || [];
     // one number for the whole set: diners and the spare (every set has at least one piece per diner, like the napkin),
     // the same number the event screen shows for the tableware add-on
@@ -155,7 +161,7 @@
       img: (tw.find((l) => l.img) || {}).img || '', color: '', rule: '',
       reason: tw.map((l) => `${shortName(l.name)} ${l.q}`).join(', '), items: tw };
     const out = []; let put = false;
-    for (const l of lines) { if (l.group !== 'tableware') out.push(l); else if (!put) { out.push(one); put = true; } }
+    for (const l of lines) { if (!inSet(l)) out.push(l); else if (!put) { out.push(one); put = true; } }
     return out;
   }
 
@@ -183,8 +189,9 @@
     };
     const gone = (spec.removed || []).length
       ? `<p class="spec-why">${T('הורדנו לבקשתכם:')} ${spec.removed.map((r) => { const t = N ? N(r) : false; return t ? esc(t) : t === '' ? `<span lang="he" dir="rtl">${esc(r.name)}</span>` : esc(r.name); }).join(', ')}</p>` : '';
-    if (!auto.length) return block(picked) + gone;
-    return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}`
+    const more = spec.siteMore ? `<p class="spec-why">${T(SITE_MORE_NOTE)}</p>` : '';
+    if (!auto.length) return block(picked) + more + gone;
+    return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}${more}`
       + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T('לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}${long ? ' ' + T('לחצו על קבוצה כדי לראות מה יש בה.') : ''}</p>${block(auto, true)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
@@ -356,6 +363,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
 <h2>${esc(T('הציוד'))}</h2>${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
+${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
 ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
 <p class="p">${esc(T('זו בקשה לנציג, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הפרטים.'))}</p>
 <button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
@@ -462,7 +470,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     return '';
   }
 
-  const api = { SAVE_HELP, SHARE_WORDS, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { SAVE_HELP, SHARE_WORDS, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

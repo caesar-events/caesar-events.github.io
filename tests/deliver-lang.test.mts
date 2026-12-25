@@ -5,7 +5,7 @@
 // 4. The flip touches layout only: the customer's words, links and the Hebrew item names keep theirs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG, GROUP_HEADS, whiteName, crmPayload, unitNb } from '../supabase/functions/api/deliver.ts';
+import { customerEmail, customerText, repEmail, repText, CONTACT, TEST_TAG, GROUP_HEADS, whiteName, crmPayload, unitNb, SITE_MORE_NOTE } from '../supabase/functions/api/deliver.ts';
 import { MAIL_WORD_KEYS, mailWords, mailDir, qtyIn, dateIn, styleIn } from '../supabase/functions/api/mail-lang.ts';
 const HE = /[֐-׿]/;
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
@@ -219,6 +219,29 @@ t('a piece from Caesar\'s site shows its size under its name in both mails and e
   const crm = crmPayload(m as any).lines;
   assert.equal(crm[0].size, 'קוטר 75 ס"מ, גובה 110'); assert.equal(crm[1].size, null, 'an app piece has no size');
   assert.ok(!repEmail(base, 'cid:viz').html.includes('undefined'), 'no size, no line');
+});
+
+t('a tableware piece from Caesar\'s site keeps its own line in the customer mail, not inside the place-setting set (23.12)', () => {
+  const ls = [{ id: 'plate', name: 'צלחת', q: 40, reason: '', origin: 'auto', group: 'tableware' }, { id: 'fork', name: 'מזלג', q: 40, reason: '', origin: 'auto', group: 'tableware' },
+    { id: 'site-3001', name: 'סיר שחור עם ידיות מוזהבות', q: 2, reason: '', origin: 'picked', group: 'tableware', size: 'קוטר 30 ס״מ' }];
+  for (const L of ['he', 'en']) {
+    const t = customerText({ ...base, lines: ls, details: { lang: L } }, 'cid:viz');
+    assert.ok(/- סיר שחור עם ידיות מוזהבות: /.test(t) && t.includes('  קוטר 30\u00a0ס״מ'), L + ': the pot on its own line with its size');
+    assert.ok(!/סיר שחור[^\n]* 2, |, סיר שחור/.test(t), L + ': not listed inside the set');
+  }
+  assert.ok(repText({ ...base, lines: ls }, 'cid:viz').includes('- צלחת: 40'), 'the rep still sees every piece');
+});
+
+t('site pieces past the 60 a request takes: the rep reads how many, the customer reads that the rep will go over the rest (23.12)', () => {
+  const m = { ...base, app: { more: 12 } };
+  assert.ok(repText(m, 'cid:viz').includes('הלקוח בחר עוד 12 פריטים מהאתר שלא נכנסו למפרט') && repEmail(m, 'cid:viz').html.includes('עוד 12 פריטים מהאתר'), 'rep');
+  assert.ok(JSON.stringify(crmPayload(m as any).app_notes).includes('עוד 12 פריטים'), 'CRM app notes');
+  assert.ok(customerEmail(m, 'cid:viz').html.includes(SITE_MORE_NOTE) && customerText(m, 'cid:viz').includes(SITE_MORE_NOTE), 'customer he');
+  for (const [L, w] of [['en', 'one request takes up to 60 pieces from the site'], ['ru', 'до 60 предметов с сайта'], ['ar', 'حتى 60 قطعة من الموقع']]) {
+    const mm = { ...m, details: { lang: L } };
+    assert.ok(customerEmail(mm, 'cid:viz').html.includes(w) && customerText(mm, 'cid:viz').includes(w), L);
+  }
+  assert.ok(!customerEmail(base, 'cid:viz').html.includes('60 פריטים') && !repText(base, 'cid:viz').includes('שלא נכנסו למפרט'), 'none past 60, no line');
 });
 
 console.log(`deliver lang: ${n} tests passed`);

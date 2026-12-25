@@ -37,7 +37,7 @@ export type Spec = {
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
   details?: Details;                                    // what the chat learned: when, where, how the food is served, how guests sit
   plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
-  app?: { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean }; // what the phone noticed, as catalog names (lines.ts cleanAppNotes); rep only
+  app?: { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean; more?: number }; // what the phone noticed, as catalog names (lines.ts cleanAppNotes); rep only
   test?: boolean;                                       // sent from the test server: marked in every subject, the rep email and the CRM payload
   repeat?: Repeat;                                      // this customer (same email or phone) sent specs before: the newest one before this
   downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
@@ -135,7 +135,7 @@ export const whiteName = (t?: string | null) => String(t ?? "").replace(/יוו�
 const whiteStyle = (s: Spec): Spec => (s.style && /יווני/.test(s.style) ? { ...s, style: whiteName(s.style) } : s);
 // a size keeps its unit on its line: Caesar's site names glue them ("קוטר 75ס\"מ") or let a narrow mail break them apart
 // ("40×40" / "ס״מ"); the same no-break space as the app's list (index.html unitNb, UX 22.12)
-export const unitNb = (t: string) => t.replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ׳|מ'|מ"ר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, "$1\u00a0$2");
+export const unitNb = (t: string) => t.replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ["״]מ|מ׳|מ'|מ"ר|מטרים|מטר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, "$1\u00a0$2");
 // a site piece's size, on its own line under the name: Hebrew as the site writes it, a size kept with its unit
 const sizeOf = (l: Line) => (typeof l.size === "string" && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : "");
 const nameText = (l: Line) => unitNb(whiteName(l.name)) + (l.color && Object.hasOwn(COLOR_NAMES, l.color) ? " · " + COLOR_NAMES[l.color] : ""); // own keys only: "constructor" is not a colour (code review 20.12)
@@ -226,6 +226,8 @@ function b64(u: Uint8Array) {
 // The picture is drawn on the customer's phone and the server only checks that it is a PNG, so the rep is told it was not checked (review item 6)
 export const PLAN_WORDS = "התרשים צויר בטלפון של הלקוח ולא נבדק מול הרשימה, ולכן הרשימה שלמעלה היא הקובעת.";
 // The phone's own notes in words, for the rep: never inside the customer's words, and not in the customer's copy.
+// the customer's own line when the request left out site pieces past the 60 it takes (spec/spec.js SITE_MORE_NOTE, 23.12)
+export const SITE_MORE_NOTE = "חלק מהפריטים שבחרתם מהאתר לא נכנסו לבקשה הזו: אפשר לשלוח עד 60 פריטים מהאתר בבקשה אחת. הנציג ישלים איתכם את השאר.";
 export const APP_WORDS = "מה האפליקציה שמה לב אליו:";
 export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   const a = s.app || {}, out: string[] = [];
@@ -234,6 +236,7 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   const by = a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום";
   if (a.sample && (a.nofit?.length || a.tight?.length)) out.push("הלקוח לא צילם את המקום שלו, והאפליקציה בדקה את הציוד במקום לדוגמה.");
   if (a.nofit?.length) out.push(`${by} לא נשאר מקום ל: ${a.nofit.join(", ")}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
+  if (a.more) out.push(`הלקוח בחר עוד ${a.more} פריטים מהאתר שלא נכנסו למפרט (עד 60 פריטים מהאתר בבקשה אחת). כדאי לברר איתו מה עוד הוא רוצה.`);
   if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום"} ייתכן שאין מקום ל: ${a.tight.join(", ")}, כדאי לברר עם הלקוח.`);
   return out;
 }
@@ -316,8 +319,11 @@ export function setName(tw: { id: string }[]) {
 }
 
 // The customer's copy shows the tableware lines (plates, forks, cups...) as one line, as the app's spec screen does.
+// the app's own tableware pieces make one set line; a piece the customer picked from Caesar's site (a bowl, a pot) keeps its
+// own line, name and size, as on the spec page (spec.js inSet, 23.12)
+const inSet = (l: Line) => l.group === "tableware" && !/^site-/.test(l.id);
 function customerLines(lines: Line[]): Line[] {
-  const tw = lines.filter((l) => l.group === "tableware");
+  const tw = lines.filter(inSet);
   if (tw.length < 2) return lines;
   // one number for the set, diners and the spare: the smallest piece count (each piece is n per diner), as the app shows it
   const sets = Math.min(...tw.map((l) => l.q).filter((n) => n > 0));
@@ -325,7 +331,7 @@ function customerLines(lines: Line[]): Line[] {
     origin: tw.every((l) => l.origin === "auto") ? "auto" : "picked", optional: tw.some((l) => l.optional),
     reason: tw.map((l) => `${l.name.replace(/\s*\([^)]*\)/g, "").trim()} ${l.q}`).join(", ") };
   const out: Line[] = []; let put = false;
-  for (const l of lines) { if (l.group !== "tableware") out.push(l); else if (!put) { out.push(one); put = true; } }
+  for (const l of lines) { if (!inSet(l)) out.push(l); else if (!put) { out.push(one); put = true; } }
   return out;
 }
 
@@ -466,6 +472,7 @@ ${picture ? `${mailPicture(esc(picture), esc(w("הדמיה של האירוע")))
 ${mailTitle(esc(w("הציוד, ולמה הוא ברשימה")), 18)}
 ${he ? "" : `<p style="margin:0 0 8px;color:#6B6863;font-size:13px">${esc(w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."))}</p>`}
 ${table(itemRows(customerLines(s.lines), false, !!s.app?.sample, L))}
+${s.app?.more ? `<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w(SITE_MORE_NOTE))}</p>` : ""}
 ${removedHtml(s, w("מה שהורדנו לבקשתכם"), L)}
 ${note.wish || note.asks.length ? `${mailTitle(esc(w("הבקשה המיוחדת שלכם")), 18)}${note.wish ? `<p${he ? "" : " dir='auto'"} style="margin:0 0 ${note.asks.length ? 8 : 18}px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">${esc(note.wish)}</p>` : ""}${note.asks.length ? `<p style="margin:0 0 18px;color:#6B6863">${esc(w(ASKED_NOTE))}</p>` : ""}` : ""}
 ${mailTitle(esc(w("פרטי האירוע")), 18)}
@@ -551,6 +558,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     `${nextWords(L)}${L === "ar" ? "،" : ","} ${w("במייל, או בטלפון למספר")} ${s.customer.phone}. ${w(canReply ? REPLY_WORDS : CHANGE_WORDS)}` + (officeLine(L) ? " " + officeLine(L) : ""), GAP,
     w(STEPS_TITLE), ...STEPS.map((t, i) => `${i + 1}. ${w(t)}`), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
     w("הציוד, ולמה הוא ברשימה"), !he && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
+    s.app?.more && w(SITE_MORE_NOTE),
     (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + (s.removed || []).map((x) => oneLine(whiteName(x.name))).join(", ") + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
     w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${s.areaName || s.area})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(styleIn(s.style, L)), `${w("מספר בקשה")}: ${s.no}`, GAP,
