@@ -286,7 +286,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .cb.dots i{background:var(--c-gold-deep)}
 .vwait i::after{background:var(--c-gold)!important}
 .scanline{background:linear-gradient(180deg,transparent 46%,rgba(177,142,102,.7) 50%,transparent 54%)}
-.trk i.d,.trk i.a::after{background:var(--c-gold)}
 /* placeholder block for anything still loading: <div class="skel"></div> */
 .skel{border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ui-shimmer 1.4s ease-in-out infinite;min-height:1em}
 @keyframes ui-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
@@ -896,7 +895,7 @@ div.itm:active{opacity:1;transform:none}
    --------------------------------------------------------------------------------------------------------------------- */
 [dir=ltr] :is(.advb,.backb,.knob,.vlist,.rnav button) svg,[dir=ltr] .cartbar b{scale:-1 1}
 [dir=ltr] :is(#em,#ph,#code){text-align:left}
-[dir=ltr] :is(.skel,.chskel i,.itm img,.row img),[dir=ltr] .vwait i::before,[dir=ltr] .trk i.a::after{animation-direction:reverse}
+[dir=ltr] :is(.skel,.chskel i,.itm img,.row img),[dir=ltr] .vwait i::before{animation-direction:reverse}
 [dir=ltr] .stepbar i::after,[dir=ltr] .vwait i::after{transform-origin:0 50%}
 [dir=ltr] #chat .cb{transform-origin:0 100%}
 [dir=ltr] #chat .cb.me{transform-origin:100% 100%}
@@ -1000,3 +999,5 @@ div.itm:active{opacity:1;transform:none}
 .hero.dark.plain .hin{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 /* tablet and computer: the sent screen's "new event" button keeps the send button's width (440px, centred), not the whole column (design 24.12) */
 @media (min-width:640px){.done>.btn{display:block;max-width:440px;margin-inline:auto}}
+.done>.recap{margin-bottom:24px} /* the done screen shows its steps once, in the list under the summary; the top bar already says step 5 of 5 (UX iPhone walk 25.12) */
+@media (max-width:639px){.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:clamp(24px,7cqh,72px)}} /* home on a phone: the headline sits under the logo and the free space goes above the languages, so the main button is higher (UX iPhone walk 25.12) */
