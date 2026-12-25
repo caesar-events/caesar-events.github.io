@@ -16,4 +16,3 @@
 
 `viz-zoom.mjs`: the picture in full screen on an iPhone (WebKit) and an Android phone (Chromium), in Hebrew and Russian: it opens as a dialog with the focus on ✕, the whole picture fits, ✕ is 44 px and not covered, two taps zoom in and two more back out, turning the phone and back fits the picture again, and ✕ closes it with the focus back on the zoom button. Same job, after `viz-strip.mjs`.
 
-`viz-plan.mjs`: the seating diagram's full view on an iPhone (WebKit) and an Android phone (Chromium), in Hebrew and Russian: the button under the picture opens it as a dialog, the diagram and its card are inside the screen and the diagram is as wide as the card, ✕ is 44 px and not covered, turning the phone and back keeps it inside, and ✕ closes it. Same job, after `viz-zoom.mjs`.
