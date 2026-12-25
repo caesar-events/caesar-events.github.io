@@ -1918,7 +1918,8 @@ function specNow(o){
 // viz: the line under the picture that leads to the equipment list, so the picture and the list read as one thing.
 // Only for a finished picture that matches what is chosen now; the count is the one the send bar shows.
 function vizListLine(){if(!VZ.on||VZ.busy||!vizShown())return'';const n=specCount().all||lines().length;if(!n)return'';
-  return `<button class="vlist" onclick="toList()">מה בתמונה: <b>${n===1?'פריט אחד':n+' פריטים'}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`}
+  const L=typeof UID==='function'?UID():'he',lab=({en:"What's in the picture:",ru:'Что на картинке:',ar:'ما في الصورة:'})[L]||'מה בתמונה:',cnt=L==='en'?(n===1?'1 item':n+' items'):L==='ru'&&typeof ruN==='function'?n+' '+ruN(n,'позиция','позиции','позиций'):L==='ar'&&typeof arN==='function'?(n===1?'بند واحد':arN(n,'بنود','بندًا','بندان')):n===1?'פריט אחד':n+' פריטים'; // in the screen's language (UX walk 25.12: it stayed Hebrew in Arabic)
+  return `<button class="vlist" onclick="toList()">${lab} <b>${cnt}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`}
 function toList(){const sc=$('scr'),h=sc&&sc.querySelector('h3.cat');if(!h)return; // the first list heading: chairs, or the add-ons with bar tables
   const st=sc.querySelector('.stick'),pin=st&&getComputedStyle(st).position==='sticky'?st.offsetHeight-10:sc.querySelector('.vmini')?60:0; /* design 20.12: once the picture scrolls away, the strip (vMini, 60px below the screen's padding) covers the top */ // a pinned picture covers the top (it sits at top:-10px)
   sc.scrollTo({top:Math.max(0,h.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-pin-8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
