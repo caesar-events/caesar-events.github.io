@@ -1037,3 +1037,5 @@ div.itm:active{opacity:1;transform:none}
 /* a notice's own button reads one step smaller than a screen's main button, and a long label (Russian "Сфотографировать ещё раз")
    wraps onto two lines with room above and below instead of touching the pill's edges (iPhone sweep 25.12) */
 .notice .na .btn{font-size:var(--t-md);line-height:1.25;padding-block:8px}
+/* a site photo whose tile took its own grey (index.html, design 25.12): no white frame, so the item shows larger */
+.itm img.tn,.row img.tn{padding:0}
