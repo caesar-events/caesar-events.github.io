@@ -332,17 +332,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .stepbar i.on{background:var(--c-gold)}
 .phone.home .stepbar{display:none}
 
-/* ---------- style choices with a picture ---------- */
-.styc.pics{display:grid;gap:var(--s-2);grid-template-columns:repeat(2,minmax(0,1fr))}
-.styc .chipb.stc,.full .styc .chipb.stc{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:8px 8px 10px;border-radius:var(--r-md);font-size:var(--t-sm)}
-.chipb.stc img{width:100%;height:clamp(64px,11vh,92px);object-fit:contain;border-radius:var(--r-sm);background:var(--c-page)}
 .chat{scrollbar-width:none}.chat::-webkit-scrollbar{display:none}
-.chipb.stc:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.stepbar i{transition:none}}
 
-/* style chips show a chair and a table */
-.chipb.stc .stp{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:clamp(64px,11vh,92px);padding:4px 6px 0;border-radius:var(--r-sm);background:var(--c-page);overflow:hidden}
-.styc .chipb.stc{min-width:0}
 /* ---------- Caesar logo at the top ----------
    The logo is Caesar's own (from caesarevents.com), with its grey
    background taken out so it sits on the light page. */
@@ -398,11 +390,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .gwhy{margin-bottom:var(--s-5);text-align:center}
 .row .tot:has(.spec-opt){display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-1)}
 .row .spec-r{text-wrap:pretty}
-/* Style cards: "תבחרו בשבילנו" under the style cards is a quiet chip centred under the 2x2 grid, not a fifth card */
-.styc.pickfor{justify-content:center;margin-top:0}
-.chipb.stc .stp img{height:100%;width:0;min-width:0;object-fit:contain;background:none;border-radius:0}
-.chipb.stc .stp .sc{flex:2 1 0;height:92%}
-.chipb.stc .stp .st{flex:3 1 0}
 /* the privacy notice reads as a sheet of short sections */
 .prv h4{margin-bottom:var(--s-1)}
 .prv .prv-d{margin:0 0 var(--s-4);font-size:var(--t-sm);color:var(--c-gold-deep)}

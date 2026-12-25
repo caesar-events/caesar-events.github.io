@@ -11,5 +11,5 @@ assert.ok(/f=typeof \$==='function'&&\$\('cti'\),t=f&&String\(f\.value\|\|''\)\.
 assert.ok(fix < ans.indexOf('ideaGloss(v)'), 'the swap happens before the idea gloss, so an idea in EN/RU/AR still gets its Hebrew words');
 assert.ok(fix < ans.indexOf('if(CH.ai)return answerAI(v)'), 'and before the AI path, so both paths get the words');
 // an empty field still means "nothing more"
-assert.ok(/<button class="chipb\$\{pic\?' stc':''\}\$\{o===NOSKIP\?' go':''\}" data-v="\$\{esc\(o\)\}" onclick="answer\(this\.dataset\.v\)">/.test(chat), 'the done chip still sends NOSKIP itself, so with an empty field nothing changes');
+assert.ok(/<button class="chipb\$\{o===NOSKIP\?' go':''\}" data-v="\$\{esc\(o\)\}" onclick="answer\(this\.dataset\.v\)">/.test(chat), 'the done chip still sends NOSKIP itself, so with an empty field nothing changes');
 console.log('ux-wish-done: ok');

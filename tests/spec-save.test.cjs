@@ -75,7 +75,8 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name
   });
   await t('the line and the share button are in the page\'s language, and hidden when printed', async () => {
     const en = S.documentHTML({ ...spec, lang: 'en' });
-    assert.ok(page.includes(S.SAVE_HELP) && page.includes(S.SHARE_WORDS));
+    assert.ok(page.includes(S.PAGE_HELP) && page.includes(S.SHARE_WORDS));
+    assert.ok(!page.includes(S.SAVE_HELP), 'the page\'s own line: it has no link and no "להוריד את המפרט" button, so it sends the customer back to the app');
     assert.ok(/@media print\{[\s\S]*button\{display:none\}/.test(page) && /id="czn"[^>]*hidden/.test(page));
     assert.ok(en.includes('id="czn"'));
   });

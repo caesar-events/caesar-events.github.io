@@ -559,7 +559,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const S=h.ctx.S;assert.ok(S.event,mode+': the chat finished');assert.equal(S.event.kind,'wedding');assert.equal(S.event.season,'summer');assert.equal(S.event.time,'evening');
   assert.ok(S.note.includes('אפשר לדבר עם נציג?')&&S.note.includes('כמה זה עולה בערך?')&&S.note.includes('מתי אתם יכולים להביא'),mode+': the questions reach the representative in the note: '+S.note);
   assert.ok(!S.note.includes('👍'),mode+': an emoji is not sent on');
-  const done=plain(C().done||[]);assert.ok(done.some(x=>/כמה זה עולה בערך\?: העברתי לנציג, והוא יחזור אליכם עם הפרטים\./.test(x)),mode+': the price question is listed as passed on: '+done.join(' | '));
+  const done=plain(C().done||[]);assert.ok(done.some(x=>/^כמה זה עולה בערך: העברתי לנציג, והוא יחזור אליכם עם הפרטים\./.test(x)),mode+': the price question is listed as passed on: '+done.join(' | '));assert.ok(done.every(x=>!/^: |\?: /.test(x)),mode+': no empty or "?:" line: '+done.join(' | '));
  }
  {const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
   await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('לא יודע עדיין');await idle(h);
@@ -604,7 +604,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.ok(h.els.chat.innerHTML.includes('את מועד ההובלה ואת הזמינות יאשר לכם נציג'),'a delivery question without "מתי" is answered');
   assert.ok(h.ctx.S.event.food,'the food question is asked again and answered');
   assert.ok(/^שאלה מהשיחה: אתם יכולים להביא את הציוד יום לפני\?/.test(h.ctx.S.note),'the representative sees it marked as a question from the chat: '+h.ctx.S.note);
-  assert.ok(plain(h.ctx.CH.done).some(x=>x==='אתם יכולים להביא את הציוד יום לפני?: העברתי לנציג, והוא יאשר לכם את מועד ההובלה.'),'the customer sees it without the mark: '+plain(h.ctx.CH.done).join(' | '));
+  assert.ok(plain(h.ctx.CH.done).some(x=>x==='אתם יכולים להביא את הציוד יום לפני: העברתי לנציג, והוא יאשר לכם את מועד ההובלה.'),'the customer sees it without the mark: '+plain(h.ctx.CH.done).join(' | '));
   h=await go('חינה',{seating:'אפשר לראות תמונות של הכיסאות?'});
   assert.ok(h.els.chat.innerHTML.includes('השאלה שלכם תגיע לנציג עם המפרט'),'any other question is passed on');assert.ok(h.ctx.S.event.seating,'and the seating question is asked again');
   assert.ok(h.ctx.S.note.includes('שאלה מהשיחה: אפשר לראות תמונות של הכיסאות?'));

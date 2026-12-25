@@ -38,15 +38,35 @@ assert.ok(fails.every((l) => /rollback copy|uncommitted changes/.test(l)), "unex
 assert.ok(fails.some((l) => /rollback copy rollback\/api-v7/.test(l)), "the rollback copies' sha256 must be checked");
 assert.match(out, /ok {3}products SQL: 7 rows/);
 const steps = [...out.matchAll(/^== Step \d+\/\d+: ([a-z0-9-]+)/gm)].map((m) => m[1]);
-assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "pano-index", "model", "advise", "api-v2", "deletion-log", "admin", "followups", "site", "first-spec", "price-column", "monitoring", "backup", "cleanup"]);
+assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "photo-check", "pano-index", "model", "advise", "api-v2", "deletion-log", "admin", "followups", "site", "first-spec", "price-column", "monitoring", "backup", "cleanup"]);
 // every live step: the ⛔ line in Hebrew, its rollback, and the yes question
 const blocks = out.split(/^== Step /m).slice(1);
+const block = (id) => blocks.find((x) => x.split("\n")[0].endsWith(": " + id)) || "";
 for (const b of blocks.slice(1)) {
   assert.match(b, /^⛔ [֐-׿]/m, "no Hebrew ⛔ line in:\n" + b.slice(0, 200));
   assert.match(b, /ביטול הצעד: \S/, "no rollback in:\n" + b.slice(0, 200));
-  assert.match(b, /here it asks: כדי להמשיך כתבו yes/, "no yes question in:\n" + b.slice(0, 200));
+  assert.match(b, /here it asks: כדי להמשיך כתבו yes|here it asks once for these \d+ steps|covered by the group's yes above|360 view is off in the launch commit/, "no yes question in:\n" + b.slice(0, 200));
 }
-const block = (id) => blocks.find((x) => x.split("\n")[0].endsWith(": " + id)) || "";
+// fewer questions on the day (25.12): the optional steps are decided once, before step 1, each with its own line and rollback
+const head = out.split(/^== Step /m)[0];
+assert.match(head, /== לפני שמתחילים: 4 החלטות/);
+for (const id of ["model", "followups", "price-column", "backup"]) assert.match(head, new RegExp(`decisions: .*${id}=yes`), "no up-front decision for " + id);
+assert.match(head, /20261224|עמודת המחירים[\s\S]*או skip/, "the price column is decided with a skip");
+// the steps that reach customers or can't be undone keep a question of their own
+for (const id of ["signup", "secrets", "site", "first-spec", "cleanup"]) assert.match(block(id), /here it asks: כדי להמשיך כתבו yes/, id + " must ask on its own");
+// the servers and the after-launch switches each share one yes that lists every step and its rollback first
+assert.match(block("api-old"), /here it asks once for these \d+ steps[\s\S]*/);
+assert.match(block("api-old"), /\d\. מעלים את השרת הראשי החדש[\s\S]*ביטול הצעד: [\s\S]*\d\. מעלים את שרת דף הנציגים/);
+assert.match(block("price-column"), /here it asks once for these 3 steps/);
+// the photo check goes on at launch (25.12): right after the new visualize, in the servers' yes, with its own rollback and hand checks
+assert.ok(steps.indexOf("photo-check") === steps.indexOf("viz-pano") + 1, "photo-check comes right after viz-pano");
+assert.match(block("photo-check"), /FLOOR_CHECK=on[\s\S]*rollback photo-check|rollback photo-check[\s\S]*FLOOR_CHECK=on/);
+assert.match(block("photo-check"), /pictures-left count does not go down[\s\S]*here it waits for: done/);
+assert.match(go(["rollback", "photo-check", "--dry-run", "--log-dir", logs]).stdout, /FLOOR_CHECK=off/);
+for (const id of ["viz-pano", "photo-check", "advise", "api-v2", "deletion-log", "admin", "monitoring", "backup"]) assert.match(block(id), /covered by the group's yes above/, id);
+const asks = (out.match(/here it asks/g) || []).length;
+if (process.env.SHOW_ASKS) console.log("questions on the day: " + asks);
+assert.ok(asks <= 12, `the day asks ${asks} questions; the grouped launch should ask 12 at most`);
 assert.match(block("api-old"), /rollback api\b/);
 assert.match(block("api-v2"), /rollback api-old/);
 // right after the secrets the live api is still the old v7, which has no rep or verify_email: a full smoke would fail
@@ -60,7 +80,7 @@ assert.match(block("pano-index"), /rollback pano-index/);
 // rollback site gives the column back first, because the old site reads the price with the public key
 assert.match(block("price-column"), /20261224_products_no_public_price\.sql/);
 assert.match(block("price-column"), /rollback price-column/);
-assert.match(block("price-column"), /yes or skip|skip/);
+assert.match(head, /סוגרים לציבור את עמודת המחירים[\s\S]*או skip/);
 assert.ok(steps.indexOf("price-column") > steps.indexOf("first-spec"), "price-column comes after the site and the first spec");
 // the deletion log table comes before the admin deploy that writes it (code review 14.12), with its own rollback
 assert.match(block("deletion-log"), /20261214_deletion_log\.sql[\s\S]*/);
@@ -88,7 +108,7 @@ for (const fn of ["api", "visualize", ...(panoOn ? ["pano"] : []), "advise", "ad
 if (!panoOn) {
   assert.doesNotMatch(out, /would read pano back/, "with the 360 off, pano is not deployed");
   assert.match(block("viz-pano"), /pano is not deployed/); assert.doesNotMatch(block("viz-pano"), /open its 360/);
-  assert.match(block("pano-index"), /type skip here/);
+  assert.match(block("pano-index"), /360 view is off in the launch commit[\s\S]*passed by/);
 }
 // no prices since 22.12, and the site catalog since 23.12: the by-hand checks say so
 assert.match(block("admin"), /no עלויות tab and no price column/);
@@ -110,6 +130,13 @@ assert.match(r2.stdout, /check\(s\) failed: nothing was changed/);
 assert.doesNotMatch(r2.stdout, /== Step/);
 assert.ok(!existsSync(calls), "a stopped run ran: " + (existsSync(calls) ? readFileSync(calls, "utf8") : ""));
 
+// 1b. going on from the middle of a group: only the decisions still ahead are asked, and the group asks once for what's left
+{
+  const rf = go(["--dry-run", ...common, "--from", "advise"]);
+  const of = rf.stdout + rf.stderr, hf = of.split(/^== Step /m)[0], bf = of.split(/^== Step /m).slice(1);
+  assert.match(hf, /3 החלטות/); assert.doesNotMatch(hf, /model=/);
+  assert.match(bf[0], /^\d+\/\d+: advise[\s\S]*here it asks once for these 5 steps/, "from advise: one yes for advise, api-v2, deletion-log, admin, followups");
+}
 // 2b. a real run with answers piped in (`yes | launch.sh`) is refused before any check or step, and so is a real rollback
 const yeses = "yes\n".repeat(50), logs2 = join(tmp, "logs-piped");
 for (const args of [[...common.slice(0, -1), logs2], ["rollback", "secrets", "--log-dir", logs2]]) {
