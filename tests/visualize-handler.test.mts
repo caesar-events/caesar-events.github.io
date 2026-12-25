@@ -267,6 +267,7 @@ await t('after the seat check, the picture that shows more seats is the one retu
   assert.equal(r.status, 200); assert.equal(r.body.tries, 2);
   const checks = calls.filter((x) => x.url.includes('gemini-2.5-flash:generateContent'));
   assert.ok(checks.length >= 1 && checks.every((x) => x.body.generationConfig.maxOutputTokens === 4096), 'the seat check caps its output (thinking counts inside it)');
+  assert.ok(checks.every((x) => JSON.stringify(x.body).includes('NEW in the SECOND image')), "with the customer's photo beside it, only the tables new in the picture are counted");
   assert.equal(r.body.image, PNG2, 'the second picture shows more seats, so the customer gets it');
   assert.deepEqual(db.files.get('viz/' + c.id + '/' + body.job + '.jpg'), new Uint8Array(bytes(PNG2)), 'and it is the one kept for the rep');
   reset(); c = await customer(); body = scene(c.ticket, ordered);
@@ -685,6 +686,8 @@ await t('the same-place check goes by fixed landmarks; an unsure one counts as a
   assert.equal(samePlace({ same_place: true, landmarks: [] }), 'unsure');
   assert.equal(samePlace({ same_place: true }), true, 'an answer with no landmarks: as before');
   assert.equal(samePlace({}), undefined); assert.equal(samePlace(null), undefined);
+  const { SEAT_NEW } = VZM as any;
+  assert.match(SEAT_NEW, /NEW in the SECOND image/, "the venue's own tables are not counted (viz 25.12 recheck: 26 counted, 12 drawn)");
   assert.match(SAME_ASK, /FIXED LANDMARKS/); assert.match(SAME_ASK, /a little higher/, 'the raised camera of a large event is no change');
   // in the handler: "same_place: true" with a landmark that is gone gets the second try that keeps the place
   const settled = () => new Promise((r) => setTimeout(r, 20));
