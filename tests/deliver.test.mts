@@ -406,6 +406,9 @@ await t('the app\'s own notes reach the rep in the top block\'s "what is unusual
   assert.ok(!cust.b.html.includes('לפי התמונה של המקום')&&!cust.b.html.includes(APP_WORDS)&&!cust.b.html.includes(ODD_WORDS));
   assert.equal(crmPayload({...spec,app}).app_notes.length,3);
   assert.deepEqual(appNoteLines(spec),[]);
+  // a photo that got no picture (25.12): the rep reads why, and what to ask for
+  assert.match(appNoteLines({app:{photo:'small'},guests:60})[0],/המקום נראה קטן ביחס למספר האורחים.*גודל המקום/);
+  for(const w of ['people','place','floor']) assert.match(appNoteLines({app:{photo:w},guests:60})[0],/לא רואים את מקום האירוע.*תמונה של האזור/);
 });
 await t('holiday: the chat\'s holiday name shows with the event kind in the subject, the top box and the event section, and goes to the CRM', ()=>{
   const s={...spec,eventType:'חג',holiday:'פסח'};

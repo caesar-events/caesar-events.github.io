@@ -84,6 +84,8 @@ t('the phone\'s own notes: only catalog ids and a guest number pass, and the wor
   assert.deepEqual(cleanAppNotes('לא שולחן', 100, cat), {});
   assert.deepEqual(cleanAppNotes({ more: 12 }, 100, cat), { more: 12 }, 'site pieces past the 60 a request takes: a number only (23.12)');
   for (const bad of [0, -3, 1001, 'שתיים', 2.4e9]) assert.deepEqual(cleanAppNotes({ more: bad }, 100, cat), {}, 'more: ' + bad);
+  for (const w of ['small', 'people', 'place', 'floor']) assert.deepEqual(cleanAppNotes({ photo: w }, 100, cat), { photo: w }, 'why the photo got no picture (25.12)');
+  for (const bad of ['אחר', '<b>', 1, true, null, ['small']]) assert.deepEqual(cleanAppNotes({ photo: bad }, 100, cat), {}, 'a known word only');
   assert.deepEqual(cleanAppNotes({ nofit: 'sofa' }, 100, cat), {});
 });
 t('a customer can not mark their own order as a test', () => {

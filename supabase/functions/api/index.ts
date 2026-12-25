@@ -28,7 +28,7 @@ ENGINE.site = SITE as Engine["site"];
 // the phone's own notes (cleanAppNotes) as the catalog's names, for the rep email and the CRM
 const appNames = (a: AppNotes): Spec["app"] => {
   const names = (ids?: string[]) => (ids?.length ? ids.map((i) => own(ENGINE.catalog, i)?.name || i) : undefined);
-  return a.big || a.nofit?.length || a.tight?.length || a.more ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample, more: a.more } : undefined;
+  return a.big || a.nofit?.length || a.tight?.length || a.more || a.photo ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample, more: a.more, photo: a.photo } : undefined;
 };
 import { tickets } from "./ticket.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";

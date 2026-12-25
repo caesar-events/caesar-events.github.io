@@ -22,6 +22,12 @@ const STATES = {
   'הודעת שגיאה קופצת (אזהרה)': `go('guests');toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn')`,
   'צילום: התמונה לא נפתחה': `PHOTO_ERR={t:'התמונה לא נפתחה',b:'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};go('photo')`,
   'צילום: לא מצאנו רצפה פנויה': `PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:'נסו צילום רחב יותר של המקום, מגובה העיניים.',again:1};go('photo')`,
+  // the photo check (viz/README.md): a made-up reading, on the sample place's picture
+  'צילום: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;S.advised=true;VZ.on=true;S.read={why:'small',size:15};analyze()`,
+  'צילום: סלפי': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'people',size:0};analyze()`,
+  'צילום: אין מקום בתמונה': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'place',size:0};analyze()`,
+  'אורחים: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'small',size:15};go('guests')`,
+  'הדמיה: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;S.made=true;VZ.on=true;S.read={why:'small',size:15};stopPic('small');go('result')`,
   'צילום: פותחים את התמונה': `go('photo');toast('פותחים את התמונה…')`,
   'קריאת הצילום: לוקח זמן': `go('scan');setTimeout(()=>{const p=$('prog');if(p&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},50)`,
   'הדמיה: בהכנה': `S.made=true;VZ.on=true;VZ.busy=true;VZ.img='';VZ.fresh=0;VZ.err='';VZ.t0=Date.now();go('result')`,
@@ -57,10 +63,12 @@ async function show() {
   document.body.style.setProperty('--w', wsel.value + 'px');
   if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
   const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
-  const run = `<script>${SITE_DEMO};${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
+  // The app's demo works out VZ.on by itself, so a state that needs the picture server on sets it as a plain value (25.12)
+  const run = `<script>${SITE_DEMO};${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${STATES[s.value].replace('VZ.on=true', "Object.defineProperty(VZ,'on',{value:true,writable:true,configurable:true})")}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
   // Dark (14.12): the phone's dark setting can't be switched from here, so the dark sheet is applied to every screen instead.
   const page = dk.checked ? html.replace('href="ui/dark.css" media="(prefers-color-scheme: dark)"', 'href="ui/dark.css" media="all"') : html;
-  f.srcdoc = page.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
+  // at a phone's width the page reads as a phone too: this computer's mouse would turn its words to "choose a photo" (25.12)
+  f.srcdoc = (+wsel.value < 768 ? page.replace('const DESK=', 'const DESK=false&&') : page).replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
 }
 s.addEventListener('change', show); desk.addEventListener('change', show); dk.addEventListener('change', show); wsel.addEventListener('change', show);
 const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (q.get('dark')) dk.checked = true; if (['360', '375', '414', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w');

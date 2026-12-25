@@ -100,7 +100,7 @@ assert.strictEqual(s2.siteOut({ lines: [{ id: 'site-1', q: 2 }] }).lines.length,
   assert.strictEqual(s3.siteOver(), 4, 'four more counted');
   assert.strictEqual(s3.siteOut({ lines: [] }).site_more, 4, 'the spec gets the count');
   assert.ok(!('site_more' in s2.siteOut({ lines: [] })), 'none past 60, no count');
-  assert.ok(/more:siteOver\(\)\|\|undefined/.test(app) && /a\.more\?a:undefined/.test(app), "the phone's own notes carry the count to the rep");
+  assert.ok(/more:siteOver\(\)\|\|undefined/.test(app) && /a\.more\|\|a\.photo\?a:undefined/.test(app), "the phone's own notes carry the count to the rep");
 }
 console.log('ok ux catalog (short add list, whole catalog sheet, forgiving search, the site list in the app)');
 { // a long site name reads well on a phone: a real dash before its second part, a space round a slash between words, and the row may wrap anywhere (UX 23.12)

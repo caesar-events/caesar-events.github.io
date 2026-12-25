@@ -4,7 +4,7 @@
 // Only known words get through, so nothing a phone sends can reach the back office as markup or as a long text.
 export type ChatTurn = { q: string; a: string; typed: boolean };
 export type ChatQuote = { text: string; lang: "" | "en" | "ru" | "ar" };
-export type AppNotes = { big: number; tight: string[]; nofit: string[]; sample: boolean; more: number }; // more: site pieces past the 60 a request takes (25.12, as the rep mail)
+export type AppNotes = { big: number; tight: string[]; nofit: string[]; sample: boolean; more: number; photo?: string }; // more: site pieces past the 60 a request takes (25.12, as the rep mail)
 // brief: the short Hebrew lines the api wrote from the chat (worries, things outside the catalog); quotes: up to three of the
 // customer's typed words with their language; chat: the full chat, one tap away on the rep page (rep brief, 13.12).
 // app: what the phone noticed (props.app, saved by the api from cleanAppNotes: catalog ids and a number), with the ids turned
@@ -68,8 +68,8 @@ export function appOf(props: unknown, nameOf: (id: string) => string = (id) => i
   const list = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).filter((i): i is string => typeof i === "string" && ID_RE.test(i)).slice(0, 20).map((i) => str(nameOf(i) || i, 60)).filter(Boolean))];
   const big = Math.round(Number(o.big)), tight = list(o.tight), nofit = list(o.nofit);
   const more = Math.round(Number(o.more));
-  const out = { big: big > 0 && big <= 5000 ? big : 0, tight, nofit, sample: o.sample === true && (tight.length > 0 || nofit.length > 0), more: more > 0 && more <= 1000 ? more : 0 };
-  return out.big || tight.length || nofit.length || out.more ? out : null;
+  const out = { big: big > 0 && big <= 5000 ? big : 0, tight, nofit, sample: o.sample === true && (tight.length > 0 || nofit.length > 0), more: more > 0 && more <= 1000 ? more : 0, ...(["small", "people", "place", "floor"].includes(o.photo as string) ? { photo: o.photo as string } : {}) };
+  return out.big || tight.length || nofit.length || out.more || out.photo ? out : null;
 }
 export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};

@@ -30,7 +30,7 @@ function page({ server = [], pulls = [], S = {}, VZ = {} } = {}) {
   const pullViz = async () => { e.looks++; const a = pulls.shift() || 'wait'; await new Promise((r) => setImmediate(r));
     return a === 'pic' ? { r: { ok: true, status: 200 }, d: { image: PIC.split(',')[1], mime: 'image/jpeg' } } : { r: { ok: false, status: 404 }, d: {} }; };
   const env = {
-    S: e.S, VZ: e.VZ, LIVE: true, VIZ: 'https://fake/visualize-next', ANN: { clear() {} }, CLR: {}, FLOOR: 'floor', NOFLOOR: '', NOFLOOR_T: '', NOFLOOR_B: '',
+    S: e.S, VZ: e.VZ, LIVE: true, photoStop: () => '', stopSay: () => ['', ''], startClear() {}, VIZ: 'https://fake/visualize-next', ANN: { clear() {} }, CLR: {}, FLOOR: 'floor', NOFLOOR: '', NOFLOOR_T: '', NOFLOOR_B: '',
     keep() {}, stash() {}, vizKey: () => 'K', vizShown: () => !!e.VZ.img && e.VZ.key === 'K', vizDemo: () => false, demoViz() {},
     plan: () => ({}), pictured: () => ({}), uuid: (() => { let i = 0; return () => 'job' + ++i; })(), vizBody: async (job) => ({ job }),
     fetch, pullViz, reJoin() {}, toast: (m) => e.toasts.push(m), tu: (x) => x, picGet: async () => '', picSave() {}, picDrop() {},

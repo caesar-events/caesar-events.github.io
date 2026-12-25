@@ -680,7 +680,7 @@ var SAVED=null;try{SAVED=sessionStorage.getItem('ks_s')}catch(e){} // read befor
 const RESUMED='המשכנו מאיפה שעצרתם.';
 var CHAT_PEND=null; /* a chat from another day waits until the picture is back (chatLoad matches the picture kind) */
 function chatBack(c,open){if(!c||typeof loadChat!=='function')return;loadChat().then(()=>{if(S.scr==='guests'&&typeof chatLoad==='function'&&chatLoad(c)&&open&&typeof openChat==='function')openChat()}).catch(()=>{})} /* chat.js loads on demand, so wait for it; a snapshot that doesn't fit is dropped and the chat starts fresh when they tap */
-var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','vfew','layout','clr','clrOk','vsig','areaMine','areaAuto','edited','dark','planFail','lost'];
+var KEEP=['back','verify','mail','phone','name','big','guests','area','addr','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','vfew','layout','clr','clrOk','read','vsig','areaMine','areaAuto','edited','dark','planFail','lost'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
   try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?S.scr:['guests','scan'].includes(S.scr)?'guests':S.scr==='join'?'join':'',sample:!S.photo,chat:typeof chatSnap==='function'?chatSnap():null};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
   saveEv()}
@@ -792,9 +792,14 @@ const overRoom=()=>!!room()&&S.made&&S.guests>room();
 // the photo holds, ROOM_LINE stands under the count. The count is never cut, nothing is blocked, and no reading shows nothing.
 const roomEarly=()=>{if(room())return room();const v=S.photo&&!VZ.on&&S.planP&&S.planP.ph===S.photo?S.planP.v:null;return v&&v.usable!==false&&v.cap?Math.min(MAXG,v.cap):0};
 const overRoomG=()=>!!roomEarly()&&S.guests>roomEarly();
-const noFloorG=()=>!!S.photo&&!VZ.on&&(S.noFloor===S.photo||!!(S.planP&&S.planP.ph===S.photo&&S.planP.v&&S.planP.v.usable===false)); // no free floor in the picked photo: the server's clear step (#532) or the early reading said so
+// Noam 25.12: a photo that doesn't fit an event gets no picture, and the customer is asked for another (viz/README.md "Photo check").
+// S.read: the server's reading of this photo (else the phone's, S.planP): why, size in m² (0: not known), seen (the reason they were told)
+const M2_GUEST=.7; // as in floor.ts
+const readOf=()=>S.read||S.planP&&S.planP.ph===S.photo&&S.planP.v||{};
+const photoStop=()=>{if(!S.photo)return'';const r=readOf();return r.size&&(S.big||S.guests)*M2_GUEST>r.size?'small':r.why&&r.why!=='small'?r.why:r.usable===false?'floor':''};
+const noFloorG=()=>!VZ.on&&!['','small'].includes(photoStop());
 const NOFLOOR_G='בתמונה הזאת לא רואים מספיק רצפה פנויה. אפשר לבחור תמונה אחרת, או להמשיך כך והנציג יבדוק איתכם.'; // UX 14.12: the guests screen's own line (NOFLOOR_T is a title)
-const SMALL_T='המקום בתמונה נראה קטן ביחס למספר האורחים',SMALL_B='אפשר לצלם שוב את כל השטח, מרחוק ובלי אנשים, או להמשיך בלי הדמיה. הרשימה לא משתנה.',FEW_LINE='בהדמיה רואים רק את מה שנכנס במקום שצילמתם. המפרט כולל את כל הציוד, והנציג יבדוק איתכם.'; // viz 25.12: the picture showed another place (the server's 422 'place'), or holds only part of the order (few_seats)
+const FEW_LINE='בהדמיה רואים רק את מה שנכנס במקום שצילמתם. המפרט כולל את כל הציוד, והנציג יבדוק איתכם.'; // viz 25.12: the picture holds only part of the order (few_seats)
 const groomText=()=>{const t=noFloorG()?NOFLOOR_G:overRoomG()?ROOM_LINE():'';return t&&typeof tu==='function'?tu(t):t}; // one quiet line; the screen's own "תמונה אחרת" link is the way out // tu: the chat's language, once that lands
 const ROOM_LINE=()=>!S.photo&&S.sample?'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.':'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.'; // the spec's ROOM_NOTE and ROOM_NOTE_SAMPLE (spec/spec.js)
 const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
@@ -956,17 +961,6 @@ function seatsFor(id,n){const S8=SEATS_AT[id]||SEATS_AT['tb-oak'];if(n<=S8.lengt
   const kf=Math.ceil((n-ends.length)/2),kn=n-ends.length-kf;return[...row(side('f'),kf),...ends,...row(side('b'),kn)]}
 // ---- reading the customer's photo -------------------------------------------------------------
 // Claude looks at the photo and returns where the free floor is and how big it really is.
-const ASK=`You are helping place rental event furniture into a photo of an empty space. The image is square.
-Give every position as percentages: x from the left edge (0-100), y from the top edge (0-100).
-Return ONLY a JSON object with these keys:
-"usable": true or false (false if no free floor is visible),
-"reason": one short Hebrew sentence, only when usable is false,
-"horizon": the y of the camera's eye-level line, where receding floor lines would meet (may be below 0 or above 100),
-"floor": {"farLeft":[x,y],"farRight":[x,y],"nearRight":[x,y],"nearLeft":[x,y]} - the largest free, empty, walkable floor area where banquet tables could stand, as a four-corner shape. Near corners may sit on the bottom edge (y=100). Do not include walls, furniture or planted areas.
-"farWidthM": the real-world distance in meters between farLeft and farRight. Judge it from objects of known size (a door is about 2 m tall, a chair 0.9 m, a person 1.7 m, floor tiles).
-"brightness": light on the floor, from 0.5 (dim indoor) to 1.0 (bright daylight),
-"shadow": the direction in which objects cast shadows on the ground, as seen in the image: "left", "right", "toward" (toward the camera), "away", or "none" when there are no clear shadows,
-"place": two to four Hebrew words naming the space.`;
 let sampler;
 async function getSampler(){
   if(sampler!==undefined)return sampler;
@@ -977,7 +971,8 @@ const num=v=>typeof v==='number'&&isFinite(v);
 function makePlan(v){ // turn Claude's answer into table positions; null when the answer cannot be used
   try{
     if(!v||typeof v!=='object')return null;
-    if(v.usable===false)return{usable:false,reason:typeof v.reason==='string'?v.reason.slice(0,120):''};
+    const why=v.people==='close'?'people':v.eventPlace===false?'place':v.usable===false?'floor':'',size=num(v.sizeM2)&&v.sizeM2>0?v.sizeM2:0; // as in floor.ts
+    if(why)return{usable:false,why,size};
     const f=v.floor,pt=a=>Array.isArray(a)&&num(a[0])&&num(a[1])?{x:Math.min(100,Math.max(0,a[0])),y:Math.min(100,Math.max(0,a[1]))}:null;
     const fl=pt(f.farLeft),fr=pt(f.farRight),nr=pt(f.nearRight),nl=pt(f.nearLeft);if(!fl||!fr||!nr||!nl)return null;
     const yf=(fl.y+fr.y)/2,yn=Math.min(100,(nl.y+nr.y)/2),W=num(v.farWidthM)?Math.min(40,Math.max(1.5,v.farWidthM)):6;
@@ -1035,12 +1030,12 @@ function makePlan(v){ // turn Claude's answer into table positions; null when th
         for(const side of[1,-1]){const t=beside(r,wM,side);if(free(t)){c=t;break find}}r.n=keep}
       if(!c)for(const o of placed){for(const side of[1,-1]){const w=wM*ppm(o[1]),[L,R]=span(o[1]),t=[o[0]+side*(o[2]/2+.4*ppm(o[1])+w/2),o[1],w];if(t[0]-w/2>=L&&t[0]+w/2<=R&&free(t)&&offTables(t)){c=t;break}}if(c)break}
       if(c){more[k]=c;placed.push(c)}}
-    return{...more,usable:true,rows,h,yf,yn,hibar,shadow:['left','right','toward'].includes(v.shadow)?v.shadow:null,cap:rows.reduce((a,r)=>a+r.n,0)*SEATS,bright:num(v.brightness)?Math.min(1.08,Math.max(.6,.45+.6*v.brightness)):1,bar,sofa,place:typeof v.place==='string'?v.place.slice(0,40):''};
+    return{...more,usable:true,size,rows,h,yf,yn,hibar,shadow:['left','right','toward'].includes(v.shadow)?v.shadow:null,cap:rows.reduce((a,r)=>a+r.n,0)*SEATS,bright:num(v.brightness)?Math.min(1.08,Math.max(.6,.45+.6*v.brightness)):1,bar,sofa,place:typeof v.place==='string'?v.place.slice(0,40):''};
   }catch(e){return null}
 }
 async function askPlan(){
   const s=await getSampler();if(!s||!S.blob)return null;
-  try{return makePlan(await Promise.race([s.json(ASK,{images:[S.blob],cache:true}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),40000))]))}catch(e){return null}
+  try{const ASK=(await import('./viz/photo-ask.js')).default;return makePlan(await Promise.race([s.json(ASK,{images:[S.blob],cache:true}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),40000))]))}catch(e){return null}
 }
 // The sample place, measured by hand from its photo: eye level, the lawn and path in front of the building, and their real width.
 // ?room=tight (for testing): the sample place is read as a narrow strip 15 m deep, where the bar, the sofa and the bar-height table have no floor,
@@ -1190,7 +1185,7 @@ function placeOf(small){const u=S.photo||'assets/venue.jpg';if(PLACE.u!==u){PLAC
 // The event is then set up on the emptied photo, so old furniture cannot stay in the picture or be mistaken for the order.
 const CLR={p:null},CHAIN=/[?&]chain=1/.test(location.search);
 // Test aid (address ends with ?chain=1): the picture just made becomes the venue photo, so the next event is set up in a place that already has furniture.
-async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.sample=false;S.blob=b;S.plan=null;S.planFail=false;S.dark=false;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו התמונה של המקום.');keep()}
+async function chain(){const b=await(await fetch(VZ.img)).blob();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(b);S.read=null;S.sample=false;S.blob=b;S.plan=null;S.planFail=false;S.dark=false;stashPhoto();VZ.img='';VZ.key='';startClear();toast('ההדמיה היא עכשיו התמונה של המקום.');keep()}
 // A reload while the place is being emptied keeps S.clr but not S.clrOk; the picture still names S.clr as its base, so the
 // emptied photo the server stored is used rather than paid for again (viz/README.md, "Same thing twice"), and the photo goes with it as a fallback.
 // The floor check runs as soon as a photo is picked (the same free reading the scan screen waits on), and the paid emptying
@@ -1201,11 +1196,11 @@ function photoPlan(){if(!S.photo)return Promise.resolve(null);if(!S.planP||S.pla
 function clearIfFloor(){if(!LIVE||!S.photo||!TICKET)return;const ph=S.photo; // before sign-up the photo stays on the phone: no reading, no emptying
   photoPlan().then(pl=>{if(S.photo===ph&&!(pl&&pl.usable===false))startClear()})}
 function startClear(){
-  if(!LIVE||!S.photo||!TICKET)return;if(S.noFloor===S.photo)return; // the server found no free floor in this photo (#532): don't ask again
+  if(!LIVE||!S.photo||!TICKET||photoStop())return;S.read=null; // an unfit photo is not asked about again, unless the count fits it now
   const id=uuid(),ph=S.photo;S.clr=id;S.clrOk=false;
-  CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,job:id,aspect,place,place_mime:'image/jpeg'})});
+  CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,guests:S.big||S.guests,job:id,aspect,place,place_mime:'image/jpeg'})});
     const d=r.ok?await r.json().catch(()=>({})):{};
-    if(S.clr===id){if(d.usable===false){S.clr='';S.noFloor=ph;if(S.scr==='guests'&&$('groom'))$('groom').textContent=groomText()}else if(r.ok)S.clrOk=true;else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
+    if(S.clr===id){if(d.usable===false){S.clr='';S.read={why:d.why||'floor',size:d.size||0};stopDraw()}else if(r.ok){S.clrOk=true;if(d.floor&&d.floor.size){S.read={why:'',size:d.floor.size};stopDraw()}}else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
 }
 // Everything the picture engine gets for the event as it is chosen right now.
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
@@ -1277,8 +1272,9 @@ async function realistic(again){ // again: the customer asked for another take o
   const l=S.lost;if(!again&&l&&l.id&&l.key===vizKey()){await recover(l.id,l.key,2,'retry');if(VZ.busy||vizShown())return} // a picture that didn't arrive in time is looked for first: it is usually made and stored by now, and a new one would use another picture of the day
   let key=vizKey();const pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';ANN.clear();VZ.code=0;VZ.t0=Date.now();keep();let sent=false;
   try{
+    if(S.read&&S.read.why&&!S.clr)startClear(); // fewer guests now
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little
-    if(S.photo&&S.noFloor===S.photo){VZ.code=FLOOR;VZ.err=NOFLOOR;VZ.busy=false;if(S.scr!=='result')toast(tu(NOFLOOR_T)+'. '+tu(NOFLOOR_B),'warn');else keep();return} // the server's floor check (#532): no free floor in this photo, so no picture is asked for and none of the day's pictures is used
+    const st=photoStop();if(st){stopPic(st);VZ.busy=false;if(S.scr!=='result')toast(VZ.err,'warn');else keep();return} // no picture is asked for, so none of the day's pictures is used
     const body=await vizBody(job),sig=[S.photo||'sample',S.guests,S.layout||''].join('|');key=vizKey();
     if(!again&&VZ.img&&VZ.id&&VZ.sig===sig)body.prev=VZ.id; // a small change to the same event: the picture on screen is updated, not composed again
     if(VZ.pv)body.preview=true; // the server keeps the full picture and the phone fetches a small copy (a sixth of the download)
@@ -1288,15 +1284,25 @@ async function realistic(again){ // again: the customer asked for another take o
     S.job='';
     VZ.paused=r.status===429&&!!d&&d.error==='paused';VZ.code=r.status;if(r.status===429)VZ.err=VZ.paused?VIZ_PAUSED[1]:'נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.'; // paused: pictures are switched off for now (PICTURES_PER_DAY=0, incident playbook), not the customer's daily count
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
-    else if(r.status===422){VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';if(d&&d.error==='photo too small')VZ.err='התמונה קטנה מדי להדמיה. נסו תמונה אחרת של המקום, ברורה יותר.';if(d&&d.error==='place'){VZ.code='small';VZ.err=SMALL_T+'. '+SMALL_B}}
+    else if(r.status===422){VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';if(d&&d.error==='photo too small')VZ.err='התמונה קטנה מדי להדמיה. נסו תמונה אחרת של המקום, ברורה יותר.';if(d&&d.error==='place')stopPic('small',1)}
     else if(!r.ok||!picURL(d)||d.provider==='mock')VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';
     else{VZ.img=picURL(d);VZ.fresh=1;VZ.key=key;VZ.id=d.id||'';S.vfew=d.few_seats?VZ.id:'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
     stash();
   }catch(e){if(sent){VZ.busy=false;return recover(job,key,22)}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(tu(VZ.err),'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
 }
-const FLOOR='floor',NOFLOOR_T='בתמונה הזאת לא רואים מספיק רצפה פנויה להעמיד עליה את הציוד',NOFLOOR_B='אפשר לצלם שוב כשרואים יותר מהרצפה, או להמשיך בלי הדמיה. הרשימה לא משתנה.',NOFLOOR=NOFLOOR_T+'. '+NOFLOOR_B; // UX's words (14.12), shown calmly in gold since nothing broke. Not "this try is not counted": the server gives the slot back only up to RETURNS_PER_DAY a day
-function vizFails(){VZ.fails=VZ.err&&![429,422,'floor','small'].includes(VZ.code)?(VZ.fails||0)+1:VZ.err?VZ.fails||0:0} // failures in a row that another try could fix; a picture that arrives starts the count again
+const FLOOR='floor',NOFLOOR_T='בתמונה הזאת לא רואים מספיק רצפה פנויה להעמיד עליה את הציוד',NOFLOOR_B='אפשר לצלם שוב כשרואים יותר מהרצפה, או להמשיך בלי הדמיה. הרשימה לא משתנה.',NOFLOOR=NOFLOOR_T+'. '+NOFLOOR_B;
+const STOP_B=DESK?'בחרו תמונה שרואים בה רק את האזור של האירוע, בלי אנשים ובלי סלפי, מרחוק ככל האפשר.':'צלמו שוב רק את האזור של האירוע, בלי אנשים ובלי סלפי, מרחוק ככל האפשר.',SMALL_B=DESK?'בחרו תמונה שרואים בה את כל השטח, מרחוק ומהפינה, בלי אנשים.':'צלמו שוב את כל השטח, מרחוק ומהפינה, בלי אנשים.',AGAIN_B=DESK?'לבחור תמונה אחרת':'לצלם שוב';
+const stopSay=w=>w==='floor'?[NOFLOOR_T,NOFLOOR_B]:w==='small'?[`המקום נראה קטן ל־${S.big||S.guests} אורחים`,SMALL_B]:[w==='people'?'בתמונה רואים בעיקר אנשים, ולא את המקום':'לא רואים בתמונה מקום לאירוע',STOP_B];
+const stopPic=(w,srv)=>{VZ.code=FLOOR;VZ.stop=srv?w:'';VZ.stopG=S.guests;VZ.err=stopSay(w).map(x=>tu(x)).join('. ')}; // no picture, for one of stopSay's reasons: the result screen says why and offers another photo. srv: the server drew another place and refused (422 'place'), so it stands until the count or the photo changes
+// On the guests screen the box follows the count. Going on from it is the customer's choice: the list, with no picture
+function stopBox(){const st=VZ.on&&photoStop();if(!st)return'';const w=stopSay(st);
+  return notice(tu(w[0]),tu(w[1]),'',`<button class="btn" onclick="go('photo')">${tu(AGAIN_B)}</button>`,'photo')}
+function stopDraw(){if(S.scr!=='guests')return;if($('groom'))$('groom').textContent=groomText();if($('gstop'))$('gstop').innerHTML=stopBox()}
+const stopSeen=()=>{readOf().seen=photoStop()}; // they read the box and went on
+function stopGoOn(){PHOTO_ERR=null;stopSeen();analyze()}
+ // UX's words (14.12), shown calmly in gold since nothing broke. Not "this try is not counted": the server gives the slot back only up to RETURNS_PER_DAY a day
+function vizFails(){VZ.fails=VZ.err&&![429,422,'floor'].includes(VZ.code)?(VZ.fails||0)+1:VZ.err?VZ.fails||0:0} // failures in a row that another try could fix; a picture that arrives starts the count again
 const slowNet=()=>{const c=navigator.connection||{};return!!c.saveData||/(^|-)(2g|3g)$/.test(c.effectiveType||'')||(c.downlink>0&&c.downlink<2)};
 // The pictures this phone was shown, kept in the browser's own store (Cache Storage) by their name, so a reload of the page
 // or opening the 360 again shows them from the phone instead of downloading them again. The last 4 only (two pictures and
@@ -1379,6 +1385,7 @@ const PANO_ON=false;
 function panoOk(){return PANO_ON&&!!VZ.id&&LIVE} // viz: only for a picture the live server stored; every open uses one of today's pictures
 function shot(mode){ // 'empty' | 'full' | 'toggle'
   if(mode==='toggle'&&VZ.on){ // with an image engine connected the event picture is the only view: no paste-up
+    if(VZ.code==='floor'&&!(VZ.stop&&VZ.stopG===S.guests)&&!photoStop()){VZ.code=0;VZ.err=''}
     const cur=vizShown(),has=!!VZ.img,fresh=VZ.fresh;VZ.fresh=0;if(fresh)CMP=0; // fresh: the picture just arrived, so it fades into place once
     const done=has&&cur&&!VZ.busy,was=S.photo?tu('התמונה שלכם'):tu('תמונה לדוגמה'); // the sample photo is not theirs
     const cmpUI=done?`<img class="vph" src="${S.photo||'assets/venue.jpg'}" alt="${was}"><div class="vcmp" role="group" aria-label="${tu('השוואה בין התמונה להדמיה')}"><button aria-pressed="${!!CMP}" onclick="cmp(1)">${was}</button><button aria-pressed="${!CMP}" onclick="cmp(0)">${tu('ההדמיה')}</button></div>`:''; // two states, not a slider: the picture's frame and camera can differ from the photo
@@ -1388,9 +1395,9 @@ function shot(mode){ // 'empty' | 'full' | 'toggle'
     const act=VZ.busy?'':has&&cur?'<div class="vact"><button class="vb vzb" onclick="saveViz()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>'+tu('לשמור או לשתף')+'</button>'+(vizDemo()?'':'<button class="vb alt" onclick="realistic(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>'+tu('הדמיה נוספת')+'</button>')+'</div>':`<div class="vact"><button class="vb vzb go" onclick="realistic()">${has?tu('לעדכן את ההדמיה'):tu('ליצור הדמיה לאירוע')}</button></div>`;
     const zoomB='<button class="vzm" onclick="vizOpen()" aria-label="'+tu('להגדלה במסך מלא')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg>'+tu('הגדלה')+'</button>'; // viz: full screen with zoom
     const lim=VZ.code===429,bad=!VZ.busy&&!!VZ.err,twice=bad&&!lim&&!has&&VZ.code!==422&&VZ.code!=='floor'&&VZ.err!==LOST_MSG&&(VZ.fails||0)>=2&&navigator.onLine!==false,lost=bad&&VZ.err===LOST_MSG; // lost (UX 20.12): the phone stopped waiting and the server may still finish it, so its own title, "on its way";  // twice: two failures in a row that are not the limit, the photo, no free floor or the connection, with no older picture on screen (UX edge screens 14.12) // the daily limit can't be retried today, so its way forward is sending without a picture
-    const vzNote=bad&&VZ.code==='floor'?notice(tu(NOFLOOR_T),tu(NOFLOOR_B),'','','photo'):bad&&VZ.code==='small'?notice(tu(SMALL_T),tu(SMALL_B),'','','photo'):bad?notice(lim&&VZ.paused?tu(VIZ_PAUSED[0]):lim?tu('נגמרו ההדמיות להיום'):lost?tu('ההדמיה עוד בדרך'):twice?tu('ההדמיה לא נוצרה גם הפעם'):tu('ההדמיה לא נוצרה'),lim&&VZ.paused?tu(VIZ_PAUSED[1]):lim?(has?tu('ההדמיה שיש לכם נשארת. אפשר להמשיך איתה למפרט, או לנסות שוב מחר.'):tu('אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.')):twice?tu('ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'):tu(VZ.err.replace(/^ההדמיה לא (נוצרה|הגיעה) הפעם\. /,'')),lim?'':'prob','',lim?'wait':''):''; // design 13.12: the daily limit is nothing wrong, so it is told calmly in gold with a clock (back tomorrow), not in warm red
+    const vzNote=bad&&VZ.code==='floor'?(w=>notice(tu(w[0]),tu(w[1]),'','','photo'))(stopSay(VZ.stop||photoStop())):bad?notice(lim&&VZ.paused?tu(VIZ_PAUSED[0]):lim?tu('נגמרו ההדמיות להיום'):lost?tu('ההדמיה עוד בדרך'):twice?tu('ההדמיה לא נוצרה גם הפעם'):tu('ההדמיה לא נוצרה'),lim&&VZ.paused?tu(VIZ_PAUSED[1]):lim?(has?tu('ההדמיה שיש לכם נשארת. אפשר להמשיך איתה למפרט, או לנסות שוב מחר.'):tu('אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.')):twice?tu('ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'):tu(VZ.err.replace(/^ההדמיה לא (נוצרה|הגיעה) הפעם\. /,'')),lim?'':'prob','',lim?'wait':''):''; // design 13.12: the daily limit is nothing wrong, so it is told calmly in gold with a clock (back tomorrow), not in warm red
     const noPic=VZ.code===422||VZ.code==='floor',skip=`<button class="vb alt" onclick="go('checkout')">${tu('להמשיך בלי הדמיה')}</button>`; // viz: a photo the server can't use fails again the same way, so its way forward is another photo, not "try again"; after two failures in a row, sending without a picture is one tap
-    const errAct=`<div class="vact">${lim?`<button class="vb vzb go" onclick="go('checkout')">${tu('להמשיך למפרט')}</button>`:noPic?`<button class="vb vzb go" onclick="go('photo')">${VZ.code==='floor'?tu('לבחור תמונה אחרת'):tu('תמונה אחרת')}</button>${skip}`:twice?`<button class="vb vzb go" onclick="go('checkout')">${tu('להמשיך בלי הדמיה')}</button><button class="vb alt" onclick="realistic()">${tu('לנסות שוב')}</button>`:`<button class="vb vzb go" onclick="realistic()">${tu('לנסות שוב')}</button>${(VZ.fails||0)>=2?skip:''}`}</div>`;
+    const errAct=`<div class="vact">${lim?`<button class="vb vzb go" onclick="go('checkout')">${tu('להמשיך למפרט')}</button>`:noPic?`<button class="vb vzb go" onclick="go('photo')">${VZ.code==='floor'?tu(AGAIN_B):tu('תמונה אחרת')}</button>${skip}`:twice?`<button class="vb vzb go" onclick="go('checkout')">${tu('להמשיך בלי הדמיה')}</button><button class="vb alt" onclick="realistic()">${tu('לנסות שוב')}</button>`:`<button class="vb vzb go" onclick="realistic()">${tu('לנסות שוב')}</button>${(VZ.fails||0)>=2?skip:''}`}</div>`;
     return has?`<div class="shot vz${fresh?' fresh':''}${done&&CMP?' cmp':''}"><img src="${VZ.img}" alt="${tu('הדמיה של המקום ערוך לאירוע עם הציוד שנבחר')}"${done?' onclick="vizOpen()"':''}>${cmpUI}${done?zoomB:''}<span class="vtag">${vizDemo()?tu('הדמיה לדוגמה'):cur?tu('הדמיה להמחשה'):tu('ההדמיה מלפני השינוי')}</span>${wait}</div>${vzNote}${bad&&(lim||noPic)?errAct:act}${bad&&(lim||noPic)?'':panoB}${CHAIN&&cur?'<div class="vact"><button class="vb" style="background:#7a5" onclick="chain()">בדיקה: ההדמיה הופכת לתמונה של המקום</button></div>':''}${vizDemo()?'<p class="vnote">'+tu('בדמו ההדמיה מוכנה מראש ולא משתנה לפי הבחירות. בשימוש רגיל היא נבנית מהתמונה שלכם ומהציוד שבחרתם.')+'</p>':''}${S.vfew&&S.vfew===VZ.id?'<p class="vnote">'+tu(FEW_LINE)+'</p>':''}<p class="vnote">${tu('ההדמיה להמחשה. עיצוב השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שבחרתם היא שקובעת.')}</p>`:`<div class="shot vz">${baseImg()}${wait}</div>${vzNote}${bad?errAct:act}`; // the photo waits in the same frame the picture will fill, so nothing jumps
   }
   if(mode==='toggle'&&vizShown())return `<div class="shot vz"><img src="${VZ.img}" alt="${tu('הדמיה של המקום ערוך לאירוע עם הציוד שנבחר')}"><span class="vtag">${tu('הדמיה להמחשה')}</span><button class="ba vzb" onclick="realistic()">${tu('חזרה לעריכה')}</button></div>`;
@@ -1430,7 +1437,7 @@ join:()=>S.verify?`<h2>קוד אימות</h2><p class="sub">שלחנו קוד ב
  <div class="stack" style="margin-top:16px"><button class="btn" onclick="join()">להמשיך</button><button class="lnk" onclick="joinBack()">חזרה</button></div>
  ${LIVE?'<p class="demonote">מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הפרטים. המייל והטלפון נשמרים גם במכשיר הזה, כדי שלא תצטרכו להירשם שוב. <button class="lnk inl" onclick="openPrivacy()">מה אנחנו שומרים ולמה</button></p>':'<p class="demonote">דמו: אין כאן הרשמה אמיתית, והפרטים לא נשלחים לשום מקום. מקלידים תו כלשהו בכל שדה וממשיכים. <button class="lnk inl" onclick="openPrivacy()">מה נשמר באפליקציה האמיתית</button></p>'}`,
 photo:()=>`<h2>${DESK?'בחרו תמונה של המקום':'צלמו את המקום'}</h2><p class="sub">תמונה אחת מספיקה כדי לראות את הציוד אצלכם במקום. <button class="lnk inl" onclick="photoTips()">איך מצלמים?</button></p>
- <div class="ptip"><img src="assets/venue-thumb.webp" alt="" width="56" height="56" decoding="async"><p><b><span aria-hidden="true">✓ </span>תמונה טובה</b><span>כל השטח, מרחוק ומהפינה, בלי אנשים.</span></p></div>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:'','photo'):''}
+ <div class="ptip"><img src="assets/venue-thumb.webp" alt="" width="56" height="56" decoding="async"><p><b><span aria-hidden="true">✓ </span>תמונה טובה</b><span>כל השטח, מרחוק ומהפינה, בלי אנשים.</span></p></div>${PHOTO_ERR?notice(PHOTO_ERR.t,PHOTO_ERR.b,PHOTO_ERR.stop?'':'prob',PHOTO_ERR.again?`<button class="vb vzb go" onclick="$('${DESK?'fcam':'fgal'}').click()">לנסות תמונה אחרת</button>`:PHOTO_ERR.stop?`<button class="btn" onclick="$('fcam').click()">${AGAIN_B}</button><button class="lnk" onclick="stopGoOn()">להמשיך בלי הדמיה</button>`:'','photo'):''}
  <label class="tile upb"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h5l3-4h12l3 4h5a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><circle cx="24" cy="26" r="8"/></svg><b>${DESK?'לבחור תמונה':'לפתוח מצלמה'}</b><input id="fcam" type="file" accept="image/*" capture="environment" onchange="pickFile(this)" oncancel="camCancel()"></label>
  <div class="alt">${DESK?'':'<label class="lnk upb">מהגלריה<input id="fgal" type="file" accept="image/*" onchange="pickFile(this)"></label>'}<button class="lnk" onclick="useSample()"><img class="sample-thumb" src="assets/venue-thumb.webp" alt="" width="56" height="56" decoding="async">אין תמונה? להמשיך במקום לדוגמה</button></div>
  <p class="fine">${LIVE?'התמונה נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':'בדמו התמונה לא יוצאת מהמכשיר הזה.'} <button class="lnk inl" onclick="openPrivacy()">פרטיות</button></p>
@@ -1439,14 +1446,14 @@ guests:()=>`<h2>כמה אורחים?</h2>
  <div class="gshot">${shot('empty')}</div>${S.photo&&S.dark&&!(typeof noFloorG==='function'&&noFloorG())?`<p class="vnote" role="status">התמונה יצאה חשוכה, ואולי לא נראה בה את הרצפה. אפשר להמשיך כך, או <button class="lnk inl" onclick="go('photo')">${DESK?'לבחור תמונה מוארת יותר':'לצלם שוב באור'}</button>.</p>`:''}
  <div class="count"><button aria-label="אורח אחד פחות" aria-describedby="gnum" ${S.guests<=MING?'disabled':''} data-step="-1" onclick="setGuests(-1)">−</button><b id="gnum">${S.guests}</b><button aria-label="אורח אחד יותר" aria-describedby="gnum" ${S.guests>=MAXG?'disabled':''} data-step="1" onclick="setGuests(1)">+</button></div>
  <p class="gsub" id="gsub">${gsubText()}</p>
- <p class="groom" id="groom" aria-live="polite">${esc(groomText())}</p>
+ <p class="groom" id="groom" aria-live="polite">${esc(groomText())}</p><div id="gstop" aria-live="polite">${stopBox()}</div>
  <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText();$('groom').textContent=groomText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
  ${guestChips()}
  ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="redoAsk()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
- <div class="stack"><button class="btn" onclick="analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
+ <div class="stack"><button class="btn" onclick="stopSeen();analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy" id="gwhy">${gwhyText()}</p>
- <div class="stack"><button class="btn" id="gochat" onclick="needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`,
+ <div class="stack"><button class="btn" id="gochat" onclick="stopSeen();needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="stopSeen();needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`,
 scan:()=>`<h2>${tu('רגע, מסדרים.')}</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
  <ul class="prog" id="prog"><li>${tu(VZ.on?'קוראים את התמונה':'מזהים את הרצפה')}</li><li>${tu(VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות')}</li><li>${tu('מכינים רשימת ציוד')}</li></ul>`,
@@ -1659,7 +1666,7 @@ function setBig(v){const n=v===0?0:Math.round(+(($('bign')||{}).value||0));
 const fitIds=ids=>(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>S.pick.x&&S.pick.x[k]===true&&!fits(k)&&!ids.includes(k)):[];
 // a piece in the spec (the engine added it for the guests) with no floor for it in the customer's photo: it stays in the list, and the rep checks with the customer
 const roomIds=ids=>(S.photo||TIGHT)&&!VZ.on&&plan()?EXTRAS.filter(k=>ids.includes(k)&&!fits(k)).concat(overRoom()?(S.layout==='bar'?['hibar']:[S.pick.table,S.pick.chair]).filter(k=>ids.includes(k)&&!EXTRAS.includes(k)):[]):[]; // more guests than the photo's space: the tables and chairs carry the room note too
-const appNotes=ids=>{const a={big:S.big||undefined,nofit:fitIds(ids),tight:roomIds(ids),more:siteOver()||undefined};if(!a.nofit.length)delete a.nofit;if(!a.tight.length)delete a.tight;if(!a.more)delete a.more;if(!S.photo&&S.sample)a.sample=true;return a.big||a.nofit||a.tight||a.more?a:undefined}; // sample: no photo, the notes are about the sample place
+const appNotes=ids=>{const a={big:S.big||undefined,nofit:fitIds(ids),tight:roomIds(ids),more:siteOver()||undefined,photo:photoStop()||VZ.code===FLOOR&&VZ.stop||undefined};if(!a.nofit.length)delete a.nofit;if(!a.tight.length)delete a.tight;if(!a.more)delete a.more;if(!S.photo&&S.sample)a.sample=true;return a.big||a.nofit||a.tight||a.more||a.photo?a:undefined}; // sample: no photo, the notes are about the sample place
 function bumpGuests(d){if(!d)return;setGuests(d);if($('g2')){$('g2').value=S.guests;$('g2n').textContent=S.guests;$('g2m').disabled=S.guests<=MING;$('g2p').disabled=S.guests>=cap();document.querySelectorAll('#sheetBody .gq .chipb').forEach(c=>c.setAttribute('aria-pressed',+c.textContent===S.guests));const b=$('g2big');if(b){b.hidden=S.guests<MAXG;if(!S.big){b.classList.remove('on');b.textContent='יותר מ-100 אורחים?'}}}} // + stops at the top like on the guests screen, and at 100 the sheet offers "more than 100" too (UX round 9)
 // The privacy notice: a DRAFT for Caesar Events to approve (text in /mnt/project-files/caesar/privacy-notice-draft.md). The [..] parts are theirs to fill before going live,
 // and only those four: the company's legal name, marketing, how long a spec is kept, and the address for requests. The picture periods (30 days, 12 months)
@@ -1753,7 +1760,7 @@ function guestChips(fn='setGuests'){const v=[20,40,60,80,100].filter(n=>n>=MING&
 function setGuests(d){const b=totals().total,was=overRoom();S.guests=clampG(S.guests+d);if(!was&&overRoom()&&S.scr!=='guests')toast(tu(ROOM_LINE()));if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()} // the toast stays off the guests screen: the line under the count says it there
 // the customer took no photo on the sample place, so the words name the sample place (UX round 19)
 const shotPlace=()=>!S.photo&&S.sample?'במקום לדוגמה':'במקום שצילמתם';
-function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=null;S.sample=true;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.planFail=false;S.fit=100;go('guests')}
+function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=S.read=null;S.sample=true;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.planFail=false;S.fit=100;go('guests')}
 async function decodePhoto(f){ // an <img> honours the way the phone was held, on every browser; createImageBitmap is the fallback
   const u=URL.createObjectURL(f);
   try{const im=new Image();im.src=u;await new Promise((ok,no)=>{im.onload=ok;im.onerror=no});if(im.naturalWidth)return{src:im,width:im.naturalWidth,height:im.naturalHeight,done:()=>URL.revokeObjectURL(u)}}catch(e){}
@@ -1807,7 +1814,7 @@ async function pickFile(inp){
   if(bad){hideToast();ANN.clear();PHOTO_ERR=bad;if(S.scr==='photo')keep();else toast(tu(bad.t)+'. '+tu(bad.b),'warn');return}
   if(!blob&&isHeic(f)){hideToast();ANN.clear();PHOTO_ERR={t:'התמונה לא נפתחה בדפדפן הזה',b:'זו תמונה בפורמט של אייפון. אפשר לצלם את המקום ישר מכאן, או לצלם מסך של התמונה ולבחור את תמונת המסך.',again:1};if(S.scr==='photo')keep();else toast(tu(PHOTO_ERR.t)+'. '+tu(PHOTO_ERR.b),'warn');return}
   if(!blob){hideToast();ANN.clear();const dk=typeof DESK!=='undefined'&&DESK;PHOTO_ERR={t:'התמונה לא נפתחה',b:dk?'אפשר לבחור תמונה אחרת.':'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};if(S.scr==='photo')keep();else toast(tu(PHOTO_ERR.t)+'. '+tu(PHOTO_ERR.b),'warn');return}
-  PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.sample=false;S.blob=blob;S.plan=null;S.planFail=false;S.fit=fit;S.dark=dark;S.clr='';S.clrOk=false;stashPhoto();clearIfFloor();go('guests');
+  PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.read=null;S.sample=false;S.blob=blob;S.plan=null;S.planFail=false;S.fit=fit;S.dark=dark;S.clr='';S.clrOk=false;stashPhoto();clearIfFloor();go('guests');
 }
 const SCAN_SLOW='עוד רגע. לפעמים קריאת התמונה לוקחת עד חצי דקה, ואין צורך לצלם שוב.';
 async function analyze(){
@@ -1817,8 +1824,8 @@ async function analyze(){
   // a reading that runs long (up to the 40-second limit) gets a line under the steps, so the spinner does not look stuck
   mark(0,'on');const slow=setTimeout(()=>{const p=$('prog');if(p&&p.isConnected&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},6000);
   const[plan]=await Promise.all([S.photo?photoPlan():null,wait(d)]);clearTimeout(slow);const sl=$('scanslow');if(sl)sl.remove();
-  // the guests screen already told this customer "no free floor: pick another photo, or carry on and the rep checks" (noFloorG), so carrying on is kept: no list-time bounce back to the photo
-  if(plan&&plan.usable===false&&!noFloorG()){S.busy=false;ANN.clear();PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:(plan.reason&&plan.reason.length<=90?plan.reason:'נסו תמונה רחבה יותר של המקום, מגובה העיניים.')+(S.advised?' התשובות שלכם שמורות.':''),again:1};go('photo');return}
+  // a customer who read it and went on is not sent back to the photo
+  const st=VZ.on&&photoStop();if(st&&readOf().seen!==st){const w=stopSay(st);S.busy=false;ANN.clear();PHOTO_ERR={t:w[0],b:w[1]+(S.advised?' התשובות שלכם שמורות.':''),stop:1};go('photo');return}
   S.plan=plan&&plan.cap?plan:null;S.planFail=!!S.photo&&!S.plan;if(!S.advised)applyStyle();warmShot(); // the result's own pieces load during the next steps
   mark(0,'done');mark(1,'on');await wait(d);mark(1,'done');mark(2,'on');await wait(d);mark(2,'done');await wait(250);
   S.made=true;S.guests=clampG(S.guests); // the customer's own count: never cut to the space in the photo
@@ -1830,7 +1837,7 @@ async function analyze(){
 // The furniture pictures the result will draw, fetched first (on a slow network nothing else is fetched ahead).
 function warmShot(){try{for(const u of new Set(sprites().match(/[\w\/-]*f-[\w-]+\.webp/g)||[])){const im=new Image();im.src=u;warm.push(im)}}catch(e){}}
 function resetAll(){dropEv();CHAT_PEND=null;if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.key=''} // "מהתחלה": a chat closed midway starts over too
-  if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}Object.assign(VZ,{img:'',id:'',key:'',sig:'',err:'',code:0,fails:0});Object.assign(S,{lost:'',vsig:'',vidKey:'',jobKey:'',made:false,busy:false,guests:30,area:'sharon',areaMine:false,areaAuto:false,photo:null,blob:null,plan:null,fit:100,addr:'',date:'',dateSoft:false,dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false,edited:false,dark:false});go('home')}
+  if(S.photo)URL.revokeObjectURL(S.photo);try{sessionStorage.removeItem('ks_ph')}catch(e){}Object.assign(VZ,{img:'',id:'',key:'',sig:'',err:'',code:0,fails:0});Object.assign(S,{lost:'',vsig:'',vidKey:'',jobKey:'',made:false,busy:false,guests:30,area:'sharon',areaMine:false,areaAuto:false,photo:null,read:null,blob:null,plan:null,fit:100,addr:'',date:'',dateSoft:false,dishOff:false,dateTried:false,dateChat:false,order:null,pick:fresh(),add:{cloth:false,dish:false,crew:false},col:{cloth:'white',sofa:'white'},mv:{},move:false,pay:'apple',style:'',note:'',event:null,job:'',vid:'',layout:'',advised:false,advice:'',big:0,before:false,edited:false,dark:false});go('home')}
 function go(s){if(S.busy&&s!=='scan')return;if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;setTimeout(()=>chatBack(c),0)} /* back from another day: the chat waits for a tap on the questions button */$('scr').classList.remove('still');closeSheet();if(s!=='home')backGuard(),warmAll();if(s!==S.scr){track('screen_'+s);typeof fstep==='function'&&fstep(s==='guests'?'photo':s==='result'?'list':s==='done'?'sent':'');if($('toast')&&!['on','off'].includes($('toast').dataset.k))hideToast()}const was=S.scr,fa=document.activeElement,had=!!fa&&fa!==document.body&&$('scr').contains(fa);S.scr=s;S.delta=0;S.move=false;if(s!=='result')S.hintOn=false;render();const el=$('scr');if(s!==was&&had)toHead(el);el.scrollTop=0;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
 // UX round 33: the phone's own back button steps back one screen (or closes an open sheet) instead of leaving the site.
 // One extra history entry is kept while the customer is past the home screen; each back press is caught, the entry is put back, and the app steps back itself.

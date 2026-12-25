@@ -26,7 +26,9 @@ const STATES = [
   ["pictures paused", { err: "ההדמיות לא זמינות כרגע.", code: 429, paused: true }, false],
   ["photo it can't use", { err: "אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.", code: 422 }, false],
   ["photo too small", { err: "התמונה קטנה מדי להדמיה. נסו תמונה אחרת של המקום, ברורה יותר.", code: 422 }, false],
-  ["no free floor", { err: "@NOFLOOR", code: "floor" }, false],
+  ["no free floor", { err: "@NOFLOOR", code: "floor", why: "floor" }, false],
+  ["place too small for the guests", { err: "x", code: "floor", why: "small" }, false],
+  ["a selfie", { err: "x", code: "floor", why: "people" }, false],
   ["failed once", { err: FAILED, code: 500, fails: 1 }, false],
   ["failed twice in a row", { err: FAILED, code: 500, fails: 2 }, false],
   ["failed, earlier picture kept", { err: FAILED, code: 500, fails: 1 }, true],
@@ -63,6 +65,7 @@ for (const [phone, engine, dev] of PHONES) {
         const who = `${phone}, ${lang}, ${name}`;
         const m = await page.evaluate(([st, pic]) => {
           const err = st.err === "@NOFLOOR" ? NOFLOOR : st.err === "@LOST" ? LOST_MSG : st.err;
+          S.photo = st.why ? window.__pic : null; S.read = st.why ? { why: st.why, size: st.why === "small" ? 15 : 0 } : null; // the photo check's made-up reading
           Object.assign(VZ, { on: true, busy: false, back: false, err, code: st.code, fails: st.fails || 0, paused: !!st.paused,
             img: pic ? window.__pic : "", key: pic ? vizKey() : "" });
           keep();
@@ -104,6 +107,7 @@ for (const [phone, engine, dev] of PHONES) {
       for (const [name, st] of GOOD) {
         const who = `${phone}, ${lang}, ${name}`;
         const m = await page.evaluate((st) => {
+          S.photo = S.read = null;
           Object.assign(VZ, { on: true, busy: !!st.busy, back: false, err: "", code: 200, fails: 0, paused: false, t0: Date.now(),
             img: st.pic ? window.__pic : "", key: st.pic === "now" ? vizKey() : st.pic ? "old" : "", id: st.pic ? "11111111-1111-1111-1111-111111111111" : "" });
           keep();

@@ -12,7 +12,7 @@ const SPEC = require('../spec/spec.js');
 let n = 0; const tests = [];
 const t = (name, f) => tests.push([name, f]);
 
-const parts = [line(/const cap=\(\)=>.*;/), line(/const room=\(\)=>.*;/), line(/const overRoom=\(\)=>.*;/), line(/const ROOM_LINE=\(\)=>.*;/),
+const parts = [line(/const cap=\(\)=>.*;/), line(/const room=\(\)=>.*;/), line(/const overRoom=\(\)=>.*;/), cut('const M2_GUEST=', 'const noFloorG='),  line(/const ROOM_LINE=\(\)=>.*;/),
   line(/const clampG=n=>.*;/), line(/const fits=k=>.*;/), line(/const roomIds=ids=>.*;/), cut('const SCAN_SLOW=', '\n// The furniture pictures'),
   line(/function setGuests\(d\)\{.*\}/)].join('\n');
 function app(o = {}) {

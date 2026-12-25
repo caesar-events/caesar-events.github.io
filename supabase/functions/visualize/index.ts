@@ -41,7 +41,7 @@ import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture, pictureSize } from "./picture.ts";
-import { checkFloor, floorOn, type FloorPlan } from "./floor.ts";
+import { checkFloor, floorOn, type FloorPlan, tooSmall } from "./floor.ts";
 import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
 import { withCors } from "./cors.ts";
 import { firstWho, ticketKeys } from "./ticketkeys.ts";
@@ -473,15 +473,17 @@ Deno.serve(withCors(async (req: Request) => {
     if (provider.name === "mock") return json({ id: job, cleared: false, provider: "mock" });
     const slot = await claim("clear");
     if (slot instanceof Response) return slot;
-    // floor.ts (OFF unless FLOOR_CHECK=on; FLOOR_CHECK_NEXT=on on the test copy): a photo with clearly no free floor is not emptied, and the slot comes back.
-    // Any doubt goes on as before. With the check on, a usable reading goes back to the phone as `floor`.
+    // floor.ts (live: FLOOR_CHECK=on; the test copy: on unless FLOOR_CHECK_NEXT=off): a selfie, a photo of no place, one with no floor, or a place
+    // clearly too small for the guests the phone sent is not emptied, and the slot comes back. `why` tells the phone which words to show, and
+    // `size` lets it judge again when the guest count changes. Any doubt goes on as before. A usable reading goes back as `floor`.
     let floor: FloorPlan | null = null;
     if (floorOn(undefined, NEXT)) {
       floor = await checkFloor(placePic, Deno.env.get("GEMINI_API_KEY") || "");
-      if (floor?.usable === false) {
+      const why = !floor ? "" : tooSmall(floor.size, b.guests) ? "small" : floor.usable ? "" : floor.why;
+      if (floor && why) {
         await giveBack(slot.id, "floor", 0);
-        console.log("clear skipped: no free floor in the photo");
-        return json({ id: job, cleared: false, usable: false, provider: provider.name });
+        console.log("clear skipped: the photo doesn't fit an event:", why);
+        return json({ id: job, cleared: false, usable: false, why, size: floor.size, provider: provider.name });
       }
     }
     const t = Date.now();
