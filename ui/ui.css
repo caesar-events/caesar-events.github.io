@@ -1021,3 +1021,7 @@ div.itm:active{opacity:1;transform:none}
 .shot.vz .vph{object-fit:cover}
 /* the picked half of the compare switch is always a white pill on the photo, so its words stay dark in the dark theme too (it was light on white) */
 .vcmp button[aria-pressed="true"]{color:#1F1F1F}
+/* the floating "פריטים במפרט" bar: the page fades out at the bottom of the screen behind it, so no line of text shows
+   half-cut around the pill or between it and the phone's own bottom bar (Noam's phone 25.12). The fade sticks to the
+   screen's bottom edge just under the bar, takes no room of its own and lets taps through */
+@media (max-width:639px){.scr:has(>.cartbar)::after{content:"";position:sticky;bottom:-22px;z-index:5;display:block;height:92px;margin:-92px -22px -22px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--c-page) 72%)}}
