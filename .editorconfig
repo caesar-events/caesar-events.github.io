@@ -12,7 +12,7 @@ trim_trailing_whitespace = true
 [*.md]
 trim_trailing_whitespace = false
 
-[{assets/fonts/OFL*.txt,*.min.js,models.js,tools/preview/mail/out/*}]
+[{assets/fonts/OFL*.txt,*.min.js,tools/preview/mail/out/*}]
 # third-party or generated: kept exactly as made
 charset = unset
 end_of_line = unset

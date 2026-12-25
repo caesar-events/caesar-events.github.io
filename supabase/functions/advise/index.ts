@@ -57,9 +57,9 @@ const FOREIGN: Record<string, RegExp> = {
 // The plain sentence and the standard buttons, when the model's own cannot be sent, for a customer who writes in another language.
 // Product names stay out: the catalog's names are Hebrew.
 const PLAIN: Record<string, string> = {
-  en: "We chose furniture that suits your event and the style you picked.",
-  ru: "Мы подобрали мебель, которая подходит вашему мероприятию и выбранному стилю.",
-  ar: "اخترنا لكم أثاثًا يناسب مناسبتكم والأسلوب الذي اخترتموه.",
+  en: "We chose furniture that suits your event.",
+  ru: "Мы подобрали мебель, которая подходит вашему мероприятию.",
+  ar: "اخترنا لكم أثاثًا يناسب مناسبتكم.",
 };
 const PLAIN_WISH: Record<string, string> = {
   en: "The representative will also see your request.",
@@ -232,7 +232,7 @@ Deno.serve(withCors(async (req: Request) => {
     if (dropped.some((x) => STEM[x]?.test(reason)) || !reason || promises(reason) || unsafe(reason)) { // a price, a discount or a delivery promise in the sentence: the plain sentence instead
       const name = (id: unknown) => cat.data!.find((q: Product) => q.id === id)?.name || "";
       const more = extras.map(name).filter(Boolean);
-      reason = PLAIN[lang] ? PLAIN[lang] + (wish ? " " + PLAIN_WISH[lang] : "") : `בחרנו עבורכם ${name(table)} עם ${name(chair)}${more.length ? `, ולצדם ${more.slice(0, -1).join(", ")}${more.length > 1 ? " ו" : ""}${more[more.length - 1]}` : ""}, שמתאימים לאירוע ולסגנון שבחרתם.${wish ? " את הבקשה שלכם יראה גם הנציג." : ""}`;
+      reason = PLAIN[lang] ? PLAIN[lang] + (wish ? " " + PLAIN_WISH[lang] : "") : `בחרנו עבורכם ${name(table)} עם ${name(chair)}${more.length ? `, ולצדם ${more.slice(0, -1).join(", ")}${more.length > 1 ? " ו" : ""}${more[more.length - 1]}` : ""}, שמתאימים לאירוע שלכם.${wish ? " את הבקשה שלכם יראה גם הנציג." : ""}`;
     }
     return { ok: true, chair, table, extras, cloth: o.cloth === true, cloth_color: COLORS.includes(o.cloth_color as string) ? o.cloth_color : "white", reason };
   };
