@@ -31,15 +31,20 @@ function page(answer) {
 }
 
 (async () => {
-  await t("the server's 'place' answer: Noam's words, the way to another photo, and no failure to retry", async () => {
-    const p = page({ status: 422, body: { error: 'place', tries: 2 } });
-    await p.realistic();
-    assert.equal(p.VZ.code, 'floor'); assert.equal(p.VZ.stop, 'small'); assert.equal(p.VZ.img, '', 'no picture of another place is shown');
-    const [T, B] = p.stopSay('small'); assert.equal(p.VZ.err, T + '. ' + B, 'the photo check\'s own words (tests/floor-phone.test.js), so there is one text');
-    assert.match(T, /נראה קטן ל־60 אורחים/, 'the place looks small for the guests, in his words');
-    assert.match(B, /צלמו שוב/, 'and the customer is asked to photograph it again');
-    assert.equal(p.VZ.fails, 0, 'another try of the same photo would not help, so it is no failure in a row');
-    assert.ok(html.includes("bad&&VZ.code==='floor'?(w=>notice(tu(w[0]),tu(w[1]),'','','photo'))(stopSay(VZ.stop||photoStop()))"), 'shown as a calm notice with the button to another photo, like the no-floor one');
+  await t("the server's 'place' answer: UX's words for another place, try again first, and 'not counted' only when the server gave it back", async () => {
+    for (const back of [true, false]) {
+      const p = page({ status: 422, body: { error: 'place', tries: 2, back } });
+      await p.realistic();
+      assert.equal(p.VZ.code, 'floor'); assert.equal(p.VZ.stop, 'other'); assert.equal(p.VZ.img, '', 'no picture of another place is shown');
+      const [T, B] = p.stopSay('other'); assert.equal(p.VZ.err, T + '. ' + B);
+      assert.equal(T, 'לא הצלחנו לצייר את המקום שלכם כמו שהוא'); assert.ok(!/קטן/.test(T + B), 'nothing about size: the venue may be big and fine');
+      assert.match(B, /אפשר לנסות שוב/);
+      assert.equal(/לא נספרת/.test(B), back, back ? 'given back: the try is not counted' : 'past the day\'s returns: no promise that it is not counted');
+      assert.equal(p.VZ.fails, 0);
+    }
+    assert.ok(html.includes("bad&&VZ.code==='floor'?(w=>notice(tu(w[0]),tu(w[1]),'','','photo'))(stopSay(VZ.stop||photoStop()))"), 'shown as a calm notice, like the no-floor one');
+    assert.ok(/noPic&&VZ\.stop==='other'\?`<button class="vb vzb go" onclick="realistic\(\)">\$\{tu\('לנסות שוב'\)\}<\/button><button class="vb alt" onclick="go\('photo'\)">\$\{tu\('תמונה אחרת'\)\}<\/button><button class="lnk" onclick="go\('checkout'\)">/.test(html), "the buttons in UX's order: try again, another photo, then go on without as a link");
+    assert.ok(html.includes("VZ.code===FLOOR&&VZ.stop!=='other'&&VZ.stop"), "the rep's note is not told the photo shows no place: it may be fine");
   });
   await t('another 422 keeps its own message', async () => {
     const p = page({ status: 422, body: { error: 'blocked' } });

@@ -50,7 +50,7 @@ type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
 type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean };
 type Output = { image: string; mime: string; model?: string };
-type Seen = { tables: number; chairs: number; same?: boolean }; // same: false when the picture shows another, bigger or rebuilt place than the photo
+type Seen = { tables: number; chairs: number; same?: boolean | "unsure" }; // same: false when the picture clearly shows another, bigger or rebuilt place than the photo; "unsure" when the check could not tell
 interface VisualizationProvider {
   name: string;
   run(i: Input): Promise<Output>;
@@ -157,17 +157,21 @@ const forbidden = (big: boolean) => [
 
 // Asked with the seat count (seats), with the customer's photo first: did the picture keep their place? (viz 25.12: a selfie in a
 // small office came back as a large hall full of tables, a picture of a place the customer doesn't have.)
+// The seat check's question; place-check runs in caesar/model-compare-kit reuse it with SAME_ASK and samePlace() to calibrate the check.
+export const SEAT_ASK = "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest: a dining table is a table top at which guests sit to eat (if several tables are pushed together into one long table, give one entry for each table top; high bar tables, coffee tables, bars and counters are not dining tables). For each dining table give the number of dining chairs standing at it, including chairs partly hidden behind the table or behind other chairs. Bar stools, sofas, armchairs and loungers are not dining chairs. Be careful and literal: list only tables that are really visible, never guess extra ones. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...]}";
 export const SAME_ASK = " Then compare the SECOND image with the FIRST, which is the customer's photo. First choose 4 FIXED LANDMARKS of the FIRST photo that no furniture can change: for example the horizon or skyline, a wall with its windows or doors, a building, a tree or hedge, a pergola or roof, the floor's material and pattern, the sea or the view. The SECOND image may be taken from a little higher than the FIRST, looking the same way, and that alone changes nothing. For each landmark, say whether the SECOND image shows it at about the same spot and size: \"yes\", \"no\" or \"unsure\". A landmark the SECOND image added, moved, replaced or enlarged is \"no\". Then add \"same_place\": true only when the SECOND image is clearly the very same place at its real size; false when it is a different, larger, wider or rebuilt place (for example a small office turned into a hall, or a new pergola, sculpture or lawn), or when the FIRST photo shows no place where an event could stand. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...], \"landmarks\": [{\"what\": \"<a few words>\", \"kept\": \"yes\" | \"no\" | \"unsure\"}, ...], \"same_place\": true or false}";
-// The place counts as kept only when the model says so AND at least 3 of its landmarks are a clear "yes" and none is "no": an "unsure" counts
-// against it (viz 25.12: a single yes/no let a picture of a new venue, with a pergola and a sculpture the photo never had, pass as the same place).
-export function samePlace(a: Record<string, unknown> | null | undefined): boolean | undefined {
+// The answer: true only when the model says so AND at least 3 of its landmarks are a clear "yes" and none is "no"; false (another place) only on a
+// clear sign: same_place false, or a landmark that is "no"; anything else is "unsure". "unsure" earns the second try, but never refuses the customer a
+// picture that Google already billed (code review of #788). viz 25.12: a single yes/no let a picture of a new venue, with a pergola and a sculpture the
+// photo never had, pass as the same place.
+export function samePlace(a: Record<string, unknown> | null | undefined): boolean | "unsure" | undefined {
   if (!a || typeof a !== "object") return undefined;
   const sp = a.same_place, lm = Array.isArray(a.landmarks) ? a.landmarks.slice(0, 8) : null;
   if (lm === null) return typeof sp === "boolean" ? sp : undefined; // an answer with no landmarks (an older reply): as before
   const k = lm.map((x) => String((x as Record<string, unknown>)?.kept || "").toLowerCase());
-  return sp === true && k.filter((x) => x === "yes").length >= 3 && !k.includes("no") && !k.includes("unsure") ? true : false;
+  if (sp === false || k.includes("no")) return false;
+  return sp === true && k.filter((x) => x === "yes").length >= 3 && !k.includes("unsure") ? true : "unsure";
 }
-
 const RAISED = "take this picture from a moderately RAISED view, and change nothing else about the camera: imagine the same photographer at the same spot, now on a tall ladder or holding a low drone about 3 to 5 metres above the ground, looking in the same direction as the venue photo and tilted gently downward. It is a slightly elevated three-quarter view, like a real-estate or event photo taken from a low drone: the floor opens up and its whole depth is visible, while the structures, trees, horizon and sky of the venue photo are still in the frame, in the same left-to-right order";
 
 // Step 2. The request is built as: instructions, the venue photo, then each product as a label followed by its photo, then a closing checklist.
@@ -321,7 +325,7 @@ function gemini(key: string): VisualizationProvider {
                 { text: "The FIRST image is the customer's own photo of the place where their event will be held. The SECOND image was made from it, with event furniture set up." },
                 { inline_data: { mime_type: place.mime, data: place.data } },
               ] : []),
-              { text: (place ? "In the SECOND image: " : "") + "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest: a dining table is a table top at which guests sit to eat (if several tables are pushed together into one long table, give one entry for each table top; high bar tables, coffee tables, bars and counters are not dining tables). For each dining table give the number of dining chairs standing at it, including chairs partly hidden behind the table or behind other chairs. Bar stools, sofas, armchairs and loungers are not dining chairs. Be careful and literal: list only tables that are really visible, never guess extra ones. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...]}" + (place ? SAME_ASK : "") },
+              { text: (place ? "In the SECOND image: " : "") + SEAT_ASK + (place ? SAME_ASK : "") },
               { inline_data: { mime_type: p.mime, data: p.image } },
             ] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0, thinkingConfig: { thinkingBudget: 1024 }, maxOutputTokens: 4096 }, // the 1,024 thinking tokens count inside the cap; the answer is a list of at most 60 numbers
@@ -335,7 +339,7 @@ function gemini(key: string): VisualizationProvider {
         if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", cleanErr(txt.slice(0, 120))); return null; }
         const nums = arr.map((x: unknown) => Math.round(Number(x))).filter((x: number) => Number.isFinite(x) && x >= 0 && x <= 60);
         const same = place ? samePlace(JSON.parse(txt)) : undefined;
-        const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), ...(typeof same === "boolean" ? { same } : {}) };
+        const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), ...(same === undefined ? {} : { same }) };
         console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "same place", seen.same, "ms", Date.now() - t0);
         return seen;
       } catch (e) { console.error("seat check failed", cleanErr(e)); return null; }
@@ -475,8 +479,9 @@ Deno.serve(withCors(async (req: Request) => {
   const giveBack = async (id: number, kind: string, ms: number) => {
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const back = await db.from("visualizations").select("id", { count: "exact", head: true }).eq("who", (NEXT ? "next:" : "") + "returned:user:" + uid).gte("at", since);
-    if (back.error || (back.count ?? RETURNS_PER_DAY) >= RETURNS_PER_DAY) return settle(id, kind, ms, false);
-    return db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: provider.name + ":" + kind, ms, ok: false }).eq("id", id);
+    if (back.error || (back.count ?? RETURNS_PER_DAY) >= RETURNS_PER_DAY) { await settle(id, kind, ms, false); return false; }
+    const r = await db.from("visualizations").update({ who: (NEXT ? "next:" : "") + "returned:user:" + uid, provider: provider.name + ":" + kind, ms, ok: false }).eq("id", id);
+    return !r?.error; // true: the slot really came back, so the phone may say the try is not counted
   };
 
   // Step 1: empty the place and keep the emptied photo under the job name.
@@ -564,30 +569,31 @@ Deno.serve(withCors(async (req: Request) => {
       const fewChairs = !!seen && seen.chairs < chairs * 0.7;
       // viz 25.12: a picture of another, bigger place than the photo is the worst answer, worse than too few tables. It gets one
       // more try that keeps the real place, and if that also changes the place no picture is shown: the phone asks for another photo.
-      const moved = !!seen && seen.same === false;
-      if (seen && (moved || fewTables || fewChairs)) {
+      const moved = !!seen && seen.same === false, unsure = !!seen && seen.same === "unsure";
+      if (seen && (moved || unsure || fewTables || fewChairs)) {
         input.fix = `a first attempt at this very picture showed only about ${joined ? seen.chairs + " dining chairs" : seen.tables + " dining tables and " + seen.chairs + " chairs"}, although ${tables} tables and ${chairs} chairs were ordered. That is not acceptable: guests were left without a seat. This time place ALL ${tables} dining tables, each with its ${Math.ceil(chairs / tables)} chairs around it, as the order says. ${input.reception ? "Keep it a reception: the high bar tables stay on the open floor nearest the camera, and the dining tables stand along the sides and the back of the floor, in two lines along the edges if one does not hold them" : `Start right at the near edge of the floor, ${joined ? "run the long table to the far end of the floor and, if it still does not hold everyone, set a second long line right beside it" : "use three or four parallel rows across the whole width of the floor, and continue to its far end"}`}${isBig(input) ? ". Take it from the raised view described in Rule 1, a few metres up, so that every table is visible" : ""}. Count ${tables} tables before you finish.`;
-        if (moved) input.fix = `a first attempt at this very picture replaced the customer's place with a different, larger one. That is the worst possible answer: the customer would be shown a place they do not have. This time keep the VERY SAME place as the venue photo, at its real size, with the same walls, windows, doors and floor, from the same spot, and set up only as many of the ordered tables and chairs as truly fit on its real free floor. Fewer than ordered is the correct answer for a small place: never enlarge, widen or rebuild the place to fit more.`;
+        if (moved || unsure) input.fix = `a first attempt at this very picture replaced the customer's place with a different, larger one. That is the worst possible answer: the customer would be shown a place they do not have. This time keep the VERY SAME place as the venue photo, at its real size, with the same walls, windows, doors and floor, from the same spot, and set up only as many of the ordered tables and chairs as truly fit on its real free floor. Fewer than ordered is the correct answer for a small place: never enlarge, widen or rebuild the place to fit more.`;
         else input.fix += " Add them only on real free floor of the very same place: never enlarge, widen or rebuild the place to fit more, and if the real floor is full, fewer is correct.";
         // the second try needs a slot of its own; without one the first picture is kept
         const slot2 = await claim("styled");
-        let seen2: Seen | null = null, kept2 = false;
+        let seen2: Seen | null = null, kept2 = false, back2 = true; // back2: the second slot is not counted (never claimed, or given back)
         if (!(slot2 instanceof Response)) try {
           const second = await provider.run(input);
           made = 2;
           await settle(slot2.id, "styled", 0, true);
           seen2 = await provider.seats(second, input.place);
           const score = (s: Seen) => (joined ? 0 : Math.min(s.tables, tables) * 100) + Math.min(s.chairs, chairs);
-          const better = !!seen2 && seen2.same !== false && (moved || (score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5)); // after another place, any picture of the real one
+          const better = !!seen2 && seen2.same !== false && (moved || (unsure && seen2.same === true) || (score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5)); // after another place, any picture not clearly another one; after "unsure", one that clearly keeps the place
           console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "second", JSON.stringify(seen2), "kept", better ? "second" : "first");
           if (better) { out = second; kept2 = true; }
-        } catch (e) { console.error("second try failed", cleanErr(e)); await fnError(req, db, "second try", e); await (unpaid(e) ? giveBack(slot2.id, "styled", 0) : settle(slot2.id, "styled", 0, false)); }
+        } catch (e) { console.error("second try failed", cleanErr(e)); await fnError(req, db, "second try", e); back2 = unpaid(e) ? !!(await giveBack(slot2.id, "styled", 0)) : (await settle(slot2.id, "styled", 0, false), false); }
         if (moved && !kept2) {
           // neither picture keeps the place: nothing is shown or stored, and the customer's pictures of it are given back
-          if (!(slot2 instanceof Response) && made === 2) await giveBack(slot2.id, "styled", 0);
-          await giveBack(slot.id, "styled", Date.now() - t);
-          console.log("visualize: the picture changed the place", "tries", made);
-          return json({ error: "place", tries: made }, 422);
+          // `back`: the customer's picture of today really came back (not past RETURNS_PER_DAY), so the phone may say it is not counted (UX 25.12)
+          if (!(slot2 instanceof Response) && made === 2) back2 = !!(await giveBack(slot2.id, "styled", 0));
+          const back = (await giveBack(slot.id, "styled", Date.now() - t)) && back2;
+          console.log("visualize: the picture changed the place", "tries", made, "given back", back);
+          return json({ error: "place", tries: made, back }, 422);
         }
         const k = kept2 ? seen2! : seen;
         few = (!joined && tables >= 4 && k.tables <= tables - 2 && k.tables < tables * 0.8) || k.chairs < chairs * 0.7;

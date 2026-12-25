@@ -678,10 +678,11 @@ await t('the same-place check goes by fixed landmarks; an unsure one counts as a
   const L = (...k: string[]) => k.map((kept) => ({ what: 'x', kept }));
   assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes', 'yes', 'yes') }), true);
   assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes', 'yes', 'no') }), false, 'one landmark gone: another place');
-  assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes', 'yes', 'unsure') }), false, 'unsure counts against it');
-  assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes') }), false, 'too few landmarks to tell');
+  assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes', 'yes', 'unsure') }), 'unsure', 'unsure is not kept, and not another place either');
+  assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes') }), 'unsure', 'too few landmarks to tell');
+  assert.equal(samePlace({ same_place: true, landmarks: L('unsure', 'unsure', 'unsure', 'unsure') }), 'unsure');
   assert.equal(samePlace({ same_place: false, landmarks: L('yes', 'yes', 'yes', 'yes') }), false);
-  assert.equal(samePlace({ same_place: true, landmarks: [] }), false);
+  assert.equal(samePlace({ same_place: true, landmarks: [] }), 'unsure');
   assert.equal(samePlace({ same_place: true }), true, 'an answer with no landmarks: as before');
   assert.equal(samePlace({}), undefined); assert.equal(samePlace(null), undefined);
   assert.match(SAME_ASK, /FIXED LANDMARKS/); assert.match(SAME_ASK, /a little higher/, 'the raised camera of a large event is no change');
@@ -692,6 +693,31 @@ await t('the same-place check goes by fixed landmarks; an unsure one counts as a
   const r = await call(body); await settled();
   assert.equal(r.status, 200); assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2, 'the picture that keeps every landmark is shown');
   assert.ok(/replaced the customer's place/.test(JSON.stringify(pictureCalls()[1].body)));
+});
+await t('"unsure" landmarks get the second try but never cost the customer the picture (code review of #788)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const U = ['unsure', 'unsure', 'unsure', 'unsure'];
+  reset(); let c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
+  seenNext = [{ tables: 6, chairs: 48, same: true, lm: U }, { tables: 6, chairs: 48, same: true, lm: U }];
+  let r = await call(body); await settled();
+  assert.equal(r.status, 200, 'all four unsure twice: the customer still gets a picture'); assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG, 'neither clearly keeps the place, so the first stays');
+  reset(); c = await customer(); body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
+  seenNext = [{ tables: 6, chairs: 48, same: true, lm: ['yes', 'yes', 'unsure', 'yes'] }, { tables: 6, chairs: 48, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(body); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.image, PNG2, 'after unsure, the picture that clearly keeps the place is shown');
+  reset(); c = await customer(); body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
+  seenNext = [{ tables: 6, chairs: 48, same: true, lm: U }, { tables: 6, chairs: 48, same: true, lm: ['yes', 'no', 'yes', 'yes'] }];
+  r = await call(body); await settled();
+  assert.equal(r.status, 200, 'unsure, then clearly another place: the first picture is shown'); assert.equal(r.body.image, PNG);
+  reset(); c = await customer(); body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
+  seenNext = [{ tables: 6, chairs: 48, same: true, lm: ['no', 'yes', 'yes', 'yes'] }, { tables: 6, chairs: 48, same: false, lm: ['no', 'no', 'yes', 'yes'] }];
+  r = await call(body); await settled();
+  assert.equal(r.status, 422, 'a clear "no" twice: no picture'); assert.equal(r.body.error, 'place'); assert.equal(r.body.back, true, 'the pictures came back, so the phone may say so');
+  reset(); c = await customer(); body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
+  for (let i = 0; i < 5; i++) db.tables.visualizations.push({ id: nextId('visualizations'), who: 'returned:user:' + c.id, provider: 'gemini:styled', ms: 1, ok: false, at: new Date().toISOString() });
+  seenNext = [{ tables: 6, chairs: 48, same: false, lm: ['no', 'yes', 'yes', 'yes'] }, { tables: 6, chairs: 48, same: false, lm: ['no', 'yes', 'yes', 'yes'] }];
+  r = await call(body); await settled();
+  assert.equal(r.status, 422); assert.equal(r.body.back, false, 'past the day\'s returns the pictures count, so the phone must not say they don\'t');
 });
 await t('a normal venue is asked for its full order: the "only what fits" words are only in the try after another place (viz 25.12, paid run)', async () => {
   reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
