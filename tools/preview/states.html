@@ -27,7 +27,7 @@ const STATES = {
   'צילום: סלפי': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'people',size:0};analyze()`,
   'צילום: אין מקום בתמונה': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'place',size:0};analyze()`,
   'אורחים: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'small',size:15};go('guests')`,
-  'הדמיה: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;S.made=true;VZ.on=true;S.read={why:'small',size:15};VZ.code='floor';VZ.err='x';go('result')`,
+  'הדמיה: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;S.made=true;VZ.on=true;S.read={why:'small',size:15};stopPic('small');go('result')`,
   'צילום: פותחים את התמונה': `go('photo');toast('פותחים את התמונה…')`,
   'קריאת הצילום: לוקח זמן': `go('scan');setTimeout(()=>{const p=$('prog');if(p&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},50)`,
   'הדמיה: בהכנה': `S.made=true;VZ.on=true;VZ.busy=true;VZ.img='';VZ.fresh=0;VZ.err='';VZ.t0=Date.now();go('result')`,

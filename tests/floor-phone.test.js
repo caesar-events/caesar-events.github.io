@@ -19,22 +19,22 @@ function app({ reply = {}, status = 200, S: s, desk = false, sheet = false, plan
     document: { querySelectorAll: () => [] }, matchMedia: () => ({ matches: true }), setTimeout: (f) => setImmediate(f), clearTimeout() {}, go: (x) => { S.scr = x; log.went.push(x); },
     photoPlan: async () => plan, ANN: { clear() {} }, applyStyle() {}, warmShot() {}, clampG: (g) => g, realistic: () => { log.real++; }, overRoom: () => false, toast() {}, render() {},
     fitIds: () => [], roomIds: () => [], siteOver: () => 0, SCAN_SLOW: '' };
-  const f = new Function(...Object.keys(env), src + '\nreturn{startClear,photoStop,stopSay,stopBox,stopSeen,stopGoOn,analyze,appNotes,err:()=>PHOTO_ERR};')(...Object.values(env));
+  const f = new Function(...Object.keys(env), src + '\nreturn{startClear,photoStop,stopSay,stopPic,VZ,stopBox,stopSeen,stopGoOn,analyze,appNotes,err:()=>PHOTO_ERR};')(...Object.values(env));
   return { ...f, S, CLR, log };
 }
 const SMALL = { cleared: false, usable: false, why: 'small', size: 15 }, SELFIE = { cleared: false, usable: false, why: 'people', size: 0 };
-const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנשים ובלי סלפי, מרחוק ככל האפשר.';
+const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנשים ובלי סלפי, מרחוק ככל האפשר.', AREA = 'צלמו שוב את כל השטח, מרחוק ומהפינה, בלי אנשים.';
 (async () => {
   await t("Noam's photo (a small office, 60 guests): the words he asked for, with the count, and nothing emptied", async () => {
     const a = app({ reply: SMALL }); a.startClear(); await a.CLR.p;
     assert.equal(a.log.asked[0].guests, 60, 'the count goes with the photo'); assert.equal(a.S.clr, ''); assert.equal(a.S.clrOk, false);
-    assert.equal(a.photoStop(), 'small'); assert.deepEqual(a.stopSay('small'), ['המקום נראה קטן ביחס ל־60 אנשים', DO]);
+    assert.equal(a.photoStop(), 'small'); assert.deepEqual(a.stopSay('small'), ['המקום נראה קטן ל־60 אורחים', AREA]);
   });
   await t('each reason has its own title; a computer is asked to choose a photo, not to take one; 150 guests read as 150', async () => {
     const a = app(); const titles = ['small', 'people', 'place', 'floor'].map((w) => a.stopSay(w)[0]);
     assert.equal(new Set(titles).size, 4); assert.equal(a.stopSay('people')[1], DO); assert.equal(a.stopSay('place')[1], DO);
-    assert.match(app({ desk: true }).stopSay('people')[1], /^בחרו תמונה/);
-    assert.equal(app({ S: { guests: 100, big: 150 } }).stopSay('small')[0], 'המקום נראה קטן ביחס ל־150 אנשים');
+    for (const w of ['people', 'small']) assert.match(app({ desk: true }).stopSay(w)[1], /^בחרו תמונה/);
+    assert.equal(app({ S: { guests: 100, big: 150 } }).stopSay('small')[0], 'המקום נראה קטן ל־150 אורחים');
     for (const w of ['small', 'people', 'place', 'floor']) assert.ok(!/ריהוט|נספר|מכסה|₪|מחיר/.test(a.stopSay(w).join(' ')), w);
   });
   await t('an older server that says only usable:false reads as no floor', async () => {
@@ -64,13 +64,13 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
   await t('after the questions: asked for another photo before any list or picture, with the answers kept, and calm', async () => {
     const a = app({ S: { read: { why: 'small', size: 15 }, advised: true } }); await a.analyze();
     assert.deepEqual(a.log.went, ['scan', 'photo']); assert.equal(a.log.real, 0);
-    assert.deepEqual(a.err(), { t: 'המקום נראה קטן ביחס ל־60 אנשים', b: DO + ' התשובות שלכם שמורות.', stop: 1 });
+    assert.deepEqual(a.err(), { t: 'המקום נראה קטן ל־60 אורחים', b: AREA + ' התשובות שלכם שמורות.', stop: 1 });
     a.stopGoOn(); await new Promise((r) => setTimeout(r, 60)); assert.equal(a.log.went.at(-1), 'result', '"continue without a visualization" goes on to the list');
     assert.equal(a.err(), null); assert.deepEqual(a.appNotes([]), { big: undefined, photo: 'small' }, 'and the rep hears why there is no picture');
   });
   await t('on the guests screen the box shows with one button; whoever went on from it is not sent back', async () => {
     const a = app({ reply: SMALL }); a.startClear(); await a.CLR.p;
-    assert.ok(a.log.gstop.startsWith('[]המקום נראה קטן ביחס ל־60 אנשים|' + DO)); assert.ok(a.log.gstop.includes('onclick="go(\'photo\')">לצלם שוב</button>'));
+    assert.ok(a.log.gstop.startsWith('[]המקום נראה קטן ל־60 אורחים|' + AREA)); assert.ok(a.log.gstop.includes('onclick="go(\'photo\')">לצלם שוב</button>'));
     a.stopSeen(); await a.analyze(); assert.equal(a.log.went.at(-1), 'result');
     a.S.guests = 12; assert.equal(a.stopBox(), '', 'the box follows the count');
     const g = cut('guests:()=>`', '\nscan:()=>'); assert.equal(g.split('stopSeen();').length - 1, 3, 'every way on from the screen'); assert.ok(g.includes('<div id="gstop" aria-live="polite">${stopBox()}</div>'));
@@ -78,10 +78,15 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
   await t('the picture is not asked for: checked after the emptying was waited for, before anything is sent', () => {
     const rz = html.match(/async function realistic\(again\)\{[\s\S]*?\n\}\n/)[0];
     const at = rz.indexOf('const st=photoStop();if(st)'), body = rz.indexOf('await vizBody(job)'), wait = rz.indexOf('await Promise.race([CLR.p');
-    assert.ok(wait > 0 && at > wait && at < body); assert.match(rz.slice(at, body), /VZ\.code=FLOOR;[^\n]*return\}/);
+    assert.ok(wait > 0 && at > wait && at < body); assert.match(rz.slice(at, body), /stopPic\(st\);[^\n]*return\}/);
     assert.match(html, /const noPic=VZ\.code===422\|\|VZ\.code==='floor',/);
-    assert.ok(html.includes("(w=>notice(tu(w[0]),tu(w[1]),'','','photo'))(stopSay(photoStop()))"), 'calm, in gold, in the chat language');
+    assert.ok(html.includes("(w=>notice(tu(w[0]),tu(w[1]),'','','photo'))(stopSay(VZ.stop||photoStop()))"), 'calm, in gold, in the chat language');
     assert.ok(html.includes("${VZ.code==='floor'?tu(AGAIN_B):tu('תמונה אחרת')}"));
+  });
+  await t('a refusal from the server uses the same words and stays, whatever the count', () => {
+    const a = app(); a.stopPic('small', 1); assert.equal(a.VZ.code, 'floor'); assert.equal(a.VZ.stop, 'small'); assert.equal(a.VZ.err, 'המקום נראה קטן ל־60 אורחים. ' + AREA);
+    a.stopPic('people'); assert.equal(a.VZ.stop, '', 'a reading follows photoStop()');
+    assert.ok(html.includes("if(VZ.code==='floor'&&!VZ.stop&&!photoStop()){VZ.code=0;VZ.err=''}"));
   });
   await t('the photo screen: the camera is the main button, and going on without a picture stands beside it', () => {
     const p = cut('photo:()=>`', '\nguests:()=>'); assert.ok(p.includes("PHOTO_ERR.stop?`<button class=\"btn\" onclick=\"$('fcam').click()\">${AGAIN_B}</button><button class=\"lnk\" onclick=\"stopGoOn()\">להמשיך בלי הדמיה</button>`"));
@@ -92,8 +97,8 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
   });
   await t('every line reads in English, Russian and Arabic, the guest count included', () => {
     const ctx = vm.createContext({}); for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(__dirname + `/../chat/${f}.js`, 'utf8'), ctx, { filename: f });
-    for (const g of [10, 11, 21, 60, 150]) for (const L of ['en', 'ru', 'ar']) { const x = vm.runInContext(`uiLine('המקום נראה קטן ביחס ל־${g} אנשים','${L}')`, ctx); assert.ok(x && x.includes(String(g)) && !/[\u0590-\u05FF]/.test(x), L + g + x); }
-    assert.equal(vm.runInContext("uiLine('המקום נראה קטן ביחס ל־60 אנשים','en')", ctx), 'The place looks small for 60 people');
+    for (const g of [10, 11, 21, 60, 150]) for (const L of ['en', 'ru', 'ar']) { const x = vm.runInContext(`uiLine('המקום נראה קטן ל־${g} אורחים','${L}')`, ctx); assert.ok(x && x.includes(String(g)) && !/[\u0590-\u05FF]/.test(x), L + g + x); }
+    assert.equal(vm.runInContext("uiLine('המקום נראה קטן ל־60 אורחים','en')", ctx), 'The place looks small for 60 guests');
   });
   console.log(n + ' photo check (phone) tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

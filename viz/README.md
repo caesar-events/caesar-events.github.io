@@ -69,13 +69,13 @@ Two steps, because one step kept leaving the venue's own furniture in the pictur
 
 | `why` | When | What the customer reads |
 |---|---|---|
-| `small` | the place, at the largest it could reasonably be, has less than 0.7 m² for each guest (`M2_GUEST`, the same on both sides). Comes before the others | "המקום נראה קטן ביחס ל־60 אנשים" |
+| `small` | the place, at the largest it could reasonably be, has less than 0.7 m² for each guest (`M2_GUEST`, the same on both sides). Comes before the others | "המקום נראה קטן ל־60 אורחים", and to photograph the whole area |
 | `people` | people near the camera hide much of the place (a selfie, a portrait, a group) | "בתמונה רואים בעיקר אנשים, ולא את המקום" |
 | `place` | no place in the photo (an object, a document, a screen) | "לא רואים בתמונה מקום לאירוע" |
 | `floor` | no floor or ground to stand anything on | `NOFLOOR_T` |
 
 - **Server:** the reply is `{cleared: false, usable: false, why, size}`, nothing is emptied, and the slot comes back (the same give-back as a Google outage, at most 5 a day). A good photo is emptied, and `floor` (numbers only, with `size`) goes back.
-- **Phone:** `S.read` keeps the reading, `photoStop()` gives the reason and works out `small` again each time from the guest count, and `stopSay()` has the words. Where it shows: the guests screen (`stopBox`), the photo screen after the questions (`analyze`), and the result screen. The main button is another photo. A customer who goes on gets the list with no picture, and the rep reads why (`app_notes.photo`).
+- **Phone:** `S.read` keeps the reading, `photoStop()` gives the reason and works out `small` again each time from the guest count, and `stopSay()` has the words, all in one place. `stopPic(why)` stops the picture and shows the words on the result screen; a refusal that comes back from the server after drawing uses `stopPic('small', 1)`, so there is one text for both. Where it shows: the guests screen (`stopBox`), the photo screen after the questions (`analyze`), and the result screen. The main button is another photo. A customer who goes on gets the list with no picture, and the rep reads why (`app_notes.photo`).
 - **Any doubt passes:** no answer, a timeout (12 s), an odd answer, a person at the edge, a size the model can't tell. The photo is then emptied as before.
 - **Switch:** live runs it only when the `FLOOR_CHECK` secret is `on`, and deleting the secret switches it off. The test copy runs it unless `FLOOR_CHECK_NEXT` is `off`. A copy deployed before 25.12 has no check at all.
 - **Model:** `FLOOR_MODELS`, tried in order when Google refuses a name (`gemini-2.5-flash` was retired on 1.12.2026). A fraction of a cent for each photo.
