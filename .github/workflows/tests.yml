@@ -62,7 +62,7 @@ jobs:
     # The customer flow on 360, 390 and 414 px phones, the resume flow and the rep page, in headless Chromium (tools/e2e/flow.mjs). The 360 view on an iPhone engine (WebKit) and an Android one (tools/e2e/pano.mjs). Every outside request is blocked or answered by fake replies in the script:
     # it never reaches the server functions, so it costs nothing and needs no secrets.
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20 # waits.mjs adds about three minutes of real waiting (UX 25.12)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -83,6 +83,8 @@ jobs:
           node tools/e2e/viz-strip.mjs http://localhost:8080
           # the picture in full screen: fits, ✕ 44 px, two taps zoom in and out, turning the phone fits it again, ✕ closes with the focus back
           node tools/e2e/viz-zoom.mjs http://localhost:8080
+          # the waits after sign-up (UX 25.12): chat, picture and send, each slow, failing once or twice, or offline midway: said, nothing lost, one way on
+          node tools/e2e/waits.mjs http://localhost:8080
           # the customer's saved file (spec/spec.js documentHTML) in four languages and the biggest list: one or two A4 pages, fits a 360 px phone, the right direction
           node tools/e2e/spec-doc.mjs http://localhost:8080
       - if: failure()
