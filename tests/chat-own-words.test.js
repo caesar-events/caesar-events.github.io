@@ -27,4 +27,8 @@ async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40
   const {ev,l}=await talk(say);assert.strictEqual(ev.season,want,say[1]);assert.ok(!l.some(x=>/הכי קרוב|closest|самый близкий|الأقرب/.test(x.t)),'no "pick the closest": '+say[1]);n++}
  {const {l}=await talk(['יום הולדת','בקיץ','לא יודע אם בחוץ']);assert.ok(l.some(x=>/הכי קרוב/.test(x.t)),'"לא יודע אם בחוץ" is still unknown');n++}
  {const {l}=await talk(['день рождения','весной, вечером']);assert.ok(l.some(x=>x.t==='Записал: весна, вечером.'),l.map(x=>x.t).join(' | '));n++}
+ // food in other words (chat 25.12)
+ for(const [t,f] of [['רק שתייה','none'],['רק שתייה וכיבוד','light'],['פלטות','light'],['canapés','light'],['a sit-down dinner','served'],['шашлык','buffet'],['банкет','served'],['مشاوي','buffet'],['حلويات','light'],['ضيافة','light'],['вино и торт','light'],['מופלטות','']]){assert.strictEqual(E(`foodOf(glossed(${J(t)}))`),f,t);n++}
+ {const {ev,l}=await talk(['עליה לתורה','בחורף בבוקר','בבית כנסת','קידוש']);assert.strictEqual(ev.food,'light','"קידוש" at the food question');assert.ok(l.some(x=>x.me&&x.t==='קידוש'),'the bubble shows "קידוש" alone');n++}
+ {const {h}=await talk(['קידוש לבת שנולדה','בחורף בבוקר','בבית כנסת']);assert.ok(h.ctx.CH.qs.some((q,i)=>q[2]==='food'&&!h.ctx.CH.auto[i]),'"קידוש" as the kind still asks the food');n++}
  console.log(n+' own-words checks passed')})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
