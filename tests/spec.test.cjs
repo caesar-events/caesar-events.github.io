@@ -171,4 +171,38 @@ assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחיד
   const evil = S.fromEngine({ lines: [{ ...site, size: '<img src=x onerror=alert(1)>' }] }, { guests: 30 });
   assert.ok(!S.documentHTML({ ...evil, guests: 30 }).includes('<img src=x'), 'the size is escaped');
 }
+{ // a size in meters keeps its unit too ("שמשיה ... קוטר 3 מטר", Caesar's site, 23.12); the three copies of unitNb stay the same
+  assert.strictEqual(S.unitNb('שמשיה בצבע שמנת קוטר 3 מטר'), 'שמשיה בצבע שמנת קוטר 3\u00a0מטר');
+  assert.strictEqual(S.unitNb('2 מטרים, 5 מ"מ, 3 מטרו'), '2\u00a0מטרים, 5\u00a0מ"מ, 3 מטרו', 'only whole units');
+  const fs = require('fs'), re = (f, r) => (r.exec(fs.readFileSync(require('path').join(__dirname, '..', f), 'utf8')) || [])[1];
+  const a = re('spec/spec.js', /unitNb = [^\n]*?\.replace\((\/[^\n]*?\/g)/), b = re('index.html', /const unitNb=[^\n]*?\.replace\((\/[^\n]*?\/g)/), c = re('supabase/functions/api/deliver.ts', /unitNb = [^\n]*?\.replace\((\/[^\n]*?\/g)/);
+  assert.ok(a && a === b && a === c, 'spec.js, index.html and deliver.ts use one unitNb pattern');
+}
+{ // a tableware piece from Caesar's site keeps its own line for the customer; only the app's pieces make the set (23.12)
+  const ls = [{ id: 'plate', q: 40, group: 'tableware', name: 'צלחת' }, { id: 'fork', q: 40, group: 'tableware', name: 'מזלג' }, { id: 'napkin', q: 40, group: 'tableware', name: 'מפית' },
+    { id: 'site-3001', q: 2, group: 'tableware', name: 'סיר שחור עם ידיות מוזהבות', size: 'קוטר 30 ס״מ' }];
+  const c = S.forCustomerLines(ls);
+  assert.strictEqual(c.length, 2, 'the set line and the site pot');
+  assert.ok(c.some((l) => l.id === 'tableware' && l.items.length === 3), 'the set holds the app\'s three pieces');
+  assert.ok(c.some((l) => l.id === 'site-3001' && l.size === 'קוטר 30 ס״מ'), 'the pot keeps its line and size');
+  assert.strictEqual(S.setsOf(ls), 40, 'a site piece is not counted as a place setting');
+  const only = S.forCustomerLines([ls[3], { ...ls[3], id: 'site-3002', name: 'קערה' }]);
+  assert.strictEqual(only.length, 2, 'two site pieces alone are not a set');
+}
+{ // site pieces past the 60 a request takes: the spec page and the download say the rep will go over the rest (23.12)
+  const sp = S.fromEngine({ lines: [{ id: 'site-1', qty: 1, name: 'כיסא', group: 'seating', origin: 'picked' }, { id: 'tb', qty: 2, name: 'שולחן', group: 'tables', origin: 'auto' }], site_more: 12 }, { guests: 20 });
+  assert.strictEqual(sp.siteMore, 12);
+  assert.ok(S.documentHTML({ ...sp, guests: 20 }).includes(S.SITE_MORE_NOTE) && S.listHTML(sp, () => '<i></i>').includes(S.SITE_MORE_NOTE), 'download and screen');
+  assert.ok(!S.listHTML({ ...sp, siteMore: 0 }, () => '').includes(S.SITE_MORE_NOTE), 'none past 60, no line');
+  assert.strictEqual(S.fromEngine({ lines: [], site_more: 'x' }, { guests: 20 }).siteMore, 0, 'a number only');
+}
+{ // a size the site's name already holds whole gets no second line; a size with more than the name keeps it (24.12)
+  const sp = S.fromEngine({ lines: [{ id: 'site-1', qty: 1, group: 'custom', name: 'מבנה דיספליי אובלי 120/160', size: '120/160' },
+    { id: 'site-2', qty: 1, group: 'tableware', name: 'קערה קלאסית עגולה קוטר 30 עומק 7.5', size: 'קוטר 30' },
+    { id: 'site-3', qty: 1, group: 'tables', name: 'שולחן עץ מלא שלבים מלבני צר (200/60) במבחר גבהים', size: '200/60 ס״מ, גובה 30–110 לבחירה' }] }, { guests: 20 });
+  const ls = sp.lines || sp, d = S.documentHTML({ ...sp, guests: 20 }), by = (id) => ls.find((l) => l.id === id);
+  assert.strictEqual(S.sizeText(by('site-1')), '', 'the name holds it'); assert.strictEqual(S.sizeText(by('site-2')), '', 'the name holds it');
+  assert.ok(S.sizeText(by('site-3')).startsWith('200/60'), 'more than the name: kept');
+  assert.ok(!d.includes('<div class="r">120/160</div>') && d.includes('<div class="r">200/60'), 'download');
+}
 console.log('spec.js ok');

@@ -82,6 +82,8 @@ t('the phone\'s own notes: only catalog ids and a guest number pass, and the wor
   assert.deepEqual(cleanAppNotes({ sample: true }, 100, cat), {}, 'sample alone says nothing to the rep');
   assert.deepEqual(cleanAppNotes({ tight: ['hibar'], sample: 'yes' }, 100, cat), { tight: ['hibar'] }, 'only a real true');
   assert.deepEqual(cleanAppNotes('לא שולחן', 100, cat), {});
+  assert.deepEqual(cleanAppNotes({ more: 12 }, 100, cat), { more: 12 }, 'site pieces past the 60 a request takes: a number only (23.12)');
+  for (const bad of [0, -3, 1001, 'שתיים', 2.4e9]) assert.deepEqual(cleanAppNotes({ more: bad }, 100, cat), {}, 'more: ' + bad);
   assert.deepEqual(cleanAppNotes({ nofit: 'sofa' }, 100, cat), {});
 });
 t('a customer can not mark their own order as a test', () => {
@@ -117,7 +119,7 @@ t('a piece the customer picks from the site list reaches the rep by the server\'
   assert.deepEqual(inp.site, [{ id: 'site-1512', q: 4 }, { id: 'site-999999', q: 2 }], 'ids and a number only, each once');
   const c: any = checkLines(ES, inp, []);
   const l = c.lines.find((x: any) => x.id === 'site-1512');
-  assert.deepEqual([l.name, l.q, l.group, l.origin, l.checked, l.reason], ['כיסא קאמילו', 4, 'seating', 'picked', true, null]);
+  assert.deepEqual([l.name, l.q, l.group, l.origin, l.checked, l.reason], ['כיסא קאמילו', 4, 'seating', 'picked', true, 'הלקוח ביקש']); // (24.12) the same words as the phone's "בחרתם" (the customer copy maps it)
   assert.ok(!c.lines.some((x: any) => x.id === 'site-999999'), 'an id the site list does not have is dropped');
   assert.ok(!JSON.stringify(c).includes('מחיר'), 'no words from the phone');
   assert.equal(c.lines.filter((x: any) => !/^site-/.test(x.id)).length, E.compute(inp).lines.length, 'the engine\'s own lines stay as they were');

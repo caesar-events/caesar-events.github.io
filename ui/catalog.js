@@ -45,6 +45,8 @@ addShort=function(ids){const n={},keep=[];let rest=0;ids.forEach(id=>{if(!isSite
 const catCountTxt=n=>({he:n===1?'פריט אחד':`${n} פריטים`,en:n===1?'1 piece':`${n} pieces`,ru:`${n} ${typeof ruN==='function'?ruN(n,'предмет','предмета','предметов'):'шт.'}`,ar:`${n} قطعة`})[UIL()];
 catOpenRow=(A,rest,all=A.filter(isSite).length)=>rest?`<button type="button" class="catopen" onclick="openCat()"><span class="lgi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="t"><b>${tu('לכל הציוד של קיסר')}</b><small>${catCountTxt(all)}</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
 siteIn=()=>Object.keys(S.add||{}).filter(id=>/^site-\d{1,6}$/.test(id)&&S.add[id]&&P[id]).slice(0,60).map(id=>({id,q:1}));
+// a request takes 60 site pieces at most (lines.ts MAX_SITE): the pieces past 60 are counted, so the spec and the rep say so (spec 23.12)
+siteOver=()=>Math.max(0,Object.keys(S.add||{}).filter(id=>/^site-\d{1,6}$/.test(id)&&S.add[id]&&P[id]).length-60);
 /* (24.12, engine's sample run) the cloths follow the site table that took the app table's place, the same as the server
    (supabase/functions/api/lines.ts): one per site table when the customer asked for cloths (or the style brings them), and
    none only because the app table needs one once that table is gone. */
@@ -52,7 +54,7 @@ clothFor=(t,ls)=>{if(!t)return ls;let cl,off=[];try{const i=engineIn();cl=i.clot
   if(i>=0)return asked?ls.map((l,j)=>j===i?{...l,qty:t.qty}:l):ls.filter((l,j)=>j!==i);
   return asked&&!ls.some(l=>l.id==='tablecloth')?ls.concat({id:'tablecloth',name:((typeof CaesarEngine!=='undefined'&&CaesarEngine.catalog&&CaesarEngine.catalog.tablecloth)||{}).name||'מפה לשולחן',qty:t.qty,unit:null,group:'textile',optional:false,rule:'cloth',reason:cl==='style'?'מפה לכל שולחן, לפי סגנון האירוע':'מפה לכל שולחן, לבקשת הלקוח',origin:'auto',pictured:true,checked:true}):ls};
 siteOut=o=>{if(!o||!Array.isArray(o.lines))return o;const m=modelLines(null,o);if(m.length){const t=m.find(l=>l.group==='tables');const gone=new Set(modelOff());o={...o,lines:m.concat(clothFor(t,o.lines)),removed:(o.removed||[]).filter(r=>!gone.has(r.id)),...(t?{tables:t.qty,per_table:P[t.id].pt}:{})}}const add=siteIn().filter(p=>!o.lines.some(l=>l.id===p.id)).map(p=>({id:p.id,name:P[p.id].n,qty:p.q,unit:null,group:P[p.id].g||null,optional:false,rule:null,reason:'בחרתם',origin:'picked',pictured:false,checked:true,...(P[p.id].d?{size:P[p.id].d}:{})}));
-  return add.length?{...o,lines:o.lines.concat(add)}:o};
+  const more=siteOver();return add.length||more?{...o,lines:o.lines.concat(add),...(more?{site_more:more}:{})}:o};
 const CAT_SUB=20,CAT_HITS=40;
 const catSub=id=>{const c=String(P[id]&&P[id].sc||'').trim(),i=c.lastIndexOf(' · ');if(i<0)return c;const h=c.slice(0,i).trim(),t=c.slice(i+3).trim();return /^(עד|מ-|מעל)\s/.test(t)?h+' '+t:t}; // "שולחנות · עד 4 אנשים" reads "שולחנות עד 4 אנשים"
 const catMoreTxt=n=>({he:`ועוד ${n}. אפשר לכתוב עוד מילה כדי לצמצם.`,en:`And ${n} more. Add a word to narrow it down.`,ru:`И ещё ${n}. Добавьте слово, чтобы сузить поиск.`,ar:`و${n} أخرى. أضيفوا كلمة لتضييق البحث.`})[UIL()];
