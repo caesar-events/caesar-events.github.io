@@ -444,6 +444,9 @@ button.itm:active{opacity:.85;transform:scale(.985)}
 div.itm:active{opacity:1;transform:none}
 /* the toast rises with a slight grow, like a native notice */
 .toast.on{transform:none}
+/* the undo notice: its one button can be pressed */
+.toast[data-k=undo]{pointer-events:auto}
+.tub{background:none;border:0;color:var(--c-gold-soft,#E9D8BD);font:inherit;font-weight:var(--w-black);text-decoration:underline;padding:8px 4px;margin-inline-start:6px;cursor:pointer}
 /* the "preparing your event" list: a finished step gets a white check that pops in, so progress reads at a glance and not only by colour */
 .prog li{transition:color .25s}
 /* kept apart from the waiting-states rule above: the sent screen's step rule sits between them */
