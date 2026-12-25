@@ -244,4 +244,12 @@ t('site pieces past the 60 a request takes: the rep reads how many, the customer
   assert.ok(!customerEmail(base, 'cid:viz').html.includes('60 פריטים') && !repText(base, 'cid:viz').includes('שלא נכנסו למפרט'), 'none past 60, no line');
 });
 
+t('a size the site\'s name already holds whole gets no second line in the mails; a fuller size keeps it (24.12)', () => {
+  const ls = [{ id: 'site-1', name: 'מבנה דיספליי אובלי 120/160', q: 1, reason: '', origin: 'picked', group: 'custom', size: '120/160' },
+    { id: 'site-3', name: 'שולחן (200/60) במבחר גבהים', q: 1, reason: '', origin: 'picked', group: 'tables', size: '200/60 ס״מ, גובה 30–110' }];
+  const t = repText({ ...base, lines: ls }, 'cid:viz'), h = customerEmail({ ...base, lines: ls }, 'cid:viz').html;
+  assert.ok(!t.includes('\n  120/160') && !h.includes('>120/160</div>'), 'no repeat');
+  assert.ok(t.includes('\n  200/60\u00a0ס״מ') && h.includes('200/60\u00a0ס״מ, גובה 30–110</div>'), 'fuller size kept');
+});
+
 console.log(`deliver lang: ${n} tests passed`);

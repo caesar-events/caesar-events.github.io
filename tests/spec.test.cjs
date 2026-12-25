@@ -196,4 +196,13 @@ assert.strictEqual(S.qtyText({ id: 'x', q: 1, unit: 'יחידות' }), 'יחיד
   assert.ok(!S.listHTML({ ...sp, siteMore: 0 }, () => '').includes(S.SITE_MORE_NOTE), 'none past 60, no line');
   assert.strictEqual(S.fromEngine({ lines: [], site_more: 'x' }, { guests: 20 }).siteMore, 0, 'a number only');
 }
+{ // a size the site's name already holds whole gets no second line; a size with more than the name keeps it (24.12)
+  const sp = S.fromEngine({ lines: [{ id: 'site-1', qty: 1, group: 'custom', name: 'מבנה דיספליי אובלי 120/160', size: '120/160' },
+    { id: 'site-2', qty: 1, group: 'tableware', name: 'קערה קלאסית עגולה קוטר 30 עומק 7.5', size: 'קוטר 30' },
+    { id: 'site-3', qty: 1, group: 'tables', name: 'שולחן עץ מלא שלבים מלבני צר (200/60) במבחר גבהים', size: '200/60 ס״מ, גובה 30–110 לבחירה' }] }, { guests: 20 });
+  const ls = sp.lines || sp, d = S.documentHTML({ ...sp, guests: 20 }), by = (id) => ls.find((l) => l.id === id);
+  assert.strictEqual(S.sizeText(by('site-1')), '', 'the name holds it'); assert.strictEqual(S.sizeText(by('site-2')), '', 'the name holds it');
+  assert.ok(S.sizeText(by('site-3')).startsWith('200/60'), 'more than the name: kept');
+  assert.ok(!d.includes('<div class="r">120/160</div>') && d.includes('<div class="r">200/60'), 'download');
+}
 console.log('spec.js ok');

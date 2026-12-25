@@ -59,7 +59,9 @@
   // a piece from Caesar's site: its size as the site list writes it (lines.ts, engine #697), on its own line under the name
   // the request takes 60 site pieces at most (lines.ts MAX_SITE): when the customer picked more, they read this under the list
   const SITE_MORE_NOTE = 'חלק מהפריטים שבחרתם מהאתר לא נכנסו לבקשה הזו: אפשר לשלוח עד 60 פריטים מהאתר בבקשה אחת. הנציג ישלים איתכם את השאר.';
-  const sizeText = (l) => (l && typeof l.size === 'string' && l.size.trim() ? unitNb(l.size.trim().slice(0, 80)) : '');
+  // no second line when the site's name already holds the whole size ("מבנה דיספליי אובלי 120/160" / "120/160", 24.12)
+  const flat = (t) => String(t || '').replace(/[\s\u00a0]+/g, ' ').trim();
+  const sizeText = (l) => { const z = l && typeof l.size === 'string' ? unitNb(l.size.trim().slice(0, 80)) : ''; return z && !flat(unitNb(l.name)).includes(flat(z)) ? z : ''; };
   const nameText = (l) => unitNb(whiteName(String(l.name || ''))) + (l.color && COLOR_HE[l.color] ? ' · ' + COLOR_HE[l.color] : '');
 
   // Turns a list into spec lines. Takes the app's lines ({id,q}) or the quantity engine's
