@@ -130,7 +130,7 @@ t('UX round 3: light refreshments get a small optional set, and one buffet', () 
 });
 t('UX round 3: cloths the style brings are not called the customer\'s request', () => {
   const st = E.compute({ guests: 40, event: { kind: 'family' }, cloth: 'style' }).lines.find(l => l.id === 'tablecloth');
-  assert.ok(st && !st.reason.includes('לבקשת הלקוח') && st.reason.includes('הסגנון'));
+  assert.ok(st && !st.reason.includes('לבקשת הלקוח') && st.reason.includes('סגנון האירוע'));
   const mine = E.compute({ guests: 40, event: { kind: 'family' }, cloth: true }).lines.find(l => l.id === 'tablecloth');
   assert.ok(mine.reason.includes('לבקשת הלקוח'));
 });
@@ -226,12 +226,12 @@ t('finding E: an extra from the customer\'s own wish says so, not "the style"', 
   const r = (o, id) => o.lines.find(l => l.id === id).reason;
   const w = E.compute({ guests: 40, event: ev, want: ['pouf', 'bed'], mine: [], asked: ['pouf'] });
   assert.equal(r(w, 'pouf'), 'לפי מה שביקשתם');
-  assert.equal(r(w, 'bed'), 'לפי הסגנון שבחרתם', 'not in asked: still the style');
+  assert.equal(r(w, 'bed'), 'לפי סגנון האירוע', 'not in asked: still the style');
   const o = (x, id) => x.lines.find(l => l.id === id).origin;
   assert.equal(o(w, 'pouf'), 'picked', 'asked for in words: listed with what they chose, no "הוספנו" (UX round 9)');
   assert.equal(o(w, 'bed'), 'auto', 'not in asked: added by us');
   assert.equal(r(E.compute({ guests: 40, event: ev, want: ['pouf'], mine: ['pouf'], asked: ['pouf'] }), 'pouf'), 'בחרתם', 'a tap of their own wins');
-  assert.equal(r(E.compute({ guests: 40, event: ev, want: ['pouf'], mine: [] }), 'pouf'), 'לפי הסגנון שבחרתם', 'no asked (older callers): as before');
+  assert.equal(r(E.compute({ guests: 40, event: ev, want: ['pouf'], mine: [] }), 'pouf'), 'לפי סגנון האירוע', 'no asked (older callers): as before');
   assert.ok(!E.compute({ guests: 40, event: ev, want: [], asked: ['pouf'] }).lines.some(l => l.id === 'pouf'), 'asked alone adds nothing: it only names the reason');
   const night = { kind: 'family', style: 'קלאסי', food: 'buffet', layout: 'rows', time: 'evening', setting: 'outdoor', season: 'summer' };
   assert.ok(!E.compute({ guests: 40, event: night, want: ['umb'], mine: [] }).lines.some(l => l.id === 'umb'), 'a style umbrella stays out at night');

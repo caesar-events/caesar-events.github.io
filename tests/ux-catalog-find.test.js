@@ -33,7 +33,7 @@ assert.ok(has('שולכן', 'שולחן') >= 100, 'a typo still finds the tables
 assert.ok(has('נפוליון', 'נפוליאון') >= 4, 'a missing letter still finds the piece');
 assert.equal(find('קקקקק').length, 0, 'nothing like it: the empty-search line shows');
 assert.ok(/<p class="lnone" role="status">\$\{tu\('לא מצאנו ציוד בשם הזה\. אפשר לכתוב אותו בבקשה לנציג בשלב הבא\.'\)\}<\/p>/.test(cat), 'the no-results line');
-assert.equal((cat.match(/catHits\(ids,ws\)/g) || []).length, 2, 'both searches (all equipment, another model) use it');
+assert.equal((cat.match(/catHits\(ids,ws\)/g) || []).length, 3, 'both searches (all equipment, another model) use it, and the count a screen reader hears');
 assert.ok(!/priceTxt|₪/.test(cat.slice(a, b)), 'no prices');
 // back from a piece's own sheet ("חזרה לכל הציוד"): the list opens at the same place, on the same piece, not at the group's top
 assert.ok(/function catItem\(id\)\{const l=\$\('catl'\);CAT\.st=l\?l\.scrollTop:0;CAT\.from=id;openItem\(id\);/.test(cat), 'the place is kept before the piece sheet replaces the list');
