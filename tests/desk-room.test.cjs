@@ -6,7 +6,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
 const pick = (n) => html.match(new RegExp('function ' + n + '\\([^)]*\\)\\{.*\\n'))[0];
 const pics = html.slice(html.indexOf('function pics('), html.indexOf('function briefBlock('));
 const ctx = { esc: (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) };
-vm.createContext(ctx); vm.runInContext(pick('noteParts') + pick('askLines') + pics, ctx);
+vm.createContext(ctx); vm.runInContext(html.match(/const nj=.*\n/)[0] + pick('noteParts') + pick('askLines') + pics, ctx);
 const lines = [{ name: 'שולחן', q: 6 }, { name: 'ספה', q: 1, room: true }];
 const o = { guests: 150, note: '', lines, app: null };
 assert.ok(!ctx.askLines(o).includes('לבדוק מקום'), 'the ask block does not repeat the room mark');
