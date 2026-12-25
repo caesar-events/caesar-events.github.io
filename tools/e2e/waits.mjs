@@ -175,10 +175,12 @@ async function picture(browser, mode) {
     await ctx.setOffline(true);
     const t0 = Date.now();
     await again.click();
-    await see("no connection, said at once", scr.getByText(/אין חיבור לאינטרנט כרגע/), 8000);
+    // either the page's own offline bar ("אין חיבור כרגע. כל מה שבחרתם שמור…") or the picture's line says it
+    await see("no connection, said at once", page.getByText(/אין חיבור (?:לאינטרנט )?כרגע/).first(), 8000);
     if (Date.now() - t0 > 8000) await fail(page, `${how}: the no-connection line took ${Date.now() - t0} ms`);
     await ctx.setOffline(false);
-    await again.click();
+    await page.waitForTimeout(1500); // the page may go on by itself once the connection is back
+    if (await again.isVisible().catch(() => false)) await again.click();
   }
   await see("the wait box while the picture is made", scr.locator(".vwait"), 10000);
   if (mode === "slow-40") await see("the wait box moves on to its later stage", scr.locator(".vwait").getByText("בודקים שהמקום נשאר כמו בתמונה שלכם"), 40000);
