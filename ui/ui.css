@@ -1013,3 +1013,10 @@ div.itm:active{opacity:1;transform:none}
 .hero.dark.plain .hin{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 /* tablet and computer: the sent screen's "new event" button keeps the send button's width (440px, centred), not the whole column (design 24.12) */
 @media (min-width:640px){.done>.btn{display:block;max-width:440px;margin-inline:auto}}
+/* a tall (portrait) picture on a phone is only 170-230px wide (Noam's phone 25.12): the zoom pill keeps its icon only,
+   the tag stays clear of it, the compare switch keeps one row, and the photo fills the frame without dark bands */
+.shot.vz.tall .vzm{width:36px;min-height:36px;padding:0;justify-content:center;gap:0;font-size:0}
+.shot.vz.tall .vtag{max-width:calc(100% - 72px);padding:5px 10px;font-size:var(--t-xs);line-height:1.2}
+.vcmp{flex-wrap:nowrap}
+.shot.vz.tall .vcmp button{padding-inline:10px}
+.shot.vz .vph{object-fit:cover}
