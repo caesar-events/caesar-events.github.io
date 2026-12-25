@@ -47,7 +47,7 @@ await t('the spec list carries the phone\'s notes with the catalog\'s names and 
   db.tables.events.push({ id: 9001, name: 'order', session: '-', props: { order_id: c.oid, details: { callback: ['complaint'] }, app: { tight: ['plate', 'gone-id'], big: 60 } }, at: daysAgo(1) });
   // id far from the door's own attempt rows (serial from 1), which the door deletes by id
   const o = (await send({ action: 'orders' })).body.orders[0];
-  assert.deepEqual(o.app, { big: 60, tight: ['צלחת לבנה', 'gone-id'], nofit: [], sample: false });
+  assert.deepEqual(o.app, { big: 60, tight: ['צלחת לבנה', 'gone-id'], nofit: [], sample: false, more: 0 });
   assert.equal(o.callback, 'תלונה');
 });
 await t('the spec list sends no price: an old spec\'s lines lose their price fields, and the rest stays (no prices, Noam 22.12)', async () => {
