@@ -1169,7 +1169,7 @@ const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.sh
 // The button exists only when the server says a real image engine is connected, so without one nothing changes.
 // ?vizfn=visualize-next tries the next version of the picture server before it replaces the live one.
 const VIZ='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(/[?&]vizfn=visualize-next(&|$)/.test(location.search)?'visualize-next':'visualize'),VZ={on:false,busy:false,img:'',key:''};
-const vizKey=()=>JSON.stringify([S.photo?S.photo.length:0,S.guests,S.pick,S.add,S.col,S.mv,S.layout||'']);
+const vzSn=()=>{const m=+engDate().slice(5,7);return m&&m>4&&m<11},vizKey=()=>JSON.stringify([S.photo?S.photo.length:0,S.guests,S.pick,S.add,!!S.dishOff,S.col,S.mv,S.layout||'',vzSn()],(k,v)=>/^site-/.test(k)?void 0:v);
 const vizShown=()=>VZ.img&&VZ.key===vizKey();
 // demo: no picture is made on the demo link. For the sample place only, a picture made earlier for that same photo is shown after a short wait, marked as a sample, so the demo shows the real waiting box, arrival and result screen. Nothing is sent. Without the file the demo stays as it was.
 const DEMO_VIZ='';let DEMO_OK=false; // empty until the sample picture is in the repo; then its path under assets
@@ -1245,7 +1245,7 @@ async function vizBody(job){
 // ---- Panorama (beta): a wide picture of the event as seen from the middle of it. Made on request from the event
 // picture, opened full screen, and dragged sideways to look around. What the photo did not show is an estimate.
 const PANO='https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/'+(VIZ.endsWith('-next')?'pano-next':'pano'), // the test picture server keeps pictures in the customer's own folder, so it pairs with pano-next
-  PN={id:'',img:'',busy:false,o:null}; // o: the waiting layer of the 360 being made, so closing and opening it again shows the same one
+  PN={id:'',img:'',busy:false,o:null}; // o: the 360's waiting layer, the same one when it opens again
 // a full-screen layer (the 360 view, the seating diagram) works from a keyboard and a screen reader as the picture viewer does:
 // focus goes to its ✕, Tab stays inside it, Esc closes it, and closing puts focus back on the button that opened it
 function dlg(o,close){o.setAttribute('aria-modal','true');if(!o.dlgFrom)o.dlgFrom=document.activeElement;
@@ -1255,7 +1255,7 @@ function dlgBack(o){const b=o&&o.dlgFrom;if(b&&b.isConnected&&b.focus)b.focus()}
 function panoClose(){const o=$('pano');if(o){if(o.raf)cancelAnimationFrame(o.raf);o.raf=0;if(o.tick)clearInterval(o.tick);o.tick=0;o.remove();dlgBack(o)}} // the 360's size watch (one check a frame) stops with it
 async function pano(){
   if(!VZ.id)return;
-  if(PN.busy){if(PN.o&&!$('pano')){document.body.appendChild(PN.o);dlg(PN.o,panoClose)}return} // closed while the 360 is still being made: a tap opens the same waiting layer again, and the answer lands in it
+  if(PN.busy){if(PN.o&&!$('pano')){document.body.appendChild(PN.o);dlg(PN.o,panoClose)}return} // closed while the 360 is made: a tap opens the same waiting layer again
   panoClose();
   const o=document.createElement('div');o.id='pano';o.setAttribute('role','dialog');o.setAttribute('aria-label',tu('מבט מסביב על האירוע'));
   o.innerHTML='<button class="px" onclick="panoClose()" aria-label="'+tu('סגירת המבט מסביב')+'">✕</button><div class="pw" role="status"><b>'+tu('מכינים מבט מסביב')+'</b><small>'+tu('כחצי דקה. האפשרות עדיין בניסוי.')+'</small></div>';document.body.appendChild(o);dlg(o,panoClose);PN.o=o;
@@ -1268,14 +1268,14 @@ async function pano(){
   const src=VZ.id;PN.busy=true;const slow=setTimeout(()=>{const w=$('pano')&&$('pano').querySelector('.pw small');if(w)w.textContent=tu(VSLOW)},45000); // past the half minute it promised, it says so honestly
   try{const ask=async(wait)=>{const r=await fetch(PANO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET||undefined,source:VZ.id,wait:wait||undefined}),signal:AbortSignal.timeout?AbortSignal.timeout(120000):undefined});return{r,d:await r.json().catch(()=>({}))}}; // a gateway error page is not JSON: still a server answer, not a lost connection
     let{r,d}=await ask();const t0=Date.now();
-    // 202: this 360 is already being made (asked before a reload, or the phone gave up waiting); wait for that one, which costs nothing more
-    while(r.status===202&&d.pending&&$('pano')&&Date.now()-t0<150000){await new Promise(z=>setTimeout(z,6000));if(!$('pano'))break;({r,d}=await ask(true))} // wait:true only picks it up; if that run failed, nothing new is paid for until they ask again
+    // 202: this 360 is already being made; wait for it, at no extra cost
+    while(r.status===202&&d.pending&&$('pano')&&Date.now()-t0<150000){await new Promise(z=>setTimeout(z,6000));if(!$('pano'))break;({r,d}=await ask(true))} // wait:true only picks it up; a failed run costs nothing until they ask again
     if(r.status===202){if($('pano')){panoClose();toast(tu('המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.'))}} // closed while waiting: nothing to say, opening it again picks it up
     else if(r.ok&&picURL(d)){PN.id=src;PN.img=picURL(d);picSave('pano-'+PN.id,PN.img);show()}
     else if(r.status===401){clearTimeout(slow);panoClose();PN.busy=false;stash();return reJoin(S.scr)} // a sign-up from before email codes: verify the email again, nothing chosen is lost
     else if(r.status===429){panoClose();const pz=!!d&&d.error==='paused';if(S.scr!=='result')toast(pz?tu('המבט מסביב לא זמין כרגע. ההדמיה שיש לכם נשארת.'):tu('המבט מסביב נספר כהדמיה, וההדמיות של היום נגמרו. ההדמיה שיש לכם נשארת, ואפשר לנסות שוב מחר.'),'warn');VZ.code=429;VZ.paused=pz;VZ.err='נגמרו ההדמיות להיום.';if(pz)VZ.err='ההדמיות לא זמינות כרגע.';if(S.scr==='result')keep()} // the daily limit (or pictures paused): the same calm state as the main picture's (notice + "להמשיך למפרט"), so 360 and "הדמיה נוספת" are not offered to fail again
     else{panoClose();toast(r.status===404?tu('המבט מסביב לא זמין להדמיה הזו. אפשר ליצור הדמיה נוספת ולנסות ממנה.'):tu('המבט מסביב לא נוצר הפעם. נסו שוב.'),'warn')} // 404: the stored picture is gone, so trying again would not help
-  }catch(e){panoClose();toast(e&&e.name==='TimeoutError'?tu('המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.'):tu('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'),'warn')} // a dropped wait: the server goes on and keeps the panorama, and opening it again brings it back without using another picture of the day
+  }catch(e){panoClose();toast(e&&e.name==='TimeoutError'?tu('המבט מסביב עדיין בהכנה. אפשר לפתוח אותו שוב בעוד רגע.'):tu('אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'),'warn')} // a dropped wait: the server keeps the panorama; opening it again costs no picture
   clearTimeout(slow);PN.busy=false;
 }
 const VIZ_PAUSED=['ההדמיות לא זמינות כרגע','אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.']; // pictures switched off for a while (incident playbook, PICTURES_PER_DAY=0): calm, with the way forward
@@ -1283,11 +1283,11 @@ async function realistic(again){ // again: the customer asked for another take o
   if(VZ.busy||(vizShown()&&!again))return;
   if(vizDemo())return demoViz();
   const l=S.lost;if(!again&&l&&l.id&&l.key===vizKey()){await recover(l.id,l.key,2,'retry');if(VZ.busy||vizShown())return} // a picture that didn't arrive in time is looked for first: it is usually made and stored by now, and a new one would use another picture of the day
-  const key=vizKey(),pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';ANN.clear();VZ.code=0;VZ.t0=Date.now();keep();let sent=false;
+  let key=vizKey();const pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';ANN.clear();VZ.code=0;VZ.t0=Date.now();keep();let sent=false;
   try{
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little
     if(S.photo&&S.noFloor===S.photo){VZ.code=FLOOR;VZ.err=NOFLOOR;VZ.busy=false;if(S.scr!=='result')toast(tu(NOFLOOR_T)+'. '+tu(NOFLOOR_B),'warn');else keep();return} // the server's floor check (#532): no free floor in this photo, so no picture is asked for and none of the day's pictures is used
-    const body=await vizBody(job),sig=[S.photo||'sample',S.guests,S.layout||''].join('|');
+    const body=await vizBody(job),sig=[S.photo||'sample',S.guests,S.layout||''].join('|');key=vizKey();
     if(!again&&VZ.img&&VZ.id&&VZ.sig===sig)body.prev=VZ.id; // a small change to the same event: the picture on screen is updated, not composed again
     if(VZ.pv)body.preview=true; // the server keeps the full picture and the phone fetches a small copy (a sixth of the download)
     S.job=job;S.jobKey=key;S.lost='';stash();sent=true;
