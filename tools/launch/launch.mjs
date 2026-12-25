@@ -226,6 +226,9 @@ const modelSaved = () => join(LOG_DIR, "model-before.json");
 const PANO_ON = () => /const PANO_ON\s*=\s*true\b/.test(readFileSync(join(ROOT, "index.html"), "utf8"));
 const MODEL_HAND = [(PANO_ON() ? "one picture and one 360" : "one picture") + " on the phone come out right with the new model (a wrong id falls back to an older model quietly, so look at the picture)",
   "write the new model's price per picture in the launch log: the back office's costs page is hidden since 22.12 (admin.html SHOW_COSTS = false), so it is set there only once that page comes back"];
+// photo-check (25.12, proposed by the code team): the server's own photo check goes on at launch, not after it
+const PHOTO_HAND = ["on a phone, a photo of a wall or a face: no picture is made, the customer is asked to photograph the place again, and the pictures-left count does not go down",
+  "on a phone, an ordinary photo of a venue: the furnished picture comes as before"];
 // The pano-index step needs a pano that treats a refused insert (23505) as "a 360 is already being made" and clears a
 // pending row older than its in-flight window, or a crashed run would block that picture's 360 for good.
 // Only the handling code counts (error?.code === "23505"), with // comments taken out first, so a comment can't open the gate.
@@ -313,6 +316,21 @@ const STEPS = [
       await deploy(step, "pano", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
       smoke(step, "visualize,pano");
       await hand(step, ["POST {} to visualize and to pano gets 401 (nothing is made, nothing is paid)", "on the phone: make one picture, open its 360, and see the picture in the spec"]);
+    } },
+  { id: "photo-check", he: "מפעילים בשרת ההדמיה את בדיקת התמונה: תמונה בלי רצפה פנויה (קיר, סלפי, תקריב) לא נשלחת להדמיה, הלקוח מתבקש לצלם שוב ולא מאבד תמונה. הבדיקה עולה בערך עשירית סנט לתמונה, וכל ספק בה ממשיך להדמיה כמו היום.",
+    rollback: RB("photo-check"), group: "servers",
+    async do(step) {
+      if (DRY) {
+        note("(dry run) would set FLOOR_CHECK=on with the Management API and check its digest (the new visualize reads it; the old v27 has no floor check)");
+        smoke(step, "visualize");
+        return hand(step, PHOTO_HAND);
+      }
+      await mgmt("POST", "/secrets", [{ name: "FLOOR_CHECK", value: "on" }]);
+      const after = (await mgmt("GET", "/secrets")).find((x) => x.name === "FLOOR_CHECK");
+      if (!after) stepFailed(step, "FLOOR_CHECK is not set");
+      ok(after.value === sha256("on") ? "FLOOR_CHECK is on (its digest matches)" : "FLOOR_CHECK is set (digest not plain sha256; the photos below check it)");
+      smoke(step, "visualize");
+      await hand(step, PHOTO_HAND);
     } },
   { id: "pano-index", he: "מוסיפים לטבלת התמונות כלל אחד: תמונת 360 אחת בכל רגע לכל תמונה, כדי ששתי לחיצות באותה שנייה לא ישלמו פעמיים. בלי שינוי בנתונים.",
     rollback: RB("pano-index"), skip: true, group: "servers", offIf: () => !PANO_ON(), offWhy: "the 360 view is off in the launch commit (PANO_ON = false): nothing to do here, so this step is passed by",
@@ -558,6 +576,10 @@ const ROLLBACKS = {
   pano: ["מחזירים את שרת ה-360 לגרסה 3.", () => deployCopy("pano", ROLLBACK_COPY.pano[0])],
   advise: ["מחזירים את שרת הצ'אט לגרסה 8.", () => deployCopy("advise", ROLLBACK_COPY.advise[0])],
   admin: ["מחזירים את שרת דף הנציגים לגרסה 5.", () => deployCopy("admin", ROLLBACK_COPY.admin[0])],
+  "photo-check": ["מכבים את בדיקת התמונה בשרת ההדמיה: כל תמונה נשלחת להדמיה, כמו לפני ההשקה.", async () => {
+    if (DRY) return note("(dry run) would set FLOOR_CHECK=off with the Management API (the code reads only \"on\")");
+    await mgmt("POST", "/secrets", [{ name: "FLOOR_CHECK", value: "off" }]); ok("FLOOR_CHECK is off");
+  }],
   "pano-index": ["מורידים את הכלל של תמונת 360 אחת בכל רגע.", async () => {
     if (DRY) return note("(dry run) would run: drop index concurrently if exists public.visualizations_pano_pending_uq;");
     await sql("drop index concurrently if exists public.visualizations_pano_pending_uq"); ok("index dropped");

@@ -38,7 +38,7 @@ assert.ok(fails.every((l) => /rollback copy|uncommitted changes/.test(l)), "unex
 assert.ok(fails.some((l) => /rollback copy rollback\/api-v7/.test(l)), "the rollback copies' sha256 must be checked");
 assert.match(out, /ok {3}products SQL: 7 rows/);
 const steps = [...out.matchAll(/^== Step \d+\/\d+: ([a-z0-9-]+)/gm)].map((m) => m[1]);
-assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "pano-index", "model", "advise", "api-v2", "deletion-log", "admin", "followups", "site", "first-spec", "price-column", "monitoring", "backup", "cleanup"]);
+assert.deepEqual(steps, ["old-tickets", "signup", "secrets", "api-old", "viz-pano", "photo-check", "pano-index", "model", "advise", "api-v2", "deletion-log", "admin", "followups", "site", "first-spec", "price-column", "monitoring", "backup", "cleanup"]);
 // every live step: the ⛔ line in Hebrew, its rollback, and the yes question
 const blocks = out.split(/^== Step /m).slice(1);
 const block = (id) => blocks.find((x) => x.split("\n")[0].endsWith(": " + id)) || "";
@@ -58,7 +58,12 @@ for (const id of ["signup", "secrets", "site", "first-spec", "cleanup"]) assert.
 assert.match(block("api-old"), /here it asks once for these \d+ steps[\s\S]*/);
 assert.match(block("api-old"), /\d\. מעלים את השרת הראשי החדש[\s\S]*ביטול הצעד: [\s\S]*\d\. מעלים את שרת דף הנציגים/);
 assert.match(block("price-column"), /here it asks once for these 3 steps/);
-for (const id of ["viz-pano", "advise", "api-v2", "deletion-log", "admin", "monitoring", "backup"]) assert.match(block(id), /covered by the group's yes above/, id);
+// the photo check goes on at launch (25.12): right after the new visualize, in the servers' yes, with its own rollback and hand checks
+assert.ok(steps.indexOf("photo-check") === steps.indexOf("viz-pano") + 1, "photo-check comes right after viz-pano");
+assert.match(block("photo-check"), /FLOOR_CHECK=on[\s\S]*rollback photo-check|rollback photo-check[\s\S]*FLOOR_CHECK=on/);
+assert.match(block("photo-check"), /pictures-left count does not go down[\s\S]*here it waits for: done/);
+assert.match(go(["rollback", "photo-check", "--dry-run", "--log-dir", logs]).stdout, /FLOOR_CHECK=off/);
+for (const id of ["viz-pano", "photo-check", "advise", "api-v2", "deletion-log", "admin", "monitoring", "backup"]) assert.match(block(id), /covered by the group's yes above/, id);
 const asks = (out.match(/here it asks/g) || []).length;
 if (process.env.SHOW_ASKS) console.log("questions on the day: " + asks);
 assert.ok(asks <= 12, `the day asks ${asks} questions; the grouped launch should ask 12 at most`);
