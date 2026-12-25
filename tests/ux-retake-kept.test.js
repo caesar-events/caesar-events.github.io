@@ -14,7 +14,7 @@ assert.strictEqual(kept({ advised: true }), ' התשובות שלכם שמורו
 assert.strictEqual(kept({ made: true }), ' הרשימה שלכם נשמרת.', 'a list without the chat');
 assert.strictEqual(kept({ made: true, advised: true }), ' הרשימה והתשובות שלכם נשמרות.', 'list and answers');
 assert.ok(html.includes("PHOTO_ERR={t:w[0],b:w[1]+keptLine(),stop:1}"), 'the photo screen card says it');
-assert.ok(html.includes("(w=>notice(tu(w[0]),tu(w[1]+keptLine()),'','','photo'))"), 'the picture card on the list says it');
+assert.ok(html.includes("(w=>notice(tu(w[0]),tuAll(w[1]+keptLine()),'','','photo'))"), 'the picture card on the list says it');
 for (const k of ['הרשימה והתשובות שלכם נשמרות.', 'הרשימה שלכם נשמרת.', 'התשובות שלכם שמורות.']) {
   const l = lang.split('\n').find(x => x.startsWith(`'${k}':[`));
   assert.ok(l, 'no en/ru/ar for: ' + k);

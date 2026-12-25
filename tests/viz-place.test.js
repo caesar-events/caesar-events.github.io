@@ -39,7 +39,7 @@ function page(answer) {
     assert.match(T, /נראה קטן ל־60 אורחים/, 'the place looks small for the guests, in his words');
     assert.match(B, /צלמו שוב/, 'and the customer is asked to photograph it again');
     assert.equal(p.VZ.fails, 0, 'another try of the same photo would not help, so it is no failure in a row');
-    assert.ok(html.includes("bad&&VZ.code==='floor'?(w=>notice(tu(w[0]),tu(w[1]+keptLine()),'','','photo'))(stopSay(VZ.stop||photoStop()))"), 'shown as a calm notice with the button to another photo, like the no-floor one');
+    assert.ok(html.includes("bad&&VZ.code==='floor'?(w=>notice(tu(w[0]),tuAll(w[1]+keptLine()),'','','photo'))(stopSay(VZ.stop||photoStop()))"), 'shown as a calm notice with the button to another photo, like the no-floor one');
   });
   await t('another 422 keeps its own message', async () => {
     const p = page({ status: 422, body: { error: 'blocked' } });
