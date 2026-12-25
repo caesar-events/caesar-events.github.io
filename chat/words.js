@@ -109,7 +109,7 @@ const DATE_WORDS=new RegExp('(?:^|[^א-ת])ב?('+NW+'(?:\\s+ו?'+NW+'){0,2})\\s+
 const FIXED=/בעצם|רגע|סליחה|תיקון|התבלבלתי|טעיתי|(^|[^א-ת])ו?לא\s|actually|i mean|\bno\b|\bnot\b/i;
 function lastOf(fn,t){t=String(t||'');if(!FIXED.test(t))return fn(t);
   const parts=t.split(/[,;!?]+|\.(?!\d)|\s+(?=(?:בעצם|רגע|סליחה|תיקון)(?:[^א-ת]|$)|actually\b|i mean\b)/i).map(p=>p.trim()).filter(p=>p&&!/^ו?לא(?:\s|$)/.test(p)&&!/^(?:no|not)\b/i.test(p));
-  for(let i=parts.length-1;i>=0;i--){const v=fn(unsaid(parts[i].replace(/^(?:בעצם|רגע|סליחה|תיקון|actually|i mean)\s*/i,'')));if(v)return v}return fn(unsaid(t))}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i].replace(/^(?:בעצם|רגע|סליחה|תיקון|actually|i mean)\s*/i,'');if(/^(?:וגם|גם|also|too)(?![א-תa-z])/i.test(p))return fn(unsaid(t));const v=fn(unsaid(p));if(v)return v}return fn(unsaid(t))} // "בחוץ, בעצם גם בפנים" adds, it doesn't correct: both (chat 25.12)
 const dateWords=iso=>iso?`ב-${+iso.slice(8)} ב${MONTHS[+iso.slice(5,7)-1].split('|')[0]}`:''; // "2027-05-15" -> "ב-15 במאי"
 const seatingPct=t=>{const m=String(t).match(/(\d{1,3})\s*%\s*(?:מהאורחים\s+|of (?:the )?guests\s+)?(יושב|ישיבה|sit|seat|עומד|עמידה|stand)/i);if(!m||+m[1]>100)return '';const p=/יושב|ישיבה|sit|seat/i.test(m[2])?+m[1]:100-m[1];return p>=75?'full':p<=25?'standing':'mixed'}; // "80% יושבים" is everyone seated, "70% עומדים" is half and half
 const GROUP_SAT=/(?:^|[\s,.])ו?ה(?:ילדים|ילדות|מבוגרים|הורים|נשים|גברים|צעירים|סבים|סבתות|קשישים|ותיקים|זוגות|משפחות|קרובים)\s+(?:\S+\s+)?(?:יושבים|יושבות|ישבו|יישבו)/; // "הילדים יושבים בשולחן משלהם": one group sits
@@ -158,14 +158,7 @@ function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two
 if (typeof module !== 'undefined') module.exports = { W_LOUNGE, W_SOFA, W_ARM, W_COFFEE, W_BAR, W_HIBAR, W_UMB, W_POUF, W_COUNTER, W_BED, wishedOf, clothWish, relSeason, lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, seasonWord, monthSeason, monthIn, seasonClash, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateOff, hebDate, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
 // A customer who types in Russian or Arabic (13.12): the words the fixed questions read are glossed in Hebrew after their answer,
 // between ⟨ ⟩, so the same Hebrew rules read them and the Hebrew-speaking rep sees what was understood. The customer never sees the gloss.
-const GLOSS=[[/день рождени|днюх|юбиле|عيد (?:ال)?ميلاد/i,'יום הולדת'],[/свадьб|помолвк|عرس|زفاف|خطوب|خطبة/i,'חתונה'],
- [/корпоратив|компани|коллег|сотрудник|شركة|الشركة|زملاء|موظفين/i,'אירוע חברה'],[/семейн|семь[яи]|ужин|عائل|عشاء|غداء/i,'אירוח משפחתי'],
- [/девичник|мальчишник/i,'מסיבת רווקות'],[/ба[рт][- ]?мицв/i,'בר מצווה'],[/(?:^|[^а-яё])брит|обрезани|بريت|ختان|طهور/i,'ברית'],[/в армию|призыв|(?:^|[^ء-ي])(?:ال)?تجنيد|الخدمة العسكرية/i,'מסיבת גיוס'],[/мимун|ميمون/i,'מימונה'],[/(?:^|[^а-яё])тост(?:ом|ы|а)?(?![а-яё])|(?:^|[^ء-ي])(?:ال)?نخب/i,'הרמת כוסית'],[/توديع العزوبي|العزوبية/i,'מסיבת רווקות'],[/(?:بار|بات)\s*م[يى]?تسف|ميتسفا|متسفا/i,'בר מצווה'],[/(?:^|[^а-яё])х(?:и)?на(?![а-яё])|حناء|حنة|حنّة/i,'חינה'],
- [/ханук|حانوكا|حنوكا|حانوكاه/i,'חנוכה'],[/песах|(?:^|[^ء-ي])(?:ال)?فصح/i,'פסח'],[/рош[- ]а[- ]?шана|رأس السنة العبرية/i,'ראש השנה'],[/пурим|بوريم/i,'פורים'],[/суккот|عيد العرش/i,'סוכות'],[/шавуот|شفوعوت/i,'שבועות'],[/праздник/i,'חג'],
- [/(?:^|[^а-яё])лет(?:о|ом|а|ний|няя)(?![а-яё])|صيف/i,'קיץ'],[/(?:^|[^а-яё])зим|شتاء|شتوي/i,'חורף'],[/весн|осен|ربيع|خريف/i,'אביב או סתיו'],
- [/вечер|ночь|ночью|مساء|مسائ|ليل/i,'בערב'],[/утр|صباح/i,'בבוקר'],[/днём|днем|(?:^|[^а-яё])дн[её]м|نهار|ظهر/i,'ביום'],
- [/на улице|во дворе|двор|(?:^|[^а-яё])сад|на природе|на крыше|خارج|حديقة|ساحة|سطح/i,'בחוץ'],[/в помещении|в зале|(?:^|[^а-яё])дома(?![а-яё])|в доме|внутри|داخل|قاعة|(?:^|[^ء-ي])(?:ال)?بيت/i,'בפנים'],
- [/шведск|фуршет|буфет|بوفيه|بوفية/i,'מזנון'],[/официант|подача к стол|تقديم على الطاولات|نادل/i,'הגשה לשולחנות'],[/закуск|л[её]гк|مقبلات|ضيافة خفيفة|خفيف/i,'רק כיבוד קל'],
- // seating (fallback, 13.12): when the smart chat drops out, the script asks it too; no style words since the style question went (21.12)
- [/(?:^|[^а-яё])(?:все|всё)\s+(?:сидят|будут сидеть|за столами)|все гости сидят|(?:الجميع|كلهم|الكل|كل الضيوف)\s+(?:س?يجلس|جالس|جلوس)|(?:الجميع|كلهم|الكل) (?:إلى|على|حول) الطاولات/i,'כולם יושבים'],[/часть (?:сидит|сидят)|половина сид|кто-то сидит|بعضهم (?:س?يجلس|جالس)|نصفهم/i,'חלק יושבים וחלק עומדים'],[/(?:большинство|почти все|в основном|(?:^|[^а-яё])все)\s+(?:стоят|будут стоять|стоя)|(?:معظمهم|أغلبهم|الجميع|كلهم|الكل) (?:واقف|يقف|سيقف)/i,'רובם עומדים']];
-const glossed=t=>{const g=GLOSS.filter(([r])=>r.test(t)).map(([,h])=>h);return g.length&&/[а-яёء-ي]/i.test(t)?t+' ⟨'+[...new Set(g)].join(', ')+'⟩':t};
+// GLOSS and raGuests (Russian and Arabic words, read as Hebrew) live in chat/lang.js, which every Russian or Arabic answer waits for
+// (chat.js answer(): loadLang), so a Hebrew chat doesn't download them (speed budget, 25.12)
+let GLOSS=[],raGuests=()=>0;
+const glossed=t=>{t=String(t);const d=t.replace(/[٠-٩]/g,x=>x.charCodeAt(0)-1632).replace(/[۰-۹]/g,x=>x.charCodeAt(0)-1776),g=GLOSS.filter(([r])=>r.test(d)).map(([,h])=>h),rg=/\d/.test(d)?0:raGuests(d);if(rg)g.push(rg+' אורחים');if(d!==t)g.unshift(d);return g.length&&/[а-яёء-ي]/i.test(t)?t+' ⟨'+[...new Set(g)].join(', ')+'⟩':t}; // Arabic-Indic digits are read from the gloss, and the customer's bubble keeps their own digits (UX review of #787)
