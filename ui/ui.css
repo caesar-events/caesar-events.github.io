@@ -430,6 +430,9 @@ button.itm:active{opacity:.85;transform:scale(.985)}
 div.itm:active{opacity:1;transform:none}
 /* the toast rises with a slight grow, like a native notice */
 .toast.on{transform:none}
+/* the undo notice: its one button can be pressed */
+.toast[data-k=undo]{pointer-events:auto}
+.tub{background:none;border:0;color:var(--c-gold-soft,#E9D8BD);font:inherit;font-weight:var(--w-black);text-decoration:underline;padding:8px 4px;margin-inline-start:6px;cursor:pointer}
 /* the "preparing your event" list: a finished step gets a white check that pops in, so progress reads at a glance and not only by colour */
 .prog li{transition:color .25s}
 /* kept apart from the waiting-states rule above: the sent screen's step rule sits between them */
@@ -688,6 +691,9 @@ div.itm:active{opacity:1;transform:none}
    without growing taller than the gallery button next to it. */
 .alt .lnk:has(.sample-thumb){display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding-inline:var(--s-2) var(--s-4)}
 .sample-thumb{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c-paper),0 0 0 3px var(--c-gold-light)}
+.ptip{display:flex;align-items:center;gap:var(--s-3);margin:0 0 var(--s-3);padding:10px 12px;border-radius:var(--r-md);background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line);text-align:start}
+.ptip img{flex:none;width:56px;height:56px;border-radius:10px;object-fit:cover}
+.ptip p{margin:0}.ptip b{display:block;color:var(--c-gold-deep)}.ptip p>span{color:var(--c-mute);font-size:var(--t-sm)}
 
 /* Later fixes found at 375, 768 and 1280:
    - the waiting list: a finished step carries the class "done", which also matched the sent screen's own rule (centred, 28px on top),
@@ -999,6 +1005,25 @@ div.itm:active{opacity:1;transform:none}
 .hero.dark.plain .hin{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 /* tablet and computer: the sent screen's "new event" button keeps the send button's width (440px, centred), not the whole column (design 24.12) */
 @media (min-width:640px){.done>.btn{display:block;max-width:440px;margin-inline:auto}}
+/* the "open in Safari or Chrome" line under "download the list", inside an app's own browser: a soft gold note that reads from the start, like the one on the downloaded page (design 25.12) */
+.cap.dlnote{margin:8px 0 4px;padding:12px 14px;border-radius:var(--r-md);background:var(--c-gold-soft);color:var(--c-ink);font-size:var(--t-sm);text-align:start}
+/* the undo notice (UX 25.12): the text at the start, "להחזיר" as a clear pill at the end with a full tap area, in a gold that reads on the notice in light and dark (gold-soft is a dark brown in dark mode) */
+.toast[data-k=undo]{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:start;padding-block:6px;padding-inline:16px 6px}
+.toast[data-k=undo] .tub{flex:none;min-height:44px;margin:0;padding:0 16px;border-radius:var(--r-pill);background:rgba(255,255,255,.12);color:var(--c-gold-light);text-decoration:none}
+.toast[data-k=undo] .tub:active{background:rgba(255,255,255,.2)}
+/* a tall (portrait) picture on a phone is only 170-230px wide (Noam's phone 25.12): the zoom pill keeps its icon only,
+   the tag stays clear of it, the compare switch keeps one row, and the photo fills the frame without dark bands */
+.shot.vz.tall .vzm{width:36px;min-height:36px;padding:0;justify-content:center;gap:0;font-size:0}
+.shot.vz.tall .vtag{max-width:calc(100% - 72px);padding:5px 10px;font-size:var(--t-xs);line-height:1.2}
+.vcmp{flex-wrap:nowrap}
+.shot.vz.tall .vcmp button{padding-inline:10px}
+.shot.vz .vph{object-fit:cover}
+/* the picked half of the compare switch is always a white pill on the photo, so its words stay dark in the dark theme too (it was light on white) */
+.vcmp button[aria-pressed="true"]{color:#1F1F1F}
+/* the floating "פריטים במפרט" bar: the page fades out at the bottom of the screen behind it, so no line of text shows
+   half-cut around the pill or between it and the phone's own bottom bar (Noam's phone 25.12). The fade sticks to the
+   screen's bottom edge just under the bar, takes no room of its own and lets taps through */
+@media (max-width:639px){.scr:has(>.cartbar)::after{content:"";position:sticky;bottom:-22px;z-index:5;display:block;height:92px;margin:-92px -22px -22px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--c-page) 72%)}}
 .done>.recap{margin-bottom:24px} /* the done screen shows its steps once, in the list under the summary; the top bar already says step 5 of 5 (UX iPhone walk 25.12) */
 @media (max-width:639px){.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:clamp(24px,7cqh,72px)}} /* home on a phone: the headline sits under the logo and the free space goes above the languages, so the main button is higher (UX iPhone walk 25.12) */
 .hin h1 em{display:block} /* the gold half of the home headline always starts its own line, so a short first line in Arabic doesn't pull its first word up (iPhone sweep 25.12) */

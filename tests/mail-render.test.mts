@@ -25,5 +25,5 @@ for (const [name, html] of [["rep", repEmail(spec, "cid:p", Date.parse("2027-01-
   assert.match(h, /class="cz-card" dir="rtl"[^>]*text-align:right/, `${name}: the card says right-aligned itself`);
 }
 const rep = strip(repEmail(spec, "cid:p", Date.parse("2027-01-10")).html);
-assert.match(rep, /background:#F3ECE2[^"]*">[^<]*<div style="color:#6B6863[^"]*">מה האפליקציה שמה לב אליו/, "the app's notes keep their box inline");
+assert.match(rep, /background:#F3ECE2[^"]*">[\s\S]*?<b>מה חריג במפרט:<\/b><br>• /, "the app's notes sit in the top block, which keeps its colour inline (25.12)");
 console.log("mail render: links coloured inline, right to left and the rep's boxes hold without the style block");
