@@ -451,7 +451,7 @@ t('on a computer with no camera the photo screen says pick a photo, with one but
   assert.ok(has(photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'x', again: true }), `$('fgal').click()`), 'the phone keeps the gallery for another try');
 });
 t('the offline strip shows while the connection is gone and hides when it is back', () => {
-  const b = { hidden: true, lastChild: { textContent: '' } }, offbar = new Function('$', 'tu', line(/const offbar=on=>\{.*?\};/) + 'return offbar;')(() => b, (s) => 'T:' + s);
+  const b = { hidden: true, lastChild: { textContent: '' } }, offbar = new Function('$', 'tu', 'setTimeout', line(/const offbar=on=>\{.*?\};/) + 'return offbar;')(() => b, (s) => 'T:' + s, (f) => f()); // the words go in a moment after the strip shows, so a screen reader hears them
   offbar(false); assert.equal(b.hidden, false); assert.equal(b.lastChild.textContent, 'T:אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.', 'the strip speaks the screens\' language'); offbar(true); assert.equal(b.hidden, true);
   assert.ok(/<div[^>]*id="offbar"[^>]*hidden/.test(html), 'hidden when the page opens');
 });

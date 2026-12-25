@@ -50,7 +50,7 @@ docs/                 contract.md, crm.md, this file, deploy.md
 | model-viewer.min.js | viz/ | 5 | `import('./model-viewer.min.js')` in index.html |
 | m-*.glb, m-*.usdz (10 files) | viz/models/ | 5 | the `'m-'` base URL in index.html |
 | f-*.webp (148 files) | assets/products/ | 6 | `src()` in index.html, `pic()` in admin.html, `img` in catalog.json |
-| caesar-logo.png, venue.jpg, keisar-event.jpg, t-9f3k2q.jpg | assets/ | 6 | their src in index.html (checked: the products table holds no image paths, and functions name none) |
+| caesar-logo.png, venue.jpg, keisar-event.jpg (t-9f3k2q.jpg deleted 25.12) | assets/ | 6 | their src in index.html (checked: the products table holds no image paths, and functions name none) |
 | icons/ | assets/icons/ | 6 | index.html and manifest.webmanifest |
 | ui.css | ui/ui.css | 6 | link in index.html and tools/preview pages |
 | sql/2026-12-11-catalog.sql | supabase/sql/ | 2 | none |
@@ -58,7 +58,7 @@ docs/                 contract.md, crm.md, this file, deploy.md
 | tests/* | stay | - | require paths updated in the phase of the file they test |
 | tools/test.sh, tools/sweep.js, tools/rules-from-brief.mjs, tools/chat-regression.json | stay | - | - |
 | tools/*.html (chat-live, frames-preview, phone375, seatplan-measure, seatplan-preview) | tools/preview/ | 2 | their `../` paths become `../../` |
-| models.js, before.jpg | not moved: unused, waiting for Noam's yes to delete | - | - |
+| models.js, before.jpg | deleted 25.12 (unused; Noam said yes) | - | - |
 | the chat block inside index.html | chat/words.js, chat/questions.js, chat/lang.js, chat/chat.js | 7 | three script tags in index.html, loaded before the page script; tests/chat-unit.js and tests/chat-regression.js load the three files |
 | the rest of the script inside index.html (screens, flow) | stays in index.html for now (a later ui/app.js) | later | - |
 
