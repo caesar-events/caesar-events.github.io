@@ -1021,7 +1021,7 @@ div.itm:active{opacity:1;transform:none}
 .shot.vz.tall .vzm{width:36px;min-height:36px;padding:0;justify-content:center;gap:0;font-size:0}
 .shot.vz.tall .vtag{max-width:calc(100% - 72px);padding:5px 10px;font-size:var(--t-xs);line-height:1.2}
 .vcmp{flex-wrap:nowrap}
-.shot.vz.tall .vcmp button{padding-inline:10px}
+.shot.vz.tall .vcmp button{padding-inline:8px;white-space:nowrap} /* each half keeps one line: in Russian "Пример фото" broke in two on a tall photo (design 25.12) */
 .shot.vz .vph{object-fit:cover}
 /* the picked half of the compare switch is always a white pill on the photo, so its words stay dark in the dark theme too (it was light on white) */
 .vcmp button[aria-pressed="true"]{color:#1F1F1F}
