@@ -14,4 +14,7 @@ assert.ok(lang.includes("'לפי סגנון האירוע':['To suit the style of
 assert.ok(lang.includes("'מפה לכל שולחן, לפי סגנון האירוע':['A tablecloth for every table, to suit the style of the event',"));
 const eng = fs.readFileSync(R + 'engine/engine.js', 'utf8');
 assert.ok(eng.includes("'לפי סגנון האירוע', 'want'") && eng.includes("'מפה לכל שולחן, לפי סגנון האירוע'"), 'the engine writes the new reason');
+// the result's place line names no style either, since the customer never picked one (UX walk 25.12: "· סגנון לבן")
+const html = fs.readFileSync(R + 'index.html', 'utf8');
+assert.ok(!html.includes("tu('סגנון '+STYLES[styleOf()].n)"), 'no "סגנון X" on the result screen');
 console.log('ux-no-style-claim: ok');
