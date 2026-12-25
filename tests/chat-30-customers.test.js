@@ -32,4 +32,8 @@ async function talk(say,q='?live=1&chatfn=advise-next'){const h=run(q,AI);h.ctx.
   for(let s=0;s<14;s++){const st=vm.runInContext('chatStep(CH.qs,CH.a.length)',h.ctx),m=/מתוך (\d+)$/.exec(st);if(m){assert.ok(!tot||+m[1]===tot,q+': the total changed to '+st);tot=+m[1]}else assert.ok(!tot||st==='סיימנו',q+': the total went away: '+st);
    const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
   assert.ok(tot>0,q+': the total shows by the last question');n++}
+ // a tapped season is said back, with where the exact date is set (UX walk 25.12)
+ {const {l}=await talk(['יום הולדת','קיץ, בערב']);assert.ok(l.includes('קיץ, בערב, רשמתי. את התאריך תבחרו במסך המפרט.'),l.join(' | '));
+  const h=run('?live=1',()=>null);for(const [L,w] of [['en','Noted: summer, in the evening. You\'ll choose the date on the list screen.'],['ru','Записал: лето, вечером. Дату вы выберете на экране списка.'],['ar','سجّلت: الصيف، في المساء. ستختارون التاريخ في شاشة القائمة.']])
+   assert.equal(vm.runInContext(`tr('קיץ, בערב, רשמתי. את התאריך תבחרו במסך המפרט.','${L}')`,h.ctx),w,L);n++}
  console.log(n+' thirty-customer checks passed')})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
