@@ -600,7 +600,7 @@ function areaOf(addr){const t=' '+String(addr||'').replace(/[,.()\-־]/g,' ').re
 function areaGuess(){if(S.areaMine)return;const a=areaOf(S.addr),h=$('areah');if(!a){if(h)h.textContent='';return}
   if(a!==S.area){S.area=a;const el=$('area');if(el)el.value=a}S.areaAuto=true;if(h)h.textContent=tu('האזור לפי הכתובת. אפשר לשנות.')}
 const AREAS={sharon:['השרון וקיסריה',300],center:['גוש דן והמרכז',350],jlm:['ירושלים והסביבה',450],far:['צפון / דרום',550]};
-if(typeof document==='object'&&document.addEventListener){var LD=new Set();const ld=e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest&&t.closest('.itm,.row')){t.classList.add('ld');if(t.src)LD.add(t.src)}};document.addEventListener('load',ld,true);document.addEventListener('error',ld,true)} // before the first draw, so no picture's load is missed (UX round 35)
+if(typeof document==='object'&&document.addEventListener){var LD=new Set();const ld=e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest&&t.closest('.itm,.row')){t.classList.add('ld');if(t.src)LD.add(t.src)}};document.addEventListener('load',ld,true);document.addEventListener('error',ld,true)};if(typeof document==='object'&&document.addEventListener)document.addEventListener('load',e=>{const t=e.target,b=t&&t.tagName==='IMG'&&!t.classList.contains('vph')&&t.parentNode;if(b&&b.matches&&b.matches('.shot.vz'))b.classList.toggle('tall',t.naturalWidth<t.naturalHeight*.9)},true) // before the first draw, so no picture's load is missed (UX round 35)
 // q = three-quarter product photo, f = straight-on product photo
 const P={
  'ch-byron':{n:'כיסא ביירון מושב שמנת',d:'עץ כהה, גב קלוע ומושב מרופד',s:'ביירון',p:18,q:'byron-q',f:'byron-f',b:'byron-b'},
