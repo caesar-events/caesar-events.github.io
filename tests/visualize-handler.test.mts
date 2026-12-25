@@ -19,12 +19,12 @@ let handler: (req: Request) => Promise<Response>;
 const MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); // a PNG's first bytes, so a reply passes the picture check
 const PNG = Buffer.concat([MAGIC, Buffer.from('fake picture bytes '.repeat(40))]).toString('base64');
 const PNG2 = Buffer.concat([MAGIC, Buffer.from('second picture bytes '.repeat(40))]).toString('base64'); // what the engine draws from its second picture call on
-let seenNext: { tables: number; chairs: number; same?: boolean }[] = []; // when set, each count call takes the next entry (first picture, then second)
+let seenNext: { tables: number; chairs: number; same?: boolean; lm?: string[] }[] = []; // when set, each count call takes the next entry (first picture, then second)
 type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
-let seen: { tables: number; chairs: number; same?: boolean } = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
+let seen: { tables: number; chairs: number; same?: boolean; lm?: string[] } = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
 let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
@@ -36,7 +36,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   if (u.includes('gemini-2.5-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
     const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }) }) }] } }] }), { status: 200 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
@@ -68,7 +68,7 @@ function reset(env: Record<string, string> = {}) {
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off' }, env);
 }
 reset();
-await import('../supabase/functions/visualize/index.ts');
+const VZM = await import('../supabase/functions/visualize/index.ts');
 const handlers: Record<string, (req: Request) => Promise<Response>> = { visualize: handler! };
 await import('../supabase/functions/pano/index.ts');
 handlers.pano = handler!;
@@ -672,6 +672,35 @@ await t('the picture keeps the place: a picture of another, bigger place gets on
   seenNext = [{ tables: 1, chairs: 2 }, { tables: 6, chairs: 48 }];
   r = await call(body); await settled();
   assert.equal(r.status, 200); assert.equal(r.body.image, PNG2);
+});
+await t('the same-place check goes by fixed landmarks; an unsure one counts as another place (viz 25.12, paid run)', async () => {
+  const { samePlace, SAME_ASK } = VZM as any;
+  const L = (...k: string[]) => k.map((kept) => ({ what: 'x', kept }));
+  assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes', 'yes', 'yes') }), true);
+  assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes', 'yes', 'no') }), false, 'one landmark gone: another place');
+  assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes', 'yes', 'unsure') }), false, 'unsure counts against it');
+  assert.equal(samePlace({ same_place: true, landmarks: L('yes', 'yes') }), false, 'too few landmarks to tell');
+  assert.equal(samePlace({ same_place: false, landmarks: L('yes', 'yes', 'yes', 'yes') }), false);
+  assert.equal(samePlace({ same_place: true, landmarks: [] }), false);
+  assert.equal(samePlace({ same_place: true }), true, 'an answer with no landmarks: as before');
+  assert.equal(samePlace({}), undefined); assert.equal(samePlace(null), undefined);
+  assert.match(SAME_ASK, /FIXED LANDMARKS/); assert.match(SAME_ASK, /a little higher/, 'the raised camera of a large event is no change');
+  // in the handler: "same_place: true" with a landmark that is gone gets the second try that keeps the place
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
+  seenNext = [{ tables: 6, chairs: 48, same: true, lm: ['yes', 'yes', 'no', 'yes'] }, { tables: 4, chairs: 32, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  const r = await call(body); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2, 'the picture that keeps every landmark is shown');
+  assert.ok(/replaced the customer's place/.test(JSON.stringify(pictureCalls()[1].body)));
+});
+await t('a normal venue is asked for its full order: the "only what fits" words are only in the try after another place (viz 25.12, paid run)', async () => {
+  reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
+  seenNext = [{ tables: 6, chairs: 48, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body);
+  const first = JSON.stringify(pictureCalls()[0].body);
+  assert.ok(/ALL the ordered dining tables and ALL the ordered dining chairs belong in the picture/.test(first));
+  assert.ok(!/The real size comes first|fewer is correct|Fewer than ordered is the correct answer/.test(first), 'nothing tells a normal venue to hold back');
+  assert.ok(/never enlarge|Do not make the floor area bigger than it really is/.test(first), 'never enlarging the place still stands');
 });
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
