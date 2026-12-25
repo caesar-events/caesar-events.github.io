@@ -75,24 +75,9 @@ assert.strictEqual(S.dateFromAnswers([{ q: 'מתי?', a: 'בקיץ, בערב' }]
   assert.ok(/tr:has\(th\)\{[^}]*break-after:avoid/.test(print) && /h2\{[^}]*break-after:avoid/.test(print), 'a heading stays with what follows it');
   assert.ok(!S.documentHTML({ ...spec, no: '' }).includes('המפרט לאירוע · "'), 'no request number: no trailing dot');
 }
-{ // the seating diagram in the downloaded spec (14.12): a picture of the phone's own drawing, at the end; never raw SVG in the page
-  const P = require('../viz/seatplan.js');
-  const sm = P.svg(out, { guests: 50 });
-  const h = S.documentHTML({ ...spec, plan: { svg: sm.svg, width: sm.width, height: sm.height } });
-  const fig = h.match(/<figure class="plan( tall)?"><img src="data:image\/svg\+xml;charset=utf-8,([^"]+)" width="(\d+)" height="(\d+)" alt="תרשים הושבה"><\/figure>/);
-  assert.ok(fig, 'one figure with the drawing as a data: picture');
-  assert.strictEqual(decodeURIComponent(fig[2]), sm.svg, 'the drawing itself, unchanged');
-  assert.ok(!h.includes('<svg'), 'no SVG markup in the page: nothing inside the drawing can run or restyle it');
-  assert.ok(h.indexOf('<figure class="plan') > h.indexOf('<p class="s">'), 'last, after the small print: the list and the note stay together');
-  assert.strictEqual(!!fig[1], sm.height > sm.width * 1.3);
-  const print = h.slice(h.indexOf('@media print{'));
-  assert.ok(/\.plan\{[^}]*break-inside:avoid/.test(print) && /\.plan img\{[^}]*max-height:12\.5cm/.test(print) && /\.plan\.tall img\{max-height:24cm\}/.test(print), 'half a page at most; a tall one a page; never split');
-  // a tall drawing (a big event) gets a page of its own
-  const tall = S.documentHTML({ ...spec, plan: { svg: '<svg x="1"></svg>', width: 500, height: 1900 } });
-  assert.ok(tall.includes('<figure class="plan tall">'));
-  // anything that is not a drawing with a size is left out, and so is no plan at all
-  for (const bad of [null, {}, { svg: '<img src=x onerror=alert(1)>', width: 10, height: 10 }, { svg: '<svg></svg>', width: 0, height: 10 }, { svg: '<svg x></svg>', width: 'a', height: 5 }])
-    assert.ok(!S.documentHTML({ ...spec, plan: bad }).includes('<figure'), JSON.stringify(bad));
+{ // (25.12, Noam: "התרשים אירוע נראה לא טוב אפשר לוותר עליו") the download has no seating diagram, whatever the caller passes
+  const h = S.documentHTML({ ...spec, plan: { svg: '<svg x="1"></svg>', width: 500, height: 400 } });
+  assert.ok(!h.includes('<figure') && !h.includes('<svg') && !h.includes('תרשים הושבה') && !/\.plan[{.]/.test(h), 'no diagram, no card, no style left');
 }
 
 // spec QA 14.12: a customer with about 800 guests reads the same count as in the mail; the engine's large-items line is kept; long text wraps

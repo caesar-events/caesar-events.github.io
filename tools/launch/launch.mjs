@@ -211,6 +211,16 @@ let COMMIT = "";
 const OLD = () => join(LOG_DIR, "old-tickets");
 const saved = () => join(LOG_DIR, "secrets-before.json");
 const RB = (what) => `node tools/launch/launch.mjs rollback ${what}`;
+const PRICE_SQL = "supabase/migrations/20261224_products_no_public_price.sql";
+// true when the price column is closed to both public roles and the site's own columns still read (the check lines in PRICE_SQL)
+const priceHidden = async () => { const r = await sql("select has_column_privilege('anon', 'public.products', 'price_ils', 'select') as a, has_column_privilege('authenticated', 'public.products', 'price_ils', 'select') as u, has_column_privilege('anon', 'public.products', 'sort', 'select') as s"); return r?.[0]?.a === false && r?.[0]?.u === false && r?.[0]?.s === true; };
+const priceBack = async () => {
+  if (DRY) return note("(dry run) would run: grant select on public.products to anon, authenticated;  (the undo line in " + PRICE_SQL + ")");
+  await sql("grant select on public.products to anon, authenticated;");
+  const r = await sql("select has_column_privilege('anon', 'public.products', 'price_ils', 'select') as a");
+  if (r?.[0]?.a !== true) { bad("the public key still can't read price_ils"); process.exit(1); }
+  ok("products: the public key reads every column again (the old site's prices too)");
+};
 const modelSaved = () => join(LOG_DIR, "model-before.json");
 // the 360 view is off since 22.12 (Noam 21.12; index.html PANO_ON = false): then pano is not deployed and nothing asks for a 360
 const PANO_ON = () => /const PANO_ON\s*=\s*true\b/.test(readFileSync(join(ROOT, "index.html"), "utf8"));
@@ -253,8 +263,13 @@ const STEPS = [
       }
       const before = Object.fromEntries((await mgmt("GET", "/secrets")).filter((s) => SECRETS.includes(s.name)).map((s) => [s.name, s.value]));
       if (!before.ADMIN_CODE) stepFailed(step, "ADMIN_CODE has no digest; refusing to change a code we can't put back");
-      writeFileSync(saved(), JSON.stringify({ at: new Date().toISOString(), digests: before }, null, 2) + "\n", { mode: 0o600 });
-      ok(`digests saved to ${saved()} (no values): ${Object.keys(before).join(", ")}`);
+      // a second try (--from secrets after a stop) must keep the first try's digests: by then the live values may already be
+      // the new ones, and saving those as "before" would make rollback secrets refuse the real old code (rehearsal 24.12)
+      if (existsSync(saved())) note(`kept the digests saved by the first try at ${JSON.parse(readFileSync(saved(), "utf8")).at} (not saved again)`);
+      else {
+        writeFileSync(saved(), JSON.stringify({ at: new Date().toISOString(), digests: before }, null, 2) + "\n", { mode: 0o600 });
+        ok(`digests saved to ${saved()} (no values): ${Object.keys(before).join(", ")}`);
+      }
       const from = await line("   MAIL_FROM (for example: Caesar Events <office@send.caesarevents.co.il>): ");
       if (!/^[^<>]*<[^@\s<>]+@send\.caesarevents\.co\.il>$|^[^@\s]+@send\.caesarevents\.co\.il$/.test(from)) stop(step, "MAIL_FROM must be an address at send.caesarevents.co.il.");
       const rep = await line("   REP_EMAIL (one or more addresses, commas between): ");
@@ -403,8 +418,12 @@ const STEPS = [
         await sql(p.apply); await sql(p.crewApply);
         const after = await sql(q);
         const changed = after.filter((r, i) => JSON.stringify(r) !== JSON.stringify(before[i])).length;
-        if (changed !== p.ids.length) stepFailed(step, `expected ${p.ids.length} product rows changed, saw ${changed}`);
-        ok(`products: ${changed} rows changed, as expected`);
+        // a second try (--from site after a stop later in this step) finds the rows already changed by the first one: the
+        // marker the first try left says so, and then 0 changed is right (rehearsal 24.12)
+        const mark = join(LOG_DIR, "products-applied.txt"), again = existsSync(mark);
+        if (again && changed === 0) ok(`products: already changed by the first try (${readFileSync(mark, "utf8").trim()}), nothing more changed`);
+        else if (changed !== p.ids.length) stepFailed(step, `expected ${p.ids.length} product rows changed, saw ${changed}`);
+        else { writeFileSync(mark, new Date().toISOString() + "\n"); ok(`products: ${changed} rows changed, as expected`); }
       }
       smoke(step, "");
       await hand(step, ["on a phone at the live address with no query string: no ₪ and no price anywhere (the list, the whole-catalog sheet, the spec and its download)",
@@ -416,6 +435,18 @@ const STEPS = [
     async do(step) {
       await hand(step, ["Noam has told the rep that one test spec is coming", "on a phone, at the live address with no query string: the whole flow, ending with one spec",
         "the rep mail arrives, its back-office link opens the spec, and the spec is marked cancelled afterwards"]);
+    } },
+  // #724: the public key reads every products column but the price (no prices, Noam 22.12). Only after the site step and the
+  // first spec, because the old site reads price_ils with the public key; rollback site gives the column back by itself.
+  { id: "price-column", he: "סוגרים לציבור את עמודת המחירים ברשימת המוצרים. המחירים נשארים שמורים, ואף מסך לא מציג אותם. האתר הישן קרא אותם, ולכן זה בא רק אחרי שהאתר החדש עלה. אחרת כתבו skip.",
+    rollback: `${RB("price-column")}   (rollback site gives it back by itself)`, skip: true,
+    async do(step) {
+      const f = join(ROOT, PRICE_SQL);
+      if (!existsSync(f)) return note("this checkout has no price-column migration: nothing to do here");
+      if (DRY) return note(`(dry run) would run ${PRICE_SQL} and check: anon and authenticated can't read price_ils, anon still reads sort`);
+      await sql(readFileSync(f, "utf8").replace(/^--.*$/gm, "").trim());
+      if (!(await priceHidden())) stepFailed(step, "the public roles can still read products.price_ils, or can no longer read sort");
+      ok("products.price_ils is closed to the public key; the other columns still read");
     } },
   { id: "monitoring", he: "מוסיפים אינדקס אחד לטבלת האירועים כדי שהבדיקה כל 15 דקות תהיה מהירה, ושומרים את קוד הניהול בכספת של GitHub כדי שהבדיקה תראה גם תקלות.",
     rollback: RB("monitoring"),
@@ -552,8 +583,12 @@ const ROLLBACKS = {
     if (DRY) return note("(dry run) would run: drop table if exists public.order_followups;");
     await sql("drop table if exists public.order_followups;"); ok("order_followups dropped");
   }],
+  "price-column": ["פותחים שוב לציבור את עמודת המחירים, כמו לפני ההשקה (האתר הישן צריך אותה).", () => priceBack()],
   site: ["מחזירים את האתר לגרסה הקודמת.", async (merge) => {
     if (!merge || !/^[0-9a-f]{7,40}$/.test(merge)) { bad("usage: rollback site <merge sha> (it is in site-merge.txt in the log folder)"); process.exit(2); }
+    // the old site reads price_ils with the public key: give the column back first if the price-column step ran (#724)
+    if (DRY) note("(dry run) would check whether the public key reads products.price_ils and, if it can't, give it back first");
+    else if (!(await sql("select has_column_privilege('anon', 'public.products', 'price_ils', 'select') as a"))?.[0]?.a) await priceBack();
     const wd = DRY ? "<temporary folder>" : mkdtempSync(join(tmpdir(), "revert-"));
     run("git", ["fetch", "origin", "main"]);
     run("git", ["worktree", "add", "--detach", wd, "origin/main"]);
@@ -564,6 +599,7 @@ const ROLLBACKS = {
     const p = productsSql();
     if (DRY) return note(`(dry run) would run the Rollback block and the crew rollback line from ${PRODUCTS_MD}`);
     await sql(p.back); await sql(p.crewBack); ok("products rolled back");
+    rmSync(join(LOG_DIR, "products-applied.txt"), { force: true }); // a later site step changes the rows again from scratch
   }],
   monitoring: ["מבטלים את הבדיקה האוטומטית ואת האינדקס.", async () => {
     run("gh", ["workflow", "disable", "monitor.yml"]);
