@@ -692,6 +692,8 @@ div.itm:active{opacity:1;transform:none}
    words, so the button reads as "try it with this place" at a glance
    without growing taller than the gallery button next to it. */
 .alt .lnk:has(.sample-thumb){display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding-inline:var(--s-2) var(--s-4)}
+/* the sample-place button gets a row of its own: beside the gallery button its words broke into three lines touching the edge, in every language (design 25.12) */
+.alt .lnk:has(.sample-thumb){flex-basis:100%}
 .sample-thumb{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c-paper),0 0 0 3px var(--c-gold-light)}
 .ptip{display:flex;align-items:center;gap:var(--s-3);margin:0 0 var(--s-3);padding:10px 12px;border-radius:var(--r-md);background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line);text-align:start}
 .ptip img{flex:none;width:56px;height:56px;border-radius:10px;object-fit:cover}
