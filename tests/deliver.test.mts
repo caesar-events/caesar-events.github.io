@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types tests/deliver.test.mts  (no network: fetch is faked). Exits non-zero on any failure.
 import assert from 'node:assert/strict';
 import { readFileSync as readJson } from 'node:fs';
-import { isUpdate, TRY_MS, retryWait, waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd, CONTACT, STEPS, CHANGE_WORDS, ASKED_NOTE } from '../supabase/functions/api/deliver.ts';
+import { isUpdate, TRY_MS, retryWait, waHello, CALLBACK_IDS, FALLBACK_IDS, detailsText, deliver, crmPayload, repList, repEmail, customerEmail, checkPlanPng, kindText, planB64, planBytes, planPath, weekday, daysUntil, untilText, waNumber, qtyText, CUSTOMER_WORDS, PLAN_WORDS, APP_WORDS, appNoteLines, ROOM_NOTE, ROOM_NOTE_SAMPLE, ROOM_TAG, ADMIN_PAGE, TEST_ADMIN_PAGE, shortReason, errName, setName, REPLY_WORDS, NEXT_WORDS, noteParts, repSummary, ASKS_WORDS, repText, mailKey, QUOTA_NAMES, SAME_KEY, PICTURE_CID, UNVERIFIED_WORDS, weekday as wd, CONTACT, STEPS, CHANGE_WORDS, ASKED_NOTE, ODD_WORDS, oddLines } from '../supabase/functions/api/deliver.ts';
 const logs:any[]=[]; const calls:any[]=[];
 const reset=()=>{logs.length=0;calls.length=0;};
 const mk=(env:Record<string,string>, respond:(url:string,body:any,n:number)=>{status:number,body:string})=>({
@@ -390,7 +390,7 @@ await t('seating diagram goes to the rep as a file, with a line saying so; the c
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),spec,['rep_mail']);
   assert.ok(!calls.at(-1).b.html.includes('תרשים הושבה'));
 });
-await t('the app\'s own notes reach the rep in their own box, never inside the customer\'s words, and not the customer copy', async()=>{
+await t('the app\'s own notes reach the rep in the top block\'s "what is unusual" list, never inside the customer\'s words, and not the customer copy', async()=>{
   const app={big:140,nofit:['ספה'],tight:['שולחן בר','בר']};
   const lines=appNoteLines({app,guests:100});
   assert.equal(lines.length,3);
@@ -398,11 +398,12 @@ await t('the app\'s own notes reach the rep in their own box, never inside the c
   assert.match(lines[2],/שולחן בר, בר/);
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com'},ok),{...spec,note:'בבקשה כיסאות לבנים',app});
   const rep=calls.find(c=>c.b.to[0]==='rep@example.com'), cust=calls.find(c=>c.b.to[0]==='cust@example.com');
-  const h=rep.b.html, a=h.indexOf(APP_WORDS), c=h.indexOf(CUSTOMER_WORDS);
-  assert.ok(a>0&&c>0);
+  const h=rep.b.html, a=h.indexOf(ODD_WORDS), c=h.indexOf(CUSTOMER_WORDS);
+  assert.ok(a>0&&c>a, 'the unusual list comes in the top block, above the customer\'s words');
+  assert.ok(a<h.indexOf('להתקשר</a>'), 'and above the call button: the first screen');
   const custBox=h.slice(c,h.indexOf('</div></div>',c));
   assert.ok(!custBox.includes('לפי התמונה של המקום'),'the app notes are not in the customer box');
-  assert.ok(!cust.b.html.includes('לפי התמונה של המקום')&&!cust.b.html.includes(APP_WORDS));
+  assert.ok(!cust.b.html.includes('לפי התמונה של המקום')&&!cust.b.html.includes(APP_WORDS)&&!cust.b.html.includes(ODD_WORDS));
   assert.equal(crmPayload({...spec,app}).app_notes.length,3);
   assert.deepEqual(appNoteLines(spec),[]);
 });
@@ -836,3 +837,22 @@ await t('an older profile without the phone or the email: the rep reads what to 
   assert.ok(customerEmail(spec,'').text.includes('בטלפון למספר 0501234567.'),'with a phone, as before');
 });
 console.log(`deliver: ${n} tests passed (with the contact edges)`);
+await t('rep first screen (25.12): the top block says who, when, where, what is unusual and what to ask, for five very different orders', ()=>{
+  const now=Date.parse('2027-01-10T12:00:00Z');
+  const L=[{id:'tb',name:'שולחן',q:6,unit:'יחידות',reason:'',origin:'picked',group:'tables'},{id:'sofa',name:'ספה',q:1,unit:'יחידה',reason:'',origin:'auto',group:'lounge',room:true},{id:'heat',name:'תנור חימום',q:3,unit:'יחידות',reason:'',origin:'auto',group:'comfort',optional:true}];
+  const b={...spec,guests:60,date:'2027-01-21',lines:L,note:'',app:undefined,overMax:false,unchecked:false};
+  const top=(s:any)=>{const h=repEmail(s,'',now).html;return h.slice(h.indexOf('</h1>'),h.indexOf('להתקשר</a>')>0?h.indexOf('להתקשר</a>'):h.indexOf(CUSTOMER_WORDS)>0?h.indexOf(CUSTOMER_WORDS):h.length)};
+  const cases:any[]=[
+    [{...b,lines:L.slice(0,1)},[],[ODD_WORDS]],
+    [{...b,guests:150,overMax:true,customer:{...b.customer,verified:false}},['מעל 100','לא אומת'],[]],
+    [{...b,customer:{...b.customer,phone:''},createdAt:'2027-01-11T10:00:00Z',repeat:{no:'K-2',at:'2027-01-10T09:00:00Z',eventDate:'2027-01-21',count:1}},['אין טלפון','עדכון לאותו אירוע'],[]],
+    [{...b,unchecked:true,app:{sample:true,nofit:['עמדת קבלה'],tight:['ספה'],more:14},note:'שאלה מהשיחה: אפשר ביום חמישי?'},['מקום לדוגמה','עמדת קבלה','עוד 14 פריטים','לא נבדקה','אפשר ביום חמישי?'],['מסומן']],
+    [{...b,date:'2027-01-12'},['מחרתיים','תנור חימום × 3','פריט אחד ברשימה מסומן'],[]],
+  ];
+  for(const [s,has,not] of cases){const t0=top(s);
+    for(const w of [s.date==='2027-01-12'?'12.1.2027':'21.1.2027','השרון','אורחים'])assert.ok(t0.includes(w),`${s.no}: ${w} on the first screen`);
+    for(const w of has)assert.ok(t0.includes(w),`first screen has ${w}`);
+    for(const w of not)assert.ok(!t0.includes(w),`first screen has no ${w}`);}
+  assert.deepEqual(oddLines({guests:60,lines:L.slice(0,1)} as any),[], 'an ordinary order has no unusual list');
+  const tx=repText(cases[3][0],'',now); assert.ok(tx.indexOf(ODD_WORDS)>0&&tx.indexOf(ODD_WORDS)<tx.indexOf('\nהלקוח\n'),'the text mail has the same list on top');
+});
