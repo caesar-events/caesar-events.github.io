@@ -863,10 +863,11 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // dropped picture counts as one that didn't come: the usual "didn't work this time" line, nothing kept)
 const PIC_RE=/^data:image\/[\w.+-]{1,30};base64,[A-Za-z0-9+\/]+=*$/,picURL=d=>{if(!d||typeof d.image!=='string'||!d.image)return'';const m=/^image\/[\w.+-]{1,30}$/.test(String(d.mime))?d.mime:'image/jpeg',u=`data:${m};base64,${d.image}`;return PIC_RE.test(u)?u:''},picOk=u=>typeof u==='string'&&PIC_RE.test(u)?u:'';
 // A Hebrew list: "א, ב וג". The last item takes ו, or ו־ when it does not start with a Hebrew letter.
-const heAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(/^[א-ת]/.test(a[a.length-1])?' ו':' ו־')+a[a.length-1];
+const lsep=a=>a.some(x=>/[,،]/.test(x))?(UID()==='ar'?'؛ ':'; '):(UID()==='ar'?'، ':', '); // a name with its own comma ("כיסא בר, עץ טבעי") would read as two items, so such a list is split by semicolons (UX walk 25.12)
+const heAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(lsep(a))+(lsep(a)[0]===';'?';':'')+(/^[א-ת]/.test(a[a.length-1])?' ו':' ו־')+a[a.length-1];
 // the same list joined in the screens' language ("a, b and c"); Hebrew keeps heAnd
 const uiCap=t=>t.charAt(0).toUpperCase()+t.slice(1); // a list in English or Russian starts with a capital (no change for Hebrew or Arabic)
-const uiAnd=a=>{const L=UID();if(L==='he'||a.length<2)return heAnd(a);return a.slice(0,-1).join(', ')+({en:' and ',ru:' и ',ar:' و'})[L]+a[a.length-1]};
+const uiAnd=a=>{const L=UID();if(L==='he'||a.length<2)return heAnd(a);return a.slice(0,-1).join(lsep(a))+(/[;؛]/.test(lsep(a))?lsep(a).trim():'')+({en:' and ',ru:' и ',ar:' و'})[L]+a[a.length-1]};
 // the result screen's note on the engine's extra items: why is 'סוג האירוע' or 'מספר האורחים', ex the names already joined (product names stay as the catalog has them)
 // the checkout's line on how the rep gets back to them: phone and mail are ready markup (bdi), so the sentence is whole in each language
 const whoLine=(ml,ph)=>{const L=UID();return L==='he'?`הנציג יחזור אליכם במייל ${ml} או בטלפון ${ph}.`:({en:`The representative will get back to you by email at ${ml} or by phone at ${ph}.`,ru:`Представитель свяжется с вами по почте ${ml} или по телефону ${ph}.`,ar:`سيعود إليكم المندوب عبر البريد الإلكتروني ${ml} أو الهاتف ${ph}.`})[L]}; // email first, like UX #619
@@ -1639,7 +1640,7 @@ function redoAsk(){if(!S.edited)return redoChat();
 function askReset(){ // "מהתחלה" wipes the whole event, so it asks first
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>להתחיל מחדש?</h4><p>האירוע שבניתם יימחק.</p>
    <button class="btn" onclick="closeSheet();resetAll()">כן, מהתחלה</button><button class="lnk" id="rsno" onclick="closeSheet()">ביטול</button>`;
-  $('sheet').classList.add('open');setTimeout(()=>{const b=$('rsno');if(b)b.focus()},50);
+  typeof uiSweep==='function'&&uiSweep($('sheetBody'),1);$('sheet').classList.add('open');setTimeout(()=>{const b=$('rsno');if(b)b.focus()},50);
 }
 function openGuests(){
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים?</h4>
@@ -1648,7 +1649,7 @@ function openGuests(){
    ${MAXG<=100&&cap()>=MAXG?`<button id="g2big" class="lnk gbig${S.big?' on':''}" onclick="openBig()" ${S.guests<MAXG?'hidden':''}>${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
    ${guestChips('bumpGuests')}
    <button class="btn" onclick="guestsDone()">סיימתי</button>`;
-  GS0=S.guests;$('sheet').classList.add('open');
+  typeof uiSweep==='function'&&uiSweep($('sheetBody'),1);GS0=S.guests;$('sheet').classList.add('open');
 }
 let GS0=0;function guestsDone(){closeSheet();if(GS0&&S.guests!==GS0)toast('הרשימה עודכנה ל־'+S.guests+' אורחים.')} // UX 13.12 personas: a count changed in the sheet says that the list behind it changed
 function openBig(){
