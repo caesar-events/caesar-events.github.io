@@ -378,7 +378,7 @@ ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של 
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
 ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
-<h2>${esc(T('מה קורה עכשיו'))}</h2><p class="p">${esc(T('זו בקשה לנציג, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הפרטים.'))}</p><ol class="st">${DOC_STEPS.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ol>
+<h2>${esc(T('מה קורה עכשיו'))}</h2><p class="p">${esc(T('זו בקשה לנציג, לא הזמנה.'))}</p><ol class="st">${DOC_STEPS.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ol>
 <button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
 <p class="p czn" id="czn" role="status" hidden>${esc(T(PAGE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
 <p class="s">${esc(T((spec.lines || []).some((l) => l.id === 'crew') ? 'הכול בכפוף לזמינות.' : 'הכול בכפוף לזמינות. סבלות לא כלולה: הציוד נפרק ליד המשאית.'))}</p>
