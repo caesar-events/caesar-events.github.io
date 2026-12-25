@@ -66,7 +66,8 @@ After each deploy the script downloads the function (`supabase functions downloa
 `node tools/launch/next.mjs` brings the five test copies (api-next, admin-next, advise-next, visualize-next, pano-next)
 up to the checkout, in the order of caesar/next-redeploy-plan.md, and never touches a live function or the database.
 It asks for the test address that api-next mails (put into the staged copy only, never into git) and for one `yes`.
-After each copy it reads the files back and checks that copy's GET and `?health=1`; a failed check stops it and prints
-`node tools/launch/next.mjs rollback <fn>`, which redeploys the saved copy from caesar/rollback-next/ (pass
-`--caesar-dir` where that folder is on the computer). `--dry-run` walks it all with nothing sent; `--only <fn>` does one.
+Before each copy it saves that copy as it runs now into `~/caesar-next-backup/<slug>/` (on that computer only). After
+each copy it reads the files back and checks its GET and `?health=1`; a failed check stops it and prints
+`node tools/launch/next.mjs rollback <fn>`, which deploys that backup back (or, with none, the saved copy in
+caesar/rollback-next/, `--caesar-dir`). `--dry-run` walks it all with nothing sent; `--only <fn>` does one.
 Same needs as the launch: Node 22+, the Supabase CLI logged in, a computer that reaches supabase.co, a clean checkout.

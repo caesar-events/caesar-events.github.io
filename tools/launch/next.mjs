@@ -5,13 +5,15 @@
 //   node tools/launch/next.mjs --dry-run            walk every step, touch nothing
 //   node tools/launch/next.mjs                       redeploy the five copies, in the plan's order
 //   node tools/launch/next.mjs --only api            one copy
-//   node tools/launch/next.mjs rollback api          that copy back to its saved version (caesar/rollback-next/)
+//   node tools/launch/next.mjs rollback api          that copy back to what ran before (the backup this script took)
 // It asks once ("yes") before it starts, and once for the test address that api-next mails (kept out of git: it goes
-// into the staged copy only, as TEST_FALLBACK). A failed check stops it and prints the rollback of that one copy.
+// into the staged copy only, as TEST_FALLBACK). Before each deploy it downloads the copy as it runs now into
+// ~/caesar-next-backup/<slug>/ (on this computer only), and a failed check stops it and prints the rollback, which
+// deploys that backup back. Without a backup, rollback uses caesar/rollback-next/ (--caesar-dir).
 // Needs: Node 22+, the Supabase CLI logged in (supabase login), a computer that reaches supabase.co, and a clean
 // checkout of the commit to deploy. TICKET_SECRET must stay unset unless all five copies are redeployed (the plan's caution).
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +30,7 @@ const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(n);
 const opt = (n, d = "") => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : d; };
 const DRY = flag("--dry-run");
+const BACKUP = opt("--backup-dir", join(homedir(), "caesar-next-backup"));
 const CAESAR = opt("--caesar-dir", existsSync("/mnt/project-files/caesar") ? "/mnt/project-files/caesar" : join(homedir(), "caesar"));
 
 const log = (s = "") => console.log(s);
@@ -76,6 +79,18 @@ function stage(slug, from, files, fill) {
   }
   return wd;
 }
+// every file under a folder, as paths relative to it
+const walk = (d, pre = "") => readdirSync(d).flatMap((f) => statSync(join(d, f)).isDirectory() ? walk(join(d, f), pre + f + "/") : [pre + f]);
+function backup(slug, fn) {
+  const to = join(BACKUP, slug);
+  if (DRY) { note(`(dry run) would save ${slug} as it runs now into ${to}`); return; }
+  rmSync(to, { recursive: true, force: true }); mkdirSync(to, { recursive: true });
+  let r = run("supabase", ["functions", "download", slug, "--project-ref", REF, "--workdir", to]);
+  if (r.status) r = run("supabase", ["functions", "download", slug, "--project-ref", REF, "--workdir", to, "--use-api"]);
+  const dir = join(to, "supabase", "functions", slug);
+  if (r.status || !existsSync(join(dir, "index.ts"))) die(`could not save ${slug} as it runs now, so nothing was deployed: ${r.out.trim().slice(0, 300)}`);
+  ok(`${slug} as it runs now is saved (${walk(dir).length} files, ${to})`);
+}
 const unescape = (s) => s.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 function readBack(slug, wd, files, fn) {
   if (DRY) { note(`(dry run) would download ${slug} and compare ${files.length} files`); return; }
@@ -120,6 +135,7 @@ async function deployOne(fn, address, stamp) {
   const slug = fn + "-next", files = filesOf(fn);
   log(""); log(`${slug}: ${files.length} files`);
   const wd = stage(slug, join(ROOT, "supabase", "functions", fn), files, fn === "api" ? { from: FALLBACK_GIT, to: `const TEST_FALLBACK = ${JSON.stringify(address)};` } : null);
+  backup(slug, fn);
   const r = run("supabase", ["functions", "deploy", slug, "--project-ref", REF, "--no-verify-jwt", "--use-api"], { cwd: wd });
   if (r.status) die(`the deploy of ${slug} failed: ${r.out.trim().slice(-400)}`, fn);
   ok(`${slug} deployed${DRY ? " (dry run: not really)" : ""}`);
@@ -128,23 +144,30 @@ async function deployOne(fn, address, stamp) {
   rmSync(wd, { recursive: true, force: true });
 }
 async function rollback(fn) {
-  const name = SAVED[fn]; if (!name) die(`no saved copy for ${fn}; one of: ${ORDER.join(", ")}`);
-  const dir = join(CAESAR, "rollback-next", name);
-  if (!existsSync(join(dir, "FILES.txt"))) die(`the saved copy is not on this computer: ${dir} (pass --caesar-dir)`);
-  const files = readFileSync(join(dir, "FILES.txt"), "utf8").split("\n").map((l) => l.split("\t")).filter((p) => p.length === 2 && /^[\w./-]+$/.test(p[0])).map((p) => p[0]);
-  let fill = null;
-  if (fn === "api") {
-    const a = await ask("כתובת הבדיקה שהעותק ישלח אליה / the test address: ");
-    if (!isAddress(a)) die("that is not an email address, so nothing was done");
-    fill = { from: FALLBACK_SAVED, to: a };
+  if (!SAVED[fn]) die(`no copy named ${fn}; one of: ${ORDER.join(", ")}`);
+  const slug = fn + "-next", mine = join(BACKUP, slug, "supabase", "functions", slug);
+  let wd;
+  if (existsSync(join(mine, "index.ts"))) { // the backup taken just before this script's deploy: deploy it as it was
+    wd = stage(slug, mine, walk(mine), null);
+    log(`${slug}: back to what ran before (${mine})`);
+  } else {
+    const dir = join(CAESAR, "rollback-next", SAVED[fn]);
+    if (!existsSync(join(dir, "FILES.txt"))) die(`no backup of ${slug} on this computer (${mine}) and no saved copy (${dir}); pass --backup-dir or --caesar-dir`);
+    const files = readFileSync(join(dir, "FILES.txt"), "utf8").split("\n").map((l) => l.split("\t")).filter((p) => p.length === 2 && /^[\w./-]+$/.test(p[0])).map((p) => p[0]);
+    let fill = null;
+    if (fn === "api") {
+      const a = await ask("כתובת הבדיקה שהעותק ישלח אליה / the test address: ");
+      if (!isAddress(a)) die("that is not an email address, so nothing was done");
+      fill = { from: FALLBACK_SAVED, to: a };
+    }
+    wd = stage(slug, dir, files, fill);
+    log(`${slug}: back to the saved ${SAVED[fn]}`);
   }
-  const slug = fn + "-next", wd = stage(slug, dir, files, fill);
   const r = run("supabase", ["functions", "deploy", slug, "--project-ref", REF, "--no-verify-jwt", "--use-api"], { cwd: wd });
   if (r.status) die(`the rollback deploy of ${slug} failed: ${r.out.trim().slice(-400)}`);
-  ok(`${slug} is back on ${name}`);
+  ok(`${slug} is back`);
   rmSync(wd, { recursive: true, force: true });
 }
-
 async function main() {
   if (argv[0] === "rollback") { await rollback(argv[1] || ""); return; }
   const only = opt("--only");
