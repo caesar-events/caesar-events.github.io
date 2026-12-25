@@ -6,7 +6,7 @@ assert.ok(html.includes('<title>קיסר סטודיו · קיסר אירועים
 assert.ok(html.includes('<meta property="og:title" content="קיסר אירועים · האירוע שלכם, מתמונה אחת">'), "a shared link's preview leads with the company");
 assert.ok(/<p class="fine">בלי התחייבות\. /.test(html) && /ROUTE_FINE=\{ad:'בלי התחייבות\.'/.test(html), "both home screens (before and after the script) say it binds nothing (the route-aware landing, #561, sets the words)");
 assert.ok(html.includes("תמונה אחת מספיקה כדי לראות את הציוד אצלכם במקום."), "the photo screen says why the photo");
-assert.ok(html.includes("במייל תקבלו את המפרט, ובטלפון נציג של קיסר אירועים יחזור אליכם עם הפרטים."), "sign-up says what each detail is for");
+assert.ok(html.includes("המפרט יגיע למייל, ונציג של קיסר אירועים יחזור אליכם בטלפון."), "sign-up says what each detail is for");
 assert.ok(html.includes("<b>${tu('נציג של קיסר עובר על הרשימה')}</b>"), "the done screen says whose rep");
 assert.ok(html.includes("ורק אז ההזמנה נסגרת."), "and that the order is final only after confirming with the rep");
 const done = html.slice(html.indexOf("done:()=>"), html.indexOf("done:()=>") + 3000);
