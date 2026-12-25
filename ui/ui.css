@@ -1028,3 +1028,12 @@ div.itm:active{opacity:1;transform:none}
 @media (max-width:639px){.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:clamp(24px,7cqh,72px)}} /* home on a phone: the headline sits under the logo and the free space goes above the languages, so the main button is higher (UX iPhone walk 25.12) */
 .hin h1 em{display:block} /* the gold half of the home headline always starts its own line, so a short first line in Arabic doesn't pull its first word up (iPhone sweep 25.12) */
 .next bdi[dir=ltr]{white-space:nowrap} /* the phone number on the done screen never breaks at its dash (Arabic, iPhone sweep 25.12) */
+/* the "take the photo again" notice (photo check 25.12). On the photo screen the big camera tile right under it is the way to
+   take another photo, so the notice keeps only "continue without a picture". On the guests screen its button is the white one
+   with a line, so the gold "continue" stays the one main button there */
+.notice:has(+ .upb) .na>.btn{display:none}
+#gstop .notice .na .btn{background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);font-weight:var(--w-semi)}
+#gstop .notice .na .btn:active{background:var(--c-gold-soft)}
+/* a notice's own button reads one step smaller than a screen's main button, and a long label (Russian "Сфотографировать ещё раз")
+   wraps onto two lines with room above and below instead of touching the pill's edges (iPhone sweep 25.12) */
+.notice .na .btn{font-size:var(--t-md);line-height:1.25;padding-block:8px}
