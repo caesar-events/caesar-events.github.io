@@ -558,7 +558,7 @@ div.itm:active{opacity:1;transform:none}
    The logo sits in the flow; an empty block of the same height under the words keeps them centred. */
 .hero.dark.plain .hin{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain}
 .hero.dark.plain .brand{position:static;flex:none;margin-bottom:auto}
-.hero.dark.plain .hin::after{content:"";flex:none;height:34px;margin-top:auto}
+.hero.dark.plain .hin:not(:has(.langs))::after{content:"";flex:none;height:34px;margin-top:auto}
 @container (max-height:540px){.hero.dark.plain .hin{padding-top:22px}}
 /* a word longer than the line breaks instead of running off the screen (titles at 200% text) */
 .scr,.sheet,dialog{overflow-wrap:break-word}
@@ -995,3 +995,8 @@ div.itm:active{opacity:1;transform:none}
 .catopen .chev{stroke:var(--c-gold-deep)}
 .catopen:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){.catopen:active{transform:none}}
+/* the language row sits at the foot of the opening page (Noam 25.12), under the start button and the privacy links, clear of the iPhone's home bar;
+   with the logo on top they keep the words centred, and on a short phone the page scrolls to it instead of covering the button */
+.hero.dark.plain .hin{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+/* tablet and computer: the sent screen's "new event" button keeps the send button's width (440px, centred), not the whole column (design 24.12) */
+@media (min-width:640px){.done>.btn{display:block;max-width:440px;margin-inline:auto}}
