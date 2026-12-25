@@ -3393,12 +3393,13 @@
   {
    "id": "site-6785",
    "site_id": 6785,
-   "name": "טרוונטין",
+   "name": "דלפק טרוונטין",
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 6781,
    "img": "assets/products/site/6785.jpg",
-   "thumb": "assets/products/site/t/6785.webp"
+   "thumb": "assets/products/site/t/6785.webp",
+   "site_name": "טרוונטין"
   },
   {
    "id": "site-5527",
@@ -3525,12 +3526,13 @@
   {
    "id": "site-1566",
    "site_id": 1566,
-   "name": "דלפק Counter אלון אמורפי",
+   "name": "דלפק אלון אמורפי",
    "group": "service",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 1710,
    "img": "assets/products/site/1566.jpg",
-   "thumb": "assets/products/site/t/1566.webp"
+   "thumb": "assets/products/site/t/1566.webp",
+   "site_name": "דלפק Counter אלון אמורפי"
   },
   {
    "id": "site-1565",
@@ -3600,13 +3602,14 @@
   {
    "id": "site-806",
    "site_id": 806,
-   "name": "דלפק עץ וברזל Counter",
+   "name": "דלפק עץ וברזל",
    "group": "service",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 887,
    "app_ids": [
     "counter-wood-iron"
-   ]
+   ],
+   "site_name": "דלפק עץ וברזל Counter"
   },
   {
    "id": "site-764",
@@ -4431,35 +4434,38 @@
   {
    "id": "site-3030",
    "site_id": 3030,
-   "name": "מפה/מפות/מפיות פישתן",
+   "name": "מפה, מפות ומפיות פשתן",
    "group": "textile",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3081,
    "app_ids": [
     "tablecloth-linen"
-   ]
+   ],
+   "site_name": "מפה/מפות/מפיות פישתן"
   },
   {
    "id": "site-3029",
    "site_id": 3029,
-   "name": "מפות/מפיות כותנה",
+   "name": "מפות ומפיות כותנה",
    "group": "textile",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3078,
    "app_ids": [
     "tablecloth",
     "napkin"
-   ]
+   ],
+   "site_name": "מפות/מפיות כותנה"
   },
   {
    "id": "site-3028",
    "site_id": 3028,
-   "name": "מפות/מפיות סאטן",
+   "name": "מפות ומפיות סאטן",
    "group": "textile",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3073,
    "img": "assets/products/site/3028.jpg",
-   "thumb": "assets/products/site/t/3028.webp"
+   "thumb": "assets/products/site/t/3028.webp",
+   "site_name": "מפות/מפיות סאטן"
   },
   {
    "id": "site-3027",
@@ -4484,12 +4490,13 @@
   {
    "id": "site-3025",
    "site_id": 3025,
-   "name": "שטיח מרוקאי/בדואי",
+   "name": "שטיח מרוקאי או בדואי",
    "group": "textile",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 868,
    "img": "assets/products/site/3025.jpg",
    "thumb": "assets/products/site/t/3025.webp",
+   "site_name": "שטיח מרוקאי/בדואי",
    "also_site_ids": [
     763
    ]
@@ -4497,12 +4504,13 @@
   {
    "id": "site-2983",
    "site_id": 2983,
-   "name": "שטיחון בדואי/מרוקאי",
+   "name": "שטיחון בדואי או מרוקאי",
    "group": "textile",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 865,
    "img": "assets/products/site/2983.jpg",
    "thumb": "assets/products/site/t/2983.webp",
+   "site_name": "שטיחון בדואי/מרוקאי",
    "also_site_ids": [
     762
    ]

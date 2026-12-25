@@ -174,6 +174,19 @@ export function seatsOf(item, rules = {}) {
   return {};
 }
 
+// (25.12, UX's list walk) a few of Caesar's names read oddly alone on a list row. The shown name is cleaned only where the
+// meaning stays the same; site_name keeps the site's own words. 6785 is a curved counter with a travertine top (its picture).
+export const NAME_FIX = {
+  6785: "דלפק טרוונטין",
+  1566: "דלפק אלון אמורפי",
+  806: "דלפק עץ וברזל",
+  3028: "מפות ומפיות סאטן",
+  3029: "מפות ומפיות כותנה",
+  3030: "מפה, מפות ומפיות פשתן",
+  3025: "שטיח מרוקאי או בדואי",
+  2983: "שטיחון בדואי או מרוקאי",
+};
+
 export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map(), sameAsSite = new Map(), rules = {}) {
   const seen = new Map();
   const app = Object.values(appCatalog.items);
@@ -212,6 +225,7 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       // its own, or a regular-height chair that is not a pouf, stool or footstool. Only a model can take the app's place.
       if ((item.group === "tables" && item.per_table > 0 && item.per_table <= 40 && !item.with_chairs) ||
         (item.group === "seating" && /כיסא גובה רגיל/.test(item.site_category || "") && !/^(?:הדום|שרפרף|פוף)/.test(p.name))) item.model = true;
+      if (NAME_FIX[p.site_id]) { item.site_name = item.name; item.name = NAME_FIX[p.site_id]; }
       seen.set(p.site_id, item);
       twins.set(twinKey, item);
     }
