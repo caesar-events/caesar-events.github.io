@@ -222,19 +222,10 @@
   // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
   const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n\f]+/g, ' ').replace(/</g, '\\3c ');
   // Printed or saved as PDF the list fits one A4 page up to the biggest event the engine makes (600 guests, 17 lines, a picture
-  // and a full note; tools/preview/spec-print shows the pages); the seating diagram comes after it: up to half a page, or a page of its own for a big event. Past one page: a row, a picture or a group's heading never splits
+  // and a full note; tools/preview/spec-print shows the pages). Past one page: a row, a picture or a group's heading never splits
   // from what follows it, and from page 2 on a line at the top names Caesar and the request number, with the page count at
   // the bottom (@page margin boxes: Chrome and Edge print them; a browser without them prints the page as before).
-  // The seating diagram (viz/seatplan.js; the phone passes {svg,width,height}): the same sketch the spec page shows, drawn
-  // from the same list. It goes in as a picture (a data: URL), so nothing inside it can run or restyle the page. It comes
-  // last, so the list, the note and the small print stay together on page 1. Printed it takes up to half a page; a tall one
-  // (a big event, 3 times taller than wide at 600 guests) gets a page of its own so its numbers stay readable.
   // The emptied venue photo never goes in: the customer has their own photo.
-  function planHTML(plan, alt) {
-    const w = plan ? +plan.width : 0, h = plan ? +plan.height : 0, svg = plan ? String(plan.svg || '') : '';
-    if (!svg.startsWith('<svg ') || !svg.endsWith('</svg>') || !(w > 0) || !(h > 0)) return '';
-    return `<figure class="plan${h > w * 1.3 ? ' tall' : ''}"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" width="${Math.round(w)}" height="${Math.round(h)}" alt="${esc(alt || 'תרשים הושבה')}"></figure>`;
-  }
 
   // Over 100 guests the engine adds one Hebrew line (rules.json large_note) naming the large items on the list. For a customer who
   // chatted in English, Russian or Arabic it is rebuilt in that language from the same parts, so it never stays Hebrew on their page
@@ -253,6 +244,43 @@
     return names.length ? LARGE_TEXT[i](m[1], JOIN[i](names)) : t;
   }
 
+  // (25.12, Noam's phone) "שמירה כ-PDF או הדפסה" did nothing inside an app's own browser (WhatsApp, Instagram,
+  // Facebook): there print() is silent, with no sheet and no error. A press now always gives something:
+  // 1. the browser's print sheet (which saves as PDF), where it really opens;
+  // 2. the phone's share sheet with the spec as a file (save to Files, send on WhatsApp, print from there), where print is
+  //    missing, the app's browser is a known one, or no print sheet came within SAVE_WAIT (a sheet shows as beforeprint,
+  //    the print media query, or the page losing focus to it);
+  // 3. where the browser allows neither, a line that says what to do instead.
+  // The file is the same page (dir="rtl", the spec's own language), so Hebrew stays right to left in it.
+  const INAPP = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|Snapchat|musical_ly|LinkedInApp|Twitter|GSA\/|; wv\)/i;
+  const inApp = (ua) => INAPP.test(String(ua || ''));
+  const SAVE_WAIT = 1200;
+  const SAVE_HELP = 'בדפדפן הזה אי אפשר לשמור או להדפיס. כדי לשמור את המפרט, פתחו את הקישור בספארי או בכרום (בתפריט של הדף: ״פתיחה בדפדפן״) ולחצו שוב על ״להוריד את המפרט״.';
+  const SHARE_WORDS = 'שיתוף המפרט כקובץ';
+  const fileName = (spec) => `caesar-spec${spec && spec.no ? '-' + String(spec.no).replace(/[^\w-]/g, '') : ''}.html`;
+  // the phone's share sheet with the page as a file: a Promise ('share', or 'help' when it was refused), or null where the
+  // browser can't share a file at all. Called straight from a press, so the browser lets the sheet open.
+  function shareFile(nav, html, name) {
+    try {
+      if (!nav || typeof nav.share !== 'function' || typeof File !== 'function') return null;
+      const f = new File([html], name, { type: 'text/html' });
+      if (typeof nav.canShare === 'function' && !nav.canShare({ files: [f] })) return null;
+      return Promise.resolve(nav.share({ files: [f], title: name })).then(() => 'share', (e) => (e && e.name === 'AbortError' ? 'share' : 'help'));
+    } catch (e) { return null; }
+  }
+  // The same steps inside the downloaded page, as a script of its own (that page has none of the app's code). The words come
+  // from data- attributes, in the page's language. It runs only in the page the customer opened; nothing in it reaches out.
+  const SAVE_JS = `(function(){var IN=${INAPP.toString()},W=${SAVE_WAIT};
+function note(share){var n=document.getElementById('czn');if(!n)return;n.hidden=false;var b=document.getElementById('czs');if(b)b.hidden=!share}
+function file(){try{var h='<!DOCTYPE html>'+document.documentElement.outerHTML,f=new File([h],document.body.getAttribute('data-name')||'caesar-spec.html',{type:'text/html'});
+if(!navigator.share||(navigator.canShare&&!navigator.canShare({files:[f]})))return false;navigator.share({files:[f],title:document.title}).catch(function(e){if(!e||e.name!=='AbortError')note(false)});return true}catch(e){return false}}
+function canFile(){try{return !!(navigator.share&&typeof File==='function'&&(!navigator.canShare||navigator.canShare({files:[new File(['x'],'x.html',{type:'text/html'})]})))}catch(e){return false}}
+window.czShare=function(){if(!file())note(false)};
+window.czSave=function(){var seen=false,mark=function(){seen=true};
+if(IN.test(navigator.userAgent||'')||typeof window.print!=='function'){if(!file())note(false);return 'share'}
+try{addEventListener('beforeprint',mark);addEventListener('blur',mark);var q=window.matchMedia&&matchMedia('print');if(q&&q.addListener)q.addListener(function(e){if(e.matches)seen=true})}catch(e){}
+try{window.print()}catch(e){}
+setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListener('blur',mark);if(!seen)note(canFile())},W);return 'print'}})();`;
   function documentHTML(spec) {
     let last = null;
     const L = ['en', 'ru', 'ar'].includes(spec.lang) ? spec.lang : 'he'; // the chat's language (14.12); item names, the place and the customer's note stay as written
@@ -297,13 +325,13 @@ h1{font-size:26px;font-weight:800;margin:14px 0 14px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;background:#F3ECE2;border-radius:14px;padding:14px 18px;margin:0 0 18px}
 .f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E6E2DB;padding:4px 0}.f span{color:#6B6863}
 img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
-.plan{margin:0 0 18px}.plan img{width:auto;max-width:100%;height:auto;max-height:none;object-fit:contain;margin:0 auto;border:1px solid #E6E2DB}
 .lnote{color:#6B6863;font-size:12.5px;margin:4px 0 8px;width:auto}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #E6E2DB;vertical-align:top}
 th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px}.hn{display:block;color:#6B6863;font-size:12px}.r{color:#6B6863;font-size:13px}
 .b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
 h2{font-size:17px;margin:0 0 6px}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
 .p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:99px;min-height:48px;padding:12px 26px;background:#B18E66;color:#1E1710;cursor:pointer;box-shadow:0 12px 26px -12px rgba(134,103,63,.65)}
+.czn{background:#F3ECE2;border-radius:12px;padding:12px 14px}.czn button{display:block;margin-top:10px}button.alt{background:transparent;color:#6B4F2F;border:1.5px solid #B18E66;box-shadow:none}
 @media (max-width:480px){body{padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
 @page{size:A4;margin:12mm 13mm 14mm;@top-right{content:"${cssText(T('קיסר אירועים') + ' · ' + T('המפרט לאירוע') + (spec.no ? ' · ' + spec.no : ''))}";font:8pt Heebo,Arial,sans-serif;color:#444}@bottom-center{content:counter(page) "/" counter(pages);font:8pt Heebo,Arial,sans-serif;color:#444}}
@@ -317,7 +345,6 @@ h1{font-size:16pt;margin:6px 0 8px}
 .f:has(+img){float:right;width:53%;grid-template-columns:1fr;margin-inline-end:0}[dir=ltr] .f:has(+img){float:left}
 img{width:auto;height:auto;max-width:44%;max-height:7cm;object-fit:contain;margin:0 0 3px;margin-inline-start:auto;border-radius:6px;border:1px solid #888;break-inside:avoid}
 .cap{color:#444;font-size:8pt;line-height:1.3;width:44%;margin:0 0 10px;margin-inline-start:auto}.lnote{color:#444;font-size:8pt;margin:2px 0 6px}
-.plan{clear:both;margin:0 0 8px;break-inside:avoid;page-break-inside:avoid}.plan img{max-width:100%;max-height:12.5cm;margin:0 auto;border:1px solid #888;border-radius:6px}.plan.tall img{max-height:24cm}
 h2{clear:both;font-size:11.5pt;margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #000;break-after:avoid;page-break-after:avoid}
 table,table>tbody{display:block}table{margin:0 0 8px}table>tbody{columns:2;column-gap:22px;column-rule:1px solid #ccc}
 tr{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #ccc;break-inside:avoid;page-break-inside:avoid}tr:has(th){border:0;break-after:avoid;page-break-after:avoid}
@@ -326,7 +353,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 .b{background:none;color:#000;border:1px solid #000;padding:0 5px;font-size:7.5pt}.b.spec-opt{border-style:dashed;border-color:#000}
 .p{margin:0 0 6px}.s{color:#444;font-size:8pt;margin-top:8px;padding-top:5px;border-top:1px solid #bbb}
 }
-</style></head><body>
+</style></head><body data-name="${esc(fileName(spec))}">
 <p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
@@ -334,31 +361,43 @@ ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של 
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
 <p class="p">${esc(T('זו בקשה לנציג, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הפרטים.'))}</p>
-<button onclick="print()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
+<button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
+<p class="p czn" id="czn" role="status" hidden>${esc(T(SAVE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
 <p class="s">${esc(T((spec.lines || []).some((l) => l.id === 'crew') ? 'הכול בכפוף לזמינות.' : 'הכול בכפוף לזמינות. סבלות לא כלולה: הציוד נפרק ליד המשאית.'))}</p>
-${planHTML(spec.plan, T('תרשים הושבה'))}</body></html>`;
+<script>${SAVE_JS}</script></body></html>`;
   }
 
   // Opens the printable copy (the phone's print sheet saves it as PDF). If the browser blocks the new window,
   // the same page is downloaded as a file instead, so the customer always gets a copy.
-  function download(spec) {
-    const html = documentHTML(spec);
-    const name = `caesar-spec${spec.no ? '-' + spec.no : ''}.html`;
+  // env (tests only): { win, nav, ua } in place of window and navigator. Returns how the copy went: 'print' (a print sheet
+  // was asked for in a new page, which itself falls back to sharing or the help line), 'share' (the phone's share sheet),
+  // 'file' (downloaded as a page) or 'help' (none of these: the caller shows SAVE_HELP under the button).
+  function download(spec, env) {
+    const win = (env && env.win) || (typeof window !== 'undefined' ? window : null), nav = (env && env.nav) || (typeof navigator !== 'undefined' ? navigator : null);
+    const html = documentHTML(spec), name = fileName(spec), ua = env && env.ua != null ? env.ua : nav && nav.userAgent;
+    // inside an app's own browser a new page can't print, and often doesn't open: the share sheet, straight from the press
+    if (inApp(ua)) { const p = shareFile(nav, html, name); return p ? (p.then((r) => { if (r === 'help' && env && env.onHelp) env.onHelp(); }), 'share') : 'help'; }
     let w = null;
-    try { w = window.open('', '_blank'); } catch (e) { w = null; }
+    try { w = win.open('', '_blank'); } catch (e) { w = null; }
     if (w && w.document) {
       w.document.open(); w.document.write(html); w.document.close();
-      const go = () => { try { w.focus(); w.print(); } catch (e) {} };
+      // the page's own save (SAVE_JS): the print sheet where it opens, else its share button and help line show on the page
+      const go = () => { try { w.focus(); if (typeof w.czSave === 'function') w.czSave(); else w.print(); } catch (e) {} };
       const imgs = [...w.document.images];
       if (!imgs.length) setTimeout(go, 300);
       else Promise.all(imgs.map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))).then(() => setTimeout(go, 200));
       return 'print';
     }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-    a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    return 'file';
+    // no new page: the share sheet if the phone has one, else the page as a file
+    const p = shareFile(nav, html, name);
+    if (p) { p.then((r) => { if (r === 'help' && env && env.onHelp) env.onHelp(); }); return 'share'; }
+    try {
+      const a = win.document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      a.download = name; win.document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      return 'file';
+    } catch (e) { return 'help'; }
   }
 
   // Small styles for the reason line and the badge; the rest comes from the app's own row styles.
@@ -426,7 +465,7 @@ ${planHTML(spec.plan, T('תרשים הושבה'))}</body></html>`;
     return '';
   }
 
-  const api = { whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
+  const api = { SAVE_HELP, SHARE_WORDS, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

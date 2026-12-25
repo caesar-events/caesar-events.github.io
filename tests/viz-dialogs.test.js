@@ -1,5 +1,5 @@
 // Run: node tests/viz-dialogs.test.js   (no dependencies)
-// The 360 view (#pano) and the seating diagram (#planv) are full-screen layers. From a keyboard or a screen reader they work
+// The 360 view (#pano) is a full-screen layer (the seating diagram #planv was taken out on 25.12). From a keyboard or a screen reader they work
 // like the picture viewer: focus lands on the ✕, Tab stays inside, Esc closes (and does not also close a sheet beneath),
 // and closing puts focus back on the button that opened the layer. The picture area can take focus, so arrows scroll it.
 const fs = require('fs'), assert = require('assert/strict');
@@ -7,8 +7,7 @@ globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's lan
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' not found'); return m[0]; };
 const src = grab(/function dlg\(o,close\)\{[\s\S]*?\n  const x=o\.querySelector\('\.px'\);if\(x&&x\.focus\)x\.focus\(\)\}\n/, 'dlg()')
-  + grab(/function dlgBack\(o\)\{.*\n/, 'dlgBack()') + grab(/function panoClose\(\)\{.*\n/, 'panoClose()')
-  + grab(/function planOpen\(\)\{[\s\S]*?\nfunction planClose\(\)\{.*\n/, 'planOpen()/planClose()');
+  + grab(/function dlgBack\(o\)\{.*\n/, 'dlgBack()') + grab(/function panoClose\(\)\{.*\n/, 'panoClose()');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 
 function world() {
@@ -22,26 +21,13 @@ function world() {
   };
   const env = {
     document: Object.assign(doc, { createElement: layer, body: { appendChild: (o) => { doc.layers[o.id] = o; } } }),
-    $: (id) => doc.layers[id] || null, seatPlan: () => ({ svg: '<svg></svg>' }),
+    $: (id) => doc.layers[id] || null,
   };
-  const api = new Function(...Object.keys(env), 'const tu=s=>s;' + src + '\nreturn {dlg,panoClose,planOpen,planClose};')(...Object.values(env));
+  const api = new Function(...Object.keys(env), 'const tu=s=>s;' + src + '\nreturn {dlg,panoClose};')(...Object.values(env));
   return { doc, btn, layer, api };
 }
 const key = (o, k, shift) => { let stopped = false; o.onkeydown({ key: k, shiftKey: !!shift, preventDefault() {}, stopPropagation() { stopped = true; } }); return stopped; };
 
-t('the seating diagram: focus on its ✕, Tab moves between ✕ and the diagram, Esc closes and gives focus back', () => {
-  const w = world(), opener = w.btn('plan'); opener.focus();
-  w.api.planOpen(); const o = w.doc.layers.planv;
-  assert.equal(o.attrs.role, 'dialog'); assert.equal(o.attrs['aria-modal'], 'true'); assert.equal(w.doc.activeElement, o.px);
-  key(o, 'Tab'); assert.equal(w.doc.activeElement, o.area); key(o, 'Tab'); assert.equal(w.doc.activeElement, o.px);
-  key(o, 'Tab', true); assert.equal(w.doc.activeElement, o.area);
-  assert.equal(key(o, 'Escape'), true, 'Esc stops here, so a sheet beneath stays open'); assert.equal(w.doc.layers.planv, undefined); assert.equal(w.doc.activeElement, opener);
-});
-t('the seating diagram: a tap on ✕ or on the dark edge closes it and gives focus back', () => {
-  const w = world(), opener = w.btn('plan'); opener.focus();
-  w.api.planOpen(); const o = w.doc.layers.planv;
-  o.onclick({ target: o }); assert.equal(w.doc.layers.planv, undefined); assert.equal(w.doc.activeElement, opener);
-});
 t('the 360 view: the opener is kept when the waiting box turns into the picture, and closing returns to it', () => {
   const w = world(), opener = w.btn('pano'); opener.focus();
   const o = w.layer(); o.id = 'pano'; o.innerHTML = '<button class="px">✕</button><div class="pw" role="status"></div>'; w.doc.layers.pano = o;
@@ -52,11 +38,12 @@ t('the 360 view: the opener is kept when the waiting box turns into the picture,
 });
 t('a button that is gone by the time the layer closes is left alone', () => {
   const w = world(), opener = w.btn('pano'); opener.focus();
-  w.api.planOpen(); opener.isConnected = false; const was = w.doc.activeElement;
-  w.api.planClose(); assert.equal(w.doc.activeElement, was);
+  const o = w.layer(); o.id = 'pano'; o.innerHTML = '<button class="px">✕</button><div class="pw" role="status"></div>'; w.doc.layers.pano = o;
+  w.api.dlg(o, w.api.panoClose); opener.isConnected = false; const was = w.doc.activeElement;
+  w.api.panoClose(); assert.equal(w.doc.activeElement, was);
 });
-t('the 360 view and the diagram both use the shared helper in index.html', () => {
+t('the 360 view uses the shared helper in index.html, and the diagram layer is gone', () => {
   assert.equal((html.match(/dlg\(o,panoClose\)/g) || []).length, 2, 'on the waiting box and on the picture');
-  assert.ok(/<div class="ps" tabindex="0">/.test(html) && /<div class="pv" tabindex="0">/.test(html));
+  assert.ok(/<div class="ps" tabindex="0">/.test(html) && !/planv|planOpen/.test(html));
 });
 console.log(n + ' tests passed');
