@@ -1034,3 +1034,6 @@ div.itm:active{opacity:1;transform:none}
 .notice:has(+ .upb) .na>.btn{display:none}
 #gstop .notice .na .btn{background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);font-weight:var(--w-semi)}
 #gstop .notice .na .btn:active{background:var(--c-gold-soft)}
+/* a notice's own button reads one step smaller than a screen's main button, and a long label (Russian "Сфотографировать ещё раз")
+   wraps onto two lines with room above and below instead of touching the pill's edges (iPhone sweep 25.12) */
+.notice .na .btn{font-size:var(--t-md);line-height:1.25;padding-block:8px}
