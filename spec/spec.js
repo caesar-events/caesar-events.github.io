@@ -261,7 +261,7 @@
   const INAPP = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|Snapchat|musical_ly|LinkedInApp|Twitter|GSA\/|; wv\)/i;
   const inApp = (ua) => INAPP.test(String(ua || ''));
   // (25.12, as the list screen in #778) removed names where one holds its own comma are split with semicolons
-  const joinNames = (xs, L) => xs.join(xs.some((x) => /[,،]/.test(String(x).replace(/<[^>]*>/g, ''))) ? (/^ar/.test(L || '') ? '؛ ' : '; ') : ', ');
+  const joinNames = (xs, L) => xs.join(xs.some((x) => /[,،]/.test(String(x).replace(/<[^>]*>/g, ''))) ? (/^ar/.test(L || '') ? '؛ ' : '; ') : /^ar/.test(L || '') ? '، ' : ', '); // the same as the phone (#778 lsep)
   const SAVE_WAIT = 1200;
   const SAVE_HELP = 'בדפדפן הזה אי אפשר לשמור או להדפיס. כדי לשמור את המפרט, פתחו את הקישור בספארי או בכרום (בתפריט של הדף: ״פתיחה בדפדפן״) ולחצו שוב על ״להוריד את המפרט״.';
   const SHARE_WORDS = 'שיתוף המפרט כקובץ';

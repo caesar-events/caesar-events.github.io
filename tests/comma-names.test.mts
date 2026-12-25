@@ -15,6 +15,7 @@ let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log("o
 
 t("joinNames: commas inside a name switch the list to semicolons, Arabic to its own", () => {
   assert.equal(joinNames(["שולחן", "כיסא"]), "שולחן, כיסא");
+  assert.equal(joinNames(["שולחן", "כיסא"], "ar"), "שולחן، כיסא", "Arabic keeps its own comma, as the phone (#778)");
   assert.equal(joinNames([COMMA, "כיסא"]), COMMA + "; כיסא");
   assert.equal(joinNames(["كرسي بظهر متقاطع، خشب طبيعي", "منصة"], "ar"), "كرسي بظهر متقاطع، خشب طبيعي؛ منصة");
 });

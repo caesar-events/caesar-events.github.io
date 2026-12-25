@@ -237,7 +237,7 @@ export const SITE_MORE_NOTE = "חלק מהפריטים שבחרתם מהאתר �
 const NO_PHONE = "אין טלפון", NO_CONTACT = "אין טלפון ואין מייל. כדאי לבדוק את הלקוח בעמוד הניהול", NOT_GIVEN = "לא נמסר";
 // (25.12, as the list screen in #778) a list of item names where one name holds its own comma ("בר משקאות כפרי, טופ
 // נירוסטה", "Cross-back chair, natural wood") is split with semicolons, so it never reads as more items than it is
-export const sepOf = (xs: string[], L = "he") => xs.some((x) => /[,،]/.test(String(x))) ? (L === "ar" ? "؛ " : "; ") : ", ";
+export const sepOf = (xs: string[], L = "he") => xs.some((x) => /[,،]/.test(String(x))) ? (L === "ar" ? "؛ " : "; ") : L === "ar" ? "، " : ", "; // the same as the phone (#778 lsep)
 export const joinNames = (xs: string[], L = "he") => xs.join(sepOf(xs, L));
 export const APP_WORDS = "מה האפליקציה שמה לב אליו:";
 export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
