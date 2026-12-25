@@ -440,8 +440,9 @@ t('the photo screen: camera, gallery and sample; a photo that can\'t be used sho
   assert.ok(!btn(photoScreen({ t: 'התמונה לא נפתחה', b: 'x' }), 'לנסות תמונה אחרת'), 'another try only where it helps');
 });
 t('the photo screen says when the photo leaves the phone (UX round 64)', () => {
-  assert.ok(has(photoScreen(null, false, true), 'היא נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.'));
-  assert.ok(has(photoScreen(null), 'בדמו היא לא יוצאת מהמכשיר הזה.'));
+  assert.ok(has(photoScreen(null, false, true), 'התמונה נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.'));
+  assert.ok(has(photoScreen(null), 'בדמו התמונה לא יוצאת מהמכשיר הזה.'));
+  assert.ok(has(photoScreen(null), '<div class="ptip"><img src="assets/venue-thumb.webp"') && has(photoScreen(null), 'כל השטח, מרחוק ומהפינה, בלי אנשים.'), 'a small example of a good photo before the camera opens (UX 25.12)');
 });
 t('on a computer with no camera the photo screen says pick a photo, with one button and no second gallery link', () => {
   const d = photoScreen(null, true);
