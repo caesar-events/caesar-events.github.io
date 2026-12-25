@@ -68,6 +68,9 @@
     const tables = tableL ? tableL.qty : 0, per = out && out.per_table || 0;
     const at = seatsAt(seated, tables, per);
     const dining = !!(tableL && chairL && seated);
+    // the table's shape in words: its photo under a cloth leaves it open (UX 25.12)
+    const shape = !tableL ? '' : o.round || /עגול/.test(String(tableL.name || '')) ? 'round' : /אובל/.test(String(tableL.name || '')) ? 'oval' : '';
+    const SHAPE = { round: 'a ROUND top, never oval or rectangular', oval: 'an OVAL top with rounded ends, never round or rectangular' }; // short: desc is cut at 120
     // most guests stand (the customer said so): the picture reads as a reception, the dining tables stand at the sides
     // round tables cannot be joined end to end: "one long table" with a round table is drawn as regular rows (seatplan.js does the same)
     const layout = o.layout === 'long' && o.round ? 'rows' : o.layout;
@@ -78,7 +81,7 @@
     const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: whiteName(noPrice(desc)).slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
     const refs = [];
     if (dining) {
-      refs.push(ref(tableL, tables, [o.descOf && o.descOf(tableL), clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : ''].filter(Boolean).join('; ')));
+      refs.push(ref(tableL, tables, [SHAPE[shape], clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : '', o.descOf && o.descOf(tableL)].filter(Boolean).join('; ')));
       refs.push(ref(chairL, seated, (o.descOf && o.descOf(chairL)) || ''));
     }
     const rest = L.filter(l => l !== tableL && l !== chairL && l !== clothL)
@@ -104,7 +107,7 @@
         (hb ? `The ${hb} high bar tables with their stools are spread over the open floor nearest the camera, open standing space between them. ` : 'Open standing space on the floor nearest the camera. ') +
         `The ${tables} dining tables and ${seated} dining chairs (${perTableText(at)}; ${around(Math.max(...at), o.round, Math.min(...at))}) are for the guests who sit: apart from each other along the sides and back, never in the middle. `;
     } else if (dining) {
-      head = `${g} guests. Exactly ${tables} dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${layout === 'long' ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), o.round, Math.min(...at))}. ` +
+      head = `${g} guests. Exactly ${tables} ${shape ? shape + ' ' : ''}dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${layout === 'long' ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), o.round, Math.min(...at))}. ` +
         (layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. '
           : tables > 1 ? `Keep the ${tables} dining tables apart: ${tables} separate tables with a walkway between them, each with its own chairs, never pushed together into one long table. ` : '') +
         altLine(out.alt, L.some(l => l.group === 'lounge' || /^lounge_/.test(l.rule || '')), hb);
