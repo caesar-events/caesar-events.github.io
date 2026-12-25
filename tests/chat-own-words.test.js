@@ -21,4 +21,5 @@ async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40
  {const {ev}=await talk(['יום הולדת','בקיץ','בחוץ, בעצם גם בפנים']);assert.strictEqual(ev.setting,'both','"בעצם גם" adds');n++}
  {const {ev}=await talk(['день рождения','в августе','на улице, хотя нет, в зале']);assert.strictEqual(ev.setting,'indoor','a corrected place in Russian');n++}
  {const r=E(`tr('אוגוסט, רשמתי.','ru')`);assert.strictEqual(r,'Записал: август.','a Russian month in lower case');n++}
+ {const {ev,l}=await talk(['عيد ميلاد','١٥ يونيو مساء']);assert.strictEqual(ev.season,'summer','Arabic-Indic date read');assert.ok(l.some(x=>x.me&&x.t==='١٥ يونيو مساء'),'the bubble keeps the customer\'s own digits (UX review of #787)');n++}
  console.log(n+' own-words checks passed')})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
