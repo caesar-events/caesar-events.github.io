@@ -5,8 +5,8 @@ const fs = require('fs'), assert = require('assert/strict');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const line = re => { const m = html.match(re); assert.ok(m, 'missing in index.html: ' + re); return m[0]; };
-const src = [line(/const heAnd=.*\n/), line(/const CK_PL=.*\n/), line(/const ckName=.*\n/), line(/function ckChange\([\s\S]*?:null\}\n/)].join('');
-const { ckChange } = new Function('P', 'nameOf', src + '\nreturn{ckChange};')({}, id => id);
+const src = [line(/const lsep=.*\n/), line(/const heAnd=.*\n/), line(/const CK_PL=.*\n/), line(/const ckName=.*\n/), line(/function ckChange\([\s\S]*?:null\}\n/)].join('');
+const { ckChange } = new Function('P', 'nameOf', 'UID', src + '\nreturn{ckChange};')({}, id => id, () => 'he');
 const L = (id, q, name) => ({ id, q, name });
 
 t('fans swapped for heaters: one line that names both, and the new row to show', () => {
