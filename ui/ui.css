@@ -1013,3 +1013,5 @@ div.itm:active{opacity:1;transform:none}
 .hero.dark.plain .hin{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 /* tablet and computer: the sent screen's "new event" button keeps the send button's width (440px, centred), not the whole column (design 24.12) */
 @media (min-width:640px){.done>.btn{display:block;max-width:440px;margin-inline:auto}}
+/* the "open in Safari or Chrome" line under "download the list", inside an app's own browser: a soft gold note that reads from the start, like the one on the downloaded page (design 25.12) */
+.cap.dlnote{margin:8px 0 4px;padding:12px 14px;border-radius:var(--r-md);background:var(--c-gold-soft);color:var(--c-ink);font-size:var(--t-sm);text-align:start}
