@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../"><link rel="stylesheet" href="ui/ui.css"><title>tall check</title>
+<style>body{margin:0;padding:16px;background:#f4f4f2;font-family:system-ui}.col{width:343px;margin:0 auto 24px;container-type:size;height:620px}</style></head><body>
+<div id="out"></div>
+<script>
+const P=new URLSearchParams(location.search),L=P.get('l')||'he',cmp=P.get('cmp')==='1',dark=P.get('dark')==='1';
+const T={he:['הדמיה להמחשה','הגדלה','התמונה שלכם','ההדמיה'],en:['For illustration','Zoom','Your photo','The picture'],ru:['Для наглядности','Увеличить','Ваше фото','Визуализация'],ar:['للتوضيح','تكبير','صورتكم','التصور']}[L];
+document.documentElement.lang=L;document.documentElement.dir=(L==='en'||L==='ru')?'ltr':'rtl';
+fetch('index.html').then(r=>r.text()).then(h=>{const m=h.match(/<style>([\s\S]*?)<\/style>/g)||[];m.forEach(s=>{const e=document.createElement('style');e.textContent=s.replace(/<\/?style>/g,'');document.head.prepend(e)});
+if(dark){const l=document.createElement('link');l.rel='stylesheet';l.href='ui/dark.css';document.head.append(l)}
+document.getElementById('out').innerHTML=`<div class="col"><div class="stick"><div class="shot vz${cmp?' cmp':''}"><img src="tools/preview/tall-viz.jpg" onclick="1"><img class="vph" src="assets/venue.jpg"><div class="vcmp"><button aria-pressed="${cmp}">${T[2]}</button><button aria-pressed="${!cmp}">${T[3]}</button></div><button class="vzm"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg>${T[1]}</button><span class="vtag">${T[0]}</span></div></div></div>`;
+const im=document.querySelector('.shot img');const f=()=>im.parentNode.classList.toggle('tall',P.get('tall')!=='0'&&im.naturalWidth<im.naturalHeight*.9);im.complete?f():im.onload=f})
+</script></body></html>
