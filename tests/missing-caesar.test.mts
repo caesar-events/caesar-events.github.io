@@ -12,7 +12,7 @@ assert.deepEqual(CONTACT, { reply: '', phone: '', hours: '' }, 'still waiting on
 assert.match(html, /const CONTACT=\{reply:'',phone:'',hours:''\};/);
 const lines = [{ id: 'tb-oval', name: 'שולחן', q: 4, reason: 'שולחן לכל 8', origin: 'picked', group: 'tables' }, { id: 'site-685', name: 'שולחן עץ שחור', q: 1, reason: 'הלקוח ביקש', origin: 'picked', group: 'tables', size: '200/80 ס״מ' }];
 const base: any = { orderId: '[REDACTED-PAN]', no: 'K-111111', createdAt: '2026-12-24T10:00:00Z', guests: 30, date: '2026-12-31', address: 'הרצל 1, חדרה', area: 'sharon', areaName: 'השרון', style: '', layout: '', note: '', lines, viz: '', customer: { email: 'c@example.com', phone: '0501234567', verified: true } };
-const body = (h: string) => h.replace(/<style[\s\S]*?<\/style>/g, '');
+const body = (h: string) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script>[\s\S]*?<\/script>/g, ''); // the page's own save script (spec-save.test.cjs) is code, not words
 const BAD: [RegExp, string][] = [
   [/undefined|NaN|\[object/, 'stand-in text'], [/href=""|href="tel:"|href="mailto:"|src=""/, 'a broken link'],
   [/(?<![A-Za-z0-9_])\(\s*\)|\s·\s*·|<br>\s*<br>|,\s*\.|:\s*\.|\s{2,}\./, 'an empty slot'],
