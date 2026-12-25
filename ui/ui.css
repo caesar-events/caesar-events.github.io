@@ -176,7 +176,8 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
    picture seen for the first time fades in; a tap never makes the list
    blink. If a load is ever missed, the picture still shows after 3s. */
 .itm img,.row img{transition:opacity .25s ease-out}
-.itm img:not(.ld),.row img:not(.ld){opacity:0;animation:ldsafe 0s 3s forwards}
+/* while a picture loads, its tile shows as a soft grey square, so it reads as loading, not missing (UX note 25.12) */
+.itm img:not(.ld),.row img:not(.ld){opacity:.6;background:var(--c-line);box-shadow:none;animation:ldsafe 0s 3s forwards}
 @keyframes ldsafe{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.itm img,.row img{transition:none}}
 /* the plus / tick on each product */
@@ -861,6 +862,7 @@ div.itm:active{opacity:1;transform:none}
   .rnav button:not(:disabled):hover{box-shadow:inset 0 0 0 1.5px var(--c-gold-press);color:var(--c-gold-deep)}
   .rail .it:not(.on):hover,.duo .it:not(.on):hover{border-color:var(--c-line-strong);box-shadow:var(--sh-float)}
   .rail .itm,.duo .itm,.list .itm{cursor:pointer}
+  .list div.itm{cursor:default} /* an engine extra (bins, fans, heaters) is a plain row with no sheet, so it doesn't look tappable (UX note 25.12) */
   .list .itm:hover .tx>b{color:var(--c-gold-deep)}
   .pk:not(:disabled):not([aria-pressed="true"]):not(.on):hover{background:var(--c-gold-soft);color:var(--c-gold-deep);box-shadow:inset 0 0 0 1.5px var(--c-gold-press)}
 }
