@@ -4,7 +4,8 @@
 // - after a failure, "לנסות שוב" asks once more, and never by itself;
 // - the phone stopping to wait (a timeout, a locked screen) looks for the picture instead of asking for a new one, so the day's
 //   count is not used twice (the server gives the slot back for a picture Google never made: tests/viz-slot-back.test.mts);
-// - the daily limit and the switched-off pictures end the wait with their own message, with no new try by itself.
+// - the daily limit and the switched-off pictures end the wait with their own message, with no new try by itself;
+// - a new photo after a picture makes a new picture of the new place, never an edit of the old one.
 // The way on to the spec in each of these is checked on three phones by tools/e2e/viz-errors.mjs.
 const fs = require('fs'), assert = require('assert/strict');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
@@ -19,8 +20,9 @@ const PIC = 'data:image/jpeg;base64,' + 'A'.repeat(400);
 function page({ server = [], pulls = [], S = {}, VZ = {} } = {}) {
   const e = { posts: 0, looks: 0, toasts: [], S: { scr: 'result', job: '', lost: '', pick: {}, guests: 40, layout: 'rows', ...S }, VZ: { busy: false, img: '', key: '', id: '', fails: 0, ...VZ } };
   let release; e.hold = new Promise((r) => { release = r; }); e.release = () => release();
-  const fetch = async () => {
-    e.posts++; const a = server.shift() || { status: 500, body: {} };
+  e.bodies = [];
+  const fetch = async (_u, init) => {
+    e.posts++; e.bodies.push(JSON.parse(init.body)); const a = server.shift() || { status: 500, body: {} };
     if (a === 'hang') await e.hold;
     if (a === 'timeout' || a === 'hang') { const x = new Error('timed out'); x.name = 'TimeoutError'; throw x; }
     return { ok: a.status >= 200 && a.status < 300, status: a.status, json: async () => a.body };
@@ -86,6 +88,15 @@ const ok = { status: 200, body: { id: 'job1', image: PIC.split(',')[1], mime: 'i
   await t('off the result screen, a failure is told once as a toast', async () => {
     const p = page({ server: [{ status: 500, body: {} }], S: { scr: 'checkout' } });
     await p.realistic(); assert.equal(p.toasts.length, 1); assert.match(p.toasts[0], /אפשר לשלוח את המפרט גם בלי הדמיה/);
+  });
+  await t('a new photo after a picture: a new picture of the new place, never an edit of the old one', async () => {
+    const p = page({ server: [ok, { ...ok, body: { ...ok.body, id: 'job2' } }, { ...ok, body: { ...ok.body, id: 'job3' } }], S: { photo: 'blob:yard' } });
+    await p.realistic(); assert.equal(p.bodies[0].prev, undefined, 'the first picture is new');
+    p.VZ.key = 'changed'; await p.realistic(); // a change of furniture on the same photo: the picture on screen is updated
+    assert.equal(p.bodies[1].prev, 'job1', 'same place: a small edit of the picture on screen');
+    p.S.photo = 'blob:hall'; p.VZ.key = 'changed'; await p.realistic(); // the customer picked another photo
+    assert.equal(p.bodies[2].prev, undefined, 'another place: composed anew, never the old picture edited');
+    assert.equal(p.posts, 3);
   });
   console.log(n + ' tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

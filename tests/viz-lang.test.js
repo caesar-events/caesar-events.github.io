@@ -1,7 +1,7 @@
 // Run: node tests/viz-lang.test.js — the picture of the event follows the chat's language (14.12).
 // 1. The lines kept in Hebrew in code (VZ.err, LOST_MSG, VSTEPS, VSLOW, the 3D lines, ROOM_LINE, the share caption) have
 //    English, Russian and Arabic in chat/lang.js, with no Hebrew left, and each is shown through tu().
-// 2. The picture's own functions (shot's picture block, pano, vizOpen, saveViz, planOpen, open3d) say nothing in Hebrew
+// 2. The picture's own functions (shot's picture block, pano, vizOpen, saveViz, open3d) say nothing in Hebrew
 //    outside tu(): a new line added there without a translation fails here.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -52,7 +52,6 @@ const parts = {
   realistic: body('async function realistic(', 'function vizFails('),
   save: body('async function saveViz(', 'function vizOpen('),
   vizOpen: body('function vizOpen(', 'function panoOk('),
-  plan: body('function planOpen(', 'function planClose('),
   open3d: body('async function open3d(', 'function unitQty('),
   item3d: body('<button id="b3d"', '</button>'),
 };
