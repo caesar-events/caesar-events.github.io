@@ -294,14 +294,14 @@ const STEPS = [
       await liveGet(step, "api", (d) => d.ok === true && d.mail === true, "ok and mail on (the old api v7 has no rep or verify_email fields yet)");
     } },
   { id: "api-old", he: "מעלים את השרת הראשי החדש לאתר החי, בגרסה שעדיין מתאימה לשרתי התמונות והצ'אט הישנים.",
-    rollback: RB("api"),
+    rollback: RB("api"), group: "servers",
     async do(step) {
       await deploy(step, "api", DRY ? ROOT : OLD(), { "ticket.ts": "ISSUE_V2 = false" }); smoke(step, "api");
       await hand(step, ["POST {\"action\":\"order\"} with no ticket gets 401", "on a phone, with Noam's own address: sign up, the code arrives, send a small spec",
         "the rep mail reaches REP_EMAIL and the customer copy reaches Noam (greeting by name, weekday, Reply goes to the rep)", "mark that order cancelled in the back office"]);
     } },
   { id: "viz-pano", he: "מעלים את שרת ההדמיה החדש (ואת שרת תמונת ה-360 רק אם היא דולקת; מאז 22.12 היא כבויה ונשארת כמו שהיא). כל לקוח עדיין יכול לייצר עד 15 תמונות ביום.",
-    rollback: PANO_ON() ? `${RB("visualize")}   and   ${RB("pano")}` : RB("visualize"), // pano is not deployed while the 360 is off
+    rollback: PANO_ON() ? `${RB("visualize")}   and   ${RB("pano")}` : RB("visualize"), group: "servers", // pano is not deployed while the 360 is off
     async do(step) {
       await deploy(step, "visualize", ROOT, { "index.ts": "PER_PERSON_PER_DAY = 15" });
       if (!PANO_ON()) {
@@ -315,11 +315,11 @@ const STEPS = [
       await hand(step, ["POST {} to visualize and to pano gets 401 (nothing is made, nothing is paid)", "on the phone: make one picture, open its 360, and see the picture in the spec"]);
     } },
   { id: "pano-index", he: "מוסיפים לטבלת התמונות כלל אחד: תמונת 360 אחת בכל רגע לכל תמונה, כדי ששתי לחיצות באותה שנייה לא ישלמו פעמיים. בלי שינוי בנתונים.",
-    rollback: RB("pano-index"), skip: true,
+    rollback: RB("pano-index"), skip: true, group: "servers", offIf: () => !PANO_ON(), offWhy: "the 360 view is off in the launch commit (PANO_ON = false): nothing to do here, so this step is passed by",
     async do(step) {
       if (!PANO_ON()) { if (DRY) note("(dry run) the 360 view is off in the launch commit: on the day, type skip here"); else return stop(step, "the 360 view is off in the launch commit (PANO_ON = false), so this index is not needed: type skip here"); }
       if (!PANO_READY() && DRY) return note("(dry run) the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts): on the day, type skip here");
-      if (!PANO_READY()) stop(step, "the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts); without that, a crashed 360 would block its picture for good. Type skip here, or wait for that fix.");
+      if (!PANO_READY()) stop(step, "the launch commit's pano doesn't handle a refused insert yet (no 23505 in pano/index.ts); without that, a crashed 360 would block its picture for good. Run again with --from model to pass it by, or wait for that fix.");
       if (DRY) { note("(dry run) would run supabase/migrations/20261213_pano_pending_unique.sql alone and check the index is there and valid (pg_index.indisvalid)"); return; }
       await sql(readFileSync(join(ROOT, "supabase/migrations/20261213_pano_pending_unique.sql"), "utf8").replace(/^--.*$/gm, "").trim());
       const r = await sql("select indexname from pg_indexes where indexname = 'visualizations_pano_pending_uq'");
@@ -330,8 +330,8 @@ const STEPS = [
       ok("index visualizations_pano_pending_uq exists and is valid");
       smoke(step, "pano");
     } },
-  { id: "model", he: "מחליפים את מודל התמונות (למשל ל-Nano Banana 3), רק אם בחרת להחליף, אחרת כתבו skip. ההגדרה משותפת: היא משנה מיד גם את האתר הישן ואת גרסאות הבדיקה.",
-    rollback: RB("model"), skip: true,
+  { id: "model", he: "מחליפים את מודל התמונות (למשל ל-Nano Banana 3), רק אם בחרת להחליף (skip משאיר את המודל הנוכחי). ההגדרה משותפת: היא משנה מיד גם את האתר הישן ואת גרסאות הבדיקה.",
+    rollback: RB("model"), skip: true, group: "servers", decide: true,
     async do(step) {
       if (DRY) {
         note("(dry run) would save whether GEMINI_IMAGE_MODEL is set and its sha256 digest (never the value) to " + modelSaved());
@@ -352,16 +352,16 @@ const STEPS = [
       await hand(step, MODEL_HAND);
     } },
   { id: "advise", he: "מעלים את שרת הצ'אט החדש. הוא משרת רק לקוחות שאישרו את המייל שלהם בקוד.",
-    rollback: `${RB("advise")}   (if the new site is already live, roll the site back first)`,
+    rollback: `${RB("advise")}   (if the new site is already live, roll the site back first)`, group: "servers",
     async do(step) { await deploy(step, "advise", ROOT, { "limit.ts": "ALL_PER_DAY = 1500" }); smoke(step, "advise"); await hand(step, ["one chat on the phone with the verified account answers normally"]); } },
   { id: "api-v2", he: "מעלים שוב את השרת הראשי, הפעם עם כרטיסי כניסה שפגים אחרי זמן, כמו שתוכנן.",
-    rollback: RB("api-old"),
+    rollback: RB("api-old"), group: "servers",
     async do(step) { await deploy(step, "api", ROOT, { "ticket.ts": "ISSUE_V2 = true" }); smoke(step, "api"); await hand(step, ["sign in again on the phone with Noam's address, then one picture and one chat turn both work"]); } },
   // The admin function writes a deletion_log row before it deletes a customer and stops if it can't, so the table comes
   // first (20261214_deletion_log.sql says so; preflight lists it as made here). Code review 14.12: no step made it before,
   // so step 0 would have stopped the real run on a missing table with no step to make it.
   { id: "deletion-log", he: "פותחים בבסיס הנתונים טבלה קטנה שרושמת מתי נמחק לקוח (רק מספר החשבון והתאריך), כדי ששחזור מגיבוי לא יחזיר לקוח שנמחק, וטבלה קטנה שמונעת ששני שרתים ישלחו לנציג את אותו מפרט פעמיים. בלי שינוי בנתונים הקיימים.",
-    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer; once it has rows it is kept and only admin goes back); the send-again claims: ${RB("spec-resends")}`,
+    rollback: `${RB("deletion-log")}   (roll admin back first: the new admin needs the table to delete a customer; once it has rows it is kept and only admin goes back); the send-again claims: ${RB("spec-resends")}`, group: "servers",
     async do(step) {
       const f = join(ROOT, "supabase/migrations/20261214_deletion_log.sql");
       if (!existsSync(f)) return note("this checkout has no deletion log migration: nothing to do here");
@@ -373,14 +373,14 @@ const STEPS = [
       await specResends(step);
     } },
   { id: "admin", he: "מעלים את שרת דף הנציגים החדש. דף הנציגים הישן ממשיך לעבוד איתו עד שהאתר החדש עולה.",
-    rollback: `${RB("admin")}   (with the new site live, roll the site back too or tell the staff: admin v5 knows 7 of its 15 actions)`,
+    rollback: `${RB("admin")}   (with the new site live, roll the site back too or tell the staff: admin v5 knows 7 of its 15 actions)`, group: "servers",
     async do(step) {
       await deploy(step, "admin", ROOT); smoke(step, "admin");
       await hand(step, ["the back office opens with the new code and shows orders and stats, with no עלויות tab and no price column (no prices since 22.12)", "a wrong code is refused",
         "picture sweep: press only count (deleting is its own yes, later)", "no price import or price edit today (its own yes)"]);
     } },
-  { id: "followups", he: "פותחים בבסיס הנתונים טבלה חדשה למעקב של הנציגים. רק אם אישרת את החלטה 6, אחרת כתבו skip.",
-    rollback: `${RB("followups")}   (deletes the reps' notes: its own yes)`, skip: true,
+  { id: "followups", he: "פותחים בבסיס הנתונים טבלה חדשה למעקב של הנציגים. רק אם אישרת את החלטה 6 (skip אם לא).",
+    rollback: `${RB("followups")}   (deletes the reps' notes: its own yes)`, skip: true, group: "servers", decide: true,
     async do(step) {
       if (DRY) { note("(dry run) would run supabase/migrations/20261212_order_followups.sql and check the table exists with RLS on"); return; }
       await sql(readFileSync(join(ROOT, "supabase/migrations/20261212_order_followups.sql"), "utf8"));
@@ -439,7 +439,7 @@ const STEPS = [
   // #724: the public key reads every products column but the price (no prices, Noam 22.12). Only after the site step and the
   // first spec, because the old site reads price_ils with the public key; rollback site gives the column back by itself.
   { id: "price-column", he: "סוגרים לציבור את עמודת המחירים ברשימת המוצרים. המחירים נשארים שמורים, ואף מסך לא מציג אותם. האתר הישן קרא אותם, ולכן זה בא רק אחרי שהאתר החדש עלה. אחרת כתבו skip.",
-    rollback: `${RB("price-column")}   (rollback site gives it back by itself)`, skip: true,
+    rollback: `${RB("price-column")}   (rollback site gives it back by itself)`, skip: true, group: "after", decide: true,
     async do(step) {
       const f = join(ROOT, PRICE_SQL);
       if (!existsSync(f)) return note("this checkout has no price-column migration: nothing to do here");
@@ -449,7 +449,7 @@ const STEPS = [
       ok("products.price_ils is closed to the public key; the other columns still read");
     } },
   { id: "monitoring", he: "מוסיפים אינדקס אחד לטבלת האירועים כדי שהבדיקה כל 15 דקות תהיה מהירה, ושומרים את קוד הניהול בכספת של GitHub כדי שהבדיקה תראה גם תקלות.",
-    rollback: RB("monitoring"),
+    rollback: RB("monitoring"), group: "after",
     async do(step) {
       if (DRY) { note("(dry run) would run supabase/migrations/20261213_monitoring.sql alone, check the index, ask for the admin code (hidden) and run: gh secret set MONITOR_ADMIN_CODE"); return; }
       await sql(readFileSync(join(ROOT, "supabase/migrations/20261213_monitoring.sql"), "utf8").replace(/^--.*$/gm, "").trim());
@@ -461,7 +461,7 @@ const STEPS = [
       ok("MONITOR_ADMIN_CODE is set in GitHub");
     } },
   { id: "backup", he: "גיבוי יומי. כתבו yes לגיבוי החינמי שלנו ב-GitHub (שומר בכספת של GitHub את מפתח השרת ומפתח הצפנה), או skip אם בחרת ב-Supabase Pro (כ-25$ לחודש, מסדרים בלוח הבקרה).",
-    rollback: RB("backup"), skip: true,
+    rollback: RB("backup"), skip: true, group: "after", decide: true,
     async do(step) {
       if (DRY) { note("(dry run) would ask for the service-role key and a 32+ character BACKUP_KEY (both hidden), run gh secret set for each, start the backup workflow and wait for it to be green"); return; }
       const key = await line("   SUPABASE_SERVICE_ROLE_KEY (מ-Project Settings → API, לא יוצג): ", { hidden: true });
@@ -678,6 +678,34 @@ async function preflight() {
   } catch (e) { bad("could not read the live functions: " + e.message); }
 }
 
+// ---- fewer questions on the day (25.12): the optional steps are decided once at the start, and the medium- and low-risk
+// steps that run back to back share one yes. Each step is still shown with its own line and its own rollback before that
+// yes, and runs its own checks after. The steps that reach customers or can't be undone (signup, secrets, site, first-spec,
+// cleanup) keep a question of their own.
+const GROUPS = {
+  servers: "מעלים את השרתים החדשים לאתר החי, אחד אחרי השני. אחרי כל שרת הסקריפט בודק שהוא עונה, מחכה ל-done שלכם אחרי הבדיקה ביד, ועוצר אם משהו לא תקין. כל שורה למטה היא צעד אחד, ולכל אחד יש ביטול משלו.",
+  after: "אחרי שהאתר החדש עלה והמפרט הראשון הגיע: סוגרים את עמודת המחירים הישנה, מפעילים בדיקה כל רבע שעה ומפעילים גיבוי. כל שורה היא צעד אחד, ולכל אחד יש ביטול משלו.",
+};
+const DECIDED = {};
+const offNow = (s) => !!(s.offIf && s.offIf());
+async function askDecisions(from) {
+  const ds = STEPS.slice(from).filter((s) => s.decide && !offNow(s));
+  if (!ds.length) return;
+  log("");
+  log(`== לפני שמתחילים: ${ds.length} החלטות, פעם אחת, כדי שאחר כך לא תצטרכו לעצור בשבילן (yes לעשות, skip לדלג)`);
+  for (const s of ds) DECIDED[s.id] = await askYes(s, { skip: true });
+  log("   decisions: " + ds.map((s) => `${s.id}=${DECIDED[s.id]}`).join(", "));
+}
+async function askGroup(g, steps) {
+  log("");
+  log(`⛔ ${GROUPS[g]}`);
+  steps.forEach((s, n) => { log(`   ${n + 1}. ${s.he}`); log(`      ביטול הצעד: ${s.rollback}`); });
+  if (DRY) { note(`(dry run) here it asks once for these ${steps.length} steps: כדי להמשיך כתבו yes`); return; }
+  const a = await line(`   כדי להמשיך בכל ${steps.length} הצעדים כתבו yes: `);
+  log(`   answer: ${a || "(empty)"}`);
+  if (a !== "yes") stop(steps[0], "no yes, so nothing was done in this group.");
+}
+
 // ---- main
 // A real run needs a person at a terminal: answers piped in (`yes | launch.sh`, a pasted block) would pass every ⛔ step unread.
 // Only the script's own test may pipe answers, through this variable; a dry run asks nothing, so it may run anywhere.
@@ -709,10 +737,18 @@ async function main() {
   let i = from ? STEPS.findIndex((s) => s.id === from) : 0;
   if (i < 0) { log(`unknown --from ${from}; steps: ${STEPS.map((s) => s.id).join(", ")}`); process.exit(2); }
   if (from && i > STEPS.findIndex((s) => s.id === "api-old") && !DRY && !existsSync(OLD())) log("note: the old-tickets copy is gone; rollback api-old will need it (run --from old-tickets to make it again)");
+  await askDecisions(i);
+  const asked = new Set();
   for (; i < STEPS.length; i++) {
     const step = STEPS[i];
     log(`\n== Step ${i + 1}/${STEPS.length}: ${step.id}${step.auto ? " (safe, runs by itself)" : ""}`);
-    if (!step.auto) { if ((await askYes(step, { skip: step.skip })) === "skip") { log("   skipped"); continue; } }
+    if (step.auto) { await step.do(step); continue; }
+    if (step.decide && DECIDED[step.id] === "skip") { log(`⛔ ${step.he}`); log(`   ביטול הצעד: ${step.rollback}`); log("   skipped (decided at the start)"); continue; }
+    if (offNow(step)) { log(`⛔ ${step.he}`); log(`   ביטול הצעד: ${step.rollback}`); log("   " + step.offWhy); if (!DRY) continue; note("(dry run) its checks are walked anyway:"); }
+    else if (step.group) {
+      if (!asked.has(step.group)) { asked.add(step.group); await askGroup(step.group, STEPS.slice(i).filter((s) => s.group === step.group && !(s.decide && DECIDED[s.id] === "skip") && !offNow(s))); }
+      log(`⛔ ${step.he}`); log(`   ביטול הצעד: ${step.rollback}`); log("   (covered by the group's yes above)");
+    } else if ((await askYes(step, { skip: step.skip })) === "skip") { log("   skipped"); continue; }
     await step.do(step);
   }
   log("");
