@@ -1344,10 +1344,13 @@ async function saveViz(){ // hand the picture to the phone's share sheet (save t
     const sh={files:[f],title:tu('ההדמיה של האירוע'),text:tu(SHARE_TXT)}; // the caption goes with the picture (WhatsApp shows it under it); the picture itself stays a file, never a public link
     if(navigator.canShare&&navigator.canShare(sh)){await navigator.share(sh);return}
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:sh.title});return} // a phone that takes the picture but not words with it
+    if(typeof INAPP==='function'&&INAPP())return holdSave();
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='keisar-event.jpg';document.body.appendChild(a);a.click();a.remove();
     toast((typeof DESK!=='undefined'&&DESK)?tu('ההדמיה ירדה למחשב, לתיקיית ההורדות.'):tu('ההדמיה ירדה לטלפון, לתיקיית ההורדות.')); // a download makes no sound or sheet, so say where it went
-  }catch(e){if(e&&e.name==='AbortError')return;toast(((typeof DESK!=='undefined'&&DESK)?tu('לא הצלחנו לשמור את התמונה. לחצו עליה בכפתור הימני של העכבר ובחרו לשמור.'):tu('לא הצלחנו לשמור את התמונה. לחצו עליה לחיצה ארוכה ובחרו לשמור.')),'warn')}
+  }catch(e){if(e&&e.name==='AbortError')return;toast(((typeof DESK!=='undefined'&&DESK)?tu('לא הצלחנו לשמור את התמונה. לחצו עליה בכפתור הימני של העכבר ובחרו לשמור.'):tu('לא הצלחנו לשמור את התמונה. לחצו עליה לחיצה ארוכה ובחרו לשמור.')),'warn');if(!(typeof DESK!=='undefined'&&DESK))holdSave()}
 }
+// an app's own browser can't download: full screen, where a long press saves it
+function holdSave(){vizOpen();const p=$('vzv')&&$('vzv').querySelector('.pn');if(p)p.textContent=tu('לחצו לחיצה ארוכה על התמונה ובחרו לשמור אותה.')}
 let CMP=0; // 1 while the customer looks at their own photo in place of the picture
 function cmp(v){CMP=v?1:0;const s=document.querySelector('#scr .shot.vz');if(!s)return;s.classList.toggle('cmp',!!CMP);s.querySelectorAll('.vcmp button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?!!CMP:!CMP)))} // no re-render, so the fade runs
 // viz: the picture full screen. A tap on it (or on הגדלה) opens it; a double tap or two fingers zoom in, one finger moves around; ✕ or Esc closes.
