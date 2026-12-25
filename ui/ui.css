@@ -166,9 +166,10 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .bdg{background:var(--c-ink);color:#fff;font-weight:var(--w-semi);border-radius:var(--r-pill)}
 
 /* result screen: tableware the engine suggests, in the spec's words ("הוספנו", "לאישורכם") */
-.it .twb{display:flex;gap:var(--s-1);margin-top:4px}
-.it .twb .spec-badge{font-size:var(--t-xs);padding:1px 8px;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
+.it .twb{display:flex;flex-wrap:wrap;gap:var(--s-1);margin-top:4px}
+.it .twb .spec-badge{white-space:nowrap;font-size:var(--t-xs);padding:1px 8px;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
 .it .twb .spec-opt{background:transparent;border:1px solid currentColor}
+/* a long badge (Russian "На согласовании") moves to its own line whole, never broken mid-word (design 25.12) */
 
 /* List pictures fade in on first load (with UX #283).
    UX #283 marks a list picture .ld when it loads or fails, and marks one
