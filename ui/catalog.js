@@ -63,12 +63,13 @@ const siteNm=n=>String(n||'').replace(/\s+-(?=\S)/g,' – ').replace(/([\u05D0-\
 function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;
     it.forEach(i=>{if(!i||!/^site-\d{1,6}$/.test(i.id)||P[i.id]||(i.app_ids&&i.app_ids.length))return;
       const pt=Math.round(+i.per_table||0);
+      // th: the 160px copy of a site picture, for list and spec rows; img (480px) stays for the piece's own sheet (design 25.12)
       // a model for "דגם אחר": a table with its count of diners and no chairs of its own, or a dining chair (the site's "כיסא גובה
       // רגיל", not a pouf or stool). Any other table (a set with its chairs, a DJ stand) or seat (kids' chairs, stools, the bride's
       // chair) is an ordinary add-on under "ציוד נוסף", so every site piece can be picked (23.12)
       if((i.group==='seating'&&/כיסא גובה רגיל/.test(i.site_category||'')&&!/^(הדום|שרפרף|פוף)/.test(i.name||''))||(i.group==='tables'&&pt>0&&pt<=40&&!i.with_chairs)){
         P[i.id]={n:siteNm(i.name),d:i.size?String(i.size).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:'',pt:i.group==='tables'?pt:0};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
-      P[i.id]={n:siteNm(i.name),d:i.size?String(i.size).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(i.img||'')?i.img:''};ADDS.push(i.id);n++});
+      P[i.id]={n:siteNm(i.name),d:i.size?String(i.size).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(i.img||'')?i.img:'',th:/^assets\/products\/site\/t\/[\w-]+\.webp$/.test(i.thumb||'')?i.thumb:''};ADDS.push(i.id);n++});
     if(n&&['result','checkout'].includes(S.scr))keep()})}
 // search that forgives: no niqqud, ״ and " alike, ׳ and ' alike, final letters alike (שולחן, שולחנות), "יווני" finds the white piece, a plural finds the single word
 // "יווני" becomes "לבן" first, then final letters are folded, so the search word and the piece's name meet (23.12: it found nothing)
