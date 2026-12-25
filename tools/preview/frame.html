@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>frame</title>
+<style>body{margin:0;background:#ccc;display:flex;justify-content:center}iframe{border:0;background:#fff;height:100vh}</style>
+<iframe id="f"></iframe>
+<script>const q=new URLSearchParams(location.search),f=document.getElementById('f');f.style.width=(q.get('w')||375)+'px';f.src=q.get('u')||''</script>
