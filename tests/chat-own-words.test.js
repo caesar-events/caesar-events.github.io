@@ -22,4 +22,9 @@ async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40
  {const {ev}=await talk(['день рождения','в августе','на улице, хотя нет, в зале']);assert.strictEqual(ev.setting,'indoor','a corrected place in Russian');n++}
  {const r=E(`tr('אוגוסט, רשמתי.','ru')`);assert.strictEqual(r,'Записал: август.','a Russian month in lower case');n++}
  {const {ev,l}=await talk(['عيد ميلاد','١٥ يونيو مساء']);assert.strictEqual(ev.season,'summer','Arabic-Indic date read');assert.ok(l.some(x=>x.me&&x.t==='١٥ يونيو مساء'),'the bubble keeps the customer\'s own digits (UX review of #787)');n++}
+ // "don't know, probably X" is X; "don't know if X" stays unknown; spring is said back as spring (chat 25.12)
+ for(const [say,want] of [[['יום הולדת','לא יודע עדיין, כנראה בקיץ'],'summer'],[['день рождения','пока не знаю, наверное летом'],'summer'],[['عيد ميلاد','لا أعرف بعد، ربما في الصيف'],'summer'],[['birthday','not sure yet, probably in the summer'],'summer']]){
+  const {ev,l}=await talk(say);assert.strictEqual(ev.season,want,say[1]);assert.ok(!l.some(x=>/הכי קרוב|closest|самый близкий|الأقرب/.test(x.t)),'no "pick the closest": '+say[1]);n++}
+ {const {l}=await talk(['יום הולדת','בקיץ','לא יודע אם בחוץ']);assert.ok(l.some(x=>/הכי קרוב/.test(x.t)),'"לא יודע אם בחוץ" is still unknown');n++}
+ {const {l}=await talk(['день рождения','весной, вечером']);assert.ok(l.some(x=>x.t==='Записал: весна, вечером.'),l.map(x=>x.t).join(' | '));n++}
  console.log(n+' own-words checks passed')})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
