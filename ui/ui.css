@@ -1016,3 +1016,7 @@ div.itm:active{opacity:1;transform:none}
 .hero.dark.plain .hin{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 /* tablet and computer: the sent screen's "new event" button keeps the send button's width (440px, centred), not the whole column (design 24.12) */
 @media (min-width:640px){.done>.btn{display:block;max-width:440px;margin-inline:auto}}
+/* the undo notice (UX 25.12): the text at the start, "להחזיר" as a clear pill at the end with a full tap area, in a gold that reads on the notice in light and dark (gold-soft is a dark brown in dark mode) */
+.toast[data-k=undo]{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:start;padding-block:6px;padding-inline:16px 6px}
+.toast[data-k=undo] .tub{flex:none;min-height:44px;margin:0;padding:0 16px;border-radius:var(--r-pill);background:rgba(255,255,255,.12);color:var(--c-gold-light);text-decoration:none}
+.toast[data-k=undo] .tub:active{background:rgba(255,255,255,.2)}
