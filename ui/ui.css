@@ -1011,3 +1011,5 @@ div.itm:active{opacity:1;transform:none}
 /* the language row sits at the foot of the opening page (Noam 25.12), under the start button and the privacy links, clear of the iPhone's home bar;
    with the logo on top they keep the words centred, and on a short phone the page scrolls to it instead of covering the button */
 .hero.dark.plain .hin{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+/* tablet and computer: the sent screen's "new event" button keeps the send button's width (440px, centred), not the whole column (design 24.12) */
+@media (min-width:640px){.done>.btn{display:block;max-width:440px;margin-inline:auto}}
