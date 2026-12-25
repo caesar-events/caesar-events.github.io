@@ -265,8 +265,11 @@ export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked
   if (s.unchecked) out.push("הרשימה לא נבדקה מול כללי הכמויות (גרסה ישנה של האפליקציה). כדאי לבדוק את הכמויות לפני שחוזרים ללקוח.");
   const tight = new Set(s.app?.tight || []), room = (s.lines || []).filter((l) => l.room && !tight.has(l.name)).length;
   if (room) out.push(room === 1 ? `פריט אחד ברשימה מסומן "${ROOM_TAG}".` : `${room} פריטים ברשימה מסומנים "${ROOM_TAG}".`);
-  const opt = (s.lines || []).filter((l) => l.optional);
-  if (opt.length) out.push(`המלצה שלנו, לאשר עם הלקוח: ${joinNames(opt.map((l) => `${nameText(l)} × ${l.q}`))}.`);
+  // the app's own tableware pieces are one entry, "כלי האוכל שברשימה" (regression pass 25.12: six pieces listed one by one filled
+  // the list on nearly every order); each piece keeps its own row and tag in the list below
+  const opt = (s.lines || []).filter((l) => l.optional), tw = opt.filter(inSet), rest = opt.filter((l) => !inSet(l));
+  const recs = [...rest.map((l) => `${nameText(l)} × ${l.q}`), ...(tw.length ? ["כלי האוכל שברשימה"] : [])];
+  if (recs.length) out.push(`המלצה שלנו, לאשר עם הלקוח: ${joinNames(recs)}.`);
   return out;
 }
 export function checkPlanPng(raw: unknown): string {
@@ -476,7 +479,7 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
 ${s.test ? mailBox("margin:0 0 12px;padding:8px 12px;border:2px dashed #8a3b12;border-radius:10px;color:#8a3b12", `<b>בדיקה בלבד:</b> המפרט נשלח משרת הבדיקה, לא מלקוח אמיתי.`) : ""}
 <h1 style="font-size:22px;margin:0 0 12px">מפרט חדש ${esc(s.no)} מחכה לטיפול</h1>
 ${mailBox("margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:10px;font-size:16px", `<b>לחזור ל${s.customer.name ? toNameHtml(s.customer.name) : "לקוח"}: ${back}</b>${waA}<br>${esc([kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area].filter(Boolean).join(" · "))}${until ? (soon ? ` · <b style="white-space:nowrap;color:#8a3b12">${esc(until)}</b>` : ` · <span style="white-space:nowrap">${esc(until)}</span>`) : ""}${s.customer.verified ? "" : `<br><b style="color:#8a3b12">${UNVERIFIED_WORDS}</b>`}${s.repeat ? `<br><b>${esc(repeatText(s.repeat, s, now))}</b>` : ""}${sum.callback ? `<br><b>${esc(sum.callback)}</b>` : ""}${sum.lang ? `<br><b>${esc(sum.lang)}</b>` : ""}${sum.fallback ? `<br>${esc(sum.fallback)}` : ""}${sum.how ? "<br>" + esc(sum.how) : ""}${sum.style ? "<br>סגנון: " + esc(sum.style) : ""}${oddLines(s).length ? `<br><b>${ODD_WORDS}</b>${oddLines(s).map((t) => "<br>• " + esc(t)).join("")}` : ""}${sum.asks.length ? `<br><b>${ASKS_WORDS}</b>${sum.asks.map((q) => "<br>• " + esc(q)).join("")}` : ""}`)}
-${tel ? `<table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:-8px 0 18px"><tr>${button("tel:" + tel, "להתקשר", true)}${wa ? button(wa, "וואטסאפ", false) : ""}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div><p style="margin:-6px 0 18px;font-size:14px">אחרי השיחה: <a href="${esc(adminPage(s.test) + "#" + s.no)}">לרשום מה סוכם בעמוד הניהול</a></p>` : ""}
+${tel ? `<table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:-8px 0 12px"><tr>${button("tel:" + tel, "להתקשר", true)}${wa ? button(wa, "וואטסאפ", false) : ""}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div><p style="clear:both;margin:0 0 18px;font-size:14px">אחרי השיחה: <a href="${esc(adminPage(s.test) + "#" + s.no)}">לרשום מה סוכם בעמוד הניהול</a></p>` : ""}
 ${briefHtml(s)}
 ${sum.wish ? mailBox("margin:0 0 18px;padding:10px 14px;border-right:4px solid #B18E66;background:#fff;border-radius:6px", `<div style="color:#6B6863;font-size:13px;margin-bottom:4px">${CUSTOMER_WORDS}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">${esc(sum.wish)}</div>`) : ""}
 ${mailTitle(`הלקוח`)}
