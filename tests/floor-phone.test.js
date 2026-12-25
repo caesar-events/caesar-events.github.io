@@ -84,7 +84,7 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
     assert.ok(html.includes("${VZ.code==='floor'?tu(AGAIN_B):tu('תמונה אחרת')}"));
   });
   await t('the photo screen: the camera is the main button, and going on without a picture stands beside it', () => {
-    const p = cut('photo:()=>`', '\nguests:()=>'); assert.ok(p.includes("PHOTO_ERR.stop?`<button class=\"vb vzb go\" onclick=\"$('fcam').click()\">${AGAIN_B}</button><button class=\"vb alt\" onclick=\"stopGoOn()\">להמשיך בלי הדמיה</button>`"));
+    const p = cut('photo:()=>`', '\nguests:()=>'); assert.ok(p.includes("PHOTO_ERR.stop?`<button class=\"btn\" onclick=\"$('fcam').click()\">${AGAIN_B}</button><button class=\"lnk\" onclick=\"stopGoOn()\">להמשיך בלי הדמיה</button>`"));
   });
   await t('a new photo, the sample place and a new event forget the reading; a reload keeps it', () => {
     assert.equal((html.match(/S\.read=null;S\.sample=false/g) || []).length, 2); assert.ok(html.includes('S.photo=S.read=null;S.sample=true')); assert.ok(html.includes('photo:null,read:null,blob:null'));
