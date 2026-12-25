@@ -155,7 +155,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 
 /* product cards in a sideways rail */
 .rail .it.on,.duo .it.on{border-color:var(--c-gold-press);box-shadow:0 0 0 4px var(--c-gold-soft)}
-.rail .itm img,.duo .itm img{border-radius:var(--r-md);background:var(--c-page)}
+.rail .itm img,.duo .itm img{border-radius:var(--r-md);background:var(--c-paper)} /* white, like the photos from Caesar's site */
 .itm b{font-weight:var(--w-bold);font-size:var(--t-md)}
 .itm small{color:var(--c-mute);font-size:var(--t-xs)}
 .itm .pr{color:var(--c-gold-deep);font-weight:var(--w-semi)}
@@ -166,9 +166,10 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .bdg{background:var(--c-ink);color:#fff;font-weight:var(--w-semi);border-radius:var(--r-pill)}
 
 /* result screen: tableware the engine suggests, in the spec's words ("הוספנו", "לאישורכם") */
-.it .twb{display:flex;gap:var(--s-1);margin-top:4px}
-.it .twb .spec-badge{font-size:var(--t-xs);padding:1px 8px;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
+.it .twb{display:flex;flex-wrap:wrap;gap:var(--s-1);margin-top:4px}
+.it .twb .spec-badge{white-space:nowrap;font-size:var(--t-xs);padding:1px 8px;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);font-weight:var(--w-bold)}
 .it .twb .spec-opt{background:transparent;border:1px solid currentColor}
+/* a long badge (Russian "На согласовании") moves to its own line whole, never broken mid-word (design 25.12) */
 
 /* List pictures fade in on first load (with UX #283).
    UX #283 marks a list picture .ld when it loads or fails, and marks one
@@ -176,7 +177,8 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
    picture seen for the first time fades in; a tap never makes the list
    blink. If a load is ever missed, the picture still shows after 3s. */
 .itm img,.row img{transition:opacity .25s ease-out}
-.itm img:not(.ld),.row img:not(.ld){opacity:0;animation:ldsafe 0s 3s forwards}
+/* while a picture loads, its tile shows as a soft grey square, so it reads as loading, not missing (UX note 25.12) */
+.itm img:not(.ld),.row img:not(.ld){opacity:.6;background:var(--c-line);box-shadow:none;animation:ldsafe 0s 3s forwards}
 @keyframes ldsafe{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.itm img,.row img{transition:none}}
 /* the plus / tick on each product */
@@ -690,6 +692,8 @@ div.itm:active{opacity:1;transform:none}
    words, so the button reads as "try it with this place" at a glance
    without growing taller than the gallery button next to it. */
 .alt .lnk:has(.sample-thumb){display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding-inline:var(--s-2) var(--s-4)}
+/* the sample-place button gets a row of its own: beside the gallery button its words broke into three lines touching the edge, in every language (design 25.12) */
+.alt .lnk:has(.sample-thumb){flex-basis:100%;padding-block:6px;line-height:1.25;text-wrap:balance}
 .sample-thumb{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--c-paper),0 0 0 3px var(--c-gold-light)}
 .ptip{display:flex;align-items:center;gap:var(--s-3);margin:0 0 var(--s-3);padding:10px 12px;border-radius:var(--r-md);background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line);text-align:start}
 .ptip img{flex:none;width:56px;height:56px;border-radius:10px;object-fit:cover}
@@ -861,6 +865,7 @@ div.itm:active{opacity:1;transform:none}
   .rnav button:not(:disabled):hover{box-shadow:inset 0 0 0 1.5px var(--c-gold-press);color:var(--c-gold-deep)}
   .rail .it:not(.on):hover,.duo .it:not(.on):hover{border-color:var(--c-line-strong);box-shadow:var(--sh-float)}
   .rail .itm,.duo .itm,.list .itm{cursor:pointer}
+  .list div.itm{cursor:default} /* an engine extra (bins, fans, heaters) is a plain row with no sheet, so it doesn't look tappable (UX note 25.12) */
   .list .itm:hover .tx>b{color:var(--c-gold-deep)}
   .pk:not(:disabled):not([aria-pressed="true"]):not(.on):hover{background:var(--c-gold-soft);color:var(--c-gold-deep);box-shadow:inset 0 0 0 1.5px var(--c-gold-press)}
 }
@@ -1016,7 +1021,7 @@ div.itm:active{opacity:1;transform:none}
 .shot.vz.tall .vzm{width:36px;min-height:36px;padding:0;justify-content:center;gap:0;font-size:0}
 .shot.vz.tall .vtag{max-width:calc(100% - 72px);padding:5px 10px;font-size:var(--t-xs);line-height:1.2}
 .vcmp{flex-wrap:nowrap}
-.shot.vz.tall .vcmp button{padding-inline:10px}
+.shot.vz.tall .vcmp button{padding-inline:8px;white-space:nowrap} /* each half keeps one line: in Russian "Пример фото" broke in two on a tall photo (design 25.12) */
 .shot.vz .vph{object-fit:cover}
 /* the picked half of the compare switch is always a white pill on the photo, so its words stay dark in the dark theme too (it was light on white) */
 .vcmp button[aria-pressed="true"]{color:#1F1F1F}
@@ -1037,3 +1042,5 @@ div.itm:active{opacity:1;transform:none}
 /* a notice's own button reads one step smaller than a screen's main button, and a long label (Russian "Сфотографировать ещё раз")
    wraps onto two lines with room above and below instead of touching the pill's edges (iPhone sweep 25.12) */
 .notice .na .btn{font-size:var(--t-md);line-height:1.25;padding-block:8px}
+/* a site photo whose tile took its own grey (index.html, design 25.12): no white frame, so the item shows larger */
+.itm img.tn,.row img.tn{padding:0}

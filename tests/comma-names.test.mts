@@ -58,4 +58,16 @@ t("rep page: the ask block's lists read right", () => {
   const a = ctx.askLines({ note: "", guests: 60, lines: base.lines, app: { nofit: [COMMA, "עמדת קבלה"], tight: [COMMA], sample: false } });
   assert.ok(a.includes(`${COMMA}; עמדת קבלה`) && a.includes(`${COMMA} × 1; פח × 12`) && a.includes(`מקום ל: ${COMMA}.`));
 });
+
+// (regression pass 25.12) the app's tableware pieces are one recommendation on the rep's side, not six names on every order
+t("tableware is one entry in the rep's recommendations, mail and desk", () => {
+  const tw = { ...base, app: undefined, lines: [{ id: "plate", name: "צלחת לבנה", q: 63, unit: "יחידות", reason: "", origin: "auto", group: "tableware", optional: true },
+    { id: "fork", name: "מזלג", q: 63, unit: "יחידות", reason: "", origin: "auto", group: "tableware", optional: true }, { id: "heater", name: "תנור חימום", q: 3, unit: "יחידות", reason: "", origin: "auto", group: "comfort", optional: true }] };
+  const o = oddLines(tw).find((x) => x.startsWith("המלצה"))!;
+  assert.equal(o, "המלצה שלנו, לאשר עם הלקוח: תנור חימום × 3, כלי האוכל שברשימה.");
+  const html = readFileSync(new URL("../admin.html", import.meta.url), "utf8");
+  const ctx: any = { esc: (v: any) => String(v ?? "") }; vm.createContext(ctx);
+  vm.runInContext(html.match(/const nj=.*\n/)![0] + html.match(/function noteParts\([^)]*\)\{.*\n/)![0] + html.match(/function askLines\([^)]*\)\{.*\n/)![0], ctx);
+  assert.ok(ctx.askLines({ note: "", guests: 60, lines: tw.lines }).includes("המלצה שלנו, לאשר: תנור חימום × 3, כלי האוכל שברשימה."));
+});
 console.log(`comma names: ${n} tests passed`);

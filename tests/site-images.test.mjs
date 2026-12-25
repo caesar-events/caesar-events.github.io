@@ -48,6 +48,8 @@ t("pictures copied so far are present and small, and the catalog names them", ()
   const list = existsSync(f) ? readList(readFileSync(f, "utf8")) : new Map();
   const site = JSON.parse(readFileSync(join(root, "engine/site-catalog.json"), "utf8")).items;
   for (const i of site) assert.equal(i.img, list.has(i.site_id) ? list.get(i.site_id).file : undefined, "img of " + i.id);
+  // (25.12) the list picture: a 160 px WebP beside each copied picture, named in the catalog as thumb
+  for (const i of site) if (i.thumb) { assert.equal(i.thumb, `assets/products/site/t/${i.site_id}.webp`, "thumb of " + i.id); assert.ok(i.img, "thumb without img: " + i.id); assert.ok(existsSync(join(root, i.thumb)), "missing " + i.thumb); }
 });
 t("only a real JPEG, PNG or WebP goes on to ImageMagick", () => {
   assert.equal(sniff(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0])), "jpeg");

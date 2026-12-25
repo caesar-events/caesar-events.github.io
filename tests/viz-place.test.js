@@ -42,7 +42,7 @@ function page(answer) {
       assert.equal(/לא נספרת/.test(B), back, back ? 'given back: the try is not counted' : 'past the day\'s returns: no promise that it is not counted');
       assert.equal(p.VZ.fails, 0);
     }
-    assert.ok(html.includes("bad&&VZ.code==='floor'?(w=>notice(tu(w[0]),tu(w[1]),'','','photo'))(stopSay(VZ.stop||photoStop()))"), 'shown as a calm notice, like the no-floor one');
+    assert.ok(html.includes("bad&&VZ.code==='floor'?(w=>notice(tu(w[0]),tuAll(w[1]+(VZ.stop==='other'?'':keptLine())),'','','photo'))(stopSay(VZ.stop||photoStop()))"), "shown as a calm notice, like the no-floor one; UX's body already says the list goes on, so no kept line is added (and the whole body stays one translated text)");
     assert.ok(/noPic&&VZ\.stop==='other'\?`<button class="vb vzb go" onclick="realistic\(\)">\$\{tu\('לנסות שוב'\)\}<\/button><button class="vb alt" onclick="go\('photo'\)">\$\{tu\('תמונה אחרת'\)\}<\/button><button class="lnk" onclick="go\('checkout'\)">/.test(html), "the buttons in UX's order: try again, another photo, then go on without as a link");
     assert.ok(html.includes("VZ.code===FLOOR&&VZ.stop!=='other'&&VZ.stop"), "the rep's note is not told the photo shows no place: it may be fine");
   });
