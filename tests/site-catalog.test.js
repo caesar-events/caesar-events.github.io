@@ -113,4 +113,9 @@ t('which site pieces can be "another model" (23.12, the screen\'s rule, UX #708)
   // (24.12, quality pass) rings of segments, snakes and modular tables, and a table only at bar height, get no count: no model
   for (const id of [1747, 1748, 1749, 1208, 1115, 1143]) { const i = site.items.find((x) => x.site_id === id); assert.ok(!i.model && !i.per_table, 'no count for ' + id); }
 });
+t('a few odd names read cleanly on a list row (25.12, UX), the site\'s own words kept as site_name', () => {
+  const fixed = { 6785: 'דלפק טרוונטין', 1566: 'דלפק אלון אמורפי', 3028: 'מפות ומפיות סאטן', 3025: 'שטיח מרוקאי או בדואי' };
+  for (const [id, name] of Object.entries(fixed)) { const i = site.items.find((x) => x.site_id === +id); assert.equal(i.name, name); assert.ok(i.site_name && i.site_name !== i.name, 'site_name kept for ' + id); }
+  for (const i of site.items) { assert.ok(!/Counter|\//.test(i.site_name ? i.name : ''), 'a cleaned name has no slash or English: ' + i.id); if (!i.site_name) assert.ok(!('site_name' in i)); }
+});
 console.log(`ok ${n} site catalog checks`);
