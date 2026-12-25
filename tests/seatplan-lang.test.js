@@ -68,12 +68,9 @@ for (const [o, q] of cases.slice(0, 60)) {
 }
 n++;
 
-// 4. the page
+// 4. the page: the diagram is not shown anywhere since 25.12 (Noam: "התרשים אירוע נראה לא טוב אפשר לוותר עליו"); this module stays for now, unused
 { const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const sp = html.slice(html.indexOf('function seatPlan('), html.indexOf('\n', html.indexOf('function seatPlan(') + 200));
-  assert.match(sp, /function seatPlan\(rep\)/); assert.match(sp, /rep\?'he':UID\(\)/); assert.match(sp, /t:L==='he'\?null:tu/); assert.match(sp, /dir:L==='en'\|\|L==='ru'\?'ltr':'rtl'/);
-  assert.match(html, /function planPng\(\)\{return new Promise\(res=>\{const sp=seatPlan\(true\);/, "the rep's PNG asks for Hebrew");
-  assert.ok(!/seatPlan\(true\)/.test(html.replace(/function planPng[^\n]*/, '')), 'only the PNG asks for Hebrew'); n++; }
+  assert.ok(!/seatplan\.js|seatPlan\(|planPng|plan_png|planOpen|class="splan"/.test(html), 'index.html neither loads nor uses the diagram'); n++; }
 
 { // the language names itself, and sets the direction when no dir is given
   const o = E.compute({ guests: 60, event: { kind: 'wedding', layout: 'rows', seating: 'full', food: 'buffet', season: 'summer', setting: 'outdoor', time: 'evening' }, table: 'tb-oak', chair: 'ch-byron' });

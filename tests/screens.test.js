@@ -344,11 +344,11 @@ t('while the picture is being made, a line says what this stage is about, quiet 
   const r = result({ VZ: { busy: true, t0: Date.now() } });
   assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את התמונה של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
 });
-t('while the picture is being made: a waiting status, no button to make another, the seating plan meanwhile', () => {
+t('while the picture is being made: a waiting status, no button to make another, and no seating plan (25.12, Noam)', () => {
   const { h } = result({ VZ: { busy: true, t0: Date.now() } });
   assert.ok(has(h, 'class="vwait" role="status"') && has(h, 'מכינים את ההדמיה'));
   assert.ok(!btn(h, 'ליצור הדמיה לאירוע') && !has(h, 'vpano') && !has(h, 'vcmp') && !has(h, 'vizOpen'), 'nothing opens full screen while the picture is being made');
-  assert.ok(btn(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה בינתיים'), 'the seating plan while waiting, when there is one');
+  assert.ok(!has(result({ VZ: { busy: true }, plan: {} }).h, 'תרשים הושבה'), 'no seating plan while waiting');
 });
 t('a finished picture: the picture, compare with the photo, save, another picture, and 360', () => {
   const { h } = result({ VZ: PIC });
@@ -570,8 +570,8 @@ t('back on sign-up uses its own way back; the scan and home stay put; the sent s
   const h = backer('home'); assert.deepEqual(h.back(), []); assert.equal(h.hist.pushes, 0);
   assert.deepEqual(backer('result', { busy: true }).back(), []);
 });
-t('back closes a full-screen layer (picture, 360 view, seating plan) first and stays on the same screen', () => {
-  for (const id of ['vzv', 'pano', 'planv']) { const b = backer('result', { layer: id, sheet: true }); assert.deepEqual(b.back(), ['remove ' + id], id); assert.equal(b.S.scr, 'result', id); assert.equal(b.hist.pushes, 1, id + ' keeps the guard'); }
+t('back closes a full-screen layer (picture, 360 view) first and stays on the same screen', () => {
+  for (const id of ['vzv', 'pano']) { const b = backer('result', { layer: id, sheet: true }); assert.deepEqual(b.back(), ['remove ' + id], id); assert.equal(b.S.scr, 'result', id); assert.equal(b.hist.pushes, 1, id + ' keeps the guard'); }
   assert.ok(/lay\.id==='vzv'&&typeof vizClose==='function'\)vizClose\(\);else if\(lay\.id==='pano'&&typeof panoClose==='function'\)panoClose\(\)/.test(backSrc), 'uses the viz close functions when they exist');
 });
 t('every screen change past home puts the guard in place, and the photo and guests screens have a visible way back', () => {
