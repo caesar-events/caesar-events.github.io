@@ -50,12 +50,12 @@ type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
 type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean };
 type Output = { image: string; mime: string; model?: string };
-type Seen = { tables: number; chairs: number };
+type Seen = { tables: number; chairs: number; same?: boolean }; // same: false when the picture shows another, bigger or rebuilt place than the photo
 interface VisualizationProvider {
   name: string;
   run(i: Input): Promise<Output>;
   clear(place: Pic, aspect: string): Promise<Output>;
-  seats(p: Output): Promise<Seen | null>;
+  seats(p: Output, place?: Pic): Promise<Seen | null>;
 }
 
 const cors = {
@@ -155,6 +155,10 @@ const forbidden = (big: boolean) => [
   "- No people, no text, no logos, no watermarks. Never write or draw any words, letters, numbers, prices, phone numbers, web addresses, signs, banners, labels or price tags anywhere in the picture, even when the order, the style or the customer's wish contains words or numbers.",
 ].join("\n");
 
+// Asked with the seat count (seats), with the customer's photo first: did the picture keep their place? (viz 25.12: a selfie in a
+// small office came back as a large hall full of tables, a picture of a place the customer doesn't have.)
+export const SAME_ASK = " Then compare the SECOND image with the FIRST and add the key \"same_place\": true when the SECOND image shows the very same room or area as the FIRST photo at its real size, with the same walls, windows, doors, floor and view, seen from about the same spot; false when it shows a different, larger, wider or rebuilt place (for example a small office, bedroom or corridor turned into a hall), or when the FIRST photo shows no room or area where an event could stand (only people, a face, a close-up or a screen). Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...], \"same_place\": true or false}";
+
 const RAISED = "take this picture from a moderately RAISED view, and change nothing else about the camera: imagine the same photographer at the same spot, now on a tall ladder or holding a low drone about 3 to 5 metres above the ground, looking in the same direction as the venue photo and tilted gently downward. It is a slightly elevated three-quarter view, like a real-estate or event photo taken from a low drone: the floor opens up and its whole depth is visible, while the structures, trees, horizon and sky of the venue photo are still in the frame, in the same left-to-right order";
 
 // Step 2. The request is built as: instructions, the venue photo, then each product as a label followed by its photo, then a closing checklist.
@@ -164,13 +168,14 @@ function intro(big: boolean, cleared: boolean, reception = false) {
     cleared
       ? "The venue photo you get was already emptied for this job: the furniture that used to stand there was taken out. So every piece of furniture in your result must be one that you place from the catalog photos. If some loose furniture is nevertheless still visible in the venue photo, it is a leftover: remove it as Rule 2 says."
       : "The venue photo may still contain the venue's own furniture. It is not part of the event: empty the place first, as Rule 2 says, and only then set up the order.",
-    "Order of priority when the rules compete: first the place stays exactly as photographed (Rules 1 and 2), then only catalog furniture (Rule 3), and only then the quantities (Rule 4). Never break an earlier rule to satisfy a later one.",
+    "Order of priority when the rules compete: first the place stays exactly as photographed, at its real size (Rules 1 and 2), then only catalog furniture (Rule 3), and only then the quantities (Rule 4). Never break an earlier rule to satisfy a later one.",
+    "The real size comes first. Before you place anything, judge how big the place in the venue photo really is from the things of known size in it: a door is about 2 m tall, a person about 1.7 m, a desk or a chair about 0.8 to 0.9 m, floor tiles and planks. A small room (an office, a bedroom, a corridor, a balcony) stays exactly that small room, with its own walls, windows and ceiling, and holds only the few pieces that really fit in it: then the correct picture shows fewer tables and chairs than ordered, and that is fine, because the order list stays in full with the rental company. Turning a small room into a hall, pushing its walls back, opening its ceiling or adding floor that the photo does not show is the worst possible answer, worse than any missing table.",
     big
       ? `Rule 1, the camera. This is a LARGE event with many tables, and from eye level the far tables hide behind the near ones. So you MUST ${RAISED}. A result at the original eye-level height is wrong for this event. Do not go higher than that, do not look straight down, do not turn, do not move sideways, forward or back, and do not change the lens, the aspect ratio, the time of day or the light. What becomes visible from higher up is only more of the same floor and the same surroundings: never invent new areas, buildings, trees or gardens.`
       : "Rule 1, the camera must not move. Keep exactly the same viewpoint, camera height, lens, horizon line, vanishing points, framing, crop and aspect ratio as the venue photo. Do not move closer, do not move higher, do not change the angle, do not zoom, pan or re-compose. Keep the time of day and the light.",
     `Rule 2, separate what is BUILT from what is LOOSE. BUILT means everything that is part of the place and cannot be carried out: ${BUILT}. Everything BUILT stays exactly as it is, at the same place, size, colour and material; do not invent, remove, repaint, enlarge or relocate any of it. LOOSE means movable furniture and objects that stand in the photo: ${LOOSE}. REMOVE every LOOSE item that is in the venue photo and rebuild only what was hidden behind it (continue the floor, the wall, the skirting and the view naturally, with the right shadows and reflections). None of the venue's old furniture may remain in the result and none of it may be reused for the event. Walls, structures and plants in the ground are built; anything that stands on legs or could be carried away is loose.`,
     "Rule 3, the event furniture comes ONLY from this rental company's catalog. After the venue photo you get one catalog photo per ordered product, each introduced by its name, a short description and its quantity. These catalog photos are the only furniture that may appear in the result. Each piece must be a faithful copy of ITS OWN catalog photo: the same model, the same silhouette and proportions, the same legs and base, the same backrest and arm shape, the same upholstery, material and colour. Do not replace a product with a similar-looking, more fashionable or more luxurious one (for example: a straight boxy modular sofa must stay straight and boxy, never a curved or rounded sofa or armchair; a chair keeps its exact back and colour). A bar, counter or bar table keeps exactly the front, panels, top, legs, colour and material of its catalog photo: do not restyle it and do not give it a front of logs, bamboo, rattan, stone or planks unless that is what its catalog photo shows. Do not merge two products into one and do not add any furniture type that was not ordered (no extra sofas, benches, bars, armchairs, side tables, rugs, umbrellas or tables of another kind). If the styling and the furniture compete for space, the furniture wins.",
-    `Rule 4, quantities. Never show more of any product than ordered. Every guest needs a seat, so ALL the ordered dining tables and ALL the ordered dining chairs belong in the picture (for small service pieces such as fans, heaters and bins, and for the high bar tables beside a seated dinner, fewer than ordered may be visible when the floor is full: the dining tables and their chairs always come first): count the tables one by one as you place them, and give every table its full number of chairs: on BOTH of its long sides at a long table, evenly all the way around at a round table (the order says how many chairs go at each table and how they stand). ${reception ? "This event is a RECEPTION where most guests stand (see the layout below): the high bar tables take the open floor nearest the camera with room to stand between them, and the dining tables stand along the sides and the back; the rest of this rule still holds for the counts. " : ""}Use the WHOLE floor of the place, from its near edge in front of the camera to its far end and from its left edge to its right edge: start the first table close to the camera, run the rows away from the camera all the way to the far end of the floor, also under open structures such as a pergola, arrange the tables the way the order says (NEXT: separate tables with a walkway between them, unless the order asks for one long table), in two, three or four rows when one row does not hold them all, and move the single pieces to the sides. Stopping the tables in the middle of the floor, or using only one side of the floor, while free floor remains is wrong when the count is not yet complete. Only when the real floor is truly full from edge to edge may the picture hold fewer tables and chairs than ordered, and then as few missing as possible. Never widen or lengthen the floor, never rebuild or replace the place and never shrink the furniture in order to fit more pieces. A product ordered once appears once (a product sold as a pair or a set is one such pair or set). Never add tables, chairs or seating beyond the order to fill empty floor: free floor is fine once the count is complete.`,
+    `Rule 4, quantities. Never show more of any product than ordered. Every guest needs a seat, so as many of the ordered dining tables and chairs as truly fit on the REAL floor belong in the picture, up to all of them (for small service pieces such as fans, heaters and bins, and for the high bar tables beside a seated dinner, fewer than ordered may be visible when the floor is full: the dining tables and their chairs always come first): count the tables one by one as you place them, and give every table its full number of chairs: on BOTH of its long sides at a long table, evenly all the way around at a round table (the order says how many chairs go at each table and how they stand). ${reception ? "This event is a RECEPTION where most guests stand (see the layout below): the high bar tables take the open floor nearest the camera with room to stand between them, and the dining tables stand along the sides and the back; the rest of this rule still holds for the counts. " : ""}Use the WHOLE floor of the place, from its near edge in front of the camera to its far end and from its left edge to its right edge: start the first table close to the camera, run the rows away from the camera all the way to the far end of the floor, also under open structures such as a pergola, arrange the tables the way the order says (NEXT: separate tables with a walkway between them, unless the order asks for one long table), in two, three or four rows when one row does not hold them all, and move the single pieces to the sides. Stopping the tables in the middle of the floor, or using only one side of the floor, while free floor remains is wrong when the count is not yet complete. When the real floor is full from edge to edge the picture holds fewer tables and chairs than ordered, as few missing as the real floor allows; in a small place that may be only one or two tables. Never widen or lengthen the floor, never rebuild or replace the place and never shrink the furniture in order to fit more pieces. A product ordered once appears once (a product sold as a pair or a set is one such pair or set). Never add tables, chairs or seating beyond the order to fill empty floor: free floor is fine once the count is complete.`,
     forbidden(big),
     cleared ? "VENUE PHOTO (already emptied):" : "VENUE PHOTO:",
   ].join("\n");
@@ -182,7 +187,7 @@ function outro(i: Input, big: boolean) {
   const check = i.refs.map((r) => `${r.qty} x ${r.name}`).join("; ");
   const place = big
     ? "First the place and the camera: it is the very same place as in the venue photo, seen from the same spot and in the same direction, from the raised view of Rule 1 (a few metres up, never eye level, never top-down). Every structure, tree, hedge, wall and the sea or view of the venue photo is there, in the same left-to-right order, no tree or building was added, the ground has the same material and pattern and is not larger than in reality, and nothing is stretched. If that is not true, start again from the venue photo."
-    : "First the place, by an overlay test: if your result were laid over the venue photo, the horizon, the skyline, every structure, tree, hedge, wall, window and door and the lines of the floor would fall exactly on top of each other, the ground is the same material everywhere (no new paving, deck or steps), and the picture has the same proportions with nothing stretched. If that is not true, start again from the venue photo.";
+    : "First the place, by an overlay test: if your result were laid over the venue photo, the horizon, the skyline, every structure, tree, hedge, wall, window and door and the lines of the floor would fall exactly on top of each other, the ground is the same material everywhere (no new paving, deck or steps), the place is no bigger than in the venue photo (a small room is still the same small room), and the picture has the same proportions with nothing stretched. If that is not true, start again from the venue photo.";
   return [
     (i.items ? `The full order as the customer sees it: ${i.items}.` : ""),
     (big ? `Camera reminder for this large event: ${RAISED}.` : ""),
@@ -194,7 +199,7 @@ function outro(i: Input, big: boolean) {
     "Styling comes last and stays modest: centrepieces with flowers or greenery, candles and tableware on the dining tables. Styling never includes furniture, rugs or large plants and never changes the place." + style,
     forbidden(big),
     (i.fix ? `CORRECTION, read carefully: ${i.fix}` : ""),
-    `Final check before you answer. ${place} Second, the furniture: every chair, table, sofa, armchair, bar and pot in your picture is a piece you placed from the catalog photos; nothing that stood in the venue photo is left anywhere, near or far, and the ordered pieces stand on the open floor where they are easy to see. If the result looks like the venue photo with little or nothing changed, it is wrong: set up the order. Third, the order, item by item: ${check}. Count the dining tables and the chairs in your picture now. If there are fewer than ordered and there is still free floor in front of the first table, behind the last one or beside the rows, add the missing tables and chairs there before you answer. Each product is present, recognisable as its catalog photo, and never more than its quantity. Nothing else counts as furniture and nothing else was added.`,
+    `Final check before you answer. ${place} Second, the furniture: every chair, table, sofa, armchair, bar and pot in your picture is a piece you placed from the catalog photos; nothing that stood in the venue photo is left anywhere, near or far, and the ordered pieces stand on the open floor where they are easy to see. If the result looks like the venue photo with little or nothing changed, it is wrong: set up the order. Third, the order, item by item: ${check}. Count the dining tables and the chairs in your picture now. If there are fewer than ordered and there is still real free floor of this same place in front of the first table, behind the last one or beside the rows, add the missing tables and chairs there before you answer; never make the place bigger to make room, and in a small place fewer is the right answer. Each product is present, recognisable as its catalog photo, and never more than its quantity. Nothing else counts as furniture and nothing else was added.`,
     "Photorealistic, high detail, sharp.",
   ].filter(Boolean).join("\n");
 }
@@ -291,7 +296,7 @@ function gemini(key: string): VisualizationProvider {
     },
     // The dining tables in the picture and the chairs at each, listed one by one by a fast vision model
     // (with a little thinking: without it the count was wildly off). null when it cannot tell.
-    async seats(p) {
+    async seats(p, place) {
       try {
         const t0 = Date.now();
         const ctl = new AbortController();
@@ -301,7 +306,11 @@ function gemini(key: string): VisualizationProvider {
           headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ parts: [
-              { text: "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest: a dining table is a table top at which guests sit to eat (if several tables are pushed together into one long table, give one entry for each table top; high bar tables, coffee tables, bars and counters are not dining tables). For each dining table give the number of dining chairs standing at it, including chairs partly hidden behind the table or behind other chairs. Bar stools, sofas, armchairs and loungers are not dining chairs. Be careful and literal: list only tables that are really visible, never guess extra ones. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...]}" },
+              ...(place ? [
+                { text: "The FIRST image is the customer's own photo of the place where their event will be held. The SECOND image was made from it, with event furniture set up." },
+                { inline_data: { mime_type: place.mime, data: place.data } },
+              ] : []),
+              { text: (place ? "In the SECOND image: " : "") + "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest: a dining table is a table top at which guests sit to eat (if several tables are pushed together into one long table, give one entry for each table top; high bar tables, coffee tables, bars and counters are not dining tables). For each dining table give the number of dining chairs standing at it, including chairs partly hidden behind the table or behind other chairs. Bar stools, sofas, armchairs and loungers are not dining chairs. Be careful and literal: list only tables that are really visible, never guess extra ones. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...]}" + (place ? SAME_ASK : "") },
               { inline_data: { mime_type: p.mime, data: p.image } },
             ] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0, thinkingConfig: { thinkingBudget: 1024 }, maxOutputTokens: 4096 }, // the 1,024 thinking tokens count inside the cap; the answer is a list of at most 60 numbers
@@ -314,8 +323,9 @@ function gemini(key: string): VisualizationProvider {
         const arr = JSON.parse(txt)?.chairs_at_each_table;
         if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", cleanErr(txt.slice(0, 120))); return null; }
         const nums = arr.map((x: unknown) => Math.round(Number(x))).filter((x: number) => Number.isFinite(x) && x >= 0 && x <= 60);
-        const seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0) };
-        console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "ms", Date.now() - t0);
+        const sp = JSON.parse(txt)?.same_place;
+        const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), ...(typeof sp === "boolean" ? { same: sp } : {}) };
+        console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "same place", seen.same, "ms", Date.now() - t0);
         return seen;
       } catch (e) { console.error("seat check failed", cleanErr(e)); return null; }
     },
@@ -534,24 +544,40 @@ Deno.serve(withCors(async (req: Request) => {
     const tables = refs[0]?.qty || 0, chairs = refs[1]?.qty || 0;
     const joined = /ONE long banquet table/.test(input.items); // table tops of one long table cannot be told apart
     // NEXT: the phone says whether the first two photos are dining tables and chairs (a standing event sends dining:false).
+    let few = false; // the kept picture shows clearly fewer tables or chairs than ordered: the phone tells the customer the rep checks the room
     if (b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
-      const seen = await provider.seats(out);
+      const seen = await provider.seats(out, input.place);
       const fewTables = !!seen && !joined && tables >= 4 && seen.tables <= tables - 2 && seen.tables < tables * 0.8;
       const fewChairs = !!seen && seen.chairs < chairs * 0.7;
-      if (seen && (fewTables || fewChairs)) {
+      // viz 25.12: a picture of another, bigger place than the photo is the worst answer, worse than too few tables. It gets one
+      // more try that keeps the real place, and if that also changes the place no picture is shown: the phone asks for another photo.
+      const moved = !!seen && seen.same === false;
+      if (seen && (moved || fewTables || fewChairs)) {
         input.fix = `a first attempt at this very picture showed only about ${joined ? seen.chairs + " dining chairs" : seen.tables + " dining tables and " + seen.chairs + " chairs"}, although ${tables} tables and ${chairs} chairs were ordered. That is not acceptable: guests were left without a seat. This time place ALL ${tables} dining tables, each with its ${Math.ceil(chairs / tables)} chairs around it, as the order says. ${input.reception ? "Keep it a reception: the high bar tables stay on the open floor nearest the camera, and the dining tables stand along the sides and the back of the floor, in two lines along the edges if one does not hold them" : `Start right at the near edge of the floor, ${joined ? "run the long table to the far end of the floor and, if it still does not hold everyone, set a second long line right beside it" : "use three or four parallel rows across the whole width of the floor, and continue to its far end"}`}${isBig(input) ? ". Take it from the raised view described in Rule 1, a few metres up, so that every table is visible" : ""}. Count ${tables} tables before you finish.`;
+        if (moved) input.fix = `a first attempt at this very picture replaced the customer's place with a different, larger one. That is the worst possible answer: the customer would be shown a place they do not have. This time keep the VERY SAME place as the venue photo, at its real size, with the same walls, windows, doors and floor, from the same spot, and set up only as many of the ordered tables and chairs as truly fit on its real free floor. Fewer than ordered is the correct answer for a small place: never enlarge, widen or rebuild the place to fit more.`;
+        else input.fix += " Add them only on real free floor of the very same place: never enlarge, widen or rebuild the place to fit more, and if the real floor is full, fewer is correct.";
         // the second try needs a slot of its own; without one the first picture is kept
         const slot2 = await claim("styled");
+        let seen2: Seen | null = null, kept2 = false;
         if (!(slot2 instanceof Response)) try {
           const second = await provider.run(input);
           made = 2;
           await settle(slot2.id, "styled", 0, true);
-          const seen2 = await provider.seats(second);
+          seen2 = await provider.seats(second, input.place);
           const score = (s: Seen) => (joined ? 0 : Math.min(s.tables, tables) * 100) + Math.min(s.chairs, chairs);
-          const better = !!seen2 && score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5;
+          const better = !!seen2 && seen2.same !== false && (moved || (score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5)); // after another place, any picture of the real one
           console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "second", JSON.stringify(seen2), "kept", better ? "second" : "first");
-          if (better) out = second;
+          if (better) { out = second; kept2 = true; }
         } catch (e) { console.error("second try failed", cleanErr(e)); await fnError(req, db, "second try", e); await (unpaid(e) ? giveBack(slot2.id, "styled", 0) : settle(slot2.id, "styled", 0, false)); }
+        if (moved && !kept2) {
+          // neither picture keeps the place: nothing is shown or stored, and the customer's pictures of it are given back
+          if (!(slot2 instanceof Response) && made === 2) await giveBack(slot2.id, "styled", 0);
+          await giveBack(slot.id, "styled", Date.now() - t);
+          console.log("visualize: the picture changed the place", "tries", made);
+          return json({ error: "place", tries: made }, 422);
+        }
+        const k = kept2 ? seen2! : seen;
+        few = (!joined && tables >= 4 && k.tables <= tables - 2 && k.tables < tables * 0.8) || k.chairs < chairs * 0.7;
       } else console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "kept first");
     }
     const ms = Date.now() - t;
@@ -577,13 +603,13 @@ Deno.serve(withCors(async (req: Request) => {
       await after;
       if (storedOk) {
         console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
-        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
       }
       console.error("preview: full picture not stored, sending it in the reply");
     } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
     later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
-    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length });
+    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
   } catch (e) {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));
