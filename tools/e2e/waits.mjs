@@ -94,7 +94,7 @@ async function finishChat(page, how, until = 90000) {
 }
 // the list is for the 31 guests the customer chose before the wait
 async function kept(page, see, how) {
-  await see("the list, still for 31 guests", page.locator("#scr").getByText(/ל־31 אורחים/), 30000);
+  await see("the list, still for 31 guests", page.locator("#scr").getByRole("button", { name: /^31 אורחים/ }), 30000); // the guests chip on the event screen
 }
 
 // 1. The chat: the AI server is slow (10 s, 40 s), fails once, fails twice, or the phone goes offline before it answers.
