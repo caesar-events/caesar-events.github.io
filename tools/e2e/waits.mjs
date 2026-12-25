@@ -82,10 +82,11 @@ async function toChat(page, see, url) {
 }
 // tap the first ready answer until the chat is done; returns how many answers it took
 async function finishChat(page, how, until = 90000) {
-  const goOn = chatOf(page).getByRole("button", { name: "לראות את האירוע" });
+  const goOn = chatOf(page).getByRole("button", { name: "לראות את האירוע" }), bar = page.locator("#scr .cartbar");
   let n = 0;
   for (const end = Date.now() + until; Date.now() < end;) {
     if (await goOn.isVisible().catch(() => false)) { await goOn.click(); return n; }
+    if (await bar.first().isVisible().catch(() => false)) return n; // the chat can end on the list by itself
     const chip = chipsOf(page).first();
     if (await chip.isVisible().catch(() => false)) { await chip.click().catch(() => {}); n++; await sleep(300); } else await sleep(250);
   }
