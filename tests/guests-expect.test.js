@@ -17,5 +17,5 @@ assert.ok(html.includes("if(gc)gc.textContent=tu(goChatText());if(gw)gw.textCont
 const lang = fs.readFileSync(path.join(__dirname, "../chat/lang.js"), "utf8");
 for (const k of ["התשובות שלכם שמורות. ממשיכים בשיחה מהשאלה שעצרתם בה.", "עכשיו כמה שאלות קצרות, פחות מדקה: מה חוגגים, מתי ואיך מגישים. לפי התשובות נבנה לכם רשימת ציוד מדויקת."])
   assert.ok(lang.includes("\n'" + k + "':['"), "en/ru/ar for: " + k);
-assert.ok(/id="gochat" onclick="needJoin\('chat'\)\|\|openChat\(\)"/.test(html), "the button still goes through the sign-up check");
+assert.ok(/id="gochat" onclick="stopSeen\(\);needJoin\('chat'\)\|\|openChat\(\)"/.test(html), "the button still goes through the sign-up check");
 console.log("guests-expect ok");

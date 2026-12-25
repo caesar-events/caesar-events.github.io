@@ -32,7 +32,7 @@ The customer's venue photo and their equipment list go in. One picture comes out
 | Seating diagram | `viz/seatplan.js` | SVG sketch of tables, buffets, bars and lounge. No AI, no quota. It also goes to the rep as a PNG. |
 | 3D tables | `viz/model-viewer.min.js`, `viz/models/` (`m-*.glb`, `m-*.usdz`) | Product preview, not part of the picture. Vendored Google model-viewer 4.4.0 (BSD-3), byte for byte the npm package's `dist/model-viewer.min.js` (sha256 `18b2e711…5ed5`, checked by `tests/deps-pinned.test.mjs`); it holds three.js r183 and Lit 3. It loads nothing from outside unless a model uses Draco or KTX2 compression, which none of ours do (the same test checks). |
 | Phone side | `index.html`, the functions below | Everything that talks to the server and shows the result. |
-| Server | `supabase/functions/visualize/` | `index.ts` (all of it), `words.ts` (product names in plain picture words, style words), `floor.ts` (the floor check, off unless `FLOOR_CHECK=on`), `ticket.ts` (sign-up ticket check), `picture.ts` (is this really a JPEG/PNG/WebP), `health.ts` (`?health=1`). |
+| Server | `supabase/functions/visualize/` | `index.ts` (all of it), `words.ts` (product names in plain picture words, style words), `floor.ts` (the photo check, on live with `FLOOR_CHECK=on`), `ticket.ts` (sign-up ticket check), `picture.ts` (is this really a JPEG/PNG/WebP), `health.ts` (`?health=1`). |
 | 360° | `supabase/functions/pano/` | `index.ts`, `ticket.ts`, `health.ts`. |
 | Tests | `tests/viz-*.test.js`, `tests/viz-*.test.mts`, `tests/viz.test.js`, `tests/seatplan*.test.js`, `tests/reception-sketch.test.js`, `tests/seat-served.test.js`, `tests/pano-states.test.js`, `tests/ticket-viz.test.mts`, `tests/admin-viz.test.mts`, the result part of `tests/screens.test.js` | Run with `sh tools/test.sh`. Server tests use `tools/fake-supabase.mts`. |
 
@@ -65,7 +65,21 @@ Two steps, because one step kept leaving the venue's own furniture in the pictur
 
 **Stored where:** the private `viz` bucket, in the customer's own folder: `<uid>/<job>.jpg`, its small copy `<uid>/<job>.p.jpg`, its 360° `<uid>/<job>-pano.jpg`. Each picture is stored as the engine sent it first, then (after the reply) stored again smaller under the same name: at most 1600 px at JPEG quality 82, a 360° view at most 4096 px at quality 85, kept only when it saves a sixth (`smaller.ts`, the same file in `visualize/` and `pano/`). The emptied photo stays as it came, since every event picture is made from it. If that step fails, the original stays. The rep's mail links to the picture, and that link works for 30 days. The back office's sweep (`supabase/functions/admin/sweep.ts`) keeps a picture that belongs to a sent spec for 12 months, and a picture that belongs to no spec for 30 days.
 
-**Floor check on the server (off now):** `floor.ts`. The phone reads the floor of the photo with Claude's own sampler (`askPlan` in `index.html`), which the live site doesn't have. So a photo with no free floor (a close-up, a wall) is still emptied, and that costs the customer a picture. With the `FLOOR_CHECK` secret set to `on` (`FLOOR_CHECK_NEXT` on the test copy, so it can be tried there first), the emptying step first asks `gemini-2.5-flash` the same question as the phone (about a tenth of a cent). If the answer is a plain "no free floor", nothing is emptied, the reply is `{cleared: false, usable: false}` and the customer's slot comes back (the same give-back as a Google outage, at most 5 a day). If the answer is usable, it goes back as `floor` (numbers only). If there's no answer, a timeout (12 s) or an odd answer, the photo is emptied exactly as today. Switching on: set the `FLOOR_CHECK` secret to `on`. Live and test share secrets, so this switches all copies at once, and live needs Noam's yes. The phone today doesn't read `usable` or `floor`. Showing UX's message for "no free floor" and using `floor` when the sampler is missing is a separate change to `index.html`. Switching off: delete the secret. Tests: `tests/viz-floor.test.mts`, plus the floor block in `tests/visualize-handler.test.mts`.
+**Photo check (Noam 25.12; on in the test copy, on live from the launch step "photo-check"):** `floor.ts`. Before a photo is emptied, a fast vision model reads it once: is it a place at all, do people near the camera hide it, is there floor, and how big could the whole place be. The phone's own reading (`askPlan` in `index.html`, the same question in `viz/photo-ask.js`) runs only inside Claude, never on the site.
+
+| `why` | When | What the customer reads |
+|---|---|---|
+| `small` | the place, at the largest it could reasonably be, has less than 0.7 m² for each guest (`M2_GUEST`, the same on both sides). Comes before the others | "המקום נראה קטן ביחס ל־60 אנשים" |
+| `people` | people near the camera hide much of the place (a selfie, a portrait, a group) | "בתמונה רואים בעיקר אנשים, ולא את המקום" |
+| `place` | no place in the photo (an object, a document, a screen) | "לא רואים בתמונה מקום לאירוע" |
+| `floor` | no floor or ground to stand anything on | `NOFLOOR_T` |
+
+- **Server:** the reply is `{cleared: false, usable: false, why, size}`, nothing is emptied, and the slot comes back (the same give-back as a Google outage, at most 5 a day). A good photo is emptied, and `floor` (numbers only, with `size`) goes back.
+- **Phone:** `S.read` keeps the reading, `photoStop()` gives the reason and works out `small` again each time from the guest count, and `stopSay()` has the words. Where it shows: the guests screen (`stopBox`), the photo screen after the questions (`analyze`), and the result screen. The main button is another photo. A customer who goes on gets the list with no picture, and the rep reads why (`app_notes.photo`).
+- **Any doubt passes:** no answer, a timeout (12 s), an odd answer, a person at the edge, a size the model can't tell. The photo is then emptied as before.
+- **Switch:** live runs it only when the `FLOOR_CHECK` secret is `on`, and deleting the secret switches it off. The test copy runs it unless `FLOOR_CHECK_NEXT` is `off`. A copy deployed before 25.12 has no check at all.
+- **Model:** `FLOOR_MODELS`, tried in order when Google refuses a name (`gemini-2.5-flash` was retired on 1.12.2026). A fraction of a cent for each photo.
+- **Tests:** `tests/viz-floor.test.mts`, `tests/floor-phone.test.js`, and the floor block in `tests/visualize-handler.test.mts`. All readings there are made up.
 
 ## 4. Limits
 
@@ -123,7 +137,7 @@ Live and test share one Supabase project (`kizbawgcjjyhyvwvudgg`) and one databa
 
 **Live** (`visualize`, `pano`) is changed only on Noam's yes, as step 3 of the go-live runbook. The live copies that are running now are saved with the project files (`live-limit-15/visualize/index.ts`, `live-limit-15/pano/index.ts`, with their sha256 in the runbook). Rolling back live means deploying those files as `visualize` and `pano`. Pictures made in between stay in the customers' folders.
 
-**Secrets** the functions read (names only): `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `SEAT_CHECK`, `FLOOR_CHECK` (off unless `on`), `VISUALIZE_PROVIDER`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (also the key that signs tickets). Live and test share them, except the two switches: visualize-next reads only `SEAT_CHECK_NEXT` and `FLOOR_CHECK_NEXT`, and live only the plain names.
+**Secrets** the functions read (names only): `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`, `SEAT_CHECK`, `FLOOR_CHECK` (live: off unless `on`), `VISUALIZE_PROVIDER`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (also the key that signs tickets). Live and test share them, except the two switches: visualize-next reads only `SEAT_CHECK_NEXT` and `FLOOR_CHECK_NEXT`, and live only the plain names.
 
 ## 9. Switching the picture model
 

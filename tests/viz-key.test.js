@@ -64,7 +64,7 @@ const changed = (f, d0 = '', d1 = d0) => { const a = base(), b = base(); f(b); r
     const e = { choice: 'list1', S: { scr: 'result', job: '', lost: '', pick: {}, guests: 40, layout: 'rows' }, VZ: { busy: false, img: '', key: '', id: '', fails: 0 } };
     const vizKey = () => e.choice;
     const env = {
-      S: e.S, VZ: e.VZ, LIVE: true, VIZ: 'https://fake/visualize-next', ANN: { clear() {} }, CLR: {}, FLOOR: 'floor', NOFLOOR: '', NOFLOOR_T: '', NOFLOOR_B: '',
+      S: e.S, VZ: e.VZ, LIVE: true, photoStop: () => '', stopSay: () => ['', ''], startClear() {}, VIZ: 'https://fake/visualize-next', ANN: { clear() {} }, CLR: {}, FLOOR: 'floor', NOFLOOR: '', NOFLOOR_T: '', NOFLOOR_B: '',
       keep() {}, stash() {}, vizKey, vizShown: () => !!e.VZ.img && e.VZ.key === vizKey(), vizDemo: () => false, demoViz() {},
       plan: () => ({}), pictured: () => ({}), uuid: () => 'job1',
       vizBody: async (job) => { if (duringBody) duringBody(e); return { job, list: e.choice }; },

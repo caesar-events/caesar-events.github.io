@@ -117,7 +117,7 @@ const CHECKS = {
   api: (d, stamp) => d.engine === stamp && d.human === false && d.next && d.next.rep >= 1 && d.next.test_list >= 1 && d.next.builtin === true,
   admin: () => true,
   advise: (d) => d.chat === "focused" && d.profile === 1,
-  visualize: (d) => d.same_job_not_remade === true && d.updates_previous_picture === true && d.floor_check === false && d.verified_only === true,
+  visualize: (d) => d.same_job_not_remade === true && d.updates_previous_picture === true && d.floor_check === true && d.verified_only === true,
   pano: (d) => d.one_run_per_picture === true && d.verified_only === true,
 };
 async function check(fn, stamp) {

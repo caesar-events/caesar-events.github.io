@@ -29,7 +29,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
   calls.push({ url: u, init, body: init.body ? JSON.parse(init.body) : null });
-  if (u.includes('gemini-2.5-flash:generateContent') && String(init.body).includes('rental event furniture')) { // the floor check (floor.ts)
+  if (/flash[a-z-]*:generateContent/.test(u) && String(init.body).includes('rental event furniture')) { // the floor check (floor.ts)
     if (floorAns === 'down') return new Response('overloaded', { status: 503 });
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(floorAns) }] } }] }), { status: 200 });
   }
@@ -56,8 +56,8 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   }
   throw new Error('unexpected fetch ' + u);
 };
-const floorCalls = () => calls.filter((c) => c.url.includes('gemini-2.5-flash') && String(c.init.body).includes('rental event furniture'));
-const pictureCalls = () => calls.filter((c) => c.url.startsWith('https://generativelanguage.googleapis.com/') && !c.url.includes('gemini-2.5-flash'));
+const floorCalls = () => calls.filter((c) => c.url.includes('flash') && String(c.init.body).includes('rental event furniture'));
+const pictureCalls = () => calls.filter((c) => c.url.includes('generateContent') && !/flash(-lite|-latest)?:|flash-lite|flash-latest/.test(c.url));
 const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativelanguage.googleapis.com/'));
 
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
@@ -65,7 +65,7 @@ function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
   calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
-  Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test' }, env);
+  Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off' }, env);
 }
 reset();
 await import('../supabase/functions/visualize/index.ts');
@@ -537,10 +537,10 @@ await t('eight picture requests at the same moment near the daily cap: only the 
   assert.equal(rows().length, 15, 'refused requests leave no row');
 });
 
-// ---- server-side floor check (floor.ts, known-issues #42), OFF unless FLOOR_CHECK=on ----
+// ---- server-side floor check (floor.ts, known-issues #42), on live with FLOOR_CHECK=on, on the test copy unless FLOOR_CHECK_NEXT=off ----
 const FLOOR_OK = { usable: true, horizon: 55, floor: { farLeft: [0, 60], farRight: [78, 60], nearRight: [100, 100], nearLeft: [0, 100] }, farWidthM: 20, brightness: 1, shadow: 'right', place: 'רחבה' };
 const info = async () => (await handlers.visualize(new Request('https://fake.supabase.co/functions/v1/visualize'))).json();
-await t('floor check off (the default): emptying works exactly as before, no extra model call', async () => {
+await t('floor check switched off: emptying works exactly as before, no extra model call', async () => {
   const c = await customer(), job = uuid();
   floorAns = { usable: false };
   const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
@@ -554,7 +554,7 @@ await t('floor check on, no free floor: nothing is emptied, no picture call, and
   floorAns = { usable: false, reason: 'תקריב של קיר' };
   const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
   assert.equal(r.status, 200);
-  assert.deepEqual([r.body.cleared, r.body.usable, r.body.reason], [false, false, undefined], 'the model\'s words are not sent');
+  assert.deepEqual([r.body.cleared, r.body.usable, r.body.why, r.body.reason], [false, false, 'floor', undefined], 'the model\'s words are not sent');
   assert.equal(floorCalls().length, 1); assert.equal(pictureCalls().length, 0);
   assert.ok(!db.files.has('viz/' + c.id + '/' + job + '.jpg'));
   assert.deepEqual(rows().map((x) => [x.who, x.provider]), [['returned:user:' + c.id, 'gemini:floor']]);
@@ -587,10 +587,34 @@ await t('floor check on: a customer at the daily limit gets no floor call either
   assert.equal(floorCalls().length, 0);
 });
 
+// Noam 25.12: a selfie in a small office came back as a big hall. The reading says why a photo doesn't fit; the phone words it.
+await t('photo check: a selfie, no place, or a place too small for the guests is not emptied, uses no slot, and says why', async () => {
+  for (const [ans, guests, why, size] of [
+    [{ ...FLOOR_OK, people: 'close', sizeM2: 200 }, 60, 'people', 200],
+    [{ ...FLOOR_OK, eventPlace: false }, 60, 'place', 0],
+    [{ ...FLOOR_OK, people: 'close', sizeM2: 15 }, 60, 'small', 15], // Noam's photo: small comes first, with the words he asked for
+    [{ ...FLOOR_OK, people: 'none', sizeM2: 15 }, 60, 'small', 15],
+  ] as [unknown, number, string, number][]) {
+    reset({ FLOOR_CHECK: 'on' });
+    const c = await customer(); floorAns = ans;
+    const r = await call({ ticket: c.ticket, clear: true, guests, job: uuid(), place: PLACE });
+    assert.deepEqual([r.status, r.body.cleared, r.body.usable, r.body.why, r.body.size], [200, false, false, why, size]);
+    assert.equal(pictureCalls().length, 0); assert.deepEqual(rows().map((x) => x.who), ['returned:user:' + c.id]);
+  }
+});
+await t('photo check: a real place passes, with a person at the edge, an unknown size, few guests, or a phone that sends no count', async () => {
+  for (const [ans, guests] of [[{ ...FLOOR_OK, people: 'some', sizeM2: 90 }, 60], [{ ...FLOOR_OK, sizeM2: null }, 100], [{ ...FLOOR_OK, sizeM2: 15 }, 12], [{ ...FLOOR_OK, sizeM2: 15 }, undefined], [{ ...FLOOR_OK, sizeM2: 15 }, 'x']] as [unknown, unknown][]) {
+    reset({ FLOOR_CHECK: 'on' });
+    const c = await customer(); floorAns = ans;
+    const r = await call({ ticket: c.ticket, clear: true, guests, job: uuid(), place: PLACE });
+    assert.equal(r.body.cleared, true, JSON.stringify([ans, guests])); assert.equal(pictureCalls().length, 1);
+  }
+});
+
 // ---- the test copy has its own switches (14.12): live reads only FLOOR_CHECK / SEAT_CHECK, -next only the _NEXT names ----
 const infoNext = async () => (await handlers.visualize(new Request('https://fake.supabase.co/functions/v1/visualize-next'))).json();
 await t('floor check: FLOOR_CHECK switches only live, FLOOR_CHECK_NEXT only the test copy', async () => {
-  for (const [env, next, on] of [[{ FLOOR_CHECK: 'on' }, true, false], [{ FLOOR_CHECK_NEXT: 'on' }, false, false], [{ FLOOR_CHECK_NEXT: 'on' }, true, true], [{ FLOOR_CHECK: 'on' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
+  for (const [env, next, on] of [[{ FLOOR_CHECK: 'on' }, true, false], [{ FLOOR_CHECK_NEXT: '' }, false, false], [{ FLOOR_CHECK_NEXT: '' }, true, true], [{ FLOOR_CHECK: 'on' }, false, true], [{ FLOOR_CHECK: '' }, false, false]] as [Record<string, string>, boolean, boolean][]) {
     reset(env);
     const c = await customer();
     floorAns = { usable: false };

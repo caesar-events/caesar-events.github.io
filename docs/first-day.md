@@ -60,7 +60,7 @@ Each one is off until someone sets it, and none needs a code change. Set them on
 | Switch | Kind | Off means | Read in |
 |---|---|---|---|
 | `TURNSTILE_SECRET` | function secret (api) | no human check on sign-up. The page key goes in first; steps in `security/README.md` | `api/index.ts`, `api/human.ts` |
-| `FLOOR_CHECK` = `on` | function secret (visualize) | no server-side check of the floor in the photo | `visualize/floor.ts` |
+| `FLOOR_CHECK` = `on` | function secret (visualize) | no photo check: a selfie or a place too small for the guests still gets a picture (the test copy checks unless `FLOOR_CHECK_NEXT` is `off`) | `visualize/floor.ts` |
 | `CHAT_PER_DAY` | function secret (advise) | the code's daily chat total (1,500). A number can only lower it; `0` pauses the chat model | `advise/index.ts`, `capOf` in `*/health.ts` |
 | `PICTURES_PER_DAY` | function secret (pano) | the code's daily picture total (500). Lower only; `0` pauses it | `pano/index.ts`, `capOf` |
 | `SEAT_CHECK` = `off` | function secret (visualize) | this one ships **on**; `off` stops the per-table seat count | `visualize/index.ts` |

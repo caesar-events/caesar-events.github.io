@@ -58,14 +58,14 @@ function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
   await t('"no floor" in the picked photo (early reading or the server\'s clear step): the decided no-floor line, whatever the count', async () => {
     const a = mk({ guests: 12, reading: { usable: false, reason: 'x' } }); await a.photoPlan();
     assert.equal(a.noFloorG(), true); assert.equal(a.groomText(), NOF);
-    const b = mk({ guests: 12, reading: null }); await b.photoPlan(); b.S.noFloor = 'blob:a'; assert.equal(b.groomText(), NOF);
-    b.S.photo = 'blob:b'; assert.equal(b.groomText(), '', 'a new photo starts clean');
+    const b = mk({ guests: 12, reading: null }); await b.photoPlan(); b.S.read = { why: 'floor', size: 0 }; assert.equal(b.groomText(), NOF);
+    b.S.photo = 'blob:b'; b.S.read = null; assert.equal(b.groomText(), '', 'a new photo starts clean');
     const c = mk({ reading: { usable: false }, viz: true }); await c.photoPlan(); assert.equal(c.groomText(), '', 'not for the picture of the event');
     const d = mk({ reading: 'wait', guests: 12 }); d.photoPlan(); d.answer({ usable: false }); await tick(); assert.equal(d.log.keep, 1, 'arriving on the guests screen redraws it');
     const e = mk({ reading: { usable: false }, tu: (s) => (s === NOF ? 'No free floor' : s) }); await e.photoPlan(); assert.equal(e.groomText(), 'No free floor');
   });
   await t('the server\'s clear step saying "no floor" updates the line in place on the guests screen', () => {
-    assert.ok(html.includes("S.noFloor=ph;if(S.scr==='guests'&&$('groom'))$('groom').textContent=groomText()"));
+    assert.ok(html.includes("stopDraw()}else if(r.ok)") && html.includes("if($('groom'))$('groom').textContent=groomText()"));
   });
   await t('the screen: the line under the count, the slider keeps it current, and no second toast on this screen', () => {
     const g = cut("guests:()=>`", '\nscan:()=>');
@@ -76,7 +76,7 @@ function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
   });
   await t('a customer told "carry on and the rep checks" is not sent back to the photo when the list is made; with the live picture on, the bounce stays', () => {
     const scan = cut('const[plan]=await Promise.all([S.photo?photoPlan():null', 'S.plan=plan&&plan.cap?plan:null');
-    assert.ok(scan.includes('if(plan&&plan.usable===false&&!noFloorG()){'), 'the bounce steps aside only when the guests screen said so');
+    assert.ok(scan.includes('const st=VZ.on&&photoStop();if(st&&readOf().seen!==st){'), 'only with the live picture on, and not for whoever read it and went on');
     const a = mk({ reading: { usable: false } }); return a.photoPlan().then(() => {
       assert.equal(a.noFloorG(), true);
       const v = mk({ reading: { usable: false }, viz: true }); return v.photoPlan().then(() => assert.equal(v.noFloorG(), false, 'live picture: the floor is needed, so the old bounce'));

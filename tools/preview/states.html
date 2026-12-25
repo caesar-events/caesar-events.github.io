@@ -22,6 +22,12 @@ const STATES = {
   'הודעת שגיאה קופצת (אזהרה)': `go('guests');toast('אין חיבור לאינטרנט כרגע, אז השיחה לא נפתחה. נסו שוב בעוד רגע.','warn')`,
   'צילום: התמונה לא נפתחה': `PHOTO_ERR={t:'התמונה לא נפתחה',b:'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};go('photo')`,
   'צילום: לא מצאנו רצפה פנויה': `PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:'נסו צילום רחב יותר של המקום, מגובה העיניים.',again:1};go('photo')`,
+  // the photo check (viz/README.md): a made-up reading, on the sample place's picture
+  'צילום: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;S.advised=true;VZ.on=true;S.read={why:'small',size:15};analyze()`,
+  'צילום: סלפי': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'people',size:0};analyze()`,
+  'צילום: אין מקום בתמונה': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'place',size:0};analyze()`,
+  'אורחים: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'small',size:15};go('guests')`,
+  'הדמיה: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;S.made=true;VZ.on=true;S.read={why:'small',size:15};VZ.code='floor';VZ.err='x';go('result')`,
   'צילום: פותחים את התמונה': `go('photo');toast('פותחים את התמונה…')`,
   'קריאת הצילום: לוקח זמן': `go('scan');setTimeout(()=>{const p=$('prog');if(p&&!$('scanslow'))p.insertAdjacentHTML('afterend','<p class="sub" id="scanslow" role="status">'+SCAN_SLOW+'</p>')},50)`,
   'הדמיה: בהכנה': `S.made=true;VZ.on=true;VZ.busy=true;VZ.img='';VZ.fresh=0;VZ.err='';VZ.t0=Date.now();go('result')`,

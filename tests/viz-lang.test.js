@@ -59,6 +59,7 @@ for (const [name, src] of Object.entries(parts)) {
   const left = src
     .replace(/\/\/[^\n]*/g, '') // comments
     .replace(/const VIZ_PAUSED=\[[^\]]*\]/, '') // kept in Hebrew, shown through tu() (checked above)
+    .replace(/const STOP_B=[^\n]*\nconst stopSay=[^\n]*/, '') // the same: tu(w[0]), tu(w[1]), tu(AGAIN_B)
     .replace(/NOFLOOR_T='[^']*',NOFLOOR_B='[^']*'/, '') // kept in Hebrew, shown through tu() (tests/floor-phone.test.js)
     .replace(/tu\('[^']*'\)/g, '') // translated lines
     .replace(STRIP.toString().slice(1, -1), '') // the prefix the notice drops

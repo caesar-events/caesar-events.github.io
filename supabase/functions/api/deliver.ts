@@ -37,7 +37,7 @@ export type Spec = {
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
   details?: Details;                                    // what the chat learned: when, where, how the food is served, how guests sit
   plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
-  app?: { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean; more?: number }; // what the phone noticed, as catalog names (lines.ts cleanAppNotes); rep only
+  app?: { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean; more?: number; photo?: string }; // what the phone noticed, as catalog names (lines.ts cleanAppNotes); rep only
   test?: boolean;                                       // sent from the test server: marked in every subject, the rep email and the CRM payload
   repeat?: Repeat;                                      // this customer (same email or phone) sent specs before: the newest one before this
   downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
@@ -239,6 +239,9 @@ export const APP_WORDS = "מה האפליקציה שמה לב אליו:";
 export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   const a = s.app || {}, out: string[] = [];
   if (a.big) out.push(`באירוע יגיעו בערך ${a.big} אורחים. המפרט נבנה ל-${s.guests} אורחים, נציג ישלים את השאר.`);
+  // the customer went on with a photo that got no picture (app_notes.photo)
+  if (a.photo === "small") out.push("בתמונה ששלח הלקוח המקום נראה קטן ביחס למספר האורחים, ולכן לא הוכנה ממנה הדמיה. כדאי לברר איתו את גודל המקום.");
+  else if (a.photo) out.push("בתמונה ששלח הלקוח לא רואים את מקום האירוע, ולכן לא הוכנה ממנה הדמיה. כדאי לבקש ממנו תמונה של האזור.");
   // no photo: the app read its sample place, so the rep reads that, not "the photo"
   const by = a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום";
   if (a.sample && (a.nofit?.length || a.tight?.length)) out.push("הלקוח לא צילם את המקום שלו, והאפליקציה בדקה את הציוד במקום לדוגמה.");

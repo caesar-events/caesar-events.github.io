@@ -56,7 +56,7 @@ t('the round table comes with its cloth: no cloth line on top, and no cloth row 
 });
 t('the app\'s own notes go out as ids beside the order, not inside the customer\'s note', () => {
   assert.ok(html.includes("note:noteOut()||undefined,app_notes:appNotes(specNow().lines.map(l=>l.id)),"));
-  assert.ok(/const appNotes=ids=>\{const a=\{big:S\.big\|\|undefined,nofit:fitIds\(ids\),tight:roomIds\(ids\),more:siteOver\(\)\|\|undefined\}/.test(html)); // more: site pieces past 60 (spec 23.12)
+  assert.ok(/const appNotes=ids=>\{const a=\{big:S\.big\|\|undefined,nofit:fitIds\(ids\),tight:roomIds\(ids\),more:siteOver\(\)\|\|undefined,photo:photoStop\(\)\|\|undefined\}/.test(html)); // more: site pieces past 60 (spec 23.12)
 });
 t('test page ?room=tight: the sample place has no floor for the bar, the bar-height table or the sofa, and the rep note names what the engine added', () => {
   assert.ok(/const TIGHT=new URLSearchParams\(location\.search\)\.get\('room'\)==='tight';/.test(html));

@@ -41,7 +41,7 @@ function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
   calls = []; script = [];
   for (const k of Object.keys(ENV)) delete ENV[k];
-  Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test' }, env);
+  Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off' }, env);
 }
 reset();
 await import('../supabase/functions/visualize/index.ts');
