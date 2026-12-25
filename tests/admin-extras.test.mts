@@ -53,8 +53,10 @@ t('the desk reads the phone\'s notes the api saved on the order event, with cata
   const props = { app: { big: 140, tight: ['hibar', 'bad id!'], nofit: ['sofa'], sample: true } };
   assert.deepEqual(appIds(props), ['hibar', 'sofa']);
   const names: Record<string, string> = { hibar: 'שולחן בר', sofa: 'ספה <b>' };
-  assert.deepEqual(appOf(props, (i) => names[i]), { big: 140, tight: ['שולחן בר'], nofit: ['ספה  b'], sample: true });
-  assert.deepEqual(appOf({ app: { tight: ['x1'] } }), { big: 0, tight: ['x1'], nofit: [], sample: false }, 'an unknown id shows as the id');
+  assert.deepEqual(appOf(props, (i) => names[i]), { big: 140, tight: ['שולחן בר'], nofit: ['ספה  b'], sample: true, more: 0 });
+  assert.deepEqual(appOf({ app: { tight: ['x1'] } }), { big: 0, tight: ['x1'], nofit: [], sample: false, more: 0 }, 'an unknown id shows as the id');
+  assert.deepEqual(appOf({ app: { more: 14 } }), { big: 0, tight: [], nofit: [], sample: false, more: 14 }, 'site pieces past the 60 reach the desk, as the rep mail (25.12)');
+  assert.equal(appOf({ app: { more: 5000 } }), null, 'a count past 1000 is dropped, as lines.ts');
   assert.equal(appOf({ app: { sample: true } }), null, 'sample alone is not a note');
   assert.equal(appOf({}), null);
   assert.equal(appOf({ app: { big: 99999 } }), null);
