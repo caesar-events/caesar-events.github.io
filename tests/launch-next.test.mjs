@@ -21,4 +21,5 @@ assert.equal(run("", "--only", "brief").status, 1, "an unknown copy stops"); n++
 assert.equal((r.stdout.match(/would save (\S+) as it runs now/g) || []).length, 5, "each copy is saved before its deploy");
 assert.ok(r.stdout.indexOf("would save api-next") < r.stdout.indexOf("functions deploy api-next"), "saved first"); n++;
 assert.equal(spawnSync("node", ["tools/launch/next.mjs", "rollback", "api", "--backup-dir", "/nonexistent", "--caesar-dir", "/nonexistent"], { input: "", encoding: "utf8" }).status, 1, "no backup and no saved copy: nothing deployed"); n++;
-console.log(`ok launch next (${n} checks: five test copies in order, a backup before each, address only in the staged copy, stops without yes)`);
+assert.ok(/type yes to roll \$\{slug\} back/.test(readFileSync("tools/launch/next.mjs", "utf8")), "rollback asks yes too"); n++;
+console.log(`ok launch next (${n} checks: five test copies in order, rollback asks yes, a backup before each, address only in the staged copy, stops without yes)`);

@@ -163,6 +163,7 @@ async function rollback(fn) {
     wd = stage(slug, dir, files, fill);
     log(`${slug}: back to the saved ${SAVED[fn]}`);
   }
+  if (await ask(`כדי להחזיר את ${slug} כתבו yes / type yes to roll ${slug} back: `) !== "yes") { log("לא הוחזר, ושום דבר לא השתנה. / Not rolled back; nothing changed."); process.exit(1); }
   const r = run("supabase", ["functions", "deploy", slug, "--project-ref", REF, "--no-verify-jwt", "--use-api"], { cwd: wd });
   if (r.status) die(`the rollback deploy of ${slug} failed: ${r.out.trim().slice(-400)}`);
   ok(`${slug} is back`);
