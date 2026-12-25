@@ -55,7 +55,7 @@ brief.html            the CEO's quantity questionnaire (talks to the brief funct
 chat/                 words.js (reading what was typed) · questions.js (the fixed questions) · lang.js (English, Russian, Arabic; loaded only when needed) · chat.js (the conversation)
 engine/               engine.js + rules.json + catalog.json: quantities from guests and answers
 spec/                 spec.js (the spec page and download) · order-send.js (sending the order)
-viz/                  viz.js (picture screen) · seatplan.js (seat plan) · model-viewer.min.js + models/ (3D)
+viz/                  viz.js (picture screen) · seatplan.js (seat plan, unused since 25.12) · model-viewer.min.js + models/ (3D)
 ui/ui.css             every style
 security/             human-check.js: the sign-up human check (off until its key is set; its README)
 assets/               logo, fonts, icons, products/ (one picture per product)
@@ -71,7 +71,6 @@ caesar/chat-test/     the chat team's written test reports (text only; caesar/RE
 docs/                 this file, ARCHITECTURE.md (the one-page map), contract.md, crm.md, data-map.md, monitoring.md,
                       style-guide.md + style-guide/, ux-glossary.md, structure.md (record of the 11-12.12 moves)
 .github/workflows/    CI: tests, speed, abuse-probe, launch-check, monitor, engine-drift, backup, expire (its README)
-models.js, before.jpg unused, kept until Noam says yes to deleting them
 ```
 
 ### 1b. The server functions, file by file
@@ -213,7 +212,6 @@ The step-by-step launch plan, with the order of steps, the checks after each and
 | A separate ticket signing secret (`TICKET_SECRET`), after launch | spec team |
 | Connect the CRM, or decide on a rep inbox | Noam, with Caesar's programmer |
 | Move the inline `onclick` handlers into script files, so the policy can drop `'unsafe-inline'` | UI team, after launch |
-| Delete the unused `models.js` and `before.jpg` | Noam's yes |
 | Quantity decisions (standing share, high ratios, small events, light refreshments) | Noam |
 
 ---
