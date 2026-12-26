@@ -32,7 +32,10 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
   });
   await t('each reason has its own title; a computer is asked to choose a photo, not to take one; 150 guests read as 150', async () => {
     const a = app(); const titles = ['small', 'people', 'place', 'floor'].map((w) => a.stopSay(w)[0]);
-    assert.equal(new Set(titles).size, 4); assert.equal(a.stopSay('people')[1], DO); assert.equal(a.stopSay('place')[1], DO);
+    assert.equal(new Set(titles).size, 4); assert.equal(a.stopSay('people')[1], DO); assert.equal(a.stopSay('place')[1], 'צלמו את המקום של האירוע עצמו, כמו חצר, גינה או אולם, מרחוק ככל האפשר.', 'no place: what to photograph instead (UX 26.12)');
+    assert.equal(a.stopSay('floor')[1], 'צלמו שוב כשהטלפון מוטה מעט למטה, כך שהרצפה ממלאת את החצי התחתון של התמונה. אפשר גם להמשיך בלי הדמיה, והרשימה לא משתנה.', 'no floor: how to hold the phone');
+    assert.equal(app({ desk: true }).stopSay('place')[1], 'בחרו תמונה של המקום של האירוע עצמו, כמו חצר, גינה או אולם, שצולמה מרחוק.'); assert.equal(app({ desk: true }).stopSay('floor')[1], 'בחרו תמונה שרואים בה יותר מהרצפה, כך שהיא ממלאת את החצי התחתון של התמונה. אפשר גם להמשיך בלי הדמיה, והרשימה לא משתנה.');
+    assert.ok(!/סלפי/.test(a.stopSay('place')[1]), 'a photo of no place is not told about selfies');
     for (const w of ['people', 'small']) assert.match(app({ desk: true }).stopSay(w)[1], /^בחרו תמונה/);
     assert.equal(app({ S: { guests: 100, big: 150 } }).stopSay('small')[0], 'המקום נראה קטן ל־150 אורחים');
     for (const w of ['small', 'people', 'place', 'floor']) assert.ok(!/ריהוט|נספר|מכסה|₪|מחיר/.test(a.stopSay(w).join(' ')), w);
