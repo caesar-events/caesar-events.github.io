@@ -214,7 +214,7 @@
         // comes with its cloth: nothing extra to order
       } else if (input.cloth || (R.cloth_needed || []).includes(table)) {
         // cloth: true when the customer turned cloths on, 'style' when the chosen style brings them
-        add('tablecloth', tables, input.cloth === 'style' ? 'מפה לכל שולחן, לפי סגנון האירוע' : input.cloth ? 'מפה לכל שולחן, לבקשת הלקוח' : 'השולחן הזה יוצא עם מפה', 'cloth', { pictured: true });
+        add('tablecloth', tables, input.cloth === 'style' ? 'מפה לכל שולחן, לפי סגנון האירוע' : input.cloth ? 'מפה לכל שולחן, לבקשת הלקוח' : 'השולחן הזה יוצא עם מפה', 'cloth', input.cloth === true ? { pictured: true, origin: 'picked' } : { pictured: true }); // cloths the customer turned on or asked for are theirs: "מה שבחרתם", not "הוספנו" (UX walk 26.12)
       }
     }
 
