@@ -58,6 +58,11 @@ t('the page: typing the code tries once more, and says why when the code was alr
   assert.ok(v.includes("lost&&r.status===400?'ייתכן שהקוד כבר נקלט רגע לפני שהחיבור נפל"));
   assert.ok(html.includes("const netWait=ms=>CaesarOrder.netWait(navigator,ms);"), "the page uses the one wait helper in spec/order-send.js");
 });
+t('a send waits for the network at most 90 s in all, across its tries', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'spec', 'order-send.js'), 'utf8');
+  assert.ok(src.includes('until = Date.now() + WAIT_MAX'));
+  assert.ok(src.includes('Math.max(0, until - Date.now())'));
+});
 t('every new line is in the four languages', () => {
   const lang = fs.readFileSync(path.join(__dirname, '..', 'chat', 'lang.js'), 'utf8');
   for (const k of ['אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…', 'שלחנו לכם קוד לפני רגע. הוא במייל, הקלידו אותו כאן.', 'ייתכן שהקוד כבר נקלט רגע לפני שהחיבור נפל, ולכן הוא לא עובד שוב. בקשו קוד חדש בכפתור ״מייל אחר או קוד חדש״.'])
