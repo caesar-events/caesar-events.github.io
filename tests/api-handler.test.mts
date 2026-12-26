@@ -78,6 +78,12 @@ await t('join checks the email and phone before anything is sent', async () => {
   assert.equal(mails().length, 0);
   assert.equal((db.tables.email_codes || []).length, 0);
 });
+await t('the code mail is in the language the app sends, and Hebrew without one (26.12)', async () => {
+  assert.deepEqual((await call({ action: 'join', email: 'ru@b.co', phone: '0501234567', lang: 'ru' })).body, { ok: true, verify: true });
+  assert.ok(/ваш код/.test(mailsTo('ru@b.co')[0].body.subject), 'Russian subject');
+  assert.deepEqual((await call({ action: 'join', email: 'he@b.co', phone: '0501234567', lang: '<script>' }, { ip: '10.9.0.2' })).body, { ok: true, verify: true });
+  assert.ok(/הקוד/.test(mailsTo('he@b.co')[0].body.subject), 'an unknown language is Hebrew');
+});
 await t('join mails one 6-digit code and keeps only its hash', async () => {
   const r = await call({ action: 'join', email: 'Dana@Example.com', phone: '050-123-4567' });
   assert.deepEqual(r.body, { ok: true, verify: true });

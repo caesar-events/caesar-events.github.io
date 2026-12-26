@@ -93,3 +93,14 @@ t('the per-address caps count one mailbox however it is written (review item 8)'
   assert.equal(mailbox('+x@example.com'), '+x@example.com');
 });
 console.log(n + ' tests passed');
+{ // 26.12: the code mail in the customer's language; Hebrew when the app sends none or an unknown one
+  for (const [L, word, dir] of [['en', 'Your code', 'ltr'], ['ru', 'Ваш код', 'ltr'], ['ar', 'رمزكم', 'rtl']] as const) {
+    const m = codeEmail('012345', L);
+    assert.ok(m.subject.startsWith('012345'), L + ': the code comes first in the subject');
+    assert.ok(m.html.includes(word) && m.text.includes(word) && m.text.includes('012345'), L + ': its own words and the code');
+    assert.ok(!/[\u0590-\u05ff]/.test(m.html.replace(/<[^>]*>/g, '')) && !/[\u0590-\u05ff]/.test(m.subject), L + ': no Hebrew left in what the customer reads');
+    assert.ok(m.html.includes(`lang="${L}"`) && (dir === 'rtl' ? !m.html.includes('direction:ltr') : m.html.includes('direction:ltr')), L + ': language and direction');
+  }
+  assert.equal(codeEmail('012345', 'xx').subject, codeEmail('012345').subject, 'an unknown language is Hebrew');
+  assert.ok(codeEmail('012345', null).subject.includes('הקוד'), 'no language is Hebrew');
+}
