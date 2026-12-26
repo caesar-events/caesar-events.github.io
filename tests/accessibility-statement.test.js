@@ -1,5 +1,5 @@
 // The accessibility statement (accessibility.html) says what the app does for accessibility. Each claim it makes is tied
-// here to the code that does it, so a change that breaks a promise fails the build. Only Caesar's facts stay as [..] slots.
+// here to the code that does it, so a change that breaks a promise fails the build. No [..] slot goes live (26.12).
 // node tests/accessibility-statement.test.js
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..');
@@ -19,10 +19,12 @@ t('a plain Hebrew page with no script at all', () => {
 
 t('only Caesar\'s facts are left blank', () => {
   const slots = [...page.matchAll(/\[[א-ת][^\]\[]*\]/g)].map((m) => m[0]);
-  const want = ['מורשה נגישות', 'שם רכז הנגישות', 'טלפון לפניות נגישות', 'מייל לפניות נגישות', 'לקביעת קיסר', 'תאריך עדכון'];
-  assert.equal(slots.length, want.length, slots.join(' | '));
-  want.forEach((w, i) => assert.ok(slots[i].includes(w), `slot ${i + 1} should be about "${w}": ${slots[i]}`));
-  assert.ok(page.includes('<p class="draft">טיוטה.'), 'marked as a draft while slots remain');
+  // launch 26.12 (UX): no [..] slot and no draft banner go live; what Caesar still has to give is said to come soon, with nothing invented
+  assert.equal(slots.length, 0, slots.join(' | '));
+  assert.ok(!page.includes('<p class="draft">'), 'no draft banner');
+  assert.ok(page.includes('פרטי הקשר של רכז הנגישות של קיסר אירועים יתווספו כאן בקרוב.'));
+  assert.ok(!/@|\d{2,3}-\d{6,7}/.test(page.replace(/<!--[\s\S]*?-->/g, '').replace(/@font-face/g, '')), 'no invented phone or mail');
+  assert.ok(!/תלת ממד|תרשים הישיבה/.test(page), 'no line on the hidden 360 view or the dropped seating diagram');
 });
 
 t('the privacy notice links to it', () => {
