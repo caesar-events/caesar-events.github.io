@@ -36,7 +36,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   if (u.includes('gemini-2.5-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
     const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...((seen as any).big ? { too_big: (seen as any).big } : {}), ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...((seen as any).big ? { too_big: (seen as any).big } : {}), ...(seen.same === undefined ? {} : { same_place: seen.same }), ...((seen as any).cloth ? { cloth: (seen as any).cloth } : {}), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
@@ -109,6 +109,14 @@ await t('bad json, a missing ticket, a forged ticket and an unverified customer 
   assert.equal((await call(scene(stranger))).status, 401);
   assert.equal(calls.length, 0, 'the engine was never called');
   assert.equal(rows().length, 0);
+});
+await t('a large event: the raised view is low and keeps the photo\'s landmarks (viz 27.12 night)', async () => {
+  reset(); const c = await customer();
+  const r = await call(scene(c.ticket, { refs: [REF('שולחן', 5), REF('כיסא', 48)] }));
+  assert.equal(r.status, 200);
+  const txt = pictureCalls()[0].body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+  assert.match(txt, /This is a LARGE event/); assert.match(txt, /2 to 3 metres/); assert.doesNotMatch(txt, /3 to 5 metres|low drone/);
+  assert.match(txt, /Every landmark of the venue photo .* stays at its own place in the frame/);
 });
 await t('a request with no photo, or a photo that is not base64, is refused before the engine', async () => {
   const c = await customer();
@@ -831,15 +839,17 @@ await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, 
   seenNext = [{ tables: 3, chairs: 27, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   r = await call(body(c.ticket)); await settled();
   assert.equal(pictureCalls().length, 2, 'no step-1 redraw on a rough chair count');
-  // a big event (more than 8 tables): the rough count earns no redraw, only another place does (round 3 of 27.12)
+  // a big event (more than 8 tables) stays one step with the place check (coordinator, 27.12 night)
   reset({ VIZ_STEPS: 'two' }); c = await customer();
-  seenNext = [{ tables: 15, chairs: 150, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  seenNext = [{ tables: 12, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   r = await call(scene(c.ticket, { refs: [REF('שולחן', 12), REF('כיסא', 120), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
-  assert.equal(pictureCalls().length, 2, 'no step-1 redraw at a big event on a count');
+  assert.doesNotMatch(texts(0), /STEP 1 OF 2/, 'one step at a big event');
+  // a white tablecloth ordered and a runner drawn: step 1 is drawn again, and the check is asked about the cloth
   reset({ VIZ_STEPS: 'two' }); c = await customer();
-  seenNext = [{ tables: 12, chairs: 120, same: false, lm: ['no', 'no', 'yes', 'yes'] }, { tables: 12, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
-  r = await call(scene(c.ticket, { refs: [REF('שולחן', 12), REF('כיסא', 120), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
-  assert.equal(pictureCalls().length, 3, 'another place is drawn again even at a big event');
+  seenNext = [{ tables: 3, chairs: 21, same: true, cloth: 'partial', lm: ['yes', 'yes', 'yes', 'yes'] } as any, { tables: 3, chairs: 21, same: true, cloth: 'full', lm: ['yes', 'yes', 'yes', 'yes'] } as any];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 3, { desc: 'oval; every table with a white tablecloth' }), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
+  assert.equal(pictureCalls().length, 3, 'a runner for a cloth is drawn again');
+  assert.match(texts(1), /FULL tablecloth covers the whole top/); assert.match(texts(1), /bare wood or a runner/);
   // off by default, and on the test copy only with VIZ_STEPS_NEXT
   reset({ VIZ_STEPS_NEXT: 'two' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, 'live stays one step');

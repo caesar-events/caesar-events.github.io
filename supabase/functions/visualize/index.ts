@@ -50,12 +50,12 @@ type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number; size?: string };
 type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean; short?: boolean };
 type Output = { image: string; mime: string; model?: string };
-type Seen = { tables: number; chairs: number; same?: boolean | "unsure"; big?: string }; // same: false when the picture clearly shows another, bigger or rebuilt place than the photo; "unsure" when the check could not tell
+type Seen = { tables: number; chairs: number; same?: boolean | "unsure"; big?: string; cloth?: "full" | "partial" | "none" }; // same: false when the picture clearly shows another, bigger or rebuilt place than the photo; "unsure" when the check could not tell
 interface VisualizationProvider {
   name: string;
   run(i: Input): Promise<Output>;
   clear(place: Pic, aspect: string): Promise<Output>;
-  seats(p: Output, place?: Pic): Promise<Seen | null>;
+  seats(p: Output, place?: Pic, cloth?: boolean): Promise<Seen | null>; // cloth: also ask whether the dining tables wear full cloths (two steps, step 1)
 }
 
 const cors = {
@@ -141,7 +141,7 @@ const forbidden = (big: boolean) => [
     ? "- Do NOT create a new, different, similar or 'improved' place. The result must be recognisably the very same place seen from a little higher: the same structures, the same trees and plants (do not add trees or make them bigger), the same floor material and pattern, the same sea or view, the same sky, in the same left-to-right order and at the same distances from each other. Never add a boundary that is not in the photo: no new fence, wall, screen, hedge, curtain or partition, along the edges or across the view (viz 26.12: a bamboo fence appeared behind the tables)."
     : "- Do NOT create a new, different, similar or 'improved' place. The result must be recognisably the very same photo: the same skyline, the same structures, the same trees and plants, the same floor with the same joints and stains, the same sky and clouds, each at the same spot in the frame. Never add a boundary that is not in the photo: no new fence, wall, screen, hedge, curtain or partition, along the edges or across the view (viz 26.12: a bamboo fence appeared behind the tables).",
   big
-    ? "- Do NOT exaggerate the raised view: never a top-down or bird's-eye view, never a map-like or steep view, never higher than a low drone a few metres up, never a different direction of view, never from another spot of the place."
+    ? "- Do NOT exaggerate the raised view: never a top-down or bird's-eye view, never a map-like or steep view, never higher than a ladder 2 to 3 metres up, never a different direction of view, never from another spot of the place."
     : "- Do NOT change the viewpoint: no higher, aerial or drone view, no wider or closer view, no rotation, no different lens, no new composition.",
   "- Do NOT stretch, squeeze, widen, thicken, enlarge, crop, mirror or distort the photo or anything in it, do not change its proportions, and do not add borders, bars or frames.",
   "- Do NOT add, remove, move, resize, repaint or redesign anything built or growing: pergolas, roofs, walls, columns, fences, paving, lawn, trees, hedges, pools, the sea. Do not make the floor area bigger than it really is and do not invent a new paved area, lawn, wall or garden.",
@@ -170,6 +170,8 @@ export const SEAT_ASK = "This is a picture of a place set up for an event. List 
 // viz 25.12 (recheck): with the photo beside the picture, the count took in the venue's own long tables under the pergola as well
 // (26 counted, 12 drawn), so only the tables new in the picture are counted: the order is about those.
 export const SEAT_NEW = " Count only the dining tables that are NEW in the SECOND image: a table that already stands at the same spot in the FIRST photo belongs to the venue, so leave it out, with its chairs.";
+// viz 27.12 night: round 5 drew runners across bare tables for a white tablecloth, and nobody saw it at first, by eye or by check
+export const CLOTH_ASK = " Also add \"cloth\": \"full\" when every dining table is covered by a cloth over its whole top that hangs down on every side, \"partial\" when any dining table shows a runner, a narrow cloth or bare top at an end or a side, or \"none\" when the dining tables are bare.";
 export const SAME_ASK = " Then compare the SECOND image with the FIRST, which is the customer's photo. First choose 4 FIXED LANDMARKS of the FIRST photo that no furniture can change: for example the horizon or skyline, a wall with its windows or doors, a building, a tree or hedge, a pergola or roof, the floor's material and pattern, the sea or the view. The SECOND image may be taken from a little higher than the FIRST, looking the same way, and that alone changes nothing. For each landmark, say whether the SECOND image shows it at about the same spot and size: \"yes\", \"no\" or \"unsure\". A landmark the SECOND image added, moved, replaced or enlarged is \"no\". Then add \"same_place\": true only when the SECOND image is clearly the very same place at its real size; false when it is a different, larger, wider or rebuilt place (for example a small office turned into a hall, or a new pergola, sculpture or lawn), or when the FIRST photo shows no place where an event could stand. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...], \"landmarks\": [{\"what\": \"<a few words>\", \"kept\": \"yes\" | \"no\" | \"unsure\"}, ...], \"same_place\": true or false}";
 // The answer: true only when the model says so AND at least 3 of its landmarks are a clear "yes" and none is "no"; false (another place) only on a
 // clear sign: same_place false, or a landmark that is "no"; anything else is "unsure". "unsure" earns the second try, but never refuses the customer a
@@ -183,7 +185,9 @@ export function samePlace(a: Record<string, unknown> | null | undefined): boolea
   if (sp === false || k.includes("no")) return false;
   return sp === true && k.filter((x) => x === "yes").length >= 3 && !k.includes("unsure") ? true : "unsure";
 }
-const RAISED = "take this picture from a moderately RAISED view, and change nothing else about the camera: imagine the same photographer at the same spot, now on a tall ladder or holding a low drone about 3 to 5 metres above the ground, looking in the same direction as the venue photo and tilted gently downward. It is a slightly elevated three-quarter view, like a real-estate or event photo taken from a low drone: the floor opens up and its whole depth is visible, while the structures, trees, horizon and sky of the venue photo are still in the frame, in the same left-to-right order. Ground that comes into view below the bottom edge of the venue photo is the same ground the photo shows at that edge, simply continued: the same paving with the same joints, or the same lawn, never a new strip of grass, deck or paving";
+// viz 27.12 night: from 3 to 5 metres up, the model redrew a whole new venue at 40 and 120 guests (two of four pictures), and the same-place
+// check missed one of them; the view is now lower and tied to the photo's own landmarks.
+const RAISED = "take this picture from a moderately RAISED view, and change nothing else about the camera: imagine the same photographer at the same spot, now on a ladder about 2 to 3 metres above the ground, looking in the same direction as the venue photo and tilted gently downward. It is a slightly elevated three-quarter view, like an event photo taken from a ladder: the floor opens up and its whole depth is visible, while the structures, trees, horizon and sky of the venue photo are still in the frame, in the same left-to-right order. Ground that comes into view below the bottom edge of the venue photo is the same ground the photo shows at that edge, simply continued: the same paving with the same joints, or the same lawn, never a new strip of grass, deck or paving. Every landmark of the venue photo (its buildings, pergolas, walls, trees, hedges and horizon) stays at its own place in the frame, at the same size, only seen a little from above; if a higher view would need ground or surroundings that the photo does not show, stay lower: the same place from eye level is right, a different or rebuilt place from above is the worst possible answer";
 // viz 26.12: in the 120-guest recheck the raised view showed a strip of lawn along the bottom edge that the paved photo never had.
 
 // Step 2. The request is built as: instructions, the venue photo, then each product as a label followed by its photo, then a closing checklist.
@@ -263,7 +267,7 @@ function shortOutro(i: Input) {
 // The words that open each step's order (two steps, VIZ_STEPS=two).
 // the time after which step 1 is not drawn again, from the start of the request: a customer waits for both steps (coordinator, 27.12)
 export const STEP1_REDRAW_BY_MS = 30_000;
-export const STEP1 = "STEP 1 OF 2: draw ONLY the dining tables with their tablecloths and the dining chairs below, at their real size and exact count, nothing else yet (the lounge, bars and service pieces come in step 2). Each table is the very model of its catalog photo, in its shape, top and legs, dressed in the tablecloth the order names if it names one; set the dining nearest the camera, in the lower half of the picture, and leave the back and the sides free for step 2. The full order, for the layout:";
+export const STEP1 = "STEP 1 OF 2: draw ONLY the dining tables with their tablecloths and the dining chairs below, at their real size and exact count, nothing else yet (the lounge, bars and service pieces come in step 2). Each table is the very model of its catalog photo, in its shape, top and legs, and when the order names a tablecloth, a FULL tablecloth covers the whole top of every table and hangs down on every side, never a runner or a narrow cloth that leaves wood showing at the ends; set the dining nearest the camera, in the lower half of the picture, and leave the back and the sides free for step 2. The full order, for the layout:";
 export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them, and add no other dining tables or chairs. Add the other pieces of the order around them, each exactly as its product photo shows, in its own material and colour, at the real size given with it, so that different pieces never look alike: a wooden bar stays wooden and never turns into a white counter, and only the dining tables wear cloths. The lounge is one group of its own, the sofa with the armchairs and coffee tables facing it, behind the dining or at one side, with clear floor around it, never squeezed between the tables. The sofa's size follows the chairs beside it: its seat is lower than a chair's, and its length is about that of a dining table plus a chair at the same distance from the camera. Bars, buffets and the reception stand stand along the far and side edges, behind or beside the dining and never in the foreground, nearer the camera than the nearest dining table (the reception stand too: it greets guests at the back or side, it is not a piece for the front corner); a few fans and bins at the edges. Keep the previous picture's camera and framing exactly: there is room on the free floor, so never zoom in, crop or move the view to fit the new pieces. Every piece whole inside the frame, none cut off by the picture's edge. Before you finish, check that every product of the order is in the picture, as many as ordered. The full order:";
 
 // Updating a picture the customer already has: the smallest possible edit.
@@ -358,7 +362,7 @@ function gemini(key: string): VisualizationProvider {
     },
     // The dining tables in the picture and the chairs at each, listed one by one by a fast vision model
     // (with a little thinking: without it the count was wildly off). null when it cannot tell.
-    async seats(p, place) {
+    async seats(p, place, cloth) {
       try {
         const t0 = Date.now();
         const ctl = new AbortController();
@@ -372,7 +376,7 @@ function gemini(key: string): VisualizationProvider {
                 { text: "The FIRST image is the customer's own photo of the place where their event will be held. The SECOND image was made from it, with event furniture set up." },
                 { inline_data: { mime_type: place.mime, data: place.data } },
               ] : []),
-              { text: (place ? "In the SECOND image: " : "") + SEAT_ASK + (place ? SEAT_NEW + SAME_ASK : "") },
+              { text: (place ? "In the SECOND image: " : "") + SEAT_ASK + (place ? SEAT_NEW + SAME_ASK : "") + (cloth ? CLOTH_ASK : "") },
               { inline_data: { mime_type: p.mime, data: p.image } },
             ] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0, thinkingConfig: { thinkingBudget: 1024 }, maxOutputTokens: 4096 }, // the 1,024 thinking tokens count inside the cap; the answer is a list of at most 60 numbers
@@ -387,7 +391,8 @@ function gemini(key: string): VisualizationProvider {
         const nums = arr.map((x: unknown) => Math.round(Number(x))).filter((x: number) => Number.isFinite(x) && x >= 2 && x <= 60); // under two chairs: a reception or side table, not a dining table (viz 27.12)
         const same = place ? samePlace(JSON.parse(txt)) : undefined;
         const big = String(JSON.parse(txt)?.too_big || "").replace(/[^\p{L}\p{N} ,'-]/gu, " ").trim().replace(/^(?:the|a|an)\s+/i, "").slice(0, 60);
-        const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), ...(same === undefined ? {} : { same }), ...(big ? { big } : {}) };
+        const cl = cloth ? String(JSON.parse(txt)?.cloth || "") : "";
+        const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), ...(same === undefined ? {} : { same }), ...(big ? { big } : {}), ...(cl === "full" || cl === "partial" || cl === "none" ? { cloth: cl as Seen["cloth"] } : {}) };
         console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "same place", seen.same, "too big", seen.big || "-", "ms", Date.now() - t0);
         return seen;
       } catch (e) { console.error("seat check failed", cleanErr(e)); return null; }
@@ -608,28 +613,30 @@ Deno.serve(withCors(async (req: Request) => {
     // picture got the number of tables wrong, and the request with fewer pieces kept the best scale. Step 1 draws only the dining
     // tables (with their cloths) and the dining chairs, is counted, and is drawn once more when the count is off; step 2 adds the
     // rest of the order to that picture as an update, without touching the dining. About twice the time and twice the cost of one step.
-    const twoSteps = Deno.env.get(NEXT ? "VIZ_STEPS_NEXT" : "VIZ_STEPS") === "two" && !input.prev && b.dining !== false && refs.length > 2 && seatCheckOn();
+    // big events and one long table stay one step with the place check (coordinator, 27.12 night: the raised view and the long table were not steady in two steps)
+    const twoSteps = Deno.env.get(NEXT ? "VIZ_STEPS_NEXT" : "VIZ_STEPS") === "two" && !input.prev && b.dining !== false && refs.length > 2 && seatCheckOn() && refs[0].qty <= 8 && !/ONE long banquet table/.test(input.items);
     let out: Output, made = 1, stepsChecked = false;
     if (twoSteps) {
       const t1 = refs[0].qty, c1 = refs[1].qty;
       const step1: Input = { ...input, refs: refs.slice(0, 2), items: `${STEP1} ${input.items}` };
       out = await provider.run(step1);
-      let s1 = await provider.seats(out, input.place);
+      const cloth1 = /tablecloth/i.test(refs[0].desc || ""); // the phone writes "every table with a white tablecloth" on the dining tables
+      let s1 = await provider.seats(out, input.place, cloth1);
       // the fast check counts tables well but chairs only roughly (19 by eye came back as 18 to 32 on 27.12), so only a wrong number of tables or
       // a clearly wrong number of chairs is worth another 13 seconds and another picture
       // Round 3 of 27.12: one long table can't be told apart into its table tops, so only its chairs count; at a big event (more than 8 tables)
       // the count is too rough to redraw on, and the redraw from a raised view drew a different venue that the check took for the same one,
       // so only another place earns the redraw there. A slow first step (Google took 92 s once) leaves no time for a redraw either.
       const joined1 = /ONE long banquet table/.test(input.items), big1 = t1 > 8, slow1 = Date.now() - t > STEP1_REDRAW_BY_MS;
-      const off1 = (x: Seen | null) => !x || x.same === false || (!big1 && ((!joined1 && x.tables !== t1) || x.chairs > c1 * 1.5 + 2 || x.chairs < c1 * 0.6));
+      const off1 = (x: Seen | null) => !x || x.same === false || (cloth1 && !!x.cloth && x.cloth !== "full") || (!big1 && ((!joined1 && x.tables !== t1) || x.chairs > c1 * 1.5 + 2 || x.chairs < c1 * 0.6));
       if (slow1 && off1(s1)) console.log("step 1: off but slow, no redraw", Date.now() - t, "ms");
       if (off1(s1) && !slow1) {
         const slotR = await claim("styled");
         if (!(slotR instanceof Response)) try {
-          const again = await provider.run({ ...step1, fix: `a first attempt at this very step drew ${s1 ? `${s1.tables} dining tables and ${s1.chairs} chairs` : "a picture that could not be counted"}, although exactly ${t1} tables and ${c1} chairs were ordered. Draw exactly ${t1} tables and exactly ${c1} chairs, nothing else.` });
+          const again = await provider.run({ ...step1, fix: `a first attempt at this very step drew ${s1 ? `${s1.tables} dining tables and ${s1.chairs} chairs` : "a picture that could not be counted"}, although exactly ${t1} tables and ${c1} chairs were ordered. Draw exactly ${t1} tables and exactly ${c1} chairs, nothing else.${cloth1 && s1?.cloth && s1.cloth !== "full" ? " Its tables also showed bare wood or a runner: every dining table wears a full tablecloth over its whole top that hangs down on every side." : ""}` });
           made++; await settle(slotR.id, "styled", 0, true);
-          const s1b = await provider.seats(again, input.place);
-          const gap = (x: Seen | null) => (!x || x.same === false ? 999 : (joined1 ? 0 : Math.abs(x.tables - t1) * 10) + Math.abs(x.chairs - c1)); // another place is the worst answer (round 3: it was kept for a closer count)
+          const s1b = await provider.seats(again, input.place, cloth1);
+          const gap = (x: Seen | null) => (!x || x.same === false ? 999 : (joined1 ? 0 : Math.abs(x.tables - t1) * 10) + Math.abs(x.chairs - c1) + (cloth1 && x.cloth && x.cloth !== "full" ? 15 : 0)); // another place is the worst answer (round 3: it was kept for a closer count)
           console.log("step 1 count", "ordered", t1, c1, "first", JSON.stringify(s1), "again", JSON.stringify(s1b));
           if (s1b && s1b.same !== false && gap(s1b) < gap(s1)) { out = again; s1 = s1b; }
         } catch (e) { console.error("step 1 again failed", cleanErr(e)); await (unpaid(e) ? giveBack(slotR.id, "styled", 0) : settle(slotR.id, "styled", 0, false)); }
