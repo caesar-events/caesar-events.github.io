@@ -7,13 +7,20 @@ const app = fs.readFileSync('index.html', 'utf8'), cat = fs.readFileSync('ui/cat
 const pick = (src, re) => { const m = re.exec(src); assert.ok(m, String(re)); return m[0]; };
 const site = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8'));
 const items = Array.isArray(site.items) ? site.items : Object.values(site.items);
-const g = { P: {}, S: { scr: 'photo' } };
-new Function('g', 'items', `const P=g.P,S=g.S,ADDS=[],SITE_TB=[],SITE_CH=[],keep=()=>{};
+// the app's own pieces (index.html's P): a site piece linked to one of them stays the app's
+const APP = Object.fromEntries([...pick(app, /^const P=\{[\s\S]*?\n\};/m).matchAll(/(?:^|[\s,{])'?([a-z][\w-]*)'?:\{(?:n|s):'/gm)].map((m) => [m[1], { n: m[1] }]));
+const g = { P: { ...APP }, S: { scr: 'photo' } };
+const EC = require('../engine/catalog.json').items;
+new Function('g', 'items', 'EC', `const P=g.P,S=g.S,ADDS=[],SITE_TB=[],SITE_CH=[],keep=()=>{},engCat=id=>(Array.isArray(EC)?EC.find(e=>e.id===id):EC[id])||{};
   const fetch=()=>Promise.resolve({ok:true,json:()=>Promise.resolve({items})});
   ${pick(cat, /^const siteNm=[^\n]*/m)}
   ${pick(cat, /^const sImg=[^\n]*/m)}
+  ${pick(cat, /^const siteTidy=[^\n]*/m)}
+  ${pick(cat, /^const siteView=(?:[^\n]*\n){1,12}?  return null\};/m)}
   ${pick(cat, /^function siteFill\(\)\{[^\n]*\n(?:[^\n]*\n){1,12}?[^\n]*keep\(\)\}\)\}/m)}
-  g.run=siteFill;g.TB=SITE_TB;g.CH=SITE_CH;g.ADDS=ADDS`)(g, items);
+  ${pick(cat, /^const sEng=[^\n]*/m)}
+  ${pick(cat, /^function siteEngPics\(\)\{[^\n]*/m)}
+  g.run=siteFill;g.TB=SITE_TB;g.CH=SITE_CH;g.ADDS=ADDS`)(g, items, EC);
 g.run().then(() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const t = {};
@@ -23,20 +30,21 @@ g.run().then(() => {
   assert.ok(g.TB.length > 20 && g.CH.length > 20, 'the site tables and chairs are models');
   let shown = 0;
   for (const i of items) {
-    if (!/^site-\d+$/.test(i.id) || (i.app_ids && i.app_ids.length) || !g.P[i.id]) continue;
+    if (!/^site-\d+$/.test(i.id) || !g.P[i.id]) continue;
     const h = t.thumb(i.id);
     if (i.img) {
       assert.ok(/^<img src="assets\/products\/site\//.test(h) && !/BOX/.test(h), `${i.id} ${i.name}: has a picture, shows the box`);
       if (i.thumb) assert.ok(h.includes(`src="${i.thumb}"`), `${i.id}: the row uses the small copy`);
       assert.ok(t.thumb(i.id, true).includes(`src="${i.img}"`), `${i.id}: the piece's own sheet uses the big picture`);
       shown++;
-    } else assert.ok(/BOX/.test(h), `${i.id}: no picture in our copy, so its group's icon`);
+    } else if (g.P[i.id].img) assert.ok(/^<img src="https:\/\/caesarevents\.com\/wp-content\/uploads\//.test(h), `${i.id}: Caesar's own photo of the engine piece it is linked to`);
+    else assert.ok(/BOX/.test(h), `${i.id}: no picture in our copy, so its group's icon`);
   }
   assert.ok(shown > 800, `pictures shown: ${shown}`);
   // the site lists a main picture for these, but our copy has none yet (engine/site/media.tsv has them, pictures.tsv does not)
   const NOT_COPIED = ['site-2192', 'site-2194', 'site-1859', 'site-3448', 'site-4318'];
   for (const id of g.TB.concat(g.CH)) assert.ok(g.P[id].img || NOT_COPIED.includes(id), `${id} ${g.P[id].n}: a model without a picture`);
-  assert.deepStrictEqual(items.filter((i) => /^site-/.test(i.id) && !(i.app_ids && i.app_ids.length) && !i.img).map((i) => i.id).sort(), NOT_COPIED.slice().sort(), 'the only site pieces with no picture of ours');
+  assert.deepStrictEqual(Object.keys(g.P).filter((id) => /^site-/.test(id) && !g.P[id].img).sort(), NOT_COPIED.slice().sort(), 'the only site pieces the app shows with no picture');
   // only our own copy of the pictures: a picture address that is not in assets/products/site/ is not shown
   const p = {};
   new Function('p', `${pick(cat, /^const sImg=[^\n]*/m)}

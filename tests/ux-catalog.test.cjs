@@ -8,7 +8,7 @@ const pick = (re) => { const m = re.exec(app); assert.ok(m, String(re)); return 
 const g = {};
 const src = ['catSub', 'addShort', 'catWords'].map((n) => pick(new RegExp(`(const ${n}=|function ${n}\\(|^${n}=function\\()[^\\n]*`, 'm')).replace(/^addShort=function\(/, 'function addShort(')).join('\n');
 // the pieces the snippets lean on, as small stand-ins
-new Function('g', `const P=g.P,isOn=g.isOn,lgOf=g.lgOf,window={};const CAT_FEW=3;${pick(/const isSite=[^\n]*/)};
+new Function('g', `const P=g.P,isOn=g.isOn,lgOf=g.lgOf,window={};const CAT_FEW=3,ENG_X=[],engShow=()=>false;${pick(/const isSite=[^\n]*/)};${pick(/const dupEng=[^\n]*/)};
   ${pick(/const catNorm=[^\n]*/)};${src};g.catNorm=catNorm;g.catSub=catSub;g.addShort=addShort;g.catWords=catWords`)(Object.assign(g, {
   P: { 'site-1': { sc: 'כלי אוכל וציוד מטבח · כוסות + שתייה חמה' }, 'site-2': { sc: 'שולחנות · עד 4 אנשים (בר/בית-קפה)' }, 'site-3': { sc: 'ציוד משלים לאירוע' } },
   isOn: (id) => id === 'site-9', lgOf: (id) => (/^site-[0-9]$/.test(id) ? 'tableware' : 'lounge'),
@@ -82,7 +82,7 @@ assert.ok(fs.readFileSync('tools/preview/states.html', 'utf8').includes("sc:i.si
 // the real app reads Caesar's site list itself (23.12, contract.md "site"): tables and chairs stay out, a piece the app has stays out,
 // the picked pieces go to the engine's input as site:[{id,q}] and show on the spec as the customer's own lines
 const load = pick(/function siteFill\(\)\{(?:[^\n]*\n){7}[^\n]*/); // ui/catalog.js
-assert.ok(/i\.group==='seating'&&/.test(load) && /\(i\.group==='tables'&&pt>0/.test(load) && /i\.app_ids&&i\.app_ids\.length/.test(load), 'model tables and chairs go to "דגם אחר", not the add list; a piece the app has stays out');
+assert.ok(/i\.group==='seating'&&/.test(load) && /\(i\.group==='tables'&&pt>0/.test(load) && /a\.some\(x=>P\[x\]\)\)return/.test(load), 'model tables and chairs go to "דגם אחר", not the add list; a piece the app has stays out');
 assert.ok(/fetch\('engine\/site-catalog\.json'\)/.test(load) && !/https?:/.test(load), 'read from this site only');
 assert.ok(/site:siteIn\(\)/.test(pick(/function engineIn\(\)[^\n]*\n[^\n]*/)), 'the engine input carries the picked site pieces');
 const s2 = {};
@@ -108,7 +108,7 @@ console.log('ok ux catalog (short add list, whole catalog sheet, forgiving searc
   assert.strictEqual(siteNm('כורסת ראטן ריפוד אפור -מודול פינה'), 'כורסת ראטן ריפוד אפור – מודול פינה');
   assert.strictEqual(siteNm('בונבונייר ברלה גבוהה/בונבונייר ברלה נמוכה'), 'בונבונייר ברלה גבוהה\u00a0/ בונבונייר ברלה נמוכה', 'the slash stays with the word before it');
   assert.strictEqual(siteNm('שולחן בר עץ אלון (160/60)'), 'שולחן בר עץ אלון (160/60)', 'a size keeps its slash');
-  assert.ok((app.match(/P\[i\.id\]=\{n:siteNm\(i\.name\),/g) || []).length === 2, 'both kinds of site piece get the cleaned name');
+  assert.ok((app.match(/P\[i\.id\]=\{n:siteNm\(siteTidy\(i\.name\)\),/g) || []).length === 2, 'both kinds of site piece get the cleaned name');
   assert.ok(/\.itm \.tx\{[^}]*overflow-wrap:anywhere/.test(require('fs').readFileSync('index.html', 'utf8')), 'a long word never pushes the row wider than the phone');
 }
 console.log('ok ux catalog long names');

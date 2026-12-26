@@ -23,15 +23,18 @@ const CASES=[['slow',{$http:{fail:'timeout'}}],['down',{$http:{status:500}}],['d
     h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
     for(const a of FIXED[L]){await h.ctx.answer(a);await idle(h)}
     if(at===2){assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][0],'שאלה של העוזר',name+': the AI question');await h.ctx.answer('שולחנות רגילים');await idle(h)}
+    if(why!=='cap'){ // one failed turn is not the end (26.12): the open fixed question takes its place quietly, and the AI is asked again with the next answer
+      assert.equal(h.ctx.CH.ai,true,name+': the AI is still on after one failed turn');assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'seating',name+': the fixed question meanwhile');
+      assert.ok(!lines(h).some(l=>LINE[L].test(l)||OFF[L].test(l)),name+': no line about the AI after one failed turn');
+      await h.ctx.answer(SEAT[L]);await idle(h)}
     const before=plain(h.ctx.CH.a);
     assert.equal(h.ctx.CH.fell,why,name+': the reason');
     assert.equal(h.ctx.CH.ai,false,name+': the chat goes on without the AI');
     const said=lines(h);
     assert.equal(said.filter(l=>(why==='offline'?OFF:LINE)[L].test(l)).length,1,name+': the calm line, once, in the customer\'s language:\n'+said.join('\n'));
     if(L!=='he')for(const l of said)assert.ok(!/[א-ת]{2}/.test(l.replace('שאלה של העוזר','')),name+': a Hebrew line in a '+L+' chat: '+l);
-    const q=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q[2],'seating',name+': the script question that was still open');
     const chatCalls=h.calls.filter(c=>c.u&&c.by).length;
-    await h.ctx.answer(SEAT[L]);await idle(h);
+    if(why==='cap'){const q=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q[2],'seating',name+': the script question that was still open');await h.ctx.answer(SEAT[L]);await idle(h)}
     assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish',name+': the last question');
     await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
     assert.deepEqual(plain(h.ctx.CH.a).slice(0,before.length),before,name+': an answer was lost');

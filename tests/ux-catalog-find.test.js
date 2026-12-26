@@ -39,5 +39,5 @@ assert.ok(!/priceTxt|₪/.test(cat.slice(a, b)), 'no prices');
 assert.ok(/function catItem\(id\)\{const l=\$\('catl'\);CAT\.st=l\?l\.scrollTop:0;CAT\.from=id;openItem\(id\);/.test(cat), 'the place is kept before the piece sheet replaces the list');
 assert.ok(cat.includes("st=$('catl')?$('catl').scrollTop:CAT.st||0,"), 'the rebuilt list scrolls back to it');
 assert.ok(cat.includes('else if(CAT.from){const r=l.querySelector(`.it[data-id="${CAT.from}"] .itm`);if(r)r.focus({preventScroll:true})}CAT.st=0;CAT.from=\'\'}'), 'and the same piece has the focus, once');
-assert.ok(/x\.onclick=\(\)=>\{CAT\.back=false;openCat\(\)\}/.test(cat), 'the back button opens the same catalog (group and search kept)');
+assert.ok(/x\.onclick=\(\)=>\{CAT\.back=false;CAT\.ret=true;openCat\(\)\}/.test(cat), 'the back button opens the same catalog (group and search kept)');
 console.log('ux-catalog-find: ok');
