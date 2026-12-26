@@ -116,4 +116,5 @@ Read these before you touch the screens, the mails or the catalog.
 - [ ] Read `monitoring.md`: what wakes someone up after launch.
 - [ ] Read `tools/e2e/README.md` for the browser checks CI runs besides the flow (spec document, waits, picture strip, zoom, errors, languages).
 - [ ] Open a first small draft PR into `integration` and watch all seven CI checks (test, types, catalog-health, e2e, speed, deno-lock, lang-sweep).
+- [ ] Before you change words a customer reads, read `ux-glossary.md` (one name per thing, and how to go back and close). Before a release, walk `picky-walk.md`.
 - [ ] Open items: `handover.md` §8.
