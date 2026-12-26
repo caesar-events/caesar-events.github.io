@@ -560,7 +560,7 @@ div.itm:active{opacity:1;transform:none}
 /* Hard phones (320 wide, system text at 200%, open keyboard)
    opening page: when the words don't fit, the page scrolls instead of hiding the start button.
    The logo sits in the flow; an empty block of the same height under the words keeps them centred. */
-.hero.dark.plain .hin{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain}
+.hero.dark.plain .hin{justify-content:flex-start;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain} /* overflow-x (design 26.12): scrolling up and down only, so a language button's tap area can't add a sideways scroll bar in English or Russian */
 .hero.dark.plain .brand{position:static;flex:none;margin-bottom:auto}
 .hero.dark.plain .hin:not(:has(.langs))::after{content:"";flex:none;height:34px;margin-top:auto}
 @container (max-height:540px){.hero.dark.plain .hin{padding-top:22px}}
@@ -605,6 +605,9 @@ div.itm:active{opacity:1;transform:none}
  h2,.head h2{font-size:min(var(--t-3xl),15cqi)}
  .hero.dark h1,.hin h1{font-size:min(38px,16cqi)}
 }
+/* design 26.12: Russian and English have longer words than Hebrew, so on a small phone (320 px) the headline
+   size follows the width a little sooner, and a word like "Сфотографируйте" is never split across two lines */
+@container (max-width:19em){html:is([lang=ru],[lang=en]) :is(h2,.head h2){font-size:min(var(--t-3xl),9.5cqi)}}
 /* the logo line on a narrow screen: "סטודיו" goes under the logo instead of pushing the page sideways */
 .brand img{max-width:100%}
 @container (max-width:16em){.hero.dark .hin{padding-inline:16px}}
@@ -875,6 +878,8 @@ div.itm:active{opacity:1;transform:none}
 @media (min-width:640px){.bar .swipe{max-width:440px;margin-inline:auto}}
 /* Design QA 13.12: the quick guest counts sit centred under the centred slider; the photo screen's small print gets air under the buttons */
 .chipsrow.gq{justify-content:center}
+/* design 26.12: the five quick picks stay on one row on a small phone (320 px), so "100" isn't left alone on a second row */
+.chipsrow.gq{flex-wrap:nowrap}.chipsrow.gq .chipb{flex:0 1 64px;min-width:0;padding-inline:0}
 .alt+.fine{margin-top:var(--s-3)}
 
 /* ---------- design 20.12: looks for UX's personas walk (#592) ---------- */
@@ -1054,3 +1059,5 @@ div.itm:active{opacity:1;transform:none}
 /* chat: the send arrow stays quiet until there's something to send (still tappable) */
 .cin .snd{transition:background-color .18s ease,color .18s ease}
 .cin:has(input:placeholder-shown) .snd{background:var(--c-line);color:var(--c-mute)}
+/* design 26.12 (Noam's photo of "דגם אחר"): a model's seats and its size are each a line of their own, so every row has the same shape */
+.itm .tx small .msz{display:block}
