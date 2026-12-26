@@ -67,11 +67,11 @@ export async function tryCode(st: CodeStore, email: string, typedHash: string, n
 }
 
 // The sign-up code mail in the customer's language (the app sends it with join; Hebrew when it sends none, 26.12: it was Hebrew
-// for everyone). [subject, line before the code, line after it, "didn't ask" line, text "didn't ask"] per language.
+// for everyone). UX's words: caesar/sprint-26-12/ux-code-mail-lines.md. CODE_MINUTES is 10: ru and ar counts are written for 10..
 const CODE_WORDS: Record<"en" | "ru" | "ar", { brand: string; subject: (c: string) => string; before: string; after: string; notMe: string }> = {
-  en: { brand: "Caesar Events", subject: (c) => `${c} is your Caesar Events code`, before: "Your code for the Caesar Events app:", after: `Type it in the app to go on. It is valid for ${CODE_MINUTES} minutes.`, notMe: "Didn't ask for a code? You can ignore this email, and nothing will happen." },
-  ru: { brand: "Caesar Events", subject: (c) => `${c} — ваш код для Caesar Events`, before: "Ваш код для приложения Caesar Events:", after: `Введите его в приложении, чтобы продолжить. Код действует ${CODE_MINUTES} минут.`, notMe: "Не запрашивали код? Просто проигнорируйте это письмо, ничего не произойдёт." },
-  ar: { brand: "قيصر للمناسبات", subject: (c) => `${c} هو رمزكم لتطبيق قيصر للمناسبات`, before: "رمزكم لتطبيق قيصر للمناسبات:", after: `اكتبوه في التطبيق للمتابعة. الرمز صالح لمدة ${CODE_MINUTES} دقائق.`, notMe: "لم تطلبوا رمزًا؟ يمكنكم تجاهل هذه الرسالة، ولن يحدث شيء." },
+  en: { brand: "Caesar Events", subject: (c) => `${c} is your Caesar Events code`, before: "Your code for the Caesar Events app:", after: `Type it in the app to go on. It's valid for ${CODE_MINUTES} minutes.`, notMe: "Didn't ask for a code? You can ignore this email, and nothing will happen." },
+  ru: { brand: "Caesar Events", subject: (c) => `${c}: ваш код для Caesar Events`, before: "Ваш код для приложения Caesar Events:", after: `Введите его в приложении, чтобы продолжить. Он действует ${CODE_MINUTES} минут.`, notMe: "Не запрашивали код? Просто не обращайте внимания на это письмо, ничего не произойдёт." },
+  ar: { brand: "قيصر للمناسبات", subject: (c) => `${c} هو رمزكم لقيصر للمناسبات`, before: "رمزكم لتطبيق قيصر للمناسبات:", after: `اكتبوه في التطبيق للمتابعة. هو صالح لمدة ${CODE_MINUTES} دقائق.`, notMe: "لم تطلبوا رمزًا؟ يمكنكم تجاهل هذه الرسالة، ولن يحدث شيء." },
 };
 export function codeEmail(code: string, lang?: string | null) {
   const L = mailLang(lang);
