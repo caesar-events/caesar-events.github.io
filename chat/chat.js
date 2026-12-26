@@ -55,8 +55,9 @@ const ansOf=k=>{const i=CH.qs.findIndex(q=>q[2]===k);if(k==='wish'&&CH.wishWas){
 const tooSmall=()=>S.capG>0&&S.capFor===S.photo&&S.guests>S.capG*1.2;
 // A time limit for each server call. iPhones on iOS 15 have no AbortSignal.timeout: there the call would throw and the customer would silently get the rules chat, so build the limit by hand.
 const quit=ms=>{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return AbortSignal.timeout(ms);if(typeof AbortController==='function'){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}return undefined};
-// While the chat runs, the server looks at the customer's photo and estimates how many guests fit seated.
-function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo)return;const ph=S.photo;CH.capWait=ph;jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:quit(15000)})).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph;S.capSet=['outdoor','indoor','both'].includes(d.setting)?d.setting:'';seenNow()}}).catch(()=>{}).finally(()=>{if(CH.capWait===ph)CH.capWait=''})} // while the photo is being read, the question counter already leaves out the place question it will most likely answer
+// While the chat runs, the server looks at the customer's photo and estimates how many guests fit seated. It is asked again (sizeUp's
+// catch, 26.12) only when no answer came or the server failed (5xx): an answer with no seats, or a 4xx, is final, since each try is a paid model call.
+function sizeUp(){if(!LIVE||!S.photo||!TICKET||S.capFor===S.photo||CH.capWait===S.photo)return;if(offline()){CH.capMiss=S.photo;return}const ph=S.photo;CH.capWait=ph;CH.capMiss='';jpegOf(ph,768).then(place=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,size:true,place,guests:S.guests}),signal:quit(15000)})).then(r=>{if(r.status>=500)throw 0;return r.ok?r.json():null}).then(d=>{if(d&&d.seated>0&&S.photo===ph){S.capG=Math.round(d.seated);S.capFor=ph;S.capSet=['outdoor','indoor','both'].includes(d.setting)?d.setting:'';seenNow()}}).catch(()=>{if(S.photo===ph&&(CH.capTry=(CH.capTry||0)+1)<=AI_TRIES)CH.capMiss=ph}).finally(()=>{if(CH.capWait===ph)CH.capWait=''})} // while the photo is being read, the question counter already leaves out the place question it will most likely answer
 const theKind=()=>{const t=ansOf('kind'),k=kindOf(t),f=k&&THE_KIND[k.id];return (typeof f==='function'?f(t):f)||'האירוע'};
 const saidSoFar=()=>CH.a.map((a,i)=>['kind','holiday','when','place','food'].includes((CH.qs[i]||[])[2])||((CH.qs[i]||[])[2]==='side'&&(CH.qs[i+1]||[])[2]==='kind'&&!/[?？]\s*$/.test(a))?a:'').join(' . ').replace(/יום (ה)?הולדת|יומולדת|יומהולדת|יום העצמאות/g,' ');
 const seatsOf=t=>seatingOf(t,S.big||S.guests); // "בערך 20 יושבים" is read against the guest count (UX round 31)
@@ -157,6 +158,20 @@ async function chatTurn(finish){ // one step: the next question with its tappabl
 }
 const FELL=['slow','cap','down','offline','cut'],fellWhy=e=>FELL.includes(e)?e:offline()?'offline':'down';
 const FELL_LINE='העוזר החכם לא עונה כרגע, אז נמשיך בשאלות קצרות. כל מה שעניתם נשמר.',FELL_OFF='נראה שהחיבור לאינטרנט נפל. נמשיך בשאלות קצרות, וכל מה שעניתם נשמר.';
+// One failed turn is not the end of the AI (Noam's phone test 26.12: the network dropped for about 90 seconds after the code from Mail,
+// and the whole chat went on without it). The next fixed question still open takes the turn's place, with no line about it, and the AI
+// is asked again with the next answer, up to AI_TRIES more times. A try made while the phone is offline is not counted. A turn that
+// failed while the page was hidden (an app switch) is asked again as soon as the page is back. The day's limit, or a third failure, ends it (goScript).
+const AI_TRIES=2,away=()=>typeof document!=='undefined'&&document.visibilityState==='hidden';let hidAt=0;
+const shown=(ms,t0=Date.now())=>new Promise(res=>{const k=()=>(!away()&&!offline())||Date.now()-t0>ms?res():setTimeout(k,400);k()});
+function backNow(){if(typeof CH==='object'&&CH.capMiss===S.photo)sizeUp()} // the page is back or online: a seat estimate that failed is asked again
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(away())hidAt=Date.now();else backNow()});
+if(typeof addEventListener==='function')addEventListener('online',backNow);
+function holdQ(why){
+  if(why==='cap'||(why!=='offline'&&++CH.miss>AI_TRIES))return false;
+  const done=new Set(CH.qs.slice(0,CH.a.length).map(q=>q[2])),f=CH.qs.findIndex(q=>q[2]==='food'),served=f>=0&&f<CH.a.length&&lastOf(foodOf,CH.a[f])==='served';
+  const q=QS.find(q=>!done.has(q[2])&&q[2]!=='wish'&&!willFill(q)&&!(q[2]==='seating'&&served));if(!q)return false;
+  CH.missWhy=why;CH.qs.push(q);CH.typing=false;if(chatOpen())drawChat();return true}
 // The AI dropped out: the fixed questions not yet answered take over, every answer so far stays, one calm line says so,
 // and the rep card says the chat fell back (S.event.fallback). The AI is not asked again in this chat.
 function goScript(why){
@@ -210,7 +225,7 @@ const langNeed=()=>{if(langOn()||langLoading)return;if(chatLang()!=='he'){langGo
 const BACK_SAY='ממשיכים מאיפה שעצרנו.',BACK_OF=['kind','holiday','when','place','food','seating','style','lay'];
 // "ממשיכים מאיפה שעצרנו." and what the customer told us so far, in their own answers (a few words each), so nothing has to be asked again
 function backLine(n,T1){const said=CH.a.slice(0,n).map((a,i)=>BACK_OF.includes((CH.qs[i]||[])[2])&&!CH.auto[i]?String(T1(a)).replace(/ ⟨[^⟩]*⟩/g,'').replace(/\s+/g,' ').trim():'').filter(Boolean).slice(0,5).map(t=>t.length>32?t.slice(0,31).trim()+'…':t);const b=T1(BACK_SAY);return said.length?b.replace(/[.]$/,'')+': '+said.join(' · '):b} // UX 14.12: a colon before the list ("ממשיכים מאיפה שעצרנו: חתונה · קיץ, בערב")
-function openChat(){CH.pin=true;langNeed();if(resumeChat()||retuneChat())return;CH.fin=false;CH.heat=0;CH.out=[];CH.key=chatKey();CH.done=null;CH.a=[];CH.said0={};CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.back={};CH.fell='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
+function openChat(){CH.pin=true;langNeed();if(resumeChat()||retuneChat())return;CH.fin=false;CH.heat=0;CH.out=[];CH.key=chatKey();CH.done=null;CH.a=[];CH.said0={};CH.lay=false;CH.busy=false;CH.typing=true;CH.place=null;CH.pend=null;CH.read=null;CH.ai=CHAT_AI&&LIVE&&!!TICKET;CH.auto={};CH.reply={};CH.re={};CH.side=[];CH.back={};CH.fell='';CH.miss=0;CH.capTry=0;CH.capMiss='';CH.missWhy='';CH.few=0;CH.rel=0;CH.seen=!S.photo&&S.sample?'sample':S.photo&&S.capFor===S.photo&&SEEN[S.capSet]?S.capSet:'';CH.qs=CH.ai?AIQ.slice():QS.slice();CH.fixed=AIQ.length;CH.run=Date.now();
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   if(CH.ai&&S.photo)CH.place=jpegOf(S.photo,768);sizeUp();
   setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());
@@ -476,6 +491,7 @@ async function answer(v){
   {const q=CH.qs&&CH.qs[(CH.a||[]).length],f=typeof $==='function'&&$('cti'),t=f&&String(f.value||'').trim();if(v===NOSKIP&&q&&q[2]==='wish'&&t)v=t;if(typeof v==='string'&&v!==NOSKIP&&q&&q[2]==='wish'&&!CH.ai&&saidAlready(v)){const at=CH.a.length;CH.said0=CH.said0||{};CH.said0[at]=v;v=NOSKIP}} /* a repeated seating answer adds nothing */ // "זה הכול" with words or picked ideas still in the field sends those words: a ticked idea is never dropped
   {const q=CH.qs&&CH.qs[(CH.a||[]).length],at=(CH.a||[]).length;if(typeof v==='string'&&q&&(FIXQ.includes(q[2])||q[2]==='kind'&&!/בעצם|actually/i.test(v))&&!CH.ai){CH.said0=CH.said0||{};const ok=x=>!!(VAL[q[2]]&&VAL[q[2]](glossed(x))),c=fixCut(v,ok);if(c&&ok(c)){CH.said0[at]=v;v=c}else delete CH.said0[at]}} // "בקיץ, לא רגע, בחורף": the answer after the correction is the one read; the bubble keeps the customer's words (chat 25.12)
   {const q=CH.qs&&CH.qs[(CH.a||[]).length];if(typeof v==='string'&&q&&q[2]!=='ai'&&q[2]!=='wish')v=glossed(v);if(typeof v==='string'&&q&&q[2]==='food'&&!foodOf(v)&&/קידוש|kiddush/i.test(v)){const at=(CH.a||[]).length;CH.said0=CH.said0||{};if(!CH.said0[at])CH.said0[at]=v;v+=' ⟨רק כיבוד קל⟩'} /* "קידוש" at the food question is light refreshments; as the event's kind it says nothing about the food (chat 25.12) */else if(typeof v==='string'&&q&&q[2]==='wish')v=ideaGloss(v)} // Russian or Arabic words get their Hebrew gloss
+  if(CH.capMiss===S.photo)sizeUp(); // a seat estimate that failed is asked again with the next answer
   if(CH.ai)return answerAI(v);
   v=(v||'').trim();const QS=CH.qs;if(!v||CH.busy||CH.typing||CH.a.length>=QS.length)return;if(sideTurn(v,QS[CH.a.length]))return;CH.a.push(v.slice(0,300));if(VAL[QS[CH.a.length-1][2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(QS[CH.a.length-1][2]==='when')dateAck(v,CH.a.length-1);if(QS[CH.a.length-1][2]==='place')heatLine(CH.a.length-1);outsideLine(v,CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(QS[CH.a.length-1][2]))askSeason()
   const just=QS[CH.a.length-1][2];if(just==='seating')seatEcho(v,CH.a.length-1);seatSkip();
@@ -502,8 +518,11 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
     return finishChat(d);
   }
   if(CH.a.length<CH.fixed){setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay());return} // still in the fixed opening questions
-  let d=null,why='';try{d=await chatTurn()}catch(e){why=fellWhy(e)}
+  const t0=Date.now();let d=null,why='';try{d=await chatTurn()}catch(e){why=fellWhy(e)}
   if(CH.run!==run)return;
+  if(why&&why!=='cap'&&(hidAt>=t0||away())&&CH.miss<AI_TRIES){if(why!=='offline')CH.miss++;await shown(120000);if(CH.run!==run)return;why='';try{d=await chatTurn()}catch(e){why=fellWhy(e)}if(CH.run!==run)return} // the page was hidden during the turn: asked again once it is back
+  if(why&&holdQ(why))return; // a fixed question in its place, and the AI again with the next answer
+  if(why&&!['cap','slow','offline'].includes(why)&&!offline()&&CH.miss<=AI_TRIES){await new Promise(r=>setTimeout(r,1500));if(CH.run!==run)return;why='';try{d=await chatTurn()}catch(e){why=fellWhy(e);CH.miss++}if(CH.run!==run)return} // no fixed question left to ask meanwhile: one more try after a short pause
   if(why)return goScript(why); // slow, down, at the day's limit, offline or a broken answer: the fixed questions take over
   const asked=CH.qs.filter(x=>x[2]==='ai').length;
   if(d&&d.ask&&asked<MAX_AI){CH.qs.push([d.ask,d.options||[],'ai']);CH.typing=false;if(chatOpen())drawChat();return}
@@ -608,7 +627,7 @@ function finishChat(d){
   const ww=ansOf('wish'),rel=!CH.rel&&relOf(ww);if(rel){const tot=wishGuests(ww)||(/\d+\s*\+?\s*(?:איש|אנשים|אורחים|מוזמנים|guests|people)/i.test(String(ww).replace(RELX,' '))?guestsIn(ww):0),n=Math.max(MING,(tot||S.big||S.guests)+rel);if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}CH.rel=S.big||S.guests} // "תוריד 10 אורחים" at the last question: once, from the count so far
   const g=rel?0:changedGuests()||wishGuests(ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0}else if(g>0){S.guests=MING;S.big=0;if(CH.few!==g){CH.few=g;S.note=[S.note,`מספר האורחים שנכתב בשיחה: ${g}`].filter(Boolean).join('. ').slice(0,300)}} // "בעצם יגיעו מאה ועשרים איש"
   S.event=eventProfile(CH.read);const dt=chatDate();if(dt){S.date=dt;S.dateChat=true} // a date typed in the chat fills the order form's date
-  stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length,date:!!dt});
+  stash();track('chat_done',{kind:S.event.kind,season:S.event.season,time:S.event.time,setting:S.event.setting,food:S.event.food,seating:S.event.seating,n:CH.a.length,date:!!dt,...(CH.fell||CH.missWhy?{fell:CH.fell||'',miss:CH.miss||0,missed:CH.missWhy||''}:{})}); /* why the AI fell back or missed a turn (slow, down, cap, offline, cut), no customer words */
   CH.busy=false;CH.fin=true;if(S.note&&chatOpen()){const d=wishReplies();if(d&&d.length){CH.done=d;drawChat();return}} // the customer wrote a request: say what happened to each part, then they go on
   chatGoOn();
 }
