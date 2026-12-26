@@ -30,7 +30,9 @@ The page loads the three files in that order, before its own script. `docs/struc
 
 - **AI-led** (live, signed-up customer): the page asks `AIQ`, then calls `advise` with `chat: true`. The model may ask up to two questions of its own about fitting the guests into the photographed place, then finishes. `answerAI()` handles this.
 - **Fixed script** (`?chat=script`, the demo, or no ticket): the same fixed questions, then `ruleAdvice()` picks the furniture by the style rules. No model call.
-- **Fallback:** if the server fails or answers something unusable, the chat finishes with `ruleAdvice()` as well. The customer never sees an error.
+- **Fallback:** one failed AI turn is quiet (26.12): the next fixed question still open takes its place (`holdQ()`), and the AI is asked again with the next answer, up to `AI_TRIES` more times. A try while the phone is offline isn't counted, and a turn that failed while the page was hidden (an app switch) is asked again once the page is back. At the day's limit (429), or after the third failed turn, `goScript()` hands the rest to the fixed questions with one calm line, and the chat finishes with `ruleAdvice()`. The customer never sees an error, and `chat_done` carries `fell`, `miss` and `missed` (the reason only). A failed seat estimate (`sizeUp()`) is asked again after no answer or a 5xx, twice at most; an answer with no seats, or a 4xx, is final, since each try is a paid call.
+- **The counter** is "שאלה N" with no total (UX RU/AR walk 26.12): the total used to appear only once it couldn't change, so the counter changed form midway.
+- **Short lines back:** every answer gets one. The kind and the date have their own; a food answer and a tapped seating answer get `ACK_FOOD`/`ACK_SEAT` ("מזנון, מעולה."), worded so the chat doesn't say "רשמתי" or "הבנתי ש…" three times in a row. A typed seating answer is said back in the customer's terms (`seatEcho()`).
 
 ### Saving across a reload
 
