@@ -36,7 +36,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   if (u.includes('gemini-2.5-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
     const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...((seen as any).big ? { too_big: (seen as any).big } : {}), ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
@@ -779,6 +779,20 @@ await t('a big event: its count is not trusted, so too few chairs pays for no se
   seenNext = [{ tables: 20, chairs: 90, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 20, chairs: 160, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body3); await settled();
   assert.equal(pictureCalls().length, 2, 'up to the bound, too few chairs still gets its second try');
+});
+await t('real size: each photo line carries its size, and a piece drawn far too big gets a second try that keeps the better picture (viz 26.12 23:47)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 3, { size: '2.4 × 1.2 m, 75 cm high' }), REF('כיסא', 21, { size: '<b>0.43</b> m' }), REF('ספה', 1, { size: 'about 2 × 0.9 m, 80 cm high' })] });
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'], big: 'the sofa' } as any, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body); await settled();
+  const first = JSON.stringify(pictureCalls()[0].body);
+  assert.match(first, /PRODUCT 1: \\"שולחן\\" \(תיאור\)\. Real size: 2\.4 × 1\.2 m, 75 cm high\. Quantity/);
+  assert.match(first, /Real size: b 0\.43 b m\./, 'only digits, units and a few marks');
+  assert.match(first, /Rule 3b, real size/);
+  assert.match(first, /and not one more \(never more tables or chairs in the picture than ordered/);
+  assert.equal((first.match(/Do NOT stretch, squeeze/g) || []).length, 1, 'the forbidden list once, not twice');
+  assert.equal(pictureCalls().length, 2, 'a second try');
+  assert.match(JSON.stringify(pictureCalls()[1].body), /drew the sofa far bigger than its real size/);
 });
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {

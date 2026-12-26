@@ -39,7 +39,7 @@ for (const [kind, text] of kinds) for (const table of tables) for (const layout 
       if (l === tableL || l === chairL) { if (p.dining && !r) note('dining piece missing', `${label}: ${l.id}`); continue; }
       if (l.rule === 'cloth' || (l.group === 'textile' && !/^site-/.test(l.id))) continue;
       if (!r && !left) note('spec line not in request', `${label}: ${l.id} ×${l.qty}`);
-      if (r && r.qty !== l.qty) note('wrong count', `${label}: ${l.id} ${r.qty} vs ${l.qty}`);
+      if (r && r.qty !== (/^(fan|heater|bin|umb)/.test(l.id) ? Math.min(l.qty, 4) : l.qty)) note('wrong count', `${label}: ${l.id} ${r.qty} vs ${l.qty}`); // small pieces: at most 4 drawn (viz 26.12 23:47)
     }
     for (const r of shown) if (!lines.some(l => l.id === r.id && l.pictured && l.qty > 0)) note('extra in request', `${label}: ${r.id}`);
     // every piece reaches the order text with its count
@@ -55,10 +55,10 @@ for (const [kind, text] of kinds) for (const table of tables) for (const layout 
     if (p.dining && layout === 'long' && round && /ONE long banquet/.test(p.items)) note('round joined into long', label);
     if (layout === 'bar' && p.dining) note('bar layout draws dining', label);
   }
-// the small pieces ordered by the dozen are counted out loud when there is room (24 bins came back as about 8, 26.12)
+// the small pieces: a few of each, at the edges (viz 26.12 23:47: counting all 24 fought the size line)
 { const o = E.compute({ guests: 120, date: '2027-01-15', event: { kind: 'wedding', setting: 'outdoor', time: 'evening', food: 'meal', layout: 'rows' }, table: 'tb-round', chair: 'ch-nap', off: [], want: [], mine: [], asked: [] });
   const p = V.plan(o, { imgOf: () => 'https://x/a.jpg', descOf: () => '', layout: 'rows', cloth: 'חול', round: true, tableware: true, guests: 120 });
-  if (!/Count the small pieces too: all 24 patio heaters and all 24 bins/.test(p.items)) note('small pieces not counted', p.items);
+  if (/Count the small pieces/.test(p.items) || !/a few fans and bins at the edges/.test(p.items) || p.refs.some(r => /^(heater|bin)/.test(r.id) && r.qty !== 4)) note('small pieces not a few at the edges', p.items);
   if (!p.refs[0].desc.includes('a sand beige floor-length tablecloth')) note('round table cloth colour missing', p.refs[0].desc); }
 const keys = Object.keys(bad);
 if (keys.length) { for (const k of keys) console.error(`FAIL ${k}: ${bad[k].n}\n  ` + bad[k].join('\n  ')); process.exit(1); }

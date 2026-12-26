@@ -24,7 +24,7 @@ const matches = (r, label) => {
   for (const [id, q] of Object.entries(r.order)) {
     assert.ok(id in r.spec, `${label}: the picture asks for ${id}, which the spec doesn't have`);
     if (r.chair && id === r.chair.id) { assert.strictEqual(q, r.o.seated, `${label}: chairs at the tables = seated guests`); assert.ok(q <= r.spec[id]); }
-    else assert.strictEqual(q, r.spec[id], `${label}: ${id} is ${q} in the picture and ${r.spec[id]} in the spec`);
+    else assert.strictEqual(q, /^(fan|heater|bin|umb)/.test(id) ? Math.min(r.spec[id], 4) : r.spec[id], `${label}: ${id} is ${q} in the picture and ${r.spec[id]} in the spec`); // small pieces: at most 4 drawn (viz 26.12 23:47)
   }
   for (const id of Object.keys(r.spec)) assert.ok(id in r.order, `${label}: ${id} is in the spec but not in the picture`);
   if (!lounge(r.spec).length) assert.ok(!/lounge|sofa|pouf|armchair|coffee table/i.test(r.p.items), `${label}: no lounge in the spec, none asked for: ${r.p.items}`);

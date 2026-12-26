@@ -99,7 +99,7 @@ t('a reception where 70% still sit (the engine\'s seat_pct) is drawn as a dinner
   assert.match(v.items, /^45 guests\. Exactly/);
   assert.match(v.items, new RegExp(`The other ${o.alt} guests use`));
   assert.doesNotMatch(v.items, /never in the middle/);
-  assert.match(v.items, /True sizes: door 2 m, table 75 cm high; never shrink furniture; drop small pieces first\./);
+  assert.match(v.items, /Placement: dining tables and chairs in front, centre;/, 'the dining tables lead, in front (viz 26.12 23:47)');
   assert.ok(v.items.length <= 690);
 });
 t('most guests really stand: the picture is a reception, bar tables up front, dining tables at the sides, same counts', () => {
@@ -117,9 +117,23 @@ t('most guests really stand: the picture is a reception, bar tables up front, di
   assert.equal(v.refs[2].id, 'hibar', 'the bar tables come right after the dining tables');
   assert.ok(v.items.length <= 690);
 });
+t('each piece carries its real size; the lounge stands behind the dining tables; a few small pieces (viz 26.12 23:47)', () => {
+  const FS = require(path.join(__dirname, '..', 'engine', 'floor-sizes.json'));
+  const w = ['bar', 'sofa', 'arm', 'coffee', 'hibar', 'buffet'];
+  const o = E.compute({ guests: 30, date: '2027-07-15', event: ev('birthday', { seating: 'standing', setting: 'outdoor', food: 'buffet' }), table: 'tb-oval', chair: 'ch-nap', want: w, mine: w });
+  const v = V.plan(o, { guests: 30, sizes: FS, imgOf: () => 'x', descOf: () => '' });
+  const by = (id) => v.refs.find((r) => r.id === id);
+  assert.equal(by('tb-oval').size, '2.4 × 1.2 m, 75 cm high');
+  assert.match(by('sofa').size, /^about 2 × 0\.9 m, 80 cm high$/);
+  assert.match(by('ch-nap').size, /90 cm high$/);
+  assert.match(v.items, /lounge corner behind them or at one side, never in front/);
+  assert.ok(v.refs.filter((r) => /^(fan|bin)/.test(r.id)).every((r) => r.qty <= 4), 'at most 4 fans and 4 bins drawn');
+  assert.doesNotMatch(v.items, /Count the small pieces/, 'no line that fights the size rule');
+  assert.equal(V.plan(o, { guests: 30 }).refs[0].size, 'about 75 cm high', 'without the size file, the height only');
+});
 t('the photo check\'s free floor goes into the size line', () => {
   const o = E.compute({ guests: 30, event: ev('birthday', { seating: 'standing' }), table: 'tb-oval', chair: 'ch-nap' });
-  assert.match(V.plan(o, { guests: 30, floor: 35.4 }).items, /True sizes \(floor about 35 m²\)/);
+  assert.match(V.plan(o, { guests: 30, floor: 35.4 }).items, /Free floor about 35 m²: real sizes, never bigger or smaller\./);
   assert.doesNotMatch(V.plan(o, { guests: 30 }).items, /floor about/);
   const html = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes('floor:S.read&&!S.read.why&&S.read.size||0'), 'the page sends the reading of a usable photo only');
@@ -146,7 +160,7 @@ t('one long table with round tables: regular rows, round tables apart (round tab
     const v = V.plan(o, { guests: 60, layout: 'long', round: true });
     assert.doesNotMatch(v.items, /long banquet table|long sides of the long table/, table);
     assert.match(v.items, /chairs evenly around each round table/, table);
-    if (v.tables > 1) assert.match(v.items, /separate tables with a walkway/, table);
+    if (v.tables > 1) assert.match(v.items, /apart, a walkway between them/, table);
   }
   const oak = V.plan(E.compute({ guests: 60, event: ev('wedding', { seating: 'full', layout: 'long' }), table: 'tb-oak', chair: 'ch-byron' }), { guests: 60, layout: 'long' });
   assert.match(oak.items, /ONE long banquet table/, 'a long table still joins');

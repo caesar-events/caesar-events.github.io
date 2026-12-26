@@ -32,6 +32,21 @@
     return '';
   }
 
+  // a piece's height in cm by its kind: the size file gives the top only
+  const HEIGHT = { tables: 75, seating: 90, lounge: 80, buffet: 90, bar: 110, service: 105, comfort: 130 };
+  const heightOf = (l) => {
+    const id = String(l.id), r = String(l.rule || '');
+    if (r === 'bar_table') return 105;
+    if (/stool/.test(id) || /bar_table\.stools/.test(r)) return 75;
+    if (/^coffee|^pouf|^side/.test(id)) return 40;
+    if (/^heater/.test(id)) return 220;
+    if (/^umb/.test(id)) return 250;
+    if (/^bin/.test(id)) return 80;
+    return HEIGHT[l.group] || 0;
+  };
+  // small pieces drawn: at most this many of each kind (fans, heaters, bins, umbrellas); the spec keeps the full count
+  const FEW_MAX = 4, isFew = (l) => /^(fan|heater|bin|umb)/.test(String(l.id));
+
   // seated guests spread over the tables as evenly as possible, never more than the table takes
   function seatsAt(seated, tables, max) {
     if (!tables) return [];
@@ -84,7 +99,15 @@
     const name = l => whiteName(String(l.name || (/^site-/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
     // the server keeps 120 characters of a description: cut at a word, never in the middle of one (round 4: "יפה ע" reached the model)
     const cut120 = (d) => { d = whiteName(noPrice(d)); if (d.length <= 120) return d; const c = d.slice(0, 121), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(';')); return c.slice(0, i > 60 ? i : 120).replace(/[;,\s]+$/, ''); };
-    const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: cut120(desc), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
+    // each piece's real size in words, so the model can scale it against the place and the other pieces (viz 26.12 23:47: a sofa
+    // as long as two dining tables in front of the camera). Top from engine/floor-sizes.json (o.sizes), height by kind; nothing when unknown.
+    const sizeOf = (l) => {
+      const z = o.sizes && o.sizes[l.id], h = heightOf(l), m = (x) => (Math.round(x * 100) / 100).toString();
+      if (!z || !(z.w > 0)) return h ? `about ${h} cm high` : '';
+      const top = z.round ? `${m(z.w)} m across` : `${m(z.w)} × ${m(z.d)} m`;
+      return `${z.from === 'rough' ? 'about ' : ''}${top}${h ? `, ${h} cm high` : ''}`;
+    };
+    const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: cut120(desc), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group, size: sizeOf(l) });
     const refs = [];
     if (dining) {
       // a table that comes with its own floor-length cloth ("עם מפה", the round one) has no cloth line, so its sentence and colour come from here
@@ -100,7 +123,7 @@
       .sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l);
     const left = []; // what the picture leaves out, and why (offPicture above)
     for (const l of rest) {
-      const r = ref(l, l.qty, o.descOf ? o.descOf(l) : ''), why = offPicture(l, r.img);
+      const r = ref(l, isFew(l) ? Math.min(l.qty, FEW_MAX) : l.qty, o.descOf ? o.descOf(l) : ''), why = offPicture(l, r.img);
       if (why) left.push({ id: l.id, name: r.name, qty: l.qty, why }); else refs.push(r);
     }
     const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS), p_left = l => left.some(x => x.id === l.id);
@@ -120,30 +143,36 @@
     } else if (dining) {
       head = `${g} guests. Exactly ${tables} ${shape ? shape + ' ' : ''}dining tables and ${seated} dining chairs in total: ${perTableText(at)}; ${layout === 'long' ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), o.round, Math.min(...at))}. ` +
         (layout === 'long' ? 'Join ALL the dining tables end to end into ONE long banquet table (two parallel lines only if one cannot fit), chairs along both long sides. '
-          : tables > 1 ? `Keep the ${tables} dining tables apart: ${tables} separate tables with a walkway between them, each with its own chairs, never pushed together into one long table. ` : '') +
+          : tables > 1 ? `Keep the ${tables} dining tables apart, a walkway between them, never pushed together into one long table. ` : '') +
         altLine(out.alt, L.some(l => l.group === 'lounge' || /^lounge_/.test(l.rule || '')), hb);
     } else {
       head = `${g} guests at a standing event: NO dining tables and NO dining chairs. `;
     }
-    // small pieces ordered by the dozen (fans, heaters, bins, umbrellas) came back as a few (24 bins drawn as about 8, viz 26.12): say they all count
-    const MANY = { fan: 'fans', heater: 'patio heaters', bin: 'bins', umb: 'umbrellas' };
-    const many = L.filter(l => /^ratios\./.test(l.rule || '') && l.qty >= 4 && !p_left(l)).map(l => [l.qty, Object.keys(MANY).find(k => String(l.id).startsWith(k))]).filter(x => x[1]);
-    const manyLine = many.length ? `Count the small pieces too: ${many.map(([n, k]) => `all ${n} ${MANY[k]}`).join(' and ')}, spread evenly along the edges and between the tables, never just a few. ` : '';
-    // true size against the room: never shrink furniture to fit more in (Noam's living room, 26.12); the floor size is the photo check's reading
+    // where each kind of piece stands, in the order a planner would set it up (viz 26.12 23:47: the lounge took the foreground and the
+    // dining tables went to the back). The small pieces are a few, at the edges; they used to be counted one by one, which fought the size line.
+    const has = (re) => refs.some((r) => re.test(String(r.group || '')) || re.test(String(r.id || '')));
+    const lounge = has(/^lounge$/), service = has(/^(bar|buffet|service)$|^reception|^counter/), few = refs.some((r) => /^(fan|heater|bin|umb)/.test(String(r.id)));
+    const placeLine = 'Placement: ' + [
+      dining && !reception ? 'dining tables and chairs in front, centre' : hb ? 'bar tables in front, centre' : '',
+      lounge ? 'lounge corner behind them or at one side, never in front' : '',
+      service ? 'bars, buffets, reception along the edges' : '',
+      few ? 'a few fans and bins at the edges' : '',
+    ].filter(Boolean).join('; ') + '. ';
+    // true size against the place and against each other: every product's real size comes with its photo (sizeOf)
     const fl = Math.round(+o.floor || 0);
-    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink furniture; drop small pieces first. `;
+    // the real size of each piece goes with its photo (the server's label) and the server's scale rule; the page only adds the floor it measured
+    const sizeLine = fl > 0 ? `Free floor about ${fl} m²: real sizes, never bigger or smaller. ` : '';
     const pieces = refs.map(r => `${r.qty} × ${r.name}`);
     if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
     let items = '';
     const text = (h, cp, cn) => h + 'Order: ' + refs.map((r, i) => `${r.qty}×${r.name.slice(0, i < MAX_REFS ? cp : cn)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
-    // the longest text that fits, in this order of what gives way: the count line first (it only repeats counts the order has), then
+    // the longest text that fits, in this order of what gives way: the size line first, then the placement line, while first
     // the names of the pieces with a photo go down to a few letters (the server names each photo in full on its own line, while the
     // pieces with no photo keep 16 so the last pieces and the table setting stay), and the size line last
-    for (const h of [head + sizeLine + manyLine, head + sizeLine, head]) {
+    for (const h of [head + placeLine + sizeLine, head + placeLine, head]) {
       items = h + 'Order: ' + pieces.join('; ');
       for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6) items = text(h, cut, cut);
       if (items.length <= MAX_ITEMS) break;
-      if (h === head + sizeLine + manyLine && manyLine) continue;
       for (let cut = 12; items.length > MAX_ITEMS && cut >= 4; cut -= 4) items = text(h, cut, 16);
       if (items.length <= MAX_ITEMS) break;
     }

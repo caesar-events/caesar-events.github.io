@@ -1221,15 +1221,17 @@ function startClear(){
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
 // bars, bins, fans, the lounge corner...) and only the guests who sit at tables, at Caesar's number per table.
 // Product photos from Caesar's site go as addresses; the picture server fetches them (the phone cannot read them).
+let SIZES_GET=null;const sizesGet=()=>SIZES_GET||(SIZES_GET=typeof fetch==='function'?fetch('engine/floor-sizes.json').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null)); // each piece's real size for the picture (viz 26.12 23:47)
 async function vizBodyEngine(job){
   const eo=(()=>{try{return vizList()}catch(e){return null}})();if(!eo||!window.CaesarViz||!eo.lines)return null;
   const p=S.pick,pl=plan()||{},bar=S.layout==='bar',hasCloth=eo.lines.some(l=>(l.rule==='cloth'||l.group==='textile'&&(!/^site-/.test(l.id)||/^מפ(?:ה|ות)(?![א-ת])/.test(l.name||'')))&&l.qty>0); // a site textile (a mat, cushions) is not the tables' cloth (viz.js does the same)
   const imgOf=l=>{const q=P[l.id]&&P[l.id].q;if(!q)return l.img||(isDrinksBar(l.id)?src(P.bar.q):''); // a bar model with no picture: the app's own bar
     if(l.id===p.table)return src(q+(hasCloth||S.add.cloth?'-c'+tint('cloth'):''));if(l.id==='sofa')return src(q+tint('sofa'));return src(q)};
   const lines=eo.lines.map(l=>P[l.id]?{...l,name:nameOf(l.id)}:l);
-  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:dishOn(),guests:S.guests,floor:S.read&&!S.read.why&&S.read.size||0}); // floor: the photo check's free floor in m², so the drawing keeps true sizes (viz 26.12). table settings are drawn whenever the screen shows tableware on (also the engine's suggested set), so the picture matches what the customer sees
+  const sizes=typeof sizesGet==='function'?await sizesGet():null;
+  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:dishOn(),guests:S.guests,sizes,floor:S.read&&!S.read.why&&S.read.size||0}); // floor: the photo check's free floor in m², so the drawing keeps true sizes (viz 26.12). table settings are drawn whenever the screen shows tableware on (also the engine's suggested set), so the picture matches what the customer sees
   const {place,aspect}=await placeOf(S.photo&&S.clrOk);
-  const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
+  const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty,...(r.size?{size:r.size}:{})};
     if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server
     try{return{...base,mime:'image/jpeg',data:await jpegOf(r.img,800,1)}}catch(e){return null}}))).filter(Boolean);
   return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',
