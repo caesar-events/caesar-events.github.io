@@ -10,7 +10,7 @@ const Q={kind:['איזה אירוע אתם מתכננים?',['mitzvah','birthday
  food:['איך מגישים את האוכל?',['מזנון','הגשה לשולחנות','רק כיבוד קל'],'food'],
  seating:['איך האורחים יושבים?',['כולם סביב שולחנות','חלק יושבים וחלק עומדים','קבלת פנים עם מקום לעמידה'],'seating'],
  holiday:['איזה חג?',HOLIDAYS.filter(h=>h.id!=='independence').map(h=>h.n),'holiday'],
- style:['איזה סגנון אתם רוצים?',['יווני','בוהו שיק','כפרי','קלאסי'],'style'],
+ style:['איזה סגנון אתם רוצים?',['לבן','בוהו שיק','כפרי','קלאסי'],'style'], // "ציוד לבן", never "יווני" (Noam 21.12); the style question itself is no longer asked
  wish:['רוצים להוסיף משהו במילים שלכם? למשל: שולחן אבירים ארוך במרכז, או פינת ישיבה ליד הבר.',[NOSKIP],'wish']};
 const STYLE_WORK=['עסקי נקי','מודרני','קלאסי','כפרי'];
 const QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.wish]; // the fixed script (guests come from the guests screen). No style question: the customer doesn't pick furniture in the chat, we do (Noam, 21.12)
