@@ -16,8 +16,8 @@ const dm = html.match(/const DAYS=\[[^\]]*\];/), fm = html.match(/const dShort=d
 assert.ok(dm && fm, 'DAYS and dShort are in admin.html');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext("const esc=t=>String(t??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));" + dm[0] + fm[0] + ';this.dShort=dShort', ctx);
-assert.equal(ctx.dShort('2026-12-13'), "יום א' 13.12");
-assert.equal(ctx.dShort('2026-12-19T00:00:00'), 'שבת 19.12');
+assert.equal(ctx.dShort('2026-12-13'), "יום א' 13.12.2026");
+assert.equal(ctx.dShort('2026-12-19T00:00:00'), 'שבת 19.12.2026');
 assert.equal(ctx.dShort('<b>'), '&lt;b&gt;', 'anything else stays escaped');
 assert.ok(!/<span>\$\{esc\((d\.d|x\.d)\)\}<\/span>/.test(html), 'no bar shows a raw date');
 assert.ok(html.includes('הדמיות מציאותיות') && !html.includes('תמונות מציאותיות'), 'the overview says הדמיות like the costs tab');
