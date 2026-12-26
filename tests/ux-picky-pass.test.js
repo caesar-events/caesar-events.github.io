@@ -61,5 +61,6 @@ for (const s of ['הוספנו צוות הקמה למפרט.', 'הוספנו מ�
   assert.equal(tu(st, 'en'), 'Each bar table gets 4 bar stools: 2 come with the table, and these are the rest');
   assert.ok(!/[\u0590-\u05FF]/.test(tu(st, 'ru') + tu(st, 'ar')), 'Russian and Arabic');
   assert.ok(html.includes('function ckList(sp){ckSeen=ckSig(sp);ckPrev=null;'), 'each list starts fresh');
+  assert.ok(html.includes('const ckRow=l=>{const x=P[l.id];if(!x&&l.reason)l={...l,reason:ckWhy(l)};'), 'an engine line the app does not carry (the bar stools) gets the same words');
 }
 console.log('ux-picky-pass: ok');
