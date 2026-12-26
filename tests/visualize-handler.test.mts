@@ -731,6 +731,23 @@ await t('a normal venue is asked for its full order: the "only what fits" words 
   assert.ok(!/The real size comes first|fewer is correct|Fewer than ordered is the correct answer/.test(first), 'nothing tells a normal venue to hold back');
   assert.ok(/never enlarge|Do not make the floor area bigger than it really is/.test(first), 'never enlarging the place still stands');
 });
+await t('a big event: its count is not trusted, so too few chairs pays for no second try; the place check still runs (round 4)', async () => {
+  assert.deepEqual(VZM.SEAT_COUNT_MAX, { tables: 25, chairs: 200 });
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 32), REF('כיסא', 250)] });
+  seenNext = [{ tables: 20, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  const r = await call(body); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 1, 'no second picture');
+  assert.match(JSON.stringify(pictureCalls()[0].body), /Quantity in this event: 250/, 'the model reads all 250 chairs');
+  reset(); const d = await customer(), body2 = scene(d.ticket, { refs: [REF('שולחן', 32), REF('כיסא', 250)] });
+  seenNext = [{ tables: 20, chairs: 120, same: false, lm: ['no', 'no', 'yes', 'yes'] }, { tables: 20, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body2); await settled();
+  assert.equal(pictureCalls().length, 2, 'another place still gets its second try');
+  reset(); const e = await customer(), body3 = scene(e.ticket, { refs: [REF('שולחן', 20), REF('כיסא', 160)] });
+  seenNext = [{ tables: 20, chairs: 90, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 20, chairs: 160, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body3); await settled();
+  assert.equal(pictureCalls().length, 2, 'up to the bound, too few chairs still gets its second try');
+});
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
     reset(env);

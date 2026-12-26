@@ -9,7 +9,7 @@
 // The normal states get the same button checks: before a picture, while it's made (its waiting box fits), when it's ready
 // (save or share, another one, the 360), and a picture from before a change.
 // Error states: the daily limit (with and without an earlier picture), pictures paused, a photo the server can't use, a photo
-// too small, no free floor, one failure, two in a row, no connection, and a picture still on its way (also what a timeout ends in).
+// too small, no free floor, a picture that showed another place twice, one failure, two in a row, no connection, and a picture still on its way (also what a timeout ends in).
 // In each one the customer can still go on to the spec: the send bar is there, on the screen and tappable (viz 24.12).
 // Run:  python3 -m http.server 8080 &   then   node tools/e2e/viz-errors.mjs http://localhost:8080
 import { chromium, webkit, devices } from "playwright";
@@ -29,6 +29,8 @@ const STATES = [
   ["no free floor", { err: "@NOFLOOR", code: "floor", why: "floor" }, false],
   ["place too small for the guests", { err: "x", code: "floor", why: "small" }, false],
   ["a selfie", { err: "x", code: "floor", why: "people" }, false],
+  // the photo check on the server is on live since 26.12: a second "no" that the picture shows the same place ends here (422 "place")
+  ["the picture showed another place, twice", { err: "x", code: "floor", stop: "other" }, false],
   ["failed once", { err: FAILED, code: 500, fails: 1 }, false],
   ["failed twice in a row", { err: FAILED, code: 500, fails: 2 }, false],
   ["failed, earlier picture kept", { err: FAILED, code: 500, fails: 1 }, true],
@@ -66,7 +68,7 @@ for (const [phone, engine, dev] of PHONES) {
         const m = await page.evaluate(([st, pic]) => {
           const err = st.err === "@NOFLOOR" ? NOFLOOR : st.err === "@LOST" ? LOST_MSG : st.err;
           S.photo = st.why ? window.__pic : null; S.read = st.why ? { why: st.why, size: st.why === "small" ? 15 : 0 } : null; // the photo check's made-up reading
-          Object.assign(VZ, { on: true, busy: false, back: false, err, code: st.code, fails: st.fails || 0, paused: !!st.paused,
+          Object.assign(VZ, { on: true, busy: false, back: false, err, code: st.code, fails: st.fails || 0, paused: !!st.paused, stop: st.stop || '', stopG: S.guests,
             img: pic ? window.__pic : "", key: pic ? vizKey() : "" });
           keep();
           const sc = $("scr"), W = innerWidth, n = sc.querySelector(".notice");

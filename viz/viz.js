@@ -82,13 +82,17 @@
 
     // a line with no name (a site id the catalog doesn't know yet) is named by its group, never by its id
     const name = l => whiteName(String(l.name || (/^site-/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
-    const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: whiteName(noPrice(desc)).slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
+    // the server keeps 120 characters of a description: cut at a word, never in the middle of one (round 4: "יפה ע" reached the model)
+    const cut120 = (d) => { d = whiteName(noPrice(d)); if (d.length <= 120) return d; const c = d.slice(0, 121), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(';')); return c.slice(0, i > 60 ? i : 120).replace(/[;,\s]+$/, ''); };
+    const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: cut120(desc), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
     const refs = [];
     if (dining) {
       // a table that comes with its own floor-length cloth ("עם מפה", the round one) has no cloth line, so its sentence and colour come from here
       // (viz 26.12: a round table came back bare, and the customer's cloth colour reached it only through the photo)
       const ownCloth = !clothL && /עם מפה/.test(String(tableL.name || ''));
-      refs.push(ref(tableL, tables, [SHAPE[shape], clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : ownCloth ? `every table under a ${o.cloth || 'white'} floor-length tablecloth` : '', o.descOf && o.descOf(tableL)].filter(Boolean).join('; ')));
+      // the colour in the model's own language: the page names it in Hebrew (index.html COLORS); round 4 found "a לבן tablecloth"
+      const c0 = String(o.cloth || 'white').trim(), clothEn = CLOTH_EN[c0] || (/[\u0590-\u05ff]/.test(c0) ? 'white' : c0);
+      refs.push(ref(tableL, tables, [SHAPE[shape], clothL ? `every table with a ${clothEn} tablecloth` : ownCloth ? `every table under a ${clothEn} floor-length tablecloth` : '', o.descOf && o.descOf(tableL)].filter(Boolean).join('; ')));
       refs.push(ref(chairL, seated, (o.descOf && o.descOf(chairL)) || ''));
     }
     const rest = L.filter(l => l !== tableL && l !== chairL && l !== clothL)
@@ -147,6 +151,7 @@
     return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0 };
   }
 
+  const CLOTH_EN = { 'לבן': 'white', 'חול': 'sand beige', 'ירוק מרווה': 'sage green', 'כחול': 'blue', 'ורוד עתיק': 'dusty pink', 'שחור': 'black', white: 'white', sand: 'sand beige', sage: 'sage green', blue: 'blue', pink: 'dusty pink', black: 'black' };
   const api = { plan, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarViz = api;

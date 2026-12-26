@@ -187,3 +187,22 @@ These are the request texts that `plan()` builds for ten hard rooms. The floor i
 | Big empty hall, wedding | 600 m² / 400 | 487 m² | no | 50 round tables, 400 chairs, 20 bars, 80 fans, 80 bins | 400 chairs can't be counted in one picture, so the seat check's count is rough here. The picture shows the feel, not each table. |
 
 Fixed from this table: with the first rule (furniture above half the floor), ordinary halls were flagged, because the count already holds the room around each piece. Examples: 150 guests in 300 m² and 400 guests in 600 m². The rule is now 0.9 of the floor (FULL in viz/room.js). Still open: the slope and pool sentences (server, paid check), and the light (a product question).
+
+## 11. The prompt, read as the model reads it (round 4, 26.12)
+
+`tests/viz-requests.test.mts` builds the full picture prompt for ten kinds of event through the real server code, with the picture engine faked and nothing paid. The ten are: small and large, indoors and outdoors, summer and winter, standing, one long table, mixed seating, a measured small room, and a list with pieces from Caesar's site. It checks that:
+- there is no "יווני" or "Greek";
+- the table, chair and piece counts are the list's;
+- every piece keeps its own description, cut only at a word;
+- the cloth colour is in English;
+- a standing event gets no dining counts, and a seated one is never told it has none;
+- a long table isn't asked for rows.
+
+`VIZ_PRINT=<folder>` writes every prompt to a file to read.
+
+Fixed from this reading: a list over 200 pieces reached the model as 200 (a 250-guest wedding read "200 chairs"); the cloth colour arrived in Hebrew ("a לבן tablecloth"); a table's own description could end mid-word; and the layout line asked for "tidy rows" when the order joins the tables into one long table.
+
+These need one real picture each before anyone can say more:
+- The order's own counts arrive about 10,000 to 12,000 characters into a prompt of 17,000 to 20,000, after the rules and the product photos. Moving "The full order" up next to Rule 4 might help the counts. That's a guess, worth one paid try.
+- Whether the model follows "all tables and chairs first, then what fits" in a small room (#876), and the slope and water rules (#884).
+- Fixed too: the six styles the page offers (and the words a customer uses for them) now reach the model in English, and any "יווני"/"Greek" reads as "all white" (visualize/words.ts styleEn). A style of the customer's own still goes as written.
