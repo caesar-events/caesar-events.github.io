@@ -131,7 +131,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // A new order's picture is looked for only in its customer's own folder, so a picture id can't pull in someone else's
 // older picture. Orders saved before pictures had folders (before the app moved to this server) may look at viz/<viz>.jpg.
 // GO-LIVE: set this to the hour this server goes live (review item 7), so an order saved after that can never use the old path.
-const LEGACY_BEFORE = "2027-01-01T00:00:00+02:00";
+const LEGACY_BEFORE = "2026-12-26T15:00:00+02:00";
 const vizPaths = (viz: string, owner?: string, legacy?: boolean) => (owner && UUID.test(owner) ? [`${owner}/${viz}.jpg`] : []).concat(legacy ? [`${viz}.jpg`] : []);
 
 // What deliver.ts needs from Supabase.
@@ -308,7 +308,9 @@ async function join(b: Record<string, unknown>, source: string, ip = "") {
     // the monitor's alert (admin health_report code_mail): the reason only, nothing about the customer
     await db.from("events").insert({ session: "-", name: N("code_mail_fail"), source: "fn", props: { why: sentMail.why, d: sentMail.detail.slice(0, 60) } }).then(() => {}, () => {});
     // only a refused address is the customer's to fix; anything on our side gets its own answer, so the app doesn't say "check the address"
-    return sentMail.why === "address" ? json({ error: "mail" }, 502) : json({ error: "mail_busy" }, 503);
+    // "mail_off" (26.12): sending isn't set up on our side (no key, or the mail service refuses our sender, as Resend's test
+    // sender does for every address but its owner's). Trying again won't help, so the app says sign-up opens soon, not "try in a few minutes".
+    return sentMail.why === "address" ? json({ error: "mail" }, 502) : sentMail.why === "key" ? json({ error: "mail_off" }, 503) : json({ error: "mail_busy" }, 503);
   }
   return json({ ok: true, verify: true });
 }
