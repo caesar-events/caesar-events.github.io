@@ -114,8 +114,17 @@ export const TEST_ADMIN_PAGE = "https://raw.githack.com/caesar-events/caesar-eve
 export const adminPage = (test?: boolean) => (test ? TEST_ADMIN_PAGE : ADMIN_PAGE);
 const waLink = (phone: string) => { const n = waNumber(phone); return n ? "https://wa.me/" + n : ""; };
 // The rep's WhatsApp opens with a first line already typed, which the rep can change before sending.
-export const waHello = (s: Pick<Spec, "no" | "customer" | "eventType" | "holiday">) =>
-  `שלום${s.customer.name ? " " + oneLine(s.customer.name).slice(0, 40) : ""}, כאן קיסר אירועים, לגבי המפרט ששלחתם${kindText(s) ? " ל" + kindText(s) : ""} (בקשה ${s.no}).`;
+// (26.12, coordinator's decision) a customer who used the app in English, Russian or Arabic also gets one line in that
+// language under the Hebrew (chat's words); the rep sees both and can delete either. The desk has the same lines (admin.html WA_LANG).
+export const WA_LANG: Record<"en" | "ru" | "ar", string> = {
+  en: "Hi, this is Caesar Events, about the equipment list you sent us. We're happy to answer any questions here.",
+  ru: "Здравствуйте, это Caesar Events, по поводу списка оборудования, который вы нам отправили. С радостью ответим на ваши вопросы здесь.",
+  ar: "مرحبًا، معكم قيصر للمناسبات بخصوص قائمة المعدات التي أرسلتموها إلينا. يسعدنا الإجابة عن أسئلتكم هنا.",
+};
+export const waHello = (s: Pick<Spec, "no" | "customer" | "eventType" | "holiday" | "details">) => {
+  const L = s.details?.lang, more = L === "en" || L === "ru" || L === "ar" ? "\n" + WA_LANG[L] : "";
+  return `שלום${s.customer.name ? " " + oneLine(s.customer.name).slice(0, 40) : ""}, כאן קיסר אירועים, לגבי המפרט ששלחתם${kindText(s) ? " ל" + kindText(s) : ""} (בקשה ${s.no}).` + more;
+};
 const waRep = (s: Spec) => { const w = waLink(s.customer.phone); return w ? w + "?text=" + encodeURIComponent(waHello(s)) : ""; };
 // Every quantity reads the same way, a number and its word, as on the app's spec screen ("4 יחידות", "42 סטים", "זוג אחד").
 export const qtyText = (l: Pick<Line, "id" | "q" | "unit">) =>
