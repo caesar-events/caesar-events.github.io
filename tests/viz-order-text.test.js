@@ -4,7 +4,8 @@
 // sets of extras, with seasons, food and table settings. Every pictured line of the spec is in the request with its count,
 // or listed as left out with its reason; nothing else is; the order text keeps every piece and the table setting (a big order
 // used to lose its last pieces to the 690-character cut); the cloth has the customer's colour, a round table says ROUND, one
-// long table joins the tables, round tables never join, and a standing event draws no dining tables.
+// long table joins the tables, round tables never join, and a standing event draws no dining tables. A round table (it comes with
+// its own cloth) says the customer's cloth colour, and fans, heaters, bins and umbrellas by the dozen are counted out loud when there is room.
 // The words don't change with the chat's language: product names come from the catalog, the customer's note goes as written.
 const path = require('path');
 const R = path.join(__dirname, '..') + '/';
@@ -47,10 +48,16 @@ for (const [kind, text] of kinds) for (const table of tables) for (const layout 
     const clothL = lines.find(l => l.rule === 'cloth' && l.qty > 0);
     if (p.dining && clothL && !p.refs[0].desc.includes(COL[col] + ' tablecloth')) note('cloth colour missing', label);
     if (p.dining && round && !/ROUND/.test(p.refs[0].desc)) note('round shape missing', label);
+    if (p.dining && round && !p.refs[0].desc.includes(`a ${COL[col]} floor-length tablecloth`)) note('round table cloth colour missing', label);
     if (p.dining && layout === 'long' && !round && !/ONE long banquet/.test(p.items)) note('long layout missing', label);
     if (p.dining && layout === 'long' && round && /ONE long banquet/.test(p.items)) note('round joined into long', label);
     if (layout === 'bar' && p.dining) note('bar layout draws dining', label);
   }
+// the small pieces ordered by the dozen are counted out loud when there is room (24 bins came back as about 8, 26.12)
+{ const o = E.compute({ guests: 120, date: '2027-01-15', event: { kind: 'wedding', setting: 'outdoor', time: 'evening', food: 'meal', layout: 'rows' }, table: 'tb-round', chair: 'ch-nap', off: [], want: [], mine: [], asked: [] });
+  const p = V.plan(o, { imgOf: () => 'https://x/a.jpg', descOf: () => '', layout: 'rows', cloth: 'חול', round: true, tableware: true, guests: 120 });
+  if (!/Count the small pieces too: all 24 patio heaters and all 24 bins/.test(p.items)) note('small pieces not counted', p.items);
+  if (!p.refs[0].desc.includes('a חול floor-length tablecloth')) note('round table cloth colour missing', p.refs[0].desc); }
 const keys = Object.keys(bad);
 if (keys.length) { for (const k of keys) console.error(`FAIL ${k}: ${bad[k].n}\n  ` + bad[k].join('\n  ')); process.exit(1); }
 if (cases < 6000) { console.error('FAIL only ' + cases + ' cases ran'); process.exit(1); }
