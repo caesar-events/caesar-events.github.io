@@ -14,7 +14,7 @@ t('unknown codes and markup do not get through', () => {
   assert.ok(!e.kind.includes('<'));
   assert.equal(e.holiday, '');
   assert.equal(e.name, 'דנה');
-  assert.deepEqual(extrasOf(null, undefined), { kind: '', holiday: '', details: '', name: '', from: '', callback: '', app: null, brief: [], quotes: [], chat: [] });
+  assert.deepEqual(extrasOf(null, undefined), { kind: '', kind_said: '', holiday: '', details: '', name: '', from: '', callback: '', app: null, brief: [], quotes: [], chat: [] });
 });
 t('the admin page shows the event type, name, chat answers, weekday and the to-confirm mark', () => {
   const h = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');

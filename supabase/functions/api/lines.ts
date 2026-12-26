@@ -50,6 +50,9 @@ export function kindName(v: unknown) {
   return KIND_NAMES.includes(t) ? t : "";
 }
 export const holidayName = (v: unknown) => { const t = str(v, 40); return HOLIDAY_NAMES.includes(t) ? t : ""; };
+// (26.12) the customer's own words for an event with no known kind ("אזכרה לאבא"): one short plain line, for the rep only,
+// always shown in quotes as the customer's (deliver.ts kindOrSaid), never as a name the system gives
+export const saidText = (v: unknown) => str(typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>"`]/g, " ") : "", 120).replace(/\s+/g, " ").trim().slice(0, 60).replace(/[\ud800-\udbff]$/, "").trim();
 
 // The engine input, cut down to what the engine reads. Strings are bounded; nothing here is ever shown to the rep:
 // the engine writes its reasons from rules.json and catalog.json, with numbers only.

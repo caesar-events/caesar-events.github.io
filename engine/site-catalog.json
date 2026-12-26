@@ -3163,7 +3163,7 @@
   {
    "id": "site-655",
    "site_id": 655,
-   "name": "שולחן עגול יווני",
+   "name": "שולחן עגול לבן",
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 70 ס״מ, גובה 70 או 110",
@@ -3173,7 +3173,8 @@
    "thumb": "assets/products/site/t/655.webp",
    "per_table": 4,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן עגול יווני"
   },
   {
    "id": "site-654",
@@ -3614,13 +3615,14 @@
   {
    "id": "site-764",
    "site_id": 764,
-   "name": "בר משקאות יווני",
+   "name": "בר משקאות לבן",
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 872,
    "app_ids": [
     "bar-greek"
-   ]
+   ],
+   "site_name": "בר משקאות יווני"
   },
   {
    "id": "site-758",
@@ -3764,24 +3766,26 @@
   {
    "id": "site-332",
    "site_id": 332,
-   "name": "מזנון יווני עם קונסטרוקצית מדפים",
+   "name": "מזנון לבן עם קונסטרוקצית מדפים",
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 405,
    "app_ids": [
     "buffet-greek-shelves"
-   ]
+   ],
+   "site_name": "מזנון יווני עם קונסטרוקצית מדפים"
   },
   {
    "id": "site-290",
    "site_id": 290,
-   "name": "מזנון יווני ים תיכוני",
+   "name": "מזנון לבן ים תיכוני",
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 402,
    "app_ids": [
     "buffet-greek"
-   ]
+   ],
+   "site_name": "מזנון יווני ים תיכוני"
   },
   {
    "id": "site-287",
@@ -4134,12 +4138,13 @@
   {
    "id": "site-8336",
    "site_id": 8336,
-   "name": "שמשיה יוונית – שוליים פרנזים לבנים",
+   "name": "שמשיה לבנה – שוליים פרנזים לבנים",
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 8337,
    "img": "assets/products/site/8336.jpg",
-   "thumb": "assets/products/site/t/8336.webp"
+   "thumb": "assets/products/site/t/8336.webp",
+   "site_name": "שמשיה יוונית – שוליים פרנזים לבנים"
   },
   {
    "id": "site-8345",
@@ -5013,12 +5018,13 @@
   {
    "id": "site-2759",
    "site_id": 2759,
-   "name": "צלחת מלאמין יוונית",
+   "name": "צלחת מלאמין לבנה",
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כלים קבלת פנים",
    "site_media_id": 2851,
    "img": "assets/products/site/2759.jpg",
-   "thumb": "assets/products/site/t/2759.webp"
+   "thumb": "assets/products/site/t/2759.webp",
+   "site_name": "צלחת מלאמין יוונית"
   },
   {
    "id": "site-2758",
@@ -6685,12 +6691,13 @@
   {
    "id": "site-2321",
    "site_id": 2321,
-   "name": "סט צלחות פורצלן יווני",
+   "name": "סט צלחות פורצלן לבן",
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · צלחות, קערות, מגשים וסכו\"ם",
    "site_media_id": 2351,
    "img": "assets/products/site/2321.jpg",
-   "thumb": "assets/products/site/t/2321.webp"
+   "thumb": "assets/products/site/t/2321.webp",
+   "site_name": "סט צלחות פורצלן יווני"
   },
   {
    "id": "site-10167",
@@ -8709,22 +8716,24 @@
   {
    "id": "site-1074",
    "site_id": 1074,
-   "name": "שולחן פסיפס יווני עגול כיסאות לבנים",
+   "name": "שולחן פסיפס לבן עגול כיסאות לבנים",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
    "site_media_id": 1155,
    "img": "assets/products/site/1074.jpg",
-   "thumb": "assets/products/site/t/1074.webp"
+   "thumb": "assets/products/site/t/1074.webp",
+   "site_name": "שולחן פסיפס יווני עגול כיסאות לבנים"
   },
   {
    "id": "site-1073",
    "site_id": 1073,
-   "name": "שולחן פסיפס יווני עגול כיסאות טורקיז",
+   "name": "שולחן פסיפס לבן עגול כיסאות טורקיז",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
    "site_media_id": 1154,
    "img": "assets/products/site/1073.jpg",
-   "thumb": "assets/products/site/t/1073.webp"
+   "thumb": "assets/products/site/t/1073.webp",
+   "site_name": "שולחן פסיפס יווני עגול כיסאות טורקיז"
   },
   {
    "id": "site-1072",
@@ -9243,12 +9252,13 @@
   {
    "id": "site-3369",
    "site_id": 3369,
-   "name": "ואזה יוונית",
+   "name": "ואזה לבנה",
    "group": "decor",
    "site_category": "גם את זה תוכלו למצוא בקיסר · כלי עיצוב",
    "site_media_id": 3430,
    "img": "assets/products/site/3369.jpg",
-   "thumb": "assets/products/site/t/3369.webp"
+   "thumb": "assets/products/site/t/3369.webp",
+   "site_name": "ואזה יוונית"
   },
   {
    "id": "site-3368",

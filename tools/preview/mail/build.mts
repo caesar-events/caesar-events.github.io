@@ -39,6 +39,9 @@ const pages: Record<string, { subject: string; html: string }> = {
   ...(() => { const g = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "service", "lighting", "stage"], long = { ...spec, lines: Array.from({ length: 40 }, (_, i) => ({ id: "p" + i, name: ["שולחן אבירים מעץ אלון מלא באורך שלושה מטרים", "כיסא קפה בסגנון וינאי עם מושב קש טבעי", "ספה דו-מושבית מרופדת קטיפה בגוון ירוק זית", "בר משקאות נייד עם משטח שיש וחזית עץ", "מזנון הגשה עם שלוש קומות", "מאוורר עמוד עם ערפול מים", "עמדת קבלה מוארת", "שרשרת נורות חמות לחצר", "במה מודולרית בגובה ארבעים סנטימטר"][Math.floor(i / 5) % 9] + " " + (i % 5 + 1), q: 1 + (i * 7) % 60, unit: "יחידות", reason: i % 3 ? "לפי מספר האורחים וסוג האירוע, ועוד רזרבה קטנה" : "", origin: i % 3 ? "auto" : "picked", group: g[Math.floor(i / 5) % 9] })) };
     return { "customer-long": customerEmail(long, picture, true), "customer-long-en": customerEmail({ ...long, details: { ...spec.details, lang: "en" } }, picture, true), "rep-long": repEmail(long, picture, Date.parse("2027-01-10")) }; })(),
   code: codeEmail("482915"),
+  "code-en": codeEmail("482915", "en"),
+  "code-ru": codeEmail("482915", "ru"),
+  "code-ar": codeEmail("482915", "ar"),
 };
 for (const [k, m] of Object.entries(pages)) {
   const doc = /^<!doctype/i.test(m.html) ? m.html : `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">${m.html}</body></html>`;

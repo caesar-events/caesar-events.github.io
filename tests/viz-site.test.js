@@ -37,7 +37,7 @@ t('no price reaches the picture: not the line\'s price fields, not a price insid
   assert.equal(V.noPrice('קוטר 70 ס״מ, גובה 70 או 110'), 'קוטר 70 ס״מ, גובה 70 או 110'); // sizes are not prices
 });
 t('"לבן", never "יווני": names, descriptions and the order text', () => {
-  const greek = SITE.filter(p => /יוונ/.test(p.name) && p.group !== 'kitchen');
+  const greek = SITE.filter(p => /יוונ/.test(p.site_name || p.name) && p.group !== 'kitchen').map(p => ({ ...p, name: p.site_name || p.name })); // the catalog now says לבן itself (26.12); the picture's own guard is tested on the site's words
   assert.ok(greek.length >= 5, 'the site has Greek-named pieces');
   const v = V.plan(withSite(greek), { guests: 60, imgOf, descOf: () => 'סגנון יווני' });
   assert.doesNotMatch(text(v), /יוונ/);
@@ -143,7 +143,7 @@ t('a table or chair model from the site ("דגם אחר"): the picture still sea
 });
 t('a mixed list (our pieces, a site table model, site add-ons): the picture asks for the counts, seats and cloths of the customer\'s list', () => {
   const src = fs.readFileSync(path.join(root, 'ui', 'catalog.js'), 'utf8').match(/vizList=function\(\)\{[\s\S]*?\}\};\n/)[0];
-  const tb = byName('שולחן עגול יווני'); // seats 4 on the site; as a model it counts tables at 8 a table here, like a long site table
+  const tb = byName('שולחן עגול לבן'); // seats 4 on the site; as a model it counts tables at 8 a table here, like a long site table
   const pt = 8, add = SITE.filter(p => p.group === 'decor').slice(0, 2);
   const inp = { guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true, off: ['tb-oak', 'ch-byron'], want: ['sofa'], site: add.map(p => ({ id: p.id, q: 1 })) };
   // what ui/catalog.js siteOut does with a table model (24.12): the site table line first (not pictured), tables and per_table by

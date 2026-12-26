@@ -120,4 +120,8 @@ t('a few odd names read cleanly on a list row (25.12, UX), the site\'s own words
   for (const [id, name] of Object.entries(fixed)) { const i = site.items.find((x) => x.site_id === +id); assert.equal(i.name, name); assert.ok(i.site_name && i.site_name !== i.name, 'site_name kept for ' + id); }
   for (const i of site.items) { assert.ok(!/Counter|\//.test(i.site_name ? i.name : ''), 'a cleaned name has no slash or English: ' + i.id); if (!i.site_name) assert.ok(!('site_name' in i)); }
 });
+t('"לבן", never "יווני", in every name the catalog and the api copy hold (Noam 21.12; 26.12 closing round)', () => {
+  for (const i of site.items) { assert.ok(!/יוונ/.test(i.name), 'name says יווני: ' + i.id); if (/יוונ/.test(i.site_name || '')) assert.ok(/לב[נן]/.test(i.name), 'white word in ' + i.id); }
+  assert.ok(!/יוונ/.test(fs.readFileSync(path.join(root, 'supabase/functions/api/engine/site.json'), 'utf8')), 'the api copy says יווני');
+});
 console.log(`ok ${n} site catalog checks`);

@@ -23,7 +23,7 @@ ok('no AbortSignal.timeout (iOS 15) just waits, as before', () => {
 });
 ok('join and verify pass a time limit and show the busy button', () => {
   const join = line(/async function join\(\)[\s\S]*?\nconst firstName/);
-  assert.ok(join.includes("call('join',human?{email:v,phone:t,human}:{email:v,phone:t},tmo(20000))"));
+  assert.ok(join.includes("call('join',Object.assign({email:v,phone:t,lang:UIL()},human?{human}:{}),tmo(20000))")); // the start screen's language goes too: the code mail is in it (26.12)
   assert.ok(join.includes("S.busy=true;jBusy(1,'שולחים קוד למייל…')"));
   assert.equal((join.match(/S\.busy=false;jBusy\(0\)/g) || []).length, 2, 'both ways out give the button back');
   assert.ok(join.includes("toast(NET_MSG(ne),'warn')"));
