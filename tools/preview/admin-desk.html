@@ -32,6 +32,9 @@ const ORDERS = NAMES.map((name, i) => ({
     { name: 'בר עץ 2 מטר', q: 1, origin: 'picked', reason: '' },
     { name: 'סט כלי אוכל', q: 120, origin: 'auto', reason: 'סט לכל אורח' },
     { name: 'פח אשפה מעוצב', q: 6, origin: 'auto', reason: 'פח לכל 20 אורחים' } ].slice(0, 3 + (i % 4)) }));
+// the same customer sent twice (spec team 26.12, #879): the older card points to the newer one
+{const a=ORDERS[0],b=ORDERS[4];b.name=a.name;b.phone=a.phone;b.event_date=a.event_date;b.status='new';a.newer={no:b.no,same_date:true};b.older={no:a.no,same_date:true};}
+
 const DELIV = Object.fromEntries(ORDERS.map((o, i) => [o.id, i === 4 || i === 10 ? { rep_mail: { ok: false, detail: 'דוגמה' }, customer_mail: { ok: true } } : { rep_mail: { ok: true }, customer_mail: { ok: true } }]));
 const PK = ['byron-q', 'zigi-q', 'rio-q', 'louis-q', 'nap-q', 'napgold-q', 'napwal-q', 'napblk-q', 'oak', 'xt', 'knight', 'oval', 'round', 'sofa', 'sofam', 'arm', 'pouf', 'coffee', 'bar', 'counter', 'hibar', 'umb', 'bed'];
 const PN = ['כיסא ביירון', 'כיסא זיגי', 'כיסא ריו', 'כיסא לואי', 'כיסא נפוליאון לבן', 'כיסא נפוליאון זהב', 'כיסא נפוליאון אגוז', 'כיסא נפוליאון שחור', 'שולחן אלון ענק', 'שולחן רגלי איקס', 'שולחן אבירים', 'שולחן אובלי', 'שולחן עגול', 'ספה מייזי', 'ספת מיס M', 'זוג כורסאות', 'זוג הדומים', 'שולחנות סלוני', 'בר כפרי', 'קאונטר אינדונזי', 'שולחן בר מילאנו', 'שמשיה', 'מיטת בריכה'];
