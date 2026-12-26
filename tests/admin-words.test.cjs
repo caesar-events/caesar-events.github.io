@@ -23,7 +23,7 @@ assert.ok(html.includes('>רק מה שמחכה לטיפול<') && !html.includes
   const cx = { DAYS: ["יום א'", "יום ב'", "יום ג'", "יום ד'", "יום ה'", "יום ו'", 'שבת'] }; vm.createContext(cx);
   vm.runInContext('var ' + dm[0], cx);
   const y = new Date().getFullYear();
-  assert.ok(!cx.day(`${y}-12-11`).includes('.' + y), 'this year: no year');
+  assert.ok(cx.day(`${y}-12-11`).endsWith('11.12.' + y), 'dates are written one way: day.month.year, this year too (design 26.12)');
   assert.ok(cx.day(`${y + 1}-01-05`).endsWith('.' + (y + 1)), 'next year: year shown');
 }
 console.log('ok admin status words and dates');

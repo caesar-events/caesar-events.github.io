@@ -7,7 +7,7 @@ const src=['words.js','questions.js','lang.js','chat.js'].map(f=>fs.readFileSync
 // the page's own escape, taken from index.html, so a test sees exactly what the customer's browser would get (attack pass 2, 13.12)
 const ESC=vm.runInNewContext(/const esc=(t=>String\(t\)\.replace\([^\n]*?\}\[c\]\)\));/.exec(fs.readFileSync(path.join(R,'index.html'),'utf8'))[1]);
 const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
-function run(search,stub){
+function run(search,stub,more){ // more: extra page globals, such as a document that can be hidden (an app switch)
  const calls=[];const el=()=>({innerHTML:'',classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},contains(c){return this.s.has(c)}},scrollTop:0,scrollHeight:0,value:''});
  const els={sheet:el(),sheetBody:el(),chat:el(),cti:el()};
  const P={'ch-byron':{n:'ביירון'},'ch-napblk':{n:'נפוליאון שחור'},'tb-x':{n:'איקס',q:'rect'},'ch-nap':{n:'נפוליאון'},'tb-oak':{n:'אלון',q:'rect'},'tb-knight':{n:'אבירים',q:'rect'},'tb-round':{n:'עגול',q:'round'},'tb-oval':{n:'אובלי',q:'rect'},'tb-louis-160':{n:'לואי 160',q:'rect'},'tb-louis-120':{n:'לואי 120',q:'rect'}};
@@ -27,7 +27,7 @@ const FIX=Date.parse('2026-12-13T10:00:00Z'),T0=Date.now();class FixedDate exten
    if(h&&h.cut)return{ok:true,status:200,json:async()=>{throw new SyntaxError('Unexpected end of JSON input')}};
    if(h)return{ok:h.status>=200&&h.status<300,status:h.status,json:async()=>({error:'x'})};
    return{ok:!!r,status:r?200:500,json:async()=>r}}};
- vm.createContext(ctx);vm.runInContext(src+';this.CH=CH;this.answer=answer;this.openChat=openChat;',ctx);
+ Object.assign(ctx,more||{});vm.createContext(ctx);vm.runInContext(src+';this.CH=CH;this.answer=answer;this.openChat=openChat;',ctx);
  return {ctx,calls,els};
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));

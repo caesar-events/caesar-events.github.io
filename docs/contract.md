@@ -233,3 +233,21 @@ The stats and the rep desk read these from the `order` event's `props`. All are 
 - Caesar answered catalog question 9 on 16.12: forks and knives are rented separately. `rules.cutlery` stays "separate" (the
   value it already had); only `cutlery_note` changed to say it is answered. The "set" switch stays for a later change.
 - No input or output field was added, renamed or removed today. rules_version stays "2026-12-11-ceo-final".
+
+## Floor sizes (26.12)
+
+`engine/floor-sizes.json` (made by `node tools/floor-sizes.mjs`, checked by `tests/floor-sizes.test.mjs`) gives the floor that
+each pictured app piece's own top takes: `{id: {w, d, m2, round?, from}}`, in metres. `from: "site"` is the size Caesar's site
+gives for that piece; `from: "rough"` is a rough size for its kind where the site gives none (buffets, bars, sofas, heaters…),
+so it must never be shown as a measurement. The room that chairs and people need around a piece is not in it: viz adds that.
+It is for the picture's room check only (when the measured floor is known and the list's furniture takes more than about half
+of it, the customer sees ROOM_LINE, the picture leaves out what doesn't fit, and the rep gets both rough numbers). The list
+itself stays by guest count, and the engine does not read this file.
+
+## A site piece that is one of the engine's own (26.12)
+
+About 55 of the site's pieces are also pieces of the engine's own catalog (engine/site-catalog.json `app_ids`; the api's copy
+site.json carries them as `a`). The customer can pick them from the whole catalog like any site piece. When the engine's own
+list already has one of those app ids, the picked site piece is not a second line: the engine's line and its count stand
+(supabase/functions/api/lines.ts, and the page does the same). A table or chair model ("דגם אחר") is never skipped this way,
+because it takes the app piece's place.

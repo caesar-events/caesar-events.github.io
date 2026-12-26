@@ -7,7 +7,7 @@
 export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string; seated?: number; chairs?: number } ; catalog: Record<string, { name: string; unit?: string; group?: string }>;
   // the pieces from Caesar's site (engine/site-catalog.json, the copy in engine/site.json), which the engine does not count:
   // a piece the customer picks from that list is kept as the customer's own line, named from here (23.12)
-  site?: Record<string, { n: string; g?: string; s?: string; p?: number; m?: number }> };
+  site?: Record<string, { n: string; g?: string; s?: string; p?: number; m?: number; a?: string[] }> };
 export type CheckedLine = {
   id: string; name: string; q: number; unit: string | null; group: string | null; optional: boolean; rule: string | null;
   color: string | null; reason: string | null; origin: "auto" | "picked"; checked: boolean;
@@ -50,6 +50,9 @@ export function kindName(v: unknown) {
   return KIND_NAMES.includes(t) ? t : "";
 }
 export const holidayName = (v: unknown) => { const t = str(v, 40); return HOLIDAY_NAMES.includes(t) ? t : ""; };
+// (26.12) the customer's own words for an event with no known kind ("אזכרה לאבא"): one short plain line, for the rep only,
+// always shown in quotes as the customer's (deliver.ts kindOrSaid), never as a name the system gives
+export const saidText = (v: unknown) => str(typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>"`]/g, " ") : "", 120).replace(/\s+/g, " ").trim().slice(0, 60).replace(/[\ud800-\udbff]$/, "").trim();
 
 // The engine input, cut down to what the engine reads. Strings are bounded; nothing here is ever shown to the rep:
 // the engine writes its reasons from rules.json and catalog.json, with numbers only.
@@ -104,6 +107,9 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     for (const p of sent) {
       const c = own(E.site, p.id);
       if (!c || lines.some((x) => x.id === p.id)) continue;
+      // (26.12) a site piece that is one of the engine's own pieces (a: its app ids) and is already on the engine's list is
+      // that line, not a second one: the engine's count stands. A model is not skipped: it takes the app piece's place.
+      if (p.id !== model.tables && p.id !== model.seating && Array.isArray(c.a) && c.a.some((a) => typeof a === "string" && lines.some((x) => x.id === a))) continue;
       const size = str(c.s, 80), seated = Math.round(Number(out.seated)), per = Math.round(Number(c.p));
       // (24.12) the reason is the one the phone showed (ui/catalog.js modelLines): the rep and both mails read the same
       // words as the customer's screen. A piece picked from the site is "הלקוח ביקש" (the customer copy says "בחרתם").
@@ -161,7 +167,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
 // What the phone itself noticed (security review follow-up): the guests above the app's 100, and the pieces that may
 // not fit the photo of the place. The phone sends ids and a number only; the words are written here from the catalog,
 // so nothing the customer typed can pass as the app's own note. Kept apart from the customer's note.
-export type AppNotes = { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean; more?: number; photo?: "small" | "people" | "place" | "floor" }; // photo: why the customer's photo got no picture; sample: no photo, the notes are about the sample place
+export type AppNotes = { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean; more?: number; photo?: "small" | "people" | "place" | "floor"; room?: { floor: number; need: number } }; // photo: why the customer's photo got no picture; sample: no photo, the notes are about the sample place
 export function cleanAppNotes(v: unknown, guests: number, catalog: Engine["catalog"] | undefined): AppNotes {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const ids = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).slice(0, 20).filter((i): i is string => typeof i === "string" && ID.test(i) && !!own(catalog, i)))];
@@ -175,6 +181,9 @@ export function cleanAppNotes(v: unknown, guests: number, catalog: Engine["catal
   const more = Math.round(Number(o.more));
   if (more > 0 && more <= 1000) out.more = more;
   if (o.photo === "small" || o.photo === "people" || o.photo === "place" || o.photo === "floor") out.photo = o.photo; // a known word only, worded in deliver.ts
+  // room (coordinator 26.12): the photo check's free floor and the list's rough furniture area, both in m², two numbers only, worded in deliver.ts
+  const r = (o.room && typeof o.room === "object" ? o.room : {}) as Record<string, unknown>, fl = Math.round(Number(r.floor)), need = Math.round(Number(r.need));
+  if (fl > 0 && fl <= 100000 && need > 0 && need <= 100000) out.room = { floor: fl, need };
   return out;
 }
 

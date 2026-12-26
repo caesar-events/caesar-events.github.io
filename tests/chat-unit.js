@@ -59,13 +59,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  const d=run('?live=1',b=>b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{season:'winter'}});
  d.ctx.S.guests=30;d.ctx.openChat();await idle(d);for(const a of ['חגיגה לסבתא','בחורף, בשבע בערב','בסלון','רק כיבוד קל']){await d.ctx.answer(a);await idle(d)}
  // since 13.12 (fallback): the fixed questions the AI would have covered come next, and the one-shot picker still chooses at the end
- assert.equal(d.ctx.CH.qs[d.ctx.CH.a.length][2],'seating','the script question about seating comes after the AI drops out');assert.equal(d.ctx.CH.fell,'down');
- await d.ctx.answer('כולם יושבים');await idle(d);
+ assert.equal(d.ctx.CH.qs[d.ctx.CH.a.length][2],'seating','the script question about seating comes after the AI drops out');
+ await d.ctx.answer('כולם יושבים');await idle(d);assert.equal(d.ctx.CH.fell,'down'); // since 26.12 one failed turn is not the end: the AI is asked again after the seating answer, and gives up there
  await d.ctx.answer(vm.runInContext('NOSKIP',d.ctx));await idle(d);
  const fe=plain(d.ctx.S.event);
  assert.deepEqual({kind:fe.kind,season:fe.season,time:fe.time,setting:fe.setting,food:fe.food,seating:fe.seating,wish:fe.wish},{kind:'other',season:'winter',time:'evening',setting:'indoor',food:'light',seating:'full',wish:''});
  assert.equal(d.ctx.S.pick.table,'tb-round');assert.equal(d.ctx.S.note,'');
- assert.deepEqual(d.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',0],['advise',5]],'one failed chat turn, then the one-shot picker with 5 answers (the script seating question included)');
+ assert.deepEqual(d.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',0],['advise',0],['advise',0],['advise',5]],'three failed chat turns (26.12: asked again after the seating answer, and once more), then the one-shot picker with 5 answers (the script seating question included)');
  ok('AI down: one-shot fallback');
  // 3. Fixed script (?chat=script): seating question, no AI turns
  const e=run('?live=1&chat=script',b=>({chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'s',profile:{}}));
@@ -143,7 +143,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   await f9.ctx.answer('יום הולדת 6 לבת שלנו, בבוקר באביב, בחוץ');await idle(f9);
   const ny=()=>f9.ctx.CH.qs[f9.ctx.CH.a.length];for(let i=0;i<8&&ny()&&ny()[2]!=='seating';i++){await f9.ctx.answer(ny()[2]==='food'?'מזנון':ny()[1][ny()[1].length-1]);await idle(f9)}
   const sj=f9.ctx.CH.a.length;await f9.ctx.answer(ny()[1][0]);await idle(f9);
-  assert.ok(!f9.ctx.CH.reply||!f9.ctx.CH.reply[sj],'a tapped seating answer gets no echo');}
+  assert.equal(f9.ctx.CH.reply&&f9.ctx.CH.reply[sj],'כולם ליד שולחנות, מצוין.','a tapped seating answer gets its short line too (UX RU/AR walk 26.12)');}
  ok('a typed seating answer is said back, a tapped one is not');
  // 4e. UX round 28: everyday seating answers that read as nothing (and were asked again) or read the wrong way
  {const W=require(path.join(__dirname,'..','chat','words.js'));
@@ -172,7 +172,7 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   await f.ctx.answer('בר / בת מצווה');await idle(f);assert.ok(f.els.chat.innerHTML.includes('מזל טוב!'),'a mitzvah gets a warm word');assert.ok(f.els.chst.textContent==='שאלה 2','and the count moves on');
   const g=run('?live=1&chat=script',()=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);await g.ctx.answer('אירוע חברה');await idle(g);assert.ok(g.els.chat.innerHTML.includes('מעולה.')&&!g.els.chat.innerHTML.includes('מזל טוב'),'a company event is not "מזל טוב"');}
   for(const t of ['אזכרה משפחתית','ארוחת אזכרה','שבעה בבית המשפחה','סעודת אזכרה לסבא','ערב זיכרון','family memorial dinner']){const m=run('?live=1&chat=script',()=>null);m.ctx.S.guests=30;m.ctx.openChat();await idle(m);await m.ctx.answer(t);await idle(m);const h=m.els.chat.innerHTML;assert.ok(!/נשמע נהדר|מזל טוב|איזה כיף|מעולה\./.test(h),'no cheerful word for "'+t+'"');assert.ok(/^(שאלה 2|Question 2)$/.test(m.els.chst.textContent),'and the chat moves on after "'+t+'"')}
- ok('the chat answers the event kind warmly and shows "שאלה N מתוך M"');
+ ok('the chat answers the event kind warmly and shows "שאלה N"');
  // 4j. UX round 34: the when question says a date can be typed, and a typed date answers it (the season comes from the date)
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);
   assert.ok(f.els.chat.innerHTML.includes('מתי האירוע? אפשר גם לכתוב תאריך, למשל 15 באוגוסט.'),'the when question invites a date');
@@ -212,7 +212,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   else assert.ok(html.includes('האירוע בחוץ או בפנים?'),'an unsure photo still gets the question');
   await f.ctx.answer(vm.runInContext('NOSKIP',f.ctx));await idle(f);
   assert.equal(plain(f.ctx.S.event).setting,want,seen+': setting');
-  assert.equal(f.calls.filter(x=>x.u).length,3,'one photo reading, one failed chat turn, one fallback pick');
+  assert.equal(f.calls.filter(x=>x.u).length,5,'one photo reading, three failed chat turns (asked again, 26.12), one fallback pick');
  }
  // A photo that could not be read (no seats counted, an error, no answer) says nothing about the place: the question is asked and nothing is "seen"
  for(const [name,size] of [['no seats counted',{ok:true,seated:0,indoor:false,setting:'outdoor'}],['a failed reading',{ok:false}],['no answer',null],['an odd setting',{ok:true,seated:60,setting:'unclear'}]]){
@@ -722,8 +722,8 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   h=await go('יום הולדת',{wish:'מפות כחולות'});assert.equal(h.ctx.S.add.cloth,true);assert.equal(h.ctx.S.col.cloth,'blue','a colour the builder has is set');assert.ok(plain(h.ctx.CH.done).includes('מפות כחולות: נכנס למפרט.'));
   {const co=vm.runInContext('clothOffPart',h.ctx);assert.deepEqual(['בלי מפות','ללא מפות בכלל','לא צריך מפות','no tablecloths','מפות לא צריך','בלי מפות צבעוניות','אולי בלי מפות','מפות לבנות','בלי מפיות'].map(co),[true,true,true,true,true,false,false,false,false],'"בלי מפות" takes the tablecloths off; a colour, a hedge or napkins do not')}
   h=await go('חתונה',{wish:'שולחן אבירים, בלי מפות'});assert.equal(h.ctx.S.pick.table,'tb-knight');assert.equal(h.ctx.S.add.cloth,false,'"בלי מפות" wins over a style with tablecloths');assert.ok(plain(h.ctx.CH.done).includes('בלי מפות: המפות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.'),'and says how to put them back: '+JSON.stringify(plain(h.ctx.CH.done)));
-  h=await go('חתונה',{wish:'בלי מפות'});assert.equal(h.ctx.S.pick.table,'tb-round');assert.equal(h.ctx.S.add.cloth,true,'a round table keeps its cloth');assert.ok(plain(h.ctx.CH.done).includes('בלי מפות: השולחן הזה יוצא עם מפה, העברתי את הבקשה לנציג.'),'and the chat does not say it is off: '+JSON.stringify(plain(h.ctx.CH.done)));
-  {const u=run('?live=1&chat=script',()=>null);Object.assign(u.ctx.S,{note:'בלי מפות',pick:{chair:'ch-nap',table:'tb-oval',x:{}},add:{cloth:true},event:{}});assert.deepEqual(plain(vm.runInContext('wishReplies()',u.ctx)),['בלי מפות: השולחן הזה יוצא עם מפה, העברתי את הבקשה לנציג.'],'an oval table goes out with a cloth too')}
+  h=await go('חתונה',{wish:'בלי מפות'});assert.equal(h.ctx.S.pick.table,'tb-round');assert.equal(h.ctx.S.add.cloth,true,'a round table keeps its cloth');assert.ok(plain(h.ctx.CH.done).includes('בלי מפות: השולחן הזה יוצא עם מפה, אז העברתי את הבקשה לנציג.'),'and the chat does not say it is off: '+JSON.stringify(plain(h.ctx.CH.done)));
+  {const u=run('?live=1&chat=script',()=>null);Object.assign(u.ctx.S,{note:'בלי מפות',pick:{chair:'ch-nap',table:'tb-oval',x:{}},add:{cloth:true},event:{}});assert.deepEqual(plain(vm.runInContext('wishReplies()',u.ctx)),['בלי מפות: השולחן הזה יוצא עם מפה, אז העברתי את הבקשה לנציג.'],'an oval table goes out with a cloth too')}
   h=await go('חתונה',{wish:'בלי מפות צבעוניות'});assert.equal(h.ctx.S.add.cloth,true,'"בלי מפות צבעוניות" keeps the tablecloths');
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.deepEqual(['בלי מפות','מפת דרכים למקום','מפות לבנות עם זהב','שולחנות עם מפה בצבע שמנת','המפה של האולם','שלחתי מפה של המקום','יש לנו מפה','מפה לשולחן'].map(t=>JSON.stringify(W.clothWish(t))),['null','null','{"color":"","other":true}','{"color":"sand","other":false}','null','null','null','{"color":"","other":false}'],'"no tablecloths" and "a map" ask for none; gold is not a builder colour');}
   h=await go('יום הולדת',{wish:'משהו כפרי. שלחתי לכם את המפה של האולם'});assert.ok(!h.ctx.S.add.cloth,'a map of the hall adds no tablecloths (a rustic set has none)');assert.ok(!plain(h.ctx.CH.done).some(l=>l.includes('נכנס למפרט')),'and is not said to be in the spec: '+plain(h.ctx.CH.done).join(' | '));
@@ -850,6 +850,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    c=await longOf('שולחן ארוך אחד לכולם','ch-napblk');assert.equal(c.ctx.S.layout,'long');assert.equal(c.ctx.S.pick.table,'tb-x','a black chair gets the black-legged long table');
    c=await longOf('שולחנות עגולים, ושולחן אחד ארוך לראש','ch-nap');assert.equal(c.ctx.S.pick.table,'tb-round','round tables in their words stay');assert.equal(c.ctx.S.layout,'','and are not joined');
    c=await longOf('one long table, everyone around it','ch-nap');assert.equal(c.ctx.S.layout,'long','"around" is not "round"');assert.equal(c.ctx.S.pick.table,'tb-oak');
+   c=await longOf('один длинный стол для всех','ch-nap');assert.equal(c.ctx.S.layout,'long','Russian');assert.equal(c.ctx.S.pick.table,'tb-oak');
+   c=await longOf('طاولة واحدة طويلة للجميع','ch-nap');assert.equal(c.ctx.S.layout,'long','Arabic');assert.equal(c.ctx.S.pick.table,'tb-oak');
+   c=await longOf('без длинного стола','ch-nap');assert.equal(c.ctx.S.layout,'','Russian "without"');
+   c=await longOf('круглые столы и один длинный стол','ch-nap');assert.equal(c.ctx.S.pick.table,'tb-round','Russian round tables stay');
    c=await longOf('בלי שולחן ארוך','ch-nap');assert.equal(c.ctx.S.layout,'','"בלי שולחן ארוך" asks for no long table');assert.equal(c.ctx.S.pick.table,'tb-round');}
   h=await go('חינה',{place:'דלג'});assert.ok(h.els.chat.innerHTML.includes('עוד כמה שאלות קצרות'),'several questions left');
   const hs=run('?live=1&chat=script',()=>null),C=()=>hs.ctx.CH,nx=()=>C().qs[C().a.length];hs.ctx.S.guests=30;hs.ctx.openChat();await idle(hs);await hs.ctx.answer('חינה');await idle(hs);
@@ -933,7 +937,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2');
   await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3','the next question asked is the 3rd (the sample venue answered the place)');
   await g.ctx.answer('הגשה לשולחנות');await idle(g);assert.equal(g.ctx.CH.qs[g.ctx.CH.a.length][2],'wish','served food skips the seating question (and there is no style question since 21.12)');
-  assert.equal(g.els.chst.textContent,'שאלה 4 מתוך 4','once the food is answered the total shows, and it cannot change any more');
+  assert.equal(g.els.chst.textContent,'שאלה 4','the count goes on with no total (UX RU/AR walk 26.12: the form changed midway)');
   const h=g.els.chat.innerHTML,line=h.lastIndexOf('כולם יושבים ליד שולחנות, רשמתי.'),sq=h.lastIndexOf('רוצים להוסיף משהו במילים שלכם?');
   assert.ok(line>0&&line<sq,'the customer is told everyone sits, just before the last question');
   assert.equal(g.els.chat.innerHTML.split('כולם יושבים ליד שולחנות, רשמתי.').length,2,'and it is said once');

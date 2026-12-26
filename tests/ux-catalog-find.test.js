@@ -21,7 +21,7 @@ const arm = items.filter((i) => /כורס[אהת]/.test(i.name)).length;
 assert.ok(arm >= 40 && find('כורסה').filter((n) => /כורס[אהת]/.test(n)).length === arm, 'כורסה finds every כורסא and כורסת (it found 1)');
 assert.equal(find('כורסה')[0], items.find((i) => i.name.includes('כורסה')).name, 'the exact spelling comes first');
 assert.ok(has('שמשייה', 'שמשיה') >= 10, 'שמשייה finds the umbrellas (it found none)');
-assert.ok(has('כסא', 'כיסא') >= 100 && has('כיסא', 'כסא') >= 15, 'כסא and כיסא find each other');
+assert.ok(has('כסא', 'כיסא') >= 100, 'כסא finds כיסא (the data says כיסא one way since 26.12, tools/site-catalog.mjs tidy)');
 assert.ok(has('ספה', 'ספת') >= 20, 'ספה finds ספת');
 assert.ok(has('ספסלים', 'ספסל') >= 10, 'a plural with ם finds the single word');
 // and not other words that fold alike
@@ -32,12 +32,12 @@ assert.equal(find('שולחן צד').length, items.filter((i) => catHit(i.id, ca
 assert.ok(has('שולכן', 'שולחן') >= 100, 'a typo still finds the tables');
 assert.ok(has('נפוליון', 'נפוליאון') >= 4, 'a missing letter still finds the piece');
 assert.equal(find('קקקקק').length, 0, 'nothing like it: the empty-search line shows');
-assert.ok(/<p class="lnone" role="status">\$\{tu\('לא מצאנו ציוד בשם הזה\. אפשר לכתוב אותו בבקשה לנציג בשלב הבא\.'\)\}<\/p>/.test(cat), 'the no-results line');
+assert.ok(/<p class="lnone lempty" role="status">\$\{tu\('לא מצאנו ציוד בשם הזה\. אפשר לכתוב אותו בבקשה לנציג בשלב הבא\.'\)\}<\/p>/.test(cat), 'the no-results line');
 assert.equal((cat.match(/catHits\(ids,ws\)/g) || []).length, 3, 'both searches (all equipment, another model) use it, and the count a screen reader hears');
 assert.ok(!/priceTxt|₪/.test(cat.slice(a, b)), 'no prices');
 // back from a piece's own sheet ("חזרה לכל הציוד"): the list opens at the same place, on the same piece, not at the group's top
 assert.ok(/function catItem\(id\)\{const l=\$\('catl'\);CAT\.st=l\?l\.scrollTop:0;CAT\.from=id;openItem\(id\);/.test(cat), 'the place is kept before the piece sheet replaces the list');
 assert.ok(cat.includes("st=$('catl')?$('catl').scrollTop:CAT.st||0,"), 'the rebuilt list scrolls back to it');
 assert.ok(cat.includes('else if(CAT.from){const r=l.querySelector(`.it[data-id="${CAT.from}"] .itm`);if(r)r.focus({preventScroll:true})}CAT.st=0;CAT.from=\'\'}'), 'and the same piece has the focus, once');
-assert.ok(/x\.onclick=\(\)=>\{CAT\.back=false;openCat\(\)\}/.test(cat), 'the back button opens the same catalog (group and search kept)');
+assert.ok(/x\.onclick=\(\)=>\{CAT\.back=false;CAT\.ret=true;openCat\(\)\}/.test(cat), 'the back button opens the same catalog (group and search kept)');
 console.log('ux-catalog-find: ok');

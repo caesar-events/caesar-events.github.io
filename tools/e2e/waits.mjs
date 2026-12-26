@@ -99,6 +99,8 @@ async function kept(page, see, how) {
 
 // 1. The chat: the AI server is slow (10 s, 40 s), fails once, fails twice, or the phone goes offline before it answers.
 // Every case falls back to the short fixed questions with one calm line, the answers so far kept, and the chat ends on the list.
+// Since 26.12 one failed turn is not the end: "fail-once" gets the fixed seating question meanwhile, then the AI's own question,
+// with no line about the AI at all (the other cases still fail again and fall back).
 async function chat(browser, mode) {
   const how = "chat-" + mode, turns = [];
   const fake = async (u, req, r) => {
@@ -112,7 +114,7 @@ async function chat(browser, mode) {
       if (mode === "slow-10") await sleep(10000);
       if (mode === "slow-40") await sleep(40000);
       if ((mode === "fail-once" && n === 1) || mode === "fail-twice") return json(r, { error: "server" }, 500);
-      if (n === 1) return json(r, { ok: true, ask: "יש רחבת ריקודים?", options: ["כן", "לא"] });
+      if (n === 1 || (mode === "fail-once" && n === 2)) return json(r, { ok: true, ask: "יש רחבת ריקודים?", options: ["כן", "לא"] }); // fail-once: the turn after the failed one asks
       return json(r, { done: true, chair: "ch-byron", table: "tb-oak", extras: [], cloth: false, layout: "", style: "כפרי", wish: "", profile: {}, reason: "r" });
     }
     return false;
@@ -121,12 +123,13 @@ async function chat(browser, mode) {
   await toChat(page, see, BASE + "/index.html?live=1");
   if (mode === "offline") await ctx.setOffline(true);
   // the fixed opening questions are on the phone; the first answer after them goes to the AI server
-  const line = mode === "offline" ? FELL_OFF : FELL, said = chatOf(page).getByText(line);
+  const back = mode === "fail-once", line = back ? "יש רחבת ריקודים?" : mode === "offline" ? FELL_OFF : FELL, said = chatOf(page).getByText(line);
   for (const end = Date.now() + 40000; Date.now() < end && !(await said.isVisible().catch(() => false));) {
     const chip = chipsOf(page).first();
     if (await chip.isVisible().catch(() => false)) { await chip.click().catch(() => {}); await sleep(300); } else await sleep(250);
   }
-  await see(`one calm line: "${line.split(".")[0]}"`, said, 2000);
+  await see(back ? `the AI is back with its own question: "${line}"` : `one calm line: "${line.split(".")[0]}"`, said, 2000);
+  if (back && await chatOf(page).getByText(FELL).isVisible().catch(() => false)) await fail(page, `${how}: a line about the AI after one failed turn`);
   if (mode === "offline") await ctx.setOffline(false);
   if (!(await chipsOf(page).count())) await fail(page, `${how}: after the line there is no answer to tap`);
   step(`${how}: the short questions go on with ready answers`);
@@ -233,7 +236,8 @@ async function send(browser) {
   }
   await ctx.setOffline(true); off = true;
   await slide();
-  await see("offline: we couldn't confirm it arrived, and it won't go twice", page.locator("#senderr").getByText("לא הצלחנו לוודא שהמפרט הגיע"), 20000);
+  // since #858 (26.12) a send with no network waits for it, up to 90 s across all its tries, before it says so
+  await see("offline: we couldn't confirm it arrived, and it won't go twice", page.locator("#senderr").getByText("לא הצלחנו לוודא שהמפרט הגיע"), 120000);
   await still("offline");
   await ctx.setOffline(false); off = false;
   // the retry note shows only for a moment before the sent screen, so the page keeps a record of every note it showed

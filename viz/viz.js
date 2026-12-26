@@ -74,14 +74,25 @@
     // most guests stand (the customer said so): the picture reads as a reception, the dining tables stand at the sides
     // round tables cannot be joined end to end: "one long table" with a round table is drawn as regular rows (seatplan.js does the same)
     const layout = o.layout === 'long' && o.round ? 'rows' : o.layout;
-    const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long';
+    // a reception layout only when most guests really stand: the engine seats 70% at a reception (seat_pct), and telling the drawing
+    // "most stand, dining tables along an edge, the middle open" squeezed 3 tables and 26 chairs into one side of a 35 m² room,
+    // small and overlapping, with the middle empty (Noam's living room, live, 26.12)
+    const gAll = o.guests || (out && out.guests) || 0;
+    const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long' && seated * 2 < gAll;
 
     // a line with no name (a site id the catalog doesn't know yet) is named by its group, never by its id
     const name = l => whiteName(String(l.name || (/^site-/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
-    const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: whiteName(noPrice(desc)).slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
+    // the server keeps 120 characters of a description: cut at a word, never in the middle of one (round 4: "יפה ע" reached the model)
+    const cut120 = (d) => { d = whiteName(noPrice(d)); if (d.length <= 120) return d; const c = d.slice(0, 121), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(';')); return c.slice(0, i > 60 ? i : 120).replace(/[;,\s]+$/, ''); };
+    const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: cut120(desc), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
     const refs = [];
     if (dining) {
-      refs.push(ref(tableL, tables, [SHAPE[shape], clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : '', o.descOf && o.descOf(tableL)].filter(Boolean).join('; ')));
+      // a table that comes with its own floor-length cloth ("עם מפה", the round one) has no cloth line, so its sentence and colour come from here
+      // (viz 26.12: a round table came back bare, and the customer's cloth colour reached it only through the photo)
+      const ownCloth = !clothL && /עם מפה/.test(String(tableL.name || ''));
+      // the colour in the model's own language: the page names it in Hebrew (index.html COLORS); round 4 found "a לבן tablecloth"
+      const c0 = String(o.cloth || 'white').trim(), clothEn = CLOTH_EN[c0] || (/[\u0590-\u05ff]/.test(c0) ? 'white' : c0);
+      refs.push(ref(tableL, tables, [SHAPE[shape], clothL ? `every table with a ${clothEn} tablecloth` : ownCloth ? `every table under a ${clothEn} floor-length tablecloth` : '', o.descOf && o.descOf(tableL)].filter(Boolean).join('; ')));
       refs.push(ref(chairL, seated, (o.descOf && o.descOf(chairL)) || ''));
     }
     const rest = L.filter(l => l !== tableL && l !== chairL && l !== clothL)
@@ -92,7 +103,7 @@
       const r = ref(l, l.qty, o.descOf ? o.descOf(l) : ''), why = offPicture(l, r.img);
       if (why) left.push({ id: l.id, name: r.name, qty: l.qty, why }); else refs.push(r);
     }
-    const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS);
+    const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS), p_left = l => left.some(x => x.id === l.id);
 
     // the order as one text, most important first, cut to what the server keeps
     const g = o.guests || (out && out.guests) || 0;
@@ -114,15 +125,33 @@
     } else {
       head = `${g} guests at a standing event: NO dining tables and NO dining chairs. `;
     }
+    // small pieces ordered by the dozen (fans, heaters, bins, umbrellas) came back as a few (24 bins drawn as about 8, viz 26.12): say they all count
+    const MANY = { fan: 'fans', heater: 'patio heaters', bin: 'bins', umb: 'umbrellas' };
+    const many = L.filter(l => /^ratios\./.test(l.rule || '') && l.qty >= 4 && !p_left(l)).map(l => [l.qty, Object.keys(MANY).find(k => String(l.id).startsWith(k))]).filter(x => x[1]);
+    const manyLine = many.length ? `Count the small pieces too: ${many.map(([n, k]) => `all ${n} ${MANY[k]}`).join(' and ')}, spread evenly along the edges and between the tables, never just a few. ` : '';
+    // true size against the room: never shrink furniture to fit more in (Noam's living room, 26.12); the floor size is the photo check's reading
+    const fl = Math.round(+o.floor || 0);
+    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink furniture; drop small pieces first. `;
     const pieces = refs.map(r => `${r.qty} × ${r.name}`);
     if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
-    let items = head + 'Order: ' + pieces.join('; ');
-    for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6)
-      items = head + 'Order: ' + refs.map(r => `${r.qty}×${r.name.slice(0, cut)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+    let items = '';
+    const text = (h, cp, cn) => h + 'Order: ' + refs.map((r, i) => `${r.qty}×${r.name.slice(0, i < MAX_REFS ? cp : cn)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+    // the longest text that fits, in this order of what gives way: the count line first (it only repeats counts the order has), then
+    // the names of the pieces with a photo go down to a few letters (the server names each photo in full on its own line, while the
+    // pieces with no photo keep 16 so the last pieces and the table setting stay), and the size line last
+    for (const h of [head + sizeLine + manyLine, head + sizeLine, head]) {
+      items = h + 'Order: ' + pieces.join('; ');
+      for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6) items = text(h, cut, cut);
+      if (items.length <= MAX_ITEMS) break;
+      if (h === head + sizeLine + manyLine && manyLine) continue;
+      for (let cut = 12; items.length > MAX_ITEMS && cut >= 4; cut -= 4) items = text(h, cut, 16);
+      if (items.length <= MAX_ITEMS) break;
+    }
     items = items.slice(0, MAX_ITEMS);
     return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0 };
   }
 
+  const CLOTH_EN = { 'לבן': 'white', 'חול': 'sand beige', 'ירוק מרווה': 'sage green', 'כחול': 'blue', 'ורוד עתיק': 'dusty pink', 'שחור': 'black', white: 'white', sand: 'sand beige', sage: 'sage green', blue: 'blue', pink: 'dusty pink', black: 'black' };
   const api = { plan, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarViz = api;

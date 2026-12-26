@@ -73,15 +73,18 @@
   {
    "id": "site-8215",
    "site_id": 8215,
-   "name": "כסא RIO בית קפה עץ",
+   "name": "כיסא RIO בית קפה עץ",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47, גובה מושב 45 ס״מ",
    "site_media_id": 8217,
+   "img": "assets/products/site/8215.jpg",
+   "thumb": "assets/products/site/t/8215.webp",
    "app_ids": [
     "ch-rio"
    ],
-   "model": true
+   "model": true,
+   "site_name": "כסא RIO בית קפה עץ"
   },
   {
    "id": "site-8232",
@@ -91,6 +94,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 46, עומק 59 ס״מ",
    "site_media_id": 8234,
+   "img": "assets/products/site/8232.jpg",
+   "thumb": "assets/products/site/t/8232.webp",
    "app_ids": [
     "ch-zigi"
    ],
@@ -104,6 +109,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "45/52/96 ס״מ",
    "site_media_id": 8298,
+   "img": "assets/products/site/8296.jpg",
+   "thumb": "assets/products/site/t/8296.webp",
    "app_ids": [
     "ch-napblk"
    ],
@@ -112,13 +119,14 @@
   {
    "id": "site-4782",
    "site_id": 4782,
-   "name": "כסא לואי גב רשת כרית שמנת",
+   "name": "כיסא לואי גב רשת כרית שמנת",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "site_media_id": 4525,
    "img": "assets/products/site/4782.jpg",
    "thumb": "assets/products/site/t/4782.webp",
-   "model": true
+   "model": true,
+   "site_name": "כסא לואי גב רשת כרית שמנת"
   },
   {
    "id": "site-4713",
@@ -140,6 +148,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "44/51/80 ס״מ",
    "site_media_id": 2225,
+   "img": "assets/products/site/2196.jpg",
+   "thumb": "assets/products/site/t/2196.webp",
    "app_ids": [
     "ch-byron"
    ],
@@ -322,7 +332,7 @@
   {
    "id": "site-2198",
    "site_id": 2198,
-   "name": "כורסת (כסא) פאנל אדגר שמנת",
+   "name": "כורסת (כיסא) פאנל אדגר שמנת",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "56.7/67/84.7 ס״מ",
@@ -330,6 +340,7 @@
    "img": "assets/products/site/2198.jpg",
    "thumb": "assets/products/site/t/2198.webp",
    "model": true,
+   "site_name": "כורסת (כסא) פאנל אדגר שמנת",
    "also_site_ids": [
     3815
    ]
@@ -470,6 +481,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "45/50/93 ס״מ",
    "site_media_id": 1868,
+   "img": "assets/products/site/1776.jpg",
+   "thumb": "assets/products/site/t/1776.webp",
    "app_ids": [
     "ch-napwal"
    ],
@@ -502,38 +515,41 @@
   {
    "id": "site-1556",
    "site_id": 1556,
-   "name": "כורסת (כסא) פאנל פשתן אפור כהה",
+   "name": "כורסת (כיסא) פאנל פשתן אפור כהה",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "59.5/61.5/83 ס״מ",
    "site_media_id": 1651,
    "img": "assets/products/site/1556.jpg",
    "thumb": "assets/products/site/t/1556.webp",
-   "model": true
+   "model": true,
+   "site_name": "כורסת (כסא) פאנל פשתן אפור כהה"
   },
   {
    "id": "site-1519",
    "site_id": 1519,
-   "name": "כורסת (כסא) פאנל פשתן בהיר",
+   "name": "כורסת (כיסא) פאנל פשתן בהיר",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "59.5/61.5/83 ס״מ",
    "site_media_id": 1648,
    "img": "assets/products/site/1519.jpg",
    "thumb": "assets/products/site/t/1519.webp",
-   "model": true
+   "model": true,
+   "site_name": "כורסת (כסא) פאנל פשתן בהיר"
   },
   {
    "id": "site-1518",
    "site_id": 1518,
-   "name": "כורסת (כסא) פאנל חום",
+   "name": "כורסת (כיסא) פאנל חום",
    "group": "seating",
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "59.5/61.5/83 ס״מ",
    "site_media_id": 1644,
    "img": "assets/products/site/1518.jpg",
    "thumb": "assets/products/site/t/1518.webp",
-   "model": true
+   "model": true,
+   "site_name": "כורסת (כסא) פאנל חום"
   },
   {
    "id": "site-1517",
@@ -555,6 +571,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
    "site_media_id": 1636,
+   "img": "assets/products/site/1516.jpg",
+   "thumb": "assets/products/site/t/1516.webp",
    "app_ids": [
     "ch-gaston"
    ],
@@ -668,6 +686,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
    "site_media_id": 1520,
+   "img": "assets/products/site/1486.jpg",
+   "thumb": "assets/products/site/t/1486.webp",
    "app_ids": [
     "ch-caesar-white"
    ],
@@ -703,6 +723,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
    "site_media_id": 1274,
+   "img": "assets/products/site/1181.jpg",
+   "thumb": "assets/products/site/t/1181.webp",
    "app_ids": [
     "ch-caesar"
    ],
@@ -755,6 +777,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב מושב 43 ס״מ",
    "site_media_id": 9359,
+   "img": "assets/products/site/935.jpg",
+   "thumb": "assets/products/site/t/935.webp",
    "app_ids": [
     "ch-nap"
    ],
@@ -1016,6 +1040,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 46 ס״מ",
    "site_media_id": 469,
+   "img": "assets/products/site/385.jpg",
+   "thumb": "assets/products/site/t/385.webp",
    "app_ids": [
     "ch-cross-white"
    ],
@@ -1064,6 +1090,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 46 ס״מ",
    "site_media_id": 415,
+   "img": "assets/products/site/335.jpg",
+   "thumb": "assets/products/site/t/335.webp",
    "app_ids": [
     "ch-cross-natural"
    ],
@@ -1077,6 +1105,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 43 ס״מ",
    "site_media_id": 9357,
+   "img": "assets/products/site/289.jpg",
+   "thumb": "assets/products/site/t/289.webp",
    "app_ids": [
     "ch-napgold"
    ],
@@ -1267,13 +1297,14 @@
   {
    "id": "site-1919",
    "site_id": 1919,
-   "name": "כסא בר טק גב נט שחור",
+   "name": "כיסא בר טק גב נט שחור",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 2020,
    "img": "assets/products/site/1919.jpg",
    "thumb": "assets/products/site/t/1919.webp",
+   "site_name": "כסא בר טק גב נט שחור",
    "also_site_ids": [
     3770
    ]
@@ -1281,13 +1312,14 @@
   {
    "id": "site-1894",
    "site_id": 1894,
-   "name": "כסא בר טק גב נט ורוד",
+   "name": "כיסא בר טק גב נט ורוד",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 2016,
    "img": "assets/products/site/1894.jpg",
    "thumb": "assets/products/site/t/1894.webp",
+   "site_name": "כסא בר טק גב נט ורוד",
    "also_site_ids": [
     3769
    ]
@@ -1295,13 +1327,14 @@
   {
    "id": "site-1893",
    "site_id": 1893,
-   "name": "כסא בר טק גב נט שמנת",
+   "name": "כיסא בר טק גב נט שמנת",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 2012,
    "img": "assets/products/site/1893.jpg",
    "thumb": "assets/products/site/t/1893.webp",
+   "site_name": "כסא בר טק גב נט שמנת",
    "also_site_ids": [
     3768
    ]
@@ -1309,13 +1342,14 @@
   {
    "id": "site-1892",
    "site_id": 1892,
-   "name": "כסא בר טק גב נט צהוב",
+   "name": "כיסא בר טק גב נט צהוב",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 2000,
    "img": "assets/products/site/1892.jpg",
    "thumb": "assets/products/site/t/1892.webp",
+   "site_name": "כסא בר טק גב נט צהוב",
    "also_site_ids": [
     3767
    ]
@@ -1323,13 +1357,14 @@
   {
    "id": "site-1891",
    "site_id": 1891,
-   "name": "כסא בר טק גב נט ירוק",
+   "name": "כיסא בר טק גב נט ירוק",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 1996,
    "img": "assets/products/site/1891.jpg",
    "thumb": "assets/products/site/t/1891.webp",
+   "site_name": "כסא בר טק גב נט ירוק",
    "also_site_ids": [
     3766
    ]
@@ -1337,13 +1372,14 @@
   {
    "id": "site-1890",
    "site_id": 1890,
-   "name": "כסא בר טק גב נט אפור",
+   "name": "כיסא בר טק גב נט אפור",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 1990,
    "img": "assets/products/site/1890.jpg",
    "thumb": "assets/products/site/t/1890.webp",
+   "site_name": "כסא בר טק גב נט אפור",
    "also_site_ids": [
     3765
    ]
@@ -1351,13 +1387,14 @@
   {
    "id": "site-1889",
    "site_id": 1889,
-   "name": "כסא בר טק שחור",
+   "name": "כיסא בר טק שחור",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 1986,
    "img": "assets/products/site/1889.jpg",
    "thumb": "assets/products/site/t/1889.webp",
+   "site_name": "כסא בר טק שחור",
    "also_site_ids": [
     3764
    ]
@@ -1365,13 +1402,14 @@
   {
    "id": "site-1888",
    "site_id": 1888,
-   "name": "כסא בר טק ורוד",
+   "name": "כיסא בר טק ורוד",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 1982,
    "img": "assets/products/site/1888.jpg",
    "thumb": "assets/products/site/t/1888.webp",
+   "site_name": "כסא בר טק ורוד",
    "also_site_ids": [
     3762
    ]
@@ -1379,13 +1417,14 @@
   {
    "id": "site-1887",
    "site_id": 1887,
-   "name": "כסא בר טק שמנת",
+   "name": "כיסא בר טק שמנת",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 1978,
    "img": "assets/products/site/1887.jpg",
    "thumb": "assets/products/site/t/1887.webp",
+   "site_name": "כסא בר טק שמנת",
    "also_site_ids": [
     3763
    ]
@@ -1393,13 +1432,14 @@
   {
    "id": "site-1886",
    "site_id": 1886,
-   "name": "כסא בר טק צהוב",
+   "name": "כיסא בר טק צהוב",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 1974,
    "img": "assets/products/site/1886.jpg",
    "thumb": "assets/products/site/t/1886.webp",
+   "site_name": "כסא בר טק צהוב",
    "also_site_ids": [
     3761
    ]
@@ -1407,13 +1447,14 @@
   {
    "id": "site-1861",
    "site_id": 1861,
-   "name": "כסא בר טק ירוק",
+   "name": "כיסא בר טק ירוק",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 1970,
    "img": "assets/products/site/1861.jpg",
    "thumb": "assets/products/site/t/1861.webp",
+   "site_name": "כסא בר טק ירוק",
    "also_site_ids": [
     3760
    ]
@@ -1421,13 +1462,14 @@
   {
    "id": "site-1860",
    "site_id": 1860,
-   "name": "כסא בר טק אפור",
+   "name": "כיסא בר טק אפור",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "50/49/100 ס״מ",
    "site_media_id": 1954,
    "img": "assets/products/site/1860.jpg",
    "thumb": "assets/products/site/t/1860.webp",
+   "site_name": "כסא בר טק אפור",
    "also_site_ids": [
     3714
    ]
@@ -1446,13 +1488,14 @@
   {
    "id": "site-1778",
    "site_id": 1778,
-   "name": "כסא בר RIO עץ",
+   "name": "כיסא בר RIO עץ",
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "size": "47.5/42/96.5 ס״מ",
    "site_media_id": 1874,
    "img": "assets/products/site/1778.jpg",
-   "thumb": "assets/products/site/t/1778.webp"
+   "thumb": "assets/products/site/t/1778.webp",
+   "site_name": "כסא בר RIO עץ"
   },
   {
    "id": "site-1777",
@@ -1472,6 +1515,8 @@
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "site_media_id": 1753,
+   "img": "assets/products/site/1656.jpg",
+   "thumb": "assets/products/site/t/1656.webp",
    "app_ids": [
     "barstool-gaston"
    ]
@@ -1503,6 +1548,8 @@
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "site_media_id": 1548,
+   "img": "assets/products/site/1495.jpg",
+   "thumb": "assets/products/site/t/1495.webp",
    "app_ids": [
     "barstool-caesar-white"
    ]
@@ -1514,6 +1561,8 @@
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "site_media_id": 1368,
+   "img": "assets/products/site/1253.jpg",
+   "thumb": "assets/products/site/t/1253.webp",
    "app_ids": [
     "barstool-caesar"
    ]
@@ -1591,6 +1640,8 @@
    "site_category": "כיסאות · כיסאות בר",
    "size": "רוחב 45 ס״מ",
    "site_media_id": 448,
+   "img": "assets/products/site/342.jpg",
+   "thumb": "assets/products/site/t/342.webp",
    "app_ids": [
     "barstool-cross-white"
    ]
@@ -1603,6 +1654,8 @@
    "site_category": "כיסאות · כיסאות בר",
    "size": "רוחב 45 ס״מ",
    "site_media_id": 445,
+   "img": "assets/products/site/341.jpg",
+   "thumb": "assets/products/site/t/341.webp",
    "app_ids": [
     "barstool-cross"
    ]
@@ -1679,7 +1732,7 @@
    "name": "שרפרף טק שמנת",
    "group": "seating",
    "site_category": "כיסאות · כיסאות לילדים",
-   "size": "גובה 31 ס\"מ, קוטר 25 ס\"מ",
+   "size": "גובה 31 ס״מ, קוטר 25 ס״מ",
    "site_media_id": 2301,
    "img": "assets/products/site/2268.jpg",
    "thumb": "assets/products/site/t/2268.webp",
@@ -1694,7 +1747,7 @@
    "name": "שרפרף טק חום",
    "group": "seating",
    "site_category": "כיסאות · כיסאות לילדים",
-   "size": "גובה 31 ס\"מ, קוטר 25 ס\"מ",
+   "size": "גובה 31 ס״מ, קוטר 25 ס״מ",
    "site_media_id": 2289,
    "img": "assets/products/site/2267.jpg",
    "thumb": "assets/products/site/t/2267.webp",
@@ -1709,7 +1762,7 @@
    "name": "שרפרף טק ירוק",
    "group": "seating",
    "site_category": "כיסאות · כיסאות לילדים",
-   "size": "גובה 31 ס\"מ, קוטר 25 ס\"מ",
+   "size": "גובה 31 ס״מ, קוטר 25 ס״מ",
    "site_media_id": 2287,
    "img": "assets/products/site/2266.jpg",
    "thumb": "assets/products/site/t/2266.webp",
@@ -1724,7 +1777,7 @@
    "name": "שרפרף טק אפור",
    "group": "seating",
    "site_category": "כיסאות · כיסאות לילדים",
-   "size": "גובה 31 ס\"מ, קוטר 25 ס\"מ",
+   "size": "גובה 31 ס״מ, קוטר 25 ס״מ",
    "site_media_id": 2286,
    "img": "assets/products/site/2265.jpg",
    "thumb": "assets/products/site/t/2265.webp",
@@ -1739,7 +1792,7 @@
    "name": "שרפרף טק צהוב",
    "group": "seating",
    "site_category": "כיסאות · כיסאות לילדים",
-   "size": "גובה 31 ס\"מ, קוטר 25 ס\"מ",
+   "size": "גובה 31 ס״מ, קוטר 25 ס״מ",
    "site_media_id": 2284,
    "img": "assets/products/site/2264.jpg",
    "thumb": "assets/products/site/t/2264.webp",
@@ -1754,7 +1807,7 @@
    "name": "שרפרף טק ורוד",
    "group": "seating",
    "site_category": "כיסאות · כיסאות לילדים",
-   "size": "גובה 31 ס\"מ, קוטר 25 ס\"מ",
+   "size": "גובה 31 ס״מ, קוטר 25 ס״מ",
    "site_media_id": 2282,
    "img": "assets/products/site/2263.jpg",
    "thumb": "assets/products/site/t/2263.webp",
@@ -1769,7 +1822,7 @@
    "name": "שרפרף טק כחול",
    "group": "seating",
    "site_category": "כיסאות · כיסאות לילדים",
-   "size": "גובה 31 ס\"מ, קוטר 25 ס\"מ",
+   "size": "גובה 31 ס״מ, קוטר 25 ס״מ",
    "site_media_id": 2280,
    "img": "assets/products/site/2262.jpg",
    "thumb": "assets/products/site/t/2262.webp",
@@ -1850,7 +1903,7 @@
    "name": "שרפרף וינטאג' טופ וואש",
    "group": "seating",
    "site_category": "כיסאות · כיסאות לילדים",
-   "size": "גובה 45 ס\"מ",
+   "size": "גובה 45 ס״מ",
    "site_media_id": 605,
    "img": "assets/products/site/527.jpg",
    "thumb": "assets/products/site/t/527.webp",
@@ -1908,6 +1961,8 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "240/120 ס״מ, גובה 75",
    "site_media_id": 1877,
+   "img": "assets/products/site/1779.jpg",
+   "thumb": "assets/products/site/t/1779.webp",
    "app_ids": [
     "tb-oval"
    ],
@@ -1970,6 +2025,8 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "244/122 ס״מ, גובה 75",
    "site_media_id": 4626,
+   "img": "assets/products/site/1508.jpg",
+   "thumb": "assets/products/site/t/1508.webp",
    "app_ids": [
     "tb-oak"
    ],
@@ -1980,13 +2037,14 @@
   {
    "id": "site-1492",
    "site_id": 1492,
-   "name": "עמדה ל DJ (די.ג'יי.)",
+   "name": "עמדה ל־DJ",
    "group": "tables",
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "160/60 ס״מ, גובה 90",
    "site_media_id": 1541,
    "img": "assets/products/site/1492.jpg",
-   "thumb": "assets/products/site/t/1492.webp"
+   "thumb": "assets/products/site/t/1492.webp",
+   "site_name": "עמדה ל DJ (די.ג'יי.)"
   },
   {
    "id": "site-1477",
@@ -2051,6 +2109,8 @@
    "size": "קוטר 120 ס״מ, גובה 75",
    "seats": "5-7",
    "site_media_id": 1396,
+   "img": "assets/products/site/1287.jpg",
+   "thumb": "assets/products/site/t/1287.webp",
    "app_ids": [
     "tb-louis-120"
    ],
@@ -2067,6 +2127,8 @@
    "size": "קוטר 160 ס״מ, גובה 75",
    "seats": "8-10",
    "site_media_id": 1391,
+   "img": "assets/products/site/1286.jpg",
+   "thumb": "assets/products/site/t/1286.webp",
    "app_ids": [
     "tb-louis-160"
    ],
@@ -2139,7 +2201,7 @@
   {
    "id": "site-1110",
    "site_id": 1110,
-   "name": "שולחן פלטת עץ עגולה 180ס\"מ 11-12 מבוגרים",
+   "name": "שולחן פלטת עץ עגולה 180ס״מ 11-12 מבוגרים",
    "group": "tables",
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 180 ס״מ",
@@ -2149,7 +2211,8 @@
    "thumb": "assets/products/site/t/1110.webp",
    "per_table": 8,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן פלטת עץ עגולה 180ס\"מ 11-12 מבוגרים"
   },
   {
    "id": "site-933",
@@ -2169,7 +2232,7 @@
   {
    "id": "site-850",
    "site_id": 850,
-   "name": "שולחן פלטת עץ מרובע 160/160ס\"מ",
+   "name": "שולחן פלטת עץ מרובע 160/160ס״מ",
    "group": "tables",
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "160/160 ס״מ, גובה 75",
@@ -2179,12 +2242,13 @@
    "thumb": "assets/products/site/t/850.webp",
    "per_table": 10,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן פלטת עץ מרובע 160/160ס\"מ"
   },
   {
    "id": "site-849",
    "site_id": 849,
-   "name": "שולחן פלטת עץ עגולה 120 ס\"מ 6-7 מבוגרים",
+   "name": "שולחן פלטת עץ עגולה 120 ס״מ 6-7 מבוגרים",
    "group": "tables",
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 120 ס״מ",
@@ -2194,28 +2258,32 @@
    "thumb": "assets/products/site/t/849.webp",
    "per_table": 6,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן פלטת עץ עגולה 120 ס\"מ 6-7 מבוגרים"
   },
   {
    "id": "site-848",
    "site_id": 848,
-   "name": "שולחן פלטת עץ עגולה 160ס\"מ 8-10 מבוגרים",
+   "name": "שולחן פלטת עץ עגולה 160ס״מ 8-10 מבוגרים",
    "group": "tables",
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "קוטר 160 ס״מ",
    "seats": "8-10",
    "site_media_id": 944,
+   "img": "assets/products/site/848.jpg",
+   "thumb": "assets/products/site/t/848.webp",
    "app_ids": [
     "tb-round"
    ],
    "per_table": 8,
    "per_table_from": "rules",
-   "model": true
+   "model": true,
+   "site_name": "שולחן פלטת עץ עגולה 160ס\"מ 8-10 מבוגרים"
   },
   {
    "id": "site-847",
    "site_id": 847,
-   "name": "שולחן פלטת עץ מלבנית 240/100 ס\"מ",
+   "name": "שולחן פלטת עץ מלבנית 240/100 ס״מ",
    "group": "tables",
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "240/100 ס״מ, גובה 75",
@@ -2225,12 +2293,13 @@
    "thumb": "assets/products/site/t/847.webp",
    "per_table": 10,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן פלטת עץ מלבנית 240/100 ס\"מ"
   },
   {
    "id": "site-846",
    "site_id": 846,
-   "name": "שולחן פלטת עץ מלבנית 240/120 ס\"מ",
+   "name": "שולחן פלטת עץ מלבנית 240/120 ס״מ",
    "group": "tables",
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "240/120 ס״מ, גובה 75",
@@ -2240,7 +2309,8 @@
    "thumb": "assets/products/site/t/846.webp",
    "per_table": 10,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן פלטת עץ מלבנית 240/120 ס\"מ"
   },
   {
    "id": "site-843",
@@ -2395,7 +2465,7 @@
   {
    "id": "site-286",
    "site_id": 286,
-   "name": "שולחן פלטת עץ מלבנית 200/80 ס\"מ",
+   "name": "שולחן פלטת עץ מלבנית 200/80 ס״מ",
    "group": "tables",
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "200/80 ס״מ, גובה 75",
@@ -2405,7 +2475,8 @@
    "thumb": "assets/products/site/t/286.webp",
    "per_table": 8,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן פלטת עץ מלבנית 200/80 ס\"מ"
   },
   {
    "id": "site-4791",
@@ -2415,6 +2486,8 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "244/122 ס״מ, גובה 75",
    "site_media_id": 4792,
+   "img": "assets/products/site/4791.jpg",
+   "thumb": "assets/products/site/t/4791.webp",
    "app_ids": [
     "tb-x"
    ],
@@ -2431,6 +2504,8 @@
    "size": "220/100 ס״מ, גובה 75",
    "seats": "10",
    "site_media_id": 4540,
+   "img": "assets/products/site/4888.jpg",
+   "thumb": "assets/products/site/t/4888.webp",
    "app_ids": [
     "tb-knight"
    ],
@@ -2456,6 +2531,8 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 110 ס״מ",
    "site_media_id": 8241,
+   "img": "assets/products/site/8236.jpg",
+   "thumb": "assets/products/site/t/8236.webp",
    "app_ids": [
     "bartable-milano"
    ],
@@ -2597,6 +2674,8 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ",
    "site_media_id": 1901,
+   "img": "assets/products/site/1797.jpg",
+   "thumb": "assets/products/site/t/1797.webp",
    "app_ids": [
     "bartable-aviv-white"
    ],
@@ -2767,6 +2846,8 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 110 ס״מ",
    "site_media_id": 1756,
+   "img": "assets/products/site/1657.jpg",
+   "thumb": "assets/products/site/t/1657.webp",
    "app_ids": [
     "bartable-cone-oak"
    ],
@@ -2795,6 +2876,8 @@
    "site_category": "שולחנות · שולחנות צד/סלון",
    "size": "קוטר 60 וגובה 45, וקוטר 50 וגובה 35 ס״מ",
    "site_media_id": 1723,
+   "img": "assets/products/site/1609.jpg",
+   "thumb": "assets/products/site/t/1609.webp",
    "app_ids": [
     "coffee"
    ]
@@ -2824,7 +2907,7 @@
   {
    "id": "site-1515",
    "site_id": 1515,
-   "name": "שולחן בר אלון טבעי טבעי",
+   "name": "שולחן בר אלון טבעי",
    "group": "bar",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 110 ס״מ",
@@ -2832,7 +2915,8 @@
    "img": "assets/products/site/1515.jpg",
    "thumb": "assets/products/site/t/1515.webp",
    "per_table": 4,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "site_name": "שולחן בר אלון טבעי טבעי"
   },
   {
    "id": "site-1511",
@@ -2859,7 +2943,7 @@
   {
    "id": "site-1507",
    "site_id": 1507,
-   "name": "שולחן בית קפה אלון טבעי טבעי",
+   "name": "שולחן בית קפה אלון טבעי",
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 75 ס״מ",
@@ -2868,7 +2952,8 @@
    "thumb": "assets/products/site/t/1507.webp",
    "per_table": 4,
    "per_table_from": "size",
-   "model": true
+   "model": true,
+   "site_name": "שולחן בית קפה אלון טבעי טבעי"
   },
   {
    "id": "site-1491",
@@ -2922,16 +3007,19 @@
   {
    "id": "site-1254",
    "site_id": 1254,
-   "name": "שולחן לואי עגול שחור (בר/בית קפה) קוטר 75ס\"מ",
+   "name": "שולחן לואי עגול שחור (בר/בית קפה) קוטר 75ס״מ",
    "group": "bar",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ, גובה 75 או 110",
    "site_media_id": 1372,
+   "img": "assets/products/site/1254.jpg",
+   "thumb": "assets/products/site/t/1254.webp",
    "app_ids": [
     "bartable-louis-black"
    ],
    "per_table": 4,
-   "per_table_from": "size"
+   "per_table_from": "size",
+   "site_name": "שולחן לואי עגול שחור (בר/בית קפה) קוטר 75ס\"מ"
   },
   {
    "id": "site-1251",
@@ -3050,7 +3138,7 @@
   {
    "id": "site-812",
    "site_id": 812,
-   "name": "שולחן עץ לבן מרובע (60/60ס\"מ)",
+   "name": "שולחן עץ לבן מרובע (60/60ס״מ)",
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "60/60 ס״מ, גובה 30–110 לבחירה",
@@ -3060,7 +3148,8 @@
    "thumb": "assets/products/site/t/812.webp",
    "per_table": 4,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן עץ לבן מרובע (60/60ס\"מ)"
   },
   {
    "id": "site-811",
@@ -3118,7 +3207,7 @@
   {
    "id": "site-678",
    "site_id": 678,
-   "name": "שולחן עץ לבן מרובע גדול (80/80ס\"מ)",
+   "name": "שולחן עץ לבן מרובע גדול (80/80ס״מ)",
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "80/80 ס״מ, גובה 30–110 לבחירה",
@@ -3128,7 +3217,8 @@
    "thumb": "assets/products/site/t/678.webp",
    "per_table": 4,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן עץ לבן מרובע גדול (80/80ס\"מ)"
   },
   {
    "id": "site-676",
@@ -3163,7 +3253,7 @@
   {
    "id": "site-655",
    "site_id": 655,
-   "name": "שולחן עגול יווני",
+   "name": "שולחן עגול לבן",
    "group": "tables",
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 70 ס״מ, גובה 70 או 110",
@@ -3173,7 +3263,8 @@
    "thumb": "assets/products/site/t/655.webp",
    "per_table": 4,
    "per_table_from": "page",
-   "model": true
+   "model": true,
+   "site_name": "שולחן עגול יווני"
   },
   {
    "id": "site-654",
@@ -3386,6 +3477,8 @@
    "group": "service",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 8310,
+   "img": "assets/products/site/8308.jpg",
+   "thumb": "assets/products/site/t/8308.webp",
    "app_ids": [
     "counter"
    ]
@@ -3488,6 +3581,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 536,
+   "img": "assets/products/site/430.jpg",
+   "thumb": "assets/products/site/t/430.webp",
    "app_ids": [
     "buffet-rustic-market"
    ]
@@ -3519,6 +3614,8 @@
    "group": "service",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 1714,
+   "img": "assets/products/site/1606.jpg",
+   "thumb": "assets/products/site/t/1606.webp",
    "app_ids": [
     "reception"
    ]
@@ -3541,6 +3638,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 1707,
+   "img": "assets/products/site/1565.jpg",
+   "thumb": "assets/products/site/t/1565.webp",
    "app_ids": [
     "buffet-wash-white"
    ]
@@ -3585,6 +3684,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 1229,
+   "img": "assets/products/site/1144.jpg",
+   "thumb": "assets/products/site/t/1144.webp",
    "app_ids": [
     "buffet-brick"
    ]
@@ -3606,6 +3707,8 @@
    "group": "service",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 887,
+   "img": "assets/products/site/806.jpg",
+   "thumb": "assets/products/site/t/806.webp",
    "app_ids": [
     "counter-wood-iron"
    ],
@@ -3614,13 +3717,16 @@
   {
    "id": "site-764",
    "site_id": 764,
-   "name": "בר משקאות יווני",
+   "name": "בר משקאות לבן",
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 872,
+   "img": "assets/products/site/764.jpg",
+   "thumb": "assets/products/site/t/764.webp",
    "app_ids": [
     "bar-greek"
-   ]
+   ],
+   "site_name": "בר משקאות יווני"
   },
   {
    "id": "site-758",
@@ -3629,6 +3735,8 @@
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 838,
+   "img": "assets/products/site/758.jpg",
+   "thumb": "assets/products/site/t/758.webp",
    "app_ids": [
     "bar"
    ]
@@ -3640,6 +3748,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 776,
+   "img": "assets/products/site/679.jpg",
+   "thumb": "assets/products/site/t/679.webp",
    "app_ids": [
     "buffet-black-wood"
    ]
@@ -3681,6 +3791,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 624,
+   "img": "assets/products/site/531.jpg",
+   "thumb": "assets/products/site/t/531.webp",
    "app_ids": [
     "buffet-classic-white"
    ]
@@ -3702,6 +3814,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 539,
+   "img": "assets/products/site/431.jpg",
+   "thumb": "assets/products/site/t/431.webp",
    "app_ids": [
     "buffet-rustic-market-canopy"
    ]
@@ -3713,6 +3827,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 517,
+   "img": "assets/products/site/428.jpg",
+   "thumb": "assets/products/site/t/428.webp",
    "app_ids": [
     "buffet-slats-shelves"
    ]
@@ -3724,6 +3840,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 494,
+   "img": "assets/products/site/388.jpg",
+   "thumb": "assets/products/site/t/388.webp",
    "app_ids": [
     "buffet-classic-white-canopy"
    ]
@@ -3735,6 +3853,8 @@
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 490,
+   "img": "assets/products/site/387.jpg",
+   "thumb": "assets/products/site/t/387.webp",
    "app_ids": [
     "bar-white"
    ]
@@ -3746,6 +3866,8 @@
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 451,
+   "img": "assets/products/site/343.jpg",
+   "thumb": "assets/products/site/t/343.webp",
    "app_ids": [
     "bar-rustic-steel"
    ]
@@ -3757,6 +3879,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 424,
+   "img": "assets/products/site/338.jpg",
+   "thumb": "assets/products/site/t/338.webp",
    "app_ids": [
     "buffet-slats"
    ]
@@ -3764,24 +3888,30 @@
   {
    "id": "site-332",
    "site_id": 332,
-   "name": "מזנון יווני עם קונסטרוקצית מדפים",
+   "name": "מזנון לבן עם קונסטרוקצית מדפים",
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 405,
+   "img": "assets/products/site/332.jpg",
+   "thumb": "assets/products/site/t/332.webp",
    "app_ids": [
     "buffet-greek-shelves"
-   ]
+   ],
+   "site_name": "מזנון יווני עם קונסטרוקצית מדפים"
   },
   {
    "id": "site-290",
    "site_id": 290,
-   "name": "מזנון יווני ים תיכוני",
+   "name": "מזנון לבן ים תיכוני",
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 402,
+   "img": "assets/products/site/290.jpg",
+   "thumb": "assets/products/site/t/290.webp",
    "app_ids": [
     "buffet-greek"
-   ]
+   ],
+   "site_name": "מזנון יווני ים תיכוני"
   },
   {
    "id": "site-287",
@@ -3790,6 +3920,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 380,
+   "img": "assets/products/site/287.jpg",
+   "thumb": "assets/products/site/t/287.webp",
    "app_ids": [
     "buffet-forest"
    ]
@@ -3801,6 +3933,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 372,
+   "img": "assets/products/site/284.jpg",
+   "thumb": "assets/products/site/t/284.webp",
    "app_ids": [
     "buffet-colorful-shelves"
    ]
@@ -3812,6 +3946,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 368,
+   "img": "assets/products/site/283.jpg",
+   "thumb": "assets/products/site/t/283.webp",
    "app_ids": [
     "buffet-colorful-wood"
    ]
@@ -3823,6 +3959,8 @@
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 347,
+   "img": "assets/products/site/276.jpg",
+   "thumb": "assets/products/site/t/276.webp",
    "app_ids": [
     "bar-black"
    ]
@@ -3834,6 +3972,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 323,
+   "img": "assets/products/site/272.jpg",
+   "thumb": "assets/products/site/t/272.webp",
    "app_ids": [
     "buffet-tin-canopy"
    ]
@@ -3845,6 +3985,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 320,
+   "img": "assets/products/site/271.jpg",
+   "thumb": "assets/products/site/t/271.webp",
    "app_ids": [
     "buffet-tin-rusty"
    ]
@@ -4080,6 +4222,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 8644,
+   "img": "assets/products/site/8642.jpg",
+   "thumb": "assets/products/site/t/8642.webp",
    "app_ids": [
     "umb"
    ]
@@ -4091,6 +4235,8 @@
    "group": "lounge",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 4631,
+   "img": "assets/products/site/4731.jpg",
+   "thumb": "assets/products/site/t/4731.webp",
    "app_ids": [
     "bed"
    ],
@@ -4134,12 +4280,13 @@
   {
    "id": "site-8336",
    "site_id": 8336,
-   "name": "שמשיה יוונית – שוליים פרנזים לבנים",
+   "name": "שמשיה לבנה – שוליים פרנזים לבנים",
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 8337,
    "img": "assets/products/site/8336.jpg",
-   "thumb": "assets/products/site/t/8336.webp"
+   "thumb": "assets/products/site/t/8336.webp",
+   "site_name": "שמשיה יוונית – שוליים פרנזים לבנים"
   },
   {
    "id": "site-8345",
@@ -4191,6 +4338,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 6261,
+   "img": "assets/products/site/6562.jpg",
+   "thumb": "assets/products/site/t/6562.webp",
    "app_ids": [
     "heater-flame"
    ]
@@ -4225,6 +4374,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3023,
+   "img": "assets/products/site/2940.jpg",
+   "thumb": "assets/products/site/t/2940.webp",
    "app_ids": [
     "heater"
    ]
@@ -4257,6 +4408,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3565,
+   "img": "assets/products/site/3477.jpg",
+   "thumb": "assets/products/site/t/3477.webp",
    "app_ids": [
     "fan-retro"
    ]
@@ -4299,6 +4452,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3489,
+   "img": "assets/products/site/3445.jpg",
+   "thumb": "assets/products/site/t/3445.webp",
    "app_ids": [
     "fan-cooler"
    ]
@@ -4330,6 +4485,8 @@
    "group": "service",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3326,
+   "img": "assets/products/site/3267.jpg",
+   "thumb": "assets/products/site/t/3267.webp",
    "app_ids": [
     "bin"
    ]
@@ -4397,6 +4554,8 @@
    "group": "service",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3107,
+   "img": "assets/products/site/3035.jpg",
+   "thumb": "assets/products/site/t/3035.webp",
    "app_ids": [
     "bin-plastic-black"
    ]
@@ -4438,6 +4597,8 @@
    "group": "textile",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3081,
+   "img": "assets/products/site/3030.jpg",
+   "thumb": "assets/products/site/t/3030.webp",
    "app_ids": [
     "tablecloth-linen"
    ],
@@ -4450,6 +4611,8 @@
    "group": "textile",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3078,
+   "img": "assets/products/site/3029.jpg",
+   "thumb": "assets/products/site/t/3029.webp",
    "app_ids": [
     "tablecloth",
     "napkin"
@@ -4615,6 +4778,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3038,
+   "img": "assets/products/site/2941.jpg",
+   "thumb": "assets/products/site/t/2941.webp",
    "app_ids": [
     "fan"
    ]
@@ -4636,6 +4801,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3019,
+   "img": "assets/products/site/2938.jpg",
+   "thumb": "assets/products/site/t/2938.webp",
    "app_ids": [
     "heater-lamp"
    ]
@@ -5013,12 +5180,13 @@
   {
    "id": "site-2759",
    "site_id": 2759,
-   "name": "צלחת מלאמין יוונית",
+   "name": "צלחת מלאמין לבנה",
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כלים קבלת פנים",
    "site_media_id": 2851,
    "img": "assets/products/site/2759.jpg",
-   "thumb": "assets/products/site/t/2759.webp"
+   "thumb": "assets/products/site/t/2759.webp",
+   "site_name": "צלחת מלאמין יוונית"
   },
   {
    "id": "site-2758",
@@ -5448,6 +5616,8 @@
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כוסות + שתייה חמה",
    "site_media_id": 6368,
+   "img": "assets/products/site/2400.jpg",
+   "thumb": "assets/products/site/t/2400.webp",
    "app_ids": [
     "cup"
    ]
@@ -5479,6 +5649,8 @@
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כוסות + שתייה חמה",
    "site_media_id": 6378,
+   "img": "assets/products/site/2397.jpg",
+   "thumb": "assets/products/site/t/2397.webp",
    "app_ids": [
     "cup-soft"
    ]
@@ -5686,6 +5858,8 @@
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · צלחות, קערות, מגשים וסכו\"ם",
    "site_media_id": 6434,
+   "img": "assets/products/site/5235.jpg",
+   "thumb": "assets/products/site/t/5235.webp",
    "app_ids": [
     "plate"
    ]
@@ -5906,6 +6080,8 @@
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · צלחות, קערות, מגשים וסכו\"ם",
    "site_media_id": 6500,
+   "img": "assets/products/site/2686.jpg",
+   "thumb": "assets/products/site/t/2686.webp",
    "app_ids": [
     "cutlery-set",
     "fork",
@@ -6685,12 +6861,13 @@
   {
    "id": "site-2321",
    "site_id": 2321,
-   "name": "סט צלחות פורצלן יווני",
+   "name": "סט צלחות פורצלן לבן",
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · צלחות, קערות, מגשים וסכו\"ם",
    "site_media_id": 2351,
    "img": "assets/products/site/2321.jpg",
-   "thumb": "assets/products/site/t/2321.webp"
+   "thumb": "assets/products/site/t/2321.webp",
+   "site_name": "סט צלחות פורצלן יווני"
   },
   {
    "id": "site-10167",
@@ -6749,6 +6926,8 @@
    "group": "lounge",
    "site_category": "ספות",
    "site_media_id": 8967,
+   "img": "assets/products/site/8954.jpg",
+   "thumb": "assets/products/site/t/8954.webp",
    "app_ids": [
     "sofa"
    ]
@@ -6860,6 +7039,8 @@
    "group": "lounge",
    "site_category": "ספות",
    "site_media_id": 9187,
+   "img": "assets/products/site/8244.jpg",
+   "thumb": "assets/products/site/t/8244.webp",
    "app_ids": [
     "sofam"
    ]
@@ -6907,12 +7088,13 @@
   {
    "id": "site-4727",
    "site_id": 4727,
-   "name": "כורסת (כסא) Cozy",
+   "name": "כורסת (כיסא) Cozy",
    "group": "lounge",
    "site_category": "כורסאות",
    "site_media_id": 4604,
    "img": "assets/products/site/4727.jpg",
-   "thumb": "assets/products/site/t/4727.webp"
+   "thumb": "assets/products/site/t/4727.webp",
+   "site_name": "כורסת (כסא) Cozy"
   },
   {
    "id": "site-4729",
@@ -7340,32 +7522,35 @@
   {
    "id": "site-1559",
    "site_id": 1559,
-   "name": "כורסת (כסא) פאנל חום",
+   "name": "כורסת (כיסא) פאנל חום",
    "group": "lounge",
    "site_category": "כורסאות",
    "site_media_id": 1673,
    "img": "assets/products/site/1559.jpg",
-   "thumb": "assets/products/site/t/1559.webp"
+   "thumb": "assets/products/site/t/1559.webp",
+   "site_name": "כורסת (כסא) פאנל חום"
   },
   {
    "id": "site-1558",
    "site_id": 1558,
-   "name": "כורסת (כסא) פאנל פשתן בהיר",
+   "name": "כורסת (כיסא) פאנל פשתן בהיר",
    "group": "lounge",
    "site_category": "כורסאות",
    "site_media_id": 1670,
    "img": "assets/products/site/1558.jpg",
-   "thumb": "assets/products/site/t/1558.webp"
+   "thumb": "assets/products/site/t/1558.webp",
+   "site_name": "כורסת (כסא) פאנל פשתן בהיר"
   },
   {
    "id": "site-1557",
    "site_id": 1557,
-   "name": "כורסת (כסא) פאנל פשתן אפור כהה",
+   "name": "כורסת (כיסא) פאנל פשתן אפור כהה",
    "group": "lounge",
    "site_category": "כורסאות",
    "site_media_id": 1666,
    "img": "assets/products/site/1557.jpg",
-   "thumb": "assets/products/site/t/1557.webp"
+   "thumb": "assets/products/site/t/1557.webp",
+   "site_name": "כורסת (כסא) פאנל פשתן אפור כהה"
   },
   {
    "id": "site-1504",
@@ -8709,22 +8894,24 @@
   {
    "id": "site-1074",
    "site_id": 1074,
-   "name": "שולחן פסיפס יווני עגול כיסאות לבנים",
+   "name": "שולחן פסיפס לבן עגול כיסאות לבנים",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
    "site_media_id": 1155,
    "img": "assets/products/site/1074.jpg",
-   "thumb": "assets/products/site/t/1074.webp"
+   "thumb": "assets/products/site/t/1074.webp",
+   "site_name": "שולחן פסיפס יווני עגול כיסאות לבנים"
   },
   {
    "id": "site-1073",
    "site_id": 1073,
-   "name": "שולחן פסיפס יווני עגול כיסאות טורקיז",
+   "name": "שולחן פסיפס לבן עגול כיסאות טורקיז",
    "group": "tables",
    "site_category": "רעיונות ריהוט",
    "site_media_id": 1154,
    "img": "assets/products/site/1073.jpg",
-   "thumb": "assets/products/site/t/1073.webp"
+   "thumb": "assets/products/site/t/1073.webp",
+   "site_name": "שולחן פסיפס יווני עגול כיסאות טורקיז"
   },
   {
    "id": "site-1072",
@@ -9243,12 +9430,13 @@
   {
    "id": "site-3369",
    "site_id": 3369,
-   "name": "ואזה יוונית",
+   "name": "ואזה לבנה",
    "group": "decor",
    "site_category": "גם את זה תוכלו למצוא בקיסר · כלי עיצוב",
    "site_media_id": 3430,
    "img": "assets/products/site/3369.jpg",
-   "thumb": "assets/products/site/t/3369.webp"
+   "thumb": "assets/products/site/t/3369.webp",
+   "site_name": "ואזה יוונית"
   },
   {
    "id": "site-3368",

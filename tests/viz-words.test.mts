@@ -37,8 +37,8 @@ t('style is a few words only', () => {
 });
 t('visualize uses words.ts for every customer text in the prompt', () => {
   const s = readFileSync('supabase/functions/visualize/index.ts', 'utf8');
-  assert.ok(s.includes('import { plain, styleWords } from "./words.ts";'));
-  assert.ok(s.includes('items: plain(b.items, 700), style: styleWords(b.style, 60)'));
+  assert.ok(s.includes('import { plain, styleEn, styleWords } from "./words.ts";'));
+  assert.ok(s.includes('items: plain(b.items, 700), style: styleEn(styleWords(b.style, 60))'), 'cleaned first, then put in English (round 4, 26.12)');
   assert.ok(s.includes('note: plain(b.note, 300)'));
   assert.ok(s.includes('name: plain(r.name, 60), desc: plain(r.desc, 120)'));
   assert.ok(/Never write or draw any words, letters, numbers, prices, phone numbers/.test(s));

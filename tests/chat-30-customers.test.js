@@ -26,12 +26,12 @@ async function talk(say,q='?live=1&chatfn=advise-next'){const h=run(q,AI);h.ctx.
   for(const s of ['כמה שאלות קצרות על האירוע, ואני אתאים לכם את הציוד.','מעולה, יש לי את כל מה שצריך. מכין לכם את המפרט…','קיבלתי, תודה. בודק מה מזה אפשר להכניס למפרט…','רשמתי גם את האירוע השני בשביל הנציג, ונתחיל מהראשון.','רק כדי לדעת איזה ציוד להביא: האירוע בחוץ (חצר, גינה) או בפנים (אולם, בית)?','הבנתי שיש קייטרינג. איך הם מגישים?']){
    const h=run('?live=1',()=>null),t=vm.runInContext(`tr(${JSON.stringify(s)},'${L}')`,h.ctx);assert.ok(t&&t!==s&&!/[א-ת]/.test(t),L+': '+s+' => '+t)}
   const h=run('?live=1',()=>null);assert.ok(vm.runInContext(`tr('כמה שאלות קצרות על האירוע, ואני אתאים לכם את הציוד.','${L}')`,h.ctx).startsWith(o),L);n++}
- // the header's "מתוך" total shows only once it can no longer change: never a total that grows when the AI adds a question
+ // the header never shows a total (UX RU/AR walk 26.12: it changed form midway), and the count only goes up
  for(const q of ['?live=1&chatfn=advise-next','?live=1&chat=script']){const AQ=b=>b.chat&&!b.finish&&b.turns.filter(t=>t.by==='ai').length<1?{ok:true,ask:'יהיו ריקודים?',options:['כן','לא']}:AI(b);
   const h=run(q,AQ);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);const say=['יום הולדת','בקיץ בערב','בחוץ','מזנון'];let k=0,tot=0;
-  for(let s=0;s<14;s++){const st=vm.runInContext('chatStep(CH.qs,CH.a.length)',h.ctx),m=/מתוך (\d+)$/.exec(st);if(m){assert.ok(!tot||+m[1]===tot,q+': the total changed to '+st);tot=+m[1]}else assert.ok(!tot||st==='סיימנו',q+': the total went away: '+st);
+  for(let s=0;s<14;s++){const st=vm.runInContext('chatStep(CH.qs,CH.a.length)',h.ctx),m=/^שאלה (\d+)$/.exec(st);assert.ok(!/מתוך/.test(st),q+': a total: '+st);if(m){assert.ok(+m[1]>=tot,q+': the count went down: '+st);tot=+m[1]}
    const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
-  assert.ok(tot>0,q+': the total shows by the last question');n++}
+  assert.ok(tot>0,q+': the count shows');n++}
  // a tapped season is said back, with where the exact date is set (UX walk 25.12)
  {const {l}=await talk(['יום הולדת','קיץ, בערב']);assert.ok(l.includes('קיץ, בערב, רשמתי. את התאריך תבחרו במסך המפרט.'),l.join(' | '));
   const h=run('?live=1',()=>null);for(const [L,w] of [['en','Noted: summer, in the evening. You\'ll choose the date on the list screen.'],['ru','Записал: лето, вечером. Дату вы выберете на экране списка.'],['ar','سجّلت: الصيف، في المساء. ستختارون التاريخ في شاشة القائمة.']])

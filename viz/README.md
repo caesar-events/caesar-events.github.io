@@ -155,3 +155,54 @@ Live and test share one Supabase project (`kizbawgcjjyhyvwvudgg`) and one databa
 
 **How the model was chosen:** the side-by-side comparison of 13.12 (project file `model-compare-13-12.md`) runs the same requests on both models. They are judged blind on five checks with `tools/preview/model-compare.html`: counts right, looks like Caesar's catalog, venue kept, no made-up text, no extra items. The deciding rule was written down before the run. Do the same before any later switch: a new model that looks better on one picture can still lose the venue or invent text on another.
 
+## What the page sends
+
+The event picture: the engine gets the empty venue photo, a product photo of every chosen piece and the list
+of pieces with quantities, and photographs the place set up for the event. (Our own paste-up no longer goes along:
+the picture server never read it, and on a phone network it was the largest part of the upload.)
+
+The venue photo as the engine gets it: black bars cut, at most 1600 px, and the nearest shape the engine supports.
+crossOrigin on every picture the page reads back: a test host may send the files from another address (raw.githack.com sends them from raw.githubusercontent.com),
+and without it the browser refuses to read the picture. On the real site the files are on the same address and nothing changes.
+
+viz 26.12: the sample venue never goes through the emptying step (that needs a photo of the customer's own), so its own long tables under the
+pergola stayed in the picture and took the place of ordered ones. Its picture is set up on an emptied copy made once (SAMPLE_EMPTY); while
+that file is missing, or fails to load, the photo itself is sent as before. The screen always shows the photo itself.
+
+## 10. Ten hard rooms (round 4, 26.12)
+
+These are the request texts that `plan()` builds for ten hard rooms. The floor is the photo check's reading, the furniture is what viz/room.js counts with room to sit and walk, and "flagged" means the customer reads the small-room line and the rep gets both numbers (furniture above 0.9 of the floor). No picture was made, so "what could go wrong" is a reading of the rules, not a seen result. To rebuild the texts, run `node tools/viz-hard-rooms.js`.
+
+| Room | Floor / guests | Furniture | Flagged | What the request says | What could go wrong |
+|---|---|---|---|---|---|
+| Small living room, standing birthday with bars and a sofa corner (Noam's) | 35 m² / 30 | 55 m² | yes | 3 oval tables, 21 chairs, the 9 others at the lounge and bar tables; true sizes, floor about 35 m² | Squeezing everything in at a smaller size, as in his 15:17 picture. The seat check catches too few chairs only; too many waits for #852. Release 4 (#876) asks for tables and chairs first. |
+| Narrow balcony, family dinner | 12 m² / 10 | 12 m² | yes | 1 long table with 10 chairs, 4 per side and 1 at each end | A wider balcony than the photo has, or a new railing or screen. The rule against a bigger floor is live; the rule against new fences is in #852. The list also adds a reception stand and bins for 10 people at home (engine's sweep). |
+| Sloped garden, outdoor wedding | 220 m² / 80 | 99 m² | no | 10 round tables, 8 chairs each; count all 16 fans and 16 bins | Nothing in the request mentions the slope, so tables may stand tilted or float. The ground rule forbids building a terrace under them. This is a gap: one sentence ("on a slope, keep every table on the flattest part") would need a paid check. |
+| Dark hall, evening wedding | 300 m² / 150 | 188 m² | no | 19 round tables, 150 chairs | The photo check reads the brightness, but the request doesn't use it, and the rule keeps the light as it is. Furniture in a dim hall can come out dark and hard to see, or the model may brighten the room against the rule. |
+| Pool deck, outdoor birthday | 80 m² / 40 | 47 m² | no | 4 round tables, 30 chairs, the 10 others at bar and lounge pieces | Pools must stay as they are, but no rule says "never place furniture in or over the water". This is a gap: one sentence in the server's place rules, through visualize-next and a paid check. |
+| Roof terrace, standing company event | 60 m² / 40 | 68 m² | yes | 4 round tables, 28 chairs, bars and lounge; tables and chairs first (release 4) | An invented fence or wall at the edge (a bamboo fence once appeared on the sample venue). The fix is in #852, not live. |
+| Office with built-in desks | 25 m² / 12 | 24 m² | yes | 2 long tables, 12 chairs, 3 per side | Built-in pieces stay by rule. Free-standing desks should be cleared, but a desk that looks fixed may stay and crowd the tables. The rep sees the flag. |
+| Beach with no edges | none / 100 | 127 m² | no measure | 13 round tables, 100 chairs; count all 20 fans and 20 bins | There's no floor number, so there's no room check and no small-room words. The ground rule keeps the sand with no deck. Low risk. |
+| Long narrow hall, family dinner in rows | 60 m² / 50 | 53 m² | no | 4 long tables with a walkway, 35 chairs, the 15 others at lounge and bar pieces | Close to the line. Separate tables across a narrow hall leave little room to pass, and a long table would suit better, but that's the customer's layout choice. |
+| Big empty hall, wedding | 600 m² / 400 | 487 m² | no | 50 round tables, 400 chairs, 20 bars, 80 fans, 80 bins | 400 chairs can't be counted in one picture, so the seat check's count is rough here. The picture shows the feel, not each table. |
+
+Fixed from this table: with the first rule (furniture above half the floor), ordinary halls were flagged, because the count already holds the room around each piece. Examples: 150 guests in 300 m² and 400 guests in 600 m². The rule is now 0.9 of the floor (FULL in viz/room.js). Still open: the slope and pool sentences (server, paid check), and the light (a product question).
+
+## 11. The prompt, read as the model reads it (round 4, 26.12)
+
+`tests/viz-requests.test.mts` builds the full picture prompt for ten kinds of event through the real server code, with the picture engine faked and nothing paid. The ten are: small and large, indoors and outdoors, summer and winter, standing, one long table, mixed seating, a measured small room, and a list with pieces from Caesar's site. It checks that:
+- there is no "יווני" or "Greek";
+- the table, chair and piece counts are the list's;
+- every piece keeps its own description, cut only at a word;
+- the cloth colour is in English;
+- a standing event gets no dining counts, and a seated one is never told it has none;
+- a long table isn't asked for rows.
+
+`VIZ_PRINT=<folder>` writes every prompt to a file to read.
+
+Fixed from this reading: a list over 200 pieces reached the model as 200 (a 250-guest wedding read "200 chairs"); the cloth colour arrived in Hebrew ("a לבן tablecloth"); a table's own description could end mid-word; and the layout line asked for "tidy rows" when the order joins the tables into one long table.
+
+These need one real picture each before anyone can say more:
+- The order's own counts arrive about 10,000 to 12,000 characters into a prompt of 17,000 to 20,000, after the rules and the product photos. Moving "The full order" up next to Rule 4 might help the counts. That's a guess, worth one paid try.
+- Whether the model follows "all tables and chairs first, then what fits" in a small room (#876), and the slope and water rules (#884).
+- Fixed too: the six styles the page offers (and the words a customer uses for them) now reach the model in English, and any "יווני"/"Greek" reads as "all white" (visualize/words.ts styleEn). A style of the customer's own still goes as written.

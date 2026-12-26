@@ -19,6 +19,21 @@ export function plain(v: unknown, max: number): string {
     .slice(0, max);
 }
 // the event style is a short word or two ("בוהו שיק", "modern"): letters, spaces, hyphens, commas and apostrophes only
+// The page's six styles (index.html STYLES, with the words a customer may use for each) in the model's own language, so the prompt
+// reads "boho chic" and not "בוהו" (viz round 4, 26.12). "יווני" or "Greek" is always "all white" (Noam 21.12: never Greek). A style
+// that is none of these goes as the customer wrote it.
+const STYLE_EN: [RegExp, string][] = [
+  [/בוהו|הובו|boho/i, "boho chic"],
+  [/כפרי|טבע|חצר|rustic/i, "rustic, natural wood"],
+  [/קלאסי|אלגנט|חגיגי|classic/i, "classic and elegant"],
+  [/עסקי|רשמי|business|formal/i, "clean business"],
+  [/מודרני|מינימל|עכשווי|modern|minimal/i, "modern minimal"],
+  [/יווני|יוון|greek|ים תיכוני|(?:^|\s)לבן(?:$|\s)|white/i, "all white"], // last, so "בוהו לבן" stays boho
+];
+export function styleEn(v: string): string {
+  const hit = STYLE_EN.find(([re]) => re.test(v));
+  return hit ? hit[1] : v.replace(/יווני|greek/gi, "white");
+}
 export function styleWords(v: unknown, max = 60): string {
   return plain(v, max).replace(/[^\p{L}\p{M}\s,'-]/gu, " ").replace(/\s{2,}/g, " ").trim();
 }

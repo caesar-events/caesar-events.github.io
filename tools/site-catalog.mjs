@@ -234,12 +234,26 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       if ((item.group === "tables" && item.per_table > 0 && item.per_table <= 40 && !item.with_chairs) ||
         (item.group === "seating" && /כיסא גובה רגיל/.test(item.site_category || "") && !/^(?:הדום|שרפרף|פוף)/.test(p.name))) item.model = true;
       if (NAME_FIX[p.site_id]) { item.site_name = item.name; item.name = NAME_FIX[p.site_id]; }
+      // (26.12, closing round) Noam's rule (21.12) "במקום ציוד יווני תרשום תמיד ציוד לבן" in the catalog itself, not only where a
+      // screen remembers to: the name says "לבן", and site_name keeps the site's own words
+      if (white(item.name) !== item.name) { item.site_name = item.site_name || item.name; item.name = white(item.name); }
+      // (26.12, design's picky pass) the same tidy as the customer's screen (ui/catalog.js siteTidy) in the data itself, so the rep's
+      // desk and both mails read the names and sizes the customer saw: one spelling of כיסא, a doubled word once, ס״מ one way, DJ once
+      if (tidy(item.name) !== item.name) { item.site_name = item.site_name || item.name; item.name = tidy(item.name); }
+      if (item.size && tidy(item.size) !== item.size) item.size = tidy(item.size);
       seen.set(p.site_id, item);
       twins.set(twinKey, item);
     }
   }
   return [...seen.values()];
 }
+
+// the same as ui/catalog.js siteTidy (design 26.12)
+export const tidy = (n) => String(n || "").replace(/(^|[\s(])כסא(?=$|[\s)])/g, "$1כיסא").replace(/(^|\s)([\u05D0-\u05EA]{2,})\s+\2(?=$|\s)/g, "$1$2").replace(/ס"מ/g, "ס״מ").replace(/ל DJ \(די\.ג'יי\.\)/, "ל־DJ");
+
+// the same words as spec/spec.js whiteName and api/deliver.ts whiteName
+const WHITE = { "יווני": "לבן", "יוונית": "לבנה", "יווניים": "לבנים", "יווניות": "לבנות" };
+const white = (t) => String(t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
 
 function main() {
   const files = Object.fromEntries(FILES.map((f) => [f, readFileSync(join(DIR, f + ".tsv"), "utf8")]));
@@ -250,8 +264,9 @@ function main() {
   const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures,
     readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")),
     JSON.parse(readFileSync(join(ROOT, "engine/rules.json"), "utf8")));
-  // the api's copy (supabase/functions/api/engine/site.json): id, name and group only, for naming a picked site piece
-  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}) }]))) + "\n";
+  // the api's copy (supabase/functions/api/engine/site.json): id, name, group, size, seats, model, and (26.12) a: the app ids the
+  // piece already is in the engine's catalog, so a picked one the engine already lists is not counted twice (api/lines.ts)
+  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}), ...(i.app_ids ? { a: i.app_ids } : {}) }]))) + "\n";
   const SLIM = join(ROOT, "supabase/functions/api/engine/site.json");
   if (process.argv.includes("--slim")) { writeFileSync(SLIM, slim); console.log("site list copied to supabase/functions/api/engine/site.json"); return; }
   if (process.argv.includes("--sql")) {
@@ -260,8 +275,6 @@ function main() {
     const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
     // (26.12) Noam's rule (21.12), "במקום ציוד יווני תרשום תמיד ציוד לבן": the rows the rep's back office reads say "לבן" too, as the
     // screens and mails do (spec/spec.js whiteName, the same words)
-    const WHITE = { "יווני": "לבן", "יוונית": "לבנה", "יווניים": "לבנים", "יווניות": "לבנות" };
-    const white = (t) => String(t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
     const kind = (i) => /כיסא/.test(i.site_category) || i.group === "seating" ? "chair" : /^(?:שולחן|סט שולחנות|זוג שולחנות)/.test(i.name) ? "table" : "extra";
     console.log("-- products from caesarevents.com (tools/site-catalog.mjs --sql): names, kinds and site links, inactive, no price shown.");
     console.log("insert into public.products (id, kind, name, price_ils, source_url, active) values");
