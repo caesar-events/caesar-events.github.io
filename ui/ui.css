@@ -1046,3 +1046,11 @@ div.itm:active{opacity:1;transform:none}
 .notice .na .btn{font-size:var(--t-md);line-height:1.25;padding-block:8px}
 /* a site photo whose tile took its own grey (index.html, design 25.12): no white frame, so the item shows larger */
 .itm img.tn,.row img.tn{padding:0}
+/* sign-up isn't open yet (mail_off): one calm, centred notice with a clock, not an error and not a success tick */
+.soon{text-align:center;padding-top:var(--s-6)}
+.soon-ic{width:72px;height:72px;margin:0 auto var(--s-4);border-radius:50%;display:grid;place-items:center;background:var(--c-gold-soft)}
+.soon-ic svg{width:34px;height:34px;fill:none;stroke:var(--c-gold-deep);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.soon .sub{max-width:34ch;margin-inline:auto}
+/* chat: the send arrow stays quiet until there's something to send (still tappable) */
+.cin .snd{transition:background-color .18s ease,color .18s ease}
+.cin:has(input:placeholder-shown) .snd{background:var(--c-line);color:var(--c-mute)}

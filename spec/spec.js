@@ -258,7 +258,9 @@
   //    the print media query, or the page losing focus to it);
   // 3. where the browser allows neither, a line that says what to do instead.
   // The file is the same page (dir="rtl", the spec's own language), so Hebrew stays right to left in it.
-  const INAPP = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|Snapchat|musical_ly|LinkedInApp|Twitter|GSA\/|; wv\)/i;
+  // (26.12) plus any app's own view on an iPhone or iPad (Gmail, Outlook, Telegram and the like): their WebKit view names the
+  // device and AppleWebKit but, unlike Safari, Chrome, Firefox and Edge on iOS, carries no "Safari/" token, and print() there is silent
+  const INAPP = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|Snapchat|musical_ly|LinkedInApp|Twitter|GSA\/|; wv\)|^(?!.*Safari\/)(?=.*\b(?:iPhone|iPad|iPod)\b)(?=.*AppleWebKit)/i;
   const inApp = (ua) => INAPP.test(String(ua || ''));
   // (25.12, as the list screen in #778) removed names where one holds its own comma are split with semicolons
   const joinNames = (xs, L) => xs.join(xs.some((x) => /[,،]/.test(String(x).replace(/<[^>]*>/g, ''))) ? (/^ar/.test(L || '') ? '؛ ' : '; ') : /^ar/.test(L || '') ? '، ' : ', '); // the same as the phone (#778 lsep)
@@ -305,6 +307,16 @@ if(IN.test(navigator.userAgent||'')||typeof window.print!=='function'){if(!file(
 try{addEventListener('beforeprint',mark);addEventListener('blur',mark);var q=window.matchMedia&&matchMedia('print');if(q&&q.addListener)q.addListener(function(e){if(e.matches)seen=true})}catch(e){}
 try{window.print()}catch(e){}
 setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListener('blur',mark);if(!seen)note(canFile())},W);return 'print'}})();`;
+  // (26.12, the rep-reading pass) over 100 guests the list is built for 100: one line says so under the equipment heading, in the
+  // words of the guests screen and of the customer mail (mail-lang.ts bigLineIn), so "100 מתוך כ-400" never stands alone
+  const ruG2 = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'гостя' : 'гостей'}`;
+  const arG2 = (n) => { const r = n % 100; return `${n} ${r > 2 && r < 11 ? 'ضيوف' : r > 10 ? 'ضيفًا' : 'ضيف'}`; };
+  function bigLine(spec, L) {
+    const g = spec.guests, b = spec.big;
+    if (!(b > g)) return '';
+    return ({ he: `רשימה ל-${g} אורחים מתוך כ-${b}. נציג של קיסר ישלים את השאר.`, en: `A list for ${g} guests out of about ${b}. A Caesar representative will complete the rest.`,
+      ru: `Список на ${ruG2(g)} из примерно ${b}. Представитель Caesar дополнит остальное.`, ar: `قائمة لـ${arG2(g)} من نحو ${b}. سيُكمل مندوب قيصر الباقي.` })[L] || '';
+  }
   function documentHTML(spec) {
     let last = null;
     const L = ['en', 'ru', 'ar'].includes(spec.lang) ? spec.lang : 'he'; // the chat's language (14.12); item names, the place and the customer's note stay as written
@@ -385,7 +397,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 <p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span><i>${esc(T('הוכן בתאריך'))}<bdi dir="ltr">${esc(madeOn(spec.madeAt ? new Date(spec.madeAt) : new Date()))}</bdi></i></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>${sub ? `<p class="sub" dir="auto">${sub}</p>` : ''}
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
-<h2>${esc(T('הציוד'))}</h2>${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
+<h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
 ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}

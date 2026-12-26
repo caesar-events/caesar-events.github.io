@@ -11,7 +11,7 @@ assert.ok(j > 0 && je > j, 'join() found');
 assert.ok(J.indexOf("r.d.error==='mail_off'") > 0 && J.indexOf("r.d.error==='mail_off'") < J.indexOf('if(!r.ok||!r.d.ticket){toast('), 'mail_off is read before the toasts');
 assert.ok(J.includes("{S.mailOff=1;go('join');return}"), 'mail_off draws the calm screen');
 assert.ok(J.includes("r.d.error==='mail_busy'?'לא הצלחנו לשלוח את הקוד כרגע"), 'a passing mail fault keeps its own line');
-assert.ok(html.includes(`:S.mailOff?\`<h2>${T}</h2><p class="sub">${B}</p>`), 'the join screen shows the calm screen');
+assert.ok(html.includes(':S.mailOff?`<div class="soon">') && html.includes(`<h2>${T}</h2><p class="sub">${B}</p></div>`), 'the join screen shows the calm screen (in its centred .soon block, UI design 26.12)');
 assert.ok(html.includes('<button class="btn" onclick="joinBack()">חזרה</button></div>`:`<h2>רגע לפני שממשיכים</h2>'), 'one way back, no send button');
 assert.ok(!/נסו שוב|לנסות שוב/.test(T + B), 'never "try again"');
 assert.ok(!/(^|[ ,'"])mailOff/.test((html.match(/var KEEP=\[[^\]]*\]/) || [''])[0]), 'not kept: a reload asks again');
