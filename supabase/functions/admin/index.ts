@@ -7,7 +7,7 @@ import { siblingsOf, type SibRow } from "./siblings.ts";
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { placePath, planPathOf, vizPaths } from "./viz.ts";
-import { appIds, extrasOf, fromCounts } from "./extras.ts";
+import { appIds, extrasOf, fromCounts, noBidi } from "./extras.ts";
 import { funnelCounts } from "./funnel.ts";
 import { cleanTrack, missingTable, todayIL, TRACK_COLS } from "./track.ts";
 import { eraseCustomer, forgetCustomer, FORGET_PER_HOUR, type ForgetDeps, sameEmail } from "./forget.ts";
@@ -445,7 +445,7 @@ Deno.serve(withCors(async (req: Request) => {
         const picture = full[i].map((p) => signed.get(p)).find(Boolean) || "", thumb = small[i].map((p) => signed.get(p)).find(Boolean) || "";
         // the place as the customer photographed it, emptied, and the seating plan: shown beside the picture (14.12)
         const place_photo = (placeP[i] && signed.get(placeP[i])) || "", plan = (planP[i] && signed.get(planP[i])) || "";
-        out.push({ ...x, lines: noPrice((x as { lines?: unknown }).lines), ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}), ...(sibs.get(String(x.id)) || {}) });
+        out.push({ ...x, address: noBidi((x as { address?: unknown }).address), note: noBidi((x as { note?: unknown }).note), style: noBidi((x as { style?: unknown }).style), lines: noPrice((x as { lines?: unknown }).lines), ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}), ...(sibs.get(String(x.id)) || {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
