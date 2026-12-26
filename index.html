@@ -505,7 +505,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
     <div class="top"><div class="brand" lang="he" dir="rtl"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div><span class="pill" lang="he" dir="rtl">דמו</span></div>
     <div class="stepbar" id="stepbar" role="progressbar" aria-valuemin="1" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
     <div class="offbar" id="offbar" role="status" hidden><i aria-hidden="true"></i>אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.</div>
-    <main class="scr" id="scr"><!-- the home screen as plain HTML, so it shows at once on a slow connection; render() draws the same screen when the scripts are in (tests/screens.test.js checks the two match) --><div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
+    <main class="scr" id="scr"><!-- the home screen as plain HTML, so it shows at once on a slow connection; render() draws the same screen when the scripts are in (tests/screens.test.js checks the two match) --><div class="hero dark plain"><div class="hin"><div class="brand" lang="he" dir="rtl"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
  <p class="hi" id="rhi">מבית קיסר אירועים, ציוד לאירועים.</p><h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר אליכם עם הפרטים.</li></ol>
  <button class="btn cta" onclick="go('photo')">להתחיל מתמונה</button>
@@ -1438,7 +1438,7 @@ function floorTop(canvas){
 }
 
 const V={
-home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
+home:()=>`<div class="hero dark plain"><div class="hin"><div class="brand" lang="he" dir="rtl"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר" width="174" height="62"><i>סטודיו</i></div>
  ${(()=>{const T=typeof tu==='function'?tu:(x=>x),g=firstName()&&signedUp()?`${esc(T('שמחים לראות אתכם שוב,'))} <bdi>${esc(firstName())}</bdi>.`:'',e=BACK?esc(T(evLine(BACK))):SENT?T(sentLine(SENT)):'';return g||e?`<p class="hi">${[g,e].filter(Boolean).join(' ')}</p>`:`<p class="hi" id="rhi">${ROUTE_HI[ROUTE]}</p>`})()}<h1>האירוע שלכם, <em>מתמונה אחת.</em></h1>
  <ol class="say"><li>מצלמים את המקום.</li><li>מקבלים רשימת ציוד והדמיה.</li><li>נציג חוזר אליכם עם הפרטים.</li></ol>
  ${BACK?`<button class="btn cta" onclick="resumeEvent()">להמשיך את האירוע</button>
