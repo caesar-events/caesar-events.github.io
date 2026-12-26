@@ -18,8 +18,6 @@ new Function('g', 'items', 'EC', `const P=g.P,S=g.S,ADDS=[],SITE_TB=[],SITE_CH=[
   ${pick(cat, /^const siteTidy=[^\n]*/m)}
   ${pick(cat, /^const siteView=(?:[^\n]*\n){1,12}?  return null\};/m)}
   ${pick(cat, /^function siteFill\(\)\{[^\n]*\n(?:[^\n]*\n){1,12}?[^\n]*keep\(\)\}\)\}/m)}
-  ${pick(cat, /^const sEng=[^\n]*/m)}
-  ${pick(cat, /^function siteEngPics\(\)\{[^\n]*/m)}
   g.run=siteFill;g.TB=SITE_TB;g.CH=SITE_CH;g.ADDS=ADDS`)(g, items, EC);
 g.run().then(() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -37,8 +35,7 @@ g.run().then(() => {
       if (i.thumb) assert.ok(h.includes(`src="${i.thumb}"`), `${i.id}: the row uses the small copy`);
       assert.ok(t.thumb(i.id, true).includes(`src="${i.img}"`), `${i.id}: the piece's own sheet uses the big picture`);
       shown++;
-    } else if (g.P[i.id].img) assert.ok(/^<img src="https:\/\/caesarevents\.com\/wp-content\/uploads\//.test(h), `${i.id}: Caesar's own photo of the engine piece it is linked to`);
-    else assert.ok(/BOX/.test(h), `${i.id}: no picture in our copy, so its group's icon`);
+    } else assert.ok(/BOX/.test(h), `${i.id}: no picture in our copy, so its group's icon`);
   }
   assert.ok(shown > 800, `pictures shown: ${shown}`);
   // the site lists a main picture for these, but our copy has none yet (engine/site/media.tsv has them, pictures.tsv does not)
@@ -62,3 +59,11 @@ g.run().then(() => {
   assert.ok(/\.itm \.tx small \.msz\{display:block\}/.test(fs.readFileSync('ui/ui.css', 'utf8')), 'seats and size each on a line');
   console.log(`design-site-pics: ok (${shown} pieces with their picture, ${g.TB.length} tables and ${g.CH.length} chairs as models)`);
 }).catch((e) => { console.error(e); process.exit(1); });
+// (26.12) nothing in the catalog loads from caesarevents.com any more: every site picture is our own copy (engine #871),
+// and the app's side tables, which are Caesar's "סט שולחנות מרכבה" (engine same-as.tsv), show Caesar's photo of it
+{ const fs2 = require('fs'), path2 = require('path');
+  const catSrc = fs2.readFileSync(path2.join(__dirname, '..', 'ui', 'catalog.js'), 'utf8');
+  assert.ok(!/caesarevents\.com|siteEngPics|sEng=/.test(catSrc), 'the catalog code takes no picture from caesarevents.com');
+  const appSrc = fs2.readFileSync(path2.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(/coffee:\{[^}]*img:'assets\/products\/site\/1609\.jpg',th:'assets\/products\/site\/t\/1609\.webp'\}/.test(appSrc), 'side tables show Caesar\'s photo');
+  assert.ok(fs2.existsSync(path2.join(__dirname, '..', 'assets/products/site/1609.jpg')) && fs2.existsSync(path2.join(__dirname, '..', 'assets/products/site/t/1609.webp')), 'and the photo is in the repo'); }
