@@ -71,7 +71,7 @@ export async function tryCode(st: CodeStore, email: string, typedHash: string, n
 // and Arabic count forms change with the number (tests/code-mail-lang.test.mts holds it to 10).
 // (27.12, coordinator) the code mail comes from a sending-only address with no mailbox, and replies about a code would only
 // fill the rep's inbox, so it has no reply-to; one line says it can't be answered (it points nowhere: no spec mail exists yet)
-const NO_REPLY = { he: "המייל הזה נשלח אוטומטית, ואי אפשר להשיב עליו.", en: "This email is sent automatically and can't be answered.", ru: "Это письмо отправлено автоматически, ответить на него нельзя.", ar: "أُرسلت هذه الرسالة تلقائيًا، ولا يمكن الرد عليها." };
+const NO_REPLY = { he: "המייל הזה נשלח אוטומטית, ואי אפשר להשיב אליו.", en: "This email was sent automatically, so replies to it aren't read.", ru: "Это письмо отправлено автоматически, ответы на него не читаются.", ar: "أُرسلت هذه الرسالة تلقائيًا، لذلك لا تُقرأ الردود عليها." };
 const CODE_WORDS: Record<Exclude<MailLang, "he">, { subject: (c: string) => string; head: string; l1: string; l2: string; l3: string; l4: string }> = {
   en: { subject: (c) => `${c} is your Caesar Events code`, head: "Caesar Events", l1: "Your code for the Caesar Events app:", l2: `Type it in the app to go on. It's valid for ${CODE_MINUTES} minutes.`, l3: "Didn't ask for a code? You can ignore this email, and nothing will happen.", l4: NO_REPLY.en },
   ru: { subject: (c) => `${c}: ваш код для Caesar Events`, head: "Caesar Events", l1: "Ваш код для приложения Caesar Events:", l2: `Введите его в приложении, чтобы продолжить. Он действует ${CODE_MINUTES} минут.`, l3: "Не запрашивали код? Просто не обращайте внимания на это письмо, ничего не произойдёт.", l4: NO_REPLY.ru },

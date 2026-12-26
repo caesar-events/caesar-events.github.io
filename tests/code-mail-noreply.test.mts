@@ -2,7 +2,7 @@
 // line in the mail's language says it can't be answered, in the HTML and the plain text. It points to no other mail.
 import assert from 'node:assert/strict';
 import { codeEmail } from '../supabase/functions/api/verify.ts';
-const LINE: Record<string, string> = { he: 'המייל הזה נשלח אוטומטית, ואי אפשר להשיב עליו.', en: "This email is sent automatically and can't be answered.", ru: 'Это письмо отправлено автоматически, ответить на него нельзя.', ar: 'أُرسلت هذه الرسالة تلقائيًا، ولا يمكن الرد عليها.' };
+const LINE: Record<string, string> = { he: 'המייל הזה נשלח אוטומטית, ואי אפשר להשיב אליו.', en: "This email was sent automatically, so replies to it aren't read.", ru: 'Это письмо отправлено автоматически, ответы на него не читаются.', ar: 'أُرسلت هذه الرسالة تلقائيًا، لذلك لا تُقرأ الردود عليها.' };
 let n = 0;
 for (const L of ['he', 'en', 'ru', 'ar']) {
   const m = codeEmail('482915', L) as any;
