@@ -27,7 +27,9 @@ t('a dining table counts with room for its chairs; chairs, cloths and tableware 
 });
 t('the page: the line under the picture, the room note on the tables and chairs, both numbers to the rep, the room code loaded late', () => {
   assert.ok(html.includes("const roomNeed=()=>{const f=S.photo&&S.read&&!S.read.why&&S.read.size;if(!(f>0&&S.made))return 0;"), 'only the reading of a usable photo');
-  assert.ok(html.includes("typeof roomNeed==='function'&&roomNeed()?'<p class=\"vnote\">'+tu(ROOM_LINE())+'</p>'"), 'ROOM_LINE under the picture, in the customer\'s language');
+  assert.ok(html.includes("typeof roomNeed==='function'&&roomNeed()?'<p class=\"vnote\">'+tu(FIT_LINE)+'</p>'"), 'the line under the picture, in the customer\'s language');
+  assert.ok(html.includes("const FIT_LINE='הרשימה גדולה יחסית למקום שצילמתם. הנציג יעזור לכם להתאים אותה למקום.'"), 'UX\'s words, no numbers for the customer');
+  const L = fs.readFileSync(R + '/chat/lang.js', 'utf8'); for (const w of ['The list is large for the space you photographed. The representative will help you fit it to the space.', 'Список довольно большой для места на фото. Представитель поможет подогнать его под площадку.', 'القائمة كبيرة نسبيًا للمكان الذي صوّرتموه. سيساعدكم المندوب على ملاءمتها للمكان.']) assert.ok(L.includes(w), w);
   assert.ok(html.includes("const roomIds=ids=>(typeof roomNeed==='function'&&roomNeed())&&S.layout!=='bar'?[S.pick.table,S.pick.chair]"), 'tables and chairs carry the room note');
   assert.ok(html.includes("if(n)a.room={floor:Math.round(S.read.size),need:n}"), 'the two numbers in app_notes');
   assert.ok(html.includes("el.src='viz/room.js'") && !html.includes('<script src="viz/room.js"'), 'loaded once a floor is measured, not on the first load (speed budget)');
