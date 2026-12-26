@@ -74,3 +74,12 @@ each copy it reads the files back and checks its GET and `?health=1`; a failed c
 `node tools/launch/next.mjs rollback <fn>`, which deploys that backup back (or, with none, the saved copy in
 caesar/rollback-next/, `--caesar-dir`). `--dry-run` walks it all with nothing sent; `--only <fn>` does one.
 Same needs as the launch: Node 22+, the Supabase CLI logged in, a computer that reaches supabase.co, a clean checkout.
+
+## slim.mjs: a deploy small enough for the Supabase connector (26.12)
+
+`node tools/launch/slim.mjs api --commit <sha> --check` writes /tmp/slim-api/index.ts: the function's index.ts with every
+`./` import pointed at raw.githubusercontent.com at that one commit. Supabase bundles imports at deploy time (as it already does
+for the `jsr:` ones), so the running copy is the commit's files and nothing is fetched while it runs. `--check` fetches every
+pinned file and compares it byte for byte with `git show <sha>:path` first. A deploy then sends one file (api: about 57 KB
+instead of about 370 KB in 19 files), which fits one connector call. For api-next, put the test address into TEST_FALLBACK as
+next.mjs does. The same works for the live api at launch, with the launch commit.
