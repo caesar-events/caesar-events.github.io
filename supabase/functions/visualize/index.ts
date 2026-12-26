@@ -262,7 +262,7 @@ function shortOutro(i: Input) {
 
 // The words that open each step's order (two steps, VIZ_STEPS=two).
 export const STEP1 = "STEP 1 OF 2: draw ONLY the dining tables with their tablecloths and the dining chairs below, at their real size and exact count, nothing else yet (the lounge, bars and service pieces come in step 2). The full order, for the layout:";
-export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them, and add no other dining tables or chairs. Add the other pieces of the order around them, each exactly as its product photo shows, in its own material and colour, at the real size given with it, so that different pieces never look alike: a wooden bar stays wooden and never turns into a white counter, and only the dining tables wear cloths. The lounge corner behind the dining or at one side; bars, buffets and the reception stand along the edges; a few fans and bins at the edges. Every piece whole inside the frame, none cut off by the picture's edge. The full order:";
+export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them, and add no other dining tables or chairs. Add the other pieces of the order around them, each exactly as its product photo shows, in its own material and colour, at the real size given with it, so that different pieces never look alike: a wooden bar stays wooden and never turns into a white counter, and only the dining tables wear cloths. The lounge corner behind the dining or at one side; bars, buffets and the reception stand along the edges; a few fans and bins at the edges. Keep the previous picture's camera and framing exactly: there is room on the free floor, so never zoom in, crop or move the view to fit the new pieces. Every piece whole inside the frame, none cut off by the picture's edge. Before you finish, check that every product of the order is in the picture, as many as ordered. The full order:";
 
 // Updating a picture the customer already has: the smallest possible edit.
 function editIntro() {
@@ -631,8 +631,8 @@ Deno.serve(withCors(async (req: Request) => {
       const slot2 = await claim("styled");
       if (slot2 instanceof Response) { console.log("step 2: no slot, one step instead"); out = await provider.run(input); }
       else try {
-        // the dining is already in the picture, so its two photos are left out of step 2 (a smaller request); its lines stay in the order text
-        out = await provider.run({ ...input, refs: refs.slice(2), prev: { data: out.image, mime: out.mime }, items: `${STEP2} ${input.items}` });
+        // step 2 keeps the dining photos: the update rules remove a piece whose photo is not in the order (round 2 of 27.12 tried without them)
+        out = await provider.run({ ...input, prev: { data: out.image, mime: out.mime }, items: `${STEP2} ${input.items}` });
         made++; await settle(slot2.id, "styled", 0, true);
         stepsChecked = true;
       } catch (e) {

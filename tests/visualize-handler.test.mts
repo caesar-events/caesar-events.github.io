@@ -818,7 +818,7 @@ await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, 
   let r = await call(body(c.ticket)); await settled();
   assert.equal(r.status, 200); assert.equal(pictureCalls().length, 2);
   assert.match(texts(0), /STEP 1 OF 2: draw ONLY the dining tables/); assert.doesNotMatch(texts(0), /PRODUCT 3:/, 'step 1 shows the dining pieces only');
-  assert.match(texts(1), /PREVIOUS PICTURE \(edit this one\)/); assert.match(texts(1), /STEP 2 OF 2/); assert.match(texts(1), /PRODUCT 2:/, 'step 2 shows the other pieces'); assert.doesNotMatch(texts(1), /PRODUCT 3:/, 'without the dining photos');
+  assert.match(texts(1), /PREVIOUS PICTURE \(edit this one\)/); assert.match(texts(1), /STEP 2 OF 2/); assert.match(texts(1), /PRODUCT 4:/, 'step 2 has the whole order'); assert.match(texts(1), /never zoom in, crop or move the view/);
   assert.equal(r.body.tries, 2);
   // step 1 off: drawn once more, then step 2 (three pictures)
   reset({ VIZ_STEPS: 'two' }); c = await customer();
