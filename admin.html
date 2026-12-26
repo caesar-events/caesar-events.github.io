@@ -154,7 +154,7 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ord .tr::before{content:"מעקב נציגים";flex-basis:100%;font-size:var(--t-xs);font-weight:800;color:var(--c-gold-deep);letter-spacing:.02em}
 .ord .tr label{flex:1 1 120px;min-width:0}.ord .tr label input,.ord .tr label select{width:100%}
 /* design 14.12 (#550): on a phone the call result gets the wider half of the row, so "דיברו, ממשיכים" is never cut; the name needs less */
-.ord .tr label.hd{flex:2 1 100px}.ord .tr label.fu{flex:3 1 150px}.ord .tr select{padding-inline-end:30px;background-position:left 10px center}
+.ord .tr label.hd{flex:2 1 100px}.ord .tr label.fu{flex:3 1 150px}.ord .tr label:has(>input[type=date]){min-width:140px} /* design 26.12: on a large phone (414 to 480 px) the date goes to its own row instead of being squeezed to "12/26/202" */.ord .tr select{padding-inline-end:30px;background-position:left 10px center}
 .due{display:inline-block}
 .dv-auto{font-style:normal;font-size:11.5px;font-weight:700;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap}
 /* UX 13.12 (rep audit): a piece the phone found no clear floor for, so the rep checks the space with the customer */
