@@ -1054,5 +1054,5 @@ div.itm:active{opacity:1;transform:none}
 /* chat: the send arrow stays quiet until there's something to send (still tappable) */
 .cin .snd{transition:background-color .18s ease,color .18s ease}
 .cin:has(input:placeholder-shown) .snd{background:var(--c-line);color:var(--c-mute)}
-/* design 26.12 (Noam's photo of "דגם אחר"): a model's size moves to the next line as a whole when it doesn't fit after "עד 10 לשולחן", so its words are never split across two lines */
-.itm .tx small .msz{display:inline-block}
+/* design 26.12 (Noam's photo of "דגם אחר"): a model's seats and its size are each a line of their own, so every row has the same shape */
+.itm .tx small .msz{display:block}
