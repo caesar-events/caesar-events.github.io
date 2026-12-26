@@ -70,13 +70,18 @@ async function end(h){await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await 
    assert.ok(!h.ctx.CH.qs.some(q=>q[2]==='seating'),'app switch: no fixed question between');
    assert.ok(!lines(h).some(l=>FELL.test(l)),'app switch: no line about the AI');n++}
   // the seat estimate failed: it is asked again with the next answer, and used when it comes (the place question answers itself)
-  {const h=run('?live=1&chatfn=advise-next',stubOf({},s=>s===1?null:{ok:true,seated:80,setting:'outdoor'}));h.ctx.S.photo='blob:p';h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+  {const h=run('?live=1&chatfn=advise-next',stubOf({},s=>s===1?{$http:{fail:'network'}}:{ok:true,seated:80,setting:'outdoor'}));h.ctx.S.photo='blob:p';h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
    assert.equal(h.ctx.CH.capMiss,'blob:p','the failed estimate is remembered');
    await h.ctx.answer(FIXED[0]);await idle(h);await h.ctx.answer(FIXED[1]);await idle(h);
    assert.equal(h.ctx.S.capG,80,'the estimate asked again came back');
    assert.equal(h.calls.filter(c=>c.u==='advise-next'&&!c.by&&!c.finish).length>=2,true);
    assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'food','the place question answered itself from the late estimate');n++}
-  // the estimate fails every time: asked twice more at most, then left alone
+  // an answer with no seats, or a 4xx, is final: no paid try again (code 26.12)
+  for(const [nm,ans] of [['no seats',()=>({ok:true,seated:0})],['401',()=>({$http:{status:401}})],['429',()=>({$http:{status:429}})]]){
+   const h=run('?live=1&chatfn=advise-next',stubOf({},ans));h.ctx.S.photo='blob:p';h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+   for(const a of FIXED){await h.ctx.answer(a);await idle(h)}
+   assert.ok(!h.ctx.CH.capMiss,nm+': not asked again');n++}
+  // the server fails every time (5xx): asked twice more at most, then left alone
   {const h=run('?live=1&chatfn=advise-next',stubOf({},()=>null));h.ctx.S.photo='blob:p';h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
    for(const a of FIXED){await h.ctx.answer(a);await idle(h)}await h.ctx.answer('מעט');await idle(h);
    assert.ok(!h.ctx.CH.capMiss,'no more tries');n++}
