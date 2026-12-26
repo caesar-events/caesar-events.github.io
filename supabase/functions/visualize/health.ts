@@ -55,11 +55,28 @@ export async function fnError(req: Request | string, store: Sink, where: string,
   } catch { /* reporting never breaks the function */ }
 }
 
-// The request body, read up to max bytes. A longer body is refused before it is read whole: at once when its
+// The request body, read up to max bytes. A longer body is refused without being kept: at once when its
 // Content-Length says so, and when it comes without one (in chunks), as soon as it passes max. null = too large.
 // Without this a single huge request was read whole into memory before any size check (abuse pass 13.12).
+// A refused body is still read through and thrown away, chunk by chunk (drain): since about 25.12 Supabase's edge holds
+// the answer back until the request body has been taken in, so a 413 sent without reading it never reached the caller
+// (a 15 MB probe timed out; viz 26.12). The drain keeps no bytes, and stops after DRAIN_MAX bytes or DRAIN_MS.
+export const DRAIN_MAX = 24_000_000, DRAIN_MS = 15_000;
+export async function drain(reader: ReadableStreamDefaultReader<Uint8Array>, from = 0): Promise<void> {
+  const end = Date.now() + DRAIN_MS;
+  let seen = from;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      seen += value.byteLength;
+      if (seen > DRAIN_MAX || Date.now() > end) break;
+    }
+  } catch { return; }
+  await reader.cancel().catch(() => {});
+}
 export async function readBody(req: Request, max: number): Promise<string | null> {
-  if (Number(req.headers.get("content-length") || 0) > max) return null;
+  if (Number(req.headers.get("content-length") || 0) > max) { if (req.body) await drain(req.body.getReader()); return null; }
   if (!req.body) return "";
   const reader = req.body.getReader(), parts: Uint8Array[] = [];
   let got = 0;
@@ -67,7 +84,7 @@ export async function readBody(req: Request, max: number): Promise<string | null
     const { done, value } = await reader.read();
     if (done) break;
     got += value.byteLength;
-    if (got > max) { await reader.cancel().catch(() => {}); return null; }
+    if (got > max) { parts.length = 0; await drain(reader, got); return null; }
     parts.push(value);
   }
   const all = new Uint8Array(got);

@@ -653,7 +653,11 @@ await t('a huge request is refused before it is read whole, with or without its 
   const chunked = new ReadableStream({ pull(c) { pulled++; if (pulled > 1000) c.close(); else c.enqueue(new TextEncoder().encode('x'.repeat(64 * 1024))); } });
   const r = await handler(new Request('https://fake.supabase.co/functions/v1/api', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.6.1.1' }, body: chunked, duplex: 'half' } as any));
   assert.equal(r.status, 413);
-  assert.ok(pulled < 40, `stopped after about 1.5 MB, not 64 MB (read ${pulled} pieces)`);
+  // 26.12: a refused body is read through and thrown away (Supabase's edge holds the answer until the body is taken in),
+  // but never kept, and never past DRAIN_MAX: this endless-looking 64 MB stream stops at the drain's cap, not at its end
+  const { DRAIN_MAX } = await import('../supabase/functions/api/health.ts');
+  assert.ok(pulled * 64 * 1024 <= DRAIN_MAX + 2 * 64 * 1024, `the drain stopped at its cap (${DRAIN_MAX} bytes), not 64 MB (read ${pulled} pieces)`);
+  assert.ok(pulled < 1000, 'the stream was not read to its end');
 });
 
 await t('human check (Turnstile): off with no secret, so sign-up works exactly as before', async () => {
