@@ -1032,7 +1032,7 @@ div.itm:active{opacity:1;transform:none}
    screen's bottom edge just under the bar, takes no room of its own and lets taps through */
 @media (max-width:639px){.scr:has(>.cartbar)::after{content:"";position:sticky;bottom:-22px;z-index:5;display:block;height:92px;margin:-92px -22px -22px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--c-page) 72%)}}
 .done>.recap{margin-bottom:24px} /* the done screen shows its steps once, in the list under the summary; the top bar already says step 5 of 5 (UX iPhone walk 25.12) */
-@media (max-width:639px){.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:clamp(24px,7cqh,72px)}} /* home on a phone: the headline sits under the logo and the free space goes above the languages, so the main button is higher (UX iPhone walk 25.12) */
+@media (max-width:639px){.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:clamp(28px,16cqh,150px)}} /* 26.12: the example picture came off at Noam's word, so the block sits a little lower and the gap above the languages is smaller; the main button stays in the upper half */ /* home on a phone: the headline sits under the logo and the free space goes above the languages, so the main button is higher (UX iPhone walk 25.12) */
 .hin h1 em{display:block} /* the gold half of the home headline always starts its own line, so a short first line in Arabic doesn't pull its first word up (iPhone sweep 25.12) */
 .next bdi[dir=ltr]{white-space:nowrap} /* the phone number on the done screen never breaks at its dash (Arabic, iPhone sweep 25.12) */
 /* the "take the photo again" notice (photo check 25.12). On the photo screen the big camera tile right under it is the way to
@@ -1046,13 +1046,6 @@ div.itm:active{opacity:1;transform:none}
 .notice .na .btn{font-size:var(--t-md);line-height:1.25;padding-block:8px}
 /* a site photo whose tile took its own grey (index.html, design 25.12): no white frame, so the item shows larger */
 .itm img.tn,.row img.tn{padding:0}
-/* home: one real example, the sample place's photo and the visualization made from it (Noam 26.12: feel like an innovative startup). Its box is held by width/height, so nothing moves when it arrives; on a short screen it steps aside for the button and the languages */
-.hba{position:relative;width:min(100%,320px);margin:var(--s-6) auto 0;flex:none}
-.hba img{display:block;width:100%;height:auto;aspect-ratio:600/321;border-radius:16px;background:var(--c-line);box-shadow:var(--sh-card)}
-.hba span{position:absolute;top:8px;padding:3px 9px;border-radius:var(--r-pill);background:rgba(20,19,18,.72);color:#fff;font-size:var(--t-xs);font-weight:var(--w-semi);line-height:1.4}
-.hba .r{right:8px}.hba .l{left:8px}
-@container (max-height:620px){.hba{display:none}}
-
 /* sign-up isn't open yet (mail_off): one calm, centred notice with a clock, not an error and not a success tick */
 .soon{text-align:center;padding-top:var(--s-6)}
 .soon-ic{width:72px;height:72px;margin:0 auto var(--s-4);border-radius:50%;display:grid;place-items:center;background:var(--c-gold-soft)}
