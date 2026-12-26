@@ -1,6 +1,7 @@
 // Run: node tests/ux-picky-pass.test.js — the UX picky pass from the result screen on (26.12, caesar/sprint-26-12/ux-picky-pass.md).
-// 2. A general list for 60 counts chairs and tables for the 42 who sit; the result screen and the spec's head now say so.
-// 7. "להוסיף צוות הקמה" and "להוסיף מפות" on the spec only open the list at that piece, so they say that: "לבחור ... ברשימה".
+// 2. A general list for 60 counts chairs and tables for the 42 who sit; the result screen and the spec's head now say so, the
+//    guests chip says "42 יושבים", and the guests screen gives the same table count as the result (no more "עד 6" beside 5).
+// 7. "להוסיף צוות הקמה" and "להוסיף מפות" on the spec jumped back to the list without adding; now they add and stay on the spec.
 // 8. The pieces of one lounge corner say why once; the bar-stool line says the count is the rest. Screen only, no quantity changes.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,7 +14,7 @@ const tu = (s, L) => (L === 'he' ? s : (TR[s] && TR[s][{ en: 0, ru: 1, ar: 2 }[L
 
 // the helpers, taken from index.html and run with a fake engine
 const grab = (re) => { const m = html.match(re); assert.ok(m, 'found ' + re); return m[0]; };
-const code = grab(/const seatHe=[^\n]*/) + '\n' + grab(/let ckPrev=null;const ckWhy=[^\n]*\n[^\n]*/);
+const code = grab(/const seatN=[^\n]*/) + '\n' + grab(/let ckPrev=null;const ckWhy=[^\n]*\n[^\n]*/);
 const run = (S, out) => { const c = vm.createContext({ S, engOut: () => out, CaesarSpec: { forCustomer: (r) => r } }); vm.runInContext(code + ';this.seatHe=seatHe;this.ckWhy=ckWhy;this.reset=()=>{ckPrev=null}', c); return c; };
 
 // 2: 42 of 60 sit
@@ -31,10 +32,21 @@ const run = (S, out) => { const c = vm.createContext({ S, engOut: () => out, Cae
   assert.ok(html.includes("+(seatHe()?' '+tu(seatHe()):'')+'</p>"), 'the general list card on the result screen says it');
   assert.ok(html.includes(":seatHe()||S.guests+' אורחים.')"), "the spec's head says it in place of the bare guest count");
 }
-// 7: the two buttons say what they do
-assert.ok(html.includes("toItem('crew')\">${tu('לבחור צוות הקמה ברשימה')}") && html.includes("toItem('cloth')\">${tu('לבחור מפות ברשימה')}"));
-assert.ok(!html.includes("${tu('להוסיף צוות הקמה')}") && !html.includes("${tu('להוסיף מפות')}"), 'the old labels are gone from the spec');
-for (const s of ['לבחור צוות הקמה ברשימה', 'לבחור מפות ברשימה', 'חלק מאותה פינת ישיבה']) for (const L of ['en', 'ru', 'ar']) assert.ok(TR[s] && !/[\u0590-\u05FF]/.test(TR[s][{ en: 0, ru: 1, ar: 2 }[L]]), s + ' ' + L);
+  assert.ok(html.includes("${seatN()?' · '+tu(seatN()+' יושבים'):''}</button>"), 'the guests chip says how many sit');
+  assert.equal(tu('42 יושבים', 'en'), '42 seated'); assert.equal(tu('42 יושבים', 'ru'), '42 сидят'); assert.equal(tu('21 יושבים', 'ru'), '21 сидит'); assert.ok(!/[\u0590-\u05FF]/.test(tu('42 יושבים', 'ar')));
+  assert.ok(!html.includes('לפי כמה מהאורחים יושבים`'), 'the guests screen no longer says "up to 6" when the result says 5');
+  assert.ok(html.includes('`${tblN(n)} ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`'), 'it says the tables for the seated, as the result does');
+// 7: the two buttons add the piece and stay on the spec
+assert.ok(html.includes("ckAdd('crew')\">${tu('להוסיף צוות הקמה')}") && html.includes("ckAdd('cloth')\">${tu('להוסיף מפות')}"));
+{
+  const log = [], S = { add: { crew: false, cloth: true } };
+  const c = vm.createContext({ S, setAdd: (k) => { log.push('add:' + k); S.add[k] = !S.add[k]; }, toast: (m) => log.push('toast:' + m), $: (id) => ({ focus: () => log.push('focus:' + id) }), document: { querySelector: () => null } });
+  vm.runInContext(grab(/function ckAdd\(k\)\{[^\n]*/), c);
+  c.ckAdd('crew'); c.ckAdd('cloth');
+  assert.deepEqual(log, ['add:crew', 'toast:הוספנו צוות הקמה למפרט.', 'focus:inc-no', 'toast:הוספנו מפה לכל שולחן. את הצבע אפשר לשנות ברשימה.', 'focus:inc-no'], 'adds once, never takes off what is on, says so, stays');
+  assert.equal(S.add.crew, true); assert.equal(S.add.cloth, true);
+}
+for (const s of ['הוספנו צוות הקמה למפרט.', 'הוספנו מפה לכל שולחן. את הצבע אפשר לשנות ברשימה.', 'חלק מאותה פינת ישיבה']) for (const L of ['en', 'ru', 'ar']) assert.ok(TR[s] && !/[\u0590-\u05FF]/.test(TR[s][{ en: 0, ru: 1, ar: 2 }[L]]), s + ' ' + L);
 // 8: one lounge corner, one reason; the bar stools
 {
   const c = run({ guests: 60 }, null);

@@ -53,7 +53,7 @@ t('sign-up says where the customer goes next: the questions, the list, or sendin
 // ---- UX round 44: missing tablecloths say they can be added ----
 t('the not-included list says tablecloths can be added on the screen before', () => {
   const co = cut('checkout:()=>', '\ndone:()=>');
-  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${uiCap(uiAnd(missing.map(tu)))}.</b> <button class=\"lnk inl\" onclick=\"toItem('cloth')\">${tu('לבחור מפות ברשימה')}</button></span>`:uiCap(uiAnd(missing.map(tu)))"));
+  assert.ok(co.includes("missing.includes('מפות')?`<span><b>${uiCap(uiAnd(missing.map(tu)))}.</b> <button class=\"lnk inl\" onclick=\"ckAdd('cloth')\">${tu('להוסיף מפות')}</button></span>`:uiCap(uiAnd(missing.map(tu)))"));
 });
 // ---- UX round 45: an empty date field recalls the season said in the chat ----
 t('an empty date field recalls the season from the chat and asks for the day', () => {
@@ -276,10 +276,10 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
 // ---- UX round 53: "מה לא כלול" takes the customer to the piece in the list, and the demo sign-up doesn't contradict itself ----
 {
   const src = line(/function toItem\(id\)\{.*\n/);
-  t('"לבחור צוות הקמה ברשימה" and "לבחור מפות ברשימה" open the list at that piece, lit up, with its button in focus', () => {
+  t('"להוסיף צוות הקמה" and "להוסיף מפות" add the piece and stay on the spec (UX picky pass 26.12)', () => {
     const co = cut('checkout:()=>', '\ndone:()=>');
-    assert.ok(co.includes(`<button class="lnk inl" onclick="toItem('crew')">\${tu('לבחור צוות הקמה ברשימה')}</button>`), 'crew');
-    assert.ok(co.includes(`onclick="toItem('cloth')">\${tu('לבחור מפות ברשימה')}</button>`), 'tablecloths');
+    assert.ok(co.includes(`<button class="lnk inl" onclick="ckAdd('crew')">\${tu('להוסיף צוות הקמה')}</button>`), 'crew');
+    assert.ok(co.includes(`onclick="ckAdd('cloth')">\${tu('להוסיף מפות')}</button>`), 'tablecloths');
     assert.ok(!/במסך הקודם/.test(html), 'no "the screen before"');
     const log = [], btn = { focus: o => log.push('focus:' + !!(o && o.preventScroll)) }, row = { scrollIntoView: o => log.push('scroll:' + o.block), querySelector: q => (log.push(q), btn) };
     const doc = { querySelector: q => (log.push(q), row) };
