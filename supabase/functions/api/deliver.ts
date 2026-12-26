@@ -258,7 +258,7 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   if (a.nofit?.length) out.push(`${by} לא נשאר מקום ל: ${joinNames(a.nofit)}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
   if (a.more) out.push(`הלקוח בחר עוד ${a.more} פריטים מהאתר שלא נכנסו למפרט (עד 60 פריטים מהאתר בבקשה אחת). כדאי לברר איתו מה עוד הוא רוצה.`);
   if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום"} ייתכן שאין מקום ל: ${joinNames(a.tight)}, כדאי לברר עם הלקוח.`);
-  // the list's furniture would take more than about half the floor the photo check read (coordinator 26.12): both numbers, marked rough
+  // the list's furniture with room to sit and walk, would take about all the floor the photo check read (viz/room.js FULL): both numbers, marked rough
   if (a.room) out.push(`לפי התמונה, הרצפה הפנויה בערך ${a.room.floor} מ"ר, והציוד ברשימה תופס בערך ${a.room.need} מ"ר (שתי ההערכות גסות). כדאי לברר עם הלקוח את גודל המקום ומה חשוב לו שייכנס.`);
   return out;
 }
