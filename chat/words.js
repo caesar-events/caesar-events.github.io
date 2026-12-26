@@ -6,7 +6,7 @@ const KINDS=[
  {id:'brit',n:'ברית / בריתה',r:new RegExp(KIDDUSH_GIRL.source+'|'+/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony/.source,'i')},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|(?:^|[^א-ת])ו?(?:ל|מה|ב)?ה?צבא(?![א-ת])|army|enlist/i},
- {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day/i},
+ {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day|(?:surprise|\b(?:my|his|her|their|our)|\w's)\s+[1-9]\d?(?:st|nd|rd|th)\b(?!\s*(?:of\b|anniversar|wedding))|\b[1-9]\d?(?:st|nd|rd|th)\s+(?:party|celebration|bash)\b/i},
  {id:'family',n:'אירוח משפחתי',r:/יום[\s-]+ה?נישואי|anniversary|משפח|אירוח|ארוחת|סעודת|בחצר|family|dinner/i},
  {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|ב[רת][\s-]?מי?צב[הא]|עלי[י]?ה לתורה|mitz?vah?/i},
  {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|מופלט|mimouna/i},
@@ -161,4 +161,4 @@ if (typeof module !== 'undefined') module.exports = { W_LOUNGE, W_SOFA, W_ARM, W
 // GLOSS and raGuests (Russian and Arabic words, read as Hebrew) live in chat/lang.js, which every Russian or Arabic answer waits for
 // (chat.js answer(): loadLang), so a Hebrew chat doesn't download them (speed budget, 25.12)
 let GLOSS=[],raGuests=()=>0;
-const glossed=t=>{t=String(t);const d=t.replace(/[٠-٩]/g,x=>x.charCodeAt(0)-1632).replace(/[۰-۹]/g,x=>x.charCodeAt(0)-1776),g=GLOSS.filter(([r])=>r.test(d)).map(([,h])=>h),rg=/\d/.test(d)?0:raGuests(d);if(rg)g.push(rg+' אורחים');if(d!==t)g.unshift(d);return g.length&&/[а-яёء-ي]/i.test(t)?t+' ⟨'+[...new Set(g)].join(', ')+'⟩':t}; // Arabic-Indic digits are read from the gloss, and the customer's bubble keeps their own digits (UX review of #787)
+const glossed=t=>{t=String(t);const d=t.replace(/[٠-٩]/g,x=>x.charCodeAt(0)-1632).replace(/[۰-۹]/g,x=>x.charCodeAt(0)-1776),g=GLOSS.filter(([r])=>r.test(d)).map(([,h])=>h),rg=raGuests(d);if(rg)g.push(rg+' אורחים');if(d!==t)g.unshift(d);return g.length&&/[а-яёء-ي]/i.test(t)?t+' ⟨'+[...new Set(g)].join(', ')+'⟩':t}; // Arabic-Indic digits are read from the gloss, and the customer's bubble keeps their own digits (UX review of #787)
