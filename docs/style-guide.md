@@ -99,6 +99,8 @@ Category headings carry a short gold bar at the start, and a grey hint ("בוח�
 **Swipe to send** (`.swipe`, `.knob`): ink track, gold knob. Used only for sending the spec to the rep.
 
 **Sheets** (`.sheet`): white panel with `--r-xl` top corners sliding up over the scrim. The chat is a full sheet (`.sheet>div.full`).
+- A piece's sheet shows its picture in a panel on top (`.sheet .big`): a drawing on the page grey, a photo from Caesar's site (`img[data-lg]`) on white with a hairline, so a photo shot on white never looks like a small square on grey.
+- The tablecloth is the only piece with colour swatches (`COLORED` in index.html). Add a piece there only when Caesar's site sells it in those colours.
 
 **Toast** (`.toast`): ink, radius 14, short message near the bottom. It sits above the cart bar or the swipe control when the screen has one, and low at the bottom when it doesn't, so it never covers the screen's main button. A warning toast (`data-k=warn`) is deep brick `#6B2A20` with a white "!" and is kept for things that stopped working right now (no connection, the chat didn't open). Toasts are for passing news; anything the person has to act on is a notice.
 
@@ -108,6 +110,7 @@ Category headings carry a short gold bar at the start, and a grey hint ("בוח�
 - The notice sits next to the thing it is about: under the picture for the picture, on the photo screen for the photo, right above the swipe control for a spec that didn't send. A failed send is not a mistake in a field, so it never paints a field red.
 - Lines in notices, the picture's wait card and toasts use `text-wrap:pretty`, so no single word sits alone on the last line.
 - On Caesar's site (wide layout) the pinned picture gives up height when a notice is under it, so the notice and its buttons stay on screen.
+- An empty search ("לא מצאנו ציוד בשם הזה") is the same card with a gold magnifier (`.lnone.lempty`), in the whole catalog, "דגם אחר" and the list search. No bare grey lines for an empty state.
 
 **Waiting**: the picture keeps its frame and blurs under a white card (`.vwait`) with a gold progress line, the step it is on, and one muted line on how long it usually takes. The swipe control turns gold while the spec sends and says "שולחים לנציג…" in ink beside the spinner. No-connection is the warm strip at the top (`#offbar`) that stays until the connection is back.
 

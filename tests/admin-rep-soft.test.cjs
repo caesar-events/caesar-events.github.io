@@ -9,6 +9,7 @@ const line = re => { const m = html.match(re); assert.ok(m, String(re)); return 
 const ctx = { esc: t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) };
 vm.createContext(ctx);
 vm.runInContext(line(/const SOFT_RE=.*\n/).replace(/^const /, 'var ') + pick('noteParts') + pick('wishBlock') + pick('askLines')
+  + line(/const WA_LANG=\{[^\n]*\};/).replace(/^const /, 'var ') + '\n'
   + line(/wa=p=>\{[^}]*\};/).replace(/^/, 'var ') + '\nvar ' + line(/const waTo=o=>.*?\};/).replace(/^const /, ''), ctx);
 
 // the sentence is the one index.html writes

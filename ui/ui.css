@@ -787,7 +787,7 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .stepbar{width:min(560px,100% - 64px);margin-inline:auto;padding-inline:0}
   /* one centred column; the sheets, toasts and send bar keep to it */
   .hosted .phone:not(.home) .scr{--col:560px;padding-inline:max(32px,(100% - var(--col)) / 2)}
-  .hosted .phone:not(.home) .scr:has(>.backb),.hosted .phone:not(.home) .scr:has(>.done){--col:640px}
+  .hosted .phone:not(.home) .scr:has(>.backb:not(.backb-keep)),.hosted .phone:not(.home) .scr:has(>.done){--col:640px}
   .hosted .phone:not(.home) .bar{margin-inline:-16px;padding-inline:16px}
   .hosted .phone:not(.home) .toast{inset-inline:max(32px,(100% - 560px) / 2)}
   /* sheets and the chat open as a centred window, as on a computer */
@@ -817,7 +817,7 @@ div.itm:active{opacity:1;transform:none}
 /* design 13.12 (desktop check): on Caesar's site the step bar keeps the width of the column below it. The spec and sent
    screens use a 640px column and the result screen 1056px, so a 560px bar sat narrower than the content there. */
 @media (min-width:1100px){
-  .hosted .phone:has(>.scr>.backb) .stepbar,.hosted .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
+  .hosted .phone:has(>.scr>.backb:not(.backb-keep)) .stepbar,.hosted .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
   .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1056px,100% - 64px)}
 }
 /* design 13.12: a checkout field that failed (the message under it, #cerr) shows it in the error colour, not only the focus ring.
@@ -1061,3 +1061,15 @@ div.itm:active{opacity:1;transform:none}
 .cin:has(input:placeholder-shown) .snd{background:var(--c-line);color:var(--c-mute)}
 /* design 26.12 (Noam's photo of "דגם אחר"): a model's seats and its size are each a line of their own, so every row has the same shape */
 .itm .tx small .msz{display:block}
+
+/* ---------- design 26.12: the same piece looks the same everywhere (round 4) ----------
+   A photo from Caesar's site brings its own white background. In the piece's own sheet it sat as a small white square on
+   the grey panel, while a drawing filled the panel. For a photo (thumb() marks it with data-lg) the panel is white with a
+   hairline, as on the cards and rows, and the photo fills it. */
+.sheet .big:has(>img[data-lg]){background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line)}
+.sheet .big>img[data-lg]{max-width:100%;height:184px}
+/* A search that finds nothing reads as the app's other notices (a white card, a round icon, the words beside it),
+   not as a grey line floating in an empty sheet. */
+.lnone.lempty{display:flex;align-items:center;gap:12px;margin:var(--s-3) 0;padding:14px 16px;background:var(--c-paper);border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--c-line);color:var(--c-ink);text-align:start;line-height:1.5}
+.lnone.lempty::before{content:"";flex:none;width:36px;height:36px;border-radius:50%;background:var(--c-gold-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237E6039' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E") center/20px no-repeat}
+.lnone.lempty[hidden]{display:none}

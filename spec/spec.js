@@ -492,11 +492,13 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
   const TIME_HE = { morning: 'בוקר', day: 'שעות היום', evening: 'ערב' };
   // whenText is eventFacts' "בחורף, בערב": its first part is the season unless the customer gave only a time of day
   const seasonWord = w => { const f = String(w || '').split(', ')[0].trim(); return f && !/^(בבוקר|ביום|בערב)$/.test(f) ? txt(f, 20) : ''; };
+  // the season as a plain noun, like the time of day beside it ("אירוע חברה · חורף · ערב", UX RU/AR walk 26.12)
+  const SEASON_NOUN = { 'בקיץ': 'קיץ', 'בחורף': 'חורף', 'באביב': 'אביב', 'בסתיו': 'סתיו', 'באביב או בסתיו': 'אביב או סתיו' };
   // t: the screens' translator for each part (index.html passes tu); the download and the rep's copy pass none
   function headline(s, t) {
     s = s || {};
     const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(s.date || ''), m = d ? +d[1] : 0;
-    const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
+    const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : SEASON_NOUN[seasonWord(s.whenText)] || seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
     return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
   }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
