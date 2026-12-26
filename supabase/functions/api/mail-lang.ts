@@ -88,8 +88,11 @@ export function dateIn(iso: string, L: MailLang, soft = false): string {
 }
 export const guestsIn = (guests: number, big: number | undefined, L: MailLang) =>
   big && big > guests ? [`${guests} of about ${big}`, `${guests} из примерно ${big}`, `${guests} من نحو ${big}`][IX[L]] : String(guests);
+// After "на" Russian takes the weekday in the accusative ("на пятницу", not "на пятница"); the three that change (26.12)
+const RU_ACC: Record<string, string> = { "среда": "среду", "пятница": "пятницу", "суббота": "субботу" };
+export const ruOn = (date: string) => date.replace(/^(среда|пятница|суббота)(?=,|\s|$)/, (m) => RU_ACC[m]);
 export const subjectIn = (no: string, date: string, L: MailLang) =>
-  [`We got your equipment list${date ? " for " + date : ""} · request ${no}`, `Мы получили ваш список оборудования${date ? " на " + date : ""} · заявка ${no}`, `استلمنا قائمة معداتكم${date ? " ليوم " + date : ""} · الطلب ${no}`][IX[L]];
+  [`We got your equipment list${date ? " for " + date : ""} · request ${no}`, `Мы получили ваш список оборудования${date ? " на " + ruOn(date) : ""} · заявка ${no}`, `استلمنا قائمة معداتكم${date ? " ليوم " + date : ""} · الطلب ${no}`][IX[L]];
 export const hiIn = (name: string, L: MailLang) => {
   const w = mailWords(L)("המפרט שלכם אצלנו");
   return name ? `${name}, ${w}` : w.charAt(0).toUpperCase() + w.slice(1);

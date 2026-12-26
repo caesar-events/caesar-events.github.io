@@ -334,7 +334,7 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
       // more guests than the app's list: the same words as the customer's mail (deliver.ts guestsCustomer), so the copy never reads as a smaller event
       ['אורחים', spec.big > spec.guests ? ({ he: `${spec.guests} מתוך כ-${spec.big}`, en: `${spec.guests} of about ${spec.big}`, ru: `${spec.guests} из примерно ${spec.big}`, ar: `${spec.guests} من نحو ${spec.big}` })[L] : String(spec.guests)],
       spec.eventType && ['סוג האירוע', spec.eventType],
-      spec.style && ['סגנון', spec.style],
+      spec.style && ['סגנון', whiteName(spec.style)], // "לבן", as the mails' whiteStyle, whatever word the style came in with (Noam, 21.12)
       spec.whenText && ['מתי', spec.whenText],
       spec.placeText && ['איפה', spec.placeText],
       spec.foodText && ['אוכל', spec.foodText],
