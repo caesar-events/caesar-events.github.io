@@ -34,6 +34,6 @@ async function talk(say,q='?live=1&chatfn=advise-next'){const h=run(q,AI);h.ctx.
   assert.ok(tot>0,q+': the count shows');n++}
  // a tapped season is said back, with where the exact date is set (UX walk 25.12)
  {const {l}=await talk(['יום הולדת','קיץ, בערב']);assert.ok(l.includes('קיץ, בערב, רשמתי. את התאריך תבחרו במסך המפרט.'),l.join(' | '));
-  const h=run('?live=1',()=>null);for(const [L,w] of [['en','Noted: summer, in the evening. You\'ll choose the date on the list screen.'],['ru','Записал: лето, вечером. Дату вы выберете на экране списка.'],['ar','سجّلت: الصيف، في المساء. ستختارون التاريخ في شاشة القائمة.']])
+  const h=run('?live=1',()=>null);for(const [L,w] of [['en','Noted: summer, in the evening. You\'ll choose the date on the list screen.'],['ru','Записал: летом, вечером. Дату вы выберете на экране списка.'],['ar','سجّلت: الصيف، في المساء. ستختارون التاريخ في شاشة القائمة.']])
    assert.equal(vm.runInContext(`tr('קיץ, בערב, רשמתי. את התאריך תבחרו במסך המפרט.','${L}')`,h.ctx),w,L);n++}
  console.log(n+' thirty-customer checks passed')})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
