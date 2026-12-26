@@ -4,7 +4,7 @@
 // blocks nothing), the tables and chairs carry the room note, and the rep gets both rough numbers. The list stays by guest count.
 const assert = require('assert/strict'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
-const E = require(R + '/engine/engine.js'), V = require(R + '/viz/viz.js');
+const E = require(R + '/engine/engine.js'), V = require(R + '/viz/room.js');
 E.use(require(R + '/engine/rules.json'), require(R + '/engine/catalog.json'));
 const html = fs.readFileSync(R + '/index.html', 'utf8');
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
@@ -25,12 +25,16 @@ t('a dining table counts with room for its chairs; chairs, cloths and tableware 
   assert.ok(V.footprint(o) > 0, 'rough sizes without the file');
   assert.equal(V.crowded(o, 60, SIZES), false, '20 guests at round tables in 60 m² is fine');
 });
-t('the page: the line under the picture, the room note on the tables and chairs, both numbers to the rep, the sizes loaded once', () => {
-  assert.ok(html.includes("const roomM2=()=>S.photo&&S.read&&!S.read.why&&S.read.size>0?S.read.size:0"), 'only the reading of a usable photo');
-  assert.ok(html.includes("typeof crowded==='function'&&crowded()?'<p class=\"vnote\">'+tu(ROOM_LINE())+'</p>'"), 'ROOM_LINE under the picture, in the customer\'s language');
-  assert.ok(html.includes("const roomIds=ids=>(typeof crowded==='function'&&crowded())&&S.layout!=='bar'?[S.pick.table,S.pick.chair]"), 'tables and chairs carry the room note');
-  assert.ok(html.includes("room:(typeof crowded==='function'&&crowded())?{floor:Math.round(roomM2()),need:CaesarViz.footprint(engOut(),sizesLoad())}:undefined"), 'the two numbers in app_notes');
-  assert.ok(html.includes("fetch('engine/floor-sizes.json')"), 'engine\'s sizes');
-  assert.ok(!/crowded\(\)[^;]{0,80}(?:disabled|return false|go\('checkout'\)\s*:\s*null)/.test(html), 'nothing is blocked');
+t('the page: the line under the picture, the room note on the tables and chairs, both numbers to the rep, the room code loaded late', () => {
+  assert.ok(html.includes("const roomNeed=()=>{const f=S.photo&&S.read&&!S.read.why&&S.read.size;if(!(f>0&&S.made))return 0;"), 'only the reading of a usable photo');
+  assert.ok(html.includes("typeof roomNeed==='function'&&roomNeed()?'<p class=\"vnote\">'+tu(ROOM_LINE())+'</p>'"), 'ROOM_LINE under the picture, in the customer\'s language');
+  assert.ok(html.includes("const roomIds=ids=>(typeof roomNeed==='function'&&roomNeed())&&S.layout!=='bar'?[S.pick.table,S.pick.chair]"), 'tables and chairs carry the room note');
+  assert.ok(html.includes("if(n)a.room={floor:Math.round(S.read.size),need:n}"), 'the two numbers in app_notes');
+  assert.ok(html.includes("el.src='viz/room.js'") && !html.includes('<script src="viz/room.js"'), 'loaded once a floor is measured, not on the first load (speed budget)');
+  assert.ok(fs.readFileSync(R + '/viz/room.js', 'utf8').includes("fetch('engine/floor-sizes.json')"), 'engine\'s sizes');
+  assert.ok(!/roomNeed\(\)[^;]{0,80}(?:disabled|return false|go\('checkout'\)\s*:\s*null)/.test(html), 'nothing is blocked');
+});
+t('need(): the m² when crowded, else 0, with rough sizes before the file comes', () => {
+  const o = noam(); assert.ok(V.need(o, 35) > 35); assert.equal(V.need(o, 300), 0); assert.equal(V.need(o, 0), 0);
 });
 console.log(n + ' room crowded tests passed');
