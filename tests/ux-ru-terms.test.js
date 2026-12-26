@@ -8,6 +8,7 @@ for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(
 const TR = vm.runInContext('TR', ctx);
 const lang = fs.readFileSync('chat/lang.js', 'utf8'), mail = fs.readFileSync('supabase/functions/api/mail-lang.ts', 'utf8');
 assert.equal(TR['להוסיף צוות הקמה'][1], 'Добавить команду расстановки');
+assert.equal(TR['לבחור צוות הקמה ברשימה'][1], 'Выбрать команду расстановки в списке'); // the spec's button since the UX picky pass (26.12)
 assert.ok(lang.includes('"Команда расстановки на месте","فريق تركيب في الموقع"'), 'crew product name uses the same words as its button');
 assert.ok(!/[Бб]ригад|команда монтажа|طاقم/.test(lang), 'no second word for the crew, anywhere in the copy');
 assert.equal(TR['לאישורכם'][1], 'На согласование');
