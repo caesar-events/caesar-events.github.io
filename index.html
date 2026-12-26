@@ -1276,7 +1276,7 @@ async function realistic(again){ // again: the customer asked for another take o
   if(VZ.busy||(vizShown()&&!again))return;
   if(vizDemo())return demoViz();
   const l=S.lost;if(!again&&l&&l.id&&l.key===vizKey()){await recover(l.id,l.key,2,'retry');if(VZ.busy||vizShown())return} // a picture that didn't arrive in time is looked for first: it is usually made and stored by now, and a new one would use another picture of the day
-  let key=vizKey();const pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.err='';ANN.clear();VZ.code=0;VZ.t0=Date.now();keep();let sent=false;
+  let key=vizKey();const pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.back=false;VZ.err='';ANN.clear();VZ.code=0;VZ.t0=Date.now();keep(); /* VZ.back: a new picture is made, not one looked up again, so the wait says so (UX 26.12) */let sent=false;
   try{
     if(S.read&&S.read.why&&!S.clr)startClear(); // fewer guests now
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little

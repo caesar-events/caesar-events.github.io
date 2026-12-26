@@ -569,6 +569,8 @@ div.itm:active{opacity:1;transform:none}
 /* button pairs: when the labels don't fit side by side, each takes its own line instead of spilling out of its pill */
 .alt,.vact{flex-wrap:wrap}
 .alt .lnk,.vact .vb{flex:1 1 max-content;white-space:normal;text-align:center}
+/* a quiet text link under a picture's buttons (another place drawn, #788) gets its own centred row, not a loose end beside the last pill */
+.vact .lnk{flex-basis:100%;text-align:center}
 /* compare switch on the picture: never wider than the picture */
 /* item rows: the words column may shrink below its longest word; with large text the words move under the photo */
 .itm .tx{grid-template-columns:minmax(0,1fr)}
@@ -587,7 +589,7 @@ div.itm:active{opacity:1;transform:none}
 .row .tot .spec-badge{display:inline-block;white-space:normal;overflow-wrap:normal}
 /* swipe to send: when the words take two lines the bar grows instead of hiding the second line */
 .swipe{height:auto;min-height:58px} /* kept apart from the bottom-bars rule: the loading-block rule sits between them */
-.swipe .lab{position:relative;min-height:58px;padding-block:6px;padding-inline:62px 18px;line-height:1.2;text-align:center}
+.swipe .lab{position:relative;min-height:58px;padding-block:6px;padding-inline:62px 18px;line-height:1.2;text-align:center;text-wrap:balance} /* a label that needs two lines (English "Address missing..." at 360) splits evenly, no lone last word */
 /* Large text and zoom on a small phone */
 /* the event picture: when the photo scrolls with the list (short screen for the text size) it can use the full width */
 @container (max-height:26em){.stick .shot,.stick.mini .shot{width:min(100%,30em)}}
