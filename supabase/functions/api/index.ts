@@ -26,6 +26,15 @@ const ENGINE = (globalThis as unknown as { CaesarEngine: Engine & { use: (r: unk
 ENGINE.use(RULES, CATALOG);
 ENGINE.site = SITE as Engine["site"];
 // the phone's own notes (cleanAppNotes) as the catalog's names, for the rep email and the CRM
+// (26.12, rep read) the desk names the pieces the phone flagged from the live products table, which holds only the app's first
+// products: a reception desk or a piece from Caesar's site showed as its id ("reception"). The order event keeps their catalog
+// names too, so the desk reads the same names as the rep mail. Catalog names only, never text from the browser.
+const flaggedNames = (a: AppNotes): Record<string, string> | undefined => {
+  const ids = [...new Set([...(a.nofit || []), ...(a.tight || [])])].slice(0, 40);
+  const out: Record<string, string> = {};
+  for (const i of ids) { const n = own(ENGINE.catalog, i)?.name; if (typeof n === "string" && n) out[i] = n.slice(0, 60); }
+  return Object.keys(out).length ? out : undefined;
+};
 const appNames = (a: AppNotes): Spec["app"] => {
   const names = (ids?: string[]) => (ids?.length ? ids.map((i) => own(ENGINE.catalog, i)?.name || i) : undefined);
   return a.big || a.nofit?.length || a.tight?.length || a.more || a.photo ? { big: a.big, nofit: names(a.nofit), tight: names(a.tight), sample: a.sample, more: a.more, photo: a.photo } : undefined;
@@ -495,7 +504,7 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;

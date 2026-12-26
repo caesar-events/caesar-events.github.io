@@ -2,7 +2,8 @@
 // Rep read, 26.12: an event with no kind of its own (a memorial, a farewell) reached the rep with no event type at all, so a
 // rep could call a family about a memorial without knowing it. The rep mail and the rep desk now show the customer's own
 // answer, in quotes and marked as theirs. Known kinds keep the system's name, and the customer's copy, the subjects and the
-// WhatsApp hello never carry the customer's words. Real api and admin handlers, in-memory database, mail faked here.
+// WhatsApp hello never carry the customer's words. Also: a piece the phone flagged reads by its catalog name on the desk, also
+// when the live products table doesn't list it (it showed as "reception"). Real api and admin handlers, in-memory db, mail faked.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { db, resetDb } from '../tools/fake-supabase.mts';
@@ -24,14 +25,14 @@ const call = async (fn: string, body: unknown, h: Record<string, string> = {}) =
   return { status: r.status, body: await r.json() };
 };
 const future = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
-async function spec(event: Record<string, unknown>, email: string) {
+async function spec(event: Record<string, unknown>, email: string, app_notes?: Record<string, unknown>) {
   resetDb({ products: [], profiles: [], email_codes: [], events: [], visualizations: [], orders: [], spec_deliveries: [] });
   db.keys = { email_codes: 'email', profiles: 'id' }; sent = [];
   await call('api', { action: 'join', email, phone: '0501234567', session: 's' });
   const code = String(sent.at(-1)!.body.text).match(/\b\d{6}\b/)![0];
   const v = await call('api', { action: 'verify', email, code, session: 's' }); sent = [];
   const ei = { guests: 40, event: { time: 'day', setting: 'indoor', food: 'light', ...event }, table: 'tb-oak', chair: 'ch-byron', cloth: false, tableware: 'no', off: [], want: [], mine: [], site: [] };
-  const r = await call('api', { action: 'order', ticket: v.body.ticket, session: 's', order: { guests: 40, name: 'דנה', area: 'center', address: 'רחוב הדוגמה 1, רעננה', event_date: future, style: '', note: '', engine: 1, engine_input: ei, event: { ...event, answers: [] }, lines: [] } });
+  const r = await call('api', { action: 'order', ticket: v.body.ticket, session: 's', order: { guests: 40, name: 'דנה', area: 'center', address: 'רחוב הדוגמה 1, רעננה', event_date: future, style: '', note: '', engine: 1, engine_input: ei, event: { ...event, answers: [] }, lines: [], ...(app_notes ? { app_notes } : {}) } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const rep = sent.find((s) => (s.body?.to || []).includes(REP))!.body, cust = sent.find((s) => (s.body?.to || []).includes(email))!.body;
   return { rep, cust, no: r.body.no };
@@ -83,4 +84,11 @@ await t('send again from the back office keeps the line', async () => {
   assert.ok(rep && String(rep.body.text).includes(SAID), 'resent rep mail ' + no);
 });
 
+await t('the desk names a flagged piece the live products table doesn\'t list, from the catalog name kept with the order', async () => {
+  await spec({ kind: 'company', kind_name: 'אירוע חברה' }, 'f@example.com', { nofit: ['reception'] });
+  const o = (await call('admin', { action: 'orders' }, { 'x-admin-code': CODE })).body.orders[0];
+  assert.deepEqual(o.app.nofit, ['עמדת קבלה'], 'not the id "reception"');
+  const ev = db.tables.events.find((e: any) => e.name === 'order');
+  assert.deepEqual(ev.props.app_names, { reception: 'עמדת קבלה' });
+});
 console.log(`${n} kind-said checks passed`);

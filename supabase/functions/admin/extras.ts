@@ -71,10 +71,12 @@ export function appOf(props: unknown, nameOf: (id: string) => string = (id) => i
   const out = { big: big > 0 && big <= 5000 ? big : 0, tight, nofit, sample: o.sample === true && (tight.length > 0 || nofit.length > 0), more: more > 0 && more <= 1000 ? more : 0, ...(["small", "people", "place", "floor"].includes(o.photo as string) ? { photo: o.photo as string } : {}) };
   return out.big || tight.length || nofit.length || out.more || out.photo ? out : null;
 }
+// the catalog name the api kept with the order (api index.ts flaggedNames, 26.12), for a piece the live products table doesn't list
+const savedName = (p: Record<string, unknown>, id: string) => { const m = p.app_names; return m && typeof m === "object" && Object.hasOwn(m, id) ? str((m as Record<string, unknown>)[id], 60) : ""; };
 export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};
   const f = own(FROM_NAMES, str(p.from, 8)), pl = f && str(p.from, 8) === "site" ? own(PLACE_NAMES, str(p.place, 10)) : "";
-  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), name: str(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, nameOf), ...chatOf(p) };
+  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), name: str(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p) };
 }
 
 // Specs sent in the stats period by where the customer came from (UX 14.12). Orders sent before the app kept it, and visits
