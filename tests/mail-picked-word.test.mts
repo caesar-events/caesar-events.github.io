@@ -21,4 +21,9 @@ const he = customerEmail(spec.details ? { ...spec, details: { ...spec.details, l
 assert.ok(he.text.includes('בחרתם'), 'Hebrew: as before');
 const rep = repEmail({ ...spec, details: { ...spec.details, lang: 'ru' } }, '', Date.parse('2027-01-10'));
 assert.ok(rep.text.includes('הלקוח ביקש') && !rep.text.includes('Вы выбрали'), 'the rep reads the engine\'s words, in Hebrew');
+// a reason that is the name of an Object property (the older order path keeps the phone's own text) is just text (code, 27.12)
+for (const r of ['constructor', 'toString', '__proto__']) {
+  const c = customerEmail({ ...spec, lines: [{ ...spec.lines[0], reason: r }] }, '', true);
+  assert.ok(c.text.includes(r) && c.html.includes(r), r + ' shown as written');
+}
 console.log(`mail-picked-word: ${n} languages checked`);
