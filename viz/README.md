@@ -155,3 +155,16 @@ Live and test share one Supabase project (`kizbawgcjjyhyvwvudgg`) and one databa
 
 **How the model was chosen:** the side-by-side comparison of 13.12 (project file `model-compare-13-12.md`) runs the same requests on both models. They are judged blind on five checks with `tools/preview/model-compare.html`: counts right, looks like Caesar's catalog, venue kept, no made-up text, no extra items. The deciding rule was written down before the run. Do the same before any later switch: a new model that looks better on one picture can still lose the venue or invent text on another.
 
+## What the page sends
+
+The event picture: the engine gets the empty venue photo, a product photo of every chosen piece and the list
+of pieces with quantities, and photographs the place set up for the event. (Our own paste-up no longer goes along:
+the picture server never read it, and on a phone network it was the largest part of the upload.)
+
+The venue photo as the engine gets it: black bars cut, at most 1600 px, and the nearest shape the engine supports.
+crossOrigin on every picture the page reads back: a test host may send the files from another address (raw.githack.com sends them from raw.githubusercontent.com),
+and without it the browser refuses to read the picture. On the real site the files are on the same address and nothing changes.
+
+viz 26.12: the sample venue never goes through the emptying step (that needs a photo of the customer's own), so its own long tables under the
+pergola stayed in the picture and took the place of ordered ones. Its picture is set up on an emptied copy made once (SAMPLE_EMPTY); while
+that file is missing, or fails to load, the photo itself is sent as before. The screen always shows the photo itself.

@@ -127,7 +127,7 @@
     const manyLine = many.length ? `Count the small pieces too: ${many.map(([n, k]) => `all ${n} ${MANY[k]}`).join(' and ')}, spread evenly along the edges and between the tables, never just a few. ` : '';
     // true size against the room: never shrink furniture to fit more in (Noam's living room, 26.12); the floor size is the photo check's reading
     const fl = Math.round(+o.floor || 0);
-    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink pieces to fit more, leave some out instead. `;
+    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink furniture; drop small pieces first. `;
     const pieces = refs.map(r => `${r.qty} × ${r.name}`);
     if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
     let items = '';
