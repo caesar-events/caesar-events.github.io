@@ -17,8 +17,7 @@
     const k = uuid(); try { store.setItem(STORE, JSON.stringify({ k, g })); } catch (e) { } return k;
   }
   function done(store) { try { store.removeItem(STORE); } catch (e) { } }
-  // (26.12, Noam's test: the network was gone for 87 seconds) before a retry: with no network at all, wait for it to come
-  // back, up to 90 seconds; with a network, a short pause. Three tries a millisecond apart would all fail the same way.
+  // before a retry: no network, wait for it (up to 90 s); else a short pause (26.12)
   const WAIT_MAX = 90000;
   function netWait(nav, ms) {
     return new Promise((ok) => {

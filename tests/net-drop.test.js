@@ -56,7 +56,7 @@ t('the page: typing the code tries once more, and says why when the code was alr
   const v = html.match(/async function verifyCode\(\)[\s\S]*?\n\}/)[0];
   assert.ok(v.includes("if(!r){lost=true;jBusy(1,'אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…');await netWait();try{r=await ask()}catch(e){ne=e}}"));
   assert.ok(v.includes("lost&&r.status===400?'ייתכן שהקוד כבר נקלט רגע לפני שהחיבור נפל"));
-  assert.ok(/const netWait=\(ms=90000\)=>/.test(html));
+  assert.ok(html.includes("const netWait=ms=>CaesarOrder.netWait(navigator,ms);"), "the page uses the one wait helper in spec/order-send.js");
 });
 t('every new line is in the four languages', () => {
   const lang = fs.readFileSync(path.join(__dirname, '..', 'chat', 'lang.js'), 'utf8');

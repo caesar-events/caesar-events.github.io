@@ -11,7 +11,7 @@ const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
 // Budgets (14.12, from the first run of this file, PR #524, plus about 15% room; small numbers get a floor). Bytes are steady between runs; times on a
 // shared runner are not, so their limits are wider. Change a number here only with the reason in caesar/perf notes.
 const BUDGET = {
-  home: { ms: 6000, kb: 295, js: 110 },             // first load, until "להתחיל מתמונה" can be tapped. 295 since 26.12: the example picture is off the home screen (Noam), but the day's other merges (side-panel words in four languages, sign-up-soon look) put home at 291 KB, so 290 had no room left; the time budget is unchanged
+  home: { ms: 6000, kb: 296, js: 110 },             // first load, until "להתחיל מתמונה" can be tapped. 296 since 26.12 evening: the network-drop recovery (#858, from Noam's phone test: sign-up, code and send wait for the network and try once more) adds about half a KB zipped, after its comments were cut short. 295 since 26.12: the example picture is off the home screen (Noam), but the day's other merges (side-panel words in four languages, sign-up-soon look) put home at 291 KB, so 290 had no room left; the time budget is unchanged
   chat: { ms: 3000, kb: 270 },                      // the chat opens with its first question (mostly the answer pictures)
   list: { ms: 20000, kb: 1700 },                    // chat answers → event list (includes the chat's typing pauses)
   walk: { kb: 2700 },                               // one customer's whole walk, home to sent
