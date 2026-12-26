@@ -60,6 +60,8 @@ const catSub=id=>{const c=String(P[id]&&P[id].sc||'').trim(),i=c.lastIndexOf(' �
 const catMoreTxt=n=>({he:`ועוד ${n}. אפשר לכתוב עוד מילה כדי לצמצם.`,en:`And ${n} more. Add a word to narrow it down.`,ru:`И ещё ${n}. Добавьте слово, чтобы сузить поиск.`,ar:`و${n} أخرى. أضيفوا كلمة لتضييق البحث.`})[UIL()];
 // a site name as the customer reads it: "ריפוד אפור -מודול פינה" gets a real dash (so the app shows "מודול פינה" as its second line), and "גבוהה/בונבונייר" a space each side of the slash so a phone can wrap it (UX 23.12)
 const siteNm=n=>String(n||'').replace(/\s+-(?=\S)/g,' – ').replace(/([\u05D0-\u05EA])\/(?=[\u05D0-\u05EA])/g,'$1\u00a0/ ').slice(0,120);
+// a site picture only from our own copy of Caesar's pictures (assets/products/site/), for models and add-ons alike: models showed a box (Noam 26.12, "למה אין תמונות כאן?")
+const sImg=v=>/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(v||'')?v:'',sTh=v=>/^assets\/products\/site\/t\/[\w-]+\.webp$/.test(v||'')?v:'';
 function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;
     it.forEach(i=>{if(!i||!/^site-\d{1,6}$/.test(i.id)||P[i.id]||(i.app_ids&&i.app_ids.length))return;
       const pt=Math.round(+i.per_table||0);
@@ -68,8 +70,8 @@ function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json
       // רגיל", not a pouf or stool). Any other table (a set with its chairs, a DJ stand) or seat (kids' chairs, stools, the bride's
       // chair) is an ordinary add-on under "ציוד נוסף", so every site piece can be picked (23.12)
       if((i.group==='seating'&&/כיסא גובה רגיל/.test(i.site_category||'')&&!/^(הדום|שרפרף|פוף)/.test(i.name||''))||(i.group==='tables'&&pt>0&&pt<=40&&!i.with_chairs)){
-        P[i.id]={n:siteNm(i.name),d:i.size?String(i.size).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:'',pt:i.group==='tables'?pt:0};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
-      P[i.id]={n:siteNm(i.name),d:i.size?String(i.size).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(i.img||'')?i.img:'',th:/^assets\/products\/site\/t\/[\w-]+\.webp$/.test(i.thumb||'')?i.thumb:''};ADDS.push(i.id);n++});
+        P[i.id]={n:siteNm(i.name),d:i.size?String(i.size).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),pt:i.group==='tables'?pt:0};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
+      P[i.id]={n:siteNm(i.name),d:i.size?String(i.size).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb)};ADDS.push(i.id);n++});
     if(n&&['result','checkout'].includes(S.scr))keep()})}
 // search that forgives: no niqqud, ״ and " alike, ׳ and ' alike, final letters alike (שולחן, שולחנות), "יווני" finds the white piece, a plural finds the single word
 // "יווני" becomes "לבן" first, then final letters are folded, so the search word and the piece's name meet (23.12: it found nothing)
@@ -133,8 +135,12 @@ const mdlPer=n=>({he:`עד ${n} לשולחן`,en:`Up to ${n} per table`,ru:`До
 // a site piece's size in the customer's language: its few Hebrew words (ס״מ, גובה, קוטר…) are swapped; if any other Hebrew is left it stays Hebrew as a whole (UX 23.12)
 const SIZE_W={'ס"מ':['cm','см','سم'],'ס״מ':['cm','см','سم'],'גובה':['height','высота','ارتفاع'],'וגובה':['and height','и высота','وارتفاع'],'קוטר':['diameter','диаметр','قطر'],'וקוטר':['and diameter','и диаметр','وقطر'],'רוחב':['width','ширина','عرض'],'עומק':['depth','глубина','عمق'],'מושב':['seat','сиденье','مقعد'],'לבחירה':['of your choice','на выбор','حسب الاختيار'],'או':['or','или','أو'],'עד':['up to','до','حتى'],'בחוץ':['outside','снаружи','من الخارج'],'מתכוונן':['adjustable','регулируемый','قابل للتعديل'],'ו':['and','и','و']},
 sizeL=d=>{const i={en:0,ru:1,ar:2}[UIL()];if(i==null)return d;const t=d.replace(/[\u05D0-\u05EA"״]+/g,w=>Object.hasOwn(SIZE_W,w)?SIZE_W[w][i]:w);return/[\u05D0-\u05EA]/.test(t)?d:t};
-function mdlRow(id){const k=CAT.kind,sel=S.pick[k]===id&&!!modelOn(k),nm=pn(id),sp=nmParts(nm),sub=[k==='tbs'&&P[id].pt?esc(mdlPer(P[id].pt)):'',P[id].d?(z=>`<span${heL(z)}>${esc(z)}</span>`)(unitNb(sizeL(P[id].d))):''].filter(Boolean).join(' · ');
-  return `<div class="it${sel?' on':''}" data-id="${id}"><button class="itm" aria-pressed="${sel}" onclick="modelSet('${k}','${id}')">${thumb(id)}<span class="tx">${sp?`<b${heL(nm)}>${esc(sp[0])}</b><small class="nmt"${heL(nm)}>${esc(sp[1])}</small>`:`<b${heL(nm)}>${esc(unitNb(nm))}</b>`}${sub?`<small>${sub}</small>`:''}</span></button><button class="pk${sel?' on':''}" tabindex="-1" aria-hidden="true" onclick="modelSet('${k}','${id}')"><span aria-hidden="true">${sel?'✓':'+'}</span></button></div>`}
+// design 26.12 (Noam's photo): every model row has one shape, a name and one line under it. A second part of the name that is only a
+// measurement ("1.6 מ'", "120/60") is already in the size, so it is not shown as a line of its own; and each part of that line keeps
+// its last word with the one before, so "75" is never left alone on a second line
+const mdlMeasure=t=>/^[\d.,/×x\s\u00a0]+(?:(?:ס["״]מ|מ['׳]|מטר|מ)\.?)?$/.test(String(t||'').trim()),lastNb=t=>String(t).replace(/ (?=\S+$)/,'\u00a0');
+function mdlRow(id){const k=CAT.kind,sel=S.pick[k]===id&&!!modelOn(k),nm=pn(id),sp0=nmParts(nm),sp=sp0&&!(P[id].d&&mdlMeasure(sp0[1]))?sp0:null,ttl=sp0&&!sp?sp0[0]:nm,sub=[k==='tbs'&&P[id].pt?esc(lastNb(mdlPer(P[id].pt))):'',P[id].d?(z=>`<span${heL(z)}>${esc(z)}</span>`)(lastNb(unitNb(sizeL(P[id].d)))):''].filter(Boolean).join(' · ');
+  return `<div class="it${sel?' on':''}" data-id="${id}"><button class="itm" aria-pressed="${sel}" onclick="modelSet('${k}','${id}')">${thumb(id)}<span class="tx">${sp?`<b${heL(nm)}>${esc(sp[0])}</b><small class="nmt"${heL(nm)}>${esc(sp[1])}</small>`:`<b${heL(nm)}>${esc(unitNb(ttl))}</b>`}${sub?`<small>${sub}</small>`:''}</span></button><button class="pk${sel?' on':''}" tabindex="-1" aria-hidden="true" onclick="modelSet('${k}','${id}')"><span aria-hidden="true">${sel?'✓':'+'}</span></button></div>`}
 function modelSet(k,id){if(k!=='tbs'&&k!=='chs')return;S.pick[k]=id||'';S.edited=true;S.before=false;if(S.advice&&typeof describe==='function')S.advice=describe();const o=SHEET.open;closeSheet();keep();const r=document.querySelector('.mdl');if(r&&id)r.classList.add('just');
   const b=document.querySelector(`#scr [onclick="openCat('','${k}')"]`);if(b){if(o)SHEET.from=b;else b.focus({preventScroll:true})}}
 modelLine=k=>{if(S.layout==='bar')return'';const L=k==='tbs'?SITE_TB:SITE_CH;if(!L.length)return'';const v=modelOn(k);
