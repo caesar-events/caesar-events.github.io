@@ -3,6 +3,7 @@
 // verify -> the right code within 10 minutes, at most 5 tries, gives the ticket and marks the profile verified.
 // No Deno or Supabase imports here, so the rules are testable on their own (tests/verify.test.mts).
 import { mailBox, mailHeader, mailShell } from "./mail.ts";
+import { mailDir, mailLang, type MailLang } from "./mail-lang.ts";
 
 export const CODE_MINUTES = 10;   // the join screen tells the customer "valid for 10 minutes"
 export const MAX_TRIES = 5;       // wrong codes per sent code; then a new code is needed
@@ -65,12 +66,33 @@ export async function tryCode(st: CodeStore, email: string, typedHash: string, n
   return { v: same(row!.code_hash, typedHash) ? "ok" : "wrong", row };
 }
 
-export function codeEmail(code: string) {
+// The words of the code mail in the customer's language (UX, caesar/sprint-26-12/ux-code-mail-lines.md, 26.12): the
+// language picked on the start screen, sent with join. Hebrew when none or unknown. Written for CODE_MINUTES = 10: Russian
+// and Arabic count forms change with the number (tests/code-mail-lang.test.mts holds it to 10).
+const CODE_WORDS: Record<Exclude<MailLang, "he">, { subject: (c: string) => string; head: string; l1: string; l2: string; l3: string }> = {
+  en: { subject: (c) => `${c} is your Caesar Events code`, head: "Caesar Events", l1: "Your code for the Caesar Events app:", l2: `Type it in the app to go on. It's valid for ${CODE_MINUTES} minutes.`, l3: "Didn't ask for a code? You can ignore this email, and nothing will happen." },
+  ru: { subject: (c) => `${c}: ваш код для Caesar Events`, head: "Caesar Events", l1: "Ваш код для приложения Caesar Events:", l2: `Введите его в приложении, чтобы продолжить. Он действует ${CODE_MINUTES} минут.`, l3: "Не запрашивали код? Просто не обращайте внимания на это письмо, ничего не произойдёт." },
+  ar: { subject: (c) => `${c} هو رمزكم لقيصر للمناسبات`, head: "قيصر للمناسبات", l1: "رمزكم لتطبيق قيصر للمناسبات:", l2: `اكتبوه في التطبيق للمتابعة. هو صالح لمدة ${CODE_MINUTES} دقائق.`, l3: "لم تطلبوا رمزًا؟ يمكنكم تجاهل هذه الرسالة، ولن يحدث شيء." },
+};
+
+export function codeEmail(code: string, lang?: string | null) {
+  const L = mailLang(lang);
+  const box = mailBox("margin:0 0 12px;padding:14px 0;background:#F3ECE2;border-radius:14px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:6px;color:#1F1F1F", `<span dir="ltr">${code}</span>`);
+  if (L !== "he") {
+    const w = CODE_WORDS[L];
+    // the same card as the Hebrew one; English and Russian read left to right (mailDir), Arabic keeps right to left
+    const html = mailDir(mailShell(`${mailHeader(w.head)}
+<p style="margin:0 0 12px">${w.l1}</p>
+${box}
+<p style="margin:0 0 12px">${w.l2}</p>
+<p style="margin:0;color:#6B6863;font-size:13px">${w.l3}</p>`, w.l2, 520), L);
+    return { subject: w.subject(code), html, text: `${w.l1} ${code}\n\n${w.l2}\n\n${w.l3}` };
+  }
   // the code comes first in the subject, so a phone's notification shows it even when it cuts the rest
   const subject = `${code} הוא הקוד שלכם לקיסר אירועים`;
   const html = mailShell(`${mailHeader("קיסר אירועים")}
 <p style="margin:0 0 12px">הקוד שלכם לאפליקציה של קיסר אירועים:</p>
-${mailBox("margin:0 0 12px;padding:14px 0;background:#F3ECE2;border-radius:14px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:6px;color:#1F1F1F", `<span dir="ltr">${code}</span>`)}
+${box}
 <p style="margin:0 0 12px">הקלידו אותו באפליקציה כדי להמשיך. הוא תקף ל-${CODE_MINUTES} דקות.</p>
 <p style="margin:0;color:#6B6863;font-size:13px">לא ביקשתם קוד? אפשר להתעלם מהמייל הזה, ולא יקרה כלום.</p>`, `הקלידו אותו באפליקציה כדי להמשיך. תקף ל-${CODE_MINUTES} דקות.`, 520);
   return { subject, html, text: `הקוד שלכם לאפליקציה של קיסר אירועים: ${code}\n\nהקלידו אותו באפליקציה כדי להמשיך. הוא תקף ל-${CODE_MINUTES} דקות.\n\nלא ביקשתם קוד? אפשר להתעלם מהמייל הזה.` };

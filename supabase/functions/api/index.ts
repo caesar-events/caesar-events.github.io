@@ -297,7 +297,7 @@ async function join(b: Record<string, unknown>, source: string, ip = "") {
   const code = newCode();
   const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
   if (up.error) { await db.from("events").delete().eq("id", claim.data.id); return json({ error: "server" }, 500); } // no code, so nothing is counted
-  const m = codeEmail(code);
+  const m = codeEmail(code, text(b.lang, 4)); // the language picked on the start screen (index.html UIL), Hebrew when none
   if (!mayMail(email)) return json({ error: "test_only" }, 403);
   // one more try when the mail service is busy (codemail.ts); the key is this request's own claim, so a retry never mails twice
   const sentMail = await sendCodeMail({ fetch }, env("RESEND_API_KEY") || "", {
