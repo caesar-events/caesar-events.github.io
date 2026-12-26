@@ -52,6 +52,15 @@ await t('a call with no code at all gets 401 and writes no failed try; an empty 
   assert.equal(fails().length, 0, 'no admin_fail row for a call that sent no code');
   assert.equal((await send({ action: 'products' }, { code: 'wrong-code-12345' })).status, 401);
   assert.equal(fails().length, 1, 'a wrong code is still written down');
+  assert.equal((await send({ action: 'products' }, { code: '' })).status, 401);
+  assert.equal((await send({ action: 'products' }, { code: '   ' })).status, 401);
+  assert.equal(fails().length, 3, 'an empty or spaces-only code header is a try too, and is written down');
+  // and they count toward the hour's lock: with 8 tries written, the next empty one is locked out
+  for (let i = 0; i < 5; i++) await send({ action: 'products' }, { code: ' ' });
+  const locked = await send({ action: 'products' }, { code: '' });
+  assert.equal(locked.status, 429); assert.equal(locked.body.error, 'locked');
+  assert.equal((await send({ action: 'products' }, { code: null })).status, 401, 'no header: plain 401, nothing written, lock or not');
+  assert.equal(fails().length, 8);
 });
 
 await t('GET says only whether the back office is on; a code shorter than 8 switches it off, even when sent', async () => {

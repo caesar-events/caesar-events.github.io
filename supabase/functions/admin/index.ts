@@ -341,9 +341,10 @@ Deno.serve(withCors(async (req: Request) => {
   if (req.method === "GET") return json({ enabled: code.length >= 8 });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (code.length < 8) return json({ error: "disabled" }, 503);
-  // No code at all is not a guess, so it writes no admin_fail row (code, night 27.12: the live checks after each deploy and the
-  // monitor's own probes left "failed tries" on the desk that were only calls without a code). Any code that is sent is still counted.
-  if (!(req.headers.get("x-admin-code") || "")) return json({ error: "code" }, 401);
+  // No code header at all is not a guess, so it writes no admin_fail row (code, night 27.12: the live checks after each deploy left
+  // "failed tries" on the desk that were only calls without a code). A header that is sent, even empty or only spaces, is still
+  // written down and counted toward the lock below.
+  if (!req.headers.has("x-admin-code")) return json({ error: "code" }, 401);
 
   // Wrong codes are counted per caller; after 8 in an hour that caller is locked out for the rest of the hour.
   // Like the other caps here, each try is written down first and then counted, own row included, so tries sent together
