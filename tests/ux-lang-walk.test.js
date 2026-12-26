@@ -7,9 +7,10 @@ const vm = require('node:vm');
 const ctx = vm.createContext({});
 for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(`chat/${f}.js`, 'utf8'), ctx, { filename: f });
 const trLine = vm.runInContext('trLine', ctx), HE = /[֐-׿]/;
-assert.ok(/`הבנתי ש\$\{theKind\(\)\} \$\{dateWords\(dd\)\|\|sx\[1\]\}, \$\{SAID\.time\[ti\]\}\.`/.test(fs.readFileSync('chat/chat.js', 'utf8')), 'the line this test reads is still built this way');
+assert.ok(/`הבנתי ש\$\{theKind\(\)\} \$\{dateWords\(dd\)\|\|\(\[3,4,10,11\]\.includes\(monthIn\(t\)\)\?'ב'\+MON_HE\[monthIn\(t\)-1\]:sx\[1\]\)\}, \$\{SAID\.time\[ti\]\}\.`/.test(fs.readFileSync('chat/chat.js', 'utf8')), 'the line this test reads is still built this way');
 const cases = { 'הבנתי שיום ההולדת ב-15 במאי, בערב.': ['Noted: the birthday on May 15, in the evening.', 'Записал: день рождения, 15 мая, вечером.', 'سجّلت: عيد ميلاد، في 15 مايو، في المساء.'],
   'הבנתי שבר המצווה בקיץ, בבוקר.': ['Noted: the bar mitzvah in summer, in the morning.', 'Записал: бар-мицва, летом, утром.', 'سجّلت: بار ميتسفا، في الصيف، في الصباح.'],
+  'הבנתי שאירוע החברה במרץ, בערב.': ['Noted: the company event in March, in the evening.', 'Записал: корпоратив, в марте, вечером.', 'سجّلت: حفل شركة، في مارس، في المساء.'], // a month whose season reads wrong is said as the month (chat 26.12)
   'הבנתי שהאירוע באביב או בסתיו, ביום.': ['Noted: the event in spring or autumn, during the day.', 'Записал: мероприятие, весной или осенью, днём.', 'سجّلت: المناسبة، في الربيع أو الخريف، في النهار.'] };
 for (const [he, want] of Object.entries(cases)) ['en', 'ru', 'ar'].forEach((L, i) => assert.equal(trLine(he, L), want[i], `${L}: ${he}`));
 // every kind the chat can name has a translation, so none of them leaves the whole line in Hebrew
