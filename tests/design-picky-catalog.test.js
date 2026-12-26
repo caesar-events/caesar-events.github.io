@@ -43,6 +43,12 @@ g.run().then(() => {
   for (const id of g.TB.concat(g.CH)) assert.ok(!P[id].dg && P[id].sc === String(byId[id].site_category || '').slice(0, 80), `${id}: a model keeps the site's own heading`);
   const L = (h) => new RegExp(`"${h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}":\\["[^"]+","[^"]+","[^"]+"\\]`).test(cat);
   for (const id of ids) { const c = String(P[id].sc || ''), i = c.lastIndexOf(' · '), t = i < 0 ? c : c.slice(i + 3); if (P[id].dg || /נוספים|לבר|מיוחדות/.test(t)) assert.ok(L(t), `heading "${t}" in all four languages`); }
+  // the site's stages, branding and works (pool roofing, car displays, terrace work) are kept, last in their group (coordinator 26.12)
+  const late = nm(/תצוגות רכבים|קירוי בריכות|עבודות טראס/);
+  assert.strictEqual(late.length, 3, 'all still in the catalog');
+  const cust = g.ADDS.filter((id) => lg(id) === 'custom'), first = cust.findIndex((id) => P[id].late);
+  assert.ok(first > 0 && cust.slice(first).every((id) => P[id].late) && late.every((id) => P[id].late), 'last in their group');
+  assert.ok(g.ADDS.length + g.TB.length + g.CH.length === items.filter((i) => !(i.app_ids && i.app_ids.length)).length, 'nothing removed: every site piece the app has no piece for is an add-on or a model');
   // pictures first, in the site's order otherwise (finding 1)
   const f = {};
   new Function('f', 'P', `${pick(cat, /^const picFirst=[^\n]*/m)};f.p=picFirst`)(f, { a: {}, b: { img: 'x' }, c: { q: 'k' }, d: {}, e: { img: 'y' } });
