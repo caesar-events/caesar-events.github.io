@@ -2289,7 +2289,7 @@
  "purim party outdoors": {
   "path": "kind when =place food ai ai wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "הבנתי שהאירוע בחוץ. בחוץ בחורף: נוסיף פטריות חימום."
   ],
   "event": {
    "v": 1,
@@ -3851,7 +3851,7 @@
  "brit in the yard in winter": {
   "path": "kind when =place food ai ai wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "הבנתי שהאירוע בחוץ. בחוץ בחורף: נוסיף פטריות חימום."
   ],
   "event": {
    "v": 1,
@@ -6915,7 +6915,7 @@
  "round w1 meal asked again": {
   "path": "kind when =place side food wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "הבנתי שהאירוע בחוץ. בחוץ בחורף: נוסיף פטריות חימום."
   ],
   "event": {
    "v": 1,
@@ -7308,7 +7308,7 @@
  "round x8 ramble count": {
   "path": "kind when =place food seating wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "הבנתי שהאירוע בחוץ. בחוץ בחורף: נוסיף פטריות חימום."
   ],
   "event": {
    "v": 1,
