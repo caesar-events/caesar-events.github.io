@@ -4909,32 +4909,35 @@
   {
    "id": "site-2866",
    "site_id": 2866,
-   "name": "קערית Bowl דגם SERRA צבע חול",
+   "name": "קערית דגם SERRA צבע חול",
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כלים קבלת פנים",
    "site_media_id": 2914,
    "img": "assets/products/site/2866.jpg",
-   "thumb": "assets/products/site/t/2866.webp"
+   "thumb": "assets/products/site/t/2866.webp",
+   "site_name": "קערית Bowl דגם SERRA צבע חול"
   },
   {
    "id": "site-2865",
    "site_id": 2865,
-   "name": "קערית Bowl דגם SERRA צבע אבן",
+   "name": "קערית דגם SERRA צבע אבן",
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כלים קבלת פנים",
    "site_media_id": 2913,
    "img": "assets/products/site/2865.jpg",
-   "thumb": "assets/products/site/t/2865.webp"
+   "thumb": "assets/products/site/t/2865.webp",
+   "site_name": "קערית Bowl דגם SERRA צבע אבן"
   },
   {
    "id": "site-2864",
    "site_id": 2864,
-   "name": "קערית Bowl דגם SERRA צבע אפור",
+   "name": "קערית דגם SERRA צבע אפור",
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כלים קבלת פנים",
    "site_media_id": 2912,
    "img": "assets/products/site/2864.jpg",
-   "thumb": "assets/products/site/t/2864.webp"
+   "thumb": "assets/products/site/t/2864.webp",
+   "site_name": "קערית Bowl דגם SERRA צבע אפור"
   },
   {
    "id": "site-2837",
@@ -4999,12 +5002,13 @@
   {
    "id": "site-2789",
    "site_id": 2789,
-   "name": "צלוחית / Bowl מלאמין",
+   "name": "צלוחית מלאמין",
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כלים קבלת פנים",
    "site_media_id": 6470,
    "img": "assets/products/site/2789.jpg",
-   "thumb": "assets/products/site/t/2789.webp"
+   "thumb": "assets/products/site/t/2789.webp",
+   "site_name": "צלוחית / Bowl מלאמין"
   },
   {
    "id": "site-2759",
@@ -5647,12 +5651,13 @@
   {
    "id": "site-6616",
    "site_id": 6616,
-   "name": "Bowl / צלוחית מלאמין",
+   "name": "קערית מלאמין",
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · צלחות, קערות, מגשים וסכו\"ם",
    "site_media_id": 6467,
    "img": "assets/products/site/6616.jpg",
-   "thumb": "assets/products/site/t/6616.webp"
+   "thumb": "assets/products/site/t/6616.webp",
+   "site_name": "Bowl / צלוחית מלאמין"
   },
   {
    "id": "site-6542",
@@ -8498,12 +8503,13 @@
   {
    "id": "site-1699",
    "site_id": 1699,
-   "name": "Outdoor",
+   "name": "פינת ישיבה בחוץ",
    "group": "decor",
    "site_category": "רעיונות ריהוט",
    "site_media_id": 1769,
    "img": "assets/products/site/1699.jpg",
-   "thumb": "assets/products/site/t/1699.webp"
+   "thumb": "assets/products/site/t/1699.webp",
+   "site_name": "Outdoor"
   },
   {
    "id": "site-1665",
@@ -9457,12 +9463,13 @@
   {
    "id": "site-3307",
    "site_id": 3307,
-   "name": "אנדרפלייט מתכת-כסף,זהב,ברונזה",
+   "name": "אנדרפלייט מתכת: כסף, זהב, ברונזה",
    "group": "tableware",
    "site_category": "גם את זה תוכלו למצוא בקיסר · כלי עיצוב",
    "site_media_id": 3380,
    "img": "assets/products/site/3307.jpg",
-   "thumb": "assets/products/site/t/3307.webp"
+   "thumb": "assets/products/site/t/3307.webp",
+   "site_name": "אנדרפלייט מתכת-כסף,זהב,ברונזה"
   },
   {
    "id": "site-3306",
