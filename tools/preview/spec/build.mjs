@@ -36,15 +36,16 @@ for (const L of ['he', 'en', 'ru', 'ar']) {
   const NAMES = ['שולחן אבירים מעץ אלון מלא באורך שלושה מטרים', 'כיסא קפה בסגנון וינאי עם מושב קש טבעי', 'ספה דו-מושבית מרופדת קטיפה בגוון ירוק זית', 'בר משקאות נייד עם משטח שיש וחזית עץ', 'מזנון הגשה עם שלוש קומות ומדפי זכוכית', 'מאוורר עמוד עם ערפול מים', 'עמדת קבלה מוארת עם לוגו', 'מפה פשתן לשולחן עגול עד הרצפה', 'שרשרת נורות חמות לחצר באורך עשרה מטרים', 'במה מודולרית בגובה ארבעים סנטימטר', 'קשת פרחים מלאכותיים לכניסה'];
   const lines = Array.from({ length: 40 }, (_, i) => ({ id: 'long-' + i, qty: 1 + (i * 7) % 60, group: G[i % G.length], name: NAMES[i % NAMES.length] + (i >= NAMES.length ? ' ' + (Math.floor(i / NAMES.length) + 1) : ''), reason: i % 3 ? 'לפי מספר האורחים וסוג האירוע, ועוד רזרבה קטנה' : '', origin: i % 4 ? 'auto' : 'picked' }));
   const fl = SP.fromEngine({ v: 1, guests: 200, lines }, { guests: 200 });
-  SP.setLang(null);
-  fs.writeFileSync(new URL('out/spec-long-he.html', import.meta.url), SP.documentHTML({ ...base, guests: 200, big: 0, ...fl, removed: [], plan: undefined }) + '\n');
+  // (27.12, design) the long lists in Russian too: left-to-right text around Hebrew product names
+  const langAs = (L) => { const tu = L === 'he' ? null : (t) => (TR[t] && TR[t][TRI[L]]) || uiLine(t, L) || t; SP.setLang(tu, L === 'he' ? null : (l) => ((SN[l.id] || CN[l.id] || TR[l.name] || [])[TRI[L]] || '')); };
+  for (const L of ['he', 'ru']) { langAs(L); fs.writeFileSync(new URL(`out/spec-long-${L}.html`, import.meta.url), SP.documentHTML({ ...base, lang: L === 'he' ? undefined : L, guests: 200, big: 0, ...fl, removed: [], plan: undefined }) + '\n'); }
   // (25.12) a very big order: 70 lines, the longest names from Caesar's site among them, to see how many A4 pages it prints on (tools/e2e/spec-doc.mjs)
   const site = require('../../../engine/site-catalog.json'), sn = [];
   (function walk(x) { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (typeof x.name === 'string' && x.id) sn.push(x.name); Object.values(x).forEach((v) => typeof v === 'object' && walk(v)); } })(site);
   const longest = [...sn].sort((a, b) => b.length - a.length);
   const big = Array.from({ length: 70 }, (_, i) => ({ id: 'big-' + i, qty: 1 + (i * 5) % 40, group: G[i % G.length], name: (i < 10 ? longest[i] : sn[(i * 13) % sn.length]) + (i >= 10 ? ' ' + i : ''), reason: i % 3 ? 'לפי מה שבחרתם באתר' : '', origin: i % 4 ? 'picked' : 'auto' }));
   const fb = SP.fromEngine({ v: 1, guests: 100, lines: big }, { guests: 100 });
-  fs.writeFileSync(new URL('out/spec-70-he.html', import.meta.url), SP.documentHTML({ ...base, guests: 100, big: 0, ...fb, removed: [], plan: undefined, siteMore: true }) + '\n');
+  for (const L of ['he', 'ru']) { langAs(L); fs.writeFileSync(new URL(`out/spec-70-${L}.html`, import.meta.url), SP.documentHTML({ ...base, lang: L === 'he' ? undefined : L, guests: 100, big: 0, ...fb, removed: [], plan: undefined, siteMore: true }) + '\n'); }
 }
 SP.setLang(null);
-console.log('spec preview: 5 pages in tools/preview/spec/out');
+console.log('spec preview: 7 pages in tools/preview/spec/out');
