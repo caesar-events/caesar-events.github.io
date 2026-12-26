@@ -831,6 +831,15 @@ await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, 
   seenNext = [{ tables: 3, chairs: 27, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   r = await call(body(c.ticket)); await settled();
   assert.equal(pictureCalls().length, 2, 'no step-1 redraw on a rough chair count');
+  // a big event (more than 8 tables): the rough count earns no redraw, only another place does (round 3 of 27.12)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 15, chairs: 150, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 12), REF('כיסא', 120), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
+  assert.equal(pictureCalls().length, 2, 'no step-1 redraw at a big event on a count');
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 12, chairs: 120, same: false, lm: ['no', 'no', 'yes', 'yes'] }, { tables: 12, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 12), REF('כיסא', 120), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
+  assert.equal(pictureCalls().length, 3, 'another place is drawn again even at a big event');
   // off by default, and on the test copy only with VIZ_STEPS_NEXT
   reset({ VIZ_STEPS_NEXT: 'two' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, 'live stays one step');

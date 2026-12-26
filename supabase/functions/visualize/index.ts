@@ -261,8 +261,10 @@ function shortOutro(i: Input) {
 }
 
 // The words that open each step's order (two steps, VIZ_STEPS=two).
+// the time after which step 1 is not drawn again, from the start of the request: a customer waits for both steps (coordinator, 27.12)
+export const STEP1_REDRAW_BY_MS = 30_000;
 export const STEP1 = "STEP 1 OF 2: draw ONLY the dining tables with their tablecloths and the dining chairs below, at their real size and exact count, nothing else yet (the lounge, bars and service pieces come in step 2). The full order, for the layout:";
-export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them, and add no other dining tables or chairs. Add the other pieces of the order around them, each exactly as its product photo shows, in its own material and colour, at the real size given with it, so that different pieces never look alike: a wooden bar stays wooden and never turns into a white counter, and only the dining tables wear cloths. The lounge corner behind the dining or at one side; bars, buffets and the reception stand along the edges; a few fans and bins at the edges. Keep the previous picture's camera and framing exactly: there is room on the free floor, so never zoom in, crop or move the view to fit the new pieces. Every piece whole inside the frame, none cut off by the picture's edge. Before you finish, check that every product of the order is in the picture, as many as ordered. The full order:";
+export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them, and add no other dining tables or chairs. Add the other pieces of the order around them, each exactly as its product photo shows, in its own material and colour, at the real size given with it, so that different pieces never look alike: a wooden bar stays wooden and never turns into a white counter, and only the dining tables wear cloths. The lounge is one group of its own, the sofa with the armchairs and coffee tables facing it, behind the dining or at one side, with clear floor around it, never squeezed between the tables. The sofa's size follows the chairs beside it: its seat is lower than a chair's, and its length is about that of a dining table plus a chair at the same distance from the camera. Bars, buffets and the reception stand stand along the far and side edges, never in the foreground in front of the dining; a few fans and bins at the edges. Keep the previous picture's camera and framing exactly: there is room on the free floor, so never zoom in, crop or move the view to fit the new pieces. Every piece whole inside the frame, none cut off by the picture's edge. Before you finish, check that every product of the order is in the picture, as many as ordered. The full order:";
 
 // Updating a picture the customer already has: the smallest possible edit.
 function editIntro() {
@@ -615,14 +617,19 @@ Deno.serve(withCors(async (req: Request) => {
       let s1 = await provider.seats(out, input.place);
       // the fast check counts tables well but chairs only roughly (19 by eye came back as 18 to 32 on 27.12), so only a wrong number of tables or
       // a clearly wrong number of chairs is worth another 13 seconds and another picture
-      const off1 = (x: Seen | null) => !x || x.same === false || x.tables !== t1 || x.chairs > c1 * 1.5 + 2 || x.chairs < c1 * 0.6;
-      if (off1(s1)) {
+      // Round 3 of 27.12: one long table can't be told apart into its table tops, so only its chairs count; at a big event (more than 8 tables)
+      // the count is too rough to redraw on, and the redraw from a raised view drew a different venue that the check took for the same one,
+      // so only another place earns the redraw there. A slow first step (Google took 92 s once) leaves no time for a redraw either.
+      const joined1 = /ONE long banquet table/.test(input.items), big1 = t1 > 8, slow1 = Date.now() - t > STEP1_REDRAW_BY_MS;
+      const off1 = (x: Seen | null) => !x || x.same === false || (!big1 && ((!joined1 && x.tables !== t1) || x.chairs > c1 * 1.5 + 2 || x.chairs < c1 * 0.6));
+      if (slow1 && off1(s1)) console.log("step 1: off but slow, no redraw", Date.now() - t, "ms");
+      if (off1(s1) && !slow1) {
         const slotR = await claim("styled");
         if (!(slotR instanceof Response)) try {
           const again = await provider.run({ ...step1, fix: `a first attempt at this very step drew ${s1 ? `${s1.tables} dining tables and ${s1.chairs} chairs` : "a picture that could not be counted"}, although exactly ${t1} tables and ${c1} chairs were ordered. Draw exactly ${t1} tables and exactly ${c1} chairs, nothing else.` });
           made++; await settle(slotR.id, "styled", 0, true);
           const s1b = await provider.seats(again, input.place);
-          const gap = (x: Seen | null) => (x ? Math.abs(x.tables - t1) * 10 + Math.abs(x.chairs - c1) : 999);
+          const gap = (x: Seen | null) => (!x || x.same === false ? 999 : (joined1 ? 0 : Math.abs(x.tables - t1) * 10) + Math.abs(x.chairs - c1)); // another place is the worst answer (round 3: it was kept for a closer count)
           console.log("step 1 count", "ordered", t1, c1, "first", JSON.stringify(s1), "again", JSON.stringify(s1b));
           if (s1b && s1b.same !== false && gap(s1b) < gap(s1)) { out = again; s1 = s1b; }
         } catch (e) { console.error("step 1 again failed", cleanErr(e)); await (unpaid(e) ? giveBack(slotR.id, "styled", 0) : settle(slotR.id, "styled", 0, false)); }
