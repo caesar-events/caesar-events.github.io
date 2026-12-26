@@ -20,8 +20,6 @@ new Function('g', 'items', 'EC', `const P=g.P,S=g.S,ADDS=[],SITE_TB=[],SITE_CH=[
   ${pick(cat, /^const siteView=(?:[^\n]*\n){1,12}?  return null\};/m)}
   ${pick(cat, /^const sImg=[^\n]*/m)}
   ${pick(cat, /^function siteFill\(\)\{[^\n]*\n(?:[^\n]*\n){1,12}?[^\n]*keep\(\)\}\)\}/m)}
-  ${pick(cat, /^const sEng=[^\n]*/m)}
-  ${pick(cat, /^function siteEngPics\(\)\{[^\n]*/m)}
   g.run=siteFill;g.TB=SITE_TB;g.CH=SITE_CH;g.ADDS=ADDS`)(g, items, EC);
 g.run().then(() => {
   const P = g.P, ids = Object.keys(P).filter((id) => /^site-/.test(id)), byId = Object.fromEntries(items.map((i) => [i.id, i]));

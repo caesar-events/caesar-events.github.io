@@ -90,11 +90,7 @@ function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json
       if((i.group==='seating'&&/כיסא גובה רגיל/.test(i.site_category||'')&&!/^(הדום|שרפרף|פוף)/.test(i.name||''))||(i.group==='tables'&&pt>0&&pt<=40&&!i.with_chairs)){
         P[i.id]={n:siteNm(siteTidy(i.name)),d:i.size?siteTidy(String(i.size)).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),pt:i.group==='tables'?pt:0,...(a.length?{a}:{})};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
       P[i.id]={n:siteNm(siteTidy(i.name)),d:i.size?siteTidy(String(i.size)).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),...siteView(i),...(a.length?{a}:{})};(P[i.id].late?late:P[i.id].dg?moved:ADDS).push(i.id);n++});ADDS.push(...moved,...late); // a piece shown in another group joins after that group's own, so the group's headings keep the site's order
-    siteEngPics();if(n&&['result','checkout'].includes(S.scr))keep()})}
-// a site piece linked to an engine piece and with no picture of ours takes the engine's picture of it, Caesar's own photo on caesarevents.com
-// (engine/catalog.json); once the engine is loaded, so again when the sheet opens
-const sEng=v=>/^https:\/\/caesarevents\.com\/wp-content\/uploads\/[\w\/.%-]+\.(?:jpe?g|png|webp)$/i.test(v||'')?v:'';
-function siteEngPics(){if(typeof engCat!=='function')return;for(const id in P){const x=P[id];if(!x||!x.a||x.img)continue;const v=x.a.map(k=>sEng(engCat(k).img)).find(Boolean);if(v)x.img=v}}
+    if(n&&['result','checkout'].includes(S.scr))keep()})}
 // search that forgives: no niqqud, ״ and " alike, ׳ and ' alike, final letters alike (שולחן, שולחנות), "יווני" finds the white piece, a plural finds the single word
 // "יווני" becomes "לבן" first, then final letters are folded, so the search word and the piece's name meet (23.12: it found nothing)
 // Russian ё as е; Arabic without its vowel marks, one alef, ى as ي, ة as ه (UX 23.12)
@@ -128,7 +124,7 @@ CATF={},catNear=(id,ws,typo)=>{const k=UIL()+'|'+id;catHit(id,[]);const hs=CATF[
   return ws.every(w=>catHit(id,[w])||(f=>f.length>=3&&hs.some(h=>h.startsWith(f)||typo&&f.length>=4&&[0,1,-1].some(d=>ed1(f,h.slice(0,f.length+d)))))(heFold(w)))},
 catHits=(ids,ws)=>{const ex=ids.filter(id=>catHit(id,ws)),E=new Set(ex),nr=ids.filter(id=>!E.has(id)&&catNear(id,ws));return ex.length||nr.length?ex.concat(nr):ids.filter(id=>catNear(id,ws,1))};
 const catIds=()=>CAT.kind?(CAT.kind==='tbs'?SITE_TB:SITE_CH).filter(id=>P[id]):addIds().filter(id=>!ENG_X.includes(id));
-function catOpen(g,kind){siteEngPics();if((kind||'')!==CAT.kind){CAT.kind=kind||'';CAT.q='';CAT.open={};$('sheetBody').innerHTML=''}if(CAT.kind)CAT.g='';const ids=CAT.ids=catIds(),gs=LG.filter(([k])=>ids.some(id=>lgOf(id)===k)).map(([k])=>k);CAT.g=g&&gs.includes(g)?g:CAT.ret&&gs.includes(CAT.g)?CAT.g:(gs[0]||'');CAT.ret=false; // opens on the first group, seating (UX's picky pass 26.12: it opened on "ציוד נוסף"); back from a piece's own sheet, the same group
+function catOpen(g,kind){if((kind||'')!==CAT.kind){CAT.kind=kind||'';CAT.q='';CAT.open={};$('sheetBody').innerHTML=''}if(CAT.kind)CAT.g='';const ids=CAT.ids=catIds(),gs=LG.filter(([k])=>ids.some(id=>lgOf(id)===k)).map(([k])=>k);CAT.g=g&&gs.includes(g)?g:CAT.ret&&gs.includes(CAT.g)?CAT.g:(gs[0]||'');CAT.ret=false; // opens on the first group, seating (UX's picky pass 26.12: it opened on "ציוד נוסף"); back from a piece's own sheet, the same group
   $('sheetBody').classList.add('full');catDraw();$('sheet').classList.add('open')}
 function catRow(id){if(CAT.kind)return mdlRow(id);const sel=isOn(id)||(P[id].a||[]).some(k=>typeof engQ==='function'&&engQ(k)>0),nm=pn(id),sp=!uiNm(id)&&nmParts(nm);
   return `<div class="it${sel?' on':''}" data-id="${id}"><button class="itm" onclick="catItem('${id}')">${thumb(id)}<span class="tx">${(t=>t?`<b dir="auto">${esc(t)}</b>${heNm(nm)}`:sp?`<b${heL(nm)}>${esc(sp[0])}</b><small class="nmt"${heL(nm)}>${esc(sp[1])}</small>`:`<b${heL(nm)}>${esc(unitNb(nm))}</b>`)(uiNm(id))}</span></button><button class="pk${sel?' on':''}" aria-label="${esc(uiAct(sel?'להסיר':'להוסיף',uiNm(id)||nm))}"${heL(uiNm(id)||nm)} onclick="catPick('${id}')"><span aria-hidden="true">${sel?'✓':'+'}</span></button></div>`}
