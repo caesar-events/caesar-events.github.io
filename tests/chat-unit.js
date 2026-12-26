@@ -850,6 +850,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    c=await longOf('שולחן ארוך אחד לכולם','ch-napblk');assert.equal(c.ctx.S.layout,'long');assert.equal(c.ctx.S.pick.table,'tb-x','a black chair gets the black-legged long table');
    c=await longOf('שולחנות עגולים, ושולחן אחד ארוך לראש','ch-nap');assert.equal(c.ctx.S.pick.table,'tb-round','round tables in their words stay');assert.equal(c.ctx.S.layout,'','and are not joined');
    c=await longOf('one long table, everyone around it','ch-nap');assert.equal(c.ctx.S.layout,'long','"around" is not "round"');assert.equal(c.ctx.S.pick.table,'tb-oak');
+   c=await longOf('один длинный стол для всех','ch-nap');assert.equal(c.ctx.S.layout,'long','Russian');assert.equal(c.ctx.S.pick.table,'tb-oak');
+   c=await longOf('طاولة واحدة طويلة للجميع','ch-nap');assert.equal(c.ctx.S.layout,'long','Arabic');assert.equal(c.ctx.S.pick.table,'tb-oak');
+   c=await longOf('без длинного стола','ch-nap');assert.equal(c.ctx.S.layout,'','Russian "without"');
+   c=await longOf('круглые столы и один длинный стол','ch-nap');assert.equal(c.ctx.S.pick.table,'tb-round','Russian round tables stay');
    c=await longOf('בלי שולחן ארוך','ch-nap');assert.equal(c.ctx.S.layout,'','"בלי שולחן ארוך" asks for no long table');assert.equal(c.ctx.S.pick.table,'tb-round');}
   h=await go('חינה',{place:'דלג'});assert.ok(h.els.chat.innerHTML.includes('עוד כמה שאלות קצרות'),'several questions left');
   const hs=run('?live=1&chat=script',()=>null),C=()=>hs.ctx.CH,nx=()=>C().qs[C().a.length];hs.ctx.S.guests=30;hs.ctx.openChat();await idle(hs);await hs.ctx.answer('חינה');await idle(hs);
