@@ -171,11 +171,7 @@ h2{font-size:var(--t-3xl);font-weight:var(--w-black);line-height:1.1;letter-spac
 .it .twb .spec-opt{background:transparent;border:1px solid currentColor}
 /* a long badge (Russian "На согласовании") moves to its own line whole, never broken mid-word (design 25.12) */
 
-/* List pictures fade in on first load (with UX #283).
-   UX #283 marks a list picture .ld when it loads or fails, and marks one
-   that loaded before right after each redraw, before paint. So only a
-   picture seen for the first time fades in; a tap never makes the list
-   blink. If a load is ever missed, the picture still shows after 3s. */
+/* List pictures fade in on first load: why it looks this way is in ui/ui-notes.md */
 .itm img,.row img{transition:opacity .25s ease-out}
 /* while a picture loads, its tile shows as a soft grey square, so it reads as loading, not missing (UX note 25.12) */
 .itm img:not(.ld),.row img:not(.ld){opacity:.6;background:var(--c-line);box-shadow:none;animation:ldsafe 0s 3s forwards}
@@ -225,12 +221,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .slide input::-webkit-slider-thumb{background:var(--c-gold)}
 .slide input::-moz-range-thumb{background:var(--c-gold)}
 
-/* Guests and sign-up spacing (checked at 360 and 430).
-   Guests: the explainer line was the only right-aligned text on a centred
-   screen, and the slider left a 70px hole above "more than 100 guests".
-   Sign-up: the inline "what we keep" link is a button, so its 12px touch
-   padding made its line 24px taller than the line above it. The negative
-   margin keeps the 44px tap area but lets the lines sit evenly. */
+/* Guests and sign-up spacing: why it looks this way is in ui/ui-notes.md */
 .slide:has(+.gbig){margin-bottom:var(--s-2)}
 .gshot{margin-top:var(--s-2)}
 .demonote .lnk.inl{margin-block:-12px}
@@ -404,13 +395,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .prv .prv-tip{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-mute)}
 .prv-go{position:sticky;bottom:-26px;margin-bottom:-26px;padding:var(--s-3) 0 26px;background:linear-gradient(to bottom,transparent,var(--c-paper) 30%)}
 .prv-go .btn{width:100%}
-/* The full-screen chat keeps its lines at the bottom without moving them (14.12). Before, the first line's margin-top:auto
-   pushed the lines down, so every new line, and every time the answer buttons came or went, moved the lines already there
-   (layout shift 0.141 in the speed walk, chat answers -> event list). Now an empty block as tall as the chat sits above
-   the first line, the chat always scrolls, and chatPin in chat/chat.js keeps it at the end. A move by scrolling is not a
-   layout shift, and the screen looks the same as before. The lines flow from the top (flex-start): with flex-end the part
-   that overflows sits above the chat, where it can't be scrolled to, and the lines kept moving (0.329 in the first try).
-   The chat can take keyboard focus (tabindex in chat.js), since it always scrolls. */
+/* The full-screen chat keeps its lines at the bottom: why it looks this way is in ui/ui-notes.md */
 .full .chat{justify-content:flex-start}
 .full .chat::before{content:"";flex:none;height:100vh;height:100dvh} /* a fixed size, not the chat's: when the answers or the typing dots under the chat come or go, the chat changes height, and a spacer that followed it moved every line (chat team found the same, 0.162) */
 #chat:focus-visible{outline-offset:-3px}
@@ -619,8 +604,7 @@ div.itm:active{opacity:1;transform:none}
 .slide input{min-width:0}
 /* The privacy link on the opening screen sits on its own line instead of running on from the sentence, with a tap area of at least 24px */
 .hero .fine .lnk.inl{width:fit-content;margin:8px auto 0;padding-inline:6px;display:flex;align-items:center;min-height:var(--h-touch);margin-top:0;padding-block:0}
-/* design, first 10 seconds (13.12): the home screen's small links ("פרטיות · נגישות", and on a return visit "להתחיל אירוע חדש") share one row under the sentence.
-   Each was its own block, so with two links the dot stood alone on a line of its own. The paragraph wraps: the sentence takes the full width, the links and dots the next row. */
+/* Home screen small links: why it looks this way is in ui/ui-notes.md */
 .hero .fine{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:2px}
 .hero .fine .lnk.inl{display:inline-flex;margin:0}
 /* the photo is being opened (a big phone photo takes a moment): the tile shows it at once with a soft light running across it, in place of a blank wait; it takes no second tap meanwhile */
@@ -658,11 +642,7 @@ div.itm:active{opacity:1;transform:none}
 .vb.go:active,.vzb.go:active,.arb:active{background:var(--c-gold-press);transform:scale(.98)}
 .arb{border-radius:var(--r-pill)}
 .btn:disabled,.vb:disabled,.b3d:disabled,.arb:disabled,.chipb:disabled,.alt .lnk:disabled{opacity:.4;box-shadow:none;transform:none;cursor:default;pointer-events:none}
-/* Loading states the same on every button kind.
-   The spinner (aria-busy) now also works on the AR button and the white "3D" button, takes the button's own text colour
-   (it was white on the white secondary button, so it could not be seen), and a busy button is never faded even if it is also disabled.
-   With reduced motion the ring stays still. Other loading states already match: the arranging screen's gold step circles,
-   the picture wait card, the chat typing dots, and pictures that fade in (#257). */
+/* Loading states on every button kind: why it looks this way is in ui/ui-notes.md */
 .b3d[aria-busy="true"],.arb[aria-busy="true"]{position:relative;color:transparent!important;pointer-events:none}
 .b3d[aria-busy="true"]::after,.arb[aria-busy="true"]::after{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;border:2.5px solid;animation:ui-spin .7s linear infinite}
 .vb.alt[aria-busy="true"]::after,.b3d[aria-busy="true"]::after{border-color:var(--c-ink) var(--c-ink) var(--c-ink) transparent}
@@ -691,11 +671,7 @@ div.itm:active{opacity:1;transform:none}
 .it.just{animation:itjust .9s ease-out}
 @keyframes itjust{0%{box-shadow:0 0 0 0 rgba(177,142,102,.55),var(--sh-card)}100%{box-shadow:0 0 0 12px rgba(177,142,102,0),var(--sh-card)}}
 @media(prefers-reduced-motion:reduce){.it.just{animation:none;box-shadow:0 0 0 2px var(--c-gold),var(--sh-card)}}
-/* Sample venue thumbnail (UX #272).
-   UX put a small picture of the sample venue inside the "מקום לדוגמה"
-   button on the photo screen. Shown as a 32px round photo beside the
-   words, so the button reads as "try it with this place" at a glance
-   without growing taller than the gallery button next to it. */
+/* Sample venue thumbnail: why it looks this way is in ui/ui-notes.md */
 .alt .lnk:has(.sample-thumb){display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding-inline:var(--s-2) var(--s-4)}
 /* the sample-place button gets a row of its own: beside the gallery button its words broke into three lines touching the edge, in every language (design 25.12) */
 .alt .lnk:has(.sample-thumb){flex-basis:100%;padding-block:6px;line-height:1.25;text-wrap:balance}
@@ -704,13 +680,7 @@ div.itm:active{opacity:1;transform:none}
 .ptip img{flex:none;width:56px;height:56px;border-radius:10px;object-fit:cover}
 .ptip p{margin:0}.ptip b{display:block;color:var(--c-gold-deep)}.ptip p>span{color:var(--c-mute);font-size:var(--t-sm)}
 
-/* Later fixes found at 375, 768 and 1280:
-   - the waiting list: a finished step carries the class "done", which also matched the sent screen's own rule (centred, 28px on top),
-     so the gap under a finished step was twice the gap under the others; the steps keep one even gap and start at the right
-   - the sent screen: the line about the rep under the next steps reads from the right like the steps above it, not centred
-   - the seating plan on the spec screen is a card like the cards around it (white, the same corners and soft edge) and spans
-     the column on a tablet; the drawing keeps its own size in the middle, so its words do not grow
-   - a short centred note (the guests screen, under the picture) breaks into even lines instead of leaving one word on the last */
+/* Later fixes found at 375, 768 and 1280: why it looks this way is in ui/ui-notes.md */
 .prog li.done{padding-top:0;text-align:start}
 .done .cap{text-align:start}
 .splan{background:var(--c-paper);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow:hidden}
@@ -839,21 +809,14 @@ div.itm:active{opacity:1;transform:none}
 /* design 13.12 (states): while the spec is sending, the bar says so in words; the label used to fade out with the swipe, leaving a gold bar and a spinner with nothing to read */
 .swipe:has(#knob[aria-busy=true]) .lab{opacity:1;color:var(--c-ink);padding-inline:18px 62px}
 
-/* design 13.12 (with UX #340): when the event date changes the season, the order list redraws and the line under the date
-   (#ckupd, "hint upd") says what changed; its "לראות ברשימה" link marks the new row with .just.
-   - the row gets the same soft gold ring as a just-changed product card, and a still ring with reduced motion
-   - the line stays in the page empty (so a screen reader hears it when it fills) and takes no room until then
-   - with text it reads in ink at medium weight, a little stronger than a plain hint, with a small gold mark; no warning colour */
+/* The order line when the season changes: why it looks this way is in ui/ui-notes.md */
 #cklist .row.just{animation:itjust .9s ease-out;border-radius:var(--r-md)}
 @media(prefers-reduced-motion:reduce){#cklist .row.just{animation:none;box-shadow:0 0 0 2px var(--c-gold)}}
 .hint.upd:empty{margin:0;padding:0}
 .f .hint.upd:not(:empty),.hint.upd:not(:empty){display:block;margin-top:6px;color:var(--c-ink);font-size:var(--t-sm);font-weight:var(--w-med);line-height:1.45;text-wrap:pretty}
 .hint.upd:not(:empty)::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:6px;vertical-align:middle;background:var(--c-gold)}
 
-/* design 13.12 (accessibility walk with UX #343):
-   - the guests − / + buttons look 36px but answer a 44px tap, like the zoom and compare buttons on the picture
-   - a screen title that gets focus when the screen changes (tabindex=-1) shows no ring: it is not something to press,
-     and a ring around a title after every step would read as a fault */
+/* Accessibility walk, 13.12: why it looks this way is in ui/ui-notes.md */
 .mini .g button{position:relative}
 .mini .g button::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 :is(h1,h2)[tabindex="-1"]:focus{outline:none}
@@ -900,17 +863,7 @@ div.itm:active{opacity:1;transform:none}
 .rail .tx .he-nm,.duo .tx .he-nm{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet .he-nm{margin-block-end:8px}
 
-/* ---------------------------------------------------------------------------------------------------------------------
-   Left-to-right screens (design 14.12). After the chat the customer's screens follow the chat's language, so English and
-   Russian run left to right (dir="ltr" on <html> or on any wrapper). Spacing and placement above use start/end
-   (padding-inline, inset-inline...) and mirror by themselves; what can't be written that way is here:
-   - arrows that point "forward" or "back" turn around (scale, so it adds to any transform or animation on them)
-   - sweeps that run "the way the page reads" run the other way, bars fill from the other side
-   - fields typed left to right (email, phone, code) line up with the page's start
-   Not mirrored on purpose: the event picture and anything drawn on it in place (the pieces in the scene, the seating
-   plan), since those show the real room; the decorative photos on the home hero; the up arrow that sends in the chat.
-   Check with tools/preview/ltr.html.
-   --------------------------------------------------------------------------------------------------------------------- */
+/* Left-to-right screens: why it looks this way is in ui/ui-notes.md */
 [dir=ltr] :is(.advb,.backb,.knob,.vlist,.rnav button) svg,[dir=ltr] .cartbar b{scale:-1 1}
 [dir=ltr] :is(#em,#ph,#code){text-align:left}
 [dir=ltr] :is(.skel,.chskel i,.itm img,.row img),[dir=ltr] .vwait i::before{animation-direction:reverse}
@@ -936,9 +889,7 @@ div.itm:active{opacity:1;transform:none}
 .gencard p{flex:1 1 14em;margin:0;font-size:var(--t-sm);line-height:1.45;color:var(--c-ink);text-wrap:pretty}
 .gencard .chipb{flex:none;min-height:var(--h-touch,44px)}
 .gencard+.chipsrow{margin-top:var(--s-2)}
-/* Result screen (design 20.12): the picture scrolls away and a small strip takes its place at the top (vMini in index.html).
-   top:-10px covers the screen's 10px top padding, as .stick does.
-   With the picture no longer pinned, the drawing on the photo can use the full width (UX walk: it was ~235 px wide at 360). */
+/* Result screen: the picture strip: why it looks this way is in ui/ui-notes.md */
 .stick:has(+.vmini){position:static}
 .stick:has(+.vmini) .shot:not(.vz){width:100%}
 .vmini{display:none}
@@ -1032,17 +983,13 @@ div.itm:active{opacity:1;transform:none}
 .shot.vz .vph{object-fit:cover}
 /* the picked half of the compare switch is always a white pill on the photo, so its words stay dark in the dark theme too (it was light on white) */
 .vcmp button[aria-pressed="true"]{color:#1F1F1F}
-/* the floating "פריטים במפרט" bar: the page fades out at the bottom of the screen behind it, so no line of text shows
-   half-cut around the pill or between it and the phone's own bottom bar (Noam's phone 25.12). The fade sticks to the
-   screen's bottom edge just under the bar, takes no room of its own and lets taps through */
+/* The floating items bar: why it looks this way is in ui/ui-notes.md */
 @media (max-width:639px){.scr:has(>.cartbar)::after{content:"";position:sticky;bottom:-22px;z-index:5;display:block;height:92px;margin:-92px -22px -22px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--c-page) 72%)}}
 .done>.recap{margin-bottom:24px} /* the done screen shows its steps once, in the list under the summary; the top bar already says step 5 of 5 (UX iPhone walk 25.12) */
 @media (max-width:639px){.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:clamp(28px,16cqh,150px)}} /* 26.12: the example picture came off at Noam's word, so the block sits a little lower and the gap above the languages is smaller; the main button stays in the upper half */ /* home on a phone: the headline sits under the logo and the free space goes above the languages, so the main button is higher (UX iPhone walk 25.12) */
 .hin h1 em{display:block} /* the gold half of the home headline always starts its own line, so a short first line in Arabic doesn't pull its first word up (iPhone sweep 25.12) */
 .next bdi[dir=ltr]{white-space:nowrap} /* the phone number on the done screen never breaks at its dash (Arabic, iPhone sweep 25.12) */
-/* the "take the photo again" notice (photo check 25.12). On the photo screen the big camera tile right under it is the way to
-   take another photo, so the notice keeps only "continue without a picture". On the guests screen its button is the white one
-   with a line, so the gold "continue" stays the one main button there */
+/* The take-the-photo-again notice: why it looks this way is in ui/ui-notes.md */
 .notice:has(+ .upb) .na>.btn{display:none}
 #gstop .notice .na .btn{background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);font-weight:var(--w-semi)}
 #gstop .notice .na .btn:active{background:var(--c-gold-soft)}
