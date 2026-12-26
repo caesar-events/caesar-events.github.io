@@ -110,6 +110,14 @@ await t('bad json, a missing ticket, a forged ticket and an unverified customer 
   assert.equal(calls.length, 0, 'the engine was never called');
   assert.equal(rows().length, 0);
 });
+await t('a large event: the raised view is low and keeps the photo\'s landmarks (viz 27.12 night)', async () => {
+  reset(); const c = await customer();
+  const r = await call(scene(c.ticket, { refs: [REF('שולחן', 5), REF('כיסא', 48)] }));
+  assert.equal(r.status, 200);
+  const txt = pictureCalls()[0].body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+  assert.match(txt, /This is a LARGE event/); assert.match(txt, /2 to 3 metres/); assert.doesNotMatch(txt, /3 to 5 metres|low drone/);
+  assert.match(txt, /Every landmark of the venue photo .* stays at its own place in the frame/);
+});
 await t('a request with no photo, or a photo that is not base64, is refused before the engine', async () => {
   const c = await customer();
   assert.equal((await call(scene(c.ticket, { place: undefined }))).body.error, 'no picture');
