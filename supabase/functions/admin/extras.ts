@@ -42,11 +42,11 @@ export const noBidi = (v: unknown) => (typeof v === "string" ? v.replace(/[\u200
 const txt = (v: unknown, max: number) => str(typeof v === "string" ? v.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "") : v, max);
 const list = (v: unknown, n: number) => (Array.isArray(v) ? v.slice(0, n) : []);
 // same sentences as briefLines in api/chatbrief.ts (a test holds the two together)
-export const BRIEF_HEADS = { worries: "חששות שעלו בשיחה", outside: "הוזכר בשיחה ולא נמצא בקטלוג" };
+export const BRIEF_HEADS = { tables: "ביקשו בשיחה שולחן נפרד", worries: "חששות שעלו בשיחה", outside: "הוזכר בשיחה ולא נמצא בקטלוג" };
 export function chatOf(p: Record<string, unknown>): Pick<Extras, "brief" | "quotes" | "chat"> {
   const b = p.brief && typeof p.brief === "object" ? p.brief as Record<string, unknown> : {};
-  const words = (k: "worries" | "outside") => list(b[k], 8).map((x) => txt(x, 40)).filter(Boolean);
-  const brief = (["worries", "outside"] as const).map((k) => words(k).length ? `${BRIEF_HEADS[k]}: ${words(k).join(", ")}.` : "").filter(Boolean);
+  const words = (k: "tables" | "worries" | "outside") => list(b[k], 8).map((x) => txt(x, 40)).filter(Boolean);
+  const brief = (["tables", "worries", "outside"] as const).map((k) => words(k).length ? `${BRIEF_HEADS[k]}: ${words(k).join(", ")}.` : "").filter(Boolean);
   const quotes = list(b.quotes, 3).map((x) => { const o = x && typeof x === "object" ? x as Record<string, unknown> : {}; return { text: txt(o.text, 140), lang: own({ en: "en", ru: "ru", ar: "ar" }, str(o.lang, 4)) as ChatQuote["lang"] }; }).filter((x) => x.text);
   const chat = list(p.chat, 40).map((x) => { const o = x && typeof x === "object" ? x as Record<string, unknown> : {}; return { q: txt(o.q, 200), a: txt(o.a, 300), typed: o.free === 1 || o.free === true }; }).filter((x) => x.a);
   return { brief, quotes, chat };
