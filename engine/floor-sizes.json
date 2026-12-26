@@ -1,0 +1,424 @@
+{
+ "tb-oak": {
+  "w": 2.44,
+  "d": 1.22,
+  "m2": 2.98,
+  "from": "site"
+ },
+ "tb-x": {
+  "w": 2.44,
+  "d": 1.22,
+  "m2": 2.98,
+  "from": "site"
+ },
+ "tb-knight": {
+  "w": 2.2,
+  "d": 1,
+  "m2": 2.2,
+  "from": "site"
+ },
+ "tb-oval": {
+  "w": 2.4,
+  "d": 1.2,
+  "m2": 2.88,
+  "from": "site"
+ },
+ "tb-round": {
+  "w": 1.6,
+  "d": 1.6,
+  "m2": 2.01,
+  "round": true,
+  "from": "site"
+ },
+ "ch-byron": {
+  "w": 0.44,
+  "d": 0.51,
+  "m2": 0.22,
+  "from": "site"
+ },
+ "ch-zigi": {
+  "w": 0.46,
+  "d": 0.59,
+  "m2": 0.27,
+  "from": "site"
+ },
+ "ch-rio": {
+  "w": 0.47,
+  "d": 0.47,
+  "m2": 0.22,
+  "from": "site"
+ },
+ "ch-louis": {
+  "w": 0.45,
+  "d": 0.5,
+  "m2": 0.23,
+  "from": "rough"
+ },
+ "ch-nap": {
+  "w": 0.43,
+  "d": 0.43,
+  "m2": 0.18,
+  "from": "site"
+ },
+ "ch-napgold": {
+  "w": 0.43,
+  "d": 0.43,
+  "m2": 0.18,
+  "from": "site"
+ },
+ "ch-napwal": {
+  "w": 0.45,
+  "d": 0.5,
+  "m2": 0.23,
+  "from": "site"
+ },
+ "ch-napblk": {
+  "w": 0.45,
+  "d": 0.52,
+  "m2": 0.23,
+  "from": "site"
+ },
+ "sofa": {
+  "w": 2,
+  "d": 0.9,
+  "m2": 1.8,
+  "from": "rough"
+ },
+ "sofam": {
+  "w": 2,
+  "d": 0.9,
+  "m2": 1.8,
+  "from": "rough"
+ },
+ "arm": {
+  "w": 0.8,
+  "d": 0.8,
+  "m2": 0.64,
+  "from": "rough"
+ },
+ "coffee": {
+  "w": 0.6,
+  "d": 0.6,
+  "m2": 0.28,
+  "round": true,
+  "from": "site"
+ },
+ "pouf": {
+  "w": 0.5,
+  "d": 0.5,
+  "m2": 0.25,
+  "from": "rough"
+ },
+ "hibar": {
+  "w": 0.75,
+  "d": 0.75,
+  "m2": 0.56,
+  "from": "rough"
+ },
+ "bar": {
+  "w": 2,
+  "d": 0.7,
+  "m2": 1.4,
+  "from": "rough"
+ },
+ "counter": {
+  "w": 1.5,
+  "d": 0.6,
+  "m2": 0.9,
+  "from": "rough"
+ },
+ "umb": {
+  "w": 0.5,
+  "d": 0.5,
+  "m2": 0.25,
+  "from": "rough"
+ },
+ "bed": {
+  "w": 2,
+  "d": 0.9,
+  "m2": 1.8,
+  "from": "rough"
+ },
+ "tb-louis-160": {
+  "w": 1.6,
+  "d": 1.6,
+  "m2": 2.01,
+  "round": true,
+  "from": "site"
+ },
+ "tb-louis-120": {
+  "w": 1.2,
+  "d": 1.2,
+  "m2": 1.13,
+  "round": true,
+  "from": "site"
+ },
+ "ch-caesar": {
+  "w": 0.47,
+  "d": 0.47,
+  "m2": 0.22,
+  "from": "site"
+ },
+ "ch-caesar-white": {
+  "w": 0.47,
+  "d": 0.47,
+  "m2": 0.22,
+  "from": "site"
+ },
+ "ch-gaston": {
+  "w": 0.47,
+  "d": 0.47,
+  "m2": 0.22,
+  "from": "site"
+ },
+ "ch-cross-natural": {
+  "w": 0.46,
+  "d": 0.46,
+  "m2": 0.21,
+  "from": "site"
+ },
+ "ch-cross-white": {
+  "w": 0.46,
+  "d": 0.46,
+  "m2": 0.21,
+  "from": "site"
+ },
+ "barstool-cross": {
+  "w": 0.45,
+  "d": 0.45,
+  "m2": 0.2,
+  "from": "site"
+ },
+ "barstool-cross-white": {
+  "w": 0.45,
+  "d": 0.45,
+  "m2": 0.2,
+  "from": "site"
+ },
+ "barstool-caesar": {
+  "w": 0.45,
+  "d": 0.45,
+  "m2": 0.2,
+  "from": "rough"
+ },
+ "barstool-caesar-white": {
+  "w": 0.45,
+  "d": 0.45,
+  "m2": 0.2,
+  "from": "rough"
+ },
+ "barstool-gaston": {
+  "w": 0.45,
+  "d": 0.45,
+  "m2": 0.2,
+  "from": "rough"
+ },
+ "bartable-louis-black": {
+  "w": 0.75,
+  "d": 0.75,
+  "m2": 0.44,
+  "round": true,
+  "from": "site"
+ },
+ "bartable-milano": {
+  "w": 0.75,
+  "d": 0.75,
+  "m2": 0.44,
+  "round": true,
+  "from": "site"
+ },
+ "bartable-aviv-white": {
+  "w": 0.75,
+  "d": 0.75,
+  "m2": 0.44,
+  "round": true,
+  "from": "site"
+ },
+ "bartable-cone-oak": {
+  "w": 0.75,
+  "d": 0.75,
+  "m2": 0.44,
+  "round": true,
+  "from": "site"
+ },
+ "bar-greek": {
+  "w": 2,
+  "d": 0.7,
+  "m2": 1.4,
+  "from": "rough"
+ },
+ "bar-rustic-steel": {
+  "w": 2,
+  "d": 0.7,
+  "m2": 1.4,
+  "from": "rough"
+ },
+ "bar-white": {
+  "w": 2,
+  "d": 0.7,
+  "m2": 1.4,
+  "from": "rough"
+ },
+ "bar-black": {
+  "w": 2,
+  "d": 0.7,
+  "m2": 1.4,
+  "from": "rough"
+ },
+ "reception": {
+  "w": 1.2,
+  "d": 0.6,
+  "m2": 0.72,
+  "from": "rough"
+ },
+ "counter-wood-iron": {
+  "w": 1.5,
+  "d": 0.6,
+  "m2": 0.9,
+  "from": "rough"
+ },
+ "bin": {
+  "w": 0.4,
+  "d": 0.4,
+  "m2": 0.16,
+  "from": "rough"
+ },
+ "bin-plastic-black": {
+  "w": 0.4,
+  "d": 0.4,
+  "m2": 0.16,
+  "from": "rough"
+ },
+ "fan": {
+  "w": 0.4,
+  "d": 0.4,
+  "m2": 0.16,
+  "from": "rough"
+ },
+ "fan-cooler": {
+  "w": 0.4,
+  "d": 0.4,
+  "m2": 0.16,
+  "from": "rough"
+ },
+ "fan-retro": {
+  "w": 0.4,
+  "d": 0.4,
+  "m2": 0.16,
+  "from": "rough"
+ },
+ "heater": {
+  "w": 0.5,
+  "d": 0.5,
+  "m2": 0.25,
+  "from": "rough"
+ },
+ "heater-flame": {
+  "w": 0.5,
+  "d": 0.5,
+  "m2": 0.25,
+  "from": "rough"
+ },
+ "heater-lamp": {
+  "w": 0.5,
+  "d": 0.5,
+  "m2": 0.25,
+  "from": "rough"
+ },
+ "buffet-wash-white": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-rustic-market": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-classic-white": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-black-wood": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-slats": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-forest": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-greek": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-brick": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-tin-rusty": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-colorful-wood": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-classic-white-canopy": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-rustic-market-canopy": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-slats-shelves": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-colorful-shelves": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-tin-canopy": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ },
+ "buffet-greek-shelves": {
+  "w": 2,
+  "d": 0.6,
+  "m2": 1.2,
+  "from": "rough"
+ }
+}
