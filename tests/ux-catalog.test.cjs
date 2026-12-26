@@ -82,7 +82,7 @@ assert.ok(fs.readFileSync('tools/preview/states.html', 'utf8').includes("sc:i.si
 // the real app reads Caesar's site list itself (23.12, contract.md "site"): tables and chairs stay out, a piece the app has stays out,
 // the picked pieces go to the engine's input as site:[{id,q}] and show on the spec as the customer's own lines
 const load = pick(/function siteFill\(\)\{(?:[^\n]*\n){7}[^\n]*/); // ui/catalog.js
-assert.ok(/i\.group==='seating'&&/.test(load) && /\(i\.group==='tables'&&pt>0/.test(load) && /i\.app_ids&&i\.app_ids\.length/.test(load), 'model tables and chairs go to "דגם אחר", not the add list; a piece the app has stays out');
+assert.ok(/i\.group==='seating'&&/.test(load) && /\(i\.group==='tables'&&pt>0/.test(load) && /a\.some\(x=>P\[x\]\)\)return/.test(load), 'model tables and chairs go to "דגם אחר", not the add list; a piece the app has stays out');
 assert.ok(/fetch\('engine\/site-catalog\.json'\)/.test(load) && !/https?:/.test(load), 'read from this site only');
 assert.ok(/site:siteIn\(\)/.test(pick(/function engineIn\(\)[^\n]*\n[^\n]*/)), 'the engine input carries the picked site pieces');
 const s2 = {};
