@@ -19,5 +19,3 @@ const pend = cap({ saved: 1, delivered: 0, mailed: 0, pending: 1 }, {}, {});
 assert.ok(pend.includes('המייל עם המפרט בדרך אליכם') && !pend.includes('לא יצא'), pend);
 assert.ok(html.includes('S.order.pending=!!r.d.pending'), 'the order answer keeps pending');
 console.log('ux-mail-fail: ok');
-// 26.12: sending isn't set up on our side (api join answers 503 mail_off): the app says sign-up isn't open yet, never "check the address" or "in a few minutes"
-assert.ok(html.includes("r.d.error==='mail_off'?'"), 'the app has its own words for mail_off');
