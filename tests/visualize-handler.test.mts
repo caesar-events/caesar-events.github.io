@@ -872,7 +872,7 @@ await t('two steps, money and time (code, 27.12 night): the slot for step 2 firs
   // step 2 fails: the customer gets step 1's picture, marked partial; step 2's slot comes back (nothing billed on a 503)
   reset({ VIZ_STEPS: 'two' }); c = await customer(); seenNext = [OK]; failPictureAt = 2;
   r = await call(body(c.ticket)); await settled();
-  assert.equal(r.status, 200); assert.equal(r.body.partial, true); assert.equal(r.body.image, PNG, 'step 1 picture kept');
+  assert.equal(r.status, 200); assert.equal(r.body.partial, true); assert.equal(r.body.few_seats, true, 'the phone shows its line that the picture holds only part of the list'); assert.equal(r.body.image, PNG, 'step 1 picture kept');
   assert.equal(mine(c).length, 1, 'only step 1 counts for the customer');
   assert.equal(db.tables.visualizations.filter((v) => v.who === 'returned:user:' + c.id).length, 1, 'step 2 slot given back');
   // step 1 fails: no picture, the main slot comes back, step 2's unused slot is deleted

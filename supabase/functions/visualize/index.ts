@@ -626,7 +626,7 @@ Deno.serve(withCors(async (req: Request) => {
     // big events and one long table stay one step with the place check (coordinator, 27.12 night: the raised view and the long table were not steady in two steps)
     // On by default (27.12 night): a new secret can only be typed by Noam, so "one" in VIZ_STEPS (VIZ_STEPS_NEXT on the test copy) is the off switch.
     const twoSteps = Deno.env.get(NEXT ? "VIZ_STEPS_NEXT" : "VIZ_STEPS") !== "one" && !input.prev && b.dining !== false && refs.length > 2 && seatCheckOn() && refs[0].qty <= 8 && !/ONE long banquet table/.test(input.items);
-    let out: Output, made = 1, stepsChecked = false, partial = false;
+    let out: Output, made = 1, stepsChecked = false, partial = false; // partial: step 1's picture only (dining); the phone shows its few-seats line with it, so it never reads as the whole event (viz review of code's d4d108b1)
     // step 2's slot is claimed before step 1 (code, 27.12 night): a customer with only one slot left gets the usual one step, and no
     // picture is ever made without a slot of its own. A slot claimed and not used is deleted, as a refused claim is.
     const slotS2 = twoSteps ? await claim("styled") : null;
@@ -746,13 +746,13 @@ Deno.serve(withCors(async (req: Request) => {
       await after;
       if (storedOk) {
         console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
-        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}), ...(partial ? { partial: true } : {}) });
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few || partial ? { few_seats: true } : {}), ...(partial ? { partial: true } : {}) });
       }
       console.error("preview: full picture not stored, sending it in the reply");
     } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
     later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
-    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}), ...(partial ? { partial: true } : {}) });
+    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few || partial ? { few_seats: true } : {}), ...(partial ? { partial: true } : {}) });
   } catch (e) {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));
