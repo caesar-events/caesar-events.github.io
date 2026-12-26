@@ -17,6 +17,8 @@ const run = (guests, kind, extra) => {
   const p = V.plan({ ...o, lines }, { layout: (extra && extra.layout) || 'rows', cloth: 'white', round: false, tableware: tw, guests });
   const order = Object.fromEntries(p.items.split('Order: ')[1].split('; ').map((x) => x.match(/^(\d+) ?× ?(.+)$/)).filter(Boolean).filter((m) => !/table setting/.test(m[2])).map((m) => [m[2], +m[1]]));
   const spec = Object.fromEntries(o.lines.filter((l) => l.pictured && l.qty > 0).map((l) => [l.id, l.qty]));
+  // a long order shortens the names of pieces that have a photo line of their own (viz.js): read a shortened name as its id
+  for (const k of Object.keys(order)) if (!(k in spec)) { const id = Object.keys(spec).find((x) => x.startsWith(k.trim())); if (id && !(id in order)) { order[id] = order[k]; delete order[k]; } }
   return { o, p, order, spec, chair: o.lines.find((l) => l.rule === 'spare_pct') };
 };
 const lounge = (spec) => ['sofam', 'sofa', 'arm', 'coffee', 'pouf'].filter((id) => spec[id]);

@@ -99,7 +99,7 @@ t('a reception where 70% still sit (the engine\'s seat_pct) is drawn as a dinner
   assert.match(v.items, /^45 guests\. Exactly/);
   assert.match(v.items, new RegExp(`The other ${o.alt} guests use`));
   assert.doesNotMatch(v.items, /never in the middle/);
-  assert.match(v.items, /Placement: dining tables and chairs in front, centre;/, 'the dining tables lead, in front (viz 26.12 23:47)');
+  assert.match(v.items, /Placement: dining tables and chairs nearest the camera, lower half;/, 'the dining tables lead, in front (viz 26.12 23:47)');
   assert.ok(v.items.length <= 690);
 });
 t('most guests really stand: the picture is a reception, bar tables up front, dining tables at the sides, same counts', () => {

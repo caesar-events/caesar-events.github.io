@@ -153,7 +153,7 @@
     const has = (re) => refs.some((r) => re.test(String(r.group || '')) || re.test(String(r.id || '')));
     const lounge = has(/^lounge$/), service = has(/^(bar|buffet|service)$|^reception|^counter/), few = refs.some((r) => /^(fan|heater|bin|umb)/.test(String(r.id)));
     const placeLine = 'Placement: ' + [
-      dining && !reception ? 'dining tables and chairs in front, centre' : hb ? 'bar tables in front, centre' : '',
+      dining && !reception ? 'dining tables and chairs nearest the camera, lower half' : hb ? 'bar tables on the floor nearest the camera' : '',
       lounge ? 'lounge corner behind them or at one side, never in front' : '',
       service ? 'bars, buffets, reception along the edges' : '',
       few ? 'a few fans and bins at the edges' : '',
