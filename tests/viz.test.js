@@ -55,8 +55,8 @@ t('at most 12 product photos; the rest are still named in the order text', () =>
   const o = E.compute({ guests: 100, event: ev('company', { time: 'day' }), table: 'tb-oak', chair: 'ch-byron' });
   const v = V.plan(o, { guests: 100 });
   assert.ok(v.refs.length <= 12);
-  // a piece with a photo is named in full by the server on its own line, so the order text may cut its name to a few letters
-  // to keep the size line (viz 26.12); a piece with no photo is named only here, so it keeps 16
+  // a piece with a photo is named in full by the server on its own line, so the order text may cut its name to a few letters;
+  // a piece with no photo is named only here, so it keeps 16 (viz 26.12)
   for (const r of v.refs) assert.ok(v.items.includes(`${r.qty}×${r.name.slice(0, 4)}`) || v.items.includes(`${r.qty} × ${r.name}`), r.name);
   for (const r of v.noPhoto) assert.ok(v.items.includes(r.name.slice(0, 16)), r.name);
   assert.ok(v.items.length <= 690);
@@ -99,7 +99,7 @@ t('a reception where 70% still sit (the engine\'s seat_pct) is drawn as a dinner
   assert.match(v.items, /^45 guests\. Exactly/);
   assert.match(v.items, new RegExp(`The other ${o.alt} guests use`));
   assert.doesNotMatch(v.items, /never in the middle/);
-  assert.match(v.items, /True sizes: door 2 m, table 75 cm high; never shrink pieces to fit more, leave some out instead\./);
+  assert.match(v.items, /True sizes: door 2 m, table 75 cm high; never shrink furniture; drop small pieces first\./);
   assert.ok(v.items.length <= 690);
 });
 t('most guests really stand: the picture is a reception, bar tables up front, dining tables at the sides, same counts', () => {
@@ -118,7 +118,7 @@ t('most guests really stand: the picture is a reception, bar tables up front, di
   assert.ok(v.items.length <= 690);
 });
 t('the photo check\'s free floor goes into the size line', () => {
-  const o = E.compute({ guests: 30, event: ev('family'), table: 'tb-oval', chair: 'ch-nap' });
+  const o = E.compute({ guests: 30, event: ev('birthday', { seating: 'standing' }), table: 'tb-oval', chair: 'ch-nap' });
   assert.match(V.plan(o, { guests: 30, floor: 35.4 }).items, /True sizes \(floor about 35 m²\)/);
   assert.doesNotMatch(V.plan(o, { guests: 30 }).items, /floor about/);
   const html = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

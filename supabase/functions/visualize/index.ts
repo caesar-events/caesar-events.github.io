@@ -492,7 +492,7 @@ Deno.serve(withCors(async (req: Request) => {
     if (provider.name === "mock") return json({ id: job, cleared: false, provider: "mock" });
     const slot = await claim("clear");
     if (slot instanceof Response) return slot;
-    // floor.ts (live: FLOOR_CHECK=on; the test copy: on unless FLOOR_CHECK_NEXT=off): a selfie, a photo of no place, one with no floor, or a place
+    // floor.ts (on unless FLOOR_CHECK=off live, FLOOR_CHECK_NEXT=off on the test copy): a selfie, a photo of no place, one with no floor, or a place
     // clearly too small for the guests the phone sent is not emptied, and the slot comes back. `why` tells the phone which words to show, and
     // `size` lets it judge again when the guest count changes. Any doubt goes on as before. A usable reading goes back as `floor`.
     let floor: FloorPlan | null = null;

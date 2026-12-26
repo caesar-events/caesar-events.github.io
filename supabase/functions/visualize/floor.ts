@@ -1,4 +1,4 @@
-// SERVER-SIDE PHOTO CHECK (known-issues #42; Noam 25.12). On in the test copy; on live once the FLOOR_CHECK secret is "on" (the launch step "photo-check").
+// SERVER-SIDE PHOTO CHECK (known-issues #42; Noam 25.12, on live by his yes 26.12). On in both copies unless switched off.
 // Why: the phone's own reading (index.html askPlan) runs only inside Claude. On the site nothing read the photo, so a selfie in a small
 // office was emptied and came back as a hall that doesn't exist. Here a fast vision model reads the photo with the same question before
 // anything is emptied (one call per photo, a fraction of a cent, far less than the emptying it saves). It stops the photo when
@@ -6,7 +6,8 @@
 //   small: the whole place, at the largest it could reasonably be, is clearly too small for the guest count the phone sent.
 // Then nothing is emptied, the customer's slot is given back, and the phone asks for another photo. Any doubt (no answer, a timeout, an
 // odd answer, a size it can't tell) goes on as before: the check can only stop a picture, never break one.
-// Live reads only FLOOR_CHECK (delete it to switch the check off). The test copy (visualize-next) reads only FLOOR_CHECK_NEXT ("off" switches it off).
+// Live reads only FLOOR_CHECK, the test copy (visualize-next) only FLOOR_CHECK_NEXT: each is on unless its secret says "off".
+// (Until 26.12 live needed FLOOR_CHECK=on; an existing "on" still reads as on, so nothing has to be changed by hand.)
 
 type Pic = { mime: string; data: string };
 type Pt = [number, number];
@@ -39,7 +40,7 @@ export const FLOOR_MS = 12000; // after this the check gives up and the photo is
 const word = (v?: string) => (v || "").trim().toLowerCase();
 // deno-lint-ignore no-explicit-any
 export const floorOn = (get: (k: string) => string | undefined = (k) => (globalThis as any).Deno?.env.get(k), next = false) =>
-  next ? word(get("FLOOR_CHECK_NEXT")) !== "off" : word(get("FLOOR_CHECK")) === "on";
+  word(get(next ? "FLOOR_CHECK_NEXT" : "FLOOR_CHECK")) !== "off";
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

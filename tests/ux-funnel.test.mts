@@ -61,7 +61,7 @@ await t('the stats tab shows a drop-off line per step, split by route, and the o
   const h = fh(c);
   assert.ok(h.includes('<span>בחרו תמונה של המקום</span>') && h.includes('<em>100</em>'));
   assert.ok(h.includes('33% מאלה שהגיעו לשלב הקודם לא המשיכו'), '150 → 100');
-  assert.ok(h.includes('מודעה 60 (40% נשרו) · האתר 40 (20% נשרו)'), 'split by route');
+  assert.ok(h.includes('<span class="fr">מודעה 60 (40% נשרו)</span><span class="fr">האתר 40 (20% נשרו)</span>'), 'split by route, each route kept whole');
   assert.ok(!h.includes('נציג 0'), 'a route nobody came from stays out');
   assert.ok(h.includes('20 התחילו את השאלות, 15 סיימו אותן'));
   const one = fh({ ...c, open: { ...z, ad: 100 }, photo: { ...z, ad: 60 } });

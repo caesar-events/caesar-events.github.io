@@ -85,7 +85,10 @@
     const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: whiteName(noPrice(desc)).slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
     const refs = [];
     if (dining) {
-      refs.push(ref(tableL, tables, [SHAPE[shape], clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : '', o.descOf && o.descOf(tableL)].filter(Boolean).join('; ')));
+      // a table that comes with its own floor-length cloth ("עם מפה", the round one) has no cloth line, so its sentence and colour come from here
+      // (viz 26.12: a round table came back bare, and the customer's cloth colour reached it only through the photo)
+      const ownCloth = !clothL && /עם מפה/.test(String(tableL.name || ''));
+      refs.push(ref(tableL, tables, [SHAPE[shape], clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : ownCloth ? `every table under a ${o.cloth || 'white'} floor-length tablecloth` : '', o.descOf && o.descOf(tableL)].filter(Boolean).join('; ')));
       refs.push(ref(chairL, seated, (o.descOf && o.descOf(chairL)) || ''));
     }
     const rest = L.filter(l => l !== tableL && l !== chairL && l !== clothL)
@@ -96,7 +99,7 @@
       const r = ref(l, l.qty, o.descOf ? o.descOf(l) : ''), why = offPicture(l, r.img);
       if (why) left.push({ id: l.id, name: r.name, qty: l.qty, why }); else refs.push(r);
     }
-    const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS);
+    const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS), p_left = l => left.some(x => x.id === l.id);
 
     // the order as one text, most important first, cut to what the server keeps
     const g = o.guests || (out && out.guests) || 0;
@@ -118,23 +121,26 @@
     } else {
       head = `${g} guests at a standing event: NO dining tables and NO dining chairs. `;
     }
+    // small pieces ordered by the dozen (fans, heaters, bins, umbrellas) came back as a few (24 bins drawn as about 8, viz 26.12): say they all count
+    const MANY = { fan: 'fans', heater: 'patio heaters', bin: 'bins', umb: 'umbrellas' };
+    const many = L.filter(l => /^ratios\./.test(l.rule || '') && l.qty >= 4 && !p_left(l)).map(l => [l.qty, Object.keys(MANY).find(k => String(l.id).startsWith(k))]).filter(x => x[1]);
+    const manyLine = many.length ? `Count the small pieces too: ${many.map(([n, k]) => `all ${n} ${MANY[k]}`).join(' and ')}, spread evenly along the edges and between the tables, never just a few. ` : '';
+    // true size against the room: never shrink furniture to fit more in (Noam's living room, 26.12); the floor size is the photo check's reading
+    const fl = Math.round(+o.floor || 0);
+    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink furniture; drop small pieces first. `;
     const pieces = refs.map(r => `${r.qty} × ${r.name}`);
     if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
-    // true size against the room (Noam's living room, 26.12): never shrink furniture to fit more in; the floor is the photo check's reading.
-    // Only when the whole order still fits with it, so the line never pushes a piece out of the text.
-    const fl = Math.round(+o.floor || 0);
-    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink pieces to fit more, leave some out instead. `;
     let items = '';
-    for (const h of [head + sizeLine, head]) {
+    const text = (h, cp, cn) => h + 'Order: ' + refs.map((r, i) => `${r.qty}×${r.name.slice(0, i < MAX_REFS ? cp : cn)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+    // the longest text that fits, in this order of what gives way: the count line first (it only repeats counts the order has), then
+    // the names of the pieces with a photo go down to a few letters (the server names each photo in full on its own line, while the
+    // pieces with no photo keep 16 so the last pieces and the table setting stay), and the size line last
+    for (const h of [head + sizeLine + manyLine, head + sizeLine, head]) {
       items = h + 'Order: ' + pieces.join('; ');
-      for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6)
-        items = h + 'Order: ' + refs.map(r => `${r.qty}×${r.name.slice(0, cut)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+      for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6) items = text(h, cut, cut);
       if (items.length <= MAX_ITEMS) break;
-      // with the size line, the pieces that have a photo may go down to a few letters (the server names each photo in full on its
-      // own line); the ones with no photo keep 16. If even that is too long, the order goes as before, without the size line.
-      if (h === head) break;
-      for (let cut = 12; items.length > MAX_ITEMS && cut >= 4; cut -= 4)
-        items = h + 'Order: ' + refs.map((r, i) => `${r.qty}×${r.name.slice(0, i < MAX_REFS ? cut : 16)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+      if (h === head + sizeLine + manyLine && manyLine) continue;
+      for (let cut = 12; items.length > MAX_ITEMS && cut >= 4; cut -= 4) items = text(h, cut, 16);
       if (items.length <= MAX_ITEMS) break;
     }
     items = items.slice(0, MAX_ITEMS);

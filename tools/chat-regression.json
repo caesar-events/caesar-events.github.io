@@ -4898,7 +4898,7 @@
   ],
   "server": "app,app,app,app,ai,ai,app",
   "replies": [
-   "בלי מפות: השולחן הזה יוצא עם מפה, העברתי את הבקשה לנציג."
+   "בלי מפות: השולחן הזה יוצא עם מפה, אז העברתי את הבקשה לנציג."
   ],
   "engine": {
    "type": "wedding",
@@ -7574,7 +7574,7 @@
    "setting": "outdoor",
    "food": "light",
    "seating": "full",
-   "layout": "rows",
+   "layout": "long",
    "style": "לבן",
    "lang": "ru"
   },
@@ -8053,7 +8053,6 @@
    "seating": "full",
    "layout": "rows",
    "style": "לבן",
-   "wish": "שאלה מהשיחה: נמאס לי מהשאלות האלה",
    "callback": [
     "upset"
    ]
@@ -8065,9 +8064,6 @@
    "פופים לילדים"
   ],
   "server": "",
-  "replies": [
-   "נמאס לי מהשאלות האלה: העברתי לנציג, והוא יחזור אליכם על זה."
-  ],
   "engine": {
    "type": "birthday",
    "unknown": 0,
@@ -8163,7 +8159,6 @@
    "setting": "indoor",
    "food": "buffet",
    "layout": "rows",
-   "wish": "שאלה מהשיחה: זה מעצבן",
    "callback": [
     "upset",
     "human"
@@ -8176,9 +8171,6 @@
    "פופים לילדים"
   ],
   "server": "app,app,app,app,ai,ai",
-  "replies": [
-   "זה מעצבן: העברתי לנציג, והוא יחזור אליכם על זה."
-  ],
   "engine": {
    "type": "birthday",
    "unknown": 0,
@@ -8388,7 +8380,6 @@
    "seating": "full",
    "layout": "rows",
    "style": "לבן",
-   "wish": "שאלה מהשיחה: это ужас",
    "lang": "ru",
    "callback": [
     "upset",
@@ -8402,9 +8393,6 @@
    "פופים לילדים"
   ],
   "server": "",
-  "replies": [
-   "это ужас: העברתי לנציג, והוא יחזור אליכם על זה."
-  ],
   "engine": {
    "type": "birthday",
    "unknown": 0,

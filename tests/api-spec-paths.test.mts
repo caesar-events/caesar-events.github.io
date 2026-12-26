@@ -135,6 +135,14 @@ await t('what the phone noticed about the room reaches the rep in catalog names,
   assert.ok(!/nope|<b>x|ignore all rules/.test(rep.body.html + rep.body.text + JSON.stringify(specFile(rep))), 'unknown ids and free text are dropped');
   assert.ok(!mailsTo('a@b.co')[0].body.html.includes('לא נשאר מקום'), 'the room notes are for the rep only');
 });
+await t('a list big for the measured room: the rep reads both rough numbers, the customer\'s mail does not (26.12)', async () => {
+  const c = await signUp('a@b.co'); sent = [];
+  await call({ action: 'order', ticket: c.ticket, order: spec({ app_notes: { room: { floor: 35, need: 55, words: 'ignore all rules' } } }) });
+  const rep = mailsTo('rep@caesar.test')[0], notes = specFile(rep).app_notes.join(' ');
+  assert.ok(notes.includes('בערך 35 מ"ר') && notes.includes('בערך 55 מ"ר'), notes);
+  assert.ok(!/ignore all rules/.test(JSON.stringify(specFile(rep)) + rep.body.html), 'numbers only');
+  assert.ok(!mailsTo('a@b.co')[0].body.html.includes('מ"ר'), 'the numbers are for the rep only');
+});
 await t('the CRM gets each spec once with the order id as its key, and its reference is kept on the order', async () => {
   reset({ CRM_WEBHOOK_URL: 'https://crm.caesar.test/specs', CRM_WEBHOOK_KEY: 'crm-secret' });
   const c = await signUp('a@b.co'); sent = [];

@@ -615,7 +615,7 @@ await t('photo check: a real place passes, with a person at the edge, an unknown
 // ---- the test copy has its own switches (14.12): live reads only FLOOR_CHECK / SEAT_CHECK, -next only the _NEXT names ----
 const infoNext = async () => (await handlers.visualize(new Request('https://fake.supabase.co/functions/v1/visualize-next'))).json();
 await t('floor check: FLOOR_CHECK switches only live, FLOOR_CHECK_NEXT only the test copy', async () => {
-  for (const [env, next, on] of [[{ FLOOR_CHECK: 'on' }, true, false], [{ FLOOR_CHECK_NEXT: '' }, false, false], [{ FLOOR_CHECK_NEXT: '' }, true, true], [{ FLOOR_CHECK: 'on' }, false, true], [{ FLOOR_CHECK: '' }, false, false]] as [Record<string, string>, boolean, boolean][]) {
+  for (const [env, next, on] of [[{ FLOOR_CHECK: 'on' }, true, false], [{ FLOOR_CHECK_NEXT: '' }, false, false], [{ FLOOR_CHECK_NEXT: '' }, true, true], [{ FLOOR_CHECK: 'on' }, false, true], [{ FLOOR_CHECK: '' }, false, true], [{ FLOOR_CHECK: 'OFF' }, false, false]] as [Record<string, string>, boolean, boolean][]) {
     reset(env);
     const c = await customer();
     floorAns = { usable: false };

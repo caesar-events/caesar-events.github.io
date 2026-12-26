@@ -21,7 +21,7 @@ const arm = items.filter((i) => /כורס[אהת]/.test(i.name)).length;
 assert.ok(arm >= 40 && find('כורסה').filter((n) => /כורס[אהת]/.test(n)).length === arm, 'כורסה finds every כורסא and כורסת (it found 1)');
 assert.equal(find('כורסה')[0], items.find((i) => i.name.includes('כורסה')).name, 'the exact spelling comes first');
 assert.ok(has('שמשייה', 'שמשיה') >= 10, 'שמשייה finds the umbrellas (it found none)');
-assert.ok(has('כסא', 'כיסא') >= 100 && has('כיסא', 'כסא') >= 15, 'כסא and כיסא find each other');
+assert.ok(has('כסא', 'כיסא') >= 100, 'כסא finds כיסא (the data says כיסא one way since 26.12, tools/site-catalog.mjs tidy)');
 assert.ok(has('ספה', 'ספת') >= 20, 'ספה finds ספת');
 assert.ok(has('ספסלים', 'ספסל') >= 10, 'a plural with ם finds the single word');
 // and not other words that fold alike
@@ -39,5 +39,5 @@ assert.ok(!/priceTxt|₪/.test(cat.slice(a, b)), 'no prices');
 assert.ok(/function catItem\(id\)\{const l=\$\('catl'\);CAT\.st=l\?l\.scrollTop:0;CAT\.from=id;openItem\(id\);/.test(cat), 'the place is kept before the piece sheet replaces the list');
 assert.ok(cat.includes("st=$('catl')?$('catl').scrollTop:CAT.st||0,"), 'the rebuilt list scrolls back to it');
 assert.ok(cat.includes('else if(CAT.from){const r=l.querySelector(`.it[data-id="${CAT.from}"] .itm`);if(r)r.focus({preventScroll:true})}CAT.st=0;CAT.from=\'\'}'), 'and the same piece has the focus, once');
-assert.ok(/x\.onclick=\(\)=>\{CAT\.back=false;openCat\(\)\}/.test(cat), 'the back button opens the same catalog (group and search kept)');
+assert.ok(/x\.onclick=\(\)=>\{CAT\.back=false;CAT\.ret=true;openCat\(\)\}/.test(cat), 'the back button opens the same catalog (group and search kept)');
 console.log('ux-catalog-find: ok');

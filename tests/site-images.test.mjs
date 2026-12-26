@@ -72,17 +72,16 @@ await (async () => {
   const loop = fakeSite({ [at]: { status: 302, headers: { location: at } } });
   await assert.rejects(download(at, loop.f), /too many redirects/); assert.equal(loop.log.asked.length, 4); n++;
 })();
-// (24.12) the copy takes one picture per piece the app shows, and none for a piece that has the app's own picture
+// (24.12, 26.12) the copy takes one picture per piece the app shows, app pieces included since 26.12 (all 972 can be picked)
 {
   const cat = JSON.parse(readFileSync(join(root, "engine/site-catalog.json"), "utf8"));
   const all = readMedia(readFileSync(join(root, "engine/site/media.tsv"), "utf8"));
   const w = wanted(all, cat), ids = new Set(w.map((r) => r.site_id));
-  const own = cat.items.filter((p) => !(p.app_ids && p.app_ids.length));
-  assert.equal(w.length, own.length, "one picture per piece without the app's own");
-  assert.equal(w.length, 901, "901 pictures to copy (1,070 listings, 972 pieces, 71 with the app's picture)");
+  assert.equal(w.length, cat.items.length, "one picture per piece");
+  assert.equal(w.length, 972, "972 pictures to copy (1,070 listings, 972 pieces)");
   assert.ok(all.length === 1070 && w.length < all.length);
   for (const p of cat.items) {
-    if (p.app_ids && p.app_ids.length) assert.ok(!ids.has(p.site_id), `${p.id} has the app's picture`);
+    assert.ok(ids.has(p.site_id), `${p.id} gets Caesar's picture`);
     for (const t of p.also_site_ids || []) assert.ok(!ids.has(t), `twin ${t} of ${p.id} is not copied again`);
   }
   n++;

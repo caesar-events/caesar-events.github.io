@@ -31,11 +31,24 @@ mark{background:var(--soft);color:var(--ink);padding:0 3px;border-radius:3px}
 .draft{background:var(--soft);border-radius:10px;padding:10px 14px;margin:12px 0 0}
 .meta{color:var(--muted);font-size:15px}
 .back{display:inline-flex;align-items:center;min-height:44px}
+/* design 26.12: the same look as the app's privacy sheet: Caesar's logo on top, the text on a white card over the app's light page, gold section names */
+body{background:#F6F6F6}
+main{padding:clamp(16px,4vw,28px) clamp(16px,4vw,24px) 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 12px}
+.logo{height:30px;width:auto;display:block}
+.back{font-size:15px;font-weight:600}
+h1,h1~*{background:var(--bg)}
+h1{margin:0;padding:22px clamp(20px,5vw,32px) 2px;border-radius:20px 20px 0 0;box-shadow:0 0 0 1px rgba(31,31,31,.05)}
+h1~*{margin:0;padding-inline:clamp(20px,5vw,32px);max-width:none}
+h1~:last-child{padding-bottom:22px;border-radius:0 0 20px 20px}
+h1~p,h1~ul{padding-block:4px}
+h1~ul{padding-inline-start:calc(clamp(20px,5vw,32px) + 22px)}
+h2{color:var(--accent-ink);font-size:18px;padding-top:22px;padding-bottom:4px}
 </style>
 </head>
 <body>
 <main>
-<a class="back" href="./">חזרה לאפליקציה</a>
+<div class="top"><img class="logo" src="assets/caesar-logo.webp" alt="קיסר אירועים" width="174" height="62"><a class="back" href="./">חזרה לאפליקציה</a></div>
 <h1>הצהרת נגישות</h1>
 <p class="meta">האפליקציה של קיסר אירועים לבניית רשימת ציוד והדמיה לאירוע</p>
 
