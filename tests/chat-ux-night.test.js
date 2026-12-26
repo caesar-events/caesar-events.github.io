@@ -28,3 +28,16 @@ const lines=h=>[...h.els.chat.innerHTML.matchAll(/<p class="cb(?: wr[^"]*)?">(.*
   assert.ok(lines(h).includes('עדכנתי: חלק יושבים וחלק עומדים.'),'typed with a word of change');n++}
  console.log(`chat-ux-night: ok (${n} checks)`);
 })().catch(e=>{console.error(e.message||e);process.exit(1)});
+// lang-sweep 27.12: the reception line reads through the chat translator (trLine), and a whole-line translation wins over the
+// "label: rest" split, so "עדכנתי: הבנתי שזו קבלת פנים…" never leaves "עדכנתי" in Hebrew
+{
+  const fs2 = require('node:fs'), vm2 = require('node:vm'), c = vm2.createContext({});
+  for (const f of ['words', 'questions', 'lang']) vm2.runInContext(fs2.readFileSync(`chat/${f}.js`, 'utf8'), c);
+  const tw = vm2.runInContext('trWhole', c);
+  for (const L of ['en', 'ru', 'ar']) for (const s of ['הבנתי שזו קבלת פנים: נכין ישיבה ל־21 מתוך 30 האורחים, ולשאר יהיה מקום לעמוד.', 'עדכנתי: הבנתי שזו קבלת פנים: נכין ישיבה ל־35 מתוך 50 האורחים, ולשאר יהיה מקום לעמוד.']) {
+    const out = tw(s, L); if (!out || /[א-ת]/.test(out)) throw new Error(`reception line untranslated in ${L}: ${out}`);
+  }
+  const src = fs2.readFileSync('chat/chat.js', 'utf8');
+  if (!src.includes("if(!m){if(L!=='he'&&trWhole(t,L))return bub(t);")) throw new Error('a whole-line translation comes before the label split');
+  console.log('chat-ux-night reception translation: ok');
+}
