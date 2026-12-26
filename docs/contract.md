@@ -243,3 +243,11 @@ so it must never be shown as a measurement. The room that chairs and people need
 It is for the picture's room check only (when the measured floor is known and the list's furniture takes more than about half
 of it, the customer sees ROOM_LINE, the picture leaves out what doesn't fit, and the rep gets both rough numbers). The list
 itself stays by guest count, and the engine does not read this file.
+
+## A site piece that is one of the engine's own (26.12)
+
+About 55 of the site's pieces are also pieces of the engine's own catalog (engine/site-catalog.json `app_ids`; the api's copy
+site.json carries them as `a`). The customer can pick them from the whole catalog like any site piece. When the engine's own
+list already has one of those app ids, the picked site piece is not a second line: the engine's line and its count stand
+(supabase/functions/api/lines.ts, and the page does the same). A table or chair model ("דגם אחר") is never skipped this way,
+because it takes the app piece's place.

@@ -7,7 +7,7 @@
 export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string; seated?: number; chairs?: number } ; catalog: Record<string, { name: string; unit?: string; group?: string }>;
   // the pieces from Caesar's site (engine/site-catalog.json, the copy in engine/site.json), which the engine does not count:
   // a piece the customer picks from that list is kept as the customer's own line, named from here (23.12)
-  site?: Record<string, { n: string; g?: string; s?: string; p?: number; m?: number }> };
+  site?: Record<string, { n: string; g?: string; s?: string; p?: number; m?: number; a?: string[] }> };
 export type CheckedLine = {
   id: string; name: string; q: number; unit: string | null; group: string | null; optional: boolean; rule: string | null;
   color: string | null; reason: string | null; origin: "auto" | "picked"; checked: boolean;
@@ -107,6 +107,9 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     for (const p of sent) {
       const c = own(E.site, p.id);
       if (!c || lines.some((x) => x.id === p.id)) continue;
+      // (26.12) a site piece that is one of the engine's own pieces (a: its app ids) and is already on the engine's list is
+      // that line, not a second one: the engine's count stands. A model is not skipped: it takes the app piece's place.
+      if (p.id !== model.tables && p.id !== model.seating && Array.isArray(c.a) && c.a.some((a) => typeof a === "string" && lines.some((x) => x.id === a))) continue;
       const size = str(c.s, 80), seated = Math.round(Number(out.seated)), per = Math.round(Number(c.p));
       // (24.12) the reason is the one the phone showed (ui/catalog.js modelLines): the rep and both mails read the same
       // words as the customer's screen. A piece picked from the site is "הלקוח ביקש" (the customer copy says "בחרתם").

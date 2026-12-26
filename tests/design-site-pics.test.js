@@ -12,6 +12,8 @@ new Function('g', 'items', `const P=g.P,S=g.S,ADDS=[],SITE_TB=[],SITE_CH=[],keep
   const fetch=()=>Promise.resolve({ok:true,json:()=>Promise.resolve({items})});
   ${pick(cat, /^const siteNm=[^\n]*/m)}
   ${pick(cat, /^const sImg=[^\n]*/m)}
+  ${pick(cat, /^const siteTidy=[^\n]*/m)}
+  ${pick(cat, /^const siteView=(?:[^\n]*\n){1,12}?  return null\};/m)}
   ${pick(cat, /^function siteFill\(\)\{[^\n]*\n(?:[^\n]*\n){1,12}?[^\n]*keep\(\)\}\)\}/m)}
   g.run=siteFill;g.TB=SITE_TB;g.CH=SITE_CH;g.ADDS=ADDS`)(g, items);
 g.run().then(() => {
