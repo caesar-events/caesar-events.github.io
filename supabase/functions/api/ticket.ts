@@ -7,7 +7,7 @@ import { same } from "./verify.ts";
 
 export const OLD_TICKETS_UNTIL = Date.parse("2027-03-01T00:00:00Z");
 export const TICKET_DAYS = 90;
-export const ISSUE_V2 = true; // rollout step 2: code team's go, 11.12.2026, after checking visualize-next v8, pano-next v5, advise-next v10, api-next v19.
+export const ISSUE_V2 = false; // rollout step 2: code team's go, 11.12.2026, after checking visualize-next v8, pano-next v5, advise-next v10, api-next v19.
 // The LIVE api must not be deployed with this until the live visualize, pano and advise accept v2: that is the go-live step and needs Noam's yes.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
