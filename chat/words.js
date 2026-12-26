@@ -73,7 +73,7 @@ function numOf(t){t=String(t||'').toLowerCase();const d=t.match(/\d{1,4}/);if(d)
   if(w==='מאות'||(w==='hundred'&&last&&last<10)){n+=last*99;last=0;continue}const v=NUMW[w];if(v==null){if(any&&w!=='and'&&w!=='a'&&w!=='')break;continue}any=true;n+=v;last=v}
  return any?n:0}
 // The customer may change their mind later in the chat ("בעצם בפנים, לא בחוץ"): the latest such answer wins.
-const CHANGE=/בעצם|שינוי|שיניתי|התחרטתי|במקום|תיקון|טעיתי|התבלבלתי|התכוונתי|actually|instead|changed|change of plans|i meant/i;
+const CHANGE=/בעצם|בכל זאת|רגע,? לא|לא רגע|שינוי|שיניתי|התחרטתי|במקום|תיקון|טעיתי|התבלבלתי|התכוונתי|actually|instead|changed|change of plans|i meant/i;
 const unsaid=t=>String(t||'').replace(/(^|[^א-ת])ו?לא\s+[^\s,.]+/g,' ').replace(/(^|[^א-ת])במקום\s+[^\s,.]+|\b(not|instead of)\s+\S+/gi,' '); // "לא בחוץ" and "במקום מזנון" say nothing for outdoors or a buffet
 const KIND_SWITCH=['brit','henna','birthday','mitzvah','mimouna','bachelorette','wedding']; // kinds a later "בעצם…" may switch to (words like סדר or צוות mean other things there)
 // A date the customer typed in the chat, as YYYY-MM-DD, from today on ("15 במאי" is this May, or next May once it has passed). '' if none.
@@ -91,7 +91,7 @@ function dateParts(t){t=String(t||'').toLowerCase();let d=0,m=0,y=0,x; // the da
   if(!d&&(x=t.match(/(?:^|[^\d.\/])(\d{1,2})\s*-?\s*(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр|يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)(?:[а-яё]*)(?:\s*,?\s*(20\d\d))?/))){d=+x[1];y=+x[3]||0;m=['январ','феврал','март','апрел','ма','июн','июл','август','сентябр','октябр','ноябр','декабр'].findIndex(r=>x[2].startsWith(r))+1||['يناير','فبراير','مارس','أبريل|ابريل','مايو','يونيو','يوليو','أغسطس|اغسطس','سبتمبر','أكتوبر|اكتوبر','نوفمبر','ديسمبر'].findIndex(r=>new RegExp('^(?:'+r+')$').test(x[2]))+1} // a date in a Russian or Arabic chat: "5 июня", "5 يونيو"
   return !d||!m||m>12||d>31?null:{d,m,y}}
 // A date the customer typed, as YYYY-MM-DD, from today up to two years ahead (as the spec page reads dates); '' if none.
-function dateIn(t,now){now=now||new Date();const h=hebDate(t,now);if(h)return h;const p=dateParts(t);if(!p)return '';const {d,m,y}=p;
+function dateIn(t,now){now=now||new Date();if(/\d[^\d]{0,14}\s(?:או|or|или|أو|او)\s+\d/i.test(String(t)))return '';const h=hebDate(t,now);if(h)return h;const p=dateParts(t);if(!p)return '';const {d,m,y}=p;
   const iso=(Y)=>{const D=new Date(Date.UTC(Y,m-1,d));return D.getUTCMonth()===m-1?D.toISOString().slice(0,10):''},td=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
   let r=iso(y||now.getFullYear());if(r&&!y&&r<td)r=iso(now.getFullYear()+1);if(!r&&!y)r=iso(now.getFullYear()+1);if(!r&&!y)r=iso(now.getFullYear()+2);const max=(now.getFullYear()+2)+td.slice(4);return r&&r>=td&&r<=max?r:''}
 // A typed date with a year that is already past or more than two years ahead: ['past'|'far', YYYY-MM-DD]; null otherwise. The chat then asks once.
