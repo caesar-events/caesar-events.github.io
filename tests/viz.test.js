@@ -124,6 +124,10 @@ t('the photo check\'s free floor goes into the size line', () => {
   const html = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes('floor:S.read&&!S.read.why&&S.read.size||0'), 'the page sends the reading of a usable photo only');
 });
+t('one table reads as one table', () => {
+  const o = E.compute({ guests: 10, event: ev('family'), table: 'tb-oak', chair: 'ch-nap' });
+  assert.match(V.plan(o, { guests: 10 }).items, /Exactly 1 dining table and 10 dining chairs/);
+});
 t('a list big for the floor: tables and chairs first, the rest only as room allows (round 4, 26.12)', () => {
   const w = ['bar', 'sofa', 'arm', 'coffee', 'hibar', 'buffet'];
   const o = E.compute({ guests: 30, date: '2027-07-15', event: ev('birthday', { seating: 'standing', food: 'buffet' }), table: 'tb-oval', chair: 'ch-nap', want: w, mine: w });
