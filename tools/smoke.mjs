@@ -40,12 +40,18 @@ const SHOW = { api: ["mail", "rep", "crm", "next"], advise: ["enabled", "profile
 const NAMES = { live: ["api", "advise", "visualize", "pano", "admin"], next: ["api", "advise", "visualize", "pano", "admin"] };
 
 // Every same-site file a page names: src/href attributes, quoted paths into the app's folders, the manifest's icons.
+// Files the page asks for that may not be in the repo yet, because the page falls back without them: the sample venue's
+// emptied copy (viz 26.12, made once by one paid picture; until then the sample photo itself is sent, tests/viz-sample-empty.test.js).
+// Take a name off this list once its file is in the repo.
+export const MAY_BE_MISSING = ["assets/venue-empty.jpg"];
 export function localRefs(html) {
   const out = new Set();
   const keep = (p) => {
     p = p.trim().split("#")[0].split("?")[0];
     if (!p || /^(https?:|data:|blob:|mailto:|tel:|javascript:|\/\/)/i.test(p) || p.includes("${") || p.includes("'+") || /\s/.test(p)) return;
-    out.add(p.replace(/^\.\//, "").replace(/^\//, ""));
+    p = p.replace(/^\.\//, "").replace(/^\//, "");
+    if (MAY_BE_MISSING.includes(p) && !existsSync(new URL("../" + p, import.meta.url))) return;
+    out.add(p);
   };
   for (const m of html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) keep(m[1]);
   for (const m of html.matchAll(/["'(]((?:assets|ui|chat|viz|engine|spec)\/[A-Za-z0-9_./-]+\.[a-z0-9]{2,6})["')]/g)) keep(m[1]);
