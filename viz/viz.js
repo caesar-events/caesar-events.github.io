@@ -74,7 +74,11 @@
     // most guests stand (the customer said so): the picture reads as a reception, the dining tables stand at the sides
     // round tables cannot be joined end to end: "one long table" with a round table is drawn as regular rows (seatplan.js does the same)
     const layout = o.layout === 'long' && o.round ? 'rows' : o.layout;
-    const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long';
+    // a reception layout only when most guests really stand: the engine seats 70% at a reception (seat_pct), and telling the drawing
+    // "most stand, dining tables along an edge, the middle open" squeezed 3 tables and 26 chairs into one side of a 35 m² room,
+    // small and overlapping, with the middle empty (Noam's living room, live, 26.12)
+    const gAll = o.guests || (out && out.guests) || 0;
+    const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long' && seated * 2 < gAll;
 
     // a line with no name (a site id the catalog doesn't know yet) is named by its group, never by its id
     const name = l => whiteName(String(l.name || (/^site-/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
@@ -121,18 +125,24 @@
     const MANY = { fan: 'fans', heater: 'patio heaters', bin: 'bins', umb: 'umbrellas' };
     const many = L.filter(l => /^ratios\./.test(l.rule || '') && l.qty >= 4 && !p_left(l)).map(l => [l.qty, Object.keys(MANY).find(k => String(l.id).startsWith(k))]).filter(x => x[1]);
     const manyLine = many.length ? `Count the small pieces too: ${many.map(([n, k]) => `all ${n} ${MANY[k]}`).join(' and ')}, spread evenly along the edges and between the tables, never just a few. ` : '';
+    // true size against the room: never shrink furniture to fit more in (Noam's living room, 26.12); the floor size is the photo check's reading
+    const fl = Math.round(+o.floor || 0);
+    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink pieces to fit more, leave some out instead. `;
     const pieces = refs.map(r => `${r.qty} × ${r.name}`);
     if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
-    const head0 = head; head = head0 + manyLine;
-    let items = head + 'Order: ' + pieces.join('; ');
-    const text = (cp, cn) => head + 'Order: ' + refs.map((r, i) => `${r.qty}×${r.name.slice(0, i < MAX_REFS ? cp : cn)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
-    const cut16 = () => { items = head + 'Order: ' + pieces.join('; '); for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6) items = text(cut, cut); };
-    cut16();
-    // the count line only repeats counts the order already has, so it goes before any name is cut below 16 letters
-    if (items.length > MAX_ITEMS && manyLine) { head = head0; cut16(); }
-    // still too long (a big order with a long seating sentence): the pieces with a photo go down to a few letters, since the server
-    // names each photo in full, and the ones with no photo keep 16, so the last pieces and the table setting are not cut off (viz 26.12)
-    for (let cut = 12; items.length > MAX_ITEMS && cut >= 4; cut -= 4) items = text(cut, 16);
+    let items = '';
+    const text = (h, cp, cn) => h + 'Order: ' + refs.map((r, i) => `${r.qty}×${r.name.slice(0, i < MAX_REFS ? cp : cn)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+    // the longest text that fits, in this order of what gives way: the count line first (it only repeats counts the order has), then
+    // the names of the pieces with a photo go down to a few letters (the server names each photo in full on its own line, while the
+    // pieces with no photo keep 16 so the last pieces and the table setting stay), and the size line last
+    for (const h of [head + sizeLine + manyLine, head + sizeLine, head]) {
+      items = h + 'Order: ' + pieces.join('; ');
+      for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6) items = text(h, cut, cut);
+      if (items.length <= MAX_ITEMS) break;
+      if (h === head + sizeLine + manyLine && manyLine) continue;
+      for (let cut = 12; items.length > MAX_ITEMS && cut >= 4; cut -= 4) items = text(h, cut, 16);
+      if (items.length <= MAX_ITEMS) break;
+    }
     items = items.slice(0, MAX_ITEMS);
     return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0 };
   }
