@@ -27,6 +27,11 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name
     assert.equal(S.download(spec, { nav: nav({ ua: IPHONE_WA, share: false }), ua: IPHONE_WA, win: {} }), 'help');
     for (const ua of ['Instagram 300.0', '[FBAN/FBIOS;FBAV/450.0]', 'Mozilla/5.0 (Linux; Android 14; wv) Chrome/120']) assert.ok(S.inApp(ua), ua);
     assert.ok(!S.inApp(SAFARI));
+    // (26.12) any app's own WebKit view on an iPhone or iPad (Gmail, Outlook, Telegram): no "Safari/" token, so the share sheet comes at once
+    const WK = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+    assert.ok(S.inApp(WK) && S.inApp(WK.replace('iPhone; CPU iPhone OS', 'iPad; CPU OS')), 'an app view on an iPhone or iPad');
+    for (const ua of [SAFARI, SAFARI.replace('Version/18.2', 'CriOS/131.0'), SAFARI.replace('Version/18.2', 'FxiOS/133.0'), 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15']) assert.ok(!S.inApp(ua), 'a real browser keeps print: ' + ua);
+    const nw = nav({ ua: WK }); assert.equal(S.download(spec, { nav: nw, ua: WK, win: { open() { throw new Error('no new page in an app view'); } } }), 'share'); assert.equal(nw.shared.length, 1);
   });
   await t('the share refused (not just closed): the help line comes after all', async () => {
     let helped = 0; const nv = nav({ ua: IPHONE_WA, refuse: true });
