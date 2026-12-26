@@ -86,6 +86,13 @@ export function dateIn(iso: string, L: MailLang, soft = false): string {
   const t = real ? new Intl.DateTimeFormat(L === "en" ? "en-GB" : L, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d) : (iso || "");
   return t + (soft ? " " + mailWords(L)("(משוער)") : "");
 }
+// (26.12, the rep-reading pass) over 100 guests the list is built for 100: the customer's mail says so in one line, in the
+// words the guests screen uses (chat/lang.js "רשימה ל-… אורחים מתוך כ-…"), so "100 מתוך כ-400" never stands alone
+const ruGuests = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "гостя" : "гостей"}`; // "на 100 гостей", "на 21 гостя"
+const arGuests = (n: number) => { const r = n % 100; return `${n} ${r > 2 && r < 11 ? "ضيوف" : r > 10 ? "ضيفًا" : "ضيف"}`; };
+export const bigLineIn = (guests: number, big: number | undefined, L: MailLang) =>
+  !big || big <= guests ? "" : L === "he" ? `רשימה ל-${guests} אורחים מתוך כ-${big}. נציג של קיסר ישלים את השאר.`
+    : [`A list for ${guests} guests out of about ${big}. A Caesar representative will complete the rest.`, `Список на ${ruGuests(guests)} из примерно ${big}. Представитель Caesar дополнит остальное.`, `قائمة لـ${arGuests(guests)} من نحو ${big}. سيُكمل مندوب قيصر الباقي.`][IX[L]];
 export const guestsIn = (guests: number, big: number | undefined, L: MailLang) =>
   big && big > guests ? [`${guests} of about ${big}`, `${guests} из примерно ${big}`, `${guests} من نحو ${big}`][IX[L]] : String(guests);
 // After "на" Russian takes the weekday in the accusative ("на пятницу", not "на пятница"); the three that change (26.12)

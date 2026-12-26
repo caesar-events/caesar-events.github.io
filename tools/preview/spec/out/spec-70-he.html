@@ -50,7 +50,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 <button onclick="czSave()">שמירה כ-PDF או הדפסה</button>
 <p class="p czn" id="czn" role="status" hidden>בדפדפן הזה אי אפשר לשמור או להדפיס את הדף. כדי לשמור את המפרט, חזרו לאפליקציה של קיסר אירועים, פתחו אותה בספארי או בכרום (בתפריט של הדף: ״פתיחה בדפדפן״) ולחצו שם על ״להוריד את המפרט״. <button id="czs" class="alt" onclick="czShare()" hidden>שיתוף המפרט כקובץ</button></p>
 <p class="s">הכול בכפוף לזמינות. סבלות לא כלולה: הציוד נפרק ליד המשאית.</p>
-<script>(function(){var IN=/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|Snapchat|musical_ly|LinkedInApp|Twitter|GSA\/|; wv\)/i,W=1200;
+<script>(function(){var IN=/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|Snapchat|musical_ly|LinkedInApp|Twitter|GSA\/|; wv\)|^(?!.*Safari\/)(?=.*\b(?:iPhone|iPad|iPod)\b)(?=.*AppleWebKit)/i,W=1200;
 function note(share){var n=document.getElementById('czn');if(!n)return;n.hidden=false;var b=document.getElementById('czs');if(b)b.hidden=!share}
 function file(){try{var h='<!DOCTYPE html>'+document.documentElement.outerHTML,f=new File([h],document.body.getAttribute('data-name')||'caesar-spec.html',{type:'text/html'});
 if(!navigator.share||(navigator.canShare&&!navigator.canShare({files:[f]})))return false;navigator.share({files:[f],title:document.title}).catch(function(e){if(!e||e.name!=='AbortError')note(false)});return true}catch(e){return false}}
