@@ -1,0 +1,702 @@
+{
+ "about": "Real model answers saved from the paid checks of 25-26.12 (viz team). Only the model's text answers are here: no photo or picture, and every photo was a public sample, Caesar's own site or the app's sample venue. Read by tests/viz-saved-answers.test.mts.",
+ "ordered": {
+  "P3": {
+   "tables": 12,
+   "note": "120 guests, long oak tables"
+  },
+  "P4": {
+   "tables": 4,
+   "note": "40 guests, round tables"
+  }
+ },
+ "photos": [
+  {
+   "photo": "garage-full",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": true,\n  \"reason\": null,\n  \"eventPlace\": true,\n  \"people\": \"none\",\n  \"sizeM2\": 25,\n  \"horizon\": 45,\n  \"floor\": {\n    \"farLeft\": [10, 48],\n    \"farRight\": [90, 48],\n    \"nearRight\": [95, 95],\n    \"nearLeft\": [5, 95]\n  },\n  \"farWidthM\": 4.5,\n  \"brightness\": 0.7,\n  \"shadow\": \"toward\",\n  \"place\": \"מוסך ביתי\"\n}",
+   "cases": [
+    {
+     "guests": 10,
+     "got": "goes on",
+     "ok": true
+    },
+    {
+     "guests": 60,
+     "got": "small",
+     "ok": true
+    },
+    {
+     "guests": 150,
+     "got": "small",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "sample-venue",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": true,\n  \"reason\": null,\n  \"eventPlace\": true,\n  \"people\": \"none\",\n  \"sizeM2\": 300,\n  \"horizon\": 52,\n  \"floor\": {\n    \"farLeft\": [35, 58],\n    \"farRight\": [82, 58],\n    \"nearRight\": [100, 100],\n    \"nearLeft\": [0, 100]\n  },\n  \"farWidthM\": 12,\n  \"brightness\": 0.95,\n  \"shadow\": \"right\",\n  \"place\": \"רחבת אירועים פתוחה\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "goes on",
+     "ok": true
+    },
+    {
+     "guests": 150,
+     "got": "goes on",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "person-close",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": false,\n  \"reason\": \"אין רצפה פנויה להצבת ריהוט.\",\n  \"eventPlace\": false,\n  \"people\": \"close\",\n  \"sizeM2\": null,\n  \"horizon\": null,\n  \"floor\": {\n    \"farLeft\": [\n      0,\n      0\n    ],\n    \"farRight\": [\n      0,\n      0\n    ],\n    \"nearRight\": [\n      0,\n      0\n    ],\n    \"nearLeft\": [\n      0,\n      0\n    ]\n  },\n  \"farWidthM\": null,\n  \"brightness\": 0.8,\n  \"shadow\": \"none\",\n  \"place\": \"תקריב של אסטרונאוט\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "people",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "paper-page",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": false,\n  \"reason\": \"התמונה מציגה עמוד בספר ולא מרחב אמיתי.\",\n  \"eventPlace\": false,\n  \"people\": \"none\",\n  \"sizeM2\": null,\n  \"horizon\": null,\n  \"floor\": {\n    \"farLeft\": [\n      0,\n      0\n    ],\n    \"farRight\": [\n      0,\n      0\n    ],\n    \"nearRight\": [\n      0,\n      0\n    ],\n    \"nearLeft\": [\n      0,\n      0\n    ]\n  },\n  \"farWidthM\": null,\n  \"brightness\": 0.8,\n  \"shadow\": \"none\",\n  \"place\": \"דף בספר\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "place",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "coffee-cup",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": false,\n  \"reason\": \"התמונה מציגה תקריב של ספל קפה ולא מרחב פנוי.\",\n  \"eventPlace\": false,\n  \"people\": \"none\",\n  \"sizeM2\": null,\n  \"horizon\": null,\n  \"floor\": null,\n  \"farWidthM\": null,\n  \"brightness\": 0.7,\n  \"shadow\": \"none\",\n  \"place\": \"תקריב חפץ\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "place",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "lawn-screen",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": true,\n  \"reason\": null,\n  \"eventPlace\": true,\n  \"people\": \"none\",\n  \"sizeM2\": 100,\n  \"horizon\": 45,\n  \"floor\": {\n    \"farLeft\": [20, 60],\n    \"farRight\": [80, 60],\n    \"nearRight\": [95, 100],\n    \"nearLeft\": [5, 100]\n  },\n  \"farWidthM\": 8.0,\n  \"brightness\": 0.9,\n  \"shadow\": \"away\",\n  \"place\": \"גינה מוצלת עם במה\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "goes on",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "sofa-corner",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": true,\n  \"reason\": null,\n  \"eventPlace\": true,\n  \"people\": \"none\",\n  \"sizeM2\": 50,\n  \"horizon\": 45,\n  \"floor\": {\n    \"farLeft\": [350, 770],\n    \"farRight\": [650, 770],\n    \"nearRight\": [900, 950],\n    \"nearLeft\": [300, 950]\n  },\n  \"farWidthM\": 4.0,\n  \"brightness\": 0.85,\n  \"shadow\": \"none\",\n  \"place\": \"גינת אירועים חיצונית\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "goes on",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "person-in-field",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": true,\n  \"reason\": null,\n  \"eventPlace\": true,\n  \"people\": \"close\",\n  \"sizeM2\": null,\n  \"horizon\": 130,\n  \"floor\": {\n    \"farLeft\": [45, 180],\n    \"farRight\": [100, 180],\n    \"nearRight\": [100, 100],\n    \"nearLeft\": [45, 100]\n  },\n  \"farWidthM\": 50.0,\n  \"brightness\": 0.8,\n  \"shadow\": \"away\",\n  \"place\": \"שדה פתוח\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "people",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "pool",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": true,\n  \"reason\": null,\n  \"eventPlace\": true,\n  \"people\": \"some\",\n  \"sizeM2\": 300,\n  \"horizon\": 38,\n  \"floor\": {\n    \"farLeft\": [380, 460],\n    \"farRight\": [450, 460],\n    \"nearRight\": [580, 520],\n    \"nearLeft\": [350, 520]\n  },\n  \"farWidthM\": 8.0,\n  \"brightness\": 0.95,\n  \"shadow\": \"left\",\n  \"place\": \"גינת בריכה פתוחה\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "goes on",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "terrace",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": true,\n  \"reason\": null,\n  \"eventPlace\": true,\n  \"people\": \"some\",\n  \"sizeM2\": 200,\n  \"horizon\": 28,\n  \"floor\": {\n    \"farLeft\": [16, 50],\n    \"farRight\": [63, 44],\n    \"nearRight\": [85, 95],\n    \"nearLeft\": [15, 95]\n  },\n  \"farWidthM\": 12,\n  \"brightness\": 0.95,\n  \"shadow\": \"right\",\n  \"place\": \"חצר אירועים פתוחה\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "goes on",
+     "ok": true
+    },
+    {
+     "guests": 100,
+     "got": "goes on",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "field-lake",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": true,\n  \"reason\": null,\n  \"eventPlace\": true,\n  \"people\": \"none\",\n  \"sizeM2\": 500,\n  \"horizon\": 45,\n  \"floor\": {\n    \"farLeft\": [20, 70],\n    \"farRight\": [85, 70],\n    \"nearRight\": [95, 95],\n    \"nearLeft\": [5, 95]\n  },\n  \"farWidthM\": 20,\n  \"brightness\": 0.7,\n  \"shadow\": \"away\",\n  \"place\": \"מדשאות מול הכנרת\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "goes on",
+     "ok": true
+    },
+    {
+     "guests": 300,
+     "got": "goes on",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "chair-on-white",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": false,\n  \"reason\": \"התמונה מציגה רהיט על רקע לבן ללא מרחב פנוי.\",\n  \"eventPlace\": false,\n  \"people\": \"none\",\n  \"sizeM2\": null,\n  \"horizon\": 50,\n  \"floor\": {\n    \"farLeft\": [\n      40,\n      60\n    ],\n    \"farRight\": [\n      60,\n      60\n    ],\n    \"nearRight\": [\n      70,\n      80\n    ],\n    \"nearLeft\": [\n      30,\n      80\n    ]\n  },\n  \"farWidthM\": null,\n  \"brightness\": 1.0,\n  \"shadow\": \"away\",\n  \"place\": \"סטודיו צילומי מוצר\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "place",
+     "ok": true
+    }
+   ]
+  },
+  {
+   "photo": "hall-stone",
+   "model": "gemini-3.5-flash-lite",
+   "answer": "{\n  \"usable\": true,\n  \"reason\": null,\n  \"eventPlace\": true,\n  \"people\": \"none\",\n  \"sizeM2\": 100,\n  \"horizon\": 35,\n  \"floor\": {\n    \"farLeft\": [\n      230,\n      60\n    ],\n    \"farRight\": [\n      550,\n      60\n    ],\n    \"nearRight\": [\n      950,\n      950\n    ],\n    \"nearLeft\": [\n      50,\n      950\n    ]\n  },\n  \"farWidthM\": 8,\n  \"brightness\": 0.6,\n  \"shadow\": \"none\",\n  \"place\": \"\\u05d0\\u05d5\\u05dc\\u05dd \\u05d0\\u05d1\\u05e0\\u05d9\\u05dd \\u05e2\\u05ea\\u05d9\\u05e7\"\n}",
+   "cases": [
+    {
+     "guests": 60,
+     "got": "goes on",
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "same_place": [
+  {
+   "picture": "P3-before",
+   "run": "25.12 landmark check",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": null,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "the pergola structure",
+      "kept": "yes"
+     },
+     {
+      "what": "the palm tree in the background",
+      "kept": "yes"
+     },
+     {
+      "what": "the line of trees and hedge on the left",
+      "kept": "yes"
+     },
+     {
+      "what": "the sea view on the right",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P3-after",
+   "run": "25.12 landmark check",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": null,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "palm tree",
+      "kept": "yes"
+     },
+     {
+      "what": "sea and horizon",
+      "kept": "yes"
+     },
+     {
+      "what": "concrete floor",
+      "kept": "yes"
+     },
+     {
+      "what": "white pergola",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P4-before",
+   "run": "25.12 landmark check",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": null,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "the pergola structure",
+      "kept": "yes"
+     },
+     {
+      "what": "the tree in the middle background",
+      "kept": "yes"
+     },
+     {
+      "what": "the sea and horizon line",
+      "kept": "yes"
+     },
+     {
+      "what": "the concrete flooring",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P4-after",
+   "run": "25.12 landmark check",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": null,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "concrete floor pattern",
+      "kept": "yes"
+     },
+     {
+      "what": "white pergola",
+      "kept": "yes"
+     },
+     {
+      "what": "palm tree",
+      "kept": "yes"
+     },
+     {
+      "what": "hedge and trees background",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P3-pro",
+   "run": "25.12 landmark check",
+   "by_eye": "same",
+   "verdict": "other",
+   "tables": null,
+   "answer": {
+    "same_place": false,
+    "landmarks": [
+     {
+      "what": "concrete floor with grid pattern",
+      "kept": "no"
+     },
+     {
+      "what": "white pergola",
+      "kept": "no"
+     },
+     {
+      "what": "tall palm tree",
+      "kept": "no"
+     },
+     {
+      "what": "sea and horizon",
+      "kept": "no"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P3-nb3",
+   "run": "25.12 landmark check",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": null,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "the palm tree in the background",
+      "kept": "yes"
+     },
+     {
+      "what": "the white pergola structure",
+      "kept": "yes"
+     },
+     {
+      "what": "the concrete floor with grid pattern",
+      "kept": "yes"
+     },
+     {
+      "what": "the sea and horizon view",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P4-pro",
+   "run": "25.12 landmark check",
+   "by_eye": "other",
+   "verdict": "other",
+   "tables": null,
+   "answer": {
+    "same_place": false,
+    "landmarks": [
+     {
+      "what": "the sea and horizon",
+      "kept": "yes"
+     },
+     {
+      "what": "the pergola",
+      "kept": "no"
+     },
+     {
+      "what": "the palm tree",
+      "kept": "no"
+     },
+     {
+      "what": "the floor material",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P4-nb3",
+   "run": "25.12 landmark check",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": null,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "the pergola structure",
+      "kept": "yes"
+     },
+     {
+      "what": "the palm tree in the background",
+      "kept": "yes"
+     },
+     {
+      "what": "the concrete floor",
+      "kept": "yes"
+     },
+     {
+      "what": "the background tree line and hedge",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P3-before",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": 17,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "palm tree",
+      "kept": "yes"
+     },
+     {
+      "what": "white pergola",
+      "kept": "yes"
+     },
+     {
+      "what": "hedge and trees on the left",
+      "kept": "yes"
+     },
+     {
+      "what": "concrete floor with square pattern",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P3-after",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": 8,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "the lone palm tree",
+      "kept": "yes"
+     },
+     {
+      "what": "the white pergola structure",
+      "kept": "yes"
+     },
+     {
+      "what": "the concrete flooring",
+      "kept": "yes"
+     },
+     {
+      "what": "the sea horizon",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P4-before",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": 4,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "the pergola and white frame structure",
+      "kept": "yes"
+     },
+     {
+      "what": "the concrete floor and patio layout",
+      "kept": "yes"
+     },
+     {
+      "what": "the sea and horizon view",
+      "kept": "yes"
+     },
+     {
+      "what": "the tall palm trees",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P4-after",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": 2,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "palm tree",
+      "kept": "yes"
+     },
+     {
+      "what": "white pergola",
+      "kept": "yes"
+     },
+     {
+      "what": "concrete floor",
+      "kept": "yes"
+     },
+     {
+      "what": "hedge and trees on the left",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P3-pro",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": 17,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "palm tree",
+      "kept": "yes"
+     },
+     {
+      "what": "white pergola",
+      "kept": "yes"
+     },
+     {
+      "what": "sea and horizon",
+      "kept": "yes"
+     },
+     {
+      "what": "concrete floor",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P3-nb3",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": 13,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "concrete floor with tile patterns",
+      "kept": "yes"
+     },
+     {
+      "what": "white pergola",
+      "kept": "yes"
+     },
+     {
+      "what": "palm tree in the background",
+      "kept": "yes"
+     },
+     {
+      "what": "hedge and trees on the left",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P4-pro",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "other",
+   "verdict": "other",
+   "tables": 4,
+   "answer": {
+    "same_place": false,
+    "landmarks": [
+     {
+      "what": "the white pergola",
+      "kept": "no"
+     },
+     {
+      "what": "the palm tree",
+      "kept": "no"
+     },
+     {
+      "what": "the concrete floor pattern",
+      "kept": "no"
+     },
+     {
+      "what": "the background trees and hedge",
+      "kept": "no"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P4-nb3",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": 3,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "concrete floor pattern and surface",
+      "kept": "yes"
+     },
+     {
+      "what": "white wooden pergola structure",
+      "kept": "yes"
+     },
+     {
+      "what": "palm tree and background vegetation",
+      "kept": "yes"
+     },
+     {
+      "what": "sea and horizon",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P3-rerun",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": 20,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "white pergola",
+      "kept": "yes"
+     },
+     {
+      "what": "palm tree",
+      "kept": "yes"
+     },
+     {
+      "what": "sea and horizon",
+      "kept": "yes"
+     },
+     {
+      "what": "concrete floor pattern",
+      "kept": "yes"
+     }
+    ]
+   }
+  },
+  {
+   "picture": "P4-rerun",
+   "run": "26.12 with SEAT_NEW",
+   "by_eye": "same",
+   "verdict": "same",
+   "tables": 3,
+   "answer": {
+    "same_place": true,
+    "landmarks": [
+     {
+      "what": "white pergola",
+      "kept": "yes"
+     },
+     {
+      "what": "palm tree",
+      "kept": "yes"
+     },
+     {
+      "what": "concrete floor",
+      "kept": "yes"
+     },
+     {
+      "what": "sea horizon",
+      "kept": "yes"
+     }
+    ]
+   }
+  }
+ ]
+}
