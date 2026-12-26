@@ -41,9 +41,9 @@ against `tools/fake-supabase.mts`, with no network. Which test covers which func
 
 ## 3. Test copies and live
 
-- `api`, `advise`, `visualize` and `pano` each exist twice: `-next` (test) and live. `admin` and `brief` exist only live.
+- `api`, `advise`, `visualize`, `pano` and `admin` each exist twice: `-next` (test) and live. `brief` exists only live.
 - Both share **one database and one set of secrets**. Only the `_NEXT` secret names are separate, and some test copies fall back to the live value when the `_NEXT` one is unset. `handover.md` §3 lists which.
-- The old live site reads the same secrets, so changing a shared secret changes the live site.
+- The live site reads the same secrets, so changing a shared secret changes the live site at once.
 - Secret **names** are in `handover.md` §3. Values are never in the repository. The go-live steps live in a runbook outside the repository; ask the project owner.
 
 ## 4. How a change gets in
@@ -94,6 +94,15 @@ Read these before you touch the screens, the mails or the catalog.
 - **Saving the spec on a phone.** The save button prints where it can, shares the page as a file where printing does nothing (an in-app browser), and otherwise shows one help line (`spec/spec.js`, `PAGE_HELP`). The downloaded page is a company document: letterhead, "made on" date, the three next steps. `tools/e2e/spec-doc.mjs` (CI: "e2e") prints it in four languages and keeps it to two A4 pages at most (a 70-line order to three; Hebrew prints on one today).
 - **The rep's first screen.** The rep mail and the desk open with "מה חריג במפרט:" (`oddLines` in `api/deliver.ts`, `askLines` in `admin.html`): what did not fit, what may not fit, unchecked orders and the recommendations, with all tableware as one entry. Item names that hold a comma are joined with "; " (`joinNames`), so one name never reads as two.
 - **The photo check.** When the photo is mostly people, a selfie, no place or a place too small for the guests, no picture is made and the customer is asked to photograph again (`visualize/floor.ts`, `viz/photo-ask.js`); the rep sees why. Live needs `FLOOR_CHECK` = `on` (above).
+
+## 6b. The launch on 26.12
+
+- **Live since 26.12 about 13:47 Israel.** `main` is the merge of the launch commit `ab539d0f`; GitHub Pages serves it at the root. A rollback of the site is `git revert -m 1` of that merge, never a force-push.
+- **How the live functions are deployed now.** Each live function is one small `index.ts` that imports the function's own `index.ts` from this repository at a full 40-character commit sha (raw.githubusercontent.com). Supabase bundles it once at deploy, so the running code is exactly that commit's files. `tools/launch/slim.mjs <fn> --commit <sha> --check` writes it and checks every pinned file byte for byte. This is how a deploy fits one Supabase connector call, with no computer and no CLI. Check a deploy by reading it back (one file whose import names the sha), a GET (its version stamp) and its health (`?health=1`, `missing` empty).
+- **Live database additions on 26.12:** `deletion_log`, `spec_resends`, `order_followups` (the reps' tracking table) and the index `events_name_at_idx`, all closed to the public (RLS on, no policies). The public can no longer read `products.price_ils` (column grants, `20261224_products_no_public_price.sql`).
+- **Sign-up waits for Caesar's mail domain.** Until `MAIL_FROM` is set to a verified sender on caesarevents.co.il, mail goes out from Resend's test sender, which only reaches the Resend account's owner. Everyone else gets `503 {"error":"mail_off"}` from `join`, and the app shows "ההרשמה תיפתח בקרוב". Nobody gets a ticket without the code, so no picture or chat is spent.
+- **When the domain is verified (one step, with the owner's yes):** set `MAIL_FROM` and `REP_EMAIL`. In the same step turn on the picture sweep (`MONITOR_SWEEP` and `MONITOR_ADMIN_CODE`) and the nightly cleanup, because the privacy notice promises those deletions from the moment customers sign up.
+- **`LEGACY_BEFORE`** in `api/index.ts` and `admin/viz.ts` is the launch hour, 26.12 15:00 Israel: only orders made before it may use the old top-level picture path.
 
 ## 7. First-day checklist
 
