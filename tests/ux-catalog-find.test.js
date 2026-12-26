@@ -21,7 +21,7 @@ const arm = items.filter((i) => /כורס[אהת]/.test(i.name)).length;
 assert.ok(arm >= 40 && find('כורסה').filter((n) => /כורס[אהת]/.test(n)).length === arm, 'כורסה finds every כורסא and כורסת (it found 1)');
 assert.equal(find('כורסה')[0], items.find((i) => i.name.includes('כורסה')).name, 'the exact spelling comes first');
 assert.ok(has('שמשייה', 'שמשיה') >= 10, 'שמשייה finds the umbrellas (it found none)');
-assert.ok(has('כסא', 'כיסא') >= 100 && has('כיסא', 'כסא') >= 15, 'כסא and כיסא find each other');
+assert.ok(has('כסא', 'כיסא') >= 100, 'כסא finds כיסא (the data says כיסא one way since 26.12, tools/site-catalog.mjs tidy)');
 assert.ok(has('ספה', 'ספת') >= 20, 'ספה finds ספת');
 assert.ok(has('ספסלים', 'ספסל') >= 10, 'a plural with ם finds the single word');
 // and not other words that fold alike

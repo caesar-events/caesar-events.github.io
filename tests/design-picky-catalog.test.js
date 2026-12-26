@@ -25,7 +25,7 @@ new Function('g', 'items', 'EC', `const P=g.P,S=g.S,ADDS=[],SITE_TB=[],SITE_CH=[
   g.run=siteFill;g.TB=SITE_TB;g.CH=SITE_CH;g.ADDS=ADDS`)(g, items, EC);
 g.run().then(() => {
   const P = g.P, ids = Object.keys(P).filter((id) => /^site-/.test(id)), byId = Object.fromEntries(items.map((i) => [i.id, i]));
-  const nm = (re) => ids.filter((id) => re.test(byId[id].name));
+  const nm = (re) => ids.filter((id) => re.test(byId[id].site_name || byId[id].name)); // the site's own words (the data is tidy too since 26.12)
   // names and sizes (finding 6)
   for (const id of ids) {
     assert.ok(!/(^|[\s(])כסא($|[\s)])/.test(P[id].n), `${id} ${P[id].n}: כיסא spelled one way`);

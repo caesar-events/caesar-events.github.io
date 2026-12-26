@@ -237,12 +237,19 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       // (26.12, closing round) Noam's rule (21.12) "במקום ציוד יווני תרשום תמיד ציוד לבן" in the catalog itself, not only where a
       // screen remembers to: the name says "לבן", and site_name keeps the site's own words
       if (white(item.name) !== item.name) { item.site_name = item.site_name || item.name; item.name = white(item.name); }
+      // (26.12, design's picky pass) the same tidy as the customer's screen (ui/catalog.js siteTidy) in the data itself, so the rep's
+      // desk and both mails read the names and sizes the customer saw: one spelling of כיסא, a doubled word once, ס״מ one way, DJ once
+      if (tidy(item.name) !== item.name) { item.site_name = item.site_name || item.name; item.name = tidy(item.name); }
+      if (item.size && tidy(item.size) !== item.size) item.size = tidy(item.size);
       seen.set(p.site_id, item);
       twins.set(twinKey, item);
     }
   }
   return [...seen.values()];
 }
+
+// the same as ui/catalog.js siteTidy (design 26.12)
+export const tidy = (n) => String(n || "").replace(/(^|[\s(])כסא(?=$|[\s)])/g, "$1כיסא").replace(/(^|\s)([\u05D0-\u05EA]{2,})\s+\2(?=$|\s)/g, "$1$2").replace(/ס"מ/g, "ס״מ").replace(/ל DJ \(די\.ג'יי\.\)/, "ל־DJ");
 
 // the same words as spec/spec.js whiteName and api/deliver.ts whiteName
 const WHITE = { "יווני": "לבן", "יוונית": "לבנה", "יווניים": "לבנים", "יווניות": "לבנות" };
