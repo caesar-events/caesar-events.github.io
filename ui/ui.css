@@ -787,7 +787,7 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .stepbar{width:min(560px,100% - 64px);margin-inline:auto;padding-inline:0}
   /* one centred column; the sheets, toasts and send bar keep to it */
   .hosted .phone:not(.home) .scr{--col:560px;padding-inline:max(32px,(100% - var(--col)) / 2)}
-  .hosted .phone:not(.home) .scr:has(>.backb),.hosted .phone:not(.home) .scr:has(>.done){--col:640px}
+  .hosted .phone:not(.home) .scr:has(>.backb:not(.backb-keep)),.hosted .phone:not(.home) .scr:has(>.done){--col:640px}
   .hosted .phone:not(.home) .bar{margin-inline:-16px;padding-inline:16px}
   .hosted .phone:not(.home) .toast{inset-inline:max(32px,(100% - 560px) / 2)}
   /* sheets and the chat open as a centred window, as on a computer */
@@ -817,7 +817,7 @@ div.itm:active{opacity:1;transform:none}
 /* design 13.12 (desktop check): on Caesar's site the step bar keeps the width of the column below it. The spec and sent
    screens use a 640px column and the result screen 1056px, so a 560px bar sat narrower than the content there. */
 @media (min-width:1100px){
-  .hosted .phone:has(>.scr>.backb) .stepbar,.hosted .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
+  .hosted .phone:has(>.scr>.backb:not(.backb-keep)) .stepbar,.hosted .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
   .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1056px,100% - 64px)}
 }
 /* design 13.12: a checkout field that failed (the message under it, #cerr) shows it in the error colour, not only the focus ring.
