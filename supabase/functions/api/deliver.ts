@@ -13,7 +13,7 @@
 
 import { mailBox, mailButton, mailHeader, mailShell, mailTitle, mailFacts, mailPicture } from "./mail.ts";
 import { type Brief, type Turn, briefLines, chatBrief, CHAT_LINK_WORDS, quoteText } from "./chatbrief.ts";
-import { type MailLang, mailLang, mailWords, qtyIn, dateIn, guestsIn, subjectIn, hiIn, warmIn, styleIn, mailDir } from "./mail-lang.ts";
+import { type MailLang, mailLang, mailWords, qtyIn, dateIn, guestsIn, bigLineIn, subjectIn, hiIn, warmIn, styleIn, mailDir } from "./mail-lang.ts";
 
 export type Line = {
   id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
@@ -242,7 +242,7 @@ export const joinNames = (xs: string[], L = "he") => xs.join(sepOf(xs, L));
 export const APP_WORDS = "מה האפליקציה שמה לב אליו:";
 export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   const a = s.app || {}, out: string[] = [];
-  if (a.big) out.push(`באירוע יגיעו בערך ${a.big} אורחים. המפרט נבנה ל-${s.guests} אורחים, נציג ישלים את השאר.`);
+  if (a.big) out.push(`באירוע יגיעו בערך ${a.big} אורחים. המפרט נבנה ל-${s.guests} אורחים, ואת השאר משלימים בשיחה עם הלקוח.`);
   // the customer went on with a photo that got no picture (app_notes.photo)
   if (a.photo === "small") out.push("בתמונה ששלח הלקוח המקום נראה קטן ביחס למספר האורחים, ולכן לא הוכנה ממנה הדמיה. כדאי לברר איתו את גודל המקום.");
   else if (a.photo) out.push("בתמונה ששלח הלקוח לא רואים את מקום האירוע, ולכן לא הוכנה ממנה הדמיה. כדאי לבקש ממנו תמונה של האזור.");
@@ -514,7 +514,7 @@ ${mailBox("margin:0 0 18px;padding:12px 14px;background:#F3ECE2;border-radius:12
 ${picture ? `${mailPicture(esc(picture), esc(w("הדמיה של האירוע")))}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w("ההדמיה להמחשה בלבד"))}${picture.startsWith("cid:") ? esc(w(" ומצורפת גם כקובץ")) : ""}. ${esc(w("העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת."))}${vizLinkLine(picture, w)}</p>` : ""}
 ${mailTitle(esc(w("הציוד, ולמה הוא ברשימה")), 18)}
 ${he ? "" : `<p style="margin:0 0 8px;color:#6B6863;font-size:13px">${esc(w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."))}</p>`}
-${table(itemRows(customerLines(s.lines), false, !!s.app?.sample, L))}
+${bigLineIn(s.guests, s.app?.big, L) ? `<p style="margin:0 0 8px;color:#6B6863;font-size:13px">${esc(bigLineIn(s.guests, s.app?.big, L))}</p>` : ""}${table(itemRows(customerLines(s.lines), false, !!s.app?.sample, L))}
 ${s.app?.more ? `<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w(SITE_MORE_NOTE))}</p>` : ""}
 ${removedHtml(s, w("מה שהורדנו לבקשתכם"), L)}
 ${note.wish || note.asks.length ? `${mailTitle(esc(w("הבקשה המיוחדת שלכם")), 18)}${note.wish ? `<p${he ? "" : " dir='auto'"} style="margin:0 0 ${note.asks.length ? 8 : 18}px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">${esc(note.wish)}</p>` : ""}${note.asks.length ? `<p style="margin:0 0 18px;color:#6B6863">${esc(w(ASKED_NOTE))}</p>` : ""}` : ""}
@@ -598,7 +598,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     w("קיסר אירועים") + " · " + (he ? (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו" : hiIn(s.customer.name ? oneLine(s.customer.name) : "", L)), GAP,
     `${nextWords(L)}${s.customer.phone.replace(/[^\d+]/g, "") ? `${L === "ar" ? "،" : ","} ${w("במייל, או בטלפון למספר")} ${s.customer.phone}` : ""}. ${w(canReply ? REPLY_WORDS : CHANGE_WORDS)}` + (officeLine(L) ? " " + officeLine(L) : ""), GAP,
     w(STEPS_TITLE), ...STEPS.map((t, i) => `${i + 1}. ${w(t)}`), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
-    w("הציוד, ולמה הוא ברשימה"), !he && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
+    w("הציוד, ולמה הוא ברשימה"), !he && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), bigLineIn(s.guests, s.app?.big, L), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
     s.app?.more && w(SITE_MORE_NOTE),
     (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name))), L) + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
