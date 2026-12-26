@@ -267,6 +267,11 @@ function shortOutro(i: Input) {
 // The words that open each step's order (two steps, VIZ_STEPS=two).
 // the time after which step 1 is not drawn again, from the start of the request: a customer waits for both steps (coordinator, 27.12)
 export const STEP1_REDRAW_BY_MS = 30_000;
+// Time limits (code, 27.12 night). The platform ends a request that has sent nothing for 150 s, and the phone waits 170 s, so one
+// request must finish well inside 150 s even with three paid pictures in it. Each picture call stops at IMAGE_CALL_MS (an aborted
+// call may already be billed, so it counts as paid); step 2 starts only before STEP2_START_BY_MS and the one-step second try only
+// before SECOND_TRY_BY_MS, otherwise the customer gets the best picture made so far. Worst case: 60 + 14 (count) + 60 + store.
+export const IMAGE_CALL_MS = 60_000, STEP2_START_BY_MS = 75_000, SECOND_TRY_BY_MS = 60_000;
 export const STEP1 = "STEP 1 OF 2: draw ONLY the dining tables with their tablecloths and the dining chairs below, at their real size and exact count, nothing else yet (the lounge, bars and service pieces come in step 2). Each table is the very model of its catalog photo, in its shape, top and legs, and when the order names a tablecloth, a FULL tablecloth covers the whole top of every table and hangs down on every side, never a runner or a narrow cloth that leaves wood showing at the ends; set the dining nearest the camera, in the lower half of the picture, and leave the back and the sides free for step 2. The full order, for the layout:";
 export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them, and add no other dining tables or chairs. Add the other pieces of the order around them, each exactly as its product photo shows, in its own material and colour, at the real size given with it, so that different pieces never look alike: a wooden bar stays wooden and never turns into a white counter, and only the dining tables wear cloths. The lounge is one group of its own, the sofa with the armchairs and coffee tables facing it, behind the dining or at one side, with clear floor around it, never squeezed between the tables. The sofa's size follows the chairs beside it: its seat is lower than a chair's, and its length is about that of a dining table plus a chair at the same distance from the camera. Bars, buffets and the reception stand stand along the far and side edges, behind or beside the dining and never in the foreground, nearer the camera than the nearest dining table (the reception stand too: it greets guests at the back or side, it is not a piece for the front corner); a few fans and bins at the edges, never in front of a dining table. Keep the previous picture's camera and framing exactly: there is room on the free floor, so never zoom in, crop or move the view to fit the new pieces. Every piece whole inside the frame, none cut off by the picture's edge. Before you finish, check that every product of the order is in the picture, as many as ordered. The full order:";
 
@@ -299,7 +304,7 @@ const mock: VisualizationProvider = {
 function gemini(key: string): VisualizationProvider {
   const call = (model: string, parts: unknown[], imageConfig?: Record<string, string>) =>
     fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
+      method: "POST", signal: AbortSignal.timeout(IMAGE_CALL_MS),
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ parts }],
@@ -317,7 +322,12 @@ function gemini(key: string): VisualizationProvider {
     let last = 0, empty = 0; // a reply with no picture is still billed, so only one more try follows it
     for (const [model, cfg] of tries) {
       const t0 = Date.now();
-      const r = await call(model, parts, cfg);
+      let r: Response;
+      try { r = await call(model, parts, cfg); } catch (e) {
+        // the time limit: Google may have made (and billed) the picture already, so it is never given back, and no other model is tried
+        if ((e as Error)?.name === "TimeoutError" || (e as Error)?.name === "AbortError") { console.error("model timeout", model, Date.now() - t0, "ms"); throw Object.assign(new Error("provider timeout"), { unpaid: false }); }
+        throw e;
+      }
       last = r.status;
       if (r.status === 400 || r.status === 404) { console.error("model refused", model, JSON.stringify(cfg), r.status, cleanErr((await r.text()).slice(0, 300))); continue; }
       // 402: the Google AI account's prepaid credit has run out (21.12). No model can answer until it is topped up, and nothing
@@ -616,11 +626,15 @@ Deno.serve(withCors(async (req: Request) => {
     // big events and one long table stay one step with the place check (coordinator, 27.12 night: the raised view and the long table were not steady in two steps)
     // On by default (27.12 night): a new secret can only be typed by Noam, so "one" in VIZ_STEPS (VIZ_STEPS_NEXT on the test copy) is the off switch.
     const twoSteps = Deno.env.get(NEXT ? "VIZ_STEPS_NEXT" : "VIZ_STEPS") !== "one" && !input.prev && b.dining !== false && refs.length > 2 && seatCheckOn() && refs[0].qty <= 8 && !/ONE long banquet table/.test(input.items);
-    let out: Output, made = 1, stepsChecked = false;
-    if (twoSteps) {
+    let out: Output, made = 1, stepsChecked = false, partial = false;
+    // step 2's slot is claimed before step 1 (code, 27.12 night): a customer with only one slot left gets the usual one step, and no
+    // picture is ever made without a slot of its own. A slot claimed and not used is deleted, as a refused claim is.
+    const slotS2 = twoSteps ? await claim("styled") : null;
+    const release = (id: number) => db.from("visualizations").delete().eq("id", id);
+    if (twoSteps && slotS2 && !(slotS2 instanceof Response)) {
       const t1 = refs[0].qty, c1 = refs[1].qty;
       const step1: Input = { ...input, refs: refs.slice(0, 2), items: `${STEP1} ${input.items}` };
-      out = await provider.run(step1);
+      try { out = await provider.run(step1); } catch (e) { await release(slotS2.id); throw e; }
       const cloth1 = /tablecloth/i.test(refs[0].desc || ""); // the phone writes "every table with a white tablecloth" on the dining tables
       let s1 = await provider.seats(out, input.place, cloth1);
       // the fast check counts tables well but chairs only roughly (19 by eye came back as 18 to 32 on 27.12), so only a wrong number of tables or
@@ -642,19 +656,19 @@ Deno.serve(withCors(async (req: Request) => {
           if (s1b && s1b.same !== false && gap(s1b) < gap(s1)) { out = again; s1 = s1b; }
         } catch (e) { console.error("step 1 again failed", cleanErr(e)); await (unpaid(e) ? giveBack(slotR.id, "styled", 0) : settle(slotR.id, "styled", 0, false)); }
       }
-      // step 2 needs a slot of its own; without one the customer still gets a picture of the full order in one step
-      const slot2 = await claim("styled");
-      if (slot2 instanceof Response) { console.log("step 2: no slot, one step instead"); out = await provider.run(input); }
+      // step 2 uses the slot claimed before step 1. Too late, or failed: the customer gets step 1's picture (the best one so far), marked partial.
+      stepsChecked = true;
+      if (Date.now() - t > STEP2_START_BY_MS) { await release(slotS2.id); partial = true; console.log("step 2: too late, step 1 kept", Date.now() - t, "ms"); }
       else try {
         // step 2 keeps the dining photos: the update rules remove a piece whose photo is not in the order (round 2 of 27.12 tried without them)
         out = await provider.run({ ...input, prev: { data: out.image, mime: out.mime }, items: `${STEP2} ${input.items}` });
-        made++; await settle(slot2.id, "styled", 0, true);
-        stepsChecked = true;
+        made++; await settle(slotS2.id, "styled", 0, true);
       } catch (e) {
-        console.error("step 2 failed", cleanErr(e)); await (unpaid(e) ? giveBack(slot2.id, "styled", 0) : settle(slot2.id, "styled", 0, false));
-        throw e;
+        console.error("step 2 failed, step 1 kept", cleanErr(e)); await (unpaid(e) ? giveBack(slotS2.id, "styled", 0) : settle(slotS2.id, "styled", 0, false));
+        if (outOfCredit(e)) throw e;
+        partial = true;
       }
-      console.log("two steps done", "pictures", made, "step 1 count", JSON.stringify(s1));
+      console.log("two steps done", "pictures", made, "partial", partial, "step 1 count", JSON.stringify(s1));
     } else out = await provider.run(input);
     // Count check for new pictures: too few, and (viz 26.12) clearly too many chairs. The phone sends the dining tables first and the chairs second; a standing bar event has no dining chairs.
     const tables = refs[0]?.qty || 0, chairs = refs[1]?.qty || 0;
@@ -669,11 +683,15 @@ Deno.serve(withCors(async (req: Request) => {
       const fewChairs = countable && !!seen && seen.chairs < chairs * 0.7;
       // more chairs than ordered: a picture of a dinner the customer did not order (21 ordered, 26 drawn at 3 tables, Noam 26.12; 32 at 23:47)
       const manyChairs = countable && !!seen && seen.chairs >= chairs + 3 && seen.chairs > chairs * 1.15;
-      const tooBig = !!seen && !!seen.big; // a piece far bigger than its real size (viz 26.12 23:47: the sofa)
+      // a piece far bigger than its real size (viz 26.12 23:47: the sofa). Another paid picture on the fast model's word, so only with
+      // SIZE_CHECK=on (SIZE_CHECK_NEXT on the test copy) and only where the count is trusted (code, 27.12 night)
+      const tooBig = countable && Deno.env.get(NEXT ? "SIZE_CHECK_NEXT" : "SIZE_CHECK") === "on" && !!seen && !!seen.big;
       // viz 25.12: a picture of another, bigger place than the photo is the worst answer, worse than too few tables. It gets one
       // more try that keeps the real place, and if that also changes the place no picture is shown: the phone asks for another photo.
       const moved = !!seen && seen.same === false, unsure = !!seen && seen.same === "unsure";
-      if (seen && (moved || unsure || fewTables || fewChairs || manyChairs || tooBig)) {
+      const inTime = Date.now() - t <= SECOND_TRY_BY_MS; // a second try that could not finish before the platform's limit is not started
+      if (seen && !inTime && (moved || unsure || fewTables || fewChairs || manyChairs || tooBig)) console.log("seat check: off but too late for a second try", Date.now() - t, "ms");
+      if (seen && inTime && (moved || unsure || fewTables || fewChairs || manyChairs || tooBig)) {
         input.fix = `a first attempt at this very picture showed only about ${joined ? seen.chairs + " dining chairs" : seen.tables + " dining tables and " + seen.chairs + " chairs"}, although ${tables} tables and ${chairs} chairs were ordered. That is not acceptable: guests were left without a seat. This time place ALL ${tables} dining tables, each with its ${Math.ceil(chairs / tables)} chairs around it, as the order says. ${input.reception ? "Keep it a reception: the high bar tables stay on the open floor nearest the camera, and the dining tables stand along the sides and the back of the floor, in two lines along the edges if one does not hold them" : `Start right at the near edge of the floor, ${joined ? "run the long table to the far end of the floor and, if it still does not hold everyone, set a second long line right beside it" : "use three or four parallel rows across the whole width of the floor, and continue to its far end"}`}${isBig(input) ? ". Take it from the raised view described in Rule 1, a few metres up, so that every table is visible" : ""}. Count ${tables} tables before you finish.`;
         if (moved || unsure) input.fix = `a first attempt at this very picture replaced the customer's place with a different, larger one. That is the worst possible answer: the customer would be shown a place they do not have. This time keep the VERY SAME place as the venue photo, at its real size, with the same walls, windows, doors and floor, from the same spot, and set up only as many of the ordered tables and chairs as truly fit on its real free floor. Fewer than ordered is the correct answer for a small place: never enlarge, widen or rebuild the place to fit more.`;
         else if (tooBig && !fewTables && !fewChairs && !manyChairs) input.fix = `a first attempt at this very picture drew the ${seen.big} far bigger than its real size, so the event looked out of proportion. Draw every piece at the real size given with its photo, measured against the doors and against the dining tables and chairs; nothing near the camera may be enlarged. Keep exactly the ordered number of tables and chairs.`;
@@ -728,13 +746,13 @@ Deno.serve(withCors(async (req: Request) => {
       await after;
       if (storedOk) {
         console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
-        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}), ...(partial ? { partial: true } : {}) });
       }
       console.error("preview: full picture not stored, sending it in the reply");
     } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
     later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
-    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
+    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}), ...(partial ? { partial: true } : {}) });
   } catch (e) {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));

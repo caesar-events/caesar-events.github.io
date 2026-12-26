@@ -24,6 +24,7 @@ type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
+let failPictureAt = 0; // when set, that picture call (1 = the first) gets a 503 from the engine
 let seen: { tables: number; chairs: number; same?: boolean; lm?: string[] } = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
 let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
@@ -40,6 +41,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
+    if (failPictureAt && pictureCalls().length === failPictureAt) return new Response('overloaded', { status: 503 });
     if (engine === 'down') return new Response('overloaded', { status: 503 });
     if (engine === 'leaky') return new Response('overloaded for key=AIzaSyFAKEFAKEFAKE1234 see https://quota.example.com/p?token=abc123 or owner@example.com', { status: 503 });
     if (engine === 'text' || engine === 'broken') { // a reply that is not a picture, or one whose picture data cannot be read
@@ -63,7 +65,7 @@ const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativ
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
+  calls = []; engine = 'ok'; hold = null; failPictureAt = 0; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off', VIZ_STEPS: 'one', VIZ_STEPS_NEXT: 'one' }, env); // one step unless a test asks for two (two is the default live, 27.12)
 }
@@ -790,7 +792,7 @@ await t('a big event: its count is not trusted, so too few chairs pays for no se
 });
 await t('real size: each photo line carries its size, and a piece drawn far too big gets a second try that keeps the better picture (viz 26.12 23:47)', async () => {
   const settled = () => new Promise((r) => setTimeout(r, 20));
-  reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 3, { size: '2.4 × 1.2 m, 75 cm high' }), REF('כיסא', 21, { size: '<b>0.43</b> m' }), REF('ספה', 1, { size: 'about 2 × 0.9 m, 80 cm high' })] });
+  reset({ SIZE_CHECK: 'on' }); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 3, { size: '2.4 × 1.2 m, 75 cm high' }), REF('כיסא', 21, { size: '<b>0.43</b> m' }), REF('ספה', 1, { size: 'about 2 × 0.9 m, 80 cm high' })] });
   seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'], big: 'the sofa' } as any, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body); await settled();
   const first = JSON.stringify(pictureCalls()[0].body);
@@ -855,6 +857,36 @@ await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, 
   await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 2, 'two steps by default');
   reset({ VIZ_STEPS: 'one' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, '"one" is the off switch');
+});
+await t('two steps, money and time (code, 27.12 night): the slot for step 2 first, no picture without a slot, the best picture so far, size check off by default', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const body = (ticket: string) => scene(ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] });
+  const OK = { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] };
+  const mine = (c: { id: string }) => db.tables.visualizations.filter((v) => v.who === 'user:' + c.id);
+  // one slot left: the usual one step, one picture, and no picture is made without a slot
+  reset({ VIZ_STEPS: 'two' }); let c = await customer(); fill('user:' + c.id, 14); seenNext = [OK];
+  let r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 1, 'one step when only one slot is left');
+  assert.doesNotMatch(JSON.stringify(pictureCalls()[0].body), /STEP 1 OF 2/);
+  assert.equal(mine(c).length, 15, 'the 15 a day still hold');
+  // step 2 fails: the customer gets step 1's picture, marked partial; step 2's slot comes back (nothing billed on a 503)
+  reset({ VIZ_STEPS: 'two' }); c = await customer(); seenNext = [OK]; failPictureAt = 2;
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.partial, true); assert.equal(r.body.image, PNG, 'step 1 picture kept');
+  assert.equal(mine(c).length, 1, 'only step 1 counts for the customer');
+  assert.equal(db.tables.visualizations.filter((v) => v.who === 'returned:user:' + c.id).length, 1, 'step 2 slot given back');
+  // step 1 fails: no picture, the main slot comes back, step 2's unused slot is deleted
+  reset({ VIZ_STEPS: 'two' }); c = await customer(); failPictureAt = 1;
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 502); assert.equal(pictureCalls().length, 1);
+  assert.equal(mine(c).length, 0); assert.equal(db.tables.visualizations.length, 1, 'one row: the main slot, given back; the unused one is gone');
+  // the size check: a piece called too big costs another picture only with SIZE_CHECK=on
+  reset(); c = await customer(); seenNext = [{ ...OK, big: 'sofa' } as any];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21), REF('ספה', 1)] })); await settled();
+  assert.equal(pictureCalls().length, 1, 'no second try on "too big" unless SIZE_CHECK=on');
+  // the limits are exported so a reader can see the worst case stays under the platform's 150 s
+  const v = await import('../supabase/functions/visualize/index.ts' + '');
+  assert.ok(v.STEP2_START_BY_MS + v.IMAGE_CALL_MS + 14_000 < 150_000 && v.SECOND_TRY_BY_MS + v.IMAGE_CALL_MS + 14_000 < 150_000);
 });
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
