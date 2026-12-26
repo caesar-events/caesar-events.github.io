@@ -7555,6 +7555,111 @@
    ]
   }
  },
+ "walk small birthday one table Russian": {
+  "path": "kind =when place =food =seating wish",
+  "said": [
+   "הבנתי שיום ההולדת בקיץ, ביום.",
+   "הבנתי שיהיה רק כיבוד קל.",
+   "הבנתי שכולם יושבים סביב שולחנות."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "Маленький день рождения мужа, 15 человек, в июле днём, все за одним длинным столом, будет торт и закуски ⟨יום הולדת, ביולי, ביום, רק כיבוד קל, כולם יושבים⟩",
+   "guests": 15,
+   "season": "summer",
+   "time": "day",
+   "setting": "outdoor",
+   "food": "light",
+   "seating": "full",
+   "layout": "rows",
+   "style": "לבן",
+   "lang": "ru"
+  },
+  "style": "לבן",
+  "pick": "ch-nap+tb-oval",
+  "ideas": [
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
+  ],
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar-white:1",
+    "bin:3",
+    "buffet-classic-white:1",
+    "ch-nap:16",
+    "cup:32",
+    "fan:3",
+    "fork:16",
+    "napkin:16",
+    "plate:16",
+    "reception:1",
+    "tablecloth:2",
+    "tb-oval:2",
+    "umb:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
+ "walk small birthday one table Hebrew": {
+  "path": "kind =when place =food =seating wish",
+  "said": [
+   "הבנתי שיום ההולדת בקיץ, ביום.",
+   "הבנתי שיהיה רק כיבוד קל.",
+   "הבנתי שכולם יושבים סביב שולחנות."
+  ],
+  "event": {
+   "v": 1,
+   "kind": "birthday",
+   "kind_name": "יום הולדת",
+   "kind_text": "יום הולדת קטן לבעלי, 15 איש, ביולי בצהריים, כולם סביב שולחן אחד ארוך, עוגה וכיבוד",
+   "guests": 15,
+   "season": "summer",
+   "time": "day",
+   "setting": "outdoor",
+   "food": "light",
+   "seating": "full",
+   "layout": "rows",
+   "style": "לבן"
+  },
+  "style": "לבן",
+  "pick": "ch-nap+tb-oval",
+  "ideas": [
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
+  ],
+  "server": "",
+  "engine": {
+   "type": "birthday",
+   "unknown": 0,
+   "lines": [
+    "bar-white:1",
+    "bin:3",
+    "buffet-classic-white:1",
+    "ch-nap:16",
+    "cup:32",
+    "fan:3",
+    "fork:16",
+    "napkin:16",
+    "plate:16",
+    "reception:1",
+    "tablecloth:2",
+    "tb-oval:2",
+    "umb:3"
+   ],
+   "assume": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+   ]
+  }
+ },
  "lang family dinner in Arabic": {
   "path": "kind =when =place food ai ai wish",
   "said": [
