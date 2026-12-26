@@ -185,6 +185,14 @@ export const NAME_FIX = {
   3030: "מפה, מפות ומפיות פשתן",
   3025: "שטיח מרוקאי או בדואי",
   2983: "שטיחון בדואי או מרוקאי",
+  // (26.12) the English "Bowl" beside the Hebrew word for it, a lone English word, and a list with no spaces after its commas
+  2864: "קערית דגם SERRA צבע אפור",
+  2865: "קערית דגם SERRA צבע אבן",
+  2866: "קערית דגם SERRA צבע חול",
+  2789: "צלוחית מלאמין", // shallow, in the reception dishes (its picture)
+  6616: "קערית מלאמין", // the deeper bowl, in plates and bowls (its picture)
+  1699: "פינת ישיבה בחוץ", // "Outdoor" on the site; its picture is an outdoor sofa corner
+  3307: "אנדרפלייט מתכת: כסף, זהב, ברונזה",
 };
 
 export function build(files, leaves, appCatalog, media = new Map(), pictures = new Map(), sizes = new Map(), sameAsSite = new Map(), rules = {}) {
@@ -250,10 +258,14 @@ function main() {
     // the live products table takes kind chair/table/extra, and a price that is never shown (0 = none, as today) because
     // price_ils may not be empty. Rows start inactive: nothing reaches a screen until launch day, on Noam's yes.
     const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+    // (26.12) Noam's rule (21.12), "במקום ציוד יווני תרשום תמיד ציוד לבן": the rows the rep's back office reads say "לבן" too, as the
+    // screens and mails do (spec/spec.js whiteName, the same words)
+    const WHITE = { "יווני": "לבן", "יוונית": "לבנה", "יווניים": "לבנים", "יווניות": "לבנות" };
+    const white = (t) => String(t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
     const kind = (i) => /כיסא/.test(i.site_category) || i.group === "seating" ? "chair" : /^(?:שולחן|סט שולחנות|זוג שולחנות)/.test(i.name) ? "table" : "extra";
     console.log("-- products from caesarevents.com (tools/site-catalog.mjs --sql): names, kinds and site links, inactive, no price shown.");
     console.log("insert into public.products (id, kind, name, price_ils, source_url, active) values");
-    console.log(items.filter((i) => !i.app_ids).map((i) => `  (${q(i.id)}, ${q(kind(i))}, ${q(i.name)}, 0, ${q("https://caesarevents.com/?p=" + i.site_id)}, false)`).join(",\n") + "\non conflict (id) do nothing;");
+    console.log(items.filter((i) => !i.app_ids).map((i) => `  (${q(i.id)}, ${q(kind(i))}, ${q(white(i.name))}, 0, ${q("https://caesarevents.com/?p=" + i.site_id)}, false)`).join(",\n") + "\non conflict (id) do nothing;");
     return;
   }
   const out = JSON.stringify({ version: "2026-12-22", note: "Equipment from caesarevents.com, read 22.12 from the site's public product list: names, groups, site ids and the site's media id of each product's main picture. Built by tools/site-catalog.mjs from engine/site/*.tsv; do not edit by hand.", count: items.length, items }, null, 1) + "\n";

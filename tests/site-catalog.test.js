@@ -71,6 +71,8 @@ t('a piece the app already has shows once: the preview and the launch-day rows l
   assert.ok(/!\(i\.app_ids&&i\.app_ids\.length\)/.test(preview), 'the preview skips site pieces with app_ids');
   const sql = execFileSync(process.execPath, [path.join(root, 'tools/site-catalog.mjs'), '--sql'], { encoding: 'utf8' });
   for (const i of site.items.filter((x) => x.app_ids)) assert.ok(!sql.includes("'" + i.id + "'"), i.id + ' is in the app already and must not be a second row');
+  // (26.12) Noam's rule (21.12): the back office rows say "לבן" in place of "יווני", as the screens and mails do
+  assert.ok(!/יוונ/.test(sql), 'no "יווני" in the products rows'); assert.ok(sql.includes("'שולחן עגול לבן'"), 'site-655 reads לבן');
   const umb = site.items.find((x) => x.site_id === 8642); assert.deepStrictEqual(umb.app_ids, ['umb'], 'the fringed cream parasol is the app\'s umb');
   // matched by hand (engine/site/same-as.tsv): the site sells them under another name
   for (const [sid, app] of [[4791, 'tb-x'], [4888, 'tb-knight'], [848, 'tb-round'], [1776, 'ch-napwal'], [8296, 'ch-napblk'], [8215, 'ch-rio'], [1609, 'coffee']]) {
