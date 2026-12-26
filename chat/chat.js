@@ -564,7 +564,7 @@ function wishReplies(){
     if(n&&n===S.guests)return {t:`${p}: עדכנתי ל-${n} אורחים.`};
     if(said(settingOf,'setting')||said(foodOf,'food')||said(timeOf,'time')||said(seasonOf,'season')||((kindOf(ansOf('kind'))||{}).id!==ev.kind&&said(t=>{const k=kindOf(t);return k&&k.id!=='other'?k.id:''},'kind')))return {t:`${p}: עדכנתי את זה באירוע.`}}
    {const cw=clothWish(p);if(cw&&S.add.cloth&&cw.other)return {t:`${p}: המפות נכנסו למפרט, ואת הצבע העברתי לנציג.`}} // the colour is the request; the tablecloths are already in
-   if(clothOffPart(p))return clothWith()?{t:`${p}: השולחן הזה יוצא עם מפה, העברתי את הבקשה לנציג.`}:!S.add.cloth?{t:`${p}: המפות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.`}:{p,rep:true};
+   if(clothOffPart(p))return clothWith()?{t:`${p}: השולחן הזה יוצא עם מפה, אז העברתי את הבקשה לנציג.`}:!S.add.cloth?{t:`${p}: המפות לא ברשימה. אם תרצו, אפשר להוסיף אותן ברשימת הציוד.`}:{p,rep:true};
    const hit=CHECK.filter(([r])=>r.test(p)).concat(CHAIRS.filter(c=>P[c]&&P[c].n&&p.includes(P[c].n.split(' ')[0])).map(c=>[0,()=>S.pick.chair===c]));
    {const off=(offs[pi]||[]).filter(k=>x[k]===false);if(off.length)return {t:`${p}: ${off.map(k=>OFFABLE[k][1]).join(' ו')} לא ברשימה. אם תרצו, אפשר להוסיף ${off.some(k=>OFFABLE[k][2]==='m')?'אותם':'אותן'} ברשימת הציוד.`}}
    if(hit.length&&WISH_NOT.test(p))return sp&&hit.every(([,f])=>!f())?{t:`${p}: זה לא במפרט.`}:{p,rep:true}; // "בלי מאווררים", "יש לנו צל": a piece they don't want is never "in the spec"; "not in it" only when the spec was read, otherwise the representative hears
