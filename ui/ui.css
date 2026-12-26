@@ -1027,3 +1027,7 @@ div.itm:active{opacity:1;transform:none}
    opening screen drew it mirrored ("CAESAR | סטודיו") while the top bar drew "סטודיו | CAESAR"; both now carry dir="rtl",
    and on a left-to-right page the opening one still sits at the left */
 [dir=ltr] .hin .brand[dir=rtl]{justify-content:flex-end}
+/* design night 27.12: in English and Russian the Hebrew line under a translated name (and a Hebrew-only site name split in two)
+   keeps dir="rtl" for its reading order, but it also took its own right edge, so it stood at the far side of the card, away
+   from the name above it. On a left-to-right page it now starts at the left like the rest of the card */
+[dir=ltr] :is(.he-nm,.nmt)[dir=rtl]{text-align:left}
