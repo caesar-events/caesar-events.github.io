@@ -849,6 +849,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    assert.ok(!plain(c.ctx.CH.done||[]).some(l=>l.startsWith('שולחן אחד ארוך')&&l.includes('העברתי')),'and the wish is not passed on as missing: '+JSON.stringify(plain(c.ctx.CH.done||[])));
    c=await longOf('שולחן ארוך אחד לכולם','ch-napblk');assert.equal(c.ctx.S.layout,'long');assert.equal(c.ctx.S.pick.table,'tb-x','a black chair gets the black-legged long table');
    c=await longOf('שולחנות עגולים, ושולחן אחד ארוך לראש','ch-nap');assert.equal(c.ctx.S.pick.table,'tb-round','round tables in their words stay');assert.equal(c.ctx.S.layout,'','and are not joined');
+   c=await longOf('one long table, everyone around it','ch-nap');assert.equal(c.ctx.S.layout,'long','"around" is not "round"');assert.equal(c.ctx.S.pick.table,'tb-oak');
    c=await longOf('בלי שולחן ארוך','ch-nap');assert.equal(c.ctx.S.layout,'','"בלי שולחן ארוך" asks for no long table');assert.equal(c.ctx.S.pick.table,'tb-round');}
   h=await go('חינה',{place:'דלג'});assert.ok(h.els.chat.innerHTML.includes('עוד כמה שאלות קצרות'),'several questions left');
   const hs=run('?live=1&chat=script',()=>null),C=()=>hs.ctx.CH,nx=()=>C().qs[C().a.length];hs.ctx.S.guests=30;hs.ctx.openChat();await idle(hs);await hs.ctx.answer('חינה');await idle(hs);
