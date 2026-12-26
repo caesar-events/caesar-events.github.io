@@ -586,14 +586,22 @@ function finishChat(d){
   S.note=[wq?Q+S.note:S.note,...(CH.side||[]).map(s=>Q+s),CH.few?`מספר האורחים שנכתב בשיחה: ${CH.few}`:''].map(s=>String(s||'').trim()).filter((s,i,a)=>s&&a.indexOf(s)===i).reduce((a,s)=>a?a+(/[.?!？]$/.test(a)?' ':'. ')+s:s,'').slice(0,300); // a price or delivery question asked during the chat reaches the representative with the order
   const x={};for(const e of EXTRAS)if((d.extras||[]).includes(e))x[e]=true;
   const wl=wishedOf(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).concat(CH.wishWas?[CH.wishWas]:[]).join(' . ')).filter(e=>EXTRAS.includes(e));for(const e of wl)if(e!=='bar')x[e]=true;for(const e of offOf(ansOf('wish')===NOSKIP?'':ansOf('wish')))x[e]=false; // "פופים לילדים": what the customer asked for in words is in the pick, also when the rules or the AI left it out // what the AI did not pick stays unset, not false: false means the customer took it off, and the quantity engine then leaves it out
-  S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';if(S.layout==='long'&&P[d.table].q==='round')S.layout=''; // round tables can't be joined end to end: regular rows
+  // One long table in the customer's own words (any answer, the wish, or the long-table chip) is their choice: the AI's "rows" doesn't undo it,
+  // and a round table in the set (the company set, or the AI's pick) gives way to a long table that goes with the chair, since round tables
+  // can't be joined end to end (viz 26.12, UX: "שולחן אחד ארוך" still showed round tables). They asked for round tables too, or only the AI
+  // said long: regular rows, as before.
+  const own=CH.a.filter(a=>a!==NOSKIP).concat(S.note||'').join(' . '),LONGW=/שולחן (?:אחד )?ארוך|שולחנות מחוברים|long table/i,ownRound=/עגול|round/i.test(own),
+   ownLong=LONGW.test(own)&&!/(?:לא|בלי|ללא|no|without)\s+(?:צריך\s+)?(?:שולחן (?:אחד )?ארוך|שולחנות מחוברים|(?:a\s+)?long table)/i.test(own)&&!ownRound;
+  if(ownLong&&S.layout!=='bar')S.layout='long';
+  let longSwap=false;if(S.layout==='long'&&P[d.table]&&P[d.table].q==='round'){if(ownLong){d={...d,table:/blk/.test(d.chair||'')?'tb-x':'tb-oak',reason:''};longSwap=true}else S.layout=''}
+  S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';
  S.clothMine=false;S.xMine={};
   S.xWish=wl.filter(e=>x[e]).reduce((o,e)=>(o[e]=true,o),{}); // only the customer's own words, not a tapped option; the page sends it to the engine as 'asked' (contract 1.4)
  S.col.cloth=COLORS[d.cloth_color]?d.cloth_color:'white';
   {const cw=clothWish(CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i]&&!(CH.qs[i][1]||[]).includes(a)).concat(CH.wishWas?[CH.wishWas]:[]).join(' . '));if(cw){S.add.cloth=true;S.clothMine=true;if(cw.color)S.col.cloth=cw.color}} // the customer's own cloth colour goes in the pick (clothMine), never "to match the style" (UX 22.12)
   if(ansOf('wish')!==NOSKIP&&clothOff(ansOf('wish'))&&!clothWith())S.add.cloth=false; // "בלי מפות" wins over the style; a table that goes out with its cloth keeps it, and the list still offers them
   S.style=(styleKeyOf(ansOf('style'))?STYLES[styleKeyOf(ansOf('style'))].n:'')||(styleKeyOf(d.style)?STYLES[styleKeyOf(d.style)].n:d.style)||(choseStyle()?'':ansOf('style'))||(k=>k&&STYLES[k]?STYLES[k].n:'')(kindStyle(CH.a.join(' ')))||'';S.advised=true;S.edited=false;S.advice=d.reason||`בחרנו לכם ${P[d.chair].n} עם ${P[d.table].n}.`; // a style the AI names ("יווני") reads as the app's own name for it ("לבן")
-  if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
+  if(S.layout==='bar'){S.pick.x.hibar=true;if(!CH.ai||!d.done)S.advice=`המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: ${nBar()} שולחנות בר, לכל אחד שני כיסאות בר.`}else if(S.layout==='long'&&(!CH.ai||!d.done||longSwap))S.advice+=' את השולחנות נחבר לשולחן אחד ארוך, כדי שכולם ייכנסו.';
   const ww=ansOf('wish'),rel=!CH.rel&&relOf(ww);if(rel){const tot=wishGuests(ww)||(/\d+\s*\+?\s*(?:איש|אנשים|אורחים|מוזמנים|guests|people)/i.test(String(ww).replace(RELX,' '))?guestsIn(ww):0),n=Math.max(MING,(tot||S.big||S.guests)+rel);if(n>MAXG){S.big=Math.min(2000,n);S.guests=MAXG}else{S.guests=n;S.big=0}CH.rel=S.big||S.guests} // "תוריד 10 אורחים" at the last question: once, from the count so far
   const g=rel?0:changedGuests()||wishGuests(ansOf('wish'));if(g>MAXG){S.big=Math.min(2000,g);S.guests=MAXG}else if(g>=MING){S.guests=g;S.big=0}else if(g>0){S.guests=MING;S.big=0;if(CH.few!==g){CH.few=g;S.note=[S.note,`מספר האורחים שנכתב בשיחה: ${g}`].filter(Boolean).join('. ').slice(0,300)}} // "בעצם יגיעו מאה ועשרים איש"
   S.event=eventProfile(CH.read);const dt=chatDate();if(dt){S.date=dt;S.dateChat=true} // a date typed in the chat fills the order form's date

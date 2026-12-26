@@ -2497,7 +2497,7 @@
    "time": "evening",
    "setting": "outdoor",
    "food": "buffet",
-   "layout": "rows",
+   "layout": "long",
    "style": "עסקי נקי",
    "wish": "שולחן ארוך לכולם, בר משקאות, ותאורה צבעונית"
   },
@@ -2509,7 +2509,8 @@
   ],
   "server": "app,app,app,app,ai,ai,app",
   "replies": [
-   "את שאר הבקשה העברתי לנציג, והוא יחזור אליכם על זה."
+   "שולחן ארוך לכולם: נכנס למפרט.",
+   "בר משקאות: העברתי לנציג, והוא יחזור אליכם על זה."
   ],
   "engine": {
    "type": "company",
@@ -7367,7 +7368,7 @@
    "setting": "outdoor",
    "food": "buffet",
    "seating": "full",
-   "layout": "rows",
+   "layout": "long",
    "style": "לבן"
   },
   "style": "לבן",
