@@ -2,13 +2,22 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- Security policy (code team, Dec 11 2026): scripts only from this site; data only to the Supabase project; fonts from this site. raw.githubusercontent.com is only for test links, which send pictures from there. A new outside address must be added here and in tests/csp.test.js. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://raw.githubusercontent.com; connect-src 'self' https://kizbawgcjjyhyvwvudgg.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- design 13.12: the page is drawn light only, so a phone's forced dark mode (Chrome "dark theme for sites") leaves it as designed instead of guessing at its colours -->
+<meta name="color-scheme" content="only light">
 <meta name="robots" content="noindex">
 <title>קיסר סטודיו · שאלון אפיון</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="preload" href="assets/fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+<style>/* the fonts come from our own site, so the page doesn't wait on Google */
+@font-face{font-family:'Rubik';font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/rubik-hebrew.woff2) format('woff2');unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/rubik-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+</style>
 <style>
-:root{color-scheme:light;--stage:#F4F1EC;--paper:#fff;--ink:#1B1A18;--mute:#75706A;--line:#E6E0D7;--tan:#A9865B;--tan-soft:#F3EADD;--ok:#2E7D5B;--warn:#B4432B}
+:root{color-scheme:only light;--stage:#F4F1EC;--paper:#fff;--ink:#1B1A18;--mute:#75706A;--line:#E6E0D7;--tan:#A9865B;--tan-soft:#F3EADD;--ok:#2E7D5B;--warn:#B4432B}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
 body{margin:0;background:var(--stage);color:var(--ink);font-family:"Rubik",Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -72,7 +81,7 @@ input:focus,textarea:focus{outline:0;border-color:var(--tan);background:#fff}
 </style>
 </head>
 <body>
-<div id="gate" class="gate" hidden><h1>הקישור לא שלם</h1><p>השאלון נפתח רק מהקישור המלא שנשלח אליכם. בקשו מנועם לשלוח אותו שוב.</p></div>
+<main id="gate" class="gate" hidden><h1>הקישור לא שלם</h1><p>השאלון נפתח רק מהקישור המלא שנשלח אליכם. בקשו מנועם לשלוח אותו שוב.</p></main>
 <div id="app" hidden>
 <div class="bar"><div class="bar-in">
   <div class="bar-top"><div class="brand">קיסר <i>סטודיו</i> · אפיון</div><div class="stat" id="stat" role="status">טוען…</div></div>
@@ -166,7 +175,7 @@ const S=[
 ];
 let A={},FILES=[],timer=0,saving=false,dirty=false;
 const $=id=>document.getElementById(id),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function stat(t,bad){$('stat').textContent=t;$('stat').className='stat'+(bad?' bad':'')}
 async function call(body){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:K,...body})});if(!r.ok)throw new Error(r.status);return r.json()}
 function touch(){dirty=true;try{localStorage.setItem('brief',JSON.stringify(A))}catch(e){}progress();clearTimeout(timer);timer=setTimeout(save,1200);stat('שומר…')}

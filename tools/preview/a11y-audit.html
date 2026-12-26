@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>בדיקת ניגודיות ואזורי לחיצה</title>
+<style>body{font-family:Heebo,Arial,sans-serif;margin:0;background:#f4f4f4;color:#1f1f1f}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#fff;box-shadow:0 1px 0 #ddd;font-size:14px}
+select,button{font:inherit;padding:4px 10px}
+#out{padding:12px 14px;font-size:13px;line-height:1.45}
+#out h2{font-size:15px;margin:18px 0 6px}
+#out table{border-collapse:collapse;background:#fff;width:100%}
+#out td,#out th{border:1px solid #e2e2e2;padding:4px 6px;text-align:start;vertical-align:top}
+#out .ok{color:#2e7d57;font-weight:700}
+#f{position:absolute;inset-inline-start:-99999px;top:0;height:900px;border:0}</style></head>
+<body>
+<div class="bar"><label for="pg">עמוד:</label><select id="pg"><option value="app">אפליקציה ללקוח</option><option value="admin">עמוד הניהול (נתוני דוגמה)</option></select>
+<label for="w">רוחב:</label><select id="w"><option>360</option><option selected>375</option><option>768</option><option>1280</option></select>
+<label><input type="checkbox" id="hosted"> באתר של קיסר (‎.hosted‎)</label>
+<button id="go">לבדוק</button><output id="st" role="status"></output></div>
+<div id="out"></div>
+<iframe id="f" title="העמוד הנבדק"></iframe>
+<script>
+// Preview only (design, 13.12.2026). Loads the DEMO app (no ?live=1, nothing reaches a server) or the admin preview with sample data,
+// walks its screens and states, and lists every piece of text under WCAG AA contrast (4.5:1, or 3:1 for large text) and every
+// tap target smaller than 44x44 CSS px. Text on a photo or gradient is listed apart, since its background can't be measured here.
+const AUDIT = String.raw`
+(function(){
+const P=c=>{const m=c.match(/[\d.]+/g);if(!m)return null;return{r:+m[0],g:+m[1],b:+m[2],a:m[3]===undefined?1:+m[3]}};
+const over=(f,b)=>({r:f.r*f.a+b.r*(1-f.a),g:f.g*f.a+b.g*(1-f.a),b:f.b*f.a+b.b*(1-f.a),a:1});
+const L=c=>{const t=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*t(c.r)+.7152*t(c.g)+.0722*t(c.b)};
+const ratio=(a,b)=>{const x=L(a),y=L(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const hex=c=>'#'+[c.r,c.g,c.b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+function bgOf(el){const stack=[];let e=el;while(e&&e.nodeType===1){const cs=getComputedStyle(e);if(cs.backgroundImage&&cs.backgroundImage!=='none')return{img:1};const c=P(cs.backgroundColor);if(c&&c.a>0){stack.push(c);if(c.a>=1)break}e=e.parentElement}
+ let b={r:255,g:255,b:255,a:1};for(let i=stack.length-1;i>=0;i--)b=over(stack[i],b);return{c:b}}
+function vis(el){const r=el.getBoundingClientRect();if(!r.width||!r.height)return false;let e=el;while(e&&e.nodeType===1){const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0)return false;if(e.getAttribute('aria-hidden')==='true')return false;e=e.parentElement}return true}
+function name(el){let s=el.tagName.toLowerCase();if(el.id)s+='#'+el.id;if(el.classList.length)s+='.'+[...el.classList].slice(0,3).join('.');return s}
+function contrast(){const out=[],img=[];const seen=new Set();
+ const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while((n=tw.nextNode())){const t=n.nodeValue.trim();if(!t)continue;const el=n.parentElement;if(!el||seen.has(el)||['SCRIPT','STYLE','NOSCRIPT','OPTION'].includes(el.tagName))continue;seen.add(el);
+  if(!vis(el)||el.closest('[disabled],[aria-disabled="true"]'))continue;
+  const cs=getComputedStyle(el),fg=P(cs.color);if(!fg)continue;const bg=bgOf(el),txt=t.slice(0,40);
+  const px=parseFloat(cs.fontSize),bold=+cs.fontWeight>=700,large=px>=24||(bold&&px>=18.66),need=large?3:4.5;
+  if(bg.img){img.push({el:name(el),txt});continue}
+  const r=ratio(over(fg,bg.c),bg.c);if(r<need)out.push({el:name(el),txt,fg:hex(over(fg,bg.c)),bg:hex(bg.c),r:+r.toFixed(2),need,px})}
+ return{out,img}}
+function grow(el,r){let x0=r.left,y0=r.top,x1=r.right,y1=r.bottom;for(const p of['::before','::after']){const cs=getComputedStyle(el,p);if(cs.content==='none'||cs.position!=='absolute')continue;
+  const t=parseFloat(cs.top),b=parseFloat(cs.bottom),l=parseFloat(cs.left),rr=parseFloat(cs.right);if(t<0)y0=Math.min(y0,r.top+t);if(b<0)y1=Math.max(y1,r.bottom-b);if(l<0)x0=Math.min(x0,r.left+l);if(rr<0)x1=Math.max(x1,r.right-rr)}
+ return{w:x1-x0,h:y1-y0}}
+function targets(){const out=[],inl=[];const q='a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=radio],[role=checkbox],[role=tab],[role=switch],[tabindex="0"]';
+ for(let el of document.querySelectorAll(q)){let tgt=el;const cs=getComputedStyle(el);
+  // a tick box or radio inside a label is pressed through the whole label, so the label is its target
+  if(el.tagName==='INPUT'&&/radio|checkbox|file/.test(el.type)){const lb=el.closest('label')||(el.id&&document.querySelector('label[for="'+el.id+'"]'));if(lb)tgt=lb}
+  if(!vis(tgt)||el.disabled)continue;const r=tgt.getBoundingClientRect(),g=grow(tgt,r);if(g.w>=43.5&&g.h>=43.5)continue;
+  const tcs=getComputedStyle(tgt),inline=tcs.display==='inline'&&tgt.parentElement&&tgt.parentElement.textContent.trim().length>tgt.textContent.trim().length+8;
+  (inline?inl:out).push({el:name(tgt),txt:(tgt.getAttribute('aria-label')||tgt.textContent||tgt.value||'').trim().slice(0,40),w:Math.round(g.w),h:Math.round(g.h)})}
+ return{out,inl}}
+window.__AUDIT=function(){const c=contrast(),t=targets();return{c:c.out,img:c.img,t:t.out,inl:t.inl}};
+})();`;
+const APP_STEPS = [
+  ['פתיחה', ``],
+  ['הצטרפות', `go('join')`],
+  ['צילום', `go('photo')`],
+  ['צילום: שגיאה', `PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:'נסו צילום רחב יותר של המקום, מגובה העיניים.',again:1};go('photo')`],
+  ['אורחים', `go('guests')`],
+  ['בלי חיבור', `go('guests');offbar(false)`],
+  ['קריאת הצילום', `go('scan')`],
+  ['תוצאה', `S.made=true;go('result')`],
+  ['תוצאה: הדמיה בהכנה', `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result')`],
+  ['תוצאה: הדמיה מוצגת', `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='share.jpg';VZ.key=vizKey();go('result')`],
+  ['תוצאה: הדמיה לא נוצרה', `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=2;VZ.err='x';go('result')`],
+  ['מפרט', `S.made=true;go('checkout')`],
+  ['מפרט: לא נשלח', `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>SEND_FAIL('כל מה שבחרתם שמור. נסו שוב בעוד רגע.'),50)`],
+  ['נשלח', `S.made=true;S.order={no:'K-1A2B3C',saved:true,delivered:true,mailed:true,addr:'הרצל 1, תל אביב',dateText:'1 ביוני',what:'30 אורחים',spec:''};go('done')`],
+  ['שיחה', `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},100)`],
+];
+const ADMIN_STEPS = [['מבט על', `show('stats',document.querySelectorAll('.tabs button')[0])`], ['מפרטים', `show('orders',document.querySelectorAll('.tabs button')[1])`],
+  ['קטלוג', `show('catalog',document.querySelectorAll('.tabs button')[2])`]];  // the costs tab is hidden for now (22.12)
+const f = document.getElementById('f'), out = document.getElementById('out'), st = document.getElementById('st');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let cache = {};
+async function src(path) { if (!cache[path]) cache[path] = await (await fetch(path)).text(); return cache[path]; }
+function load(html, base, pre) {
+  return new Promise(res => { f.onload = () => res(); f.srcdoc = html.replace('<head>', '<head><base href="' + base + '">' + (pre || '')).replace('</body>', '<script>' + AUDIT + '<\/script></body>'); });
+}
+// The app's CSP blocks eval, so steps go in as inline scripts (allowed there).
+const inj = (win, code) => { const sc = win.document.createElement('script'); sc.textContent = 'try{' + code + '}catch(e){window.__ERR=String(e)}'; win.document.body.appendChild(sc); if (win.__ERR) { const e = win.__ERR; win.__ERR = 0; throw new Error(e); } };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function run() {
+  out.innerHTML = ''; const w = +document.getElementById('w').value, page = document.getElementById('pg').value, hosted = document.getElementById('hosted').checked;
+  f.style.width = w + 'px'; const results = [];
+  if (page === 'admin') return runAdmin(w);
+  const base = new URL('../../', location.href).href;
+  const html = await src('../../index.html');
+  for (const [label, code] of APP_STEPS) {
+    st.textContent = 'בודק: ' + label + '…';
+    await load(html, base, hosted ? '<script>document.documentElement.classList.add("hosted")<\/script>' : '');
+    await wait(900);
+    const win = f.contentWindow;
+    try { if (code) inj(win, code); } catch (e) { results.push({ label, err: String(e) }); continue; }
+    await wait(900);
+    try { results.push({ label, ...win.__AUDIT() }); } catch (e) { results.push({ label, err: String(e) }); }
+  }
+  st.textContent = 'סיום.'; report(results, w, page, hosted);
+}
+// The admin page is audited inside the spec team's preview (admin-spec.html), whose fetch answers with sample data.
+async function runAdmin(w) {
+  const results = []; f.style.width = (w + 24) + 'px';
+  await new Promise(res => { f.onload = res; f.removeAttribute('srcdoc'); f.src = 'admin-spec.html?w=' + w; });
+  await wait(2500);
+  const win = f.contentWindow.document.getElementById('f').contentWindow;
+  // The spec preview answers only the specs tab; sample numbers here let the other three tabs draw too.
+  const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), base0 = win.fetch;
+  const MORE = {
+    stats: { stats: { days: 30, sessions: 120, joins: 40, orders: 12, realistic: 9, funnel: { home: 120, photo: 90, guests: 70, join: 40, result: 35, checkout: 14, done: 12 }, top: [{ id: 'p1', n: 6 }, { id: 'p2', n: 3 }], by_day: [0, 1, 2, 3, 4, 5, 6].map(n => ({ day: day(n), n: n % 3 })) } },
+    costs: { costs: { days: 30, image_ils: 0.41, chat_ils: 0.03, total_ils: 9.7, images: 20, chats: 50, customers: 40, specs: 12, by_day: [0, 1, 2, 3, 4, 5, 6].map(n => ({ d: day(n), ils: (n % 4) * 0.8, images: n % 4, chats: n })), by_customer: [{ who: 'דנה לוי', images: 3, chats: 6, ils: 1.41 }] } },
+    products: { products: [{ id: 'p1', name: 'כיסא ביירון מושב שמנת', kind: 'chair', description: 'עץ כהה, גב קלוע', width_m: 0.5, depth_m: 0.55, height_m: 0.9, image_url: 'assets/venue.jpg', active: true }, { id: 'p2', name: 'שולחן עץ אלון ענק', kind: 'table', description: 'עד 10 סועדים', width_m: 2.4, depth_m: 1, height_m: 0.76, image_url: 'assets/venue.jpg', active: true }] },
+  };
+  win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action; return MORE[a] ? new Response(JSON.stringify(MORE[a]), { status: 200, headers: { 'Content-Type': 'application/json' } }) : base0(url, init); };
+  inj(win, AUDIT);
+  for (const [label, code] of ADMIN_STEPS) {
+    st.textContent = 'בודק: ' + label + '…';
+    try { inj(win, code); } catch (e) { results.push({ label, err: String(e) }); continue; }
+    await wait(1500);
+    try { results.push({ label, ...win.__AUDIT() }); } catch (e) { results.push({ label, err: String(e) }); }
+  }
+  st.textContent = 'סיום.'; report(results, w, 'admin', false);
+}
+function report(rs, w, page, hosted) {
+  const key = new Map(); let html = `<p>${page === 'app' ? 'אפליקציה' : 'ניהול'} · ${w}px${hosted ? ' · hosted' : ''} · ${rs.length} מסכים</p>`;
+  const C = new Map(), T = new Map(), I = new Map(), IMG = new Map(), ERR = [];
+  for (const r of rs) {
+    if (r.err) { ERR.push(r.label + ': ' + r.err); continue; }
+    for (const x of r.c) { const k = x.el + '|' + x.fg + '|' + x.bg; if (!C.has(k)) C.set(k, { ...x, at: [] }); C.get(k).at.push(r.label); }
+    for (const x of r.t) { const k = x.el + '|' + x.txt; if (!T.has(k)) T.set(k, { ...x, at: [] }); T.get(k).at.push(r.label); }
+    for (const x of r.inl) { const k = x.el + '|' + x.txt; if (!I.has(k)) I.set(k, { ...x, at: [] }); I.get(k).at.push(r.label); }
+    for (const x of r.img) { const k = x.el; if (!IMG.has(k)) IMG.set(k, { ...x, at: [] }); IMG.get(k).at.push(r.label); }
+  }
+  const at = a => esc([...new Set(a)].join(', '));
+  html += `<h2>ניגודיות מתחת ל-AA (${C.size})</h2>` + (C.size ? `<table><tr><th>רכיב</th><th>טקסט</th><th>צבע / רקע</th><th>יחס</th><th>נדרש</th><th>גודל</th><th>איפה</th></tr>${[...C.values()].map(x => `<tr><td>${esc(x.el)}</td><td>${esc(x.txt)}</td><td>${x.fg} על ${x.bg}</td><td>${x.r}</td><td>${x.need}</td><td>${x.px}px</td><td>${at(x.at)}</td></tr>`).join('')}</table>` : '<p class="ok">אין</p>');
+  html += `<h2>אזורי לחיצה קטנים מ-44 (${T.size})</h2>` + (T.size ? `<table><tr><th>רכיב</th><th>שם</th><th>רוחב×גובה</th><th>איפה</th></tr>${[...T.values()].map(x => `<tr><td>${esc(x.el)}</td><td>${esc(x.txt)}</td><td>${x.w}×${x.h}</td><td>${at(x.at)}</td></tr>`).join('')}</table>` : '<p class="ok">אין</p>');
+  html += `<h2>קישורים בתוך משפט (פטורים לפי WCAG, לבדיקה בעין) (${I.size})</h2>` + (I.size ? `<table>${[...I.values()].map(x => `<tr><td>${esc(x.el)}</td><td>${esc(x.txt)}</td><td>${x.w}×${x.h}</td><td>${at(x.at)}</td></tr>`).join('')}</table>` : '<p class="ok">אין</p>');
+  html += `<h2>טקסט על תמונה או מעבר צבע (לבדיקה בעין) (${IMG.size})</h2>` + (IMG.size ? `<table>${[...IMG.values()].map(x => `<tr><td>${esc(x.el)}</td><td>${esc(x.txt)}</td><td>${at(x.at)}</td></tr>`).join('')}</table>` : '<p class="ok">אין</p>');
+  if (ERR.length) html += `<h2>מסכים שלא נפתחו</h2><ul>${ERR.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`;
+  out.innerHTML = html;
+}
+document.getElementById('go').onclick = run;
+const q = new URLSearchParams(location.search);
+if (q.get('w')) document.getElementById('w').value = q.get('w');
+if (q.get('p')) document.getElementById('pg').value = q.get('p');
+if (q.get('hosted')) document.getElementById('hosted').checked = true;
+if (q.get('run')) run();
+</script>
+</body></html>

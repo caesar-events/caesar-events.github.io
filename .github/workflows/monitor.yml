@@ -1,0 +1,66 @@
+# Launch-day monitor (docs/monitoring.md). Asks each function's health check and, with the admin code, the
+# back office's problems report for the last hour. A failed scheduled run is the alert: GitHub emails the account that
+# last changed this file's schedule. Scheduled runs only happen from the default branch (main), so the schedule starts
+# by itself when the app goes live. On a pull request that touches the monitor it checks the test copies and only reports.
+name: monitor
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/monitor.mjs
+      - .github/workflows/monitor.yml
+      - "supabase/functions/*/health.ts"
+      - tools/cost-watch.mjs
+permissions:
+  contents: read
+  issues: write # the alert issue below (scheduled runs only)
+concurrency:
+  group: monitor-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Functions and problems
+        env:
+          # the admin code is a repository secret set at go-live (runbook); never on pull requests
+          ADMIN_CODE: ${{ github.event_name != 'pull_request' && secrets.MONITOR_ADMIN_CODE || '' }}
+          # stuck-spec sweep: re-sends specs that never reached Caesar's rep (rep mail only). Off until the repository
+          # variable MONITOR_SWEEP is set to "on" (runbook); never on pull requests
+          MONITOR_SWEEP: ${{ github.event_name != 'pull_request' && vars.MONITOR_SWEEP || '' }}
+          MONITOR_SOFT: ${{ github.event_name == 'pull_request' && '1' || '' }}
+          TARGET: ${{ github.event_name == 'pull_request' && 'next' || vars.MONITOR_TARGET || 'live' }}
+          # cost watch: hourly in launch week; set the repository variable MONITOR_COST_EVERY_HOURS to 24 afterwards (tools/cost-watch.mjs)
+          MONITOR_COST_EVERY_HOURS: ${{ vars.MONITOR_COST_EVERY_HOURS || '1' }}
+          MONITOR_COST_NOW: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: node tools/monitor.mjs "$TARGET"
+      # The alert, in plain words, where whoever watches this repository gets it by mail (launch check 24.12): GitHub's own
+      # mail for a failed scheduled run goes to whoever last changed the schedule line, which may be no one who reads it.
+      # One open issue labelled monitor-alert; while it stays open, a new failure adds a comment at most once an hour.
+      # The repo is public, so the issue says only that the check failed, its time and the run's link: no customer, count
+      # or function name (engine review 24.12). Close the issue once it is fixed.
+      - name: Alert by issue
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -u
+          gh label create monitor-alert --color B60205 --description "the 15-minute check found a problem" 2>/dev/null || true
+          body="הבדיקה האוטומטית נכשלה ($(TZ=Asia/Jerusalem date '+%d.%m %H:%M')). $RUN"
+          open=$(gh issue list --label monitor-alert --state open --json number,updatedAt --jq '.[0] // empty')
+          if [ -z "$open" ]; then
+            gh issue create --title "הבדיקה האוטומטית נכשלה" --label monitor-alert --body "$body"
+          else
+            n=$(echo "$open" | jq -r .number); at=$(echo "$open" | jq -r .updatedAt)
+            if [ $(( $(date +%s) - $(date -d "$at" +%s) )) -ge 3600 ]; then gh issue comment "$n" --body "$body"; else echo "issue #$n was updated in the last hour; no new comment"; fi
+          fi

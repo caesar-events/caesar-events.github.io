@@ -1,0 +1,109 @@
+# יום ראשון למפתח · A developer's first day
+
+עמוד אחד שמתחילים ממנו. כל השאר כבר כתוב ב-`handover.md` וב-`ARCHITECTURE.md`, וכאן רק מפנים אליהם.
+
+This is the page to start from. It points into the longer documents instead of repeating them:
+`ARCHITECTURE.md` (how the pieces fit, one page) and `handover.md` (every file, table, secret name, test, deploy and rollback).
+
+## 1. Where things are
+
+One folder per subject. One line each, with the full map in `handover.md` §1a and every tool in `tools/README.md`.
+
+| Folder | What it holds |
+|---|---|
+| `index.html`, `admin.html`, `brief.html` | the customer app, the back office, the CEO's quantity questionnaire (static pages, no build) |
+| `chat/` `engine/` `spec/` `viz/` | the conversation, the quantity engine and its rules (plus Caesar's site catalog, `engine/site-catalog.json` from `engine/site/*.tsv`), the spec page and sending, the picture and the photo check (`viz/photo-ask.js`). `viz/seatplan.js` is no longer loaded: the seating diagram was dropped on 25.12 |
+| `ui/` `assets/` | every style, and `ui/catalog.js` + `ui/catalog.css` (the whole-catalog sheet, loaded only on the event screen); logo, fonts, icons, product pictures |
+| `supabase/functions/` | six server functions, one folder each: `api`, `advise`, `visualize`, `pano`, `admin`, `brief` (`handover.md` §1b) |
+| `supabase/migrations/` `supabase/sql/` | database changes by date; one-off SQL |
+| `tests/` `tools/` | every test; the scripts that run them, check a deploy, back up, monitor and launch |
+| `security/` | the security notes and how to switch the protections on (Turnstile, etc.) |
+| `docs/` | these documents; `contract.md` is the data the parts pass each other |
+| `.github/workflows/` | CI and the scheduled jobs (`.github/workflows/README.md`) |
+
+## 2. Run every check yourself
+
+Node 22.6 or newer. The tests install nothing; the type check, e2e and speed need `npm ci --ignore-scripts` first (and `npx playwright install chromium` for the last two).
+
+```
+sh tools/test.sh                        # every test (CI: "test"). Never push when it says "some tests failed"
+sh tools/tsc.sh                         # type check of every server function (CI: "types")
+node tools/catalog-health.mjs           # the catalog and rules agree (CI: "catalog-health")
+node tools/site-catalog.mjs --check     # the site catalog and the api's copy of it are up to date (the launch script checks it too)
+node tools/e2e/flow.mjs http://localhost:8080      # the whole customer flow in a browser (CI: "e2e"); serve the folder first: python3 -m http.server 8080
+node tools/perf/walks.mjs http://localhost:8080    # download budgets per screen (CI: "speed"; Lighthouse runs too, see speed.yml)
+```
+
+`sh tools/deno-lock.sh` checks the server functions' outside packages against `tools/deno-lock/deno.lock` (CI: "deno-lock"; needs `npm ci --ignore-scripts`). To move a version (say supabase-js), change it in every function and in `tools/deno-lock/deps.ts`, run `sh tools/deno-lock.sh --update`, read the lock's diff, and commit it with the change (`tools/deno-lock/README.md`).
+
+One test alone: `node --experimental-strip-types --no-warnings tests/<name>`. The server tests run the real handler
+against `tools/fake-supabase.mts`, with no network. Which test covers which function: `handover.md` §4.
+
+## 3. Test copies and live
+
+- `api`, `advise`, `visualize` and `pano` each exist twice: `-next` (test) and live. `admin` and `brief` exist only live.
+- Both share **one database and one set of secrets**. Only the `_NEXT` secret names are separate, and some test copies fall back to the live value when the `_NEXT` one is unset. `handover.md` §3 lists which.
+- The old live site reads the same secrets, so changing a shared secret changes the live site.
+- Secret **names** are in `handover.md` §3. Values are never in the repository. The go-live steps live in a runbook outside the repository; ask the project owner.
+
+## 4. How a change gets in
+
+1. A branch and a draft pull request into `integration`, never into `main`.
+2. Another team reviews it: server, admin, privacy, security and money changes get a code-and-security review; customer wording gets a wording review.
+3. The engine team merges into `integration` once CI and the review agree.
+4. `main` is the live site. Nothing reaches `main`, a live function, a live secret or the live database without the project owner's yes.
+
+## 5. Switches that ship off
+
+Each one is off until someone sets it, and none needs a code change. Set them only with the owner's yes, since each touches the live site.
+
+| Switch | Kind | Off means | Read in |
+|---|---|---|---|
+| `TURNSTILE_SECRET` | function secret (api) | no human check on sign-up. The page key goes in first; steps in `security/README.md` | `api/index.ts`, `api/human.ts` |
+| `FLOOR_CHECK` = `on` | function secret (visualize) | no photo check: a selfie or a place too small for the guests still gets a picture (the test copy checks unless `FLOOR_CHECK_NEXT` is `off`) | `visualize/floor.ts` |
+| `CHAT_PER_DAY` | function secret (advise) | the code's daily chat total (1,500). A number can only lower it; `0` pauses the chat model | `advise/index.ts`, `capOf` in `*/health.ts` |
+| `PICTURES_PER_DAY` | function secret (pano) | the code's daily picture total (500). Lower only; `0` pauses it | `pano/index.ts`, `capOf` |
+| `SEAT_CHECK` = `off` | function secret (visualize) | this one ships **on**; `off` stops the per-table seat count | `visualize/index.ts` |
+| `CUSTOMER_EXPIRE` | repository variable | no nightly deletion job. `count` only counts; `on` deletes, and only if the next row is set | `.github/workflows/expire.yml` |
+| `CUSTOMER_KEEP_MONTHS` | function secret (admin) | the admin function refuses to delete anyone for age | `admin/expire.ts`, `admin/index.ts` |
+| `MONITOR_COST_EVERY_HOURS` | repository variable | cost check every hour (launch week); set `24` afterwards | `.github/workflows/monitor.yml` |
+| `MONITOR_SWEEP` = `on` | repository variable | the 15-minute monitor doesn't re-send specs that never reached the rep (they wait for the next order or "send again") | `tools/monitor.mjs`, `admin_sweep` in `api/index.ts` |
+
+The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` have test names too (`FLOOR_CHECK_NEXT`, `SEAT_CHECK_NEXT`), which visualize-next reads (it runs the current code since 25.12), so each can be tried on the test copy alone.
+
+Two more, merged on 20.12: `CORS_ORIGINS` (function secret, every function; unset = any site's page may call them, as before; a comma list of origins limits it; read in `*/cors.ts`) and `TICKET_SECRET` / `TICKET_SECRET_PREV` (function secrets, api and advise; unset = tickets are signed with the service-role key, as before; read in `*/ticketkeys.ts`, where the soft switch is described). The storage limits (#622) are a SQL file run once, not a switch.
+
+Two more that are code constants, not secrets, so changing them is a reviewed PR: `ITEM_PRICES = false` in `index.html` and `SHOW_COSTS = false` in `admin.html` (no prices, below), and `PANO_ON = false` in `index.html` (the 360 view, below).
+
+## 6. What changed in the week of 22.12
+
+Read these before you touch the screens, the mails or the catalog.
+
+- **No prices anywhere** (the owner's rule, 22.12: not for customers and not for Caesar's staff). No screen, mail, CRM file or back-office view shows a product price or a total. `price_ils` is still stored in the products table. The guards are `ITEM_PRICES = false` (customer app), `SHOW_COSTS = false` (the back office's costs tab is hidden; its data and the `costs` action are kept) and `tests/no-prices.test.mts`.
+- **The 360 view is hidden** (21.12). `PANO_ON = false` in `index.html` hides the button. The `pano` function and its code stay, but are not deployed while it is off; the launch script skips them by itself (`tools/launch/README.md`).
+- **Caesar's whole site catalog** (22.12–23.12): 972 pieces from caesarevents.com (1,070 listings, twins once), no prices.
+  - Built by `node tools/site-catalog.mjs` from `engine/site/*.tsv`; never edit `engine/site-catalog.json` by hand (`engine/README.md`).
+  - The api names and counts them from its own slim copy, `supabase/functions/api/engine/site.json`, written by `sh tools/sync-engine.sh`. The phone sends ids and numbers only (`contract.md`, "site").
+  - On the phone: a short add list plus the whole-catalog sheet (`ui/catalog.js`), and "another model" for the dining table or chair. The server counts a model from the engine's seated guests (`api/lines.ts`).
+  - Pictures (25.12, with the owner's yes): 896 of the 901 the app shows are copied into `assets/products/site/` (`<id>.jpg` large, opened from an item, and `t/<id>.webp` 160 px, in the list and the spec rows). `tools/site-images.mjs` copies them on a computer that can reach caesarevents.com; `--check` checks what was copied without the network (`engine/README.md`).
+- **"לבן", never "יווני"** (the owner's rule, 21.12): the Greek-style pieces read "white" everywhere the customer or the rep reads a name (`whiteName` in `spec/spec.js`, `api/deliver.ts` and `viz/viz.js`).
+
+## 6a. What changed on 25.12
+
+- **No seating diagram.** The owner dropped it (it did not look good): it is gone from the spec page, the print, the downloaded file and both mails. The list still says how many tables and seats.
+- **Saving the spec on a phone.** The save button prints where it can, shares the page as a file where printing does nothing (an in-app browser), and otherwise shows one help line (`spec/spec.js`, `PAGE_HELP`). The downloaded page is a company document: letterhead, "made on" date, the three next steps. `tools/e2e/spec-doc.mjs` (CI: "e2e") prints it in four languages and keeps it to two A4 pages at most (a 70-line order to three; Hebrew prints on one today).
+- **The rep's first screen.** The rep mail and the desk open with "מה חריג במפרט:" (`oddLines` in `api/deliver.ts`, `askLines` in `admin.html`): what did not fit, what may not fit, unchecked orders and the recommendations, with all tableware as one entry. Item names that hold a comma are joined with "; " (`joinNames`), so one name never reads as two.
+- **The photo check.** When the photo is mostly people, a selfie, no place or a place too small for the guests, no picture is made and the customer is asked to photograph again (`visualize/floor.ts`, `viz/photo-ask.js`); the rep sees why. Live needs `FLOOR_CHECK` = `on` (above).
+
+## 7. First-day checklist
+
+- [ ] Read `ARCHITECTURE.md`, then `handover.md` §1 to §5.
+- [ ] Clone, run `sh tools/test.sh` and `sh tools/tsc.sh`, and see both pass.
+- [ ] Open the app at any commit: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html` (demo, nothing is sent).
+- [ ] Open `tools/preview/` pages for the screens you will touch (`tools/preview/README.md`).
+- [ ] Read `contract.md` before changing what the engine, chat, spec or picture pass each other.
+- [ ] Read `data-map.md` before storing anything about a customer, and `security/README.md` before touching sign-up or limits.
+- [ ] Read `monitoring.md`: what wakes someone up after launch.
+- [ ] Read `tools/e2e/README.md` for the browser checks CI runs besides the flow (spec document, waits, picture strip, zoom, errors, languages).
+- [ ] Open a first small draft PR into `integration` and watch all seven CI checks (test, types, catalog-health, e2e, speed, deno-lock, lang-sweep).
+- [ ] Open items: `handover.md` §8.

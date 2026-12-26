@@ -1,0 +1,2 @@
+# One line: live|next, then optional functions with commas, no spaces. See .github/workflows/launch-check.yml.
+next

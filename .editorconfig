@@ -1,0 +1,20 @@
+# House style for every editor (tests/tidy.test.mjs checks the same). No formatter is used: keep each file's own layout.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+trim_trailing_whitespace = false
+
+[{assets/fonts/OFL*.txt,*.min.js,tools/preview/mail/out/*}]
+# third-party or generated: kept exactly as made
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset

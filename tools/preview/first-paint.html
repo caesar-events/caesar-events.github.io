@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>הרגע הראשון בטלפון איטי</title>
+<style>html,body{height:100%;margin:0}body{font-family:Heebo,Arial,sans-serif;background:#ddd;display:flex;flex-direction:column;align-items:center}
+.bar{display:flex;gap:10px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}
+.row{display:flex;gap:18px;flex:1;min-height:0;padding-bottom:12px}.col{display:flex;flex-direction:column;align-items:center;gap:6px}
+.col b{font-size:13px}iframe{border:0;width:var(--w,375px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}</style></head>
+<body>
+<div class="bar"><label><input type="checkbox" id="live"> באתר של קיסר (‎.hosted‎)</label><label><input type="checkbox" id="nofont"> בלי הגופן (לפני שהגיע)</label></div>
+<div class="row">
+ <div class="col"><b>לפני שהסקריפטים הגיעו</b><iframe id="a" title="המסך הראשון לפני הסקריפטים"></iframe></div>
+ <div class="col"><b>אחרי שהאפליקציה עלתה</b><iframe id="b" title="המסך הראשון אחרי הסקריפטים"></iframe></div>
+</div>
+<script>
+// Preview only (design, 13.12.2026). What a customer on a slow phone sees in the first second: the page as it stands
+// before the app's scripts arrive (everything from the first <script src> on is cut, so the inline scripts above it still
+// run, as they do on a real phone), beside the same screen once the app is in. The two should look the same, so the
+// swap is invisible. "בלי הגופן" shows the moment before Heebo arrives. DEMO only: nothing reaches a server.
+const a = document.getElementById('a'), b = document.getElementById('b'), live = document.getElementById('live'), nofont = document.getElementById('nofont');
+let html = null;
+async function show() {
+  if (!html) html = await (await fetch('../../index.html')).text();
+  const base = '<base href="' + new URL('../../', location.href).href + '">';
+  const pre = live.checked ? "<script>document.documentElement.classList.add('hosted')<\/script>" : '';
+  const nf = nofont.checked ? '<style>*{font-family:Arial,sans-serif!important}</style>' : '';
+  const cut = html.indexOf('<script src=');
+  const before = html.slice(0, cut).replace('<head>', '<head>' + base + pre).replace('</head>', nf + '</head>') + '</div></div></body></html>';
+  a.srcdoc = before;
+  b.srcdoc = html.replace('<head>', '<head>' + base + pre).replace('</head>', nf + '</head>');
+}
+live.addEventListener('change', show); nofont.addEventListener('change', show);
+const q = new URLSearchParams(location.search); if (q.get('live')) live.checked = true; if (q.get('nofont')) nofont.checked = true;
+show();
+</script>
+</body></html>

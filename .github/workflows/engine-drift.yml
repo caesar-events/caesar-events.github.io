@@ -1,0 +1,30 @@
+# Does the test copy api-next run the same quantity engine as integration? (api-next drifted behind on 13.12.)
+# Read-only: one plain GET to api-next, no secrets. It runs when engine files reach integration, and by hand after a
+# redeploy (Actions > engine-drift > Run workflow). Red means api-next still runs an older engine: redeploy it from
+# that commit (caesar/engine-go-live.md), then run this again. It is not a pull-request check: a PR's engine is
+# deployed only after it merges, so it would always be red there.
+name: engine-drift
+on:
+  push:
+    branches: [integration]
+    paths:
+      - engine/**
+      - supabase/functions/api/**
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: engine-drift
+  cancel-in-progress: true
+jobs:
+  api-next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node tools/engine-drift.mjs next

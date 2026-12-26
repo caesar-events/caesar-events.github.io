@@ -1,0 +1,185 @@
+// The spec's list as the server checks it. The phone sends the quantity engine's INPUT (the event, the guest count, the
+// table and chair, what the customer took out or asked for), and the server runs the same engine (engine/, copied here by
+// tools/sync-engine.sh). Every name, quantity, reason and "added automatically" mark the rep reads comes from that run,
+// never from text the browser wrote, so a customer cannot forge a line that looks like the system's ("price agreed: 0").
+// An older phone that sends only its list gets the catalog names for its ids and nothing else, marked as not checked.
+
+export type Engine = { compute: (input: Record<string, unknown>) => { lines: Record<string, unknown>[]; removed?: Record<string, unknown>[]; assumptions?: string[]; season?: string; season_from?: string; seated?: number; chairs?: number } ; catalog: Record<string, { name: string; unit?: string; group?: string }>;
+  // the pieces from Caesar's site (engine/site-catalog.json, the copy in engine/site.json), which the engine does not count:
+  // a piece the customer picks from that list is kept as the customer's own line, named from here (23.12)
+  site?: Record<string, { n: string; g?: string; s?: string; p?: number; m?: number }> };
+export type CheckedLine = {
+  id: string; name: string; q: number; unit: string | null; group: string | null; optional: boolean; rule: string | null;
+  color: string | null; reason: string | null; origin: "auto" | "picked"; checked: boolean;
+  size?: string; // (23.12) a site piece's size from the site list, as it is written there ("200/80 ס״מ, גובה 75")
+};
+export type Checked = { lines: CheckedLine[]; removed: { id: string; name: string; reason: string }[]; assumptions: string[]; checked: boolean;
+  season?: string }; // the season the engine took from the event date (13.12), which the rep and the CRM read in place of the chat's word
+
+export const GROUPS = ["tables", "seating", "lounge", "bar", "buffet", "comfort", "decor", "service", "textile", "tableware", "kitchen", "custom"]; // contract.md: decor, kitchen and custom are the site catalog's (22.12)
+export const COLORS = ["white", "sand", "sage", "blue", "pink", "black"];
+// The products the event screen names its own way: the spec shows the screen's name (spec/spec.js SAME_AS_SCREEN).
+export const SCREEN_NAMES: Record<string, string> = { tablecloth: "מפה לשולחן", "tablecloth-linen": "מפה לשולחן" };
+// The event kinds and holidays the chat can name (chat/words.js KINDS and HOLIDAYS; tests/lines.test.mts keeps them the same).
+export const KIND_NAMES = ["ברית / בריתה", "חינה", "מסיבת גיוס", "יום הולדת", "אירוח משפחתי", "בר / בת מצווה", "מימונה", "מסיבת רווקות", "הרמת כוסית", "חתונה קטנה", "אירוע חברה", "חג"];
+export const HOLIDAY_NAMES = ["ראש השנה", "סוכות", "חנוכה", "פורים", "פסח", "שבועות", "יום העצמאות"];
+
+const ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
+const MAX_QTY = 5000;
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "");
+// a catalog entry by its own key only: an id like "constructor" is not a product (code review 23.12)
+export const own = <T>(o: Record<string, T> | undefined | null, k: string): T | undefined => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+const ids = (v: unknown, n = 40) => (Array.isArray(v) ? v.slice(0, n).map((x) => str(x, 40)).filter((x) => ID.test(x)) : []);
+const SITE_ID = /^site-\d{1,6}$/;
+const MAX_SITE = 60;
+// the site pieces the customer picked: [{id: "site-1512", q: 2}], each once, ids only (the server names them from its own copy)
+const siteLines = (v: unknown) => {
+  const out: { id: string; q: number }[] = [];
+  for (const x of (Array.isArray(v) ? v : []).slice(0, MAX_SITE) as Record<string, unknown>[]) {
+    const id = str(x?.id, 20), q = Math.round(Number(x?.q));
+    if (SITE_ID.test(id) && q > 0 && q <= MAX_QTY && !out.some((o) => o.id === id)) out.push({ id, q });
+  }
+  return out;
+};
+const group = (g: unknown) => { const g0 = str(g, 12), g1 = g0 === "table" ? "tables" : g0 === "chair" ? "seating" : g0; return GROUPS.includes(g1) ? g1 : null; };
+
+// The kind as the rep reads it: only a name the chat itself writes ("חג (חנוכה)" included); anything else is dropped.
+export function kindName(v: unknown) {
+  const t = str(v, 40), m = /^(.+?) \((.+)\)$/.exec(t);
+  if (m) return KIND_NAMES.includes(m[1]) && HOLIDAY_NAMES.includes(m[2]) ? t : "";
+  return KIND_NAMES.includes(t) ? t : "";
+}
+export const holidayName = (v: unknown) => { const t = str(v, 40); return HOLIDAY_NAMES.includes(t) ? t : ""; };
+
+// The engine input, cut down to what the engine reads. Strings are bounded; nothing here is ever shown to the rep:
+// the engine writes its reasons from rules.json and catalog.json, with numbers only.
+// date: the order's own event date (YYYY-MM-DD); the engine takes the season from it (rules.season_by_month).
+export function cleanInput(v: unknown, guests: number, date = ""): Record<string, unknown> | null {
+  if (!v || typeof v !== "object") return null;
+  const i = v as Record<string, unknown>, ev0 = (i.event && typeof i.event === "object" ? i.event : {}) as Record<string, unknown>;
+  const event: Record<string, string> = {};
+  for (const k of ["kind", "holiday", "season", "time", "setting", "food", "seating", "layout", "style"]) { const s = str(ev0[k], 40); if (s) event[k] = s; }
+  // the customer's own words for the event type: the engine only tests them against rules.json's kids' event words
+  const kt = str(ev0.kind_text, 120); if (kt) event.kind_text = kt;
+  const table = str(i.table, 40), chair = str(i.chair, 40);
+  return {
+    guests, event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
+    cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
+    tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
+    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), site: siteLines(i.site),
+  };
+}
+
+// asked: the lines the phone sent (used for colours only, and for the old-phone path).
+export function checkLines(E: Engine | null, input: Record<string, unknown> | null, asked: unknown[]): Checked | { error: string } {
+  const colorOf = new Map<string, string>();
+  for (const l of asked as Record<string, unknown>[]) { const id = str(l?.id, 40), c = str(l?.color, 12); if (ID.test(id) && COLORS.includes(c)) colorOf.set(id, c); }
+  const nameOf = (id: string, fallback: string) => own(SCREEN_NAMES, id) || own(E?.catalog, id)?.name || fallback;
+  if (E && input) {
+    let out;
+    try { out = E.compute(input); } catch { return { error: "lines" }; }
+    const lines: CheckedLine[] = [];
+    for (const l of out.lines || []) {
+      const id = String(l.id), q = Math.round(Number(l.qty ?? l.q));
+      if (!(q > 0 && q <= MAX_QTY) && id !== "crew") continue;
+      lines.push({
+        id, name: nameOf(id, String(l.name || id)), q, unit: str(l.unit, 20) || null, group: group(l.group), optional: l.optional === true,
+        rule: str(l.rule, 60) || null, color: colorOf.get(id) || null, reason: str(l.reason, 160) || null, origin: l.origin === "picked" ? "picked" : "auto", checked: true,
+      });
+    }
+    // the pieces from Caesar's site the customer picked: their own lines, named from the server's copy of the site list.
+    // A site table or chair that takes the place of the app's own ("another model": the app's one is in removed) gets the
+    // engine's count, not the phone's: tables = seated guests / how many sit at it, chairs = the engine's chairs (23.12).
+    // a swap: the table (chair) the customer had is the one the engine lists as removed (or, with none named, any table/chair)
+    const offGroups = new Set((out.removed || []).map((r) => {
+      const id = String(r.id), g = String(own(E.catalog, id)?.group || ""), had = g === "tables" ? input.table : g === "seating" ? input.chair : "";
+      return (g === "tables" || g === "seating") && (!had || id === had) ? g : "";
+    }).filter(Boolean));
+    // the model: the first site table that says how many sit at it, and the first site chair (the screen sends the model first);
+    // an added table with no count (a DJ stand, a set with its chairs) is never the model (UX's edge case on #706, 23.12)
+    const sent = ((input.site as { id: string; q: number }[] | undefined) || []);
+    // m marks a model in the server's own copy (tools/site-catalog.mjs, the same rule as the screen's): a kids' chair or a pouf is not one
+    const modelOf = (g: string) => sent.find((p) => { const c = own(E.site, p.id); return c?.g === g && c.m === 1 && (g !== "tables" || Math.round(Number(c.p)) > 0); })?.id;
+    const model = { tables: offGroups.has("tables") ? modelOf("tables") : undefined, seating: offGroups.has("seating") ? modelOf("seating") : undefined };
+    for (const p of sent) {
+      const c = own(E.site, p.id);
+      if (!c || lines.some((x) => x.id === p.id)) continue;
+      const size = str(c.s, 80), seated = Math.round(Number(out.seated)), per = Math.round(Number(c.p));
+      // (24.12) the reason is the one the phone showed (ui/catalog.js modelLines): the rep and both mails read the same
+      // words as the customer's screen. A piece picked from the site is "הלקוח ביקש" (the customer copy says "בחרתם").
+      let q = p.q, reason = "הלקוח ביקש";
+      if (p.id === model.tables && seated > 0 && per > 0) { q = Math.ceil(seated / per); reason = `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`; }
+      else if (p.id === model.seating && Number(out.chairs) > 0) { q = Math.round(Number(out.chairs)); reason = `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד 5% רזרבה`; }
+      lines.push({ id: p.id, name: str(c.n, 120), q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason, origin: "picked", checked: true, ...(size ? { size } : {}) });
+    }
+    if (!lines.length) return { error: "lines" };
+    // (24.12, sample run) the cloths follow the table the customer has: one per site table when a site model took the
+    // app table's place (the CEO's "a cloth for every table"), and none only because the app table needs one
+    // (cloth_needed) once that table is gone. A cloth the customer asked for (cloth: true or by the style) stays.
+    const tq = model.tables ? lines.find((l) => l.id === model.tables)?.q || 0 : 0;
+    if (tq > 0) {
+      // a cloth the customer took out (off) stays out, whatever the cloth answer says (edge check 24.12)
+      const clothOff = ((input.off as string[] | undefined) || []).includes("tablecloth");
+      const asked = !clothOff && (input.cloth === true || input.cloth === "style");
+      const at = lines.findIndex((l) => l.id === "tablecloth" && l.rule === "cloth");
+      if (at >= 0 && asked) lines[at].q = tq;
+      else if (at >= 0) lines.splice(at, 1);
+      else if (asked && !lines.some((l) => l.id === "tablecloth")) {
+        lines.push({ id: "tablecloth", name: nameOf("tablecloth", "מפה לשולחן"), q: tq, unit: own(E.catalog, "tablecloth")?.unit || null, group: group(own(E.catalog, "tablecloth")?.group || "textile"), optional: false, rule: "cloth", color: colorOf.get("tablecloth") || null, reason: input.cloth === "style" ? "מפה לכל שולחן, לפי סגנון האירוע" : "מפה לכל שולחן, לבקשת הלקוח", origin: "auto", checked: true });
+      }
+    }
+    // (23.12, UX #704 "another model") a site table or chair the customer picked takes the place of the app's own: the screen
+    // sends the app's one in off, so the engine lists it as removed. It was swapped, not removed, so the rep's mail doesn't say so.
+    const swapped = new Set<string>((["tables", "seating"] as const).filter((g) => model[g] && lines.some((l) => l.id === model[g])));
+    const removed = (out.removed || []).slice(0, 20)
+      .filter((r) => {
+        // only the piece the site model took the place of: the table or chair the customer had (input.table / input.chair);
+        // another seating piece the customer took out on purpose stays on the rep's line (code's nit, 23.12)
+        const id = String(r.id), g = String(own(E.catalog, id)?.group || ""), had = g === "tables" ? input.table : g === "seating" ? input.chair : "";
+        return !(swapped.has(g) && (!had || id === had));
+      })
+      .map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
+    // the season the engine worked out itself (from the event date, or from the holiday when no date or season was said, #344),
+    // so the rep and the CRM read the season the list was built for, not the one the chat answer guessed
+    const season = (out.season_from === "date" || out.season_from === "holiday") && ["summer", "winter", "mid"].includes(String(out.season)) ? String(out.season) : undefined;
+    return { lines, removed, assumptions: (out.assumptions || []).slice(0, 10).map((a) => str(a, 200)).filter(Boolean), checked: true, season };
+  }
+  // An older phone: its ids and quantities stand (the rep sees they were not checked), every word is the catalog's.
+  const lines: CheckedLine[] = [];
+  for (const l of asked.slice(0, 40) as Record<string, unknown>[]) {
+    const id = str(l?.id, 40), q = Math.round(Number(l?.q));
+    if (!ID.test(id) || !(q >= 0 && q <= MAX_QTY) || lines.some((x) => x.id === id)) return { error: "lines" };
+    const c = own(E?.catalog, id), sc = SITE_ID.test(id) ? own(E?.site, id) : undefined;
+    if (E && !c && !sc && id !== "crew") return { error: "lines" }; // only products Caesar has (its site's pieces too)
+    if (!q && id !== "crew") continue;
+    lines.push({ id, name: sc ? str(sc.n, 120) : nameOf(id, id === "crew" ? "צוות הקמה במקום" : id), q, unit: c?.unit || null, group: group(sc ? sc.g : c?.group ?? l.group), optional: l.optional === true, rule: null, color: colorOf.get(id) || null, reason: null, origin: "picked", checked: false, ...(sc?.s ? { size: str(sc.s, 80) } : {}) });
+  }
+  if (!lines.length) return { error: "lines" };
+  return { lines, removed: [], assumptions: [], checked: false };
+}
+
+// What the phone itself noticed (security review follow-up): the guests above the app's 100, and the pieces that may
+// not fit the photo of the place. The phone sends ids and a number only; the words are written here from the catalog,
+// so nothing the customer typed can pass as the app's own note. Kept apart from the customer's note.
+export type AppNotes = { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean; more?: number; photo?: "small" | "people" | "place" | "floor" }; // photo: why the customer's photo got no picture; sample: no photo, the notes are about the sample place
+export function cleanAppNotes(v: unknown, guests: number, catalog: Engine["catalog"] | undefined): AppNotes {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const ids = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).slice(0, 20).filter((i): i is string => typeof i === "string" && ID.test(i) && !!own(catalog, i)))];
+  const big = Math.round(Number(o.big)), out: AppNotes = {};
+  if (big > guests && big <= 5000) out.big = big;
+  const nofit = ids(o.nofit), tight = ids(o.tight);
+  if (nofit.length) out.nofit = nofit;
+  if (tight.length) out.tight = tight;
+  if (o.sample === true && (out.nofit || out.tight)) out.sample = true;
+  // more: the site pieces the customer picked past the 60 a request takes (MAX_SITE); a number only, worded in deliver.ts (23.12)
+  const more = Math.round(Number(o.more));
+  if (more > 0 && more <= 1000) out.more = more;
+  if (o.photo === "small" || o.photo === "people" || o.photo === "place" || o.photo === "floor") out.photo = o.photo; // a known word only, worded in deliver.ts
+  return out;
+}
+
+// The test server marks its orders by starting the note with TEST_NOTE, and the caps, the repeat-customer count and a
+// resend all read that mark. A customer's own note must never carry it, so it is taken out of what they typed, on both
+// servers, before anything else sees the note (code team's finding on the split cap, Dec 11 2026).
+export const TEST_NOTE = "[בדיקה]";
+export const customerNote = (typed: string) => typed.replace(/\[\s*בדיקה\s*\]/g, " ").replace(/ {2,}/g, " ").replace(/ *\n */g, "\n").trim();

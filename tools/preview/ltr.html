@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>משמאל לימין: מסכי הלקוח באנגלית וברוסית</title>
+<style>html,body{height:100%;margin:0}body{font-family:Heebo,Arial,sans-serif;background:#ddd;display:flex;flex-direction:column}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px}
+.two{flex:1;display:flex;gap:16px;justify-content:center;padding:0 12px 12px;min-height:0}
+figure{margin:0;display:flex;flex-direction:column;gap:4px;min-height:0}figcaption{font-size:12px;text-align:center;color:#444}
+iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}
+@media (max-width:820px){.two{flex-direction:column;align-items:center}figure{height:85vh}}</style></head>
+<body>
+<div class="bar"><label for="s">מצב:</label><select id="s"></select>
+<label for="l">שפה:</label><select id="l"><option value="en">English</option><option value="ru">Русский</option></select>
+<label for="w">רוחב:</label><select id="w"><option>360</option><option selected>390</option><option>414</option><option>768</option></select>
+<span id="e" role="status"></span></div>
+<div class="two">
+<figure><figcaption>עברית, מימין לשמאל (כמו היום)</figcaption><iframe id="rtl" title="האפליקציה בעברית"></iframe></figure>
+<figure><figcaption id="cap">אנגלית, משמאל לימין</figcaption><iframe id="ltr" title="האפליקציה משמאל לימין"></iframe></figure>
+</div>
+<script>
+// Preview only (design, 14.12.2026), for the chat team's English and Russian screens. Loads the DEMO app twice (no ?live=1:
+// nothing reaches a server, nothing costs money): as it is, and with <html lang="en|ru" dir="ltr">, at the same state, so the
+// two can be compared side by side. The words stay Hebrew here; only the direction changes. What to look for: everything
+// that sits on the right in Hebrew sits on the left, arrows point the other way, the send knob starts on the left and is
+// dragged to the right; the event picture and the scene drawn on it are NOT mirrored (they show the real room).
+// ?at=<commit> shows another branch's app; ?s=<state>&l=ru&w=360 open a state directly.
+const STATES = {
+  'פתיחה': `go('home')`,
+  'צילום': `go('photo')`,
+  'אורחים': `go('guests')`,
+  'הרשמה': `go('join')`,
+  'התוצאה והרשימה (ההדמיה מוצגת)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='share.jpg';VZ.key=vizKey();go('result')`,
+  'הדמיה בהכנה (פס ההתקדמות)': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result')`,
+  'הדמיה הגיעה (האור שעובר על התמונה)': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result');setTimeout(()=>{VZ.busy=false;VZ.img='share.jpg';VZ.fresh=1;VZ.key=vizKey();keep()},600)`,
+  'הדמיה לא נוצרה פעמיים': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=2;VZ.err='x';go('result')`,
+  'המפרט (פס השליחה)': `S.made=true;S.addr='1 Herzl St, Tel Aviv';S.date='2027-06-01';go('checkout')`,
+  'המפרט נשלח עכשיו (העיגול בסוף הפס)': `S.made=true;S.addr='1 Herzl St, Tel Aviv';S.date='2027-06-01';go('checkout');setTimeout(()=>sendState(1),50)`,
+  'מסך הסיום (מה קורה עכשיו)': `S.made=true;S.phone='050-1234567';S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'1 Herzl St, Tel Aviv',dateText:'1.6.2027',what:'10 tables, 100 chairs',total:2400};go('done')`,
+  'שיחה פתוחה': `go('guests');setTimeout(()=>{if(typeof openChat==='function')openChat()},300)`,
+  'הודעה קופצת': `go('guests');toast('No connection right now. Try again in a moment.','warn')`,
+};
+const s = document.getElementById('s'), l = document.getElementById('l'), wsel = document.getElementById('w'), out = document.getElementById('e');
+const fr = { rtl: document.getElementById('rtl'), ltr: document.getElementById('ltr') };
+for (const k of Object.keys(STATES)) s.add(new Option(k, k));
+const AT = (new URLSearchParams(location.search).get('at') || '').replace(/[^0-9a-f]/gi, '').slice(0, 40);
+let html = null;
+async function show() {
+  document.body.style.setProperty('--w', wsel.value + 'px');
+  document.getElementById('cap').textContent = (l.value === 'ru' ? 'רוסית' : 'אנגלית') + ', משמאל לימין';
+  if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
+  const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
+  // after the page's own load (fonts, catalog), so the app's first render can't paint over the state on a cold open
+  const run = `<script>addEventListener('load',function(){setTimeout(function(){try{${STATES[s.value]}}catch(e){document.title='ERR '+e;console.error(e)}},700)})<\/script>`;
+  const page = html.replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
+  fr.rtl.srcdoc = page;
+  const ltr = page.replace(/<html lang="he" dir="rtl">/, `<html lang="${l.value}" dir="ltr">`);
+  if (ltr === page) out.textContent = 'לא מצאתי את <html lang="he" dir="rtl"> בעמוד';
+  fr.ltr.srcdoc = ltr;
+}
+s.addEventListener('change', show); l.addEventListener('change', show); wsel.addEventListener('change', show);
+const q = new URLSearchParams(location.search);
+if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s');
+if (['en', 'ru'].includes(q.get('l'))) l.value = q.get('l');
+if (['360', '390', '414', '768'].includes(q.get('w'))) wsel.value = q.get('w');
+show();
+</script>
+</body></html>

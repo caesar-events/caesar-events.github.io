@@ -1,0 +1,58 @@
+# Speed and accessibility on a slow phone, on each pull request and push to integration. No secrets, no server calls:
+# the pages are served from the checkout and the step walk blocks every outside request. The job log is the report.
+# - Lighthouse (mobile, simulated slow 4G) on the first load of the app, the back office and the CEO questionnaire
+# - tools/perf/steps.mjs: time and download size of every step of the customer flow, and axe-core on every screen
+# - tools/perf/walks.mjs: a low-end Android phone, three kinds of customer, the rep desk and an item's 3D view, held to a speed budget
+name: speed
+on:
+  push:
+    branches: [integration]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20 # the seating drawing step adds up to ~5 minutes (engine, 14.12)
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Tools (Lighthouse, Playwright, axe-core; exact versions in package-lock.json)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Serve the site
+        run: node tools/perf/serve.mjs 8080 >/dev/null 2>&1 &
+      - name: Lighthouse, mobile
+        run: |
+          # the runner's own Google Chrome. Each page is measured three times and the floors are held to the middle score:
+          # the shared runner's CPU sometimes stalls one run (blocking time 700 ms, score 71-78 against the usual 97),
+          # while a real slowdown shows in all three. A run that misses the first paint gets one more try.
+          CHROME="$(command -v google-chrome || node -e "console.log(require('playwright').chromium.executablePath())")"
+          for p in index admin brief; do
+            for n in 1 2 3; do
+              for t in 1 2; do
+                npx lighthouse "http://localhost:8080/$p.html" --quiet --output=json --output-path="lh-$p-$n.json" \
+                  --form-factor=mobile --throttling-method=simulate --only-categories=performance,accessibility,best-practices,seo \
+                  --chrome-flags="--headless=new --no-sandbox --window-size=412,823" --chrome-path="$CHROME" \
+                  && ! grep -q '"runtimeError"' "lh-$p-$n.json" && break
+                echo "Lighthouse run $n try $t on $p.html did not finish cleanly"
+              done
+            done
+          done
+          node tools/perf/summary.mjs lh-index-1.json,lh-index-2.json,lh-index-3.json lh-admin-1.json,lh-admin-2.json,lh-admin-3.json lh-brief-1.json,lh-brief-2.json,lh-brief-3.json
+      - name: Every step of the customer flow on a slow phone
+        run: node tools/perf/steps.mjs http://localhost:8080
+      - name: Low-end Android, three customers, the rep desk and the 3D view, against the speed budget
+        run: node tools/perf/walks.mjs http://localhost:8080
+      - name: Pictures of the 3D view, for the design check
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3d-view
+          path: shots-3d/
+          if-no-files-found: ignore

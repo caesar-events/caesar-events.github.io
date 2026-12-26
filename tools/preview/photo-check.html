@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>בדיקת תמונות מוצרים מהאתר של קיסר</title>
+<!--
+  Checks the product photos that live on Caesar's own site (catalog items whose img is an https address).
+  When such a product is turned on, the phone sends that address and the picture server (visualize) fetches it.
+  The server only accepts https on caesarevents.com, no redirects, JPEG/PNG/WebP, at most 4 MB.
+  This page loads each photo in the browser and lists: loaded or not, its pixel size, and any rule the address breaks.
+  It cannot see redirects or the file size; a photo that loads here but not on the server points to one of those.
+  Open it from a test link of the branch (raw.githack), nothing is sent anywhere.
+-->
+<style>
+body{font:14px/1.5 system-ui,sans-serif;margin:16px;color:#222}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:start;vertical-align:middle}
+img{width:72px;height:54px;object-fit:contain;background:#f4f4f4}
+.ok{color:#176b2c}.bad{color:#b00020;font-weight:600}
+#sum{font-weight:600;margin:8px 0 12px}
+</style>
+</head>
+<body>
+<h1>תמונות מוצרים מהאתר של קיסר</h1>
+<p id="sum">טוען…</p>
+<table><thead><tr><th>מוצר</th><th>קבוצה</th><th>בהדמיה</th><th>תמונה</th><th>מצב</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const HOSTS=new Set(['caesarevents.com','www.caesarevents.com']);
+function rules(u){const p=[];let url;try{url=new URL(u)}catch(e){return['כתובת לא תקינה']}
+  if(url.protocol!=='https:')p.push('לא https');if(!HOSTS.has(url.hostname))p.push('לא באתר של קיסר');if(url.port)p.push('פורט');
+  if(!/\.(jpe?g|png|webp)$/i.test(url.pathname))p.push('סיומת לא jpg/png/webp');if(u.length>600)p.push('כתובת ארוכה מ-600');return p}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('../../engine/catalog.json').then(r=>r.json()).then(d=>{
+  const items=(Array.isArray(d.items)?d.items:Object.values(d.items)).filter(x=>/^https?:\/\//.test(x.img));
+  let done=0,bad=0;const tb=document.getElementById('rows'),sum=document.getElementById('sum');
+  const upd=()=>{sum.textContent=`${done} מתוך ${items.length} נבדקו · ${bad} עם בעיה`;sum.className=done===items.length?(bad?'bad':'ok'):''};
+  items.forEach(x=>{const tr=document.createElement('tr'),pr=rules(x.img);
+    tr.innerHTML=`<td>${esc(x.name)}<br><small>${esc(x.id)}</small></td><td>${esc(x.group)}</td><td>${x.pictured?'כן':'לא'}</td><td><img alt=""></td><td>בודק…</td>`;
+    tb.appendChild(tr);const im=tr.querySelector('img'),st=tr.lastElementChild;
+    const end=(ok,txt)=>{done++;if(!ok)bad++;st.className=ok?'ok':'bad';st.textContent=txt;upd()};
+    im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight,small=Math.max(w,h)<400;end(!pr.length&&!small,(pr.length?pr.join(', ')+' · ':'')+`${w}×${h}`+(small?' · קטנה מדי':''))};
+    im.onerror=()=>end(false,'לא נטענה'+(pr.length?' · '+pr.join(', '):''));
+    im.src=x.img});
+  upd()}).catch(e=>{document.getElementById('sum').textContent='הקטלוג לא נטען: '+e})
+</script>
+</body>
+</html>

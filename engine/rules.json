@@ -1,0 +1,324 @@
+{
+  "version": "2026-12-11-ceo-final",
+  "source": "CEO spec questionnaire (brief, label ceo), answers saved 11.12.2026, not marked complete. Regenerate with tools/rules-from-brief.mjs.",
+  "seat_pct": {
+    "full": 100,
+    "mitzvah": 95,
+    "company": 70,
+    "reception": 70,
+    "home": 70
+  },
+  "kind_profile": {
+    "holiday": "full",
+    "wedding": "full",
+    "mitzvah": "mitzvah",
+    "company": "company",
+    "birthday": "company",
+    "enlist": "company",
+    "bachelorette": "company",
+    "toast": "reception",
+    "mimouna": "reception",
+    "family": "home",
+    "brit": "home",
+    "henna": "home",
+    "other": "home"
+  },
+  "kind_profile_assumed": true,
+  "spare_pct": 5,
+  "per_table_default": 10,
+  "per_table": {
+    "tb-oak": 10,
+    "tb-knight": 10,
+    "tb-x": 12,
+    "tb-oval": 10,
+    "tb-round": 8,
+    "tb-louis-160": 8,
+    "tb-louis-120": 6
+  },
+  "cloth_included": [
+    "tb-round"
+  ],
+  "cloth_needed": [
+    "tb-oval"
+  ],
+  "round_tables": [
+    "tb-round",
+    "tb-louis-160",
+    "tb-louis-120"
+  ],
+  "round_tables_note": "שולחנות עגולים לא מתחברים לשולחן ארוך. כשהלקוח ביקש שולחן ארוך ובחר שולחן עגול, השולחנות נשארים בשורות רגילות (החלטת הצוות, 12.12).",
+  "defaults": {
+    "table": "tb-oak",
+    "chair": "ch-byron"
+  },
+  "lounge_corner": {
+    "per": 20,
+    "next_at": 10,
+    "next_at_note": "(13.12, coordinator's call after the sanity sweep) one corner for the first guests away from the tables, then a new corner for every 20, but only when at least 10 are left over: 25 away get one corner, 30 get two. Without it 21 away got two corners, a jump of about 1,150 ILS for one guest. Remove next_at to go back to one corner per 20, rounded up.",
+    "basis": "alt",
+    "seats": 5,
+    "items": {
+      "sofam": 1,
+      "arm": 1,
+      "coffee": 1
+    },
+    "swap": {
+      "sofam": [
+        "sofa"
+      ]
+    }
+  },
+  "bar_table": {
+    "per": 10,
+    "basis": "alt",
+    "stools_per": 2.5,
+    "stools_included": 2,
+    "table": "hibar",
+    "stool": "barstool-cross"
+  },
+  "ratios": {
+    "buffet": {
+      "per": 10,
+      "basis": "guests",
+      "when": {
+        "food": [
+          "buffet"
+        ]
+      },
+      "light": 1
+    },
+    "bin": {
+      "per": 5,
+      "basis": "guests",
+      "at_least_one_per": [
+        "buffet",
+        "bar"
+      ],
+      "note": "המנכ\"ל: פח אחד לכל 10 צמוד למזנון, ובחבילות שלו יש עוד פחים ברחבי האירוע, יחד פח לכל 5 אורחים."
+    },
+    "bar": {
+      "per": 20,
+      "basis": "guests",
+      "when": {
+        "food": [
+          "buffet",
+          "served",
+          "light",
+          ""
+        ]
+      },
+      "skip_kinds": [
+        "family"
+      ],
+      "note": "בחבילות של המנכ\"ל לאירוח בבית ולארוחה משפחתית אין בר משקאות."
+    },
+    "reception": {
+      "per_event": 1
+    },
+    "umb": {
+      "per": 5,
+      "basis": "guests",
+      "when": {
+        "setting": [
+          "outdoor",
+          "both"
+        ],
+        "time": [
+          "morning",
+          "day",
+          ""
+        ],
+        "season": [
+          "summer",
+          "mid",
+          ""
+        ]
+      }
+    },
+    "heater": {
+      "per": 5,
+      "basis": "guests",
+      "when": {
+        "setting": [
+          "outdoor",
+          "both"
+        ],
+        "season": [
+          "winter"
+        ]
+      }
+    },
+    "fan": {
+      "per": 5,
+      "basis": "guests",
+      "when": {
+        "season": [
+          "summer"
+        ]
+      }
+    }
+  },
+  "tableware": {
+    "plate": 3,
+    "fork": 2,
+    "knife": 1,
+    "cup": 2,
+    "napkin": 1
+  },
+  "tableware_light": {
+    "plate": 1,
+    "fork": 1,
+    "cup": 2,
+    "napkin": 1
+  },
+  "cutlery": "separate",
+  "cutlery_set_per_diner": 1,
+  "cutlery_note": "Caesar answered 16.12 (catalog question 9): forks and knives are rented separately, so \"separate\" (their own lines) is the answer, not an assumption. \"set\" stays as a switch: one line of cutlery-set, cutlery_set_per_diner sets per diner, in place of every fork and knife line.",
+  "tableware_none": {
+    "cup": 2,
+    "napkin": 1
+  },
+  "tableware_none_note": "החלטת הצוות: באירוע בלי אוכל (למשל הרמת כוסית) רק כוסות ומפיות, בלי צלחות, מזלגות וסכינים.",
+  "kids_event": {
+    "kinds": ["birthday", "other"],
+    "text": "ילד|ילדות|kids?|child(?:ren)?",
+    "age": "(?:בן|בת|גיל|יום[\\s-]*הולדת|יומולדת)\\s*(\\d{1,2})(?![0-9]|[./][0-9])",
+    "max_age": 12,
+    "mixed": "(?:גם|עם|כולל)\\s*(?:ה)?ילד|ו(?:ה)?ילדים|ילדים\\s*ו(?:ה)?מבוגרים|and\\s+(?:the\\s+)?kids|with\\s+(?:the\\s+)?kids",
+    "tableware_swap": { "cup": "cup-soft" },
+    "note": "זה אירוע ילדים, אז במקום כוסות יין יש כוסות לשתייה קלה, והבר מגיש שתייה קלה בלבד."
+  },
+  "kids_event_note": "החלטת הצוות (סבב UX 8): אירוע ילדים מזוהה לפי סוג האירוע שהלקוח כתב (יום הולדת או אירוע אחר עם המילה ילד/ילדים או גיל עד 12), לא לפי התמונה. עדכון מנוע (11.12, לילה): גיל שנכתב קובע (\"יום הולדת 8\" הוא אירוע ילדים, \"יום הולדת 40 עם הילדים\" לא), ובלי גיל, \"גם ילדים\", \"עם הילדים\" או \"ילדים ומבוגרים\" הם אירוע מעורב ולא אירוע ילדים.",
+  "tableware_light_note": "הנחה שלנו, לא מהמנכ\"ל: בכיבוד קל צלחת קטנה, מזלג, שתי כוסות ומפית לכל אורח, בלי סכין ובלי צלחת עיקרית וקינוח. מסומן לאישור הלקוח, כמו הסט המלא.",
+  "buffet_by_style": {
+    "יווני": "buffet-greek",
+    "בוהו": "buffet-rustic-market",
+    "כפרי": "buffet-rustic-market",
+    "לבן": "buffet-classic-white",
+    "קלאסי": "buffet-classic-white",
+    "עסקי": "buffet-classic-white",
+    "מודרני": "buffet-wash-white",
+    "default": "buffet-wash-white"
+  },
+  "bar_by_style": {
+    "יווני": "bar-greek",
+    "בוהו": "bar",
+    "כפרי": "bar",
+    "לבן": "bar-white",
+    "קלאסי": "bar-white",
+    "עסקי": "bar-white",
+    "מודרני": "bar-white",
+    "default": "bar"
+  },
+  "pending": [
+    "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
+    "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
+  ],
+  "dish_set_note": "המנכ\"ל: המערכת מוסיפה סט ברירת מחדל. הסט: צלחת ראשונה, עיקרית וקינוח, מזלג, סכין, כפית או מזלג עוגה, כוס שתייה קלה, כוס יין ומפית. דגמי הצלחות נשארים אצל הנציג.",
+  "max_guests": 100,
+  "large_note": {
+    "text": "באירוע של יותר מ-{max} אורחים, הנציג יתאים איתכם את הכמות של הפריטים הגדולים: {items}.",
+    "items": [
+      { "name": "מזנונים", "ids": ["buffet"] },
+      { "name": "ברים", "ids": ["bar"] },
+      { "name": "פינות ישיבה", "ids": ["sofam", "sofa", "pouf"] },
+      { "name": "מאווררים", "ids": ["fan"] },
+      { "name": "שמשיות", "ids": ["umb"] },
+      { "name": "פטריות חימום", "ids": ["heater"] }
+    ],
+    "note": "(13.12, coordinator's call after the sanity sweep, copy by UX) over max_guests the customer still sees the full list, so the output carries one line (large_note) that the rep will size the large items with them. It names only the large items on the list, in this order; an id here also covers its models (buffet-greek, fan-retro). Bars and lounge corners added 14.12 (coordinator, after the wide sweep: 600 guests listed 30 bars and 9 corners; 'bar' also covers bar-greek and bar-white, not barstools). Empty when none is on the list or guests are not over max_guests."
+  },
+  "small_full_seating_max": 30,
+  "alt_min": 5,
+  "seat_never_drops": true,
+  "seat_never_drops_note": "החלטת הצוות (13.12, אחרי בדיקת השפיות): אורח נוסף לא מוריד כיסאות. יושבים לפחות כמו בכל אירוע קטן יותר מאותו סוג. מעט אורחים שנשארים בעמידה (פחות מ-alt_min) מקבלים שולחן בר, בלי פינת ישיבה. שאלה לקיסר בסבב הבא.",
+  "season_by_month": {
+    "summer": [5, 6, 7, 8, 9, 10],
+    "winter": [11, 12, 1, 2, 3, 4]
+  },
+  "season_by_holiday": {
+    "rosh": "summer",
+    "sukkot": "summer",
+    "shavuot": "summer",
+    "hanukkah": "winter",
+    "purim": "winter",
+    "pesach": "mid",
+    "independence": "mid"
+  },
+  "lounge_low": {
+    "kinds": [
+      "mitzvah",
+      "birthday",
+      "holiday",
+      "brit"
+    ],
+    "items": {
+      "pouf": 2,
+      "coffee": 1
+    }
+  },
+  "tableware_auto_when": {
+    "food": [
+      "served"
+    ]
+  },
+  "cloth_note": "המנכ\"ל: אלון ענק ופראי, שולחנות בר ובית קפה, מזנונים וברים יוצאים בלי מפה. שולחנות פלטה עם מפה, יש יוצאים מן הכלל. מפת ברירת המחדל: פשתן.",
+  "kits": {
+    "_note": "חבילות הבסיס שהמנכ\"ל כתב בשאלון. המנוע לא מחשב מהן, הן לבדיקה ולהצעה בצ'אט.",
+    "mitzvah-20": {
+      "guests": 20,
+      "kind": "mitzvah",
+      "items": {
+        "tb-oak": 2,
+        "ch-nap": 20,
+        "buffet-rustic-market": 2,
+        "bar": 1,
+        "bin": 4,
+        "umb": 4,
+        "fan": 4
+      }
+    },
+    "home-30": {
+      "guests": 30,
+      "kind": "family",
+      "items": {
+        "tb-louis-160": 4,
+        "ch-byron": 30,
+        "buffet-rustic-market": 3,
+        "bin": 6,
+        "umb": 6,
+        "fan": 6
+      },
+      "note": "כיסאות ביירון, נפוליאון, גסטון או מארי. מזנון כפרי או אוניקס."
+    },
+    "meal-50": {
+      "guests": 50,
+      "kind": "family",
+      "items": {
+        "tb-oak": 5,
+        "ch-byron": 50,
+        "plate": 50
+      },
+      "note": "5 שולחנות עץ מלא, או 5 שולחנות פלטה מלבניים ועוד 5 מפות. 50 סטים של כלים וסכו\"ם."
+    },
+    "company-100": {
+      "guests": 100,
+      "kind": "company",
+      "note": "70% ליד שולחנות, 30% על ספות, שולחנות בר ובית קפה (סט מונקו, שולחן בית קפה אלון וכיסאות, שולחן בר אלון וכיסאות)."
+    }
+  },
+  "kit_overrides": {
+    "_note": "מספרים שיושרו לפי החבילות של המנכ\"ל, בבקשת נועם (11.12). הכלי rules-from-brief לא דורס אותם.",
+    "ratios.bin.per": 5,
+    "seat_pct.company": 70,
+    "ratios.bar.skip_kinds": [
+      "family"
+    ]
+  },
+  "served_full_seating": true,
+  "extra_fit": {
+    "_note": "Which optional extras the list screen offers for the event (index.html eventFits). Our assumption, not the CEO's: ceo-questions item 20. A piece the customer or the engine chose always shows.",
+    "bed": { "setting": ["outdoor", "both"], "skip_kinds": ["mitzvah", "brit"], "skip_text": "אזכר|שבעה|שבעת ימי|לוויה|הלוויה|יום השנה לפטירת|memorial|shiva", "needs_word": "בריכ|pool" },
+    "umb": { "setting": ["outdoor", "both", ""] }
+  }
+}
