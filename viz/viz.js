@@ -81,7 +81,10 @@
     const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: whiteName(noPrice(desc)).slice(0, 120), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
     const refs = [];
     if (dining) {
-      refs.push(ref(tableL, tables, [SHAPE[shape], clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : '', o.descOf && o.descOf(tableL)].filter(Boolean).join('; ')));
+      // a table that comes with its own floor-length cloth ("עם מפה", the round one) has no cloth line, so its sentence and colour come from here
+      // (viz 26.12: a round table came back bare, and the customer's cloth colour reached it only through the photo)
+      const ownCloth = !clothL && /עם מפה/.test(String(tableL.name || ''));
+      refs.push(ref(tableL, tables, [SHAPE[shape], clothL ? `every table with a ${o.cloth || 'white'} tablecloth` : ownCloth ? `every table under a ${o.cloth || 'white'} floor-length tablecloth` : '', o.descOf && o.descOf(tableL)].filter(Boolean).join('; ')));
       refs.push(ref(chairL, seated, (o.descOf && o.descOf(chairL)) || ''));
     }
     const rest = L.filter(l => l !== tableL && l !== chairL && l !== clothL)
@@ -92,7 +95,7 @@
       const r = ref(l, l.qty, o.descOf ? o.descOf(l) : ''), why = offPicture(l, r.img);
       if (why) left.push({ id: l.id, name: r.name, qty: l.qty, why }); else refs.push(r);
     }
-    const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS);
+    const withPhoto = refs.slice(0, MAX_REFS), noPhoto = refs.slice(MAX_REFS), p_left = l => left.some(x => x.id === l.id);
 
     // the order as one text, most important first, cut to what the server keeps
     const g = o.guests || (out && out.guests) || 0;
@@ -114,11 +117,19 @@
     } else {
       head = `${g} guests at a standing event: NO dining tables and NO dining chairs. `;
     }
+    // small pieces ordered by the dozen (fans, heaters, bins, umbrellas) came back as a few (24 bins drawn as about 8, viz 26.12): say they all count
+    const MANY = { fan: 'fans', heater: 'patio heaters', bin: 'bins', umb: 'umbrellas' };
+    const many = L.filter(l => /^ratios\./.test(l.rule || '') && l.qty >= 4 && !p_left(l)).map(l => [l.qty, Object.keys(MANY).find(k => String(l.id).startsWith(k))]).filter(x => x[1]);
+    const manyLine = many.length ? `Count the small pieces too: ${many.map(([n, k]) => `all ${n} ${MANY[k]}`).join(' and ')}, spread evenly along the edges and between the tables, never just a few. ` : '';
     const pieces = refs.map(r => `${r.qty} × ${r.name}`);
     if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
+    const head0 = head; head = head0 + manyLine;
     let items = head + 'Order: ' + pieces.join('; ');
     const text = (cp, cn) => head + 'Order: ' + refs.map((r, i) => `${r.qty}×${r.name.slice(0, i < MAX_REFS ? cp : cn)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
-    for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6) items = text(cut, cut);
+    const cut16 = () => { items = head + 'Order: ' + pieces.join('; '); for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6) items = text(cut, cut); };
+    cut16();
+    // the count line only repeats counts the order already has, so it goes before any name is cut below 16 letters
+    if (items.length > MAX_ITEMS && manyLine) { head = head0; cut16(); }
     // still too long (a big order with a long seating sentence): the pieces with a photo go down to a few letters, since the server
     // names each photo in full, and the ones with no photo keep 16, so the last pieces and the table setting are not cut off (viz 26.12)
     for (let cut = 12; items.length > MAX_ITEMS && cut >= 4; cut -= 4) items = text(cut, 16);
