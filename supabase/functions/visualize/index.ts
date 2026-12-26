@@ -163,7 +163,10 @@ const forbidden = (big: boolean) => [
 export const SEAT_COUNT_MAX = { tables: 25, chairs: 200 };
 // a product's real size as the phone writes it ("2.4 × 1.2 m, 75 cm high"): digits, units and a few marks, 60 characters at most
 export const sizeText = (v: unknown) => (typeof v === "string" ? v.replace(/[^0-9a-z.,× ]/gi, " ").replace(/\s{2,}/g, " ").trim().slice(0, 60) : "");
-export const SEAT_ASK = "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest: a dining table is a table top at which guests sit to eat (if several tables are pushed together into one long table, give one entry for each table top; high bar tables, coffee tables, bars and counters are not dining tables). For each dining table give the number of dining chairs standing at it, including chairs partly hidden behind the table or behind other chairs. Bar stools, sofas, armchairs and loungers are not dining chairs. Be careful and literal: list only tables that are really visible, never guess extra ones. Also name any piece of furniture that is clearly drawn far bigger than its real size next to the others (for example a sofa longer than a dining table, an armchair as tall as a person, a chair higher than the table top), or \"\" when none is. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...], \"too_big\": \"<the piece, in a few words, or empty>\"}";
+// viz 27.12: on the two-step picture the check counted the reception table and the bar table as dining tables and wrote 8 chairs at
+// every table (5 tables, 25 chairs, for 3 tables and 19 chairs by eye), so step 1 was drawn twice for nothing. It now says what is not a
+// dining table, counts chairs side by side, and a table with fewer than two chairs is left out of the count below.
+export const SEAT_ASK = "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest. A dining table is a table top laid for a meal with at least two dining chairs standing at it. These are NOT dining tables, whatever their cloth: a reception or welcome desk, a buffet, a bar or counter, a high bar table, a coffee table, a side table, a small table with one chair or none. If several tables are pushed together into one long table, give one entry for each table top. For each dining table, count its dining chairs one by one: first the chairs on the side nearer the camera, then the chairs on the far side (including chairs partly hidden behind the table or behind other chairs), then a chair at each end, and add them up; never write a usual number such as 8 or 10 without counting. Bar stools, sofas, armchairs and loungers are not dining chairs. Be careful and literal: list only tables that are really visible, never guess extra ones. Also name any piece of furniture that is clearly drawn far bigger than its real size next to the others (for example a sofa longer than a dining table, an armchair as tall as a person, a chair higher than the table top), or \"\" when none is. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...], \"too_big\": \"<the piece, in a few words, or empty>\"}";
 // viz 25.12 (recheck): with the photo beside the picture, the count took in the venue's own long tables under the pergola as well
 // (26 counted, 12 drawn), so only the tables new in the picture are counted: the order is about those.
 export const SEAT_NEW = " Count only the dining tables that are NEW in the SECOND image: a table that already stands at the same spot in the FIRST photo belongs to the venue, so leave it out, with its chairs.";
@@ -259,7 +262,7 @@ function shortOutro(i: Input) {
 
 // The words that open each step's order (two steps, VIZ_STEPS=two).
 export const STEP1 = "STEP 1 OF 2: draw ONLY the dining tables with their tablecloths and the dining chairs below, at their real size and exact count, nothing else yet (the lounge, bars and service pieces come in step 2). The full order, for the layout:";
-export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them. Add the other pieces of the order around them, each at the real size given with its photo: the lounge corner behind or at one side, bars, buffets and the reception stand along the edges, a few fans and bins at the edges. The full order:";
+export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them, and add no other dining tables or chairs. Add the other pieces of the order around them, each exactly as its product photo shows, in its own material and colour, at the real size given with it, so that different pieces never look alike: a wooden bar stays wooden and never turns into a white counter, and only the dining tables wear cloths. The lounge corner behind the dining or at one side; bars, buffets and the reception stand along the edges; a few fans and bins at the edges. Every piece whole inside the frame, none cut off by the picture's edge. The full order:";
 
 // Updating a picture the customer already has: the smallest possible edit.
 function editIntro() {
@@ -379,7 +382,7 @@ function gemini(key: string): VisualizationProvider {
         const txt = (d?.candidates?.[0]?.content?.parts || []).map((x: Record<string, unknown>) => x.text || "").join("");
         const arr = JSON.parse(txt)?.chairs_at_each_table;
         if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", cleanErr(txt.slice(0, 120))); return null; }
-        const nums = arr.map((x: unknown) => Math.round(Number(x))).filter((x: number) => Number.isFinite(x) && x >= 0 && x <= 60);
+        const nums = arr.map((x: unknown) => Math.round(Number(x))).filter((x: number) => Number.isFinite(x) && x >= 2 && x <= 60); // under two chairs: a reception or side table, not a dining table (viz 27.12)
         const same = place ? samePlace(JSON.parse(txt)) : undefined;
         const big = String(JSON.parse(txt)?.too_big || "").replace(/[^\p{L}\p{N} ,'-]/gu, " ").trim().replace(/^(?:the|a|an)\s+/i, "").slice(0, 60);
         const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), ...(same === undefined ? {} : { same }), ...(big ? { big } : {}) };
@@ -610,7 +613,9 @@ Deno.serve(withCors(async (req: Request) => {
       const step1: Input = { ...input, refs: refs.slice(0, 2), items: `${STEP1} ${input.items}` };
       out = await provider.run(step1);
       let s1 = await provider.seats(out, input.place);
-      const off1 = (x: Seen | null) => !x || x.same === false || x.tables !== t1 || Math.abs(x.chairs - c1) > 2;
+      // the fast check counts tables well but chairs only roughly (19 by eye came back as 18 to 32 on 27.12), so only a wrong number of tables or
+      // a clearly wrong number of chairs is worth another 13 seconds and another picture
+      const off1 = (x: Seen | null) => !x || x.same === false || x.tables !== t1 || x.chairs > c1 * 1.5 + 2 || x.chairs < c1 * 0.6;
       if (off1(s1)) {
         const slotR = await claim("styled");
         if (!(slotR instanceof Response)) try {
@@ -626,7 +631,8 @@ Deno.serve(withCors(async (req: Request) => {
       const slot2 = await claim("styled");
       if (slot2 instanceof Response) { console.log("step 2: no slot, one step instead"); out = await provider.run(input); }
       else try {
-        out = await provider.run({ ...input, prev: { data: out.image, mime: out.mime }, items: `${STEP2} ${input.items}` });
+        // the dining is already in the picture, so its two photos are left out of step 2 (a smaller request); its lines stay in the order text
+        out = await provider.run({ ...input, refs: refs.slice(2), prev: { data: out.image, mime: out.mime }, items: `${STEP2} ${input.items}` });
         made++; await settle(slot2.id, "styled", 0, true);
         stepsChecked = true;
       } catch (e) {

@@ -818,14 +818,19 @@ await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, 
   let r = await call(body(c.ticket)); await settled();
   assert.equal(r.status, 200); assert.equal(pictureCalls().length, 2);
   assert.match(texts(0), /STEP 1 OF 2: draw ONLY the dining tables/); assert.doesNotMatch(texts(0), /PRODUCT 3:/, 'step 1 shows the dining pieces only');
-  assert.match(texts(1), /PREVIOUS PICTURE \(edit this one\)/); assert.match(texts(1), /STEP 2 OF 2/); assert.match(texts(1), /PRODUCT 4:/, 'step 2 has the whole order');
+  assert.match(texts(1), /PREVIOUS PICTURE \(edit this one\)/); assert.match(texts(1), /STEP 2 OF 2/); assert.match(texts(1), /PRODUCT 2:/, 'step 2 shows the other pieces'); assert.doesNotMatch(texts(1), /PRODUCT 3:/, 'without the dining photos');
   assert.equal(r.body.tries, 2);
   // step 1 off: drawn once more, then step 2 (three pictures)
   reset({ VIZ_STEPS: 'two' }); c = await customer();
-  seenNext = [{ tables: 2, chairs: 30, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  seenNext = [{ tables: 2, chairs: 20, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   r = await call(body(c.ticket)); await settled();
-  assert.equal(pictureCalls().length, 3); assert.match(texts(1), /CORRECTION, read carefully: a first attempt at this very step drew 2 dining tables and 30 chairs/);
+  assert.equal(pictureCalls().length, 3); assert.match(texts(1), /CORRECTION, read carefully: a first attempt at this very step drew 2 dining tables and 20 chairs/);
   assert.equal(r.body.tries, 3);
+  // the right tables and chairs only roughly off (27 counted for 21): the fast check counts chairs only roughly, so no redraw (viz 27.12)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 27, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(pictureCalls().length, 2, 'no step-1 redraw on a rough chair count');
   // off by default, and on the test copy only with VIZ_STEPS_NEXT
   reset({ VIZ_STEPS_NEXT: 'two' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, 'live stays one step');
