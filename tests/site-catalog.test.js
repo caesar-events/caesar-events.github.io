@@ -118,7 +118,7 @@ t('which site pieces can be "another model" (23.12, the screen\'s rule, UX #708)
 t('a few odd names read cleanly on a list row (25.12, UX), the site\'s own words kept as site_name', () => {
   const fixed = { 6785: 'דלפק טרוונטין', 1566: 'דלפק אלון אמורפי', 3028: 'מפות ומפיות סאטן', 3025: 'שטיח מרוקאי או בדואי' };
   for (const [id, name] of Object.entries(fixed)) { const i = site.items.find((x) => x.site_id === +id); assert.equal(i.name, name); assert.ok(i.site_name && i.site_name !== i.name, 'site_name kept for ' + id); }
-  for (const i of site.items) { assert.ok(!/Counter|\//.test(i.site_name ? i.name : ''), 'a cleaned name has no slash or English: ' + i.id); if (!i.site_name) assert.ok(!('site_name' in i)); }
+  for (const i of site.items) { const tidyW = (n) => String(n).replace(/(^|[\s(])כסא(?=$|[\s)])/g, '$1כיסא').replace(/(^|\s)([\u05D0-\u05EA]{2,})\s+\2(?=$|\s)/g, '$1$2').replace(/ס"מ/g, 'ס״מ').replace(/ל DJ \(די\.ג'יי\.\)/, 'ל־DJ').replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => ({ 'יווני': 'לבן', 'יוונית': 'לבנה', 'יווניים': 'לבנים', 'יווניות': 'לבנות' })[m]); const byHand = i.site_name && tidyW(i.site_name) !== i.name; /* a name cleaned by hand (NAME_FIX), not only tidied (26.12) */ assert.ok(!/Counter|\//.test(byHand ? i.name : ''), 'a cleaned name has no slash or English: ' + i.id); if (!i.site_name) assert.ok(!('site_name' in i)); }
 });
 t('"לבן", never "יווני", in every name the catalog and the api copy hold (Noam 21.12; 26.12 closing round)', () => {
   for (const i of site.items) { assert.ok(!/יוונ/.test(i.name), 'name says יווני: ' + i.id); if (/יוונ/.test(i.site_name || '')) assert.ok(/לב[נן]/.test(i.name), 'white word in ' + i.id); }
