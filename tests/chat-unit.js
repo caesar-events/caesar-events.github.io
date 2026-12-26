@@ -326,7 +326,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
   const next=h=>h.ctx.CH.qs[h.ctx.CH.a.length];
   for(const [first,then,auto,whenOpts,ev] of [
-   ['ארוחת ערב של חנוכה בחצר','food',['הבנתי שהאירוע של חנוכה בערב.','הבנתי שהאירוע בחוץ. בחוץ בחורף: נוסיף פטריות חימום.'],null,{kind:'holiday',holiday:'hanukkah',season:'winter',time:'evening',setting:'outdoor'}],
+   ['ארוחת ערב של חנוכה בחצר','food',['הבנתי שהאירוע של חנוכה בערב.','הבנתי שהאירוע בחוץ. בחוץ בחודשים הקרירים: נוסיף פטריות חימום.'],null,{kind:'holiday',holiday:'hanukkah',season:'winter',time:'evening',setting:'outdoor'}],
    ['יום הולדת','when',[],6,{kind:'birthday',time:''}],
    ['יום הולדת בקיץ','when',[],2,{kind:'birthday',season:'summer'}],
    ['ברית בבוקר','when',[],3,{kind:'brit',time:'morning'}],
@@ -1105,7 +1105,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   await h.ctx.answer('יום הולדת');await idle(h);
   await h.ctx.answer('בחורף בערב');await idle(h);
   await h.ctx.answer('בחוץ, בחצר או בגינה');await idle(h);
-  assert.equal(h.els.chat.innerHTML.split('בחוץ בחורף: נוסיף פטריות חימום.').length,2,mode+': outside in winter, the heaters are said once');
+  assert.equal(h.els.chat.innerHTML.split('בחוץ בחודשים הקרירים: נוסיף פטריות חימום.').length,2,mode+': outside in winter, the heaters are said once');
   if(mode==='ai'){for(let i=0;i<12&&next()&&next()[2]!=='ai';i++){const q=next();await h.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):q[1][0]);await idle(h)}
    assert.equal(next()[2],'ai','reached the AI question');await h.ctx.answer('אני כבר הזמנתי אצלכם, מה עם ההזמנה שלי?');await idle(h);
    assert.ok(h.els.chat.innerHTML.includes('נציג של קיסר יחזור אליכם ויטפל בזה.'),'an existing order at an AI question gets the plain answer')}
@@ -1118,7 +1118,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  for(const how of ['sample','said']){const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=how==='sample';f.ctx.openChat();await idle(f);
   await f.ctx.answer(how==='sample'?'יום הולדת':'יום הולדת בחוץ בגינה');await idle(f);await f.ctx.answer('בחורף בערב');await idle(f);
   assert.notEqual(f.ctx.CH.qs[f.ctx.CH.a.length][2],'place',how+': the place was filled by itself');
-  assert.equal(f.els.chat.innerHTML.split('בחוץ בחורף: נוסיף פטריות חימום.').length,2,how+': outside in winter with the place filled by itself, the heaters are said once');
+  assert.equal(f.els.chat.innerHTML.split('בחוץ בחודשים הקרירים: נוסיף פטריות חימום.').length,2,how+': outside in winter with the place filled by itself, the heaters are said once');
   const g=run('?live=1&chat=script',()=>null);g.ctx.S.guests=50;g.ctx.S.photo=null;g.ctx.S.sample=how==='sample';g.ctx.openChat();await idle(g);
   await g.ctx.answer(how==='sample'?'יום הולדת':'יום הולדת בחוץ בגינה');await idle(g);await g.ctx.answer('בקיץ בערב');await idle(g);
   assert.ok(!g.els.chat.innerHTML.includes('פטריות חימום'),how+': no heaters in summer')}
