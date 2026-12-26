@@ -30,4 +30,5 @@ const T=l=>l.map(x=>x.t).join(' | ');
  {const {l,note}=await talk(['is this a real person?','wedding']);assert.ok(l.some(x=>/digital assistant/.test(x.t)),T(l));assert.strictEqual(note,'','not passed on');n++}
  {const {ev}=await talk(['יום הולדת','בקיץ','בחוץ','משהו קליל','כולם יושבים']);assert.strictEqual(ev.food,'light','"משהו קליל" at the food question');n++}
  {const {ev}=await talk(['др','завтра','дома','закуски','стоя']);assert.strictEqual(ev.kind,'birthday','"др"');assert.ok(ev.season,'"завтра" gives a season');assert.strictEqual(ev.seating,'standing','"стоя"');n++}
+ {const c=run('?live=1',()=>null),E=x=>vm.runInContext(x,c.ctx);await E('loadLang()');for(const [t,b] of [['мой др',true],['у меня др.',true],['стулья, столы и др.',false],['шатры, мебель и др',false]]){assert.strictEqual(/יום הולדת/.test(E('glossed('+JSON.stringify(t)+')')),b,t);n++}} // "и др." is "etc.", not a birthday (UX review of #837)
  console.log('chat-hard-customers: '+n+' checks passed');process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
