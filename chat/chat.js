@@ -593,8 +593,8 @@ function finishChat(d){
   // and a round table in the set (the company set, or the AI's pick) gives way to a long table that goes with the chair, since round tables
   // can't be joined end to end (viz 26.12, UX: "שולחן אחד ארוך" still showed round tables). They asked for round tables too, or only the AI
   // said long: regular rows, as before.
-  const own=CH.a.filter(a=>a!==NOSKIP).concat(S.note||'').join(' . '),LONGW=/שולחן (?:אחד )?ארוך|שולחנות מחוברים|long table/i,ownRound=/עגול|\bround\b/i.test(own),
-   ownLong=LONGW.test(own)&&!/(?:לא|בלי|ללא|no|without)\s+(?:צריך\s+)?(?:שולחן (?:אחד )?ארוך|שולחנות מחוברים|(?:a\s+)?long table)/i.test(own)&&!ownRound;
+  const own=CH.a.filter(a=>a!==NOSKIP).concat(S.note||'').join(' . '),LONGW=/שולחן (?:אחד )?ארוך|שולחנות מחוברים|(?:a\s+)?long table|(?:один\s+)?длинн\S*\s+стол|طاولة\s+(?:واحدة\s+)?طويلة/i,ownRound=/עגול|\bround\b|кругл|مستدير|دائري/i.test(own), // Russian and Arabic too (chat's review of #830)
+   ownLong=LONGW.test(own)&&!/(?:לא|בלי|ללא|no|without|без|не|بدون|لا)\s+(?:צריך\s+|нужен\s+|нужно\s+)?(?:שולחן (?:אחד )?ארוך|שולחנות מחוברים|(?:a\s+)?long table|(?:один\s+)?длинн\S*\s+стол|طاولة\s+(?:واحدة\s+)?طويلة)/i.test(own)&&!ownRound;
   if(ownLong&&S.layout!=='bar')S.layout='long';
   let longSwap=false;if(S.layout==='long'&&P[d.table]&&P[d.table].q==='round'){if(ownLong){d={...d,table:/blk/.test(d.chair||'')?'tb-x':'tb-oak',reason:''};longSwap=true}else S.layout=''}
   S.pick={chair:d.chair,table:d.table,x};S.add.cloth=!!d.cloth||P[d.table].q==='round';
