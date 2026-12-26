@@ -1,6 +1,6 @@
 // Run: node tests/room-crowded.test.js   (no dependencies)
 // The list may be big for the room (coordinator 26.12, Noam's 35 m² living room): when the photo check measured the free floor and
-// the list's furniture would take more than about half of it, the customer reads ROOM_LINE under the picture (a quiet line, it
+// the list's furniture, with room to sit and walk, would take about all of it, the customer reads ROOM_LINE under the picture (a quiet line, it
 // blocks nothing), the tables and chairs carry the room note, and the rep gets both rough numbers. The list stays by guest count.
 const assert = require('assert/strict'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -35,6 +35,15 @@ t('the page: the line under the picture, the room note on the tables and chairs,
   assert.ok(html.includes("el.src='viz/room.js'") && !html.includes('<script src="viz/room.js"'), 'loaded once a floor is measured, not on the first load (speed budget)');
   assert.ok(fs.readFileSync(R + '/viz/room.js', 'utf8').includes("fetch('engine/floor-sizes.json')"), 'engine\'s sizes');
   assert.ok(!/roomNeed\(\)[^;]{0,80}(?:disabled|return false|go\('checkout'\)\s*:\s*null)/.test(html), 'nothing is blocked');
+});
+t('ordinary halls are not flagged: the room around each piece is already counted (round 4, 26.12)', () => {
+  const FS = require(R + '/engine/floor-sizes.json');
+  const hall = (g, kind) => E.compute({ guests: g, date: '2027-07-15', event: { kind, layout: 'rows', seating: 'seated', setting: 'indoor', food: 'served', time: 'evening' }, table: 'tb-round', chair: 'ch-nap' });
+  assert.equal(V.crowded(hall(150, 'wedding'), 300, FS), false, '150 guests in 300 m²');
+  assert.equal(V.crowded(hall(400, 'wedding'), 600, FS), false, '400 guests in 600 m²');
+  assert.equal(V.crowded(hall(40, 'birthday'), 80, FS), false, '40 guests in 80 m²');
+  assert.equal(V.crowded(noam(), 35, FS), true, "Noam's living room");
+  assert.equal(V.crowded(hall(150, 'wedding'), 150, FS), true, '150 guests in 150 m²');
 });
 t('need(): the m² when crowded, else 0, with rough sizes before the file comes', () => {
   const o = noam(); assert.ok(V.need(o, 35) > 35); assert.equal(V.need(o, 300), 0); assert.equal(V.need(o, 0), 0);

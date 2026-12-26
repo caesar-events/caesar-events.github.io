@@ -1,6 +1,6 @@
 // Is the list big for the room? (coordinator 26.12, Noam's 35 m² living room.) The page loads this file, with engine's
 // engine/floor-sizes.json, only once the server's photo check has measured the free floor, so the first load stays light.
-// When the list's furniture would take more than about half of that floor, the customer reads ROOM_LINE under the picture
+// When the list's furniture, with room to sit and walk around it, would take about all of that floor, the customer reads a line under the picture
 // (a quiet line, it blocks nothing), the tables and chairs carry the room note, and the rep gets both rough numbers
 // (app_notes.room, supabase/functions/api/lines.ts). The list itself stays by guest count, as the CEO wrote.
 (function (root) {
@@ -24,14 +24,17 @@
     }
     return Math.round(m2);
   }
-  // more than about half the floor taken by furniture leaves too little to stand and walk
-  const crowded = (out, floorM2, sizes) => +floorM2 > 0 && footprint(out, sizes) > floorM2 / 2;
+  // footprint already holds the room to sit and walk around each piece, so the list is big for the floor when it needs about all
+  // of it (FULL). Half, the first rule, double-counted that room: a wedding of 150 in a 300 m² hall needs about 190 m² and was
+  // flagged (viz round 4, 26.12, ten hard rooms: viz/README.md). Noam's 35 m² living room needs about 55 and stays flagged.
+  const FULL = 0.9;
+  const crowded = (out, floorM2, sizes) => +floorM2 > 0 && footprint(out, sizes) > floorM2 * FULL;
   // for the page: engine's sizes, fetched once (rough sizes until they come, or if they don't), and the m² the list takes when
   // it is big for the floor, else 0
   let SIZES = null;
   const load = () => fetch('engine/floor-sizes.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && typeof j === 'object') SIZES = j; }, () => {});
   const need = (out, floorM2) => (crowded(out, floorM2, SIZES) ? footprint(out, SIZES) : 0);
-  const api = { footprint, crowded, load, need };
+  const api = { footprint, crowded, load, need, FULL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CaesarRoom = api;
 })(typeof window !== 'undefined' ? window : globalThis);
