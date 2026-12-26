@@ -4,7 +4,7 @@
 .bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px}
 iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}</style></head>
 <body>
-<div class="bar"><label for="s">מצב:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"><option>360</option><option>375</option><option>414</option><option>768</option><option>1280</option></select><label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><label><input type="checkbox" id="dk"> מצב כהה</label><output id="e"></output></div>
+<div class="bar"><label for="s">מצב:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"><option>320</option><option>360</option><option>375</option><option>390</option><option>414</option><option>430</option><option>768</option><option>1280</option></select><label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><label><input type="checkbox" id="dk"> מצב כהה</label><output id="e"></output></div>
 <iframe id="f" title="האפליקציה"></iframe>
 <script>
 // Preview only (design, 13.12.2026). Loads the DEMO app (no ?live=1: nothing reaches a server, nothing costs money) and forces one
@@ -55,6 +55,8 @@ for (const k of Object.keys(STATES)) s.add(new Option(k, k));
 // The state is put into the app's own page (not reached from here across frames), so it works however the host serves the frame.
 let html = null;
 // ?at=<commit> shows another branch's app (another team's PR) with these states, from the same test-link host.
+// ?lang=en|ru|ar (design 26.12): opens the state in that language, as the language buttons on the opening screen would.
+const LANG = ['he', 'en', 'ru', 'ar'].find(k => k === new URLSearchParams(location.search).get('lang')) || '';
 const AT = (new URLSearchParams(location.search).get('at') || '').replace(/[^0-9a-f]/gi, '').slice(0, 40);
 // Preview only (design 22.12): the site's catalog (engine/site-catalog.json, ~600 pieces with Caesar's own long names) as extra
 // add-ons, so the grouped list and the spec can be checked with real names. A site piece the app already has (app_ids) is
@@ -66,14 +68,14 @@ async function show() {
   if (!html) { out.textContent = 'טוען…'; html = await (await fetch(AT ? '../../../' + AT + '/index.html' : '../../index.html')).text(); out.textContent = ''; }
   const base = new URL(AT ? '../../../' + AT + '/' : '../../', location.href).href;
   // The app's demo works out VZ.on by itself, so a state that needs the picture server on sets it as a plain value (25.12)
-  const run = `<script>${SITE_DEMO};${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${STATES[s.value].replace('VZ.on=true', "Object.defineProperty(VZ,'on',{value:true,writable:true,configurable:true})")}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
+  const run = `<script>${SITE_DEMO};${desk.checked ? "document.documentElement.classList.add('hosted');" : ''}setTimeout(function(){try{${LANG ? `if(window.setLang)setLang('${LANG}');` : ''}${STATES[s.value].replace('VZ.on=true', "Object.defineProperty(VZ,'on',{value:true,writable:true,configurable:true})")}}catch(e){document.title='ERR '+e;console.error(e)}},700)<\/script>`;
   // Dark (14.12): the phone's dark setting can't be switched from here, so the dark sheet is applied to every screen instead.
   const page = dk.checked ? html.replace('href="ui/dark.css" media="(prefers-color-scheme: dark)"', 'href="ui/dark.css" media="all"') : html;
   // at a phone's width the page reads as a phone too: this computer's mouse would turn its words to "choose a photo" (25.12)
   f.srcdoc = (+wsel.value < 768 ? page.replace('const DESK=', 'const DESK=false&&') : page).replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
 }
 s.addEventListener('change', show); desk.addEventListener('change', show); dk.addEventListener('change', show); wsel.addEventListener('change', show);
-const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (q.get('dark')) dk.checked = true; if (['360', '375', '414', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w');
+const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (q.get('dark')) dk.checked = true; if (['320', '360', '375', '390', '414', '430', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w');
 show();
 </script>
 </body></html>
