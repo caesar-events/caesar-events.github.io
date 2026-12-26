@@ -55,6 +55,11 @@ async function main() {
   if (!fn || !sha) { console.log("usage: node tools/launch/slim.mjs <fn> --commit <sha> [--out DIR] [--check]"); process.exit(2); }
   const base = rawBase(fn, sha);
   git("cat-file", "-e", `${sha}^{commit}`);
+  // (26.12, code) the list of files to check comes from tools/deploy-files.mjs, which reads the working tree: on another checkout it can
+  // miss a file the commit has (admin/siblings.ts was left out once). So the function's folder here must be the commit's, unchanged.
+  const tree = (rev) => git("rev-parse", `${rev}:supabase/functions/${fn}`).toString().trim();
+  if (tree(sha) !== tree("HEAD") || git("status", "--porcelain", "--", `supabase/functions/${fn}`).toString().trim())
+    throw new Error(`check out ${sha.slice(0, 12)} first: supabase/functions/${fn} here is not that commit's, so the file list could miss a file`);
   const files = execFileSync(process.execPath, [join(ROOT, "tools/deploy-files.mjs"), fn], { cwd: ROOT, encoding: "utf8" }).trim().split(/\s+/);
   const index = git("show", `${sha}:supabase/functions/${fn}/index.ts`).toString("utf8");
   const { text, count } = slimIndex(index, base);
