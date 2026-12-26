@@ -5,7 +5,7 @@
 <iframe id="f" title="עמוד הניהול"></iframe>
 <script>
 // Preview only (UI design team, 13.12.2026): admin.html filling the window, its fetch answered here with 16 sample specs
-// and a sample catalog, to check the rep's day on a computer (?tab=catalog opens the catalog, ?fresh=1 marks what came in the last 12 hours as new since last time, ?newspec=2 shows the new-specs line). Never loads real data.
+// and a sample catalog, to check the rep's day on a computer (?tab=catalog opens the catalog, ?tab=stats the overview with sample drop-off counts, ?fresh=1 marks what came in the last 12 hours as new since last time, ?newspec=2 shows the new-specs line). Never loads real data.
 const q = new URLSearchParams(location.search), f = document.getElementById('f');
 // ?w=360 shows the page at a phone width (design QA, 13.12)
 {const W=+q.get('w');if(W>=300&&W<=1920){f.style.width=W+'px';f.style.margin='0 auto'}}
@@ -37,7 +37,10 @@ const PK = ['byron-q', 'zigi-q', 'rio-q', 'louis-q', 'nap-q', 'napgold-q', 'napw
 const PN = ['כיסא ביירון', 'כיסא זיגי', 'כיסא ריו', 'כיסא לואי', 'כיסא נפוליאון לבן', 'כיסא נפוליאון זהב', 'כיסא נפוליאון אגוז', 'כיסא נפוליאון שחור', 'שולחן אלון ענק', 'שולחן רגלי איקס', 'שולחן אבירים', 'שולחן אובלי', 'שולחן עגול', 'ספה מייזי', 'ספת מיס M', 'זוג כורסאות', 'זוג הדומים', 'שולחנות סלוני', 'בר כפרי', 'קאונטר אינדונזי', 'שולחן בר מילאנו', 'שמשיה', 'מיטת בריכה'];
 const PRODUCTS = PK.map((k, i) => ({ id: (i > 19 ? 'c-' : '') + k, name: PN[i], kind: i < 8 ? 'chair' : i < 13 ? 'table' : 'extra', sprite_key: k.replace(/-q$/, ''), description: 'תיאור קצר לדוגמה', width_m: 0.5, depth_m: 0.5, height_m: 0.9, price_ils: i % 3 === 0 ? 0 : 20 + i * 5, active: i % 7 !== 6 }));
 const ANSWERS = {
-  stats: { stats: { days: 30, sessions: 50, joins: 12, orders: 16, realistic: 14, funnel: {}, top: [], by_day: [] } },
+  stats: { stats: { days: 30, sessions: 50, joins: 12, orders: 16, realistic: 14, funnel: {}, top: [], by_day: [],
+    // ?tab=stats shows the drop-off by route (#551) with made-up counts
+    by_from: { open: { ad: 120, site: 64, rep: 38, none: 21 }, photo: { ad: 70, site: 45, rep: 33, none: 12 }, join: { ad: 41, site: 30, rep: 29, none: 7 },
+      list: { ad: 36, site: 27, rep: 27, none: 6 }, sent: { ad: 14, site: 15, rep: 21, none: 3 }, qs: { ad: 30, site: 22, rep: 20, none: 4 }, qs_done: { ad: 24, site: 19, rep: 18, none: 3 } } } },
   products: { products: PRODUCTS }, orders: { orders: ORDERS, tracking: true, today },
   admin_deliveries: { setup: { mail: true, rep: true, crm: true }, deliveries: DELIV },
   orders_new: { orders: q.get('newspec') ? Array.from({ length: +q.get('newspec') || 1 }, (_, i) => ({ id: 'n' + i, created_at: new Date().toISOString() })) : [] } };
@@ -51,7 +54,7 @@ f.onload = () => { try {
   if (q.get('dark')) for (const sh of doc.styleSheets) for (const r of sh.cssRules) if (r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)) r.media.mediaText = 'screen';
   doc.getElementById('code').value = 'preview';
   doc.querySelector('#gate form').requestSubmit();
-  if (q.get('tab') === 'catalog') setTimeout(() => doc.querySelector("[onclick^=\"show('catalog'\"]").click(), 400);
+  if (/^(catalog|stats|costs)$/.test(q.get('tab') || '')) setTimeout(() => doc.querySelector(`[onclick^="show('${q.get('tab')}'"]`).click(), 400);
   else if (!location.hash) setTimeout(() => doc.querySelector("[onclick^=\"show('orders'\"]").click(), 400);
   // ?newspec=2: two new specs came in while the page was open, so the line that offers to show them appears (UX round 63).
   // The page allows no eval, so the preview moves its clock past the one-minute wait and asks once itself.

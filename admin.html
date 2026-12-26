@@ -83,6 +83,8 @@ input[type=number]{direction:ltr;text-align:center;padding-inline:8px;-moz-appea
 .bar span{grid-area:l;font-size:var(--t-sm);min-width:0;overflow-wrap:anywhere}.bar em{grid-area:n;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;color:var(--c-ink)}
 .bar i{grid-area:b;display:block;height:10px;border-radius:var(--r-pill);background:var(--c-gold);min-width:3px}
 .bar+small,.bsub{display:block;margin:-8px 0 14px}
+/* design 14.12 (#551): each route's count stays whole on a phone, and the routes wrap as units instead of one long sentence */
+.bsub .frs{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:2px}.bsub .fr{white-space:nowrap}
 
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:640px}
 th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--c-line);vertical-align:top}th{color:var(--c-mute);font-weight:600;font-size:var(--t-xs)}
@@ -143,6 +145,8 @@ button.danger{background:var(--c-warn);border-color:var(--c-warn);color:#fff}
 .ord .tr{background:#FCFAF7;row-gap:10px}
 .ord .tr::before{content:"מעקב נציגים";flex-basis:100%;font-size:var(--t-xs);font-weight:800;color:var(--c-gold-deep);letter-spacing:.02em}
 .ord .tr label{flex:1 1 120px;min-width:0}.ord .tr label input,.ord .tr label select{width:100%}
+/* design 14.12 (#550): on a phone the call result gets the wider half of the row, so "דיברו, ממשיכים" is never cut; the name needs less */
+.ord .tr label.hd{flex:2 1 100px}.ord .tr label.fu{flex:3 1 150px}.ord .tr select{padding-inline-end:30px;background-position:left 10px center}
 .due{display:inline-block}
 .dv-auto{font-style:normal;font-size:11.5px;font-weight:700;background:var(--c-gold-soft);color:var(--c-gold-deep);border-radius:var(--r-pill);padding:1px 8px;white-space:nowrap}
 /* UX 13.12 (rep audit): a piece the phone found no clear floor for, so the rep checks the space with the customer */
@@ -602,7 +606,7 @@ async function loadStats(){drawStats((await call('stats',{days:+($('days')?.valu
 function fromLine(c){if(!c)return'';const t=c.ad+c.site+c.rep+c.none;if(!t)return'';return `<p class="fromln"><small>מאיפה הגיעו המפרטים: ${[['ad','מודעה'],['site','האתר של קיסר'],['rep','קישור מנציג'],['none','בלי קישור מסומן']].filter(([k])=>c[k]).map(([k,n])=>n+' '+c[k]).join(' · ')}</small></p>`}
 // UX 14.12: the customer funnel by where they came from (from=), from one event per visit per step. Counts start at the deploy, so until then the bars above (all customers together) still show.
 const FSTEPS=[['open','נכנסו לאפליקציה'],['photo','בחרו תמונה של המקום'],['join','נרשמו או כבר היו רשומים'],['list','ראו רשימה והדמיה'],['sent','שלחו מפרט לנציג']],FROUTES=[['ad','מודעה'],['site','האתר'],['rep','נציג'],['none','בלי קישור מסומן']];
-function funnelHtml(c){const sum=k=>{const o=c&&c[k]||{};return FROUTES.reduce((a,[r])=>a+(+o[r]||0),0)};if(!c||!sum('open'))return'';const top=sum('open'),used=FROUTES.filter(([r])=>c.open&&+c.open[r]),pct=(a,b)=>b?Math.max(0,Math.round(100*(b-a)/b)):0;const rows=FSTEPS.map(([k,n],i)=>{const v=sum(k),p=i?sum(FSTEPS[i-1][0]):0,o=c[k]||{},po=i?c[FSTEPS[i-1][0]]||{}:{};const split=used.length>1?used.map(([r,rn])=>`${rn} ${+o[r]||0}`+(i&&+po[r]?` (${pct(+o[r]||0,+po[r])}% נשרו)`:'')).join(' · '):'';return `<div class="bar"><span>${n}</span><i style="width:${100*v/top}%"></i><em>${v}</em></div>`+(i||split?`<small class="bsub">${i?(p?`${pct(v,p)}% מאלה שהגיעו לשלב הקודם לא המשיכו`:'אף אחד לא הגיע לשלב הקודם'):''}${i&&split?'<br>':''}${split}</small>`:'')}).join('');const qs=sum('qs'),qd=sum('qs_done');return `<h2>איפה נושרים, לפי מקור</h2><div class="card">${rows}<small class="bsub">השאלות לא חובה: ${qs} התחילו את השאלות, ${qd} סיימו אותן.</small><small class="bsub">הספירה כאן התחילה כשהגרסה הזאת עלתה, וכל לקוח נספר פעם אחת בכל שלב בכל ביקור.</small></div>`}
+function funnelHtml(c){const sum=k=>{const o=c&&c[k]||{};return FROUTES.reduce((a,[r])=>a+(+o[r]||0),0)};if(!c||!sum('open'))return'';const top=sum('open'),used=FROUTES.filter(([r])=>c.open&&+c.open[r]),pct=(a,b)=>b?Math.max(0,Math.round(100*(b-a)/b)):0;const rows=FSTEPS.map(([k,n],i)=>{const v=sum(k),p=i?sum(FSTEPS[i-1][0]):0,o=c[k]||{},po=i?c[FSTEPS[i-1][0]]||{}:{};const split=used.length>1?'<span class="frs">'+used.map(([r,rn])=>`<span class="fr">${rn} ${+o[r]||0}`+(i&&+po[r]?` (${pct(+o[r]||0,+po[r])}% נשרו)`:'')+'</span>').join('')+'</span>':'';return `<div class="bar"><span>${n}</span><i style="width:${100*v/top}%"></i><em>${v}</em></div>`+(i||split?`<small class="bsub">${i?(p?`${pct(v,p)}% מאלה שהגיעו לשלב הקודם לא המשיכו`:'אף אחד לא הגיע לשלב הקודם'):''}${split}</small>`:'')}).join('');const qs=sum('qs'),qd=sum('qs_done');return `<h2>איפה נושרים, לפי מקור</h2><div class="card">${rows}<small class="bsub">השאלות לא חובה: ${qs} התחילו את השאלות, ${qd} סיימו אותן.</small><small class="bsub">הספירה כאן התחילה כשהגרסה הזאת עלתה, וכל לקוח נספר פעם אחת בכל שלב בכל ביקור.</small></div>`}
 function drawStats(s){const f=s.funnel||{},top=Math.max(1,...SCREENS.map(([k])=>f[k]||0)),NAMES=window.NAMES||{};
   $('stats').innerHTML=`<div style="margin-bottom:12px"><label>תקופה <select id="days" onchange="show('stats',document.querySelector('.tabs button'))">${[7,30,90].map(d=>`<option value="${d}" ${s.days==d?'selected':''}>${d} ימים אחרונים</option>`).join('')}</select></label></div>
   <div class="kpis"><div class="kpi"><b>${s.sessions}</b><span>ביקורים</span></div><div class="kpi"><b>${s.joins}</b><span>הרשמות</span></div><div class="kpi"><b>${s.orders}</b><span>מפרטים שנשלחו</span></div><div class="kpi"><b>${s.sessions?Math.round(100*s.orders/s.sessions):0}%</b><span>מביקור למפרט</span></div><div class="kpi"><b>${s.realistic}</b><span>הדמיות מציאותיות</span></div></div>
@@ -631,8 +635,8 @@ const dueTag=(d,t,day)=>{const w=dueOf(d,t);return w==='today'?'<i class="due to
 // UX rep-friction cut 4 (13.12): no save button. Each field saves when it changes (the note and the name when the rep leaves them),
 // "לא ענו, לחזור" fills tomorrow as the call-back date when none is set, and "נשמר" shows beside the fields.
 function trackForm(o){const x=o.track||{};return `<form class="tr" onsubmit="saveTrack(event,'${o.id}')" onchange="autoTrack(this,event)" oninput="trackEdit(this,event)" aria-label="מעקב הנציגים על ${esc(o.no)}">
-   <label>בטיפול של<input name="handler" maxlength="40" list="handlers" value="${esc(x.handler||'')}" placeholder="שם הנציג" autocomplete="off"></label>
-   <label>מה קרה בשיחה<select name="follow_up">${Object.entries(FU).map(([k,n])=>`<option value="${k}" ${(x.follow_up||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label class="hd">בטיפול של<input name="handler" maxlength="40" list="handlers" value="${esc(x.handler||'')}" placeholder="שם הנציג" autocomplete="off"></label>
+   <label class="fu">מה קרה בשיחה<select name="follow_up">${Object.entries(FU).map(([k,n])=>`<option value="${k}" ${(x.follow_up||'')===k?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>לחזור בתאריך<input type="date" name="callback_on" value="${esc(String(x.callback_on||'').slice(0,10))}"></label>
    <label class="w">הערה לנציגים<input name="rep_note" maxlength="300" value="${esc(x.rep_note||'')}" placeholder="למשל: ביקשו לבדוק גם בלי הבר"></label>
    <small class="tsv" role="status"></small></form>`}
