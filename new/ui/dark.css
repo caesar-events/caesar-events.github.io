@@ -1,0 +1,82 @@
+/* =====================================================================
+   Caesar Events app: dark mode (UI design team, 14.12.2026)
+   Loaded by index.html with media="(prefers-color-scheme: dark)", so a
+   phone set to light never applies it (and never waits for it).
+   Same rule as ui.css: other teams use the tokens, not new colours.
+
+   How it works: PART 1 swaps the tokens from ui.css for warm dark ones.
+   PART 2 fixes the few places in ui.css and index.html that wrote a light
+   colour by hand. Things that sit on a photo (the badges, the compare
+   switch, the picture itself) are left as they are: they were made for a
+   photo, not for the page.
+
+   Contrast (WCAG AA), measured on --c-page #141312 and --c-paper #1E1C1A:
+   ink #F2EEE8 15.9:1 / 14.6:1, mute #ABA59C 7.6:1 / 7.0:1,
+   gold words #D9BC92 10.0:1 / 9.2:1, field edge #807A72 4.1:1 / 3.8:1,
+   ok #63C795 9.0:1, warn #F0937A 7.7:1, dark text on gold #C9A67A 8.0:1.
+   ===================================================================== */
+
+/* ---------- PART 1: tokens ---------- */
+:root{
+  color-scheme:dark;
+  --c-gold:#C9A67A;
+  --c-gold-press:#D6B68C;
+  --c-gold-deep:#D9BC92;      /* gold words on dark backgrounds */
+  --c-gold-light:#E0C39C;
+  --c-gold-soft:#2D261D;      /* selected backgrounds, quiet chips */
+  --c-sand:#2A2621;
+  --c-ink:#F2EEE8;
+  --c-on-gold:#1E1710;
+  --c-page:#141312;
+  --c-paper:#1E1C1A;
+  --c-mute:#ABA59C;
+  --c-line:#2F2C28;
+  --c-line-strong:#423D37;
+  --c-field:#807A72;
+  --c-ok:#63C795;
+  --c-warn:#F0937A;
+  --c-scrim:rgba(0,0,0,.62);
+  --sh-card:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.4);
+  --sh-float:0 14px 32px -14px rgba(0,0,0,.8);
+  --sh-gold:0 10px 24px -12px rgba(0,0,0,.8);
+  --ring:0 0 0 3px rgba(214,182,140,.45);
+  /* what ui.css fills with ink under white text (the dark button, the cart bar, the send slider) becomes a raised
+     warm surface, so every white label on it keeps working */
+  --c-solid:#36312B;
+  --c-on-solid:#F6F2EC;
+}
+
+/* ---------- PART 2: hand-written light colours ---------- */
+.btn.dark,.vb,.bdg,.cartbar,.swipe,.toast{background:var(--c-solid);color:var(--c-on-solid);box-shadow:inset 0 0 0 1px var(--c-line-strong),var(--sh-float)}
+.toast{box-shadow:inset 0 0 0 1px var(--c-line-strong),var(--sh-float)} /* engine review: white on ink turned 1.16:1 in dark; the warn toast below keeps its own red */
+.bdg{box-shadow:none}
+.swipe:has(#knob[aria-busy=true]) .lab{color:var(--c-on-solid)}
+/* Product photos are cut out for a light page (some have a white square baked in): give them all one soft light tile */
+.itm img,.itm .gl,.row img,.row .gl,.rail .itm img,.duo .itm img,.list .itm img,.list .itm .gl{background:#EDE8E0;box-shadow:none}
+/* Pictures from Caesar's site are shot on white, so on the soft tile above each one showed as a white box inside the tile.
+   Every product picture now sits on a white tile, which makes the white of the photo disappear; the icons for items with
+   no picture keep the soft tile. */
+.itm img,.row img,.rail .itm img,.duo .itm img,.list .itm img{background:#fff}
+.btn.dark[aria-busy="true"]::after,.vb[aria-busy="true"]::after{border-color:var(--c-on-solid) var(--c-on-solid) var(--c-on-solid) transparent}
+.f input::placeholder,.f textarea::placeholder,.cin input::placeholder,.sty input::placeholder{color:#8F8980}
+.bar{background:rgba(20,19,18,.94)}
+.skel{background:linear-gradient(90deg,#24211E 0,#2E2A26 40%,#24211E 80%);background-size:300% 100%}
+.hero.dark,.hero.dark.plain{background:radial-gradient(130% 70% at 50% 0%,#24211D 0,var(--c-page) 55%,#100F0E 100%)}
+.cav:has(img){background:#F6F4F0}  /* the chat avatar picture is cut out for a light page: keep it on light */
+.notice.prob{box-shadow:inset 0 0 0 1px #5A2E24}
+.notice.prob .ni{background:#3A1E18}
+.offbar{background:#3A1E18;color:#F6C9BB;border-bottom-color:#5A2E24}
+.vwait{background:rgba(20,19,18,.45)}
+.vwait .vwc{background:rgba(30,28,26,.94)}
+.vwait i::before{background:linear-gradient(90deg,transparent 0,rgba(255,255,255,.18) 50%,transparent 100%)}
+.toast[data-k=warn]{background:#6B2A20}
+/* UX review: the chat's own bubbles were darker than the sheet behind them (page on paper); one step lighter with a hairline separates them */
+.cb:not(.me){background:#2A2622;box-shadow:inset 0 0 0 1px var(--c-line)}
+/* First 10 seconds (#458): the photo placeholder shimmer and the busy-tile sheen are light; in dark they flash bright */
+.gshot .shot,#scr>.shot{background:linear-gradient(90deg,#24211E 0,#2E2A26 40%,#24211E 80%);background-size:300% 100%}
+.tile.busy::after{background:linear-gradient(90deg,transparent 20%,rgba(255,255,255,.12) 50%,transparent 80%)}
+@media (prefers-reduced-motion:reduce){.tile.busy::after{background:rgba(255,255,255,.06)}}
+
+/* The logo: the file has black letters, so dark phones get the same logo in warm off-white with a full gold laurel
+   (assets/logo/caesar-logo-dark.webp, same size and shapes). One rule, so the swap lives here and not in three <img> tags. */
+img.logo{content:url(../assets/logo/caesar-logo-dark.webp)}
