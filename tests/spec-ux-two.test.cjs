@@ -27,3 +27,13 @@ for (const [L, t] of [['ru', ru], ['en', en]]) {
 }
 assert.ok(ar && ar !== he && ar.includes('، '), 'Arabic keeps its own comma');
 console.log('ok the tableware set reads as one line: ' + ru);
+
+// (26.12, the end-to-end pass) the saved file's style row says "לבן" for a Greek-style event, as both mails do (whiteStyle)
+{
+  const S2 = require('../spec/spec.js');
+  for (const lang of ['he', 'en']) {
+    const d = S2.documentHTML({ no: 'K-W1', guests: 40, lang, style: 'יווני', lines: [{ id: 'tb-oak', name: 'שולחן אלון', q: 4, group: 'tables' }], removed: [] });
+    if (/יווני/.test(d)) throw new Error(lang + ': the saved file still says יווני');
+  }
+  console.log('ok the saved file reads לבן for the Greek style');
+}

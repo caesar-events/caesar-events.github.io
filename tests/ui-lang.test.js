@@ -159,7 +159,7 @@ n++;
       const d3 = SP.documentHTML({ guests: 20, lang: 'en', style: 'יווני', ...tw, removed: [{ id: 'heater', name: 'פטריית חימום' }, { id: 'zz', name: 'משהו בלי שם' }] });
       assert.ok(d3.includes('<b dir="auto">White</b>') && !d3.includes('יווני'), 'en: the style in English (the white set, once "יווני")');
       assert.ok(d3.includes('Patio heater, <span lang="he" dir="rtl">משהו בלי שם</span>'), 'en: a removed piece by its English name, one with none marked Hebrew');
-      assert.ok(SP.documentHTML({ guests: 20, style: 'יווני', ...tw }).includes('יווני'), 'he: the style as written');
+      assert.ok(!SP.documentHTML({ guests: 20, style: 'יווני', ...tw }).includes('יווני') && SP.documentHTML({ guests: 20, style: 'יווני', ...tw }).includes('<b dir="auto">לבן</b>'), 'he: the style reads "לבן", as both mails do (whiteStyle; Noam 21.12, changed 26.12)');
     }
   }
   SP.setLang(null);

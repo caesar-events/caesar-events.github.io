@@ -1046,3 +1046,9 @@ div.itm:active{opacity:1;transform:none}
 .notice .na .btn{font-size:var(--t-md);line-height:1.25;padding-block:8px}
 /* a site photo whose tile took its own grey (index.html, design 25.12): no white frame, so the item shows larger */
 .itm img.tn,.row img.tn{padding:0}
+/* home: one real example, the sample place's photo and the visualization made from it (Noam 26.12: feel like an innovative startup). Its box is held by width/height, so nothing moves when it arrives; on a short screen it steps aside for the button and the languages */
+.hba{position:relative;width:min(100%,320px);margin:var(--s-6) auto 0;flex:none}
+.hba img{display:block;width:100%;height:auto;aspect-ratio:600/321;border-radius:16px;background:var(--c-line);box-shadow:var(--sh-card)}
+.hba span{position:absolute;top:8px;padding:3px 9px;border-radius:var(--r-pill);background:rgba(20,19,18,.72);color:#fff;font-size:var(--t-xs);font-weight:var(--w-semi);line-height:1.4}
+.hba .r{right:8px}.hba .l{left:8px}
+@container (max-height:620px){.hba{display:none}}

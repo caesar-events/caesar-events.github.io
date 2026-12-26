@@ -9,9 +9,12 @@ const body = html.slice(a, b);
 const fail = (m) => { throw new Error('privacy notice: ' + m); };
 
 const slots = [...body.matchAll(/\[[א-ת][^\]\['`]*\]/g)].map(m => m[0]);
-const want = ['שם החברה הרשום', 'פרסום', 'רק אם מחברים את ה-CRM', 'לאישור: Google', 'לקביעת קיסר', 'מייל לפניות', 'נענה בתוך 30 יום', 'תאריך עדכון'];
-if (slots.length !== want.length) fail(`expected ${want.length} [..] slots, found ${slots.length}: ${slots.join(' | ')}`);
-want.forEach((w, i) => { if (!slots[i].includes(w)) fail(`slot ${i + 1} should be about "${w}", is ${slots[i]}`); });
+// launch 26.12 (UX): no [..] slot and no invented detail goes live. What Caesar still has to give is said in plain words.
+if (slots.length) fail(`no [..] slot may go live, found: ${slots.join(' | ')}`);
+if (!/const PRIVACY_DRAFT=false;/.test(html)) fail('the draft banner is off for the launch');
+for (const w of ['השם הרשום של החברה, מספר החברה והכתובת יתווספו כאן בקרוב.', 'מייל לפניות יתווסף כאן בקרוב.', 'עד אז הם נשמרים עד שתבקשו למחוק אותם.', 'האפליקציה לא שולחת לכם פרסום.'])
+  if (!body.includes(w)) fail('the notice should say: ' + w);
+if (/ח\.פ\.\s*\d|\d{9}|@[a-z]/i.test(body.replace(/Supabase|Google|Resend|Cloudflare/g, ''))) fail('no company number or address is written in until Caesar gives it');
 
 const sweep = fs.readFileSync(path.join(root, 'supabase/functions/admin/sweep.ts'), 'utf8');
 const m = sweep.match(/ORPHAN_DAYS = (\d+), SENT_DAYS = (\d+)/);
@@ -32,7 +35,7 @@ if (!body.includes('לא אתם? החלפת פרטים')) fail('the notice shoul
 if (!body.includes('את כתובת ה-IP שלכם אנחנו לא שומרים')) fail('the notice should say the IP is not stored');
 if (!/"c:" \+ \(await hmac\("ip:" \+ clientIp\(req\)\)\)/.test(api)) fail('api must keep only a keyed hash of the IP, as the notice says');
 if (!body.includes('השיחה נשמרת גם בוואטסאפ')) fail('the notice should name WhatsApp, which the rep page opens');
-console.log(`ok privacy notice (${slots.length} slots for Caesar, periods match the code)`);
+console.log('ok privacy notice (no slots, periods match the code)');
 
 // UX round 64: each step that hands something over says so in a line, with the privacy link, and matches what the code does
 {
