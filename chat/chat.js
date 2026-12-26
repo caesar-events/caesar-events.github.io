@@ -93,9 +93,9 @@ function seatEcho(v,i){const q=CH.qs[i];if(!q||(q[1]||[]).includes(v))return;con
 // "חינה באולם קטן" with a photo read as outdoors: the chat asks the place, naming both, instead of telling the customer the opposite of what they wrote (UX round 15)
 const placeClash=t=>{const said=lastOf(settingOf,t),seen=CH.seen==='sample'?'outdoor':CH.seen;return (said==='indoor'&&seen==='outdoor')||(said==='outdoor'&&seen==='indoor')};
 function autoFill(){for(;;){if(CH.keep&&keepNext())continue;const n=CH.a.length,q=CH.qs[n];if(!q)return;const t=saidSoFar();
-  if(q[2]==='place'&&SEEN[CH.seen]&&!placeClash(t)){CH.auto[n]=SEEN[CH.seen][1];CH.a.push(SEEN[CH.seen][0]);continue}
+  if(q[2]==='place'&&SEEN[CH.seen]&&!placeClash(t)){CH.auto[n]=SEEN[CH.seen][1];CH.a.push(SEEN[CH.seen][0]);heatAuto(n);continue}
   if(q[2]==='place'&&SEEN[CH.seen]&&placeClash(t)){if(q===Q.place||q[0]===Q.place[0])CH.qs[n]=[CH.seen==='sample'?'המקום לדוגמה נמצא בחוץ, וכתבתם שהאירוע בפנים. איפה הוא יהיה?':CH.seen==='indoor'?'בתמונה ראיתי מקום סגור, וכתבתם שהאירוע בחוץ. איפה הוא יהיה?':'בתמונה ראיתי מקום פתוח, וכתבתם שהאירוע בפנים. איפה הוא יהיה?',q[1],'place'];return}
-  if(q[2]==='place'&&SAID.place[lastOf(settingOf,t)]){const x=SAID.place[lastOf(settingOf,t)];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
+  if(q[2]==='place'&&SAID.place[lastOf(settingOf,t)]){const x=SAID.place[lastOf(settingOf,t)];CH.auto[n]=x[1];CH.a.push(x[0]);heatAuto(n);continue}
   if(q[2]==='food'&&SAID.food[lastOf(foodOf,t)]){const x=SAID.food[lastOf(foodOf,t)];CH.auto[n]=x[1];CH.a.push(x[0]);continue}
   if(q[2]==='seating'&&SAID.seating[seatSaid()]){const x=SAID.seating[seatSaid()];CH.auto[n]=seatSaid()==='full'&&mostSat()?MOST_SAT:seatSaid()==='standing'&&!saidRecep()?MOST_STOOD:x[1];CH.a.push(x[0]);continue}
   if(q[2]==='style'&&q[1]===Q.style[1]&&(kindOf(ansOf('kind'))||{}).id==='company')CH.qs[n]=[q[0],STYLE_WORK,'style']; // a company event sees the business styles first
@@ -394,6 +394,7 @@ const DATE_NONE='בחרו תאריך ואז ביום או בערב.',DATE_OUT='�
 function dateSay(m){const e=$('cdmsg');if(e)e.textContent=m?tr(m,chatLang()):m} // in the customer's language (native pass 14.12)
 function dateGo(time){const i=$('cdt'),v=i&&i.value||'',t=dateText(v,time);if(!t||!dateIn(t)){dateSay(t?DATE_OUT:DATE_NONE);if(i&&typeof i.focus==='function')i.focus();return}answer(t)} // no date yet, or one outside the window: say why in words, and back to the picker
 const HEAT='בחוץ בחורף: נוסיף פטריות חימום.';
+function heatAuto(n){if(CH.heat)return;let e={};try{e=eventProfile()}catch(_){}if(e.season==='winter'&&['outdoor','both'].includes(e.setting)){CH.heat=1;CH.auto[n]=[CH.auto[n],HEAT].filter(Boolean).join(' ')}} // a place the chat fills by itself (the photo, the sample venue, "בחוץ" said earlier) says the heaters too, as an answered one does (UX 26.12)
 function heatLine(i){if(CH.heat||!CH.reply)return;let e={};try{e=eventProfile()}catch(_){}if(e.season==='winter'&&['outdoor','both'].includes(e.setting)){CH.heat=1;CH.reply[i]=[CH.reply[i],HEAT].filter(Boolean).join(' ')}} // the engine adds heaters outside in winter (rules.heater): the customer hears it when the place is said (UX, 13.12)
 // Outside the catalog (chat team, 13.12): a typed wish for something Caesar's app does not match (a DJ, a photographer, catering) gets one honest
 // line, once per topic in a chat, and the rep reads it in the brief (api/chatbrief.ts OUTSIDE, same names). Nothing is promised either way.

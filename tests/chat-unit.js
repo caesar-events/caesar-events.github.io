@@ -326,7 +326,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
   const next=h=>h.ctx.CH.qs[h.ctx.CH.a.length];
   for(const [first,then,auto,whenOpts,ev] of [
-   ['ארוחת ערב של חנוכה בחצר','food',['הבנתי שהאירוע של חנוכה בערב.','הבנתי שהאירוע בחוץ.'],null,{kind:'holiday',holiday:'hanukkah',season:'winter',time:'evening',setting:'outdoor'}],
+   ['ארוחת ערב של חנוכה בחצר','food',['הבנתי שהאירוע של חנוכה בערב.','הבנתי שהאירוע בחוץ. בחוץ בחורף: נוסיף פטריות חימום.'],null,{kind:'holiday',holiday:'hanukkah',season:'winter',time:'evening',setting:'outdoor'}],
    ['יום הולדת','when',[],6,{kind:'birthday',time:''}],
    ['יום הולדת בקיץ','when',[],2,{kind:'birthday',season:'summer'}],
    ['ברית בבוקר','when',[],3,{kind:'brit',time:'morning'}],
@@ -1114,6 +1114,14 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.deepEqual(S.event.callback.slice().sort(),['cancel','complaint','order'],mode+': callback reasons: '+S.event.callback);
   assert.ok(!('lang' in S.event),mode+': a Hebrew chat sends no lang');
  }
+ // UX 26.12: a place the chat fills by itself says the heaters too: the sample venue (outdoors) in winter, and "בחוץ" said in the first answer
+ for(const how of ['sample','said']){const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=how==='sample';f.ctx.openChat();await idle(f);
+  await f.ctx.answer(how==='sample'?'יום הולדת':'יום הולדת בחוץ בגינה');await idle(f);await f.ctx.answer('בחורף בערב');await idle(f);
+  assert.notEqual(f.ctx.CH.qs[f.ctx.CH.a.length][2],'place',how+': the place was filled by itself');
+  assert.equal(f.els.chat.innerHTML.split('בחוץ בחורף: נוסיף פטריות חימום.').length,2,how+': outside in winter with the place filled by itself, the heaters are said once');
+  const g=run('?live=1&chat=script',()=>null);g.ctx.S.guests=50;g.ctx.S.photo=null;g.ctx.S.sample=how==='sample';g.ctx.openChat();await idle(g);
+  await g.ctx.answer(how==='sample'?'יום הולדת':'יום הולדת בחוץ בגינה');await idle(g);await g.ctx.answer('בקיץ בערב');await idle(g);
+  assert.ok(!g.els.chat.innerHTML.includes('פטריות חימום'),how+': no heaters in summer')}
  // 6y. Outside the catalog (chat team, 13.12): a typed DJ, photographer, catering... gets one honest line, once per topic; chips and "בלי X" get none;
  // "קייטרינג" at the food question answers it; the names match the rep's brief (api/chatbrief.ts OUTSIDE); an English chat reads it in English.
  {const h0=run('?live=1&chat=script',()=>null),of=(v,at)=>plain(vm.runInContext(`outsideOf(${JSON.stringify(v)},${JSON.stringify(at||'wish')}).map(o=>o.he)`,h0.ctx));
