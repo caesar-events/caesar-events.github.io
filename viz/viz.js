@@ -117,8 +117,11 @@
     const pieces = refs.map(r => `${r.qty} × ${r.name}`);
     if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
     let items = head + 'Order: ' + pieces.join('; ');
-    for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6)
-      items = head + 'Order: ' + refs.map(r => `${r.qty}×${r.name.slice(0, cut)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+    const text = (cp, cn) => head + 'Order: ' + refs.map((r, i) => `${r.qty}×${r.name.slice(0, i < MAX_REFS ? cp : cn)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+    for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6) items = text(cut, cut);
+    // still too long (a big order with a long seating sentence): the pieces with a photo go down to a few letters, since the server
+    // names each photo in full, and the ones with no photo keep 16, so the last pieces and the table setting are not cut off (viz 26.12)
+    for (let cut = 12; items.length > MAX_ITEMS && cut >= 4; cut -= 4) items = text(cut, 16);
     items = items.slice(0, MAX_ITEMS);
     return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0 };
   }
