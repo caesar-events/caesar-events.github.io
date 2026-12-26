@@ -722,6 +722,14 @@ await t('"unsure" landmarks get the second try but never cost the customer the p
   r = await call(body); await settled();
   assert.equal(r.status, 422); assert.equal(r.body.back, false, 'past the day\'s returns the pictures count, so the phone must not say they don\'t');
 });
+await t('a raised view continues the ground the photo shows at its bottom edge (viz 26.12 recheck: a strip of lawn under paving)', async () => {
+  reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 12), REF('כיסא', 120)] });
+  seenNext = [{ tables: 12, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body);
+  const first = JSON.stringify(pictureCalls()[0].body);
+  assert.ok(/moderately RAISED view/.test(first), 'a large event is drawn from a raised view');
+  assert.ok(/below the bottom edge of the venue photo is the same ground the photo shows at that edge/.test(first), 'and the ground that comes into view is the same ground, continued');
+});
 await t('a normal venue is asked for its full order: the "only what fits" words are only in the try after another place (viz 25.12, paid run)', async () => {
   reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
   seenNext = [{ tables: 6, chairs: 48, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
