@@ -585,7 +585,7 @@ const ROLLBACKS = {
   advise: ["מחזירים את שרת הצ'אט לגרסה 8.", () => deployCopy("advise", ROLLBACK_COPY.advise[0])],
   admin: ["מחזירים את שרת דף הנציגים לגרסה 5.", () => deployCopy("admin", ROLLBACK_COPY.admin[0])],
   "photo-check": ["מכבים את בדיקת התמונה בשרת ההדמיה: כל תמונה נשלחת להדמיה, כמו לפני ההשקה.", async () => {
-    if (DRY) return note("(dry run) would set FLOOR_CHECK=off with the Management API (the code reads only \"on\")");
+    if (DRY) return note("(dry run) would set FLOOR_CHECK=off with the Management API (the code then skips the check)");
     await mgmt("POST", "/secrets", [{ name: "FLOOR_CHECK", value: "off" }]); ok("FLOOR_CHECK is off");
   }],
   "pano-index": ["מורידים את הכלל של תמונת 360 אחת בכל רגע.", async () => {

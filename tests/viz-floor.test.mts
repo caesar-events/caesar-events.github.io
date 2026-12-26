@@ -13,14 +13,13 @@ const PLACE = { mime: 'image/jpeg', data: '/9j/' + 'A'.repeat(100) };
 const answer = (v: unknown, status = 200) => (async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof v === 'string' ? v : JSON.stringify(v) }] } }] }), { status })) as unknown as typeof fetch;
 const GOOD = { usable: true, horizon: 55, floor: { farLeft: [0, 60], farRight: [78, 60], nearRight: [100, 100], nearLeft: [0, 100] }, farWidthM: 20, brightness: 1, shadow: 'right', place: 'רחבה' };
 
-await t('live only when FLOOR_CHECK says "on" (the launch step); the test copy unless FLOOR_CHECK_NEXT says "off"', () => {
+await t('on in both copies unless its own secret says "off" (Noam\'s yes for live, 26.12)', () => {
   const only = (name: string, v: string) => (k: string) => (k === name ? v : undefined);
-  assert.equal(floorOn(() => undefined), false); assert.equal(floorOn(() => undefined, true), true);
-  for (const v of ['', 'off', 'true', '1', 'yes']) assert.equal(floorOn(() => v), false, v);
-  for (const v of ['on', 'ON', ' on ']) assert.equal(floorOn(() => v), true, v);
-  for (const v of ['off', 'OFF', ' off ']) assert.equal(floorOn(only('FLOOR_CHECK_NEXT', v), true), false, v);
+  assert.equal(floorOn(() => undefined), true, 'live with no FLOOR_CHECK: on'); assert.equal(floorOn(() => undefined, true), true);
+  for (const v of ['', 'on', 'ON', ' on ', 'true', '1', 'yes']) { assert.equal(floorOn(only('FLOOR_CHECK', v)), true, v); assert.equal(floorOn(only('FLOOR_CHECK_NEXT', v), true), true, v); }
+  for (const v of ['off', 'OFF', ' off ']) { assert.equal(floorOn(only('FLOOR_CHECK', v)), false, v); assert.equal(floorOn(only('FLOOR_CHECK_NEXT', v), true), false, v); }
   // each reads only its own name
-  assert.equal(floorOn(only('FLOOR_CHECK', 'off'), true), true); assert.equal(floorOn(only('FLOOR_CHECK_NEXT', 'on')), false);
+  assert.equal(floorOn(only('FLOOR_CHECK', 'off'), true), true); assert.equal(floorOn(only('FLOOR_CHECK_NEXT', 'off')), true);
 });
 await t('the question and the space per guest are the same on the phone (viz/photo-ask.js, index.html)', () => {
   const m = readFileSync('viz/photo-ask.js', 'utf8').match(/export default `([\s\S]*?)`;/);
