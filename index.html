@@ -451,7 +451,7 @@ input,select,textarea{-webkit-user-select:text;user-select:text;font-size:16px!i
 .vact{display:flex;gap:8px;margin:10px 0 0}.vb{flex:1;min-width:0;}.vb svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vb[disabled]{opacity:.55}
 .vnote{text-align:start;margin:10px 2px 0;line-height:1.45}
 .vwait{position:absolute;inset:0;z-index:3200;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;padding:20px;}
-.vwait i{display:block;width:150px;height:4px;border-radius:9px;overflow:hidden;position:relative;margin-bottom:10px}.vwait i::after{content:"";position:absolute;inset:0;transform-origin:100% 50%;transform:scaleX(.03);animation:vfill 26s cubic-bezier(.25,.5,.4,1) var(--d,0s) forwards}@keyframes vfill{to{transform:scaleX(.95)}}
+.vwait i{display:block;width:150px;height:4px;border-radius:9px;overflow:hidden;position:relative;margin-bottom:10px}.vwait i::after{content:"";position:absolute;inset:0;transform-origin:100% 50%;transform:scaleX(.03);animation:vfill 60s cubic-bezier(.2,.6,.35,1) var(--d,0s) forwards}@keyframes vfill{to{transform:scaleX(.95)}}
 @media(prefers-reduced-motion:reduce){.vwait i::after{animation:none;transform:scaleX(.5)}}
 /* viz-view: loading */
 .vwait .vst{min-height:1.45em;line-height:1.45}
@@ -1908,9 +1908,9 @@ function engineOut(){const E=window.CaesarEngine;if(!E||typeof E.compute!=='func
 // The server sends no progress, so the line follows the clock: it never says done, and it stays on the last stage for a slow picture.
 // aria-hidden: the box is a status for screen readers already, and a line that changes every few seconds would keep talking.
 const VSLOW='לוקח יותר זמן מהרגיל, ממשיכים לעבוד על זה'; // viz: said once the wait runs past what the note under it promised (no promise of when)
-const VSTEPS=[[0,'קוראים את התמונה של המקום'],[5,'מציבים שולחנות וכיסאות'],[12,'מוסיפים את הציוד מהרשימה'],[20,'מלטשים את התמונה'],[30,'בודקים שהמקום נשאר כמו בתמונה שלכם']]; // 30: the server compares the picture with the customer's photo, and may draw it once more (#764)
+const VSTEPS=[[0,'קוראים את התמונה של המקום'],[5,'מציבים שולחנות וכיסאות'],[15,'מוסיפים את הציוד מהרשימה'],[25,'מלטשים את התמונה'],[40,'בודקים שהמקום נשאר כמו בתמונה שלכם']]; // 40: the server compares the picture with the customer's photo, and may draw it once more (#764). Spread for the two-step picture (about 40 s: tables and chairs, then the rest; UX night 27.12); a one-step picture (about 18 s) ends on the third line
 let VST=0;
-function vstep(){const s=(Date.now()-(VZ.t0||Date.now()))/1000;if(s>=(slowNet()?120:75))return VSLOW;let t=VSTEPS[0][1];for(const[a,w]of VSTEPS)if(s>=a)t=w;return t}
+function vstep(){const s=(Date.now()-(VZ.t0||Date.now()))/1000;if(s>=(slowNet()?120:90))return VSLOW;let t=VSTEPS[0][1];for(const[a,w]of VSTEPS)if(s>=a)t=w;return t}
 function vstepRun(){if(VST)return;VST=setInterval(()=>{const e=document.querySelector('.vwait .vst');if(!VZ.busy||!e){clearInterval(VST);VST=0;return}const v=vstep(),t=tu(v);if(e.textContent!==t){e.textContent=t;if(v===VSLOW)e.removeAttribute('aria-hidden');e.classList.remove('nx');void e.offsetWidth;e.classList.add('nx')}},1000)} // one timer; it stops by itself when the picture comes or the screen changes, and the next render starts it again
 // the order screen's date field, still empty: the season the customer named in the chat, and why the rep needs the day itself
 const dateHint=()=>{const e=S.event;if(!e||!e.season||typeof eventFacts!=='function')return'';const w=eventFacts(e).whenText.split(', ')[0];return w?'בשיחה אמרתם שהאירוע '+w+'. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.':''};
