@@ -113,10 +113,10 @@ await t('one mailbox is capped on codes, however the address is written', async 
   assert.ok(i <= 4, 'stopped within a few codes an hour');
 });
 const mailFails = () => (db.tables.events || []).filter((e: Row) => e.name === 'code_mail_fail').map((e: Row) => e.props.why);
-await t('with no mail key the code is not mailed, the app hears it is our side, and the monitor sees it', async () => {
+await t('with no mail key the code is not mailed, the app hears sending is off on our side, and the monitor sees it', async () => {
   delete ENV.RESEND_API_KEY;
   const r = await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
-  assert.equal(r.status, 503); assert.equal(r.body.error, 'mail_busy');
+  assert.equal(r.status, 503); assert.deepEqual(r.body, { error: 'mail_off' });
   assert.equal(mails().length, 0);
   assert.deepEqual(mailFails(), ['key']);
 });
@@ -127,6 +127,15 @@ await t('a code mail refused for the address is the customer\'s to fix, and its 
   assert.equal(mails().length, 1, 'no retry for a refused address');
   assert.deepEqual(mailFails(), ['address']);
   assert.ok(!JSON.stringify(db.tables.events).includes('a@b.co'), 'the alert row has no address');
+});
+await t('the mail service refuses our sender (Resend\'s test sender, any address but its owner\'s): mail_off, no ticket, nothing to spend', async () => {
+  mailStatus = 403;
+  const r = await call({ action: 'join', email: 'stranger@b.co', phone: '0501234567' });
+  assert.equal(r.status, 503); assert.deepEqual(r.body, { error: 'mail_off' }, 'no ticket, and not "check the address"');
+  assert.equal(mails().length, 1, 'no retry: trying again would be refused the same way');
+  assert.deepEqual(mailFails(), ['key']);
+  assert.ok(!JSON.stringify(db.tables.events).includes('stranger@b.co'), 'the alert row has no address');
+  assert.ok(!(db.tables.profiles || []).some((p: Row) => p.email === 'stranger@b.co' && p.verified), 'nobody is verified without the code');
 });
 await t('a busy mail service gets one more try with the same key, so the code goes once', async () => {
   mailQueue = [{ status: 503 }];

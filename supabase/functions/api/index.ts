@@ -308,7 +308,9 @@ async function join(b: Record<string, unknown>, source: string, ip = "") {
     // the monitor's alert (admin health_report code_mail): the reason only, nothing about the customer
     await db.from("events").insert({ session: "-", name: N("code_mail_fail"), source: "fn", props: { why: sentMail.why, d: sentMail.detail.slice(0, 60) } }).then(() => {}, () => {});
     // only a refused address is the customer's to fix; anything on our side gets its own answer, so the app doesn't say "check the address"
-    return sentMail.why === "address" ? json({ error: "mail" }, 502) : json({ error: "mail_busy" }, 503);
+    // "mail_off" (26.12): sending isn't set up on our side (no key, or the mail service refuses our sender, as Resend's test
+    // sender does for every address but its owner's). Trying again won't help, so the app says sign-up opens soon, not "try in a few minutes".
+    return sentMail.why === "address" ? json({ error: "mail" }, 502) : sentMail.why === "key" ? json({ error: "mail_off" }, 503) : json({ error: "mail_busy" }, 503);
   }
   return json({ ok: true, verify: true });
 }
