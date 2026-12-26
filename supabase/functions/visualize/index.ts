@@ -138,8 +138,8 @@ function clearPrompt() {
 const forbidden = (big: boolean) => [
   "FORBIDDEN, never do any of these, whatever the order, the style or the customer's wish says:",
   big
-    ? "- Do NOT create a new, different, similar or 'improved' place. The result must be recognisably the very same place seen from a little higher: the same structures, the same trees and plants (do not add trees or make them bigger), the same floor material and pattern, the same sea or view, the same sky, in the same left-to-right order and at the same distances from each other."
-    : "- Do NOT create a new, different, similar or 'improved' place. The result must be recognisably the very same photo: the same skyline, the same structures, the same trees and plants, the same floor with the same joints and stains, the same sky and clouds, each at the same spot in the frame.",
+    ? "- Do NOT create a new, different, similar or 'improved' place. The result must be recognisably the very same place seen from a little higher: the same structures, the same trees and plants (do not add trees or make them bigger), the same floor material and pattern, the same sea or view, the same sky, in the same left-to-right order and at the same distances from each other. Never add a boundary that is not in the photo: no new fence, wall, screen, hedge, curtain or partition, along the edges or across the view (viz 26.12: a bamboo fence appeared behind the tables)."
+    : "- Do NOT create a new, different, similar or 'improved' place. The result must be recognisably the very same photo: the same skyline, the same structures, the same trees and plants, the same floor with the same joints and stains, the same sky and clouds, each at the same spot in the frame. Never add a boundary that is not in the photo: no new fence, wall, screen, hedge, curtain or partition, along the edges or across the view (viz 26.12: a bamboo fence appeared behind the tables).",
   big
     ? "- Do NOT exaggerate the raised view: never a top-down or bird's-eye view, never a map-like or steep view, never higher than a low drone a few metres up, never a different direction of view, never from another spot of the place."
     : "- Do NOT change the viewpoint: no higher, aerial or drone view, no wider or closer view, no rotation, no different lens, no new composition.",
@@ -175,7 +175,8 @@ export function samePlace(a: Record<string, unknown> | null | undefined): boolea
   if (sp === false || k.includes("no")) return false;
   return sp === true && k.filter((x) => x === "yes").length >= 3 && !k.includes("unsure") ? true : "unsure";
 }
-const RAISED = "take this picture from a moderately RAISED view, and change nothing else about the camera: imagine the same photographer at the same spot, now on a tall ladder or holding a low drone about 3 to 5 metres above the ground, looking in the same direction as the venue photo and tilted gently downward. It is a slightly elevated three-quarter view, like a real-estate or event photo taken from a low drone: the floor opens up and its whole depth is visible, while the structures, trees, horizon and sky of the venue photo are still in the frame, in the same left-to-right order";
+const RAISED = "take this picture from a moderately RAISED view, and change nothing else about the camera: imagine the same photographer at the same spot, now on a tall ladder or holding a low drone about 3 to 5 metres above the ground, looking in the same direction as the venue photo and tilted gently downward. It is a slightly elevated three-quarter view, like a real-estate or event photo taken from a low drone: the floor opens up and its whole depth is visible, while the structures, trees, horizon and sky of the venue photo are still in the frame, in the same left-to-right order. Ground that comes into view below the bottom edge of the venue photo is the same ground the photo shows at that edge, simply continued: the same paving with the same joints, or the same lawn, never a new strip of grass, deck or paving";
+// viz 26.12: in the 120-guest recheck the raised view showed a strip of lawn along the bottom edge that the paved photo never had.
 
 // Step 2. The request is built as: instructions, the venue photo, then each product as a label followed by its photo, then a closing checklist.
 function intro(big: boolean, cleared: boolean, reception = false) {
@@ -561,7 +562,7 @@ Deno.serve(withCors(async (req: Request) => {
   try {
     let out = await provider.run(input);
     let made = 1;
-    // Count check, too-few only, for new pictures. The phone sends the dining tables first and the chairs second; a standing bar event has no dining chairs.
+    // Count check for new pictures: too few, and (viz 26.12) clearly too many chairs. The phone sends the dining tables first and the chairs second; a standing bar event has no dining chairs.
     const tables = refs[0]?.qty || 0, chairs = refs[1]?.qty || 0;
     const joined = /ONE long banquet table/.test(input.items); // table tops of one long table cannot be told apart
     // NEXT: the phone says whether the first two photos are dining tables and chairs (a standing event sends dining:false).
@@ -570,12 +571,15 @@ Deno.serve(withCors(async (req: Request) => {
       const seen = await provider.seats(out, input.place);
       const fewTables = !!seen && !joined && tables >= 4 && seen.tables <= tables - 2 && seen.tables < tables * 0.8;
       const fewChairs = !!seen && seen.chairs < chairs * 0.7;
+      // more chairs than ordered: a picture of a dinner the customer did not order (21 ordered, 26 drawn at 3 tables, Noam 26.12)
+      const manyChairs = !!seen && seen.chairs >= chairs + 3 && seen.chairs > chairs * 1.15;
       // viz 25.12: a picture of another, bigger place than the photo is the worst answer, worse than too few tables. It gets one
       // more try that keeps the real place, and if that also changes the place no picture is shown: the phone asks for another photo.
       const moved = !!seen && seen.same === false, unsure = !!seen && seen.same === "unsure";
-      if (seen && (moved || unsure || fewTables || fewChairs)) {
+      if (seen && (moved || unsure || fewTables || fewChairs || manyChairs)) {
         input.fix = `a first attempt at this very picture showed only about ${joined ? seen.chairs + " dining chairs" : seen.tables + " dining tables and " + seen.chairs + " chairs"}, although ${tables} tables and ${chairs} chairs were ordered. That is not acceptable: guests were left without a seat. This time place ALL ${tables} dining tables, each with its ${Math.ceil(chairs / tables)} chairs around it, as the order says. ${input.reception ? "Keep it a reception: the high bar tables stay on the open floor nearest the camera, and the dining tables stand along the sides and the back of the floor, in two lines along the edges if one does not hold them" : `Start right at the near edge of the floor, ${joined ? "run the long table to the far end of the floor and, if it still does not hold everyone, set a second long line right beside it" : "use three or four parallel rows across the whole width of the floor, and continue to its far end"}`}${isBig(input) ? ". Take it from the raised view described in Rule 1, a few metres up, so that every table is visible" : ""}. Count ${tables} tables before you finish.`;
         if (moved || unsure) input.fix = `a first attempt at this very picture replaced the customer's place with a different, larger one. That is the worst possible answer: the customer would be shown a place they do not have. This time keep the VERY SAME place as the venue photo, at its real size, with the same walls, windows, doors and floor, from the same spot, and set up only as many of the ordered tables and chairs as truly fit on its real free floor. Fewer than ordered is the correct answer for a small place: never enlarge, widen or rebuild the place to fit more.`;
+        else if (manyChairs && !fewTables) input.fix = `a first attempt at this very picture showed about ${seen.chairs} dining chairs, although exactly ${chairs} were ordered. Too many chairs is as wrong as too few: put exactly the number of chairs the order gives at each table, leave the other places at a table empty, and draw no extra chairs anywhere.`;
         else input.fix += " Add them only on real free floor of the very same place: never enlarge, widen or rebuild the place to fit more, and if the real floor is full, fewer is correct.";
         // the second try needs a slot of its own; without one the first picture is kept
         const slot2 = await claim("styled");
@@ -586,7 +590,8 @@ Deno.serve(withCors(async (req: Request) => {
           await settle(slot2.id, "styled", 0, true);
           seen2 = await provider.seats(second, input.place);
           const score = (s: Seen) => (joined ? 0 : Math.min(s.tables, tables) * 100) + Math.min(s.chairs, chairs);
-          const better = !!seen2 && seen2.same !== false && (moved || (unsure && seen2.same === true) || (score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5)); // after another place, any picture not clearly another one; after "unsure", one that clearly keeps the place
+          const off = (x: Seen) => Math.abs(x.chairs - chairs); // after too many chairs, the picture nearer the order wins
+          const better = !!seen2 && seen2.same !== false && (moved || (unsure && seen2.same === true) || (manyChairs && !fewTables && !fewChairs ? off(seen2) < off(seen) : (score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5))); // after another place, any picture not clearly another one; after "unsure", one that clearly keeps the place
           console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "second", JSON.stringify(seen2), "kept", better ? "second" : "first");
           if (better) { out = second; kept2 = true; }
         } catch (e) { console.error("second try failed", cleanErr(e)); await fnError(req, db, "second try", e); back2 = unpaid(e) ? !!(await giveBack(slot2.id, "styled", 0)) : (await settle(slot2.id, "styled", 0, false), false); }

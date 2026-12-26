@@ -257,6 +257,30 @@ await t('the second try after a low seat count needs its own slot; at the limit 
   assert.equal(pictureCalls().length, 1); assert.equal(rows('user:' + d.id).length, 15);
 });
 
+await t('too many chairs is a fault too: a second try, and the picture nearer the order is kept (Noam 26.12: 21 ordered, 26 drawn)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const ordered = { refs: [REF('שולחן', 3), REF('כיסא', 21)] };
+  let c = await customer();
+  seenNext = [{ tables: 3, chairs: 27 }, { tables: 3, chairs: 21 }]; // the fake counts the same at each table: 9, 9, 9
+  let r = await call(scene(c.ticket, ordered)); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.tries, 2, 'a second picture is made');
+  const second = pictureCalls()[1]; assert.ok(second && JSON.stringify(second.body).includes('showed about 27 dining chairs, although exactly 21 were ordered'), 'the second try says so');
+  assert.ok(JSON.stringify(second.body).includes('Too many chairs is as wrong as too few'));
+  assert.equal(r.body.image, PNG2, 'the second picture, with the ordered 21, is kept');
+  reset(); c = await customer();
+  seenNext = [{ tables: 3, chairs: 27 }, { tables: 3, chairs: 30 }];
+  r = await call(scene(c.ticket, ordered)); await settled();
+  assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG, 'a second picture further from the order is dropped');
+  reset(); c = await customer();
+  seenNext = [{ tables: 3, chairs: 24 }];
+  r = await call(scene(c.ticket, ordered)); await settled();
+  assert.equal(r.body.tries, 1, 'a few chairs over (24 for 21) is within what the count can tell: no second picture');
+});
+await t('the place rule forbids a boundary the photo does not have (a bamboo fence appeared, 26.12)', async () => {
+  const c = await customer();
+  await call(scene(c.ticket, { refs: [REF('שולחן', 1), REF('כיסא', 4)] }));
+  assert.ok(JSON.stringify(pictureCalls()[0].body).includes('Never add a boundary that is not in the photo: no new fence, wall, screen, hedge'));
+});
 await t('after the seat check, the picture that shows more seats is the one returned and stored; a second one with far too many is not', async () => {
   const bytes = (b64: string) => Buffer.from(b64, 'base64');
   const settled = () => new Promise((r) => setTimeout(r, 20));
@@ -721,6 +745,14 @@ await t('"unsure" landmarks get the second try but never cost the customer the p
   seenNext = [{ tables: 6, chairs: 48, same: false, lm: ['no', 'yes', 'yes', 'yes'] }, { tables: 6, chairs: 48, same: false, lm: ['no', 'yes', 'yes', 'yes'] }];
   r = await call(body); await settled();
   assert.equal(r.status, 422); assert.equal(r.body.back, false, 'past the day\'s returns the pictures count, so the phone must not say they don\'t');
+});
+await t('a raised view continues the ground the photo shows at its bottom edge (viz 26.12 recheck: a strip of lawn under paving)', async () => {
+  reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 12), REF('כיסא', 120)] });
+  seenNext = [{ tables: 12, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body);
+  const first = JSON.stringify(pictureCalls()[0].body);
+  assert.ok(/moderately RAISED view/.test(first), 'a large event is drawn from a raised view');
+  assert.ok(/below the bottom edge of the venue photo is the same ground the photo shows at that edge/.test(first), 'and the ground that comes into view is the same ground, continued');
 });
 await t('a normal venue is asked for its full order: the "only what fits" words are only in the try after another place (viz 25.12, paid run)', async () => {
   reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
