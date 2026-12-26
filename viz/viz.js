@@ -74,7 +74,11 @@
     // most guests stand (the customer said so): the picture reads as a reception, the dining tables stand at the sides
     // round tables cannot be joined end to end: "one long table" with a round table is drawn as regular rows (seatplan.js does the same)
     const layout = o.layout === 'long' && o.round ? 'rows' : o.layout;
-    const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long';
+    // a reception layout only when most guests really stand: the engine seats 70% at a reception (seat_pct), and telling the drawing
+    // "most stand, dining tables along an edge, the middle open" squeezed 3 tables and 26 chairs into one side of a 35 m² room,
+    // small and overlapping, with the middle empty (Noam's living room, live, 26.12)
+    const gAll = o.guests || (out && out.guests) || 0;
+    const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long' && seated * 2 < gAll;
 
     // a line with no name (a site id the catalog doesn't know yet) is named by its group, never by its id
     const name = l => whiteName(String(l.name || (/^site-/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
@@ -116,9 +120,23 @@
     }
     const pieces = refs.map(r => `${r.qty} × ${r.name}`);
     if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
-    let items = head + 'Order: ' + pieces.join('; ');
-    for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6)
-      items = head + 'Order: ' + refs.map(r => `${r.qty}×${r.name.slice(0, cut)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+    // true size against the room (Noam's living room, 26.12): never shrink furniture to fit more in; the floor is the photo check's reading.
+    // Only when the whole order still fits with it, so the line never pushes a piece out of the text.
+    const fl = Math.round(+o.floor || 0);
+    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink pieces to fit more, leave some out instead. `;
+    let items = '';
+    for (const h of [head + sizeLine, head]) {
+      items = h + 'Order: ' + pieces.join('; ');
+      for (let cut = 40; items.length > MAX_ITEMS && cut >= 16; cut -= 6)
+        items = h + 'Order: ' + refs.map(r => `${r.qty}×${r.name.slice(0, cut)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+      if (items.length <= MAX_ITEMS) break;
+      // with the size line, the pieces that have a photo may go down to a few letters (the server names each photo in full on its
+      // own line); the ones with no photo keep 16. If even that is too long, the order goes as before, without the size line.
+      if (h === head) break;
+      for (let cut = 12; items.length > MAX_ITEMS && cut >= 4; cut -= 4)
+        items = h + 'Order: ' + refs.map((r, i) => `${r.qty}×${r.name.slice(0, i < MAX_REFS ? cut : 16)}`).concat(o.tableware ? [`table setting ×${seated || g}`] : []).join('; ');
+      if (items.length <= MAX_ITEMS) break;
+    }
     items = items.slice(0, MAX_ITEMS);
     return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0 };
   }
