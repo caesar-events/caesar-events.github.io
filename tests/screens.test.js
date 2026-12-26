@@ -428,7 +428,7 @@ t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
 
 // ---- the photo screen and the offline strip ------------------------------------------------------------------
 const photoSrc = cut('photo:()=>`', ',\nguests:()=>').replace(/^photo:/, '');
-const photoScreen = (err, desk = false, live = false) => new Function('PHOTO_ERR', 'DESK', 'LIVE', esc + NI + 'const ANN=new Set();' + noticeSrc + 'return (' + photoSrc + ')();')(err, desk, live);
+const photoScreen = (err, desk = false, live = false) => new Function('PHOTO_ERR', 'DESK', 'LIVE', esc + NI + 'const ANN=new Set();' + noticeSrc + html.match(/^function backBtn\(.*$/m)[0] + '\n' + 'return (' + photoSrc + ')();')(err, desk, live);
 t('the photo screen: camera, gallery and sample; a photo that can\'t be used shows its problem and another try', () => {
   const ok = photoScreen(null); assert.ok(has(ok, 'לפתוח מצלמה') && has(ok, 'מהגלריה') && has(ok, 'מקום לדוגמה') && !has(ok, 'notice'));
   const bad = photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'נסו לצלם מהפינה.', again: true });
@@ -573,7 +573,7 @@ t('back closes a full-screen layer (picture, 360 view) first and stays on the sa
 });
 t('every screen change past home puts the guard in place, and the photo and guests screens have a visible way back', () => {
   assert.ok(/function go\(s\)\{[^\n]*if\(s!=='home'\)backGuard\(\)/.test(html));
-  assert.ok(/onclick="go\('home'\)">חזרה</.test(cut('photo:()=>', '\nguests:()=>')));
+  assert.ok(cut('photo:()=>', '\nguests:()=>').includes("${backBtn('חזרה למסך הפתיחה',\"go('home')\")}"), 'the photo screen goes back with the round button at the top (UX rule 26.12)');
   assert.equal((cut('guests:()=>', '\nscan:()=>').match(/onclick="go\('photo'\)">תמונה אחרת</g) || []).length, 2);
 });
 

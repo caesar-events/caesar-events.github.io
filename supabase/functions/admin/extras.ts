@@ -9,7 +9,7 @@ export type AppNotes = { big: number; tight: string[]; nofit: string[]; sample: 
 // customer's typed words with their language; chat: the full chat, one tap away on the rep page (rep brief, 13.12).
 // app: what the phone noticed (props.app, saved by the api from cleanAppNotes: catalog ids and a number), with the ids turned
 // into the catalog's names; callback: why the customer asked a rep to call, in the rep email's words (UX rep audit 13.12)
-export type Extras = { kind: string; kind_said: string; holiday: string; details: string; name: string; from: string; callback: string; app: AppNotes | null; brief: string[]; quotes: ChatQuote[]; chat: ChatTurn[] };
+export type Extras = { kind: string; kind_said: string; holiday: string; details: string; lang: "" | "en" | "ru" | "ar"; name: string; from: string; callback: string; app: AppNotes | null; brief: string[]; quotes: ChatQuote[]; chat: ChatTurn[] };
 // where the customer came from (api saves "from" and, for Caesar's site, "place"; UX 14.12)
 export const FROM_NAMES: Record<string, string> = { ad: "מודעה", site: "האתר של קיסר", rep: "קישור מנציג" };
 const PLACE_NAMES: Record<string, string> = { home: "עמוד הבית", header: "הכותרת", product: "עמוד מוצר", thanks: "אחרי צור קשר" };
@@ -25,6 +25,8 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u
 const own = (m: Record<string, string>, k: string) => (Object.hasOwn(m, k) ? m[k] : "");
 const word = (d: Record<string, unknown>, k: string) => (Object.hasOwn(DETAIL_NAMES, k) ? own(DETAIL_NAMES[k], str(d[k], 12)) : "");
 // e.g. "קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים", as in the rep's email; then the chat's language, when it was not Hebrew
+// the chat's language as a code, for the WhatsApp opening line in the customer's language (admin.html waTo, 26.12)
+export const chatLang = (d: unknown): Extras["lang"] => (d && typeof d === "object" ? own({ en: "en", ru: "ru", ar: "ar" }, str((d as Record<string, unknown>).lang, 4)) as Extras["lang"] : "");
 export function detailsText(d: unknown): string {
   if (!d || typeof d !== "object") return "";
   const o = d as Record<string, unknown>;
@@ -76,7 +78,7 @@ const savedName = (p: Record<string, unknown>, id: string) => { const m = p.app_
 export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};
   const f = own(FROM_NAMES, str(p.from, 8)), pl = f && str(p.from, 8) === "site" ? own(PLACE_NAMES, str(p.place, 10)) : "";
-  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), name: str(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p) };
+  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), lang: chatLang(p.details), name: str(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p) };
 }
 
 // Specs sent in the stats period by where the customer came from (UX 14.12). Orders sent before the app kept it, and visits
