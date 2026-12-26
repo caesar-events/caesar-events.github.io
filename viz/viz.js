@@ -126,8 +126,9 @@
     const many = L.filter(l => /^ratios\./.test(l.rule || '') && l.qty >= 4 && !p_left(l)).map(l => [l.qty, Object.keys(MANY).find(k => String(l.id).startsWith(k))]).filter(x => x[1]);
     const manyLine = many.length ? `Count the small pieces too: ${many.map(([n, k]) => `all ${n} ${MANY[k]}`).join(' and ')}, spread evenly along the edges and between the tables, never just a few. ` : '';
     // true size against the room: never shrink furniture to fit more in (Noam's living room, 26.12); the floor size is the photo check's reading
-    const fl = Math.round(+o.floor || 0);
-    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink furniture; drop small pieces first. `;
+    // full: the page found the list big for that floor (viz/room.js); then the tables and chairs go in first and the rest only as room allows
+    const fl = Math.round(+o.floor || 0), full = fl > 0 && !!o.full;
+    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²${full ? ', small for this order' : ''})` : ''}: door 2 m, table 75 cm high; never shrink furniture; ${full ? 'all tables and chairs first, then only what still fits, leave the rest out' : 'drop small pieces first'}. `;
     const pieces = refs.map(r => `${r.qty} × ${r.name}`);
     if (o.tableware) pieces.push(`full table setting for ${seated || g}`);
     let items = '';

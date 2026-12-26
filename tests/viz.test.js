@@ -124,6 +124,17 @@ t('the photo check\'s free floor goes into the size line', () => {
   const html = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes('floor:S.read&&!S.read.why&&S.read.size||0'), 'the page sends the reading of a usable photo only');
 });
+t('a list big for the floor: tables and chairs first, the rest only as room allows (round 4, 26.12)', () => {
+  const w = ['bar', 'sofa', 'arm', 'coffee', 'hibar', 'buffet'];
+  const o = E.compute({ guests: 30, date: '2027-07-15', event: ev('birthday', { seating: 'standing', food: 'buffet' }), table: 'tb-oval', chair: 'ch-nap', want: w, mine: w });
+  const v = V.plan(o, { guests: 30, floor: 35, full: true });
+  assert.match(v.items, /floor about 35 m², small for this order\): door 2 m, table 75 cm high; never shrink furniture; all tables and chairs first, then only what still fits, leave the rest out\./);
+  assert.ok(v.items.length <= 690 && /Order: /.test(v.items), v.items.length);
+  assert.doesNotMatch(V.plan(o, { guests: 30, full: true }).items, /small for this order/, 'no floor, no claim about it');
+  assert.match(V.plan(o, { guests: 30, floor: 35 }).items, /drop small pieces first/);
+  const html = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes("floor:S.read&&!S.read.why&&S.read.size||0,full:typeof roomNeed==='function'&&roomNeed()>0"), 'the page says so from viz/room.js');
+});
 t('everyone seated, or one long table: no reception, the dinner text as before', () => {
   const full = V.plan(E.compute({ guests: 45, event: ev('birthday', { seating: 'full' }), table: 'tb-oak', chair: 'ch-byron' }), { guests: 45 });
   assert.ok(!full.reception); assert.match(full.items, /^45 guests\. Exactly/);
