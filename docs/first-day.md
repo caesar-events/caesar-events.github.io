@@ -12,7 +12,7 @@ One folder per subject. One line each, with the full map in `handover.md` §1a a
 | Folder | What it holds |
 |---|---|
 | `index.html`, `admin.html`, `brief.html` | the customer app, the back office, the CEO's quantity questionnaire (static pages, no build) |
-| `chat/` `engine/` `spec/` `viz/` | the conversation, the quantity engine and its rules (plus Caesar's site catalog, `engine/site-catalog.json` from `engine/site/*.tsv`), the spec page and sending, the picture and seating plan |
+| `chat/` `engine/` `spec/` `viz/` | the conversation, the quantity engine and its rules (plus Caesar's site catalog, `engine/site-catalog.json` from `engine/site/*.tsv`), the spec page and sending, the picture and the photo check (`viz/photo-ask.js`). `viz/seatplan.js` is no longer loaded: the seating diagram was dropped on 25.12 |
 | `ui/` `assets/` | every style, and `ui/catalog.js` + `ui/catalog.css` (the whole-catalog sheet, loaded only on the event screen); logo, fonts, icons, product pictures |
 | `supabase/functions/` | six server functions, one folder each: `api`, `advise`, `visualize`, `pano`, `admin`, `brief` (`handover.md` §1b) |
 | `supabase/migrations/` `supabase/sql/` | database changes by date; one-off SQL |
@@ -69,7 +69,7 @@ Each one is off until someone sets it, and none needs a code change. Set them on
 | `MONITOR_COST_EVERY_HOURS` | repository variable | cost check every hour (launch week); set `24` afterwards | `.github/workflows/monitor.yml` |
 | `MONITOR_SWEEP` = `on` | repository variable | the 15-minute monitor doesn't re-send specs that never reached the rep (they wait for the next order or "send again") | `tools/monitor.mjs`, `admin_sweep` in `api/index.ts` |
 
-The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` have test names too (`FLOOR_CHECK_NEXT`, `SEAT_CHECK_NEXT`), read once visualize-next runs today's code (until that redeploy, setting either changes live and test together).
+The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` have test names too (`FLOOR_CHECK_NEXT`, `SEAT_CHECK_NEXT`), which visualize-next reads (it runs the current code since 25.12), so each can be tried on the test copy alone.
 
 Two more, merged on 20.12: `CORS_ORIGINS` (function secret, every function; unset = any site's page may call them, as before; a comma list of origins limits it; read in `*/cors.ts`) and `TICKET_SECRET` / `TICKET_SECRET_PREV` (function secrets, api and advise; unset = tickets are signed with the service-role key, as before; read in `*/ticketkeys.ts`, where the soft switch is described). The storage limits (#622) are a SQL file run once, not a switch.
 
@@ -85,8 +85,15 @@ Read these before you touch the screens, the mails or the catalog.
   - Built by `node tools/site-catalog.mjs` from `engine/site/*.tsv`; never edit `engine/site-catalog.json` by hand (`engine/README.md`).
   - The api names and counts them from its own slim copy, `supabase/functions/api/engine/site.json`, written by `sh tools/sync-engine.sh`. The phone sends ids and numbers only (`contract.md`, "site").
   - On the phone: a short add list plus the whole-catalog sheet (`ui/catalog.js`), and "another model" for the dining table or chair. The server counts a model from the engine's seated guests (`api/lines.ts`).
-  - Pictures are not copied yet: `tools/site-images.mjs` copies them into `assets/products/site/`, on a computer that can reach caesarevents.com, and only with the owner's yes.
+  - Pictures (25.12, with the owner's yes): 896 of the 901 the app shows are copied into `assets/products/site/` (`<id>.jpg` large, opened from an item, and `t/<id>.webp` 160 px, in the list and the spec rows). `tools/site-images.mjs` copies them on a computer that can reach caesarevents.com; `--check` checks what was copied without the network (`engine/README.md`).
 - **"לבן", never "יווני"** (the owner's rule, 21.12): the Greek-style pieces read "white" everywhere the customer or the rep reads a name (`whiteName` in `spec/spec.js`, `api/deliver.ts` and `viz/viz.js`).
+
+## 6a. What changed on 25.12
+
+- **No seating diagram.** The owner dropped it (it did not look good): it is gone from the spec page, the print, the downloaded file and both mails. The list still says how many tables and seats.
+- **Saving the spec on a phone.** The save button prints where it can, shares the page as a file where printing does nothing (an in-app browser), and otherwise shows one help line (`spec/spec.js`, `PAGE_HELP`). The downloaded page is a company document: letterhead, "made on" date, the three next steps. `tools/e2e/spec-doc.mjs` (CI: "e2e") prints it in four languages and keeps it to two A4 pages at most (a 70-line order to three; Hebrew prints on one today).
+- **The rep's first screen.** The rep mail and the desk open with "מה חריג במפרט:" (`oddLines` in `api/deliver.ts`, `askLines` in `admin.html`): what did not fit, what may not fit, unchecked orders and the recommendations, with all tableware as one entry. Item names that hold a comma are joined with "; " (`joinNames`), so one name never reads as two.
+- **The photo check.** When the photo is mostly people, a selfie, no place or a place too small for the guests, no picture is made and the customer is asked to photograph again (`visualize/floor.ts`, `viz/photo-ask.js`); the rep sees why. Live needs `FLOOR_CHECK` = `on` (above).
 
 ## 7. First-day checklist
 
@@ -97,5 +104,6 @@ Read these before you touch the screens, the mails or the catalog.
 - [ ] Read `contract.md` before changing what the engine, chat, spec or picture pass each other.
 - [ ] Read `data-map.md` before storing anything about a customer, and `security/README.md` before touching sign-up or limits.
 - [ ] Read `monitoring.md`: what wakes someone up after launch.
+- [ ] Read `tools/e2e/README.md` for the browser checks CI runs besides the flow (spec document, waits, picture strip, zoom, errors, languages).
 - [ ] Open a first small draft PR into `integration` and watch all seven CI checks (test, types, catalog-health, e2e, speed, deno-lock, lang-sweep).
 - [ ] Open items: `handover.md` §8.
