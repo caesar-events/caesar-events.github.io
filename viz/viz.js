@@ -123,7 +123,7 @@
     // true size against the room (Noam's living room, 26.12): never shrink furniture to fit more in; the floor is the photo check's reading.
     // Only when the whole order still fits with it, so the line never pushes a piece out of the text.
     const fl = Math.round(+o.floor || 0);
-    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink pieces to fit more, leave some out instead. `;
+    const sizeLine = `True sizes${fl > 0 ? ` (floor about ${fl} m²)` : ''}: door 2 m, table 75 cm high; never shrink furniture; drop small pieces first. `;
     let items = '';
     for (const h of [head + sizeLine, head]) {
       items = h + 'Order: ' + pieces.join('; ');
