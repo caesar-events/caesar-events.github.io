@@ -114,7 +114,7 @@ async function chat(browser, mode) {
       if (mode === "slow-10") await sleep(10000);
       if (mode === "slow-40") await sleep(40000);
       if ((mode === "fail-once" && n === 1) || mode === "fail-twice") return json(r, { error: "server" }, 500);
-      if (n === 1) return json(r, { ok: true, ask: "יש רחבת ריקודים?", options: ["כן", "לא"] });
+      if (n === 1 || (mode === "fail-once" && n === 2)) return json(r, { ok: true, ask: "יש רחבת ריקודים?", options: ["כן", "לא"] }); // fail-once: the turn after the failed one asks
       return json(r, { done: true, chair: "ch-byron", table: "tb-oak", extras: [], cloth: false, layout: "", style: "כפרי", wish: "", profile: {}, reason: "r" });
     }
     return false;
