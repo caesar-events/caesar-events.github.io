@@ -257,8 +257,9 @@ function main() {
   const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures,
     readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")),
     JSON.parse(readFileSync(join(ROOT, "engine/rules.json"), "utf8")));
-  // the api's copy (supabase/functions/api/engine/site.json): id, name and group only, for naming a picked site piece
-  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}) }]))) + "\n";
+  // the api's copy (supabase/functions/api/engine/site.json): id, name, group, size, seats, model, and (26.12) a: the app ids the
+  // piece already is in the engine's catalog, so a picked one the engine already lists is not counted twice (api/lines.ts)
+  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}), ...(i.app_ids ? { a: i.app_ids } : {}) }]))) + "\n";
   const SLIM = join(ROOT, "supabase/functions/api/engine/site.json");
   if (process.argv.includes("--slim")) { writeFileSync(SLIM, slim); console.log("site list copied to supabase/functions/api/engine/site.json"); return; }
   if (process.argv.includes("--sql")) {
