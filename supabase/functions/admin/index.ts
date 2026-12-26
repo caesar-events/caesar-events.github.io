@@ -439,7 +439,7 @@ Deno.serve(withCors(async (req: Request) => {
       const full = rows.map((x) => vizPaths(x.visualization_url, x.user_id, x.created_at)), small = full.map((ps) => ps.map((p) => p.replace(/\.jpg$/, ".p.jpg")));
       const placeP = rows.map((x) => placePath(propsOf.get(String(x.id))?.place_photo, x.user_id)), planP = rows.map((x) => planPathOf(x.user_id, String(x.id)));
       const signed = await signAll([...new Set([...full.flat(), ...small.flat(), ...placeP, ...planP].filter(Boolean) as string[])]);
-      const sibs = siblingsOf(rows as SibRow[]); // the same customer's other specs in this list (siblings.ts)
+      const sibs = siblingsOf((o.data || []) as SibRow[]); // the same customer's other specs in this list (siblings.ts)
       const out = [];
       for (const [i, x] of (o.data || []).entries()) {
         const picture = full[i].map((p) => signed.get(p)).find(Boolean) || "", thumb = small[i].map((p) => signed.get(p)).find(Boolean) || "";
