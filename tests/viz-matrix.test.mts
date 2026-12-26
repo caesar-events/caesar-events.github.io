@@ -21,7 +21,7 @@ function check(o: any, v: any, opt: any, bad: (w: string) => void) {
     if (v.per && Math.max(...v.at) > v.per) bad(`a table with ${Math.max(...v.at)} seats, more than ${v.per}`);
     if (Math.min(...v.at) < 1) bad('an empty dining table');
     if (v.seated < (o.seated || 0)) bad(`${v.seated} chairs drawn for ${o.seated} seated guests`);
-    if (!new RegExp(`${v.tables} (?:round |oval )?dining tables and ${v.seated} dining chairs`).test(v.items)) bad('the counts are missing from the order text'); // the shape word: viz 25.12
+    if (!new RegExp(`${v.tables} (?:round |oval )?dining tables? and ${v.seated} dining chairs`).test(v.items)) bad('the counts are missing from the order text'); // the shape word: viz 25.12
     if (v.refs[0]?.id !== opt.table || v.refs[1]?.id !== opt.chair) bad(`photos start with ${v.refs[0]?.id}, ${v.refs[1]?.id}`);
   }
   if (v.items.length > 690) bad(`order text ${v.items.length} characters`);
