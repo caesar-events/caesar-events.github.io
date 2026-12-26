@@ -1540,7 +1540,7 @@ const LG_ICON={lounge:'<path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19
  custom:'<path d="M5.5 20V10a6.5 6.5 0 0 1 13 0v10"/><path d="M3 20h18M9.5 20v-5.5h5V20"/>',
  more:'<path d="M12 3.5l8 4.5v8L12 20.5 4 16V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/>'}; // a box, not a plus: next to the + add button a plus read as a second button (UX 23.12)
 const LG_FEW=6,LG_JUMP=4,LG_FIND=40; // pieces shown before "the whole group"; groups that bring the jump row; pieces that bring the search box
-const lgOf=id=>{const g=(P[id]&&P[id].g)||LG_OF[id]||engCat(id).group;return LG.some(([k])=>k===g)?g:'more'};
+const lgOf=id=>{const g=(P[id]&&(P[id].dg||P[id].g))||LG_OF[id]||engCat(id).group;return LG.some(([k])=>k===g)?g:'more'};
 const lgIcon=g=>`<span class="lgi" aria-hidden="true"><svg viewBox="0 0 24 24">${LG_ICON[g]||LG_ICON.more}</svg></span>`;
 const lgMoreTxt=n=>({he:n===1?'להציג עוד אחד':`להציג עוד ${n}`,en:n===1?'Show one more':`Show ${n} more`,ru:`Показать ещё ${n}`,ar:`عرض ${n} أخرى`})[UIL()]; // what a tap gives: the hidden count (UX 22.12)
 /* A long catalog name (Caesar's site names run to 54 letters, 22.12) reads as a bold name and a quiet second line: the part after
