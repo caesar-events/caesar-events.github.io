@@ -55,7 +55,10 @@ t('at most 12 product photos; the rest are still named in the order text', () =>
   const o = E.compute({ guests: 100, event: ev('company', { time: 'day' }), table: 'tb-oak', chair: 'ch-byron' });
   const v = V.plan(o, { guests: 100 });
   assert.ok(v.refs.length <= 12);
-  for (const r of v.refs.concat(v.noPhoto)) assert.ok(v.items.includes(r.name.slice(0, 16)) , r.name);
+  // a piece with a photo is named in full by the server on its own line, so the order text may cut its name to a few letters;
+  // a piece with no photo is named only here, so it keeps 16 (viz 26.12)
+  for (const r of v.refs) assert.ok(v.items.includes(`${r.qty}×${r.name.slice(0, 4)}`) || v.items.includes(`${r.qty} × ${r.name}`), r.name);
+  for (const r of v.noPhoto) assert.ok(v.items.includes(r.name.slice(0, 16)), r.name);
   assert.ok(v.items.length <= 690);
   // small pieces (bins) give up their photo before big ones
   if (v.noPhoto.length) assert.ok(v.noPhoto.some(r => r.id === 'bin') || v.refs.every(r => r.id !== 'bin'));
@@ -88,18 +91,38 @@ t('two tables stay two tables, and the buffet is in the picture', () => {
   assert.match(long.items, /ONE long banquet table/);
   assert.doesNotMatch(long.items, /Keep the 2 dining tables apart/);
 });
-t('most guests stand: the picture is a reception, bar tables up front, dining tables at the sides, same counts', () => {
+t('a reception where 70% still sit (the engine\'s seat_pct) is drawn as a dinner, with the rest at the lounge and the bar tables (Noam 26.12)', () => {
   const o = E.compute({ guests: 45, event: ev('birthday', { seating: 'standing' }), table: 'tb-oak', chair: 'ch-byron' });
-  assert.equal(o.profile, 'reception'); assert.ok(o.alt > 0 && o.seated > 0);
+  assert.equal(o.profile, 'reception'); assert.ok(o.alt > 0 && o.seated * 2 >= 45, 'most of them sit');
+  const v = V.plan(o, { guests: 45 });
+  assert.ok(!v.reception && v.dining, 'not a reception layout: the dining tables are not pushed into one line at an edge');
+  assert.match(v.items, /^45 guests\. Exactly/);
+  assert.match(v.items, new RegExp(`The other ${o.alt} guests use`));
+  assert.doesNotMatch(v.items, /never in the middle/);
+  assert.match(v.items, /True sizes: door 2 m, table 75 cm high; never shrink pieces to fit more, leave some out instead\./);
+  assert.ok(v.items.length <= 690);
+});
+t('most guests really stand: the picture is a reception, bar tables up front, dining tables at the sides, same counts', () => {
+  const o0 = E.compute({ guests: 45, event: ev('birthday', { seating: 'standing' }), table: 'tb-oak', chair: 'ch-byron' });
+  // the same order with only 16 of the 45 seated (the engine seats more today; the layout follows the counts it is given)
+  const tb = o0.lines.find((l) => /^per_table\./.test(l.rule)), ch = o0.lines.find((l) => l.rule === 'spare_pct');
+  const o = { ...o0, seated: 16, alt: 29, tables: 2, lines: o0.lines.map((l) => (l === tb ? { ...l, qty: 2 } : l === ch ? { ...l, qty: 17 } : l)) };
   const v = V.plan(o, { guests: 45 });
   assert.ok(v.reception && v.dining);
   assert.match(v.items, /^45 guests at a standing cocktail RECEPTION/);
   assert.match(v.items, /not a seated dinner/);
-  assert.match(v.items, new RegExp(`The ${o.tables} dining tables and ${o.seated} dining chairs`));
+  assert.match(v.items, /The 2 dining tables and 16 dining chairs/);
   assert.match(v.items, /along the sides and back, never in the middle/);
   assert.equal(v.refs[0].id, 'tb-oak'); assert.equal(v.refs[1].id, 'ch-byron'); // the server's seat check reads these two
   assert.equal(v.refs[2].id, 'hibar', 'the bar tables come right after the dining tables');
   assert.ok(v.items.length <= 690);
+});
+t('the photo check\'s free floor goes into the size line', () => {
+  const o = E.compute({ guests: 30, event: ev('birthday', { seating: 'standing' }), table: 'tb-oval', chair: 'ch-nap' });
+  assert.match(V.plan(o, { guests: 30, floor: 35.4 }).items, /True sizes \(floor about 35 m²\)/);
+  assert.doesNotMatch(V.plan(o, { guests: 30 }).items, /floor about/);
+  const html = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('floor:S.read&&!S.read.why&&S.read.size||0'), 'the page sends the reading of a usable photo only');
 });
 t('everyone seated, or one long table: no reception, the dinner text as before', () => {
   const full = V.plan(E.compute({ guests: 45, event: ev('birthday', { seating: 'full' }), table: 'tb-oak', chair: 'ch-byron' }), { guests: 45 });
