@@ -848,7 +848,7 @@ const nTables=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.tables?o.table
 const tblN=n=>n==1?'שולחן אחד':n+' שולחנות'; // "שולחן אחד", never "1 שולחנות"
 const skipped=()=>!S.event&&!VZ.on; // UX 13.12 personas: they skipped the questions, so the list is a general one; say so and offer the questions from here
 const resHint=()=>tu(`רשימה ל־${S.guests} אורחים. אפשר להחליף כל פריט, והרשימה מתעדכנת.`); // UX r83: the result screen's line when there is no chat advice and no place line, so the screen always says what it is and what you can do on it
-const gsubText=()=>tu(gsubHe());const gsubHe=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();if(S.big&&S.guests>=MAXG)return `רשימה ל־${MAXG} מתוך כ־${S.big} האורחים. נציג של קיסר ישלים את השאר.`;if(!S.event&&!(st&&st<S.guests))return `כ־${tblN(n)}, לפי השולחן שתבחרו`;return st&&st<S.guests?`${tblN(n)} ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`:`${tblN(n)} של ${perTable()}`}; // before the questions we don't know yet how many sit, or which table (12 seats, or 8 at a round one), so the count is a rough one (UX round 14). UX 13.12: the 'up to' line names its reason, how many sit, which the questions settle
+const gsubText=()=>tu(gsubHe());const gsubHe=()=>{const o=S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated),n=nTables();if(S.big&&S.guests>=MAXG)return `רשימה ל־${MAXG} מתוך כ־${S.big} האורחים. נציג של קיסר ישלים את השאר.`;if(!S.event&&!(st&&st<S.guests))return `כ־${tblN(n)}, לפי השולחן שתבחרו`;return st&&st<S.guests?`${tblN(n)} ל-${st} יושבים, השאר בעמידה${seatLg(o)}`:`${tblN(n)} של ${perTable()}`}; // before the questions we don't know yet how many sit, or which table (12 seats, or 8 at a round one), so the count is a rough one (UX round 14). UX 13.12: the 'up to' line names its reason, how many sit, which the questions settle
 // place settings: diners and the 5% spare, the same number the spec shows for its tableware line (spec/spec.js setsOf)
 const nSets=()=>{const o=engOut(),n=o&&window.CaesarSpec&&CaesarSpec.setsOf?CaesarSpec.setsOf(o.lines):0;return n||o&&o.diners||Math.ceil(S.guests*1.05)};
 const nChairs=()=>{const o=S.layout!=='bar'&&engOut();return o&&o.chairs?o.chairs:S.guests},perTable=()=>{const o=engOut();return o?o.per_table:SEATS};
@@ -881,11 +881,7 @@ const moreLine=(k,why,ex)=>{const L=UID();if(L!=='he'&&typeof uiMore==='function
 // fans for heaters. Rule: what the customer saw last is what gets sent. The list redraws in place when the date changes,
 // with one calm line under the date field that says what changed, and a send never goes with a list the customer hasn't seen.
 let ckLast=null; // the lines drawn before the latest change
-// how many of the guests sit at a table, when not all do: a general list counts chairs and tables for them only (UX picky pass 26.12:
-// "45 chairs for 60 guests?" had no answer on the result screen or the spec's head). Wording only: the count is the engine's (the CEO's ratios)
-const seatN=()=>{const o=!S.big&&S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated);return st&&st<S.guests?st:0},seatHe=()=>{const st=seatN();return st?`${st} מתוך ${S.guests} האורחים יושבים ליד שולחנות, והשאר בעמידה ובפינות ישיבה.`:''};
-// a reason as the spec screen shows it: the pieces of one lounge corner say why once, and the bar stools say the count is the rest (UX picky pass 26.12).
-// Screen only: the mail and the rep's desk keep the engine's words
+const seatN=()=>{const o=!S.big&&S.layout!=='bar'&&engOut(),st=o&&(o.seated_guests||o.seated);return st&&st<S.guests?st:0},seatLg=o=>o&&o.lines&&o.lines.some(l=>/^lounge/.test(l.rule||''))?' ובפינות ישיבה':'',seatHe=()=>{const st=seatN();return st?`${st} מתוך ${S.guests} האורחים יושבים ליד שולחנות, והשאר בעמידה${seatLg(engOut())}.`:''};
 let ckPrev=null;const ckWhy=l=>{const r=CaesarSpec.forCustomer(l.reason).replace(/^(\d+) כיסאות בר לכל שולחן בר, (\d+) כבר מגיעים איתו$/,(m,a,b)=>`לכל שולחן בר ${a} כיסאות בר: ${b} מגיעים עם השולחן, וכאן השאר`),
   same=ckPrev&&ckPrev.g===l.group&&ckPrev.r===l.reason&&/פינת ישיבה|ישיבה נמוכה/.test(l.reason||'');ckPrev={g:l.group,r:l.reason};return same?'חלק מאותה פינת ישיבה':r};
 let ckSeen=''; // the list as last drawn on the order screen: ids and quantities
@@ -1760,7 +1756,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 // Hooks for the design team's CSS (UX round 35): .just marks the list row that a + / ✓ tap just changed, for one animation;
 // .ld marks a product picture in the list once it has loaded or failed, so pictures can fade in; render() marks one it has seen before right away.
 // UX round 53: "מה לא כלול" on the spec screen takes the customer straight to the piece in the list, lit up, instead of naming "the screen before"
-function toItem(id){go('result');const r=document.querySelector('.it[data-id="'+id+'"]');if(!r)return;r.scrollIntoView({block:'center'});justRow(id);const b=r.querySelector('.pk');if(b)b.focus({preventScroll:true})}
 function justRow(id){const r=document.querySelector('.it[data-id="'+id+'"]');if(!r)return;r.classList.add('just');const off=()=>r.classList.remove('just');r.addEventListener('animationend',off,{once:true});setTimeout(off,1500)}
 function keep(){const el=$('scr'),y=el.scrollTop,a=document.activeElement,had=!!a&&a!==el&&el.contains(a),k=had?focusKey(a):'',i=had?[...el.querySelectorAll(FOC)].indexOf(a):-1;el.classList.remove('enter');render();el.scrollTop=y;if(had&&!el.contains(document.activeElement))refocus(el,k,i)} // an in-place update: no entrance animation
 // an in-place redraw replaces every button; the one that was just tapped gets the focus back, so a screen reader stays where the customer was
@@ -1772,8 +1767,6 @@ function refocus(el,k,i){const all=[...el.querySelectorAll(FOC)],b=all.find(e=>f
 function describe(){try{const pc=pictured(),x=EXTRAS.filter(e=>pc[e]&&P[e]&&!(S.layout==="bar"&&e==="hibar")).map(e=>P[e].n);
   return(S.layout==='bar'?`${nBar()} שולחנות בר לאירוע עמידה`:`${nTables()} × ${P[S.pick.table].n} ו־${nChairs()} × ${P[S.pick.chair].n}`)+(x.length?', יחד עם '+heAnd(x):'')+'.'}catch(e){return''}}
 function setPick(k,v){const b=totals().total;S.edited=true;if(k==='x'){S.pick.x[v]=!isOn(v);(S.xMine=S.xMine||{})[v]=true}else S.pick[k]=v;if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()}
-// the spec's "להוסיף צוות הקמה" and "להוסיף מפות" add the piece and stay on the spec (UX picky pass 26.12: they used to jump back to the list,
-// where nothing had been added). The tablecloth comes in the list's colour, which the list can change; focus goes to the "what is included" heading
 function ckAdd(k){if(!S.add[k])setAdd(k);toast(k==='crew'?'הוספנו צוות הקמה למפרט.':'הוספנו מפה לכל שולחן. את הצבע אפשר לשנות ברשימה.');const f=$('inc-no')||document.querySelector('#scr h2');if(f){f.tabIndex=-1;f.focus({preventScroll:true})}}
 function setAdd(k){const b=totals().total;S.edited=true;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 // Flow length (UX round 66): round counts in one tap instead of dragging the slider; + and − fine-tune. Only counts the place takes are offered.

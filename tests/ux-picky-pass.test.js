@@ -19,12 +19,21 @@ const run = (S, out) => { const c = vm.createContext({ S, engOut: () => out, Cae
 
 // 2: 42 of 60 sit
 {
-  const c = run({ guests: 60, layout: '', big: 0 }, { seated_guests: 42 });
+  const lounge = [{ id: 'sofam', rule: 'lounge_corner' }, { id: 'arm', rule: 'lounge_corner' }];
+  const c = run({ guests: 60, layout: '', big: 0 }, { seated_guests: 42, lines: lounge });
   const he = c.seatHe();
   assert.equal(he, '42 מתוך 60 האורחים יושבים ליד שולחנות, והשאר בעמידה ובפינות ישיבה.');
   assert.equal(tu(he, 'en'), '42 of the 60 guests sit at tables, the rest stand or sit in the lounge areas.');
   assert.ok(/^42 из 60 гостей сидят за столами/.test(tu(he, 'ru')), tu(he, 'ru'));
-  assert.ok(/^يجلس 42 من 60 ضيفًا/.test(tu(he, 'ar')), tu(he, 'ar'));
+  assert.equal(tu(he, 'ar'), 'يجلس 42 من 60 ضيفًا إلى الطاولات، والباقون واقفون أو في زوايا الجلوس.');
+  // a few standing guests (under the rules' alt_min) get a bar table and no lounge corner, so the line says only that they stand (chat review 26.12)
+  const few = run({ guests: 24, layout: '', big: 0 }, { seated_guests: 21, lines: [{ id: 'hibar', rule: 'bar_table' }] }).seatHe();
+  assert.equal(few, '21 מתוך 24 האורחים יושבים ליד שולחנות, והשאר בעמידה.');
+  assert.equal(tu(few, 'en'), '21 of the 24 guests sit at tables, the rest stand.');
+  assert.ok(/остальные стоят\.$/.test(tu(few, 'ru')) && /والباقون واقفون\.$/.test(tu(few, 'ar')), tu(few, 'ru') + ' | ' + tu(few, 'ar'));
+  assert.equal(tu('2 שולחנות ל-21 יושבים, השאר בעמידה', 'en'), 'Two tables for 21 seated guests, the rest standing'.replace('Two', '2'));
+  assert.ok(/والباقون واقفون$/.test(tu('2 שולחנות ל-21 יושבים, השאר בעמידה', 'ar')));
+  assert.ok(/والباقون واقفون أو في زوايا الجلوس$/.test(tu('5 שולחנות ל-42 יושבים, השאר בעמידה ובפינות ישיבה', 'ar')));
   assert.ok(/^21 из 30 гостей сидит/.test(tu('21 מתוך 30 האורחים יושבים ליד שולחנות, והשאר בעמידה ובפינות ישיבה.', 'ru')), 'Russian verb follows 21');
   assert.equal(run({ guests: 60, layout: '', big: 0 }, { seated_guests: 60 }).seatHe(), '', 'everyone sits: no line');
   assert.equal(run({ guests: 100, layout: '', big: 150 }, { seated_guests: 70 }).seatHe(), '', 'a list for part of a bigger event keeps its own line');
@@ -33,9 +42,10 @@ const run = (S, out) => { const c = vm.createContext({ S, engOut: () => out, Cae
   assert.ok(html.includes(":seatHe()||S.guests+' אורחים.')"), "the spec's head says it in place of the bare guest count");
 }
   assert.ok(html.includes("${seatN()?' · '+tu(seatN()+' יושבים'):''}</button>"), 'the guests chip says how many sit');
-  assert.equal(tu('42 יושבים', 'en'), '42 seated'); assert.equal(tu('42 יושבים', 'ru'), '42 сидят'); assert.equal(tu('21 יושבים', 'ru'), '21 сидит'); assert.ok(!/[\u0590-\u05FF]/.test(tu('42 יושבים', 'ar')));
+  assert.equal(tu('42 יושבים', 'en'), '42 seated'); assert.equal(tu('42 יושבים', 'ru'), '42 сидят'); assert.equal(tu('21 יושבים', 'ru'), '21 сидит');
+  assert.equal(tu('42 יושבים', 'ar'), '42 جالسًا'); assert.equal(tu('5 יושבים', 'ar'), '5 جالسون');
   assert.ok(!html.includes('לפי כמה מהאורחים יושבים`'), 'the guests screen no longer says "up to 6" when the result says 5');
-  assert.ok(html.includes('`${tblN(n)} ל-${st} יושבים, השאר בעמידה ובפינות ישיבה`'), 'it says the tables for the seated, as the result does');
+  assert.ok(html.includes('`${tblN(n)} ל-${st} יושבים, השאר בעמידה${seatLg(o)}`'), 'it says the tables for the seated, as the result does');
 // 7: the two buttons add the piece and stay on the spec
 assert.ok(html.includes("ckAdd('crew')\">${tu('להוסיף צוות הקמה')}") && html.includes("ckAdd('cloth')\">${tu('להוסיף מפות')}"));
 {
