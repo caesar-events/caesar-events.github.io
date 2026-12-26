@@ -61,6 +61,7 @@ g.run().then(() => {
   for (const i of items) assert.ok(P[i.id] || own(i), `${i.id} ${i.name}: can be found`);
   const eng = items.filter((i) => (i.app_ids || []).length && !own(i));
   assert.ok(eng.length >= 50 && eng.every((i) => P[i.id] && P[i.id].a && P[i.id].img), 'a site piece linked to an engine piece is in the catalog, with a picture');
+  assert.ok(/addShort=function\(ids\)\{const n=\{\},keep=\[\];let rest=0;ids\.forEach\(id=>\{if\(dupEng\(id\)\)return;/.test(cat), 'the add list shows the engine\'s bin once, not the site\'s too');
   assert.ok(/const add=siteIn\(\)\.filter\(p=>!o\.lines\.some\(l=>l\.id===p\.id\|\|\(P\[p\.id\]\.a\|\|\[\]\)\.includes\(l\.id\)\)\)/.test(cat), 'the engine already lists it: counted once, the engine\'s line stands');
   // pictures first, in the site's order otherwise (finding 1)
   const f = {};

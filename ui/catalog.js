@@ -41,7 +41,9 @@ const isSite=id=>/^site-/.test(id);
 catNote=A=>UID()!=='he'&&A.some(isSite)?`<p class="cnote">${tu('שמות הפריטים מהאתר של קיסר כתובים בעברית.')}</p>`:'';
 /* the spec page: a picture from before a list change does not go with the spec (the send passes viz only when vizShown()), so say so and offer the update (UX returning-customer walk 24.12) */
 picNote=()=>VZ.on&&VZ.img&&!VZ.busy&&!vizShown()?`<p class="vnote">${tu('ההדמיה מלפני השינוי לא תצורף למפרט.')} <button class="lnk inl" onclick="go('result');realistic()">${tu('לעדכן את ההדמיה')}</button></p>`:'';
-addShort=function(ids){const n={},keep=[];let rest=0;ids.forEach(id=>{if(!isSite(id)||isOn(id)){keep.push(id);return}const g=lgOf(id);n[g]=(n[g]||0)+1;if(n[g]<=CAT_FEW)keep.push(id);else rest++});return{keep,rest}};
+// a site piece linked to an engine piece the add list already shows (the bin, a heater) is that same piece: one row, the engine's
+const dupEng=id=>isSite(id)&&!isOn(id)&&(P[id]&&P[id].a||[]).some(k=>ENG_X.includes(k)&&engShow(k));
+addShort=function(ids){const n={},keep=[];let rest=0;ids.forEach(id=>{if(dupEng(id))return;if(!isSite(id)||isOn(id)){keep.push(id);return}const g=lgOf(id);n[g]=(n[g]||0)+1;if(n[g]<=CAT_FEW)keep.push(id);else rest++});return{keep,rest}};
 const catCountTxt=n=>({he:n===1?'פריט אחד':`${n} פריטים`,en:n===1?'1 piece':`${n} pieces`,ru:`${n} ${typeof ruN==='function'?ruN(n,'предмет','предмета','предметов'):'шт.'}`,ar:`${n} قطعة`})[UIL()];
 catOpenRow=(A,rest,all=A.filter(isSite).length)=>rest?`<button type="button" class="catopen" onclick="openCat()"><span class="lgi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="t"><b>${tu('לכל הציוד של קיסר')}</b><small>${catCountTxt(all)}</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
 siteIn=()=>Object.keys(S.add||{}).filter(id=>/^site-\d{1,6}$/.test(id)&&S.add[id]&&P[id]).slice(0,60).map(id=>({id,q:1}));
