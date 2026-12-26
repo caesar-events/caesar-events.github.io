@@ -131,7 +131,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // A new order's picture is looked for only in its customer's own folder, so a picture id can't pull in someone else's
 // older picture. Orders saved before pictures had folders (before the app moved to this server) may look at viz/<viz>.jpg.
 // GO-LIVE: set this to the hour this server goes live (review item 7), so an order saved after that can never use the old path.
-const LEGACY_BEFORE = "2027-01-01T00:00:00+02:00";
+const LEGACY_BEFORE = "2026-12-26T15:00:00+02:00";
 const vizPaths = (viz: string, owner?: string, legacy?: boolean) => (owner && UUID.test(owner) ? [`${owner}/${viz}.jpg`] : []).concat(legacy ? [`${viz}.jpg`] : []);
 
 // What deliver.ts needs from Supabase.
