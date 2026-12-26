@@ -101,7 +101,7 @@ function autoFill(){for(;;){if(CH.keep&&keepNext())continue;const n=CH.a.length,
   if(q[2]==='style'&&q[1]===Q.style[1]&&(kindOf(ansOf('kind'))||{}).id==='company')CH.qs[n]=[q[0],STYLE_WORK,'style']; // a company event sees the business styles first
   if(q[2]==='when'){const h=holidayNow(),se=seasonNow(t)||(h?h.season:''),ti=timeOf(t),dd=chatDate();
    const sx=se==='mid'&&(midWord(t)||(h&&!seasonOf(t)&&midWord(h.mid)))||SAID.season[se]; // a holiday already says when, so it is named instead of a season: "הבנתי שהאירוע של שבועות בבוקר."
-   if(se&&ti){CH.auto[n]=h&&!seasonOf(t)?`הבנתי שהאירוע של ${h.n} ${SAID.time[ti]}.`:`הבנתי ש${theKind()} ${dateWords(dd)||sx[1]}, ${SAID.time[ti]}.`;CH.a.push(sx[0]+', '+SAID.time[ti]);continue}
+   if(se&&ti){CH.auto[n]=h&&!seasonOf(t)?`הבנתי שהאירוע של ${h.n} ${SAID.time[ti]}.`:`הבנתי ש${theKind()} ${dateWords(dd)||([3,4,10,11].includes(monthIn(t))?'ב'+MON_HE[monthIn(t)-1]:sx[1])}, ${SAID.time[ti]}.`;CH.a.push(sx[0]+', '+SAID.time[ti]);continue}
    if(se||ti){const o=Q.when[1].filter(o=>se?seasonOf(o)===se:timeOf(o)===(ti==='morning'?'day':ti)).map(o=>sx?o.replace(SAID.season.mid[0],sx[0]):o);if(o.length&&o.length<Q.when[1].length)CH.qs[n]=[dd&&!ti?`${dateWords(dd).replace(/^ב-/,'')}, רשמתי. ביום או בערב?`:q[0],o,'when']}} // a date already says the season, so only the time is asked // only the times that fit what they said
   return}}
 function seenNow(){if(!chatOpen()||CH.seen||!S.photo||S.capFor!==S.photo||!SEEN[S.capSet])return;CH.seen=S.capSet;if(CH.typing&&!CH.busy)autoFill()} // the reading came back while the studio is still "typing" the place question
@@ -357,6 +357,8 @@ const SORRY='מצטער לשמוע. נציג של קיסר יחזור אליכם
 // A customer who is upset, has a complaint, asks about an order they already made, or wants to cancel or get money back: the chat makes no promise,
 // it says a representative will call back and marks it for the representative (S.event.callback). Each entry's fourth item is its id.
 const OFFTOPIC='בזה אני לא יכול לעזור. אני כאן כדי להתאים לכם ציוד לאירוע, אז נמשיך עם זה.';
+const NOSIDE=['offtopic','robot','patience','upset'],AGAIN={price:'השאלה על המחיר כבר רשומה אצלי לנציג.',human:'כבר רשמתי שתרצו שנציג יחזור אליכם.'}; /* an insult or a vent reaches the rep as the upset call-back reason, never quoted as a question; the same ask again gets a short line (chat 26.12) */
+const bareAsk=(v,ask)=>String(v).replace(ask[0],' ').replace(/(?:^|\s)(?:זה|הזה|את|של|מה|ה|ו|בערך|יוצא|הכול|הכל|it|is|the|a|this|that|will|be|it'?s|это|всё|все|будет|هذا|كم|ال)(?=\s|$)/gi,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().length<3; // the same ask again with nothing new in it ("מה המחיר?" after "כמה זה עולה?")
 const PATIENCE='רק כמה שאלות קצרות, כדי שהציוד יתאים לאירוע. עוד רגע נגיע למפרט.';
 const ASKS=[[/תלונה|להתלונן|מתלונן|לא מרוצ|(?:אף אחד|לא) (?:לא )?חזר(?:ו|תם)? אלי|לא חזרתם|לא ענו לי|no ?one (?:ever )?(?:called|got|came) back|never (?:called|got) back|никто не (?:перезвонил|ответил)|لم يتصل بي أحد|لم يرد علي أحد|complain|unhappy|not happy|жалоб|недовол|شكوى|أشتكي|غير راض/i,SORRY,BACK_DONE,'complaint'],
  [/כבר הזמנתי|הזמנתי כבר|הזמנתי אצלכם|ההזמנה שלי|ההזמנה הקודמת|מספר (?:ה)?הזמנה|ההזמנה של|הזמנה מספר|הזמנה\s*#?\d{3,}|(?:לשנות|תשנה|תשני|לעדכן|תעדכן|לערוך)\s+(?:את\s+)?(?:ה)?הזמנה|my order|order number|already ordered|existing order|order\s*(?:#|no\.?)?\s*\d{3,}|(?:change|modify|edit|update)\s+(?:my|our|his|her|their|the existing|someone(?:\s+else)?'?s|(?:my\s+)?(?:neighbou?r|friend)'?s)\s+order|мой заказ|номер заказа|уже заказал|(?:измен|помен|исправ)\S*\s+(?:\S+\s+)?заказ|заказ\S*\s+(?:моего|моей|соседа|соседки|друга|подруги|другого|номер)|طلبي|رقم الطلب|طلبت من قبل|طلب جار|طلب صديق|(?:غي[ّ]?ر|تغيير|عد[ّ]?ل|تعديل)\s*(?:ال)?طلب/i,CALL_BACK,BACK_DONE,'order'],
@@ -460,8 +462,8 @@ function sideTurn(v,q){ // true when the chat answers and asks the same question
    if(MUST.includes(q[2])){CH.reply[n0]=GOON;return false}} // asked once already: the answer stands and the chat goes on (messy-input round, 13.12)
   if(!ask&&!blank&&!idk&&VAL[q[2]](v)){const qp=qPart(v,null,VAL[q[2]]);if(qp&&qp!==v.trim()){CH.side.push(qp.slice(0,120));CH.reply[n0]=SIDEQ}} // "20.6 בערב, אתם פנויים?": the answer stands and the question reaches the representative
   if(!ask&&!blank&&!idk)return false;
-  if(ask&&!['offtopic','robot','patience'].includes(ask[3]))CH.side.push((qPart(v,ask[0])||qPart(v,null,VAL[q[2]])||v).slice(0,120));
-  const say=ask?ask[1]:blank?'לא הבנתי. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.':'אין בעיה. בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.',n=CH.a.length;
+  CH.askIds=CH.askIds||{};const again=ask&&CH.askIds[ask[3]]&&bareAsk(v,ask);if(ask&&!again&&!NOSIDE.includes(ask[3]))CH.side.push((qPart(v,ask[0])||qPart(v,null,VAL[q[2]])||v).slice(0,120));if(ask)CH.askIds[ask[3]]=1;
+  const say=ask?(again&&AGAIN[ask[3]])||ask[1]:blank?'לא הבנתי. אפשר לבחור אחת מהתשובות, או לכתוב במילים שלכם.':'אין בעיה. בחרו את מה שהכי קרוב, והנציג יעבור על זה איתכם.',n=CH.a.length;
   const re=CH.re[q[2]]||0;if(!ask&&CH.re[q[2]+'?']){CH.reply[n]=q[2]==='style'?PICKSAY:idk?'אין בעיה, נמשיך. הנציג יבדוק את זה איתכם.':GOON;return false} // a second "don't know" or empty answer: the chat goes on, it never asks a third time
   const rest=ask&&ask[3]==='offtopic'?(v.match(/[^.?!？\n]+[.?!？\n]*/g)||[]).filter(x=>!ask[0].test(x)).join(' '):v; // an off-topic question beside a real answer: only the other sentences answer
   if((ask&&!(ask[3]==='delivery'&&q[2]==='when'&&!dateIn(v)&&!seasonOf(v))&&VAL[q[2]](rest))||re>=2){ // "can you deliver the day before?" is about the delivery: only a real date or season in it answers the when question
@@ -491,7 +493,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   v=(v||'').trim();const q=CH.qs[CH.a.length];if(!v||CH.busy||CH.typing||!q)return;
   if(q[2]==='guests'&&!guestsFrom(v)){toast('כתבו מספר אורחים, בין '+MING+' ל-'+MAXG+'.','warn');return}
   if(sideTurn(v,q))return;
-  if(q[2]==='ai'){const ak=askOf(v);if(ak){if(!['offtopic','robot','patience'].includes(ak[3]))CH.side.push((qPart(v,ak[0])||v).slice(0,120));CH.reply[CH.a.length]=ak[1]}} // a price question or "I want a person" at an AI question: the same plain answer as at a fixed one, and the AI goes on
+  if(q[2]==='ai'){const ak=askOf(v);if(ak){if(!NOSIDE.includes(ak[3])&&!((CH.askIds=CH.askIds||{})[ak[3]]&&bareAsk(v,ak)))CH.side.push((qPart(v,ak[0])||v).slice(0,120));CH.reply[CH.a.length]=ak[1]}} // a price question or "I want a person" at an AI question: the same plain answer as at a fixed one, and the AI goes on
   CH.a.push(v.slice(0,300));if(VAL[q[2]]){guestsNow(v,CH.a.length-1);fixNow(v,CH.a.length-1)}if(q[2]==='kind'){askHoliday(v);bdayLine(v,CH.a.length-1);kindAck(v,CH.a.length-1)}if(q[2]==='when')dateAck(v,CH.a.length-1);if(q[2]==='place')heatLine(CH.a.length-1);outsideLine(v,CH.a.length-1);if(['kind','holiday','when','seasonok','datefix'].includes(q[2]))askSeason();autoFill();CH.typing=true;drawChat();
   if(q[2]==='guests'){S.guests=guestsFrom(v);stash()}
   const run=CH.run;

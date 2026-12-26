@@ -831,7 +831,7 @@ const twMode=()=>S.dishOff?'no':S.add.dish?'yes':'ask'; // tableware: the custom
 const engTw=()=>{const o=engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==='tableware'&&!l.optional))}; // the engine put tableware in the spec (a served meal)
 const twOpt=()=>{const o=!S.dishOff&&!S.add.dish&&engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==='tableware')&&o.lines.filter(l=>l.group==='tableware').every(l=>l.optional))}; // the engine suggests tableware for the customer to confirm: the screen shows it on, as the spec does
 const dishOn=()=>!S.dishOff&&(!!S.add.dish||engTw()||twOpt());
-const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&(S.layout!=='long'||/round|louis-1/.test(S.pick&&S.pick.table||''))&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz/viz.js says the same to the picture server)
+const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&o.seated*2<S.guests&&(S.layout!=='long'||/round|louis-1/.test(S.pick&&S.pick.table||''))&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz/viz.js says the same to the picture server)
 const isDrinksBar=id=>/^bar(-|$)/.test(id)&&!/^barstool/.test(id); // the screen's one bar stands for the engine's drinks bar in the style's model (bar-white, bar-greek...)
 // the drinks bar's picture: the style's model from Caesar's site (bar-white, bar-greek...); the app's own rustic bar when there is none
 const barPic=()=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>isDrinksBar(l.id));return l&&l.id!=='bar'&&/^https:\/\/caesarevents\.com\//.test(l.img||'')?l.img:''};
@@ -1229,7 +1229,7 @@ async function vizBodyEngine(job){
   const imgOf=l=>{const q=P[l.id]&&P[l.id].q;if(!q)return l.img||(isDrinksBar(l.id)?src(P.bar.q):''); // a bar model with no picture: the app's own bar
     if(l.id===p.table)return src(q+(hasCloth||S.add.cloth?'-c'+tint('cloth'):''));if(l.id==='sofa')return src(q+tint('sofa'));return src(q)};
   const lines=eo.lines.map(l=>P[l.id]?{...l,name:nameOf(l.id)}:l);
-  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:dishOn(),guests:S.guests}); // table settings are drawn whenever the screen shows tableware on (also the engine's suggested set), so the picture matches what the customer sees
+  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:dishOn(),guests:S.guests,floor:S.read&&!S.read.why&&S.read.size||0}); // floor: the photo check's free floor in m², so the drawing keeps true sizes (viz 26.12). table settings are drawn whenever the screen shows tableware on (also the engine's suggested set), so the picture matches what the customer sees
   const {place,aspect}=await placeOf(S.photo&&S.clrOk);
   const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
     if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server
