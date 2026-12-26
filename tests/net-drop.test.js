@@ -56,7 +56,12 @@ t('the page: typing the code tries once more, and says why when the code was alr
   const v = html.match(/async function verifyCode\(\)[\s\S]*?\n\}/)[0];
   assert.ok(v.includes("if(!r){lost=true;jBusy(1,'אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…');await netWait();try{r=await ask()}catch(e){ne=e}}"));
   assert.ok(v.includes("lost&&r.status===400?'ייתכן שהקוד כבר נקלט רגע לפני שהחיבור נפל"));
-  assert.ok(/const netWait=\(ms=90000\)=>/.test(html));
+  assert.ok(html.includes("const netWait=ms=>CaesarOrder.netWait(navigator,ms);"), "the page uses the one wait helper in spec/order-send.js");
+});
+t('a send waits for the network at most 90 s in all, across its tries', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'spec', 'order-send.js'), 'utf8');
+  assert.ok(src.includes('until = Date.now() + WAIT_MAX'));
+  assert.ok(src.includes('Math.max(0, until - Date.now())'));
 });
 t('the page: one verify id per sent code, kept across a reload, sent with every try (code team #861)', () => {
   assert.ok(html.includes("if(r.ok||!S.verifyId||S.verify!==v)S.verifyId=uuid().replace(/-/g,'');S.verify=v;keep();"), 'a new code: a new id; the same code (wait): the same id');

@@ -17,8 +17,7 @@
     const k = uuid(); try { store.setItem(STORE, JSON.stringify({ k, g })); } catch (e) { } return k;
   }
   function done(store) { try { store.removeItem(STORE); } catch (e) { } }
-  // (26.12, Noam's test: the network was gone for 87 seconds) before a retry: with no network at all, wait for it to come
-  // back, up to 90 seconds; with a network, a short pause. Three tries a millisecond apart would all fail the same way.
+  // before a retry: no network, wait for it (up to 90 s); else a short pause (26.12)
   const WAIT_MAX = 90000;
   function netWait(nav, ms) {
     return new Promise((ok) => {
@@ -31,7 +30,7 @@
   // an answer from the server, good or bad, is final.
   async function send(post, order, opt) {
     opt = opt || {}; const store = opt.store || localStorage, timeout = opt.timeout || TIMEOUT, retries = opt.retries == null ? RETRIES : opt.retries;
-    const order_key = keyFor(order, store); let err = null;
+    const order_key = keyFor(order, store), until = Date.now() + WAIT_MAX; let err = null; // all retries share one 90 s wait for the network
     for (let i = 0; i <= retries; i++) {
       const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeout);
       try {
@@ -41,7 +40,7 @@
         if (r && r.status === 409 && r.d && r.d.error === 'order_key' && !opt._fresh) { done(store); return send(post, order, Object.assign({}, opt, { _fresh: true })); }
         return Object.assign({ tries: i + 1, order_key }, r);
       } catch (e) { err = e; } finally { clearTimeout(t); }
-      if (i < retries) { if (opt.onRetry) opt.onRetry(i + 1); await (opt.wait || (() => netWait(typeof navigator !== 'undefined' ? navigator : null)))(i + 1); }
+      if (i < retries) { if (opt.onRetry) opt.onRetry(i + 1); await (opt.wait || (() => netWait(typeof navigator !== 'undefined' ? navigator : null, Math.max(0, until - Date.now()))))(i + 1); }
     }
     return { ok: false, status: 0, d: {}, tries: retries + 1, order_key, error: err && (err.name || String(err)) };
   }

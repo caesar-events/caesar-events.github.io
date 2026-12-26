@@ -234,7 +234,7 @@ select{width:100%;font-weight:500}
 .styc .chipb{flex:none;min-height:40px;padding:0 13px}
 .chipb.idea::before{content:"+" / "";margin-inline-end:5px;font-weight:800}.full .styc .chipb.idea[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}.styc .chipb.idea[aria-pressed=true]::before{content:"✓" / ""} /* idea chips at the chat's last question: a tap adds the words to the box (chat quick replies, 13.12) */
 .lnk.inl{display:inline;padding:0;min-height:0;font:inherit;text-decoration:underline;color:inherit}
-.lgl{white-space:nowrap}
+.lgl{white-space:nowrap}@container (max-width:19em){.lgl{font-size:.86em}} /* design 26.12: on a 320 px phone in Russian the two links are a little smaller, so they stay on one line instead of pushing the page sideways */
 html[dir=ltr] .itm .tx>[lang=he]{text-align:left}
 /* The FAQ link sits at the end of the "want to change something" line on the sent screen; the invisible frame makes it a 44px tap target without changing the line (design, 13.12.2026). */
 .lnk.faq{position:relative;white-space:nowrap}.lnk.faq::after{content:"";position:absolute;inset:-12px -8px}
@@ -671,8 +671,8 @@ const call=(action,body,signal)=>fetch(API,{method:'POST',headers:{'Content-Type
 // A sign-up call that hangs on a weak network ends after a while instead of leaving the button dead (UX states pass 14.12).
 // iPhones on iOS 15 have no AbortSignal.timeout: there the call simply waits, as before.
 const tmo=ms=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
-// (26.12, Noam's test) a phone's network drops for a minute or more right after the code, coming back from the mail app: a step that got no answer waits for the network (up to 90 seconds) and asks once more by itself, before it says anything
-const netWait=(ms=90000)=>new Promise(ok=>{if(typeof navigator==='undefined'||navigator.onLine!==false)return setTimeout(ok,1500);let t=0;const go=()=>{clearTimeout(t);removeEventListener('online',go);setTimeout(ok,800)};t=setTimeout(go,ms);addEventListener('online',go)});
+// a step with no answer waits for the network (up to 90 s) and asks once more (26.12)
+const netWait=ms=>CaesarOrder.netWait(navigator,ms);
 const NET_MSG=e=>e&&(e.name==='TimeoutError'||e.name==='AbortError')?'הרשת איטית כרגע ולא קיבלנו תשובה. נסו שוב בעוד רגע.':'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.';
 // the main button of the sign-up or code form shows the busy look while the server answers, so a slow wait doesn't read as a dead button
 function jBusy(on,say){const b=document.querySelector('#scr .stack .btn');if(!b)return;if(on){b.setAttribute('aria-busy','true');if(say)b.setAttribute('aria-label',typeof tu==='function'?tu(say):say)}else{b.removeAttribute('aria-busy');b.removeAttribute('aria-label')}} // the spinner is silent, so the focused button's name says what's happening (UX a11y pass 20.12)
@@ -736,7 +736,7 @@ if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=
 function codeIn(el){const c=(el.value||'').replace(/\D/g,'');if(c.length===6&&!S.busy&&el.dataset.tried!==c){el.dataset.tried=c;verifyCode()}}
 async function verifyCode(){
   const c=($('code').value||'').replace(/\D/g,'');if(c.length!==6){toast('הקוד שקיבלתם במייל הוא 6 ספרות.','warn');return}if(S.busy)return;
-  S.busy=true;jBusy(1,'בודקים את הקוד…');let r=null,ne=null,lost=false;const ask=()=>call('verify',{email:S.verify,code:c,phone:S.phone||undefined,verify_id:S.verifyId||undefined},tmo(20000)); // verify_id: one per sent code (code team #861), so a retry after a lost answer gets its ticket and nobody else can reuse the codetry{r=await ask()}catch(e){ne=e}if(!r){lost=true;jBusy(1,'אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…');await netWait();try{r=await ask()}catch(e){ne=e}}S.busy=false;jBusy(0);
+  S.busy=true;jBusy(1,'בודקים את הקוד…');let r=null,ne=null,lost=false;const ask=()=>call('verify',{email:S.verify,code:c,phone:S.phone||undefined,verify_id:S.verifyId||undefined},tmo(20000)); // verify_id: one per sent code (#861)try{r=await ask()}catch(e){ne=e}if(!r){lost=true;jBusy(1,'אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…');await netWait();try{r=await ask()}catch(e){ne=e}}S.busy=false;jBusy(0);
   if(!r){toast(NET_MSG(ne),'warn');return}
   if(!r.ok||!r.d.ticket){toast(r.status===429?'היו יותר מדי ניסיונות. בקשו קוד חדש.':lost&&r.status===400?'ייתכן שהקוד כבר נקלט רגע לפני שהחיבור נפל, ולכן הוא לא עובד שוב. בקשו קוד חדש בכפתור ״מייל אחר או קוד חדש״.':r.status===409?'הקוד הקודם שהקלדתם עוד בבדיקה. נסו שוב בעוד רגע.':'הקוד לא מתאים, או שעברו 10 דקות. בדקו את המייל האחרון מאיתנו, או בקשו קוד חדש.','warn');return}
   TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,n:S.name||'',t:TICKET}))}catch(e){}
@@ -767,7 +767,7 @@ async function join(){const v=$('em').value.trim(),t=$('ph').value.trim();S.mail
     if(!/^\+?\d{9,15}$/.test(t.replace(/[^\d+]/g,'')))return joinErr('ph','מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.')
     const H=window.HumanCheck&&HumanCheck.on()?HumanCheck:null; /* the human check (security/README.md), off until its key is set */S.busy=true;jBusy(1,'שולחים קוד למייל…');const human=H?await H.wait(6000):'';if(H&&!human){S.busy=false;jBusy(0);toast('רגע, בודקים שאתם לא רובוט. אם מופיעה תיבה, סמנו אותה ונסו שוב.','warn');return}let r=null,ne=null;const ask=()=>call('join',Object.assign({email:v,phone:t,lang:UIL()},human?{human}:{}),tmo(20000));try{r=await ask()}catch(e){ne=e}if(!r&&!H){jBusy(1,'אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…');await netWait();try{r=await ask()}catch(e){ne=e}}S.busy=false;jBusy(0);if(H)H.reset();if(r&&r.d&&r.d.error==='human'){toast('לא הצלחנו לוודא שאתם לא רובוט. נסו שוב.','warn');return}
     if(!r){toast(NET_MSG(ne),'warn');return}
-    if(r.ok&&r.d.verify||r.d&&r.d.error==='wait'){if(r.ok||!S.verifyId||S.verify!==v)S.verifyId=uuid().replace(/-/g,'');S.verify=v;keep();if(!r.ok)toast('שלחנו לכם קוד לפני רגע. הוא במייל, הקלידו אותו כאן.');const c=$('code');if(c)c.focus({preventScroll:true});return} // wait: a code went out less than a minute ago, often on a try whose answer the dropped network lost, so the code screen opens for it // a11y: the code form replaces the sign-up form, so focus goes to its field, not to the nearest button by position
+    if(r.ok&&r.d.verify||r.d&&r.d.error==='wait'){if(r.ok||!S.verifyId||S.verify!==v)S.verifyId=uuid().replace(/-/g,'');S.verify=v;keep();if(!r.ok)toast('שלחנו לכם קוד לפני רגע. הוא במייל, הקלידו אותו כאן.');const c=$('code');if(c)c.focus({preventScroll:true});return} // wait: a code went out <1 min ago, likely on a try whose answer was lost // a11y: the code form replaces the sign-up form, so focus goes to its field, not to the nearest button by position
     if(r.d&&r.d.error==='mail_off'){S.mailOff=1;go('join');return} // the code mail can't go out yet (Caesar's sender isn't set up): one calm screen with a way back, never "try again" (UX, launch 26.12)
     if(!r.ok||!r.d.ticket){toast(r.d.error==='email'?'המייל לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='phone'?'מספר הטלפון לא נראה שלם. בדקו אותו ונסו שוב.':r.d.error==='mail_busy'?'לא הצלחנו לשלוח את הקוד כרגע, וזו לא בעיה בכתובת שלכם. נסו שוב בעוד כמה דקות.':r.d.error==='mail'?'לא הצלחנו לשלוח קוד למייל הזה. בדקו את הכתובת ונסו שוב.':r.status===429?'היו היום יותר מדי ניסיונות. נסו שוב מחר.':'לא הצלחנו לרשום אתכם הפעם. נסו שוב בעוד רגע.','warn');return}
     TICKET=r.d.ticket;try{localStorage.setItem('ks_me',JSON.stringify({u:v,p:t,n:S.name||'',t:TICKET}))}catch(e){}} // remembered on this phone, so a returning customer is not asked again
@@ -833,7 +833,7 @@ const twMode=()=>S.dishOff?'no':S.add.dish?'yes':'ask'; // tableware: the custom
 const engTw=()=>{const o=engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==='tableware'&&!l.optional))}; // the engine put tableware in the spec (a served meal)
 const twOpt=()=>{const o=!S.dishOff&&!S.add.dish&&engOut();return!!(o&&o.lines&&o.lines.some(l=>l.group==='tableware')&&o.lines.filter(l=>l.group==='tableware').every(l=>l.optional))}; // the engine suggests tableware for the customer to confirm: the screen shows it on, as the spec does
 const dishOn=()=>!S.dishOff&&(!!S.add.dish||engTw()||twOpt());
-const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&(S.layout!=='long'||/round|louis-1/.test(S.pick&&S.pick.table||''))&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz/viz.js says the same to the picture server)
+const recep=o=>!!o&&o.profile==='reception'&&o.alt>0&&o.seated>0&&o.seated*2<S.guests&&(S.layout!=='long'||/round|louis-1/.test(S.pick&&S.pick.table||''))&&S.layout!=='bar'; // most guests stand: the picture reads as a reception (viz/viz.js says the same to the picture server)
 const isDrinksBar=id=>/^bar(-|$)/.test(id)&&!/^barstool/.test(id); // the screen's one bar stands for the engine's drinks bar in the style's model (bar-white, bar-greek...)
 // the drinks bar's picture: the style's model from Caesar's site (bar-white, bar-greek...); the app's own rustic bar when there is none
 const barPic=()=>{const o=engOut(),l=o&&o.lines&&o.lines.find(l=>isDrinksBar(l.id));return l&&l.id!=='bar'&&/^https:\/\/caesarevents\.com\//.test(l.img||'')?l.img:''};
@@ -1224,7 +1224,7 @@ async function vizBodyEngine(job){
   const imgOf=l=>{const q=P[l.id]&&P[l.id].q;if(!q)return l.img||(isDrinksBar(l.id)?src(P.bar.q):''); // a bar model with no picture: the app's own bar
     if(l.id===p.table)return src(q+(hasCloth||S.add.cloth?'-c'+tint('cloth'):''));if(l.id==='sofa')return src(q+tint('sofa'));return src(q)};
   const lines=eo.lines.map(l=>P[l.id]?{...l,name:nameOf(l.id)}:l);
-  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:dishOn(),guests:S.guests}); // table settings are drawn whenever the screen shows tableware on (also the engine's suggested set), so the picture matches what the customer sees
+  const V=CaesarViz.plan({...eo,lines},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:dishOn(),guests:S.guests,floor:S.read&&!S.read.why&&S.read.size||0}); // floor: the photo check's free floor in m², so the drawing keeps true sizes (viz 26.12). table settings are drawn whenever the screen shows tableware on (also the engine's suggested set), so the picture matches what the customer sees
   const {place,aspect}=await placeOf(S.photo&&S.clrOk);
   const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
     if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server

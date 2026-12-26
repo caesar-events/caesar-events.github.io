@@ -233,7 +233,8 @@ async function send(browser) {
   }
   await ctx.setOffline(true); off = true;
   await slide();
-  await see("offline: we couldn't confirm it arrived, and it won't go twice", page.locator("#senderr").getByText("לא הצלחנו לוודא שהמפרט הגיע"), 20000);
+  // since #858 (26.12) a send with no network waits for it, up to 90 s across all its tries, before it says so
+  await see("offline: we couldn't confirm it arrived, and it won't go twice", page.locator("#senderr").getByText("לא הצלחנו לוודא שהמפרט הגיע"), 120000);
   await still("offline");
   await ctx.setOffline(false); off = false;
   // the retry note shows only for a moment before the sent screen, so the page keeps a record of every note it showed
