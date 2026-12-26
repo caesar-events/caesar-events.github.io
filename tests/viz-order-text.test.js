@@ -12,6 +12,8 @@ const R = path.join(__dirname, '..') + '/';
 const E = require(R + 'engine/engine.js'), V = require(R + 'viz/viz.js');
 E.use(require(R + 'engine/rules.json'), require(R + 'engine/catalog.json'));
 const COL = { white: 'לבן', sand: 'חול', sage: 'ירוק מרווה', blue: 'כחול', pink: 'ורוד עתיק', black: 'שחור' };
+// the model reads the colour in English (round 4, 26.12: "a לבן tablecloth" reached it)
+const EN = { white: 'white', sand: 'sand beige', sage: 'sage green', blue: 'blue', pink: 'dusty pink', black: 'black' };
 const kinds = [['wedding', ''], ['mitzvah', ''], ['other', 'אזכרה לאבא'], ['company', ''], ['family', 'ארוחה קטנה בבית']];
 const tables = ['tb-oak', 'tb-x', 'tb-knight', 'tb-oval', 'tb-round'];
 const wants = [[], ['sofa', 'bar', 'hibar', 'sofam', 'arm', 'coffee', 'umb', 'pouf'], ['bar', 'hibar', 'umb'], ['sofam', 'arm', 'coffee', 'pouf', 'counter']];
@@ -46,9 +48,9 @@ for (const [kind, text] of kinds) for (const table of tables) for (const layout 
       shown.forEach((r, k) => { const m = (ps[k] || '').match(/^(\d+) ?× ?(.*)$/); if (!m || +m[1] !== r.qty || !r.name.startsWith(m[2].trim())) note('order text piece', `${label}: ${r.id} [${ps[k]}]`); }); }
     // cloth colour and shape
     const clothL = lines.find(l => l.rule === 'cloth' && l.qty > 0);
-    if (p.dining && clothL && !p.refs[0].desc.includes(COL[col] + ' tablecloth')) note('cloth colour missing', label);
+    if (p.dining && clothL && !p.refs[0].desc.includes(EN[col] + ' tablecloth')) note('cloth colour missing', label);
     if (p.dining && round && !/ROUND/.test(p.refs[0].desc)) note('round shape missing', label);
-    if (p.dining && round && !p.refs[0].desc.includes(`a ${COL[col]} floor-length tablecloth`)) note('round table cloth colour missing', label);
+    if (p.dining && round && !p.refs[0].desc.includes(`a ${EN[col]} floor-length tablecloth`)) note('round table cloth colour missing', label);
     if (p.dining && layout === 'long' && !round && !/ONE long banquet/.test(p.items)) note('long layout missing', label);
     if (p.dining && layout === 'long' && round && /ONE long banquet/.test(p.items)) note('round joined into long', label);
     if (layout === 'bar' && p.dining) note('bar layout draws dining', label);
@@ -57,7 +59,7 @@ for (const [kind, text] of kinds) for (const table of tables) for (const layout 
 { const o = E.compute({ guests: 120, date: '2027-01-15', event: { kind: 'wedding', setting: 'outdoor', time: 'evening', food: 'meal', layout: 'rows' }, table: 'tb-round', chair: 'ch-nap', off: [], want: [], mine: [], asked: [] });
   const p = V.plan(o, { imgOf: () => 'https://x/a.jpg', descOf: () => '', layout: 'rows', cloth: 'חול', round: true, tableware: true, guests: 120 });
   if (!/Count the small pieces too: all 24 patio heaters and all 24 bins/.test(p.items)) note('small pieces not counted', p.items);
-  if (!p.refs[0].desc.includes('a חול floor-length tablecloth')) note('round table cloth colour missing', p.refs[0].desc); }
+  if (!p.refs[0].desc.includes('a sand beige floor-length tablecloth')) note('round table cloth colour missing', p.refs[0].desc); }
 const keys = Object.keys(bad);
 if (keys.length) { for (const k of keys) console.error(`FAIL ${k}: ${bad[k].n}\n  ` + bad[k].join('\n  ')); process.exit(1); }
 if (cases < 6000) { console.error('FAIL only ' + cases + ' cases ran'); process.exit(1); }
