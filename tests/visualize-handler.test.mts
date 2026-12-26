@@ -731,6 +731,14 @@ await t('a normal venue is asked for its full order: the "only what fits" words 
   assert.ok(!/The real size comes first|fewer is correct|Fewer than ordered is the correct answer/.test(first), 'nothing tells a normal venue to hold back');
   assert.ok(/never enlarge|Do not make the floor area bigger than it really is/.test(first), 'never enlarging the place still stands');
 });
+await t('a slope and a pool: furniture stands upright on the flattest part and keeps away from water (viz round 4, unproven by a picture)', async () => {
+  reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
+  seenNext = [{ tables: 6, chairs: 48, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body);
+  const first = JSON.stringify(pictureCalls()[0].body);
+  assert.ok(/Do NOT tilt or float furniture on sloping ground: every table and chair stands upright, all its legs on the ground, on the flattest part/.test(first), 'slope');
+  assert.ok(/Do NOT place anything in, over or at the very edge of a pool, a pond, a fountain or the sea: keep about 1.5 m of free walkway/.test(first), 'water');
+});
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
     reset(env);

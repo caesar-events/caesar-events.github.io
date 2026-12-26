@@ -146,6 +146,9 @@ const forbidden = (big: boolean) => [
   "- Do NOT stretch, squeeze, widen, thicken, enlarge, crop, mirror or distort the photo or anything in it, do not change its proportions, and do not add borders, bars or frames.",
   "- Do NOT add, remove, move, resize, repaint or redesign anything built or growing: pergolas, roofs, walls, columns, fences, paving, lawn, trees, hedges, pools, the sea. Do not make the floor area bigger than it really is and do not invent a new paved area, lawn, wall or garden.",
   "- Do NOT change the GROUND under the furniture. The furniture stands directly on the ground that the venue photo shows there: a lawn stays a lawn, paving stays the same paving. Never lay a patio, terrace, deck, platform, stage, steps, tiles, gravel or a path under or around the furniture, and never turn grass into a hard floor or a hard floor into grass.",
+  // viz round 4, 26.12 (viz/README.md "Ten hard rooms"): a sloped garden and a pool deck had no word in the rules. Unproven: each needs one real picture.
+  "- Do NOT tilt or float furniture on sloping ground: every table and chair stands upright, all its legs on the ground, on the flattest part of the place; never on steps, a wall or a planted bed.",
+  "- Do NOT place anything in, over or at the very edge of a pool, a pond, a fountain or the sea: keep about 1.5 m of free walkway along any water, and never cover or bridge it.",
   "- Do NOT change the weather, the season, the time of day or the direction of the light.",
   "- Do NOT use any furniture that is not one of the catalog photos you were given, and do not swap a catalog piece for another model, shape, material or colour.",
   // NEXT: heaters, fans, umbrellas, buffets and bins can now be ordered; only the ones not in the order are forbidden.
