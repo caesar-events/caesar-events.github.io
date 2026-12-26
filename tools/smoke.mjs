@@ -43,7 +43,7 @@ const NAMES = { live: ["api", "advise", "visualize", "pano", "admin"], next: ["a
 // Files the page asks for that may not be in the repo yet, because the page falls back without them: the sample venue's
 // emptied copy (viz 26.12, made once by one paid picture; until then the sample photo itself is sent, tests/viz-sample-empty.test.js).
 // Take a name off this list once its file is in the repo.
-export const MAY_BE_MISSING = ["assets/venue-empty.jpg"];
+export const MAY_BE_MISSING = ["assets/venue-empty.jpg", "engine/floor-sizes.json"];
 export function localRefs(html) {
   const out = new Set();
   const keep = (p) => {

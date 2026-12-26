@@ -147,7 +147,30 @@
     return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0 };
   }
 
-  const api = { plan, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
+  // Rough floor the list takes, in m², with room around each piece (coordinator 26.12, Noam's 35 m² living room). sizes: engine's
+  // engine/floor-sizes.json ({id: {w, d, m2, round?}}, each piece's own top). A dining table gets 60 cm all round for its chairs and
+  // the people on them, a high bar table 50 cm for its stools, other big pieces 30 cm to walk past; chairs, stools, cloths and
+  // tableware are inside those. A piece the file doesn't have takes a rough size for its kind. It is an estimate for one quiet line
+  // and the rep's note, never a limit on the list.
+  const ROUGH = { tables: 7, lounge: 3, bar: 3, buffet: 2, service: 0.3, comfort: 0.3 };
+  function footprint(out, sizes) {
+    let m2 = 0;
+    for (const l of (out && out.lines) || []) {
+      const q = +l.qty || 0, rule = String(l.rule || '');
+      if (q <= 0 || rule === 'spare_pct' || rule === 'cloth' || /^bar_table\.stools|^tableware/.test(rule) || l.group === 'tableware' || l.group === 'textile') continue;
+      const z = sizes && sizes[l.id], dining = /^per_table\./.test(rule), pad = dining ? 1.2 : rule === 'bar_table' ? 1 : 0.6;
+      if (z && z.w > 0 && z.d > 0) m2 += q * (z.m2 < 0.3 ? z.m2 : (z.w + pad) * (z.d + pad));
+      else if (dining) m2 += q * ROUGH.tables;
+      else if (rule === 'bar_table') m2 += q * 2.5;
+      else if (l.id === 'umb') continue; // stands over a table or the lounge
+      else m2 += q * (l.id === 'coffee' || l.id === 'pouf' ? 0.5 : ROUGH[l.group] || 0);
+    }
+    return Math.round(m2);
+  }
+  // more than about half the floor taken by furniture leaves too little to stand and walk: the customer reads ROOM_LINE, the rep gets both numbers
+  const crowded = (out, floorM2, sizes) => +floorM2 > 0 && footprint(out, sizes) > floorM2 / 2;
+
+  const api = { plan, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS, footprint, crowded };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarViz = api;
 })(typeof window !== 'undefined' ? window : globalThis);

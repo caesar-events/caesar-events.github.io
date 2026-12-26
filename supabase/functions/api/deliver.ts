@@ -37,7 +37,7 @@ export type Spec = {
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
   details?: Details;                                    // what the chat learned: when, where, how the food is served, how guests sit
   plan?: string;                                        // the seating diagram as a PNG, base64 (checkPlanPng); goes to the rep
-  app?: { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean; more?: number; photo?: string }; // what the phone noticed, as catalog names (lines.ts cleanAppNotes); rep only
+  app?: { big?: number; nofit?: string[]; tight?: string[]; sample?: boolean; more?: number; photo?: string; room?: { floor: number; need: number } }; // what the phone noticed, as catalog names (lines.ts cleanAppNotes); rep only
   test?: boolean;                                       // sent from the test server: marked in every subject, the rep email and the CRM payload
   repeat?: Repeat;                                      // this customer (same email or phone) sent specs before: the newest one before this
   downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
@@ -252,6 +252,8 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   if (a.nofit?.length) out.push(`${by} לא נשאר מקום ל: ${joinNames(a.nofit)}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
   if (a.more) out.push(`הלקוח בחר עוד ${a.more} פריטים מהאתר שלא נכנסו למפרט (עד 60 פריטים מהאתר בבקשה אחת). כדאי לברר איתו מה עוד הוא רוצה.`);
   if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום"} ייתכן שאין מקום ל: ${joinNames(a.tight)}, כדאי לברר עם הלקוח.`);
+  // the list's furniture would take more than about half the floor the photo check read (coordinator 26.12): both numbers, marked rough
+  if (a.room) out.push(`לפי התמונה, הרצפה הפנויה בערך ${a.room.floor} מ"ר, והציוד ברשימה תופס בערך ${a.room.need} מ"ר (שתי ההערכות גסות). כדאי לברר עם הלקוח את גודל המקום ומה חשוב לו שייכנס.`);
   return out;
 }
 // (25.12, rep's first screen) everything unusual about the order in the mail's top block, the way the desk's "לשאול כשמתקשרים
