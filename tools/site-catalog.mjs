@@ -234,12 +234,19 @@ export function build(files, leaves, appCatalog, media = new Map(), pictures = n
       if ((item.group === "tables" && item.per_table > 0 && item.per_table <= 40 && !item.with_chairs) ||
         (item.group === "seating" && /כיסא גובה רגיל/.test(item.site_category || "") && !/^(?:הדום|שרפרף|פוף)/.test(p.name))) item.model = true;
       if (NAME_FIX[p.site_id]) { item.site_name = item.name; item.name = NAME_FIX[p.site_id]; }
+      // (26.12, closing round) Noam's rule (21.12) "במקום ציוד יווני תרשום תמיד ציוד לבן" in the catalog itself, not only where a
+      // screen remembers to: the name says "לבן", and site_name keeps the site's own words
+      if (white(item.name) !== item.name) { item.site_name = item.site_name || item.name; item.name = white(item.name); }
       seen.set(p.site_id, item);
       twins.set(twinKey, item);
     }
   }
   return [...seen.values()];
 }
+
+// the same words as spec/spec.js whiteName and api/deliver.ts whiteName
+const WHITE = { "יווני": "לבן", "יוונית": "לבנה", "יווניים": "לבנים", "יווניות": "לבנות" };
+const white = (t) => String(t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
 
 function main() {
   const files = Object.fromEntries(FILES.map((f) => [f, readFileSync(join(DIR, f + ".tsv"), "utf8")]));
@@ -260,8 +267,6 @@ function main() {
     const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
     // (26.12) Noam's rule (21.12), "במקום ציוד יווני תרשום תמיד ציוד לבן": the rows the rep's back office reads say "לבן" too, as the
     // screens and mails do (spec/spec.js whiteName, the same words)
-    const WHITE = { "יווני": "לבן", "יוונית": "לבנה", "יווניים": "לבנים", "יווניות": "לבנות" };
-    const white = (t) => String(t).replace(/יווני(?:ת|ים|ות)?(?![א-ת])/g, (m) => WHITE[m]);
     const kind = (i) => /כיסא/.test(i.site_category) || i.group === "seating" ? "chair" : /^(?:שולחן|סט שולחנות|זוג שולחנות)/.test(i.name) ? "table" : "extra";
     console.log("-- products from caesarevents.com (tools/site-catalog.mjs --sql): names, kinds and site links, inactive, no price shown.");
     console.log("insert into public.products (id, kind, name, price_ils, source_url, active) values");

@@ -37,7 +37,7 @@ t('no price reaches the picture: not the line\'s price fields, not a price insid
   assert.equal(V.noPrice('קוטר 70 ס״מ, גובה 70 או 110'), 'קוטר 70 ס״מ, גובה 70 או 110'); // sizes are not prices
 });
 t('"לבן", never "יווני": names, descriptions and the order text', () => {
-  const greek = SITE.filter(p => /יוונ/.test(p.name) && p.group !== 'kitchen');
+  const greek = SITE.filter(p => /יוונ/.test(p.site_name || p.name) && p.group !== 'kitchen').map(p => ({ ...p, name: p.site_name || p.name })); // the catalog now says לבן itself (26.12); the picture's own guard is tested on the site's words
   assert.ok(greek.length >= 5, 'the site has Greek-named pieces');
   const v = V.plan(withSite(greek), { guests: 60, imgOf, descOf: () => 'סגנון יווני' });
   assert.doesNotMatch(text(v), /יוונ/);
