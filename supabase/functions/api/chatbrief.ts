@@ -7,7 +7,7 @@
 
 export type Turn = { q: string; a: string; free?: boolean };     // free: the customer typed it (not a ready answer)
 export type Quote = { text: string; lang: "" | "en" | "ru" | "ar" }; // "" = Hebrew
-export type Brief = { worries: string[]; outside: string[]; quotes: Quote[] };
+export type Brief = { worries: string[]; outside: string[]; quotes: Quote[]; tables?: string[] }; // tables: a separate table asked for, by its use (cake, gifts, desserts)
 
 export const MAX_TURNS = 40, MAX_Q = 200, MAX_A = 300, MAX_QUOTE = 140;
 const BIDI = /[‪-‮⁦-⁩‎‏]/g;
@@ -86,28 +86,54 @@ export const OUTSIDE_WORDS = OUTSIDE.map((t) => t.he);
 
 const quoteOf = (a: string): Quote => ({ text: a.length > MAX_QUOTE ? a.slice(0, MAX_QUOTE - 1).trimEnd() + "…" : a, lang: langOf(a) });
 
+// A separate table asked for by its use: "שולחן לעוגה ולמתנות", "стол для торта", "طاولة للهدايا". That is equipment (the catalog
+// has display tables), so the rep reads it as an ask, and the cake in it is not "outside the catalog" (spec, night 27.12).
+const TABLE = /(?<![\u05d0-\u05ea])[והבלמשכ]{0,2}שולח(?:ן|נות)(?![\u05d0-\u05ea])|\btables?\b|(?<![а-яё])стол(?:ик)?(?:а|ы|ов|у|ом|е|и)?(?![а-яё])|طاولة|طاولات|ترابيزة/gi;
+const TABLE_FOR: { he: string; re: RegExp }[] = [
+  { he: "לעוגה", re: any(he("עוגה|עוגות"), en("cakes?"), "торт", "كعك|كيك") },
+  { he: "למתנות", re: any(he("מתנות|מתנה"), en("gifts?|presents"), "подар", "هدايا|هدية") },
+  { he: "לקינוחים", re: any(he("קינוחים|קינוח|מתוקים|קנדי בר"), en("desserts?|sweets|candy"), "десерт|сладост", "حلويات|حلو") },
+];
+// The uses named right after a table word, up to the end of the sentence; and the text with those stretches taken out,
+// so the outside-the-catalog words don't read "a table for the cake" as the cake.
+export function tableAsks(a: string): { uses: string[]; rest: string } {
+  const uses: string[] = [];
+  let rest = a;
+  for (const m of a.matchAll(TABLE)) {
+    const from = (m.index ?? 0), tail = a.slice(from, from + m[0].length + 40).split(/[.;!?؟\n]/)[0];
+    const hit = TABLE_FOR.filter((t) => t.re.test(tail.slice(m[0].length)));
+    if (!hit.length) continue;
+    hit.forEach((t) => { if (!uses.includes(t.he)) uses.push(t.he); });
+    rest = rest.replace(tail, " ");
+  }
+  return { uses, rest };
+}
+
 // The brief from what the customer typed in the chat (ready answers say nothing new: their meaning is already in the
 // details) and the request box. skip: lines already shown to the rep (the questions they asked), so nothing is quoted twice.
 export function chatBrief(turns: Turn[], wish = "", skip: string[] = []): Brief {
-  const worries: string[] = [], outside: string[] = [], quotes: Quote[] = [], seen = new Set(skip.map((s) => s.replace(/\s+/g, " ").trim()));
+  const worries: string[] = [], outside: string[] = [], tables: string[] = [], quotes: Quote[] = [], seen = new Set(skip.map((s) => s.replace(/\s+/g, " ").trim()));
   const said = turns.filter((t) => t.free).map((t) => t.a);
   const take = (a: string, quote: boolean) => {
     let hit = false;
     const cue = CUE.test(a.replace(NO_WORRY, " "));
     for (const t of WORRY) if (t.re.test(a) && (t.strong || cue)) { hit = true; if (!worries.includes(t.he)) worries.push(t.he); }
     if (cue && !hit) { hit = true; if (!worries.includes(GENERAL)) worries.push(GENERAL); }
-    for (const t of OUTSIDE) if (t.re.test(a)) { hit = true; if (!outside.includes(t.he)) outside.push(t.he); }
+    const tb = tableAsks(a);
+    if (tb.uses.length) { hit = true; tb.uses.forEach((u) => { if (!tables.includes(u)) tables.push(u); }); }
+    for (const t of OUTSIDE) if (t.re.test(tb.rest)) { hit = true; if (!outside.includes(t.he)) outside.push(t.he); }
     // a quote only where it helps: a worry or something outside the catalog, at most 3, never one the rep already reads
     if (hit && quote && quotes.length < 3 && ![...seen].some((s) => s && (a.includes(s) || s.includes(a)))) { quotes.push(quoteOf(a)); seen.add(a); }
   };
   said.forEach((a) => take(a, true));
   if (wish) take(wish, false); // the request is shown whole in its own box: named here, not quoted again
-  return { worries: worries.slice(0, 4), outside: outside.slice(0, 6), quotes };
+  return { worries: worries.slice(0, 4), outside: outside.slice(0, 6), quotes, ...(tables.length ? { tables } : {}) };
 }
 
 // The brief as the rep reads it, line by line (the mail, its plain-text copy and the back office use the same lines).
 export function briefLines(b: Brief): string[] {
   return [
+    b.tables?.length ? `ביקשו בשיחה שולחן נפרד: ${b.tables.join(", ")}.` : "",
     b.worries.length ? `חששות שעלו בשיחה: ${b.worries.join(", ")}.` : "",
     b.outside.length ? `הוזכר בשיחה ולא נמצא בקטלוג: ${b.outside.join(", ")}.` : "",
   ].filter(Boolean);
