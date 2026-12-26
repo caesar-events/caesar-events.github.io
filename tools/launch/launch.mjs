@@ -27,6 +27,13 @@ const FN_URL = `https://${REF}.supabase.co/functions/v1`;
 const FUNCTIONS = ["api", "visualize", "pano", "advise", "admin"];
 // Live before the launch (read with list_edge_functions on 13.12; the saved rollback copies are these versions)
 const LIVE_BEFORE = { api: 7, advise: 8, admin: 5, visualize: 27, pano: 3 };
+// --live api=8 (26.12): after a step already went up another way (the live api was deployed through the connector at 11:20Z),
+// the versions check expects that version instead. Numbers only, and only for the names above.
+for (const kv of (process.argv.slice(2).includes("--live") ? process.argv[process.argv.indexOf("--live") + 1] || "" : "").split(",").filter(Boolean)) {
+  const [k, v] = kv.split("=");
+  if (!(k in LIVE_BEFORE) || !/^\d+$/.test(v || "")) { console.log(`--live takes name=version for ${Object.keys(LIVE_BEFORE).join(", ")}; got ${kv}`); process.exit(2); }
+  LIVE_BEFORE[k] = Number(v);
+}
 const ROLLBACK_COPY = {
   api: ["rollback/api-v7/index.ts", "b9d7601b"], advise: ["rollback/advise-v8/index.ts", "21e13b5f"],
   admin: ["rollback/admin-v5/index.ts", "c31e8fd7"], visualize: ["live-limit-15/visualize/index.ts", "e2cb2000"],
@@ -39,6 +46,7 @@ const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(n);
 const opt = (n, d = "") => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : d; };
 const DRY = flag("--dry-run");
+const SKIP = new Set(); // --skip, filled in main
 const CAESAR = opt("--caesar-dir", "/mnt/project-files/caesar");
 const LOG_DIR = opt("--log-dir", join(homedir(), "caesar-launch"));
 const PRODUCTS_MD = opt("--products", join(CAESAR, "products-sql-for-approval.md"));
@@ -711,7 +719,7 @@ const GROUPS = {
 const DECIDED = {};
 const offNow = (s) => !!(s.offIf && s.offIf());
 async function askDecisions(from) {
-  const ds = STEPS.slice(from).filter((s) => s.decide && !offNow(s));
+  const ds = STEPS.slice(from).filter((s) => s.decide && !offNow(s) && !SKIP.has(s.id));
   if (!ds.length) return;
   log("");
   log(`== לפני שמתחילים: ${ds.length} החלטות, פעם אחת, כדי שאחר כך לא תצטרכו לעצור בשבילן (yes לעשות, skip לדלג)`);
@@ -759,16 +767,20 @@ async function main() {
   let i = from ? STEPS.findIndex((s) => s.id === from) : 0;
   if (i < 0) { log(`unknown --from ${from}; steps: ${STEPS.map((s) => s.id).join(", ")}`); process.exit(2); }
   if (from && i > STEPS.findIndex((s) => s.id === "api-old") && !DRY && !existsSync(OLD())) log("note: the old-tickets copy is gone; rollback api-old will need it (run --from old-tickets to make it again)");
+  // --skip photo-check,model (26.12): steps left out of this run, shown with their line and passed by, never asked
+  for (const id of opt("--skip").split(",").filter(Boolean)) SKIP.add(id);
+  for (const id of SKIP) if (!STEPS.some((s) => s.id === id) || STEPS.find((s) => s.id === id).auto) { log(`--skip ${id}: not a launch step that asks (steps: ${STEPS.filter((s) => !s.auto).map((s) => s.id).join(", ")})`); process.exit(2); }
   await askDecisions(i);
   const asked = new Set();
   for (; i < STEPS.length; i++) {
     const step = STEPS[i];
     log(`\n== Step ${i + 1}/${STEPS.length}: ${step.id}${step.auto ? " (safe, runs by itself)" : ""}`);
     if (step.auto) { await step.do(step); continue; }
+    if (SKIP.has(step.id)) { log(`⛔ ${step.he}`); log("   skipped (--skip)"); continue; }
     if (step.decide && DECIDED[step.id] === "skip") { log(`⛔ ${step.he}`); log(`   ביטול הצעד: ${step.rollback}`); log("   skipped (decided at the start)"); continue; }
     if (offNow(step)) { log(`⛔ ${step.he}`); log(`   ביטול הצעד: ${step.rollback}`); log("   " + step.offWhy); if (!DRY) continue; note("(dry run) its checks are walked anyway:"); }
     else if (step.group) {
-      if (!asked.has(step.group)) { asked.add(step.group); await askGroup(step.group, STEPS.slice(i).filter((s) => s.group === step.group && !(s.decide && DECIDED[s.id] === "skip") && !offNow(s))); }
+      if (!asked.has(step.group)) { asked.add(step.group); await askGroup(step.group, STEPS.slice(i).filter((s) => s.group === step.group && !SKIP.has(s.id) && !(s.decide && DECIDED[s.id] === "skip") && !offNow(s))); }
       log(`⛔ ${step.he}`); log(`   ביטול הצעד: ${step.rollback}`); log("   (covered by the group's yes above)");
     } else if ((await askYes(step, { skip: step.skip })) === "skip") { log("   skipped"); continue; }
     await step.do(step);
