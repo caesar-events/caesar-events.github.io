@@ -58,8 +58,22 @@ function page(answer) {
     p = page({ status: 200, body: { id: 'job2', image: PIC.split(',')[1], mime: 'image/jpeg' } });
     p.S.vfew = 'job1'; await p.realistic();
     assert.equal(p.S.vfew, '', 'a full picture clears the line');
-    assert.ok(html.includes(`\${S.vfew&&S.vfew===VZ.id?'<p class="vnote">'+tu(FEW_LINE)+'</p>':''}`), 'the line is drawn under the picture it belongs to');
+    assert.ok(html.includes(`:S.vfew&&S.vfew===VZ.id?'<p class="vnote">'+tu(FEW_LINE)+'</p>':''}`), 'the line is drawn under the picture it belongs to');
     assert.ok(/var KEEP=\[[^\]]*'vfew'/.test(html), 'kept over a reload, with the picture');
+  });
+  await t('a picture with only the tables and chairs (partial): its own calm line, in place of the others', async () => {
+    let p = page({ status: 200, body: { id: 'job3', image: PIC.split(',')[1], mime: 'image/jpeg', partial: true } });
+    await p.realistic();
+    assert.equal(p.S.vpart, 'job3');
+    p = page({ status: 200, body: { id: 'job4', image: PIC.split(',')[1], mime: 'image/jpeg', partial: 'yes' } });
+    p.S.vpart = 'job3'; await p.realistic();
+    assert.equal(p.S.vpart, '', 'only partial:true counts, and a full picture clears the line');
+    assert.ok(/const PART_LINE='בהדמיה הזו מופיעים רק השולחנות והכיסאות\. שאר הציוד נמצא במפרט שלכם\.'/.test(html), "code's words (night 27.12)");
+    assert.ok(html.includes(`\${S.vpart&&S.vpart===VZ.id?'<p class="vnote">'+tu(PART_LINE)+'</p>':S.vfew`), 'drawn under that picture, before the few-seats line, which it replaces');
+    assert.ok(html.includes(`!(S.vpart&&S.vpart===VZ.id)&&typeof roomNeed`), 'and the room line does not stack under it');
+    assert.ok(/var KEEP=\[[^\]]*'vpart'/.test(html), 'kept over a reload, with the picture');
+    const lang = fs.readFileSync(__dirname + '/../chat/lang.js', 'utf8');
+    assert.ok(lang.includes("'בהדמיה הזו מופיעים רק השולחנות והכיסאות. שאר הציוד נמצא במפרט שלכם.':['This picture shows only the tables and chairs."), 'translated');
   });
   await t('the line under the picture is translated', async () => {
     const ctx = vm.createContext({});

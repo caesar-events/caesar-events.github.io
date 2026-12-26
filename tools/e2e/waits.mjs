@@ -186,7 +186,7 @@ async function picture(browser, mode) {
     if (await again.isVisible().catch(() => false)) await again.click();
   }
   await see("the wait box while the picture is made", scr.locator(".vwait"), 10000);
-  if (mode === "slow-40") await see("the wait box moves on to its later stage", scr.locator(".vwait").getByText("בודקים שהמקום נשאר כמו בתמונה שלכם"), 40000);
+  if (mode === "slow-40") await see("the wait box moves on to its later stage", scr.locator(".vwait").getByText("מלטשים את התמונה"), 40000); // design 27.12 (#905): the stages are spread for the 40 s two-step picture, so at 25 s it says this; the check line comes at 40 s
   await see("the picture arrives", img, 60000);
   await kept(page, see, how);
   await ctx.close();
