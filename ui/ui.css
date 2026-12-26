@@ -1076,3 +1076,7 @@ div.itm:active{opacity:1;transform:none}
 /* design night 27.12: on a 320 or 360 phone the "הוספנו" / "לאישורכם" tags moved under the item's text instead of taking a
    column beside it, which squeezed English and Russian names into one word a line ("Maisie / modular sofa, / cream") */
 @container (16em < width <= 23em){.row{grid-template-columns:44px minmax(0,1fr)}.row .tot{grid-column:2;max-width:none;justify-self:start;text-align:start}.row .tot:empty{display:none}.row .tot:has(.spec-opt){flex-direction:row;flex-wrap:wrap;align-items:center}}
+/* design night 27.12 (UX found it): the lockup is one picture, logo then "סטודיו", the same in every language. In English the
+   opening screen drew it mirrored ("CAESAR | סטודיו") while the top bar drew "סטודיו | CAESAR"; both now carry dir="rtl",
+   and on a left-to-right page the opening one still sits at the left */
+[dir=ltr] .hin .brand[dir=rtl]{justify-content:flex-end}
