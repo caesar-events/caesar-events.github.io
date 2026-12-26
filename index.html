@@ -1174,7 +1174,12 @@ const jpegOf=async(u,max,bg)=>{const im=new Image();if(!/^(blob|data):/.test(u))
 // The venue photo as the engine gets it: black bars cut, at most 1600 px, and the nearest shape the engine supports.
 // crossOrigin on every picture the page reads back: a test host may send the files from another address (raw.githack.com sends them from raw.githubusercontent.com),
 // and without it the browser refuses to read the picture. On the real site the files are on the same address and nothing changes.
-async function placeNow(small){const im0=new Image(),u0=S.photo||'assets/venue.jpg';if(!/^(blob|data):/.test(u0))im0.crossOrigin='anonymous';im0.src=u0;await im0.decode();const B0=trimBars(im0,im0.naturalWidth,im0.naturalHeight),ar0=B0.w/B0.h,aspect=[['1:1',1],['4:3',4/3],['3:4',.75],['3:2',1.5],['2:3',2/3],['16:9',16/9],['9:16',9/16],['5:4',1.25],['4:5',.8]].sort((a,b)=>Math.abs(Math.log(a[1]/ar0))-Math.abs(Math.log(b[1]/ar0)))[0][0];
+// viz 26.12: the sample venue never goes through the emptying step (that needs a photo of the customer's own), so its own long tables under the
+// pergola stayed in the picture and took the place of ordered ones. Its picture is set up on an emptied copy made once (SAMPLE_EMPTY); while
+// that file is missing, or fails to load, the photo itself is sent as before. The screen always shows the photo itself.
+const SAMPLE_EMPTY='assets/venue-empty.jpg';
+async function loadImg(u){const im=new Image();if(!/^(blob|data):/.test(u))im.crossOrigin='anonymous';im.src=u;await im.decode();return im}
+async function placeNow(small){const im0=S.photo?await loadImg(S.photo):await loadImg(SAMPLE_EMPTY).catch(()=>loadImg('assets/venue.jpg'));const B0=trimBars(im0,im0.naturalWidth,im0.naturalHeight),ar0=B0.w/B0.h,aspect=[['1:1',1],['4:3',4/3],['3:4',.75],['3:2',1.5],['2:3',2/3],['16:9',16/9],['9:16',9/16],['5:4',1.25],['4:5',.8]].sort((a,b)=>Math.abs(Math.log(a[1]/ar0))-Math.abs(Math.log(b[1]/ar0)))[0][0];
   const k=Math.min(1,(small?1024:1600)/Math.max(B0.w,B0.h)),c=document.createElement('canvas');c.width=Math.round(B0.w*k);c.height=Math.round(B0.h*k);c.getContext('2d').drawImage(im0,B0.x,B0.y,B0.w,B0.h,0,0,c.width,c.height);return{place:c.toDataURL('image/jpeg',small?.8:.9).split(',')[1],aspect}}
 // Made once per photo and kept: the emptying step and every event picture send the same place. When the server has the
 // emptied photo (base), it uses that and the place is only its fallback, so a smaller copy goes (a third of the upload).
