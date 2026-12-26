@@ -313,7 +313,7 @@ body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
    - the four tabs share the bar evenly on a tablet and computer (their widths followed the words, so the chosen one jumped in size)
    - catalog on a computer: "replace picture" stays on one line under the picture
    (22.12, Noam: no prices anywhere for now, so the catalog's price column and its phone caption are gone; price_ils stays in the data) */
-@media(min-width:481px){.tabs button,.tabs button.q{flex:1 1 0}}
+@media(min-width:481px){.tabs button,.tabs button.q{flex:0 0 auto;min-width:132px}.tabs button.q{box-shadow:none;background:transparent;color:var(--c-mute)}.tabs button.q:hover{background:var(--c-gold-soft);color:var(--c-ink)}} /* desktop: a light tab row, only the open tab is gold (UI design 26.12) */
 @media(min-width:721px){.cat td:first-child .fl{white-space:nowrap}}
 /* design round 60: the rep's day on a computer. The specs tab is a list beside the chosen spec (the list is built by deskList and
    hidden below 1100px, where the cards stack as before); the catalog gets a search and filter row and a header that stays in view. */

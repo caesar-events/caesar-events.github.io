@@ -1,4 +1,4 @@
-// 187 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
+// 189 made-up customers through the chat's fixed parts (no server, no model): which questions are asked or filled in,
 // what the chat says it understood, the event profile, and the quantity engine's list. The expected results are in
 // tools/chat-regression.json. After a deliberate change: node tests/chat-regression.js --update, then read the diff.
 // The model's own turns are a fixed stand-in here; the live run (tools/preview/chat-live.html) checks the model.
@@ -170,6 +170,9 @@ const C=[
  ['lang birthday in Russian','script',30,'','день рождения у дочки, 30 гостей',{when:'летом вечером',place:'во дворе',food:'шведский стол',seating:'כולם סביב שולחנות',style:'בוהו'}],
  ['lang wedding in Arabic','script',40,'','عرس صغير في الحديقة',{when:'صيف، مساء',food:'بوفيه',seating:'כולם סביב שולחנות',style:'קלאסי'}],
  ['lang company in Russian','ai',60,'','корпоратив летом вечером на улице',{food:'фуршет',style:'עסקי נקי'}],
+ // UX walk 26.12: one long table said in the first sentence is not asked again
+ ['walk small birthday one table Russian','script',15,'','Маленький день рождения мужа, 15 человек, в июле днём, все за одним длинным столом, будет торт и закуски',{}],
+ ['walk small birthday one table Hebrew','script',15,'','יום הולדת קטן לבעלי, 15 איש, ביולי בצהריים, כולם סביב שולחן אחד ארוך, עוגה וכיבוד',{}],
  ['lang family dinner in Arabic','ai',30,'','عشاء عائلي في البيت في الشتاء مساءً',{food:'تقديم على الطاولات',style:'כפרי'}],
  ['lang price in Russian','script',30,'','день рождения',{when:['Сколько стоит?','летом днём'],place:'на улице',food:'фуршет',seating:'כולם סביב שולחנות',style:'כפרי'}],
  ['lang rep in Arabic','script',30,'','عيد ميلاد',{when:['أريد التحدث مع مندوب','صيف، نهار'],place:'في الحديقة',food:'بوفيه',seating:'כולם סביב שולחנות',style:'כפרי'}],
@@ -210,7 +213,7 @@ const C=[
  ['quick idea arabic standing','script',60,'','حفلة للموظفين',{when:'صيف، مساء',place:'في الحديقة',food:'بوفيه',seating:'קבלת פנים עם מקום לעמידה',style:'עסקי נקי',wish:'المزيد من طاولات البار العالية'}],
  ['quick idea english knights','script',30,'','family dinner at home',{when:'winter evening',place:'inside',food:'served at the tables',seating:'כולם סביב שולחנות',style:'יווני',wish:'a long knights table in the middle'}],
 ];
-assert.equal(C.length,187);
+assert.equal(C.length,189);
 (async()=>{
  const got={};
  for(const [name,mode,guests,photo,first,ans,fin] of C){
