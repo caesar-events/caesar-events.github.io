@@ -10,3 +10,4 @@ Start with `ARCHITECTURE.md` (how the pieces fit), then `handover.md` (every fil
 - `monitoring.md`: error reports, health checks and the 15-minute monitor.
 - `structure.md`: the record of the folder moves of 11-12.12.2026.
 - `style-guide.md`, `style-guide/`, `ux-glossary.md`: look and wording.
+- `picky-walk.md`: the manual picky-customer walk for every release candidate (what stops a release, the checklist, languages).
