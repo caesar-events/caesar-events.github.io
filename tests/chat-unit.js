@@ -840,6 +840,17 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   {const c=run('?live=1&chatfn=advise-next',b=>b.finish||b.chat?{done:true,chair:'ch-nap',table:'tb-round',extras:[],cloth:true,layout:'long',style:'קלאסי',wish:'',profile:{kind:'wedding',seating:'full'},reason:'r'}:null);
    c.ctx.S.guests=50;c.ctx.openChat();await idle(c);for(let i=0;i<12&&!c.ctx.CH.fin&&c.ctx.CH.qs[c.ctx.CH.a.length];i++){const q=c.ctx.CH.qs[c.ctx.CH.a.length];await c.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',c.ctx):q[1][0]);await idle(c)}
    assert.equal(c.ctx.S.pick.table,'tb-round');assert.equal(c.ctx.S.layout,'','round tables are not joined into one long table, even when the AI says "long"');assert.equal(c.ctx.S.event.layout,'rows')}
+  // viz 26.12 (UX): "שולחן אחד ארוך" in the customer's own words wins over the AI's "rows" and over a round table in the set
+  {const longOf=async(wish,chair)=>{const c=run('?live=1&chatfn=advise-next',b=>b.finish||b.chat?{done:true,chair,table:'tb-round',extras:[],cloth:true,layout:'rows',style:'עסקי נקי',wish:'',profile:{kind:'company',seating:'full'},reason:'שולחנות עגולים עם מפות'}:null);
+    c.ctx.S.guests=50;c.ctx.openChat();await idle(c);for(let i=0;i<12&&!c.ctx.CH.fin&&c.ctx.CH.qs[c.ctx.CH.a.length];i++){const q=c.ctx.CH.qs[c.ctx.CH.a.length];await c.ctx.answer(q[2]==='wish'?wish:q[1][0]);await idle(c)}return c};
+   let c=await longOf('שולחן אחד ארוך','ch-nap');
+   assert.equal(c.ctx.S.layout,'long','the long table the customer asked for stays');assert.equal(c.ctx.S.event.layout,'long','and reaches the picture and the list');
+   assert.equal(c.ctx.S.pick.table,'tb-oak','a round table gives way to a long one');assert.ok(!/עגול/.test(c.ctx.S.advice)&&c.ctx.S.advice.includes('שולחן אחד ארוך'),'the advice no longer talks about round tables: '+c.ctx.S.advice);
+   assert.ok(!plain(c.ctx.CH.done||[]).some(l=>l.startsWith('שולחן אחד ארוך')&&l.includes('העברתי')),'and the wish is not passed on as missing: '+JSON.stringify(plain(c.ctx.CH.done||[])));
+   c=await longOf('שולחן ארוך אחד לכולם','ch-napblk');assert.equal(c.ctx.S.layout,'long');assert.equal(c.ctx.S.pick.table,'tb-x','a black chair gets the black-legged long table');
+   c=await longOf('שולחנות עגולים, ושולחן אחד ארוך לראש','ch-nap');assert.equal(c.ctx.S.pick.table,'tb-round','round tables in their words stay');assert.equal(c.ctx.S.layout,'','and are not joined');
+   c=await longOf('one long table, everyone around it','ch-nap');assert.equal(c.ctx.S.layout,'long','"around" is not "round"');assert.equal(c.ctx.S.pick.table,'tb-oak');
+   c=await longOf('בלי שולחן ארוך','ch-nap');assert.equal(c.ctx.S.layout,'','"בלי שולחן ארוך" asks for no long table');assert.equal(c.ctx.S.pick.table,'tb-round');}
   h=await go('חינה',{place:'דלג'});assert.ok(h.els.chat.innerHTML.includes('עוד כמה שאלות קצרות'),'several questions left');
   const hs=run('?live=1&chat=script',()=>null),C=()=>hs.ctx.CH,nx=()=>C().qs[C().a.length];hs.ctx.S.guests=30;hs.ctx.openChat();await idle(hs);await hs.ctx.answer('חינה');await idle(hs);
   for(let i=0;i<16&&nx()&&C().qs.length-C().a.length>2;i++){await hs.ctx.answer(nx()[1][0]);await idle(hs)}
