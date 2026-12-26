@@ -48,19 +48,19 @@ t('the spec: an answer from the server is final, nothing waits', async () => {
 });
 t('the page: asking for the code tries once more after the network is back, and "wait" opens the code screen', () => {
   const join = html.match(/async function join\(\)[\s\S]*?\nconst firstName/)[0];
-  assert.ok(join.includes("if(!r&&!H){jBusy(1,'אין רשת כרגע, מנסים שוב כשהיא חוזרת…');await netWait();try{r=await ask()}catch(e){ne=e}}"), 'one more try, never with a used human-check token');
+  assert.ok(join.includes("if(!r&&!H){jBusy(1,'אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…');await netWait();try{r=await ask()}catch(e){ne=e}}"), 'one more try, never with a used human-check token');
   assert.ok(join.includes("if(r.ok&&r.d.verify||r.d&&r.d.error==='wait'){S.verify=v;keep();"), 'a code sent a minute ago: its screen opens');
   assert.ok(!join.includes("'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה.'"), 'no longer a dead end');
 });
 t('the page: typing the code tries once more, and says why when the code was already used before the drop', () => {
   const v = html.match(/async function verifyCode\(\)[\s\S]*?\n\}/)[0];
-  assert.ok(v.includes("if(!r){lost=true;jBusy(1,'אין רשת כרגע, מנסים שוב כשהיא חוזרת…');await netWait();try{r=await ask()}catch(e){ne=e}}"));
-  assert.ok(v.includes("lost&&r.status===400?'ייתכן שהקוד נבדק רגע לפני שהרשת נפלה"));
+  assert.ok(v.includes("if(!r){lost=true;jBusy(1,'אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…');await netWait();try{r=await ask()}catch(e){ne=e}}"));
+  assert.ok(v.includes("lost&&r.status===400?'ייתכן שהקוד כבר נקלט רגע לפני שהחיבור נפל"));
   assert.ok(/const netWait=\(ms=90000\)=>/.test(html));
 });
 t('every new line is in the four languages', () => {
   const lang = fs.readFileSync(path.join(__dirname, '..', 'chat', 'lang.js'), 'utf8');
-  for (const k of ['אין רשת כרגע, מנסים שוב כשהיא חוזרת…', 'שלחנו לכם קוד לפני רגע. הוא במייל, הקלידו אותו כאן.', 'ייתכן שהקוד נבדק רגע לפני שהרשת נפלה, ולכן הוא כבר לא עובד. בקשו קוד חדש: ״מייל אחר או קוד חדש״.'])
+  for (const k of ['אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…', 'שלחנו לכם קוד לפני רגע. הוא במייל, הקלידו אותו כאן.', 'ייתכן שהקוד כבר נקלט רגע לפני שהחיבור נפל, ולכן הוא לא עובד שוב. בקשו קוד חדש בכפתור ״מייל אחר או קוד חדש״.'])
     assert.ok(lang.includes("'" + k + "':["), k);
 });
 
