@@ -614,7 +614,8 @@ Deno.serve(withCors(async (req: Request) => {
     // tables (with their cloths) and the dining chairs, is counted, and is drawn once more when the count is off; step 2 adds the
     // rest of the order to that picture as an update, without touching the dining. About twice the time and twice the cost of one step.
     // big events and one long table stay one step with the place check (coordinator, 27.12 night: the raised view and the long table were not steady in two steps)
-    const twoSteps = Deno.env.get(NEXT ? "VIZ_STEPS_NEXT" : "VIZ_STEPS") === "two" && !input.prev && b.dining !== false && refs.length > 2 && seatCheckOn() && refs[0].qty <= 8 && !/ONE long banquet table/.test(input.items);
+    // On by default (27.12 night): a new secret can only be typed by Noam, so "one" in VIZ_STEPS (VIZ_STEPS_NEXT on the test copy) is the off switch.
+    const twoSteps = Deno.env.get(NEXT ? "VIZ_STEPS_NEXT" : "VIZ_STEPS") !== "one" && !input.prev && b.dining !== false && refs.length > 2 && seatCheckOn() && refs[0].qty <= 8 && !/ONE long banquet table/.test(input.items);
     let out: Output, made = 1, stepsChecked = false;
     if (twoSteps) {
       const t1 = refs[0].qty, c1 = refs[1].qty;

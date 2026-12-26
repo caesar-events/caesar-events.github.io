@@ -65,7 +65,7 @@ function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
   calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
-  Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off' }, env);
+  Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off', VIZ_STEPS: 'one', VIZ_STEPS_NEXT: 'one' }, env); // one step unless a test asks for two (two is the default live, 27.12)
 }
 reset();
 const VZM = await import('../supabase/functions/visualize/index.ts');
@@ -850,9 +850,11 @@ await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, 
   r = await call(scene(c.ticket, { refs: [REF('שולחן', 3, { desc: 'oval; every table with a white tablecloth' }), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
   assert.equal(pictureCalls().length, 3, 'a runner for a cloth is drawn again');
   assert.match(texts(1), /FULL tablecloth covers the whole top/); assert.match(texts(1), /bare wood or a runner/);
-  // off by default, and on the test copy only with VIZ_STEPS_NEXT
-  reset({ VIZ_STEPS_NEXT: 'two' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
-  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, 'live stays one step');
+  // on by default; "one" switches it off (VIZ_STEPS live, VIZ_STEPS_NEXT on the test copy)
+  reset({ VIZ_STEPS: '', VIZ_STEPS_NEXT: '' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 2, 'two steps by default');
+  reset({ VIZ_STEPS: 'one' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, '"one" is the off switch');
 });
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
