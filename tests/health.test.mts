@@ -113,6 +113,17 @@ const report = async (fn: string, body: object = {}) => {
   assert.equal(await readBody(req('x'.repeat(101)), 100), null);
   assert.equal(await readBody(req('{}', { 'content-length': '999999' }), 100), null, 'a declared length over the limit is refused at once');
   assert.equal(await readBody(new Request('https://x/'), 100), '');
+  { // a refused body is read through before the answer (viz 26.12: Supabase's edge held a 413 back until the body was taken in)
+    let pulled = 0;
+    const stream = (n: number) => new ReadableStream<Uint8Array>({ pull(c) { if (pulled >= n) return c.close(); pulled += 1000; c.enqueue(new Uint8Array(1000)); } });
+    pulled = 0; assert.equal(await readBody(req(stream(50_000), { 'content-length': '50000' }), 100), null);
+    assert.equal(pulled, 50_000, 'a declared length over the limit is refused, and its body is still read to the end');
+    pulled = 0; assert.equal(await readBody(req(stream(50_000)), 100), null);
+    assert.equal(pulled, 50_000, 'a chunked body over the limit is read to the end too, keeping nothing');
+    const { drain, DRAIN_MAX } = await import('../supabase/functions/api/health.ts');
+    let n = 0; const big = new ReadableStream<Uint8Array>({ pull(c) { n += 1; c.enqueue(new Uint8Array(1_000_000)); } });
+    await drain(big.getReader()); assert.ok(n * 1_000_000 <= DRAIN_MAX + 2_000_000, 'the drain stops at DRAIN_MAX, never reading for ever');
+  }
 }
 { // usage: the cost watch's 24-hour counts (tools/cost-watch.mjs), live and test apart
   db.tables.visualizations = [
