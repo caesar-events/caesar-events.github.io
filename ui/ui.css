@@ -560,7 +560,7 @@ div.itm:active{opacity:1;transform:none}
 /* Hard phones (320 wide, system text at 200%, open keyboard)
    opening page: when the words don't fit, the page scrolls instead of hiding the start button.
    The logo sits in the flow; an empty block of the same height under the words keeps them centred. */
-.hero.dark.plain .hin{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain}
+.hero.dark.plain .hin{justify-content:flex-start;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain} /* overflow-x (design 26.12): scrolling up and down only, so a language button's tap area can't add a sideways scroll bar in English or Russian */
 .hero.dark.plain .brand{position:static;flex:none;margin-bottom:auto}
 .hero.dark.plain .hin:not(:has(.langs))::after{content:"";flex:none;height:34px;margin-top:auto}
 @container (max-height:540px){.hero.dark.plain .hin{padding-top:22px}}
