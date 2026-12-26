@@ -38,7 +38,7 @@
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { whoIs as checkTicket } from "./ticket.ts";
-import { plain, styleWords } from "./words.ts";
+import { plain, styleEn, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture, pictureSize } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan, tooSmall } from "./floor.ts";
@@ -541,7 +541,7 @@ Deno.serve(withCors(async (req: Request) => {
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
     // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
-    place: placePic, refs, items: plain(b.items, 700), style: styleWords(b.style, 60),
+    place: placePic, refs, items: plain(b.items, 700), style: styleEn(styleWords(b.style, 60)),
     note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
   if (provider.name === "mock") return json({ ...(await provider.run(input)), provider: "mock" });

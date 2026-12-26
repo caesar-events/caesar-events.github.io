@@ -74,6 +74,7 @@ for (const [name, c] of CASES) await t(name, async () => {
   if (out) fs.writeFileSync(path.join(out, name.replace(/[^a-z0-9]+/gi, '-') + '.txt'), text);
   // no Greek: Caesar's rule is "white" (21.12), in the words the model reads too
   assert.ok(!/יווני|Greek/i.test(text), 'יווני/Greek in the prompt');
+  if (c.style) assert.ok(!/style the customer asked for: "[^"]*[\u0590-\u05ff]/.test(text), 'a known style reaches the model in English');
   // the counts the model reads are the engine's: tables and chairs, and every pictured piece with its quantity
   if (v.dining) assert.match(text, new RegExp(`Exactly ${v.tables} (?:round |oval )?dining tables? and ${v.seated} dining chairs`), 'table and chair counts');
   for (const r of v.refs) assert.ok(text.includes(`"${r.name}"`) && text.includes(`Quantity in this event: ${r.qty}`), `${r.name} ×${r.qty} has its own photo line`);
@@ -92,3 +93,10 @@ for (const [name, c] of CASES) await t(name, async () => {
   if (v.dining) { const at = text.indexOf('Exactly ' + v.tables); assert.ok(at >= 0); }
 });
 console.log(n + ' picture prompts built and read');
+
+await t('every style the page offers, and the words for it, reach the model in English; Greek never', async () => {
+  const W = await import('../supabase/functions/visualize/words.ts');
+  for (const [said, en] of [['בוהו שיק', 'boho chic'], ['כפרי', 'rustic, natural wood'], ['קלאסי', 'classic and elegant'], ['עסקי נקי', 'clean business'], ['מודרני', 'modern minimal'], ['לבן', 'all white'], ['יווני', 'all white'], ['Greek', 'all white'], ['בוהו לבן', 'boho chic']]) assert.equal(W.styleEn(said), en, said);
+  assert.equal(W.styleEn('טרופי'), 'טרופי', 'a style of the customer\'s own goes as written');
+  assert.equal(W.styleEn('טרופי יווני'), 'all white', 'any "Greek" reads as all white');
+});

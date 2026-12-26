@@ -205,4 +205,4 @@ Fixed from this reading: a list over 200 pieces reached the model as 200 (a 250-
 These need one real picture each before anyone can say more:
 - The order's own counts arrive about 10,000 to 12,000 characters into a prompt of 17,000 to 20,000, after the rules and the product photos. Moving "The full order" up next to Rule 4 might help the counts. That's a guess, worth one paid try.
 - Whether the model follows "all tables and chairs first, then what fits" in a small room (#876), and the slope and water rules (#884).
-- The style word reaches the model in the customer's language (for example "בוהו").
+- Fixed too: the six styles the page offers (and the words a customer uses for them) now reach the model in English, and any "יווני"/"Greek" reads as "all white" (visualize/words.ts styleEn). A style of the customer's own still goes as written.
