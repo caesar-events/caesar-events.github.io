@@ -9,7 +9,7 @@ export type AppNotes = { big: number; tight: string[]; nofit: string[]; sample: 
 // customer's typed words with their language; chat: the full chat, one tap away on the rep page (rep brief, 13.12).
 // app: what the phone noticed (props.app, saved by the api from cleanAppNotes: catalog ids and a number), with the ids turned
 // into the catalog's names; callback: why the customer asked a rep to call, in the rep email's words (UX rep audit 13.12)
-export type Extras = { kind: string; holiday: string; details: string; name: string; from: string; callback: string; app: AppNotes | null; brief: string[]; quotes: ChatQuote[]; chat: ChatTurn[] };
+export type Extras = { kind: string; kind_said: string; holiday: string; details: string; name: string; from: string; callback: string; app: AppNotes | null; brief: string[]; quotes: ChatQuote[]; chat: ChatTurn[] };
 // where the customer came from (api saves "from" and, for Caesar's site, "place"; UX 14.12)
 export const FROM_NAMES: Record<string, string> = { ad: "מודעה", site: "האתר של קיסר", rep: "קישור מנציג" };
 const PLACE_NAMES: Record<string, string> = { home: "עמוד הבית", header: "הכותרת", product: "עמוד מוצר", thanks: "אחרי צור קשר" };
@@ -74,7 +74,7 @@ export function appOf(props: unknown, nameOf: (id: string) => string = (id) => i
 export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};
   const f = own(FROM_NAMES, str(p.from, 8)), pl = f && str(p.from, 8) === "site" ? own(PLACE_NAMES, str(p.place, 10)) : "";
-  return { kind: str(p.kind, 40), holiday: str(p.holiday, 40), details: detailsText(p.details), name: str(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, nameOf), ...chatOf(p) };
+  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), name: str(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, nameOf), ...chatOf(p) };
 }
 
 // Specs sent in the stats period by where the customer came from (UX 14.12). Orders sent before the app kept it, and visits

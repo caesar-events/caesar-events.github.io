@@ -12,7 +12,7 @@
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, QUOTA_NAMES, repList, SAME_KEY, type Spec } from "./deliver.ts";
-import { type AppNotes, checkLines, cleanAppNotes, cleanInput, COLORS, customerNote, type Engine, holidayName, kindName, own, TEST_NOTE } from "./lines.ts";
+import { type AppNotes, checkLines, cleanAppNotes, cleanInput, COLORS, customerNote, type Engine, holidayName, kindName, own, saidText, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
 import { sendCodeMail } from "./codemail.ts";
@@ -212,7 +212,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: String(r.note || "").replace(TEST_NOTE, "").trim(),
     lines: Array.isArray(r.lines) ? r.lines : [], unchecked: !(Array.isArray(r.lines) && r.lines.length && r.lines.every((l: Record<string, unknown>) => l?.checked === true)) || undefined, viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
     app: appNames(cleanAppNotes(pr.app, r.guests, ENGINE.catalog)),
-    eventType: kindName(pr.kind) || undefined, holiday: holidayName(pr.holiday) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
+    eventType: kindName(pr.kind) || undefined, kindSaid: kindName(pr.kind) ? undefined : saidText(pr.kind_said) || undefined, holiday: holidayName(pr.holiday) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
     chat: cleanChat(pr.chat).length ? cleanChat(pr.chat) : undefined,
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
     test: isNext || pr.test === true || String(r.note || "").startsWith(TEST_NOTE),
@@ -445,6 +445,9 @@ async function order(b: Record<string, unknown>, source: string) {
   const ev = (o.event && typeof o.event === "object" ? o.event : {}) as Record<string, unknown>;
   // only the names the chat itself writes reach the rep; free text in these fields is dropped (lines.ts)
   const eventType = kindName(ev.kind_name), holiday = holidayName(ev.holiday_name);
+  // no known kind: the customer's own answer to "what's the event" (engine_input.event.kind_text, lines.ts), for the rep only, shown as theirs
+  const ei = (o.engine_input && typeof o.engine_input === "object" ? (o.engine_input as Record<string, unknown>).event : null) as Record<string, unknown> | null;
+  const kindSaid = eventType ? "" : saidText(ei?.kind_text);
   // what the chat learned, for the rep: only the app's known codes pass
   const pick = (v: unknown, ok: string[]) => (typeof v === "string" && ok.includes(v) ? v : undefined);
   // where the customer came from (?from= on the app link, UX 14.12): known words only, kept on the order event for the rep card and the counts
@@ -492,7 +495,7 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
@@ -501,7 +504,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
+    style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
   // Older specs that didn't reach the rep go out now, but only when this one did (when the mail service is slow or
   // down, trying three more would only make this customer wait longer), and after the answer, so the phone isn't kept.
