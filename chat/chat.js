@@ -406,7 +406,7 @@ const OUT=[
  {he:'תאורה',r:OUT_R(OUT_HE('תאורה|תאורת|אורות|שרשרת נורות|לדים'),'\\b(?:lighting|lights|fairy lights|string lights)\\b','освещ|гирлянд|подсвет','إضاءة|أضواء'),why:OUT_POWER},
  {he:'פרחים, נרות ועיצוב',r:OUT_R(OUT_HE('פרחים|נרות|בלונים|מרכזי שולחן|עיצוב שולחנות'),'\\b(?:flowers|floral|centerpieces?|candles|balloons|decorations?)\\b','цвет(?:ы|ов|ами)|свеч|шар(?:ы|ов|ики)|декор|украшен','زهور|ورود|شموع|بالونات|زينة'),why:OUT_TAIL},
  {he:'מלצרים',r:OUT_R(OUT_HE('מלצר|מלצרית|מלצריות'),'\\b(?:waiters?|waitress|servers)\\b','официант','نادل|نُدُل'),why:OUT_TAIL},
- {he:'ברמן ואלכוהול',r:OUT_R(OUT_HE('ברמן|ברמנים|ברמנית|אלכוהול|קוקטייל'),'\\b(?:bartenders?|alcohol|cocktails?)\\b','бармен|алкогол|коктейл','كحول'),why:OUT_TAIL}, // not drinks or wine: the catalog has drinks bars and wine glasses
+ {he:'ברמן ואלכוהול',r:OUT_R(OUT_HE('ברמן|ברמנים|ברמנית|אלכוהול|קוקטיילים'),'\\b(?:bartenders?|alcohol|cocktails)\\b','бармен|алкогол|коктейл(?:и|ей|ями)','كحول|كوكتيلات'),why:OUT_TAIL}, // not drinks or wine: the catalog has drinks bars and wine glasses. Only the plural: "ערב קוקטייל" / "standing cocktail" is the kind of evening, not a drinks ask (UX walk 26.12)
  {he:'צלם',r:OUT_R(OUT_HE('צלם|צלמת|צלמים')+'(?![א-ת])','\\b(?:photographers?|photo booth)\\b','фотограф','مصور'),why:OUT_TAIL},
  {he:'אוהל, במה או חופה',r:OUT_R(OUT_HE('אוהל|אוהלים|הבמה|במה קטנה|במה גדולה|במה מוגבהת|במה ללהקה|במה לדיג|חופה|פרגולה'),'\\b(?:tents?|stage|canopy|chuppah|huppah|pergola)\\b','шат[её]р|сцен|хуп','خيمة|منصة|مسرح'),why:OUT_SPACE},
  {he:'גנרטור',r:OUT_R(OUT_HE('גנרטור'),'\\bgenerator','генератор','مولد'),why:OUT_POWER},
