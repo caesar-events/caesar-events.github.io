@@ -143,7 +143,7 @@ t('a table or chair model from the site ("דגם אחר"): the picture still sea
 });
 t('a mixed list (our pieces, a site table model, site add-ons): the picture asks for the counts, seats and cloths of the customer\'s list', () => {
   const src = fs.readFileSync(path.join(root, 'ui', 'catalog.js'), 'utf8').match(/vizList=function\(\)\{[\s\S]*?\}\};\n/)[0];
-  const tb = byName('שולחן עגול יווני'); // seats 4 on the site; as a model it counts tables at 8 a table here, like a long site table
+  const tb = byName('שולחן עגול לבן'); // seats 4 on the site; as a model it counts tables at 8 a table here, like a long site table
   const pt = 8, add = SITE.filter(p => p.group === 'decor').slice(0, 2);
   const inp = { guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true, off: ['tb-oak', 'ch-byron'], want: ['sofa'], site: add.map(p => ({ id: p.id, q: 1 })) };
   // what ui/catalog.js siteOut does with a table model (24.12): the site table line first (not pictured), tables and per_table by
