@@ -32,7 +32,13 @@ export function same(a: string, b: string): boolean {
   return d === 0;
 }
 
-export type CodeRow = { email: string; code_hash: string; phone: string | null; sent_at: string; tries: number };
+export type CodeRow = { email: string; code_hash: string; phone: string | null; sent_at: string; tries: number; used_id?: string | null };
+
+// (26.12, after Noam's 87-second network drop) A right code whose answer the network lost: the page sends one random verify
+// id per code screen with every try, and a right code keeps a hash of that id on its row (used_id) for the rest of its 10
+// minutes instead of being deleted. The same code with the same id gets a fresh ticket again ("again"); the same code from
+// anyone without the id is spent, as before: a code works once for everyone who did not type it the first time.
+export const verifyIdOk = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(v);
 
 // May a new code be sent to this address now? (row = the address's current row, if any)
 export function canResend(row: CodeRow | null, now = Date.now()): boolean {
@@ -56,13 +62,16 @@ export interface CodeStore {
 
 // A typed code is compared only after its try is claimed: many guesses sent at once still get MAX_TRIES at most.
 // "busy" means another guess claimed that try first; the app asks to try again.
-export async function tryCode(st: CodeStore, email: string, typedHash: string, now = Date.now()):
-  Promise<{ v: "ok" | "wrong" | "expired" | "locked" | "busy"; row: CodeRow | null }> {
+export async function tryCode(st: CodeStore, email: string, typedHash: string, now = Date.now(), idHash = ""):
+  Promise<{ v: "ok" | "again" | "wrong" | "expired" | "locked" | "busy"; row: CodeRow | null }> {
   const row = await st.get(email);
   const pre = check(row, "", now);
   if (pre === "expired" || pre === "locked") return { v: pre, row };
   if (!(await st.claim(email, row!.tries))) return { v: "busy", row };
-  return { v: same(row!.code_hash, typedHash) ? "ok" : "wrong", row };
+  const right = same(row!.code_hash, typedHash);
+  // a used code: only the screen that used it (same verify id) gets in again; to anyone else it is spent
+  if (row!.used_id) return { v: right && !!idHash && same(row!.used_id, idHash) ? "again" : right ? "expired" : "wrong", row };
+  return { v: right ? "ok" : "wrong", row };
 }
 
 export function codeEmail(code: string) {

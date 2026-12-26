@@ -33,7 +33,7 @@ const appNames = (a: AppNotes): Spec["app"] => {
 import { tickets } from "./ticket.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { humanCheck } from "./human.ts";
-import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode } from "./verify.ts";
+import { canResend, codeCapOk, codeEmail, type CodeRow, type CodeStore, mailbox, MAX_TRIES, newCode, phoneAfterCode, RESEND_SECONDS, tryCode, verifyIdOk } from "./verify.ts";
 import { withCors } from "./cors.ts";
 import { firstWho, ticketKeys } from "./ticketkeys.ts";
 const PIC_CACHE = "3600"; // a browser may keep a stored picture an hour, never past its deletion (as in visualize/smaller.ts)
@@ -295,7 +295,7 @@ async function join(b: Record<string, unknown>, source: string, ip = "") {
     return json({ error: refused }, refused === "server" ? 500 : 429);
   }
   const code = newCode();
-  const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0 });
+  const up = await db.from("email_codes").upsert({ email, code_hash: await hmac("mailcode:" + email + ":" + code), phone, sent_at: new Date().toISOString(), tries: 0, used_id: null }); // a new code is never a used one
   if (up.error) { await db.from("events").delete().eq("id", claim.data.id); return json({ error: "server" }, 500); } // no code, so nothing is counted
   const m = codeEmail(code);
   if (!mayMail(email)) return json({ error: "test_only" }, 403);
@@ -321,7 +321,7 @@ async function verify(b: Record<string, unknown>, source: string) {
   if (!/^\d{6}$/.test(code)) return json({ error: "code" }, 400);
   const st: CodeStore = {
     get: async (e) => {
-      const g = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries").eq("email", e).limit(1);
+      const g = await db.from("email_codes").select("email,code_hash,phone,sent_at,tries,used_id").eq("email", e).limit(1);
       if (g.error) throw new Error("code read failed");
       return (g.data?.[0] as CodeRow) || null;
     },
@@ -331,11 +331,19 @@ async function verify(b: Record<string, unknown>, source: string) {
       return !!c.data?.length;
     },
   };
-  const { v, row } = await tryCode(st, email, await hmac("mailcode:" + email + ":" + code));
+  const vid = verifyIdOk(b.verify_id) ? b.verify_id : "", idHash = vid ? await hmac("verifyid:" + email + ":" + vid) : "";
+  const { v, row } = await tryCode(st, email, await hmac("mailcode:" + email + ":" + code), Date.now(), idHash);
   if (v === "locked") return json({ error: "tries" }, 429);
   if (v === "expired" || v === "wrong") return json({ error: "code" }, 400);
   if (v === "busy") return json({ error: "busy" }, 409); // another guess for this address was being checked
-  await db.from("email_codes").delete().eq("email", email);
+  if (v === "again") { // the same screen asks again after a lost answer: the account is already made and proven
+    const p = await db.from("profiles").select("id,verified").eq("email", email).limit(1);
+    if (p.error || !p.data?.[0]?.verified) return json({ error: "code" }, 400);
+    return json({ ok: true, ticket: await ticket(p.data[0].id) });
+  }
+  // a right code is spent: kept (with the verify id's hash) for the screen that used it, else deleted as before
+  const spent = idHash ? await db.from("email_codes").update({ used_id: idHash }).eq("email", email) : await db.from("email_codes").delete().eq("email", email);
+  if (spent.error) return json({ error: "server" }, 500);
   // The phone comes with the code, from whoever proved the address. Without one (an older phone), a profile that
   // already has a phone keeps it, so someone who asks for a code to another person's address with their own number
   // cannot put that number on the other person's profile (security review item 5).
