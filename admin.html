@@ -126,7 +126,7 @@ td input[type=number]{width:96px}td input[type=text]{width:100%;min-width:180px}
 .ops .opl img{object-fit:contain;background:#fff} /* the seating plan is a drawing: shown whole, never cut at the edges (design 14.12) */
 .ops .oroom{margin:10px 0 0;max-width:720px;border-inline-start:3px solid var(--c-warn)}.ops .oroom small{color:var(--c-warn)}
 .ord p{margin:0 0 10px}.ord .ev b{font-weight:800}
-.ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
+.ord .sbt{font-style:normal;font-weight:700;color:var(--c-gold-deep)}.ord .nt{background:var(--c-gold-soft);border-radius:var(--r-sm);padding:10px 12px;white-space:pre-wrap}.ord .nt small{display:block;font-weight:700;color:var(--c-gold-deep)}
 /* What the customer asked in the chat: a question waiting for the rep, so it gets an outline instead of the soft fill of a plain note (design, 13.12.2026). */
 .ord .nt.ask{background:#fff;border:1px solid var(--c-gold);border-inline-start-width:4px}
 .ord .nt .nq{display:block;margin-top:6px;font-weight:700;color:var(--c-gold-deep)}.ord .chl{margin:0 0 10px}.ord .chl summary{cursor:pointer;font-weight:700;color:var(--c-gold-deep);min-height:44px;display:flex;align-items:center}.ord .chl ol{margin:6px 0 0;padding-inline-start:20px}.ord .chl li{margin:0 0 8px}.ord .chl li small{display:block;color:var(--c-mute)}.ord .chl li bdi{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -810,6 +810,12 @@ function sameUrls(orders){let m={};try{m=JSON.parse(sessionStorage.getItem('ks_u
     if(had&&had[1]-now>600)o[k]=had[0];else{const e=exp(u);if(e)m[f]=[u,e]}}
   for(const f of Object.keys(m))if(m[f][1]<=now)delete m[f];try{sessionStorage.setItem('ks_urls',JSON.stringify(m))}catch(e){}}
 // (26.12, rep read) an event with no known kind: the customer's own word for it, in quotes and marked as theirs; never in the WhatsApp hello
+// (26.12, the rep's first real day) the same customer's other specs (admin siblings.ts): the older card points to the newer one,
+// so nobody calls about a list the customer has already changed; the newer one says what it updates
+const sibNo=v=>/^K-[0-9A-F]{6}$/.test(String(v&&v.no||''))?v.no:'';
+const sibLine=o=>{const n=sibNo(o.newer),p=sibNo(o.older);if(!n&&!p)return'';const a=x=>`<a href="#o-${x}" onclick="sibGo('${x}')">${x}</a>`;
+  return `<p class="nt sib"><small>מאותו לקוח</small>${n?`הלקוח שלח אחר כך מפרט חדש יותר${o.newer.same_date?' לאותו תאריך':''}: ${a(n)}. כדאי לעבוד לפי החדש.`:`${o.older.same_date?'עדכון למפרט':'הלקוח שלח לפני כן את מפרט'} ${a(p)}.`}</p>`};
+function sibGo(no){const c=$('o-'+no);if(!c)return;const b=c.querySelector('.ox');if(b&&b.getAttribute('aria-expanded')!=='true')fold(b);c.scrollIntoView({block:'start'})}
 const kd=o=>o.kind||(o.kind_said?`"${o.kind_said}" (במילים של הלקוח)`:'');
 async function loadOrders(){const res=await call('orders'),{orders}=res;sameUrls(orders);const TR=!!res.tracking,TODAY=res.today||'';window.TODAY=TODAY;DK.tr=TR;if(!DK.init){DK.init=true;const nNew=orders.filter(o=>o.status==='new').length;if(nNew&&!(HASH&&orders.some(o=>o.no===HASH))){DK.f='new';DK.sort='event';DK.def=nNew}}else DK.def=0;if(SEEN===null)SEEN=seenGet()||String((orders[0]||{}).created_at||'');NEWEST=String((orders[0]||{}).created_at||NEWEST);NEW_AT=NEW_QUIET=Date.now();newWatch();const fresh=o=>!!SEEN&&String(o.created_at||'')>SEEN,nFresh=orders.filter(fresh).length;
   const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[],nDue=TR?orders.filter(o=>dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled').length:0;
@@ -820,9 +826,10 @@ async function loadOrders(){const res=await call('orders'),{orders}=res;sameUrls
    +orders.map(o=>`<article id="o-${esc(o.no)}" data-at="${esc(o.created_at)}" data-q="${esc(repKey(o))}" class="card ord${o.status==='new'?' new':''}${fresh(o)?' fresh':''}${orders.length===1||o.no===HASH?' open':''}"${TR?` data-h="${esc((o.track||{}).handler||'')}" data-fu="${esc((o.track||{}).follow_up||'')}" data-due="${dueOf((o.track||{}).callback_on,TODAY)&&o.status!=='paid'&&o.status!=='cancelled'?1:''}"`:''}>
    <header><div><b role="heading" aria-level="2">${esc(o.no)}${o.name?' · '+esc(o.name):''}</b><small>התקבל ${when(o.created_at)}</small>${fresh(o)?'<i class="fn">חדש מאז הפעם הקודמת</i>':''}<span class="uslot"></span>${TR?`<span class="dslot">${o.status==='paid'||o.status==='cancelled'?'':dueTag((o.track||{}).callback_on,TODAY,day)}</span>`:''}</div><select aria-label="מצב מפרט ${esc(o.no)}" onchange="setStatus('${o.id}',this);this.closest('.ord').classList.toggle('new',this.value==='new')">${Object.entries(ST).map(([k,n])=>`<option value="${k}" ${o.status===k?'selected':''}>${n}</option>`).join('')}</select></header>
    ${o.phone?`<p class="ct ct-top">${`<a href="tel:${esc(o.phone)}" aria-label="להתקשר ל${esc(o.name||'לקוח')}">להתקשר</a>`}${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener" aria-label="וואטסאפ ל${esc(o.name||'לקוח')}">וואטסאפ</a>`:''}${later(o)}</p>`:''}
-   <button type="button" class="ox" aria-expanded="${orders.length===1||o.no===HASH}" aria-controls="ob-${esc(o.id)}" onclick="fold(this)"><span>${kd(o)?esc(kd(o))+' · ':''}${esc(dShort(o.event_date))}${softTag(o)}${o.status!=='cancelled'&&soonText(o.event_date,TODAY)?' · '+soonText(o.event_date,TODAY):''} · ${esc(o.guests)} אורחים</span><b>${orders.length===1||o.no===HASH?'לסגור':'לפתוח את המפרט'}</b></button>
+   <button type="button" class="ox" aria-expanded="${orders.length===1||o.no===HASH}" aria-controls="ob-${esc(o.id)}" onclick="fold(this)"><span>${kd(o)?esc(kd(o))+' · ':''}${esc(dShort(o.event_date))}${softTag(o)}${o.status!=='cancelled'&&soonText(o.event_date,TODAY)?' · '+soonText(o.event_date,TODAY):''} · ${esc(o.guests)} אורחים${sibNo(o.newer)?' · <i class="sbt">יש מפרט חדש יותר</i>':''}</span><b>${orders.length===1||o.no===HASH?'לסגור':'לפתוח את המפרט'}</b></button>
    <div class="obody" id="ob-${esc(o.id)}">${pics(o)}<div class="og">
    <div class="ob"><p class="ev">${o.kind?`<b>${esc(o.kind)}${o.holiday&&!o.kind.includes(o.holiday)?' · '+esc(o.holiday):''}</b><br>`:kd(o)?`<b>${esc(kd(o))}</b><br>`:''}<b>${esc(day(o.event_date))}${softTag(o)}</b>${(o.status==='new'||TEST_COPY)&&soonText(o.event_date,TODAY)?` <i class="soon">${soonText(o.event_date,TODAY)}</i>`:''} · ${o.guests} אורחים${o.style?' · '+esc(wn(o.style)):''}<br><small>${esc(o.address)} · ${esc(AREA[o.area]||o.area)}${o.from?' · הגיעו דרך '+esc(o.from):''}</small></p>
+   ${sibLine(o)}
    ${askLines(o)}
    ${o.details?`<p class="nt"><small>מה סיפרו בשיחה</small>${esc(o.details)}</p>`:''}
    ${briefBlock(o)}

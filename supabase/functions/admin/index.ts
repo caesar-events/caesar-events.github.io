@@ -3,6 +3,7 @@
 // No prices for now (Noam, 22.12: not for customers and not for Caesar's staff): the catalog is read and edited without price_ils,
 // and the column keeps whatever it holds, so prices can come back later.
 // Every call must carry the admin code (the ADMIN_CODE secret) in the x-admin-code header.
+import { siblingsOf, type SibRow } from "./siblings.ts";
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { placePath, planPathOf, vizPaths } from "./viz.ts";
@@ -438,12 +439,13 @@ Deno.serve(withCors(async (req: Request) => {
       const full = rows.map((x) => vizPaths(x.visualization_url, x.user_id, x.created_at)), small = full.map((ps) => ps.map((p) => p.replace(/\.jpg$/, ".p.jpg")));
       const placeP = rows.map((x) => placePath(propsOf.get(String(x.id))?.place_photo, x.user_id)), planP = rows.map((x) => planPathOf(x.user_id, String(x.id)));
       const signed = await signAll([...new Set([...full.flat(), ...small.flat(), ...placeP, ...planP].filter(Boolean) as string[])]);
+      const sibs = siblingsOf(rows as SibRow[]); // the same customer's other specs in this list (siblings.ts)
       const out = [];
       for (const [i, x] of (o.data || []).entries()) {
         const picture = full[i].map((p) => signed.get(p)).find(Boolean) || "", thumb = small[i].map((p) => signed.get(p)).find(Boolean) || "";
         // the place as the customer photographed it, emptied, and the seating plan: shown beside the picture (14.12)
         const place_photo = (placeP[i] && signed.get(placeP[i])) || "", plan = (planP[i] && signed.get(planP[i])) || "";
-        out.push({ ...x, lines: noPrice((x as { lines?: unknown }).lines), ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}) });
+        out.push({ ...x, lines: noPrice((x as { lines?: unknown }).lines), ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || ""), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}), ...(sibs.get(String(x.id)) || {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
