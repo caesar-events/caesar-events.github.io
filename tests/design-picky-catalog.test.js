@@ -9,17 +9,22 @@ const app = fs.readFileSync('index.html', 'utf8'), cat = fs.readFileSync('ui/cat
 const pick = (src, re) => { const m = re.exec(src); assert.ok(m, String(re)); return m[0]; };
 const site = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8'));
 const items = Array.isArray(site.items) ? site.items : Object.values(site.items);
-const g = { P: {}, S: { scr: 'photo' } };
-new Function('g', 'items', `const P=g.P,S=g.S,ADDS=[],SITE_TB=[],SITE_CH=[],keep=()=>{};
+// the app's own pieces (index.html's P): a site piece linked to one of them stays the app's
+const APP = Object.fromEntries([...pick(app, /^const P=\{[\s\S]*?\n\};/m).matchAll(/(?:^|[\s,{])'?([a-z][\w-]*)'?:\{(?:n|s):'/gm)].map((m) => [m[1], { n: m[1] }]));
+const g = { P: { ...APP }, S: { scr: 'photo' } };
+const EC = require('../engine/catalog.json').items;
+new Function('g', 'items', 'EC', `const P=g.P,S=g.S,ADDS=[],SITE_TB=[],SITE_CH=[],keep=()=>{},engCat=id=>(Array.isArray(EC)?EC.find(e=>e.id===id):EC[id])||{};
   const fetch=()=>Promise.resolve({ok:true,json:()=>Promise.resolve({items})});
   ${pick(cat, /^const siteNm=[^\n]*/m)}
   ${pick(cat, /^const siteTidy=[^\n]*/m)}
   ${pick(cat, /^const siteView=(?:[^\n]*\n){1,12}?  return null\};/m)}
   ${pick(cat, /^const sImg=[^\n]*/m)}
   ${pick(cat, /^function siteFill\(\)\{[^\n]*\n(?:[^\n]*\n){1,12}?[^\n]*keep\(\)\}\)\}/m)}
-  g.run=siteFill;g.TB=SITE_TB;g.CH=SITE_CH;g.ADDS=ADDS`)(g, items);
+  ${pick(cat, /^const sEng=[^\n]*/m)}
+  ${pick(cat, /^function siteEngPics\(\)\{[^\n]*/m)}
+  g.run=siteFill;g.TB=SITE_TB;g.CH=SITE_CH;g.ADDS=ADDS`)(g, items, EC);
 g.run().then(() => {
-  const P = g.P, ids = Object.keys(P), byId = Object.fromEntries(items.map((i) => [i.id, i]));
+  const P = g.P, ids = Object.keys(P).filter((id) => /^site-/.test(id)), byId = Object.fromEntries(items.map((i) => [i.id, i]));
   const nm = (re) => ids.filter((id) => re.test(byId[id].name));
   // names and sizes (finding 6)
   for (const id of ids) {
@@ -48,7 +53,16 @@ g.run().then(() => {
   assert.strictEqual(late.length, 3, 'all still in the catalog');
   const cust = g.ADDS.filter((id) => lg(id) === 'custom'), first = cust.findIndex((id) => P[id].late);
   assert.ok(first > 0 && cust.slice(first).every((id) => P[id].late) && late.every((id) => P[id].late), 'last in their group');
-  assert.ok(g.ADDS.length + g.TB.length + g.CH.length === items.filter((i) => !(i.app_ids && i.app_ids.length)).length, 'nothing removed: every site piece the app has no piece for is an add-on or a model');
+  const own = (i) => (i.app_ids || []).some((a) => APP[a]);
+  assert.strictEqual(g.ADDS.length + g.TB.length + g.CH.length, items.filter((i) => !own(i)).length, 'nothing removed: every site piece the app has no piece of its own for is an add-on or a model');
+  // all 972 can be found (coordinator 26.12): as a site piece in "כל הציוד" or "דגם אחר", or as the app's own piece it is linked to.
+  // One linked only to an engine piece (כיסא קיסר, a heater) is a site piece now, with the engine's photo of it
+  assert.strictEqual(items.length, 972);
+  for (const i of items) assert.ok(P[i.id] || own(i), `${i.id} ${i.name}: can be found`);
+  const eng = items.filter((i) => (i.app_ids || []).length && !own(i));
+  assert.ok(eng.length >= 50 && eng.every((i) => P[i.id] && P[i.id].a && P[i.id].img), 'a site piece linked to an engine piece is in the catalog, with a picture');
+  assert.ok(/addShort=function\(ids\)\{const n=\{\},keep=\[\];let rest=0;ids\.forEach\(id=>\{if\(dupEng\(id\)\)return;/.test(cat), 'the add list shows the engine\'s bin once, not the site\'s too');
+  assert.ok(/const add=siteIn\(\)\.filter\(p=>!o\.lines\.some\(l=>l\.id===p\.id\|\|\(P\[p\.id\]\.a\|\|\[\]\)\.includes\(l\.id\)\)\)/.test(cat), 'the engine already lists it: counted once, the engine\'s line stands');
   // pictures first, in the site's order otherwise (finding 1)
   const f = {};
   new Function('f', 'P', `${pick(cat, /^const picFirst=[^\n]*/m)};f.p=picFirst`)(f, { a: {}, b: { img: 'x' }, c: { q: 'k' }, d: {}, e: { img: 'y' } });
