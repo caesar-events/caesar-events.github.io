@@ -8,7 +8,7 @@ const pick = (re) => { const m = re.exec(app); assert.ok(m, String(re)); return 
 const g = {};
 const src = ['catSub', 'addShort', 'catWords'].map((n) => pick(new RegExp(`(const ${n}=|function ${n}\\(|^${n}=function\\()[^\\n]*`, 'm')).replace(/^addShort=function\(/, 'function addShort(')).join('\n');
 // the pieces the snippets lean on, as small stand-ins
-new Function('g', `const P=g.P,isOn=g.isOn,lgOf=g.lgOf,window={};const CAT_FEW=3;${pick(/const isSite=[^\n]*/)};
+new Function('g', `const P=g.P,isOn=g.isOn,lgOf=g.lgOf,window={};const CAT_FEW=3,ENG_X=[],engShow=()=>false;${pick(/const isSite=[^\n]*/)};${pick(/const dupEng=[^\n]*/)};
   ${pick(/const catNorm=[^\n]*/)};${src};g.catNorm=catNorm;g.catSub=catSub;g.addShort=addShort;g.catWords=catWords`)(Object.assign(g, {
   P: { 'site-1': { sc: 'כלי אוכל וציוד מטבח · כוסות + שתייה חמה' }, 'site-2': { sc: 'שולחנות · עד 4 אנשים (בר/בית-קפה)' }, 'site-3': { sc: 'ציוד משלים לאירוע' } },
   isOn: (id) => id === 'site-9', lgOf: (id) => (/^site-[0-9]$/.test(id) ? 'tableware' : 'lounge'),
