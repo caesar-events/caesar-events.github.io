@@ -132,7 +132,7 @@ t('a piece the customer picks from the site list reaches the rep by the server\'
   // the api's copy is the site list's own names and groups
   const full = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8')).items;
   assert.equal(Object.keys(SITE).length, full.length);
-  for (const i of full) assert.deepEqual(SITE[i.id], { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}) });
+  for (const i of full) assert.deepEqual(SITE[i.id], { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}), ...(i.app_ids ? { a: i.app_ids } : {}) });
   const sized: any = checkLines(ES, cleanInput(input({ site: [{ id: 'site-685', q: 2 }] }), 40), []);
   assert.equal(sized.lines.find((x: any) => x.id === 'site-685').size, SITE['site-685'].s, 'a site line carries its size');
 });
@@ -210,6 +210,28 @@ t('the cloths follow the site table that took the app table\'s place (24.12, sam
   // no swap: the engine's cloths stand as they are
   const plain = checkLines(ES, cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, table: 'tb-oval', cloth: false }), 60)!, []) as any;
   assert.deepEqual(cloths(plain), [E.compute(cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'served' }, table: 'tb-oval', cloth: false }), 60)!).tables]);
+});
+t('a site piece that is one of the engine\'s own pieces, picked while the engine lists it, is counted once (26.12)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const of = (a: string) => Object.keys(SITE).find((k) => (SITE[k].a || []).includes(a) && !SITE[k].m)!;
+  const inp: any = cleanInput(input({ tableware: 'full', site: [] }), 40)!;
+  const truth = E.compute(inp), engIds = truth.lines.map((l: any) => l.id);
+  const listed = ['plate', 'heater', 'bin'].filter((a) => engIds.includes(a) && of(a));
+  assert.ok(listed.length, 'the engine lists one of these pieces for this event');
+  for (const a of listed) {
+    const c: any = checkLines(ES, cleanInput(input({ tableware: 'full', site: [{ id: of(a), q: 3 }] }), 40)!, []);
+    assert.ok(!c.lines.some((l: any) => l.id === of(a)), `${of(a)} (${a}) is not a second line`);
+    assert.equal(c.lines.find((l: any) => l.id === a).q, truth.lines.find((l: any) => l.id === a).qty, `the engine's count of ${a} stands`);
+  }
+  // a piece the engine does not list for this event is the customer's own line, as any site piece
+  const absent = Object.keys(SITE).find((k) => !SITE[k].m && (SITE[k].a || []).length && !SITE[k].a.some((a: string) => engIds.includes(a)))!;
+  const own: any = checkLines(ES, cleanInput(input({ tableware: 'full', site: [{ id: absent, q: 2 }] }), 40)!, []);
+  assert.equal(own.lines.find((l: any) => l.id === absent).q, 2);
+  // a model linked to an engine chair still takes the app chair's place, with the engine's count
+  const cz = Object.keys(SITE).find((k) => SITE[k].m && SITE[k].g === 'seating' && (SITE[k].a || []).length)!;
+  const sw: any = checkLines(ES, cleanInput(input({ off: ['ch-louis'], site: [{ id: cz, q: 1 }] }), 40)!, []);
+  assert.equal(sw.lines.find((l: any) => l.id === cz).q, E.compute(cleanInput(input({ off: ['ch-louis'] }), 40)!).chairs);
 });
 
 console.log(`${n} server list tests passed`);

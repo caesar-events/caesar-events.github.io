@@ -59,13 +59,13 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
  const d=run('?live=1',b=>b.chat?null:{chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'fb',profile:{season:'winter'}});
  d.ctx.S.guests=30;d.ctx.openChat();await idle(d);for(const a of ['חגיגה לסבתא','בחורף, בשבע בערב','בסלון','רק כיבוד קל']){await d.ctx.answer(a);await idle(d)}
  // since 13.12 (fallback): the fixed questions the AI would have covered come next, and the one-shot picker still chooses at the end
- assert.equal(d.ctx.CH.qs[d.ctx.CH.a.length][2],'seating','the script question about seating comes after the AI drops out');assert.equal(d.ctx.CH.fell,'down');
- await d.ctx.answer('כולם יושבים');await idle(d);
+ assert.equal(d.ctx.CH.qs[d.ctx.CH.a.length][2],'seating','the script question about seating comes after the AI drops out');
+ await d.ctx.answer('כולם יושבים');await idle(d);assert.equal(d.ctx.CH.fell,'down'); // since 26.12 one failed turn is not the end: the AI is asked again after the seating answer, and gives up there
  await d.ctx.answer(vm.runInContext('NOSKIP',d.ctx));await idle(d);
  const fe=plain(d.ctx.S.event);
  assert.deepEqual({kind:fe.kind,season:fe.season,time:fe.time,setting:fe.setting,food:fe.food,seating:fe.seating,wish:fe.wish},{kind:'other',season:'winter',time:'evening',setting:'indoor',food:'light',seating:'full',wish:''});
  assert.equal(d.ctx.S.pick.table,'tb-round');assert.equal(d.ctx.S.note,'');
- assert.deepEqual(d.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',0],['advise',5]],'one failed chat turn, then the one-shot picker with 5 answers (the script seating question included)');
+ assert.deepEqual(d.calls.filter(x=>x.u).map(x=>[x.u,x.answers]),[['advise',0],['advise',0],['advise',0],['advise',5]],'three failed chat turns (26.12: asked again after the seating answer, and once more), then the one-shot picker with 5 answers (the script seating question included)');
  ok('AI down: one-shot fallback');
  // 3. Fixed script (?chat=script): seating question, no AI turns
  const e=run('?live=1&chat=script',b=>({chair:'ch-nap',table:'tb-round',extras:[],cloth:true,reason:'s',profile:{}}));
@@ -212,7 +212,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   else assert.ok(html.includes('האירוע בחוץ או בפנים?'),'an unsure photo still gets the question');
   await f.ctx.answer(vm.runInContext('NOSKIP',f.ctx));await idle(f);
   assert.equal(plain(f.ctx.S.event).setting,want,seen+': setting');
-  assert.equal(f.calls.filter(x=>x.u).length,3,'one photo reading, one failed chat turn, one fallback pick');
+  assert.equal(f.calls.filter(x=>x.u).length,5,'one photo reading, three failed chat turns (asked again, 26.12), one fallback pick');
  }
  // A photo that could not be read (no seats counted, an error, no answer) says nothing about the place: the question is asked and nothing is "seen"
  for(const [name,size] of [['no seats counted',{ok:true,seated:0,indoor:false,setting:'outdoor'}],['a failed reading',{ok:false}],['no answer',null],['an odd setting',{ok:true,seated:60,setting:'unclear'}]]){
