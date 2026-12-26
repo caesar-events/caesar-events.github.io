@@ -257,6 +257,10 @@ function shortOutro(i: Input) {
   ].filter(Boolean).join("\n");
 }
 
+// The words that open each step's order (two steps, VIZ_STEPS=two).
+export const STEP1 = "STEP 1 OF 2: draw ONLY the dining tables with their tablecloths and the dining chairs below, at their real size and exact count, nothing else yet (the lounge, bars and service pieces come in step 2). The full order, for the layout:";
+export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them. Add the other pieces of the order around them, each at the real size given with its photo: the lounge corner behind or at one side, bars, buffets and the reception stand along the edges, a few fans and bins at the edges. The full order:";
+
 // Updating a picture the customer already has: the smallest possible edit.
 function editIntro() {
   return [
@@ -595,14 +599,48 @@ Deno.serve(withCors(async (req: Request) => {
 
   const t = Date.now();
   try {
-    let out = await provider.run(input);
-    let made = 1;
+    // Two steps (viz 27.12, behind VIZ_STEPS=two, VIZ_STEPS_NEXT on the test copy): in the paid comparison of 26.12 every one-step
+    // picture got the number of tables wrong, and the request with fewer pieces kept the best scale. Step 1 draws only the dining
+    // tables (with their cloths) and the dining chairs, is counted, and is drawn once more when the count is off; step 2 adds the
+    // rest of the order to that picture as an update, without touching the dining. About twice the time and twice the cost of one step.
+    const twoSteps = Deno.env.get(NEXT ? "VIZ_STEPS_NEXT" : "VIZ_STEPS") === "two" && !input.prev && b.dining !== false && refs.length > 2 && seatCheckOn();
+    let out: Output, made = 1, stepsChecked = false;
+    if (twoSteps) {
+      const t1 = refs[0].qty, c1 = refs[1].qty;
+      const step1: Input = { ...input, refs: refs.slice(0, 2), items: `${STEP1} ${input.items}` };
+      out = await provider.run(step1);
+      let s1 = await provider.seats(out, input.place);
+      const off1 = (x: Seen | null) => !x || x.same === false || x.tables !== t1 || Math.abs(x.chairs - c1) > 2;
+      if (off1(s1)) {
+        const slotR = await claim("styled");
+        if (!(slotR instanceof Response)) try {
+          const again = await provider.run({ ...step1, fix: `a first attempt at this very step drew ${s1 ? `${s1.tables} dining tables and ${s1.chairs} chairs` : "a picture that could not be counted"}, although exactly ${t1} tables and ${c1} chairs were ordered. Draw exactly ${t1} tables and exactly ${c1} chairs, nothing else.` });
+          made++; await settle(slotR.id, "styled", 0, true);
+          const s1b = await provider.seats(again, input.place);
+          const gap = (x: Seen | null) => (x ? Math.abs(x.tables - t1) * 10 + Math.abs(x.chairs - c1) : 999);
+          console.log("step 1 count", "ordered", t1, c1, "first", JSON.stringify(s1), "again", JSON.stringify(s1b));
+          if (s1b && s1b.same !== false && gap(s1b) < gap(s1)) { out = again; s1 = s1b; }
+        } catch (e) { console.error("step 1 again failed", cleanErr(e)); await (unpaid(e) ? giveBack(slotR.id, "styled", 0) : settle(slotR.id, "styled", 0, false)); }
+      }
+      // step 2 needs a slot of its own; without one the customer still gets a picture of the full order in one step
+      const slot2 = await claim("styled");
+      if (slot2 instanceof Response) { console.log("step 2: no slot, one step instead"); out = await provider.run(input); }
+      else try {
+        out = await provider.run({ ...input, prev: { data: out.image, mime: out.mime }, items: `${STEP2} ${input.items}` });
+        made++; await settle(slot2.id, "styled", 0, true);
+        stepsChecked = true;
+      } catch (e) {
+        console.error("step 2 failed", cleanErr(e)); await (unpaid(e) ? giveBack(slot2.id, "styled", 0) : settle(slot2.id, "styled", 0, false));
+        throw e;
+      }
+      console.log("two steps done", "pictures", made, "step 1 count", JSON.stringify(s1));
+    } else out = await provider.run(input);
     // Count check for new pictures: too few, and (viz 26.12) clearly too many chairs. The phone sends the dining tables first and the chairs second; a standing bar event has no dining chairs.
     const tables = refs[0]?.qty || 0, chairs = refs[1]?.qty || 0;
     const joined = /ONE long banquet table/.test(input.items); // table tops of one long table cannot be told apart
     // NEXT: the phone says whether the first two photos are dining tables and chairs (a standing event sends dining:false).
     let few = false; // the kept picture shows clearly fewer tables or chairs than ordered: the phone tells the customer the rep checks the room
-    if (b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
+    if (!stepsChecked && b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
       const seen = await provider.seats(out, input.place);
       // a count is only trusted up to SEAT_COUNT_MAX: above it the fast model can't count one picture, so a wrong count never pays for a second try (code, round 4)
       const countable = tables <= SEAT_COUNT_MAX.tables && chairs <= SEAT_COUNT_MAX.chairs;

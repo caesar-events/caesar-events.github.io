@@ -43,6 +43,7 @@ const FN_SECRETS = [
   { name: "SEAT_CHECK", need: "optional", why: "seat check in the picture" },
   { name: "FLOOR_CHECK", need: "optional", why: "the photo check; the launch's photo-check step turns it on" },
   { name: "VIZ_PROMPT", need: "optional", why: "the picture prompt; \"short\" picks the short one, unset keeps the long one" },
+  { name: "VIZ_STEPS", need: "optional", why: "\"two\" draws the dining first and then the rest (about twice the time and cost); unset is one step" },
   { name: "GEMINI_IMAGE_SIZE", need: "optional", why: "picture size" },
   { name: "GEMINI_TEXT_MODEL", need: "optional", why: "chat model" },
 ];

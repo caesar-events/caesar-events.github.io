@@ -808,6 +808,28 @@ await t('the short prompt: only with VIZ_PROMPT=short (VIZ_PROMPT_NEXT on the te
     }
   }
 });
+await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, then the rest added as an update (viz 27.12)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const body = (ticket: string) => scene(ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] });
+  const texts = (k: number) => pictureCalls()[k].body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+  // the count is right: two pictures
+  reset({ VIZ_STEPS: 'two' }); let c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  let r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 2);
+  assert.match(texts(0), /STEP 1 OF 2: draw ONLY the dining tables/); assert.doesNotMatch(texts(0), /PRODUCT 3:/, 'step 1 shows the dining pieces only');
+  assert.match(texts(1), /PREVIOUS PICTURE \(edit this one\)/); assert.match(texts(1), /STEP 2 OF 2/); assert.match(texts(1), /PRODUCT 4:/, 'step 2 has the whole order');
+  assert.equal(r.body.tries, 2);
+  // step 1 off: drawn once more, then step 2 (three pictures)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 2, chairs: 30, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(pictureCalls().length, 3); assert.match(texts(1), /CORRECTION, read carefully: a first attempt at this very step drew 2 dining tables and 30 chairs/);
+  assert.equal(r.body.tries, 3);
+  // off by default, and on the test copy only with VIZ_STEPS_NEXT
+  reset({ VIZ_STEPS_NEXT: 'two' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, 'live stays one step');
+});
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
     reset(env);
