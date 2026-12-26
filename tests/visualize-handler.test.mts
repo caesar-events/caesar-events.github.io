@@ -794,6 +794,20 @@ await t('real size: each photo line carries its size, and a piece drawn far too 
   assert.equal(pictureCalls().length, 2, 'a second try');
   assert.match(JSON.stringify(pictureCalls()[1].body), /drew the sofa far bigger than its real size/);
 });
+await t('the short prompt: only with VIZ_PROMPT=short (VIZ_PROMPT_NEXT on the test copy), the order up front, a quarter of the long one', async () => {
+  for (const [env, next, short] of [[{}, false, false], [{ VIZ_PROMPT: 'short' }, false, true], [{ VIZ_PROMPT: 'short' }, true, false], [{ VIZ_PROMPT_NEXT: 'short' }, true, true]] as [Record<string, string>, boolean, boolean][]) {
+    reset(env); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 3, { size: '2.4 × 1.2 m, 75 cm high' }), REF('כיסא', 21)], items: '30 guests. Exactly 3 dining tables and 21 dining chairs in total. Order: 3 × שולחן; 21 × כיסא' });
+    seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+    await call(body, { next });
+    const txt = pictureCalls()[0].body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+    assert.equal(/^Task: EDIT the venue photo below, a customer's own photo/.test(txt), short, JSON.stringify(env) + ' ' + next);
+    if (short) {
+      assert.ok(txt.indexOf('THE ORDER: 30 guests. Exactly 3 dining tables') < 300, 'the order up front');
+      assert.match(txt, /4\. REAL SIZE/); assert.match(txt, /Real size: 2\.4 × 1\.2 m, 75 cm high/);
+      assert.ok(txt.length < 6000, `${txt.length} characters`);
+    }
+  }
+});
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
     reset(env);

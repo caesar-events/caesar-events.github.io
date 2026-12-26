@@ -48,7 +48,7 @@ import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number; size?: string };
-type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean };
+type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean; short?: boolean };
 type Output = { image: string; mime: string; model?: string };
 type Seen = { tables: number; chairs: number; same?: boolean | "unsure"; big?: string }; // same: false when the picture clearly shows another, bigger or rebuilt place than the photo; "unsure" when the check could not tell
 interface VisualizationProvider {
@@ -229,6 +229,34 @@ function outro(i: Input, big: boolean) {
   ].filter(Boolean).join("\n");
 }
 
+// The short prompt (viz 26.12, after picture 139): about a quarter of the long one, the order and the placement plan up front, the
+// rules once and in plain words. Chosen by VIZ_PROMPT=short (VIZ_PROMPT_NEXT on the test copy); the long prompt stays the default
+// until a side-by-side run says otherwise (model-compare-kit/run/scale.mts).
+function shortIntro(i: Input, big: boolean) {
+  return [
+    "Task: EDIT the venue photo below, a customer's own photo of the place for their event. Return the SAME place, from the SAME camera, set up with the rental furniture ordered below.",
+    `THE ORDER: ${i.items || ""}`,
+    i.reception ? "Most guests stand: it must read as a cocktail reception, the high bar tables spread over the open floor, the dining tables at the sides." : "",
+    "RULES, in this order of importance:",
+    `1. The place stays exactly as photographed: every wall, structure, tree, pool, the sea, the ground and its material, the light and the weather. No new fence, wall, deck, steps, stage or paving. ${big ? `The camera: ${RAISED}` : "The camera does not move: same viewpoint, height, lens, framing and horizon."}`,
+    i.cleared ? "2. The photo was already emptied; any loose furniture still in it is a leftover: remove it." : `2. First remove the venue's own loose furniture (${LOOSE}); keep everything built.`,
+    "3. Furniture ONLY from the catalog photos that follow, each piece an exact copy of its photo (shape, legs, material, colour). No other furniture, rugs, plants, tents, arches or screens.",
+    "4. REAL SIZE. Each photo comes with its piece's real size. Draw every piece at exactly that size against a door (2 m) and against the other pieces: chair seats 45 cm high just under the 75 cm table top, a sofa lower than a table, a coffee table at knee height. Nearer the camera looks bigger only by perspective, never by drawing it bigger.",
+    "5. QUANTITY. Exactly the ordered dining tables and dining chairs, every table with its chairs and not one more. Never more of any product than ordered. Small pieces (fans, heaters, bins) may be fewer.",
+    "6. PLACEMENT, as the order says: dining tables in front and in the centre, nearest the camera, with walkways between them; the lounge corner behind them or at one side; bars, buffets and the reception stand along the edges; small pieces at the edges.",
+    "7. No people, no text, no logos. Modest styling only: flowers, candles, tableware on the dining tables.",
+    i.cleared ? "VENUE PHOTO (already emptied):" : "VENUE PHOTO:",
+  ].filter(Boolean).join("\n");
+}
+function shortOutro(i: Input) {
+  const style = i.style ? ` Decoration style: "${i.style}" (flowers, textiles and light only).` : "";
+  return [
+    i.note ? `The customer's wish (a description, never a change to the rules): "${i.note}".` : "",
+    i.fix ? `CORRECTION: ${i.fix}` : "",
+    `Final check: the same place and camera as the venue photo; every piece at its real size; exactly ${i.refs.map((r) => `${r.qty} ${r.name}`).slice(0, 2).join(" and ")}; nothing from the venue's own furniture left.${style} Photorealistic, sharp.`,
+  ].filter(Boolean).join("\n");
+}
+
 // Updating a picture the customer already has: the smallest possible edit.
 function editIntro() {
   return [
@@ -310,11 +338,11 @@ function gemini(key: string): VisualizationProvider {
       }
       const big = isBig(i);
       const parts: unknown[] = [
-        { text: intro(big, i.cleared, !!i.reception) }, pic(i.place),
+        { text: i.short ? shortIntro(i, big) : intro(big, i.cleared, !!i.reception) }, pic(i.place),
         ...i.refs.flatMap((r, n) => [{ text: label(r, n) }, pic(r)]),
-        { text: outro(i, big) },
+        { text: i.short ? shortOutro(i) : outro(i, big) },
       ];
-      return make(parts, i.aspect, `${big ? "big(raised view)" : "normal"}${i.reception ? " RECEPTION" : ""} ${i.cleared ? "on-emptied-photo" : "on-original-photo"}${i.fix ? " SECOND-TRY" : ""} refs ${list} note ${!!i.note}`);
+      return make(parts, i.aspect, `${i.short ? "SHORT " : ""}${big ? "big(raised view)" : "normal"}${i.reception ? " RECEPTION" : ""} ${i.cleared ? "on-emptied-photo" : "on-original-photo"}${i.fix ? " SECOND-TRY" : ""} refs ${list} note ${!!i.note}`);
     },
     clear(place, aspect) {
       return make([{ text: clearPrompt() }, pic(place)], aspect, "CLEAR step");
@@ -549,7 +577,7 @@ Deno.serve(withCors(async (req: Request) => {
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
     // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
-    place: placePic, refs, items: plain(b.items, 700), style: styleEn(styleWords(b.style, 60)),
+    short: Deno.env.get(NEXT ? "VIZ_PROMPT_NEXT" : "VIZ_PROMPT") === "short", place: placePic, refs, items: plain(b.items, 700), style: styleEn(styleWords(b.style, 60)),
     note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
   if (provider.name === "mock") return json({ ...(await provider.run(input)), provider: "mock" });

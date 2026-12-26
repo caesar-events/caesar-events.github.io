@@ -42,6 +42,7 @@ const FN_SECRETS = [
   { name: "CHAT_PER_DAY", need: "optional", why: "pause switch; unset is normal", bad: ["0"], ifCode: true },
   { name: "SEAT_CHECK", need: "optional", why: "seat check in the picture" },
   { name: "FLOOR_CHECK", need: "optional", why: "the photo check; the launch's photo-check step turns it on" },
+  { name: "VIZ_PROMPT", need: "optional", why: "the picture prompt; \"short\" picks the short one, unset keeps the long one" },
   { name: "GEMINI_IMAGE_SIZE", need: "optional", why: "picture size" },
   { name: "GEMINI_TEXT_MODEL", need: "optional", why: "chat model" },
 ];
