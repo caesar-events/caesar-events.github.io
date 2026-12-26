@@ -49,7 +49,7 @@ t('the spec: an answer from the server is final, nothing waits', async () => {
 t('the page: asking for the code tries once more after the network is back, and "wait" opens the code screen', () => {
   const join = html.match(/async function join\(\)[\s\S]*?\nconst firstName/)[0];
   assert.ok(join.includes("if(!r&&!H){jBusy(1,'אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…');await netWait();try{r=await ask()}catch(e){ne=e}}"), 'one more try, never with a used human-check token');
-  assert.ok(join.includes("if(r.ok&&r.d.verify||r.d&&r.d.error==='wait'){S.verify=v;keep();"), 'a code sent a minute ago: its screen opens');
+  assert.ok(/if\(r\.ok&&r\.d\.verify\|\|r\.d&&r\.d\.error==='wait'\)\{[^}]*S\.verify=v;keep\(\);/.test(join), 'a code sent a minute ago: its screen opens');
   assert.ok(!join.includes("'שלחנו קוד לפני רגע. בדקו את המייל, או נסו שוב בעוד דקה.'"), 'no longer a dead end');
 });
 t('the page: typing the code tries once more, and says why when the code was already used before the drop', () => {
@@ -62,6 +62,12 @@ t('a send waits for the network at most 90 s in all, across its tries', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'spec', 'order-send.js'), 'utf8');
   assert.ok(src.includes('until = Date.now() + WAIT_MAX'));
   assert.ok(src.includes('Math.max(0, until - Date.now())'));
+});
+t('the page: one verify id per sent code, kept across a reload, sent with every try (code team #861)', () => {
+  assert.ok(html.includes("if(r.ok||!S.verifyId||S.verify!==v)S.verifyId=uuid().replace(/-/g,'');S.verify=v;keep();"), 'a new code: a new id; the same code (wait): the same id');
+  assert.ok(html.includes("verify_id:S.verifyId||undefined"));
+  assert.ok(/var KEEP=\['back','verify','verifyId',/.test(html));
+  assert.ok(/^[A-Za-z0-9_-]{16,64}$/.test('6f1c2d3e-4a5b-4c6d-8e7f-901234567890'.replace(/-/g, '')), 'a UUID without dashes fits the server rule');
 });
 t('every new line is in the four languages', () => {
   const lang = fs.readFileSync(path.join(__dirname, '..', 'chat', 'lang.js'), 'utf8');

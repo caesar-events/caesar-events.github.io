@@ -54,10 +54,12 @@ export function readMedia(text) {
     .filter((r) => r.site_id > 0 && r.media_id > 0);
 }
 // (24.12) only the pictures the app shows: one per piece in engine/site-catalog.json (a twin listing is shown once, under
-// the piece's own id), and none for a piece that is also an app piece (app_ids), which already has the app's own picture.
+// the piece's own id), app pieces included since 26.12 (below).
 // That is 901 of the 1,070 listings.
 export function wanted(media, catalog) {
-  const need = new Set((catalog.items || []).filter((p) => !(p.app_ids && p.app_ids.length)).map((p) => Number(p.site_id)));
+  // (26.12) a piece that is also an app piece gets Caesar's picture too: the customer now finds and picks it as a site piece
+  // (coordinator: all 972 findable), and Noam asked for Caesar's photo wherever the site has one
+  const need = new Set((catalog.items || []).map((p) => Number(p.site_id)));
   return media.filter((r) => need.has(r.site_id));
 }
 export function readList(text) {

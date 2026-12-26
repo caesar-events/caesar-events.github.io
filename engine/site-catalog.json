@@ -78,6 +78,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47, גובה מושב 45 ס״מ",
    "site_media_id": 8217,
+   "img": "assets/products/site/8215.jpg",
+   "thumb": "assets/products/site/t/8215.webp",
    "app_ids": [
     "ch-rio"
    ],
@@ -91,6 +93,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 46, עומק 59 ס״מ",
    "site_media_id": 8234,
+   "img": "assets/products/site/8232.jpg",
+   "thumb": "assets/products/site/t/8232.webp",
    "app_ids": [
     "ch-zigi"
    ],
@@ -104,6 +108,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "45/52/96 ס״מ",
    "site_media_id": 8298,
+   "img": "assets/products/site/8296.jpg",
+   "thumb": "assets/products/site/t/8296.webp",
    "app_ids": [
     "ch-napblk"
    ],
@@ -140,6 +146,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "44/51/80 ס״מ",
    "site_media_id": 2225,
+   "img": "assets/products/site/2196.jpg",
+   "thumb": "assets/products/site/t/2196.webp",
    "app_ids": [
     "ch-byron"
    ],
@@ -470,6 +478,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "45/50/93 ס״מ",
    "site_media_id": 1868,
+   "img": "assets/products/site/1776.jpg",
+   "thumb": "assets/products/site/t/1776.webp",
    "app_ids": [
     "ch-napwal"
    ],
@@ -555,6 +565,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
    "site_media_id": 1636,
+   "img": "assets/products/site/1516.jpg",
+   "thumb": "assets/products/site/t/1516.webp",
    "app_ids": [
     "ch-gaston"
    ],
@@ -668,6 +680,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
    "site_media_id": 1520,
+   "img": "assets/products/site/1486.jpg",
+   "thumb": "assets/products/site/t/1486.webp",
    "app_ids": [
     "ch-caesar-white"
    ],
@@ -703,6 +717,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 47 ס״מ",
    "site_media_id": 1274,
+   "img": "assets/products/site/1181.jpg",
+   "thumb": "assets/products/site/t/1181.webp",
    "app_ids": [
     "ch-caesar"
    ],
@@ -755,6 +771,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב מושב 43 ס״מ",
    "site_media_id": 9359,
+   "img": "assets/products/site/935.jpg",
+   "thumb": "assets/products/site/t/935.webp",
    "app_ids": [
     "ch-nap"
    ],
@@ -1016,6 +1034,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 46 ס״מ",
    "site_media_id": 469,
+   "img": "assets/products/site/385.jpg",
+   "thumb": "assets/products/site/t/385.webp",
    "app_ids": [
     "ch-cross-white"
    ],
@@ -1064,6 +1084,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 46 ס״מ",
    "site_media_id": 415,
+   "img": "assets/products/site/335.jpg",
+   "thumb": "assets/products/site/t/335.webp",
    "app_ids": [
     "ch-cross-natural"
    ],
@@ -1077,6 +1099,8 @@
    "site_category": "כיסאות · כיסא גובה רגיל",
    "size": "רוחב 43 ס״מ",
    "site_media_id": 9357,
+   "img": "assets/products/site/289.jpg",
+   "thumb": "assets/products/site/t/289.webp",
    "app_ids": [
     "ch-napgold"
    ],
@@ -1472,6 +1496,8 @@
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "site_media_id": 1753,
+   "img": "assets/products/site/1656.jpg",
+   "thumb": "assets/products/site/t/1656.webp",
    "app_ids": [
     "barstool-gaston"
    ]
@@ -1503,6 +1529,8 @@
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "site_media_id": 1548,
+   "img": "assets/products/site/1495.jpg",
+   "thumb": "assets/products/site/t/1495.webp",
    "app_ids": [
     "barstool-caesar-white"
    ]
@@ -1514,6 +1542,8 @@
    "group": "bar",
    "site_category": "כיסאות · כיסאות בר",
    "site_media_id": 1368,
+   "img": "assets/products/site/1253.jpg",
+   "thumb": "assets/products/site/t/1253.webp",
    "app_ids": [
     "barstool-caesar"
    ]
@@ -1591,6 +1621,8 @@
    "site_category": "כיסאות · כיסאות בר",
    "size": "רוחב 45 ס״מ",
    "site_media_id": 448,
+   "img": "assets/products/site/342.jpg",
+   "thumb": "assets/products/site/t/342.webp",
    "app_ids": [
     "barstool-cross-white"
    ]
@@ -1603,6 +1635,8 @@
    "site_category": "כיסאות · כיסאות בר",
    "size": "רוחב 45 ס״מ",
    "site_media_id": 445,
+   "img": "assets/products/site/341.jpg",
+   "thumb": "assets/products/site/t/341.webp",
    "app_ids": [
     "barstool-cross"
    ]
@@ -1908,6 +1942,8 @@
    "site_category": "שולחנות · שולחנות פלטה (מצריכים מפה)",
    "size": "240/120 ס״מ, גובה 75",
    "site_media_id": 1877,
+   "img": "assets/products/site/1779.jpg",
+   "thumb": "assets/products/site/t/1779.webp",
    "app_ids": [
     "tb-oval"
    ],
@@ -1970,6 +2006,8 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "244/122 ס״מ, גובה 75",
    "site_media_id": 4626,
+   "img": "assets/products/site/1508.jpg",
+   "thumb": "assets/products/site/t/1508.webp",
    "app_ids": [
     "tb-oak"
    ],
@@ -2051,6 +2089,8 @@
    "size": "קוטר 120 ס״מ, גובה 75",
    "seats": "5-7",
    "site_media_id": 1396,
+   "img": "assets/products/site/1287.jpg",
+   "thumb": "assets/products/site/t/1287.webp",
    "app_ids": [
     "tb-louis-120"
    ],
@@ -2067,6 +2107,8 @@
    "size": "קוטר 160 ס״מ, גובה 75",
    "seats": "8-10",
    "site_media_id": 1391,
+   "img": "assets/products/site/1286.jpg",
+   "thumb": "assets/products/site/t/1286.webp",
    "app_ids": [
     "tb-louis-160"
    ],
@@ -2205,6 +2247,8 @@
    "size": "קוטר 160 ס״מ",
    "seats": "8-10",
    "site_media_id": 944,
+   "img": "assets/products/site/848.jpg",
+   "thumb": "assets/products/site/t/848.webp",
    "app_ids": [
     "tb-round"
    ],
@@ -2415,6 +2459,8 @@
    "site_category": "שולחנות · שולחנות מפוארים",
    "size": "244/122 ס״מ, גובה 75",
    "site_media_id": 4792,
+   "img": "assets/products/site/4791.jpg",
+   "thumb": "assets/products/site/t/4791.webp",
    "app_ids": [
     "tb-x"
    ],
@@ -2431,6 +2477,8 @@
    "size": "220/100 ס״מ, גובה 75",
    "seats": "10",
    "site_media_id": 4540,
+   "img": "assets/products/site/4888.jpg",
+   "thumb": "assets/products/site/t/4888.webp",
    "app_ids": [
     "tb-knight"
    ],
@@ -2456,6 +2504,8 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 110 ס״מ",
    "site_media_id": 8241,
+   "img": "assets/products/site/8236.jpg",
+   "thumb": "assets/products/site/t/8236.webp",
    "app_ids": [
     "bartable-milano"
    ],
@@ -2597,6 +2647,8 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ",
    "site_media_id": 1901,
+   "img": "assets/products/site/1797.jpg",
+   "thumb": "assets/products/site/t/1797.webp",
    "app_ids": [
     "bartable-aviv-white"
    ],
@@ -2767,6 +2819,8 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75, גובה 110 ס״מ",
    "site_media_id": 1756,
+   "img": "assets/products/site/1657.jpg",
+   "thumb": "assets/products/site/t/1657.webp",
    "app_ids": [
     "bartable-cone-oak"
    ],
@@ -2795,6 +2849,8 @@
    "site_category": "שולחנות · שולחנות צד/סלון",
    "size": "קוטר 60 וגובה 45, וקוטר 50 וגובה 35 ס״מ",
    "site_media_id": 1723,
+   "img": "assets/products/site/1609.jpg",
+   "thumb": "assets/products/site/t/1609.webp",
    "app_ids": [
     "coffee"
    ]
@@ -2927,6 +2983,8 @@
    "site_category": "שולחנות · עד 4 אנשים (בר/בית-קפה)",
    "size": "קוטר 75 ס״מ, גובה 75 או 110",
    "site_media_id": 1372,
+   "img": "assets/products/site/1254.jpg",
+   "thumb": "assets/products/site/t/1254.webp",
    "app_ids": [
     "bartable-louis-black"
    ],
@@ -3387,6 +3445,8 @@
    "group": "service",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 8310,
+   "img": "assets/products/site/8308.jpg",
+   "thumb": "assets/products/site/t/8308.webp",
    "app_ids": [
     "counter"
    ]
@@ -3489,6 +3549,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 536,
+   "img": "assets/products/site/430.jpg",
+   "thumb": "assets/products/site/t/430.webp",
    "app_ids": [
     "buffet-rustic-market"
    ]
@@ -3520,6 +3582,8 @@
    "group": "service",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 1714,
+   "img": "assets/products/site/1606.jpg",
+   "thumb": "assets/products/site/t/1606.webp",
    "app_ids": [
     "reception"
    ]
@@ -3542,6 +3606,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 1707,
+   "img": "assets/products/site/1565.jpg",
+   "thumb": "assets/products/site/t/1565.webp",
    "app_ids": [
     "buffet-wash-white"
    ]
@@ -3586,6 +3652,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 1229,
+   "img": "assets/products/site/1144.jpg",
+   "thumb": "assets/products/site/t/1144.webp",
    "app_ids": [
     "buffet-brick"
    ]
@@ -3607,6 +3675,8 @@
    "group": "service",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 887,
+   "img": "assets/products/site/806.jpg",
+   "thumb": "assets/products/site/t/806.webp",
    "app_ids": [
     "counter-wood-iron"
    ],
@@ -3619,6 +3689,8 @@
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 872,
+   "img": "assets/products/site/764.jpg",
+   "thumb": "assets/products/site/t/764.webp",
    "app_ids": [
     "bar-greek"
    ],
@@ -3631,6 +3703,8 @@
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 838,
+   "img": "assets/products/site/758.jpg",
+   "thumb": "assets/products/site/t/758.webp",
    "app_ids": [
     "bar"
    ]
@@ -3642,6 +3716,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 776,
+   "img": "assets/products/site/679.jpg",
+   "thumb": "assets/products/site/t/679.webp",
    "app_ids": [
     "buffet-black-wood"
    ]
@@ -3683,6 +3759,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 624,
+   "img": "assets/products/site/531.jpg",
+   "thumb": "assets/products/site/t/531.webp",
    "app_ids": [
     "buffet-classic-white"
    ]
@@ -3704,6 +3782,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 539,
+   "img": "assets/products/site/431.jpg",
+   "thumb": "assets/products/site/t/431.webp",
    "app_ids": [
     "buffet-rustic-market-canopy"
    ]
@@ -3715,6 +3795,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 517,
+   "img": "assets/products/site/428.jpg",
+   "thumb": "assets/products/site/t/428.webp",
    "app_ids": [
     "buffet-slats-shelves"
    ]
@@ -3726,6 +3808,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 494,
+   "img": "assets/products/site/388.jpg",
+   "thumb": "assets/products/site/t/388.webp",
    "app_ids": [
     "buffet-classic-white-canopy"
    ]
@@ -3737,6 +3821,8 @@
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 490,
+   "img": "assets/products/site/387.jpg",
+   "thumb": "assets/products/site/t/387.webp",
    "app_ids": [
     "bar-white"
    ]
@@ -3748,6 +3834,8 @@
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 451,
+   "img": "assets/products/site/343.jpg",
+   "thumb": "assets/products/site/t/343.webp",
    "app_ids": [
     "bar-rustic-steel"
    ]
@@ -3759,6 +3847,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 424,
+   "img": "assets/products/site/338.jpg",
+   "thumb": "assets/products/site/t/338.webp",
    "app_ids": [
     "buffet-slats"
    ]
@@ -3770,6 +3860,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 405,
+   "img": "assets/products/site/332.jpg",
+   "thumb": "assets/products/site/t/332.webp",
    "app_ids": [
     "buffet-greek-shelves"
    ],
@@ -3782,6 +3874,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 402,
+   "img": "assets/products/site/290.jpg",
+   "thumb": "assets/products/site/t/290.webp",
    "app_ids": [
     "buffet-greek"
    ],
@@ -3794,6 +3888,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 380,
+   "img": "assets/products/site/287.jpg",
+   "thumb": "assets/products/site/t/287.webp",
    "app_ids": [
     "buffet-forest"
    ]
@@ -3805,6 +3901,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 372,
+   "img": "assets/products/site/284.jpg",
+   "thumb": "assets/products/site/t/284.webp",
    "app_ids": [
     "buffet-colorful-shelves"
    ]
@@ -3816,6 +3914,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 368,
+   "img": "assets/products/site/283.jpg",
+   "thumb": "assets/products/site/t/283.webp",
    "app_ids": [
     "buffet-colorful-wood"
    ]
@@ -3827,6 +3927,8 @@
    "group": "bar",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 347,
+   "img": "assets/products/site/276.jpg",
+   "thumb": "assets/products/site/t/276.webp",
    "app_ids": [
     "bar-black"
    ]
@@ -3838,6 +3940,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 323,
+   "img": "assets/products/site/272.jpg",
+   "thumb": "assets/products/site/t/272.webp",
    "app_ids": [
     "buffet-tin-canopy"
    ]
@@ -3849,6 +3953,8 @@
    "group": "buffet",
    "site_category": "מזנונים, ברי משקאות ודלפקים",
    "site_media_id": 320,
+   "img": "assets/products/site/271.jpg",
+   "thumb": "assets/products/site/t/271.webp",
    "app_ids": [
     "buffet-tin-rusty"
    ]
@@ -4084,6 +4190,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 8644,
+   "img": "assets/products/site/8642.jpg",
+   "thumb": "assets/products/site/t/8642.webp",
    "app_ids": [
     "umb"
    ]
@@ -4095,6 +4203,8 @@
    "group": "lounge",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 4631,
+   "img": "assets/products/site/4731.jpg",
+   "thumb": "assets/products/site/t/4731.webp",
    "app_ids": [
     "bed"
    ],
@@ -4196,6 +4306,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 6261,
+   "img": "assets/products/site/6562.jpg",
+   "thumb": "assets/products/site/t/6562.webp",
    "app_ids": [
     "heater-flame"
    ]
@@ -4230,6 +4342,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3023,
+   "img": "assets/products/site/2940.jpg",
+   "thumb": "assets/products/site/t/2940.webp",
    "app_ids": [
     "heater"
    ]
@@ -4262,6 +4376,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3565,
+   "img": "assets/products/site/3477.jpg",
+   "thumb": "assets/products/site/t/3477.webp",
    "app_ids": [
     "fan-retro"
    ]
@@ -4304,6 +4420,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3489,
+   "img": "assets/products/site/3445.jpg",
+   "thumb": "assets/products/site/t/3445.webp",
    "app_ids": [
     "fan-cooler"
    ]
@@ -4335,6 +4453,8 @@
    "group": "service",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3326,
+   "img": "assets/products/site/3267.jpg",
+   "thumb": "assets/products/site/t/3267.webp",
    "app_ids": [
     "bin"
    ]
@@ -4402,6 +4522,8 @@
    "group": "service",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3107,
+   "img": "assets/products/site/3035.jpg",
+   "thumb": "assets/products/site/t/3035.webp",
    "app_ids": [
     "bin-plastic-black"
    ]
@@ -4443,6 +4565,8 @@
    "group": "textile",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3081,
+   "img": "assets/products/site/3030.jpg",
+   "thumb": "assets/products/site/t/3030.webp",
    "app_ids": [
     "tablecloth-linen"
    ],
@@ -4455,6 +4579,8 @@
    "group": "textile",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3078,
+   "img": "assets/products/site/3029.jpg",
+   "thumb": "assets/products/site/t/3029.webp",
    "app_ids": [
     "tablecloth",
     "napkin"
@@ -4620,6 +4746,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3038,
+   "img": "assets/products/site/2941.jpg",
+   "thumb": "assets/products/site/t/2941.webp",
    "app_ids": [
     "fan"
    ]
@@ -4641,6 +4769,8 @@
    "group": "comfort",
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3019,
+   "img": "assets/products/site/2938.jpg",
+   "thumb": "assets/products/site/t/2938.webp",
    "app_ids": [
     "heater-lamp"
    ]
@@ -5454,6 +5584,8 @@
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כוסות + שתייה חמה",
    "site_media_id": 6368,
+   "img": "assets/products/site/2400.jpg",
+   "thumb": "assets/products/site/t/2400.webp",
    "app_ids": [
     "cup"
    ]
@@ -5485,6 +5617,8 @@
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · כוסות + שתייה חמה",
    "site_media_id": 6378,
+   "img": "assets/products/site/2397.jpg",
+   "thumb": "assets/products/site/t/2397.webp",
    "app_ids": [
     "cup-soft"
    ]
@@ -5692,6 +5826,8 @@
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · צלחות, קערות, מגשים וסכו\"ם",
    "site_media_id": 6434,
+   "img": "assets/products/site/5235.jpg",
+   "thumb": "assets/products/site/t/5235.webp",
    "app_ids": [
     "plate"
    ]
@@ -5912,6 +6048,8 @@
    "group": "tableware",
    "site_category": "כלי אוכל וציוד מטבח · צלחות, קערות, מגשים וסכו\"ם",
    "site_media_id": 6500,
+   "img": "assets/products/site/2686.jpg",
+   "thumb": "assets/products/site/t/2686.webp",
    "app_ids": [
     "cutlery-set",
     "fork",
@@ -6756,6 +6894,8 @@
    "group": "lounge",
    "site_category": "ספות",
    "site_media_id": 8967,
+   "img": "assets/products/site/8954.jpg",
+   "thumb": "assets/products/site/t/8954.webp",
    "app_ids": [
     "sofa"
    ]
@@ -6867,6 +7007,8 @@
    "group": "lounge",
    "site_category": "ספות",
    "site_media_id": 9187,
+   "img": "assets/products/site/8244.jpg",
+   "thumb": "assets/products/site/t/8244.webp",
    "app_ids": [
     "sofam"
    ]
