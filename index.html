@@ -551,7 +551,9 @@ const UIL=()=>{const l=(S.event&&S.event.lang)||S.lang;return ['en','ru','ar'].i
 let uiAsk=0;
 // design 14.12 (#549): the page's lang and dir follow the language the screens are drawn in; Arabic stays right-to-left
 // the scan screen after the chat reads in the chat's language too, so it takes its direction (UX RU walk 21.12)
-function uiDir(){const L=UID(),h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr'}}
+function uiDir(){const L=UID(),h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr';uiStatic()}}
+// The desktop side panel and the turn-your-phone line sit outside the phone screen, so render() never redraws them: their Hebrew follows the language here (UX walk 26.12).
+const STATIC_HE=new WeakMap();function uiStatic(){document.querySelectorAll('.pitch .live-only,.rot .live-only').forEach(el=>{const w=document.createTreeWalker(el,4);for(let n;(n=w.nextNode());){if(!STATIC_HE.has(n))STATIC_HE.set(n,n.nodeValue);const o=STATIC_HE.get(n),t=o.trim();if(t)n.nodeValue=o.replace(t,tu(t))}})}
 // the guests chip on the result screen: "120 guests · 12 tables", in the screens' language once lang.js is here
 const uiChip=(g,big,bar,n)=>{const L=UID();return L!=='he'&&typeof uiChipL==='function'?uiChipL(g,big,bar,n,L):`${big?` מתוך כ־${big}`:''} אורחים · ${bar?(n==1?'שולחן בר אחד':n+' שולחנות בר'):tblN(n)}`};
 // a product's name on the screens after the chat (14.12): in the chat's language from chat/lang.js (SN), with the Hebrew name
