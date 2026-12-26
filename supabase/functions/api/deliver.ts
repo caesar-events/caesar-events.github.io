@@ -234,6 +234,9 @@ export const toName = (n: string) => /^[\u0590-\u05FF]/.test(n) ? n : "-" + n;
 const toNameHtml = (n: string) => /^[\u0590-\u05FF]/.test(n) ? esc(n) : `-<bdi>${esc(n)}</bdi>`;
 export const TEST_TAG = "[בדיקה] ";
 const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "בחרתם" }; // the engine writes for the rep; the customer copy says it to them
+// a line's reason: the rep reads the engine's own words; the customer reads them addressed to them, and our own one word
+// ("בחרתם") in the mail's language (night 27.12: it stayed Hebrew in the Russian and Arabic mails). The engine's other reasons stay as written.
+const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? r : CUST_REASON[r] ? w(CUST_REASON[r]) : r.replace(/, לבקשת הלקוח$/, ""));
 
 function b64(u: Uint8Array) {
   let s = "";
@@ -444,7 +447,7 @@ function itemRows(lines: Line[], forRep: boolean, sample = false, L: MailLang = 
   // a long list reads by group: a stable sort by the group's place (lines.ts GROUPS), unnamed groups last, so a heading never repeats
   lines = byGroup(lines);
   const head = (l: Line) => { const h = headOf(l.group); if (lines.length < LONG_LIST || h === last) return ""; last = h; return `<tr><td colspan="2" align="right" style="padding:14px 0 2px;border-bottom:1px solid #E6E2DB;color:#7E6039;font-size:13px;font-weight:bold">${esc(forRep ? h : w(h))}</td></tr>`; };
-  return lines.map((l) => `${head(l)}<tr><td align="right" style="${ROW}"><b${rtl}>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${sizeOf(l) ? `<div${rtl} style="color:#6B6863;font-size:13px">${esc(sizeOf(l))}</div>` : ""}${l.reason ? `<div${rtl} style="color:#6B6863;font-size:13px">${esc(whiteName(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
+  return lines.map((l) => `${head(l)}<tr><td align="right" style="${ROW}"><b${rtl}>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${sizeOf(l) ? `<div${rtl} style="color:#6B6863;font-size:13px;text-align:right">${esc(sizeOf(l))}</div>` : ""}${l.reason ? `<div${!forRep && CUST_REASON[l.reason] ? "" : rtl} style="color:#6B6863;font-size:13px;text-align:right">${esc(whyFor(l.reason, forRep, w))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
 }
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the
@@ -563,7 +566,7 @@ function itemText(list: Line[], forRep: boolean, sample = false, L: MailLang = "
   const head = (l: Line) => { const h = headOf(l.group); if (!long || h === last) return ""; const first = !last; last = h; return (first ? "" : "\n") + (forRep ? h : w(h)) + "\n"; };
   return byGroup(list).map((l) => head(l) + (() => {
     const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : w("הוספנו")) : "", l.optional ? (forRep ? "המלצה, לאשר עם הלקוח" : w("לאישורכם")) : "", forRep && l.room ? ROOM_TAG : ""].filter(Boolean);
-    const why = l.reason ? whiteName(forRep ? l.reason : (CUST_REASON[l.reason] || l.reason.replace(/, לבקשת הלקוח$/, ""))) : "";
+    const why = l.reason ? whyFor(l.reason, forRep, w) : "";
     return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(", ")})` : ""}`, sizeOf(l) && `  ${oneLine(sizeOf(l))}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
   })()).join("\n");
 }
