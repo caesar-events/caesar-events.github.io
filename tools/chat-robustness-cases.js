@@ -1,7 +1,7 @@
 // The 45 messy-input conversations of the robustness round (13.12) and what each one must come to.
 // Each entry: [case, expected]. case = [name, mode, guests, photo, first message, answers by question, final]; an answer can be a list (said in turn when the question comes back).
 // expected = "kind · guests · season/time · setting · food · seating", the event the chat hands to the engine.
-// Night 28.12: the rules chat reads the time from the first answer, and a seating, place or food nobody could say takes its default (shown in the summary).
+// Night 28.12: "רוב יושבים" is most of the guests seated, with room to stand (mixed), as the coordinator asked. The rules chat reads the time from the first answer, and a seating, place or food nobody could say takes its default (shown in the summary).
 // Read by tests/chat-robustness.test.js. Change an expected line only when the change in behaviour is wanted.
 module.exports=[
   [["w1 wedding words num","script",30,"","חתונה קטנה בחצר, בערך מאה ועשרים איש",{"when":"בעוד חודש","food":["ארוחה ישובה","לשולחנות"],"seating":"כולם יושבים","style":"לבן ואלגנטי"}],
@@ -83,7 +83,7 @@ module.exports=[
   [["x7 all caps english","script",30,"","BIRTHDAY PARTY FOR 50",{"when":"AUGUST NIGHT","place":"GARDEN","food":"BBQ","seating":"MIXED","style":"MODERN"}],
    "birthday · 30 · summer/evening · outdoor · buffet · mixed"],
   [["x8 long ramble","script",30,"","אז ככה, אנחנו עושים אירוע לסבא שלי שחוזר מחו\"ל אחרי שנתיים, הוא אוהב פשוט, נהיה בחצר של הדודה, בערך 45 איש, רובם משפחה, ואולי גם שכנים",{"when":"סוף אפריל ערב","food":"מזנון","seating":"רוב יושבים","style":"פשוט"}],
-   "family · 45 · winter/evening · outdoor · buffet · full"],
+   "family · 45 · winter/evening · outdoor · buffet · mixed"],
   [["x9 relative dates","script",30,"","יום הולדת 50 איש",{"when":"בעוד 10 ימים","place":"בחוץ","food":"מזנון","seating":"כולם יושבים","style":"כפרי"}],
    "birthday · 50 · winter/- · outdoor · buffet · full"],
   [["x10 next week","script",30,"","ארוחה משפחתית בשבוע הבא",{"when":"שבוע הבא בערב","place":"בבית","food":["ארוחה","במזנון"],"seating":"כולם יושבים","style":"חמים"}],

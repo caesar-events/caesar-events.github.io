@@ -24,8 +24,11 @@ async function talk(say, sample) {
     assert.ok(!/עוגה: את זה|Торт: это|الكعكة: هذا|Cake: /.test(l), `${say}: the cake is not called outside the list`);
     assert.notEqual(vm.runInContext('lastOf(foodOf,saidSoFar())', h.ctx), 'light', `${say}: a cake table doesn't set the food`);
   }
-  for (const [say, want] of [['אירוסין בגינה בקיץ בערב', 'הבנתי שהאירוסין בקיץ, בערב.'], ['помолвка во дворе летом вечером', 'Записал: помолвка, летом, вечером.'], ['خطوبة أخي في الصيف مساءً', 'سجّلت: خطوبة، في الصيف، في المساء.'], ['engagement party in summer evening', 'Noted: the engagement in summer, in the evening.']]) {
-    const l = lines(await talk([say])); assert.ok(l.includes(want), `${say}: ${l.join(' | ')}`);
+  // night 28.12: the season and time of the first answer are read (and shown in the summary), not said back as a line
+  for (const say of ['אירוסין בגינה בקיץ בערב', 'помолвка во дворе летом вечером', 'خطوبة أخي في الصيف مساءً', 'engagement party in summer evening']) {
+    const h = await talk([say]), e = vm.runInContext('eventProfile()', h.ctx);
+    assert.deepEqual([e.season, e.time], ['summer', 'evening'], say);
+    assert.ok(!lines(h).some(x => /הבנתי שהאירוסין|Записал: помолвка|سجّلت: خطوبة|Noted: the engagement/.test(x)), `${say}: ${lines(h).join(' | ')}`);
   }
   // night 28.12: the place is no longer said back as a line of its own; it stands in the summary, as a line the customer can change
   for (const [say, row] of [['מסיבת רווקות בגינה של ההורים, בערב', 'בחוץ'], ['خطوبة في ساحة البيت مساءً', 'في الخارج'], ['день рождения во дворе дома', 'На улице'], ['יום הולדת', 'המקום לדוגמה']]) {
