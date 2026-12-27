@@ -9,7 +9,7 @@ let n = 0; const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; }, ok = (c,
 
 // 1. the say() line and the tap: another message sends the new-specs line up; a tap clears a plain message, never a problem
 const cls = () => { const c = new Set(); return { add: x => c.add(x), remove: x => c.delete(x), toggle: (x, on) => (on ? c.add(x) : c.delete(x)), contains: x => c.has(x) }; };
-const msg = { textContent: '', className: '', classList: { contains: c => msg.className.split(' ').includes(c) } }, bar = { classList: cls() };
+const msg = { textContent: '', className: '', querySelector: () => null, classList: { contains: c => msg.className.split(' ').includes(c) } }, bar = { classList: cls() };
 let down = null; const env = { $: id => (id === 'msg' ? msg : id === 'onew' ? bar : null), setTimeout: () => 1, clearTimeout() {}, document: { addEventListener: (t, f, cap) => { if (t === 'pointerdown' && cap) down = f; } } };
 vm.createContext(env);
 vm.runInContext(grab(/let sayT=0;const say=[^\n]*\n(?:\/\/[^\n]*\n)*document\.addEventListener\('pointerdown'[^\n]*/).replace('let sayT=0;const say=', 'var sayT=0;var say='), env);
@@ -19,6 +19,7 @@ const at = sel => ({ target: { closest: q => (q === '#onew,#msg' && sel ? {} : n
 down(at(true)); eq(msg.textContent, 'המצב עודכן.', 'a tap on the message itself (its button) keeps it');
 down(at(false)); eq(msg.textContent, '', 'a tap anywhere else clears a plain message');
 env.say('לא נשמר.', 'bad'); down(at(false)); eq(msg.textContent, 'לא נשמר.', 'a problem stays until it times out');
+env.say('המצב עודכן.', 'ok'); msg.querySelector = q => (q === '.mback' ? {} : null); down(at(false)); eq(msg.textContent, 'המצב עודכן.', 'a message with its own button (ביטול, למפרט הבא) stays its 8 s, so a tap into the note does not lose it'); msg.querySelector = () => null;
 ok(/#orders:has\(#onew:not\(\.top\)\)\{padding-bottom:/.test(html) && /body:has\(#onew:not\(\.top\)\) #msg\{bottom:/.test(html), 'room is kept only while the line floats');
 const top = grab(/#onew\.top\{[^}]*\}/), fixed = html.lastIndexOf('#onew{position:fixed');
 ok(/position:static/.test(top) && /transform:none/.test(top) && /box-shadow:none/.test(top) && /animation:none/.test(top), 'at the top it is part of the list, not a float');
@@ -42,6 +43,7 @@ vm.runInContext(grab(/let UNDO=null;async function toHandled[\s\S]*?\nfunction t
   ok(/class="mback" onclick="undoHandled\(\)">ביטול<\/button>/.test(html2), 'with "ביטול"');
   calls = []; await ctx.undoHandled();
   eq([calls, sel.value, card.classList.contains('new'), said.at(-1)], [[['order_status', { id: 'o1', status: 'new' }]], 'new', true, ['המצב חזר ל"מחכה לטיפול".', 'ok']], '"ביטול" puts it back');
+  ctx.UNDO = card; sel.value = 'paid'; calls = []; await ctx.undoHandled(); eq([calls, sel.value], [[], 'paid'], '"ביטול" leaves a status changed by hand since');
   calls = []; sel.value = 'paid'; said = []; await ctx.toHandled(card, 'נשמר: דיברו, ממשיכים. אפשר לכתוב הערה.');
   eq([calls, said], [[], [['נשמר: דיברו, ממשיכים. אפשר לכתוב הערה.', 'ok']]], 'a spec already past "waiting" keeps its status');
   sel.value = 'new'; fail = Object.assign(new Error('x'), { status: undefined }); said = []; await ctx.toHandled(card, 'x');

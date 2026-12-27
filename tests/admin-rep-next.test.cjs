@@ -47,7 +47,8 @@ ok(/\$\{later\(o\)\}<button type="button" class="pr nx" onclick="goNext\(this\.c
 ok(/async function setStatus\(id,el\)\{el\.disabled=true;const a=el\.closest\('\.ord'\);try\{await call\('order_status',\{id,status:el\.value\}\);if\(a\)deskSync\(a\);say\('המצב עודכן\.','ok'\);if\(a&&el\.value!=='new'&&nextOf\(a\)\)nextBtn\(a\)\}/.test(html), 'a status change stays on the card');
 ok(!/moveOn\(a,nx,'המצב עודכן\.'\)/.test(html), 'and never moves on by itself');
 // a save keeps the card the rep is on, also on the computer when it leaves the filter
-ok(/function deskSync\(a\)\{if\(a\)deskRow\(a\);deskCount\(\);deskFilter\(true\)\}/.test(html) && /deskPick\(selOk\|\|keep&&DK\.sel\?DK\.sel:first\?/.test(html), 'the desk keeps the picked spec after a save');
+ok(/function deskSync\(a\)\{if\(a\)deskRow\(a\);deskCount\(\);deskFilter\(true\)\}/.test(html) && /deskPick\(selOk\|\|keep&&selHere\?DK\.sel:first\?/.test(html), 'the desk keeps the picked spec after a save');
+ok(/if\(r\.dataset\.oid===DK\.sel\)selHere=true;/.test(html), 'only while that spec is still on the page (a forgotten customer falls back to the first)');
 ok(/f\.dataset\.next='1';f\.requestSubmit\(\)\}/.test(html), '"tomorrow" asks to move on');
 ok(/if\(f\.dataset\.next\)moveOn\(a,nx,/.test(html) && /catch\(e\)\{delete f\.dataset\.msg;delete f\.dataset\.next;/.test(html), 'a plain tracking save stays put, a failed one too');
 // focus moves with the spec on the phone, without a second scroll
