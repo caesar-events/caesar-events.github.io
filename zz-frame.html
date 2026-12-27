@@ -6,5 +6,5 @@
 <div>375×667<iframe id="b" src="index.html?lang=he" width="375" height="667"></iframe><button id="old">old picture</button><pre id="o"></pre></div>
 <script>
 document.getElementById('old').onclick=function(){var o=document.getElementById('o');try{var d=document.getElementById('b').contentWindow.document,sc=d.createElement('script');
-sc.textContent="VZ.on=true;VZ.busy=false;VZ.err='';VZ.img='assets/venue.jpg';VZ.key='old';S.made=true;if(S.scr!=='result')go('result');else render();";d.body.appendChild(sc);o.textContent='ok'}catch(e){o.textContent=String(e)}};
+sc.textContent="var O=parent.document.getElementById('o');try{VZ.on=true;VZ.busy=false;VZ.err='';VZ.code=0;VZ.img='assets/venue.jpg';VZ.key='old';S.made=true;if(S.scr!=='result')go('result');else render();O.textContent='ran on='+VZ.on+' scr='+S.scr+' shown='+vizShown()+' stale='+!!document.querySelector('.shot.vz.stale')+' shots='+document.querySelectorAll('.shot').length}catch(e){O.textContent='err '+e}";d.body.appendChild(sc);}catch(e){o.textContent=String(e)}};
 </script>
