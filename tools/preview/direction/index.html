@@ -120,7 +120,7 @@ body{min-height:100dvh}
 .sum .headrow{display:flex;gap:var(--v2-4);align-items:center}
 .sum .thumb{width:72px;height:72px;border-radius:var(--v2-r-m);overflow:hidden;flex:none}
 .sum .thumb img{width:100%;height:100%;object-fit:cover}
-@media (min-width:1024px){.sum .thumb{display:none}.sum .body{padding-top:var(--v2-6)}}
+@media (min-width:1024px){.sum .thumb{display:none}.sum .body{flex:none;padding-top:var(--v2-6)}.sum .v2-dock{position:static;background:none;padding-top:0}}
 
 /* ============ sign-up: one calm screen, then the code ============ */
 .join .body{flex:1;display:grid;align-content:start;gap:var(--v2-6);padding:var(--v2-6) var(--v2-gutter) var(--v2-4);max-width:520px;width:100%;margin:0 auto}
@@ -174,7 +174,7 @@ body{min-height:100dvh}
 .wait .v2-pic img{filter:saturate(.7) brightness(1.04)}
 .wait .now{display:grid;gap:var(--v2-3)}
 .wait .now p{margin:0}
-.wait .step{font-size:var(--v2-t-h2);font-weight:700;letter-spacing:-.01em;min-height:1.3em;animation:v2-rise var(--v2-med) var(--v2-ease) both}
+.wait .step{font-size:var(--v2-t-h2);font-weight:700;letter-spacing:-.01em;min-height:1.3em}
 .wait .ticks{display:grid;gap:10px;margin:0;padding:0;list-style:none;color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
 .wait .ticks li{display:flex;gap:10px;align-items:center}
 .wait .ticks li::before{content:"";width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--v2-line-2);flex:none}
@@ -334,7 +334,8 @@ body{min-height:100dvh}
         <li>מלטשים את התמונה</li>
         <li>בודקים שהמקום נשאר כמו בתמונה שלכם</li>
       </ol>
-      <p class="v2-small">אפשר לעיין ברשימה בינתיים. התמונה תופיע כאן כשהיא מוכנה.</p>
+      <p class="v2-small">בינתיים הרשימה כבר כאן. התמונה תופיע כשהיא מוכנה.</p>
+      <div data-list></div>
     </div>
   </div>
 </section>
@@ -403,7 +404,7 @@ for(const b of document.querySelectorAll('.v2-choice'))b.onclick=()=>{for(const 
 // the drop target on a computer (preview: only the look)
 const fr=document.querySelector('.frame');for(const e of['dragenter','dragover'])fr.addEventListener(e,v=>{v.preventDefault();fr.classList.add('over')});for(const e of['dragleave','drop'])fr.addEventListener(e,v=>{v.preventDefault();fr.classList.remove('over')});
 // the waiting words move on, as the real wait does (VSTEPS in index.html)
-if(s==='wait'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const li=[...document.querySelectorAll('#ticks li')];let k=1;setInterval(()=>{k=k+1<li.length?k+1:1;li.forEach((x,i)=>{x.className=i<k?'done':i===k?'cur':''});const st=document.getElementById('step');st.textContent=li[k].textContent;st.style.animation='none';void st.offsetHeight;st.style.animation='';document.getElementById('bar').style.setProperty('--p',(12+k*20)+'%')},3200)}
+if(s==='wait'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const li=[...document.querySelectorAll('#ticks li')];let k=1;setInterval(()=>{k=k+1<li.length?k+1:1;li.forEach((x,i)=>{x.className=i<k?'done':i===k?'cur':''});document.getElementById('step').textContent=li[k].textContent;document.getElementById('bar').style.setProperty('--p',(12+k*20)+'%')},3200)}
 </script>
 </body>
 </html>
