@@ -306,6 +306,7 @@ function editOutro(i: Input) {
   const check = i.refs.map((r) => `${r.qty} x ${r.name}`).join("; ");
   return [
     (i.items ? `The new order as the customer sees it: ${i.items}.` : ""),
+    i.fix ? `CORRECTION, read carefully: ${i.fix}` : "", // an update has no correction from the customer; two steps' step 2 drawn again uses it (27.12 night)
     `Final check before you answer. Lay your result over the previous picture: the buildings, trees, horizon, ground and every unchanged piece of furniture fall exactly on top of each other, and the ground has the same material as in the reference photo of the place. The only differences are the pieces that had to change. Then the order, item by item: ${check}: each product is present and looks like its catalog photo, in its colour. If your result shows a different composition, a different camera angle or a different ground than the previous picture, it is wrong: start again from the previous picture and change only the pieces that differ.`,
     "Photorealistic, sharp, same quality as the previous picture.",
   ].filter(Boolean).join("\n");
@@ -698,9 +699,21 @@ Deno.serve(withCors(async (req: Request) => {
         // step 2 keeps the dining photos: the update rules remove a piece whose photo is not in the order (round 2 of 27.12 tried without them)
         out = await provider.run({ ...input, prev: { data: out.image, mime: out.mime }, items: `${STEP2} ${input.items}` });
         made++; await settle(slotS2.id, "styled", 0, true);
-        // step 2 must keep the place too (round 2 of 27.12 zoomed in); if it doesn't, step 1's picture is shown, marked partial
-        const pv = input.place && placeCodeOn() ? await placeCheck(out.image, input.place.data) : null;
-        if (pv && pv.same === false) { console.log("step 2 changed the place, step 1 kept", pv.strict.toFixed(3), pv.wide?.toFixed(3) ?? "-"); out = step1Out; partial = true; }
+        // Step 2 is checked too (27.12 night): the place (round 2 zoomed in) and, when the order names a tablecloth, the cloths (the last
+        // garden check turned step 1's full cloths into narrow ones). Another place: step 1's picture is shown, marked partial. Cloths no
+        // longer full: step 2 is drawn once more from step 1's picture while there is time and a slot, and the picture with full cloths wins.
+        const s2 = await provider.seats(out, input.place, cloth1);
+        if (s2 && s2.same === false) { console.log("step 2 changed the place, step 1 kept"); out = step1Out; partial = true; }
+        else if (cloth1 && s2?.cloth && s2.cloth !== "full" && Date.now() - t <= STEP2_START_BY_MS) {
+          const slotC = await claim("styled");
+          if (!(slotC instanceof Response)) try {
+            const again = await provider.run({ ...input, prev: { data: step1Out.image, mime: step1Out.mime }, items: `${STEP2} ${input.items}`, fix: "a first attempt at this very step changed the full tablecloths of the previous picture into narrow cloths or runners with bare wood showing. Keep every dining table's FULL tablecloth exactly as it is in the previous picture: it covers the whole top and hangs down on every side." });
+            made++; await settle(slotC.id, "styled", 0, true);
+            const s2b = await provider.seats(again, input.place, cloth1);
+            console.log("step 2 cloth", "first", s2.cloth, "again", s2b?.cloth, s2b?.same);
+            if (s2b && s2b.same !== false && s2b.cloth === "full") out = again;
+          } catch (e) { console.error("step 2 again failed", cleanErr(e)); await (unpaid(e) ? giveBack(slotC.id, "styled", 0) : settle(slotC.id, "styled", 0, false)); }
+        }
       } catch (e) {
         console.error("step 2 failed, step 1 kept", cleanErr(e)); await (unpaid(e) ? giveBack(slotS2.id, "styled", 0) : settle(slotS2.id, "styled", 0, false));
         if (outOfCredit(e)) throw e;

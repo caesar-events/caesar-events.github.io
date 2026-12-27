@@ -877,6 +877,17 @@ await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, 
   r = await call(scene(c.ticket, { refs: [REF('שולחן', 3, { desc: 'oval; every table with a white tablecloth' }), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
   assert.equal(pictureCalls().length, 3, 'a runner for a cloth is drawn again');
   assert.match(texts(1), /FULL tablecloth covers the whole top/); assert.match(texts(1), /bare wood or a runner/);
+  // step 2 turns the full cloths into runners: step 2 is drawn once more from step 1's picture (27.12 night)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, cloth: 'full', lm: ['yes', 'yes', 'yes', 'yes'] } as any, { tables: 3, chairs: 21, same: true, cloth: 'partial', lm: ['yes', 'yes', 'yes', 'yes'] } as any, { tables: 3, chairs: 21, same: true, cloth: 'full', lm: ['yes', 'yes', 'yes', 'yes'] } as any];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 3, { desc: 'oval; every table with a white tablecloth' }), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 3, 'step 1, step 2, step 2 again');
+  assert.match(texts(2), /STEP 2 OF 2/); assert.match(texts(2), /changed the full tablecloths/);
+  // step 2 shows another place: step 1's picture, marked partial
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }];
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.partial, true); assert.equal(r.body.few_seats, true);
   // both step-1 pictures show another place: nothing is shown, the phone asks for another photo (place check, 27.12 night)
   reset({ VIZ_STEPS: 'two' }); c = await customer();
   seenNext = [{ tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }];
