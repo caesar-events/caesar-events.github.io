@@ -1097,7 +1097,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.ok(h.els.view().includes('How would you like to seat everyone?'),'the model\'s own question is shown as it came');
   assert.ok(!/[a-z]/i.test(h.ctx.CH.a.slice(1).filter((a,i)=>h.ctx.CH.qs[i+1][2]!=='ai').join('')),'the answers kept are the Hebrew ones');
   const r=run('?live=1&chat=script',()=>null);r.ctx.S.guests=30;r.ctx.openChat();await idle(r);await r.ctx.answer('день рождения на 30 гостей');await idle(r);
-  assert.equal(L(r,'chatLang()'),'ru');assert.ok(r.els.view().includes('Привет!'),'Russian greeting');
+  assert.equal(L(r,'chatLang()'),'ru');assert.ok(r.els.view().includes('Здравствуйте!'),'Russian greeting, formal like the rest (вы)');
   assert.equal(r.ctx.CH.a[0],'день рождения на 30 гостей ⟨יום הולדת⟩','the answer kept has a Hebrew gloss for the rules and the rep');
   assert.ok(r.els.view().includes('день рождения на 30 гостей')&&!r.els.view().includes('⟨'),'the customer sees their own words, never the gloss');
   assert.equal(L(r,'glossed("летом вечером во дворе")'),'летом вечером во дворе ⟨קיץ, בערב, בחוץ⟩');assert.equal(L(r,'glossed("summer evening")'),'summer evening','English needs no gloss');
