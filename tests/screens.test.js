@@ -5,7 +5,7 @@
 const fs = require('fs'), assert = require('assert/strict');
 globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
-const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+const html = (fs.readFileSync(__dirname + '/../index.html', 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */);
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 // the source from `start` up to (not including) the first `end` after it
 const cut = (start, end) => { const i = html.indexOf(start); assert.ok(i >= 0, 'missing in index.html: ' + start); const j = html.indexOf(end, i + start.length); assert.ok(j > i, 'no end after ' + start + ': ' + end); return html.slice(i, j); };
@@ -575,7 +575,7 @@ t('back closes a full-screen layer (picture, 360 view) first and stays on the sa
 t('every screen change past home puts the guard in place, and the photo and guests screens have a visible way back', () => {
   assert.ok(/function go\(s\)\{[^\n]*if\(s!=='home'\)backGuard\(\)/.test(html));
   assert.ok(cut('photo:()=>', '\nguests:()=>').includes("${backBtn('חזרה למסך הפתיחה',\"go('home')\")}"), 'the photo screen goes back with the round button at the top (UX rule 26.12)');
-  assert.equal((cut('guests:()=>', '\nscan:()=>').match(/onclick="go\('photo'\)">תמונה אחרת</g) || []).length, 2);
+  assert.equal((cut('function qsPage(){', '\nfunction openSkip').match(/onclick="go\('photo'\)">תמונה אחרת</g) || []).length, 2, 'the conversation page, before and after the chat');
 });
 
 t('the list screen send bar says what the number counts: "11 פריטים במפרט", with the full purpose for a screen reader', () => {

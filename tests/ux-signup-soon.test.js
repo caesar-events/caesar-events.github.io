@@ -3,7 +3,7 @@
 // screen ("ההרשמה תיפתח בקרוב") with a way back: it doesn't blame the address, it says what stays on the phone, and it never says "try
 // again". A real, passing mail fault (mail_busy) keeps its own "try again in a few minutes" line.
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = (fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */);
 const lang = fs.readFileSync(path.join(__dirname, '..', 'chat', 'lang.js'), 'utf8');
 const T = 'ההרשמה תיפתח בקרוב', B = 'כרגע עוד אי אפשר לשלוח קוד למייל, וזו לא בעיה בכתובת שלכם. מה שבחרתם עד עכשיו נשמר במכשיר הזה עד שתסגרו את הדף.';
 const j = html.indexOf('async function join(){'), je = html.indexOf('\n  S.user=v;', j), J = html.slice(j, je);

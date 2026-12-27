@@ -7,10 +7,9 @@ let n = 0; const ok = (name, f) => { f(); n++; console.log('ok ' + name); };
 const line = re => { const m = html.match(re); assert.ok(m, 'missing: ' + re); return m[0]; };
 const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, 'missing: ' + a); const j = html.indexOf(b, i + a.length); assert.ok(j > i, 'no end: ' + b); return html.slice(i, j); };
 
-ok('the page is on, and the chat asks the count', () => {
-  assert.ok(html.includes('const QS_PAGE=true;'));
-  assert.ok(html.includes('if(QS_PAGE)S.guestsAsk=true;'));
-  assert.ok(html.includes('guests:()=>QS_PAGE?qsPage():`<h2>כמה אורחים?</h2>'), 'the old screen stays behind the switch');
+ok('the conversation page is the guests screen, and the chat asks the count', () => {
+  assert.ok(html.includes('S.guestsAsk=true;'));
+  assert.ok(html.includes('guests:()=>qsPage(),'), 'the old screen is gone (git has it), so the first load is lighter');
 });
 
 ok('the conversation opens by itself on its page, and only then', () => {
@@ -28,7 +27,7 @@ ok('the conversation opens by itself on its page, and only then', () => {
   assert.equal(run({ scr: 'scan', busy: true }).opened, 0, 'not on the way to the picture');
   assert.equal(run({ scr: 'guests' }, { open: true }).opened, 0, 'not twice');
   const k = run({ scr: 'guests' }, { skip: true }); assert.equal(k.opened, 0, 'not over a kept chat being opened'); assert.equal(k.r.QS_SKIP, false, 'and only once');
-  assert.ok(html.includes("if(QS_PAGE&&s==='guests'&&s!==was)qsOpen()}"), 'go() calls it on arrival');
+  assert.ok(html.includes("if(s==='guests'&&s!==was)qsOpen()}"), 'go() calls it on arrival');
   assert.ok(html.includes("if(S.scr==='guests'&&o.chat){QS_SKIP=true;chatBack(o.chat,1)}"), 'a reload with a chat midway opens that chat, not a fresh one');
 });
 
@@ -60,13 +59,25 @@ ok('back from the sign-up after "רשימה כללית" opens the count again, n
   const jb = line(/function joinBack\(\)\{.*\n/);
   const run = (st, back) => {
     const env = { calls: [], QS_SKIP: false };
-    const f = new Function('S', 'go', 'openChat', 'openSkip', 'V', 'CH', 'env', 'const QS_PAGE=true;let QS_SKIP=false;' + jb + 'S.back=' + JSON.stringify(back) + ';joinBack();env.QS_SKIP=QS_SKIP;');
+    const f = new Function('S', 'go', 'openChat', 'openSkip', 'V', 'CH', 'env', 'let QS_SKIP=false;' + jb + 'S.back=' + JSON.stringify(back) + ';joinBack();env.QS_SKIP=QS_SKIP;');
     f(st, s => env.calls.push('go:' + s), () => env.calls.push('chat'), () => env.calls.push('skip'), {}, { a: ['x'] }, env);
     return env;
   };
   const a = run({}, 'analyze'); assert.deepEqual(a.calls, ['go:guests', 'skip']); assert.equal(a.QS_SKIP, true, 'the page does not open the chat over the sheet');
   assert.deepEqual(run({}, 'event').calls, ['go:guests', 'chat'], 'after the questions: the summary again');
   assert.deepEqual(run({ advised: true }, 'analyze').calls, ['go:guests'], 'after the questions, the general list from the summary page goes back to that page');
+});
+
+ok('the chat can offer the skip itself: chatSkip() closes the chat and opens the count', () => {
+  assert.ok(html.includes('function chatSkip(){stopSeen();closeSheet();openSkip()}'));
+});
+
+ok('the sign-up screen loads after the first screen: ui/join.js, asked for on the first step past home', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'ui', 'join.js'), 'utf8');
+  assert.ok(html.includes("join:()=>JOIN_T?JOIN_T():(joinLoad(),"), 'the screen waits for its file, and asks for it if a reload lands on it');
+  assert.ok(html.includes("function go(s){if(S.busy&&s!=='scan')return;if(s!=='home'&&!JOIN_T)joinLoad();"), 'loaded once the customer leaves home');
+  assert.ok(html.includes("el.src='ui/join.js'") && !html.includes('<script src="ui/join.js"'), 'not in the first load');
+  assert.ok(/^JOIN_T=\(\)=>S\.verify\?`<div class="v2 jn">/m.test(js) && js.includes("if(typeof S==='object'&&S.scr==='join'&&typeof render==='function')render();"), 'it draws the screen when it arrives on it');
 });
 
 console.log(`ux-no-guests: ${n} tests passed`);
