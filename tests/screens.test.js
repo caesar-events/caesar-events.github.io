@@ -379,6 +379,10 @@ t('the 360 view is off for now (Noam 21.12: a real 360 or none): no 360 button o
 t('a picture from before a change says so and offers to update it, without compare or 360', () => {
   const { h } = result({ VZ: { ...PIC, key: 'old' } });
   assert.ok(has(h, 'ההדמיה מלפני השינוי') && btn(h, 'לעדכן את ההדמיה') && !has(h, 'vcmp'));
+  // UX 28.12 (Noam took an outdated picture for the new one): the picture is dimmed and its one update button sits on it
+  assert.ok(has(h, 'class="shot vz stale"') && has(h, '<div class="vold"><p>ההדמיה עוד לא כוללת את השינוי</p><button class="vb vzb go" onclick="realistic()">לעדכן את ההדמיה</button></div>'));
+  assert.equal(h.split('>לעדכן את ההדמיה</button>').length - 1, 1, 'one update button, on the picture');
+  assert.ok(!has(result({ VZ: PIC }).h, 'stale'), 'a current picture is not dimmed');
 });
 t('compare: the photo view adds the cmp class; a freshly arrived picture fades in and shows the picture', () => {
   assert.ok(has(result({ VZ: PIC, CMP: 1 }).h, 'class="shot vz cmp"'));
