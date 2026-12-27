@@ -219,3 +219,25 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 @media (max-width:639px){.scr:has(>.stick) .stick .shot.vz img{max-height:72cqh}}
 .scr:has(>.stick) .stick .vnote{margin:var(--v2-2) 0 0;text-align:center;color:var(--v2-ink-3);font-size:var(--v2-t-xs)}
 .scr:has(>.stick) .vnote.v2-decor{margin:var(--v2-4) 0 0;color:var(--v2-ink-3);font-size:var(--v2-t-xs)}
+/* ---------- 11. the conversation's page (QS_PAGE, UX #966): the photo large, the words on the start side, one strong button ---------- */
+.scr:has(>.gshot)>h2{margin:var(--v2-2) 0 var(--v2-4);font-size:var(--v2-t-h1);line-height:1.12;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.scr:has(>.gshot) .gshot{margin:0}
+.scr:has(>.gshot) .gshot .shot{width:100%;max-width:560px;aspect-ratio:4/3;max-height:46cqh;margin-inline:0;border-radius:var(--v2-r-l);box-shadow:none;overflow:hidden}
+.scr:has(>.gshot) .gshot .shot img{width:100%;height:100%;object-fit:cover}
+.scr:has(>.gshot) :is(.gwhy,.groom){margin:var(--v2-4) 0 0;text-align:start;color:var(--v2-ink-2);font-size:var(--v2-t-body);line-height:1.5;max-width:46ch}
+.scr:has(>.gshot) .groom{color:var(--v2-ink);font-weight:600}
+.scr:has(>.gshot) .stack{justify-items:stretch;gap:var(--v2-1);margin-top:var(--v2-5);max-width:560px}
+.scr:has(>.gshot) .stack .lnk{justify-self:start;min-height:44px;padding:0;color:var(--v2-ink-2);font-weight:600;text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+.scr:has(>.gshot) .sty{margin-top:var(--v2-4)}
+@container (max-height:585px){.scr:has(>.gshot) .gshot{display:block}.scr:has(>.gshot) .gshot .shot{max-height:34cqh}}
+/* the small count window of the general list (openSkip): a plain title, one big number between two quiet rounds, the ready counts as pills */
+#sheetBody:has(>.count)>h4{margin:var(--v2-2) 0 var(--v2-1);font-size:var(--v2-t-h2);font-weight:750;letter-spacing:-.01em;color:var(--v2-ink)}
+#sheetBody:has(>.count)>p{margin:0;color:var(--v2-ink-2);font-size:var(--v2-t-body);line-height:1.5}
+#sheetBody>.count{margin:var(--v2-5) 0 var(--v2-3);gap:var(--v2-5)}
+#sheetBody>.count b{font-size:64px;font-weight:800;letter-spacing:-.03em;color:var(--v2-ink)}
+#sheetBody>.count button{width:56px;height:56px;background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);color:var(--v2-ink)}
+#sheetBody:has(>.count) .gq{justify-content:center}
+#sheetBody:has(>.count) .gq .chipb{min-height:44px;border-radius:999px;background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line-2);color:var(--v2-ink);font-weight:600}
+#sheetBody:has(>.count) .gq .chipb[aria-pressed=true]{background:var(--v2-ink);color:var(--v2-paper);box-shadow:none}
+#sheetBody:has(>.count)>.btn{width:100%;margin-top:var(--v2-4)}
+#sheetBody:has(>.count)>.lnk{display:block;margin:var(--v2-1) auto 0;min-height:44px;color:var(--v2-ink-2);font-weight:600}
