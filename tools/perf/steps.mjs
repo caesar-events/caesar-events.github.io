@@ -60,10 +60,11 @@ async function step(screen, act, appear) {
 
 await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "להתחיל מתמונה" }));
 await step("photo", () => page.getByRole("button", { name: "להתחיל מתמונה" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
-await step("guests", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "כמה אורחים?" }));
+// UX 27.12 night: no guests screen; the conversation page, with the chat opening over it by itself
+await step("conversation page", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "ספרו לנו על האירוע" }));
 // UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list
 const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
-await step("chat", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), chat.getByText("ספרו לי על האירוע שלכם"));
+await step("chat", () => page.waitForTimeout(0), chat.getByText("ספרו לי על האירוע שלכם"));
 const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני התמונה" });
 await cls();
 const t0 = Date.now(), b0 = bytes, f0 = files, i0 = img, j0 = js;

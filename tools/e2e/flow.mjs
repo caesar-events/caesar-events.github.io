@@ -129,11 +129,12 @@ async function toGuests(page, see, upload = false) {
   // on a phone the gallery link (#fgal) is how a saved photo comes in; a computer has only #fcam
   if (upload) await page.locator((await page.locator("#fgal").count()) ? "#fgal" : "#fcam").setInputFiles("assets/venue.jpg");
   else await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
-  await see("guests screen", page.getByRole("heading", { name: "כמה אורחים?" }), 30000);
+  await see("conversation page", page.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000); // UX 27.12 night: no guests screen; the count is asked in the chat
 }
 // UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list (signUpLate)
-async function signUp(page, see) {
-  await page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click();
+async function signUp(page, see) { // the chat opens by itself on its page; the questions button is the way back into it
+  await chatOf(page).waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  if (!(await chatOf(page).isVisible().catch(() => false))) await page.getByRole("button", { name: /להמשיך לשאלות על האירוע|להמשיך בשיחה/ }).click();
 }
 const joinOf = (page) => page.getByRole("heading", { name: "רגע לפני התמונה" });
 async function signUpLate(page, see) {
@@ -153,10 +154,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await fits(page, how, "home screen");
   await toGuests(page, see, upload);
-  await fits(page, how, "guests screen");
-  await page.getByRole("button", { name: "אורח אחד יותר" }).click();
-  if ((await page.getByRole("slider", { name: "מספר אורחים" }).inputValue()) !== "31") await fail(page, `${how}: the + button did not add a guest`);
-  step(`${how}: + adds a guest`);
+  await fits(page, how, "conversation page");
 
   await signUp(page, see);
   await see("chat opens", chatOf(page).getByText("ספרו לי על האירוע שלכם"));
@@ -227,7 +225,6 @@ async function resume(browser) {
   await page.goto(URL0);
   await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
-  await page.getByRole("button", { name: "אורח אחד יותר" }).click();
   await signUp(page, see);
   await see("chat opens", chatOf(page).getByText("ספרו לי על האירוע שלכם"));
   if (asked.includes("join")) await fail(page, `${how}: sign-up came before the questions`);
@@ -235,8 +232,8 @@ async function resume(browser) {
   const { answers } = await answerChat(page, how, { stopAfter: 2 });
   if (answers < 2) await fail(page, `${how}: the chat took only ${answers} answers`);
   await chipsOf(page).first().waitFor({ state: "visible", timeout: 10000 }).catch(() => fail(page, `${how}: no next question after ${answers} answers`));
-  const at = (await chipsOf(page).allTextContents()).join("|");
-  step(`${how}: chat left after ${answers} answers`);
+  const at = (await chipsOf(page).allTextContents()).join("|"), g0 = await page.evaluate(() => S.guests);
+  step(`${how}: chat left after ${answers} answers (${g0} guests)`);
   await page.waitForTimeout(600);
 
   // the phone reloads the tab (app switch, low memory)
@@ -256,16 +253,13 @@ async function resume(browser) {
   const see2 = seer(page2, later);
   await page2.goto(URL0);
   await see2("home offers to go on with the event", page2.getByRole("button", { name: "להמשיך את האירוע" }));
-  if (!(await page2.getByText(/31 אורחים/).count())) await fail(page2, `${later}: the home screen does not say the kept event is for 31 guests`);
+  if (!(await page2.getByText(new RegExp(g0 + " אורחים")).count())) await fail(page2, `${later}: the home screen does not say the kept event is for ${g0} guests`);
   await page2.getByRole("button", { name: "להמשיך את האירוע" }).click();
   await see2("photo screen", page2.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   await page2.getByRole("button", { name: /מקום לדוגמה/ }).click();
-  await see2("guests screen", page2.getByRole("heading", { name: "כמה אורחים?" }), 30000);
-  if ((await page2.getByRole("slider", { name: "מספר אורחים" }).inputValue()) !== "31") await fail(page2, `${later}: the guest count was not kept`);
-  const goChat = page2.getByRole("button", { name: "להמשיך בשיחה" });
-  try { await goChat.waitFor({ state: "visible", timeout: 4000 }); step(`${later}: the questions button says "להמשיך בשיחה"`); }
-  catch { notes.push(`${later}: the guests screen still says "להמשיך לשאלות על האירוע" although the chat goes on`); }
-  await page2.getByRole("button", { name: /להמשיך בשיחה|להמשיך לשאלות על האירוע/ }).click();
+  await see2("conversation page", page2.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);
+  if ((await page2.evaluate(() => S.guests)) !== g0) await fail(page2, `${later}: the guest count was not kept`);
+  // the kept chat opens by itself on the same question
   await chipsOf(page2).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => fail(page2, `${later}: the chat did not open`));
   const again = (await chipsOf(page2).allTextContents()).join("|");
   if (again !== at) await fail(page2, `${later}: the chat asks another question ("${again}" instead of "${at}")`);
