@@ -50,6 +50,7 @@ const STATES = {
   'מפרט: תאריך שעבר': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2025-01-01';go('checkout');setTimeout(placeOrder,50)`,
   'מפרט: כתובת ארוכה מאוד': `S.made=true;S.addr='רחוב הרב שלמה גורן פינת שדרות יהודית 117, קומת קרקע, כניסה מהחניון האחורי ליד המעלית, מתחם האירועים גני התקווה, קריית אונו';S.date='2027-06-01';go('checkout')`,
   'נשלח: כתובת ארוכה מאוד': `S.made=true;S.phone='050-1234567';S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'רחוב הרב שלמה גורן פינת שדרות יהודית 117, קומת קרקע, כניסה מהחניון האחורי ליד המעלית, מתחם האירועים גני התקווה, קריית אונו',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות, 2 ספות, 3 ברים'};go('done')`,
+  'פתיחה: רענון אחרי שליחה': `SENT={t:Date.now(),no:'K-123456',d:'2027-06-01'};go('home')`,
   'מפרט: שולחים, ולחיצה נוספת': `S.made=true;S.addr='הרצל 1, תל אביב';S.date='2027-06-01';go('checkout');setTimeout(()=>{sendState(1);S.busy=true;placeOrder()},50)`,
   'נשלח: מסך הסיום': `S.made=true;S.phone='050-1234567';S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות',wt:{t:10,ch:100,x:[]}};go('done')`,
   'נשלח: שאלות נפוצות': `S.made=true;S.order={no:'K-123456',saved:1,delivered:1,mailed:1,addr:'הרצל 1, תל אביב',dateText:'1.6.2027',what:'10 שולחנות, 100 כיסאות',wt:{t:10,ch:100,x:[]}};go('done');setTimeout(()=>{if(typeof openFaq==='function')openFaq()},300)`,

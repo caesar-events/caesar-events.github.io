@@ -1145,8 +1145,8 @@ document.addEventListener('input',e=>{const id=e.target&&e.target.id,t=$('toast'
 let sw=null,swLast=0,sendArm=0;
 // UX 13.12 (friction): the address and date sit at the bottom of a long spec. Until they are filled, the send bar says
 // what is missing, and a tap on it takes the customer to that field, rather than a swipe that only then says no.
-const sendNeed=()=>(S.addr||'').trim().length<5?'addr':!S.date?'date':'';
-const NEED_LAB={addr:'חסרה כתובת.',date:'חסר תאריך.'},needText=k=>tu(NEED_LAB[k]+' '+((typeof DESK!=='undefined'&&DESK)?'לחצו':'הקישו')+' כאן כדי להשלים');
+const sendNeed=()=>(S.addr||'').trim().length<5?'addr':!S.date?'date':typeof today==='function'&&S.date<today()?'past':''; // a past date is named on the bar too (night 27-28.12)
+const NEED_LAB={addr:'חסרה כתובת.',date:'חסר תאריך.',past:'התאריך כבר עבר.'},needText=k=>tu(NEED_LAB[k]+' '+((typeof DESK!=='undefined'&&DESK)?'לחצו':'הקישו')+' כאן כדי להשלים');
 // the label says "כאן", so while something is missing a tap anywhere on the bar (not only the knob) goes to it
 function trackTap(e){if(e.target.closest&&e.target.closest('#knob'))return;if(S.scr==='checkout'&&!S.busy&&sendNeed())placeOrder()}
 const needLab=()=>{if(sendArm||S.busy||S.scr!=='checkout')return;const k=$('knob'),l=k&&k.parentElement.querySelector('.lab'),n=sendNeed();
@@ -1990,7 +1990,8 @@ function sendState(on){const k=$('knob'),bar=k&&k.parentElement,l=bar&&bar.query
   if(on){k.style.transform=`translateX(${(typeof getComputedStyle==='function'&&getComputedStyle(k).direction==='ltr'?1:-1)*Math.max(0,bar.getBoundingClientRect().width-k.offsetWidth-8)}px)`;bar.style.setProperty('--p',1);k.setAttribute('aria-busy','true');k.setAttribute('aria-label',tu('שולחים לנציג'));if(l)l.textContent=tu('שולחים לנציג…')}
   else{k.style.transform='';bar.style.setProperty('--p',0);k.removeAttribute('aria-busy');k.setAttribute('aria-label',tu('לשלוח לנציג'));if(l)l.textContent=tu((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח לנציג':'החליקו כדי לשלוח לנציג')}}
 // design 13.12: a send that failed is not a mistake in a field, so it shows as a notice by the send bar (not under the address, which #334 paints red)
-function SEND_FAIL(b,h){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=h?notice(tu(h),tu(b),'','','wait'):notice(tu('המפרט עוד לא נשלח'),tu(b),'prob');e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function SEND_FAIL(b,h){const e=$('senderr');if(!e)return;ANN.clear();e.innerHTML=h?notice(tu(h),tu(b),'','','wait'):notice(tu('המפרט עוד לא נשלח'),tu(b),'prob');e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  const k=$('knob'),l=k&&k.parentElement.querySelector('.lab');if(l)l.textContent=tu((typeof DESK!=='undefined'&&DESK)?'גררו את העיגול כדי לשלוח שוב':'החליקו כדי לשלוח שוב')} // the bar says it's a second try (night 27-28.12)
 async function placeOrder(){
   if(S.scr!=='checkout'||S.busy)return; // an order can only be placed once, from the order screen
   {const se=$('senderr');if(se)se.innerHTML=''} // a new try clears the last send failure
