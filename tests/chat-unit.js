@@ -1320,6 +1320,13 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   h=await go(P({food:'buffet'}),['יום הולדת','קיץ, בערב','מזנון']);assert.equal(h.calls.filter(c=>c.u==='advise').length,0,'tapped or clear answers are never sent');
   {const d=run('?chat=script',P({kind:'family'}));d.ctx.LIVE=false;d.ctx.S.guests=30;d.ctx.openChat();await idle(d);await d.ctx.answer('חוגגים לסבא שחזר מחו"ל אחרי שנתיים');await idle(d);assert.equal(d.calls.length,0,'the demo (no live site) never calls the server')}
   h=await go(P({kind:'family'}),['חוגגים לסבא שחזר מחו"ל אחרי שנתיים'],'?live=1&chat=script');assert.ok(h.calls.every(c=>c.u==='advise'),'only the chat server');
+  // next release: a field the model gives is kept only when the customer's own words point to it (the 30 sentences of 27.12 night, tests/chat-read-sentences.json)
+  {const c=run('?live=1&chat=script',()=>null),shown=(f,v,t)=>vm.runInContext(`mShown(${JSON.stringify(f)},${JSON.stringify(v)},${JSON.stringify(t)})`,c.ctx);
+   for(const x of require('./chat-read-sentences.json'))for(const [f,v] of Object.entries(x.want))if(v&&f!=='guests')assert.ok(shown(f,v,x.text),`a right reading dropped: ${f}=${v} in "${x.text}"`);
+   for(const [f,v,t] of [['kind','family','אה כן אז זה יהיה ככה בגינה אולי שבעים איש נגיד אוכל שכל אחד לוקח'],['time','evening','אירוע חברה על הדשא באביב, בערך 120 עובדים'],['seating','full',"We're doing a bat mitzvah in a hall, with a served dinner"],['time','day','יומולדת 40 לאישתי'],['season','summer','מסיבת רווקות לחברה שלי']])
+    assert.ok(!shown(f,v,t),`a guess kept: ${f}=${v} in "${t}"`);
+   h=await go(P({kind:'family',food:'buffet',setting:'outdoor'},70),['אה כן אז זה יהיה ככה בגינה אולי שבעים איש נגיד אוכל שכל אחד לוקח']);
+   assert.notEqual(vm.runInContext('eventProfile().kind',h.ctx),'family','the guessed kind is not taken');}
   ok('the model reads typed words before sign-up: it fills only what the rules could not read, nothing invented, and the rules go on without it');}
  // UX's walk, 27.12 night: a tapped 100 shows 100 when the count comes back; a quiet general-list link under the first question only;
  // no "מכין לכם את המפרט…" while sign-up is still ahead

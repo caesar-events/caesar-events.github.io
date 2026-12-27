@@ -113,14 +113,34 @@ const mGaps=v=>{const t=String(v);return [!kindOf(kindSelf(t))&&'kind',!guestsIn
 const M_KIND={brit:'ברית',henna:'חינה',enlist:'מסיבת גיוס',birthday:'יום הולדת',family:'אירוח משפחתי',mitzvah:'בר מצווה',mimouna:'מימונה',bachelorette:'מסיבת רווקות',toast:'הרמת כוסית',wedding:'חתונה',company:'אירוע חברה',holiday:'חג'},
  M_SEASON={summer:'בקיץ',winter:'בחורף',mid:'באביב'},M_TIME={morning:'בבוקר',day:'בצהריים',evening:'בערב'},M_SET={outdoor:'בחוץ',indoor:'בפנים',both:'גם בחוץ וגם בפנים'},
  M_FOOD={buffet:'מזנון',served:'הגשה לשולחנות',light:'רק כיבוד קל',none:'בלי אוכל'},M_SEAT={full:'כולם יושבים',mixed:'חלק יושבים וחלק עומדים',standing:'קבלת פנים'};
+// Next release (coordinator 27.12 night, after the 30-sentence run): the model may fill a blank on its own ("in the garden … buffet" read
+// as family, "a company event on the lawn" read as evening). So a field it gives is kept only when the customer's own words hold something
+// that points to it: loose stems in four languages, typos included. No match, no field, and the question is asked or the summary says we chose.
+const M_EVID={
+ kind:{wedding:/חת[ו]?נ|חופה|אירוסין|wedd|marr|engag|свад|венча|помолвк|عرس|زفاف|خطوب|فرح/i,birthday:/הולדת|יומולדת|יום ?הולדת|birthday|b-?day|день рожд|днюх|юбиле|ميلاد/i,
+  family:/משפח|סבא|סבתא|הורים|אמא|אבא|דוד|נכד|חוזר|חוזרת|family|grand|parents|relatives|сем|родств|бабушк|дедушк|عائل|أسر|جد|جدة/i,
+  mitzvah:/מצו|mitzv|мицв|ميتسفا|متسفا/i,brit:/ברית|בריתה|brit|bris|baby naming|брит|بريت|تسمية/i,company:/חבר[הת]|עובד|צוות|משרד|עבודה|company|corporate|office|team|staff|work|корпорат|сотрудник|офис|компани|شركة|موظف|مكتب|عمل/i,
+  henna:/חינה|henna|хна|حناء|حنة/i,enlist:/גיוס|צבא|army|enlist|арми|призыв|جيش|تجنيد/i,bachelorette:/רווק|bachelor|hen party|мальчишник|девичник|عزوبي/i,toast:/כוסית|toast|тост|نخب/i,
+  mimouna:/מימונ|mimoun|мимун|ميمون/i,holiday:/חג|פסח|סוכות|חנוכה|פורים|שבועות|ראש השנה|holiday|passover|hanuk|purim|sukkot|праздн|عيد/i},
+ season:{summer:/קיץ|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|שבועות|סוכות|ראש השנה|summer|may|june|july|august|september|october|лет|ма[йяе]|июн|июл|август|сентябр|октябр|صيف|مايو|أيار|يونيو|حزيران|يوليو|تموز|أغسطس|آب|سبتمبر|أيلول|أكتوبر|تشرين الأول/i,
+  winter:/חורף|נובמבר|דצמבר|ינואר|פברואר|מרץ|חנוכה|פורים|winter|november|december|january|february|march|зим|ноябр|декабр|январ|феврал|март|شتاء|نوفمبر|ديسمبر|يناير|فبراير|مارس|كانون|شباط|آذار/i,
+  mid:/אביב|סתיו|אפריל|פסח|עצמאות|spring|autumn|fall|april|passover|весн|осен|апрел|ربيع|خريف|أبريل|نيسان/i},
+ time:{morning:/בוקר|morning|утр|صباح/i,day:/צהר|אחה"?צ|אחר הצהריים|ביום|במהלך היום|בשעות היום|noon|afternoon|daytime|lunch|днём|днем|обед|полдень|ظهر|نهار|بعد الظهر/i,evening:/ערב|לילה|evening|night|dinner|вечер|ноч|ужин|مساء|ليل|عشاء/i},
+ setting:{outdoor:/חוץ|גינה|(?:^|[^א-ת])[בה]?גן(?:$|[^א-ת])|חצר|גג|מרפסת|דשא|חוף|פתוח|outdoor|outside|garden|yard|roof|balcon|terrace|patio|lawn|beach|open air|улиц|сад|двор|крыш|балкон|терас|пляж|открыт|خارج|حديقة|ساحة|سطح|شرفة|شاطئ|عشب/i,
+  indoor:/בית|סלון|אולם|חדר|בפנים|משרד|מסעדה|indoor|inside|home|house|hall|room|office|restaurant|дом|зал|офис|комнат|помещени|ресторан|داخل|بيت|منزل|قاعة|غرفة|مكتب|مطعم/i,
+  both:/(?:חוץ|גינה|חצר|outside|garden|улиц|сад|خارج|حديقة)[^]*?(?:בית|אולם|בפנים|inside|hall|дом|зал|داخل|قاعة)|(?:בית|אולם|בפנים|inside|hall|дом|зал|داخل|قاعة)[^]*?(?:חוץ|גינה|חצר|outside|garden|улиц|сад|خارج|حديقة)/i},
+ food:{buffet:/מזנון|בופה|לוקח|לוקחים|לבד|buffet|self|фуршет|шведск|бюфет|سام|بوفيه|بوفه|يخدم نفسه/i,served:/מוגש|הגשה|מגישים|ארוחה|served|seated dinner|plated|serve|подают|подач|обслуж|مقدم|تقديم|وجبة/i,
+  light:/כיבוד|קליל|קלה|קל(?:$|[^א-ת])|עוג|שתי|נשנוש|light|snack|cake|drinks|finger|закуск|торт|напит|лёгк|легк|خفيف|كعك|مشروب|مقبلات/i,none:/בלי אוכל|אין אוכל|no food|без еды|بدون طعام|بلا أكل/i},
+ seating:{full:/יושב|ישיבה|שולחנות|seat|sit|sitting|сид|посад|рассад|جلوس|يجلس|جالس/i,mixed:/חלק|חצי|רוב|some|half|most|част|половин|большинств|بعض|نصف|معظم/i,standing:/עומד|עמידה|יעמד|עמדו|קוקטייל|קבלת פנים|מסתובב|stand|cocktail|reception|mingl|сто[ия]|фуршет|коктейл|وقوف|واقف|كوكتيل|استقبال/i}};
+const mShown=(f,val,t)=>!!(M_EVID[f]&&M_EVID[f][val]&&M_EVID[f][val].test(t));
 // the model's reading as a Hebrew gloss the rules read (like the gloss of a Russian or Arabic answer); the bubble shows the customer's own words.
 // A count only when the words hold a number (digits or a number word), so the model never makes one up.
 function mGloss(v,g){const t=String(v).replace(/ ⟨[^⟩]*⟩/g,''),gap=mGaps(v),add=[];
- if(gap.includes('kind')&&M_KIND[g.kind]&&!MOURN.test(t))add.push(M_KIND[g.kind]); // a memorial is never given another kind's warm words
+ if(gap.includes('kind')&&M_KIND[g.kind]&&!MOURN.test(t)&&mShown('kind',g.kind,t))add.push(M_KIND[g.kind]); // a memorial is never given another kind's warm words
  if(gap.includes('guests')&&g.guests>0&&(/\d/.test(t)||numOf(t)===g.guests||/מאה|מאתיים|hundred|сто|двест|مئة|مية|ميت/i.test(t)))add.push(g.guests+' אורחים');
- if(gap.includes('season')&&M_SEASON[g.season])add.push(M_SEASON[g.season]);if(gap.includes('time')&&M_TIME[g.time])add.push(M_TIME[g.time]);
- if(gap.includes('setting')&&M_SET[g.setting])add.push(M_SET[g.setting]);if(gap.includes('food')&&M_FOOD[g.food])add.push(M_FOOD[g.food]);
- if(gap.includes('seating')&&M_SEAT[g.seating])add.push(M_SEAT[g.seating]);
+ if(gap.includes('season')&&M_SEASON[g.season]&&mShown('season',g.season,t))add.push(M_SEASON[g.season]);if(gap.includes('time')&&M_TIME[g.time]&&mShown('time',g.time,t))add.push(M_TIME[g.time]);
+ if(gap.includes('setting')&&M_SET[g.setting]&&mShown('setting',g.setting,t))add.push(M_SET[g.setting]);if(gap.includes('food')&&M_FOOD[g.food]&&mShown('food',g.food,t))add.push(M_FOOD[g.food]);
+ if(gap.includes('seating')&&M_SEAT[g.seating]&&mShown('seating',g.seating,t))add.push(M_SEAT[g.seating]);
  if(!add.length)return v;CH.mread=(CH.mread||0)+1;{const at=(CH.a||[]).length;CH.said0=CH.said0||{};if(!CH.said0[at])CH.said0[at]=t} /* the bubble keeps the customer's own words */const m=String(v).match(/ ⟨([^⟩]*)⟩$/);return m?String(v).slice(0,m.index)+' ⟨'+m[1]+', '+add.join(', ')+'⟩':v+' ⟨'+add.join(', ')+'⟩'}
 const guestsAns=t=>{t=String(t||'');if(OVER_RX.test(t)&&!guestsIn(t.replace(OVER_RX,' ')))return MAXG+1;const g=guestsIn(t);if(g)return g;if(/^\D{0,20}\d{1,4}\s*\+?\s*\D{0,30}$/.test(t)&&!/(?:שנ|year|לגיל|בן |בת |ב-?\d|:\d)/.test(t))return numOf(t);const w=/^[א-ת\s]{2,30}$/.test(t.trim())?numOf(t):0;return w>0&&w<=2000?w:0}; // at the count question a bare number or a number in words is the count
 const rulesQS=(withG)=>!CH.ai&&(S.guestsAsk||withG||CH.qs&&CH.qs.some(q=>q[2]==='guests'))?[QS[0],GQ,...QS.slice(1)]:QS.slice();
