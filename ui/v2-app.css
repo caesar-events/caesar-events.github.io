@@ -108,6 +108,10 @@ h2{letter-spacing:-.015em}
     border-inline-end:1px solid var(--v2-line);padding-inline:clamp(24px,3vw,48px);transform:none}
   .hosted .phone:not(.home) .sheet>div.full .chat::before{display:none}
   .hosted .phone:not(.home) .sheet>div.full .chat{justify-content:flex-start;padding-top:var(--v2-5)}
+  .hosted .phone:not(.home) .sheet>div.full .chat{flex:0 1 auto}
+  .hosted .phone:not(.home) .sheet>div.full .chat>:first-child{margin-top:0!important}
+  .hosted .phone:not(.home) .sheet>div.full .cin{margin-top:auto}
+  .hosted .phone:not(.home) .sheet>div.full #chctl .styc{margin-block:var(--v2-4) var(--v2-5)}
   .hosted .phone:not(.home):has(.sheet.open>div.full){--v2-panel:min(560px,44vw)}
   .hosted .phone:not(.home):has(.sheet.open>div.full) .stepbar{visibility:hidden}
   .hosted .phone:not(.home):has(.sheet.open>div.full) .scr{display:flex;flex-direction:column;padding:var(--v2-4) clamp(32px,4vw,64px) var(--v2-6);padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px));overflow:hidden}
