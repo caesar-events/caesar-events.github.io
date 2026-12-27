@@ -4,4 +4,4 @@
      The button fakes an older event picture in the 375 frame (picture made before a change), for screenshots. -->
 <div>390×844<iframe id="a" src="index.html?lang=he" width="390" height="844"></iframe></div>
 <div>375×667<iframe id="b" src="index.html?lang=he" width="375" height="667"></iframe>
-<button onclick="var o=document.getElementById('o');try{var w=document.getElementById('b').contentWindow;w.eval('VZ.on=true;VZ.busy=false;VZ.err=\'\';VZ.img=\'assets/venue.jpg\';VZ.key=\'old\';S.made=true;S.scr!==\'result\'?go(\'result\'):render()');o.textContent='ok'}catch(e){o.textContent=String(e)}">old picture</button><pre id="o"></pre></div>
+<button onclick="var o=document.getElementById('o');try{var w=document.getElementById('b').contentWindow;var d=w.document,sc=d.createElement(\'script\');sc.textContent=('VZ.on=true;VZ.busy=false;VZ.err=\'\';VZ.img=\'assets/venue.jpg\';VZ.key=\'old\';S.made=true;S.scr!==\'result\'?go(\'result\'):render()');d.body.appendChild(sc);o.textContent='ok'}catch(e){o.textContent=String(e)}">old picture</button><pre id="o"></pre></div>
