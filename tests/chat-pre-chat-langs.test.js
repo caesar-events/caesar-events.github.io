@@ -15,7 +15,7 @@ const ANS=[{seating:'כולם יושבים'},{when:'in August, in the evening',p
   const qs=h.ctx.CH.qs.filter((q,j)=>!h.ctx.CH.auto[j]).map(q=>q[0]);assert.strictEqual(new Set(qs).size,qs.length,tag+': a question asked twice: '+qs.join(' | '));
   assert.ok(!/יווני|greek|греч|يوناني/i.test(h.els.chat.innerHTML+(h.ctx.S.style||'')),tag+': "יווני"');n++}
  // seating in other words
- const c=run('?live=1',()=>null),seat=t=>vm.runInContext(`seatsOf(glossed(${JSON.stringify(t)}))`,c.ctx);
+ const c=run('?live=1&chat=ai',()=>null),seat=t=>vm.runInContext(`seatsOf(glossed(${JSON.stringify(t)}))`,c.ctx);
  for(const [t,want] of [['الجميع جالسون','full'],['كلهم سيجلسون','full'],['بعضهم جالس وبعضهم واقف','mixed'],['كلهم واقفين','standing'],['все будут сидеть','full'],['все стоят','standing'],
   ['everyone stands','standing'],['most stand','standing'],['not everyone stands','mixed'],['כולם יושבים','full'],['לא כולם עומדים','mixed']]){assert.strictEqual(seat(t),want,t);n++}
  // a request that is only a question: the answer alone
