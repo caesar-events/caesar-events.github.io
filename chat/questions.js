@@ -13,7 +13,8 @@ const Q={kind:['ספרו לי על האירוע שלכם',['חתונה','בר / 
  style:['איזה סגנון אתם רוצים?',['לבן','בוהו שיק','כפרי','קלאסי'],'style'], // "ציוד לבן", never "יווני" (Noam 21.12); the style question itself is no longer asked
  wish:['זה מה שהבנתי. אפשר לשנות כל שורה, או לכתוב משהו נוסף.',[NOSKIP],'wish']};
 const STYLE_WORK=['עסקי נקי','מודרני','קלאסי','כפרי'];
-const QS=[Q.kind,Q.when,Q.place,Q.food,Q.wish]; // night 28.12 (Noam: "השאלות ממש מסורבלות"): one open question, then only when and food if missing; the place comes from the photo, the seating is a default shown in the summary, and the wish question is the summary
+const QS=[Q.kind,Q.when,Q.place,Q.food,Q.wish];
+const GQ=['כמה אורחים בערך?',['20','50','100','150+'],'guests']; // night 28.12: the count inside the chat, asked only when the page sets S.guestsAsk (no guests screen) and the first answer gave none // night 28.12 (Noam: "השאלות ממש מסורבלות"): one open question, then only when and food if missing; the place comes from the photo, the seating is a default shown in the summary, and the wish question is the summary
 const OLD_QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.wish]; // the old model-led chat (?chat=ai) and its fallback keep the seating question
 const QUIET='\u2063'; // an answer the chat fills by itself without a line of its own: the summary shows it
 const PLACE_GUESS='בחוץ (נבחר בשבילכם)',FOOD_GUESS=' (נבחר בשבילכם)',SEAT_ROW={full:'כיסא לכולם',mixed:'חלק יושבים וחלק עומדים',standing:'קבלת פנים עם מקום לעמידה'};

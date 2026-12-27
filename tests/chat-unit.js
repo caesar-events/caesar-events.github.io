@@ -1273,5 +1273,19 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.ok(g.els.chat.innerHTML.includes('אין בעיה, השארתי כיסא לכולם. אפשר לשנות בסיכום.'),'said once');
   const e=vm.runInContext('eventProfile()',g.ctx);assert.deepEqual([e.setting,e.seating],['outdoor','full'],'the defaults stand');
   ok('the summary comes back when the chat is opened again, shows pieces asked in words, and keeps a default after one "don\'t know"');}
+ {// night 28.12: the count inside the chat, when the page has no guests screen (S.guestsAsk): read from the first answer, asked only when missing, a stepper and quick numbers, one "don't know" keeps 50, a line in the summary
+  const sum=h=>vm.runInContext('sumRows(t=>t,t=>t)',h.ctx).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+  const go=async(ask,says)=>{const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;if(ask)h.ctx.S.guestsAsk=true;h.ctx.openChat();await idle(h);for(const a of says){if(a.startsWith('EDIT:')){h.ctx.chatEdit(a.slice(5));await idle(h);continue}await h.ctx.answer(a);await idle(h)}return h};
+  let h=await go(true,['יום הולדת']);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'guests','no count in the first answer: the count question comes second');
+  assert.deepEqual(plain(h.ctx.CH.qs[h.ctx.CH.a.length][1]),['20','50','100','150+'],'quick numbers');assert.ok(h.els.chctl.innerHTML.includes('class="cgs"')&&h.els.chctl.innerHTML.includes('chatGStep(10)'),'and a stepper');
+  vm.runInContext('chatGStep(10);chatGStep(10)',h.ctx);assert.equal(h.ctx.CH.gv,50,'the stepper moves by ten');await h.ctx.answer(String(h.ctx.CH.gv));await idle(h);
+  assert.equal(h.ctx.S.guests,50,'the stepper\'s number is the count');assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when');assert.ok(!h.els.chat.innerHTML.includes('הבנתי שיגיעו 50'),'no line saying it back');
+  h=await go(true,['חתונה ל-80 איש','קיץ, בערב']);assert.ok(!h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).some((q,i)=>q[2]==='guests'&&!h.ctx.CH.auto[i]),'a count in the first answer: not asked');assert.equal(h.ctx.S.guests,80);
+  h=await go(true,['יום הולדת','לא יודע','קיץ, בערב','מזנון']);assert.equal(h.ctx.S.guests,50,'a "don\'t know" keeps 50');assert.ok(h.els.chat.innerHTML.includes('אין בעיה, הנחתי 50 אורחים. אפשר לשנות בסיכום.'));assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish','and the chat goes on');
+  h=await go(true,['יום הולדת','150+','קיץ, בערב','מזנון']);assert.deepEqual([h.ctx.S.guests,h.ctx.S.big],[100,150],'150+ is a big event for the representative');assert.ok(sum(h).includes('150 אורחים'),'and the summary says 150: '+sum(h));
+  h=await go(true,['יום הולדת','מאה','קיץ, בערב','מזנון','EDIT:guests','40']);assert.equal(h.ctx.S.guests,40,'the summary\'s line changes the count');assert.ok(sum(h).includes('40 אורחים'));assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish','and comes back to the summary');
+  h=await go(false,['יום הולדת','קיץ, בערב','מזנון']);assert.ok(!h.ctx.CH.qs.some(q=>q[2]==='guests'),'with the guests screen (no S.guestsAsk) the count is never asked');assert.ok(sum(h).includes('30 אורחים'),'but the summary shows it');
+  h.ctx.chatEdit('guests');await idle(h);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'guests','and its line asks it');await h.ctx.answer('70');await idle(h);assert.equal(h.ctx.S.guests,70);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish');
+  ok('the count inside the chat: read, asked only when missing, a stepper, a default after "don\'t know", a line in the summary');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message,(e.stack||'').split('\n').slice(1,4).join(' | '));process.exit(1)});
