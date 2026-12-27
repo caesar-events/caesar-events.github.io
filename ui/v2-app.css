@@ -59,3 +59,50 @@ h2{letter-spacing:-.015em}
 .hero.dark.plain .hin .brand,.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:var(--v2-2)}
 .hero.dark.plain .langs{margin-top:auto;padding-top:var(--v2-4)}
 .hero.dark.plain .cta{width:100%;max-width:440px;margin:var(--v2-5) auto var(--v2-2)}
+
+/* ---------- 5. the computer: its own layout, not a phone in a frame (Caesar's site, 1024px and up) ----------
+   The opening is two columns (the words, the drawing). From the photo on, forms keep one calm column, and the result
+   puts the picture large on the left with the list beside it; the chat opens as a panel on the right with their
+   place beside it. Phones, tablets and the demo link are untouched. */
+@media (min-width:1024px){
+  .hosted body,.hosted .stage{background:var(--v2-paper)}
+  .hosted .stage,.hosted .stage:has(>.phone:not(.home)){display:block;max-width:none;padding:0;height:100%}
+  .hosted .pitch{display:none}
+  .hosted .phone,.hosted .phone:not(.home){height:100%;max-width:none;margin:0;border-radius:0;box-shadow:none}
+  .hosted .phone .top{padding-inline:var(--v2-gutter);min-height:72px}
+
+  /* the opening: words on the right, the drawing on the left, the languages at the bottom */
+  .hosted .phone.home .top{display:none}
+  .hosted .hero.dark.plain{min-height:100%}
+  .hosted .hero.dark.plain .hin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto auto auto auto 1fr auto;
+    column-gap:clamp(48px,6vw,120px);align-items:start;max-width:1320px;min-height:100%;margin:0 auto;padding:var(--v2-4) var(--v2-gutter) var(--v2-4);text-align:start}
+  .hosted .hero.dark.plain .hin > *{grid-column:1;margin-inline:0}
+  .hosted .hero.dark.plain .brand{grid-row:1;grid-column:1 / -1;justify-content:flex-start;margin:0 0 var(--v2-4)}
+  .hosted .hero.dark.plain .hi{grid-row:3;margin:0 0 var(--v2-3);text-align:start}
+  .hosted .hero.dark.plain h1{grid-row:4;font-size:var(--v2-t-display)}
+  .hosted .hero.dark.plain .say{grid-row:5;margin:var(--v2-5) 0 0;text-align:start;max-width:38ch;font-size:clamp(17px,.4vw + 15.5px,20px)}
+  .hosted .hero.dark.plain .cta{grid-row:6;width:auto;min-width:280px;justify-self:start;margin:var(--v2-6) 0 var(--v2-3)}
+  .hosted .hero.dark.plain .fine{grid-row:7;justify-content:flex-start;text-align:start}
+  .hosted .hero.dark.plain .v2-scene{grid-column:2;grid-row:2 / 9;align-self:center;height:auto;aspect-ratio:4/5;max-height:min(76vh,700px);margin:0}
+  .hosted .hero.dark.plain .langs{grid-row:9;grid-column:1 / -1;justify-self:center;margin:var(--v2-5) 0 0}
+
+  /* one calm column for forms, the result split in two, sheets as a centred window (as on Caesar's site from 1100px) */
+  .hosted .phone:not(.home) .stepbar{width:min(560px,100% - 64px);margin-inline:auto;padding-inline:0}
+  .hosted .phone:not(.home) .scr{--col:560px;padding-inline:max(32px,(100% - var(--col)) / 2)}
+  .hosted .phone:not(.home) .scr:has(>.backb:not(.backb-keep)),.hosted .phone:not(.home) .scr:has(>.done){--col:640px}
+  .hosted .phone:not(.home) .toast{inset-inline:max(32px,(100% - 560px) / 2)}
+  .hosted .phone:not(.home) .sheet{justify-content:center;align-items:center;padding:24px}
+  .hosted .phone:not(.home) .sheet>div{max-width:640px;border-radius:var(--v2-r-l)}
+  .hosted .phone:not(.home) .rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;scroll-snap-type:none;margin-inline:0;padding-inline:0}
+  .hosted .phone:not(.home) .rail .it{flex:none;min-width:0}
+
+  /* the result: the picture large on the left, pinned; the list and the button on the right */
+  .hosted .phone:not(.home) .scr:has(>.stick){--col:1320px;display:grid;grid-template-columns:minmax(380px,.85fr) minmax(0,1.25fr);column-gap:clamp(32px,4vw,64px);align-content:start}
+  .hosted .phone:not(.home) .scr:has(>.stick)>*{grid-column:1;min-width:0}
+  .hosted .phone:not(.home) .scr>.stick{grid-column:2;grid-row:1 / span 40;align-self:start;position:sticky;top:0;padding-top:8px}
+  .hosted .phone:not(.home) .stick .shot,.hosted .phone:not(.home) .stick.mini .shot{width:100%;border-radius:var(--v2-r-l);transition:none}
+  .hosted .phone:not(.home) .stick .shot.vz{width:100%}
+  .hosted .phone:not(.home) .stick .shot.vz img{width:100%;max-height:calc(100svh - 120px);object-fit:cover;border-radius:var(--v2-r-l)}
+  .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1320px,100% - 64px)}
+}
+@media (min-width:1600px){.hosted .hero.dark.plain .hin{max-width:1440px}}
