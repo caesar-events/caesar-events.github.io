@@ -19,7 +19,7 @@ let calls = 0;
 let seen: number[] = []; // what the seat count "sees" (chairs at each table)
 (globalThis as any).fetch = async (url: string) => {
   const u = String(url);
-  if (u.includes('gemini-2.5-flash:generateContent'))
+  if (/gemini-(2\.5-flash|flash-latest|3\.8-flash):generateContent/.test(u))
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: seen }) }] } }] }), { status: 200 });
   if (!u.startsWith('https://generativelanguage.googleapis.com/')) throw new Error('unexpected fetch ' + u);
   calls++;
