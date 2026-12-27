@@ -38,14 +38,14 @@ const run = (S, out) => { const c = vm.createContext({ S, engOut: () => out, Cae
   assert.equal(run({ guests: 60, layout: '', big: 0 }, { seated_guests: 60 }).seatHe(), '', 'everyone sits: no line');
   assert.equal(run({ guests: 100, layout: '', big: 150 }, { seated_guests: 70 }).seatHe(), '', 'a list for part of a bigger event keeps its own line');
   assert.equal(run({ guests: 60, layout: 'bar', big: 0 }, { seated_guests: 0 }).seatHe(), '', 'bar tables only: no line');
-  assert.ok(html.includes("+(seatHe()?' '+tu(seatHe()):'')+'</p>"), 'the general list card on the result screen says it');
+  assert.ok(!html.includes("+(seatHe()?' '+tu(seatHe()):'')+'</p>") && html.includes("${seatN()?' · '+tu(seatN()+"), 'UX 27.12: the general list card stays short; the guests chip on the result screen gives the seated count');
   assert.ok(html.includes(":seatHe()||S.guests+' אורחים.')"), "the spec's head says it in place of the bare guest count");
 }
   assert.ok(html.includes("${seatN()?' · '+tu(seatN()+' יושבים'):''}</button>"), 'the guests chip says how many sit');
   assert.equal(tu('42 יושבים', 'en'), '42 seated'); assert.equal(tu('42 יושבים', 'ru'), '42 сидят'); assert.equal(tu('21 יושבים', 'ru'), '21 сидит');
   assert.equal(tu('42 יושבים', 'ar'), '42 جالسًا'); assert.equal(tu('5 יושבים', 'ar'), '5 جالسون');
   assert.ok(!html.includes('לפי כמה מהאורחים יושבים`'), 'the guests screen no longer says "up to 6" when the result says 5');
-  assert.ok(html.includes('`${tblN(n)} ל-${st} יושבים, השאר בעמידה${seatLg(o)}`'), 'it says the tables for the seated, as the result does');
+  // the guests screen's count line ("N tables for the seated") went with the screen (UX 28.12 night); the result's guests chip says how many sit
 // 7: the two buttons add the piece and stay on the spec
 assert.ok(html.includes("ckAdd('crew')\">${tu('להוסיף צוות הקמה')}") && html.includes("ckAdd('cloth')\">${tu('להוסיף מפות')}"));
 {

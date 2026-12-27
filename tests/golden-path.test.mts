@@ -37,7 +37,7 @@ const modelText = (o: unknown) => new Response(JSON.stringify({ candidates: [{ c
       if (!next) throw new Error('the chat model was asked more times than this run expected');
       return modelText(next);
     }
-    if (u.includes('gemini-2.5-flash:generateContent')) return modelText({ chairs_at_each_table: [8, 8, 8, 8, 8] }); // the floor count, when on
+    if (/gemini-(2\.5-flash|flash-latest|3\.8-flash):generateContent/.test(u)) return modelText({ chairs_at_each_table: [8, 8, 8, 8, 8] }); // the floor count, when on
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: PNG } }] } }] }), { status: 200 });
   }
   if (new URL(u).hostname === 'caesarevents.com') return new Response(new Uint8Array(2000).fill(7), { status: 200, headers: { 'content-type': 'image/jpeg' } });

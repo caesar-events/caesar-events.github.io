@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+const html = (fs.readFileSync(path.join(__dirname, "../index.html"), "utf8") + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */);
 const line = (re) => { const m = html.match(re); assert.ok(m, "found " + re); return m[0]; };
 let n = 0; const t = (name, fn) => { fn(); n++; };
 
@@ -70,11 +70,11 @@ t("go and keep use them", () => {
 t("the photo toggles say what they do, without a pressed state that contradicts the changing text", () => {
   const tog = line(/const tog=mode==='toggle'[^\n]*/);
   assert.ok(!/class="ba"[^>]*aria-pressed/.test(tog) && !/class="ba mvb"[^>]*aria-pressed/.test(tog));
-  for (const w of ["בלי הציוד: להראות את המקום ריק", "עם הציוד: להחזיר את הציוד לתמונה", "להזיז את הציוד בתמונה", "סיום הזזה"]) assert.ok(tog.includes(w), w);
+  for (const w of ["בלי הציוד: להראות את המקום ריק", "עם הציוד: להחזיר את הציוד להדמיה", "להזיז את הציוד בהדמיה", "סיום הזזה"]) assert.ok(tog.includes(w), w);
 });
 
-t("the guest count is read with the + and − buttons", () => {
-  assert.equal((html.match(/aria-label="אורח אחד (פחות|יותר)" aria-describedby="gnum"/g) || []).length, 2);
+t("the guest count is read with the + and − buttons (the general list's count sheet, and the guests sheet on the result screen)", () => {
+  assert.equal((html.match(/aria-label="אורח אחד (פחות|יותר)" aria-describedby="sgnum"/g) || []).length, 2);
   assert.equal((html.match(/aria-label="אורח אחד (פחות|יותר)" aria-describedby="g2n"/g) || []).length, 2);
   assert.ok(html.includes('<b id="g2n" aria-live="polite">'));
 });
@@ -82,8 +82,8 @@ console.log(`a11y-focus ok (${n} tests)`);
 
 // Code team review of #343: the sign-up form and the code form swap in place, so focus goes to the new form's field.
 {
-  const h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  const h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8') + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8');
   require('assert').ok(/if\(r\.ok&&r\.d\.verify\|\|r\.d&&r\.d\.error==='wait'\)\{S\.verify=v;keep\(\);(if\(!r\.ok\)toast\([^)]*\);)?const c=\$\('code'\);if\(c\)c\.focus\(\{preventScroll:true\}\);return\}/.test(h), 'to the code field after sign-up (also when a code went out a minute ago, net-drop 26.12)');
-  require('assert').ok(h.includes(`onclick="S.verify=null;keep();const e=$('em');if(e)e.focus({preventScroll:true})">מייל אחר או קוד חדש</button>`), 'back to the email field');
+  require('assert').ok(h.includes(`onclick="fixMail()">לתקן את המייל</button>`) && h.includes("function fixMail(){S.verify=null;keep();const e=$('em');if(e){e.focus({preventScroll:true});"), 'back to the email field (UX 27.12 night: fixMail)');
   console.log('ok a11y focus: sign-up and code forms');
 }

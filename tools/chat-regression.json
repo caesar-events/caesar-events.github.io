@@ -1272,8 +1272,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -1325,8 +1325,8 @@
   "style": "עסקי נקי",
   "pick": "ch-napblk+tb-round",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -1750,7 +1750,7 @@
   }
  },
  "script company served indoors": {
-  "path": "kind when place food wish",
+  "path": "kind when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -1950,7 +1950,7 @@
   }
  },
  "december date, then says the date was wrong": {
-  "path": "kind when seasonok datefix place food seating wish",
+  "path": "kind when seasonok datefix place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -2045,11 +2045,11 @@
   }
  },
  "bridal shower in English": {
-  "path": "kind =when =place =food seating wish",
+  "path": "kind =when =place =food wish",
   "said": [
-   "הבנתי שמסיבת הרווקות בקיץ, בערב.",
-   "הבנתי שהאירוע בחוץ.",
-   "הבנתי שיהיה רק כיבוד קל."
+   "⁣",
+   "⁣",
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -2147,15 +2147,17 @@
   }
  },
  "mimouna night": {
-  "path": "kind when place food seating wish",
-  "said": [],
+  "path": "kind =when place food wish",
+  "said": [
+   "⁣"
+  ],
   "event": {
    "v": 1,
    "kind": "mimouna",
    "kind_name": "מימונה",
    "kind_text": "ערב מופלטות במוצאי פסח",
    "guests": 60,
-   "season": "summer",
+   "season": "mid",
    "time": "evening",
    "setting": "both",
    "food": "buffet",
@@ -2179,7 +2181,6 @@
     "buffet-classic-white:6",
     "ch-nap:63",
     "cup:126",
-    "fan:12",
     "fork:126",
     "knife:63",
     "napkin:63",
@@ -2245,7 +2246,7 @@
   }
  },
  "toast, winter morning": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -2347,7 +2348,7 @@
    "holiday_name": "ראש השנה",
    "guests": 24,
    "season": "summer",
-   "time": "day",
+   "time": "evening",
    "setting": "both",
    "food": "served",
    "seating": "full",
@@ -2376,8 +2377,7 @@
     "plate:78",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3",
-    "umb:5"
+    "tb-oval:3"
    ],
    "assume": [
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
@@ -2540,10 +2540,8 @@
   }
  },
  "script company cocktail said": {
-  "path": "kind when place food =seating wish",
-  "said": [
-   "הבנתי שזו קבלת פנים. נכין ישיבה לרוב האורחים, ויהיה גם מקום לעמוד."
-  ],
+  "path": "kind when place food wish",
+  "said": [],
   "event": {
    "v": 1,
    "kind": "company",
@@ -2789,7 +2787,7 @@
   }
  },
  "script hanukkah": {
-  "path": "kind when place food wish",
+  "path": "kind when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -2837,7 +2835,7 @@
   }
  },
  "script holiday tap pesach": {
-  "path": "kind holiday when place food wish",
+  "path": "kind holiday when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -2885,10 +2883,8 @@
   }
  },
  "script reception bat mitzvah": {
-  "path": "kind when place food =seating wish",
-  "said": [
-   "הבנתי שזו קבלת פנים. נכין ישיבה לרוב האורחים, ויהיה גם מקום לעמוד."
-  ],
+  "path": "kind when place food wish",
+  "said": [],
   "event": {
    "v": 1,
    "kind": "mitzvah",
@@ -2914,7 +2910,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "arm:1",
     "bar-white:4",
     "barstool-cross:6",
     "bin:14",
@@ -2928,8 +2923,8 @@
     "knife:74",
     "napkin:74",
     "plate:222",
+    "pouf:2",
     "reception:1",
-    "sofa:1",
     "tablecloth:5",
     "tb-oval:5"
    ],
@@ -3455,8 +3450,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -3508,8 +3503,8 @@
   "style": "קלאסי",
   "pick": "ch-nap+tb-round",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -3561,8 +3556,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -3614,8 +3609,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -3769,8 +3764,8 @@
   "style": "עסקי נקי",
   "pick": "ch-napblk+tb-round",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -4489,8 +4484,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -4523,9 +4518,9 @@
   }
  },
  "probe closed balcony is indoors": {
-  "path": "kind when =place food wish",
+  "path": "kind when =place food seating wish",
   "said": [
-   "הבנתי שהאירוע בפנים."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -4572,7 +4567,7 @@
  "probe garden typo": {
   "path": "kind when =place food seating wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -4620,7 +4615,7 @@
   }
  },
  "probe tu bishvat is a holiday": {
-  "path": "kind when place side food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -4666,8 +4661,10 @@
   }
  },
  "probe lag baomer is a holiday": {
-  "path": "kind when place food seating wish",
-  "said": [],
+  "path": "kind when =place food wish",
+  "said": [
+   "⁣"
+  ],
   "event": {
    "v": 1,
    "kind": "holiday",
@@ -4716,7 +4713,7 @@
  "probe chuppah is a wedding": {
   "path": "kind when =place food wish",
   "said": [
-   "הבנתי שיש גם חלק בפנים וגם חלק בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -4766,9 +4763,9 @@
   }
  },
  "probe covered deck is not a chuppah": {
-  "path": "kind when =place food seating wish",
+  "path": "kind when =place food wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -4923,7 +4920,7 @@
   }
  },
  "probe colour pair wish": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -4976,7 +4973,7 @@
  "probe not a buffet": {
   "path": "kind when place =food wish",
   "said": [
-   "הבנתי שהאוכל יוגש לשולחנות."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -5022,9 +5019,9 @@
   }
  },
  "probe corrects the place": {
-  "path": "kind when =place food seating wish",
+  "path": "kind when =place food wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -5072,7 +5069,7 @@
   }
  },
  "probe corrects the food": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5119,7 +5116,7 @@
   }
  },
  "probe guests in words": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5165,9 +5162,9 @@
   }
  },
  "probe guests range": {
-  "path": "kind when =place food seating wish",
+  "path": "kind when =place food wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -5215,7 +5212,7 @@
   }
  },
  "probe kids and parents": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5227,7 +5224,7 @@
    "time": "day",
    "setting": "outdoor",
    "food": "light",
-   "seating": "full",
+   "seating": "mixed",
    "layout": "rows",
    "style": "לבן"
   },
@@ -5243,19 +5240,24 @@
    "unknown": 0,
    "lines": [
     "bar-white:3",
+    "barstool-cross:4",
     "bin:9",
     "buffet-classic-white:1",
-    "ch-nap:48",
+    "ch-nap:34",
+    "coffee:1",
     "cup-soft:96",
     "fork:48",
+    "hibar:2",
     "napkin:48",
     "plate:48",
+    "pouf:2",
     "reception:1",
-    "tablecloth:5",
-    "tb-oval:5",
+    "tablecloth:4",
+    "tb-oval:4",
     "umb:9"
    ],
    "assume": [
+    "הנחנו שכ-32 מתוך 45 האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.",
     "זה אירוע ילדים, אז במקום כוסות יין יש כוסות לשתייה קלה, והבר מגיש שתייה קלה בלבד.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -5263,9 +5265,9 @@
   }
  },
  "probe long story": {
-  "path": "kind when =place food seating wish",
+  "path": "kind when =place food wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -5311,7 +5313,7 @@
   }
  },
  "probe question back": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5358,8 +5360,10 @@
   }
  },
  "probe meal in a sukkah": {
-  "path": "kind when place food wish",
-  "said": [],
+  "path": "kind when =place food wish",
+  "said": [
+   "⁣"
+  ],
   "event": {
    "v": 1,
    "kind": "holiday",
@@ -5406,9 +5410,9 @@
   }
  },
  "probe capitals in English": {
-  "path": "kind when =place food seating wish",
+  "path": "kind when =place food wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -5457,9 +5461,9 @@
   }
  },
  "probe emoji": {
-  "path": "kind when =place food seating wish",
+  "path": "kind when =place food wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -5507,8 +5511,10 @@
   }
  },
  "messy heavy typos": {
-  "path": "kind when place food seating wish",
-  "said": [],
+  "path": "kind when =place food seating wish",
+  "said": [
+   "⁣"
+  ],
   "event": {
    "v": 1,
    "kind": "birthday",
@@ -5557,7 +5563,7 @@
  "messy slang": {
   "path": "kind when =place food seating wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -5576,8 +5582,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -5608,11 +5614,11 @@
   }
  },
  "messy voice no punctuation": {
-  "path": "kind =when =place =food seating wish",
+  "path": "kind =when =place =food wish",
   "said": [
-   "הבנתי שבר המצווה בקיץ, בערב.",
-   "הבנתי שהאירוע בחוץ.",
-   "הבנתי שהאוכל יוגש במזנון."
+   "⁣",
+   "⁣",
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -5662,7 +5668,7 @@
  "messy hebrew and english": {
   "path": "kind when =place food seating wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -5765,7 +5771,7 @@
   }
  },
  "messy dont know twice": {
-  "path": "kind side when side place side food side seating wish",
+  "path": "kind when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5773,6 +5779,9 @@
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
    "guests": 30,
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
    "layout": "rows",
    "style": "לבן"
   },
@@ -5785,10 +5794,11 @@
   "server": "",
   "engine": {
    "type": "birthday",
-   "unknown": 2,
+   "unknown": 1,
    "lines": [
     "bar-white:2",
     "bin:6",
+    "buffet-classic-white:3",
     "ch-nap:32",
     "cup:64",
     "fork:64",
@@ -5797,19 +5807,18 @@
     "plate:96",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3"
+    "tb-oval:3",
+    "umb:6"
    ],
    "assume": [
-    "באירוע עד 30 אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ\"ל.",
     "לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.",
-    "לא ידוע אם האירוע בפנים או בחוץ.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
   }
  },
  "messy yes twice": {
-  "path": "kind side when side place side food side seating side wish",
+  "path": "kind side when side place food side seating side wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5817,6 +5826,8 @@
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
    "guests": 30,
+   "setting": "outdoor",
+   "seating": "full",
    "layout": "rows",
    "style": "לבן"
   },
@@ -5829,7 +5840,7 @@
   "server": "",
   "engine": {
    "type": "birthday",
-   "unknown": 2,
+   "unknown": 1,
    "lines": [
     "bar-white:2",
     "bin:6",
@@ -5841,19 +5852,18 @@
     "plate:96",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3"
+    "tb-oval:3",
+    "umb:6"
    ],
    "assume": [
-    "באירוע עד 30 אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ\"ל.",
     "לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.",
-    "לא ידוע אם האירוע בפנים או בחוץ.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
   }
  },
  "messy question marks twice": {
-  "path": "kind side when side place side food side seating wish",
+  "path": "kind side when side place food side seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5861,6 +5871,8 @@
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
    "guests": 30,
+   "setting": "outdoor",
+   "seating": "full",
    "layout": "rows",
    "style": "לבן"
   },
@@ -5873,7 +5885,7 @@
   "server": "",
   "engine": {
    "type": "birthday",
-   "unknown": 2,
+   "unknown": 1,
    "lines": [
     "bar-white:2",
     "bin:6",
@@ -5885,12 +5897,11 @@
     "plate:96",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3"
+    "tb-oval:3",
+    "umb:6"
    ],
    "assume": [
-    "באירוע עד 30 אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ\"ל.",
     "לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.",
-    "לא ידוע אם האירוע בפנים או בחוץ.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -5939,7 +5950,7 @@
   }
  },
  "messy idk english": {
-  "path": "kind side when side place side food side seating wish",
+  "path": "kind when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5947,6 +5958,9 @@
    "kind_name": "יום הולדת",
    "kind_text": "birthday",
    "guests": 30,
+   "setting": "outdoor",
+   "food": "buffet",
+   "seating": "full",
    "layout": "rows",
    "style": "לבן",
    "lang": "en"
@@ -5960,10 +5974,11 @@
   "server": "",
   "engine": {
    "type": "birthday",
-   "unknown": 2,
+   "unknown": 1,
    "lines": [
     "bar-white:2",
     "bin:6",
+    "buffet-classic-white:3",
     "ch-nap:32",
     "cup:64",
     "fork:64",
@@ -5972,12 +5987,11 @@
     "plate:96",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3"
+    "tb-oval:3",
+    "umb:6"
    ],
    "assume": [
-    "באירוע עד 30 אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ\"ל.",
     "לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.",
-    "לא ידוע אם האירוע בפנים או בחוץ.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -5988,9 +6002,9 @@
   "said": [],
   "event": {
    "v": 1,
-   "kind": "mitzvah",
-   "kind_name": "בר / בת מצווה",
-   "kind_text": "בר / בת מצווה",
+   "kind": "wedding",
+   "kind_name": "חתונה קטנה",
+   "kind_text": "חתונה",
    "guests": 30,
    "season": "summer",
    "time": "evening",
@@ -5998,17 +6012,17 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "לבן"
+   "style": "קלאסי"
   },
-  "style": "לבן",
-  "pick": "ch-nap+tb-oval",
+  "style": "קלאסי",
+  "pick": "ch-nap+tb-round",
   "ideas": [
    "פינת ישיבה ליד הבר",
    "פופים לילדים"
   ],
   "server": "",
   "engine": {
-   "type": "mitzvah",
+   "type": "wedding",
    "unknown": 0,
    "lines": [
     "bar-white:2",
@@ -6022,8 +6036,7 @@
     "napkin:32",
     "plate:96",
     "reception:1",
-    "tablecloth:3",
-    "tb-oval:3"
+    "tb-round:4"
    ],
    "assume": [
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
@@ -6080,7 +6093,7 @@
   }
  },
  "date 20.12": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6106,9 +6119,7 @@
   "date": "2026-12-20",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "20 בדצמבר, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "20 בדצמבר, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6134,7 +6145,7 @@
   }
  },
  "date ה-20 לדצמבר": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6160,9 +6171,7 @@
   "date": "2026-12-20",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "20 בדצמבר, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "20 בדצמבר, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6188,7 +6197,7 @@
   }
  },
  "date in words": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6214,9 +6223,7 @@
   "date": "2026-12-20",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "20 בדצמבר, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "20 בדצמבר, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6242,7 +6249,7 @@
   }
  },
  "date month first": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6268,9 +6275,7 @@
   "date": "2026-12-20",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "20 בדצמבר, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "20 בדצמבר, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6296,7 +6301,7 @@
   }
  },
  "date in english": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6323,9 +6328,7 @@
   "date": "2026-12-20",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "20 בדצמבר, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "20 בדצמבר, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6351,7 +6354,7 @@
   }
  },
  "date iso": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6377,9 +6380,7 @@
   "date": "2027-06-10",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "10 ביוני, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "10 ביוני, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6406,7 +6407,7 @@
   }
  },
  "date then a time word": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6432,9 +6433,7 @@
   "date": "2027-08-15",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "15 באוגוסט, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "15 באוגוסט, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6461,7 +6460,7 @@
   }
  },
  "date next week": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6486,9 +6485,7 @@
   "server": "",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "חורף, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "חורף, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6514,7 +6511,7 @@
   }
  },
  "date in a month": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6539,9 +6536,7 @@
   "server": "",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "חורף, ביום, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "חורף, ביום, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6567,7 +6562,7 @@
   }
  },
  "date at hanukkah": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6592,9 +6587,7 @@
   "server": "",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "חנוכה, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "חנוכה, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6620,7 +6613,7 @@
   }
  },
  "date after the holidays": {
-  "path": "kind side when place food seating wish",
+  "path": "kind side when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6646,10 +6639,7 @@
   "chat": [
    "יום הולדת, איזה כיף.",
    "באיזה חודש בערך? אפשר לכתוב חודש, עונה או תאריך.",
-   "אפריל, בערב, רשמתי.",
-   "בחוץ בחודשים הקרירים: נוסיף פטריות חימום.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "אפריל, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6676,7 +6666,7 @@
   }
  },
  "date hebrew calendar": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6702,9 +6692,7 @@
   "date": "2027-12-25",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "25 בדצמבר, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "25 בדצמבר, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6730,7 +6718,7 @@
   }
  },
  "date tu beav wedding": {
-  "path": "kind when place food seating wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6756,9 +6744,7 @@
   "date": "2027-08-18",
   "chat": [
    "מזל טוב!",
-   "18 באוגוסט, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "18 באוגוסט, בערב, רשמתי."
   ],
   "engine": {
    "type": "wedding",
@@ -6784,7 +6770,7 @@
   }
  },
  "date in the past": {
-  "path": "kind side when place food seating wish",
+  "path": "kind side when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6811,9 +6797,7 @@
   "chat": [
    "יום הולדת, איזה כיף.",
    "15 במרץ 2025 כבר עבר. אולי התכוונתם לשנה אחרת?",
-   "15 במרץ, בערב, רשמתי.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "15 במרץ, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6839,7 +6823,7 @@
   }
  },
  "date past twice": {
-  "path": "kind side when place food seating wish",
+  "path": "kind side when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6864,9 +6848,7 @@
   "server": "",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "15 במרץ 2024 כבר עבר. אולי התכוונתם לשנה אחרת?",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "15 במרץ 2024 כבר עבר. אולי התכוונתם לשנה אחרת?"
   ],
   "engine": {
    "type": "birthday",
@@ -6892,7 +6874,7 @@
   }
  },
  "date more than two years ahead": {
-  "path": "kind side when place food seating wish",
+  "path": "kind side when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6917,10 +6899,7 @@
   "server": "",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "20 בדצמבר 2030 רחוק יותר משנתיים, ואת התאריך תסגרו עם הנציג.",
-   "חורף, בערב, רשמתי. את התאריך תבחרו במסך המפרט.",
-   "מזנון, מעולה.",
-   "כולם ליד שולחנות, מצוין."
+   "20 בדצמבר 2030 רחוק יותר משנתיים, ואת התאריך תסגרו עם הנציג."
   ],
   "engine": {
    "type": "birthday",
@@ -6948,7 +6927,7 @@
  "round w1 meal asked again": {
   "path": "kind when =place side food wish",
   "said": [
-   "הבנתי שהאירוע בחוץ. בחוץ בחודשים הקרירים: נוסיף פטריות חימום."
+   "⁣ בחוץ בחודשים הקרירים: נוסיף פטריות חימום."
   ],
   "event": {
    "v": 1,
@@ -7013,8 +6992,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -7065,8 +7044,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "date": "2027-03-15",
@@ -7099,7 +7078,7 @@
   }
  },
  "round bd4 saturday noon": {
-  "path": "kind when place side food wish",
+  "path": "kind when place food wish",
   "said": [],
   "event": {
    "v": 1,
@@ -7234,7 +7213,7 @@
   }
  },
  "round h2 street": {
-  "path": "kind when place side food seating wish",
+  "path": "kind when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -7252,8 +7231,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -7305,8 +7284,8 @@
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "engine": {
@@ -7341,7 +7320,7 @@
  "round x8 ramble count": {
   "path": "kind when =place food seating wish",
   "said": [
-   "הבנתי שהאירוע בחוץ. בחוץ בחודשים הקרירים: נוסיף פטריות חימום."
+   "⁣ בחוץ בחודשים הקרירים: נוסיף פטריות חימום."
   ],
   "event": {
    "v": 1,
@@ -7353,7 +7332,7 @@
    "time": "evening",
    "setting": "outdoor",
    "food": "buffet",
-   "seating": "full",
+   "seating": "mixed",
    "layout": "rows",
    "style": "לבן"
   },
@@ -7368,20 +7347,26 @@
    "type": "family",
    "unknown": 0,
    "lines": [
+    "arm:1",
+    "barstool-cross:4",
     "bin:9",
     "buffet-classic-white:5",
-    "ch-nap:48",
+    "ch-nap:34",
+    "coffee:1",
     "cup:96",
     "fork:96",
     "heater:9",
+    "hibar:2",
     "knife:48",
     "napkin:48",
     "plate:144",
     "reception:1",
-    "tablecloth:5",
-    "tb-oval:5"
+    "sofam:1",
+    "tablecloth:4",
+    "tb-oval:4"
    ],
    "assume": [
+    "הנחנו שכ-32 מתוך 45 האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -7486,7 +7471,7 @@
  "lang wedding in Arabic": {
   "path": "kind when =place food seating wish",
   "said": [
-   "הבנתי שהאירוע בחוץ."
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -7589,11 +7574,11 @@
   }
  },
  "walk small birthday one table Russian": {
-  "path": "kind =when place =food =seating wish",
+  "path": "kind =when =place =food wish",
   "said": [
-   "הבנתי שיום ההולדת בקיץ, ביום.",
-   "הבנתי שיהיה רק כיבוד קל.",
-   "הבנתי שכולם יושבים סביב שולחנות."
+   "⁣",
+   "⁣",
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -7642,11 +7627,11 @@
   }
  },
  "walk small birthday one table Hebrew": {
-  "path": "kind =when place =food =seating wish",
+  "path": "kind =when =place =food wish",
   "said": [
-   "הבנתי שיום ההולדת בקיץ, ביום.",
-   "הבנתי שיהיה רק כיבוד קל.",
-   "הבנתי שכולם יושבים סביב שולחנות."
+   "⁣",
+   "⁣",
+   "⁣"
   ],
   "event": {
    "v": 1,
@@ -8070,7 +8055,7 @@
   }
  },
  "callback upset hebrew": {
-  "path": "kind when place side food seating wish",
+  "path": "kind when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -8084,10 +8069,7 @@
    "food": "buffet",
    "seating": "full",
    "layout": "rows",
-   "style": "לבן",
-   "callback": [
-    "upset"
-   ]
+   "style": "לבן"
   },
   "style": "לבן",
   "pick": "ch-nap+tb-oval",
@@ -9434,8 +9416,8 @@
   "style": "עסקי נקי",
   "pick": "ch-napblk+tb-round",
   "ideas": [
-   "עוד שולחנות בר גבוהים",
-   "פינת ישיבה ליד הבר"
+   "פינת ישיבה ליד הבר",
+   "פופים לילדים"
   ],
   "server": "",
   "replies": [
@@ -9470,8 +9452,10 @@
   }
  },
  "quick idea english knights": {
-  "path": "kind when place food wish",
-  "said": [],
+  "path": "kind when =place food seating wish",
+  "said": [
+   "⁣"
+  ],
   "event": {
    "v": 1,
    "kind": "family",

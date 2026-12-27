@@ -5,11 +5,12 @@
 const assert=require('assert'),vm=require('vm');
 const {run,idle,unesc}=require('../tools/chat-harness.js');
 const AI=b=>b.size?{ok:true,seated:80}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:'',profile:{},reason:'x'}:null;
-async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);let k=0;
+// night 28.12: these answers come in the older order (kind, when, place, food, seating), so they run in the older question list; the reading of each answer is the same in the new chat
+async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40;h.ctx.openChat();h.ctx.CH.old=true;h.ctx.CH.qs=vm.runInContext('OLD_QS',h.ctx).slice();await idle(h);let k=0;
  for(let s=0;s<16;s++){const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
  const l=[...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].map(m=>({me:/\bme\b/.test(m[1]),t:unesc(m[2].replace(/<[^>]+>/g,'').replace(/^[^:]{0,14}:\s*/,''))}));
  return {h,l,ev:h.ctx.S.event||{}}}
-(async()=>{let n=0;const c=run('?live=1',()=>null),E=s=>vm.runInContext(s,c.ctx),J=JSON.stringify;
+(async()=>{let n=0;const c=run('?live=1&chat=ai',()=>null),E=s=>vm.runInContext(s,c.ctx),J=JSON.stringify;
  for(const [t,m] of [['в августе',8],['в конце августа',8],['в мае вечером',5],['в марте',3],['في نهاية أغسطس',8],['في شهر أيار',5],['في آب مساء',8]]){assert.strictEqual(E(`monthIn(glossed(${J(t)}))`),m,t);n++}
  assert.strictEqual(E(`monthIn(glossed('мама'))`),0,'"мама" is no month');assert.strictEqual(E(`dateIn(glossed('١٥ يونيو'))`),'2027-06-15'.replace('2027',E(`dateIn('15 ביוני').slice(0,4)`)),'Arabic-Indic digits');n+=2;
  for(const [t,g] of [['сорок человек',40],['около ста гостей',100],['нас будет сто двадцать человек',120],['أربعون شخصًا',40],['حوالي مئة ضيف',100],['خمسة وعشرين شخص',25],['٨٠ ضيف',80],['два стола',0],['ثلاث طاولات',0]]){assert.strictEqual(E(`guestsIn(glossed(${J(t)}))`),g,t);n++}

@@ -10,9 +10,9 @@ assert.ok(body.indexOf("if(typeof INAPP==='function'&&INAPP())return holdSave();
 assert.ok(body.indexOf('navigator.share(sh)') < body.indexOf('INAPP()'), 'a share sheet, where there is one, still comes first');
 assert.ok(body.includes("'warn');if(!(typeof DESK!=='undefined'&&DESK))holdSave()}"), 'a phone that could not save gets the full-screen picture too');
 const hs = html.slice(j, html.indexOf('\n', j));
-assert.ok(hs.includes('vizOpen()') && hs.includes("tu('לחצו לחיצה ארוכה על התמונה ובחרו לשמור אותה.')"));
+assert.ok(hs.includes('vizOpen()') && hs.includes("tu('לחצו לחיצה ארוכה על ההדמיה ובחרו לשמור אותה.')"));
 assert.ok(/#vzv \.zs img\{[^}]*-webkit-touch-callout:default/.test(html), 'the full-screen picture takes a long press (the page itself does not)');
-assert.ok(lang.includes("'לחצו לחיצה ארוכה על התמונה ובחרו לשמור אותה.':['Press and hold the picture, then choose to save it.',"), 'en/ru/ar');
+assert.ok(lang.includes("'לחצו לחיצה ארוכה על ההדמיה ובחרו לשמור אותה.':['Press and hold the visualization, then choose to save it.',"), 'en/ru/ar');
 // run it: an in-app browser with no share sheet
 const run = (ua, share) => {
   let opened = 0, dl = 0, toasted = '';
@@ -29,7 +29,7 @@ const run = (ua, share) => {
 (async () => {
   const a = await run('Instagram 300', false);
   assert.deepEqual([a.opened, a.dl, a.toasted], [1, 0, ''], 'Instagram: full screen, no download, no false "downloaded" line');
-  assert.equal(a.pn, 'לחצו לחיצה ארוכה על התמונה ובחרו לשמור אותה.');
+  assert.equal(a.pn, 'לחצו לחיצה ארוכה על ההדמיה ובחרו לשמור אותה.');
   const b = await run('Safari', false);
   assert.deepEqual([b.opened, b.dl], [0, 1], 'a normal browser still downloads');
   const c = await run('Instagram 300', true);

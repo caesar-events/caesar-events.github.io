@@ -28,7 +28,7 @@ function check(o: any, v: any, opt: any, bad: (w: string) => void) {
   if (!v.items.includes('Order: ')) bad('the order list was cut off');
   if (/NaN|undefined|Infinity/.test(v.items)) bad('NaN or undefined in the order text');
   if (v.refs.length > V.MAX_REFS) bad(`${v.refs.length} photos`);
-  if (nums(plain(v.items, 700)) !== nums(v.items)) bad('the server text cleaner changed a number');
+  if (nums(plain(v.items, 1600)) !== nums(v.items)) bad('the server text cleaner changed a number');
 }
 
 // the checker itself must catch what it looks for

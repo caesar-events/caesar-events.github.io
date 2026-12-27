@@ -19,12 +19,13 @@ let handler: (req: Request) => Promise<Response>;
 const MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); // a PNG's first bytes, so a reply passes the picture check
 const PNG = Buffer.concat([MAGIC, Buffer.from('fake picture bytes '.repeat(40))]).toString('base64');
 const PNG2 = Buffer.concat([MAGIC, Buffer.from('second picture bytes '.repeat(40))]).toString('base64'); // what the engine draws from its second picture call on
-let seenNext: { tables: number; chairs: number; same?: boolean; lm?: string[] }[] = []; // when set, each count call takes the next entry (first picture, then second)
+let seenNext: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string; at?: number[]; detail?: any[] }[] = []; // when set, each count call takes the next entry (first picture, then second)
 type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
-let seen: { tables: number; chairs: number; same?: boolean; lm?: string[] } = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
+let downAfter = 0; // when set, picture calls after this many answer 503 (a second picture that fails)
+let seen: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string; at?: number[]; detail?: any[] } = { tables: 1, chairs: 4 }; // q: the quality check's worst problem (glitches bad) // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
 let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
@@ -33,14 +34,14 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
     if (floorAns === 'down') return new Response('overloaded', { status: 503 });
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(floorAns) }] } }] }), { status: 200 });
   }
-  if (u.includes('gemini-2.5-flash:generateContent')) {
+  if (u.includes('gemini-2.5-flash:generateContent') || u.includes('gemini-flash-latest:generateContent') || u.includes('gemini-3.8-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
-    const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
+    const arr = seen.at || Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.q ? { glitches: 'bad', arrangement: 'ok', why: seen.q } : { glitches: 'ok', arrangement: 'ok', why: '' }), ...(seen.detail ? { tables_detail: seen.detail, hidden_tables: 2 } : {}), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
-    if (engine === 'down') return new Response('overloaded', { status: 503 });
+    if (engine === 'down' || (downAfter && pictureCalls().length > downAfter)) return new Response('overloaded', { status: 503 });
     if (engine === 'leaky') return new Response('overloaded for key=AIzaSyFAKEFAKEFAKE1234 see https://quota.example.com/p?token=abc123 or owner@example.com', { status: 503 });
     if (engine === 'text' || engine === 'broken') { // a reply that is not a picture, or one whose picture data cannot be read
       const data = engine === 'text' ? Buffer.from('I cannot draw this room, but here is a description '.repeat(5)).toString('base64') : 'iVBORw0KGgoAAAAN' + '!'.repeat(40);
@@ -56,6 +57,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   }
   throw new Error('unexpected fetch ' + u);
 };
+const isCheck = (c: Call) => /gemini-(2\.5-flash|flash-latest|3\.8-flash):generateContent/.test(c.url) && !String(c.init.body).includes('rental event furniture'); // the count, place and quality check
 const floorCalls = () => calls.filter((c) => c.url.includes('flash') && String(c.init.body).includes('rental event furniture'));
 const pictureCalls = () => calls.filter((c) => c.url.includes('generateContent') && !/flash(-lite|-latest)?:|flash-lite|flash-latest/.test(c.url));
 const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativelanguage.googleapis.com/'));
@@ -63,7 +65,7 @@ const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativ
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
+  calls = []; engine = 'ok'; hold = null; downAfter = 0; seen = { tables: 1, chairs: 4 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off' }, env);
 }
@@ -265,7 +267,7 @@ await t('after the seat check, the picture that shows more seats is the one retu
   seenNext = [{ tables: 1, chairs: 2 }, { tables: 6, chairs: 48 }];
   let r = await call(body); await settled();
   assert.equal(r.status, 200); assert.equal(r.body.tries, 2);
-  const checks = calls.filter((x) => x.url.includes('gemini-2.5-flash:generateContent'));
+  const checks = calls.filter((x) => isCheck(x));
   assert.ok(checks.length >= 1 && checks.every((x) => x.body.generationConfig.maxOutputTokens === 4096), 'the seat check caps its output (thinking counts inside it)');
   assert.ok(checks.every((x) => JSON.stringify(x.body).includes('NEW in the SECOND image')), "with the customer's photo beside it, only the tables new in the picture are counted");
   assert.equal(r.body.image, PNG2, 'the second picture shows more seats, so the customer gets it');
@@ -570,6 +572,32 @@ await t('floor check on, a usable floor: emptied as before, and the reading (num
   assert.deepEqual(r.body.floor.floor.farRight, [78, 60]); assert.ok(!('place' in r.body.floor));
   assert.deepEqual(rows().map((x) => x.provider), ['gemini:clear']);
 });
+await t('skip switched on (CLEAR_SKIP=on) and the floor already clear: not emptied, no picture call, no row left, the picture is drawn on the photo', async () => {
+  reset({ FLOOR_CHECK: 'on', CLEAR_SKIP: 'on' });
+  const c = await customer(), job = uuid();
+  floorAns = { ...FLOOR_OK, loose: false };
+  const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.cleared, r.body.empty, r.body.floor.usable, r.body.floor.empty], [false, true, true, true]);
+  assert.equal(pictureCalls().length, 0); assert.ok(!db.files.has('viz/' + c.id + '/' + job + '.jpg'));
+  assert.deepEqual(rows(), [], 'no picture was made, so the row is removed (not given back: that would use up RETURNS_PER_DAY)');
+  assert.equal((await info()).skips_clear_when_empty, true);
+  // loose furniture, or no answer to the question: emptied as today
+  for (const loose of [true, undefined, 'no']) {
+    reset({ FLOOR_CHECK: 'on', CLEAR_SKIP: 'on' }); const c2 = await customer(); floorAns = { ...FLOOR_OK, loose };
+    const r2 = await call({ ticket: c2.ticket, clear: true, job: uuid(), place: PLACE });
+    assert.equal(r2.body.cleared, true, String(loose)); assert.equal(pictureCalls().length, 1);
+  }
+  // the test copy has its own switch
+  reset({ FLOOR_CHECK_NEXT: 'on', CLEAR_SKIP_NEXT: 'on' }); const c4 = await customer(); floorAns = { ...FLOOR_OK, loose: false };
+  assert.equal((await call({ ticket: c4.ticket, clear: true, job: uuid(), place: PLACE }, { next: true })).body.empty, true);
+});
+await t('skip off by default (code 27.12): a clear floor is emptied as today', async () => {
+  reset({ FLOOR_CHECK: 'on' }); const c3 = await customer(); floorAns = { ...FLOOR_OK, loose: false };
+  assert.equal((await call({ ticket: c3.ticket, clear: true, job: uuid(), place: PLACE })).body.cleared, true);
+  assert.equal(pictureCalls().length, 1);
+  assert.equal((await info()).skips_clear_when_empty, false);
+});
 await t('floor check on but the fast model is down or odd: emptied as before', async () => {
   reset({ FLOOR_CHECK: 'on' });
   const c = await customer();
@@ -629,7 +657,7 @@ await t('floor check: FLOOR_CHECK switches only live, FLOOR_CHECK_NEXT only the 
 await t('the picture keeps the place: a picture of another, bigger place gets one more try, and is never shown or stored (viz 25.12)', async () => {
   const settled = () => new Promise((r) => setTimeout(r, 20));
   const ordered = { refs: [REF('שולחן', 6), REF('כיסא', 48)] };
-  const counts = () => calls.filter((x) => x.url.includes('gemini-2.5-flash:generateContent'));
+  const counts = () => calls.filter((x) => isCheck(x));
   // the check gets the customer's photo first and the picture second, and asks whether the place is the same
   let c = await customer(), body = scene(c.ticket, ordered);
   seenNext = [{ tables: 6, chairs: 48, same: true }];
@@ -688,7 +716,7 @@ await t('the same-place check goes by fixed landmarks; an unsure one counts as a
   assert.equal(samePlace({}), undefined); assert.equal(samePlace(null), undefined);
   const { SEAT_NEW } = VZM as any;
   assert.match(SEAT_NEW, /NEW in the SECOND image/, "the venue's own tables are not counted (viz 25.12 recheck: 26 counted, 12 drawn)");
-  assert.match(SAME_ASK, /FIXED LANDMARKS/); assert.match(SAME_ASK, /a little higher/, 'the raised camera of a large event is no change');
+  assert.match(SAME_ASK, /FIXED LANDMARKS/); assert.match(SAME_ASK, /a view from higher up, a lower or higher horizon, another sky or another light makes the horizon landmark/, 'since 28.12 the camera, the sky and the light must stay (the raised view is off)');
   // in the handler: "same_place: true" with a landmark that is gone gets the second try that keeps the place
   const settled = () => new Promise((r) => setTimeout(r, 20));
   reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
@@ -744,9 +772,13 @@ await t('a big event: its count is not trusted, so too few chairs pays for no se
   await call(body2); await settled();
   assert.equal(pictureCalls().length, 2, 'another place still gets its second try');
   reset(); const e = await customer(), body3 = scene(e.ticket, { refs: [REF('שולחן', 20), REF('כיסא', 160)] });
-  seenNext = [{ tables: 20, chairs: 90, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 20, chairs: 160, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  seenNext = [{ tables: 20, chairs: 60, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 20, chairs: 160, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body3); await settled();
-  assert.equal(pictureCalls().length, 2, 'up to the bound, too few chairs still gets its second try');
+  assert.equal(pictureCalls().length, 2, 'up to the bound, under half the chairs still gets its second try');
+  reset(); const f = await customer(), body4 = scene(f.ticket, { refs: [REF('שולחן', 20), REF('כיסא', 160)] });
+  seenNext = [{ tables: 20, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body4); await settled();
+  assert.equal(pictureCalls().length, 1, 'three quarters of the chairs is no second picture: a second try rarely fixes a count (28.12 night)');
 });
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
@@ -760,4 +792,155 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
   }
 });
 
+// ---- counts for every order and the quality gate (viz, night 28.12) ----
+{
+  const settledQ = () => new Promise((r) => setTimeout(r, 20));
+  const one = { refs: [REF('שולחן', 1), REF('כיסא', 11)] };
+  await t('a single table is checked too: 8 seen for 11 is no second picture, 4 seen (under half) makes one more try and the closer picture is kept', async () => {
+    reset(); let c = await customer();
+    seenNext = [{ tables: 1, chairs: 8, same: true }];
+    let r0 = await call(scene(c.ticket, one)); await settledQ();
+    assert.equal(r0.body.tries, 1, 'a second try rarely fixes a count, so 8 of 11 stands (28.12 night)');
+    reset(); c = await customer();
+    seenNext = [{ tables: 1, chairs: 4, same: true }, { tables: 1, chairs: 11, same: true }];
+    const r = await call(scene(c.ticket, one)); await settledQ();
+    assert.equal(r.status, 200); assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2);
+    const pc = pictureCalls(); assert.match(JSON.stringify(pc[1].body), /guests were left without a seat/);
+  });
+  await t('a missing table makes one more try; up to 4 tables an extra one does too, above 4 it does not (28.12 night)', async () => {
+    reset(); let c = await customer();
+    const two = { refs: [REF('שולחן', 2), REF('כיסא', 20)] };
+    seenNext = [{ tables: 1, chairs: 10, same: true }, { tables: 2, chairs: 20, same: true }];
+    let r = await call(scene(c.ticket, two)); await settledQ();
+    assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2);
+    assert.match(JSON.stringify(pictureCalls()[1].body), /showed only about 1 dining tables and 10 chairs, although 2 tables and 20 chairs/);
+    reset(); c = await customer();
+    seenNext = [{ tables: 2, chairs: 15, same: true }, { tables: 1, chairs: 11, same: true }];
+    r = await call(scene(c.ticket, one)); await settledQ();
+    assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2, 'the exact count wins');
+    assert.match(JSON.stringify(pictureCalls()[1].body), /showed 2 dining tables, but the order is exactly 1 dining table\. Draw exactly 1, not 2/);
+    reset(); c = await customer();
+    seenNext = [{ tables: 7, chairs: 60, same: true }];
+    r = await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 60)] })); await settledQ();
+    assert.equal(r.body.tries, 1, 'above 4 tables one more table is no second picture');
+  });
+  await t('within the slack (11 ordered, 10 seen) the first picture stands, with no second picture', async () => {
+    reset(); const c = await customer();
+    seenNext = [{ tables: 1, chairs: 10, same: true }];
+    const r = await call(scene(c.ticket, one)); await settledQ();
+    assert.equal(r.body.tries, 1); assert.equal(pictureCalls().length, 1);
+    const chk = calls.filter(isCheck); assert.equal(chk.length, 1); assert.ok(chk[0].url.includes('gemini-3.8-flash'), 'the stronger check model, pinned by name');
+    assert.match(JSON.stringify(chk[0].body), /professional event planner/);
+    assert.match(JSON.stringify(chk[0].body), /a sofa or armchair stands in front of the dining tables/, 'a lounge in front of the tables is a bad arrangement');
+  });
+  await t('the nearest tables are held to half the chairs per table: a right total with 4 at most of the nearest tables makes one more try', async () => {
+    reset(); const c = await customer();
+    const big = { refs: [REF('שולחן', 6), REF('כיסא', 60)] };
+    seenNext = [{ tables: 6, chairs: 60, same: true, at: [4, 16, 4, 4, 16, 16] }, { tables: 6, chairs: 60, same: true, at: [10, 10, 10, 10, 10, 10] }];
+    const r = await call(scene(c.ticket, big)); await settledQ();
+    assert.equal(r.body.tries, 2); assert.match(JSON.stringify(pictureCalls()[1].body), /The tables had only about 4 chairs each: every table needs its 10 chairs, 4 on each long side and 1 at each end/);
+  });
+  await t('the side-by-side counts of the nearest tables win over one number per table (4 seen side by side where 10 were listed)', async () => {
+    reset(); const c = await customer();
+    const big = { refs: [REF('שולחן', 6), REF('כיסא', 60)] }, three = { near_side: 2, far_side: 2, left_end: 0, right_end: 0 }, ten = { near_side: 4, far_side: 4, left_end: 1, right_end: 1 };
+    seenNext = [{ tables: 6, chairs: 60, same: true, detail: [three, three, three] }, { tables: 6, chairs: 60, same: true, detail: [ten, ten] }];
+    const r = await call(scene(c.ticket, big)); await settledQ();
+    assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2);
+    assert.match(JSON.stringify(calls.filter(isCheck)[0].body), /near_side/);
+  });
+  await t('the quality gate: a melted or floating piece makes one more try; a second picture with its own problem loses to a clean one', async () => {
+    reset(); let c = await customer();
+    const big = { refs: [REF('שולחן', 6), REF('כיסא', 48)] };
+    seenNext = [{ tables: 6, chairs: 48, same: true, q: 'two chairs are merged into one table.' }, { tables: 6, chairs: 48, same: true }];
+    let r = await call(scene(c.ticket, big)); await settledQ();
+    assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2);
+    assert.match(JSON.stringify(pictureCalls()[1].body), /not good enough to show the customer: two chairs are merged into one table\./);
+    reset(); c = await customer();
+    seenNext = [{ tables: 6, chairs: 48, same: true, q: 'a chair floats.' }, { tables: 6, chairs: 48, same: true, q: 'a table is melted.' }];
+    r = await call(scene(c.ticket, big)); await settledQ();
+    assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG, 'both have a problem: the first stays');
+  });
+}
+
+// ---- the guide (viz 27.12, behind GUIDE / GUIDE_NEXT, off unless "on") ----
+{
+  const settledG = () => new Promise((r) => setTimeout(r, 20));
+  const GUIDE = { data: PLACE, mime: 'image/jpeg', tables: 3, chairs: 21, round: false };
+  const ordered = { refs: [REF('שולחן', 3), REF('כיסא', 21)], guide: GUIDE };
+  const textOf = (c: any) => c.body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+  await t('live: the guide is off whatever the settings say, and a guide the phone sends is ignored', async () => {
+    reset({ GUIDE: 'on', GUIDE_NEXT: 'on' }); const c = await customer();
+    const r = await call(scene(c.ticket, ordered)); await settledG();
+    assert.equal(r.status, 200); assert.ok(!r.body.guide); assert.ok(!textOf(pictureCalls()[0]).includes('rough mock-up'));
+    assert.equal((await (await handlers.visualize(new Request('https://fake.supabase.co/functions/v1/visualize'))).json()).guide, false);
+  });
+  await t('test copy: the guide is off there too unless GUIDE_NEXT=on (on hold since 27.12)', async () => {
+    reset({}); const c = await customer();
+    const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+    assert.ok(!r.body.guide); assert.ok(!textOf(pictureCalls()[0]).includes('rough mock-up'));
+  });
+  await t('guide on: the mock-up alone goes with the short request, and a picture that keeps the place and the tables is kept', async () => {
+    reset({ GUIDE_NEXT: 'on' }); const c = await customer();
+    seenNext = [{ tables: 3, chairs: 22, same: true }];
+    const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+    assert.equal(r.status, 200); assert.equal(r.body.guide, true); assert.equal(r.body.tries, 1);
+    const pc = pictureCalls(); assert.equal(pc.length, 1);
+    const parts = pc[0].body.contents[0].parts; assert.equal(parts.length, 2, 'the mock-up and the text, no product photos');
+    assert.match(textOf(pc[0]), /exactly 3 oval dining tables and exactly 21 chairs/);
+    assert.equal(rows('next:user:' + c.id).length, 1, 'one slot');
+  });
+  await t('guide on: another place, or tables off by two, makes today\'s picture once in a slot of its own', async () => {
+    for (const s of [{ tables: 3, chairs: 21, same: false }, { tables: 1, chairs: 8, same: true }]) {
+      reset({ GUIDE_NEXT: 'on' }); const c = await customer();
+      seenNext = [s, { tables: 3, chairs: 21, same: true }];
+      const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+      assert.equal(r.status, 200); assert.ok(!r.body.guide, JSON.stringify(s)); assert.equal(r.body.tries, 2);
+      const pc = pictureCalls(); assert.equal(pc.length, 2); assert.ok(!textOf(pc[1]).includes('rough mock-up'), 'the second is today\'s request');
+      assert.equal(rows('next:user:' + c.id).length, 2);
+    }
+  });
+  await t('guide on: after today\'s picture is made instead, the usual check draws no third picture', async () => {
+    reset({ GUIDE_NEXT: 'on' }); const c = await customer();
+    seenNext = [{ tables: 3, chairs: 21, same: false }, { tables: 0, chairs: 0, same: true }];
+    const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+    assert.equal(r.status, 200); assert.equal(r.body.tries, 2); assert.equal(pictureCalls().length, 2, 'at most 2 picture calls');
+    assert.equal(rows('next:user:' + c.id).length, 2);
+  });
+  await t('guide on: a guide picture of another place is never shown when today\'s cannot be made (no slot, or it fails)', async () => {
+    for (const how of ['no slot', 'fails']) {
+      reset({ GUIDE_NEXT: 'on' }); const c = await customer();
+      if (how === 'no slot') fill('next:user:' + c.id, 29); else downAfter = 1;
+      seenNext = [{ tables: 3, chairs: 21, same: false }];
+      const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+      assert.equal(r.status, 422, how); assert.equal(r.body.error, 'place'); assert.ok(!r.body.image, how);
+      assert.equal(rows('next:user:' + c.id).length, how === 'no slot' ? 29 : 0, how + ': the pictures are given back');
+    }
+  });
+  await t('guide on: a guide picture only a count off is kept when today\'s cannot be made', async () => {
+    for (const how of ['no slot', 'fails']) {
+      reset({ GUIDE_NEXT: 'on' }); const c = await customer();
+      if (how === 'no slot') fill('next:user:' + c.id, 29); else downAfter = 1;
+      seenNext = [{ tables: 1, chairs: 8, same: true }];
+      const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+      assert.equal(r.status, 200, how); assert.equal(r.body.guide, true, how);
+    }
+  });
+  await t('guide on: no count answer keeps the guide picture; a bad or empty guide is ignored; an edit never uses it', async () => {
+    reset({ GUIDE_NEXT: 'on' }); let c = await customer(); seenNext = []; seen = null as any;
+    let r = await call(scene(c.ticket, ordered), { next: true }); await settledG(); assert.equal(r.body.guide, true); assert.equal(pictureCalls().length, 1);
+    for (const bad of [{ ...GUIDE, data: 'x' }, { ...GUIDE, tables: 0 }, 'yes']) {
+      reset({ GUIDE_NEXT: 'on' }); c = await customer();
+      r = await call(scene(c.ticket, { ...ordered, guide: bad }), { next: true }); await settledG();
+      assert.ok(!r.body.guide, JSON.stringify(bad).slice(0, 40)); assert.ok(!textOf(pictureCalls()[0]).includes('rough mock-up'));
+    }
+  });
+}
+await t('the whole order text reaches the model: 1,150 characters are not cut (night 28.12: 700 cut the side-by-side words)', async () => {
+  assert.equal(VZM.ITEMS_MAX, 1600);
+  reset(); const c = await customer();
+  const items = 'x'.repeat(1100) + ' the camera does not move.';
+  seenNext = [{ tables: 6, chairs: 48, same: true }];
+  await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)], items }));
+  assert.match(JSON.stringify(pictureCalls()[0].body), /x{1100} the camera does not move\./);
+});
 console.log('visualize-handler: ' + n + ' passed');

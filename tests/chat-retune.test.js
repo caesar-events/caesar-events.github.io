@@ -9,13 +9,14 @@ const lines=h=>{const l=all(h),i=l.map((x,j)=>/^היי!|^Hi!/.test(x)?j:-1).filt
 const all=h=>[...h.els.chat.innerHTML.matchAll(/<p class="cb(?: me)?(?: wr[^"]*)?">(.*?)<\/p>/g)].map(m=>unesc(m[1].replace(/<[^>]+>/g,'').replace(/^(?:קיסר|אתם):\s*/,'')));
 const G=(h,s)=>vm.runInContext(s,h.ctx);
 async function chat(){
-  const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);await wait(10);
+  const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=40;h.ctx.openChat();h.ctx.CH.old=true;h.ctx.CH.qs=vm.runInContext('OLD_QS',h.ctx).slice();await idle(h);await wait(10);
   for(let i=0;i<14;i++){const q=h.ctx.CH.qs[h.ctx.CH.a.length];if(!q)break;await h.ctx.answer(ANS[q[2]]||q[1][0]);await idle(h)}
   assert.ok(h.ctx.CH.fin&&h.ctx.S.advised,'the first chat finished');
   return h;
 }
 const keyNow=h=>(h.ctx.CH.qs[h.ctx.CH.a.length]||[])[2];
 const ansBy=h=>Object.fromEntries(h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).map((q,i)=>[q[2],h.ctx.CH.a[i]]));
+// night 28.12: the change question belongs to the older chat (behind ?chat=ai); the new chat opened again shows its summary (chat-unit)
 (async()=>{
   let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};
 
@@ -78,7 +79,7 @@ const ansBy=h=>Object.fromEntries(h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).map((q,
    ok(h.ctx.CH.a.length===0&&keyNow(h)==='kind','another photo starts over');}
 
   // 8. English: the change question and its chips are in the customer's language
-  {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);await wait(10);
+  {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=40;h.ctx.openChat();h.ctx.CH.old=true;h.ctx.CH.qs=vm.runInContext('OLD_QS',h.ctx).slice();await idle(h);await wait(10);
    const EN={kind:'a birthday party for my son',when:'in the summer, in the evening',place:'outside in the garden',food:'a buffet',seating:'everyone sits at tables',style:'rustic style',wish:'a long knights table'};
    for(let i=0;i<14;i++){const q=h.ctx.CH.qs[h.ctx.CH.a.length];if(!q)break;await h.ctx.answer(EN[q[2]]||q[1][0]);await idle(h)}
    h.ctx.openChat();await idle(h);

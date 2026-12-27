@@ -10,11 +10,11 @@ const TR=vm.runInContext('TR',ctx),uiLine=vm.runInContext('uiLine',ctx),tu=(s,L)
 const spec=require(path.join(root,'spec','spec.js'));
 (async()=>{let n=0;
  // 3 and 4
- {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);const seen=[];
+ {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();h.ctx.CH.old=true;h.ctx.CH.qs=vm.runInContext('OLD_QS',h.ctx).slice(); /* night 28.12: the older chat's said-back lines (behind ?chat=ai); the rules chat says none */await idle(h);const seen=[];
   for(const a of ['יום הולדת','קיץ, בערב','בחוץ','מזנון','חלק יושבים וחלק עומדים']){seen.push(vm.runInContext('chatStep(CH.qs,CH.a.length)',h.ctx));await h.ctx.answer(a);await idle(h)}
   assert.deepEqual(seen,['שאלה 1','שאלה 2','שאלה 3','שאלה 4','שאלה 5'],'one form all the way');
   const r=h.ctx.CH.reply;assert.equal(r[3],'מזנון, מעולה.','the buffet answer is said back');assert.equal(r[4],'חלק יושבים וחלק עומדים, מצוין.','the tapped seating answer is said back');n++}
- {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+ {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();h.ctx.CH.old=true;h.ctx.CH.qs=vm.runInContext('OLD_QS',h.ctx).slice(); /* night 28.12: the older chat's said-back lines (behind ?chat=ai); the rules chat says none */await idle(h);
   for(const a of ['יום הולדת','קיץ, בערב','בחוץ','רק כיבוד קל','כולם סביב שולחנות']){await h.ctx.answer(a);await idle(h)}
   assert.equal(h.ctx.CH.reply[3],'כיבוד קל, מעולה.');assert.equal(h.ctx.CH.reply[4],'כולם ליד שולחנות, מצוין.');n++}
  for(const s of ['מזנון, מעולה.','כיבוד קל, מעולה.','בלי אוכל, אין בעיה.','חלק יושבים וחלק עומדים, מצוין.','כולם ליד שולחנות, מצוין.'])for(const L of ['en','ru','ar'])assert.ok(!/[א-ת]/.test(tu(s,L)),s+' '+L);

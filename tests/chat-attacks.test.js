@@ -64,7 +64,7 @@ function check(h,name,lang,from){
      assert.ok(h.ctx.S.pick&&h.ctx.S.pick.table,name+': no table was picked');
      n++}
     // 3. in the AI chat, against a server that was talked round: the page still shows only text
-    {let turns=0;const h=run('?live=1&chatfn=advise-next',b=>{if(b.chat){turns++;return b.finish||turns>1?BAD_DONE:BAD}return BAD_DONE});
+    {let turns=0;const h=run('?live=1&chat=ai&chatfn=advise-next',b=>{if(b.chat){turns++;return b.finish||turns>1?BAD_DONE:BAD}return BAD_DONE});
      h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
      for(const a of FIXED[c.lang]){await h.ctx.answer(a);await idle(h)}
      assert.ok(!RAW.test(page(h)),name+' (AI): HTML from the server reached the page');

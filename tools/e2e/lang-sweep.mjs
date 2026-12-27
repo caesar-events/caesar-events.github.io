@@ -94,12 +94,11 @@ async function customer(browser, lang, i) {
     await page.goto(BASE + "/index.html");
     await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
     await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
-    await page.getByRole("heading", { name: "כמה אורחים?" }).waitFor({ timeout: 30000 });
-    await page.locator('input[type="range"]').first().fill(String(GUESTS[i]));
-    await page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click();
-    await page.getByRole("textbox", { name: "מייל" }).fill(`sweep${i}@example.com`);
-    await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
-    await page.getByRole("button", { name: "להמשיך", exact: true }).click();
+    // UX 27.12 night: no guests screen; the chat opens by itself, and sign-up comes after the questions, in their language.
+    // The sweep sets its own count so the lists differ (the chat then doesn't ask it).
+    await page.getByRole("heading", { name: "ספרו לנו על האירוע" }).waitFor({ timeout: 30000 });
+    await page.evaluate((g) => { S.guests = g; S.guestsAsk = false; }, GUESTS[i]);
+    if (!(await page.locator("#cti").isVisible().catch(() => false))) { await page.waitForTimeout(1500); if (!(await page.locator("#cti").isVisible().catch(() => false))) await page.locator("#gochat").click(); }
 
     // the chat: the first answer typed in their language, then ready answers
     const cti = page.locator("#cti");
@@ -109,9 +108,15 @@ async function customer(browser, lang, i) {
     await page.waitForTimeout(1200);
     await look(page, lang, who, "chat, first answer");
     const bar = page.locator("#scr .cartbar"), goOn = page.locator("#chctl .cgo button");
-    let answers = 0;
+    let answers = 0, joined = false;
+    const join = page.locator("#scr .jn #em");
     for (const end = Date.now() + 120000; Date.now() < end;) {
-      if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click(); break; }
+      if (!joined && await vis(join)) { // the sign-up after the last question
+        await page.waitForTimeout(600); await look(page, lang, who, "sign-up");
+        await join.fill(`sweep${i}@example.com`); await page.locator("#scr .jn #ph").fill("050-0000000");
+        await page.locator("#scr .jn .v2-dock button").click(); joined = true; continue;
+      }
+      if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click(); continue; }
       if (await vis(bar)) break;
       if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date picker, opened by its chip (not while the studio types: it then stays faded and inactive)
         await page.locator("#cdt").fill(new Date(Date.now() + (30 + i) * 864e5).toISOString().slice(0, 10));

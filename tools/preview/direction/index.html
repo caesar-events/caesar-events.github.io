@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>קיסר סטודיו · כיוון עיצוב 2</title>
+<!-- Preview only (UI design, night 27-28.12.2026): the new direction, at phone and computer size.
+     ?s= home | chat | summary | join | code | wait | result | old | fail picks the screen.
+     Sample words and pictures only: the customer's place is the sample venue, the products are Caesar's.
+     Nothing here reaches a server. The real screens move to this look through ui/v2.css. -->
+<style>
+@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(../../../assets/fonts/heebo-hebrew.woff2) format('woff2');unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(../../../assets/fonts/heebo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<link rel="stylesheet" href="../../../ui/v2.css">
+<link rel="stylesheet" href="../../../ui/v2-kit.css">
+<style>
+html,body{margin:0;min-height:100%}
+body{min-height:100dvh}
+.scr{display:none;min-height:100dvh}
+.scr.on{display:flex;flex-direction:column}
+
+/* ============ opening ============ */
+.home main{flex:1;display:grid;align-content:center;gap:var(--v2-6);padding:var(--v2-3) var(--v2-gutter) var(--v2-4);max-width:1280px;width:100%;margin:0 auto}
+.home .lead{display:grid;gap:var(--v2-5);align-content:center;justify-items:start}
+.home .cta{display:grid;gap:var(--v2-3);width:100%}
+.home .fine{margin:0;color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.home .fine .v2-link{color:var(--v2-ink-2)}
+.home footer{display:flex;justify-content:center;gap:var(--v2-4);padding:var(--v2-3) var(--v2-gutter) calc(var(--v2-4) + env(safe-area-inset-bottom,0px));font-size:var(--v2-t-sm);color:var(--v2-ink-2)}
+.home footer [aria-pressed=true]{font-weight:700;color:var(--v2-ink);text-decoration:none}
+
+/* the frame: where their place will be. No example picture (Noam, 26.12): a line drawing of an empty garden that draws itself,
+   a slow light passing, the corners of a viewfinder. On a computer it is also where a photo can be dropped. */
+.frame{position:relative;display:block;width:100%;border:0;padding:0;border-radius:var(--v2-r-l);overflow:hidden;cursor:pointer;color:var(--v2-ink);font:inherit;text-align:center;
+  background:radial-gradient(90% 70% at 70% 8%,#FFFDF8 0%,#F6F0E6 45%,var(--v2-sunk) 100%);transition:transform var(--v2-med) var(--v2-ease),box-shadow var(--v2-med) var(--v2-ease)}
+.frame:hover{transform:translateY(-2px);box-shadow:var(--v2-lift)}
+.frame::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 40%,rgba(255,250,240,.75) 50%,transparent 60%);transform:translateX(60%);animation:sweep 7s var(--v2-ease) 1.6s infinite;pointer-events:none}
+@keyframes sweep{0%{transform:translateX(60%)}35%,100%{transform:translateX(-60%)}}
+.frame .scene{position:absolute;inset:0;width:100%;height:100%}
+.scene path,.scene line{fill:none;stroke:var(--v2-gold);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.scene .soft{opacity:.45}
+.scene .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.4s var(--v2-ease) forwards}
+.scene .draw.b{animation-delay:.5s}.scene .draw.c{animation-delay:1s}.scene .draw.d{animation-delay:1.4s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.frame .vf{position:absolute;inset:18px;pointer-events:none;
+  background:linear-gradient(var(--v2-ink),var(--v2-ink)) top right/26px 1.5px,linear-gradient(var(--v2-ink),var(--v2-ink)) top right/1.5px 26px,
+             linear-gradient(var(--v2-ink),var(--v2-ink)) top left/26px 1.5px,linear-gradient(var(--v2-ink),var(--v2-ink)) top left/1.5px 26px,
+             linear-gradient(var(--v2-ink),var(--v2-ink)) bottom right/26px 1.5px,linear-gradient(var(--v2-ink),var(--v2-ink)) bottom right/1.5px 26px,
+             linear-gradient(var(--v2-ink),var(--v2-ink)) bottom left/26px 1.5px,linear-gradient(var(--v2-ink),var(--v2-ink)) bottom left/1.5px 26px;background-repeat:no-repeat;opacity:.5}
+.frame .say{position:absolute;inset-inline:0;bottom:0;display:grid;justify-items:center;gap:6px;padding:var(--v2-8) var(--v2-5) var(--v2-6);background:linear-gradient(to top,var(--v2-sunk) 45%,rgba(242,238,231,0))}
+.frame .lens{display:grid;place-items:center;width:64px;height:64px;margin-bottom:6px;border-radius:50%;background:var(--v2-surface);box-shadow:var(--v2-lift);color:var(--v2-ink)}
+.frame .lens svg{width:26px;height:26px}
+.frame strong{font-size:var(--v2-t-body);font-weight:700}
+.frame small{font-size:var(--v2-t-sm);color:var(--v2-ink-2)}
+@media (prefers-reduced-motion:reduce){.frame::after{display:none}.scene .draw{animation:none;stroke-dashoffset:0}}
+
+/* phone: the drawing first and short, so the button is on the first screen of a small iPhone (375 × 667); languages at the very bottom */
+@media (max-width:1023px){
+  .home main{align-content:start;gap:var(--v2-5);padding-top:var(--v2-2)}
+  .home .frame{order:-1;height:clamp(150px,27dvh,260px)}
+  .home .frame .say{display:none}
+  .home .v2-display{font-size:clamp(36px,10.5vw,46px)}
+  .home .v2-lede{font-size:16.5px}
+}
+@media (max-width:1023px) and (max-height:700px){.home .frame{height:clamp(120px,21dvh,170px)}.home main{gap:var(--v2-4)}.home .v2-top{min-height:56px}}
+/* computer: words on the right, the frame (and drop target) on the left */
+@media (min-width:1024px){
+  .home main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(48px,6vw,120px)}
+  .home .frame{aspect-ratio:4/5;max-height:min(74dvh,700px)}
+  .home .cta{display:flex;align-items:center;gap:var(--v2-5)}
+  .home .cta .v2-btn{width:auto;min-width:260px}
+  .frame.over{box-shadow:inset 0 0 0 2px var(--v2-gold),var(--v2-lift)}
+}
+@media (min-width:1600px){.home main{max-width:1440px}}
+
+/* ============ screens with the picture on one side (computer) ============ */
+.two .side{display:none}
+.two .panel{display:flex;flex-direction:column;flex:1;min-height:0}
+@media (min-width:1024px){
+  .two.on{flex-direction:row;height:100dvh}
+  .two .side{order:2;display:flex;flex-direction:column;flex:1.2;min-width:0;padding:var(--v2-5);padding-inline-start:0}
+  .two .side .v2-pic{flex:1}
+  .two .panel{width:clamp(440px,36vw,600px);flex:none;overflow:auto}
+}
+
+/* ============ chat ============ */
+.chat .v2-top{gap:var(--v2-3)}
+.chat .bar{flex:1;max-width:220px}
+.chat .place{margin:0 var(--v2-gutter);aspect-ratio:16/9;flex:none}
+.chat .place img,.two .side img{object-position:50% 68%}
+.chat .thread{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:var(--v2-5);padding:var(--v2-5) var(--v2-gutter) var(--v2-4);overflow:auto}
+.chat .known{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;list-style:none;color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.chat .known li::before{content:"✓";margin-inline-end:6px;color:var(--v2-gold-ink);font-weight:700}
+.chat .ask{display:grid;gap:var(--v2-4)}
+.chat .foot{flex:none;padding:var(--v2-3) var(--v2-gutter) calc(var(--v2-4) + env(safe-area-inset-bottom,0px))}
+.chat .intro{display:none;gap:var(--v2-2);padding:var(--v2-5) var(--v2-gutter) 0}
+@media (min-width:1024px){
+  .chat .place{display:none}
+  /* the conversation starts under the title, not at the bottom of an empty column */
+  .chat .thread{justify-content:flex-start;padding-top:var(--v2-6)}
+  .chat .intro{display:grid}
+}
+
+/* ============ the summary card: the moment that sells it ============ */
+.sum .body{flex:1;display:grid;align-content:start;gap:var(--v2-5);padding:var(--v2-4) var(--v2-gutter)}
+.card{margin:0;padding:var(--v2-2) 0;border-radius:var(--v2-r-l);background:var(--v2-surface);box-shadow:var(--v2-lift)}
+.card ul{margin:0;padding:0;list-style:none}
+.card li + li{border-top:1px solid var(--v2-line)}
+.edit{appearance:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--v2-3);width:100%;min-height:62px;padding:10px var(--v2-5);border:0;background:none;color:var(--v2-ink);font:inherit;text-align:start;cursor:pointer;transition:background var(--v2-fast) var(--v2-ease)}
+.edit:hover{background:var(--v2-sunk)}
+.edit span{display:grid;gap:2px}
+.edit small{font-size:var(--v2-t-xs);color:var(--v2-ink-3);font-weight:500}
+.edit b{font-size:var(--v2-t-body);font-weight:600;line-height:1.3}
+.edit i{font-style:normal;font-size:var(--v2-t-sm);color:var(--v2-gold-ink);font-weight:600}
+.edit em{font-style:normal;color:var(--v2-ink-3);font-weight:400}
+.card .more{padding:8px var(--v2-5) 12px}
+.card .more input{width:100%;min-height:48px;border:0;border-radius:var(--v2-r-s);padding:0 14px;background:var(--v2-sunk);font:400 var(--v2-t-body) var(--v2-font);color:var(--v2-ink)}
+.card .more input::placeholder{color:var(--v2-ink-3)}
+.card .more input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--v2-ink)}
+.sum .head{display:grid;gap:var(--v2-2)}
+.sum .headrow{display:flex;gap:var(--v2-4);align-items:center}
+.sum .thumb{width:72px;height:72px;border-radius:var(--v2-r-m);overflow:hidden;flex:none}
+.sum .thumb img{width:100%;height:100%;object-fit:cover}
+@media (min-width:1024px){.sum .thumb{display:none}.sum .body{flex:none;padding-top:var(--v2-6)}.sum .v2-dock{position:static;background:none;padding-top:0}}
+
+/* ============ sign-up: one calm screen, then the code ============ */
+.join .body{flex:1;display:grid;align-content:start;gap:var(--v2-6);padding:var(--v2-6) var(--v2-gutter) var(--v2-4);max-width:520px;width:100%;margin:0 auto}
+.join .head{display:grid;gap:var(--v2-3)}
+.fields{display:grid;gap:var(--v2-4)}
+.fld{display:grid;gap:6px}
+.fld span{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2)}
+.fld input{min-height:56px;border:0;border-radius:var(--v2-r-m);padding:0 18px;background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);font:500 18px var(--v2-font);color:var(--v2-ink);transition:box-shadow var(--v2-fast) var(--v2-ease)}
+.fld input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--v2-ink)}
+.fld input[dir=ltr]{text-align:left}
+.why{margin:0;display:flex;gap:10px;align-items:flex-start;color:var(--v2-ink-3);font-size:var(--v2-t-sm);line-height:1.45}
+.why svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--v2-gold-ink)}
+.otp input{width:100%;min-height:72px;border:0;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);
+  font:700 32px/1 var(--v2-font);letter-spacing:.5em;text-indent:.5em;text-align:center;font-variant-numeric:tabular-nums;color:var(--v2-ink)}
+.otp input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--v2-ink)}
+.sentto{margin:0;color:var(--v2-ink-2)}
+.sentto bdi{color:var(--v2-ink);font-weight:600}
+.again{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+@media (min-width:1024px){.join .body{align-content:center}}
+
+/* ============ result ============ */
+.result .hero{position:relative;flex:none}
+.result .hero .v2-pic{border-radius:0 0 var(--v2-r-l) var(--v2-r-l);aspect-ratio:4/5;max-height:62dvh}
+.result .hero .v2-top{position:absolute;inset-inline:0;top:0;z-index:3}
+.onpic{background:rgba(14,12,10,.34)!important;color:#fff!important;backdrop-filter:blur(8px)}
+.onpic:hover{background:rgba(14,12,10,.52)!important}
+.result .tag{position:absolute;inset-inline-start:var(--v2-gutter);bottom:16px;z-index:2;color:#fff;font-size:var(--v2-t-xs);font-weight:500;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.result .body{display:grid;gap:var(--v2-6);padding:var(--v2-6) var(--v2-gutter) var(--v2-5)}
+.result .title{display:grid;gap:var(--v2-2)}
+.result .facts{margin:0;color:var(--v2-ink-2)}
+.result .actions{display:grid;gap:var(--v2-2)}
+.result .actions .v2-link{justify-self:center}
+@media (min-width:1024px){
+  .result.on{flex-direction:row;height:100dvh}
+  .result .hero{order:2;flex:1.35;min-width:0;padding:var(--v2-5);padding-inline-start:0}
+  .result .hero .v2-pic{height:100%;max-height:none;aspect-ratio:auto;border-radius:var(--v2-r-l)}
+  .result .hero .v2-top{inset-inline:0 var(--v2-5);top:var(--v2-5);padding:0 var(--v2-5)}
+  .result .hero .v2-top .back{visibility:hidden}
+  .result .hero .over{inset:var(--v2-5);inset-inline-start:0}
+  .result .tag{inset-inline-start:24px;bottom:calc(var(--v2-5) + 18px)}
+  .result .col{flex:1;min-width:400px;max-width:620px;display:flex;flex-direction:column;overflow:auto}
+  .result .col > .v2-top{position:sticky;top:0;background:var(--v2-paper);z-index:3}
+  .result .body{padding-top:var(--v2-3)}
+  .result .v2-dock{margin-top:auto}
+}
+@media (max-width:1023px){.result .col > .v2-top{display:none}}
+
+/* waiting: their own photo, a light passing over it, words that move on, a hairline that fills (30 to 50 seconds) */
+.wait .v2-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,252,245,.55) 50%,transparent 70%);background-size:250% 100%;animation:shine 2.6s linear infinite}
+@keyframes shine{from{background-position:120% 0}to{background-position:-120% 0}}
+.wait .v2-pic img{filter:saturate(.7) brightness(1.04)}
+.wait .now{display:grid;gap:var(--v2-3)}
+.wait .now p{margin:0}
+.wait .step{font-size:var(--v2-t-h2);font-weight:700;letter-spacing:-.01em;min-height:1.3em}
+.wait .ticks{display:grid;gap:10px;margin:0;padding:0;list-style:none;color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.wait .ticks li{display:flex;gap:10px;align-items:center}
+.wait .ticks li::before{content:"";width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--v2-line-2);flex:none}
+.wait .ticks li.done{color:var(--v2-ink-2)}
+.wait .ticks li.done::before{background:var(--v2-gold);box-shadow:none}
+.wait .ticks li.cur{color:var(--v2-ink);font-weight:600}
+.wait .ticks li.cur::before{box-shadow:inset 0 0 0 2px var(--v2-gold);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.35)}}
+@media (prefers-reduced-motion:reduce){.wait .v2-pic::after,.wait .ticks li.cur::before{animation:none}}
+
+/* the picture is older than the list: dimmed, the update button sits on it */
+.stale .v2-pic img{filter:grayscale(.5) brightness(.7)}
+.over{background:radial-gradient(60% 42% at 50% 50%,rgba(14,12,10,.55),rgba(14,12,10,0));position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:var(--v2-3);padding:var(--v2-5);text-align:center;color:#fff}
+.over p{margin:0;max-width:28ch;font-size:var(--v2-t-body);line-height:1.45;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.over .v2-btn{box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+/* no picture this time: their photo stays, quiet, with a calm line; the list is ready without it */
+.failed .v2-pic img{filter:grayscale(.2) brightness(.6) blur(1px)}
+.over strong{font-size:var(--v2-t-h2);font-weight:700}
+.failed .over .v2-btn--quiet{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
+.failed .over .v2-btn--quiet:hover{background:rgba(255,255,255,.12)}
+</style>
+</head>
+<body class="v2">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.2-1.6A1 1 0 0 1 10.1 4h3.8a1 1 0 0 1 .8.4L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></symbol>
+</svg>
+<!-- an empty garden, drawn in lines: horizon, a pergola, a palm, the paving in perspective. No furniture: that is what their picture will show -->
+<template id="scene"><svg class="scene" viewBox="0 -40 400 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <line class="soft draw" pathLength="1" x1="0" y1="250" x2="400" y2="250"/>
+  <path class="draw" pathLength="1" d="M70 250V172M70 172H262M262 172V250M118 172V250M166 172V250M214 172V250M60 166H272M60 166l10 6M272 166l-10 6"/>
+  <path class="draw b" pathLength="1" d="M318 250V150c0-14 2-30 6-44M324 106c-14-6-32-4-44 6M324 106c-4-14-14-24-28-28M324 106c12-12 28-16 44-12M324 106c16-2 32 6 40 18M324 106c2-16 12-28 26-32"/>
+  <path class="soft draw c" pathLength="1" d="M200 250L-60 500M200 250L60 500M200 250L200 500M200 250L340 500M200 250L460 500M150 300H250M108 350H292M56 410H344M0 470H400"/>
+  <path class="soft draw d" pathLength="1" d="M0 236c40-8 70-10 100-2s60 6 96-4"/>
+  <path class="draw c" pathLength="1" d="M76 182q47 22 94 0q46 22 92 0M84 184v0M100 189v0M116 192v0M132 193v0M148 191v0M162 186v0M178 186v0M194 191v0M210 193v0M226 192v0M242 188v0M256 183v0" style="stroke-width:2.6"/>
+  <path class="draw d" pathLength="1" d="M70 172l-14 10V250M262 172l14 10V250M56 182H276"/>
+  <path class="soft draw b" pathLength="1" d="M366 250V196c0-8 1-16 4-24M370 172c-9-4-20-2-28 4M370 172c-2-9-9-15-18-17M370 172c8-7 18-9 28-6M370 172c10 0 19 5 24 12"/>
+  <path class="soft draw c" pathLength="1" d="M0 222c10-10 22-12 30-4c8-10 22-12 30-2c8-8 20-8 28 2c6-6 14-6 20 0"/>
+</svg></template>
+
+<!-- ============ opening ============ -->
+<section class="scr home" id="home" aria-label="פתיחה">
+  <header class="v2-top"><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"><span>סטודיו</span></a></header>
+  <main>
+    <div class="lead">
+      <h1 class="v2-display v2-rise">האירוע שלכם,<br><em>מתמונה אחת.</em></h1>
+      <p class="v2-lede v2-rise d1">מצלמים את המקום, מספרים על האירוע, ומקבלים הדמיה ורשימת ציוד. נציג של קיסר חוזר אליכם עם הפרטים.</p>
+      <div class="cta v2-rise d2">
+        <button class="v2-btn v2-btn--block" type="button"><svg><use href="#i-cam"/></svg>להתחיל מתמונה</button>
+        <p class="fine">בלי התחייבות · <button class="v2-link" type="button">פרטיות</button> · <a class="v2-link" href="#">נגישות</a></p>
+      </div>
+    </div>
+    <button class="frame v2-rise d1" type="button" aria-label="לצלם את המקום" data-scene>
+      <span class="vf"></span>
+      <span class="say"><span class="lens"><svg><use href="#i-cam"/></svg></span><strong>גררו לכאן תמונה של המקום</strong><small>או לחצו כדי לבחור מהמחשב. צילום רחב, מגובה העיניים.</small></span>
+    </button>
+  </main>
+  <footer><button class="v2-link" aria-pressed="true">עברית</button><button class="v2-link" lang="en">English</button><button class="v2-link" lang="ru">Русский</button><button class="v2-link" lang="ar">العربية</button></footer>
+</section>
+
+<!-- ============ chat ============ -->
+<section class="scr two chat" id="chat" aria-label="שיחה">
+  <aside class="side" aria-label="המקום שלכם"><figure class="v2-pic"><img src="../../../assets/venue-empty.jpg" alt="המקום שצילמתם"><figcaption>המקום שלכם</figcaption></figure></aside>
+  <div class="panel">
+    <header class="v2-top">
+      <button class="v2-iconbtn" type="button" aria-label="חזרה"><svg class="v2-flip"><use href="#i-back"/></svg></button>
+      <div class="bar v2-progress" role="progressbar" aria-label="השאלות" aria-valuenow="2" aria-valuemin="0" aria-valuemax="3" style="--p:60%"><i></i></div>
+      <a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"></a>
+    </header>
+    <div class="intro"><p class="v2-eyebrow">כמה שאלות קצרות</p><h1 class="v2-h1">ספרו לנו על האירוע</h1></div>
+    <figure class="v2-pic place"><img src="../../../assets/venue-empty.jpg" alt="המקום שצילמתם"></figure>
+    <div class="thread" aria-live="polite">
+      <p class="v2-say v2-rise">ספרו לי על האירוע שלכם</p>
+      <p class="v2-me v2-rise d1">חתונה בספטמבר</p>
+      <ul class="known v2-rise d2" aria-label="מה כבר ידוע"><li>חתונה</li><li>ספטמבר</li></ul>
+      <div class="ask v2-rise d3">
+        <p class="v2-say">חתונה בספטמבר, מזל טוב! ביום או בערב?</p>
+        <ul class="v2-choices">
+          <li><button class="v2-choice" type="button" aria-pressed="true">בערב</button></li>
+          <li><button class="v2-choice" type="button">ביום</button></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot"><label class="v2-compose"><input type="text" placeholder="או לכתוב במילים שלכם…" aria-label="תשובה"><button class="v2-send" type="button" aria-label="לשלוח"><svg><use href="#i-send"/></svg></button></label></div>
+  </div>
+</section>
+
+<!-- ============ summary ============ -->
+<section class="scr two sum" id="summary" aria-label="האירוע שלכם">
+  <aside class="side" aria-label="המקום שלכם"><figure class="v2-pic"><img src="../../../assets/venue-empty.jpg" alt="המקום שצילמתם"><figcaption>המקום שלכם</figcaption></figure></aside>
+  <div class="panel">
+    <header class="v2-top"><button class="v2-iconbtn" type="button" aria-label="חזרה"><svg class="v2-flip"><use href="#i-back"/></svg></button><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"></a></header>
+    <div class="body">
+      <div class="headrow v2-rise"><span class="thumb"><img src="../../../assets/venue-empty.jpg" alt=""></span><div class="head"><p class="v2-eyebrow">כמעט שם</p><h1 class="v2-h1">זה האירוע שלכם</h1></div></div>
+      <div class="card v2-rise d1">
+        <ul>
+          <li><button class="edit" type="button"><span><small>מה חוגגים</small><b>חתונה · 100 אורחים</b></span><i>לשנות</i></button></li>
+          <li><button class="edit" type="button"><span><small>מתי</small><b>ספטמבר, בערב</b></span><i>לשנות</i></button></li>
+          <li><button class="edit" type="button"><span><small>איפה</small><b>בחוץ <em>(לפי התמונה)</em></b></span><i>לשנות</i></button></li>
+          <li><button class="edit" type="button"><span><small>האוכל</small><b>הגשה לשולחנות</b></span><i>לשנות</i></button></li>
+          <li><button class="edit" type="button"><span><small>האורחים</small><b>כולם יושבים</b></span><i>לשנות</i></button></li>
+          <li class="more"><input type="text" placeholder="משהו נוסף? שולחן לעוגה, פינת לאונג׳…" aria-label="משהו נוסף"></li>
+        </ul>
+      </div>
+    </div>
+    <div class="v2-dock"><button class="v2-btn v2-btn--block" type="button"><svg><use href="#i-spark"/></svg>להראות לי את האירוע</button></div>
+  </div>
+</section>
+
+<!-- ============ sign-up ============ -->
+<section class="scr two join" id="join" aria-label="הרשמה">
+  <aside class="side" aria-label="המקום שלכם"><figure class="v2-pic"><img src="../../../assets/venue-empty.jpg" alt="המקום שצילמתם"><figcaption>עוד רגע הוא מתמלא</figcaption></figure></aside>
+  <div class="panel">
+    <header class="v2-top"><button class="v2-iconbtn" type="button" aria-label="חזרה"><svg class="v2-flip"><use href="#i-back"/></svg></button><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"></a></header>
+    <div class="body">
+      <div class="head v2-rise"><h1 class="v2-h1">רגע לפני ההדמיה</h1><p class="v2-lede">נשלח לכם קוד לאימות. הנציג של קיסר יחזור אליכם רק לגבי האירוע הזה.</p></div>
+      <div class="fields v2-rise d1">
+        <label class="fld"><span>אימייל</span><input type="email" dir="ltr" inputmode="email" autocomplete="email" value="dana@gmail.com"></label>
+        <label class="fld"><span>טלפון</span><input type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="050-0000000"></label>
+      </div>
+      <p class="why v2-rise d2"><svg><use href="#i-lock"/></svg>הפרטים שלכם נשארים אצל קיסר אירועים בלבד, בלי פרסומות.</p>
+    </div>
+    <div class="v2-dock"><button class="v2-btn v2-btn--block" type="button">לשלוח לי קוד</button></div>
+  </div>
+</section>
+<section class="scr two join" id="code" aria-label="הקוד">
+  <aside class="side" aria-label="המקום שלכם"><figure class="v2-pic"><img src="../../../assets/venue-empty.jpg" alt="המקום שצילמתם"><figcaption>עוד רגע הוא מתמלא</figcaption></figure></aside>
+  <div class="panel">
+    <header class="v2-top"><button class="v2-iconbtn" type="button" aria-label="חזרה"><svg class="v2-flip"><use href="#i-back"/></svg></button><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"></a></header>
+    <div class="body">
+      <div class="head v2-rise"><h1 class="v2-h1">הקוד במייל שלכם</h1><p class="sentto">שלחנו קוד בן 6 ספרות אל <bdi dir="ltr">dana@gmail.com</bdi></p></div>
+      <label class="otp v2-rise d1"><span class="v2-small" style="display:block;margin-bottom:6px">הקוד</span><input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" value="482" aria-label="הקוד מהמייל" dir="ltr"></label>
+      <div class="again v2-rise d2"><button class="v2-link" type="button">לשלוח שוב</button><button class="v2-link" type="button">לתקן את הכתובת</button><span>המייל לא הגיע? כדאי להציץ גם בספאם.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ waiting for the picture ============ -->
+<section class="scr result wait" id="wait" aria-label="מכינים את ההדמיה">
+  <div class="hero">
+    <header class="v2-top"><button class="v2-iconbtn onpic back" type="button" aria-label="חזרה"><svg class="v2-flip"><use href="#i-back"/></svg></button></header>
+    <figure class="v2-pic"><img src="../../../assets/venue-empty.jpg" alt="המקום שצילמתם"></figure>
+  </div>
+  <div class="col">
+    <header class="v2-top"><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"><span>סטודיו</span></a></header>
+    <div class="body">
+      <div class="now" role="status">
+        <p class="v2-eyebrow">מכינים את ההדמיה, עד דקה</p>
+        <p class="step" id="step">מציבים שולחנות וכיסאות</p>
+        <div class="v2-progress" id="bar" style="--p:30%"><i></i></div>
+      </div>
+      <ol class="ticks" id="ticks">
+        <li class="done">קוראים את התמונה של המקום</li>
+        <li class="cur">מציבים שולחנות וכיסאות</li>
+        <li>מוסיפים את הציוד מהרשימה</li>
+        <li>מלטשים את ההדמיה</li>
+        <li>בודקים שהמקום נשאר כמו בתמונה שלכם</li>
+      </ol>
+      <p class="v2-small">בינתיים הרשימה כבר כאן. התמונה תופיע כשהיא מוכנה.</p>
+      <div data-list></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ result, and its two other states ============ -->
+<template id="list">
+  <section class="v2-group v2-rise d1" aria-labelledby="g1">
+    <div class="v2-group-head"><h2 class="v2-h2" id="g1">ישיבה</h2><button class="v2-link v2-small" type="button">לשנות</button></div>
+    <ul class="v2-rows">
+      <li class="v2-row"><img src="../../../assets/products/f-round-c-sand-far.webp" alt=""><div><b>שולחן עגול 180</b><small>עם מפה בצבע חול</small></div><span class="v2-qty">10</span></li>
+      <li class="v2-row"><img src="../../../assets/products/f-nap-f-far.webp" alt=""><div><b>כיסא נפוליאון לבן</b><small>כיסא לכל אורח</small></div><span class="v2-qty">100</span></li>
+    </ul>
+  </section>
+  <section class="v2-group v2-rise d2" aria-labelledby="g2">
+    <div class="v2-group-head"><h2 class="v2-h2" id="g2">בר ופינות ישיבה</h2><button class="v2-link v2-small" type="button">לשנות</button></div>
+    <ul class="v2-rows">
+      <li class="v2-row"><img src="../../../assets/products/f-bar-far.webp" alt=""><div><b>בר עץ 2 מטר</b><small>לשתייה בערב</small></div><span class="v2-qty">1</span></li>
+      <li class="v2-row"><img src="../../../assets/products/f-sofa-sand-far.webp" alt=""><div><b>ספה תלת מושבית</b><small>פינת לאונג׳ ליד הבר</small></div><span class="v2-qty">2</span></li>
+      <li class="v2-row"><img src="../../../assets/products/f-hibar-far.webp" alt=""><div><b>שולחן בר גבוה</b><small>לעמידה ליד הרחבה</small></div><span class="v2-qty">4</span></li>
+    </ul>
+  </section>
+</template>
+<section class="scr result" id="result" aria-label="ההדמיה והרשימה">
+  <div class="hero">
+    <header class="v2-top"><button class="v2-iconbtn onpic back" type="button" aria-label="חזרה"><svg class="v2-flip"><use href="#i-back"/></svg></button><button class="v2-iconbtn onpic" type="button" aria-label="שיתוף"><svg><use href="#i-share"/></svg></button></header>
+    <figure class="v2-pic"><img src="../../../assets/venue.jpg" alt="הדמיה של האירוע במקום שצילמתם"></figure>
+    <span class="tag">הדמיה להמחשה. הציוד והכמויות ברשימה.</span>
+  </div>
+  <div class="col">
+    <header class="v2-top"><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"><span>סטודיו</span></a></header>
+    <div class="body"><div class="title v2-rise"><p class="v2-eyebrow">ההדמיה שלכם מוכנה</p><h1 class="v2-h1">חתונה בגינה</h1><p class="facts v2-num">100 אורחים · ספטמבר, בערב · ציוד לבן</p></div><div data-list></div></div>
+    <div class="v2-dock"><div class="actions"><button class="v2-btn v2-btn--block" type="button">לשלוח את המפרט לנציג</button><button class="v2-link v2-small" type="button"><svg width="14" height="14" style="vertical-align:-2px;margin-inline-end:4px"><use href="#i-redo"/></svg>הדמיה נוספת</button></div></div>
+  </div>
+</section>
+<section class="scr result stale" id="old" aria-label="ההדמיה לא מעודכנת">
+  <div class="hero">
+    <header class="v2-top"><button class="v2-iconbtn onpic back" type="button" aria-label="חזרה"><svg class="v2-flip"><use href="#i-back"/></svg></button></header>
+    <figure class="v2-pic"><img src="../../../assets/venue.jpg" alt="ההדמיה הקודמת"></figure>
+    <div class="over"><p>שיניתם את הרשימה. התמונה עוד מראה את הגרסה הקודמת.</p><button class="v2-btn" type="button"><svg><use href="#i-redo"/></svg>לעדכן את ההדמיה</button></div>
+  </div>
+  <div class="col">
+    <header class="v2-top"><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"><span>סטודיו</span></a></header>
+    <div class="body"><div class="title"><p class="v2-eyebrow">הרשימה עודכנה</p><h1 class="v2-h1">חתונה בגינה</h1><p class="facts v2-num">120 אורחים · ספטמבר, בערב · ציוד לבן</p></div><div data-list></div></div>
+    <div class="v2-dock"><div class="actions"><button class="v2-btn v2-btn--block v2-btn--quiet" type="button">לשלוח את המפרט לנציג</button></div></div>
+  </div>
+</section>
+<section class="scr result failed" id="fail" aria-label="ההדמיה לא נוצרה">
+  <div class="hero">
+    <header class="v2-top"><button class="v2-iconbtn onpic back" type="button" aria-label="חזרה"><svg class="v2-flip"><use href="#i-back"/></svg></button></header>
+    <figure class="v2-pic"><img src="../../../assets/venue-empty.jpg" alt="המקום שצילמתם"></figure>
+    <div class="over"><strong>הפעם התמונה לא יצאה</strong><p>זה קורה לפעמים. אפשר לנסות שוב, והרשימה מוכנה גם בלי התמונה.</p><button class="v2-btn v2-btn--quiet" type="button"><svg><use href="#i-redo"/></svg>לנסות שוב</button></div>
+  </div>
+  <div class="col">
+    <header class="v2-top"><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"><span>סטודיו</span></a></header>
+    <div class="body"><div class="title"><p class="v2-eyebrow">הרשימה שלכם</p><h1 class="v2-h1">חתונה בגינה</h1><p class="facts v2-num">100 אורחים · ספטמבר, בערב · ציוד לבן</p></div><div data-list></div></div>
+    <div class="v2-dock"><div class="actions"><button class="v2-btn v2-btn--block" type="button">לשלוח את המפרט לנציג</button></div></div>
+  </div>
+</section>
+
+<script>
+const s=new URLSearchParams(location.search).get('s')||'home';
+for(const d of document.querySelectorAll('[data-list]'))d.replaceWith(document.getElementById('list').content.cloneNode(true));
+for(const d of document.querySelectorAll('[data-scene]'))d.prepend(document.getElementById('scene').content.cloneNode(true));
+(document.getElementById(s)||document.getElementById('home')).classList.add('on');
+for(const b of document.querySelectorAll('.v2-choice'))b.onclick=()=>{for(const x of b.closest('ul').querySelectorAll('.v2-choice'))x.setAttribute('aria-pressed',x===b)};
+// the drop target on a computer (preview: only the look)
+const fr=document.querySelector('.frame');for(const e of['dragenter','dragover'])fr.addEventListener(e,v=>{v.preventDefault();fr.classList.add('over')});for(const e of['dragleave','drop'])fr.addEventListener(e,v=>{v.preventDefault();fr.classList.remove('over')});
+// the waiting words move on, as the real wait does (VSTEPS in index.html)
+if(s==='wait'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const li=[...document.querySelectorAll('#ticks li')];let k=1;setInterval(()=>{k=k+1<li.length?k+1:1;li.forEach((x,i)=>{x.className=i<k?'done':i===k?'cur':''});document.getElementById('step').textContent=li[k].textContent;document.getElementById('bar').style.setProperty('--p',(12+k*20)+'%')},3200)}
+</script>
+</body>
+</html>

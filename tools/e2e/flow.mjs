@@ -86,7 +86,7 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
   let answers = 0, usedDate = false, tappedIdea = "";
   for (const until = Date.now() + 90000; Date.now() < until;) {
     if (stopAfter && answers >= stopAfter) break;
-    if (await goOn.isVisible() || await bar.first().isVisible()) break;
+    if (await goOn.isVisible() || await bar.first().isVisible() || await joinOf(page).isVisible()) break;
     const chipB = chat.getByRole("button", { name: "יש לי תאריך", exact: true });
     if (dateChip && !usedDate && await chipB.isVisible().catch(() => false)) {
       // events booked for a day (bar mitzvah, wedding, brit, henna) show the date chip above the season chips (UX friction 13.12)
@@ -105,12 +105,12 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
       await page.waitForTimeout(300); continue;
     }
     // quick replies (13.12): with idea, the last question is answered by tapping an idea chip and sending it
-    const ideaB = chat.getByRole("group", { name: "רעיונות לבקשה" }).getByRole("button").first();
-    if (idea && !tappedIdea && await ideaB.isVisible().catch(() => false)) {
-      await ideaB.click();
-      if ((await ideaB.getAttribute("aria-pressed")) !== "true") await fail(page, `${how}: the idea chip did not turn on`);
-      const typed = await chat.getByRole("textbox", { name: "בקשה במילים שלכם" }).inputValue();
-      if (!typed.trim()) await fail(page, `${how}: tapping an idea chip left the box empty`);
+    // night 28.12: the last step is the summary, every line a button to change it; with idea a wish is typed there and sent
+    const sum = chat.getByRole("group", { name: "מה שהבנתי" });
+    if (idea && !tappedIdea && await sum.isVisible().catch(() => false)) {
+      if ((await sum.getByRole("button").count()) < 5) await fail(page, `${how}: the summary has too few lines`);
+      const typed = "פינת ישיבה ליד הבר";
+      await chat.getByRole("textbox", { name: "בקשה במילים שלכם" }).fill(typed);
       await chat.getByRole("button", { name: SEND_NAME }).click();
       tappedIdea = typed; answers++; await page.waitForTimeout(300); continue;
     }
@@ -119,7 +119,7 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
     else await page.waitForTimeout(250);
   }
   if (dateChip && !usedDate) await fail(page, `${how}: the chat never offered the date chip`);
-  if (idea && !stopAfter && !tappedIdea) await fail(page, `${how}: no idea chips at the last question`);
+  if (idea && !stopAfter && !tappedIdea) await fail(page, `${how}: no summary to write a wish at`);
   return { goOn, bar, answers, tappedIdea };
 }
 async function toGuests(page, see, upload = false) {
@@ -129,15 +129,22 @@ async function toGuests(page, see, upload = false) {
   // on a phone the gallery link (#fgal) is how a saved photo comes in; a computer has only #fcam
   if (upload) await page.locator((await page.locator("#fgal").count()) ? "#fgal" : "#fcam").setInputFiles("assets/venue.jpg");
   else await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
-  await see("guests screen", page.getByRole("heading", { name: "כמה אורחים?" }), 30000);
+  await see("conversation page", page.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000); // UX 27.12 night: no guests screen; the count is asked in the chat
 }
-async function signUp(page, see) {
-  await page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click();
-  await see("sign-up screen", page.getByRole("heading", { name: "רגע לפני שממשיכים" }));
+// UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list (signUpLate)
+async function signUp(page, see) { // the chat opens by itself on its page; the questions button is the way back into it
+  await chatOf(page).waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  if (!(await chatOf(page).isVisible().catch(() => false))) await page.getByRole("button", { name: /להמשיך לשאלות על האירוע|להמשיך בשיחה/ }).click();
+}
+const joinOf = (page) => page.getByRole("heading", { name: "רגע לפני ההדמיה" });
+async function signUpLate(page, see) {
+  await see("sign-up screen, after the questions", joinOf(page), 30000);
   await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
   await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
-  await page.getByRole("button", { name: "להמשיך", exact: true }).click();
+  await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
 }
+// a returning customer, signed up on this phone before: the AI chat runs with their ticket and no sign-up shows
+const returning = (page) => page.addInitScript(() => { try { localStorage.setItem("ks_me", JSON.stringify({ u: "test@example.com", p: "050-0000000", n: "", t: "e2e-ticket" })); } catch {} });
 
 async function customer(browser, how, w, { upload = false, dateChip = false } = {}) {
   const { ctx, page } = await open(browser, how, phone(w));
@@ -147,20 +154,18 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await fits(page, how, "home screen");
   await toGuests(page, see, upload);
-  await fits(page, how, "guests screen");
-  await page.getByRole("button", { name: "אורח אחד יותר" }).click();
-  if ((await page.getByRole("slider", { name: "מספר אורחים" }).inputValue()) !== "31") await fail(page, `${how}: the + button did not add a guest`);
-  step(`${how}: + adds a guest`);
+  await fits(page, how, "conversation page");
 
   await signUp(page, see);
-  await see("chat opens", chatOf(page).getByText("איזה אירוע אתם מתכננים?"));
+  await see("chat opens", chatOf(page).getByText("ספרו לי על האירוע שלכם"));
   await fits(page, how, "chat");
   const date = inDays(40);
   // after the last answer the chat either shows "לראות את האירוע" or goes straight on to the event screen by itself
   const { goOn, bar, answers, tappedIdea } = await answerChat(page, how, { dateChip: dateChip ? date : "", idea: upload });
-  if (!(await goOn.isVisible()) && !(await bar.first().isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
-  step(`${how}: chat answered (${answers} answers${tappedIdea ? `, idea chip: ${tappedIdea}` : ""})`);
+  if (!(await goOn.isVisible()) && !(await bar.first().isVisible()) && !(await joinOf(page).isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
+  step(`${how}: chat answered (${answers} answers${tappedIdea ? `, wish at the summary: ${tappedIdea}` : ""})`);
   if (await goOn.isVisible()) await goOn.click();
+  await signUpLate(page, see);
 
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   await fits(page, how, "event screen");
@@ -220,16 +225,15 @@ async function resume(browser) {
   await page.goto(URL0);
   await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
-  await page.getByRole("button", { name: "אורח אחד יותר" }).click();
   await signUp(page, see);
-  await see("chat opens", chatOf(page).getByText("איזה אירוע אתם מתכננים?"));
-  if (!asked.includes("join")) await fail(page, `${how}: sign-up did not ask the (fake) server`);
+  await see("chat opens", chatOf(page).getByText("ספרו לי על האירוע שלכם"));
+  if (asked.includes("join")) await fail(page, `${how}: sign-up came before the questions`);
 
   const { answers } = await answerChat(page, how, { stopAfter: 2 });
   if (answers < 2) await fail(page, `${how}: the chat took only ${answers} answers`);
   await chipsOf(page).first().waitFor({ state: "visible", timeout: 10000 }).catch(() => fail(page, `${how}: no next question after ${answers} answers`));
-  const at = (await chipsOf(page).allTextContents()).join("|");
-  step(`${how}: chat left after ${answers} answers`);
+  const at = (await chipsOf(page).allTextContents()).join("|"), g0 = await page.evaluate(() => S.guests);
+  step(`${how}: chat left after ${answers} answers (${g0} guests)`);
   await page.waitForTimeout(600);
 
   // the phone reloads the tab (app switch, low memory)
@@ -242,6 +246,20 @@ async function resume(browser) {
   await backLine(page, how);
   await page.waitForTimeout(600);
 
+  // before sign-up the event stays in its own tab (code 27.12 night: on a shared phone the next visitor doesn't find it):
+  // a new tab on the same phone gets the plain home screen
+  const other = how + "-other-tab", pageO = await ctx.newPage();
+  watch(pageO, other);
+  await pageO.goto(URL0);
+  await seer(pageO, other)("home screen in a new tab", pageO.getByRole("button", { name: "להתחיל מתמונה" }));
+  await pageO.waitForTimeout(800);
+  if (await pageO.getByRole("button", { name: "להמשיך את האירוע" }).count()) await fail(pageO, `${other}: a visitor who never signed up left the event on the phone for the next tab`);
+  await pageO.close();
+  step(`${other}: before sign-up the event stays in its tab`);
+  // once signed up, the event is kept on the phone (stash() on the next redraw moves it)
+  await page.evaluate(() => { TICKET = "e2e-ticket"; render(); });
+  await page.waitForTimeout(300);
+
   // the tab is closed and opened again later: the event is kept on this phone, and the picture is asked for again
   const later = how + "-later", page2 = await ctx.newPage();
   watch(page2, later);
@@ -249,16 +267,13 @@ async function resume(browser) {
   const see2 = seer(page2, later);
   await page2.goto(URL0);
   await see2("home offers to go on with the event", page2.getByRole("button", { name: "להמשיך את האירוע" }));
-  if (!(await page2.getByText(/31 אורחים/).count())) await fail(page2, `${later}: the home screen does not say the kept event is for 31 guests`);
+  if (!(await page2.getByText(new RegExp(g0 + " אורחים")).count())) await fail(page2, `${later}: the home screen does not say the kept event is for ${g0} guests`);
   await page2.getByRole("button", { name: "להמשיך את האירוע" }).click();
   await see2("photo screen", page2.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   await page2.getByRole("button", { name: /מקום לדוגמה/ }).click();
-  await see2("guests screen", page2.getByRole("heading", { name: "כמה אורחים?" }), 30000);
-  if ((await page2.getByRole("slider", { name: "מספר אורחים" }).inputValue()) !== "31") await fail(page2, `${later}: the guest count was not kept`);
-  const goChat = page2.getByRole("button", { name: "להמשיך בשיחה" });
-  try { await goChat.waitFor({ state: "visible", timeout: 4000 }); step(`${later}: the questions button says "להמשיך בשיחה"`); }
-  catch { notes.push(`${later}: the guests screen still says "להמשיך לשאלות על האירוע" although the chat goes on`); }
-  await page2.getByRole("button", { name: /להמשיך בשיחה|להמשיך לשאלות על האירוע/ }).click();
+  await see2("conversation page", page2.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);
+  if ((await page2.evaluate(() => S.guests)) !== g0) await fail(page2, `${later}: the guest count was not kept`);
+  // the kept chat opens by itself on the same question
   await chipsOf(page2).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => fail(page2, `${later}: the chat did not open`));
   const again = (await chipsOf(page2).allTextContents()).join("|");
   if (again !== at) await fail(page2, `${later}: the chat asks another question ("${again}" instead of "${at}")`);
@@ -401,12 +416,15 @@ async function phoneChat(browser, w, ios) {
   await see("home screen", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
-  await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
+  await see("chat opens", chat.getByText("ספרו לי על האירוע שלכם"));
   // the log is polite and gets only additions; the first line is the same element after an answer
   if ((await log.getAttribute("role")) !== "log" || (await log.getAttribute("aria-live")) !== "polite") await fail(page, `${how}: the chat is not a polite log`);
   await page.evaluate(() => { window.__first = document.querySelector("#chat").firstElementChild; });
   await chipsOf(page).first().click();
-  await see("second question", chat.getByText("מתי האירוע?", { exact: false }));
+  // since the guests screen went into the chat (UX 28.12 night, #966): the count comes second, then the date
+  await see("second question (the count)", chat.getByText("כמה אורחים בערך?", { exact: false }));
+  await chipsOf(page).first().click();
+  await see("third question", chat.getByText("מתי בערך?", { exact: false }));
   if (!(await page.evaluate(() => document.querySelector("#chat").firstElementChild === window.__first))) await fail(page, `${how}: the chat log was redrawn, so a screen reader would read it all again`);
   step(`${how}: polite log, only new lines added`);
   // an English answer in a Hebrew chat, with a phone number: the customer's words run left to right, the number in one piece
@@ -496,11 +514,12 @@ async function aiChat(browser) {
   };
   const { ctx, page } = await open(browser, how, phone(390), fake);
   const see = seer(page, how), chat = chatOf(page);
-  await page.goto(BASE + "/index.html?live=1");
+  await returning(page);
+  await page.goto(BASE + "/index.html?live=1&chat=ai"); // the model-led chat (behind ?chat=ai since 28.12): its fixed questions, then the server's
   await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
-  await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
+  await see("chat opens", chat.getByText("ספרו לי על האירוע שלכם"));
   await chipsOf(page).first().click();
   await page.setViewportSize({ width: 390, height: 430 }); // the keyboard
   const box = page.locator("#cti"), focusOk = async (what, value) => {
@@ -563,10 +582,11 @@ async function liveSend(browser) {
   await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
-  await see("chat opens", chatOf(page).getByText("איזה אירוע אתם מתכננים?"));
+  await see("chat opens", chatOf(page).getByText("ספרו לי על האירוע שלכם"));
   const { goOn, bar, answers } = await answerChat(page, how);
-  if (!(await goOn.isVisible()) && !(await bar.first().isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
+  if (!(await goOn.isVisible()) && !(await bar.first().isVisible()) && !(await joinOf(page).isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
   if (await goOn.isVisible()) await goOn.click();
+  await signUpLate(page, see);
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   await scr.locator(".cartbar").click();
   await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
