@@ -529,7 +529,7 @@ export function customerEmail(s: Spec, picture: string, canReply = false) {
   const note = noteParts(customerNote(s)); // the chat's questions went to the rep; the customer reads one line about them
   const subject = `${s.test ? TEST_TAG : ""}${he ? `קיבלנו את המפרט ל${kindText(s) || "אירוע"}${s.date ? " ב-" + day : ""} · מספר בקשה ${s.no}` : subjectIn(s.no, s.date ? day : "", L)}`;
   const html = wrap(`${mailHeader(esc(w("קיסר אירועים")))}
-<h1 style="font-size:24px;margin:0 0 12px">${he ? `${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו` : esc(hiIn(s.customer.name || "", L))}</h1>
+<h1 style="font-size:28px;line-height:1.2;margin:0 0 16px">${he ? `${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו` : esc(hiIn(s.customer.name || "", L))}</h1>
 ${mailBox("margin:0 0 18px;padding:16px 18px;background:#F3ECE2;border-radius:18px", `<b>${esc(nextWords(L))}</b>${s.customer.phone.replace(/[^\d+]/g, "") ? `${L === "ar" ? "،" : ","} ${esc(w("במייל, או בטלפון למספר"))} <span dir="ltr" style="white-space:nowrap">${esc(s.customer.phone)}</span>` : ""}. ${esc(w(canReply ? REPLY_WORDS : CHANGE_WORDS))}${officeLine(L) ? `<br>${esc(officeLine(L)).replace(esc(CONTACT.phone), `<a href="tel:${esc(CONTACT.phone.replace(/[^\d+]/g, ""))}" dir="ltr" style="white-space:nowrap">${esc(CONTACT.phone)}</a>`)}` : ""}`)}
 <p style="margin:0 0 4px;font-weight:bold">${esc(w(STEPS_TITLE))}</p><ol style="margin:0 0 18px;padding-right:20px;padding-left:0">${STEPS.map((t) => `<li>${esc(w(t))}</li>`).join("")}</ol>
 <p style="margin:0 0 18px">${esc(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L))}</p>
