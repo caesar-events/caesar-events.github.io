@@ -48,6 +48,9 @@ import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
+// The phone's order text (night 28.12): the per-side seats, shapes, lounge and side-by-side words of #953 make it up to
+// about 1,150 characters; at 700 the end was cut off (the side-by-side and camera sentences never reached the model).
+export const ITEMS_MAX = 1600;
 type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean; guide?: Guide };
 // The guide (viz 27.12, behind GUIDE / GUIDE_NEXT): the phone has already pasted the catalog cut-outs onto the photo at the spots it
 // worked out (viz/guide-layout.js, viz/guide-draw.js); the model only finishes that mock-up. Counts are what the phone placed.
@@ -584,7 +587,7 @@ Deno.serve(withCors(async (req: Request) => {
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
     // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
-    place: placePic, refs, items: plain(b.items, 700), style: styleEn(styleWords(b.style, 60)),
+    place: placePic, refs, items: plain(b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)),
     note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
   const g = b.guide as Record<string, unknown> | undefined;

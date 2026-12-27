@@ -904,4 +904,12 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     }
   });
 }
+await t('the whole order text reaches the model: 1,150 characters are not cut (night 28.12: 700 cut the side-by-side words)', async () => {
+  assert.equal(VZM.ITEMS_MAX, 1600);
+  reset(); const c = await customer();
+  const items = 'x'.repeat(1100) + ' the camera does not move.';
+  seenNext = [{ tables: 6, chairs: 48, same: true }];
+  await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)], items }));
+  assert.match(JSON.stringify(pictureCalls()[0].body), /x{1100} the camera does not move\./);
+});
 console.log('visualize-handler: ' + n + ' passed');
