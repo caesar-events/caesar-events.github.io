@@ -9,7 +9,7 @@ const { run, idle } = require('../tools/chat-harness.js');
 const FIXED = ['יום הולדת לבן שלי', 'בקיץ, בערב', 'בחוץ, בגינה', 'מזנון'];
 const DONE = { done: true, chair: 'ch-byron', table: 'tb-oak', extras: [], cloth: false, layout: 'rows', style: '', wish: '', profile: {}, reason: 'r' };
 async function first(odd) {
-  let t = 0; const h = run('?live=1&chatfn=advise-next', b => { if (b.size) return null; if (!b.chat) return { chair: 'ch-nap', table: 'tb-round', extras: [], cloth: true, reason: 'fb', profile: {} }; t++; return t === 1 ? odd : DONE });
+  let t = 0; const h = run('?live=1&chat=ai&chatfn=advise-next', b => { if (b.size) return null; if (!b.chat) return { chair: 'ch-nap', table: 'tb-round', extras: [], cloth: true, reason: 'fb', profile: {} }; t++; return t === 1 ? odd : DONE });
   h.ctx.S.guests = 40; h.ctx.openChat(); await idle(h); for (const a of FIXED) { await h.ctx.answer(a); await idle(h) }
   return h;
 }

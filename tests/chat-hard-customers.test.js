@@ -7,7 +7,8 @@
 const assert=require('assert'),vm=require('vm');
 const {run,idle,unesc}=require('../tools/chat-harness.js');
 const AI=b=>b.size?{ok:true,seated:80}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:'',profile:{},reason:'x'}:null;
-async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);let k=0;
+// night 28.12: these answers come in the older order (kind, when, place, food, seating), so they run in the older question list; the reading of each answer is the same in the new chat
+async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40;h.ctx.openChat();h.ctx.CH.old=true;h.ctx.CH.qs=vm.runInContext('OLD_QS',h.ctx).slice();await idle(h);let k=0;
  for(let s=0;s<18;s++){const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
  const l=[...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].map(m=>({me:/\bme\b/.test(m[1]),t:unesc(m[2].replace(/<[^>]+>/g,'').replace(/^[^:]{0,14}:\s*/,''))}));
  return {h,l,ev:h.ctx.S.event||{},note:h.ctx.S.note}}
@@ -30,12 +31,12 @@ const T=l=>l.map(x=>x.t).join(' | ');
  {const {l,note}=await talk(['is this a real person?','wedding']);assert.ok(l.some(x=>/digital assistant/.test(x.t)),T(l));assert.strictEqual(note,'','not passed on');n++}
  {const {ev}=await talk(['יום הולדת','בקיץ','בחוץ','משהו קליל','כולם יושבים']);assert.strictEqual(ev.food,'light','"משהו קליל" at the food question');n++}
  {const {ev}=await talk(['др','завтра','дома','закуски','стоя']);assert.strictEqual(ev.kind,'birthday','"др"');assert.ok(ev.season,'"завтра" gives a season');assert.strictEqual(ev.seating,'standing','"стоя"');n++}
- {const c=run('?live=1',()=>null),E=x=>vm.runInContext(x,c.ctx);await E('loadLang()');for(const [t,b] of [['мой др',true],['у меня др.',true],['стулья, столы и др.',false],['шатры, мебель и др',false]]){assert.strictEqual(/יום הולדת/.test(E('glossed('+JSON.stringify(t)+')')),b,t);n++}} // "и др." is "etc.", not a birthday (UX review of #837)
+ {const c=run('?live=1&chat=ai',()=>null),E=x=>vm.runInContext(x,c.ctx);await E('loadLang()');for(const [t,b] of [['мой др',true],['у меня др.',true],['стулья, столы и др.',false],['шатры, мебель и др',false]]){assert.strictEqual(/יום הולדת/.test(E('glossed('+JSON.stringify(t)+')')),b,t);n++}} // "и др." is "etc.", not a birthday (UX review of #837)
  // conversations that go badly (26.12): the same price question again gets a short line and goes to the representative once; an insult
  // is the upset call-back reason, never quoted as "שאלה מהשיחה"; a month alone is said as the month, not as winter
  {const {l,note}=await talk(['כמה זה עולה?','חתונה','מה המחיר?','באוגוסט','כמה כסף זה?','בחוץ','מזנון','כולם יושבים']);assert.strictEqual(l.filter(x=>/^הנציג יענה על זה/.test(x.t)).length,1,'the long line once');assert.strictEqual(l.filter(x=>x.t==='השאלה על המחיר כבר רשומה אצלי לנציג.').length,2,T(l));assert.strictEqual((note.match(/שאלה מהשיחה/g)||[]).length,1,note);assert.strictEqual(l.filter(x=>/העברתי לנציג, והוא יחזור אליכם עם הפרטים/.test(x.t)).length,1,'one closing line');n++}
  {const {l}=await talk(['נציג','נציג','חתונה']);assert.ok(l.some(x=>x.t==='כבר רשמתי שתרצו שנציג יחזור אליכם.'),T(l));n++}
  for(const say of [['אתם מטומטמים? תנו לי כבר רשימה','חתונה','באוגוסט','בחוץ','מזנון','כולם יושבים'],['חתונה','זה שירות גרוע','באוגוסט','בחוץ','מזנון','כולם יושבים']]){const {h,note}=await talk(say);assert.ok(!/שאלה מהשיחה/.test(note),say[0]+': '+note);assert.ok(vm.runInContext('callbackOf()',h.ctx).length>0,'still a call-back reason');n++}
  {const {l}=await talk(['אירוע חברה','בסוף מרץ, בערב']);assert.ok(!l.some(x=>/בחורף/.test(x.t)&&!x.me),T(l));n++}
- {const c=run('?live=1',()=>null),E=x=>vm.runInContext(x,c.ctx);await E('loadLang()');assert.strictEqual(E("tr('הבנתי שאירוע החברה במרץ, בערב.','ru')"),'Записал: корпоратив, в марте, вечером.');assert.strictEqual(E("tr('הבנתי שאירוע החברה במרץ, בערב.','en')"),'Noted: the company event in March, in the evening.');n+=2}
+ {const c=run('?live=1&chat=ai',()=>null),E=x=>vm.runInContext(x,c.ctx);await E('loadLang()');assert.strictEqual(E("tr('הבנתי שאירוע החברה במרץ, בערב.','ru')"),'Записал: корпоратив, в марте, вечером.');assert.strictEqual(E("tr('הבנתי שאירוע החברה במרץ, בערב.','en')"),'Noted: the company event in March, in the evening.');n+=2}
  console.log('chat-hard-customers: '+n+' checks passed');process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

@@ -2,7 +2,7 @@
 // move one at a time; it loads after ui.css; dark mode swaps its tokens in dark.css; every text colour passes WCAG AA.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const css = R('ui/v2.css'), dark = R('ui/dark.css'), app = R('index.html');
+const css = R('ui/v2.css') + R('ui/v2-kit.css'), dark = R('ui/dark.css'), app = R('index.html');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const tok = (src, k) => { const m = src.match(new RegExp('--v2-' + k + ':(#[0-9A-Fa-f]{6})')); assert.ok(m, k); return m[1]; };
 const L = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };

@@ -5,7 +5,7 @@ const assert=require('assert'),vm=require('vm');
 const {run,idle,unesc}=require('../tools/chat-harness.js');
 const AI=b=>b.size?{ok:true,seated:80}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:'',profile:{},reason:'בחרנו לכם כיסאות ביירון ושולחנות אלון.'}:null;
 const lines=h=>[...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].filter(m=>!/\bme\b/.test(m[1])).map(m=>unesc(m[2].replace(/<[^>]+>/g,'').replace(/^קיסר[^:]{0,12}:\s*/,'')));
-async function talk(say,q='?live=1&chatfn=advise-next'){const h=run(q,AI);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);let k=0;
+async function talk(say,q='?live=1&chat=ai&chatfn=advise-next'){const h=run(q,AI);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);let k=0;
  for(let s=0;s<16;s++){const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
  return {h,l:lines(h),ev:h.ctx.S.event||{}}}
 (async()=>{let n=0;
@@ -21,19 +21,19 @@ async function talk(say,q='?live=1&chatfn=advise-next'){const h=run(q,AI);h.ctx.
  {const {h}=await talk(['אתה רובוט?','יום הולדת']);assert.ok(!/רובוט/.test(h.ctx.S.note||''),'the robot question was answered, not passed on: '+h.ctx.S.note);n++}
  {const {l}=await talk(['אירוע','מתי שנוח','איפשהו','אוכל']);assert.ok(!l.some(x=>/לא הבנתי עד הסוף/.test(x)),'no fixed "didn\'t get it" line: '+l.join(' | '));
   assert.ok(l.some(x=>/^רק כדי שהציוד יתאים למזג האוויר/.test(x))&&l.some(x=>/^רק כדי לדעת איזה ציוד להביא/.test(x)),'each unclear answer gets its question in other words: '+l.join(' | '));
-  assert.ok(!l.includes('מתי האירוע? אפשר גם לכתוב תאריך, למשל 15 באוגוסט.')||l.filter(x=>x==='מתי האירוע? אפשר גם לכתוב תאריך, למשל 15 באוגוסט.').length===1,'the question is not repeated word for word');n++}
+  assert.ok(!l.includes('מתי בערך? אפשר גם תאריך.')||l.filter(x=>x==='מתי בערך? אפשר גם תאריך.').length===1,'the question is not repeated word for word');n++}
  for(const [L,o] of [['en','A few short questions about your event'],['ru','Несколько коротких вопросов о мероприятии'],['ar','بعض الأسئلة القصيرة عن مناسبتكم']]){
   for(const s of ['כמה שאלות קצרות על האירוע, ואני אתאים לכם את הציוד.','מעולה, יש לי את כל מה שצריך. מכין לכם את המפרט…','קיבלתי, תודה. בודק מה מזה אפשר להכניס למפרט…','רשמתי גם את האירוע השני בשביל הנציג, ונתחיל מהראשון.','רק כדי לדעת איזה ציוד להביא: האירוע בחוץ (חצר, גינה) או בפנים (אולם, בית)?','הבנתי שיש קייטרינג. איך הם מגישים?']){
-   const h=run('?live=1',()=>null),t=vm.runInContext(`tr(${JSON.stringify(s)},'${L}')`,h.ctx);assert.ok(t&&t!==s&&!/[א-ת]/.test(t),L+': '+s+' => '+t)}
-  const h=run('?live=1',()=>null);assert.ok(vm.runInContext(`tr('כמה שאלות קצרות על האירוע, ואני אתאים לכם את הציוד.','${L}')`,h.ctx).startsWith(o),L);n++}
+   const h=run('?live=1&chat=ai',()=>null),t=vm.runInContext(`tr(${JSON.stringify(s)},'${L}')`,h.ctx);assert.ok(t&&t!==s&&!/[א-ת]/.test(t),L+': '+s+' => '+t)}
+  const h=run('?live=1&chat=ai',()=>null);assert.ok(vm.runInContext(`tr('כמה שאלות קצרות על האירוע, ואני אתאים לכם את הציוד.','${L}')`,h.ctx).startsWith(o),L);n++}
  // the header never shows a total (UX RU/AR walk 26.12: it changed form midway), and the count only goes up
- for(const q of ['?live=1&chatfn=advise-next','?live=1&chat=script']){const AQ=b=>b.chat&&!b.finish&&b.turns.filter(t=>t.by==='ai').length<1?{ok:true,ask:'יהיו ריקודים?',options:['כן','לא']}:AI(b);
+ for(const q of ['?live=1&chat=ai&chatfn=advise-next','?live=1&chat=script']){const AQ=b=>b.chat&&!b.finish&&b.turns.filter(t=>t.by==='ai').length<1?{ok:true,ask:'יהיו ריקודים?',options:['כן','לא']}:AI(b);
   const h=run(q,AQ);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);const say=['יום הולדת','בקיץ בערב','בחוץ','מזנון'];let k=0,tot=0;
   for(let s=0;s<14;s++){const st=vm.runInContext('chatStep(CH.qs,CH.a.length)',h.ctx),m=/^שאלה (\d+)$/.exec(st);assert.ok(!/מתוך/.test(st),q+': a total: '+st);if(m){assert.ok(+m[1]>=tot,q+': the count went down: '+st);tot=+m[1]}
    const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
   assert.ok(tot>0,q+': the count shows');n++}
  // a tapped season is said back, with where the exact date is set (UX walk 25.12)
  {const {l}=await talk(['יום הולדת','קיץ, בערב']);assert.ok(l.includes('קיץ, בערב, רשמתי. את התאריך תבחרו במסך המפרט.'),l.join(' | '));
-  const h=run('?live=1',()=>null);for(const [L,w] of [['en','Noted: summer, in the evening. You\'ll choose the date on the list screen.'],['ru','Записал: летом, вечером. Дату вы выберете на экране списка.'],['ar','سجّلت: الصيف، في المساء. ستختارون التاريخ في شاشة القائمة.']])
+  const h=run('?live=1&chat=ai',()=>null);for(const [L,w] of [['en','Noted: summer, in the evening. You\'ll choose the date on the list screen.'],['ru','Записал: летом, вечером. Дату вы выберете на экране списка.'],['ar','سجّلت: الصيف، في المساء. ستختارون التاريخ في شاشة القائمة.']])
    assert.equal(vm.runInContext(`tr('קיץ, בערב, רשמתי. את התאריך תבחרו במסך המפרט.','${L}')`,h.ctx),w,L);n++}
  console.log(n+' thirty-customer checks passed')})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});

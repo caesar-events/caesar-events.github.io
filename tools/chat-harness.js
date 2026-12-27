@@ -40,7 +40,7 @@ const AI=(photo,fin)=>b=>b.size?{ok:true,seated:80,setting:photo}:b.chat&&!b.fin
 // mode: ai = the live chat with the model's stand-in; script = ?chat=script, every server call fails (fallback rules).
 // Returns the harness (h) and what the regression file keeps for it (got).
 async function drive([name,mode,guests,photo,first,ans,fin]){
-  const h=run(mode==='ai'?'?live=1&chatfn=advise-next':'?live=1&chat=script',mode==='ai'?AI(photo,fin):()=>null);
+  const h=run(mode==='ai'?'?live=1&chat=ai&chatfn=advise-next':'?live=1&chat=script',mode==='ai'?AI(photo,fin):()=>null);
   h.ctx.S.guests=guests;h.ctx.S.photo=photo?'blob:p':null;h.ctx.openChat();await idle(h);await wait(20);
   const next=()=>h.ctx.CH.qs[h.ctx.CH.a.length];
   await h.ctx.answer(first);await idle(h);
@@ -48,6 +48,10 @@ async function drive([name,mode,guests,photo,first,ans,fin]){
   let ideas=null; // the idea chips at the last question (quick replies, 13.12)
   for(let i=0;i<14&&next();i++){const q=next(),t=q[2];
    if(t==='wish'&&!ideas)ideas=plain(vm.runInContext('wishEx()',h.ctx));
+   if(t==='wish'&&mode!=='ai'&&!h.ctx.CH.old){ // night 28.12: the rules chat asks no place or seating; a customer who has words for them uses the summary's lines
+    const CH0=h.ctx.CH,at=k=>CH0.qs.findIndex((x,j)=>j<CH0.a.length&&x[2]===k),guess=vm.runInContext('PLACE_GUESS',h.ctx);
+    const ed=[['place',()=>ans.place&&!seen.place_ed&&at('place')>=0&&CH0.auto[at('place')]&&String(CH0.a[at('place')])===guess],['seating',()=>ans.seating&&!seen.seating_ed&&at('seating')<0]].find(([,f])=>f());
+    if(ed){seen[ed[0]+'_ed']=1;h.ctx.chatEdit(ed[0]);await idle(h);continue}}
    const a=t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):t==='ai'?(ans.ai||'שולחנות רגילים'):pickA(t,q[1][0]);
    await h.ctx.answer(a);await idle(h)}
   assert.ok(!next()&&h.ctx.S.event,name+': the chat did not finish');

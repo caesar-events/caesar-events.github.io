@@ -40,8 +40,9 @@ const lines=(h,from)=>[...h.els.chat.innerHTML.slice(from).matchAll(/<p class="c
    const d=askOf('много свободного места');assert.ok(!d||d[3]!=='delivery','"plenty of free space" read as a delivery question')}
   for(const [m,valid] of [['אירוע בחוץ בגינה, אם יהיה מזג אוויר גשום נרצה אוהל',1],['בחוץ בגינה. מה מזג האוויר מחר?',1]]){
     const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
-    await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('קיץ, בערב');await idle(h);
-    const at=h.ctx.CH.a.length;assert.equal(h.ctx.CH.qs[at][2],'place','the place question comes third');
+    await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('קיץ, בערב');await idle(h);await h.ctx.answer('מזנון');await idle(h);
+    h.ctx.chatEdit('place');await idle(h); // night 28.12: the place is asked from its line in the summary
+    const at=h.ctx.CH.a.length;assert.equal(h.ctx.CH.qs[at][2],'place','the place question comes up from the summary');
     await h.ctx.answer(m);await idle(h);
     assert.notEqual(h.ctx.CH.qs[at][2],'side','the place answer was not taken: '+m);
     assert.notEqual(h.ctx.CH.qs[h.ctx.CH.a.length][2],'place','the place question was asked again: '+m);
