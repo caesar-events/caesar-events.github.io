@@ -251,3 +251,8 @@ site.json carries them as `a`). The customer can pick them from the whole catalo
 list already has one of those app ids, the picked site piece is not a second line: the engine's line and its count stand
 (supabase/functions/api/lines.ts, and the page does the same). A table or chair model ("דגם אחר") is never skipped this way,
 because it takes the app piece's place.
+
+## Real sizes and seat arrangements (27.12 night)
+- `engine/sizes.json`, written by `node tools/sizes.mjs` from `engine/site-catalog.json` (Caesar's own site, nothing guessed): for 26 of the app's pieces, the size in meters (`length_m`/`width_m` for long tables, `diameter_m` for round ones, `width_m`/`depth_m`/`height_m` for chairs where the site gives them) and, for tables, `seats` and `arrangement`.
+- `arrangement` for a long table: `{shape:"long", per_side:[a,b], ends, seats}`, e.g. tb-oak 10 = 4 a side and 1 at each end; tb-x 12 = 5 a side and 1 at each end. For a round table: `{shape:"round", around}`. A part-filled last table: `arrange(size, n)` in tools/sizes.mjs (ends only from 6 seats, the odd seat on the camera's side).
+- Seats per table match rules.json `per_table` (tests/engine-sizes.test.mjs), so the list and the picture never disagree. A piece with no size on Caesar's site has none here; the picture keeps its own default for it. No prices.

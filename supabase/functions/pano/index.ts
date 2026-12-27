@@ -33,7 +33,7 @@ const ENGINE_DEADLINE_MS = 165_000; // all engine tries together end before IN_F
 // because secrets are shared with live and a deploy of this file as the live function must never raise the limit.
 const TEST_PER_PERSON_PER_DAY = 30;
 // The picture model when the GEMINI_IMAGE_MODEL secret is not set: the same word as IMAGE_MODEL in visualize/index.ts (tests/viz-cost-guards keeps them equal).
-const IMAGE_MODEL = "gemini-3-pro-image";
+const IMAGE_MODEL = "gemini-nano-banana-3";
 const perPersonPerDay = (req: Request) => { try { return /-next\/?$/.test(new URL(req.url).pathname) ? TEST_PER_PERSON_PER_DAY : PER_PERSON_PER_DAY; } catch { return PER_PERSON_PER_DAY; } };
 
 // The sign-up ticket (new format with an expiry, and the old one until 1.3.2027): ticket.ts

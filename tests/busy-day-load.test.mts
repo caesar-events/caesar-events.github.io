@@ -24,8 +24,9 @@ const PNG = Buffer.from('fake picture bytes '.repeat(40)).toString('base64');
   await new Promise((r) => setTimeout(r, 5)); // a short wait, like any outside call
   if (u.startsWith('https://api.resend.com/')) { out.mail.push(body); return new Response(JSON.stringify({ id: 'm' + out.mail.length }), { status: 200 }); }
   if (u.startsWith('https://crm.caesar.test/')) { out.crm++; return new Response('{}', { status: 200 }); }
+  // a picture call is told by its IMAGE answer, whatever the model's name (gemini-nano-banana-3 has no "image" in it)
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
-    if (u.includes('image')) { out.picture++; return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: PNG } }] } }] }), { status: 200 }); }
+    if (body?.generationConfig?.responseModalities?.includes('IMAGE')) { out.picture++; return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: PNG } }] } }] }), { status: 200 }); }
     if (u.includes('gemini-2.5-flash:') && JSON.stringify(body).includes('chairs_at_each_table')) { out.count++; return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"chairs_at_each_table":[8,8,8,8,8]}' }] } }] }), { status: 200 }); }
     out.text++;
     if (JSON.stringify(body).includes('you MUST answer now with the finished choice')) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ done: true, chair: 'ch1', table: 'tb1', extras: [], cloth: false, layout: 'rows' }) }] } }] }), { status: 200 });

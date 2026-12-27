@@ -48,7 +48,10 @@ import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
 type Ref = Pic & { name: string; desc: string; qty: number };
-type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean };
+type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean; guide?: Guide };
+// The guide (viz 27.12, behind GUIDE / GUIDE_NEXT): the phone has already pasted the catalog cut-outs onto the photo at the spots it
+// worked out (viz/guide-layout.js, viz/guide-draw.js); the model only finishes that mock-up. Counts are what the phone placed.
+type Guide = { pic: Pic; tables: number; chairs: number; round: boolean };
 type Output = { image: string; mime: string; model?: string };
 type Seen = { tables: number; chairs: number; same?: boolean | "unsure" }; // same: false when the picture clearly shows another, bigger or rebuilt place than the photo; "unsure" when the check could not tell
 interface VisualizationProvider {
@@ -83,7 +86,12 @@ const ALL_PER_DAY = 500;
 const RETURNS_PER_DAY = 5; // slots given back to one customer in 24 hours when Google was down and nothing was billed; pano/index.ts has the same
 // The picture model when the GEMINI_IMAGE_MODEL secret is not set. pano/index.ts has the same line; tests/viz-cost-guards keeps the two equal.
 // Switching the model is this one word here and in pano (caesar/viz-cost-guards-13-12.md, "Model switch"); it reaches customers only with a deploy.
-const IMAGE_MODEL = "gemini-3-pro-image";
+// 27.12: gemini-nano-banana-3 (about a third of the price per picture, and it kept the place in the 25.12 run where Pro drew another;
+// caesar/picture-options/report.md). Pro stays as the second model if this one is refused (400/404, not billed).
+const IMAGE_MODEL = "gemini-nano-banana-3";
+const SECOND_MODEL = "gemini-3-pro-image";
+// The guide method on live (viz 27.12): false until it has passed on the test copy and Noam says yes by name. Changing it is a deploy.
+const GUIDE_LIVE = false;
 const BIG_FROM = 40; // seats (the largest quantity in the order) from which the event counts as large
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "5:4", "4:5"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -251,6 +259,13 @@ const mock: VisualizationProvider = {
   seats: () => Promise.resolve(null),
 };
 
+// The short request for a guide picture (tools/viz-guide/guide-run.mts, textA; 5 test pictures on 27.12 kept the place and the tables).
+export const guideText = (g: { tables: number; chairs: number; round: boolean }) => `This image is a rough mock-up: a real photo of the customer's own event place, with catalog furniture cut out and pasted onto it at the planned spots. Turn it into one real, natural photograph of this event.
+KEEP EXACTLY the place itself: every building, wall, pergola, tree, plant, the sea, the sky, the ground and its pattern, at the same spot and size, and the same camera and framing. Build nothing new.
+KEEP EXACTLY every pasted piece at its spot and its size. There are exactly ${g.tables} ${g.round ? "round" : "oval"} dining tables and exactly ${g.chairs} chairs: keep these counts, add no furniture and remove none.
+Change only how the pasted pieces look: make each one a real object standing on this ground, in this camera's perspective and this photo's light, with soft contact shadows. Turn every chair to face its own table, close to it: a chair on the camera's side of a table is seen from behind, its back toward the camera. Every dining table wears a plain white tablecloth shaped to that table (an oval cloth on an oval table), falling to the ground in soft natural folds. Remove every cut-out edge or halo.
+No people, no text, no added decoration.`;
+
 function gemini(key: string): VisualizationProvider {
   const call = (model: string, parts: unknown[], imageConfig?: Record<string, string>) =>
     fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -267,7 +282,8 @@ function gemini(key: string): VisualizationProvider {
     const size = ["1K", "2K", "4K"].includes(Deno.env.get("GEMINI_IMAGE_SIZE") || "") ? Deno.env.get("GEMINI_IMAGE_SIZE")! : "1K";
     const ar: Record<string, string> = aspect ? { aspectRatio: aspect } : {};
     const tries: [string, Record<string, string> | undefined][] = [
-      [best, { imageSize: size, ...ar }], [best, { imageSize: size }], [best, undefined], ["gemini-3.1-flash-image", undefined],
+      [best, { imageSize: size, ...ar }], [best, { imageSize: size }], [best, undefined],
+      ...(best === SECOND_MODEL ? [] : [[SECOND_MODEL, { imageSize: size, ...ar }]] as [string, Record<string, string>][]), ["gemini-3.1-flash-image", undefined],
     ];
     let last = 0, empty = 0; // a reply with no picture is still billed, so only one more try follows it
     for (const [model, cfg] of tries) {
@@ -303,6 +319,10 @@ function gemini(key: string): VisualizationProvider {
           { text: editOutro(i) },
         ];
         return make(parts, i.aspect, `UPDATE-of-previous refs ${list}`);
+      }
+      if (i.guide) {
+        const g = i.guide;
+        return make([pic(g.pic), { text: guideText(g) }], i.aspect, `GUIDE tables ${g.tables} chairs ${g.chairs}`);
       }
       const big = isBig(i);
       const parts: unknown[] = [
@@ -382,8 +402,11 @@ Deno.serve(withCors(async (req: Request) => {
   // daily totals, and live pictures never block a test. Its switches have their own names (_NEXT): live reads only the plain ones.
   const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
   const seatCheckOn = () => Deno.env.get(NEXT ? "SEAT_CHECK_NEXT" : "SEAT_CHECK") !== "off";
+  // The guide (coordinator 27.12): on by default on the test copy only (GUIDE_NEXT=off switches it off there). Live reads no setting
+  // at all: it is off until GUIDE_LIVE below says true in this file, so no secret can turn it on by mistake.
+  const guideOn = () => NEXT ? (Deno.env.get("GUIDE_NEXT") || "").trim().toLowerCase() !== "off" : GUIDE_LIVE;
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), skips_clear_when_empty: floorOn(undefined, NEXT) && clearSkipOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), skips_clear_when_empty: floorOn(undefined, NEXT) && clearSkipOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true, guide: guideOn(), model: IMAGE_MODEL, model_setting_overrides: !!(Deno.env.get("GEMINI_IMAGE_MODEL") || "").trim() }); // the code's model word, and yes/no whether the GEMINI_IMAGE_MODEL setting replaces it (never its value)
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -508,7 +531,7 @@ Deno.serve(withCors(async (req: Request) => {
         return json({ id: job, cleared: false, usable: false, why, size: floor.size, provider: provider.name });
       }
       if (floor?.usable && floor.empty && clearSkipOn(undefined, NEXT)) {
-        await giveBack(slot.id, "clear-skipped", 0);
+        await db.from("visualizations").delete().eq("id", slot.id); // no picture call was made: the row goes (giveBack would use up the customer's RETURNS_PER_DAY)
         console.log("clear skipped: the floor is already clear");
         return json({ id: job, cleared: false, empty: true, provider: provider.name, floor });
       }
@@ -524,7 +547,7 @@ Deno.serve(withCors(async (req: Request) => {
       // smaller.ts, after the reply: the emptied photo was about half of what we store (2.5 to 3.9 MB each on live, 14.12).
       // It is kept at EMPTIED, sharper than an event picture, since every event picture is painted on it.
       later(keepSmaller(db.storage.from("viz"), own(job), bytes, EMPTIED));
-      return json({ id: job, cleared: true, provider: provider.name, ...(floor ? { floor } : {}), ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
+      return json({ id: job, cleared: true, provider: provider.name, ...(floor ? { floor } : {}), ...(guideOn() ? { guide: true } : {}), ...(b.show === true ? { image: out.image, mime: out.mime } : {}) });
     } catch (e) {
       await (unpaid(e) ? giveBack(slot.id, "clear", Date.now() - t) : settle(slot.id, "clear", Date.now() - t, false));
       console.error("clear failed", cleanErr(e));
@@ -552,6 +575,11 @@ Deno.serve(withCors(async (req: Request) => {
     place: placePic, refs, items: plain(b.items, 700), style: styleEn(styleWords(b.style, 60)),
     note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
+  const g = b.guide as Record<string, unknown> | undefined;
+  if (guideOn() && !b.prev && g && typeof g === "object" && okB64(g.data, MAX_PIC) && isPicture(g.data as string)) {
+    const n = (v: unknown, hi: number) => Math.min(hi, Math.max(0, Math.round(Number(v)) || 0));
+    if (n(g.tables, 60) >= 1) input.guide = { pic: { mime: mimeOf(g.mime), data: g.data as string }, tables: n(g.tables, 60), chairs: n(g.chairs, 600), round: g.round === true };
+  }
   if (provider.name === "mock") return json({ ...(await provider.run(input)), provider: "mock" });
 
   // The emptied photo from step 1, when the phone has one for this venue photo.
@@ -568,13 +596,39 @@ Deno.serve(withCors(async (req: Request) => {
   const t = Date.now();
   try {
     let out = await provider.run(input);
-    let made = 1;
+    let made = 1, guided = false, fellBack = false; // fellBack: today's picture was made after the guide's, so no third call (code 27.12)
+    if (input.guide) {
+      // a guide picture is kept only when it keeps the place and shows the tables the phone placed (within one); any doubt about
+      // the check itself keeps it. Otherwise today's picture is made once, in a slot of its own, and the usual checks follow.
+      const want = input.guide.tables, seenG = await provider.seats(out, input.place);
+      const bad = !!seenG && (seenG.same === false || Math.abs(seenG.tables - want) > 1);
+      console.log("guide check", "placed", want, input.guide.chairs, "seen", JSON.stringify(seenG), bad ? "falls back" : "kept");
+      if (!bad) guided = true;
+      else {
+        // a guide picture of another place is never shown: if today's picture can't be made either, the customer gets the
+        // place refusal as after the usual check (no picture, pictures given back, 422 "place"). A count off by more than one is kept then.
+        const movedG = seenG!.same === false;
+        input.guide = undefined;
+        const slotG = await claim("styled");
+        let back2 = true, failed = slotG instanceof Response;
+        if (!(slotG instanceof Response)) try { out = await provider.run(input); made = 2; fellBack = true; await settle(slotG.id, "styled", 0, true); }
+        catch (e) { console.error("guide fallback failed", cleanErr(e)); await fnError(req, db, "guide fallback", e); failed = true; back2 = unpaid(e) ? !!(await giveBack(slotG.id, "styled", 0)) : (await settle(slotG.id, "styled", 0, false), false); }
+        if (failed) {
+          if (movedG) {
+            const back = (await giveBack(slot.id, "styled", Date.now() - t)) && back2;
+            console.log("visualize: the guide picture changed the place and today's could not be made", "given back", back);
+            return json({ error: "place", tries: made, back }, 422);
+          }
+          guided = true; // only the count was off: the guide picture is kept rather than none
+        }
+      }
+    }
     // Count check, too-few only, for new pictures. The phone sends the dining tables first and the chairs second; a standing bar event has no dining chairs.
     const tables = refs[0]?.qty || 0, chairs = refs[1]?.qty || 0;
     const joined = /ONE long banquet table/.test(input.items); // table tops of one long table cannot be told apart
     // NEXT: the phone says whether the first two photos are dining tables and chairs (a standing event sends dining:false).
     let few = false; // the kept picture shows clearly fewer tables or chairs than ordered: the phone tells the customer the rep checks the room
-    if (b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
+    if (!guided && !fellBack && b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
       const seen = await provider.seats(out, input.place);
       // a count is only trusted up to SEAT_COUNT_MAX: above it the fast model can't count one picture, so too few never pays for a second try (code, round 4)
       const countable = tables <= SEAT_COUNT_MAX.tables && chairs <= SEAT_COUNT_MAX.chairs;
@@ -635,13 +689,13 @@ Deno.serve(withCors(async (req: Request) => {
       await after;
       if (storedOk) {
         console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
-        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
       }
       console.error("preview: full picture not stored, sending it in the reply");
     } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
     later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
-    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
+    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
   } catch (e) {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));

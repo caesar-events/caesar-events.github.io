@@ -25,7 +25,7 @@ assert.ok(/<span class="spec-gc">3<\/span>/.test(buf) && buf.includes('buf · bu
 const tw = html.slice(html.indexOf('data-g="כלי אוכל"'), html.indexOf('</details>', html.indexOf('data-g="כלי אוכל"')));
 assert.ok(tw.includes('לאישורכם'), 'a fold with a line waiting for approval says so without opening');
 assert.ok(!/<details[^>]* open/.test(html), 'folds start closed, so the address and date stay a short scroll away');
-assert.ok(html.includes('לחצו על קבוצה כדי לראות מה יש בה.'), 'the line above the folds says how to open one');
+assert.ok(!html.includes('לחצו על קבוצה'), 'UX 27.12: the folds show their own arrow, so the line above them stays short');
 assert.ok(/<details[^>]*>[\s\S]*<summary>/.test(html), 'a fold opens with a real summary (keyboard and screen reader)');
 // a short list stays as it was
 const short = S.listHTML({ lines: longSpec.lines.slice(0, 6), removed: [] }, row);

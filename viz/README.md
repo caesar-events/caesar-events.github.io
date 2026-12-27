@@ -141,9 +141,9 @@ Live and test share one Supabase project (`kizbawgcjjyhyvwvudgg`) and one databa
 
 ## 9. Switching the picture model
 
-**Today:** `gemini-3-pro-image`, named once as `IMAGE_MODEL` near the top of `supabase/functions/visualize/index.ts` and of `supabase/functions/pano/index.ts`. `tests/viz-cost-guards.test.mts` fails if the two differ. The fallback after it (`gemini-3.1-flash-image`) and the count check (`gemini-2.5-flash`) are separate and stay as they are.
+**Today (27.12):** `gemini-nano-banana-3`, with `gemini-3-pro-image` as the second model when it is refused; named once as `IMAGE_MODEL` near the top of `supabase/functions/visualize/index.ts` and of `supabase/functions/pano/index.ts`. `tests/viz-cost-guards.test.mts` fails if the two differ. The second model (`SECOND_MODEL`, Pro), the fast one after it (`gemini-3.1-flash-image`) and the count check (`gemini-2.5-flash`) are separate and stay as they are.
 
-**The secret wins over the code.** If the `GEMINI_IMAGE_MODEL` secret is set, both functions use it and ignore `IMAGE_MODEL`. Live and the test copies share secrets, so setting it switches all four functions at once, with no test step in between. So first check whether it is set, read-only: Supabase dashboard > Edge Functions > Secrets (it shows names, not values), or `supabase secrets list`.
+**The secret wins over the code.** visualize's plain GET answer says `model_setting_overrides: true` when it is set (never its value). If the `GEMINI_IMAGE_MODEL` secret is set, both functions use it and ignore `IMAGE_MODEL`. Live and the test copies share secrets, so setting it switches all four functions at once, with no test step in between. So first check whether it is set, read-only: Supabase dashboard > Edge Functions > Secrets (it shows names, not values), or `supabase secrets list`.
 
 **To switch (secret not set):**
 1. Change `IMAGE_MODEL` in both files, and the price line in §5 and in the project file `viz-cost.md`.

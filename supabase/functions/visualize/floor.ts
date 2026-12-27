@@ -37,11 +37,12 @@ export const FLOOR_MODELS: [string, Record<string, unknown>][] = [["gemini-3.5-f
 export const M2_GUEST = 0.7; // less floor than this for each guest is not even standing room; index.html has the same number
 export const FLOOR_MAX_OUT = 8192; // a looping answer stops here instead of at 65k output tokens (about 2 cents, not 16)
 export const FLOOR_MS = 12000;
-// CLEAR_SKIP (CLEAR_SKIP_NEXT on the test copy): on unless "off". A photo whose floor the check reads as already clear is not
-// emptied: no picture call, the slot comes back, and the event picture is drawn on the photo itself (27.12, about 13 s and one
-// picture saved). The event picture still tells the model to leave out any loose furniture it finds.
+// CLEAR_SKIP (CLEAR_SKIP_NEXT on the test copy): off unless "on" (code, 27.12: a wrong "already clear" would leave the customer's
+// own furniture in the photo, so it ships dark and is turned on after test-copy pictures). On, a photo whose floor the check reads
+// as already clear is not emptied: no picture call, its row is removed (nothing was made), and the event picture is drawn on the
+// photo itself (about 13 s and one picture saved). The event picture still tells the model to leave out any loose furniture it finds.
 export const clearSkipOn = (get: (k: string) => string | undefined = (k) => (globalThis as any).Deno?.env.get(k), next = false) =>
-  word(get(next ? "CLEAR_SKIP_NEXT" : "CLEAR_SKIP")) !== "off"; // after this the check gives up and the photo is emptied as today
+  word(get(next ? "CLEAR_SKIP_NEXT" : "CLEAR_SKIP")) === "on";
 
 const word = (v?: string) => (v || "").trim().toLowerCase();
 // deno-lint-ignore no-explicit-any

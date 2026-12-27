@@ -45,8 +45,8 @@ t('going back to the home screen hides the step bar again', () => {
 t('sign-up says where the customer goes next: the questions, the list, or sending', () => {
   const m = html.match(/<h2>רגע לפני שממשיכים<\/h2><p class="sub">\$\{([^\n]*?)\}\$\{LIVE/); assert.ok(m, 'the sign-up line');
   const say = back => new Function('S', 'return ' + m[1])({ back });
-  assert.ok(say('chat').includes('ואז ממשיכים לשאלות על האירוע.'), 'from the questions button');
-  assert.ok(say('analyze').includes('ואז רואים את רשימת הציוד.'), 'from the general list');
+  assert.ok(say('chat').includes('מיד אחר כך ממשיכים לשאלות על האירוע.'), 'from the questions button');
+  assert.ok(say('analyze').includes('מיד אחר כך רואים את רשימת הציוד.'), 'from the general list');
   assert.ok(!/ואז/.test(say('photo')) && say('photo').includes('התמונה ומספר האורחים מחכים לכם.'), 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });

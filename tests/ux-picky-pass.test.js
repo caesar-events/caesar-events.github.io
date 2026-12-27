@@ -38,7 +38,7 @@ const run = (S, out) => { const c = vm.createContext({ S, engOut: () => out, Cae
   assert.equal(run({ guests: 60, layout: '', big: 0 }, { seated_guests: 60 }).seatHe(), '', 'everyone sits: no line');
   assert.equal(run({ guests: 100, layout: '', big: 150 }, { seated_guests: 70 }).seatHe(), '', 'a list for part of a bigger event keeps its own line');
   assert.equal(run({ guests: 60, layout: 'bar', big: 0 }, { seated_guests: 0 }).seatHe(), '', 'bar tables only: no line');
-  assert.ok(html.includes("+(seatHe()?' '+tu(seatHe()):'')+'</p>"), 'the general list card on the result screen says it');
+  assert.ok(!html.includes("+(seatHe()?' '+tu(seatHe()):'')+'</p>") && html.includes("${seatN()?' · '+tu(seatN()+"), 'UX 27.12: the general list card stays short; the guests chip on the result screen gives the seated count');
   assert.ok(html.includes(":seatHe()||S.guests+' אורחים.')"), "the spec's head says it in place of the bare guest count");
 }
   assert.ok(html.includes("${seatN()?' · '+tu(seatN()+' יושבים'):''}</button>"), 'the guests chip says how many sit');

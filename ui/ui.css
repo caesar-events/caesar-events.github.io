@@ -1027,3 +1027,12 @@ div.itm:active{opacity:1;transform:none}
    opening screen drew it mirrored ("CAESAR | סטודיו") while the top bar drew "סטודיו | CAESAR"; both now carry dir="rtl",
    and on a left-to-right page the opening one still sits at the left */
 [dir=ltr] .hin .brand[dir=rtl]{justify-content:flex-end}
+/* design night 27.12: in English and Russian the Hebrew line under a translated name (and a Hebrew-only site name split in two)
+   keeps dir="rtl" for its reading order, but it also took its own right edge, so it stood at the far side of the card, away
+   from the name above it. On a left-to-right page it now starts at the left like the rest of the card */
+[dir=ltr] :is(.he-nm,.nmt)[dir=rtl]{text-align:left}
+/* design night 27.12: most customers photograph the place holding the phone upright, so most pictures come back portrait (the
+   two-step test pictures are 896×1200). On a phone the box held them to 56% of the screen's height, about 290px wide on a
+   390 phone, at the one moment the customer came for. A portrait picture now takes up to 68%, which is the full width on
+   most phones; the list still starts right under it and the bottom bar stays */
+@media (max-width:639px) and (orientation:portrait){.shot.vz.tall img{max-height:68cqh}}
