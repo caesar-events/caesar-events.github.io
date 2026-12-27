@@ -30,7 +30,7 @@ t('only a quantity moved: a plain line; nothing moved: no line', () => {
 });
 t('the date field redraws the list on change, and the line is a status region under it', () => {
   assert.ok(/<input id="date" type="date"[^>]*onchange="dateChanged\(\)">/.test(html), 'date field calls dateChanged');
-  assert.ok(/<small class="hint upd" id="ckupd" role="status"><\/small>\n <label for="note">/.test(html), 'status line under the date field');
+  assert.ok(/<small class="hint upd" id="ckupd" role="status"><\/small>\n<\/div><\/div>/.test(html), 'status line under the date field, last in the where-and-when block (night 28.12)');
   assert.ok(html.includes('<div id="cklist">${ckList(SP)}</div>'), 'the order screen list is drawn by ckList, which records what was shown');
   assert.ok(/function ckList\(sp\)\{ckSeen=ckSig\(sp\);/.test(html), 'ckList records the drawn list');
 });

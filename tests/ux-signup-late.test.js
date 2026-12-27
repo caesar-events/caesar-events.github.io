@@ -36,7 +36,7 @@ ok('after sign-up the chat\'s answers go on; the skip still gives the clean gene
 ok('back from the sign-up after the questions shows the summary again', () => {
   const name = line(/const joinBackName=.*\n/), back = line(/function joinBack\(\)\{.*\n/);
   const log = [], S = { back: 'event', verify: 'a@b.co' }, CH = { a: [1, 2] };
-  const f = new Function('S', 'CH', 'go', 'openChat', 'V', name + back + 'return {joinBackName,joinBack};');
+  const f = new Function('S', 'CH', 'go', 'openChat', 'V', 'const QS_PAGE=true;let QS_SKIP=false;' + name + back + 'return {joinBackName,joinBack};');
   const j = f(S, CH, s => log.push('go:' + s), () => log.push('chat'), {});
   assert.equal(j.joinBackName('event'), 'חזרה לשאלות');
   j.joinBack(); assert.deepEqual(log, ['go:guests', 'chat']); assert.equal(S.verify, null);

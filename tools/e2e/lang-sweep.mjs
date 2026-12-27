@@ -94,9 +94,11 @@ async function customer(browser, lang, i) {
     await page.goto(BASE + "/index.html");
     await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
     await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
-    await page.getByRole("heading", { name: "כמה אורחים?" }).waitFor({ timeout: 30000 });
-    await page.locator('input[type="range"]').first().fill(String(GUESTS[i]));
-    await page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(); // UX 27.12 night: sign-up comes after the questions, in their language
+    // UX 27.12 night: no guests screen; the chat opens by itself, and sign-up comes after the questions, in their language.
+    // The sweep sets its own count so the lists differ (the chat then doesn't ask it).
+    await page.getByRole("heading", { name: "ספרו לנו על האירוע" }).waitFor({ timeout: 30000 });
+    await page.evaluate((g) => { S.guests = g; S.guestsAsk = false; }, GUESTS[i]);
+    if (!(await page.locator("#cti").isVisible().catch(() => false))) { await page.waitForTimeout(1500); if (!(await page.locator("#cti").isVisible().catch(() => false))) await page.locator("#gochat").click(); }
 
     // the chat: the first answer typed in their language, then ready answers
     const cti = page.locator("#cti");

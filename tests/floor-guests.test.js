@@ -68,7 +68,7 @@ function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
     assert.ok(html.includes("stopDraw()}else if(r.ok&&d.empty){S.clr='';if(d.floor&&d.floor.size){S.read={why:'',size:d.floor.size};stopDraw()}}else if(r.ok)") && html.includes("if($('groom'))$('groom').textContent=groomText()"));
   });
   await t('the screen: the line under the count, the slider keeps it current, and no second toast on this screen', () => {
-    const g = cut("guests:()=>`", '\nscan:()=>');
+    const g = cut("guests:()=>QS_PAGE?qsPage():`", '\nscan:()=>');
     assert.ok(g.includes('<p class="gsub" id="gsub">${gsubText()}</p>\n <p class="groom" id="groom" aria-live="polite">${esc(groomText())}</p>'));
     assert.ok(g.includes("$('groom').textContent=groomText()"));
     assert.ok(/if\(!was&&overRoom\(\)&&S\.scr!=='guests'\)toast\(/.test(html));

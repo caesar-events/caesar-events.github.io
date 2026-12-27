@@ -2,7 +2,7 @@
 // named for the screen it returns to. The photo and sign-up screens lost their "חזרה" link at the bottom.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const app = R('index.html'), css = R('ui/ui.css') + R('ui/v2-app.css'), lang = R('chat/lang.js');
+const app = R('index.html'), css = R('ui/ui.css') + R('ui/v2-app.css') + R('ui/v2-screens.css'), lang = R('chat/lang.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const line = (re) => { const m = app.match(re); assert.ok(m, String(re)); return m[0]; };
 // the button: same shape as the spec screen's, with a name for screen readers
@@ -12,7 +12,7 @@ ok(backBtn('חזרה לבחירת תמונה', 'joinBack()') === '<button class=
 const name = new Function(line(/^const joinBackName=.*$/m) + '\nreturn joinBackName;')();
 ok(name('checkout') === 'חזרה למפרט' && name('result') === 'חזרה לאירוע', 'back to the list or the event');
 ok(name('chat') === 'חזרה למספר האורחים' && name('analyze') === 'חזרה למספר האורחים' && name(null) === 'חזרה לבחירת תמונה', 'back to the guests or the photo');
-ok(/S\.back=null;S\.verify=null;go\(b==='chat'\|\|b==='analyze'\|\|b==='event'\?'guests':b&&V\[b\]\?b:'photo'\)/.test(app), 'joinBack still goes where the name says');
+ok(/S\.back=null;S\.verify=null;(?:if\(sk\)QS_SKIP=true;)?go\(b==='chat'\|\|b==='analyze'\|\|b==='event'\?'guests':b&&V\[b\]\?b:'photo'\)/.test(app), 'joinBack still goes where the name says');
 // the two screens
 ok(app.includes("<div class=\"v2 jn\">${backBtn(joinBackName(S.back),'joinBack()')}<h2 class=\"v2-h1\">"), 'sign-up: button at the top');
 ok(app.includes('<div class="v2-dock"><button class="v2-btn v2-btn--block" onclick="join()">${LIVE?\'לשלוח לי קוד\':\'להמשיך\'}</button></div>') && !app.includes('<button class="lnk" onclick="joinBack()">חזרה</button>'), 'sign-up: no link at the bottom');
