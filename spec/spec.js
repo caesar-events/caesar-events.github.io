@@ -228,7 +228,7 @@
   }
 
   // (27.12) a small picture beside each line of the downloaded page: the app's own small copy for its own products (assets/products/t/),
-  // the catalog picture for the rest (https only). Absolute, like the fonts, so the printable window and the saved file both find it;
+  // the catalog picture on Caesar's own site for the rest. Absolute, like the fonts, so the printable window and the saved file both find it;
   // with no web address to build on (tests, a page opened from disk) a relative picture is left out.
   // the site's root, from this file's own address (spec/spec.js), so a page that loads it from elsewhere (tools/preview) finds the pictures too
   const ROOT = (() => { try { const c = typeof document !== 'undefined' && document.currentScript; return c && /^https?:/.test(c.src) ? new URL('../', c.src).href : null; } catch (e) { return null; } })();
@@ -237,7 +237,7 @@
     const s = String(img || ''), own = s.match(/^assets\/products\/(f-[\w-]+\.webp)$/);
     const rel = own ? 'assets/products/t/' + own[1] : /^assets\/products\/[\w/.-]+\.(?:webp|jpe?g|png)$/.test(s) && !s.includes('..') ? s : '';
     if (rel) { const base = ROOT || (typeof location !== 'undefined' && /^https?:/.test(location.href) ? location.href : null); try { return base ? new URL(rel, base).href : ''; } catch (e) { return ''; } }
-    return /^https:\/\/[^\s"'<>()\\]+$/.test(s) ? s : '';
+    return /^https:\/\/caesarevents\.com\/[^\s"'<>()\\]+$/.test(s) ? s : ''; // Caesar's own picture host only (as index.html barPic): one bad catalog row never loads a stranger's picture
   }
 
   // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
