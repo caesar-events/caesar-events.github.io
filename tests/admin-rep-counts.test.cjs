@@ -25,5 +25,5 @@ assert.strictEqual(od.firstChild.textContent, 'מוצגים 2 מפרטים שמ�
 // without follow-up tracking the line says nothing about calling back
 ctx.DK.tr = false; ctx.deskCount(); assert.strictEqual(cl.textContent, '2 מפרטים מחכים לטיפול.');
 // a status set back to "waiting for a quote" counts too: setStatus syncs whatever the new value
-assert.match(html, /await call\('order_status',\{id,status:el\.value\}\);if\(a\)deskSync\(a\);if\(a&&el\.value!=='new'\)moveOn/);
+assert.match(html, /await call\('order_status',\{id,status:el\.value\}\);if\(a\)deskSync\(a\);say\('המצב עודכן\.','ok'\)/);
 console.log('ok admin-rep-counts');
