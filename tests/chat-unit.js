@@ -1304,5 +1304,21 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   for(const [t,row] of [['יום הולדת בקיץ בערב, 60 איש, מזנון, קוקטייל','קבלת פנים עם מקום לעמידה · ישיבה ל־42'],['חתונה בקיץ בערב, 80 איש, מזנון, בעמידה','קבלת פנים עם מקום לעמידה · ישיבה ל־56'],['אירוע חברה בחורף בערב, 80 איש, מזנון, חצי חצי','חלק יושבים וחלק עומדים · ישיבה ל־56'],['ברית בקיץ בבוקר, 50 איש, מזנון, כולם יושבים','כיסא לכולם']]){h=await one(t);assert.ok(sum(h).includes(row),t+': '+sum(h))}
   h=await one('יום הולדת');assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when','a short answer still gets the missing questions');
   ok('"most sit" is said with its seats; one short line after an answer that says it all; no question numbers');}
+ // UX's walk, 27.12 night: a tapped 100 shows 100 when the count comes back; a quiet general-list link under the first question only;
+ // no "מכין לכם את המפרט…" while sign-up is still ahead
+ {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.S.guestsAsk=true;h.ctx.openChat();await idle(h);
+  assert.match(h.els.view(),/class="lnk cskip"[^>]*>לדלג לרשימה כללית</,'the link under the first question');
+  await h.ctx.answer('חתונה');await idle(h);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'guests');
+  assert.ok(!/cskip/.test(h.els.view()),'only under the first question');
+  await h.ctx.answer('100');await idle(h);assert.equal(h.ctx.S.guests,100);
+  assert.match(vm.runInContext('gStep(t=>t)',h.ctx),/id="cgn"[^>]*>100</,'the counter shows the 100 that was tapped');
+  vm.runInContext('chatGStep(-10)',h.ctx);assert.match(vm.runInContext('gStep(t=>t)',h.ctx),/>90</,'and − still works from there');
+  let seen=0;h.ctx.skipGeneral=()=>{seen++};h.ctx.needJoin=()=>false;vm.runInContext('chatSkip()',h.ctx);assert.equal(seen,1,'the link opens the general list');
+  h.ctx.openSkip=()=>{seen+=10};vm.runInContext('chatSkip()',h.ctx);assert.equal(seen,11,"the page's count sheet when it has one");}
+ for(const signed of [false,true]){const h=run('?live=1&chat=script',()=>null);h.ctx.signedUp=()=>signed;h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+  await h.ctx.answer('בת מצווה ב-12 ביוני בערב בגינה, 80 איש, מזנון, כולם יושבים');await idle(h);await h.ctx.answer('להראות לי את האירוע');await idle(h);
+  assert.equal(/מכין לכם את המפרט/.test(h.els.chat.innerHTML),signed,signed?'signed up: the line stays':'sign-up ahead: no "מכין לכם את המפרט…"');
+  assert.ok(!/<p class="cb">(<span class="vh">[^<]*<\/span>)?\s*<\/p>/.test(h.els.chat.innerHTML),'no empty bubble');}
+ ok('UX walk: the tapped count comes back, a quiet general-list link, no early "מכין לכם את המפרט…"');
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message,(e.stack||'').split('\n').slice(1,4).join(' | '));process.exit(1)});
