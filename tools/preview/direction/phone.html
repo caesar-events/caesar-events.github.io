@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>כיוון עיצוב 2 · בטלפון</title>
+<!-- Preview only: shows index.html?s=… at a phone's size (390 × 844 by default, ?w= and ?h= to change), side by side when ?s=all -->
+<style>html,body{margin:0;background:#e9e6e0;font:13px Heebo,Arial,sans-serif}body{display:flex;gap:24px;justify-content:center;align-items:flex-start;padding:24px;flex-wrap:wrap}
+iframe{border:0;border-radius:28px;background:#fff;box-shadow:0 0 0 1px #cfc9bf,0 20px 50px -20px rgba(0,0,0,.35)}</style></head>
+<body><script>
+const q=new URLSearchParams(location.search),w=+q.get('w')||390,h=+q.get('h')||844,s=q.get('s')||'home';
+for(const x of s==='all'?['home','chat','result']:[s]){const f=document.createElement('iframe');f.width=w;f.height=h;f.title=x;f.src='index.html?s='+x;document.body.append(f)}
+</script></body></html>
