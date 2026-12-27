@@ -29,7 +29,7 @@ h2{letter-spacing:-.015em}
 .hero.dark.plain .say li{display:inline;margin:0;padding:0}
 .hero.dark.plain .say li::before,.hero.dark.plain .say li::marker{content:none!important;display:none!important}
 .hero.dark.plain .say li:not(:last-child)::after{content:" "}
-.v2-scene{position:relative;flex:none;width:100%;height:clamp(130px,26cqh,250px);margin:var(--v2-2) 0 var(--v2-5);border-radius:var(--v2-r-l);overflow:hidden;
+.v2-scene{position:relative;flex:none;width:100%;height:clamp(140px,44cqh - 110px,340px);margin:var(--v2-2) 0 var(--v2-5);border-radius:var(--v2-r-l);overflow:hidden;
   background:url(../assets/v2-scene.svg) center/cover no-repeat,radial-gradient(90% 70% at 70% 8%,#FFFDF8 0%,#F6F0E6 45%,var(--v2-sunk) 100%)}
 .v2-scene::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 40%,rgba(255,250,240,.7) 50%,transparent 60%);transform:translateX(60%);animation:v2-sweep 7s var(--v2-ease) 1.6s infinite;pointer-events:none}
 @keyframes v2-sweep{0%{transform:translateX(60%)}35%,100%{transform:translateX(-60%)}}
