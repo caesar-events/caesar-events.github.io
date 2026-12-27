@@ -856,7 +856,7 @@ div.itm:active{opacity:1;transform:none}
   /* no frame: the screen is the page */
   .hosted .stage:has(>.phone>.scr>:is(.ckside,.done)){max-width:none;padding:0;height:100%}
   .hosted .phone:has(>.scr>:is(.ckside,.done)){border-radius:0;box-shadow:none;max-width:none}
-  .hosted .phone:has(>.scr>:is(.ckside,.done)) .stepbar{width:calc(100% - 2 * var(--v2-gutter,clamp(20px,4vw,56px)));margin-inline:auto}
+  .hosted .phone:not(.home):has(>.scr>:is(.ckside,.done)):has(>.scr>*) .stepbar{width:calc(100% - 2 * var(--v2-gutter,clamp(20px,4vw,56px)));margin-inline:auto}
   .hosted .phone:has(>.scr>:is(.ckside,.done)) .top{padding-inline:var(--v2-gutter,clamp(20px,4vw,56px))}
   /* the order screen: everything in one start column, the picture pinned in the end column */
   .hosted .phone:not(.home) .scr:has(>.ckside){--col:none;padding-inline:var(--v2-gutter,clamp(20px,4vw,56px));display:grid;grid-template-columns:minmax(400px,1fr) minmax(0,1.25fr);column-gap:var(--v2-7,48px);align-content:start}
