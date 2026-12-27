@@ -73,6 +73,7 @@ def spread(cam, poly, n, w, d, h, taken, zmin, zmax, step=0.25, walk=0.9):
             bb = bbox(cam, X, Z, w * 0.8, d * 0.8, h)
             hid = hidden(bb, [t[4] for t in taken if t[1] < Z])  # only what stands in front can hide it
             if hid > 0.5: continue
+            if any(hidden(t[4], [bb]) > 0.3 for t in taken if t[1] > Z): continue  # and it may not hide what already stands behind it (the bar hid the sofa)
             score = Z + 6 * hid + 0.15 * abs(X)
             if best is None or score < best[0]: best = (score, X, Z, bb)
         if not best: break
@@ -116,7 +117,7 @@ def plan(c, cam):
         else: print("no room for the lounge")
     # bars and buffets: behind the dining area, where they stay visible
     for e in [e for e in c["extras"] if e not in ("sofa", "arm", "coffee")]:
-        w, d, h = SIZE[e]; spot = spread(cam, poly, 1, w + 0.9, d + 1.4, h, taken, zmax_t, min(zfar - 2.5, zfar * 0.8)) or spread(cam, poly, 1, w + 0.9, d + 1.4, h, taken, zmin + 2, min(zfar - 2.5, zfar * 0.8))  # behind the tables, not against the far edge
+        w, d, h = SIZE[e]; lp = c.get("lounge_floor", poly); spot = spread(cam, lp, 1, w + 0.4, d + 0.8, h, taken, zmax_t, min(zfar - 2.5, zfar * 0.8), walk=0.4) or spread(cam, lp, 1, w + 0.4, d + 0.8, h, taken, zmin, min(zfar - 2.5, zfar * 0.8), walk=0.4)  # behind the tables, not against the far edge
         if spot: pieces.append((e, spot[0][0], spot[0][1], None, False))
         else: print("no room for", e)
     return pieces, len(placed)
