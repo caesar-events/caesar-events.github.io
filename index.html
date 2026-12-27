@@ -1925,7 +1925,7 @@ const NOTE_MAX=300;
 const noteOut=()=>{const soft=S.dateSoft?SOFT_NOTE:'',n=(S.note||'').trim().slice(0,soft?NOTE_MAX-soft.length-1:NOTE_MAX).trim();return [soft,n].filter(Boolean).join(' ')};
 function softDate(v){S.dateSoft=v;stash();const a=$('dsoft'),b=$('dsoftOn');if(a)a.hidden=v;if(b)b.hidden=!v}
 function specNow(o){
-  const C=window.CaesarSpec,ctx={guests:S.guests,seats:SEATS,layout:S.layout||'',perBar:4,nameOf,screen:id=>P[id]?{name:P[id].n,color:hasCol(id)?S.col[id]:''}:null},eng=C&&engineOut(); // screen: the tablecloth reads as on the event screen (name and colour)
+  const C=window.CaesarSpec,ctx={guests:S.guests,seats:SEATS,layout:S.layout||'',perBar:4,nameOf,screen:id=>P[id]?{name:P[id].n,color:hasCol(id)?S.col[id]:'',img:P[id].q?tsrc(P[id].q+tint(id)):''}:null},eng=C&&engineOut(); // screen: the tablecloth reads as on the event screen (name, colour and picture)
   const base={no:o&&o.no||'',dateText:o&&o.dateText||(/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date.split('-').reverse().map(Number).join('.'):''), // the date the chat or the order screen filled, before the order is sent too
     address:o&&o.addr||S.addr.trim(),areaName:AREAS[S.area]?AREAS[S.area][0]:'',guests:S.guests,big:S.big&&S.guests>=MAXG?S.big:0,
     eventType:S.event&&(S.event.kind_said||S.event.kind_name)||'',date:S.date||'',time:S.event&&S.event.time||'',month:typeof monthIn==='function'&&S.event?(S.event.answers||[]).map(x=>monthIn(x&&x.a)).find(Boolean)||0:0,style:S.style||'',note:noteOut(),picture:VZ.img&&vizShown()?VZ.img:'',...(typeof eventFacts==='function'?eventFacts(S.event):{}),lang:UID()}; // chat.js may not have loaded (slow or blocked script): the order screen still opens, without the chat's when/where/food words
