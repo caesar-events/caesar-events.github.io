@@ -806,7 +806,7 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:not(.home) .ckside .bar .swipe{max-width:none}
   .hosted .phone:not(.home) .ckside .f,.hosted .phone:not(.home) .ckside .inc{background:none;box-shadow:none;padding-inline:0}
   .hosted .phone:not(.home) .ckside{scrollbar-color:var(--c-line) transparent}
-  .hosted .phone:not(.home) .ckpic .shot{width:100%;margin:0}
+  .hosted .phone:not(.home) .ckpic .shot{width:min(100%,52cqh,520px);margin:0 auto}
   .hosted .phone:not(.home) .ckpic{display:block;position:relative;margin:4px 0 18px}
   .hosted .phone:not(.home) .ckpic>img{display:block;width:100%;max-height:min(46cqh,460px);object-fit:cover;border-radius:var(--r-lg)}
   .hosted .phone:not(.home) .ckpic figcaption{position:absolute;inset-block-start:12px;inset-inline-start:12px;font-size:var(--t-xs);font-weight:var(--w-bold);
