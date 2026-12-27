@@ -169,7 +169,7 @@ function resumeChat(){
   if(!CH.qs[CH.a.length]){ // closed while the AI was still thinking of its next question: the last answer is asked again
     while(CH.a.length&&CH.auto[CH.a.length-1]){delete CH.auto[CH.a.length-1];CH.a.pop()}
     CH.a.pop();if(CH.reply)delete CH.reply[CH.a.length];if(!CH.a.length)return false}
-  (CH.back||(CH.back={}))[CH.a.length]=1;
+  CH.back={};if((CH.qs[CH.a.length]||[])[2]!=='wish')CH.back[CH.a.length]=1; // "ממשיכים מאיפה שעצרנו" once at most, the latest return only, and not over the summary card (UX's walk, 27.12 night)
   CH.run=Date.now();CH.typing=false; // a new run: the frame is drawn again with every earlier bubble, and a reply still on its way to the closed chat is dropped
   $('sheetBody').classList.add('full');drawChat();$('sheet').classList.add('open');if(typeof stepbar==='function')stepbar();
   setTimeout(()=>{if(!chatOpen())return;const b=$('chctl'),f=b&&typeof b.querySelector==='function'&&b.querySelector('button');if(f&&typeof f.focus==='function'){CH.kb='btn';f.focus({preventScroll:true})}},90); // after the dialog takes focus: on the first answer of the current question
