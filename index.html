@@ -564,7 +564,9 @@ let uiAsk=0;
 // the scan screen after the chat reads in the chat's language too, so it takes its direction (UX RU walk 21.12)
 function uiDir(){const L=UID(),h=document.documentElement;if(h.lang!==L){h.lang=L;h.dir=(L==='he'||L==='ar')?'rtl':'ltr';uiStatic()}}
 // The desktop side panel and the turn-your-phone line sit outside the phone screen, so render() never redraws them: their Hebrew follows the language here (UX walk 26.12).
-const STATIC_HE=new WeakMap();function uiStatic(){document.querySelectorAll('.pitch .live-only,.rot .live-only').forEach(el=>{const w=document.createTreeWalker(el,4);for(let n;(n=w.nextNode());){if(!STATIC_HE.has(n))STATIC_HE.set(n,n.nodeValue);const o=STATIC_HE.get(n),t=o.trim();if(t)n.nodeValue=o.replace(t,tu(t))}})}
+const STATIC_HE=new WeakMap();function uiStatic(){document.querySelectorAll('.pitch .live-only,.rot .live-only').forEach(el=>{const w=document.createTreeWalker(el,4);for(let n;(n=w.nextNode());){if(!STATIC_HE.has(n))STATIC_HE.set(n,n.nodeValue);const o=STATIC_HE.get(n),t=o.trim();if(t)n.nodeValue=o.replace(t,tu(t))}});document.querySelectorAll('.pitch .demo-only').forEach(el=>{const w=document.createTreeWalker(el,4);for(let n;(n=w.nextNode());){if(!STATIC_HE.has(n))STATIC_HE.set(n,n.nodeValue);const o=STATIC_HE.get(n),t=o.trim();if(t)n.nodeValue=o.replace(t,tu(t))}}); /* the demo's side panel too (UX walk 27.12) */
+  const pl=document.querySelector('.top .pill'),L=UID();if(pl){pl.textContent=tu('דמו');pl.lang=L;pl.dir=(L==='he'||L==='ar')?'rtl':'ltr'} /* the demo label in the screen's language */
+}
 // the guests chip on the result screen: "120 guests · 12 tables", in the screens' language once lang.js is here
 const uiChip=(g,big,bar,n)=>{const L=UID();return L!=='he'&&typeof uiChipL==='function'?uiChipL(g,big,bar,n,L):`${big?` מתוך כ־${big}`:''} אורחים · ${bar?(n==1?'שולחן בר אחד':n+' שולחנות בר'):tblN(n)}`};
 // a product's name on the screens after the chat (14.12): in the chat's language from chat/lang.js (SN), with the Hebrew name
@@ -1991,7 +1993,7 @@ function railNav(){for(const r of document.querySelectorAll('#scr .rail')){const
   nx.onclick=()=>r.scrollBy({left:dir*step(),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   r.addEventListener('scroll',sync,{passive:true});sync()}}
 const STEPS={photo:1,guests:2,join:3,scan:3,result:4,checkout:5,done:5}; // sign-up comes after the guest count, or just before sending
-function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:S.scr==='guests'&&(S.advised||(typeof chatOpen==='function'&&chatOpen()))?3:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is. The questions are step 3, like sign-up before them, so the bar never goes back
+function stepbar(){const b=$('stepbar'),n=S.scr==='join'&&S.back==='checkout'?5:S.scr==='guests'&&typeof QS_PAGE!=='undefined'&&QS_PAGE?2:S.scr==='guests'&&(S.advised||(typeof chatOpen==='function'&&chatOpen()))?3:STEPS[S.scr]||0;if(!b)return;b.hidden=!n;if(!n)return; // a thin bar under the logo: how far along the customer is. The questions are step 3, like sign-up before them, so the bar never goes back. With the conversation's own page (QS_PAGE) the questions are step 2 whether the chat is open or closed, so closing it doesn't move the bar (UX walk 27.12)
   b.setAttribute('aria-valuenow',n);b.setAttribute('aria-label',tu('שלב '+n+' מתוך 5'));[...b.children].forEach((e,i)=>e.classList.toggle('on',i<n))}
 const GLYPH={dish:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>',crew:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14 14c3.5-1 7 1 7 5"/></svg>'};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
