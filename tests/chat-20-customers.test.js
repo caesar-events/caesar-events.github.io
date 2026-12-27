@@ -9,7 +9,7 @@ async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40
  for(let s=0;s<16;s++){const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
  const l=[...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].map(m=>({me:/\bme\b/.test(m[1]),t:unesc(m[2].replace(/<[^>]+>/g,'').replace(/^[^:]{0,14}:\s*/,''))}));
  return {h,l,ev:h.ctx.S.event||{},note:h.ctx.S.note}}
-(async()=>{let n=0;const c=run('?live=1',()=>null),E=s=>vm.runInContext(s,c.ctx),J=JSON.stringify;
+(async()=>{let n=0;const c=run('?live=1&chat=ai',()=>null),E=s=>vm.runInContext(s,c.ctx),J=JSON.stringify;
  for(const t of ['בית','הבית','in a restaurant','office party','hotel','в ресторане','в кафе','في مطعم','في فندق']){assert.strictEqual(E(`settingOf(glossed(${J(t)}))`),'indoor',t);n++}
  for(const [t,m] of [['in May evening',5],['late may',5],['May 5',0],['I may come',0]]){assert.strictEqual(E(`monthIn(${J(t)})`),m,t);n++}
  assert.strictEqual(E(`foodOf(glossed('عشاء على الطاولات'))`),'served','Arabic table service');n++;

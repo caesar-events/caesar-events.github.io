@@ -1033,3 +1033,25 @@ div.itm:active{opacity:1;transform:none}
    390 phone, at the one moment the customer came for. A portrait picture now takes up to 68%, which is the full width on
    most phones; the list still starts right under it and the bottom bar stays */
 @media (max-width:639px) and (orientation:portrait){.shot.vz.tall img{max-height:68cqh}}
+/* chat summary (night 28.12): what the chat understood, every line a tap to change it; the design team may restyle */
+.csum{display:flex;flex-direction:column;gap:0;margin:0 0 var(--s-3);background:var(--c-paper);border-radius:var(--r-md);box-shadow:inset 0 0 0 1.5px var(--c-line);overflow:hidden}
+.csr{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--h-touch);padding:var(--s-2) var(--s-4);border:0;background:none;font:inherit;color:var(--c-ink);text-align:start;cursor:pointer}
+.csr+.csr{border-top:1px solid var(--c-line)}
+.csr small{flex:none;color:var(--accent-ink);font-weight:var(--w-semi)}
+.csr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.csx{margin:0;padding:var(--s-2) var(--s-4);border-top:1px solid var(--c-line);color:var(--c-mute)}
+.cgs{display:flex;align-items:center;gap:var(--s-2);margin:0 0 var(--s-2)}
+.cgb{width:var(--h-touch);height:var(--h-touch);border-radius:50%;border:0;background:var(--c-paper);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);font:inherit;font-size:1.3em;color:var(--c-ink);cursor:pointer}
+.cgs output{min-width:3.2em;text-align:center;font-weight:var(--w-bold);font-variant-numeric:tabular-nums;font-size:1.2em}
+.cgs .cgo2{margin-inline-start:auto;min-height:var(--h-touch)}
+/* the chat's files load from the guests screen (28.12 night): three calm dots on the button while a slow network brings them, and a short line with a retry if it can't */
+.ldots{display:inline-flex;gap:6px;align-items:center;height:1em}
+.ldots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;animation:ldot 1.2s ease-in-out infinite}
+.ldots i:nth-child(2){animation-delay:.2s}.ldots i:nth-child(3){animation-delay:.4s}
+@keyframes ldot{40%{opacity:1;transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.ldots i{animation:none;opacity:.7}}
+.chatfail{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--c-paper);border:1px solid var(--c-line);color:var(--c-ink)}
+.chatfail p{margin:0 0 10px;line-height:1.5}
+.chatfail .stack{margin:0}
+/* the quiet way to the general list under the chat's first question (UX 27.12 night) */
+.cskip{display:block;margin:var(--s-2) auto 0;font-size:.92em;color:var(--c-mute)}

@@ -24,11 +24,19 @@ async function talk(say, sample) {
     assert.ok(!/עוגה: את זה|Торт: это|الكعكة: هذا|Cake: /.test(l), `${say}: the cake is not called outside the list`);
     assert.notEqual(vm.runInContext('lastOf(foodOf,saidSoFar())', h.ctx), 'light', `${say}: a cake table doesn't set the food`);
   }
-  for (const [say, want] of [['אירוסין בגינה בקיץ בערב', 'הבנתי שהאירוסין בקיץ, בערב.'], ['помолвка во дворе летом вечером', 'Записал: помолвка, летом, вечером.'], ['خطوبة أخي في الصيف مساءً', 'سجّلت: خطوبة، في الصيف، في المساء.'], ['engagement party in summer evening', 'Noted: the engagement in summer, in the evening.']]) {
-    const l = lines(await talk([say])); assert.ok(l.includes(want), `${say}: ${l.join(' | ')}`);
+  // night 28.12: the season and time of the first answer are read (and shown in the summary), not said back as a line
+  for (const say of ['אירוסין בגינה בקיץ בערב', 'помолвка во дворе летом вечером', 'خطوبة أخي في الصيف مساءً', 'engagement party in summer evening']) {
+    const h = await talk([say]), e = vm.runInContext('eventProfile()', h.ctx);
+    assert.deepEqual([e.season, e.time], ['summer', 'evening'], say);
+    assert.ok(!lines(h).some(x => /הבנתי שהאירוסין|Записал: помолвка|سجّلت: خطوبة|Noted: the engagement/.test(x)), `${say}: ${lines(h).join(' | ')}`);
   }
-  for (const [say, want] of [['מסיבת רווקות בגינה של ההורים, בערב', 'הבנתי שהאירוע בחוץ.'], ['خطوبة في ساحة البيت مساءً', 'فهمت أن المناسبة في الخارج.'], ['день рождения во дворе дома', 'Понял, мероприятие на улице.'], ['יום הולדת', 'המקום לדוגמה נמצא בחוץ, מול הים.']]) {
-    const l = lines(await talk([say, 'קיץ, בערב'], true)); assert.ok(l.includes(want), `${say}: ${l.join(' | ')}`);
+  // night 28.12: the place is no longer said back as a line of its own; it stands in the summary, as a line the customer can change
+  for (const [say, row] of [['מסיבת רווקות בגינה של ההורים, בערב', 'בחוץ'], ['خطوبة في ساحة البيت مساءً', 'في الخارج'], ['день рождения во дворе дома', 'На улице'], ['יום הולדת', 'המקום לדוגמה']]) {
+    const h = await talk([say, 'קיץ, בערב'], true), l = lines(h);
+    assert.equal(vm.runInContext('eventProfile().setting', h.ctx), 'outdoor', `${say}: read as outdoors`);
+    assert.ok(!l.some(x => /הבנתי שהאירוע בחוץ|المناسبة في الخارج|мероприятие на улице/.test(x)), `${say}: no stock line about the place: ${l.join(' | ')}`);
+    const r = vm.runInContext('sumRows(t=>TR[t]&&chatLang()!=="he"?TR[t][{en:0,ru:1,ar:2}[chatLang()]]:t,t=>t)', h.ctx).replace(/<[^>]+>/g, ' ');
+    assert.ok(r.includes(row), `${say}: the summary says where: ${r}`);
   }
   for (const [say, want] of [['לא יודע כמה יגיעו', 'אין בעיה, את מספר האורחים אפשר לשנות בכל שלב.'], ['не знаю, сколько будет гостей', 'Ничего страшного, число гостей можно изменить в любой момент.'], ['ما بعرف كم ضيف رح يجي', 'لا مشكلة، يمكنكم تغيير عدد الضيوف في أي وقت.']]) {
     const l = lines(await talk([say])); assert.ok(l.includes(want), `${say}: ${l.join(' | ')}`);
