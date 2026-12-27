@@ -229,11 +229,13 @@
   // (27.12) a small picture beside each line of the downloaded page: the app's own small copy for its own products (assets/products/t/),
   // the catalog picture for the rest (https only). Absolute, like the fonts, so the printable window and the saved file both find it;
   // with no web address to build on (tests, a page opened from disk) a relative picture is left out.
+  // the site's root, from this file's own address (spec/spec.js), so a page that loads it from elsewhere (tools/preview) finds the pictures too
+  const ROOT = (() => { try { const c = typeof document !== 'undefined' && document.currentScript; return c && /^https?:/.test(c.src) ? new URL('../', c.src).href : null; } catch (e) { return null; } })();
   const THUMB_WAIT = 2500; // how long the print sheet waits for the small pictures; past it the page prints without any of them
   function thumbSrc(img) {
     const s = String(img || ''), own = s.match(/^assets\/products\/(f-[\w-]+\.webp)$/);
     const rel = own ? 'assets/products/t/' + own[1] : /^assets\/products\/[\w/.-]+\.(?:webp|jpe?g|png)$/.test(s) && !s.includes('..') ? s : '';
-    if (rel) { const base = typeof location !== 'undefined' && /^https?:/.test(location.href) ? location.href : null; try { return base ? new URL(rel, base).href : ''; } catch (e) { return ''; } }
+    if (rel) { const base = ROOT || (typeof location !== 'undefined' && /^https?:/.test(location.href) ? location.href : null); try { return base ? new URL(rel, base).href : ''; } catch (e) { return ''; } }
     return /^https:\/\/[^\s"'<>()\\]+$/.test(s) ? s : '';
   }
 
@@ -400,7 +402,7 @@ h1{font-size:16pt;margin:6px 0 8px}
 .f{background:none;border:1px solid #888;border-radius:6px;padding:4px 10px;gap:0 20px;margin:0 0 10px;break-inside:avoid}.f div{border-color:#ccc;padding:2px 0}.f span{color:#444}.f b{color:#000;text-align:end}
 .f:has(+img){float:right;width:53%;grid-template-columns:1fr;margin-inline-end:0}[dir=ltr] .f:has(+img){float:left}
 img{width:auto;height:auto;max-width:44%;max-height:7cm;object-fit:contain;margin:0 0 3px;margin-inline-start:auto;border-radius:6px;border:1px solid #888;break-inside:avoid}
-td.ph{flex:none;width:9mm;padding:2px 0}img.th{width:9mm;height:9mm;max-width:none;max-height:none;margin:0;border:0;border-radius:2px;background:none}
+tr:has(td.ph){align-items:flex-start}td.ph{flex:none;width:9mm;padding:3px 0}img.th{width:9mm;height:9mm;max-width:none;max-height:none;margin:0;border:0;border-radius:2px;background:none}
 .cap{color:#444;font-size:8pt;line-height:1.3;width:44%;margin:0 0 10px;margin-inline-start:auto}.lnote{color:#444;font-size:8pt;margin:2px 0 6px}
 h2{clear:both;font-size:11.5pt;margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #000;break-after:avoid;page-break-after:avoid}
 table,table>tbody{display:block}table{margin:0 0 8px}table>tbody{columns:2;column-gap:22px;column-rule:1px solid #ccc}
