@@ -1333,5 +1333,16 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const sm=vm.runInContext('sumRows(t=>t,t=>t)',h.ctx).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');const got=(sm.split('ביקשתם גם: ')[1]||'').trim().split(/,\s*/).map(x=>x.trim()).filter(Boolean).sort();assert.deepEqual(got,want.split(', ').sort(),t+' → '+sm);
   assert.ok(!/ביקשתם גם:[^.]*בר משקאות/.test(sm)||!/^בר מצווה/.test(t),'"בר מצווה" is not a bar: '+sm);}
  ok('two or three requests in one sentence all reach the summary, a bare "בר" included, never "בר מצווה"');
+ // 100 ordinary first sentences (27.12 night, caesar/night-28-12/chat/first-100.json): a season or holiday in the first answer stays when only
+ // the time is asked, a holiday says when for any kind, "כנס משפחה" is not a company event, "לכ־50" is about 50 guests
+ for(const [t,ti,want] of [['מסיבה בגינה בקיץ','לא יודע',{season:'summer'}],['חתנה בסוף הקיץ','בערב',{season:'summer',time:'evening'}],['בת מצווה בחורף בבית','לא יודע',{season:'winter'}],
+   ['מסיבת חנוכה לעובדים',null,{season:'winter'}],['יום הולדת בסוכות',null,{season:'summer'}]]){
+  const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer(t);await idle(h);
+  const q=h.ctx.CH.qs[h.ctx.CH.a.length];if(q[2]==='guests'){await h.ctx.answer('40');await idle(h)}
+  const q2=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q2[2],'when',t);assert.equal(q2[0],'ביום או בערב?',t+': only the time is asked, the season was said');
+  await h.ctx.answer(ti||'לא יודע');await idle(h);const e=vm.runInContext('eventProfile()',h.ctx);for(const [k,v] of Object.entries(want))assert.equal(e[k],v,t+': '+k);}
+ {const c=run('',()=>null);assert.equal(vm.runInContext("(kindOf('כנס של המשפחה')||{}).id",c.ctx),'family');assert.equal(vm.runInContext("(kindOf('כנס עובדים')||{}).id",c.ctx),'company');
+  for(const [t,g] of [['אירוע לכ־50',50],['אירוע לכ-50',50],['כ־15/3',0],['לכ-3 שעות',0],['כ-50 שקל',0]])assert.equal(vm.runInContext(`guestsIn(${JSON.stringify(t)})`,c.ctx),g,t);}
+ ok('first sentences: a season or holiday said first stays, "כנס משפחה" is family, "לכ־50" is a count');
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message,(e.stack||'').split('\n').slice(1,4).join(' | '));process.exit(1)});
