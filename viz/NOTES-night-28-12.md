@@ -9,3 +9,14 @@ Noam's bar for a good picture is today's live one-step picture (gemini-nano-bana
 - **Big events** (index.html `viewArea`): above 3 to 8 tables (one per 16 m² of the photo's floor, 6 when unknown) the picture shows one well-set area of that many tables with their chairs, and the extras scaled to it; the check counts that area. The spec keeps the full list. `VZ.area = {shown, of}` is for the customer's line (UX).
 - The guide method is on hold: off on the test copy too unless GUIDE_NEXT=on, off on live in code.
 - Tried on existing pictures first: /mnt/project-files/caesar/night-28-12/viz/ (gate sheet, ledger).
+
+## When a second picture is made (later the same night)
+Paid runs showed that 4 of 4 orders paid for a second picture because the check saw 8 chairs at tables ordered with 10,
+and only one second picture was better. A second try rarely fixes a chair count. So now the server draws again only for
+what a customer would notice and a second try can fix:
+- a dining table is missing (small orders: fewer tables than ordered; bigger ones: two or more missing);
+- about half the chairs are missing (under half of the total for small orders, under half per table at the nearest tables for big ones);
+- the place changed (as before);
+- the quality check says bad: a broken or floating piece, overlapping tables, one table hiding another, or a sofa in front of the tables.
+The second request says exactly what was wrong. The customer sees whichever of the two pictures scores better on the check.
+The first request spells the chairs out per side with the sum, e.g. "4 chairs on each long side and 1 at each end (4+4+1+1=10)".

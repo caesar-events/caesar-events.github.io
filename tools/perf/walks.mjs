@@ -11,7 +11,7 @@ const BASE = (process.argv[2] || "http://localhost:8080").replace(/\/$/, "");
 // Budgets (14.12, from the first run of this file, PR #524, plus about 15% room; small numbers get a floor). Bytes are steady between runs; times on a
 // shared runner are not, so their limits are wider. Change a number here only with the reason in caesar/perf notes.
 const BUDGET = {
-  home: { ms: 6000, kb: 309, js: 110 },             // first load, until "להתחיל מתמונה" can be tapped. 309 since 28.12 night (chat): the new chat (one open question, the summary with its lines to change, the guests count inside it, #958 and #959) adds about 4 KB zipped to chat/chat.js, which loads after the first screen. 305 since 28.12 night (engine): #953's exact picture words add about 1 KB zipped to index.html on top of the 304 below (its own note: "300 since 28.12 night: the picture's exact words... add about 1 KB"). 304 since 27.12 night (engine): the order and sent screens' computer layout (#955) adds about 1 KB zipped on top of the v2 layer (home read 303 KB with both); design folds old ui.css rules into v2 tonight and wins it back. 302 since 27.12 night: the new design layer ui/v2.css (direction 2, tokens and shared pieces) adds about 3.4 KB zipped after its comments moved to ui/v2-notes.md; the design team wins it back by folding the old ui.css rules into it screen by screen. 298 again since 27.12: ui.css notes moved to ui/ui-notes.md (#893) win back about 2 KB. 300 in 26.12 release 4: the item sheet's photo panel and notice card (#882), the round back button (#887) and the season nouns (#883) add about 1.2 KB zipped (home read 299 KB). 298 since 26.12 release 3: the chat's retry after a failed AI turn (#859, Noam's phone test) and the network-drop recovery (#858) together put home at 297 KB zipped. 296 since 26.12 evening: the network-drop recovery (#858, from Noam's phone test: sign-up, code and send wait for the network and try once more) adds about half a KB zipped, after its comments were cut short. 295 since 26.12: the example picture is off the home screen (Noam), but the day's other merges (side-panel words in four languages, sign-up-soon look) put home at 291 KB, so 290 had no room left; the time budget is unchanged
+  home: { ms: 6000, kb: 309, js: 110 },             // first load, until "להתחיל מתמונה" can be tapped. 309 (code's ceiling) since 28.12 night (chat): the new chat (#958, #959), with chat/chat.js and chat/questions.js now loaded only on the way to the conversation. 307 since 28.12 night (design, #957 on top of 305): the real screens restyled in ui/v2-app.css (about 5 KB zipped: opening, chat, forms, result list, waiting, computer layout) less what left v2.css (now tokens only, -2.7 KB) and ui.css (-0.7 KB); together about +1.5 KB. Before: 305 since 28.12 night (engine): #953's exact picture words add about 1 KB zipped to index.html on top of the 304 below (its own note: "300 since 28.12 night: the picture's exact words... add about 1 KB"). 304 since 27.12 night (engine): the order and sent screens' computer layout (#955) adds about 1 KB zipped on top of the v2 layer (home read 303 KB with both); design folds old ui.css rules into v2 tonight and wins it back. 302 since 27.12 night: the new design layer ui/v2.css (direction 2, tokens and shared pieces) adds about 3.4 KB zipped after its comments moved to ui/v2-notes.md; the design team wins it back by folding the old ui.css rules into it screen by screen. 298 again since 27.12: ui.css notes moved to ui/ui-notes.md (#893) win back about 2 KB. 300 in 26.12 release 4: the item sheet's photo panel and notice card (#882), the round back button (#887) and the season nouns (#883) add about 1.2 KB zipped (home read 299 KB). 298 since 26.12 release 3: the chat's retry after a failed AI turn (#859, Noam's phone test) and the network-drop recovery (#858) together put home at 297 KB zipped. 296 since 26.12 evening: the network-drop recovery (#858, from Noam's phone test: sign-up, code and send wait for the network and try once more) adds about half a KB zipped, after its comments were cut short. 295 since 26.12: the example picture is off the home screen (Noam), but the day's other merges (side-panel words in four languages, sign-up-soon look) put home at 291 KB, so 290 had no room left; the time budget is unchanged
   chat: { ms: 3000, kb: 270 },                      // the chat opens with its first question (mostly the answer pictures)
   list: { ms: 20000, kb: 1700 },                    // chat answers → event list (includes the chat's typing pauses)
   walk: { kb: 2700 },                               // one customer's whole walk, home to sent
@@ -97,20 +97,22 @@ async function customer(browser, p) {
   await step("photo", () => page.getByRole("button", { name: "להתחיל מתמונה" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   await step("guests", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "כמה אורחים?" }));
   if (p.guests) { const g = page.getByRole("slider", { name: "מספר אורחים" }); const v = Math.min(+(await g.getAttribute("max")), +(await g.inputValue()) + p.guests); await g.fill(String(v)); await g.dispatchEvent("change"); }
-  await step("sign-up", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), page.getByRole("heading", { name: "רגע לפני שממשיכים" }));
-  await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
-  await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
+  // UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list
   const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
-  const op = await step("chat opens", () => page.getByRole("button", { name: "להמשיך", exact: true }).click(), chat.getByText("ספרו לי על האירוע שלכם"));
-  const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" });
+  const op = await step("chat opens", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), chat.getByText("ספרו לי על האירוע שלכם"));
+  const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני התמונה" });
   const list = await step("chat answers → event list", async () => {
     for (const until = Date.now() + 150000; Date.now() < until;) {
-      if (await goOn.isVisible() || await bar.first().isVisible()) break;
+      if (await goOn.isVisible() || await bar.first().isVisible() || await joinH.isVisible()) break;
       const chips = chat.getByRole("group", { name: "תשובות מוכנות" }).last().getByRole("button");
       const c = await chips.count().catch(() => 0);
       if (c) await chips.nth(p.chip(c)).click().catch(() => {}); else await page.waitForTimeout(200);
     }
     if (await goOn.isVisible()) await goOn.click();
+    await joinH.waitFor({ state: "visible", timeout: 30000 });
+    await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
+    await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
+    await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
   }, bar, 90000);
   await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "המפרט שלכם" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");

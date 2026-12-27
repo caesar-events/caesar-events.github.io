@@ -39,7 +39,7 @@ ok('20 guests: the kept mixed answers gave 16 seated; the clean general list sea
 });
 ok('every way to a general list goes through skipGeneral(); the chat goes on with analyze()', () => {
   assert.ok(html.includes(`onclick="stopSeen();needJoin('analyze')||skipGeneral()">לדלג ולראות רשימה כללית</button>`), 'the skip link');
-  assert.ok(html.includes("if(b==='chat')openChat();else skipGeneral()}"), 'the skip after sign-up');
+  assert.ok(html.includes("if(b==='chat')openChat();else if(b==='event'){if(typeof CH==='object')CH.done=null;analyze()}else skipGeneral()}"), 'the skip after sign-up; the chat\'s answers go on to analyze()');
   assert.ok(!html.includes("needJoin('analyze')||analyze()"), 'no skip straight to analyze()');
   assert.ok(/function chatGoOn\(\)\{[^\n]*analyze\(\)/.test(chat), 'the end of a chat keeps its answers');
 });
