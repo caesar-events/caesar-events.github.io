@@ -832,6 +832,7 @@ div.itm:active{opacity:1;transform:none}
 .dfld .dshow:empty{display:none}
 .dfld:has(.dshow:not(:empty))>input{color:transparent}
 .dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit{color:transparent}
+.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-day-field,.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-month-field,.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-year-field,.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-text{color:transparent;background:transparent}
 .dfld:has(.dshow:not(:empty))>input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer} /* with a date set, a click anywhere on the field opens the picker */
 .scr:has(>.ckside) .inc{gap:10px;padding-block:var(--v2-2,8px) 0;font-size:var(--v2-t-sm,15px);color:var(--v2-ink-2,#55514B)}
 .scr:has(>.ckside) .inc li::before{content:"✓"/"";width:18px;height:18px;background:none;color:var(--v2-ok,#2C7A54)}
