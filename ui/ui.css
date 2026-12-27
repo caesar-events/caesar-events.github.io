@@ -1044,3 +1044,12 @@ div.itm:active{opacity:1;transform:none}
 .cgb{width:var(--h-touch);height:var(--h-touch);border-radius:50%;border:0;background:var(--c-paper);box-shadow:inset 0 0 0 1.5px var(--c-line-strong);font:inherit;font-size:1.3em;color:var(--c-ink);cursor:pointer}
 .cgs output{min-width:3.2em;text-align:center;font-weight:var(--w-bold);font-variant-numeric:tabular-nums;font-size:1.2em}
 .cgs .cgo2{margin-inline-start:auto;min-height:var(--h-touch)}
+/* the chat's files load from the guests screen (28.12 night): three calm dots on the button while a slow network brings them, and a short line with a retry if it can't */
+.ldots{display:inline-flex;gap:6px;align-items:center;height:1em}
+.ldots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;animation:ldot 1.2s ease-in-out infinite}
+.ldots i:nth-child(2){animation-delay:.2s}.ldots i:nth-child(3){animation-delay:.4s}
+@keyframes ldot{40%{opacity:1;transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.ldots i{animation:none;opacity:.7}}
+.chatfail{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--c-paper);border:1px solid var(--c-line);color:var(--c-ink)}
+.chatfail p{margin:0 0 10px;line-height:1.5}
+.chatfail .stack{margin:0}
