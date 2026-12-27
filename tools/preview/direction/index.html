@@ -21,6 +21,7 @@ body{min-height:100dvh}
 
 /* ============ opening ============ */
 .home main{flex:1;display:grid;align-content:center;gap:var(--v2-7);padding:var(--v2-5) var(--v2-gutter) var(--v2-6);max-width:1280px;width:100%;margin:0 auto}
+.home .lead{display:grid;gap:var(--v2-6);align-content:center}
 .home .copy{display:grid;gap:var(--v2-5);justify-items:start}
 .home .cta{display:grid;gap:var(--v2-3);width:100%;max-width:420px}
 .home .fine{margin:0;color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
@@ -42,7 +43,7 @@ body{min-height:100dvh}
 .frame .lens{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--v2-surface);box-shadow:var(--v2-lift);color:var(--v2-ink)}
 .frame .lens svg{width:34px;height:34px}
 .frame strong{font-size:var(--v2-t-h2);font-weight:700;color:var(--v2-ink);letter-spacing:-.01em}
-.frame small{font-size:var(--v2-t-sm);color:var(--v2-ink-3);max-width:26ch}
+.frame small{font-size:var(--v2-t-sm);color:var(--v2-ink-3);max-width:32ch}
 .frame:hover{transform:translateY(-2px);box-shadow:var(--v2-lift)}
 .frame .desk{display:none}
 .home footer{display:flex;justify-content:center;gap:var(--v2-4);padding:var(--v2-4) var(--v2-gutter) calc(var(--v2-5) + env(safe-area-inset-bottom,0px));font-size:var(--v2-t-sm);color:var(--v2-ink-2)}
@@ -50,6 +51,7 @@ body{min-height:100dvh}
 /* phone: the frame is shorter, so the button stays in view without scrolling */
 @media (max-width:1023px){
   .home main{align-content:start;gap:var(--v2-6);padding-top:var(--v2-6)}
+  .home .lead{display:contents}
   .home .frame{aspect-ratio:auto;height:clamp(170px,26dvh,260px);order:2}
   .home .copy{order:1}
   .home .cta{order:3;max-width:none}
@@ -57,9 +59,9 @@ body{min-height:100dvh}
 /* computer: words on one side, the frame (and a drop target) on the other */
 @media (min-width:1024px){
   .home main{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:clamp(48px,6vw,120px)}
-  .home .cta{grid-column:1;max-width:none;display:flex;align-items:center;gap:var(--v2-5)}
-  .home .cta .v2-btn{min-width:240px}
-  .home .frame{grid-row:1 / span 2;grid-column:2;max-height:min(72dvh,680px)}
+  .home .cta{max-width:none;display:flex;align-items:center;gap:var(--v2-5)}
+  .home .cta .v2-btn{width:auto;min-width:260px}
+  .home .frame{max-height:min(72dvh,680px)}
   .frame .phone{display:none}.frame .desk{display:block}
   .home .steps{margin-top:var(--v2-3)}
 }
@@ -131,11 +133,17 @@ body{min-height:100dvh}
 <section class="scr home" id="home" aria-label="פתיחה">
   <header class="v2-top"><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"><span>סטודיו</span></a></header>
   <main>
+    <div class="lead">
     <div class="copy">
       <p class="v2-eyebrow v2-rise">מבית קיסר אירועים</p>
       <h1 class="v2-display v2-rise d1">האירוע שלכם,<br><em>מתמונה אחת.</em></h1>
       <p class="v2-lede v2-rise d2">מצלמים את המקום, מספרים על האירוע, ומקבלים הדמיה ורשימת ציוד. נציג של קיסר חוזר אליכם עם הפרטים.</p>
       <ol class="steps v2-rise d3"><li><b>01</b><span>מצלמים את המקום</span></li><li><b>02</b><span>מספרים על האירוע</span></li><li><b>03</b><span>הדמיה ורשימה לנציג</span></li></ol>
+    </div>
+    <div class="cta v2-rise d4">
+      <button class="v2-btn v2-btn--block" type="button"><svg><use href="#i-cam"/></svg>להתחיל מתמונה</button>
+      <p class="fine">בלי התחייבות · <button class="v2-link" type="button">פרטיות</button> · <a class="v2-link" href="#">נגישות</a></p>
+    </div>
     </div>
     <button class="frame v2-rise d2" type="button" aria-label="לצלם את המקום">
       <span class="lens"><svg><use href="#i-cam"/></svg></span>
@@ -144,10 +152,6 @@ body{min-height:100dvh}
       <small class="desk">או לחצו כדי לבחור תמונה מהמחשב. צילום רחב, מגובה העיניים, עובד הכי טוב.</small>
       <small class="phone">צילום רחב, מגובה העיניים</small>
     </button>
-    <div class="cta v2-rise d4">
-      <button class="v2-btn v2-btn--block" type="button"><svg><use href="#i-cam"/></svg>להתחיל מתמונה</button>
-      <p class="fine">בלי התחייבות · <button class="v2-link" type="button">פרטיות</button> · <a class="v2-link" href="#">נגישות</a></p>
-    </div>
   </main>
   <footer><button class="v2-link" aria-pressed="true">עברית</button><button class="v2-link" lang="en">English</button><button class="v2-link" lang="ru">Русский</button><button class="v2-link" lang="ar">العربية</button></footer>
 </section>

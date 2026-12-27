@@ -27,6 +27,7 @@
   --v2-gold:#B18E66;         /* the one accent */
   --v2-gold-press:#9C7A52;
   --v2-gold-ink:#7A5B35;     /* gold as text on paper: 5.6:1 */
+  --v2-gold-display:#95714A; /* gold for display-size words only: 4.1:1, large text needs 3:1 */
   --v2-gold-wash:#F3ECE1;    /* the customer's own answers, a picked option */
   --v2-on-gold:#1C150D;      /* text on a gold button: 6.9:1 */
   --v2-ok:#2C7A54;
@@ -67,7 +68,7 @@
 /* ---------- type ---------- */
 .v2-eyebrow{margin:0;font-size:var(--v2-t-xs);font-weight:600;letter-spacing:.02em;color:var(--v2-gold-ink)}
 .v2-display{margin:0;font-size:var(--v2-t-display);line-height:var(--v2-lh-tight);font-weight:800;letter-spacing:-.025em;text-wrap:balance}
-.v2-display em{font-style:normal;color:var(--v2-gold-ink)}
+.v2-display em{font-style:normal;color:var(--v2-gold-display)}
 .v2-h1{margin:0;font-size:var(--v2-t-h1);line-height:var(--v2-lh-head);font-weight:750;letter-spacing:-.018em;text-wrap:balance}
 .v2-h2{margin:0;font-size:var(--v2-t-h2);line-height:var(--v2-lh-head);font-weight:700;letter-spacing:-.01em}
 .v2-lede{margin:0;font-size:clamp(17px,.4vw + 15.5px,20px);line-height:1.5;color:var(--v2-ink-2);max-width:36ch;text-wrap:pretty}
