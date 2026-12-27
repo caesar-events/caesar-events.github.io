@@ -4,7 +4,7 @@
 .bar{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:13px;flex-wrap:wrap;justify-content:center}select{font:inherit;padding:4px}
 iframe{border:0;width:var(--w,390px);flex:1;background:#fff;box-shadow:0 0 0 1px #bbb}</style></head>
 <body>
-<div class="bar"><label for="s">מצב:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"><option>320</option><option>360</option><option>375</option><option>390</option><option>414</option><option>430</option><option>768</option><option>1280</option></select><label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><label><input type="checkbox" id="dk"> מצב כהה</label><output id="e"></output></div>
+<div class="bar"><label for="s">מצב:</label><select id="s"></select><label for="w">רוחב:</label><select id="w"><option>320</option><option>360</option><option>375</option><option>390</option><option>414</option><option>430</option><option>768</option><option>1024</option><option>1280</option><option>1440</option><option>1920</option></select><label><input type="checkbox" id="desk"> באתר של קיסר (‎.hosted‎)</label><label><input type="checkbox" id="dk"> מצב כהה</label><output id="e"></output></div>
 <iframe id="f" title="האפליקציה"></iframe>
 <script>
 // Preview only (design, 13.12.2026). Loads the DEMO app (no ?live=1: nothing reaches a server, nothing costs money) and forces one
@@ -36,6 +36,8 @@ const STATES = {
   'הדמיה: הגיעה (רגע התוצאה)': `S.made=true;VZ.on=true;VZ.busy=true;VZ.t0=Date.now();go('result');setTimeout(()=>{VZ.busy=false;VZ.img='share.jpg';VZ.fresh=1;VZ.key=vizKey();keep()},1500)`,
   'הדמיה: מוצגת (בלי חשיפה)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='share.jpg';VZ.key=vizKey();go('result')`,
   'הדמיה: תמונה לאורך (טלפון)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='tools/preview/tall-viz.jpg';VZ.key=vizKey();go('result');setTimeout(()=>{VZ.on=true;VZ.busy=false;render()},1800)`,
+  'הדמיה: צילום 3:4 (טלפון)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='tools/preview/portrait-viz.jpg';VZ.key=vizKey();go('result');setTimeout(()=>{VZ.on=true;VZ.busy=false;render()},1800)`,
+  'הדמיה: צילום לרוחב': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='tools/preview/wide-viz.jpg';VZ.key=vizKey();go('result');setTimeout(()=>{VZ.on=true;VZ.busy=false;render()},1800)`,
   'הדמיה: לא נוצרה': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=1;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
   'הדמיה: לא נוצרה פעמיים': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=2;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
   'הדמיה: בלי חיבור': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=0;VZ.fails=1;VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.';go('result')`,
@@ -77,7 +79,8 @@ async function show() {
   f.srcdoc = (+wsel.value < 768 ? page.replace('const DESK=', 'const DESK=false&&') : page).replace('<head>', '<head><base href="' + base + '">').replace('</body>', run + '</body>');
 }
 s.addEventListener('change', show); desk.addEventListener('change', show); dk.addEventListener('change', show); wsel.addEventListener('change', show);
-const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (q.get('dark')) dk.checked = true; if (['320', '360', '375', '390', '414', '430', '768', '1280'].includes(q.get('w'))) wsel.value = q.get('w');
+const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (q.get('dark')) dk.checked = true; if (['320', '360', '375', '390', '414', '430', '768', '1024', '1280', '1440', '1920'].includes(q.get('w'))) wsel.value = q.get('w');
+const H = +q.get('h'); if (H >= 300 && H <= 1400) { f.style.flex = 'none'; f.style.height = H + 'px'; } // a fixed height, to check a phone with the keyboard open (design 27.12)
 show();
 </script>
 </body></html>

@@ -48,10 +48,11 @@
   // fewer: the smallest count at a table, when the tables do not all hold the same number
   function around(n, round, fewer) {
     if (round) return `${n} chairs evenly around each round table`;
-    if (n <= 8) return `chairs on both long sides, ${Math.ceil(n / 2)} per side at most, none at the ends`;
-    const side = Math.ceil((n - 2) / 2);
+    // exact numbers per side (night 28.12, Noam's 11 chairs drawn as about 10): an odd count says which side has one more
+    const sides = (k) => { const a = Math.ceil(k / 2), b = k - a; return a === b ? `${a} chairs on each long side` : `${a} chairs on one long side and ${b} on the other`; };
+    if (n <= 8) return `${sides(n)}, none at the ends`;
     const less = fewer && fewer < n ? (fewer <= 8 ? `; a table with ${fewer} chairs has them on its long sides only` : `; a table with ${fewer} chairs leaves one end empty`) : '';
-    return `${side} chairs on each long side and 1 at each end${less}`;
+    return `${sides(n - 2)}${n % 2 ? ',' : ''} and 1 at each end${less}`;
   }
 
   // out: CaesarEngine.compute() output. o: { imgOf(line) -> string, descOf(line) -> string, layout, cloth (text),
