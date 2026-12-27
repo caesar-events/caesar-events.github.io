@@ -24,9 +24,9 @@ const STATES = {
   'צילום: התמונה לא נפתחה': `PHOTO_ERR={t:'התמונה לא נפתחה',b:'אפשר לצלם שוב, או לבחור תמונה אחרת מהגלריה.'};go('photo')`,
   'צילום: לא מצאנו רצפה פנויה': `PHOTO_ERR={t:'לא מצאנו רצפה פנויה בתמונה',b:'נסו צילום רחב יותר של המקום, מגובה העיניים.',again:1};go('photo')`,
   // the photo check (viz/README.md): a made-up reading, on the sample place's picture
-  'צילום: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;S.advised=true;VZ.on=true;S.read={why:'small',size:15};analyze()`,
-  'צילום: סלפי': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'people',size:0};analyze()`,
-  'צילום: אין מקום בתמונה': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'place',size:0};analyze()`,
+  'צילום: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;S.advised=true;VZ.on=true;S.read={why:'small',size:15};S.user=S.user||'preview';analyze()`,
+  'צילום: סלפי': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'people',size:0};S.user=S.user||'preview';analyze()`,
+  'צילום: אין מקום בתמונה': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'place',size:0};S.user=S.user||'preview';analyze()`,
   'אורחים: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;VZ.on=true;S.read={why:'small',size:15};go('guests')`,
   'הדמיה: המקום קטן למספר האורחים': `S.photo='assets/venue.jpg';S.guests=60;S.made=true;VZ.on=true;S.read={why:'small',size:15};stopPic('small');go('result')`,
   'צילום: פותחים את התמונה': `go('photo');toast('פותחים את התמונה…')`,

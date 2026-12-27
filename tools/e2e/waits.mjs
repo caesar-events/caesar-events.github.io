@@ -65,8 +65,10 @@ const base = (u, req, r) => {
   return null;
 };
 
-// home → sample place → 31 guests → sign-up → the chat opens
+// home → sample place → 31 guests → the chat opens. A returning customer (signed up on this phone before), so the AI chat
+// runs with their ticket and no sign-up shows; tools/e2e/flow.mjs walks the sign-up after the questions (UX 27.12 night).
 async function toChat(page, see, url) {
+  await page.addInitScript(() => { try { localStorage.setItem("ks_me", JSON.stringify({ u: "test@example.com", p: "050-0000000", n: "", t: "e2e-ticket" })); } catch {} });
   await page.goto(url);
   await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
@@ -74,10 +76,6 @@ async function toChat(page, see, url) {
   await see("guests screen", page.getByRole("heading", { name: "כמה אורחים?" }), 30000);
   await page.getByRole("button", { name: "אורח אחד יותר" }).click();
   await page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click();
-  await see("sign-up screen", page.getByRole("heading", { name: "רגע לפני שממשיכים" }));
-  await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
-  await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
-  await page.getByRole("button", { name: "להמשיך", exact: true }).click();
   await see("chat opens", chatOf(page).getByText("איזה אירוע אתם מתכננים?"));
 }
 // tap the first ready answer until the chat is done; returns how many answers it took
