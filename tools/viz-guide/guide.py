@@ -3,11 +3,12 @@
 import math, sys, json, os
 from PIL import Image, ImageDraw
 REPO = "/home/claude/caesar-events.github.io"
+REAR = "/mnt/project-files/caesar/guide-check/rear/nap-rear.png"  # one-time rear view of the white Napoleon chair (27.12)
 P = REPO + "/assets/products/"
 # real sizes in metres: (width across the picture, depth, height); widths from engine/floor-sizes.json where known
 SIZE = {"tb-oval": (2.4, 1.2, 0.76), "tb-round": (1.6, 1.6, 0.76), "chair": (0.43, 0.43, 0.95),
         "bar": (1.8, 0.6, 1.1), "buffet": (2.0, 0.7, 0.95), "sofa": (2.4, 0.9, 0.75), "arm": (0.8, 0.8, 0.75), "coffee": (0.5, 0.5, 0.5)}
-CUT = {"tb-oval": "f-oval-c-sun", "tb-round": "f-round-c-sun", "chair-f": "f-nap-f-sun", "chair-b": "f-nap-b-sun", "chair-q": "f-nap-q-sun",
+CUT = {"tb-oval": "f-oval-c-sun", "tb-round": "f-round-c-sun", "chair-f": "f-nap-f-sun", "chair-b": REAR if os.path.exists(REAR) else "f-nap-b-sun", "chair-q": "f-nap-q-sun",
        "bar": "f-bar-sun", "buffet": "f-counter-sun", "sofa": "f-sofa-sun", "arm": "f-arm-sun", "coffee": "f-coffee-sun"}
 COL = {"tb-oval": (230, 60, 60), "tb-round": (230, 60, 60), "chair": (60, 110, 230), "bar": (240, 170, 30), "buffet": (40, 170, 90),
        "sofa": (170, 70, 200), "arm": (170, 70, 200), "coffee": (120, 70, 40)}
@@ -117,7 +118,7 @@ def plan(c, cam):
     lounge = [e for e in c["extras"] if e in ("sofa", "arm", "coffee")]
     if lounge:
         lp = c.get("lounge_floor", poly)  # a lounge may stand on the lawn beside a paved floor
-        spot = spread(cam, lp, 1, 4.6, 2.8, 0.8, taken, zmin + 2, 11) or spread(cam, lp, 1, 4.6, 2.8, 0.8, taken, zmin + 2, zfar - 2)
+        spot = spread(cam, lp, 1, 4.6, 2.8, 0.8, taken, zmin + 1, 10) or spread(cam, lp, 1, 4.6, 2.8, 0.8, taken, zmin + 1, 13) or spread(cam, lp, 1, 4.6, 2.8, 0.8, taken, zmin + 2, zfar - 2)
         if spot:
             X, Z = spot[0]; arms = 0
             for e in lounge:
@@ -127,12 +128,21 @@ def plan(c, cam):
         else: print("no room for the lounge")
     # bars and buffets: behind the dining area, where they stay visible
     for e in [e for e in c["extras"] if e not in ("sofa", "arm", "coffee")]:
-        w, d, h = SIZE[e]; lp = c.get("lounge_floor", poly); spot = spread(cam, poly, 1, w + 0.4, d + 0.8, h, taken, zmax_t, min(zfar - 2.5, zfar * 0.8), walk=0.4) or spread(cam, poly, 1, w + 0.4, d + 0.8, h, taken, zmin, min(zfar - 2.5, zfar * 0.8), walk=0.4) or spread(cam, lp, 1, w + 0.4, d + 0.8, h, taken, zmin, min(zfar - 2.5, zfar * 0.8), walk=0.4)  # behind the tables, not against the far edge
+        w, d, h = SIZE[e]
+        twin = next((p for p in reversed(pieces) if p[0] == e), None)  # a second bar or buffet stands in line beside the first, same depth
+        if twin:
+            done = False
+            for dx in (w + 0.5, -(w + 0.5)):
+                X, Z = twin[1] + dx, twin[2]
+                if fits(cam, poly, X, Z, w, d) and not any(abs(X - t[0]) < (w + 0.4 + t[2]) / 2 and abs(Z - t[1]) < (d + 0.8 + t[3]) / 2 for t in taken):
+                    pieces.append((e, X, Z, None, False)); taken.append((X, Z, w + 0.4, d + 0.8, bbox(cam, X, Z, w, d, h))); done = True; break
+            if done: continue
+        lp = c.get("lounge_floor", poly); spot = spread(cam, poly, 1, w + 0.4, d + 0.8, h, taken, zmax_t, min(zfar - 2.5, zfar * 0.8), walk=0.4) or spread(cam, poly, 1, w + 0.4, d + 0.8, h, taken, zmin, min(zfar - 2.5, zfar * 0.8), walk=0.4) or spread(cam, lp, 1, w + 0.4, d + 0.8, h, taken, zmin, min(zfar - 2.5, zfar * 0.8), walk=0.4)  # behind the tables, not against the far edge
         if spot: pieces.append((e, spot[0][0], spot[0][1], None, False))
         else: print("no room for", e)
     return pieces, len(placed)
 def cut(name):
-    im = Image.open(P + name + ".webp").convert("RGBA")
+    im = Image.open(name if name.startswith("/") else P + name + ".webp").convert("RGBA")
     # some catalog photos show a pair (armchairs, side tables): keep the left one
     a = im.getchannel("A"); W = im.width; cols = [a.crop((x, 0, x + 1, im.height)).getextrema()[1] for x in range(W)]
     gaps = [x for x in range(W // 4, 3 * W // 4) if cols[x] < 10]

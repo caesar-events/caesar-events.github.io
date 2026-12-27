@@ -17,3 +17,9 @@ Limits found so far:
 - Only what fits on the visible floor is placed. A bigger order shows part of the tables, and the rest would be said in words.
 
 The photos it reads are in the project files, not in this repo.
+
+## State on 27.12, 20:00 (paid test on Noam's yes, $0.42 of $1 spent)
+- Pictures (project files, caesar/guide-check/run): G1 venue, G3 garden (first layout), G5 venue and G6 60 guests (second layout), G7 60 guests with the near chairs from behind. Every one kept the place (place check 0.95-0.98) and the ordered number of tables; chairs within 2 of the guide (G6 counted 32 of 40, G7 41 of 40).
+- Rear view of the white Napoleon chair: made once with the new model ($0.055), keyed off a green background, in caesar/guide-check/rear/nap-rear.png. The other seven chair models have no rear view yet.
+- `viz/guide-layout.js`: the layout as a pure module the server or the phone can use, built on the photo check's reading (horizon, floor corners, far width in metres). Tested in tests/viz-guide-layout.test.js. Not used by the app yet.
+- Next: the server part behind a switch that falls back to today's picture (paste the cut-outs with imagescript, the short request, place and count check), then end-to-end tests on the test copy with the $0.58 left.

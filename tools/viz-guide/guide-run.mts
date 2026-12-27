@@ -34,6 +34,7 @@ const RUNS = [
   { id: "G4", c: "S5", m: "A", parts: () => [img(`${G}/S5-guide-cut.jpg`), { text: textA("S5") }] },
   { id: "G5", c: "S1", m: "A2", parts: () => [img(`${G}/S1-guide-cut.jpg`), { text: textA("S1") }] }, // the second layout (aisles, 27.12 evening)
   { id: "G6", c: "S60", m: "A2", parts: () => [img(`${G}/S60-guide-cut.jpg`), { text: textA("S60") }] },
+  { id: "G7", c: "S60", m: "A3", parts: () => [img(`${G}/S60-guide-cut.jpg`), { text: textA("S60") }] }, // near-side chairs from the one-time rear view
 ].filter((r) => !ONLY.length || ONLY.includes(r.id));
 const TOKEN = existsSync("/home/user/vizcmp/token") ? readFileSync("/home/user/vizcmp/token", "utf8").trim() : "";
 const cost = (model: string, u: any) => { const p = PRICE[model]; if (!u || !p) return 0;
