@@ -241,3 +241,4 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 #sheetBody:has(>.count) .gq .chipb[aria-pressed=true]{background:var(--v2-ink);color:var(--v2-paper);box-shadow:none}
 #sheetBody:has(>.count)>.btn{width:100%;margin-top:var(--v2-4)}
 #sheetBody:has(>.count)>.lnk{display:block;margin:var(--v2-1) auto 0;min-height:44px;color:var(--v2-ink-2);font-weight:600}
+@media (min-width:1024px){.hosted .phone:not(.home):has(.sheet.open>div.full) .scr:has(>.gshot) .gshot .shot{aspect-ratio:auto;max-height:none;max-width:none}}
