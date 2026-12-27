@@ -1320,5 +1320,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(/מכין לכם את המפרט/.test(h.els.chat.innerHTML),signed,signed?'signed up: the line stays':'sign-up ahead: no "מכין לכם את המפרט…"');
   assert.ok(!/<p class="cb">(<span class="vh">[^<]*<\/span>)?\s*<\/p>/.test(h.els.chat.innerHTML),'no empty bubble');}
  ok('UX walk: the tapped count comes back, a quiet general-list link, no early "מכין לכם את המפרט…"');
+ {const h=run('?live=1&chat=script',()=>null);h.ctx.CaesarEngine={rules:{},compute:i=>({seated_guests:i.guests})};h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
+  await h.ctx.answer('אירוע ל-20 איש בקיץ בערב בגינה, מזנון');await idle(h);for(let k=0;k<4&&h.ctx.CH.qs[h.ctx.CH.a.length][2]!=='wish';k++){await h.ctx.answer('לא יודע');await idle(h)}
+  const v=h.els.view();assert.match(v,/data-k="kind" aria-label="סוג האירוע: לא צוין\. להוסיף"[^>]*><span>סוג האירוע: לא צוין<\/span><small aria-hidden="true">להוסיף</,'no kind said: the row says so, with "להוסיף": '+v.slice(v.indexOf('csum'),v.indexOf('csum')+300));
+  assert.match(v,/data-k="when"[^>]*>.*?<small aria-hidden="true">לשנות</,'the other rows keep "לשנות"');
+  ok('no kind said: "סוג האירוע: לא צוין · להוסיף" in the summary');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message,(e.stack||'').split('\n').slice(1,4).join(' | '));process.exit(1)});
