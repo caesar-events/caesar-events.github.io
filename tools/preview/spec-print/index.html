@@ -72,7 +72,7 @@ Cases come from the engine itself. <b>?case=</b> shows one case at full size. No
     sec.innerHTML = `<h2>${name}: ${spec.lines.length} lines, ${spec.guests} guests${spec.picture ? ', picture ' + spec.picture.split('/').pop() : ''}${spec.note ? ', note ' + spec.note.length + ' chars' : ''}${spec.plan ? ', seating diagram ' + spec.plan.width + '×' + spec.plan.height : ''}</h2><div class="wrap" style="width:${w * scale}px;height:${h * scale}px"><iframe style="width:${w}px;height:${h}px;transform:scale(${scale})"></iframe></div>`;
     document.getElementById('out').append(sec);
     if (LANG) S.setLang(spec.lang ? tu(spec.lang) : null, spec.lang ? nm(spec.lang) : null);
-    sec.querySelector('iframe').srcdoc = paged(S.documentHTML(spec));
+    sec.querySelector('iframe').srcdoc = new URLSearchParams(location.search).has('screen') ? S.documentHTML(spec) : paged(S.documentHTML(spec)); // &screen: the file as it opens in a browser, not paged for print
   }
 })();
 </script>
