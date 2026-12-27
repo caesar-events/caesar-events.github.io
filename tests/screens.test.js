@@ -245,7 +245,8 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(home.includes('התמונה לא נשמרת במכשיר, אז נבקש אותה שוב.'));
   });
   t('after "לא אתם?" (no sign-up any more) the event is not written back, until the next person signs up', () => {
-    let r = mk(ev(), true, false); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'nothing kept with no sign-up');
+    let r = mk({ ...ev(), meOff: true }, true, false); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'nothing kept after "לא אתם?" until a sign-up');
+    r = mk(ev(), true, false); r.api.saveEv(); assert.ok(r.ls.m.ks_ev, 'a visitor who answered the questions before sign-up keeps the event too (UX 27.12 night)');
     const S = ev(); r = mk(S); r.api.saveEv(); assert.ok(r.ls.m.ks_ev);
     let signed = true; const ls = r.ls;
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage', 'stashPhoto',
