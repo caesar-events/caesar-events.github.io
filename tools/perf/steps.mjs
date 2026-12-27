@@ -65,7 +65,7 @@ await step("sign-up", () => page.getByRole("button", { name: "להמשיך לש�
 await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
 await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
 const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
-await step("chat", () => page.getByRole("button", { name: "להמשיך", exact: true }).click(), chat.getByText("איזה אירוע אתם מתכננים?"));
+await step("chat", () => page.getByRole("button", { name: "להמשיך", exact: true }).click(), chat.getByText("ספרו לי על האירוע שלכם"));
 const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" });
 await cls();
 const t0 = Date.now(), b0 = bytes, f0 = files, i0 = img, j0 = js;
