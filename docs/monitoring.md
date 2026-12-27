@@ -27,13 +27,13 @@ A failure the phone never sees is kept too: a crash that answered 500, a picture
 - **Tests:** `tests/fn-errors.test.mts` forces crashes on the fake database.
 
 ## 2. Every function has a health check
-`GET <function>?health=1` on api, advise, visualize, pano and admin (and their `-next` copies) answers:
+`GET <function>?health=1` on api, advise, visualize, pano, admin and place-check (and their `-next` copies) answers. tools/monitor.mjs asks all six; place-check reads "not deployed yet" on a 404 until its first deploy takes it out of `NOT_YET`:
 
 ```json
 {"ok":true,"fn":"api","db":true,"ms":41,"keys":{"mail":true,"from":true,"rep":true,"crm":false},"missing":[]}
 ```
 
-- `db` says whether the database answers. `keys` says which settings are set: yes or no, never a value. `missing` lists the ones the function can't work without. Those are: api, the mail key and a rep address; advise, visualize and pano, the image or text model; admin, the admin code.
+- `db` says whether the database answers. `keys` says which settings are set: yes or no, never a value. `missing` lists the ones the function can't work without. Those are: api, the mail key and a rep address; advise, visualize and pano, the image or text model; admin, the admin code; place-check, the service key.
 - **Status:** 200 when ok, 503 otherwise. It calls no paid service.
 - **Code:** each folder holds the same `health.ts` (each function is deployed alone). `tests/health.test.mts` checks that the copies match and how each function answers.
 
