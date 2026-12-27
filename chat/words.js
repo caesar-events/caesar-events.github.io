@@ -155,6 +155,7 @@ function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two
    for(const [k,w] of p.trim().split(/\s+(?=ו[א-ת]{2})/).entries()){let x=w.trim();if(!x)continue;
     if((VAV_WORD.test(x)||VAV_WHO.test(x)||VAV_COLOR.test(x)||NUMW[x.split(/\s/)[0].slice(1)]!=null)&&out.length&&k>0){out[out.length-1]+=' '+x;continue} // "שולחן ורוד" and "מאה ועשרים" stay one part
     if(/^ו?לא\s/.test(x)&&out.length){out[out.length-1]+=', '+x;continue} // "לא בחוץ" belongs to the part before it
+    if(/^(?:ו?גם|(?:and\s+)?also(?:\s+the)?|и|وكمان|كمان)\s+\S+$/i.test(x)&&out.length&&/לבן|לבנ|שחור|זהב|שמנת|white|black|gold|бел|черн|золот|أبيض|بيضاء|أسود|ذهبي/i.test(out[out.length-1])){out[out.length-1]+=(/[\u0600-\u06FF]/.test(x)?'، ':', ')+x;continue} // "שהכל יהיה בלבן, גם המפות" is one request (spec cross-check 27.12)
     out.push(x)}}
   return out.map(x=>{x=x.replace(/\u2024/g,'.');for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1).slice(0,5)}
 if (typeof module !== 'undefined') module.exports = { TABLE_FOR, tablesFor, W_LOUNGE, W_SOFA, W_ARM, W_COFFEE, W_BAR, W_HIBAR, W_UMB, W_POUF, W_COUNTER, W_BED, wishedOf, clothWish, relSeason, lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, seasonWord, monthSeason, monthIn, seasonClash, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateOff, hebDate, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
