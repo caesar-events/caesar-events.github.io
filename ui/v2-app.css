@@ -1,0 +1,57 @@
+/* =====================================================================
+   Caesar Studio, direction 2 on the real screens (UI design, night 27-28.12.2026)
+   Loaded after ui.css and v2.css, before dark.css. It moves the app's existing
+   screens to the new look without changing what they do: the old tokens point at
+   the new ones, the shared components (buttons, chips, cards, the list, the sheet)
+   are restyled, and the computer gets its own layout instead of a phone in a frame.
+   dark.css still wins in dark mode (it comes later and swaps the same tokens).
+   Preview of the target: tools/preview/direction/index.html
+   ===================================================================== */
+
+/* ---------- 1. the old tokens, pointed at the new ones (light mode) ---------- */
+:root{
+  --c-page:#FBF9F5;          /* = --v2-paper */
+  --c-paper:#FFFFFF;
+  --c-ink:#161513;
+  --c-mute:#55514B;          /* secondary text, 7.5:1 on the page */
+  --c-line:#ECE7DF;
+  --c-line-strong:#DCD5CA;
+  --c-gold-deep:#7A5B35;     /* gold words, 5.9:1 */
+  --c-gold-soft:#F3ECE1;
+  --c-sand:#F2EEE7;
+  --t-2xl:28px; --t-3xl:36px;
+  --sh-card:0 1px 2px rgba(22,21,19,.05),0 10px 28px -18px rgba(22,21,19,.22);
+  --sh-gold:0 12px 26px -16px rgba(122,91,53,.6);
+  --ring:0 0 0 3px #FBF9F5,0 0 0 5px #161513;
+}
+
+/* ---------- 2. base ---------- */
+body{background:var(--v2-paper)}
+.phone{background:var(--v2-paper)}
+.top .pill{background:transparent;box-shadow:inset 0 0 0 1px var(--v2-line-2);color:var(--v2-ink-3)}
+h2{letter-spacing:-.015em}
+
+/* ---------- 3. buttons: one shape, calmer shadow ---------- */
+.btn,.vb,.arb{border-radius:var(--v2-r-m);letter-spacing:-.005em}
+.btn{min-height:56px}
+.cta,.hero.dark .cta{min-height:56px;border-radius:var(--v2-r-m);box-shadow:var(--sh-gold)}
+
+/* ---------- 4. the opening ---------- */
+.hero.dark,.hero.dark.plain{background:var(--v2-paper)}
+.hero.dark h1,.hin h1{font-size:clamp(36px,10.5cqi,46px);line-height:var(--v2-lh-tight);letter-spacing:-.025em;text-wrap:balance}
+.hero.dark h1 em{color:var(--v2-gold-display)}
+/* the small line over the headline: plain words, no pill */
+.hin .hi{background:none;padding:0;margin:0 auto var(--v2-2);color:var(--v2-gold-ink);font-size:var(--v2-t-xs);letter-spacing:.02em}
+/* the three short lines read as one quiet sentence, not a numbered strip */
+.hero.dark.plain .say{display:block;margin:var(--v2-3) auto 0;padding:0;list-style:none;max-width:32ch;color:var(--v2-ink-2);font-size:16.5px;line-height:1.5;text-align:center}
+.hero.dark.plain .say li{display:inline;margin:0;padding:0}
+.hero.dark.plain .say li::before,.hero.dark.plain .say li::marker{content:none;display:none}
+.hero.dark.plain .say li + li::before{content:" ";display:inline}
+/* the drawing: an empty garden in gold lines, where their place will be (no example picture, Noam 26.12) */
+.v2-scene{position:relative;flex:none;width:100%;height:clamp(130px,26cqh,250px);margin:var(--v2-2) 0 var(--v2-5);border-radius:var(--v2-r-l);overflow:hidden;
+  background:url(../assets/v2-scene.svg) center/cover no-repeat,radial-gradient(90% 70% at 70% 8%,#FFFDF8 0%,#F6F0E6 45%,var(--v2-sunk) 100%)}
+.v2-scene::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 40%,rgba(255,250,240,.7) 50%,transparent 60%);transform:translateX(60%);animation:v2-sweep 7s var(--v2-ease) 1.6s infinite;pointer-events:none}
+@keyframes v2-sweep{0%{transform:translateX(60%)}35%,100%{transform:translateX(-60%)}}
+@media (prefers-reduced-motion:reduce){.v2-scene::after{display:none}}
+.hero.dark.plain .langs{color:var(--v2-ink-2)}
+.hero.dark.plain .langs [aria-pressed=true]{color:var(--v2-ink);font-weight:700;text-decoration:none}
