@@ -8,6 +8,7 @@ Return ONLY a JSON object with these keys:
 "reason": one short Hebrew sentence, only when usable is false,
 "eventPlace": false only when the photo clearly shows no place at all, such as a close-up of a person or an object, a document, a screen or the inside of a car. Any room, hall, office, garden, yard, roof, street or beach is true,
 "people": "close" when people near the camera hide much of the place, as in a selfie, a portrait or a group photo; "some" when they are farther away or at the edge; otherwise "none",
+"loose": true when anything that can be carried out (furniture, decorations, equipment, boxes) stands on the floor where the event would be set up; false only when that floor is already clear, built things (walls, columns, steps, fixed planters) aside,
 "sizeM2": the area of the whole place in square meters, the largest it could reasonably be, counting floor outside the frame and under furniture and people. null for an open place with no clear limits, or when you cannot tell,
 "horizon": the y of the camera's eye-level line, where receding floor lines would meet (may be below 0 or above 100),
 "floor": {"farLeft":[x,y],"farRight":[x,y],"nearRight":[x,y],"nearLeft":[x,y]} - the largest free, empty, walkable floor area where banquet tables could stand, as a four-corner shape. Near corners may sit on the bottom edge (y=100). Do not include walls, furniture or planted areas.
