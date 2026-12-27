@@ -3,7 +3,7 @@
 // default): before the report it asks the api to re-send specs that never reached Caesar's rep (rep mail only, at most 3
 // a run, tries at least 10 minutes old, paused for an hour after the mail plan's limit), so a quiet day doesn't leave a
 // spec waiting for the next order. The test copy (api-next) never re-sends.
-//   node tools/monitor.mjs next          the test copies (api-next, advise-next, visualize-next, pano-next, admin-next)
+//   node tools/monitor.mjs next          the test copies (api-next, advise-next, visualize-next, pano-next, admin-next, place-check-next)
 //   node tools/monitor.mjs live          the live functions
 // Env: ADMIN_CODE (optional; without it only the health checks run), MONITOR_HOURS (default 1),
 //      MONITOR_MAX_ERRORS (screen errors per window before it fails, default 10), MONITOR_MAX_FN_ERRORS (server errors, default 5), MONITOR_SOFT=1 (report, never fail).
@@ -46,8 +46,13 @@ let bad = 0;
 const fail = (line) => { bad++; console.log("FAIL " + line); };
 console.log(`monitor ${target} ${new Date().toISOString()}`);
 
-for (const f of ["api", "advise", "visualize", "pano", "admin"]) {
+// place-check (the picture's place check, viz-scale/#897) is listed before its first deploy: until it is deployed it answers 404,
+// which reads "not deployed yet" and fails nothing. Take it out of NOT_YET in the same PR as its first live deploy, so a
+// later 404 is an alert like any other function's.
+const NOT_YET = new Set(["place-check"]);
+for (const f of ["api", "advise", "visualize", "pano", "admin", "place-check"]) {
   const r = await ask(`${BASE}/${name(f)}?health=1`), d = parse(r.text);
+  if (NOT_YET.has(f) && r.status === 404) { console.log(`skip ${name(f)}: not deployed yet`); continue; }
   if (r.status === 200 && d && d.ok === true && d.fn) { console.log(`ok   ${name(f)}: database ${d.ms} ms, answer ${r.ms} ms`); continue; }
   if (r.status === 200 && d && !("fn" in d)) { fail(`${name(f)}: answers, but has no health check yet (deploy this commit to it)`); continue; }
   if (d && d.fn) { fail(`${name(f)}: ${d.db ? "" : "database not answering; "}${d.missing?.length ? "missing settings: " + d.missing.join(", ") : ""}`.replace(/; $/, "")); continue; }
