@@ -115,7 +115,7 @@ const datePicked=a=>new RegExp(`^\\d{1,2} ב(?:${MON_HE.join('|')})(?: \\d{4})?,
 const typedAt=i=>!(CH.auto&&CH.auto[i])&&!((((CH.qs||[])[i]||[])[1])||[]).includes((CH.a||[])[i])&&!datePicked((CH.a||[])[i]); // the customer typed it (not a ready answer): only typed lines tell the rep something new (api/chatbrief.ts)
 const turnsNow=()=>CH.a.map((a,i)=>({q:CH.qs[i][0],a,by:CH.qs[i][2]==='ai'?'ai':'app'}));
 const offline=()=>typeof navigator!=='undefined'&&navigator&&navigator.onLine===false;
-const AI_WAIT=8000;
+const AI_WAIT=11000; // the server gives each of two models 4 s (advise CHAT_MS), so its second model answers in time (27.12)
 async function chatTurn(finish){ // one step: the next question with its tappable answers, or the finished choice
   if(offline())throw 'offline';
   let place;if(S.photo){try{place=await(CH.place||(CH.place=jpegOf(S.photo,768)))}catch(e){}}
