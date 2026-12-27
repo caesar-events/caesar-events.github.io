@@ -4,12 +4,12 @@
 // 2. in Russian and English the tableware set's pieces after the first are in lower case, as inside a sentence
 const assert = require('assert/strict'), vm = require('vm'), fs = require('fs'), path = require('path');
 const S = require('../spec/spec.js');
-const MARK = 'פריט שמסומן "לאישורכם"';
+const MARK = 'מה שמסומן "לאישורכם"';
 const line = (id, origin, extra = {}) => ({ id, qty: 2, group: 'service', name: id, origin, reason: '', ...extra });
 const mk = (lines) => S.fromEngine({ lines }, { guests: 20, picked: lines.filter((l) => l.origin === 'picked').map((l) => l.id) });
 const row = () => '<i></i>';
 const none = S.listHTML({ ...mk([line('tb', 'picked'), line('bin', 'auto')]), eventType: 'חתונה' }, row); // a matched kind (spec-kind-line covers the unmatched one)
-assert.ok(none.includes('לפי מספר האורחים וסוג האירוע. אפשר לבקש מהנציג להוריד או לשנות כל פריט.') && !none.includes(MARK), 'no marked item: no word on the mark');
+assert.ok(none.includes('לפי מספר האורחים וסוג האירוע. אפשר לשנות כל פריט עם הנציג.') && !none.includes(MARK), 'no marked item: no word on the mark');
 const one = S.listHTML(mk([line('tb', 'picked'), line('bin', 'auto', { optional: true })]), row);
 assert.ok(one.includes(MARK), 'a marked item: the line explains the mark');
 console.log('ok the "לאישורכם" line only with a marked item');
