@@ -59,7 +59,8 @@ await t('the text is not stored: the row keeps no words, no user, and the visito
   assert.equal(rows.length, 1);
   const row = rows[0];
   assert.equal(row.user_id, null); assert.match(row.source, /^v:[0-9a-f]{16}$/); assert.ok(!JSON.stringify(row).includes('10.0.0.1'), 'no address');
-  assert.ok(!JSON.stringify(row).includes('סבתא') && !JSON.stringify(row).includes('60'), 'no words: ' + JSON.stringify(row.props));
+  const { at: _at, id: _id, ...kept } = row; // the time and the id are numbers of their own ("21:58:40.602" holds a 60), so they are left out of the check
+  assert.ok(!JSON.stringify(kept).includes('סבתא') && !JSON.stringify(kept).includes('60'), 'no words: ' + JSON.stringify(kept));
   assert.equal(row.props.read, 1); assert.equal(row.props.tin, 300);
 });
 await t('every other call still needs the ticket', async () => {
