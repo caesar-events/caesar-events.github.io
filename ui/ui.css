@@ -751,9 +751,9 @@ div.itm:active{opacity:1;transform:none}
 
 /* design 13.12 (desktop check): on Caesar's site the step bar keeps the width of the column below it. The spec and sent
    screens use a 640px column and the result screen 1056px, so a 560px bar sat narrower than the content there. */
-@media (min-width:1100px){
-  .hosted .phone:has(>.scr>.backb:not(.backb-keep)) .stepbar,.hosted .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
-  .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1056px,100% - 64px)}
+@media (min-width:1024px){
+  :root .phone:has(>.scr>.backb:not(.backb-keep)) .stepbar,:root .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
+  :root .phone:has(>.scr>.stick) .stepbar{width:min(1056px,100% - 64px)}
 }
 /* ===== The order screen on a computer (night 28.12, spec) =====
    A phone reads it as one column, as before (the two wrappers take no box). From 1100px on Caesar's site: the picture and
@@ -761,31 +761,31 @@ div.itm:active{opacity:1;transform:none}
    scrolls. The panel scrolls inside itself only when the window is too short for it. */
 .ckmain,.ckside,.dnmain,.dnside{display:contents}
 .ckpic{display:none}
-@media (min-width:1100px){
-  .hosted .phone:not(.home) .scr:has(>.ckside):has(>.backb:not(.backb-keep)){--col:1120px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);column-gap:48px;align-content:start}
-  .hosted .phone:not(.home) .scr:has(>.ckside)>*{grid-column:1 / -1;min-width:0}
-  .hosted .phone:not(.home) .scr>.ckmain{display:block;grid-column:1}
-  .hosted .phone:not(.home) .scr>.ckside{display:block;grid-column:2;position:sticky;top:8px;align-self:start;max-height:calc(100cqh - 16px);overflow-y:auto;scrollbar-width:thin;
+@media (min-width:1024px){
+  :root .phone:not(.home) .scr:has(>.ckside):has(>.backb:not(.backb-keep)){--col:1120px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);column-gap:48px;align-content:start}
+  :root .phone:not(.home) .scr:has(>.ckside)>*{grid-column:1 / -1;min-width:0}
+  :root .phone:not(.home) .scr>.ckmain{display:block;grid-column:1}
+  :root .phone:not(.home) .scr>.ckside{display:block;grid-column:2;position:sticky;top:8px;align-self:start;max-height:calc(100cqh - 16px);overflow-y:auto;scrollbar-width:thin;
     background:var(--c-paper);border-radius:var(--r-xl);box-shadow:var(--sh-card);padding:6px 24px 0;margin-top:4px}
-  .hosted .phone:not(.home) .ckside .bar{margin:18px -24px 0;padding:14px 24px 18px;bottom:0;border-radius:0 0 var(--r-xl) var(--r-xl)}
-  .hosted .phone:not(.home) .ckside .bar .swipe{max-width:none}
-  .hosted .phone:not(.home) .ckside .f,.hosted .phone:not(.home) .ckside .inc{background:none;box-shadow:none;padding-inline:0}
-  .hosted .phone:not(.home) .ckside{scrollbar-color:var(--c-line) transparent}
-  .hosted .phone:not(.home) .ckpic .shot{width:min(100%,52cqh,520px);margin:0 auto}
-  .hosted .phone:not(.home) .ckpic{display:block;position:relative;margin:4px 0 18px}
-  .hosted .phone:not(.home) .ckpic>img{display:block;width:100%;max-height:min(46cqh,460px);object-fit:cover;border-radius:var(--r-lg)}
-  .hosted .phone:not(.home) .ckpic figcaption{position:absolute;inset-block-start:12px;inset-inline-start:12px;font-size:var(--t-xs);font-weight:var(--w-bold);
+  :root .phone:not(.home) .ckside .bar{margin:18px -24px 0;padding:14px 24px 18px;bottom:0;border-radius:0 0 var(--r-xl) var(--r-xl)}
+  :root .phone:not(.home) .ckside .bar .swipe{max-width:none}
+  :root .phone:not(.home) .ckside .f,:root .phone:not(.home) .ckside .inc{background:none;box-shadow:none;padding-inline:0}
+  :root .phone:not(.home) .ckside{scrollbar-color:var(--c-line) transparent}
+  :root .phone:not(.home) .ckpic .shot{width:min(100%,52cqh,520px);margin:0 auto}
+  :root .phone:not(.home) .ckpic{display:block;position:relative;margin:4px 0 18px}
+  :root .phone:not(.home) .ckpic>img{display:block;width:100%;max-height:min(46cqh,460px);object-fit:cover;border-radius:var(--r-lg)}
+  :root .phone:not(.home) .ckpic figcaption{position:absolute;inset-block-start:12px;inset-inline-start:12px;font-size:var(--t-xs);font-weight:var(--w-bold);
     color:var(--c-ink);background:rgba(255,255,255,.86);border-radius:var(--r-pill);padding:3px 10px}
-  .hosted .phone:has(>.scr>.ckside):has(>.scr>.backb:not(.backb-keep)) .stepbar{width:min(1120px,100% - 64px)}
+  :root .phone:has(>.scr>.ckside):has(>.scr>.backb:not(.backb-keep)) .stepbar{width:min(1120px,100% - 64px)}
   /* the sent screen: what happens next on the start side, the spec that was sent in a panel on the end side */
-  .hosted .phone:not(.home) .scr:has(>.done .dnside .rows){--col:1120px}
-  .hosted .phone:not(.home) .done:has(.dnside .rows){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:48px;align-items:start}
-  .hosted .phone:not(.home) .done:has(.dnside .rows)>*{grid-column:1 / -1}
-  .hosted .phone:not(.home) .done:has(.dnside .rows)>.dnmain{display:block;grid-column:1;min-width:0}
-  .hosted .phone:not(.home) .done:has(.dnside .rows)>.dnside{display:block;grid-column:2;min-width:0;position:sticky;top:8px;background:var(--c-paper);border-radius:var(--r-xl);box-shadow:var(--sh-card);padding:6px 24px 22px;text-align:start}
-  .hosted .phone:not(.home) .dnside .rows{box-shadow:none;background:none}
-  .hosted .phone:not(.home) .dnside>.btn{max-width:none}
-  .hosted .phone:has(>.scr>.done .dnside .rows) .stepbar{width:min(1120px,100% - 64px)}
+  :root .phone:not(.home) .scr:has(>.done .dnside .rows){--col:1120px}
+  :root .phone:not(.home) .done:has(.dnside .rows){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:48px;align-items:start}
+  :root .phone:not(.home) .done:has(.dnside .rows)>*{grid-column:1 / -1}
+  :root .phone:not(.home) .done:has(.dnside .rows)>.dnmain{display:block;grid-column:1;min-width:0}
+  :root .phone:not(.home) .done:has(.dnside .rows)>.dnside{display:block;grid-column:2;min-width:0;position:sticky;top:8px;background:var(--c-paper);border-radius:var(--r-xl);box-shadow:var(--sh-card);padding:6px 24px 22px;text-align:start}
+  :root .phone:not(.home) .dnside .rows{box-shadow:none;background:none}
+  :root .phone:not(.home) .dnside>.btn{max-width:none}
+  :root .phone:has(>.scr>.done .dnside .rows) .stepbar{width:min(1120px,100% - 64px)}
 }
 /* design 13.12: a checkout field that failed (the message under it, #cerr) shows it in the error colour, not only the focus ring.
    The message empties as soon as the customer types, so the colour goes with it. */
@@ -793,8 +793,8 @@ div.itm:active{opacity:1;transform:none}
 .f input:focus:has(+ .err:not(:empty)),.f textarea:focus:has(+ .err:not(:empty)){border-color:var(--c-warn);box-shadow:0 0 0 4px rgba(179,69,44,.16)}
 /* design 13.12 (states): on Caesar's site, when the picture failed, the picture gives up height so the notice and its buttons
    ("לנסות שוב", "להמשיך בלי הדמיה") show under it on a 1280×800 screen, instead of falling below the fold of the pinned column */
-@media (min-width:1100px){
-  .hosted .phone:not(.home) .stick:has(.shot.vz+.notice) .shot.vz img{max-height:min(calc(100svh - 400px),560px)}
+@media (min-width:1024px){
+  :root .phone:not(.home) .stick:has(.shot.vz+.notice) .shot.vz img{max-height:min(calc(100svh - 400px),560px)}
 }
 /* design 13.12 (states): a toast sits above the order bar and the swipe control only on the screens that have them;
    elsewhere it sits low, so it does not cover the screen's main button (it lets taps through, but it hid the label) */
