@@ -214,4 +214,4 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   .scr:has(>.stick) .head p{font-size:var(--v2-t-sm)}
 }
 /* the group tabs keep their height in the computer's two-column result (a scrolling box in a grid row could shrink and clip its pills) */
-.scr:has(>.stick) .ljump{min-height:max-content;flex:none}
+.scr:has(>.stick) .ljump{min-height:calc(var(--h-touch,44px) + 20px);flex:none}
