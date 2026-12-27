@@ -6,15 +6,15 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 const PAID = process.argv.includes("--paid");
 const ONLY = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
-const CAP = Number(process.env.GUIDE_CAP || 2.0), MAX_PICS = 6;
+const CAP = Number(process.env.GUIDE_CAP || 1.0), MAX_PICS = 6;
 const REPO = "/home/claude/caesar-events.github.io", G = "/mnt/project-files/caesar/guide-check", OUT = process.env.GUIDE_OUT || G + "/run";
-const RELAY = "https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/viz-compare", MODEL = "gemini-3-pro-image", CHECK = "gemini-2.5-flash";
-const PRICE: Record<string, { in: number; outImg: number; outText: number }> = { [MODEL]: { in: 2.0, outImg: 120, outText: 12 }, [CHECK]: { in: 0.3, outImg: 0, outText: 2.5 } };
+const RELAY = "https://kizbawgcjjyhyvwvudgg.supabase.co/functions/v1/viz-compare", MODEL = process.env.GUIDE_MODEL || "gemini-nano-banana-3", CHECK = "gemini-flash-latest";
+const PRICE: Record<string, { in: number; outImg: number; outText: number }> = { "gemini-3-pro-image": { in: 2.0, outImg: 120, outText: 12 }, "gemini-nano-banana-3": { in: 1.5, outImg: 30, outText: 6 }, [CHECK]: { in: 0.5, outImg: 0, outText: 3 } }; // prices per 1M tokens; flash-latest priced high to be safe
 const b64 = (p: string) => readFileSync(p).toString("base64");
 const img = (p: string) => ({ inlineData: { mimeType: /\.png$/.test(p) ? "image/png" : /\.webp$/.test(p) ? "image/webp" : "image/jpeg", data: b64(p) } });
 const plan = (c: string) => JSON.parse(readFileSync(`${G}/${c}-plan.json`, "utf8"));
-const PHOTO: Record<string, string> = { S1: G + "/../real-place-check/sample-empty/venue-empty.jpg", S3: G + "/../chat-test/lawn.jpg", S5: G + "/../real-place-check/sample-empty/venue-empty.jpg" };
-const AR: Record<string, string> = { S1: "3:4", S3: "1:1", S5: "3:4" };
+const PHOTO: Record<string, string> = { S60: G + "/../real-place-check/sample-empty/venue-empty.jpg", S4: G + "/../real-place-check/sample-empty/venue-empty.jpg", S1: G + "/../real-place-check/sample-empty/venue-empty.jpg", S3: G + "/../chat-test/lawn.jpg", S5: G + "/../real-place-check/sample-empty/venue-empty.jpg" };
+const AR: Record<string, string> = { S60: "3:4", S4: "3:4", S1: "3:4", S3: "1:1", S5: "3:4" };
 const counts = (c: string) => { const p = plan(c).placed; return { t: p["tb-oval"] || p["tb-round"] || 0, ch: p.chair || 0, round: !!p["tb-round"] }; };
 // method A: the cut-out mock-up is the picture to finish
 const textA = (c: string) => { const { t, ch, round } = counts(c); return `This image is a rough mock-up: a real photo of the customer's own event place, with catalog furniture cut out and pasted onto it at the planned spots. Turn it into one real, natural photograph of this event.
@@ -32,6 +32,8 @@ const RUNS = [
   { id: "G2", c: "S1", m: "B", parts: () => [img(PHOTO.S1), img(`${G}/S1-guide-flat.jpg`), ...REFS.map((r) => img(`${REPO}/assets/products/${r}.webp`)), { text: textB("S1") }] },
   { id: "G3", c: "S3", m: "A", parts: () => [img(`${G}/S3-guide-cut.jpg`), { text: textA("S3") }] },
   { id: "G4", c: "S5", m: "A", parts: () => [img(`${G}/S5-guide-cut.jpg`), { text: textA("S5") }] },
+  { id: "G5", c: "S1", m: "A2", parts: () => [img(`${G}/S1-guide-cut.jpg`), { text: textA("S1") }] }, // the second layout (aisles, 27.12 evening)
+  { id: "G6", c: "S60", m: "A2", parts: () => [img(`${G}/S60-guide-cut.jpg`), { text: textA("S60") }] },
 ].filter((r) => !ONLY.length || ONLY.includes(r.id));
 const TOKEN = existsSync("/home/user/vizcmp/token") ? readFileSync("/home/user/vizcmp/token", "utf8").trim() : "";
 const cost = (model: string, u: any) => { const p = PRICE[model]; if (!u || !p) return 0;
@@ -39,7 +41,7 @@ const cost = (model: string, u: any) => { const p = PRICE[model]; if (!u || !p) 
   return ((u.promptTokenCount || 0) * p.in + im * p.outImg + Math.max(0, (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) - im) * p.outText) / 1e6; };
 let spent = Number(process.env.GUIDE_SPENT_START || 0), pics = 0;
 async function relay(model: string, parts: any[], generationConfig: any) {
-  const worst = model === MODEL ? 0.25 : 0.01;
+  const worst = model === MODEL ? (MODEL === "gemini-nano-banana-3" ? 0.12 : 0.25) : 0.01;
   if (spent + worst > CAP) throw new Error("cap reached");
   const r = await fetch(RELAY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: TOKEN, model, parts, generationConfig }), signal: AbortSignal.timeout(180000) });
   const d: any = await r.json().catch(() => ({ ok: false, status: r.status }));

@@ -17,6 +17,10 @@ CASES = {
          "lounge_floor": [(0, 712), (896, 712), (896, 1200), (0, 1200)], "tables": 3, "table": "tb-oval", "chairs": 21, "extras": ["bar", "bar", "buffet", "sofa", "arm", "arm", "coffee"]},
   "S3": {"photo": "/mnt/project-files/caesar/chat-test/lawn.jpg", "horizon": 748, "floor": [(170, 862), (1400, 862), (1400, 1400), (0, 1400), (0, 1110), (440, 1080), (440, 900)],
          "tables": 3, "table": "tb-oval", "chairs": 20, "extras": ["bar", "buffet"]},
+  "S4": {"photo": "/mnt/project-files/caesar/real-place-check/sample-empty/venue-empty.jpg", "horizon": 640, "floor": [(0, 712), (560, 716), (896, 806), (896, 1200), (0, 1200)],
+         "lounge_floor": [(0, 712), (896, 712), (896, 1200), (0, 1200)], "tables": 5, "table": "tb-oval", "chairs": 40, "extras": ["bar", "buffet", "sofa", "arm", "arm", "coffee"]},
+  "S60": {"photo": "/mnt/project-files/caesar/real-place-check/sample-empty/venue-empty.jpg", "horizon": 640, "floor": [(0, 712), (560, 716), (896, 806), (896, 1200), (0, 1200)],
+         "lounge_floor": [(0, 712), (896, 712), (896, 1200), (0, 1200)], "tables": 6, "table": "tb-round", "chairs": 60, "extras": ["bar", "buffet", "buffet"]},
   "S5": {"photo": "/mnt/project-files/caesar/real-place-check/sample-empty/venue-empty.jpg", "horizon": 640, "floor": [(0, 712), (560, 716), (896, 806), (896, 1200), (0, 1200)],
          "tables": 12, "table": "tb-round", "chairs": 120, "extras": ["bar", "bar", "buffet", "buffet", "buffet"]},
 }
@@ -34,8 +38,14 @@ def inside(pt, poly):
         (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % len(poly)]
         if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1): c = not c
     return c
-def fits(cam, poly, X, Z, w, d):
-    return all(Zc > 0.5 and inside(cam.to_img(Xc, Zc), poly) for Xc in (X - w / 2, X + w / 2) for Zc in (Z - d / 2, Z + d / 2))
+def fits(cam, poly, X, Z, w, d, past_edge=False):
+    def on(p):
+        x, y = p
+        if past_edge and (x < 0 or x > cam.W - 1):
+            if abs(X) * cam.f / Z > cam.W * 0.3: return False  # the piece's centre stays well inside the frame
+            x = min(max(x, 0), cam.W - 1)
+        return inside((x, y), poly)
+    return all(Zc > 0.5 and on(cam.to_img(Xc, Zc)) for Xc in (X - w / 2, X + w / 2) for Zc in (Z - d / 2, Z + d / 2))
 TUCK = 0.22  # a chair's centre from the table's edge: tucked in, as set for dinner
 def chairs_for(kind, n, X, Z):
     w, d, _ = SIZE[kind]; out = []
@@ -80,15 +90,15 @@ def spread(cam, poly, n, w, d, h, taken, zmin, zmax, step=0.25, walk=0.9):
         _, X, Z, bb = best; taken.append((X, Z, w, d, bb)); out.append((X, Z))
     return out
 def plan(c, cam):
-    poly = c["floor"]; kind = c["table"]; tw, td, _ = SIZE[kind]; n = c["tables"]; zmin = c.get("zmin", 4.5)
+    poly = c["floor"]; kind = c["table"]; tw, td, _ = SIZE[kind]; n = c["tables"]; zmin = c.get("zmin", 5.5)
     per = [c["chairs"] // n + (1 if i < c["chairs"] % n else 0) for i in range(n)]
-    gw, gd = tw + 2 * (TUCK + 0.45) + 0.9, td + 2 * (TUCK + 0.45) + 0.9  # the table, its chairs and a walkway around
+    gw, gd = tw + 2 * (TUCK + 0.45) + 1.5, td + 2 * (TUCK + 0.45) + 1.5  # the table, its chairs and a 1.5 m aisle
     fw, fd = tw + 2 * (TUCK + 0.45), td + 2 * (TUCK + 0.45)  # the table with its chairs
     taken = []; placed = []; Z = zmin; row = 0
     # rows from near to far; each row's tables spread over the visible floor, and every other row shifted by half a place,
     # so a table behind shows between the two in front (the 120-guest spread)
     while len(placed) < n and Z < 40:
-        ok = [x / 10 for x in range(-300, 301) if fits(cam, poly, x / 10, Z, fw, fd)]
+        ok = [x / 10 for x in range(-300, 301) if fits(cam, poly, x / 10, Z, fw, fd, past_edge=True)]
         if ok:
             lo, hi = min(ok), max(ok); k = min(n - len(placed), int((hi - lo) // gw) + 1)
             xs = [(lo + hi) / 2 + (i - (k - 1) / 2) * gw for i in range(k)]
@@ -96,7 +106,7 @@ def plan(c, cam):
             xs = [x for x in xs if lo <= x <= hi]
             for x in xs:
                 placed.append((x, Z)); taken.append((x, Z, gw, gd, bbox(cam, x, Z, fw * 0.8, fd * 0.8, 0.95)))
-            row += 1; Z += gd * 0.85
+            row += 1; Z += gd
         else: Z += 0.25
     pieces = []
     for i, (X, Z) in enumerate(placed):
@@ -117,7 +127,7 @@ def plan(c, cam):
         else: print("no room for the lounge")
     # bars and buffets: behind the dining area, where they stay visible
     for e in [e for e in c["extras"] if e not in ("sofa", "arm", "coffee")]:
-        w, d, h = SIZE[e]; lp = c.get("lounge_floor", poly); spot = spread(cam, lp, 1, w + 0.4, d + 0.8, h, taken, zmax_t, min(zfar - 2.5, zfar * 0.8), walk=0.4) or spread(cam, lp, 1, w + 0.4, d + 0.8, h, taken, zmin, min(zfar - 2.5, zfar * 0.8), walk=0.4)  # behind the tables, not against the far edge
+        w, d, h = SIZE[e]; lp = c.get("lounge_floor", poly); spot = spread(cam, poly, 1, w + 0.4, d + 0.8, h, taken, zmax_t, min(zfar - 2.5, zfar * 0.8), walk=0.4) or spread(cam, poly, 1, w + 0.4, d + 0.8, h, taken, zmin, min(zfar - 2.5, zfar * 0.8), walk=0.4) or spread(cam, lp, 1, w + 0.4, d + 0.8, h, taken, zmin, min(zfar - 2.5, zfar * 0.8), walk=0.4)  # behind the tables, not against the far edge
         if spot: pieces.append((e, spot[0][0], spot[0][1], None, False))
         else: print("no room for", e)
     return pieces, len(placed)
