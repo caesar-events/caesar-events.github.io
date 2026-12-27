@@ -42,12 +42,12 @@ t('going back to the home screen hides the step bar again', () => {
   s.go('guests'); assert.equal(s.go('home').hidden, true, 'home after the guests');
 });
 // ---- UX round 42: sign-up says what comes right after it ----
-t('sign-up says where the customer goes next: the questions, the list, or sending', () => {
-  const m = html.match(/<h2>רגע לפני שממשיכים<\/h2><p class="sub">\$\{([^\n]*?)\}\$\{LIVE/); assert.ok(m, 'the sign-up line');
+t('sign-up says where the customer goes next: the picture, the list, or sending', () => {
+  const m = html.match(/<p class="v2-lede">\$\{([^\n]*?)\}\$\{LIVE/); assert.ok(m, 'the sign-up line');
   const say = back => new Function('S', 'return ' + m[1])({ back });
-  assert.ok(say('chat').includes('מיד אחר כך ממשיכים לשאלות על האירוע.'), 'from the questions button');
-  assert.ok(say('analyze').includes('מיד אחר כך רואים את רשימת הציוד.'), 'from the general list');
-  assert.ok(!/ואז/.test(say('photo')) && say('photo').includes('התמונה ומספר האורחים מחכים לכם.'), 'any other way in');
+  assert.ok(say('event').includes('התשובות שלכם שמורות.') && say('event').includes('מכינים את התמונה'), 'after the last question');
+  assert.ok(say('analyze').includes('רואים את רשימת הציוד ואת התמונה.'), 'from the general list');
+  assert.equal(say('photo'), 'מייל וטלפון, פעם אחת.', 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });
 // ---- UX round 44: missing tablecloths say they can be added ----
@@ -166,7 +166,7 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
   });
   t('"another email or a new code" keeps the email typed before', () => {
     assert.ok(cut('async function join(){', '\n').includes('S.mail=v;'), 'join() remembers the typed email');
-    assert.ok(cut('<label for="em">', '</div>').includes('value="${esc(S.user||S.mail||\'\')}"'), 'the email box shows it again');
+    assert.ok(cut('<label class="v2-fld" for="em">', '</label>').includes('value="${esc(S.user||S.mail||\'\')}"'), 'the email box shows it again');
     const S = { user: 'a@b.co', mail: 'a@b.co', verify: 'a@b.co', phone: '050', name: 'דנה' };
     new Function('S', 'dropTicket', 'dropEv', 'dropSent', 'stash', 'go', line(/function notMe\(\)\{.*\n/) + '\nnotMe();')(S, () => { S.user = null; }, () => {}, () => {}, () => {}, () => {});
     assert.equal(S.user || S.mail || '', '', '"לא אתם?" leaves the email box empty for the next person'); assert.equal(S.verify, null);
