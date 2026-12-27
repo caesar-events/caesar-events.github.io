@@ -1,25 +1,31 @@
 /* Direction 2 on the screens after the opening: chat, photo, forms, result, waiting, the conversation page, sign-up, and their computer layout. Loaded by screensCss() when the customer leaves home, so the first load stays small. Notes: ui/v2-app-notes.md */
 @media (min-width:1024px){
-  .hosted .phone:not(.home) .stepbar{width:min(560px,100% - 64px);margin-inline:auto;padding-inline:0}
-  .hosted .phone:not(.home) .scr{--col:560px;padding-inline:max(32px,(100% - var(--col)) / 2)}
-  .hosted .phone:not(.home) .scr:has(>.backb:not(.backb-keep)),.hosted .phone:not(.home) .scr:has(>.done){--col:640px}
-  .hosted .phone:not(.home) .toast{inset-inline:max(32px,(100% - 560px) / 2)}
-  .hosted .phone:not(.home) .sheet{justify-content:center;align-items:center;padding:24px}
-  .hosted .phone:not(.home) .sheet>div{max-width:640px;border-radius:var(--v2-r-l)}
-  .hosted .phone:not(.home) .bar{margin-inline:-16px;padding-inline:16px}
-  .hosted .phone:not(.home) .sheet>div{opacity:0;visibility:hidden;transform:translateY(16px) scale(.98);transition:transform .28s var(--ease),opacity .2s,visibility 0s .28s}
-  .hosted .phone:not(.home) .sheet.open>div{opacity:1;visibility:visible;transform:none;transition:transform .32s var(--ease),opacity .2s}
-  .hosted .phone:not(.home) .tile{aspect-ratio:16/10}
-  .hosted .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
-  .hosted .phone:not(.home) .rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;scroll-snap-type:none;margin-inline:0;padding-inline:0}
-  .hosted .phone:not(.home) .rail .it{flex:none;min-width:0}
-  .hosted .phone:not(.home) .scr:has(>.stick){--col:1320px;display:grid;grid-template-columns:minmax(380px,.85fr) minmax(0,1.25fr);column-gap:clamp(32px,4vw,64px);align-content:start}
-  .hosted .phone:not(.home) .scr:has(>.stick)>*{grid-column:1;min-width:0}
-  .hosted .phone:not(.home) .scr>.stick{grid-column:2;grid-row:1 / span 40;align-self:start;position:sticky;top:0;padding-top:8px}
-  .hosted .phone:not(.home) .stick .shot,.hosted .phone:not(.home) .stick.mini .shot{width:100%;border-radius:var(--v2-r-l);transition:none}
-  .hosted .phone:not(.home) .stick .shot.vz{width:100%}
-  .hosted .phone:not(.home) .stick .shot.vz img{width:100%;max-height:calc(100svh - 120px);object-fit:cover;border-radius:var(--v2-r-l)}
-  .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1320px,100% - 64px)}
+  :root .phone:not(.home) .stepbar{width:min(560px,100% - 64px);margin-inline:auto;padding-inline:0}
+  :root .phone:not(.home) .scr{--col:560px;padding-inline:max(32px,(100% - var(--col)) / 2)}
+  :root .phone:not(.home) .scr:has(>.backb:not(.backb-keep)),:root .phone:not(.home) .scr:has(>.done){--col:640px}
+  :root .phone:not(.home) .toast{inset-inline:max(32px,(100% - 560px) / 2)}
+  :root .phone:not(.home) .sheet{justify-content:center;align-items:center;padding:24px}
+  :root .phone:not(.home) .sheet>div{max-width:640px;border-radius:var(--v2-r-l)}
+  :root .phone:not(.home) .bar{margin-inline:-16px;padding-inline:16px}
+  :root .phone:not(.home) .sheet>div{opacity:0;visibility:hidden;transform:translateY(16px) scale(.98);transition:transform .28s var(--ease),opacity .2s,visibility 0s .28s}
+  :root .phone:not(.home) .sheet.open>div{opacity:1;visibility:visible;transform:none;transition:transform .32s var(--ease),opacity .2s}
+  :root .phone:not(.home) .tile{aspect-ratio:16/10}
+  :root .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
+  :root .phone:not(.home) .rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;scroll-snap-type:none;margin-inline:0;padding-inline:0}
+  :root .phone:not(.home) .rail .it{flex:none;min-width:0}
+  :root .phone:not(.home) .scr:has(>.stick){--col:1320px;display:grid;grid-template-columns:minmax(380px,.85fr) minmax(0,1.25fr);column-gap:clamp(32px,4vw,64px);align-content:start}
+  :root .phone:not(.home) .scr:has(>.stick)>*{grid-column:1;min-width:0}
+  :root .phone:not(.home) .scr>.stick{grid-column:2;grid-row:1 / span 40;align-self:start;position:sticky;top:0;padding-top:8px}
+  :root .phone:not(.home) .stick .shot,:root .phone:not(.home) .stick.mini .shot{width:100%;border-radius:var(--v2-r-l);transition:none}
+  :root .phone:not(.home) .stick .shot.vz{width:100%}
+  :root .phone:not(.home) .stick .shot.vz img{width:100%;max-height:calc(100svh - 120px);object-fit:cover;border-radius:var(--v2-r-l)}
+  :root .phone:has(>.scr>.stick) .stepbar{width:min(1320px,100% - 64px)}
+  /* "What's in the picture" and the table-decor note are about the picture: on the computer they lead the list column together, at its edge, not centred over it */
+  :root .phone:not(.home) .scr:has(>.stick)>.vlist{order:-2;justify-self:start;width:auto;margin:0;padding-inline:0}
+  :root .phone:not(.home) .scr:has(>.stick)>.vnote.v2-decor{order:-1;margin:0 0 var(--v2-4)}
+  /* the photo page: a photo can be dragged onto the tile */
+  :root .phone:not(.home) .tile.upb .v2-drop{display:block;margin-top:var(--v2-1);color:var(--v2-ink-3);font-size:var(--v2-t-sm);font-weight:500}
+  :root .phone:not(.home) .tile.upb.drag{box-shadow:inset 0 0 0 2px var(--v2-gold);background:var(--v2-surface)}
 }
 .full .chead{border-bottom:1px solid var(--v2-line);padding-block:var(--v2-3)}
 .sheet>div.full{border-radius:0;background:var(--v2-paper)}
@@ -43,25 +49,25 @@
   .full .cx:hover{background:var(--v2-line-2)}
 }
 @media (min-width:1024px){
-  .hosted .phone:not(.home) .sheet:has(>div.full){justify-content:flex-start;align-items:stretch;padding:0}
-  .hosted .phone:not(.home) .sheet.open:has(>div.full){background:transparent}
-  .hosted .phone:not(.home) .sheet>div.full{max-width:none;width:min(560px,44vw);height:100%;border-radius:0;box-shadow:none;background:var(--v2-paper);
+  :root .phone:not(.home) .sheet:has(>div.full){justify-content:flex-start;align-items:stretch;padding:0}
+  :root .phone:not(.home) .sheet.open:has(>div.full){background:transparent}
+  :root .phone:not(.home) .sheet>div.full{max-width:none;width:min(560px,44vw);height:100%;border-radius:0;box-shadow:none;background:var(--v2-paper);
     border-inline-end:1px solid var(--v2-line);padding-inline:clamp(24px,3vw,48px);transform:none}
-  .hosted .phone:not(.home) .sheet>div.full .chat::before{display:none}
-  .hosted .phone:not(.home) .sheet>div.full .chat{justify-content:flex-start;padding-top:var(--v2-5)}
-  .hosted .phone:not(.home) .sheet>div.full .chat{flex:0 1 auto}
-  .hosted .phone:not(.home) .sheet>div.full .chat>:first-child{margin-top:0!important}
-  .hosted .phone:not(.home) .sheet>div.full .cin{margin-top:auto}
-  .hosted .phone:not(.home) .sheet>div.full #chctl .styc{margin-block:var(--v2-4) var(--v2-5)}
-  .hosted .phone:not(.home):has(.sheet.open>div.full){--v2-panel:min(560px,44vw)}
-  .hosted .phone:not(.home):has(.sheet.open>div.full) .stepbar{visibility:hidden}
-  .hosted .phone:not(.home):has(.sheet.open>div.full) .scr{display:flex;flex-direction:column;padding:var(--v2-4) clamp(32px,4vw,64px) var(--v2-6);padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px));overflow:hidden}
-  .hosted .phone:not(.home):has(.sheet.open>div.full) .scr>:not(.gshot){display:none}
-  .hosted .phone:not(.home):has(.sheet.open>div.full) .gshot{flex:1 1 auto;min-height:0;margin:0;display:flex}
-  .hosted .phone:not(.home):has(.sheet.open>div.full) .gshot .shot{width:100%;height:100%;max-width:none;border-radius:var(--v2-r-l);overflow:hidden;animation:none}
-  .hosted .phone:not(.home):has(.sheet.open>div.full) .gshot .shot img{width:100%;height:100%;object-fit:cover;border-radius:0}
+  :root .phone:not(.home) .sheet>div.full .chat::before{display:none}
+  :root .phone:not(.home) .sheet>div.full .chat{justify-content:flex-start;padding-top:var(--v2-5)}
+  :root .phone:not(.home) .sheet>div.full .chat{flex:0 1 auto}
+  :root .phone:not(.home) .sheet>div.full .chat>:first-child{margin-top:0!important}
+  :root .phone:not(.home) .sheet>div.full .cin{margin-top:auto}
+  :root .phone:not(.home) .sheet>div.full #chctl .styc{margin-block:var(--v2-4) var(--v2-5)}
+  :root .phone:not(.home):has(.sheet.open>div.full){--v2-panel:min(560px,44vw)}
+  :root .phone:not(.home):has(.sheet.open>div.full) .stepbar{visibility:hidden}
+  :root .phone:not(.home):has(.sheet.open>div.full) .scr{display:flex;flex-direction:column;padding:var(--v2-4) clamp(32px,4vw,64px) var(--v2-6);padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px));overflow:hidden}
+  :root .phone:not(.home):has(.sheet.open>div.full) .scr>:not(.gshot){display:none}
+  :root .phone:not(.home):has(.sheet.open>div.full) .gshot{flex:1 1 auto;min-height:0;margin:0;display:flex}
+  :root .phone:not(.home):has(.sheet.open>div.full) .gshot .shot{width:100%;height:100%;max-width:none;border-radius:var(--v2-r-l);overflow:hidden;animation:none}
+  :root .phone:not(.home):has(.sheet.open>div.full) .gshot .shot img{width:100%;height:100%;object-fit:cover;border-radius:0}
 }
-@media (min-width:1024px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .scr,.hosted .phone:not(.home) .sheet>div,.hosted .phone:not(.home) .sheet.open>div{transition:none;transform:none}}
+@media (min-width:1024px) and (prefers-reduced-motion:reduce){:root .phone:not(.home) .scr,:root .phone:not(.home) .sheet>div,:root .phone:not(.home) .sheet.open>div{transition:none;transform:none}}
 .phone:not(.home) .card.f{background:none;box-shadow:none;padding:0;border-radius:0}
 .f input,.f select,.f textarea{min-height:56px;border-radius:var(--v2-r-m);background:var(--v2-surface);font-size:var(--v2-t-body)}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--v2-ink);box-shadow:0 0 0 1px var(--v2-ink);background:var(--v2-surface)}
@@ -93,7 +99,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .rail:not(.v2-open)+.mdlopen{display:none}
 .rail:not(.v2-open)>.it.on .itm{flex:1 1 auto;min-width:0}
 .rail:not(.v2-open)>.it.on .tx{flex:1 1 auto;min-width:0}
-@media (min-width:1024px){.hosted .phone:not(.home) .rail:not(.v2-open){display:block}}
+@media (min-width:1024px){:root .phone:not(.home) .rail:not(.v2-open){display:block}}
 /* ---------- 9. waiting for the picture: their photo stays sharp; one calm card at the foot of it ---------- */
 .vwait{background:linear-gradient(to top,rgba(22,21,19,.28),transparent 45%);-webkit-backdrop-filter:none;backdrop-filter:none;place-content:end stretch;padding:var(--v2-4)}
 .vwait .vwc{justify-items:start;text-align:start;max-width:420px;width:100%;margin-inline:auto;padding:var(--v2-4) var(--v2-5);background:var(--v2-surface);border-radius:var(--v2-r-m);box-shadow:var(--v2-lift);gap:6px}
@@ -182,7 +188,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 #sheetBody:has(>.count) .gq .chipb[aria-pressed=true]{background:var(--v2-ink);color:var(--v2-paper);box-shadow:none}
 #sheetBody:has(>.count)>.btn{width:100%;margin-top:var(--v2-4)}
 #sheetBody:has(>.count)>.lnk{display:block;margin:var(--v2-1) auto 0;min-height:44px;color:var(--v2-ink-2);font-weight:600}
-@media (min-width:1024px){.hosted .phone:not(.home):has(.sheet.open>div.full) .scr:has(>.gshot) .gshot .shot{aspect-ratio:auto;max-height:none;max-width:none}}
+@media (min-width:1024px){:root .phone:not(.home):has(.sheet.open>div.full) .scr:has(>.gshot) .gshot .shot{aspect-ratio:auto;max-height:none;max-width:none}}
 /* ---------- 12. the form pieces from the kit that the sign-up and code screens use (UX #960): .v2-fld, .v2-btn, .v2-help, .v2-otp (copied from ui/v2-kit.css, which the app doesn't load) ---------- */
 .v2 *,.v2 *::before,.v2 *::after{box-sizing:border-box}
 .v2 :focus-visible{outline:none;box-shadow:var(--v2-ring);border-radius:var(--v2-r-s)}
@@ -217,9 +223,19 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 /* the sign-up and code screens on a computer: the customer's photo large on the left, as in the conversation, the form in the right column */
 .v2-jpic{display:none}
 @media (min-width:1024px){
-  .hosted .phone:not(.home) .scr:has(>.v2-jpic){display:grid;grid-template-columns:minmax(380px,min(520px,40vw)) minmax(0,1fr);column-gap:clamp(32px,4vw,64px);align-items:start;padding-inline:clamp(32px,4vw,64px);--col:none}
-  .hosted .phone:not(.home) .scr>.v2-jpic{display:block;grid-column:2;grid-row:1 / span 9;position:sticky;top:0;height:calc(100cqh - 2 * var(--v2-4));margin:var(--v2-4) 0}
-  .hosted .phone:not(.home) .scr>.v2-jpic .shot{width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:var(--v2-r-l);overflow:hidden;animation:none;box-shadow:none}
-  .hosted .phone:not(.home) .scr>.v2-jpic .shot img{width:100%;height:100%;object-fit:cover}
-  .hosted .phone:not(.home) .scr:has(>.v2-jpic)>:not(.v2-jpic){grid-column:1;min-width:0;max-width:520px}
+  :root .phone:not(.home) .scr:has(>.v2-jpic){display:grid;grid-template-columns:minmax(380px,min(520px,40vw)) minmax(0,1fr);column-gap:clamp(32px,4vw,64px);align-items:start;padding-inline:clamp(32px,4vw,64px);--col:none}
+  :root .phone:not(.home) .scr>.v2-jpic{display:block;grid-column:2;grid-row:1 / span 9;position:sticky;top:0;height:calc(100cqh - 2 * var(--v2-4));margin:var(--v2-4) 0}
+  :root .phone:not(.home) .scr>.v2-jpic .shot{width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:var(--v2-r-l);overflow:hidden;animation:none;box-shadow:none}
+  :root .phone:not(.home) .scr>.v2-jpic .shot img{width:100%;height:100%;object-fit:cover}
+  :root .phone:not(.home) .scr:has(>.v2-jpic)>:not(.v2-jpic){grid-column:1;min-width:0;max-width:520px}
 }
+/* the chat's summary (what I understood): plain rows between hairlines, like the result list, with "לשנות" as a quiet gold link.
+   It keeps its full height (the conversation above scrolls instead), so no row is cut; with the keyboard up or a short window it scrolls inside. */
+.csum{flex:none;margin:var(--v2-2) 0 var(--v2-3);background:none;border-radius:0;box-shadow:none;border-block:1px solid var(--v2-line)}
+.csr{min-height:44px;padding:var(--v2-2) 0;font-size:var(--v2-t-body);font-weight:500;color:var(--v2-ink);text-align:start}
+.csr+.csr{border-top:1px solid var(--v2-line)}
+.csr small{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-gold-ink);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+.csr:hover small{text-decoration-color:currentColor}
+.csum .csx{margin:0;padding:var(--v2-2) 0;border-top:1px solid var(--v2-line);color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.sheet.kb .csum{flex:0 1 auto;min-height:88px;overflow-y:auto}
+@media (max-height:560px){.csum{flex:0 1 auto;min-height:88px;overflow-y:auto}}
