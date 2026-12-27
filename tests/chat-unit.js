@@ -937,7 +937,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   await g.ctx.answer('יום הולדת');await idle(g);assert.equal(g.els.chst.textContent,'שאלה 2');
   await g.ctx.answer('קיץ, בערב');await idle(g);assert.ok(g.ctx.CH.auto[2],'the place came from the sample venue');assert.equal(g.els.chst.textContent,'שאלה 3','the next question asked is the 3rd (the sample venue answered the place)');
   await g.ctx.answer('הגשה לשולחנות');await idle(g);assert.equal(g.ctx.CH.qs[g.ctx.CH.a.length][2],'wish','served food skips the seating question (and there is no style question since 21.12)');
-  assert.equal(g.els.chst.textContent,'שאלה 4','the count goes on with no total (UX RU/AR walk 26.12: the form changed midway)');
+  assert.equal(g.els.chst.textContent,'מה שהבנתי','night 28.12: the summary is named in the header, not numbered');
   assert.ok(!g.els.chat.innerHTML.includes('כולם יושבים ליד שולחנות, רשמתי.'),'night 28.12: no stock line about the seating');
   assert.ok(vm.runInContext('sumRows(t=>t,t=>t)',g.ctx).includes('כיסא לכולם'),'the summary says it instead, as a line the customer can change');
   ok('the question count skips the questions the chat filled in, and a skipped seating question is said');}
