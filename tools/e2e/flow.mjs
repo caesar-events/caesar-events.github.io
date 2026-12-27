@@ -500,7 +500,7 @@ async function aiChat(browser) {
   await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await toGuests(page, see);
   await signUp(page, see);
-  await see("chat opens", chat.getByText("איזה אירוע אתם מתכננים?"));
+  await see("chat opens", chat.getByText("ספרו לי על האירוע שלכם"));
   await chipsOf(page).first().click();
   await page.setViewportSize({ width: 390, height: 430 }); // the keyboard
   const box = page.locator("#cti"), focusOk = async (what, value) => {
