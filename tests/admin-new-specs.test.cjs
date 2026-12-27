@@ -6,11 +6,13 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
 const m = html.match(/let NEWEST='',NEW_AT=0,NEW_OFF=false,NEW_T=0,NEW_BUSY=false,NEW_QUIET=0;\n[\s\S]*?\nasync function loadOrders/);
 assert.ok(m, 'the check is in admin.html');
 const code = m[0].replace(/\nasync function loadOrders$/, '') + '\nthis.set=(k,v)=>{eval(k+"=v")};this.get=k=>eval(k);';
-let answer = { orders: [] }, calls = [], bar = null, now = 1e9, hold = null, n = 0;
+let answer = { orders: [] }, calls = [], bar = null, now = 1e9, hold = null, n = 0, timers = [];
+const msg = { textContent: '' }, cls = () => { const c = new Set(); return { add: x => c.add(x), toggle: (x, on) => (on ? c.add(x) : c.delete(x)), contains: x => c.has(x) }; };
 const ok = (c, msg) => { assert.ok(c, msg); n++; };
 const orders = { hidden: false, prepend: e => { bar = e; } };
-const ctx = { CODE: 'x', location: { reload() {} }, document: { hidden: false, createElement: () => ({ setAttribute() {}, innerHTML: '' }) }, Date: { now: () => now },
-  Array, $: id => id === 'orders' ? orders : id === 'onew' ? bar : null,
+const ctx = { CODE: 'x', location: { reload() {} }, document: { hidden: false, createElement: () => ({ setAttribute() {}, innerHTML: '', classList: cls() }) }, Date: { now: () => now },
+  setTimeout: (f, t) => (timers.push([f, t]), timers.length), clearTimeout() {},
+  Array, $: id => id === 'orders' ? orders : id === 'onew' ? bar : id === 'msg' ? msg : null,
   call: async (a, b) => { calls.push([a, b]); if (hold) await hold; if (answer instanceof Error) throw answer; return answer; } };
 vm.createContext(ctx); vm.runInContext(code, ctx);
 const err = s => Object.assign(new Error('x'), { status: s });
@@ -26,7 +28,11 @@ const err = s => Object.assign(new Error('x'), { status: s });
   now += 120e3; go(); await p; hold = null; await ctx.newCheck(); ok(calls.length === 2, 'the wait counts from when the slow call ended');
   now += 60e3; answer = { orders: [{ id: 'a' }, { id: 'b' }] }; await ctx.newCheck();
   ok(bar && /הגיעו 2 מפרטים חדשים\./.test(bar.innerHTML) && /להציג/.test(bar.innerHTML), 'says how many, and offers to show them');
-  now += 60e3; answer = { orders: [{ id: 'a' }] }; await ctx.newCheck(); ok(/הגיע מפרט חדש\./.test(bar.innerHTML), 'one new');
+  // design 27.12 (rep first-day walk 1): it floats at the bottom for 8 seconds at most, then rests at the top of the list
+  ok(!bar.classList.contains('top') && timers.at(-1)[1] === 8000, 'floats first, for 8 seconds');
+  timers.at(-1)[0](); ok(bar.classList.contains('top'), 'then rests at the top, where it covers nothing');
+  now += 60e3; answer = { orders: [{ id: 'a' }] }; msg.textContent = 'המצב עודכן.'; await ctx.newCheck(); ok(/הגיע מפרט חדש\./.test(bar.innerHTML), 'one new');
+  ok(bar.classList.contains('top'), 'with another message at the bottom it goes straight to the top: one at a time'); msg.textContent = '';
   now += 60e3; answer = { count: 3, newest: 'x' }; const before = bar.innerHTML; await ctx.newCheck(); ok(bar.innerHTML === before, 'an older answer without orders shows nothing new');
   // half an hour with nothing new: every 5 minutes
   answer = { orders: [] }; now += 31 * 60e3; await ctx.newCheck(); const c = calls.length;

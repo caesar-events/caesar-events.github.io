@@ -231,8 +231,11 @@ input[type=search]{text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){#onew{animation:none}}
 /* design 20.12 (UX rep day): with the new-specs pill up, the page's own message rises above it instead of covering it, and the list ends
    with room for the pill, so it never hides the last card's line */
-#orders:has(#onew){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
-body:has(#onew) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+#orders:has(#onew:not(.top)){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+body:has(#onew:not(.top)) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+/* design 27.12 (rep first-day walk 1): one message at a time at the bottom. The new-specs line floats for a few seconds, or until the rep
+   taps the page or another message shows, then rests in the list's own flow at the top, where it covers nothing */
+#onew.top{position:static;left:auto;bottom:auto;transform:none;z-index:auto;width:auto;max-width:none;margin:0 0 12px;padding:6px 6px 6px 14px;padding-inline-start:14px;border-radius:var(--r-md);background:var(--c-gold-soft);box-shadow:none;animation:none}
 /* with "מחכים לטיפול" picked, every row would say it again: the pill hides then, the other states still show */
 .olist:has(.qf button[data-f=new][aria-pressed=true]) .os.s-new{display:none}
 .ev .soon{font-style:normal;font-weight:700;color:var(--c-gold-deep)}
@@ -565,7 +568,10 @@ const unitNb=t=>String(t??'').replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ["״]מ|מ
 // the lines in the mails' order: by group (deliver.ts GROUP_HEADS order), unnamed groups last, stable within a group
 const GROUP_ORDER=['tables','seating','lounge','bar','buffet','comfort','decor','service','textile','tableware','kitchen','custom'],byGroup=ls=>{const gi=g=>{const i=GROUP_ORDER.indexOf(g);return i<0?99:i};return (ls||[]).map((l,n)=>({l,n})).sort((a,b)=>gi(a.l.group)-gi(b.l.group)||(gi(a.l.group)===99?String(a.l.group||'').localeCompare(String(b.l.group||'')):0)||a.n-b.n).map(x=>x.l)};
 const sizeOf=l=>{const z=typeof l.size==='string'?unitNb(l.size.trim().slice(0,80)):'';return z&&!flat(unitNb(l.name)).includes(flat(z))?z:''};
-let sayT=0;const say=(t,k)=>{const m=$('msg');m.textContent=t||'';m.className='msg'+(k?' '+k:'');clearTimeout(sayT);if(t&&k)sayT=setTimeout(()=>{m.textContent=''},k==='ok'?3500:7000)};
+let sayT=0;const say=(t,k)=>{const m=$('msg');m.textContent=t||'';if(t){const nb=$('onew');if(nb)nb.classList.add('top')}m.className='msg'+(k?' '+k:'');clearTimeout(sayT);if(t&&k)sayT=setTimeout(()=>{m.textContent=''},k==='ok'?3500:7000)};
+// design 27.12 (rep first-day walk 1): a tap anywhere but on the message itself puts the new-specs line at the top and clears a plain
+// message (a problem stays until it times out), so nothing at the bottom covers the card's buttons or the call-back date.
+document.addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.closest('#onew,#msg'))return;const nb=$('onew');if(nb)nb.classList.add('top');const m=$('msg');if(m&&m.textContent&&!m.classList.contains('bad'))say('')},true);
 async function call(action,body){
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE},body:JSON.stringify({action,...body})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'server'),{status:r.status});return d;
@@ -722,29 +728,34 @@ function deskCount(){const as=[...document.querySelectorAll('#orders .ord')],c={
   // the lines above the list follow the work too (rep-desk item 5): nothing waits for a reload
   const cl=document.querySelector('#orders .ocount .cl');if(cl)cl.textContent=countLine(c.new,DK.tr?c.due:-1);
   for(const od of document.querySelectorAll('.odef'))if(od.firstChild&&od.firstChild.nodeType===3)od.firstChild.textContent=defLine(c.new)+' '}
-function deskFilter(){const h=$('dkh')?.value||'';let first=null,selOk=false;
+function deskFilter(keep){const h=$('dkh')?.value||'';let first=null,selOk=false;
   for(const a of document.querySelectorAll('#orders .ord')){const i=deskInfo(a),r=a._row;if(!r)continue;
     const ok=DK.q.trim()?i.hit:(DK.f==='all'||(DK.f==='urgent'&&i.urgent)||(DK.f==='new'&&i.s==='new')||(DK.f==='due'&&i.due)||(DK.f==='week'&&i.week)||(DK.f==='fail'&&i.fail))&&(h===''||(h==='none'?!i.h:i.h===h.slice(2)));
     r.hidden=!ok;if(ok&&!first)first=r;if(ok&&r.dataset.oid===DK.sel)selOk=true}
   const none=searchNone(),em=document.querySelector('.olist .oe');if(em){em.hidden=!!first||none;if(!em.hidden){const f=h?'':DK.f;em.innerHTML=emptyFor(f);em.classList.toggle('wk',f==='week')}}
-  deskPick(selOk?DK.sel:first?first.dataset.oid:'',false)}
+  deskPick(selOk||keep&&DK.sel?DK.sel:first?first.dataset.oid:'',false)} // a save keeps the card the rep is on (design 27.12)
 function deskSort(){const ul=document.querySelector('.olist ol');if(!ul)return;const rs=[...ul.children];
   const ek=r=>evKey(r.dataset.ev||'');
   rs.sort((x,y)=>DK.sort==='event'?ek(x).localeCompare(ek(y)):(y.dataset.at||'').localeCompare(x.dataset.at||''));for(const r of rs)ul.appendChild(r);deskFilter()}
 function deskPick(id,focus,scroll){DK.sel=id;for(const a of document.querySelectorAll('#orders .ord')){const on=a.dataset.oid===id;a.classList.toggle('sel',on);if(a._row){a._row.querySelector('button').setAttribute('aria-current',on?'true':'false')}}
   const a=document.querySelector('#orders .ord.sel');if(a&&focus)a._row.querySelector('button').focus();
   if(a&&scroll&&matchMedia('(min-width:1100px)').matches){const t=$('orders').getBoundingClientRect().top;if(t<0)scrollBy({top:t-72})}}
-function deskSync(a){if(a)deskRow(a);deskCount();deskFilter()}
-// UX item 3 (13.12): after a status change or "לא ענו, לנסות מחר", the next spec in the list as it shows now opens, with a way back.
+function deskSync(a){if(a)deskRow(a);deskCount();deskFilter(true)}
+// UX item 3 (13.12): after "לא ענו, לנסות מחר", or a press of "למפרט הבא", the next spec in the list as it shows now opens, with a way back.
 // The next one is worked out before the list refreshes, since the spec just handled may leave the current filter.
 let PREV=null;const wide=()=>matchMedia('(min-width:1100px)').matches;
 function nextOf(a){const all=wide()?[...document.querySelectorAll('.olist ol li')].map(r=>({r,a:document.querySelector(`#orders .ord[data-oid="${r.dataset.oid}"]`)})).map(x=>({a:x.a,on:!x.r.hidden})):[...document.querySelectorAll('#orders>.ord')].map(x=>({a:x,on:!x.hidden}));
   const k=all.findIndex(x=>x.a===a);return k<0?null:(all.slice(k+1).find(x=>x.on&&x.a)||{}).a||null}
 function setOpen(a,on){a.classList.toggle('open',on);const b=a.querySelector('.ox');if(b){b.setAttribute('aria-expanded',on);const t=b.querySelector('b');if(t)t.textContent=on?'לסגור':'לפתוח את המפרט'}}
 function showSpec(a){if(wide()){deskPick(a.dataset.oid,true,true);return}for(const x of document.querySelectorAll('#orders>.ord.open'))if(x!==a)setOpen(x,false);setOpen(a,true);a.scrollIntoView({block:'start'});const ox=a.querySelector('.ox');if(ox&&ox.focus)ox.focus({preventScroll:true})} // focus goes with the move, for a keyboard or screen-reader rep (engine)
-function moveOn(a,nx,msg){if(!nx){say(msg+' סיימתם את כל המפרטים ברשימה הזו.','ok');return}PREV=a;showSpec(nx);say(msg+' עברנו למפרט הבא.','ok');
+const withLead=(m,t)=>m?m+' '+t:t;
+function moveOn(a,nx,msg){if(!nx){say(withLead(msg,'סיימתם את כל המפרטים ברשימה הזו.'),'ok');return}PREV=a;showSpec(nx);say(withLead(msg,'עברנו למפרט הבא.'),'ok');
   $('msg').insertAdjacentHTML('beforeend',' <button type="button" class="mback" onclick="goBack()">למפרט הקודם</button>');clearTimeout(sayT);sayT=setTimeout(()=>say(''),8000)}
 function goBack(){const a=PREV;PREV=null;say('');if(a&&a.isConnected){if(a.hidden||(a._row&&a._row.hidden&&wide()))showAll();showSpec(a)}}
+// design 27.12 (rep first-day walk 2): a status change stays on the card. "למפרט הבא" in the card's foot, and in the message after a
+// status change, moves on when the rep is ready, with the same way back.
+let NXA=null;function goNext(a){NXA=null;if(a)moveOn(a,nextOf(a),'')}
+function nextBtn(a){NXA=a;$('msg').insertAdjacentHTML('beforeend',' <button type="button" class="mback" onclick="goNext(NXA)">למפרט הבא</button>');clearTimeout(sayT);sayT=setTimeout(()=>say(''),8000)}
 function deskFail(id,bad){DK.fail[id]=bad;const a=document.querySelector(`#orders .ord[data-oid="${id}"]`);if(a)deskSync(a)}
 function deskList(orders,TR,TODAY,day){const sec=$('orders');if(!orders.length)return;
   const hs=TR?[...new Set(orders.map(o=>(o.track||{}).handler).filter(Boolean))].sort():[];
@@ -784,7 +795,15 @@ function phoneSort(v){DK.sort=v;if($('dks'))$('dks').value=v;if($('ofs'))$('ofs'
 // UX rep day 14.12: the quick buttons put the spec in the name of the rep on this device (the first name typed in "בטיפול של" here), so nobody types it on every call
 const myName=()=>{try{return sessionStorage.getItem('rep_name')||''}catch(e){return''}}; // this browser session only: the desk may be a shared office computer (code review 20.12)
 function fillMe(f){if(f.handler&&!f.handler.value.trim()){const n=myName();if(n)f.handler.value=n}}
-function talked(b){const a=b.closest('.ord'),f=a&&a.querySelector('form.tr');if(!f)return;typeof fillMe==='function'&&fillMe(f);if(!a.classList.contains('open')){const x=a.querySelector('.ox');if(x)fold(x)}f.follow_up.value='in_talk';if(f.callback_on.value&&window.TODAY&&f.callback_on.value<=window.TODAY)f.callback_on.value='';f.dataset.msg='נשמר: דיברו, ממשיכים. אפשר לכתוב הערה.';f.requestSubmit();const n=f.rep_note;if(n){n.scrollIntoView({block:'center'});n.focus({preventScroll:true})}}
+function talked(b){const a=b.closest('.ord'),f=a&&a.querySelector('form.tr');if(!f)return;typeof fillMe==='function'&&fillMe(f);if(!a.classList.contains('open')){const x=a.querySelector('.ox');if(x)fold(x)}f.follow_up.value='in_talk';if(f.callback_on.value&&window.TODAY&&f.callback_on.value<=window.TODAY)f.callback_on.value='';f.dataset.msg='נשמר: דיברו, ממשיכים. אפשר לכתוב הערה.';if(a.querySelector('header select')?.value==='new')f.dataset.st='1';f.requestSubmit();const n=f.rep_note;if(n){n.scrollIntoView({block:'center'});n.focus({preventScroll:true})}}
+// design 27.12 (rep first-day walk 3): "דיברנו" on a spec still waiting for care also moves it to "חזרו ללקוח", so the two fields agree
+// and the waiting count drops, and says so with "ביטול". "לא ענו" changes no status. The same two statuses, nothing new on the server.
+let UNDO=null;async function toHandled(a,msg){const sel=a.querySelector('header select');if(!sel||sel.value!=='new'){if(msg)say(msg,'ok');return}
+  try{await call('order_status',{id:a.dataset.oid,status:'confirmed'})}catch(e){say(withLead('נשמר: דיברו, ממשיכים.',why(e)),'bad');return}
+  sel.value='confirmed';a.classList.remove('new');deskSync(a);UNDO=a;say(`נשמר: דיברו, ממשיכים, והמצב עבר ל"${ST.confirmed}".`,'ok');
+  $('msg').insertAdjacentHTML('beforeend',' <button type="button" class="mback" onclick="undoHandled()">ביטול</button>');clearTimeout(sayT);sayT=setTimeout(()=>say(''),8000)}
+async function undoHandled(){const a=UNDO;UNDO=null;say('');const sel=a&&a.isConnected&&a.querySelector('header select');if(!sel)return;
+  try{await call('order_status',{id:a.dataset.oid,status:'new'})}catch(e){say(why(e),'bad');return}sel.value='new';a.classList.add('new');deskSync(a);say(`המצב חזר ל"${ST.new}".`,'ok')}
 function tomorrow(b){const a=b.closest('.ord'),f=a&&a.querySelector('form.tr');if(!f||!window.TODAY)return;typeof fillMe==='function'&&fillMe(f);f.callback_on.value=new Date(Date.parse(window.TODAY+'T12:00:00Z')+864e5).toISOString().slice(0,10);f.follow_up.value='no_answer';f.dataset.msg='נשמר: לא ענו, לחזור מחר.';f.dataset.next='1';f.requestSubmit()}
 // UX round 63: new specs show up without a reload. While the specs tab is open and the browser tab visible, the page asks the light
 // orders_new at most once a minute for anything newer than the newest it shows, and only says so: the rep taps to see them, so a form
@@ -792,7 +811,8 @@ function tomorrow(b){const a=b.closest('.ord'),f=a&&a.querySelector('form.tr');i
 // wait counts from when the last one ended. Any answer that isn't ok stops the asking for good (a tab left open with an old code must
 // not lock the office out); a wrong code or too many tries also say to reload. Only a plain network error keeps it asking.
 let NEWEST='',NEW_AT=0,NEW_OFF=false,NEW_T=0,NEW_BUSY=false,NEW_QUIET=0;
-function newBar(h){let el=$('onew');if(!el){el=document.createElement('div');el.id='onew';el.setAttribute('role','status');$('orders').prepend(el)}el.innerHTML=h}
+let NEWBAR_T=0;function newBar(h){let el=$('onew');if(!el){el=document.createElement('div');el.id='onew';el.setAttribute('role','status');$('orders').prepend(el)}el.innerHTML=h;
+  el.classList.toggle('top',!!$('msg').textContent);clearTimeout(NEWBAR_T);NEWBAR_T=setTimeout(()=>el.classList.add('top'),8000)} // design 27.12: floats 8 s at most, then rests at the top
 async function newCheck(){const gap=Date.now()-NEW_QUIET>30*60e3?295e3:55e3;
   if(NEW_OFF||NEW_BUSY||!CODE||!NEWEST||document.hidden||$('orders').hidden||Date.now()-NEW_AT<gap)return;NEW_BUSY=true;
   let d;try{d=await call('orders_new',{after:NEWEST})}catch(e){if(e.status!==undefined){NEW_OFF=true;
@@ -840,7 +860,7 @@ async function loadOrders(){const res=await call('orders'),{orders}=res;sameUrls
    <ul>${byGroup(o.lines).map(l=>`<li><span>${esc(unitNb(wn(l.name)))}${l.color&&COL[l.color]?' · '+COL[l.color]:''}${l.origin==='auto'?' <i class="dv-auto">נוסף אוטומטית</i>':''}${l.optional?' <i class="dv-auto">המלצה, לאשר עם הלקוח</i>':''}${l.room?' <i class="dv-auto dv-room">לבדוק מקום</i>':''}${sizeOf(l)?`<small class="dv-why dv-size">${esc(sizeOf(l))}</small>`:''}${l.reason?`<small class="dv-why">${esc(wn(l.reason))}</small>`:''}</span><b>× ${esc(l.q)}</b></li>`).join('')}</ul></div></div>
    <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
-   <footer><span><bdi>${esc(o.email)}</bdi>${o.email&&o.verified===false?' <i class="uv">המייל עוד לא אומת, כדאי להתקשר קודם</i>':''}<i class="sep"> · </i><bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('קיסר אירועים · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}</span></footer>
+   <footer><span><bdi>${esc(o.email)}</bdi>${o.email&&o.verified===false?' <i class="uv">המייל עוד לא אומת, כדאי להתקשר קודם</i>':''}<i class="sep"> · </i><bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('קיסר אירועים · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}<button type="button" class="pr nx" onclick="goNext(this.closest('.ord'))">למפרט הבא</button></span></footer>
    <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></div></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc'));
   deskList(orders,TR,TODAY,day);
   if($('ofs'))$('ofs').value=DK.sort;if($('ofl')&&[...$('ofl').options].some(x=>x.value===(DK.f==='all'?'':DK.f)))$('ofl').value=DK.f==='all'?'':DK.f;if(DK.q)repSearch(DK.q);else filt();if(DK.sort==='event')phoneSort('event');
@@ -880,8 +900,8 @@ function trackEdit(f,ev){const s=f.querySelector('.tsv');if(s)s.textContent='';i
 async function saveTrack(ev,id){ev.preventDefault();const f=ev.target;if(f._busy){f._again=1;return}f._busy=1;const b=f.querySelector('button'),sv=f.querySelector('.tsv'),fields=Object.fromEntries(new FormData(f));if(b)b.disabled=true;const nx=f.dataset.next?nextOf(f.closest('.ord')):null;if(f._myName&&fields.handler&&!myName())try{sessionStorage.setItem('rep_name',String(fields.handler).trim().slice(0,40))}catch(e){} // the first name the rep types or picks on this device is taken as their own (engine review: autosave sends the order's current handler too, which may be a colleague); a later one doesn't change it
   try{const r=await call('order_track',{id,fields}),t=r.track||{},a=f.closest('.ord'),done=/^(paid|cancelled)$/.test(a.querySelector('header select').value),dd=v=>{const[y,m,x]=String(v).slice(0,10).split('-');return`${DAYS[new Date(Date.UTC(+y,+m-1,+x,12)).getUTCDay()]} ${+x}.${+m}${+y===new Date().getFullYear()?'':'.'+y}`};
     a.dataset.h=t.handler||'';a.dataset.fu=t.follow_up||'';a.dataset.due=dueOf(t.callback_on,window.TODAY)&&!done?'1':'';const sl=a.querySelector('.dslot');if(sl)sl.innerHTML=done?'':dueTag(t.callback_on,window.TODAY,dd);
-    const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);if(sv)sv.textContent='נשמר';deskSync(a);if(f.dataset.next)moveOn(a,nx,f.dataset.msg||'המעקב נשמר.');else if(f.dataset.msg)say(f.dataset.msg,'ok');delete f.dataset.msg;delete f.dataset.next}
-  catch(e){delete f.dataset.msg;delete f.dataset.next;say(e.status===409?'המעקב עוד לא הופעל בשרת.':e.status===400&&e.message==='callback_on'?'תאריך החזרה לא תקין: אפשר מאתמול ועד שנה קדימה.':why(e),'bad');if(sv)sv.textContent='לא נשמר'}
+    const dl=$('handlers');if(t.handler&&dl&&![...dl.options].some(x=>x.value===t.handler))dl.insertAdjacentHTML('beforeend',`<option value="${esc(t.handler)}">`);if(sv)sv.textContent='נשמר';deskSync(a);if(f.dataset.next)moveOn(a,nx,f.dataset.msg||'המעקב נשמר.');else if(f.dataset.st)toHandled(a,f.dataset.msg);else if(f.dataset.msg)say(f.dataset.msg,'ok');delete f.dataset.msg;delete f.dataset.next;delete f.dataset.st}
+  catch(e){delete f.dataset.msg;delete f.dataset.next;delete f.dataset.st;say(e.status===409?'המעקב עוד לא הופעל בשרת.':e.status===400&&e.message==='callback_on'?'תאריך החזרה לא תקין: אפשר מאתמול ועד שנה קדימה.':why(e),'bad');if(sv)sv.textContent='לא נשמר'}
   if(b)b.disabled=false;f._busy=0;if(f._again){f._again=0;f.requestSubmit()}}
 // Delete a customer who asked for it: the server checks the typed email against their account and removes everything it holds
 const FG={confirm:'המייל שהוקלד לא תואם את המייל של הלקוח. שום דבר לא נמחק.',storage:'ההדמיות לא נמחקו, ולכן שום דבר לא נמחק. נסו שוב.','not found':'לא נמצא לקוח עם המייל הזה. אולי הוא כבר נמחק.',busy:'נמחקו כבר הרבה לקוחות בשעה האחרונה. נסו שוב בעוד שעה.'};
@@ -895,7 +915,7 @@ async function sweep(run,btn){btn.disabled=true;const n=$('sw-n');n.textContent=
     const tot=d.orphans+d.sent;n.textContent=tot?`${d.orphans} תמונות של ניסיונות שלא נשלחו, ו-${d.sent} תמונות של מפרטים מלפני יותר משנה.`:'אין תמונות שעברו את הזמן.';
     btn.parentNode.querySelector('.danger')?.remove();if(tot)btn.insertAdjacentHTML('afterend',`<button class="danger sm" onclick="sweep(true,this)">למחוק ${tot} תמונות</button>`)}
   catch(e){n.textContent=e.message==='busy'?(run?'כבר נמחקו תמונות בשעה האחרונה. נסו שוב בעוד שעה.':'רק בדיקה אחת בדקה. נסו שוב בעוד דקה.'):e.message==='storage'?'חלק מהתמונות לא נמחקו. נסו שוב בעוד שעה.':why(e)}btn.disabled=false}
-async function setStatus(id,el){el.disabled=true;const a=el.closest('.ord'),nx=a&&el.value!=='new'?nextOf(a):null;try{await call('order_status',{id,status:el.value});if(a)deskSync(a);if(a&&el.value!=='new')moveOn(a,nx,'המצב עודכן.');else say('המצב עודכן.','ok')}catch(e){say(why(e),'bad')}el.disabled=false}
+async function setStatus(id,el){el.disabled=true;const a=el.closest('.ord');try{await call('order_status',{id,status:el.value});if(a)deskSync(a);say('המצב עודכן.','ok');if(a&&el.value!=='new'&&nextOf(a))nextBtn(a)}catch(e){say(why(e),'bad')}el.disabled=false}
 const KIND={chair:'כיסא',table:'שולחן',extra:'תוספת (לאונג׳, בר וכו׳)',addon:'שירות'};
 const pic=p=>p.image_url||(p.sprite_key?`assets/products/f-${p.sprite_key}${p.kind==='chair'&&!/-q$/.test(p.sprite_key)?'-q':''}-sun.webp`:'');
 // shrink a chosen photo in the browser before it is sent: at most 1000 px, JPEG
