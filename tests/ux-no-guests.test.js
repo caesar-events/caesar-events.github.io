@@ -56,4 +56,17 @@ ok('every new line has English, Russian and Arabic', () => {
     assert.ok(html.includes(k), 'on a screen: ' + k);
   }
 });
+ok('back from the sign-up after "רשימה כללית" opens the count again, not a fresh chat', () => {
+  const jb = line(/function joinBack\(\)\{.*\n/);
+  const run = (st, back) => {
+    const env = { calls: [], QS_SKIP: false };
+    const f = new Function('S', 'go', 'openChat', 'openSkip', 'V', 'CH', 'env', 'const QS_PAGE=true;let QS_SKIP=false;' + jb + 'S.back=' + JSON.stringify(back) + ';joinBack();env.QS_SKIP=QS_SKIP;');
+    f(st, s => env.calls.push('go:' + s), () => env.calls.push('chat'), () => env.calls.push('skip'), {}, { a: ['x'] }, env);
+    return env;
+  };
+  const a = run({}, 'analyze'); assert.deepEqual(a.calls, ['go:guests', 'skip']); assert.equal(a.QS_SKIP, true, 'the page does not open the chat over the sheet');
+  assert.deepEqual(run({}, 'event').calls, ['go:guests', 'chat'], 'after the questions: the summary again');
+  assert.deepEqual(run({ advised: true }, 'analyze').calls, ['go:guests'], 'after the questions, the general list from the summary page goes back to that page');
+});
+
 console.log(`ux-no-guests: ${n} tests passed`);
